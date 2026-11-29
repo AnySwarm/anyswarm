@@ -17,7 +17,7 @@ The bounded local runner accepts at most 32 concurrent operations, three waves, 
 
 ## Real cluster tiers
 
-The 2/8 path uses real Pi 1.3.0 through the Worker and controlled Responses service. Its cluster verification remains pending. The scope below applies to these real tiers.
+The 2- and 8-Sandbox workloads passed with native Pi and a controlled Responses endpoint on two worker VMs sharing one physical host. The 8-Sandbox workload sustained work for 15 minutes. A separate 2-Sandbox handoff used hosted Kimi K3. The combined live network partition and Lifecycle 404 case, Ingress failover, and per-component resource peaks still require validation. See the [measured results and cleanup evidence](https://github.com/LuNa-shi/murm/pull/279#issuecomment-7240453686).
 
 Build normally, copy `manifest.example.json` to a private location, and replace every placeholder. Set `runtimePublicUrl` to `MURM_RUNTIME_PUBLIC_URL` from the Runtime Pod, which contains the `murm-runtime` Service's IPv4 address and port. Run from the pinned checkout, inside the Runtime's private network and writable persistent directory. The runner occupies the stable Runtime Service listener. The Service must keep its ClusterIP and route to this process, and the Sandbox policy permits that address on the exact callback port. Apply the [deployment profile](../../deploy/opensandbox-kubernetes/README.md) and record its inventory first.
 

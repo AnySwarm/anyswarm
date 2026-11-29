@@ -197,7 +197,7 @@ murm recover --run-dir /private/runs/original-runtime-id --config /private/recov
 
 - **事件链路探测**：调用 `runtime.probeWorkerEvent(agentId, { requestId, timeoutMs })` 可在不触发模型调用的情况下，通过真实鉴权事件通道测量 Worker 事件送达 Runtime 的端到端耗时。Worker 使用带游标的长轮询推送事件；一旦检测到事件序列缺口，Runtime 会暂停向该 Agent 派发新任务并保留状态不确定的资源以便排查。
 
-[Kubernetes 部署配置](../../deploy/opensandbox-kubernetes/README.md) 固定官方组件并生成私有部署输入。[容量工作负载](../../benchmarks/kubernetes/README.md) 默认只输出 `not-run` 计划。两台 worker VM 上的验收覆盖了 2 个 Sandbox 使用真实 Kimi K3 交接，以及 8 个 Sandbox 使用受控模型接口持续工作 15 分钟。32、128 和 1,024 档各通过三轮本机 mock Agent API 验证，覆盖正式 SDK 的接纳、持久归属、事件、导出与回收。这三个档位的真实集群容量仍未验证。工作负载通过后仍需独立完成故障与恢复矩阵，才能声明容量。大规模实验开始前必须得到 owner 批准。完整归属、重试和回收流程见 [Architecture](../architecture/24-runtime-recovery.md)。
+[Kubernetes 部署配置](../../deploy/opensandbox-kubernetes/README.md) 固定官方组件并生成私有部署输入。[容量工作负载](../../benchmarks/kubernetes/README.md) 默认只输出 `not-run` 计划。同一物理主机上的两台 worker VM 完成了 2 档和 8 档真实沙箱工作负载，均使用受控模型端点。8 档持续工作 15 分钟。另有一轮 2 个 Sandbox 的交接使用真实 Kimi K3。32、128 和 1,024 档各通过三轮本机 mock Agent API 验证，覆盖正式 SDK 的接纳、持久归属、事件、导出与回收。这三个档位的真实集群容量仍未验证。工作负载通过后仍需独立完成故障与恢复矩阵，才能声明容量。大规模实验开始前必须得到 owner 批准。完整归属、重试和回收流程见 [Architecture](../architecture/24-runtime-recovery.md)。
 
 ## 7. 会话控制与 Harness 收尾
 
