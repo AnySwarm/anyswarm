@@ -12,6 +12,8 @@ The content loader reads the repository's `docs/en/` (English) and `docs/zh/` (C
 
 The browser handles the landing page diagrams, Harness selector, theme, and site navigation. Search indexes documentation titles, descriptions and sections for the current locale at build time and orders them by the content order field. Opening search shows up to eight pages. Typing filters the index locally. Search renders results and empty-query feedback as DOM text, uses only built documentation destinations, and sends no queries to a server. Escape or backdrop click closes it and returns focus to the navigation button. The theme preference stays in browser storage. The site writes no server-side session state.
 
+The Quickstart Markdown links to the published Trace Viewer replay on GitHub Pages. Astro rewrites this link to the current site's base and serves the tracked static replay bundle from `website/public/trace-demo/`. The browser replays the bundled release-notes fixture without contacting a model or a Runtime.
+
 ## Publish and recover
 
 Astro copies [the CLI installer](../../website/public/install.sh) verbatim into
