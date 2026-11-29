@@ -5,16 +5,16 @@ section: 版本与更新
 order: 15
 ---
 
-当前公开发行版为 **[v0.2.0](https://github.com/LuNa-shi/murm/releases/tag/v0.2.0)**。以下 v0.3.0 更新说明对应当前源码，仍待发布。主线改动涵盖**更轻量的部署体验、统一的 Harness 编写与会话接口、精细的 Agent 会话控制，以及面向长任务的持久化恢复能力**。
+当前公开发行版为 **[v0.3.0](https://github.com/LuNa-shi/murm/releases/tag/v0.3.0)**。此版本包含 OpenSandbox 部署、统一 Harness 会话接口、按 Agent 会话控制与可选持久化恢复。
 
-| 当前源码 | 说明与链接 |
+| 发行版 | 说明与链接 |
 | --- | --- |
-| **发布状态** | 尚未发布（完整历次变更见[更新日志](changelog.md)） |
+| **发布状态** | [GitHub Release](https://github.com/LuNa-shi/murm/releases/tag/v0.3.0) · [SHA256SUMS](https://github.com/LuNa-shi/murm/releases/download/v0.3.0/SHA256SUMS) · [更新日志](changelog.md) |
 | **沙箱后端** | OpenSandbox 官方 SDK `1.2.1`（本机 Docker · 远程服务 · Kubernetes · 自定义 `SandboxProvider`） |
 | **Worker 协议** | `murm-core-v2`（默认支持 Pi `1.3.0`/`1.4.0`、Codex `0.172.0` 与镜像内自定义执行器） |
 | **完整入门** | [快速上手](quickstart.md) · [搭建第一个 SDK Harness](first-harness.md) |
 
-## 主线更新（v0.3.0 待发布）
+## v0.3.0 更新
 
 ### 1. OpenSandbox SDK 1.2.1、统一回调入口与 Kubernetes 部署
 
@@ -43,10 +43,26 @@ order: 15
 ### 5. 更灵活的执行器、模型协议与大目录传输
 
 - **扩展执行器与模型协议**：Runtime 现支持镜像内自定义执行器适配器与多版本 Pi 选择；Pi 新增流式 **Chat Completions** 协议支持，宿主机也支持接入自定义可信模型传输层。
-- **本地 Worker 准备**。本地 `murm setup` 复用兼容 Worker，内置 Worker 缺失或不兼容时从安装包构建。[当前源码快速上手](quickstart.md)提供经验证的 README 示例及 Trace Viewer 步骤。
+- **本地 Worker 准备**。本地 `murm setup` 复用兼容 Worker，内置 Worker 缺失或不兼容时从安装包构建。[快速上手](quickstart.md)提供经验证的 README 示例及 Trace Viewer 步骤。
 - **更稳健的大目录与安装体验**：项目文件导入、同步与导出支持分阶段预算配置与磁盘分块传输；CLI 安装器在全局 npm 目录不可写时自动回退至 `$HOME/.local`，新增 `murm --version` 与基于 Schema 的 `swarm service invoke ... --help` 参数示例提示。
 
-## 从 v0.2.0 迁移至当前源码
+## 安装或升级到 v0.3.0
+
+从下载目录验证固定的 v0.3.0 归档，并安装到当前用户目录。
+
+```bash
+mkdir -p murm-v0.3.0 && cd murm-v0.3.0
+curl -fLO https://github.com/LuNa-shi/murm/releases/download/v0.3.0/luna-shi-murm-0.3.0.tgz
+curl -fLO https://github.com/LuNa-shi/murm/releases/download/v0.3.0/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+npm install -g --prefix "$HOME/.local" --ignore-scripts "./luna-shi-murm-0.3.0.tgz"
+export PATH="$HOME/.local/bin:$PATH"
+murm --version
+```
+
+预期版本为 `0.3.0`。接下来按[快速上手](quickstart.md#2-准备-opensandbox-与-worker)准备 OpenSandbox 并运行首例。
+
+## 从 v0.2.0 迁移至 v0.3.0
 
 > 如果你仍需维护旧的 `v0.2.0` 环境，请参阅 [v0.2.0 发行页](https://github.com/LuNa-shi/murm/releases/tag/v0.2.0) 与 [v0.2.0 宿主机指南](https://github.com/LuNa-shi/murm/blob/v0.2.0/docs/zh/quickstart.md)。
 
@@ -73,7 +89,7 @@ npm ls -g --prefix "$prefix" @luna-shi/murm --depth=0
 
 手动部署时，从上面打印的实际包根查找安装文件。如果使用了官网安装器，请沿用安装器输出的包根。通过 sudo 执行的 helper 必须由管理员安装，脚本及父目录都由 root 控制。
 
-在干净的 Debian 13.8 上，v0.2.0 指南的两项 sudo 检查通过后，Agent 仍启动失败。该发行版仍依赖管理员维护的严格本机隔离配置。首次运行请参阅[当前源码快速上手](quickstart.md)，该路径通过 OpenSandbox API 启动和清理 Agent。
+在干净的 Debian 13.8 上，v0.2.0 指南的两项 sudo 检查通过后，Agent 仍启动失败。该发行版仍依赖管理员维护的严格本机隔离配置。首次运行请参阅[快速上手](quickstart.md)，该路径通过 OpenSandbox API 启动和清理 Agent。
 
 在项目中安装 SDK 依赖时，使用同一个固定归档 URL，去掉 `-g` 和 `--prefix`。如果 lockfile 包含 GitHub Release tarball URL，npm 12+ 重装时需要 `--allow-remote=root`。
 

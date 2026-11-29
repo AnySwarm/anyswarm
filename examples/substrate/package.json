@@ -12,7 +12,7 @@
     "start": "murm --harness ./dist/project.js"
   },
   "dependencies": {
-    "@luna-shi/murm": "^0.2.0"
+    "@luna-shi/murm": "^0.3.0"
   },
   "devDependencies": {
     "@types/node": "26.6.5",

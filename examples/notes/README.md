@@ -37,7 +37,7 @@ npm pack "$repo" --pack-destination "$example_dir"
 cd "$example_dir"
 npm init -y
 npm pkg set type=module
-npm install --omit=dev --ignore-scripts ./luna-shi-murm-0.2.0.tgz
+npm install --omit=dev --ignore-scripts ./luna-shi-murm-0.3.0.tgz
 example=node_modules/@luna-shi/murm/dist/examples/notes
 ```
 

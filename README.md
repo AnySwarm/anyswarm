@@ -43,15 +43,13 @@
 
 ## Quick start
 
-Use Node.js 22.19+ and Git on Linux, with Docker Engine for local OpenSandbox. This example uses a build of the current checkout. The [Quickstart](docs/en/quickstart.md) covers prerequisites and connecting to an existing service. For the released CLI, follow the [v0.2.0 guide](docs/en/latest.md).
+Use Node.js 22.19+ and Git on Linux, with Docker Engine for local OpenSandbox. The [Quickstart](docs/en/quickstart.md) covers prerequisites and connecting to an existing service. Install the released CLI using the command below, or [build from source](docs/en/quickstart.md#build-and-install-from-source-main).
 
 ```sh
-# 1. Build and install the CLI from this checkout
-npm ci
-pack_dir=$(mktemp -d)
-npm pack --pack-destination "$pack_dir"
-npm install -g --prefix "$HOME/.local" --ignore-scripts "$pack_dir"/*.tgz
-export PATH="$HOME/.local/bin:$PATH"
+# 1. Install the released CLI
+(murm_installer=$(mktemp) && trap 'rm -f "$murm_installer"' 0 && curl -fsSL https://luna-shi.github.io/murm/install.sh -o "$murm_installer" && sh "$murm_installer")
+# Apply the installer’s PATH command if needed.
+murm --version
 
 # 2. Prepare OpenSandbox and save its connection
 murm setup
@@ -75,10 +73,10 @@ The built-in project Harnesses default to the versioned Worker image for the sel
 
 ## Build with the TypeScript SDK
 
-Install the archive from this checkout in your project:
+Install the [v0.3.0 archive](docs/en/latest.md#install-or-upgrade) in your project:
 
 ```sh
-npm install --ignore-scripts /path/to/luna-shi-murm-0.2.0.tgz
+npm install --ignore-scripts /path/to/luna-shi-murm-0.3.0.tgz
 ```
 
 Import Runtime, Service and Sandbox Provider APIs from `@luna-shi/murm`.

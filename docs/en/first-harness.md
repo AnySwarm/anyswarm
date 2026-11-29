@@ -9,11 +9,24 @@ A publisher reads a reference from its workspace and asks you where to send it. 
 
 ## 1. Pick your SDK archive
 
-### Published v0.2.0
+### v0.3.0 (recommended)
+
+Download and verify the pinned v0.3.0 SDK archive in a new directory.
+
+```bash
+mkdir -p "$HOME/murm-first-harness" && cd "$HOME/murm-first-harness"
+curl -fLO https://github.com/LuNa-shi/murm/releases/download/v0.3.0/luna-shi-murm-0.3.0.tgz
+curl -fLO https://github.com/LuNa-shi/murm/releases/download/v0.3.0/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+unset MURM_LEGACY_020
+export MURM_SDK_ARCHIVE="$PWD/luna-shi-murm-0.3.0.tgz"
+```
+
+### Maintaining a v0.2.0 host
 
 Complete the [v0.2.0 host requirements](latest.md#host-requirements), including Landlock ABI 5+, local rootful Docker and the documented non-interactive sudo setup. The default Ubuntu 24.04 kernel does not provide ABI 5.
 
-Run v0.2.0 on an administrator-prepared strict-local host. On a fresh Debian 13.8 installation the documented sudo checks passed while Agent startup failed. For a first Run on a new host, use the candidate branch of this guide.
+Run v0.2.0 on an administrator-prepared strict-local host. On a fresh Debian 13.8 installation the documented sudo checks passed while Agent startup failed. For a first Run on a new host, use the v0.3.0 archive above.
 
 ```bash
 mkdir -p "$HOME/murm-first-harness" && cd "$HOME/murm-first-harness"
@@ -28,7 +41,7 @@ export MURM_SDK_ARCHIVE="$PWD/luna-shi-murm-0.2.0.tgz"
 
 Use the same Docker context for setup and the example. This archive uses explicit strict-local Sandbox configuration. The version check below uses npm because this release predates `murm --version`.
 
-### Candidate built from current docs
+### Source build or candidate
 
 If you are testing a candidate, obtain its exact tarball and checksum from the candidate provider. Set `MURM_SDK_ARCHIVE` to the tarball's absolute path, verify the checksum, and run the remaining steps in a new empty directory. Leave `MURM_LEGACY_020` unset. A candidate may retain the previous manifest version during development, so record the archive SHA-256 as well as the version. For a repository build, use the [source Quickstart](quickstart.md#build-and-install-from-source-main) to generate an archive.
 
@@ -49,13 +62,13 @@ set -o pipefail
 murm setup | tee setup.json
 ```
 
-Wait for `"infrastructure": "ready"` and `"ok": true`. Keep the same environment when running the Harness. On a candidate, `connection` in `setup.json` identifies the Lifecycle and callback addresses and the Worker tag. The example uses `resolveSandboxConnection()` in that same environment, including the private local key or the exported credential for an existing service. For a custom Worker, set `MURM_WORKER_IMAGE` for both commands. For a custom local port, pass `murm setup --mode local` with `MURM_LIFECYCLE_URL` set.
+Wait for `"infrastructure": "ready"` and `"ok": true`. Keep the same environment when running the Harness. On v0.3.0, `connection` in `setup.json` identifies the Lifecycle and callback addresses and the Worker tag. The example uses `resolveSandboxConnection()` in that same environment, including the private local key or the exported credential for an existing service. For a custom Worker, set `MURM_WORKER_IMAGE` for both commands. For a custom local port, pass `murm setup --mode local` with `MURM_LIFECYCLE_URL` set.
 
 The host connects to Lifecycle and starts a real Worker. The Worker reaches the Bridge and Model Gateway at the advertised host address. The **host** connects to the actual model endpoint you set below. The setup smoke uses a controlled upstream. A passed smoke records the infrastructure checks and deletion of its temporary Sandbox.
 
 ### Recover from a wrong Lifecycle address
 
-On the candidate, run the following read-only preflight, then retry with your original environment. The inline assignment applies to that command only.
+On v0.3.0, run the following read-only preflight, then retry with your original environment. The inline assignment applies to that command only.
 
 ```bash
 MURM_LIFECYCLE_URL=http://127.0.0.1:1/v1 murm doctor
@@ -66,7 +79,7 @@ The first preflight should fail at `provider.health` with the configuration entr
 
 ## 3. Make it your project
 
-Install the pinned dependency in the directory where you will save the example. Set your model endpoint, model ID and credential. Omit the token for an upstream that requires none. Candidate Pi Workers also support `MURM_MODEL_PROTOCOL=chat-completions` with a streaming `/v1/chat/completions` endpoint.
+Install the pinned dependency in the directory where you will save the example. Set your model endpoint, model ID and credential. Omit the token for an upstream that requires none. v0.3.0 Pi Workers also support `MURM_MODEL_PROTOCOL=chat-completions` with a streaming `/v1/chat/completions` endpoint.
 
 ```bash
 npm init -y
@@ -98,7 +111,7 @@ Use a separate input directory so capture excludes the example's dependencies an
 
 ### Published v0.2.0 example
 
-For the released archive, save these five versioned files to the project directory. All application imports use the package root.
+For the v0.2.0 archive, save these five versioned files to the project directory. All application imports use the package root.
 
 - [main.ts](../../examples/first-harness/main.ts) runs the two turns, prints the question, verifies the bytes, and reports cleanup.
 - [handoff.ts](../../examples/first-harness/handoff.ts) registers `publish` and `take`. `take` returns the reference and question in one operation. The writer pipes `swarm service invoke handoff take --request-id take-release` into a formatter that writes two newline-terminated lines.
@@ -118,6 +131,6 @@ In the v0.2.0 example, wait for the publisher’s question. Enter a channel such
 - Inside an Agent, `swarm service invoke handoff publish --help` shows the authorized schema. With the candidate CLI it also lists required fields and shows example calls when a valid example can be derived. Try a number for the reference and then correct it to the 12-character reference. `SERVICE_INPUT_INVALID` and `request_outcome: not_executed` mean the adapter did not run. For an unknown outcome, query or retry with the same request ID and payload. Use a new request ID when you correct the payload. See [Services](services.md).
 - Keep writes in the writable Agent workspace. For temporary files there, make a temporary subdirectory and remove it before collection. An image can restrict `/tmp`. For a large input pass a short summary and selected files or ranges. Set `MURM_CONTEXT_WINDOW` when you know the upstream's actual per-request limit. The Runtime trace can show provider-reported input and output tokens. Treat missing usage as unknown.
 - Use `murm trace --root ./runs` and select the runtime ID. The failure summary gives the role, phase, error code, and available Agent and request IDs. Search `evidence.jsonl` and `service-calls.jsonl` in that run directory for those IDs. A closed or settled Agent does not attest business success. If cleanup is pending or unknown, inspect the close report before discarding the run directory.
-- Call the candidate SDK’s `runInput` only on idle Agents whose input your application reserves. Distinct Agents can run in parallel. The helper subscribes before sending, requires accepted admission and a successful settlement, and disposes its waiter on completion, error, abort or timeout. If admission or execution was uncertain, inspect `runtime.get` and close the Runtime or explicitly reconcile the request before reusing that Agent. A cancelled wait does not cancel Worker execution. See [Runtime](runtime.md) for `interrupt` and `close`.
+- Call the SDK’s `runInput` only on idle Agents whose input your application reserves. Distinct Agents can run in parallel. The helper subscribes before sending, requires accepted admission and a successful settlement, and disposes its waiter on completion, error, abort or timeout. If admission or execution was uncertain, inspect `runtime.get` and close the Runtime or explicitly reconcile the request before reusing that Agent. A cancelled wait does not cancel Worker execution. See [Runtime](runtime.md) for `interrupt` and `close`.
 
 Continue with the [source-based parallel Swarm tutorial](build-your-harness.md) to add parallel research rounds and synthesis.
