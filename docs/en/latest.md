@@ -5,16 +5,16 @@ section: RELEASES
 order: 15
 ---
 
-The current public release is **[v0.2.0](https://github.com/LuNa-shi/murm/releases/tag/v0.2.0)**. The v0.3.0 notes below describe unreleased changes on `main`. They cover setup and deployment, Harness authoring, per-Agent session controls, and opt-in durable recovery.
+The current public release is **[v0.3.0](https://github.com/LuNa-shi/murm/releases/tag/v0.3.0)**. It includes OpenSandbox deployment, the unified Harness session contract, per-Agent session controls, and opt-in durable recovery.
 
-| Current source | Details & links |
+| Release | Details & links |
 | --- | --- |
-| **Release notes** | Unreleased (full history in the [Changelog](changelog.md)) |
+| **Release notes** | [GitHub Release](https://github.com/LuNa-shi/murm/releases/tag/v0.3.0) · [SHA256SUMS](https://github.com/LuNa-shi/murm/releases/download/v0.3.0/SHA256SUMS) · [Changelog](changelog.md) |
 | **Sandbox backend** | Official OpenSandbox SDK `1.2.1` (local Docker · remote service · Kubernetes · custom `SandboxProvider`) |
 | **Worker protocol** | `murm-core-v2` (supports Pi `1.3.0`/`1.4.0`, Codex `0.172.0`, and image-installed custom executors) |
 | **Start here** | [Quickstart](quickstart.md) · [Build Your First SDK Harness](first-harness.md) |
 
-## Main updates for v0.3.0
+## What is new in v0.3.0
 
 ### 1. OpenSandbox SDK 1.2.1, unified callbacks, and Kubernetes support
 
@@ -43,10 +43,26 @@ The current public release is **[v0.2.0](https://github.com/LuNa-shi/murm/releas
 ### 5. Expanded executors, model protocols, and large-directory transfers
 
 - **Pluggable executors & Chat Completions**: Select verified Pi versions or image-installed custom executor adapters; Pi now supports streaming **Chat Completions** alongside Responses, and the host accepts custom trusted model transports.
-- **Local Worker setup**. `murm setup` reuses a compatible local Worker or builds a missing or incompatible built-in Worker from the installed package. The [current-source Quickstart](quickstart.md) includes the verified README run and Trace Viewer steps.
+- **Local Worker setup**. `murm setup` reuses a compatible local Worker or builds a missing or incompatible built-in Worker from the installed package. The [Quickstart](quickstart.md) includes the verified README run and Trace Viewer steps.
 - **Disk-backed transfers & smoother CLI UX**: Separate import, live-sync, and export file budgets with disk-backed chunked transfers handle larger project folders. The installer now falls back to `$HOME/.local` automatically, `murm --version` reports the installed build, and `swarm service invoke ... --help` prints required fields and derived examples.
 
-## Migrating from v0.2.0 to current source
+## Install or upgrade
+
+Verify the pinned v0.3.0 archive in a fresh download directory and install it for the current user.
+
+```bash
+mkdir -p murm-v0.3.0 && cd murm-v0.3.0
+curl -fLO https://github.com/LuNa-shi/murm/releases/download/v0.3.0/luna-shi-murm-0.3.0.tgz
+curl -fLO https://github.com/LuNa-shi/murm/releases/download/v0.3.0/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+npm install -g --prefix "$HOME/.local" --ignore-scripts "./luna-shi-murm-0.3.0.tgz"
+export PATH="$HOME/.local/bin:$PATH"
+murm --version
+```
+
+Expect version `0.3.0`. Continue with [OpenSandbox setup and the first run](quickstart.md#2-prepare-opensandbox-and-the-worker).
+
+## Migrating from v0.2.0 to v0.3.0
 
 > Need to maintain an existing `v0.2.0` host? See the [v0.2.0 release](https://github.com/LuNa-shi/murm/releases/tag/v0.2.0) and the [v0.2.0 host setup guide](https://github.com/LuNa-shi/murm/blob/v0.2.0/docs/en/quickstart.md).
 
@@ -57,7 +73,7 @@ The current public release is **[v0.2.0](https://github.com/LuNa-shi/murm/releas
 
 See the **[Changelog](changelog.md)** for full release history, or try the interactive **[Trace Viewer](trace-viewer.md)**.
 
-## Install or upgrade
+## Install v0.2.0
 
 Install the pinned v0.2.0 archive with npm. Its CLI predates `murm --version`, so use npm to verify what installed.
 
@@ -73,7 +89,7 @@ npm ls -g --prefix "$prefix" @luna-shi/murm --depth=0
 
 Use the printed package root to locate the package assets for manual deployment. If you used the website installer, use the root it printed for your actual prefix. An administrator must install any helper invoked through sudo in a root-controlled location, including its parent directories.
 
-A clean Debian 13.8 installation reproduced Agent startup failure after both sudo checks in the v0.2.0 guide passed. This release still requires an administrator-managed strict-local host setup. For a first local Run, use the [current-source Quickstart](quickstart.md), which uses OpenSandbox APIs for Agent startup and cleanup.
+A clean Debian 13.8 installation reproduced Agent startup failure after both sudo checks in the v0.2.0 guide passed. This release still requires an administrator-managed strict-local host setup. For a first local Run, use the [Quickstart](quickstart.md), which uses OpenSandbox APIs for Agent startup and cleanup.
 
 For a project SDK dependency, use the same pinned archive URL without `-g` and `--prefix`. npm 12+ requires `--allow-remote=root` when a lockfile contains the GitHub Release tarball URL.
 

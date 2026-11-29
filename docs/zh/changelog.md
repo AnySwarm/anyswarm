@@ -7,7 +7,9 @@ order: 16
 
 本页同步记录 **murm**（`@luna-shi/murm`）的历次重要变更，与仓库根目录的 [`CHANGELOG.md`](../../CHANGELOG.md) 保持一致。如需快速了解当前源码的新特性，请查看 [版本与主线更新](latest.md)。
 
-## 尚未发布
+## v0.3.0
+
+[GitHub Release](https://github.com/LuNa-shi/murm/releases/tag/v0.3.0) · [SHA256SUMS](https://github.com/LuNa-shi/murm/releases/download/v0.3.0/SHA256SUMS)
 
 全面升级至 OpenSandbox SDK 1.2.1，推出统一的 `HarnessSession` 接口、按 Agent 粒度的会话控制以及可选的持久化恢复能力。
 

@@ -7,9 +7,11 @@ order: 16
 
 All notable changes to **murm** (`@luna-shi/murm`) are tracked here and in the repository's [`CHANGELOG.md`](../../CHANGELOG.md). For a quick highlight tour on main, see [Releases and main updates](latest.md).
 
-## Unreleased
+## v0.3.0
 
-Updates on `main` include OpenSandbox SDK 1.2.1, the `HarnessSession` contract, per-Agent session controls, and opt-in durable recovery.
+[GitHub Release](https://github.com/LuNa-shi/murm/releases/tag/v0.3.0) · [SHA256SUMS](https://github.com/LuNa-shi/murm/releases/download/v0.3.0/SHA256SUMS)
+
+v0.3.0 includes OpenSandbox SDK 1.2.1, the `HarnessSession` contract, per-Agent session controls, and opt-in durable recovery.
 
 ### Added
 

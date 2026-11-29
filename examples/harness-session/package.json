@@ -10,6 +10,6 @@
     "rpc": "node dist/rpc.js",
     "start": "node dist/terminal.js"
   },
-  "dependencies": { "@luna-shi/murm": "^0.2.0" },
+  "dependencies": { "@luna-shi/murm": "^0.3.0" },
   "devDependencies": { "@types/node": "26.6.5", "typescript": "7.0.2" }
 }

@@ -6,11 +6,11 @@ captures a supplied project, asks two independent business questions, records
 subsequent text input, and saves answers before returning its cleanup result.
 It demonstrates the protocol with local work and zero Runtimes. See [first-harness](../../docs/en/first-harness.md) for a publisher and writer exchanging data through a real Service and exporting a verified result.
 
-Copy this directory outside the checkout, install the candidate SDK archive,
+Copy this directory outside the checkout, install the v0.3.0 SDK archive,
 and build it. The archive must include the HarnessSession API from Issue #271.
 
 ```sh
-npm install --no-save /absolute/path/to/luna-shi-murm-0.2.0.tgz
+npm install --no-save /absolute/path/to/luna-shi-murm-0.3.0.tgz
 npm run check
 npm run build
 npm run sdk -- /absolute/path/to/project 'Run the direct SDK example'

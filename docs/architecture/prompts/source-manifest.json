@@ -59,7 +59,7 @@
     },
     {
       "path": "scripts/codex-app-server-driver.ts",
-      "sha256": "98558cb0602dc484429981ea0daa21c98c6e2dad298dc736af7340a0c3e0b272"
+      "sha256": "d5ea860d8ec0d916bb28d183e58c428a472689bd7dcd9da828597fac90efdecd"
     },
     {
       "path": "scripts/local-setup-smoke.ts",

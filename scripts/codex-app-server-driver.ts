@@ -51,7 +51,7 @@ export function createCodexAppServerDriver(options: DriverOptions) {
   }
 
   const ready = (async () => {
-    await request('initialize', { clientInfo: { name: 'murm', version: '0.2.0' },
+    await request('initialize', { clientInfo: { name: 'murm', version: '0.3.0' },
       capabilities: { experimentalApi: false, requestAttestation: false } });
     options.write({ method: 'initialized', params: {} });
     const result = await request('thread/start', { model: options.model, modelProvider: 'murm', cwd: options.cwd,

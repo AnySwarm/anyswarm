@@ -9,7 +9,7 @@ To write an application with an installed SDK archive, follow [Build your first 
 
 `murm` ships its CLI and TypeScript SDK in one package and runs Agents inside [OpenSandbox](sandbox.md) containers. You can run OpenSandbox locally with Docker Engine or connect to an existing OpenSandbox service.
 
-This guide uses a package built from current source. The [published v0.2.0 release](latest.md#install-or-upgrade) uses a different host setup and Worker protocol.
+This guide applies to v0.3.0. The [published v0.2.0 release](latest.md#install-v020) uses a different host setup and Worker protocol.
 
 ## Prerequisites
 
@@ -35,6 +35,14 @@ If the Docker socket denies access, an administrator can run `sudo usermod -aG d
 
 ## 1. Install murm
 
+### Install a published release
+
+```bash
+(murm_installer=$(mktemp) && trap 'rm -f "$murm_installer"' 0 && curl -fsSL https://luna-shi.github.io/murm/install.sh -o "$murm_installer" && sh "$murm_installer")
+```
+
+This command installs the latest GitHub Release and reports the version, CLI path, package root, and archive source. Apply the printed PATH command if needed, then run `murm --version`. For the pinned v0.3.0 download and checksum, see the [release guide](latest.md#install-or-upgrade).
+
 ### Build and install from source (`main`)
 
 Run these commands from the repository root. `npm ci` installs dependencies, `npm pack` compiles and packages the tarball, and `npm install -g` installs the `murm` binary into `$HOME/.local/bin`:
@@ -50,14 +58,6 @@ murm --version
 ```
 
 The candidate can share its package version with the release. Record the source commit and the tarball SHA-256 to identify it. Keep the candidate tarball if you want to install the same SDK in an [independent example project](../../examples/README.md).
-
-### Install a published release
-
-```bash
-(murm_installer=$(mktemp) && trap 'rm -f "$murm_installer"' 0 && curl -fsSL https://luna-shi.github.io/murm/install.sh -o "$murm_installer" && sh "$murm_installer")
-```
-
-This command installs the latest GitHub Release. The installer reports the version, CLI path, package root and archive source. Run the printed PATH command if needed. For **v0.2.0**, continue with the [versioned release instructions](latest.md#install-or-upgrade). The remaining steps on this page use the source package.
 
 ## 2. Prepare OpenSandbox and the Worker
 

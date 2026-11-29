@@ -30,13 +30,14 @@ Workers can reach the configured Git origin under its platform policy. See the
 ## Run an example from its directory
 
 Prepare a matching Worker, OpenSandbox connection and model route using
-[Quickstart](../docs/en/quickstart.md). The source candidate provides the
-Harness author API used by these examples. Pack it once from the checkout root:
+[Quickstart](../docs/en/quickstart.md). The v0.3.0 release provides the Harness author API used by these examples. To
+use a source build, pack it once from the checkout root:
 
 ```sh
 npm ci --ignore-scripts
-npm pack
-export MURM_ARCHIVE="$PWD/luna-shi-murm-0.2.0.tgz"
+pack_dir=$(mktemp -d)
+archive=$(npm pack --pack-destination "$pack_dir" --loglevel=error)
+export MURM_ARCHIVE="$pack_dir/$archive"
 ```
 
 Each example directory can be copied on its own. Install the exact archive and
@@ -52,7 +53,7 @@ npm run start -- --cwd /absolute/path/to/project --prompt 'Implement and verify 
 
 Use the example's README for its configuration and external facilities.
 Run `murm --harness /absolute/path/to/example/dist/project.js --prompt '…'` from
-the input project to use the same editable example from elsewhere. The candidate
+the input project to use the same editable example from elsewhere. The
 CLI also includes each example's built-in name as a convenience. The host
 captures the initial directory and writes outputs outside it by default.
 Use `--config` for trusted JavaScript run configuration.

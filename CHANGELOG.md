@@ -3,9 +3,9 @@
 All notable changes to **murm** (`@luna-shi/murm`) are documented in this file.
 For a feature walkthrough of current source and the published release, see [Releases and main updates](docs/en/latest.md) ([中文版](docs/zh/latest.md)).
 
-## Unreleased
+## [0.3.0]
 
-Updates on `main` include OpenSandbox SDK 1.2.1, the `HarnessSession` contract, per-Agent session controls, and opt-in durable recovery.
+v0.3.0 includes OpenSandbox SDK 1.2.1, the `HarnessSession` contract, per-Agent session controls, and opt-in durable recovery.
 
 ### Added
 - **Unified `Harness` & `HarnessSession` contract**: Exported `createHarnessSession`, `HarnessRpcClient`, `runInput`, and the `Harness` / `HarnessContext` author contract from `@luna-shi/murm`, enabling the same Harness definition to run in-process, in the foreground CLI, and over JSONL RPC.
@@ -70,3 +70,5 @@ First public open-source release of `murm` as a single unified TypeScript SDK, C
 [0.2.0]: https://github.com/LuNa-shi/murm/releases/tag/v0.2.0
 [0.1.2]: https://github.com/LuNa-shi/murm/releases/tag/v0.1.2
 [0.1.0]: https://github.com/LuNa-shi/murm/releases/tag/v0.1.0
+
+[0.3.0]: https://github.com/LuNa-shi/murm/releases/tag/v0.3.0

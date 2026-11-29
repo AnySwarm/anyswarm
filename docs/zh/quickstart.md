@@ -9,7 +9,7 @@ order: 1
 
 `murm` 将 CLI 与 TypeScript SDK 打包在同一个安装包中，并在 [OpenSandbox](sandbox.md) 隔离沙箱中运行 Agent。你可以在 Linux 本机通过 Docker 一键启动 OpenSandbox，也可以接入团队已有的服务。
 
-本指南使用从当前源码构建的安装包。[已发布的 v0.2.0](latest.md#安装或升级到-v020)使用不同的宿主配置与 Worker 协议。
+本指南适用于 v0.3.0。[v0.2.0 的安装路径](latest.md#安装或升级到-v020)使用旧版宿主配置和 Worker 协议。
 
 ## 前置要求
 
@@ -35,6 +35,14 @@ sudo systemctl enable --now docker.service
 
 ## 1. 安装 murm
 
+### 安装公开发行版
+
+```bash
+(murm_installer=$(mktemp) && trap 'rm -f "$murm_installer"' 0 && curl -fsSL https://luna-shi.github.io/murm/install.sh -o "$murm_installer" && sh "$murm_installer")
+```
+
+该命令安装最新 GitHub Release，输出版本、CLI 路径、实际包根和安装来源。若安装器打印了 PATH 命令，请在当前 shell 执行。运行 `murm --version` 确认可用。需要固定 v0.3.0 下载和校验时，请参阅[版本页](latest.md#安装或升级到-v030)。
+
 ### 从源码构建并安装（`main`）
 
 在仓库根目录执行以下命令。流程分为三步：`npm ci` 安装依赖、`npm pack` 自动编译并打成发布压缩包、`npm install -g` 将 `murm` CLI 安装到 `$HOME/.local/bin`：
@@ -50,14 +58,6 @@ murm --version
 ```
 
 候选包可能和发行版显示同一个版本号。请记录提交号和 tarball 的 SHA-256。如果要在[独立示例项目](../../examples/README.md)中使用同一份 SDK，请保留生成的候选版 tarball。
-
-### 安装公开发行版
-
-```bash
-(murm_installer=$(mktemp) && trap 'rm -f "$murm_installer"' 0 && curl -fsSL https://luna-shi.github.io/murm/install.sh -o "$murm_installer" && sh "$murm_installer")
-```
-
-该命令安装最新 GitHub Release，输出版本、CLI 路径、实际包根和安装来源。若打印了 PATH 命令，请在当前 shell 执行。**v0.2.0** 请接着阅读[对应版本的发行说明](latest.md#安装或升级到-v020)。本页后续步骤使用源码候选包。
 
 ## 2. 准备 OpenSandbox 与 Worker
 
