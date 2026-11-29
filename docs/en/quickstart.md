@@ -38,7 +38,7 @@ If the Docker socket denies access, an administrator can run `sudo usermod -aG d
 ### Install a published release
 
 ```bash
-murm_install=$(curl -fsSL https://luna-shi.github.io/murm/install.sh) && sh -c "$murm_install"
+curl -fsSL https://luna-shi.github.io/murm/install.sh | sh
 ```
 
 This command installs the latest GitHub Release and reports the version, CLI path, package root, and archive source. Apply the printed PATH command if needed, then run `murm --version`. For the pinned v0.3.0 download and checksum, see the [release guide](latest.md#install-or-upgrade).

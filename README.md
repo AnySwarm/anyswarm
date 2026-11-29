@@ -47,7 +47,7 @@ Use Node.js 22.19+ and Git on Linux, with Docker Engine for local OpenSandbox. T
 
 ```sh
 # 1. Install the released CLI
-murm_install=$(curl -fsSL https://luna-shi.github.io/murm/install.sh) && sh -c "$murm_install"
+curl -fsSL https://luna-shi.github.io/murm/install.sh | sh
 # Apply the installer’s PATH command if needed.
 murm --version
 
