@@ -18,7 +18,11 @@ test('the installed Quickstart reads the README and reports the same result thro
   timeout: 150_000,
 }, async t => {
   const directory = await mkdtemp(join(tmpdir(), 'murm-quickstart-installed-'));
-  t.after(() => rm(directory, { recursive: true, force: true }));
+  let verified = false;
+  t.after(() => {
+    if (verified) return rm(directory, { recursive: true, force: true });
+    t.diagnostic(`Retained Quickstart evidence at ${directory}`);
+  });
   const heading = '# Hello from murm';
   await writeFile(join(directory, 'README.md'), heading + '\n');
   const model = 'gpt-5-mini';
@@ -88,6 +92,7 @@ test('the installed Quickstart reads the README and reports the same result thro
   assert.equal(trace.outcome.output, result.result.business.output);
   assert.equal(trace.outcome.cleanup, result.cleanup.status);
   assert.equal(trace.agents.length, 1);
+  verified = true;
 });
 
 for (const mode of ['released', 'sdk', 'rpc', 'foreground', 'foreground-questions'] as const) {
