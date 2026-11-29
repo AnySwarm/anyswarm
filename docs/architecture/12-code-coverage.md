@@ -295,7 +295,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
-| [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Run Core, Trace Viewer and website checks on pull requests and main | [07-run-configuration](07-run-configuration.md), [22-website](22-website.md) | `3ba0d8c78f8eeced5fce250ea7133c1c53ec0aeef63c91aacdde89be878ee550` |
+| [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Run Core, Trace Viewer and website checks on pull requests and main | [07-run-configuration](07-run-configuration.md), [22-website](22-website.md) | `4888bd709ea1d9bbc0c7a961317f26aec5dba65323c9a233c2ac5c57b23ebaeb` |
 
 ### cli (1)
 

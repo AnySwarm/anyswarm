@@ -34,10 +34,16 @@ run for that PR. Its jobs are `Core CI`, `Trace Viewer CI` and `Website CI`. Bra
 is configured separately in GitHub; the workflow itself does not establish
 those settings. The owner approves merges.
 
-**Core CI** checks the PR's whitespace, installs locked dependencies, runs
-`npm run typecheck` and runs `npm test`, including the architecture check. To
-reproduce the cold-cache sequence from the repository root, use a fresh cache
-and install the packed Core in a temporary consumer before running tests.
+**Core CI** checks the PR's whitespace, installs locked dependencies, and runs
+`npm run typecheck`. Edits limited to the top-level README, changelog and
+contributing guide, Markdown in `docs/`, or the independent `website/` build
+run the architecture and document link checker and the focused public installer
+tests. A PR compares its merge result with the base commit. A push compares
+the new tip with the previous tip. An unavailable base or changes outside the
+document and site paths select the full `npm test` suite.
+
+To reproduce the full cold-cache sequence from the repository root, use a fresh
+cache and install the packed Core in a temporary consumer before running tests.
 
 ```sh
 (
