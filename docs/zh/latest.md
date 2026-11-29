@@ -34,7 +34,7 @@ printf '%s\n' "$MURM_ROOT"
 npm ls -g --prefix "$prefix" @luna-shi/murm --depth=0
 ```
 
-在 v0.2.0 指南中填写 helper 路径或手动部署时，使用上面打印的实际包根。如果使用了官网安装器，请沿用安装器输出的包根。
+手动部署时，从上面打印的实际包根查找安装文件。如果使用了官网安装器，请沿用安装器输出的包根。通过 sudo 执行的 helper 必须由管理员安装，脚本及父目录都由 root 控制。
 
 在干净的 Debian 13.8 上，v0.2.0 指南的两项 sudo 检查通过后，Agent 仍启动失败。该发行版仍依赖管理员维护的严格本机隔离配置。首次运行请参阅[当前源码快速上手](quickstart.md)，该路径通过 OpenSandbox API 启动和清理 Agent。
 

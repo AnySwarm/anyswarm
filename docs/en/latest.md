@@ -34,7 +34,7 @@ printf '%s\n' "$MURM_ROOT"
 npm ls -g --prefix "$prefix" @luna-shi/murm --depth=0
 ```
 
-Use the printed package root for the helper paths and manual deployment in the v0.2.0 guide. If you used the website installer, use the package root it printed for your actual prefix.
+Use the printed package root to locate the package assets for manual deployment. If you used the website installer, use the root it printed for your actual prefix. An administrator must install any helper invoked through sudo in a root-controlled location, including its parent directories.
 
 A clean Debian 13.8 installation reproduced Agent startup failure after both sudo checks in the v0.2.0 guide passed. This release still requires an administrator-managed strict-local host setup. For a first local Run, use the [current-source Quickstart](quickstart.md), which uses OpenSandbox APIs for Agent startup and cleanup.
 
