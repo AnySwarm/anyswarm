@@ -295,7 +295,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
-| [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Run Core, Trace Viewer and website checks on pull requests and main | [07-run-configuration](07-run-configuration.md), [22-website](22-website.md) | `3ba0d8c78f8eeced5fce250ea7133c1c53ec0aeef63c91aacdde89be878ee550` |
+| [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Run Core, Trace Viewer and website checks on pull requests and main | [07-run-configuration](07-run-configuration.md), [22-website](22-website.md) | `4888bd709ea1d9bbc0c7a961317f26aec5dba65323c9a233c2ac5c57b23ebaeb` |
 
 ### cli (1)
 
@@ -546,7 +546,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [website/src/components/DomainStrip.astro](../../website/src/components/DomainStrip.astro) | Landing page application domains | [22-website](22-website.md) | `1e8bab190790fa616a8e68bb1cb15a99ec05a1cd7c64a9c3c10fd2d2a751b425` |
 | [website/src/components/GatewayDiagram.astro](../../website/src/components/GatewayDiagram.astro) | Responsive inline SVG trust-boundary diagram for the Host Gateway page showing Service Bridge, Model Gateway, and Sandbox firewall boundaries | [22-website](22-website.md) | `3235977493561653ea7d4507594ffff121dc36723758a816213f47c0c72054c1` |
 | [website/src/components/HarnessShowcase.astro](../../website/src/components/HarnessShowcase.astro) | Interactive selection and diagrams for the five Harnesses | [22-website](22-website.md) | `a47b024899257901b742b3020b73fdf1aee070050627d487a72135913d7eb217` |
-| [website/src/components/InstallBar.astro](../../website/src/components/InstallBar.astro) | Bilingual hero one-line install bar (CURL / NPM) with copy feedback | [22-website](22-website.md) | `2c76af07c5142d86d9e2da2515cc065e9ea09c7ea493a735f5f17d2873c9b111` |
+| [website/src/components/InstallBar.astro](../../website/src/components/InstallBar.astro) | Bilingual hero one-line install bar (CURL / NPM) with copy feedback | [22-website](22-website.md) | `5ae0c4e963c3accc431933c00365b0243fcdfe08c334e71f3c010edde41e4c58` |
 | [website/src/components/LandingPage.astro](../../website/src/components/LandingPage.astro) | Shared bilingual landing page component | [22-website](22-website.md) | `735c68db197b83c23153a43c64225c051a7e3242e8df4170b43f421b1db3b0e5` |
 | [website/src/components/MurmLogo.astro](../../website/src/components/MurmLogo.astro) | Shared murm wordmark and icon | [22-website](22-website.md) | `37deb2538a3c36ac773e086f3ac9efad5028e2ba106089473a854ec46bc5e48c` |
 | [website/src/components/MurmurationCanvas.astro](../../website/src/components/MurmurationCanvas.astro) | Animated landing page canvas | [22-website](22-website.md) | `f23420853eb2c6a78285f85cc40cb94d2875c6937bb2c629ad3d2123b86f3b1c` |

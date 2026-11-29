@@ -38,7 +38,7 @@ sudo systemctl enable --now docker.service
 ### 安装公开发行版
 
 ```bash
-(murm_installer=$(mktemp) && trap 'rm -f "$murm_installer"' 0 && curl -fsSL https://luna-shi.github.io/murm/install.sh -o "$murm_installer" && sh "$murm_installer")
+curl -fsSL https://luna-shi.github.io/murm/install.sh | sh
 ```
 
 该命令安装最新 GitHub Release，输出版本、CLI 路径、实际包根和安装来源。若安装器打印了 PATH 命令，请在当前 shell 执行。运行 `murm --version` 确认可用。需要固定 v0.3.0 下载和校验时，请参阅[版本页](latest.md#安装或升级到-v030)。

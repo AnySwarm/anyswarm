@@ -30,13 +30,36 @@ jobs:
       - name: Check pull request whitespace
         if: github.event_name == 'pull_request'
         run: git diff --check HEAD^1 HEAD
+      - name: Select Core test scope
+        id: scope
+        shell: bash
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          base=$PUSH_BEFORE
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base=HEAD^1
+          fi
+
+          scope=full
+          # A missing push base or a failed comparison keeps the full suite.
+          if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null &&
+            git diff --quiet --no-renames "$base" HEAD -- . \
+              ':(exclude)README.md' ':(exclude)CHANGELOG.md' ':(exclude)CONTRIBUTING.md' \
+              ':(exclude,glob)docs/**/*.md' ':(exclude)website'; then
+            scope=docs
+          fi
+          printf 'Core test scope: %s\n' "$scope"
+          printf 'scope=%s\n' "$scope" >> "$GITHUB_OUTPUT"
       - name: Start with a fresh npm cache
+        if: steps.scope.outputs.scope == 'full'
         run: |
           npm_cache=$(mktemp -d "$RUNNER_TEMP/murm-npm-cache.XXXXXXXX")
           printf 'npm_config_cache=%s\n' "$npm_cache" >> "$GITHUB_ENV"
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - name: Prepare npm cache for offline package tests
+        if: steps.scope.outputs.scope == 'full'
         run: |
           package_dir=$(mktemp -d)
           trap 'rm -rf -- "$package_dir"' EXIT
@@ -44,7 +67,14 @@ jobs:
           npm install --prefix "$package_dir/consumer" --prefer-offline --omit=dev --ignore-scripts --no-audit --no-fund "$package_dir"/*.tgz
           tar -xzf "$package_dir"/*.tgz -C "$package_dir" package/examples/harness-session/package.json
           npm install --prefix "$package_dir/package/examples/harness-session" --prefer-offline --no-save --ignore-scripts --no-audit --no-fund "$package_dir"/*.tgz
-      - run: npm test
+      - name: Run the full Core suite
+        if: steps.scope.outputs.scope == 'full'
+        run: npm test
+      - name: Check documentation and the public installer
+        if: steps.scope.outputs.scope == 'docs'
+        run: |
+          npm run docs:check
+          node --test --test-name-pattern='homepage install command|public installer' dist/test/murm-local-cli.test.js
 
   trace-viewer:
     name: Trace Viewer CI

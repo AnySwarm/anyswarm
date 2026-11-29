@@ -9,7 +9,7 @@ const { lang = 'en' } = Astro.props;
 const isZh = lang === 'zh';
 
 const COMMANDS = {
-  curl: `(murm_installer=$(mktemp) && trap 'rm -f "$murm_installer"' 0 && curl -fsSL https://luna-shi.github.io/murm/install.sh -o "$murm_installer" && sh "$murm_installer")`,
+  curl: `curl -fsSL https://luna-shi.github.io/murm/install.sh | sh`,
   npm: 'npm install -g --prefix "$HOME/.local" --ignore-scripts --allow-remote=root https://github.com/LuNa-shi/murm/releases/latest/download/luna-shi-murm.tgz && export PATH="$HOME/.local/bin:$PATH"',
 };
 

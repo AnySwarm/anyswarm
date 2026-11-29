@@ -14,7 +14,7 @@ const cli = fileURLToPath(new URL('../scripts/murm.js', import.meta.url));
 const setup = fileURLToPath(new URL('../../scripts/setup', import.meta.url));
 const installer = fileURLToPath(new URL('../../website/public/install.sh', import.meta.url));
 
-test('the homepage install command fails if the installer download returns 404', async t => {
+test('the homepage install command reports 404 without executing the response', async t => {
   const website = new URL('../../website/src/components/InstallBar.astro', import.meta.url);
   const source = await readFile(website, 'utf8').catch(() => null);
   if (!source) return t.skip('The website is outside the installed package.');
@@ -34,9 +34,15 @@ test('the homepage install command fails if the installer download returns 404',
   const { port } = server.address() as { port: number };
   const directory = await mkdtemp(join(tmpdir(), 'murm-download-404-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  await assert.rejects(promisify(execFile)('/bin/sh', ['-c', command.replace(
+  const localCommand = command.replace(
     'https://luna-shi.github.io/murm/install.sh', `http://127.0.0.1:${port}/install.sh`,
-  )], { env: { ...process.env, TMPDIR: directory }, timeout: 5_000 }), error => {
+  );
+  const options = { env: { ...process.env, TMPDIR: directory }, timeout: 5_000 };
+  const run = promisify(execFile);
+  const result = await run('/bin/sh', ['-c', localCommand], options);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /404/);
+  await assert.rejects(run('bash', ['-o', 'pipefail', '-c', localCommand], options), error => {
     const { code, stdout, stderr } = error as { code: number; stdout: string; stderr: string };
     assert.equal(code, 22);
     assert.equal(stdout, '');
