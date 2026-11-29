@@ -116,7 +116,7 @@ murm trace --root ./runs --port 8787 --open
 
 From your local machine, reuse the SSH destination and options you used to sign in. For example, if you connect with `ssh -p 2222 dev@vm-host`, use `ssh -p 2222 -N -L 8787:127.0.0.1:8787 dev@vm-host`, then open `http://127.0.0.1:8787`. In **Files & results**, check the business result and cleanup status for the same Run.
 
-To exercise real collaboration, run the [two-Agent SDK Harness](first-harness.md) on a real model. Verify the publisher and writer are different Agents, the writer reads the published reference through the Handoff Service, the checked delivery reflects your terminal reply, and cleanup completes.
+Use the same model to [verify parent-child delegation](harnesses/subagents.md#verify-parent-child-delegation) in Trace Viewer. The [two-Agent SDK Harness](first-harness.md) also checks a Service handoff and a delivery file that reflects your terminal reply.
 
 ## Next steps
 

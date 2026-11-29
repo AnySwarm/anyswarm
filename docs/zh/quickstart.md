@@ -116,7 +116,7 @@ murm trace --root ./runs --port 8787 --open
 
 在客户端复用原本能登录的 SSH 目标与连接选项。比如原来用 `ssh -p 2222 dev@vm-host` 登录，就执行 `ssh -p 2222 -N -L 8787:127.0.0.1:8787 dev@vm-host`，再打开 `http://127.0.0.1:8787`。在 **Files & results** 中核对同一次 Run 的业务结果与清理状态。
 
-要验收实际协作，请用真实模型运行[双 Agent SDK Harness](first-harness.md)，核对发布者和写入者为不同 Agent、写入者通过 Handoff Service 读取已发布的引用、检查通过的交付文件包含你的终端回复，并确认清理完成。
+沿用同一模型，在 Trace Viewer [验收父子 Agent 委派](harnesses/subagents.md#验收父子-agent-委派)。[双 Agent SDK Harness](first-harness.md) 还可以验收 Service 交接，并核对交付文件包含你的终端回复。
 
 ## 下一步
 

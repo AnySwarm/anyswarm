@@ -15,6 +15,7 @@ order: 16
 - 原生 Pi Worker 支持每 Agent Session 的配置、结构化 context、有界查询、重试和队列控制，以及压缩决策。
 - [第一个 SDK Harness](first-harness.md)介绍如何用固定安装包运行、验证双 Agent 交接。候选 CLI 提供 `murm --version`、setup 连接与耗时报告，以及基于 Schema 的 Service 调用示例和参数诊断。
 - [快速上手](quickstart.md)的安装器输出实际包根，下载失败时返回非零状态。本地 setup 构建缺失或不兼容的内置 Worker，并保留失败自检的证据。Trace Viewer 显示匹配的项目 Run 的业务结果和清理状态。
+- Harness 操作超时时，Run 报告保留失败代码和已确认的 Runtime 清理回执。
 
 - 新增可选的 Runtime 恢复、带游标的 Worker 事件及固定版本的 OpenSandbox Kubernetes 部署模板。真实集群容量尚未验证。
 - SDK 包根公开 Harness 作者契约。Subagents、TaskPool、PeerMesh、Lead–Worker 和 Substrate 可从同一份候选包安装，在各自目录构建和启动。
