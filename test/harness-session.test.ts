@@ -443,6 +443,25 @@ test('a trusted source cancelled during target refresh is never published as pen
   }
 });
 
+test('Session preserves the work deadline failure and confirmed Runtime cleanup', async t => {
+  const cwd = await mkdtemp(join(tmpdir(), 'murm-work-timeout-'));
+  const outputRoot = await mkdtemp(join(tmpdir(), 'murm-work-timeout-report-'));
+  t.after(() => Promise.all([cwd, outputRoot].map(path => rm(path, { recursive: true, force: true }))));
+  const receipt = { runtimeId: 'deadline-runtime', cleanup: 'complete', agents: [], pending: [] };
+  const timeout = new DOMException('Harness work reached its deadline', 'TimeoutError');
+  const session = createHarnessSession({ id: 'work-timeout', apiVersion: 1, run: context => context.runWithRuntime({
+    createRuntime() { return { id: receipt.runtimeId, async close() { return receipt; } }; },
+    run() { throw timeout; },
+  }) }, { outputRoot });
+  await session.start({ cwd, prompt: 'Preserve the work deadline evidence' }, { requestId: 'start' });
+  const report = (await session.completion)!;
+  assert.equal(report.outcome, 'failed');
+  assert.equal(report.reason, 'HARNESS_OPERATION_TIMEOUT');
+  assert.deepEqual(report.result.businessFailure, { code: 'HARNESS_OPERATION_TIMEOUT', message: timeout.message });
+  assert.deepEqual(report.cleanup, { status: 'complete', receipt, pending: [] });
+  assert.equal(JSON.parse(await readFile(report.reportPath!, 'utf8')).reason, report.reason);
+});
+
 test('Session saves an unconfirmed close and never runs late reconciliation', { timeout: 3_000 }, async t => {
   const cwd = await mkdtemp(join(tmpdir(), 'murm-close-late-'));
   const outputRoot = await mkdtemp(join(tmpdir(), 'murm-close-late-report-'));

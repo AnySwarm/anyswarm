@@ -22,27 +22,23 @@ This page describes the published v0.2.0 artifact. The [current-source Quickstar
 
 ## Install or upgrade
 
-Prepare the [v0.2.0 host requirements](#host-requirements), then install the global CLI from the latest GitHub Release. If the installer prints a PATH command, run it before `murm setup`.
+Install the pinned v0.2.0 archive with npm. Its CLI predates `murm --version`, so use npm to verify what installed.
 
 ```bash
-curl -fsSL https://luna-shi.github.io/murm/install.sh | sh
-murm setup
-```
-
-Or install directly with npm:
-
-```bash
-# Global CLI (tracks latest release)
-npm install -g --prefix "$HOME/.local" --ignore-scripts --allow-remote=root \
-  https://github.com/LuNa-shi/murm/releases/latest/download/luna-shi-murm.tgz
-export PATH="$HOME/.local/bin:$PATH"
-
-# Project SDK dependency (pinned to v0.2.0)
-npm install --ignore-scripts --allow-remote=root \
+prefix="$HOME/.local"
+npm install -g --prefix "$prefix" --ignore-scripts --allow-remote=root \
   https://github.com/LuNa-shi/murm/releases/download/v0.2.0/luna-shi-murm-0.2.0.tgz
+export PATH="$prefix/bin:$PATH"
+MURM_ROOT="$(npm root -g --prefix "$prefix")/@luna-shi/murm"
+printf '%s\n' "$MURM_ROOT"
+npm ls -g --prefix "$prefix" @luna-shi/murm --depth=0
 ```
 
-> With npm 12+, reinstalls from a lockfile containing a GitHub Release tarball URL also require `--allow-remote=root` (for example `npm ci --allow-remote=root`).
+Use the printed package root to locate the package assets for manual deployment. If you used the website installer, use the root it printed for your actual prefix. An administrator must install any helper invoked through sudo in a root-controlled location, including its parent directories.
+
+A clean Debian 13.8 installation reproduced Agent startup failure after both sudo checks in the v0.2.0 guide passed. This release still requires an administrator-managed strict-local host setup. For a first local Run, use the [current-source Quickstart](quickstart.md), which uses OpenSandbox APIs for Agent startup and cleanup.
+
+For a project SDK dependency, use the same pinned archive URL without `-g` and `--prefix`. npm 12+ requires `--allow-remote=root` when a lockfile contains the GitHub Release tarball URL.
 
 ## What's included in v0.2.0
 

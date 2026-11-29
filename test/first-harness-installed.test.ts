@@ -1,14 +1,99 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { tmpdir } from 'node:os';
+import { promisify } from 'node:util';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
 import { createServer } from 'node:http';
 import test from 'node:test';
 import { streamResponse } from '../scripts/local-setup-upstream.js';
+
+const installedCli = process.env.MURM_RELEASE_CLI;
+test('the installed Quickstart reads the README and reports the same result through Trace Viewer', {
+  skip: !installedCli && 'Set MURM_RELEASE_CLI to the installed murm binary',
+  timeout: 150_000,
+}, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'murm-quickstart-installed-'));
+  let verified = false;
+  t.after(() => {
+    if (verified) return rm(directory, { recursive: true, force: true });
+    t.diagnostic(`Retained Quickstart evidence at ${directory}`);
+  });
+  const heading = '# Hello from murm';
+  await writeFile(join(directory, 'README.md'), heading + '\n');
+  const model = 'gpt-5-mini';
+  let arrivals = 0;
+  let upstreamError: unknown;
+  const modelServer = createServer(async (request, response) => {
+    try {
+      assert.equal(request.url, '/v1/responses');
+      let bytes = '';
+      for await (const chunk of request) {
+        bytes += chunk;
+        assert.ok(bytes.length < 2 * 1024 * 1024);
+      }
+      const body = JSON.parse(bytes);
+      assert.equal(body.model, model);
+      const arrival = ++arrivals;
+      assert.ok(arrival <= 2);
+      const read = arrival === 1;
+      if (!read) {
+        const result = body.input.find(row => row.type === 'function_call_output' && row.call_id === 'call_read');
+        assert.equal(result?.output?.trim(), heading);
+      }
+      const item = read
+        ? { type: 'function_call', id: 'fc_read', call_id: 'call_read', name: 'read',
+          arguments: JSON.stringify({ path: 'README.md' }) }
+        : { type: 'message', id: 'msg_result', role: 'assistant', status: 'completed',
+          content: [{ type: 'output_text', text: heading, annotations: [] }] };
+      response.writeHead(200, { 'content-type': 'text/event-stream' });
+      response.end(streamResponse(model, arrival, item));
+    } catch (error) {
+      upstreamError ??= error;
+      response.writeHead(400).end();
+    }
+  });
+  modelServer.listen(0, '127.0.0.1');
+  await once(modelServer, 'listening');
+  t.after(() => { modelServer.closeAllConnections(); modelServer.close(); });
+  const address = modelServer.address();
+  assert.ok(address && typeof address !== 'string');
+  const { stdout } = await promisify(execFile)(installedCli!, [
+    '--harness', 'subagents', '--prompt', 'Read README.md and report its heading.', '--output-dir', './runs',
+  ], { cwd: directory, timeout: 105_000, env: { ...process.env,
+    MURM_MODEL_ID: model, MURM_MODEL_URL: `http://127.0.0.1:${address.port}/v1/responses`, MURM_MODEL_PROTOCOL: 'responses',
+  } });
+  assert.ifError(upstreamError);
+  assert.equal(arrivals, 2);
+  const { result } = JSON.parse(stdout);
+  assert.equal(result.outcome, 'completed');
+  assert.equal(result.result.business.output, heading);
+  assert.equal(result.cleanup.status, 'complete');
+  assert.deepEqual(await ownedContainers(result.result.runtimeId), []);
+
+  const viewer = spawn(installedCli!, ['trace', '--root', './runs', '--port', '0'], {
+    cwd: directory, stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  const closed = once(viewer, 'close');
+  t.after(async () => { viewer.kill(); await closed; });
+  const lines = createInterface({ input: viewer.stdout });
+  const [line] = await once(lines, 'line', { signal: AbortSignal.timeout(5_000) });
+  const url = line.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0];
+  assert.ok(url);
+  const id = encodeURIComponent(`${result.runId}/${result.result.runtimeId}`);
+  const response = await fetch(`${url}/api/runs/${id}`, { signal: AbortSignal.timeout(5_000) });
+  assert.equal(response.status, 200);
+  const trace = await response.json();
+  assert.equal(trace.outcome.status, result.outcome);
+  assert.equal(trace.outcome.output, result.result.business.output);
+  assert.equal(trace.outcome.cleanup, result.cleanup.status);
+  assert.equal(trace.agents.length, 1);
+  verified = true;
+});
 
 for (const mode of ['released', 'sdk', 'rpc', 'foreground', 'foreground-questions'] as const) {
   const directory = mode === 'released' ? process.env.MURM_FIRST_HARNESS_DIRECTORY : process.env.MURM_FIRST_HARNESS_CANDIDATE_DIRECTORY;

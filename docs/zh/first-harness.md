@@ -13,6 +13,8 @@ order: 4
 
 完成 [v0.2.0 宿主要求](latest.md#宿主机要求)，包括 Landlock ABI 5+、本机 rootful Docker 和文档中的免交互 sudo 设置。Ubuntu 24.04 默认内核缺少 ABI 5。
 
+v0.2.0 需要管理员预先配置严格本机隔离。干净 Debian 13.8 上出现过文档中的 sudo 检查通过、Agent 仍启动失败的情况。新宿主机请走本页的候选包路径。
+
 ```bash
 mkdir -p "$HOME/murm-first-harness" && cd "$HOME/murm-first-harness"
 curl -fLO https://github.com/LuNa-shi/murm/releases/download/v0.2.0/luna-shi-murm-0.2.0.tgz

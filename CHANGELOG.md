@@ -15,7 +15,8 @@ For a feature walkthrough of the current release, see [What's New (v0.2.0)](docs
 - Local and remote connections use the official OpenSandbox SDK 1.2.1. Setup saves connection settings, and each Runtime serves Bridge and Model Gateway through one callback address.
 - Remove built-in `local-docker`, exact byte/inode quotas and host shared mounts. IP and port allowlists require OpenSandbox dns+nft. Upgrade the Controller and Worker to Worker protocol v2 together.
 - The SDK accepts an external Sandbox Provider through `createSandbox`. Setup, doctor and built-in configurations share connection defaults. The infrastructure probe supports Pi and Codex.
-- The CLI installer falls back to a home-directory prefix when the global npm prefix is unwritable. Local setup builds a missing built-in Worker directly from the installed package. Setup also identifies failed OpenSandbox image pulls and explains how to retry a build with a mirrored Node base image.
+- The CLI installer retains download failures, identifies the effective package root and accepts a staged archive via `--archive`. Local setup builds missing or incompatible built-in Workers from the installed package and retains private startup diagnostics after a failed probe. Trace Viewer shows the matching Quickstart Run’s business result and uses the user's existing SSH destination for forwarding guidance.
+- Harness operation timeouts retain the failure code and confirmed Runtime cleanup in the Run report.
 - Add opt-in durable Runtime allocation ownership, same-host recovery, cleanup-only `murm recover`, dynamic Service restoration, epoch-fenced Worker control, bounded cursor long polling, operation queues and end-to-end Worker event probes.
 - Add a pinned official Kubernetes deployment recipe and bounded 2/8/32/128/1,024 capacity tooling. All real cluster tiers remain `not-run`; no cluster capacity or automatic Controller failover is claimed.
 

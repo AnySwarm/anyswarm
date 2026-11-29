@@ -24,6 +24,28 @@ murm --harness subagents --prompt "Fix the parser using the project tests"
 
 Subagents sends your prompt to `/root` and seeds each Sandbox with the captured project tree (separate isolated directories per Agent). In `--mode rpc`, follow-up user inputs route directly to `/root`. See the sections below for the `collaboration` Service protocol, mailbox controller, and source-level embedding.
 
+### Verify parent-child delegation
+
+With the same model configuration, run this check in a fresh project directory.
+The child spawn Service call allows up to 60 seconds within the default 120-second Run work deadline. For a slower host, set `workTimeoutMs` in your Subagents configuration and pass the file with `murm --config`.
+
+```bash
+mkdir -p murm-delegation-check && cd murm-delegation-check
+printf '# Release checklist\n' > README.md
+prompt=$(cat <<'PROMPT'
+Delegate the README heading check to one child and report the exact heading the child returns. Let the child read the file. Use the bash tool with a 75 second tool timeout for each command. First run:
+swarm collaboration spawn_agent --task-name reviewer --message 'Use the read tool to read README.md and return its exact first heading.' --fork-turns none --request-id reviewer-start --timeout-ms 65000
+After spawn succeeds, run:
+printf '{"timeout_ms":60000}\n' | swarm collaboration wait_agent --stdin --request-id wait-reviewer --timeout-ms 65000
+Wait for the reviewer result before reporting the heading.
+PROMPT
+)
+murm --harness subagents --prompt "$prompt" --output-dir ./runs
+murm trace --root ./runs --port 8787 --open
+```
+
+In Trace Viewer, check that `/root` spawned `/root/reviewer` and the child's `read` tool returned `# Release checklist`. Open the root's `wait_agent` Service call to confirm it received the child's result. The CLI should report that heading and `cleanup.status: "complete"`.
+
 ## 1. Registered Service (`collaboration`)
 
 Subagents registers one domain-specific **`collaboration` Service** ([collaboration-service.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/collaboration-service.ts)) that addresses every team member by hierarchical path (`/root`, `/root/reviewer`, `/root/reviewer/parser`):

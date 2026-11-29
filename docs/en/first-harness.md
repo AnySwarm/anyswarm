@@ -13,6 +13,8 @@ A publisher reads a reference from its workspace and asks you where to send it. 
 
 Complete the [v0.2.0 host requirements](latest.md#host-requirements), including Landlock ABI 5+, local rootful Docker and the documented non-interactive sudo setup. The default Ubuntu 24.04 kernel does not provide ABI 5.
 
+Run v0.2.0 on an administrator-prepared strict-local host. On a fresh Debian 13.8 installation the documented sudo checks passed while Agent startup failed. For a first Run on a new host, use the candidate branch of this guide.
+
 ```bash
 mkdir -p "$HOME/murm-first-harness" && cd "$HOME/murm-first-harness"
 curl -fLO https://github.com/LuNa-shi/murm/releases/download/v0.2.0/luna-shi-murm-0.2.0.tgz
@@ -28,7 +30,7 @@ Use the same Docker context for setup and the example. This archive uses explici
 
 ### Candidate built from current docs
 
-If you are testing a candidate, obtain its exact tarball and checksum from the candidate provider. Set `MURM_SDK_ARCHIVE` to the tarball's absolute path, verify the checksum, and run the remaining steps in a new empty directory. Leave `MURM_LEGACY_020` unset. A candidate may retain the previous manifest version during development, so record the archive SHA-256 as well as the version. For a repository build, use the [source Quickstart](quickstart.md#option-b-build-and-install-from-source-main) to generate an archive.
+If you are testing a candidate, obtain its exact tarball and checksum from the candidate provider. Set `MURM_SDK_ARCHIVE` to the tarball's absolute path, verify the checksum, and run the remaining steps in a new empty directory. Leave `MURM_LEGACY_020` unset. A candidate may retain the previous manifest version during development, so record the archive SHA-256 as well as the version. For a repository build, use the [source Quickstart](quickstart.md#build-and-install-from-source-main) to generate an archive.
 
 ## 2. Install and connect
 

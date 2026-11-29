@@ -14,6 +14,8 @@ All notable changes to **murm** (`@luna-shi/murm`) are tracked here and in the r
 - `createHarnessSession` and `HarnessRpcClient` expose one run contract for the seven built-in Harnesses. Subagents can keep Root available across turns, TaskPool routes feedback to the current fenced Execution, and PeerMesh accepts directed batches and controlled member stop.
 - Native Pi Worker Sessions expose per-Agent configuration, structured context, bounded inspection, retry and queue controls, and compaction decisions.
 - Follow the [first SDK Harness](first-harness.md) to run a verified two-Agent handoff from an installed archive. The candidate CLI adds `murm --version`, setup connection and timing reports, and schema-derived Service help and input diagnostics.
+- The [Quickstart](quickstart.md) installer reports its actual package root and returns download errors. Local setup builds missing or incompatible built-in Workers and preserves failed probe evidence. Trace Viewer shows the matching project Run’s business outcome and cleanup.
+- Harness operation timeouts retain the failure code and confirmed Runtime cleanup in the Run report.
 
 - Add opt-in Runtime recovery, cursor-based Worker events and a pinned OpenSandbox Kubernetes deployment recipe. All real cluster capacity tiers remain unverified.
 - The SDK root exports the Harness author contract. Subagents, TaskPool, PeerMesh, Lead–Worker and Substrate build and start in their own directories from the same candidate archive.
@@ -23,7 +25,6 @@ All notable changes to **murm** (`@luna-shi/murm`) are tracked here and in the r
 - Local and remote connections use the official OpenSandbox SDK 1.2.1. Setup saves connection settings, and each Runtime serves Bridge and Model Gateway through one callback address.
 - Remove built-in `local-docker`, exact byte/inode quotas and host shared mounts. IP and port allowlists require OpenSandbox dns+nft. Upgrade the Controller and Worker to Worker protocol v2 together.
 - The SDK accepts an external Sandbox Provider through `createSandbox`. Setup, doctor and built-in configurations share connection defaults. The infrastructure probe supports Pi and Codex.
-- The CLI installer falls back to a home-directory prefix when the global npm prefix is unwritable. Local setup builds a missing built-in Worker directly from the installed package. Setup also identifies failed OpenSandbox image pulls and explains how to retry a build with a mirrored Node base image.
 
 ## v0.2.0 — 2026-11-27
 
