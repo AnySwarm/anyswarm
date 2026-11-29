@@ -7,12 +7,6 @@ order: 10
 
 **Subagents** models a hierarchical team where a lead Agent (`/root`) breaks down work, spawns named child Agents recursively (up to `maxDepth`), steers busy children without waking idle ones, and integrates child results. Source: [examples/subagents](https://github.com/LuNa-shi/murm/tree/main/examples/subagents).
 
-## Harness Session
-
-The module default-exports a `Harness`. The SDK Session, explicit foreground and RPC all use that definition. The Harness owns the domain workflow and resource cleanup. [Harness authoring guide](../first-harness.md)
-
-Use `--lifetime interactive` to retain Root across replies. The public Session accepts Root text or `{ text, mode }`. Root Agent controls also support structured context and expose the currently allowed settings and operations in `describe()`. Interrupt fences the old execution while children can finish. Child results that arrive after interruption stay in the inbox until the next explicit Root input. With `--interaction questions`, the Agent can call `swarm service invoke user-interaction ask` for an authorized question.
-
 ## Quick run (CLI)
 
 With `MURM_MODEL_URL` and `MURM_MODEL_TOKEN` configured (see [Quickstart](../quickstart.md)), run Subagents directly against any project directory:
@@ -22,11 +16,19 @@ cd my-project
 murm --harness subagents --prompt "Fix the parser using the project tests"
 ```
 
-Subagents sends your prompt to `/root` and seeds each Sandbox with the captured project tree (separate isolated directories per Agent). In `--mode rpc`, follow-up user inputs route directly to `/root`. See the sections below for the `collaboration` Service protocol, mailbox controller, and source-level embedding.
+Subagents sends your prompt to `/root` and seeds each Sandbox with the captured project tree (separate isolated directories per Agent). In `--mode rpc`, follow-up user inputs route directly to `/root`. See the sections below for its interactive session controls, `collaboration` Service protocol, mailbox controller, and source-level embedding.
+
+## Interactive session and controls
+
+The Subagents module default-exports a standard `Harness` (see [Your First SDK Harness](../first-harness.md)) shared across SDK `createHarnessSession`, explicit foreground CLI, and JSONL RPC, owning both workflow coordination and resource cleanup:
+
+- **Continuous conversation (`--lifetime interactive`)**: keeps `/root` alive across replies, accepts plain text or `{ text, mode }` inputs, and exposes currently permitted settings and structured context controls via `describe()`.
+- **Safe interruption**: interrupting `/root` fences its previous execution while allowing active children to finish; child results arriving after an interrupt stay queued in the inbox until the next explicit user input.
+- **User questions (`--interaction questions`)**: when enabled, Agents can invoke `swarm service invoke user-interaction ask` to pose authorized questions to the client.
 
 ## 1. Registered Service (`collaboration`)
 
-Subagents registers one domain-specific **`collaboration` Service** ([collaboration-service.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/collaboration-service.ts)) that addresses every team member by hierarchical path (`/root`, `/root/reviewer`, `/root/reviewer/parser`):
+Subagents registers one domain-specific **`collaboration` Service** ([collaboration-service.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/services/collaboration-service.ts)) that addresses every team member by hierarchical path (`/root`, `/root/reviewer`, `/root/reviewer/parser`):
 
 | Operation | Key arguments | Host behavior |
 | --- | --- | --- |
@@ -53,7 +55,7 @@ swarm collaboration wait_agent --timeout-ms 60000 --request-id wait-reviewer
 
 ## 2. How the controller coordinates delivery
 
-The [controller](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/controller.ts) serializes operations per member, offers notices without waking idle members, and forwards child outcomes to their direct parent. The following excerpts illustrate that flow; the complete controller also owns admission, retries and shutdown:
+The [controller](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/harness/controller.ts) serializes operations per member, offers notices without waking idle members, and forwards child outcomes to their direct parent. The following excerpts illustrate that flow; the complete controller also owns admission, retries and shutdown:
 
 ```ts
 // 1. Offer a message to a member: wake an active wait_agent first, else steer only if running
@@ -107,9 +109,11 @@ const unsubscribe = runtime.onEvent((event) => {
 
 When a user sends a prompt to `/root` (or a parent calls `followup_task`), `submit()` first reconciles any `unknown` inbox deliveries, freezes all `pending` messages into the input JSON batch, and delivers them with `wakeIfIdle: true`.
 
-## 3. Shared workspace closeout safety
+## 3. Shared workspace closeout safety (custom Provider)
 
-By default, every member gets a private working directory and children return findings or patches as messages. When `config.workspace` mounts one shared `read-write` workspace across `/root` and children and `/root` has a `collect` spec, [examples/subagents/main.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/main.ts) stops all child writers **before** calling `runtime.close()` so Root's collected files are guaranteed quiescent:
+Under the default OpenSandbox backend, every member always gets its own private working directory and children report findings or patches as messages (the built-in OpenSandbox provider does not mount live shared `read-write` workspaces across containers).
+
+When using a custom trusted `SandboxProvider` that declares shared-workspace support — mounting one `read-write` workspace across `/root` and children with a `collect` spec on `/root` — [examples/subagents/main.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/main.ts) stops all child writers **before** calling `runtime.close()` so Root's collected files are guaranteed quiescent:
 
 ```ts
 if (sharedWriters && collect && !sharedDeliveryUnverified) {
@@ -128,13 +132,13 @@ If any child writer fails to confirm `execution === 'stopped'`, the harness appe
 
 ## 4. Programmatic & CLI usage
 
-From a built checkout, configure your model endpoint (the Subagents config defaults to `DEFAULT_WORKER_IMAGE`, i.e. `ghcr.io/luna-shi/murm-worker:0.2.0`, and accepts `MURM_WORKER_IMAGE` or `MURM_SUBAGENTS_IMAGE` to override it), then use the one-shot or interactive launcher. The [example README](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/README.md) covers OpenSandbox setup and optional host settings:
+From a built checkout, configure your model endpoint (the Subagents config defaults to the matching `DEFAULT_WORKER_IMAGE` and accepts `MURM_WORKER_IMAGE` or `MURM_SUBAGENTS_IMAGE` to override it), then use the one-shot or interactive launcher. The [example README](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/README.md) covers OpenSandbox setup and optional host settings:
 
 ```bash
 export MURM_MODEL_URL='https://your-model-endpoint/v1/responses'
 export MURM_MODEL_TOKEN='your-bearer-token'
-# Optional: override the default prebuilt Worker image (ghcr.io/luna-shi/murm-worker:0.2.0)
-# export MURM_WORKER_IMAGE='ghcr.io/luna-shi/murm-worker:0.2.0'
+# Optional: override the default prebuilt Worker image
+# export MURM_WORKER_IMAGE='ghcr.io/luna-shi/murm-worker:<tag>'
 
 node dist/examples/subagents/main.js dist/examples/subagents/config.js \
   'Split this task into two independent checks and summarize the results.'
@@ -167,6 +171,6 @@ The low-level factory does not apply the CLI work deadline to every custom host 
 ## Source files
 
 - Entry point & interactive CLI: [examples/subagents/main.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/main.ts)
-- Controller, mailbox & interrupt recovery: [examples/subagents/harness/controller.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/controller.ts)
-- `collaboration` Service manifest: [examples/subagents/services/collaboration-service.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/collaboration-service.ts)
+- Controller, mailbox & interrupt recovery: [examples/subagents/harness/controller.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/harness/controller.ts)
+- `collaboration` Service manifest: [examples/subagents/services/collaboration-service.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/services/collaboration-service.ts)
 - Setup & verification notes: [examples/subagents/README.md](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/README.md) · [ProgramBench `fd` run record](https://github.com/LuNa-shi/murm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-10-issue199-fd.md)

@@ -9,13 +9,13 @@ const { lang = 'en' } = Astro.props;
 const isZh = lang === 'zh';
 const items = isZh
   ? [
-      { kicker: '01 / MINIMAL', title: '极简内核', desc: '像 Pi 一样克制，只保留最正交的运行原语' },
-      { kicker: '02 / EXTENSIBLE', title: '灵活可扩展', desc: '随时切换或自定义协作结构，不改底层引擎' },
+      { kicker: '01 / MINIMAL', title: '极简内核', desc: '克制精简的核心原语，只负责隔离、通信与归档' },
+      { kicker: '02 / EXTENSIBLE', title: '灵活可扩展', desc: '随时切换或自定义协作拓扑，无需改动底层引擎' },
       { kicker: '03 / TRANSPARENT', title: '全链路透明', desc: '内置轨迹回放，跨 Agent 问题一眼定位' },
     ]
   : [
-      { kicker: '01 / MINIMAL', title: 'Minimal core', desc: 'Small, orthogonal runtime primitives — like Pi' },
-      { kicker: '02 / EXTENSIBLE', title: 'Easy to extend', desc: 'Change collaboration structure without rewrites' },
+      { kicker: '01 / MINIMAL', title: 'Minimal core', desc: 'A small, composable set of primitives — no framework bloat' },
+      { kicker: '02 / EXTENSIBLE', title: 'Easy to extend', desc: 'Swap or customize agent topologies without touching the core' },
       { kicker: '03 / TRANSPARENT', title: 'Full transparency', desc: 'Built-in trace replay to pinpoint every issue' },
     ];
 ---

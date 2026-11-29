@@ -5,9 +5,9 @@ section: REFERENCE
 order: 13
 ---
 
-The excerpts below cover the main public type families in `@luna-shi/murm`. The complete declarations live in [Core types](https://github.com/LuNa-shi/murm/blob/main/src/core/types.ts), [Service types](https://github.com/LuNa-shi/murm/blob/main/src/core/service-types.ts), [backend configuration](https://github.com/LuNa-shi/murm/blob/main/src/core/backend-config.ts), [executor adapters](https://github.com/LuNa-shi/murm/blob/main/src/core/executor-adapter.ts), [file policy](https://github.com/LuNa-shi/murm/blob/main/src/core/file-policy.ts), [model transport](https://github.com/LuNa-shi/murm/blob/main/src/core/model-transport.ts), and [default Worker image](https://github.com/LuNa-shi/murm/blob/main/src/core/worker-image.ts). For guided walkthroughs, start with [Runtime](../runtime.md) and [Build a Swarm Harness](../build-your-harness.md).
+The excerpts below cover the main public type families in `@luna-shi/murm`. The complete declarations live in [Core types](https://github.com/LuNa-shi/murm/blob/main/src/core/types.ts), [Service types](https://github.com/LuNa-shi/murm/blob/main/src/core/service-types.ts), [backend configuration](https://github.com/LuNa-shi/murm/blob/main/src/core/backend-config.ts), [executor adapters](https://github.com/LuNa-shi/murm/blob/main/src/core/executor-adapter.ts), [file policy](https://github.com/LuNa-shi/murm/blob/main/src/core/file-policy.ts), [model transport](https://github.com/LuNa-shi/murm/blob/main/src/core/model/model-transport.ts), and [default Worker image](https://github.com/LuNa-shi/murm/blob/main/src/core/worker-image.ts). For guided walkthroughs, start with [Runtime](../runtime.md) and [Build a Swarm Harness](../build-your-harness.md).
 
-Import public values (`createSandbox`, `resolveSandboxConnection`, `createRuntime`, `recoverRuntime`, `createPiExecutor`, `createCodexExecutor`, `createExecutorAdapter`, `EXECUTOR_ADAPTER_PROTOCOL`, `getExecutorCapabilities`, `DEFAULT_WORKER_IMAGE`, `workerImageFor`, `ServiceRegistry`, `createInProcessAdapter`, `createHttpJsonAdapter`) and public types from `@luna-shi/murm`. The declarations cover Runtime, files, receipts, Sandbox and the Service author boundary.
+All public values (see the full list in [SDK & API Reference](./api.md#public-package-exports)) and public types are imported from `@luna-shi/murm`. The declarations below cover Runtime, files, receipts, Sandbox, Service, and HarnessSession author boundaries.
 
 ## Runtime, Profile, FileTree and events
 
@@ -356,7 +356,7 @@ export interface RuntimeFiles {
 
 ## Sandbox and Runtime connection
 
-`endpointHost` and `isolation` remain in this migration type so existing callers receive an explicit validation error. The built-in Provider rejects endpoint rewriting and legacy exact Workspace quotas before allocation. Use the [Sandbox migration table](../sandbox.md#resource-and-migration-boundaries) when updating old configurations.
+`endpointHost` and `isolation` remain in this migration type so legacy callers receive an explicit validation error. The built-in Provider rejects endpoint rewriting and legacy exact Workspace quotas before allocation. Use the [Sandbox migration table](../sandbox.md#4-resources-and-migration-from-v020) when updating old configurations.
 
 ```ts
 declare const sandboxBrand: unique symbol;
@@ -503,12 +503,11 @@ import type { CreateRuntimeOptions, RecoverRuntimeOptions } from "@luna-shi/murm
 // restoreService?(definition: RuntimeServiceDefinition): Promise<ServiceRegistration | undefined>;
 ```
 
-Defaults and restoration requirements are in [Runtime](../runtime.md#durable-recovery-and-kubernetes).
+Defaults and restoration requirements are in [Runtime durable recovery](../runtime.md#6-durable-recovery-and-kubernetes).
 
 ## HarnessSession types
 
-`Harness` and `HarnessContext` are the author contracts. `HarnessSessionOptions` configures one instance, and `HarnessDescriptor` and `HarnessState` describe available actions and observed Run state. `HarnessEvent` distinguishes snapshots, state changes, questions, operation receipts, live events and the final result. `HarnessAgents` returns Runtime query results and Agent control receipts. A controller can attach `harnessEffects` alongside its `core` receipt. `HarnessResult` retains the outcome, artifact and cleanup evidence, submitted operations and terminal questions.
-
-`HarnessQuestionRequest` specifies text, choice or confirm. Choice uses stable option IDs. Text and choice answers are strings, and confirm takes a boolean. `HarnessQuestionSource` binds the question to a Run-owned source, with cancellation and optional authority checks.
-
-`HarnessDispatchRequest` carries the caller's `requestId`, the bounded Runtime `operationId` and the Run `signal` for input, control and reconciliation callbacks. Reuse the operation ID when querying the original Runtime receipt. `HarnessRuntimeRunOptions` describes the owned Runtime factory, business callback, optional `afterClose` verification and cleanup timeout for `context.runWithRuntime`.
+- **Contracts & state**: `Harness` and `HarnessContext` define the author contract; `HarnessSessionOptions` configures one session instance; `HarnessDescriptor` and `HarnessState` describe available actions and observed Run state; `HarnessEvent` distinguishes snapshots, state changes, questions, operation receipts, live events, and the final result.
+- **Member controls & result**: `HarnessAgents` returns Runtime query results and Agent control receipts (controllers can attach `harnessEffects` alongside `core`); `HarnessResult` retains business outcome, artifact and cleanup evidence, submitted operations, and terminal questions.
+- **Dispatch & owned Runtime**: `HarnessDispatchRequest` passes the caller's `requestId`, the bounded Runtime `operationId`, and the Run `signal` to input, control, and reconciliation callbacks (reuse `operationId` when querying the original Runtime receipt); `HarnessRuntimeRunOptions` configures the owned Runtime factory, business callback, optional `afterClose` verification, and cleanup timeout for `context.runWithRuntime`.
+- **Questions**: `HarnessQuestionRequest` supports `text`, `choice` (with stable option IDs), and `confirm` (boolean answer); `HarnessQuestionSource` binds the question to a Run-owned source with cancellation and optional authority checks.

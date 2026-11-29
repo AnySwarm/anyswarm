@@ -18,23 +18,25 @@ Whenever an Agent runs `swarm <service> <operation>` inside its container, the r
 
 ## 2. Model Gateway: keeping API keys off containers
 
-Inside a container, Pi or Codex sends `/v1/responses` requests only to the host **Model Gateway** using a revocable per-Agent token:
+Inside a sandbox, the executor sends model requests only to the host **Model Gateway** using a revocable per-Agent token:
 
-- **Host-only credentials**: your upstream API keys stay in `createRuntime({ models })` on the host and never enter container environment variables.
+- **Host-only credentials**: your upstream API keys stay in `createRuntime({ models })` on the host and never enter sandbox environment variables.
 - **Instant revocation**: calling `stop()`, encountering a fatal error, or detecting an unexpected exit immediately revokes the Agent's token and aborts active streams.
 - **Optional lease gating (`modelAccessPolicy`)**: harnesses like [TaskPool](harnesses/taskpool.md) can check a synchronous permit before every model request and immediately abort inference if a task lease expires.
 - **Full model tracing**: raw forwarded Responses or Chat Completions requests and streamed responses (as well as custom trusted `ModelTransport` handlers) are archived under `model-trace/` for token auditing and debugging.
-- **One callback address**. Set `connection.publicUrl` to a Sandbox-reachable HTTP(S) address, including an optional proxy prefix. Runtime routes `/bridge` and `/model/<alias hash>` through one listener. Bridge and model tokens, authorization and budgets remain independently checked. Model responses stream through the existing handler.
+- **Single callback origin**: set `connection.publicUrl` to a sandbox-reachable HTTP(S) URL (including any reverse-proxy path prefix). Runtime routes `/bridge` and `/model/<alias-hash>` through one listener while keeping Service Bridge and Model Gateway tokens, permissions, and budgets independently verified and streaming model responses directly through.
 
-## 3. Network policy
+## 3. Egress allowlists and per-Agent credentials
 
-An administrator can prepare OpenSandbox `dns+nft` egress and declare `egressMode: 'dns+nft'` on the connection. A Profile can then request exact non-loopback IPv4 HTTP(S) origins. Runtime includes its common callback in the allowlist before Sandbox creation.
+When your OpenSandbox deployment has administrator-configured `dns+nft` packet filtering enabled, declare `egressMode: 'dns+nft'` on the sandbox connection. Profiles can then allowlist exact non-loopback IPv4 HTTP(S) origins, and Runtime automatically includes its callback target before creating the sandbox:
 
 ```ts
 network: { allow: ['http://172.17.0.1:3000'] }
 ```
 
-A different TCP port remains outside that rule. Domain-plus-port restrictions fail before allocation. A DNS-only deployment cannot satisfy this capability. Management-route authentication and unauthorized network destinations require their respective verification. Scoped application credentials can be passed through `runtime.spawn({ secretEnv })`.
+Only the listed IP and TCP port are permitted — other ports on the same IP remain blocked. Domain-plus-port rules are not supported and fail before allocation, as do DNS-only deployments. Management-endpoint authentication and sandbox egress restrictions are verified independently.
+
+To inject member-scoped application credentials (such as a per-Agent Gitea token) without sharing them across a Profile, pass them via `runtime.spawn({ secretEnv })`.
 
 ---
 

@@ -9,7 +9,7 @@ A **Harness** defines how a multi-agent team divides work, shares information, a
 
 `murm` ships **five reference collaboration patterns** (`Subagents`, `TaskPool`, `PeerMesh`, `Substrate`, and `Lead-Worker`), plus two minimal starters (`notes` and `messages`). All of them share the exact same Sandboxes, Host Gateway, and Trace Viewer — only their Services and orchestration rules differ.
 
-> **How to use them**: select a built-in CLI alias with `murm --harness <name>` after preparing its prerequisites. Each alias loads an ordinary module from the corresponding `examples/<name>/` directory. Read the [example index](../../../examples/README.md) to run or adapt one. To build your own, see [Build a Swarm Harness](../build-your-harness.md).
+> **How to use them**: after preparing a pattern's prerequisites, run `murm --harness <name>` (each built-in name loads the standard Harness module from `examples/<name>/`). See the [example index](../../../examples/README.md) to run or adapt one; to build your own from scratch, start with [Your First SDK Harness](../first-harness.md) or [Build a Swarm Harness](../build-your-harness.md).
 
 ## Run in one command
 
@@ -20,22 +20,22 @@ cd my-project
 murm --harness subagents --prompt "Fix the parser and add tests"
 ```
 
-Built-in names: `subagents`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes`, `messages`. OpenSandbox, a compatible Worker image and model access are common prerequisites. The selected example owns its collaboration Services:
+Built-in names: `subagents`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes`, `messages`. All patterns share OpenSandbox, a compatible Worker image, and model access; each pattern owns its collaboration Services and any extra facilities:
 
 | Examples | Additional facilities |
 | --- | --- |
-| Subagents, TaskPool, Notes, Messages, ordinary Substrate | Their normal project entrypoints create the in-process Services and stores they need. No global Task/Context/Judge service stack is required. |
+| Subagents, TaskPool, Notes, Messages, ordinary Substrate | Their standard entrypoints create the in-process Services and local stores they need — no external service stack required. |
 | PeerMesh | Configured Gitea and Mattermost, plus MySQL and the upstream Board process. |
-| Lead-Worker | Configured Gitea; its optional dynamic example also needs a Docker image for the checking Service and candidate verifier. |
+| Lead-Worker | Configured Gitea; its optional dynamic mode also needs a Docker image for the checking Service and candidate verifier. |
 | Optional Lean workloads | The TaskPool or Substrate FATE configuration supplies its checker/toolchain and may use [Mathlib Search](../../../examples/services/mathlib-search/README.md). |
 
-Default setup prepares the common runtime deployment. PeerMesh and Lead-Worker require an OpenSandbox deployment that enforces their Git network allowlists with `dns+nft`. Follow each example's network and application requirements. [Deployment ownership](../../../deploy/README.md) explains which components setup creates and which it only connects to.
+Running `murm setup` prepares the common runtime deployment. PeerMesh and Lead-Worker also require an OpenSandbox deployment enforcing Git network allowlists with `dns+nft`. See [deployment ownership](../../../deploy/README.md) for which components `murm setup` manages and which external facilities you bring yourself.
 
 ## Where the implementations live
 
-The five mechanisms and their coordination code belong to `examples/subagents`, `examples/taskpool`, `examples/peermesh`, `examples/substrate` and `examples/lead-worker`. The latter three keep their controllers and Services under a local `harness/` directory. Common project input, host/RPC and report helpers live in private `src/harness/` support. A built-in alias is a convenience loader, not a Core-owned mechanism or an additional SDK export.
+The five mechanisms and their collaboration Services live in `examples/subagents`, `examples/taskpool`, `examples/peermesh`, `examples/substrate`, and `examples/lead-worker`. The shared CLI host only handles module loading, project capture, session lifecycle, and RPC framing; a built-in name is simply a convenience loader for the bundled example entry.
 
-Each of the five examples can be copied to another directory, installed against the candidate SDK and built there. Only the SDK package root and declared dependencies are used. See the [example index](../../../examples/README.md#run-an-example-from-its-directory) for the commands and external facilities.
+Every example can be copied into a standalone directory, installed against `@luna-shi/murm`, and built independently using only public package exports. See the [example index](../../../examples/README.md#run-an-example-from-its-directory) for setup commands and external facilities.
 
 ## Five collaboration patterns at a glance
 
@@ -66,4 +66,4 @@ When none of the five built-in templates fits your task verbatim, work backward 
 | **3. Division of labor & conflicts** | Strict single-writer edits / flat peer negotiation / open parallel exploration | Read-only start + timed exclusive lease + `files.replace({ writable: true })` / personal Git branches + PR verification / unrestricted exploration + explicit citations |
 | **4. Control loop & verification** | No hung waits, no empty deliveries, no leaked containers | Always bound turns with a timeout and fail fast on `error` / unexpected `exit`; verify `settled.outcome === 'completed'`, **independent business deliverables**, and **`receipt.cleanup === 'complete'`** separately |
 
-> **Ready to build one?** See **[Build a Swarm Harness](../build-your-harness.md)** for a complete, verified multi-agent Research Swarm implementing all four principles.
+> **Ready to build one?** Start small with **[Your First SDK Harness](../first-harness.md)**, or follow **[Build a Swarm Harness](../build-your-harness.md)** for a complete multi-agent Research Swarm implementing all four principles.

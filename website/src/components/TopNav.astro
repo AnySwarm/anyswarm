@@ -32,9 +32,9 @@ const otherLang: Lang = lang === 'zh' ? 'en' : 'zh';
       <a
         class="nav-version-pill"
         href={docHref(lang, 'latest')}
-        title={lang === 'zh' ? '查看最新版本 v0.2.0 功能' : 'See what is new in v0.2.0'}
+        title={lang === 'zh' ? '查看最新版本 v0.3.0 功能' : 'See what is new in v0.3.0'}
       >
-        v0.2.0
+        v0.3.0
       </a>
     </div>
 
@@ -74,7 +74,7 @@ const otherLang: Lang = lang === 'zh' ? 'en' : 'zh';
         href="https://github.com/LuNa-shi/murm"
         target="_blank"
         rel="noreferrer"
-        aria-label="GitHub repository"
+        aria-label={lang === 'zh' ? 'GitHub 仓库' : 'GitHub repository'}
         title="GitHub"
       >
         <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">

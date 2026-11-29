@@ -5,17 +5,17 @@ section: REFERENCE
 order: 15
 ---
 
-This reference follows the current source implementation of **`@luna-shi/murm`**. Its package version is still `0.2.0`, but the published v0.2.0 artifact predates some APIs listed here. For conceptual guides, start with [Runtime & Agents](../runtime.md) and [Services & Permissions](../services.md); for exact TypeScript declarations, see [Types & Source Map](./types.md); for host and container CLIs, see [CLI Reference](./cli.md).
+This reference covers the public runtime exports, method contracts, and error recovery rules for **`@luna-shi/murm` (`v0.3.0`)**. For conceptual guides, start with [Runtime & Agents](../runtime.md) and [Services & Permissions](../services.md); for exact TypeScript declarations, see [Types & Source Map](./types.md); for host and container CLIs, see [CLI Reference](./cli.md).
 
 ## Install the SDK
 
-Build a candidate archive using the [current-source Quickstart](../quickstart.md), then install that exact archive in a Node.js 22.19+ project:
+Build or download the `v0.3.0` package using the [Quickstart](../quickstart.md), then install it into a Node.js 22.19+ project:
 
 ```bash
-npm install --ignore-scripts /absolute/path/to/luna-shi-murm-0.2.0.tgz
+npm install --ignore-scripts /path/to/luna-shi-murm.tgz
 ```
 
-For the published release instead, use the [v0.2.0 installation guide](../latest.md) and its [fixed API reference](https://github.com/LuNa-shi/murm/blob/v0.2.0/docs/en/reference/api.md). Keep the package, Worker image and documentation aligned with the source candidate you run.
+> If you are maintaining a legacy `v0.2.0` deployment, refer to the [archived v0.2.0 API reference](https://github.com/LuNa-shi/murm/blob/v0.2.0/docs/en/reference/api.md). Keep your installed package, Worker image, and documentation aligned on the same version.
 
 ## Public package exports
 
@@ -25,8 +25,9 @@ All public values and TypeScript types are imported from the single root entry `
 | --- | --- | --- |
 | `createSandbox(config)` | Function | Creates a reusable OpenSandbox connection handle or plugs in a custom `{ provider }` `SandboxProvider`. |
 | `resolveSandboxConnection(overrides?)` | Function | Resolves Lifecycle URL, local token, and image defaults matching the CLI (use only in trusted host config). |
-| `createRuntime(options)` | Async function | Opens a Run control plane (`outputDir/<runtimeId>/`, Service Bridge, Model Gateway) with configurable `executor` and `filePolicy`. |
-| `recoverRuntime(options)` | Async function | Reopens a durable Run under verified same-host ownership; supports cleanup-only and dynamic Service restoration. |
+| `createRuntime(options)` | Async function | Opens a Run control plane (`outputDir/<runtimeId>/`, Service Bridge, Model Gateway) with configurable `executor`, `filePolicy`, and durable persistence options. |
+| `recoverRuntime(options)` | Async function | Reopens a durable Run under verified same-host, same-boot ownership; supports cleanup-only mode and dynamic Service restoration. |
+| `createHarnessSession(harness, options)` / `HarnessRpcClient` | Function / Class | Drives a standard `Harness` in-process or over a JSONL child-process pipe with live events, questions, and member controls. |
 | `createPiExecutor({ version })` / `createCodexExecutor({ version })` | Function | Selects a verified built-in executor version (Pi `1.3.0` / `1.4.0`, Codex `0.172.0`); `'pi'` / `'codex'` shorthands remain supported. |
 | `createExecutorAdapter(declaration)` / `EXECUTOR_ADAPTER_PROTOCOL` | Function / Constant | Declares an image-installed external executor adapter (`murm-executor-v1`). |
 | `DEFAULT_WORKER_IMAGE` / `workerImageFor(selection)` | Constant / Function | Default dual-executor Worker image, or the single-executor Worker image matching a chosen executor. |
@@ -34,15 +35,15 @@ All public values and TypeScript types are imported from the single root entry `
 | `ServiceRegistry` | Class | Holds Service registrations passed into `createRuntime()`. |
 | `createInProcessAdapter(impl)` | Function | Wraps a host-process `invoke` handler (and optional `exportState`) as a `ServiceAdapter`. |
 | `createHttpJsonAdapter(options)` | Function | Wraps an external HTTP JSON Service endpoint with `Idempotency-Key` and optional bearer auth. |
-| `Harness`, `HarnessContext`, `HarnessInput`, `HarnessJson` | Types | Describe an ESM project entry, captured input, host callbacks and final result. |
-| `ProjectPreflightError`, `projectConfiguration`, `observeProjectRuntime`, `projectResult` | Class / Functions | Normalize trusted configuration, represent rejection before allocation, observe Runtime state and project the saved result. |
-| `runInput`, `createInputAdmission`, `runWithReport`, `readHarnessResult`, `createOwnedResources` | Functions | Track an exclusive turn, fence input, save or inspect a report, and reconcile owned resources. |
-| `checkGitProject`, `seedTeamRepository`, `seededCheckoutInstruction`, `initializeGitRepository`, `importGitTree`, `commitGitTree`, `isGitTreePath` | Functions | Validate and seed a Git project from a captured FileTree, and describe its initial checkout. |
-| `decodeFileTree`, `snapshotFileTree`, `completeFileTreeDigest`, `stableStringify`, `MurmError`, `requestHttp`, `httpClient` | Functions / Class | Work with bounded file bytes and stable digests, retain error codes, or connect to a trusted Service. |
+| `Harness`, `HarnessContext`, `HarnessInput`, `HarnessJson` | Types | Describe a standard ESM Harness entry, captured input, host callbacks, and final result. |
+| `ProjectPreflightError`, `projectConfiguration`, `observeProjectRuntime`, `projectResult` | Class / Functions | Normalize trusted configuration, signal rejection before allocation, observe Runtime state, and project the saved result. |
+| `runInput`, `createInputAdmission`, `runWithReport`, `readHarnessResult`, `createOwnedResources` | Functions | Track an exclusive turn, fence new input, save or inspect a report, and reconcile owned resources. |
+| `checkGitProject`, `seedTeamRepository`, `seededCheckoutInstruction`, `initializeGitRepository`, `importGitTree`, `commitGitTree`, `isGitTreePath` | Functions | Validate and seed a Git project from a captured FileTree, and generate its initial checkout instructions. |
+| `decodeFileTree`, `snapshotFileTree`, `completeFileTreeDigest`, `stableStringify`, `MurmError`, `requestHttp`, `httpClient` | Functions / Class | Work with bounded file bytes and stable digests, retain structured error codes, or connect to a trusted Service. |
 
-The five [reference Harness applications](../../../examples/README.md) build against this root entry. The [author contract](../../architecture/23-project-harness.md#authoring-an-example) describes lifecycle and file handling. Built-in aliases load the bundled entries.
+All five [reference Harness applications](../../../examples/README.md) build directly against this root entry. Lifecycle and file-handling rules are specified in the [Harness author contract](../../architecture/23-project-harness.md#authoring-an-example), and built-in aliases load the bundled entries.
 
-Runtime assembles its own Bridge, model gateway and built-in `agent` Service. Example-owned in-process Services need no separate container. External collaboration facilities and optional [Mathlib Search](../../../examples/services/mathlib-search/README.md) have explicit example deployment and ownership; SDK registration alone does not start or destroy them. [Deployment guide](../../../deploy/README.md)
+Runtime starts its own Service Bridge, Model Gateway, and built-in `agent` Service. In-process Services created by an example need no separate container; external collaboration facilities and optional [Mathlib Search](../../../examples/services/mathlib-search/README.md) are deployed and owned by each example, and registering a Service with the SDK does not start or destroy them. See the [deployment guide](../../../deploy/README.md).
 
 ## `createSandbox(config)` & `createRuntime(options)`
 
@@ -54,12 +55,13 @@ import {
   createSandbox,
 } from '@luna-shi/murm';
 
-const sandbox = createSandbox(); // setup connection defaults
+const sandbox = createSandbox(); // reads defaults saved by murm setup
 
 const runtime = await createRuntime({
   sandbox,
   executor: 'pi', // 'pi' (default) | 'codex' | createPiExecutor(...) | createExecutorAdapter(...)
-  connection: { advertiseHost: '172.17.0.1' },
+  // Optional: set publicUrl when Workers reach the host via a custom address or reverse proxy
+  // connection: { publicUrl: 'http://172.17.0.1:43100' },
   models: {
     default: {
       provider: 'openai',
@@ -77,9 +79,8 @@ const runtime = await createRuntime({
 });
 ```
 
-- **`createSandbox`**. Reads setup defaults or accepts explicit `endpoint`, `apiKey`, resources and creation lifetime. A trusted `{ provider }` keeps the custom integration contract. Removed strict quotas and endpoint host rewriting fail before allocation.
-
-- **`connection`**. One `publicUrl` supports a reverse-proxy prefix. `bindHost` and `bindPort` control the listener. `modelGateway` retains `requestTimeoutMs`, `maxOutputTokens` and `maxRequests`.
+- **`createSandbox`**: reads saved `murm setup` defaults, or accepts explicit `endpoint`, `apiKey`, resource limits, and creation lifetime. Trusted hosts can still pass `{ provider }` for a custom `SandboxProvider`. Legacy exact disk quotas (`isolation.disk`) and `endpointHost` rewriting fail before allocation.
+- **`connection`**: uses a single `publicUrl` (supporting reverse-proxy path prefixes), with `bindHost` and `bindPort` controlling the host listener. `modelGateway` retains `requestTimeoutMs`, `maxOutputTokens`, and `maxRequests`.
 
 - **`models`**: defaults to streaming Responses; Pi also supports `protocol: 'chat-completions'` and `capabilities: { contextWindow, maxOutputTokens, tools, reasoning }`; trusted host modules can supply a custom `ModelTransport`. Upstream credentials stay strictly on the host.
 - **`filePolicy`**: independently configure `initial`, `snapshot`, `replace`, `export`, and `session` limits (`maxBytes`, `maxFileBytes`, `maxFiles`, `maxEntries`, `timeoutMs`) plus `controllerSpoolBytes` and `workerSpoolBytes`.
@@ -97,7 +98,7 @@ const runtime = await createRuntime({
   - Defaults to `mode: 'steer'` and `wakeIfIdle: true`; pass `mode: 'followUp'` to queue work after the current execution.
   - Returns `InputReceipt` (`{ status: 'accepted', disposition: 'started' | 'queued' | 'handled' }` or `{ status: 'unknown' }`), or `{ status: 'not-accepted', reason: 'idle' }` when `wakeIfIdle: false`.
   - Reconcile `unknown` by replaying the exact `requestId` and arguments; changing arguments under the same `requestId` throws `CONFLICT`.
-- **`runtime.onEvent(listener)`**: returns an `unsubscribe()` function. Register before `spawn`/`send`, then query `get`/`list`/`state` for initial state. A subscriber with 32 pending async callbacks receives a counted `subscriberGap` after a callback settles. Read current state to resynchronize.
+- **`runtime.onEvent(listener)`**: returns an `unsubscribe()` function. Register before `spawn`/`send`, then query `get`/`list`/`state` for initial state. When a subscriber accumulates 32 pending async callbacks, it receives a counted `subscriberGap` event after a callback settles; re-read current state via `get`/`list` to resynchronize.
   - Emits `output`, `settled`, `error`, `exit`, `agentChanged`, `runtimeChanged`, and `management`.
   - Events may arrive before `send()` resolves; listener errors are isolated and logged.
 
@@ -154,23 +155,23 @@ For host `murm` commands, container `swarm` commands, and environment variables,
 | `SERVICE_TIMEOUT` / unknown Service write | The adapter may already have performed its side effect | Retain `operation_id` and reconcile through that Service's own idempotency contract; Registry does not auto-retry writes |
 | `cleanup: 'pending'` | Execution stop, session archive, required `collect`, or Sandbox delete incomplete | Inspect `pending[].action` and `errors`, resolve the blocker, and retry `stop()` / `close()` on the same Runtime |
 
-## recoverRuntime and Worker probes
+## Durable recovery and Worker probes
 
-`recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime>` is a public root export. Options extend `CreateRuntimeOptions` with `runDirectory`, optional `cleanupOnly`, and `restoreService(definition): Promise<ServiceRegistration | undefined>`. Creation options add `persistence: { deploymentId, contract, retainForMs? }` and `operationLimits`. Recovery verifies the original contract and same-host, same-boot ownership.
-
-`runtime.probeWorkerEvent(agentId, { requestId, timeoutMs? })` returns `{ requestId, elapsedMs }` after a correlated Worker event reaches Core. It requires a live Agent and uses the ordinary event ingestion path. See [Runtime recovery](../runtime.md#durable-recovery-and-kubernetes).
+- **`recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime>`**: exported from `@luna-shi/murm`. Its options extend `CreateRuntimeOptions` with `runDirectory`, optional `cleanupOnly`, and `restoreService(definition): Promise<ServiceRegistration | undefined>`. Creation options add `persistence: { deploymentId, contract, retainForMs? }` and `operationLimits`. Recovery verifies the original persistence contract along with same-host, same-boot ownership.
+- **`runtime.probeWorkerEvent(agentId, { requestId, timeoutMs? })`**: sends a probe through the normal event ingestion path on a live Agent and resolves with `{ requestId, elapsedMs }` once the correlated Worker event reaches Core. See [Runtime durable recovery](../runtime.md#6-durable-recovery-and-kubernetes).
 
 ## HarnessSession
 
-Create a `HarnessSession` with `createHarnessSession(projectHarness, options)` from the package root. Choose `lifetime`, a resolved `configuration` or `configPath`, `outputRoot` and optional `clientCapabilities.questions`. Use `describe()` to discover the input format, supported lifetimes and Agent controls. Start once with `start({ cwd, prompt }, { requestId })`. Follow `onEvent(handler, { initialSnapshot: true })` or get the current view with `getState()`. Submit supported work with `input(payload, { requestId })` and answer a pending question with `respond(questionId, answer, { requestId })`. Call `stop({ requestId, reason })` and await `completion` to check cleanup and export.
+Create a unified session handle for a multi-agent Run with `createHarnessSession(harness, options)` from the package root:
 
-`HarnessRpcClient` takes an existing piped child process, exposes a `ready` promise and implements the same operations over JSONL. The caller manages the process. The [standalone example](../../../examples/harness-session/README.md) shows direct SDK, RPC and terminal clients. See the [Harness lifecycle manual](../../architecture/23-project-harness.md).
+- **Options**: choose `lifetime` (`'task'` or `'interactive'`), a resolved `configuration` or `configPath`, `outputRoot`, and optional `clientCapabilities.questions`.
+- **Lifecycle**: inspect available inputs, lifetimes, and member operations via `describe()`; start once with `start({ cwd, prompt }, { requestId })`; observe via `onEvent(handler, { initialSnapshot: true })` and `getState()`; submit additional work with `input(payload, { requestId })` or answer a pending question with `respond(questionId, answer, { requestId })`; then call `stop({ requestId, reason })` and await `completion` to inspect business, export, and cleanup receipts.
+- **JSONL RPC client**: `HarnessRpcClient` wraps a caller-managed piped child process and exposes the same operations once `ready` resolves. See the [standalone Harness Session example](../../../examples/harness-session/README.md) and the [Harness lifecycle manual](../../architecture/23-project-harness.md).
 
 ### Authoring and compatibility
 
-A default `Harness` receives `HarnessContext`. Return business, artifact and cleanup evidence from `run`. The Session adds Run identity, questions, operations and report-save evidence to `HarnessResult`. The enclosing `runId` and any Core `runtime.id` identify different lifecycles.
+A standard Harness module default-exports a `Harness` whose `run` method receives `HarnessContext` and returns business, artifact, and cleanup evidence. The Session adds Run identity, questions, operation receipts, and report-save evidence to form `HarnessResult` (the outer `runId` and Core's `runtime.id` identify distinct lifecycles).
 
-- New modules use `inputDescriptor`, `context.registerAgentControls({ runtime })`, `context.runWithRuntime` for owned Runtime work and a single Session, and `runInput` for exclusive Agent turns. Dispatch callbacks receive the original `requestId` and a bounded `operationId` to reuse for native dispatch and receipt lookup.
-- `ProjectHarness`, `ProjectHarnessContext`, `ProjectHarnessResult` and `inputDescription` are deprecated compatibility names. They delegate to the same contract. Remove them only in a future announced compatibility revision.
-- `projectConfiguration` validates trusted author settings and `ProjectPreflightError` signals rejection before allocation. `observeProjectRuntime` adds business status and receipt lookup to a single Session observation. `projectResult` shares the current cleanup projection for older `runWithReport` callers.
-- Use the Host's `reportPath` on a successful save and verify `runId` when reading `project-run.json`. `readHarnessResult` continues to read the older standalone files using a Runtime ID.
+- **Recommended API**: new modules use `inputDescriptor`, `context.registerAgentControls({ runtime })`, and `context.runWithRuntime` for owned Runtime work, and call `runInput` when awaiting an exclusive Agent turn. Dispatch callbacks receive both the caller's `requestId` and a bounded `operationId` to reuse for native dispatch and receipt lookup.
+- **Compatibility aliases**: `ProjectHarness`, `ProjectHarnessContext`, `ProjectHarnessResult`, and `inputDescription` remain as deprecated aliases delegating to the same contract and will only be removed in a future announced compatibility release.
+- **Helpers & reports**: `projectConfiguration` validates trusted settings and `ProjectPreflightError` signals rejection before allocation; `observeProjectRuntime` attaches business state and receipt lookup to Session observation; `projectResult` reuses the current cleanup projection for older `runWithReport` callers. Read saved reports from the Host's `reportPath` and verify `runId` in `project-run.json`; `readHarnessResult` continues to read older standalone files by Runtime ID.

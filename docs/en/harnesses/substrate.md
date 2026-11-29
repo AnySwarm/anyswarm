@@ -7,12 +7,6 @@ order: 13
 
 **Substrate** (`examples/substrate/harness/`) shows how minimal a multi-agent Harness can be: no task queue, no manager, and no private messages. Three to eight equal peers explore concurrently around one **immutable SQLite substrate** — searching and reading each other's publications, then publishing self-contained follow-ups with explicit citations. It also ships a separate Lean 4 **FATE** theorem-proving runner.
 
-## Harness Session
-
-The module default-exports a `Harness`. The SDK Session, explicit foreground and RPC all use that definition. The Harness owns the domain workflow and resource cleanup. [Harness authoring guide](../first-harness.md)
-
-Use the public Session to observe rounds, members, findings and cleanup. The task lifecycle follows the existing rounds or deadline. Additional client input and per-member mutation are unavailable for this Harness.
-
 ## Quick run (CLI)
 
 Configure `MURM_SUBSTRATE_*` environment variables (see [examples/substrate/README.md](https://github.com/LuNa-shi/murm/blob/main/examples/substrate/README.md)), then launch against any project directory:
@@ -22,11 +16,15 @@ cd my-project
 murm --harness substrate --prompt "Fix the parser using the project tests"
 ```
 
-Each peer receives the captured project files and explores your prompt across concurrent rounds around the shared publication store. FATE benchmarks remain explicit CLI modes (`--fate-prepare`, `--fate-run`). See below for the SQLite Service, control loop, and FATE Lean 4 setup.
+Each peer receives the captured project files and explores your prompt across concurrent rounds around the shared publication store. FATE benchmarks remain explicit CLI modes (`--fate-prepare`, `--fate-run`). See below for session scope, the SQLite Service, control loop, and FATE Lean 4 setup.
+
+## Session observation and scope
+
+The Substrate module default-exports a standard `Harness` (see [Your First SDK Harness](../first-harness.md)) shared across SDK `createHarnessSession`, foreground CLI, and RPC. Use the unified session to observe rounds, active members, published findings, and cleanup progress; the task runs to its configured round count or deadline, and does not accept mid-Run client inputs or per-member mutations.
 
 ## 1. Generic publication Service (`substrate`)
 
-[examples/substrate/services/substrate.ts](https://github.com/LuNa-shi/murm/blob/main/examples/substrate/harness/substrate.ts) registers a single in-process SQLite Service (`substrate`) with three operations:
+[examples/substrate/services/substrate.ts](https://github.com/LuNa-shi/murm/blob/main/examples/substrate/services/substrate.ts) registers a single in-process SQLite Service (`substrate`) with three operations:
 
 | Operation | Input | Guarantees |
 | --- | --- | --- |
@@ -93,7 +91,8 @@ Use a built checkout or `@luna-shi/murm` installation with a compatible Pi Worke
 
 ```bash
 export MURM_SUBSTRATE_RUN=research-01
-export MURM_SUBSTRATE_IMAGE='ghcr.io/luna-shi/murm-worker:0.2.0'
+# Optional: override the default Worker image (DEFAULT_WORKER_IMAGE)
+# export MURM_SUBSTRATE_IMAGE='ghcr.io/luna-shi/murm-worker:<tag>'
 export MURM_SUBSTRATE_MODEL_URL='https://your-model-endpoint/v1/responses'
 export MURM_SUBSTRATE_MODEL_TOKEN='your-bearer-token'
 
@@ -117,7 +116,7 @@ The same example CLI selects a separate FATE runner when `config.fate` is presen
 - `private`: each peer has only its own isolated library;
 - `none`: no substrate library.
 
-The FATE publication implementation is [paper-substrate.ts](https://github.com/LuNa-shi/murm/blob/main/examples/substrate/harness/paper-substrate.ts). It publishes `{ sub_task, artifact, rationale, refs }`, visits an `addresses` array, and ranks search results using normalized BM25 plus citation weight. Those contracts differ from the generic `content` / `references` store above. Use `swarm service view substrate` in the selected run to inspect the actual schema.
+The FATE publication implementation is [paper-substrate.ts](https://github.com/LuNa-shi/murm/blob/main/benchmarks/fate/paper-substrate.ts). It publishes `{ sub_task, artifact, rationale, refs }`, visits an `addresses` array, and ranks search results using normalized BM25 plus citation weight. Those contracts differ from the generic `content` / `references` store above. Use `swarm service view substrate` in the selected run to inspect the actual schema.
 
 Setting `fate.verifiedCompletion: true` requires a `passed` check on the exact proof submitted for early completion. An unfinished reply can trigger another input in the same Session while the work deadline and remaining Service/check allowances permit it. Host checks of the frozen candidate determine correctness; a publication or citation alone does not.
 
@@ -135,6 +134,6 @@ node dist/benchmarks/fate/main.js --fate-run dist/benchmarks/fate/fate-config.js
 ## Source files
 
 - Concurrent round driver: [examples/substrate/harness/index.ts](https://github.com/LuNa-shi/murm/blob/main/examples/substrate/harness/index.ts)
-- SQLite `substrate` Service: [examples/substrate/services/substrate.ts](https://github.com/LuNa-shi/murm/blob/main/examples/substrate/harness/substrate.ts)
+- SQLite `substrate` Service: [examples/substrate/services/substrate.ts](https://github.com/LuNa-shi/murm/blob/main/examples/substrate/services/substrate.ts)
 - Cross-peer reuse auditor: [examples/substrate/harness/collaboration-evidence.ts](https://github.com/LuNa-shi/murm/blob/main/examples/substrate/harness/collaboration-evidence.ts)
 - CLI & FATE Lean configs: [examples/substrate/README.md](https://github.com/LuNa-shi/murm/blob/main/examples/substrate/README.md) · [FATE-X #31 run report](https://github.com/LuNa-shi/murm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-20-scalemas-fatex-verified.md)

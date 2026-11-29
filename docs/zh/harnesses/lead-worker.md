@@ -7,12 +7,6 @@ order: 15
 
 **Lead-Worker**（`examples/lead-worker/harness/`）适合需要一人统筹方向、同时确保一线执行反馈真正落入下一轮规划的团队。1 名主管（`lead`）与 2–7 名执行成员（`helper1..helperN`）通过本地 SQLite 任务板（`board`）和 Gitea 协作：系统在数据库层强制**先读后写**——主管必须先读完一线反馈才能发布新方向，成员必须先读完新方向才能提交交付。除固定团队外，还支持运行中动态扩编与新增检查 Service（见 [examples/lead-worker/README.md](../../../examples/lead-worker/README.md)）。
 
-## Harness Session
-
-模块默认导出 `Harness`。SDK Session、显式前台和 RPC 都使用这份定义。Harness 负责业务流程及资源清理。[Harness 编写指南](../first-harness.md)
-
-static 和 dynamic 拓扑都通过公共 Session 公开工作阶段、活动成员、Board 和交付状态。当前开放观察和整次 Run 停止。
-
 ## 快速运行（CLI）
 
 先按 [examples/lead-worker/README.md](../../../examples/lead-worker/README.md) 配置 Gitea 与模型环境变量，再在项目目录启动：
@@ -25,11 +19,15 @@ murm --harness lead-worker --prompt "根据解析测试修复当前项目"
 MURM_LEAD_WORKER_TEAM=dynamic murm --harness lead-worker --prompt "根据解析测试修复当前项目"
 ```
 
-Lead-Worker 会根据项目目录初始化团队 Git 仓库与成员沙箱，并将提示词交给主管。动态模式下，检查器使用 `MURM_LEAD_WORKER_CHECKING_IMAGE`（或回退到 Worker 镜像设置）。下文介绍其“先读后写”校验规则、分阶段控制循环与源码运行方式。
+Lead-Worker 会根据项目目录初始化团队 Git 仓库与成员沙箱，并将提示词交给主管。动态模式下，检查器使用 `MURM_LEAD_WORKER_CHECKING_IMAGE`（或回退到 Worker 镜像设置）。下文介绍其会话观测、“先读后写”校验规则、分阶段控制循环与源码运行方式。
+
+## 会话观测与边界
+
+Lead-Worker 模块默认导出标准 `Harness`（编写规范见 [第一个 SDK Harness](../first-harness.md)），供 SDK Session、前台 CLI 与 RPC 统一驱动。无论是固定团队（`static`）还是动态扩编（`dynamic`）拓扑，都会通过统一会话公开工作阶段、活跃成员、任务板与交付状态，支持实时观测与整次 Run 停止。
 
 ## 1. 注册的 Services 与非对称权限
 
-[examples/lead-worker/services/board.ts](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/harness/board.ts) 在 Service Bridge（`Profile.services`）与适配器内部双重执行非对称角色权限：
+[examples/lead-worker/services/board.ts](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/services/board.ts) 在 Service Bridge（`Profile.services`）与适配器内部双重执行非对称角色权限：
 
 ```ts
 export const boardPermissions = Object.freeze({
@@ -118,11 +116,11 @@ await Promise.all(
 node dist/benchmarks/lead-worker-orders/main.js dist/benchmarks/lead-worker-orders/config.js
 ```
 
-关闭时，宿主先停止接纳 Board 写入，再调用 `runtime.close()`。只有 Core 确认执行已停止且清理完成后，才关闭 Board 连接并撤销自己创建的 Gitea 凭证。执行状态未知、必需导出失败或 Board 证据写入失败时，相关依赖保持 pending，等待后续协调。共享仓库、Board 数据库、提交与 PR 保留供检查。`harness-report.json` 分别记录业务失败、已交付和未完成工作、不确定输入、清理和报告保存结果。
+关闭时，宿主先停止接纳 Board 写入，再调用 `runtime.close()`。只有 Core 确认执行已停止且清理完成后，才关闭 Board 连接并撤销自己创建的 Gitea 凭证。若执行状态未知、必需导出失败或 Board 证据写入失败，相关依赖会保持 `pending` 状态，等待后续人工核对与恢复清理。共享仓库、Board 数据库、提交与 PR 保留供检查。`harness-report.json` 分别记录业务失败、已交付和未完成工作、不确定输入、清理和报告保存结果。
 
 ## 源码索引
 
 - 编排器（`runWorkflow`、`prepareStages`、`runStage`）：[examples/lead-worker/harness/index.ts](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/harness/index.ts)
-- SQLite `board` Service 与因果门控：[examples/lead-worker/services/board.ts](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/harness/board.ts)
+- SQLite `board` Service 与因果门控：[examples/lead-worker/services/board.ts](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/services/board.ts)
 - Gitea 资源准备与 SHA-256 交付核验：[examples/lead-worker/harness/git.ts](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/harness/git.ts)
 - 示例配置与说明：[examples/lead-worker/README.md](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/README.md)

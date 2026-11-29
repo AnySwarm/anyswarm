@@ -5,8 +5,6 @@ section: 参考手册
 order: 16
 ---
 
-`murm --version` 输出当前候选包的版本。已发布的 v0.2.0 使用安装时的 npm prefix 查询，例如 `npm ls -g @luna-shi/murm --depth=0`。
-
 `@luna-shi/murm` 包含两个可执行命令：**`murm`**（运行在可信 Linux 宿主机上）与 **`swarm`**（预装在 Worker 容器内，供 Agent 经 Service Bridge 调用共享服务）。
 
 ## 宿主机 CLI（`murm`）
@@ -16,18 +14,20 @@ order: 16
 | 命令 | 用途 |
 | --- | --- |
 | `murm` | 在当前 murm 项目目录（如由 `murm init` 生成的目录）启动交互式会话 |
-| `murm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--config <module>]` | 本地启动托管 OpenSandbox 并自动生成密钥（`--mode local`），或验证连接已有 OpenSandbox 服务（`--mode existing`），随后准备所选 Worker 镜像 |
+| `murm --version` | 输出当前安装的 `@luna-shi/murm` 版本（旧版 `v0.2.0` 可用 `npm ls -g @luna-shi/murm --depth=0` 查看） |
+| `murm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--config <module>]` | 本地启动托管 OpenSandbox 并自动生成密钥（`--mode local`），或验证并保存已有 OpenSandbox 连接（`--mode existing`）；`local` 模式同时准备并探测所选 Worker 镜像 |
 | `murm doctor [--config <module>] [--smoke]` | 只读诊断配置与 Lifecycle 鉴权；加 `--smoke` 拉起真实 Pi/Codex Worker 运行端到端冒烟验证 |
 | `murm init --template subagents --dir <directory>` | 在指定目录生成可编辑的独立 Subagents 项目脚手架 |
 | `murm --harness <module> --prompt <text> [options]` | 在前台对项目目录运行内置、本地 ESM 或 npm 包 Harness |
-| `murm --harness <module> --mode rpc [options]` | 通过 JSONL `stdin`/`stdout` 以 RPC 模式运行 Harness，支持 `ready`、`run`、`status`、`stop` 控制 |
+| `murm --harness <module> --mode rpc [options]` | 通过 JSONL `stdin`/`stdout` 以 RPC 模式运行 Harness，支持 `ready`、`run`、`status`、`stop` 与成员控制 |
+| `murm recover --run-dir <dir> --config <module>` | 在同主机、同次启动归属下对持久化 Run 执行仅清理恢复并输出最终回执 |
 | `murm trace [--root] <runs-dir> [--port 8787] [--open]` | 在 `127.0.0.1` 启动内置浏览器 [Trace Viewer](../trace-viewer.md) |
 
 ### 运行 Harness（`murm --harness`）
 
 ```bash
 # 对当前目录前台运行内置 Subagents
-murm --harness subagents --prompt "修复解析器并补充回归测试"
+murm --harness subagents --prompt "修复解析器并补充测试"
 
 # 显式指定目标目录、配置模块与输出根目录
 murm --harness taskpool \
@@ -45,11 +45,18 @@ murm --harness subagents --mode rpc --output-dir ./runs
 
 - **内置 Harness 名称**：`subagents`、`taskpool`、`peermesh`、`substrate`、`lead-worker`、`notes`、`messages`。
 - **模块解析规则**：可传内置名称、显式 `.mjs`/ESM `.js` 路径，或当前启动目录已安装的 npm 包名。
-- **RPC 协议（`--mode rpc`）**：`stdout` 输出 JSONL 协议帧，`stderr` 输出诊断信息。等待 `ready` 后发送包含 `cwd` 与 `prompt` 的 `run` 请求，运行期间可发送 `status` 查询状态或 `stop` 主动收尾。
+- **RPC 协议（`--mode rpc`）**：`stdout` 输出 JSONL 协议帧，`stderr` 输出诊断信息。收到 `ready` 后发送包含 `cwd` 与 `prompt` 的 `run` 请求启动任务。
+
+### 会话选项与控制命令
+
+- **生命周期（`--lifetime task|interactive`）**：默认为单次任务模式 `task`；Subagents 等支持持续对话的 Harness 可选 `interactive`，保留会话直到截止时间或收到 `stop`。
+- **人机问答（`--interaction none|questions`）**：默认 `none`；设为 `questions` 表示客户端支持在运行中途响应 Agent 发起的授权提问。
+- **消息通道**：带 `--prompt` 的前台命令会立即发起工作；在 `interactive` 或 `questions` 模式下，后续控制命令通过 JSONL 通道交互。`--mode rpc` 则等待 `run` 命令后再启动。
+- **支持的操作**：`describe`（查询能力）、`status`（读取快照）、`answer`（按 `questionId` 回答提问）、`stop`（收尾整次 Run）；成员查询与控制包括 `agent.getState`、`agent.getStats`、`agent.getMessages` 以及 `agent.configure`、`agent.compact`、`agent.abortRetry`、`agent.clearQueue`、`agent.send`、`agent.interrupt`、`agent.stop`（实际开放范围由具体 Harness 与执行器决定）。最终结果会分别记录报告保存状态与清理事实。
 
 ## 统一环境变量清单
 
-内置 CLI Harness（`subagents`、`taskpool`、`notes`、`messages`）共享同一套宿主机环境变量。OpenSandbox 连接由公共 resolver 解析，普通变量优先于旧的 Harness 专属别名：
+内置 CLI Harness（`subagents`、`taskpool`、`notes`、`messages`）共享同一套宿主机环境变量。OpenSandbox 连接由统一解析器处理，标准变量优先于旧的 Harness 专属别名：
 
 | 变量名 | 默认值 | 用途 |
 | --- | --- | --- |
@@ -58,11 +65,11 @@ murm --harness subagents --mode rpc --output-dir ./runs
 | `MURM_MODEL_PROVIDER` | `openai` | Pi/Codex 路由的提供方名称（支持任意自定义 provider） |
 | `MURM_MODEL_ID` | `gpt-5.4` *（Pi）* | 传给上游端点的模型 ID（当 `MURM_EXECUTOR=codex` 时必填） |
 | `MURM_EXECUTOR` | `pi` | 执行器后端：`pi` 或 `codex` |
-| `MURM_WORKER_IMAGE` | `DEFAULT_WORKER_IMAGE` | 自定义 Docker Worker 镜像（默认 `ghcr.io/luna-shi/murm-worker:0.2.0`） |
-| `OPEN_SANDBOX_ENDPOINT` | `http://127.0.0.1:8080/v1` | OpenSandbox endpoint，优先于保存的连接 |
+| `MURM_WORKER_IMAGE` | `DEFAULT_WORKER_IMAGE` | 自定义 Docker Worker 镜像（默认使用当前版本对应的官方 `DEFAULT_WORKER_IMAGE`） |
+| `OPEN_SANDBOX_ENDPOINT` | `http://127.0.0.1:8080/v1` | OpenSandbox Lifecycle 端点，优先于 `murm setup` 保存的连接 |
 | `OPEN_SANDBOX_API_KEY` | *保存的连接* | OpenSandbox 管理凭据 |
-| `MURM_RUNTIME_PUBLIC_URL` | *保存值或本地发现* | Sandbox 可达的共同 Runtime 回调地址 |
-| `MURM_ADVERTISE_HOST` | *本地发现* | 高级回调宿主覆盖 |
+| `MURM_RUNTIME_PUBLIC_URL` | *保存值或本地发现* | Sandbox 可达的统一 Runtime 回调地址（支持反向代理前缀） |
+| `MURM_ADVERTISE_HOST` | *本地发现* | 高级回调宿主地址覆盖 |
 
 > `PeerMesh`、`Substrate` 与 `Lead-Worker` 还需要额外的外部设施配置（如 Gitea、Mattermost、Board MySQL DSN 或 Lean 工具链路径），请参见 [内置 Harness](../harnesses/index.md) 下对应页面。
 
@@ -107,16 +114,10 @@ node dist/scripts/read-harness-result.js --run-directory <dir> --runtime-id <id>
 
 `runInput`、`runWithReport` 和旧结果读取函数 `readHarnessResult` 均可从 `@luna-shi/murm` 包根导入。
 
-### 会话选项与控制
+## `murm recover`（持久化恢复清理）
 
-`--lifetime task|interactive` 选择生命周期，默认 `task`。Subagents 支持持续到期限或停止的前台 `interactive`。`--interaction none|questions` 声明客户端是否能回答，默认 `none`。带 `--prompt` 的显式前台入口立即发起工作。启用互动或问答后通过 JSONL 接收后续命令。`--mode rpc` 等待 `run` 命令启动。
-
-`describe` 查询能力，`status` 读取当前快照，`answer` 按 `questionId` 回答，`agent.getState`、`agent.getStats`、`agent.getMessages` 查询底层会话。成员变更可用 `agent.configure`、`agent.compact`、`agent.abortRetry`、`agent.clearQueue`、`agent.send`、`agent.interrupt` 与 `agent.stop`，实际开放范围由 Harness 和执行器决定。`stop` 收尾整个 Run。最终结果分别记录保存和清理事实。
-
-## murm recover
-
-```sh
+```bash
 murm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.mjs
 ```
 
-配置模块默认导出原始 Runtime options 对象或返回 options 的零参数异步工厂。命令只恢复清理权限，调用 `close()` 并输出回执；仅清理完成时退出 0。需要同主机、同 boot 的独占 writer 和匹配的持久化配置。待处理资源继续留账，并保留有限截止时间。参见 [Runtime 恢复](../runtime.md#持久化恢复与-kubernetes)。
+配置模块应默认导出原始 Runtime options 对象，或返回该对象的零参数异步工厂。该命令仅以清理模式恢复控制权、调用 `close()` 并打印清理回执；只有确认清理完成时才会以退出码 `0` 结束。执行恢复要求满足同主机、同次启动（same-host, same-boot）的独占写入归属且持久化配置匹配；未完成清理的资源会保留在账本中直至设定的保留截止时间。详见 [Runtime 持久化恢复](../runtime.md#6-持久化恢复与-kubernetes)。

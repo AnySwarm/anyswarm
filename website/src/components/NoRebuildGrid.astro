@@ -12,23 +12,23 @@ const copy = isZh
   ? {
       eyebrow: '01 · 为什么选择 MURM',
       title: '为什么不从零拼脚本，也不被单拓扑框架绑死？',
-      descPre: '用极简内核提供容器隔离、安全网关与全链路观测，把协作结构彻底还给你。',
-      descPost: ' 让你更快部署、清晰解耦、平滑扩展到任意多智能体形态。',
+      descPre: '极简内核负责沙箱隔离、安全网关与全链路观测，把协作方式彻底交还给你。',
+      descPost: ' 让多智能体系统边界更清晰、上线更快捷，也能平滑切换任意协作拓扑。',
       cards: [
         {
           title: '换拓扑，不换 Runtime',
-          desc: '在子智能体树、任务池、对等工程师网格与共享研究黑板之间自由切换，底层运行引擎一行不改。',
+          desc: '在主从子智能体、任务池、对等研发小组与共享研究库之间自由切换，底层 Runtime 一行不改。',
         },
         {
           title: '隔离清晰，密钥留在宿主机',
-          desc: '每个 Agent 运行在独立 OpenSandbox 容器中，模型密钥与外部凭据始终留在宿主机网关。',
+          desc: '每个 Agent 运行在独立 OpenSandbox 沙箱（Docker / Kubernetes）中，模型密钥与外部凭据始终留在宿主机网关。',
         },
         {
           title: '共享协作层自由插拔',
-          desc: 'Agent A 通过共享 Service 写入发现或代码状态，Agent B 读取并续做——任务池、邮箱、Git 或验证器皆可即插即用。',
+          desc: 'Agent A 通过共享 Service 写入研究结论或代码改动，Agent B 读取并接着推进——任务池、邮箱、Git 或验证器皆可即插即用。',
         },
         {
-          title: '每次运行，全程可检视',
+          title: '每次运行，全程透明可回溯',
           desc: '模型请求、工具执行、跨 Agent 交接与导出文件自动归档，一条 murm trace 命令即可缩放回放。',
         },
       ],
@@ -37,7 +37,7 @@ const copy = isZh
       compareCols: [
         { title: '核心能力', sub: '' },
         { title: '工作流 / 图框架', sub: 'LangGraph · CrewAI' },
-        { title: '单拓扑 Agent / 脚本', sub: 'Agensh · 自研胶水' },
+        { title: '单拓扑工具 / 脚本', sub: '固定模式框架 · 自研胶水' },
         { title: 'murm', sub: '极简多智能体底座' },
       ],
       compareRows: [
@@ -51,7 +51,7 @@ const copy = isZh
           dim: 'Agent 运行隔离',
           workflow: { status: 'no', note: '共享宿主进程' },
           bespoke: { status: 'partial', note: '依赖宿主环境' },
-          murm: { status: 'yes', note: '每 Agent 独立容器' },
+          murm: { status: 'yes', note: '每 Agent 独立沙箱' },
         },
         {
           dim: '密钥与权限边界',
@@ -62,7 +62,7 @@ const copy = isZh
         {
           dim: '长会话编码 Agent',
           workflow: { status: 'partial', note: '偏无状态节点' },
-          bespoke: { status: 'yes', note: '支持持久会话' },
+          bespoke: { status: 'yes', note: '支持持久 CLI 会话' },
           murm: { status: 'yes', note: 'Pi · Codex · 自定义' },
         },
         {
@@ -82,16 +82,16 @@ const copy = isZh
   : {
       eyebrow: '01 · WHY MURM',
       title: 'Why murm instead of custom glue or single-pattern tools?',
-      descPre: 'A minimal runtime owns container isolation, host-gated secrets, and trace replay — leaving coordination completely open. ',
+      descPre: 'A minimal runtime owns sandbox isolation, host-gated secrets, and trace replay — leaving coordination completely open. ',
       descPost: ' gives you cleaner boundaries, faster deployment, and effortless scaling across topologies.',
       cards: [
         {
           title: 'Swap topologies, not runtimes',
-          desc: 'Move between subagent trees, leased task pools, peer meshes, or shared research boards without touching the core engine.',
+          desc: 'Move between subagent trees, leased task pools, peer meshes, or shared research stores without touching the core engine.',
         },
         {
           title: 'Clean isolation, host-only keys',
-          desc: 'Every agent runs in its own OpenSandbox container while model keys and external credentials stay strictly on the host.',
+          desc: 'Every agent runs in its own OpenSandbox sandbox (Docker or Kubernetes) while model keys and external credentials stay strictly on the host.',
         },
         {
           title: 'Pluggable shared Services',
@@ -107,8 +107,8 @@ const copy = isZh
       compareCols: [
         { title: 'Capability', sub: '' },
         { title: 'Workflow / Graph', sub: 'LangGraph · CrewAI' },
-        { title: 'Single-Topology', sub: 'Agensh · Custom scripts' },
-        { title: 'murm', sub: 'Minimal MAS runtime' },
+        { title: 'Single-Topology Tools', sub: 'Fixed-pattern tools · Custom scripts' },
+        { title: 'murm', sub: 'Minimal multi-agent runtime' },
       ],
       compareRows: [
         {
@@ -130,9 +130,9 @@ const copy = isZh
           murm: { status: 'yes', note: 'Host-gated' },
         },
         {
-          dim: 'Coding agent runtime',
+          dim: 'Persistent coding agents',
           workflow: { status: 'partial', note: 'Prompt nodes' },
-          bespoke: { status: 'yes', note: 'Real CLI agents' },
+          bespoke: { status: 'yes', note: 'Persistent CLI sessions' },
           murm: { status: 'yes', note: 'Pi · Codex · custom' },
         },
         {

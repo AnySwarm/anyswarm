@@ -1,23 +1,30 @@
 # Changelog
 
 All notable changes to **murm** (`@luna-shi/murm`) are documented in this file.
-For a feature walkthrough of the current release, see [What's New (v0.2.0)](docs/en/latest.md) ([中文版](docs/zh/latest.md)).
+For a feature walkthrough of the current release, see [What's New (v0.3.0)](docs/en/latest.md) ([中文版](docs/zh/latest.md)).
 
-## Unreleased
+## [0.3.0] - 2026-11-29
 
-- `createHarnessSession` and `HarnessRpcClient` expose one run contract for the seven built-in Harnesses. Subagents can keep Root available across turns, TaskPool routes feedback to the current fenced Execution, and PeerMesh accepts directed batches and controlled member stop.
-- Native Pi Worker Sessions expose per-Agent configuration, structured context, bounded inspection, retry and queue controls, and compaction decisions.
-- Added a versioned, independently installable two-Agent SDK walkthrough, `murm --version`, setup phase timings and connection details, and Service input examples with field diagnostics.
-- The SDK root exports the Harness author contract. Subagents, TaskPool, PeerMesh, Lead–Worker and Substrate build and start in their own directories from the same candidate archive.
-- Service commands advertised at startup use `swarm service invoke <service> <operation>`. TaskPool retains its shorthand commands and owns its Task, Material, Workspace, Mission and Judge implementation.
-- Fixed Lead–Worker verification and FATE have dedicated checkout launch paths under `dist/benchmarks/`. The ordinary project examples take a directory and prompt.
-- Runtime accepts image-installed executor adapters and verified Pi version selections. Worker images install the selected executable. Pi also supports Chat Completions and the Host accepts trusted transports. Separate project file budgets and disk-backed transfer support larger directory inputs.
-- Local and remote connections use the official OpenSandbox SDK 1.2.1. Setup saves connection settings, and each Runtime serves Bridge and Model Gateway through one callback address.
-- Remove built-in `local-docker`, exact byte/inode quotas and host shared mounts. IP and port allowlists require OpenSandbox dns+nft. Upgrade the Controller and Worker to Worker protocol v2 together.
-- The SDK accepts an external Sandbox Provider through `createSandbox`. Setup, doctor and built-in configurations share connection defaults. The infrastructure probe supports Pi and Codex.
-- The CLI installer falls back to a home-directory prefix when the global npm prefix is unwritable. Local setup builds a missing built-in Worker directly from the installed package. Setup also identifies failed OpenSandbox image pulls and explains how to retry a build with a mirrored Node base image.
-- Add opt-in durable Runtime allocation ownership, same-host recovery, cleanup-only `murm recover`, dynamic Service restoration, epoch-fenced Worker control, bounded cursor long polling, operation queues and end-to-end Worker event probes.
-- Add a pinned official Kubernetes deployment recipe and bounded 2/8/32/128/1,024 capacity tooling. All real cluster tiers remain `not-run`; no cluster capacity or automatic Controller failover is claimed.
+Major architecture and ergonomics release unifying OpenSandbox SDK 1.2.1, the `HarnessSession` contract, per-Agent session controls, and opt-in durable recovery.
+
+### Added
+- **Unified `Harness` & `HarnessSession` contract**: Exported `createHarnessSession`, `HarnessRpcClient`, `runInput`, and the `Harness` / `HarnessContext` author contract from `@luna-shi/murm`, enabling the same Harness definition to run in-process, in the foreground CLI, and over JSONL RPC.
+- **Interactive sessions & user questions**: Added `--lifetime interactive`, `--interaction questions`, and `context.askUser()` across built-in and custom Harnesses — Subagents supports multi-turn Root sessions, TaskPool routes feedback to the active fenced Execution, and PeerMesh accepts directed user batches and controlled per-member stop.
+- **Per-Agent session controls & compaction guard**: Native Pi workers now expose `runtime.session` (`configure`, `compact`, `abortRetry`, `clearQueue`, `getState`, `getStats`, `getMessages`), structured context delivery (`append`, `nextTurn`, `steer`, `followUp`), and `hooks.beforeCompact` to stop an Agent before unwanted automatic compactions.
+- **Opt-in durable recovery & `murm recover`**: Added persistent same-host Runtime ownership, `recoverRuntime()` with dynamic Service restoration (`restoreService`), cleanup-only `murm recover`, epoch-fenced Worker control, bounded cursor long polling, operation queues, and `runtime.probeWorkerEvent()`.
+- **Custom Sandbox Providers & Kubernetes guide**: Added external `SandboxProvider` support via `createSandbox({ provider })`, plus a pinned official OpenSandbox Kubernetes deployment guide and capacity benchmark tooling.
+- **Expanded executors & model protocols**: Added image-installed custom executor adapters, verified Pi version selection (`1.3.0` / `1.4.0`), streaming **Chat Completions** for Pi, custom trusted host model transports, and staged disk-backed project file transfers for larger repositories.
+- **New SDK walkthrough & CLI diagnostics**: Added [Build Your First SDK Harness](docs/en/first-harness.md), `murm --version`, structured setup timing and connection reports, and schema-derived `swarm service invoke ... --help` examples and input diagnostics.
+
+### Changed
+- **OpenSandbox SDK 1.2.1 & unified callbacks**: Local and remote OpenSandbox connections now use the official OpenSandbox SDK 1.2.1. `murm setup` persists connection settings shared by `setup`, `doctor`, and built-in Harnesses, and each Runtime serves both Service Bridge and Model Gateway through a single `connection.publicUrl`.
+- **Standalone Harness modules**: Subagents, TaskPool, PeerMesh, Lead-Worker, and Substrate can now be installed and built independently in their own directories against `@luna-shi/murm`. Fixed Lead-Worker and FATE benchmark entrypoints moved under `dist/benchmarks/`.
+- **Service CLI & installer improvements**: Startup prompts now advertise `swarm service invoke <service> <operation>` (TaskPool keeps its shorthand commands). The CLI installer automatically falls back to `$HOME/.local` when the global npm prefix is unwritable, and local `murm setup` builds missing Worker images from the bundled Dockerfile and prints actionable pull/mirror guidance on failure.
+
+### Breaking Changes
+- **Removed built-in `local-docker`, exact disk quotas, and live shared host mounts**: Removed the legacy Landlock ABI 5+ / rootful `sudo` `local-docker` backend, exact byte/inode workspace quotas, and host shared workspace mounts from the built-in provider. IP/port egress allowlists now require OpenSandbox `egressMode: 'dns+nft'`.
+- **Worker protocol `murm-core-v2`**: Host and Worker images must upgrade together to Worker protocol v2 (`murm-core-v2`); older Worker images fail fast with a version mismatch error.
+- **Deprecated legacy connection options**: `lifecycleBaseUrl`, `isolation.network: 'api'`, and dual `{port}` callback templates are deprecated in favor of `endpoint` and `connection.publicUrl`.
 
 ## [0.2.0] - 2026-11-27
 
@@ -58,6 +65,7 @@ First public open-source release of `murm` as a single unified TypeScript SDK, C
 
 - Initial SwarmEnv real-Agent acceptance milestone running isolated Pi Agents on OpenSandbox.
 
+[0.3.0]: https://github.com/LuNa-shi/murm/releases/tag/v0.3.0
 [0.2.0]: https://github.com/LuNa-shi/murm/releases/tag/v0.2.0
 [0.1.2]: https://github.com/LuNa-shi/murm/releases/tag/v0.1.2
 [0.1.0]: https://github.com/LuNa-shi/murm/releases/tag/v0.1.0

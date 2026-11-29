@@ -13,7 +13,7 @@
 <p>A local-first TypeScript SDK and CLI for running isolated Agents, connecting them to shared Services, and observing checkable multi-agent Runs.</p>
 
 <p>
-  <a href="https://github.com/LuNa-shi/murm/releases/tag/v0.2.0"><img alt="Release v0.2.0" src="https://img.shields.io/github/v/release/LuNa-shi/murm?style=flat-square&color=111318" /></a>
+  <a href="https://github.com/LuNa-shi/murm/releases"><img alt="Releases" src="https://img.shields.io/github/v/release/LuNa-shi/murm?style=flat-square&color=111318" /></a>
   <a href="https://github.com/LuNa-shi/murm/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/LuNa-shi/murm/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" /></a>
   <img alt="Node >= 22.19" src="https://img.shields.io/badge/node-%3E%3D22.19-16a34a?style=flat-square" />
@@ -22,7 +22,7 @@
 <p>
   <a href="https://luna-shi.github.io/murm/">Website</a> ·
   <a href="docs/en/quickstart.md">Quickstart</a> ·
-  <a href="docs/en/latest.md">What's New (v0.2.0)</a> ·
+  <a href="docs/en/latest.md">What's New (v0.3.0)</a> ·
   <a href="docs/en/changelog.md">Changelog</a> ·
   <a href="docs/en/build-your-harness.md">Build a Swarm Harness</a> ·
   <a href="docs/zh/overview.md">中文文档</a>
@@ -119,7 +119,7 @@ When started inside an SSH session, `murm trace` prints the matching `ssh -N -L`
 
 ## Releases & documentation
 
-- **Latest release (`v0.2.0`)**: [What's New](docs/en/latest.md) · [最新版本特性 (中文)](docs/zh/latest.md) · [GitHub Release](https://github.com/LuNa-shi/murm/releases/tag/v0.2.0)
+- **Latest release (`v0.3.0`)**: [What's New](docs/en/latest.md) · [最新版本特性 (中文)](docs/zh/latest.md) · [GitHub Releases](https://github.com/LuNa-shi/murm/releases)
 - **Changelog**: [CHANGELOG.md](CHANGELOG.md) · [Website Changelog](docs/en/changelog.md) · [更新日志 (中文)](docs/zh/changelog.md)
 - **Architecture & research**: [Architecture Manual](docs/architecture/INDEX.md) · [Research Context](docs/PROJECT.md) · [ProgramBench Pastel](benchmarks/programbench-pastel/README.md) · [PutnamBench TaskPool](benchmarks/putnambench-taskpool/README.md)
 

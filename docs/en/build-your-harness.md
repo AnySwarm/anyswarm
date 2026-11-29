@@ -1,11 +1,11 @@
 ---
 title: Build a Swarm Harness
 description: Build a real parallel multi-agent Research Swarm — 3 researchers explore concurrently over a shared board, cite each other's findings, and hand off to a synthesizer.
-section: CORE BUILDING BLOCKS
-order: 9
+section: TUTORIALS
+order: 10
 ---
 
-For the installed release or a candidate archive, start with [Build your first SDK Harness](first-harness.md).
+> **New to the SDK?** If you want a lighter two-Agent interactive handoff example first, start with **[Build Your First SDK Harness](first-harness.md)**.
 
 Now let's combine all six building blocks into a **real multi-agent Swarm** — a **Parallel Research & Synthesis Swarm**:
 
@@ -13,7 +13,7 @@ Now let's combine all six building blocks into a **real multi-agent Swarm** — 
 - **Two collaborative rounds**: round 1 gathers independent findings onto the board; round 2 keeps each Agent's session context alive while peers search each other's entries to fill gaps or challenge claims with explicit citations.
 - **1 synthesizer (`synthesizer`)**: read-only access to the board (`board: ['search']`) plus write access to its workspace; reads the team's collective findings and writes `report.md`, exported automatically via `Profile.collect`.
 
-Follow the source installation, setup, and model configuration in [Quickstart](quickstart.md). Keep the SDK tarball for the example below. The Swarm runs locally without an external database or Git service. The walkthrough shows key snippets, followed by the complete runnable files.
+Complete the installation, `murm setup`, and model configuration in [Quickstart](quickstart.md) before running. The Swarm runs locally with zero external databases or Git servers. The guide walks through the key snippets, with the complete runnable files collapsed at the bottom.
 
 ## Step 1: Write your shared board as a plain class (`board.ts`)
 
@@ -127,12 +127,9 @@ export function createBoardRegistration(board: FindingsBoard): ServiceRegistrati
 Give `researcher` read-only workspace access plus board read/write, and give `synthesizer` board read-only plus workspace write + `collect`:
 
 ```ts
-// 1. Resolve OpenSandbox settings (auto-loads the local key from `murm setup --mode local` and env vars)
+// 1. Reuse the OpenSandbox connection saved by `murm setup` and read optional callback/image overrides
 const conn = resolveSandboxConnection();
-const sandbox = createSandbox({
-  lifecycleBaseUrl: conn.lifecycleBaseUrl,
-  apiKey: conn.apiKey,
-});
+const sandbox = createSandbox();
 
 // 2. Register the shared board
 const board = new FindingsBoard();
@@ -143,7 +140,11 @@ services.registerService(createBoardRegistration(board));
 const runtime = await createRuntime({
   sandbox,
   executor: process.env.MURM_EXECUTOR === 'codex' ? 'codex' : 'pi',
-  connection: { advertiseHost: conn.advertiseHost },
+  ...(conn.publicUrl
+    ? { connection: { publicUrl: conn.publicUrl } }
+    : conn.advertiseHost
+      ? { connection: { advertiseHost: conn.advertiseHost } }
+      : {}),
   models: { /* configured from MURM_MODEL_URL & MURM_MODEL_TOKEN — see full code */ },
   services,
   profiles: {
@@ -512,10 +513,7 @@ const services = new ServiceRegistry();
 services.registerService(createBoardRegistration(board));
 
 const conn = resolveSandboxConnection();
-const sandbox = createSandbox({
-  lifecycleBaseUrl: conn.lifecycleBaseUrl,
-  apiKey: conn.apiKey,
-});
+const sandbox = createSandbox();
 
 const modelUrl = process.env.MURM_MODEL_URL;
 if (!modelUrl) throw new Error('Set MURM_MODEL_URL before running');
@@ -523,7 +521,11 @@ if (!modelUrl) throw new Error('Set MURM_MODEL_URL before running');
 const runtime = await createRuntime({
   sandbox,
   executor: process.env.MURM_EXECUTOR === 'codex' ? 'codex' : 'pi',
-  connection: { advertiseHost: conn.advertiseHost },
+  ...(conn.publicUrl
+    ? { connection: { publicUrl: conn.publicUrl } }
+    : conn.advertiseHost
+      ? { connection: { advertiseHost: conn.advertiseHost } }
+      : {}),
   models: {
     default: {
       provider: process.env.MURM_MODEL_PROVIDER ?? 'openai',
@@ -735,12 +737,18 @@ Once the baseline Swarm runs, you can evolve the coordination policy without tou
 | **Push urgent updates mid-turn** | After `publish`, notify busy peers via `runtime.send(..., { mode: 'steer', wakeIfIdle: false })` | [Subagents](harnesses/subagents.md) · [PeerMesh](harnesses/peermesh.md) |
 | **Prevent duplicate work** | Add time-bounded exclusive claims and unlock writes on handoff via `files.replace({ writable: true })` | [TaskPool](harnesses/taskpool.md) |
 | **Reuse an existing Python / verifier backend** | Keep your domain code in Python/Lean/SQLite and mount it via `createHttpJsonAdapter` | [Services & Permissions](services.md#3-connecting-external-http-services-python-go-existing-backends) · [Substrate](harnesses/substrate.md) |
-| **Package for the `murm` CLI** | Export a default `Harness` object as in the first SDK Harness and invoke `murm --harness ./my-swarm.mjs --prompt "..."` | [CLI Reference](reference/cli.md) |
+| **Package for the `murm` CLI** | Export a default `Harness` object as in [Build Your First SDK Harness](first-harness.md) and invoke `murm --harness ./my-swarm.mjs --prompt "..."` | [CLI Reference](reference/cli.md) |
+
+### Packaging your Swarm as a standard `Harness` module
+
+To expose the standalone Swarm above uniformly to `murm --harness`, in-process SDK callers, and JSONL RPC clients, follow the default export pattern in [Build Your First SDK Harness](first-harness.md#3-add-the-standard-harness-and-run-it) (`apiVersion: 1`, a stable `id`, and `run(context)`):
+
+- Register your supported input handler and allowed fields/delivery modes before calling `markRunning()`, return admission receipts promptly, and publish progress via `updateStatus()` and `emit()`.
+- Call `context.registerAgentControls({ runtime })` to expose Agent membership and read-only session queries; register mutation handlers only when your scheduler can coordinate exclusive dispatch windows and reconcile affected work.
+- When clients enable interactive questions, call `context.askUser()` with a stable source descriptor and cancellation signal.
+
+See the [standalone Harness Session example](../../examples/harness-session/README.md) for in-process SDK and JSONL client usage.
 
 ---
 
 **Next section:** explore the five production-ready patterns already built into `murm` in **[Choose a Harness](harnesses/index.md)**.
-
-## Expose the Run to a client
-
-The [first SDK Harness](first-harness.md#candidate-harness-and-client) exports a default `Harness` with `apiVersion: 1`, a stable `id` and `run(context)`. Use its entry shape when turning the standalone Swarm above into a loadable module. Register a supported input handler before `markRunning()`. Keep its admission work short and publish changes through `updateStatus` and `emit`. `context.registerAgentControls({ runtime })` binds membership and supported read-only queries. Declare the fields and delivery modes the Harness authorizes. Register a control only when your scheduler can reserve the required dispatch window, reconcile affected work and confirm its actual disposition. Use `context.askUser` with a stable source and cancellation signal when the client enables questions. The [standalone author and client example](../../examples/harness-session/README.md) shows the same module used in-process and over JSONL.

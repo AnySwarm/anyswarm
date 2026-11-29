@@ -1,7 +1,7 @@
 ---
 title: 观测与调试（Trace Viewer）
 description: 使用内置零依赖浏览器 Trace Viewer（murm trace）缩放回放多 Agent 泳道时间线、跨 Agent 协作交接、模型上下文与导出文件。
-section: 核心构件与实战
+section: 核心构件
 order: 8
 ---
 
@@ -11,7 +11,7 @@ order: 8
 
 - **切换展示视图**：通过外侧顶栏按钮在 **泳道时间线**、**协作交接** 与 **产物与文件** 之间切换，或点击 **打开完整版 ↗** 进入完整工作台（含左侧 Run 列表与全量事件账本）。
 - **泳道缩放与平移**：在泳道上滚动滚轮即可围绕光标精确缩放，拖拽泳道或缩略小地图平移，也可使用 `W`/`S`（缩放）、`A`/`D`（平移）和 `0`（重置）。
-- **悬浮与点击检视**：鼠标悬浮任意条块可实时查看模型/工具耗时与摘要；点击任意条块会在右侧滑出 **Evidence Inspector**，支持 **Structured** 与 **Raw JSON** 两种查看方式。
+- **悬浮与点击检视**：鼠标悬浮任意色块可实时查看模型/工具耗时与摘要；点击任意色块会在右侧滑出 **Evidence Inspector**，支持 **Structured** 与 **Raw JSON** 两种查看方式。
 
 ## 1. 本地启动 `murm trace`
 
@@ -49,10 +49,10 @@ ssh -N -L 8787:127.0.0.1:8787 user@your-linux-host
 | `evidence.jsonl` | 宿主机按时间记录的生命周期事件账本（启动、发消息、收束、中断、停止与管理操作） |
 | `service-calls.jsonl` | 经 Service Bridge 鉴权的全部 Service 调用入参、结果、耗时与错误 |
 | `service-state.<id>.json` | 关闭时由各 Service `exportState()` 导出的业务状态快照 |
-| `model-trace/` | 经 Model Gateway 转发的原始 `/v1/responses` 请求与流式响应 |
+| `model-trace/` | 经 Model Gateway 转发的原始 Responses / Chat Completions 请求与流式响应 |
 | `<agentId>/session/` 与 `artifacts/` | 归档的 Pi / Codex 原生会话与 `Profile.collect` 导出的工作区文件 |
 | `harness-report.json` | 内置 Harness 生成的业务结果与验收报告 |
 
 ---
 
-**下一步**：把前面 6 个核心构件全部串联起来，亲手搭建一套真正的 **[多智能体 Swarm Harness](build-your-harness.md)**！
+**下一步**：进入「动手实战」，先亲手跑通 **[搭建第一个 SDK Harness](first-harness.md)**，再构建并行调研的 **[多智能体 Swarm Harness](build-your-harness.md)**！

@@ -1,6 +1,6 @@
 ---
 title: Runtime
-description: Goal-oriented guide to the Runtime control plane — setup, live event monitoring, cross-Agent file syncing, dynamic updates, and safe shutdown recovery.
+description: Goal-oriented guide to the Runtime control plane — setup, live event monitoring, cross-Agent file syncing, dynamic updates, clean shutdown, durable recovery, and session controls.
 section: CORE BUILDING BLOCKS
 order: 4
 ---
@@ -24,8 +24,10 @@ const runtime = await createRuntime({
   sandbox, // Immutable config from createSandbox()
   executor: 'pi', // Default 'pi', or switch to 'codex'
 
-  // Host IPv4 reachable from Docker containers (typically 172.17.0.1 on Linux)
-  connection: { advertiseHost: process.env.MURM_ADVERTISE_HOST ?? '172.17.0.1' },
+  // Optional: local Docker setup auto-discovers this; set publicUrl for remote or reverse-proxied hosts
+  ...(process.env.MURM_RUNTIME_PUBLIC_URL
+    ? { connection: { publicUrl: process.env.MURM_RUNTIME_PUBLIC_URL } }
+    : {}),
 
   // Model aliases: upstream URLs and API keys stay strictly on the host Model Gateway
   models: {
@@ -60,20 +62,21 @@ const runtime = await createRuntime({
 });
 ```
 
-`createRuntime()` sets up the run directory, Model Gateway, and Service Bridge, but starts **zero containers** until your Harness explicitly calls `runtime.spawn()` (covered next in [Agents & Profiles](agents.md)).
+`createRuntime()` sets up the run directory, Model Gateway, and Service Bridge, but starts **zero sandboxes** until your Harness explicitly calls `runtime.spawn()` (covered next in [Agents & Profiles](agents.md)).
 
 > **Flexible executors & model protocols**: beyond the `'pi'` (`1.3.0` default) and `'codex'` (`0.172.0`) shorthands, use `createPiExecutor({ version: '1.4.0' })`, `createCodexExecutor(...)`, or `createExecutorAdapter(...)` for image-installed executors. Pi supports both **Responses** and **Chat Completions** (see [SDK & API Reference](reference/api.md)).
 
 ## 2. Monitoring what happens: `runtime.onEvent()`
 
-Register before calling `spawn()` or `send()`. A listener can have at most 32 unresolved callbacks. If notifications are skipped, that listener receives `subscriberGap` with the dropped count after a callback settles. Read `get()`, `list()` or `management.get()` to resynchronize.
+Register your listener before calling `spawn()` or `send()` so you never miss early lifecycle events:
 
 | What you want to do | Event type | When it fires |
 | --- | --- | --- |
 | Stream Agent replies live | `output` | As an Agent emits text chunks during a turn |
 | Know when a turn finishes to trigger the next step | `settled` | When a turn ends (`outcome: 'completed' \| 'failed' \| 'aborted'`) |
-| Handle crashes or unexpected exits | `error` / `exit` | On execution errors or container exits (`fatal` / `expected` flags) |
-| Refresh a dashboard or local mirror | `agentChanged` / `runtimeChanged` / `management` | When Agent state, Runtime state, or dynamic config changes |
+| Handle crashes or unexpected exits | `error` / `exit` | On execution errors or sandbox exits (`fatal` / `expected` flags) |
+| Refresh UI, session stream, or state mirror | `agentChanged` / `runtimeChanged` / `management` / `session` | When Agent state, session activity, Runtime state, or dynamic config changes |
+| Detect dropped events under slow listeners | `subscriberGap` | Emitted with the dropped count after an overloaded async listener drains |
 
 A practical pattern driving coordination from `settled`:
 
@@ -101,6 +104,8 @@ const unsubscribe = runtime.onEvent((event) => {
 });
 ```
 
+> **Async backpressure:** each listener can hold at most **32** unresolved async callbacks. If additional events arrive while the listener is saturated, they are dropped and the listener receives a `subscriberGap` event with the dropped count once a callback settles. Call `runtime.get()`, `runtime.list()`, or `runtime.management.get()` to resynchronize.
+
 ## 3. Working with sandbox files: `runtime.files`
 
 Each Agent gets a private `/workspace/project` by default. When your Harness needs to read files from one Agent or sync them into another without restarting its session, use `runtime.files`:
@@ -121,8 +126,8 @@ const receipt = await runtime.files.replace(reviewer.id, {
 });
 ```
 
-- **Why pass `expectedDigest`?** `files.replace` pauses writer processes inside the target sandbox, checks that the directory hasn't changed unexpectedly, applies adds/edits/deletes atomically, and keeps the Agent's conversation session intact.
-- **Need live shared files across multiple Agents?** Pass `workspace: { id: 'shared-repo', mode: 'read-write' }` to `runtime.spawn()`, and call `runtime.stop()` on all writers before exporting final artifacts.
+- **Why pass `expectedDigest`?** `files.replace` pauses writer processes inside the target sandbox, checks that the directory has not changed unexpectedly, applies adds/edits/deletes atomically, and keeps the Agent's conversation session intact.
+- **Need to share files across multiple Agents?** The built-in OpenSandbox provider isolates every workspace and rejects live shared mounts (see [Sandbox migration notes](sandbox.md#4-resources-and-migration-from-v020)) — use `runtime.files` snapshots or a shared Service instead. Only when using a custom `SandboxProvider` that declares shared-workspace support can you pass `workspace: { id: 'shared-repo', mode: 'read-write' }` to `runtime.spawn()` (and call `runtime.stop()` on all writers before exporting final artifacts).
 
 ## 4. Dynamic updates while a run is live
 
@@ -130,7 +135,7 @@ Initial Profiles and Services are snapshotted at creation time. When a Harness i
 
 - `runtime.profiles.register(...)` — add a new immutable role Profile.
 - `runtime.services.register(...)` / `retire(...)` — attach a new Service or drain and retire an existing one.
-- `runtime.access.get(...)` / `grant(...)` / `revoke(...)` — inspect or update a live Agent's Service permissions without restarting its container.
+- `runtime.access.get(...)` / `grant(...)` / `revoke(...)` — inspect or update a live Agent's Service permissions without restarting its sandbox.
 
 ## 5. Clean shutdown and recovery: `runtime.close()`
 
@@ -141,24 +146,20 @@ const receipt = await runtime.close({ timeoutMs: 60_000 });
 unsubscribe();
 
 if (receipt.cleanup !== 'complete') {
-  // Inspect receipt.pending (e.g., blocked artifact export or container delete), fix, and retry close()
+  // Inspect receipt.pending (e.g., blocked artifact export or sandbox delete), fix, and retry close()
   console.warn('Pending cleanup items:', receipt.pending);
 }
 ```
 
-`runtime.close()` strictly follows **archive-before-delete**: stop executors → export sessions, Service states, and declared `Profile.collect` artifacts → delete containers only after archiving succeeds. If a required export or delete fails, `receipt.cleanup` stays `'pending'` with exact entries in `receipt.pending`, and retrying `close()` on the same Runtime safely resumes cleanup.
+`runtime.close()` strictly follows **archive-before-delete**: stop executors → export sessions, Service states, and declared `Profile.collect` artifacts → delete sandboxes only after archiving succeeds. If a required export or delete fails, `receipt.cleanup` stays `'pending'` with exact entries in `receipt.pending`, and retrying `close()` on the same Runtime safely resumes cleanup.
 
----
+## 6. Durable recovery and Kubernetes
 
-**Next:** learn how to define role Profiles, spawn persistent Agents, send messages, and recover from interrupts in **[Agents & Profiles](agents.md)**.
-
-## Durable recovery and Kubernetes
-
-For an application with a verified restoration contract, opt into persistent allocation ownership when creating the Run:
+If your application needs to reclaim live sandboxes after an unexpected host process exit, opt into durable ownership when creating the Runtime:
 
 ```ts
 const options = {
-  // Supply your original sandbox, models, profiles, services and outputDir.
+  // Supply your original sandbox, models, profiles, services, and outputDir
   ...applicationOptions,
   connection: {
     publicUrl: process.env.MURM_RUNTIME_PUBLIC_URL,
@@ -170,9 +171,9 @@ const options = {
 };
 ```
 
-Use a stable callback address reachable from every Worker, private durable Run storage, and matching original configuration. The Kubernetes deployment sets the callback URL to the Runtime Service's ClusterIP so the Sandbox can use the exact IPv4 and port rule without a DNS query. Prepare, stop and transfer have independent bounded queues. Retention is finite and defaults to 15 minutes in durable mode.
+Durable mode requires three invariants: **a stable callback URL reachable from every Worker**, **private persistent storage for `outputDir`**, and **matching persistence settings when recovering**. In Kubernetes deployments, set `publicUrl` to the Runtime Service's ClusterIP so sandboxes can connect via exact IPv4 + port rules without DNS lookups. `operationLimits` configures independent concurrency and queue bounds for `prepare`, `stop`, and `transfer` operations; retained sandboxes default to a 15-minute window (`retainForMs`).
 
-After the old Controller has exited, the SDK can restore the same live Workers:
+After the previous host process exits, reconnect to the surviving Workers with `recoverRuntime()`:
 
 ```ts
 import { recoverRuntime } from '@luna-shi/murm';
@@ -180,26 +181,30 @@ import { recoverRuntime } from '@luna-shi/murm';
 const runtime = await recoverRuntime({
   ...options,
   runDirectory: '/private/runs/original-runtime-id',
-  restoreService: async definition => trustedServiceResolver(definition),
+  restoreService: async (definition) => trustedServiceResolver(definition),
 });
 ```
 
-`trustedServiceResolver` is application code that returns a matching Service registration from its durable business state, or `undefined` when restoration is unavailable. Supply all original options, including fresh host secrets. Dynamically registered Services require this resolver when absent from initial configuration. An unresolved Service keeps Agents fenced. Harness scheduling and Service business recovery need their own durable contracts. Original input IDs and Worker cursors are reconciled; recovery sends no replacement initial prompt.
+- **Restoring dynamic Services**: Implement `restoreService` to reconstruct any dynamically registered Services from your persisted state (returning `undefined` keeps affected Agents paused from calling that Service). Pass the full original `createRuntime()` options with fresh host credentials. Recovery reconciles existing request IDs and event cursors without re-sending initial prompts; your Harness remains responsible for persisting its own scheduling and Service state.
+- **Recovery scope**: Takeover requires running on the **same Linux host within the same OS boot** and acquiring the exclusive SQLite writer lock. (The Kubernetes manifests inject the node identity via the downward API, so a restarted pod on the same unrebooted node can recover, whereas a different node or rebooted host is rejected.) Automatic cross-node failover and Worker process replacement are not yet supported; runs that were already closing continue cleanup only.
+- **Cleanup-only recovery (CLI)**: To reclaim cleanup authority and finish archiving/deleting sandboxes without resuming work, set `cleanupOnly: true` or run:
 
-Current takeover requires the same Linux host and OS boot plus the exclusive SQLite writer lock. The Kubernetes template supplies the original node identity through the downward API, so a new Pod name on that node can recover during the same boot. A new node or boot fails the ownership check. Automatic Controller failover and Worker-process replacement are unavailable. A closing Run continues cleanup only. To request cleanup explicitly, set `cleanupOnly: true` or use the recovery CLI.
-
-```sh
+```bash
 murm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.mjs
 ```
 
-The module's default export is the original options object or an async zero-argument factory returning it. This command always performs cleanup-only recovery and then `close()`. It prints the receipt and exits 0 for complete cleanup, otherwise 1. Pending resources remain recorded. Required export failures retain the Sandbox with a known deadline and actual `expiresAt`; retry before that finite expiry. Check `retain-at-risk` when the service has not confirmed the desired window.
+The config module's default export can be the original `options` object or a zero-argument async factory returning it. `murm recover` runs cleanup-only recovery, calls `close()`, prints the receipt, and exits `0` only when cleanup is complete (otherwise `1`, keeping pending items recorded). When a required export fails, the sandbox is retained until `expiresAt` — fix the issue and retry before expiry (check for `retain-at-risk` if the backend could not confirm the requested retention window).
 
-`runtime.probeWorkerEvent(agentId, { requestId, timeoutMs })` measures the real authenticated Worker-to-Core event path without a model request. Current Workers use bounded cursor long polling and explicit gap detection; an event gap fences new work and preserves uncertain resources.
+- **Event-path latency probe**: Call `runtime.probeWorkerEvent(agentId, { requestId, timeoutMs })` to measure end-to-end authenticated Worker-to-Runtime event latency without triggering a model request. Workers stream events over bounded cursor long polling; if an event gap is detected, Runtime pauses new work for that Agent and retains uncertain resources for inspection.
 
-The [Kubernetes deployment profile](../../deploy/opensandbox-kubernetes/README.md) pins official components and generates private deployment inputs. The [capacity workload](../../benchmarks/kubernetes/README.md) defaults to a `not-run` plan. The two-worker-VM acceptance exercised a hosted Kimi K3 handoff at 2 Sandboxes and 15 minutes of steady work with a controlled model endpoint at 8 Sandboxes. Tiers 32, 128 and 1,024 use local mock Agent APIs. Each simulation passed three waves through production SDK admission, durable ownership, events, export and cleanup. Physical cluster capacity at those sizes remains unverified. A passing workload still requires the separate failure and recovery matrix before a capacity claim. Obtain owner approval before large experiments. The full ownership and retry contract is in [Architecture](../architecture/24-runtime-recovery.md).
+See the [Kubernetes deployment guide](../../deploy/opensandbox-kubernetes/README.md), [capacity benchmarks](../../benchmarks/kubernetes/README.md) (real multi-VM runs are verified at small tiers; larger tiers currently cover simulated SDK lifecycle workloads only), and [Runtime Recovery Architecture](../architecture/24-runtime-recovery.md) for full details.
 
-## Session controls and Harness shutdown
+## 7. Session controls and Harness shutdown
 
-The `session` group on Runtime controls a specified Agent. It exposes configure, compact, abortRetry, clearQueue, getState, getStats and getMessages. Structured context uses the existing send method with explicit append, nextTurn, steer or followUp delivery. All configuration values and results use root-exported murm types. The selected Guest executor owns the native Session and the Host uses its confirmed configuration and receipts. The [Agent guide](agents.md#agent-session-settings-and-context) gives runnable call shapes.
+Use the `runtime.session` namespace to inspect and control an individual Agent's executor session (`configure`, `compact`, `abortRetry`, `clearQueue`, `getState`, `getStats`, and `getMessages`), or pass structured context payloads to `runtime.send()` with an explicit `delivery` mode (`'append'`, `'nextTurn'`, `'steer'`, or `'followUp'`). See [Agent session settings and context](agents.md#6-session-controls-and-structured-context) for complete examples.
 
-HarnessSession closes new Runtime and dispatcher admission synchronously at Run stop. Previously admitted operations remain available for reconciliation. The Harness that registered the Runtime owns the subsequent stop or close, archival, required exports and physical cleanup.
+When a Runtime is managed through `HarnessSession` (see [SDK & API Reference](reference/api.md#harnesssession)), stopping the run synchronously blocks new requests while letting in-flight operations reconcile. The Harness that owns the Runtime remains responsible for calling `stop()` / `close()`, archiving sessions, exporting required artifacts, and completing cleanup.
+
+---
+
+**Next:** learn how to define role Profiles, spawn persistent Agents, send messages, handle interrupts, and configure session controls in **[Agents & Profiles](agents.md)**.

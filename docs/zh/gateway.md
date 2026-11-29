@@ -1,7 +1,7 @@
 ---
 title: Host Gateway 宿主机网关
 description: 理解沙箱与宿主机之间的信任边界：Service Bridge 如何核验身份与 Schema，Model Gateway 如何把 API 密钥严格留在宿主机。
-section: 核心构件与实战
+section: 核心构件
 order: 6
 ---
 
@@ -24,17 +24,19 @@ Agent 发起推理时，容器内的执行器只向宿主机本地的 **Model Ga
 - **支持随时断流**：一旦 Agent 被 `stop()`、意外退出或发生致命错误，宿主机立刻吊销该 Agent 的令牌并中止在途请求。
 - **可选租约门控（`modelAccessPolicy`）**：高级场景（如 [TaskPool](harnesses/taskpool.md)）可以在每次模型请求前执行同步检查，一旦任务租约过期立刻中止推理，防止过期成员继续消耗算力。
 - **原始请求自动归档**：经网关转发的 Responses 或 Chat Completions 请求与流式响应（以及自定义可信 `ModelTransport`）都会写入 `model-trace/`，方便事后审计 token 消耗和排查模型决策依据。
-- **一个回调地址**。`connection.publicUrl` 指定 Sandbox 可达的 HTTP(S) 地址，可以包含反向代理路径前缀。Runtime 在同一 listener 路由 `/bridge` 和 `/model/<alias hash>`。Bridge 与模型 token、权限和预算分别校验，模型响应继续流式转发。
+- **统一回调入口**：通过 `connection.publicUrl` 配置沙箱可访问的 HTTP(S) 回调地址（可包含反向代理路径前缀），Runtime 会在同一个 HTTP 监听端口下分别路由 `/bridge` 和 `/model/<alias-hash>`。Service Bridge 与 Model Gateway 各自独立校验令牌、权限与请求预算，模型输出保持原样流式转发。
 
-## 3. 网络策略
+## 3. 出站网络白名单与成员凭据
 
-管理员可准备 OpenSandbox `dns+nft` egress，并在连接中声明 `egressMode: 'dns+nft'`。Profile 随后可请求精确的非回环 IPv4 HTTP(S) origins。Runtime 创建 Sandbox 前将共同回调加入许可目标。
+如果集群管理员已在 OpenSandbox 中启用基于 `dns+nft` 的包级出站过滤，可在连接配置中声明 `egressMode: 'dns+nft'`。启用后，角色 Profile 可通过 `network.allow` 声明需要放行的具体非回环 IPv4 HTTP(S) 地址（精确到 IP 与端口），Runtime 在创建沙箱前会自动把宿主机统一回调地址一并加入白名单：
 
 ```ts
 network: { allow: ['http://172.17.0.1:3000'] }
 ```
 
-同 IP 的其他 TCP 端口仍在规则范围外。域名与端口组合的限制在分配前拒绝。DNS-only 部署无法满足该能力。管理接口鉴权与未授权网络目标分别验证。成员级应用凭据可经 `runtime.spawn({ secretEnv })` 传入。
+规则仅放行明确列出的 IP 与 TCP 端口，同一 IP 上的其他端口仍会被拦截。目前不支持按「域名 + 端口」形式配置放行规则；传入这类配置或底层仅启用纯 DNS 过滤（DNS-only）时，会在创建沙箱前直接拒绝。注意：OpenSandbox 管理接口的鉴权检查与沙箱出站白名单校验相互独立。
+
+如需向单个成员注入业务凭据（例如 Gitea 个人令牌），可通过 `runtime.spawn({ secretEnv })` 单独传入，避免将密钥写入所有角色共享的 Profile 配置。
 
 ---
 
