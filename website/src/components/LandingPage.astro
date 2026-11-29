@@ -24,38 +24,38 @@ const switchHref = alternateHref(lang);
 const copy = isZh
   ? {
       pageTitle: 'murm · 构建你自己的多智能体 Harness',
-      pageDesc: '本地优先的多智能体 Harness TypeScript SDK、统一 CLI 与内置浏览器 Trace Viewer，提供隔离执行、可定制 Services 与可检视的运行轨迹。',
+      pageDesc: '本地优先的多智能体 TypeScript SDK、统一 CLI 与内置浏览器 Trace Viewer，提供沙箱隔离、可定制协作服务与全链路轨迹回放。',
       docsLink: '文档',
       flockAria: '切换鸟群动画',
       flockTitle: '暂停 / 恢复鸟群动画',
-      heroPrefix: '构建你自己的 ',
+      heroPrefix: '构建你自己的',
       heroCircled: '多智能体 Harness',
-      ctaPrimary: '快速开始 →',
-      ctaDocs: '构建 Harness',
+      ctaPrimary: '快速上手 →',
+      ctaDocs: '搭建第一个 Harness',
       handNote: '一个 Runtime，自由切换任意协作拓扑！',
       scrollCue: '向下探索',
       m2Eyebrow: '02 · 心智模型',
-      m2Title: '一个集群如何在 murm 上运行',
+      m2Title: '多智能体团队如何在 murm 上运行',
       m2DescPre: '你只需编写 ',
       m2DescHighlight: 'Harness',
-      m2DescPost: '，把角色、共享状态和控制循环交给 Runtime，即可驱动隔离沙箱中的多个 Agent 协同工作。',
+      m2DescPost: ' 来定义角色、共享服务与控制循环，其余的隔离沙箱、宿主机网关鉴权与轨迹归档全部交给 Runtime。',
       m2Link: '阅读核心概念 →',
       m3Eyebrow: '03 · 观测与调试（TRACE VIEWER）',
       m3Title: '像时间轴一样回放每次多智能体运行',
       m3DescPre: '零额外依赖，一条 ',
       m3DescHighlight: 'murm trace',
-      m3DescPost: ' 命令即可缩放多 Agent 泳道、查看模型上下文与跨 Agent 协作交接，并核对导出产物与清理回执。',
-      m3Link: '体验真实交互泳道 →',
+      m3DescPost: ' 命令即可缩放多 Agent 时间轴、查看模型上下文与跨 Agent 交接链路，并核对导出的运行产物。',
+      m3Link: '阅读 Trace Viewer 文档 →',
       m4Eyebrow: '04 · 一个 RUNTIME，五种 HARNESS',
       m4Title: '同一底座，驱动五种协作拓扑',
-      m4DescPre: '点击任意卡片切换协作流程示意，或点击图例 ',
+      m4DescPre: '点击任意卡片切换协作流程图，或点击架构图 ',
       m4DescHighlight: '放大查看',
-      m4DescPost: '。五种拓扑共用同一套 Runtime，零引擎修改。',
+      m4DescPost: '。五种拓扑共用同一套 Runtime，无需改动底层引擎。',
       m4Link: '对比全部五种拓扑 →',
       footerQuickstart: '快速上手',
-      footerBuild: '构建 Harness',
+      footerBuild: '搭建第一个 Harness',
       footerApi: 'API 参考',
-      footerLatest: '最新版本 v0.2.0',
+      footerLatest: '版本与主线更新',
       footerChangelog: '更新日志',
       changelogLink: '更新日志',
     }
@@ -64,35 +64,35 @@ const copy = isZh
       pageDesc: 'A local-first TypeScript SDK, host CLI, and built-in Trace Viewer for isolated Agents, customizable coordination Services, and inspectable Runs.',
       docsLink: 'Docs',
       flockAria: 'Toggle flock animation',
-      flockTitle: 'Pause flock',
+      flockTitle: 'Pause / resume flock animation',
       heroPrefix: 'Build your own ',
       heroCircled: 'multi-agent harness',
       ctaPrimary: 'Get Started →',
-      ctaDocs: 'Build a Harness',
+      ctaDocs: 'Build Your First Harness',
       handNote: 'one runtime, swap any coordination topology!',
       scrollCue: 'SCROLL',
       m2Eyebrow: '02 · MENTAL MODEL',
       m2Title: 'How a swarm runs on murm',
       m2DescPre: 'Write a ',
       m2DescHighlight: 'Harness',
-      m2DescPost: ' for roles, shared Services, and control rules — Runtime handles isolated containers, host-gated calls, and trace archiving.',
+      m2DescPost: ' for roles, shared Services, and control rules — Runtime handles isolated sandboxes, host-gated calls, and trace archiving.',
       m2Link: 'Read core concepts →',
       m3Eyebrow: '03 · OBSERVE & DEBUG (TRACE VIEWER)',
       m3Title: 'Scrub every multi-agent run like a timeline editor',
       m3DescPre: 'Zero extra dependencies: launch ',
       m3DescHighlight: 'murm trace',
       m3DescPost: ' to zoom multi-agent swimlanes, inspect model contexts and cross-agent handoffs, and verify exported artifacts.',
-      m3Link: 'Try live interactive viewer →',
+      m3Link: 'Read Trace Viewer docs →',
       m4Eyebrow: '04 · ONE RUNTIME, FIVE HARNESSES',
       m4Title: 'Five coordination topologies on one core',
       m4DescPre: 'Select any card to switch the illustrated execution flow, or click the diagram to ',
       m4DescHighlight: 'zoom in',
-      m4DescPost: '. Zero Runtime edits across all five.',
+      m4DescPost: '. All five run on the same Runtime — no engine changes required.',
       m4Link: 'Compare all five →',
       footerQuickstart: 'Quickstart',
-      footerBuild: 'Build a Harness',
+      footerBuild: 'Build Your First Harness',
       footerApi: 'API Reference',
-      footerLatest: 'Latest v0.2.0',
+      footerLatest: 'Releases and main updates',
       footerChangelog: 'Changelog',
       changelogLink: 'Changelog',
     };
@@ -108,7 +108,7 @@ const copy = isZh
   <MurmurationCanvas />
 
   <main class="landing-shell">
-    <div class="landing-corner" aria-label="Quick links">
+    <div class="landing-corner" aria-label={isZh ? '快捷导航' : 'Quick links'}>
       <a class="corner-link" href={docHref(lang, 'overview')}>{copy.docsLink}</a>
       <span class="corner-sep" aria-hidden="true">/</span>
       <a class="corner-link" href={docHref(lang, 'latest')}>v0.2.0</a>
@@ -159,7 +159,7 @@ const copy = isZh
         <div class="hero-cta-wrap">
           <div class="hero-cta">
             <a class="btn btn-tactile" href={docHref(lang, 'quickstart')}>{copy.ctaPrimary}</a>
-            <a class="btn btn-outline" href={docHref(lang, 'build-your-harness')}>{copy.ctaDocs}</a>
+            <a class="btn btn-outline" href={docHref(lang, 'first-harness')}>{copy.ctaDocs}</a>
             <a class="btn btn-outline" href="https://github.com/LuNa-shi/murm" target="_blank" rel="noreferrer">GitHub</a>
           </div>
           <span class="hero-hand-note" aria-hidden="true">{copy.handNote}</span>
@@ -209,7 +209,7 @@ const copy = isZh
             {copy.m3DescPre}<span class="marker-highlight">{copy.m3DescHighlight}</span>{copy.m3DescPost}
           </p>
         </div>
-        <a class="section-link" href={`${docHref(lang, 'trace-viewer')}#live-demo`}>{copy.m3Link}</a>
+        <a class="section-link" href={docHref(lang, 'trace-viewer')}>{copy.m3Link}</a>
       </div>
 
       <div data-reveal style="--reveal-delay: 140ms">
@@ -243,7 +243,7 @@ const copy = isZh
       <span class="footer-brand">MURM · SDK &amp; CLI · <code>@luna-shi/murm</code></span>
       <div class="footer-links">
         <a href={docHref(lang, 'quickstart')}>{copy.footerQuickstart}</a>
-        <a href={docHref(lang, 'build-your-harness')}>{copy.footerBuild}</a>
+        <a href={docHref(lang, 'first-harness')}>{copy.footerBuild}</a>
         <a href={docHref(lang, 'reference/api')}>{copy.footerApi}</a>
         <a href={docHref(lang, 'latest')}>{copy.footerLatest}</a>
         <a href={docHref(lang, 'changelog')}>{copy.footerChangelog}</a>

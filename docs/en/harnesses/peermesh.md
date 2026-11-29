@@ -7,12 +7,6 @@ order: 12
 
 **PeerMesh** (`examples/peermesh/harness/`) models a flat team of 2–8 peer engineers with no central dispatcher and no exclusive task locks. Each peer has its own Gitea account, Mattermost account, persistent Pi session, and Git checkout. Peers choose work on personal branches, post advisory `CLAIM` notes and updates on a shared Board, discuss in team chat and DMs, and land PRs into protected `main` through host verification.
 
-## Harness Session
-
-The module default-exports a `Harness`. The SDK Session, explicit foreground and RPC all use that definition. The Harness owns the domain workflow and resource cleanup. [Harness authoring guide](../first-harness.md)
-
-`session.input({ recipient, input }, { requestId })` queues a directed user batch. The Router reads current shared context when the batch starts. The member stop operation closes that peer’s Router and source subscription before stopping its Agent. Other peers can continue until the Run closes and exports main.
-
 ## Quick run (CLI)
 
 Configure your Gitea, Mattermost, Board, and model host variables (see [examples/peermesh/README.md](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/README.md)), then launch against any project directory:
@@ -22,11 +16,17 @@ cd my-project
 murm --harness peermesh --prompt "Fix the parser using the project tests"
 ```
 
-PeerMesh creates a shared project repository and issue from the directory and prompt, giving each peer its own Sandbox and branch. See the sections below for its Services, per-peer Router, and JSON-line foreground runner.
+PeerMesh creates a shared project repository and issue from the directory and prompt, giving each peer its own Sandbox and branch. See the sections below for session controls, Services, per-peer Router, and the JSON-line foreground runner.
+
+## Session input and member stop
+
+The PeerMesh module default-exports a standard `Harness` (see [Your First SDK Harness](../first-harness.md)) shared across SDK `createHarnessSession`, foreground CLI, and RPC, owning both workflow coordination and resource cleanup.
+
+During a Run, `session.input({ recipient, input }, { requestId })` queues a directed user batch for a specific peer, and its Router reads fresh shared context when the batch begins. Stopping an individual member closes that peer's Router and event subscriptions before stopping its Agent; remaining peers continue normally until the Run closes and exports the final `main` archive.
 
 ## 1. Registered Services
 
-[examples/peermesh/services/services.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/services.ts) registers three Services per run, binding every peer's container identity to its own provisioned accounts while keeping facility administrator and Service-adapter tokens on the host. Native Git uses a separate per-peer token supplied through `secretEnv`, as described below:
+[examples/peermesh/services/services.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/services/services.ts) registers three Services per run, binding every peer's container identity to its own provisioned accounts while keeping facility administrator and Service-adapter tokens on the host. Native Git uses a separate per-peer token supplied through `secretEnv`, as described below:
 
 | Service | Operations | Purpose |
 | --- | --- | --- |
@@ -107,7 +107,8 @@ Configure the host environment variables (see [examples/peermesh/config.ts](http
 ```bash
 export MURM_PEERMESH_PROJECT_FILE=./project.json
 export MURM_PEERMESH_RUN_ID=color-cli-01
-export MURM_PEERMESH_IMAGE='ghcr.io/luna-shi/murm-worker:0.2.0'
+# Optional: override the default Worker image (DEFAULT_WORKER_IMAGE)
+# export MURM_PEERMESH_IMAGE='ghcr.io/luna-shi/murm-worker:<tag>'
 export MURM_PEERMESH_MODEL_URL='https://your-model-endpoint/v1/responses'
 export MURM_PEERMESH_PEERS=4
 # Plus Gitea, Mattermost, and Board MySQL DSN host variables
@@ -136,6 +137,6 @@ node dist/scripts/read-harness-result.js \
 
 - Team assembly & lifecycle: [examples/peermesh/harness/team.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/team.ts)
 - Per-peer router, steering & nudges: [examples/peermesh/harness/router.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/router.ts)
-- Service wrappers (`peermesh-context`, `message`, `gitea`): [examples/peermesh/services/services.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/services.ts)
+- Service wrappers (`peermesh-context`, `message`, `gitea`): [examples/peermesh/services/services.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/services/services.ts)
 - Host PR merge verification & archive export: [examples/peermesh/harness/delivery.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/delivery.ts)
 - Example config & guide: [examples/peermesh/config.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/config.ts) · [examples/peermesh/README.md](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/README.md)

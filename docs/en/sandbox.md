@@ -1,38 +1,44 @@
 ---
 title: Sandboxes
-description: How murm isolates every Agent through OpenSandbox or a custom Sandbox Provider, and how to configure createSandbox() connection defaults and resource limits.
+description: Learn how murm isolates every Agent via OpenSandbox (local Docker, remote service, or Kubernetes) or a custom Sandbox Provider, plus createSandbox() options and migration notes.
 section: CORE BUILDING BLOCKS
 order: 3
 ---
 
-Each Agent runs in an OpenSandbox environment with a private `/workspace/project`. The root Worker supervises Pi, Codex or an image-installed executor, verifies file transfers and exports its Session and artifacts after confirmed stop.
+Each Agent runs inside an isolated **OpenSandbox** container with its own private `/workspace/project` workspace. Inside the sandbox, the murm worker supervisor launches your chosen executor (Pi, Codex, or an image-installed custom adapter), verifies file transfers, and exports the Agent's session and artifacts once execution has cleanly stopped.
 
-## Local setup
+## 1. Local setup
 
-```sh
+```bash
 murm setup --mode local
 murm doctor --smoke
 ```
 
 Setup prepares pinned OpenSandbox 1.2.1 components and a compatible Worker image, then saves the connection. It reuses compatible cached Workers, builds missing or incompatible defaults from the packaged Dockerfile, and pulls missing explicitly configured images. The Worker handshake is `murm-core-v2`, so an older image receives a version mismatch error.
 
-## Connect to an existing service
+## 2. Connect to an existing service
 
-```sh
+```bash
 export OPEN_SANDBOX_API_KEY='<operator-provided-key>'
-murm setup --mode existing --endpoint https://sandbox.example.net \
+murm setup --mode existing \
+  --endpoint https://sandbox.example.net \
   --public-url https://runtime.example.net/murm
 murm doctor --smoke
 ```
 
-Existing mode verifies management authentication and saves the connection without creating a Sandbox. The explicit smoke allocates and cleans one resource to check Controller-to-Worker access, the callback, file export and deletion. The remote operator supplies the Worker image. This Controller needs Node and network access. Use TLS or a trusted private network for credentials.
+Existing mode verifies your management API key and saves the connection in owner-only user config without launching a container. Running `murm doctor --smoke` then creates and deletes a temporary sandbox to verify host-to-worker access, Runtime callbacks, file export, and cleanup.
 
-## Configure the SDK
+In remote mode, the OpenSandbox operator supplies the Worker image; your host machine running `murm` only needs Node.js and network access. Protect credentials with TLS (HTTPS) or a trusted private network.
+
+## 3. Configure `createSandbox()` in the SDK
 
 ```ts
 import { createSandbox } from '@luna-shi/murm';
 
-const sandbox = createSandbox(); // setup connection defaults
+// Reuse the connection saved by `murm setup` (recommended)
+const sandbox = createSandbox();
+
+// Or specify a remote endpoint and resource limits explicitly
 const remote = createSandbox({
   endpoint: 'https://sandbox.example.net',
   apiKey: process.env.OPEN_SANDBOX_API_KEY,
@@ -41,36 +47,43 @@ const remote = createSandbox({
 });
 ```
 
-Explicit SDK or CLI settings override environment values, saved connection, then local defaults. Connection settings live in the owner-only user configuration. The factory snapshots configuration. Allocation begins at `runtime.spawn()`.
+Configuration precedence is: **explicit SDK/CLI options → environment variables → saved user config (owner-only permissions) → local defaults**. `createSandbox()` validates and snapshots settings without launching containers; allocation starts only when you call `runtime.spawn()`.
 
-Pass `connection: { publicUrl: 'https://runtime.example.net/murm' }` to Runtime for a single reachable callback. `bindHost` and `bindPort` are advanced listener settings. Reverse-proxy prefixes are preserved. The doctor report lists the configured callback origin. If the Sandbox cannot reach the Runtime, the smoke check points to the callback address, listener port and proxy routes. Configure OpenSandbox to publish reachable endpoint addresses and headers.
+When sandboxes run on a remote host or behind a reverse proxy, pass `connection: { publicUrl: 'https://runtime.example.net/murm' }` to `createRuntime()` to advertise a single reachable callback URL (reverse-proxy path prefixes are preserved; use `bindHost` and `bindPort` only when you need custom listener binding). `murm doctor` reports the active callback origin, and `murm doctor --smoke` points to the callback address, port, and proxy routes if sandboxes cannot call back. Configure OpenSandbox to publish reachable container endpoints and required headers.
 
-## Resource and migration boundaries
+## 4. Resources and migration from v0.2.0
 
 | Setting or capability | Current behavior |
 | --- | --- |
-| CPU and memory | Official SDK resource fields, checked against actual guest cgroups. |
-| `timeoutSeconds` | Creation lifetime, default 3,600 seconds. Live Runtime renews owned running, idle and retained resources. |
-| Required export failure | Keeps Sandbox and Slot with actual `expiresAt`. Close attempts a five-minute retention window and reports `retain-at-risk` when unconfirmed. Retry stop to resume export and cleanup. |
-| `lifecycleBaseUrl` | Migration alias for `endpoint`; conflicting values fail. Alias removal is planned for the next breaking release. |
-| `isolation.network: 'api'` | Transitional redundant selection, planned for removal in the next breaking release. |
-| `local-docker`, exact Workspace bytes/inodes | Rejected before allocation with migration guidance. Choose a trusted Provider with the required verified storage contract. |
-| File `maxBytes` / `maxEntries` | Transfer and memory budgets, independently configured through `filePolicy`. |
-| Live shared workspace | Built-in Provider rejects before creation. Use explicit file or Service handoff, or a custom Provider with verified shared access. |
-| `endpointHost` | Rejected. Correct endpoint publication in OpenSandbox. |
-| `useServerProxy` | Explicit compatibility for existing deployments, following upstream maintenance status. New deployments should publish reachable endpoints. |
-| Separate callback URLs and `{port}` templates | Migrate to one `connection.publicUrl` and optional fixed `bindPort`. Equal legacy URLs are accepted until the next breaking release. |
+| **CPU & memory limits** | Passed via the official OpenSandbox SDK and verified against actual guest cgroup limits at startup. |
+| **`timeoutSeconds`** | Initial sandbox lifetime (default: 3,600 seconds). An active Runtime automatically renews leases for running, idle, and retained sandboxes. |
+| **Required export failure** | Retains the sandbox and capacity slot with its actual `expiresAt`. `close()` tries to confirm at least a 5-minute troubleshooting window (reporting `retain-at-risk` if unconfirmed). Fix the issue and retry `stop()` or `close()` to finish cleanup. |
+| **File budgets (`maxBytes` / `maxEntries`)** | Configured per stage (import, snapshot, replace, export, session) via `createRuntime({ filePolicy })`. |
+| **`lifecycleBaseUrl`** | Deprecated compatibility alias for `endpoint` (conflicting values are rejected); planned for removal in the next breaking release. |
+| **`isolation.network: 'api'`** | Deprecated redundant option (OpenSandbox API is now the sole built-in mode); planned for removal in the next breaking release. |
+| **Dual callback URLs & `{port}` templates** | Migrate to a single `connection.publicUrl` (with optional fixed `bindPort`). Matching legacy URLs remain temporarily accepted until the next breaking release. |
+| **`local-docker` & exact byte/inode quotas** | Removed and rejected before allocation with migration guidance. If you require strict byte/inode quotas, supply a trusted custom `SandboxProvider`. |
+| **Live shared workspace** | Rejected before creation by the built-in OpenSandbox provider. Exchange files via `runtime.files` or a shared Service, or plug in a custom provider with verified shared access. |
+| **`endpointHost`** | Rejected. Fix advertised endpoint URLs directly in your OpenSandbox server configuration. |
+| **`useServerProxy`** | Legacy compatibility switch for existing proxy-routed deployments (tracks upstream maintenance status). New deployments should publish directly reachable endpoints. |
 
-The optional `egressMode: 'dns+nft'` declares an administrator-prepared packet-policy deployment. Profile IPv4 HTTP(S) origins compile to exact IP/TCP-port rules and the Runtime callback is included. The Runtime rejects a missing deployment capability before allocation. Before Agent startup it checks that the sidecar reports dns+nft and the requested allowlist. Verify actual packet denial with the deployment. Administrator deny policy can still block a destination.
+### Packet-level egress allowlists (`egressMode: 'dns+nft'`)
 
-## Worker images
+Set `egressMode: 'dns+nft'` when your OpenSandbox deployment has administrator-configured packet filtering enabled. `murm` compiles each Profile's IPv4 HTTP(S) `network.allow` origins — plus the Runtime callback target — into exact IP and TCP port rules, failing fast before allocation if the deployment does not advertise `dns+nft` support. Before starting an Agent, Runtime verifies that the egress sidecar reports `dns+nft` mode with the requested allowlist. Test blocked destinations directly in your deployment, and keep in mind that cluster-wide deny policies still take precedence.
 
-`workerImageFor(executor)` selects the matching executor variant. `DEFAULT_WORKER_IMAGE` selects the combined image. Extend the image and set `Profile.image` when an Agent needs additional toolchains. Keep the package, Worker protocol and executor versions aligned.
+## 5. Worker images and custom Providers
 
-Custom integrations use `createSandbox({ provider, timeoutSeconds })` and retain the public `SandboxProvider` contract. Administrator recipes and version pins are in the deployment guide.
+- **`workerImageFor(executor)`** selects the slim single-executor Worker image.
+- **`DEFAULT_WORKER_IMAGE`** selects the combined Pi + Codex image.
+- Extend the official image and set `Profile.image` when a role needs extra toolchains (such as Lean 4 or custom compilers), keeping the SDK version, `murm-core-v2` protocol, and executor version aligned.
+- To integrate another sandbox platform, pass `createSandbox({ provider, timeoutSeconds })` implementing the public `SandboxProvider` interface. Deployment recipes and pinned versions live in the [Deployment Guide](../../deploy/README.md).
 
-[Runtime](runtime.md) · [Host Gateway](gateway.md) · [Deployment](../../deploy/README.md)
+## 6. Kubernetes deployment
 
-## Kubernetes deployment
+In Kubernetes mode, a single Runtime connects to one OpenSandbox cluster endpoint with a stable callback URL, while Kubernetes schedules Sandbox pods across prepared worker nodes. Durable Runs support same-host, same-boot recovery under an exclusive writer lock (automatic cross-node failover is not yet supported).
 
-Use one OpenSandbox cluster endpoint and a stable Runtime callback. Kubernetes schedules Sandbox Pods across prepared worker nodes. Persistent ownership supports same-host, same-boot recovery under an exclusive writer; automatic cross-node Controller takeover is unavailable. Cluster acceptance ran real Sandbox workloads at sizes 2 and 8 on two worker VMs. Tiers 32, 128 and 1,024 passed local mock Agent API checks for the Sandbox lifecycle. See [Runtime](runtime.md) · [Deployment](../../deploy/opensandbox-kubernetes/README.md)
+See [Durable recovery and Kubernetes](runtime.md#6-durable-recovery-and-kubernetes) and the [OpenSandbox Kubernetes deployment guide](../../deploy/opensandbox-kubernetes/README.md) for pinned manifests, recovery boundaries, and capacity benchmarks.
+
+---
+
+**Next:** hand your Sandbox configuration to **[Runtime](runtime.md)** to stream events, sync files, update config live, and shut down or recover cleanly.

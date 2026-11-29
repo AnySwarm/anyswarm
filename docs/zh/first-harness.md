@@ -1,8 +1,8 @@
 ---
 title: 搭建你的第一个 SDK Harness
 description: 安装固定版本的 murm，运行双 Agent 交接，在终端回复问题，并验证文件与清理回执。
-section: GET STARTED
-order: 4
+section: 动手实战
+order: 9
 ---
 
 发布 Agent 从工作区读取发布编号，然后询问发布渠道。你在终端选择渠道，交付 Agent 通过 Service 领取编号并生成交付文件。先准备[快速上手中的 Linux 依赖](quickstart.md#前置要求)。Node.js 需为 22.19 或更高版本并带 npm。v0.2.0 路径需要本机 rootful Docker。模型端点需支持流式响应与工具调用。
@@ -78,7 +78,7 @@ export MURM_MODEL_ID='gpt-5-mini'
 read -rsp 'Model API token: ' MURM_MODEL_TOKEN && export MURM_MODEL_TOKEN && printf '\n'
 ```
 
-### 候选包的 Harness 和客户端
+### 编写并运行标准 Harness
 
 保存 [harness.ts](../../examples/first-harness/harness.ts)、[session.ts](../../examples/first-harness/session.ts)、[handoff.ts](../../examples/first-harness/handoff.ts)、[config.ts](../../examples/first-harness/config.ts) 和 [tsconfig.json](../../examples/first-harness/tsconfig.json)。`harness.ts` 默认导出一个 `Harness`，包含 `apiVersion: 1`、`id: 'first-harness'` 和 `run(context)`。
 

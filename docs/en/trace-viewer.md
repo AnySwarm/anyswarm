@@ -49,10 +49,10 @@ Then open `http://127.0.0.1:8787` locally. Keep Run traces private behind SSH â€
 | `evidence.jsonl` | Ordered host lifecycle ledger (spawn, input, settled, interrupt, stop, management) |
 | `service-calls.jsonl` | Every Bridge-authenticated Service call with validated input, reply, timing, and errors |
 | `service-state.<id>.json` | Optional domain state snapshots returned by `exportState()` on close |
-| `model-trace/` | Raw forwarded `/v1/responses` requests and streamed responses from Model Gateway |
+| `model-trace/` | Raw forwarded Responses or Chat Completions requests and streamed responses from Model Gateway |
 | `<agentId>/session/` & `artifacts/` | Archived Pi / Codex native sessions and files collected via `Profile.collect` |
 | `harness-report.json` | Business outcome and verification report written by built-in Harness launchers |
 
 ---
 
-**Next:** bring all six building blocks together by building a real **[Multi-Agent Swarm Harness](build-your-harness.md)**!
+**Next:** put the building blocks into practice â€” start with **[Build Your First SDK Harness](first-harness.md)**, then move on to **[Build a Swarm Harness](build-your-harness.md)**!

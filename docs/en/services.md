@@ -181,10 +181,8 @@ swarm board publish --topic cache --summary 'Race condition under concurrent LRU
 swarm board search --query 'cache' --request-id search-1
 ```
 
-Because `swarm service list` shows only permitted operations, Agents never waste tokens guessing forbidden tools.
+Because `swarm service list` shows only permitted operations, Agents never waste tokens guessing forbidden tools. Inside a sandbox, Agents can also run `swarm service invoke <service> <operation> --help` to inspect input types, required fields, and schema-derived example calls; see [Build Your First SDK Harness](first-harness.md#4-diagnose-and-extend) for safe recovery from `SERVICE_INPUT_INVALID`.
 
 ---
 
-**Next:** explore the live zoomable swimlane right in the docs in **[Trace Viewer](trace-viewer.md)**.
-
-On current candidates, `swarm service invoke <service> <operation> --help` lists input types and required fields. For schema-derived examples and safe recovery from `SERVICE_INPUT_INVALID`, follow the [handoff walkthrough](first-harness.md#4-diagnose-and-extend).
+**Next:** explore the interactive zoomable swimlane right in the docs in **[Trace Viewer](trace-viewer.md)**.

@@ -96,39 +96,71 @@ const result = await runtime.interrupt(researcher.id, {
 
 `interrupt()` aborts active inference and in-flight Bridge calls, clears queued inputs, and leaves the Agent ready for fresh `send()` calls.
 
----
+## 6. Session controls and structured context
 
-**Next:** see how Agents talk safely to models and shared Services across the **[Host Gateway](gateway.md)**.
-
-## Agent Session settings and context
-
-Add `session` to a Profile or an individual `spawn` request to select thinking level, compaction and retry settings, queue modes, tools and explicit Guest resources. Spawn overrides merge nested fields with the captured Profile configuration. Each Agent owns its effective settings. Read the actual executor values through `runtime.session.getState(agent.id)`.
+Add `session` to a Profile or an individual `runtime.spawn()` call to configure thinking level, compaction and retry behavior, queue modes, allowed tools, and explicit sandbox resources. Nested fields passed at spawn override the Profile's defaults while omitted fields inherit them. Call `runtime.session.getState(agent.id)` to inspect the executor's active settings.
 
 ```ts
 const agent = await runtime.spawn({
-  profile: 'researcher', requestId: 'researcher-session',
+  profile: 'researcher',
+  requestId: 'researcher-session',
   session: { thinkingLevel: 'low', tools: ['read', 'bash'], retry: { enabled: true } },
 });
-await runtime.session.configure(agent.id, {
-  thinkingLevel: 'medium', compaction: { enabled: true },
-}, { requestId: 'configure-researcher' });
-await runtime.send(agent.id, {
-  type: 'context', customType: 'project-reference', content: 'Use the reviewed revision.',
-  display: false, details: { revision: 'reviewed' },
-}, { requestId: 'reference', delivery: 'append' });
+
+// Update session settings while the Agent is alive
+await runtime.session.configure(
+  agent.id,
+  { thinkingLevel: 'medium', compaction: { enabled: true } },
+  { requestId: 'configure-researcher' },
+);
+
+// Inject structured context without triggering a model turn
+await runtime.send(
+  agent.id,
+  {
+    type: 'context',
+    customType: 'project-reference',
+    content: 'Use the reviewed revision.',
+    display: false,
+    details: { revision: 'reviewed' },
+  },
+  { requestId: 'reference', delivery: 'append' },
+);
+
+// Inspect live session state, usage statistics, and messages
 const state = await runtime.session.getState(agent.id);
 const stats = await runtime.session.getStats(agent.id);
-const messages = await runtime.session.getMessages(agent.id, { limit: 50, maxBytes: 65536 });
+const messages = await runtime.session.getMessages(agent.id, { limit: 50, maxBytes: 65_536 });
 ```
 
-Context delivery must be explicit. Append adds context at the native safe boundary without starting the model. NextTurn waits for the next new run. Steer and followUp use their corresponding native input timing and accept `wakeIfIdle`. Pending next-turn context is discarded by interruption, queue clearing and stopping. Context that has already entered history remains available. Receipts and events identify each context input and its actual disposition.
+### Structured context delivery modes
 
-`runtime.session.compact(agent.id, { requestId })` requires idle status with no starting input. It returns busy while work is active. Coordinate your own Harness scheduler before compacting. `abortRetry` cancels the current executor retry and can affect the turn outcome. `clearQueue` reports the executor's discarded text hashes and context identities. A Harness must also reconcile its own pending inbox or batches.
+Every structured context message (`type: 'context'`) sent via `runtime.send()` requires an explicit `delivery` mode:
 
-Mutation request IDs retain their original operation and arguments. Retrying an unknown receipt queries that operation. Use the same ID and payload, including after a lost response. Changed parameters conflict. Executor capability declarations and Guest handshake determine availability. An unsupported query reports unsupported or unavailable.
+| `delivery` mode | Behavior |
+| --- | --- |
+| `'append'` | Appends context at a safe executor boundary **without** starting a new model turn. |
+| `'nextTurn'` | Holds the context until the next turn starts. |
+| `'steer'` / `'followUp'` | Uses the same mid-turn or queued timing as text inputs and accepts `wakeIfIdle`. |
 
-A Host policy can stop an Agent before its fourth successful automatic compaction opportunity. Configure `hooks.beforeCompact` when creating the Runtime and return `stop` when `request.reason !== 'manual' && request.successfulAutoCompactions >= 3`. Return `allow` otherwise. The finite policy wait is awaited before the native summary request. Stop uses the Agent's ordinary archival, required export and cleanup path. The policy receives an AbortSignal and must treat cancellation as terminal for that decision.
+Calling `interrupt()`, `clearQueue()`, or `stop()` discards pending `nextTurn` and queued context, while context already committed to history remains available. Receipts and events record the assigned `inputId` and delivery outcome.
 
-Subscribe to Runtime events before sending work. Session events use `{ type: 'session', agentId, event }`. `messageStart`, `textDelta` and `messageEnd` share a message ID. Accumulate deltas by message and content block, then replace their content with the complete final message. Tool, compaction, retry, settings and context events retain their native operation identities. Read `toolActivity` for calls currently executing. Session usage and current context usage are separate measurements, and fork history can contribute to Session totals. With pricing unconfigured, cost is null.
+### Session management operations
 
-The bundled `examples/agent-session.ts` program consumes a configuration module exported by your application and imports the SDK only from the package root. After building, run `node dist/examples/agent-session.js /absolute/config.mjs worker 'Your prompt'`. The module's default export is a complete `CreateRuntimeOptions` value containing the selected Profile. The program installs its three-success automatic-compaction policy, adds append and next-turn context, reads actual Session state/statistics/messages and prints the stop and final cleanup receipts. Its work period is bounded at 120 seconds and cleanup at 30 seconds. Your supplied model and Sandbox configuration determine the execution environment and resource limits.
+- **`runtime.session.compact(agentId, { requestId })`**: Triggers manual context compaction. Requires the Agent to be `idle` with no turn starting (returns `'busy'` while active); pause your Harness scheduler for that Agent while compacting.
+- **`runtime.session.abortRetry(agentId, { requestId })`**: Cancels an active executor retry, which may cause the current turn to fail.
+- **`runtime.session.clearQueue(agentId, { requestId })`**: Clears unconsumed inputs queued inside the executor and returns discarded text hashes and context IDs so your Harness can reconcile its own mailboxes or batches.
+- **Idempotency & capabilities**: Session mutations follow the same `requestId` rules as `runtime.send()` — if a response is lost or returns `'unknown'`, retry with the **exact same `requestId` and payload** (changing arguments throws `CONFLICT`). Available operations depend on the executor's advertised capabilities and startup handshake; unsupported or unavailable queries return `'unsupported'` or `'unavailable'`. `getMessages()` defaults to 100 messages / 64 KiB (configurable up to 1,000 messages / 256 KiB) and flags truncation when exceeded.
+
+### Guarding automatic compaction with `hooks.beforeCompact`
+
+To cap automatic context compactions (for example, stopping an Agent before a 4th automatic compaction), register `hooks.beforeCompact` in `createRuntime()` and return `'stop'` when `request.reason !== 'manual' && request.successfulAutoCompactions >= 3` (return `'allow'` otherwise). The Runtime awaits your hook within a bounded timeout before compacting; returning `'stop'` runs the Agent's normal archival, required artifact export, and cleanup flow. Your hook receives an `AbortSignal` and should treat cancellation as final for that decision.
+
+### Session events and runnable example
+
+- **Session event stream**: Subscribe to `runtime.onEvent()` before sending work. Session events arrive as `{ type: 'session', agentId, event }`. Streaming `messageStart`, `textDelta`, and `messageEnd` events share a `messageId` (accumulate deltas per message and content block, then replace with the final `messageEnd` payload); `toolActivity` lists currently running tool calls. Session totals and current context usage are reported separately (forked history can contribute to session totals), and cost is `null` when model pricing is unconfigured.
+- **Runnable example**: See `examples/agent-session.ts` for a complete program demonstrating the 3-compaction stop policy, `append`/`nextTurn` context injection, state/stats/message inspection, and shutdown receipts. After building, run `node dist/examples/agent-session.js /absolute/config.mjs worker 'Your prompt'` (the config module default-exports `CreateRuntimeOptions` with a 120s work window and 30s cleanup window).
+
+---
+
+**Next:** see how Agents talk safely to models and shared Services across the **[Host Gateway](gateway.md)**.

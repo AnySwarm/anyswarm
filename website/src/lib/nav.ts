@@ -29,7 +29,12 @@ export const DOC_NAV: NavGroup[] = [
       { title: 'Host Gateway', slug: 'gateway' },
       { title: 'Services & Permissions', slug: 'services' },
       { title: 'Trace Viewer', slug: 'trace-viewer' },
-      { title: 'Build your first SDK Harness', slug: 'first-harness' },
+    ],
+  },
+  {
+    label: 'TUTORIALS',
+    items: [
+      { title: 'Build Your First SDK Harness', slug: 'first-harness' },
       { title: 'Build a Swarm Harness', slug: 'build-your-harness' },
     ],
   },
@@ -55,7 +60,7 @@ export const DOC_NAV: NavGroup[] = [
   {
     label: 'RELEASES',
     items: [
-      { title: 'Latest', slug: 'latest', badge: 'v0.2.0' },
+      { title: 'Releases and main updates', slug: 'latest' },
       { title: 'Changelog', slug: 'changelog' },
     ],
   },
@@ -71,15 +76,20 @@ export const DOC_NAV_ZH: NavGroup[] = [
     ],
   },
   {
-    label: '核心构件与实战',
+    label: '核心构件',
     items: [
       { title: 'Sandbox 隔离沙箱', slug: 'sandbox' },
       { title: 'Runtime 运行控制面', slug: 'runtime' },
       { title: 'Agent 与 Profile', slug: 'agents' },
       { title: 'Host Gateway 宿主机网关', slug: 'gateway' },
       { title: 'Services 与权限', slug: 'services' },
-      { title: '观测与调试', slug: 'trace-viewer' },
-      { title: '搭建你的第一个 SDK Harness', slug: 'first-harness' },
+      { title: 'Trace Viewer 观测与调试', slug: 'trace-viewer' },
+    ],
+  },
+  {
+    label: '动手实战',
+    items: [
+      { title: '搭建第一个 SDK Harness', slug: 'first-harness' },
       { title: '实战：构建 Swarm Harness', slug: 'build-your-harness' },
     ],
   },
@@ -105,7 +115,7 @@ export const DOC_NAV_ZH: NavGroup[] = [
   {
     label: '版本与更新',
     items: [
-      { title: '最新版本', slug: 'latest', badge: 'v0.2.0' },
+      { title: '版本与主线更新', slug: 'latest' },
       { title: '更新日志', slug: 'changelog' },
     ],
   },

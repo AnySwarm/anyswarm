@@ -7,12 +7,6 @@ order: 11
 
 **Subagents** 模拟常见的层级研发团队：由主 Agent（`/root`）拆解目标、按需创建子 Agent（最多 `maxDepth` 层）、通过邮箱收发消息并在必要时中途纠偏，最后由 `/root` 整合交付结果。源码：[examples/subagents](https://github.com/LuNa-shi/murm/tree/main/examples/subagents)。
 
-## Harness Session
-
-模块默认导出 `Harness`。SDK Session、显式前台和 RPC 都使用这份定义。Harness 负责业务流程及资源清理。[Harness 编写指南](../first-harness.md)
-
-用 `--lifetime interactive` 保留 Root 以接收后续输入。公共 Session 接受 Root 文本或 `{ text, mode }`。Root 控制还支持结构化 context，`describe()` 列出当前允许的配置和操作。中断封锁旧执行，children 可以继续。中断后收到的结果保留在 inbox，等用户明确提交下一次输入。开启 `--interaction questions` 后，Agent 可通过 `swarm service invoke user-interaction ask` 发起授权问题。
-
 ## 快速运行（CLI）
 
 配置好 `MURM_MODEL_URL` 与 `MURM_MODEL_TOKEN`（见 [快速上手](../quickstart.md)）后，在任意项目目录直接启动：
@@ -22,7 +16,15 @@ cd my-project
 murm --harness subagents --prompt "根据解析测试修复当前项目"
 ```
 
-Subagents 会把提示词发送给 `/root`，并为 `/root` 及每个子 Agent 各自准备独立的项目沙箱副本；在 `--mode rpc` 下，运行中追加的用户输入会路由给 `/root`。下文拆解其 `collaboration` Service、邮箱调度器以及从源码嵌入运行的方式。
+Subagents 会把提示词发送给 `/root`，并为 `/root` 及每个子 Agent 各自准备独立的项目沙箱副本；在 `--mode rpc` 下，运行中追加的用户输入会路由给 `/root`。下文拆解其交互会话能力、`collaboration` Service、邮箱调度器以及从源码嵌入运行的方式。
+
+## 交互会话与成员控制
+
+Subagents 模块默认导出标准 `Harness`（作者规范见 [第一个 SDK Harness](../first-harness.md)），SDK `createHarnessSession`、前台 CLI 与 JSONL RPC 均复用同一份定义，由 Harness 负责业务流程与资源清理：
+
+- **持续对话（`--lifetime interactive`）**：保留 `/root` 会话以持续接收后续用户输入，支持纯文本或 `{ text, mode }` 负载，并通过 `describe()` 暴露当前允许的配置与结构化上下文操作。
+- **安全中断**：中断 `/root` 时会封锁旧一轮执行，同时允许仍在运行的子 Agent 继续完成各自任务；中断后陆续到达的子结果会暂存在邮箱中，等待用户下一次显式输入时一并交付。
+- **人机问答（`--interaction questions`）**：开启后，Agent 可通过 `swarm service invoke user-interaction ask` 向客户端发起受控提问。
 
 ### 验收父子 Agent 委派
 
@@ -48,7 +50,7 @@ murm trace --root ./runs --port 8787 --open
 
 ## 1. 注册的 Service（`collaboration`）
 
-Subagents 注册了一个领域专属的 **`collaboration` Service**（[collaboration-service.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/collaboration-service.ts)），为每位成员分配层级路径（如 `/root`、`/root/reviewer`、`/root/reviewer/parser`）：
+Subagents 注册了一个领域专属的 **`collaboration` Service**（[collaboration-service.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/services/collaboration-service.ts)），为每位成员分配层级路径（如 `/root`、`/root/reviewer`、`/root/reviewer/parser`）：
 
 | 操作 | 核心参数 | 宿主行为 |
 | --- | --- | --- |
@@ -75,7 +77,7 @@ swarm collaboration wait_agent --timeout-ms 60000 --request-id wait-reviewer
 
 ## 2. 控制器如何协调消息投递
 
-[examples/subagents/harness/controller.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/controller.ts) 按成员串行化操作，在不唤醒空闲成员的前提下尝试投递通知，并把子成员结果送回直属父节点。下面的节选展示投递流程，完整控制器还负责接纳、重试与关闭：
+[examples/subagents/harness/controller.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/harness/controller.ts) 按成员串行化操作，在不唤醒空闲成员的前提下尝试投递通知，并把子成员结果送回直属父节点。下面的节选展示投递流程，完整控制器还负责接纳、重试与关闭：
 
 ```ts
 // 1. 向成员投递消息：若正在 wait_agent 则直接唤醒，否则仅在 running 时 steer
@@ -129,9 +131,11 @@ const unsubscribe = runtime.onEvent((event) => {
 
 当用户输入发给 `/root`（或父节点调用 `followup_task`）时，`submit()` 会先对账所有 `unknown` 消息、将当前 `pending` 邮箱消息冻结打包进请求体，再以 `wakeIfIdle: true` 唤醒目标会话。
 
-## 3. 共享工作区的安全收尾
+## 3. 共享工作区的安全收尾（自定义 Provider）
 
-默认情况下每位成员使用独立工作目录，子 Agent 以文本或补丁形式回报结果。当通过 `config.workspace` 给 `/root` 和子 Agent 挂载同一 `read-write` 共享工作区且 `/root` 配置了 `collect` 导出时，[examples/subagents/main.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/main.ts) 会先停止全部子写者并确认 `execution === 'stopped'`，再调用 `runtime.close()` 归档：
+在默认的 OpenSandbox 部署下，每位成员始终拥有独立的私有工作目录，子 Agent 以文本消息或补丁回报结果（内置 OpenSandbox Provider 不支持多容器实时共享 `read-write` 挂载）。
+
+如果你接入了声明支持共享工作区的自定义可信 `SandboxProvider`，并通过 `config.workspace` 给 `/root` 与子 Agent 挂载同一 `read-write` 目录、同时在 `/root` 配置了 `collect` 导出，[examples/subagents/main.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/main.ts) 会先停止全部子写者并确认 `execution === 'stopped'`，再调用 `runtime.close()` 归档：
 
 ```ts
 if (sharedWriters && collect && !sharedDeliveryUnverified) {
@@ -150,13 +154,13 @@ const receipt = await runtime.close({ timeoutMs: remainingCloseMs });
 
 ## 4. 命令行与代码集成方式
 
-从已构建的仓库运行，只需配置模型端点（Subagents 配置默认使用 `DEFAULT_WORKER_IMAGE`，即 `ghcr.io/luna-shi/murm-worker:0.2.0`，也可通过 `MURM_WORKER_IMAGE` 或 `MURM_SUBAGENTS_IMAGE` 覆盖），然后选择单次任务或交互入口。[示例 README](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/README.md) 说明 OpenSandbox 准备步骤与可选宿主设置：
+从已构建的仓库运行，只需配置模型端点（Subagents 默认使用当前版本对应的 `DEFAULT_WORKER_IMAGE`，也可通过 `MURM_WORKER_IMAGE` 或 `MURM_SUBAGENTS_IMAGE` 覆盖），然后选择单次任务或交互入口。[示例 README](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/README.md) 说明 OpenSandbox 准备步骤与可选宿主设置：
 
 ```bash
 export MURM_MODEL_URL='https://your-model-endpoint/v1/responses'
 export MURM_MODEL_TOKEN='your-bearer-token'
-# 可选：覆盖默认官方 Worker 镜像（ghcr.io/luna-shi/murm-worker:0.2.0）
-# export MURM_WORKER_IMAGE='ghcr.io/luna-shi/murm-worker:0.2.0'
+# 可选：覆盖默认官方 Worker 镜像
+# export MURM_WORKER_IMAGE='ghcr.io/luna-shi/murm-worker:<tag>'
 
 node dist/examples/subagents/main.js dist/examples/subagents/config.js \
   'Split this task into two independent checks and summarize the results.'
@@ -189,6 +193,6 @@ try {
 ## 源码索引
 
 - 入口与交互 CLI：[examples/subagents/main.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/main.ts)
-- 控制器、邮箱与中断恢复：[examples/subagents/harness/controller.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/controller.ts)
-- `collaboration` Service Manifest：[examples/subagents/services/collaboration-service.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/collaboration-service.ts)
+- 控制器、邮箱与中断恢复：[examples/subagents/harness/controller.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/harness/controller.ts)
+- `collaboration` Service Manifest：[examples/subagents/services/collaboration-service.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/services/collaboration-service.ts)
 - 运行说明与实验记录：[examples/subagents/README.md](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/README.md) · [ProgramBench `fd` 实验报告](https://github.com/LuNa-shi/murm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-10-issue199-fd.md)

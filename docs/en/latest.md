@@ -1,24 +1,61 @@
 ---
-title: Latest (v0.2.0)
-description: Complete feature guide for murm v0.2.0 — unified @luna-shi/murm SDK & CLI, dual Pi/Codex executors with open Pi model catalogs, built-in Trace Viewer, and five reference Harnesses.
+title: Releases and main updates
+description: Updates on murm's main branch — OpenSandbox SDK 1.2.1 and Kubernetes support, the unified HarnessSession contract, per-Agent session controls, and durable recovery.
 section: RELEASES
 order: 15
-badge: v0.2.0
 ---
 
-The v0.2.0 track in [Build your first SDK Harness](first-harness.md) uses this exact release and documents its version query and strict Sandbox setup.
+The current public release is **[v0.2.0](https://github.com/LuNa-shi/murm/releases/tag/v0.2.0)**. The v0.3.0 notes below describe unreleased changes on `main`. They cover setup and deployment, Harness authoring, per-Agent session controls, and opt-in durable recovery.
 
-**`murm v0.2.0`** (released **2026-11-27**) is the first public open-source release of `@luna-shi/murm` — a unified TypeScript SDK, host CLI, and zero-dependency browser Trace Viewer for building and observing isolated multi-agent Harnesses.
-
-This page describes the published v0.2.0 artifact. The [current-source Quickstart](quickstart.md) uses newer setup and Provider APIs; those instructions require a tarball built from the current checkout.
-
-| Release artifact | Reference |
+| Current source | Details & links |
 | --- | --- |
-| **Version** | `v0.2.0` ([GitHub Release](https://github.com/LuNa-shi/murm/releases/tag/v0.2.0) · [SHA256SUMS](https://github.com/LuNa-shi/murm/releases/download/v0.2.0/SHA256SUMS)) |
-| **Package** | `@luna-shi/murm` (single tarball bundling SDK, `murm` CLI, `swarm` CLI, and `murm trace`) |
-| **Worker image** | `ghcr.io/luna-shi/murm-worker:0.2.0` (`linux/amd64`, `linux/arm64`, exported as `DEFAULT_WORKER_IMAGE`) |
-| **Executors** | Pi `1.3.0` (default) · Codex CLI `0.172.0` |
-| **Changelog** | [Full release history](changelog.md) |
+| **Release notes** | Unreleased (full history in the [Changelog](changelog.md)) |
+| **Sandbox backend** | Official OpenSandbox SDK `1.2.1` (local Docker · remote service · Kubernetes · custom `SandboxProvider`) |
+| **Worker protocol** | `murm-core-v2` (supports Pi `1.3.0`/`1.4.0`, Codex `0.172.0`, and image-installed custom executors) |
+| **Start here** | [Quickstart](quickstart.md) · [Build Your First SDK Harness](first-harness.md) |
+
+## Main updates for v0.3.0
+
+### 1. OpenSandbox SDK 1.2.1, unified callbacks, and Kubernetes support
+
+- **Official SDK integration**: Both local and remote connections now run through OpenSandbox SDK 1.2.1. `murm setup` persists your endpoint, credentials, and callback URL in owner-only user config shared across `setup`, `doctor`, and built-in Harnesses.
+- **Single callback URL (`connection.publicUrl`)**: Each Runtime serves both Service Bridge (`/bridge`) and Model Gateway (`/model/<alias>`) from one callback origin, preserving reverse-proxy path prefixes and replacing the old dual-URL `{port}` templates.
+- **Custom providers & Kubernetes guide**: Plug in any external sandbox backend via `createSandbox({ provider })`, use the pinned [OpenSandbox Kubernetes deployment guide](../../deploy/opensandbox-kubernetes/README.md), and enable packet-level allowlists with `egressMode: 'dns+nft'`.
+
+### 2. Unified `Harness` contract & `HarnessSession`
+
+- **Write once, run three ways**: The root `@luna-shi/murm` entry exports the standard `Harness` and `HarnessContext` contract. The same module runs in-process via `createHarnessSession()`, in the foreground CLI (`murm --harness`), and over JSONL RPC via `HarnessRpcClient`.
+- **Interactive turns & user questions**: Keep runs interactive with `--lifetime interactive`, request terminal or client input with `--interaction questions` and `context.askUser()`, and inspect or control individual Agents while a run is active.
+- **Standalone examples & new walkthrough**: The five collaboration examples can each be installed and built outside the repository against a matching SDK archive. Follow [Build Your First SDK Harness](first-harness.md) for a step-by-step two-Agent handoff tutorial.
+
+### 3. Per-Agent session controls & compaction hooks
+
+- **`runtime.session` API**: Native Pi workers now expose `configure`, `compact`, `abortRetry`, `clearQueue`, `getState`, `getStats`, and `getMessages` for each Agent.
+- **Structured context injection**: Send structured context payloads via `runtime.send()` with explicit `delivery` timing (`'append'`, `'nextTurn'`, `'steer'`, or `'followUp'`).
+- **Compaction guard (`hooks.beforeCompact`)**: Register a host policy in `createRuntime()` to cap automatic compactions and cleanly stop, archive, and export an Agent before an unwanted compaction cycle (see [Agent session settings and context](agents.md#6-session-controls-and-structured-context)).
+
+### 4. Opt-in durable recovery & `murm recover`
+
+- **Recover interrupted runs**: Enable `persistence` in `createRuntime()` to store durable allocation ownership on the host, then resume an interrupted run on the same Linux host (within the same OS boot) via `recoverRuntime()` and reattach dynamic Services through `restoreService`.
+- **Cleanup-only recovery CLI**: Run `murm recover --run-dir <dir> --config <module>` to reclaim cleanup authority, run `close()`, and confirm full archival and sandbox deletion (exits `0` only when cleanup is complete).
+- **Cursor-based event streaming & probes**: Workers stream events over bounded cursor long polling, and `runtime.probeWorkerEvent()` measures end-to-end authenticated event latency without calling a model (see [Durable recovery and Kubernetes](runtime.md#6-durable-recovery-and-kubernetes)).
+
+### 5. Expanded executors, model protocols, and large-directory transfers
+
+- **Pluggable executors & Chat Completions**: Select verified Pi versions or image-installed custom executor adapters; Pi now supports streaming **Chat Completions** alongside Responses, and the host accepts custom trusted model transports.
+- **Local Worker setup**. `murm setup` reuses a compatible local Worker or builds a missing or incompatible built-in Worker from the installed package. The [current-source Quickstart](quickstart.md) includes the verified README run and Trace Viewer steps.
+- **Disk-backed transfers & smoother CLI UX**: Separate import, live-sync, and export file budgets with disk-backed chunked transfers handle larger project folders. The installer now falls back to `$HOME/.local` automatically, `murm --version` reports the installed build, and `swarm service invoke ... --help` prints required fields and derived examples.
+
+## Migrating from v0.2.0 to current source
+
+> Need to maintain an existing `v0.2.0` host? See the [v0.2.0 release](https://github.com/LuNa-shi/murm/releases/tag/v0.2.0) and the [v0.2.0 host setup guide](https://github.com/LuNa-shi/murm/blob/v0.2.0/docs/en/quickstart.md).
+
+- **Removed built-in `local-docker` and shared host mounts**: The legacy Landlock ABI 5+ / rootful `sudo` `local-docker` backend, exact byte/inode tmpfs quotas, and live shared workspace mounts have been removed from the built-in provider. Use `runtime.files` or shared Services for file handoffs, and OpenSandbox `dns+nft` for IP/port egress allowlists.
+- **Worker protocol upgraded to `murm-core-v2`**: Upgrade the host CLI/SDK and Worker image together (run `murm setup` to refresh local images); older worker images fail fast on handshake with a protocol mismatch error.
+- **Connection config migration**: Prefer `endpoint` over the deprecated `lifecycleBaseUrl` alias in `createSandbox()`, and migrate dual Bridge/Gateway callback URLs to a single `connection.publicUrl` (see [Sandbox migration table](sandbox.md#4-resources-and-migration-from-v020)).
+- **Service CLI syntax & benchmark entrypoints**: Startup prompts now advertise `swarm service invoke <service> <operation>` (TaskPool retains its shorthand commands). Fixed Lead-Worker and FATE benchmark runners moved under `dist/benchmarks/`.
+
+See the **[Changelog](changelog.md)** for full release history, or try the interactive **[Trace Viewer](trace-viewer.md)**.
 
 ## Install or upgrade
 
@@ -39,87 +76,6 @@ Use the printed package root to locate the package assets for manual deployment.
 A clean Debian 13.8 installation reproduced Agent startup failure after both sudo checks in the v0.2.0 guide passed. This release still requires an administrator-managed strict-local host setup. For a first local Run, use the [current-source Quickstart](quickstart.md), which uses OpenSandbox APIs for Agent startup and cleanup.
 
 For a project SDK dependency, use the same pinned archive URL without `-g` and `--prefix`. npm 12+ requires `--allow-remote=root` when a lockfile contains the GitHub Release tarball URL.
-
-## What's included in v0.2.0
-
-### 1. Unified `@luna-shi/murm` TypeScript SDK
-
-One narrow public root entry point exports all seven runtime primitives and their TypeScript declarations:
-
-- `createSandbox` — configures the local-docker OpenSandbox isolation backend (CPU/memory limits, `tmpfs` disk byte/inode quotas, and timeouts).
-- `createRuntime` — manages Agent lifecycles (`spawn`, `get`, `list`, `send`, `interrupt`, `stop`, `close`), event streaming, dynamic management, file snapshots, and deterministic cleanup receipts (`StopReceipt`, `CloseReceipt`).
-- `DEFAULT_WORKER_IMAGE` — points directly to the matching prebuilt Worker image (`ghcr.io/luna-shi/murm-worker:0.2.0`).
-- `getExecutorCapabilities` — inspects executor support for active steering, queued-input cancellation, conditional input, and session context forking.
-- `ServiceRegistry`, `createInProcessAdapter`, `createHttpJsonAdapter` — register in-process or external HTTP JSON Services under Service Protocol v2, with per-Profile operation allowlists and `assertAuthorized()` re-checks before side effects.
-
-Key Runtime capabilities shipped in `v0.2.0`:
-
-- **Real-time event stream**: `runtime.onEvent` emits `output`, `settled`, `error`, `exit`, `agentChanged`, `runtimeChanged`, and `management` events.
-- **File inspection and CAS replacement**: `runtime.files.snapshot` and `runtime.files.replace` read and atomically replace paused Agent file trees guarded by SHA-256 digests (`complete:sha256:...`).
-- **Live runtime management**: `runtime.profiles`, `runtime.services`, `runtime.access`, and `runtime.management.get()` allow adding Profiles, registering or retiring Services, and granting or revoking Agent permissions during a Run under an optional `agentAccessPolicy`.
-
-Read [Runtime](runtime.md), [Services & Permissions](services.md), and [SDK & API Reference](reference/api.md) for signatures and examples.
-
-### 2. Dual Executors & Open Pi Model Catalog
-
-`murm` runs every Agent behind the host **Model Gateway**, keeping upstream API keys on the host and issuing revocable per-Agent bearer tokens to sandboxes:
-
-- **Pi (`1.3.0`, default)** — supports session context forking (`spawn({ forkFrom })`), active steering (`mode: 'steer'`), follow-up queuing, conditional delivery (`wakeIfIdle: false`), and queued-input cancellation.
-- **Codex CLI (`0.172.0`)** — selectable per Runtime via `executor: 'codex'` or `MURM_EXECUTOR=codex` over the same Model Gateway and Service Bridge.
-- **Open Pi model support** — ships a built-in `openai` Responses catalog (`gpt-5.4`, `gpt-5`, `gpt-5-mini`, `gpt-4.1`, `gpt-4.1-mini`, `o4-mini`) and accepts **any** custom streaming OpenAI Responses-compatible `provider` + `model` pair by synthesizing a host-side, SHA-256-attested catalog for the Worker.
-
-### 3. Host Isolation & Security Boundary
-
-Each Agent executes in an isolated Linux Docker container orchestrated through OpenSandbox (`release-1.2.0`):
-
-- **Filesystem isolation**: Landlock ABI 5+ policy (`agent-filesystem-policy`) + bounded per-sandbox `tmpfs` byte and inode quotas (`mount-agent-workspace.py`).
-- **Network isolation**: per-UID `nftables` egress rules restrict container traffic to the host Service Bridge and Model Gateway (plus explicit `Profile.network.allow` entries when configured, such as Gitea for PeerMesh/Lead-Worker).
-- **Credential separation**: upstream model API keys and external Service admin tokens never enter Agent containers.
-
-### 4. Unified `murm` CLI & Transparent Setup
-
-The `murm` binary covers setup, diagnostics, project scaffolding, Harness execution, and trace inspection:
-
-| Command | Purpose |
-| --- | --- |
-| `murm setup` | Verifies Linux/Docker/Landlock/`sudo` prerequisites, starts local OpenSandbox `release-1.2.0`, pulls `ghcr.io/luna-shi/murm-worker:0.2.0` (with local Dockerfile build fallback), and runs a real loopback smoke probe. |
-| `murm doctor [--config <file>] [--smoke]` | Runs read-only host and configuration diagnostics (and optional live sandbox smoke test). |
-| `murm init --template subagents --dir <dir>` | Scaffolds an editable standalone Subagents Harness project. |
-| `murm --harness <builtin\|file\|pkg> --prompt <text>` | Runs a built-in or custom Harness against the current project in foreground or JSONL `--mode rpc`. |
-| `murm trace --root <dir> [--port 8787]` | Launches the built-in browser Trace Viewer for saved or in-flight Runs. |
-
-Built-in CLI Harnesses (`subagents`, `taskpool`, `notes`, `messages`) accept unified environment variables: `MURM_MODEL_URL`, `MURM_MODEL_TOKEN`, `MURM_MODEL_PROVIDER`, `MURM_MODEL_ID`, `MURM_EXECUTOR`, and `MURM_WORKER_IMAGE`.
-
-### 5. Built-in Browser Trace Viewer (`murm trace`)
-
-In `v0.2.0`, the Trace Viewer is folded directly into `@luna-shi/murm` (`src/trace-viewer/`) with zero extra dependencies:
-
-- Multi-agent swimlane timeline with clickable collaboration handoff links across Services.
-- Inspectors for model exchanges, Service invocations, native Pi/Codex sessions, and exported artifacts.
-- Live tailing of active Runs via resumable Server-Sent Events (SSE).
-- Automatic `ssh -N -L` port-forwarding instructions when started inside a remote SSH session.
-
-See the [Trace Viewer Guide](../operations/trace-viewer.md).
-
-### 6. Five Reference Harnesses on One Runtime
-
-All five Harnesses share the same Runtime and differ only in coordination rules and Services:
-
-| Harness | Coordination model | Guide |
-| --- | --- | --- |
-| **Subagents** | Recursive parent/child delegation, optional Pi context forking, non-waking mailbox, and interrupt recovery | [Subagents](harnesses/subagents.md) |
-| **TaskPool** | Exclusive leased Tasks with fencing versions, Material lineage, Git Workspace revisions, and centralized Judge checks | [TaskPool](harnesses/taskpool.md) |
-| **PeerMesh** | Flat peer engineering team using soft Board claims, Mattermost chat/DMs, and host-verified Gitea PR merges | [PeerMesh](harnesses/peermesh.md) |
-| **Substrate** | Equal peer pool publishing, searching, reading, and citing immutable artifacts (including Lean 4 FATE configs) | [Substrate](harnesses/substrate.md) |
-| **Lead-Worker** | Static or dynamic Lead delegation over a shared Board with Git delivery retention | [Lead-Worker](harnesses/lead-worker.md) |
-
-Compare them side by side in [Choose a Harness](harnesses/index.md).
-
-## Migrating from v0.1.x
-
-- **Package rename & merge**: Replace `@murm/core` imports with `@luna-shi/murm`. If you previously installed a separate Trace Viewer package, uninstall it — `murm trace` is now bundled inside `@luna-shi/murm`.
-- **Default Worker image**: Built-in Harnesses default to `DEFAULT_WORKER_IMAGE` (`ghcr.io/luna-shi/murm-worker:0.2.0`) instead of requiring a locally built `murm-worker:local` image ID. If you maintain a custom Worker image, rebuild it from the `v0.2.0` `deploy/worker/Dockerfile` so the Worker startup contract and Pi model catalog attestation match.
-- **Unified environment variables**: `MURM_MODEL_URL`, `MURM_MODEL_TOKEN`, `MURM_MODEL_PROVIDER`, `MURM_MODEL_ID`, `MURM_EXECUTOR`, and `MURM_WORKER_IMAGE` work across `subagents`, `taskpool`, `notes`, and `messages` (per-Harness overrides continue to work where supported).
 
 ## Host requirements
 

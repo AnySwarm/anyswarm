@@ -2,16 +2,10 @@
 title: Substrate
 description: 对等成员通过不可变成果库交流；提供简单通用运行器与独立的 FATE 定理证明配置。
 section: 内置 Harness
-order: 13
+order: 14
 ---
 
 **Substrate**（`examples/substrate/harness/`）展示了一个多智能体 Harness 可以精简到什么程度：没有任务表、没有管理员、也没有私信。3–8 位对等成员围绕同一份 **SQLite 不可变共享库（substrate）** 并行探索——检索并阅读彼此先前的发现，再发布自包含的后续成果并显式声明引用。同时仓库还内置了面向 Lean 4 的 **FATE** 形式化定理证明运行器。
-
-## Harness Session
-
-模块默认导出 `Harness`。SDK Session、显式前台和 RPC 都使用这份定义。Harness 负责业务流程及资源清理。[Harness 编写指南](../first-harness.md)
-
-通过公共 Session 观察轮次、成员、发现和清理。任务生命周期沿用现有轮次或期限。此 Harness 暂不开放追加输入和单成员变更。
 
 ## 快速运行（CLI）
 
@@ -24,9 +18,13 @@ murm --harness substrate --prompt "根据解析测试修复当前项目"
 
 每位对等成员都会获得项目文件副本，并以你的提示词为问题在多轮并行探索中围绕共享成果库演进。FATE 定理证明基准通过显式参数（`--fate-prepare`、`--fate-run`）启动，详见下文。
 
+## 会话观测与边界
+
+Substrate 模块默认导出标准 `Harness`（编写规范见 [第一个 SDK Harness](../first-harness.md)），供 SDK Session、前台 CLI 与 RPC 统一驱动。可通过统一会话实时观测探索轮次、活跃成员、已发布发现与清理进度；任务生命周期按配置的轮次上限或截止时间推进，暂不开放运行中追加输入或单成员变更。
+
 ## 1. 通用成果库 Service（`substrate`）
 
-[examples/substrate/services/substrate.ts](https://github.com/LuNa-shi/murm/blob/main/examples/substrate/harness/substrate.ts) 注册了唯一的进程内 SQLite Service（`substrate`），仅包含三个操作：
+[examples/substrate/services/substrate.ts](https://github.com/LuNa-shi/murm/blob/main/examples/substrate/services/substrate.ts) 注册了唯一的进程内 SQLite Service（`substrate`），仅包含三个操作：
 
 | 操作 | 入参 | 存储与排序保障 |
 | --- | --- | --- |
@@ -85,7 +83,7 @@ await Promise.all(
 );
 ```
 
-每位成员完成轮次后，`substrate.retirePeer(peer.agentId)` 会拒绝该成员后续的 Service 调用。`runtime.stop()` 尝试停止执行、采集必需的私有文件并销毁沙箱；执行或必需导出尚未确认时，回执可以保持 pending。公共成果仍可被活跃成员读取，并在最后关闭数据库连接后继续保留。
+每位成员完成轮次后，`substrate.retirePeer(peer.agentId)` 会拒绝该成员后续的 Service 调用。`runtime.stop()` 尝试停止执行、采集必需的私有文件并销毁沙箱；若执行停止或必需产物导出尚未确认，回执会保持 `pending` 状态以便后续核对。公共成果仍可被其余活跃成员读取，并在最后关闭数据库连接后持久保留。
 
 ## 3. 运行 Substrate 并审计知识复用
 
@@ -93,7 +91,8 @@ await Promise.all(
 
 ```bash
 export MURM_SUBSTRATE_RUN=research-01
-export MURM_SUBSTRATE_IMAGE='ghcr.io/luna-shi/murm-worker:0.2.0'
+# 可选：覆盖默认官方 Worker 镜像（DEFAULT_WORKER_IMAGE）
+# export MURM_SUBSTRATE_IMAGE='ghcr.io/luna-shi/murm-worker:<tag>'
 export MURM_SUBSTRATE_MODEL_URL='https://your-model-endpoint/v1/responses'
 export MURM_SUBSTRATE_MODEL_TOKEN='your-bearer-token'
 
@@ -117,7 +116,7 @@ node dist/examples/substrate/main.js --result "./substrate-runs/$runtime_id" --r
 - `private`：每位成员只能读写自己的私有库；
 - `none`：不提供 substrate 知识库。
 
-FATE 使用 [paper-substrate.ts](https://github.com/LuNa-shi/murm/blob/main/examples/substrate/harness/paper-substrate.ts) 实现成果库。发布结构为 `{ sub_task, artifact, rationale, refs }`，阅读接受 `addresses` 数组，搜索使用归一化 BM25 与引用权重排序。这些契约与前文通用库的 `content` / `references` 不同；在实际运行中通过 `swarm service view substrate` 查看对应 schema。
+FATE 使用 [paper-substrate.ts](https://github.com/LuNa-shi/murm/blob/main/benchmarks/fate/paper-substrate.ts) 实现成果库。发布结构为 `{ sub_task, artifact, rationale, refs }`，阅读接受 `addresses` 数组，搜索使用归一化 BM25 与引用权重排序。这些契约与前文通用库的 `content` / `references` 不同；在实际运行中通过 `swarm service view substrate` 查看对应 schema。
 
 启用 `fate.verifiedCompletion: true` 后，提前完成要求提交的精确证明已经得到 `passed` 检查结果。未提交最终证明的普通文本回复可在同一会话中触发后续追问输入，但仍受工作截止时间和剩余 Service/检查次数约束。最终正确性由宿主检查冻结候选确定，发布或引用本身不构成正确性证据。
 
@@ -135,6 +134,6 @@ node dist/benchmarks/fate/main.js --fate-run dist/benchmarks/fate/fate-config.js
 ## 源码索引
 
 - 并行轮次驱动：[examples/substrate/harness/index.ts](https://github.com/LuNa-shi/murm/blob/main/examples/substrate/harness/index.ts)
-- SQLite `substrate` Service：[examples/substrate/services/substrate.ts](https://github.com/LuNa-shi/murm/blob/main/examples/substrate/harness/substrate.ts)
+- SQLite `substrate` Service：[examples/substrate/services/substrate.ts](https://github.com/LuNa-shi/murm/blob/main/examples/substrate/services/substrate.ts)
 - 跨成员复用证据审计：[examples/substrate/harness/collaboration-evidence.ts](https://github.com/LuNa-shi/murm/blob/main/examples/substrate/harness/collaboration-evidence.ts)
 - CLI 与 FATE Lean 指南：[examples/substrate/README.md](https://github.com/LuNa-shi/murm/blob/main/examples/substrate/README.md) · [FATE-X #31 运行报告](https://github.com/LuNa-shi/murm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-20-scalemas-fatex-verified.md)

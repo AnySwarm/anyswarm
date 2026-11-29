@@ -1,8 +1,8 @@
 ---
 title: Build your first SDK Harness
 description: Install a fixed murm archive and run a two-Agent handoff with a terminal reply, byte verification, and cleanup.
-section: GET STARTED
-order: 4
+section: TUTORIALS
+order: 9
 ---
 
 A publisher reads a reference from its workspace and asks you where to send it. You choose the channel in the terminal. A second Agent retrieves the reference through a Service and writes a checked delivery file. Start with the [Linux prerequisites in Quickstart](quickstart.md#prerequisites). Use Node.js 22.19+ with npm, rootful Docker for the released v0.2.0 path, and a model endpoint that supports streaming and tool calls.
@@ -78,7 +78,7 @@ export MURM_MODEL_ID='gpt-5-mini'
 read -rsp 'Model API token: ' MURM_MODEL_TOKEN && export MURM_MODEL_TOKEN && printf '\n'
 ```
 
-### Candidate Harness and client
+### Add the standard Harness and run it
 
 Save [harness.ts](../../examples/first-harness/harness.ts), [session.ts](../../examples/first-harness/session.ts), [handoff.ts](../../examples/first-harness/handoff.ts), [config.ts](../../examples/first-harness/config.ts) and [tsconfig.json](../../examples/first-harness/tsconfig.json). The module's default export is a `Harness` with `apiVersion: 1`, `id: 'first-harness'` and `run(context)`.
 

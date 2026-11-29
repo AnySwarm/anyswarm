@@ -9,7 +9,7 @@ order: 10
 
 `murm` 提供了**五种多智能体协作参考实现**（`Subagents`、`TaskPool`、`PeerMesh`、`Substrate`、`Lead-Worker`），外加两个轻量入门示例（`notes` 与 `messages`）。它们共用同一套沙箱、网关和轨迹观测底座，唯一区别在于协作服务和调度规则。
 
-> **使用方式**：准备好所选示例的前置条件后，通过 `murm --harness <名称>` 选择内置 CLI 别名。每个别名加载对应 `examples/<名称>/` 目录中的普通模块。运行与改写入口见 [示例索引](../../../examples/README.md)；从零构建请看 [实战：构建 Swarm Harness](../build-your-harness.md)。
+> **使用方式**：准备好所选模式的前置条件后，运行 `murm --harness <名称>` 即可直接启动（每个内置名称对应加载 `examples/<名称>/` 中的标准 Harness 模块）。详细运行与改写说明见 [示例索引](../../../examples/README.md)；想从零编写自己的协作系统，可以先看 [第一个 SDK Harness](../first-harness.md) 或 [实战：构建 Swarm Harness](../build-your-harness.md)。
 
 ## 一条命令运行
 
@@ -20,22 +20,22 @@ cd my-project
 murm --harness subagents --prompt "修复解析器并补充测试"
 ```
 
-内置名称包括 `subagents`、`taskpool`、`peermesh`、`substrate`、`lead-worker`、`notes`、`messages`。OpenSandbox、兼容 Worker 镜像和模型访问是共同前提；协作 Service 由所选示例负责：
+内置名称包括 `subagents`、`taskpool`、`peermesh`、`substrate`、`lead-worker`、`notes`、`messages`。所有模式共用 OpenSandbox、兼容 Worker 镜像与模型端点；各自所需的协作 Service 与外部设施如下：
 
 | 示例 | 额外设施 |
 | --- | --- |
-| Subagents、TaskPool、Notes、Messages、普通 Substrate | 常规项目入口创建各自需要的进程内 Service 和存储，无须统一部署一套 Task/Context/Judge 服务。 |
-| PeerMesh | 已配置的 Gitea、Mattermost，以及 MySQL 和上游 Board 进程。 |
-| Lead-Worker | 已配置的 Gitea；可选动态示例还需要运行检查 Service 与候选验证器的 Docker 镜像。 |
+| Subagents、TaskPool、Notes、Messages、普通 Substrate | 仅使用宿主机进程内自动创建的协作 Service 与本地存储，无需额外部署外部服务栈。 |
+| PeerMesh | 已配置的 Gitea、Mattermost，以及 MySQL 和上游 Board 服务。 |
+| Lead-Worker | 已配置的 Gitea；可选动态扩编模式还需要运行检查 Service 与候选验证器的 Docker 镜像。 |
 | 可选 Lean 工作负载 | TaskPool 或 Substrate FATE 配置提供检查器与工具链，并可接入 [Mathlib Search](../../../examples/services/mathlib-search/README.md)。 |
 
-默认 setup 准备共同的运行设施。PeerMesh 和 Lead-Worker 需要启用 `dns+nft` 的 OpenSandbox 部署来强制执行 Git 网络白名单。按各自示例配置网络和所需的应用服务。[部署职责](../../../deploy/README.md)说明哪些组件由 setup 创建、哪些组件需要预先准备并接入。
+默认 `murm setup` 会准备好通用的运行环境；PeerMesh 与 Lead-Worker 还需要启用 `dns+nft` 出口策略的 OpenSandbox 部署，以强制执行 Git 网络白名单。关于哪些组件由 `murm setup` 管理、哪些需要自行准备并接入，详见 [部署职责](../../../deploy/README.md)。
 
 ## 实现放在哪里
 
-五种机制的协作策略和服务分别归属各自的 `examples/` 目录。通用宿主负责加载入口、采集项目和处理 RPC。内置名称加载包内的同一个项目入口。
+五种模式的协作逻辑与专用 Services 分别位于各自的 `examples/<名称>/` 目录中；公共宿主只负责加载模块、采集项目文件、驱动会话以及处理 CLI/RPC 协议，内置别名只是直接加载包内预置入口的便捷方式。
 
-五个例子都能单独复制到其他目录，安装候选 SDK 后在各自目录构建和启动。请按[示例索引](../../../examples/README.md#run-an-example-from-its-directory)准备候选包和外部设施。
+这五个示例都可以单独复制到其他目录，安装 `@luna-shi/murm` SDK 后独立构建并启动。具体命令与外部设施说明见 [示例索引](../../../examples/README.md#run-an-example-from-its-directory)。
 
 ## 五种协作模式一眼看懂
 
@@ -68,4 +68,4 @@ murm --harness subagents --prompt "修复解析器并补充测试"
 | **3. 分工与防冲突机制** | 写同一代码库需严格互斥 / 扁平团队协商开发 / 开放式并行研究 | 只读起步 + 独占租约 + `files.replace({ writable: true })` / 个人分支 + PR 核验 / 自由探索 + 显式引用汇聚 |
 | **4. 控制循环与验收收尾** | 避免死等、避免空交付、避免容器泄漏 | 给每轮等待加超时并监听 `error` / 意外 `exit`；将 `settled.outcome === 'completed'`、**独立业务产物验收**与 **`receipt.cleanup === 'complete'`** 分开判定 |
 
-> **动手演练**：想把这四个选择落地成一个完整可运行的多智能体项目？直接阅读 **[实战：构建 Swarm Harness](../build-your-harness.md)**。
+> **动手演练**：想从最小双 Agent 模板上手，请先看 **[第一个 SDK Harness](../first-harness.md)**；想把上述四个设计选择落地成完整的多智能体研究团队，请阅读 **[实战：构建 Swarm Harness](../build-your-harness.md)**。

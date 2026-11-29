@@ -1,31 +1,42 @@
 ---
 title: 更新日志
-description: '@luna-shi/murm 的版本发布记录，涵盖 v0.2.0 首个公开版本及早期里程碑。'
+description: '@luna-shi/murm 的版本发布记录，涵盖尚未发布的变更和历次发行版。'
 section: 版本与更新
 order: 16
 ---
 
-固定的 v0.2.0 归档及候选版安装说明见[搭建第一个 SDK Harness](first-harness.md)。
-
-本页同步记录 **murm**（`@luna-shi/murm`）的历次重要变更，与仓库根目录的 [`CHANGELOG.md`](../../CHANGELOG.md) 保持一致。如需了解当前最新版本的完整功能导览，请查看 [最新版本 (v0.2.0)](latest.md)。
+本页同步记录 **murm**（`@luna-shi/murm`）的历次重要变更，与仓库根目录的 [`CHANGELOG.md`](../../CHANGELOG.md) 保持一致。如需快速了解当前源码的新特性，请查看 [版本与主线更新](latest.md)。
 
 ## 尚未发布
 
-- `createHarnessSession` 和 `HarnessRpcClient` 统一七个内置 Harness 的运行接口。Subagents 支持 Root 多轮交互，TaskPool 将反馈投递给当前受 fence 保护的 Execution，PeerMesh 支持定向批次和受控成员停止。
-- 原生 Pi Worker 支持每 Agent Session 的配置、结构化 context、有界查询、重试和队列控制，以及压缩决策。
-- [第一个 SDK Harness](first-harness.md)介绍如何用固定安装包运行、验证双 Agent 交接。候选 CLI 提供 `murm --version`、setup 连接与耗时报告，以及基于 Schema 的 Service 调用示例和参数诊断。
+全面升级至 OpenSandbox SDK 1.2.1，推出统一的 `HarnessSession` 接口、按 Agent 粒度的会话控制以及可选的持久化恢复能力。
+
+### 新增功能
+
+- **统一的 `Harness` 与 `HarnessSession` 接口**：SDK 根入口导出 `createHarnessSession`、`HarnessRpcClient`、`runInput` 与标准 `Harness` / `HarnessContext` 作者接口，同一份 Harness 定义可无缝用于进程内 SDK、前台 CLI 与 JSONL RPC。
+- **多轮交互与用户问答**：新增 `--lifetime interactive`、`--interaction questions` 与 `context.askUser()`——Subagents 支持 `/root` 多轮交互，TaskPool 支持将反馈精准投递给当前持有租约的执行实例，PeerMesh 支持定向用户输入批次与安全停止单个成员。
+- **按 Agent 粒度的会话控制与压缩策略**：原生 Pi Worker 开放 `runtime.session`（`configure`、`compact`、`abortRetry`、`clearQueue`、`getState`、`getStats`、`getMessages`）、结构化上下文注入（`append` / `nextTurn` / `steer` / `followUp`）与 `hooks.beforeCompact` 自动压缩拦截钩子。
+- **可选持久化恢复与 `murm recover`**：支持开启同主机持久化运行归属、中断后经 `recoverRuntime()` 恢复并重建动态 Service、通过 `murm recover` 执行纯清理收尾，并引入带游标的长轮询事件流、分级操作队列与 `runtime.probeWorkerEvent()` 事件链路探测。
+- **自定义 Sandbox Provider 与 Kubernetes 部署指南**：`createSandbox()` 支持接入外部自定义 `SandboxProvider`；新增版本锁定的 OpenSandbox Kubernetes 部署模板与容量压测工具。
+- **更开放的执行器与模型协议**：Runtime 支持镜像内自定义执行器适配器与多版本 Pi 选择；Pi 新增流式 **Chat Completions** 协议，宿主机支持自定义可信模型传输；项目文件按导入/同步/导出分阶段设置预算并采用磁盘分块传输以支持更大目录。
+- **新教程与 CLI 诊断增强**：新增[搭建第一个 SDK Harness](first-harness.md) 双 Agent 交接实战教程；CLI 新增 `murm --version`、setup 阶段耗时与连接详情报告，以及基于 Schema 自动生成示例的 `swarm service invoke ... --help` 参数诊断。
+
+### 变更与优化
+
+- **OpenSandbox SDK 1.2.1 与统一回调地址**：本机与远程连接统一使用 OpenSandbox 官方 SDK 1.2.1；`murm setup` 自动保存连接配置供 `setup`、`doctor` 与内置 Harness 复用；每个 Runtime 通过单一 `connection.publicUrl` 同时提供 Service Bridge 与 Model Gateway。
+- **示例模块独立可构建**：Subagents、TaskPool、PeerMesh、Lead-Worker 与 Substrate 五个示例均可脱离主仓库，在各自目录安装 `@luna-shi/murm` 独立构建并运行；固定编制 Lead-Worker 评测与 FATE 基准入口迁移至 `dist/benchmarks/`。
+- **Service 调用与安装体验**：启动提示统一使用 `swarm service invoke <service> <operation>`（TaskPool 保留快捷命令）；CLI 安装器在全局 npm 目录不可写时自动回退至 `$HOME/.local`；本地 `murm setup` 在缺少预构建 Worker 时直接用包内 Dockerfile 构建，并在拉取失败时输出具体镜像名及镜像站构建指引。
+
 - [快速上手](quickstart.md)的安装器输出实际包根，下载失败时返回非零状态。本地 setup 构建缺失或不兼容的内置 Worker，并保留失败自检的证据。Trace Viewer 显示匹配的项目 Run 的业务结果和清理状态。
 - Harness 操作超时时，Run 报告保留失败代码和已确认的 Runtime 清理回执。
 
-- 新增可选的 Runtime 恢复、带游标的 Worker 事件及固定版本的 OpenSandbox Kubernetes 部署模板。真实集群容量尚未验证。
-- SDK 包根公开 Harness 作者契约。Subagents、TaskPool、PeerMesh、Lead–Worker 和 Substrate 可从同一份候选包安装，在各自目录构建和启动。
-- 启动提示使用 `swarm service invoke <service> <operation>` 调用已授权的操作。TaskPool 保留快捷命令，并拥有 Task、Material、Workspace、Mission 和 Judge 实现。
-- 固定 Lead–Worker 验证与 FATE 使用源码 checkout 构建后的 `dist/benchmarks/` 入口。常规项目示例接收目录和初始 prompt。
-- Runtime 支持镜像内安装的外部执行器及经过验证的 Pi 版本。Pi 增加 Chat Completions，宿主机可接入自定义模型 transport。项目文件分阶段配置预算，通过磁盘暂存和分块支持更大的目录输入。
-- 本地和远程连接统一使用 OpenSandbox 官方 SDK 1.2.1。setup 可保存连接，Runtime 通过一个回调地址提供 Bridge 与模型网关。
-- 移除内置 `local-docker`、精确字节/inode 配额和宿主共享挂载。IP 和端口 allowlist 要求 OpenSandbox dns+nft。升级时 Controller 与 Worker 需一起切换到 Worker 协议 v2。
-- SDK 可通过 `createSandbox` 接入外部 Sandbox Provider。setup、doctor 与内置配置共用连接解析。基础设施探针支持 Pi 和 Codex。
-- npm 全局目录不可写时，CLI 安装器改用用户目录。本机 setup 在内置 Worker 缺失时直接用安装包构建。setup 会指出拉取失败的 OpenSandbox 镜像，并给出使用镜像站 Node 基础镜像的构建方法。
+### 破坏性变更
+
+- **移除内置 `local-docker`、精确磁盘配额与宿主机共享挂载**：内置 OpenSandbox Provider 不再包含依赖 Landlock ABI 5+ / rootful `sudo` 的 `local-docker` 模式、精确字节/inode 配额及宿主机实时共享目录挂载。IP/端口出站白名单现需 OpenSandbox `egressMode: 'dns+nft'` 支持。
+- **升级至 Worker 协议 `murm-core-v2`**：升级时控制端与 Worker 镜像需同步切换至 `murm-core-v2`，旧版镜像会在握手阶段直接报错提示不匹配。
+- **旧连接配置弃用**：`lifecycleBaseUrl`、`isolation.network: 'api'` 与双 `{port}` 回调模板进入弃用过渡期，请迁移至 `endpoint` 与 `connection.publicUrl`。
+
+---
 
 ## v0.2.0 — 2026-11-27
 

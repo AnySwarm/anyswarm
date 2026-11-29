@@ -1,7 +1,7 @@
 ---
 title: Services 与权限
 description: 理解为什么用宿主机 Service 而不是本地 Tools 做多智能体协作，学会把自己的业务类或外部 HTTP 服务接入 murm，并管理静态与动态权限。
-section: 核心构件与实战
+section: 核心构件
 order: 7
 ---
 
@@ -185,10 +185,8 @@ swarm board publish --topic cache --summary 'LRU 淘汰逻辑在高并发下存�
 swarm board search --query 'cache' --request-id search-1
 ```
 
-因为 `swarm service list` 只展示当前身份有权限的操作，Agent 不会把上下文浪费在无权使用的工具上。
+因为 `swarm service list` 只展示当前身份有权限的操作，Agent 不会把上下文浪费在无权使用的工具上。你也可以在沙箱内执行 `swarm service invoke <service> <operation> --help` 查看具体字段类型、必填项与自动推导的合法调用示例；关于 Schema 校验失败（`SERVICE_INPUT_INVALID`）后的重试规则，请参考[搭建第一个 SDK Harness](first-harness.md#4-排错与扩展)。
 
 ---
 
-**下一步**：在 **[观测与调试（Trace Viewer）](trace-viewer.md)** 里直接体验真实的可缩放泳道图，看清模型调用与 Service 协作交接是如何被记录下来的。
-
-候选包的 `swarm service invoke <service> <operation> --help` 显示类型和必填项。Schema 示例和 `SERVICE_INPUT_INVALID` 恢复流程见[交接教程](first-harness.md)。
+**下一步**：在 **[Trace Viewer 观测与调试](trace-viewer.md)** 里直接体验真实的可缩放泳道图，看清模型调用与 Service 协作交接是如何被记录下来的。
