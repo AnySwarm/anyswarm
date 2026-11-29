@@ -9,30 +9,26 @@ const { lang = 'en' } = Astro.props;
 const isZh = lang === 'zh';
 
 const COMMANDS = {
-  curl: 'curl -fsSL https://luna-shi.github.io/murm/install.sh | sh',
+  curl: `(murm_installer=$(mktemp) && trap 'rm -f "$murm_installer"' 0 && curl -fsSL https://luna-shi.github.io/murm/install.sh -o "$murm_installer" && sh "$murm_installer")`,
   npm: 'npm install -g --prefix "$HOME/.local" --ignore-scripts --allow-remote=root https://github.com/LuNa-shi/murm/releases/latest/download/luna-shi-murm.tgz && export PATH="$HOME/.local/bin:$PATH"',
 };
 
 const copy = isZh
   ? {
-      ariaLabel: '一键安装命令',
+      ariaLabel: 'GitHub 发行版安装命令',
       copyLabel: '[ 复制 ]',
       copiedLabel: '[ 已复制 ✓ ]',
       errorLabel: '[ 复制失败 ]',
-      notePrefix: '需 Linux 与 Node.js 22.19+，安装后运行 ',
-      noteCmd: 'murm setup',
-      noteSuffix: ' 初始化沙箱环境（支持本机 Docker 与远程 OpenSandbox）· ',
-      noteLink: '快速上手 →',
+      note: '发行版 v0.2.0 有旧版宿主权限要求。',
+      noteLink: '首次运行请从源码快速上手 →',
     }
   : {
-      ariaLabel: 'One-line install command',
+      ariaLabel: 'Install from GitHub Release',
       copyLabel: '[ COPY ]',
       copiedLabel: '[ COPIED ✓ ]',
       errorLabel: '[ FAILED ]',
-      notePrefix: 'Requires Linux & Node.js 22.19+; run ',
-      noteCmd: 'murm setup',
-      noteSuffix: ' to initialize OpenSandbox (local Docker or remote cluster) · ',
-      noteLink: 'Quickstart →',
+      note: 'Release v0.2.0 needs legacy host permissions.',
+      noteLink: 'Use the source Quickstart for your first Run →',
     };
 ---
 
@@ -79,7 +75,7 @@ const copy = isZh
     </div>
   </div>
   <p class="install-note">
-    {copy.notePrefix}<code>{copy.noteCmd}</code>{copy.noteSuffix}<a href={docHref(lang, 'quickstart')}>{copy.noteLink}</a>
+    {copy.note} <a href={docHref(lang, 'quickstart')}>{copy.noteLink}</a>
   </p>
 </div>
 

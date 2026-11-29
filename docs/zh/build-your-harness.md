@@ -743,7 +743,7 @@ try {
 
 ### 进阶：封装为标准 Harness 模块供 CLI 与客户端调用
 
-如果想把上面的独立脚本改造成能被 `murm --harness`、进程内 SDK 和 JSONL RPC 统一调用的标准模块，可以参考[搭建第一个 SDK Harness](first-harness.md#3-编写并运行标准-harness)，改为默认导出一个 `Harness` 对象（包含 `apiVersion: 1`、唯一 `id` 与 `run(context)`）：
+如果想把上面的独立脚本改造成能被 `murm --harness`、进程内 SDK 和 JSONL RPC 统一调用的标准模块，可以参考[搭建第一个 SDK Harness](first-harness.md#编写并运行标准-harness)，改为默认导出一个 `Harness` 对象（包含 `apiVersion: 1`、唯一 `id` 与 `run(context)`）：
 
 - 在调用 `markRunning()` 之前注册可接收的输入处理器及允许的字段/投递模式，快速返回受理结果，并通过 `updateStatus()` 和 `emit()` 持续发布进展；
 - 通过 `context.registerAgentControls({ runtime })` 暴露成员状态与只读查询；如需开放运行中变更成员或配置，注册对应的控制回调，由你的协作调度器确保变更期间不会与业务执行冲突；

@@ -14,9 +14,7 @@ murm setup --mode local
 murm doctor --smoke
 ```
 
-`murm setup --mode local` 会拉取锁定版本的 OpenSandbox 1.2.1 组件及兼容的 Worker 镜像，并将本地连接配置保存下来。默认优先拉取预构建的官方镜像；如果在本地开发并改动了 Worker 源码，可设置 `MURM_BUILD_WORKER=1` 从安装包自带的 Dockerfile 构建。
-
-当前 Worker 握手协议为 **`murm-core-v2`**——若混用了旧版镜像，启动时会直接报错提示版本不匹配。
+setup 准备固定的 OpenSandbox 1.2.1 组件与兼容 Worker 镜像，随后保存连接。setup 复用兼容的缓存 Worker，按安装包配方构建缺失或不兼容的默认镜像，并拉取缺失的显式配置镜像。Worker 握手版本为 `murm-core-v2`，旧镜像会收到明确的版本不匹配错误。
 
 ## 2. 连接已有 OpenSandbox 服务
 

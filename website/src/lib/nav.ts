@@ -60,7 +60,7 @@ export const DOC_NAV: NavGroup[] = [
   {
     label: 'RELEASES',
     items: [
-      { title: 'Latest', slug: 'latest', badge: 'v0.3.0' },
+      { title: 'Releases and main updates', slug: 'latest' },
       { title: 'Changelog', slug: 'changelog' },
     ],
   },
@@ -115,7 +115,7 @@ export const DOC_NAV_ZH: NavGroup[] = [
   {
     label: '版本与更新',
     items: [
-      { title: '最新版本', slug: 'latest', badge: 'v0.3.0' },
+      { title: '版本与主线更新', slug: 'latest' },
       { title: '更新日志', slug: 'changelog' },
     ],
   },

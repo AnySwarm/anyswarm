@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const github = 'https://github.com/LuNa-shi/murm';
+const publicTraceDemo = 'https://luna-shi.github.io/murm/trace-demo/';
 
 // Keep Markdown file links readable in GitHub and resolve them to the matching
 // locale and deployment base when the same source is rendered by Astro.
@@ -11,6 +12,10 @@ export default function markdownDocLinks({ base = '/' } = {}) {
   const prefix = base.replace(/^\/+|\/+$/g, '');
   function rewrite(node, context) {
     const url = node.url;
+    if (url === publicTraceDemo) {
+      context.setField(node, 'url', '/' + [prefix, 'trace-demo'].filter(Boolean).join('/') + '/');
+      return;
+    }
     if (!url || /^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(url)) return;
     if (!context.fileURL) throw new Error(`A source file is required to resolve documentation link: ${url}`);
     const source = fileURLToPath(context.fileURL);

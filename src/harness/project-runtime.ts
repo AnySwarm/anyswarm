@@ -82,10 +82,12 @@ export function projectRuntimeEvidence(report: any, signal: AbortSignal, detail?
   const exportPending = pending?.some((entry: any) => ['archive-session', 'collect-artifacts'].includes(entry.action));
   const outcome = signal.aborted ? 'cancelled' :
     report.businessFailure || report.reportSaveFailure ? 'failed' : 'completed';
+  const businessCode = report.businessFailure?.code;
+  const businessReason = typeof businessCode === 'string' && businessCode.length ? businessCode : 'HARNESS_BUSINESS_FAILED';
   return {
     outcome,
-    reason: report.businessFailure?.code ?? (report.businessFailure ? 'HARNESS_BUSINESS_FAILED' :
-      report.reportSaveFailure ? 'HARNESS_REPORT_SAVE_FAILED' : signal.aborted ? 'cancelled' : 'completed'),
+    reason: report.businessFailure ? businessReason :
+      report.reportSaveFailure ? 'HARNESS_REPORT_SAVE_FAILED' : signal.aborted ? 'cancelled' : 'completed',
     result: json({
       runtimeId: report.runtimeId ?? null, reportPath: report.reportPath ?? null,
       business: report.result ?? null, businessFailure: report.businessFailure ?? null,

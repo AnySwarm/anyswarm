@@ -1,58 +1,43 @@
 ---
 title: 快速上手
-description: 在 Linux 上准备环境、安装 murm、初始化 OpenSandbox 与 Worker，并运行第一个多智能体示例。
-section: 快速开始
+description: 在 Linux 上准备环境、安装 murm、初始化 OpenSandbox 与 Worker，并完成首次 Sandbox 与文件读取检查。
+section: GET STARTED
 order: 1
 ---
 
-`murm` 将 CLI 与 TypeScript SDK 打包在同一个安装包中，并在 [OpenSandbox](sandbox.md) 隔离沙箱中运行 Agent。你可以在 Linux 本机通过 Docker 一键启动 OpenSandbox，也可以接入团队已有的 OpenSandbox 服务。
+要使用已安装的 SDK 归档编写自己的应用，请从[搭建第一个 SDK Harness](first-harness.md)开始。
+
+`murm` 将 CLI 与 TypeScript SDK 打包在同一个安装包中，并在 [OpenSandbox](sandbox.md) 隔离沙箱中运行 Agent。你可以在 Linux 本机通过 Docker 一键启动 OpenSandbox，也可以接入团队已有的服务。
+
+本指南使用从当前源码构建的安装包。[已发布的 v0.2.0](latest.md#安装或升级到-v020)使用不同的宿主配置与 Worker 协议。
 
 ## 前置要求
 
 | 依赖 | 要求与说明 | 检查命令 |
 | --- | --- | --- |
-| **Linux** | 控制端宿主机（如 Ubuntu / Debian） | `uname -s` |
-| **Node.js 与 npm** | `>= 22.19`（Ubuntu 24.04、Debian 13 等软件源默认版本偏旧，请从 [nodejs.org](https://nodejs.org/en/download) 安装 LTS） | `node --version` |
-| **Git 与 curl** | 安装脚本与工作区操作必需 | `git --version` |
+| **Linux** | 控制器宿主机（如 Ubuntu / Debian） | `uname -s` |
+| **Node.js** | `>= 22.19`（Ubuntu 24.04、Debian 13 等软件源默认版本偏旧，请从 [nodejs.org](https://nodejs.org/en/download) 安装 LTS） | `node --version` |
+| **npm** | 随 Node.js 安装 | `npm --version` |
+| **Git** | 用于检出源码与捕获项目 | `git --version` |
+| **curl** | 用于下载安装脚本 | `curl --version` |
 | **Docker Engine** | 仅本机启动 OpenSandbox 时需要；接入已有服务可跳过（[安装指南](https://docs.docker.com/engine/install/)） | `docker info` |
 
-Ubuntu / Debian 一键安装系统依赖（如已有 Docker 或接入远程服务，去掉 `docker.io` 与 `systemctl` 即可）：
+在 Ubuntu 或 Debian 本机使用 Docker 时，安装系统依赖并启动 Docker：
 
 ```bash
 sudo apt-get update && sudo apt-get install -y docker.io git curl ca-certificates
 sudo systemctl enable --now docker.service
 ```
 
-> **Docker 权限**：请使用实际运行 `murm` 的账号执行 `docker info`。若提示无权访问 socket，请让管理员授权并在用户组变更后重新登录（[`docker` 用户组具有等同于 root 的权限](https://docs.docker.com/engine/install/linux-postinstall/)）。
+连接已有 OpenSandbox 时，只需安装 `git curl ca-certificates`，可跳过 Docker 服务和用户组操作。
+
+若访问 Docker socket 被拒绝，管理员可执行 `sudo usermod -aG docker alice`，将 `alice` 换为运行 murm 的账号。使用该账号重新登录，执行 `id` 和 `docker info`。[`docker` 用户组具有等同于 root 的权限](https://docs.docker.com/engine/install/linux-postinstall/)。
 
 ## 1. 安装 murm
 
-### 方式 A：一键安装最新发行版
+### 从源码构建并安装（`main`）
 
-```bash
-curl -fsSL https://luna-shi.github.io/murm/install.sh | sh
-```
-
-安装器优先写入可写的 npm 全局目录，否则自动回退到 `$HOME/.local`。如果终端打印了 `export PATH=...`，请先在当前 shell 执行后再调用 `murm`（可执行 `murm --version` 验证）。
-
-<details>
-<summary>使用 npm 直接安装发行版，或维护旧版 v0.2.0 宿主机</summary>
-
-直接通过 npm 安装最新发行版：
-
-```bash
-npm install -g --prefix "$HOME/.local" --ignore-scripts --allow-remote=root \
-  https://github.com/LuNa-shi/murm/releases/latest/download/luna-shi-murm.tgz
-export PATH="$HOME/.local/bin:$PATH"
-```
-
-如果你仍在使用旧的 **v0.2.0** 发行版，请按 [v0.2.0 宿主机配置指南](https://github.com/LuNa-shi/murm/blob/v0.2.0/docs/zh/quickstart.md) 提前准备 Landlock ABI 5+、rootful Docker 与免密 `sudo` 规则。
-
-</details>
-
-### 方式 B：从源码构建并安装（`main`）
-
-在仓库根目录依次执行安装依赖、编译打包与全局安装：
+在仓库根目录执行以下命令。流程分为三步：`npm ci` 安装依赖、`npm pack` 自动编译并打成发布压缩包、`npm install -g` 将 `murm` CLI 安装到 `$HOME/.local/bin`：
 
 ```bash
 git clone https://github.com/LuNa-shi/murm.git && cd murm
@@ -61,9 +46,18 @@ pack_dir=$(mktemp -d)
 npm pack --pack-destination "$pack_dir"
 npm install -g --prefix "$HOME/.local" --ignore-scripts "$pack_dir"/*.tgz
 export PATH="$HOME/.local/bin:$PATH"
+murm --version
 ```
 
-如果要在[独立示例项目](../../examples/README.md)中使用同一份本地构建的 SDK，保留 `$pack_dir/*.tgz` 即可。
+候选包可能和发行版显示同一个版本号。请记录提交号和 tarball 的 SHA-256。如果要在[独立示例项目](../../examples/README.md)中使用同一份 SDK，请保留生成的候选版 tarball。
+
+### 安装公开发行版
+
+```bash
+(murm_installer=$(mktemp) && trap 'rm -f "$murm_installer"' 0 && curl -fsSL https://luna-shi.github.io/murm/install.sh -o "$murm_installer" && sh "$murm_installer")
+```
+
+该命令安装最新 GitHub Release，输出版本、CLI 路径、实际包根和安装来源。若打印了 PATH 命令，请在当前 shell 执行。**v0.2.0** 请接着阅读[对应版本的发行说明](latest.md#安装或升级到-v020)。本页后续步骤使用源码候选包。
 
 ## 2. 准备 OpenSandbox 与 Worker
 
@@ -71,49 +65,32 @@ export PATH="$HOME/.local/bin:$PATH"
 murm setup
 ```
 
-`murm setup` 会按顺序完成环境准备与端到端自检（新机器首次运行需拉取镜像，耗时约数分钟）：
+已有保存或显式连接时，setup 验证并复用该连接；否则在 `127.0.0.1:8080` 准备本地服务。本地 setup 拉取固定的 Server、Execd、Egress 1.2.1 镜像，准备兼容 Worker，并用受控模型响应完成 Service、模型、文件、导出与删除的有界自检。本地探测成功后会显示 `"ok": true` 和 `"infrastructure": "ready"`。
 
-1. **连接或启动 OpenSandbox**：如果已保存或显式配置了远程连接，直接复用并校验；否则在 `127.0.0.1:8080` 启动本机 OpenSandbox 1.2.1（拉取锁定版本的 Server、Execd 与 Egress 镜像）。
-2. **准备兼容的 Worker 镜像**：默认优先拉取已发布的兼容镜像（协议版本 `murm-core-v2`）；若本地开发修改了 Worker 源码，可设置 `MURM_BUILD_WORKER=1 murm setup --mode local` 从包内 Dockerfile 重新构建。
-3. **运行无 API Key 自检**：创建一个临时沙箱，用内置模拟响应依次验证 Service 调用、模型网关、文件同步、产物导出与沙箱清理。
+本地 setup 复用 Docker 缓存中兼容的内置 Worker。默认镜像缺失或不兼容时，按安装包自带配方构建。Worker 必须匹配 `murm-core-v2` 和所选执行器版本。构建需要访问 Node 基础镜像、Debian 源与 npm。显式设置 `MURM_WORKER_IMAGE` 时，setup 会在本地缺失时拉取所指定的镜像，并校验兼容性。
 
-等待输出中出现 `"ok": true` 和 `"infrastructure": "ready"` 即表示环境就绪。后续可用 `murm doctor` 做只读状态检查，或运行 `murm doctor --smoke` 重跑完整沙箱自检。
-
-<details>
-<summary>接入已有的远程 OpenSandbox 服务</summary>
-
-通过 `--mode existing` 保存服务端地址、密钥与统一回调地址（写入仅当前用户可读写的本地配置）：
+### 连接已有 OpenSandbox
 
 ```bash
 export OPEN_SANDBOX_API_KEY='<管理员提供的密钥>'
-murm setup --mode existing \
-  --endpoint https://sandbox.example.net \
+murm setup --mode existing --endpoint https://sandbox.example.net \
   --public-url https://runtime.example.net/murm
 murm doctor --smoke
 ```
 
-- 控制端（你的本机或调度节点）只需具备 Node.js 与网络访问能力，Worker 镜像由远端服务管理员预置。
-- `--public-url`（对应 SDK 的 `connection.publicUrl`）同时承接 Service Bridge 与模型网关回调；若经过反向代理，请将该路径前缀原样转发至 Runtime 监听地址（详见 [Sandbox 隔离沙箱](sandbox.md) 与 [Host Gateway 宿主机网关](gateway.md)）。
-- 如果已保存的远程连接不可达，`murm` 会直接报告该连接错误，不会静默回退到本机模式。
+existing setup 验证鉴权，将 endpoint、密钥和回调地址保存在仅当前用户可读写的配置中。远端 Controller 需要 Node 与网络访问，服务管理员准备匹配的 Worker 镜像。`doctor` 只读检查配置与 Lifecycle；`doctor --smoke` 创建临时 Sandbox，验证控制端访问 Worker 和 Sandbox 回连 Runtime，最后确认导出与删除。已保存远端连接不可达时，会报告该连接的具体错误。
 
-</details>
+`connection.publicUrl` 是 Bridge 与模型请求共用的一个回调地址。反向代理应将此前缀转发至 Runtime 的 `bindHost` 与固定 `bindPort`。本地 setup 自动发现可达宿主地址与可用端口。详细说明与旧配置迁移见 [Sandbox](sandbox.md) 和 [宿主网关](gateway.md)。
 
-<details>
-<summary>镜像拉取或本地构建失败排查</summary>
+### 诊断镜像可用性
 
-- **镜像拉取失败**：`murm setup` 会在报错中列出具体的镜像引用与重试命令。请检查 Docker 引擎的 registry 网络、配置代理，或请管理员预置相同固定版本的镜像。
-- **离线导入镜像**：在有网且同 CPU 架构的机器上用 `docker save -o worker.tar <image>` 导出，传到目标机执行 `docker load -i worker.tar`，并通过 `export MURM_WORKER_IMAGE=<image>` 指定兼容镜像。
-- **从本地 Dockerfile 手动构建 Worker**（需要访问 Node 基础镜像、Debian 软件源与 npm）：
+setup 显示正在准备的镜像及当前阶段的等待时间。显式 Worker 拉取失败时，若 Docker 提供对应原因，会区分镜像清单不存在、注册表拒绝访问和网络错误。修正镜像引用或注册表访问后重试。也可以通过 `docker save` 和 `docker load` 转移兼容镜像，再用 `MURM_WORKER_IMAGE` 指定。
 
-```bash
-docker build -f deploy/worker/Dockerfile -t murm-worker:local .
-export MURM_WORKER_IMAGE=murm-worker:local
-murm setup --mode local
-```
+内置 Worker 构建失败时，修正构建依赖的访问后重试 `murm setup --mode local`。setup 可在任意工作目录定位安装包内的 Dockerfile。
 
-</details>
+## 3. 检查 Sandbox 与文件读取
 
-## 3. 运行第一个示例
+setup 自检使用受控模型响应。下面的示例使用实际模型端点，运行一个 Agent。[浏览器回放](https://luna-shi.github.io/murm/trace-demo/)无需模型凭据。
 
 配置任意兼容 OpenAI Responses 流式协议的模型端点与 API Key（下面以 OpenAI 为例），在新建目录中运行一次内置 `subagents`：
 
@@ -127,7 +104,9 @@ printf '# Hello from murm\n' > README.md
 murm --harness subagents --prompt 'Read README.md and report its heading.' --output-dir ./runs
 ```
 
-如需切换其他模型服务商、使用 Chat Completions 协议或切换 Codex 执行器，请查看 [CLI 参考](reference/cli.md)。
+如需切换其他模型服务商或执行器（如 Codex），请查看 [CLI 参考](reference/cli.md)。
+
+预期退出码为 0，`outcome: "completed"`，业务输出包含标题 `# Hello from murm`，并记录 `cleanup.status: "complete"`。Trace Viewer 可查看 `read` 工具的结果。
 
 ## 4. 在 Trace Viewer 中回放
 
@@ -135,11 +114,12 @@ murm --harness subagents --prompt 'Read README.md and report its heading.' --out
 murm trace --root ./runs --port 8787 --open
 ```
 
-通过 SSH 连接远程机器运行时，`murm trace` 会自动打印一条可直接在本机执行的端口转发命令（如使用了 SSH 别名、自定义端口或跳板机，沿用相同连接参数即可）。
+在客户端复用原本能登录的 SSH 目标与连接选项。比如原来用 `ssh -p 2222 dev@vm-host` 登录，就执行 `ssh -p 2222 -N -L 8787:127.0.0.1:8787 dev@vm-host`，再打开 `http://127.0.0.1:8787`。在 **Files & results** 中核对同一次 Run 的业务结果与清理状态。
+
+沿用同一模型，在 Trace Viewer [验收父子 Agent 委派](harnesses/subagents.md#验收父子-agent-委派)。[双 Agent SDK Harness](first-harness.md) 还可以验收 Service 交接，并核对交付文件包含你的终端回复。
 
 ## 下一步
 
 - [核心概念](concepts.md)：2 分钟看懂 6 个核心组件如何协同。
-- [搭建第一个 SDK Harness](first-harness.md)：用 TypeScript SDK 亲手跑通双 Agent 交互交接。
 - [选择 Harness](harnesses/index.md)：对比 5 种内置多智能体协作模式。
-- [实战：构建 Swarm Harness](build-your-harness.md)：从零实现并行调研 + 综合的多智能体系统。
+- [构建自己的 Swarm Harness](build-your-harness.md)：结合 [TypeScript SDK](reference/api.md) 定制你自己的多智能体编排。

@@ -1,11 +1,11 @@
 # Changelog
 
 All notable changes to **murm** (`@luna-shi/murm`) are documented in this file.
-For a feature walkthrough of the current release, see [What's New (v0.3.0)](docs/en/latest.md) ([中文版](docs/zh/latest.md)).
+For a feature walkthrough of current source and the published release, see [Releases and main updates](docs/en/latest.md) ([中文版](docs/zh/latest.md)).
 
-## [0.3.0] - 2026-11-29
+## Unreleased
 
-Major architecture and ergonomics release unifying OpenSandbox SDK 1.2.1, the `HarnessSession` contract, per-Agent session controls, and opt-in durable recovery.
+Updates on `main` include OpenSandbox SDK 1.2.1, the `HarnessSession` contract, per-Agent session controls, and opt-in durable recovery.
 
 ### Added
 - **Unified `Harness` & `HarnessSession` contract**: Exported `createHarnessSession`, `HarnessRpcClient`, `runInput`, and the `Harness` / `HarnessContext` author contract from `@luna-shi/murm`, enabling the same Harness definition to run in-process, in the foreground CLI, and over JSONL RPC.
@@ -20,6 +20,8 @@ Major architecture and ergonomics release unifying OpenSandbox SDK 1.2.1, the `H
 - **OpenSandbox SDK 1.2.1 & unified callbacks**: Local and remote OpenSandbox connections now use the official OpenSandbox SDK 1.2.1. `murm setup` persists connection settings shared by `setup`, `doctor`, and built-in Harnesses, and each Runtime serves both Service Bridge and Model Gateway through a single `connection.publicUrl`.
 - **Standalone Harness modules**: Subagents, TaskPool, PeerMesh, Lead-Worker, and Substrate can now be installed and built independently in their own directories against `@luna-shi/murm`. Fixed Lead-Worker and FATE benchmark entrypoints moved under `dist/benchmarks/`.
 - **Service CLI & installer improvements**: Startup prompts now advertise `swarm service invoke <service> <operation>` (TaskPool keeps its shorthand commands). The CLI installer automatically falls back to `$HOME/.local` when the global npm prefix is unwritable, and local `murm setup` builds missing Worker images from the bundled Dockerfile and prints actionable pull/mirror guidance on failure.
+- The CLI installer retains download failures, identifies the effective package root and accepts a staged archive via `--archive`. Local setup builds missing or incompatible built-in Workers from the installed package and retains private startup diagnostics after a failed probe. Trace Viewer shows the matching Quickstart Run’s business result and uses the user's existing SSH destination for forwarding guidance.
+- Harness operation timeouts retain the failure code and confirmed Runtime cleanup in the Run report.
 
 ### Breaking Changes
 - **Removed built-in `local-docker`, exact disk quotas, and live shared host mounts**: Removed the legacy Landlock ABI 5+ / rootful `sudo` `local-docker` backend, exact byte/inode workspace quotas, and host shared workspace mounts from the built-in provider. IP/port egress allowlists now require OpenSandbox `egressMode: 'dns+nft'`.
@@ -65,7 +67,6 @@ First public open-source release of `murm` as a single unified TypeScript SDK, C
 
 - Initial SwarmEnv real-Agent acceptance milestone running isolated Pi Agents on OpenSandbox.
 
-[0.3.0]: https://github.com/LuNa-shi/murm/releases/tag/v0.3.0
 [0.2.0]: https://github.com/LuNa-shi/murm/releases/tag/v0.2.0
 [0.1.2]: https://github.com/LuNa-shi/murm/releases/tag/v0.1.2
 [0.1.0]: https://github.com/LuNa-shi/murm/releases/tag/v0.1.0

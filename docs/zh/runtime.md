@@ -185,7 +185,7 @@ const runtime = await recoverRuntime({
 });
 ```
 
-- **动态 Service 重建**：`restoreService` 由应用实现，用于根据持久化状态重建运行期间动态注册的 Service；若某个 Service 无法恢复则返回 `undefined`，对应 Agent 将被暂停该 Service 的调用权限。调用 `recoverRuntime()` 时需重新传入完整原始配置与宿主机凭据。Runtime 会自动对账历史输入 ID 与 Worker 事件游标，不会重发初始提示词；Harness 自身的调度状态和 Service 业务数据仍需应用侧自行持久化。
+- **恢复动态 Service**。`trustedServiceResolver` 由应用实现，按持久化业务状态返回合同匹配的 Service 注册；无法恢复时返回 `undefined`。配置中重新提供原始选项和受信宿主凭据。动态注册且不在初始配置内的 Service 必须通过此入口解析。未解析的 Service 会阻止 Agent 恢复权限。Harness 调度和 Service 业务恢复需要各自的持久化合同。Core 对账原输入 ID 和 Worker 游标，不会重新发送初始 prompt。
 - **接管边界**：当前仅支持在**同一台 Linux 宿主机且未重启**的前提下获取本地 SQLite 状态库的独占写入锁进行接管（Kubernetes 模板通过 Downward API 注入节点身份，因此同一节点未重启时更换 Pod 名称仍可恢复；切换节点或重启节点后会拒绝接管）。暂不支持控制端自动故障转移或替换已崩溃的 Worker；若原运行已进入关闭阶段，恢复后只会继续完成收尾。
 - **纯清理恢复（CLI）**：如果只需要把中断遗留的沙箱归档并清理干净，可传入 `cleanupOnly: true` 或直接运行：
 
@@ -197,7 +197,7 @@ murm recover --run-dir /private/runs/original-runtime-id --config /private/recov
 
 - **事件链路探测**：调用 `runtime.probeWorkerEvent(agentId, { requestId, timeoutMs })` 可在不触发模型调用的情况下，通过真实鉴权事件通道测量 Worker 事件送达 Runtime 的端到端耗时。Worker 使用带游标的长轮询推送事件；一旦检测到事件序列缺口，Runtime 会暂停向该 Agent 派发新任务并保留状态不确定的资源以便排查。
 
-更多部署细节请参阅 [OpenSandbox Kubernetes 部署指南](../../deploy/opensandbox-kubernetes/README.md)、[Kubernetes 容量评测说明](../../benchmarks/kubernetes/README.md)（小规模已在多节点真实集群实测，更大规模目前仅完成本机模拟验证）以及底层设计文档 [Runtime 持久化恢复](../architecture/24-runtime-recovery.md)。
+[Kubernetes 部署配置](../../deploy/opensandbox-kubernetes/README.md) 固定官方组件并生成私有部署输入。[容量工作负载](../../benchmarks/kubernetes/README.md) 默认只输出 `not-run` 计划。两台 worker VM 上的验收覆盖了 2 个 Sandbox 使用真实 Kimi K3 交接，以及 8 个 Sandbox 使用受控模型接口持续工作 15 分钟。32、128 和 1,024 档各通过三轮本机 mock Agent API 验证，覆盖正式 SDK 的接纳、持久归属、事件、导出与回收。这三个档位的真实集群容量仍未验证。工作负载通过后仍需独立完成故障与恢复矩阵，才能声明容量。大规模实验开始前必须得到 owner 批准。完整归属、重试和回收流程见 [Architecture](../architecture/24-runtime-recovery.md)。
 
 ## 7. 会话控制与 Harness 收尾
 

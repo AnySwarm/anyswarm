@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { promisify } from 'node:util';
@@ -13,6 +13,38 @@ import { fileURLToPath } from 'node:url';
 const cli = fileURLToPath(new URL('../scripts/murm.js', import.meta.url));
 const setup = fileURLToPath(new URL('../../scripts/setup', import.meta.url));
 const installer = fileURLToPath(new URL('../../website/public/install.sh', import.meta.url));
+
+test('the homepage install command fails if the installer download returns 404', async t => {
+  const website = new URL('../../website/src/components/InstallBar.astro', import.meta.url);
+  const source = await readFile(website, 'utf8').catch(() => null);
+  if (!source) return t.skip('The website is outside the installed package.');
+  const command = source.match(/^  curl: (['`])(.+)\1,$/m)?.[2];
+  assert.ok(command);
+  for (const locale of ['en', 'zh']) {
+    const guide = await readFile(new URL(`../../docs/${locale}/quickstart.md`, import.meta.url), 'utf8');
+    assert.ok(guide.includes(command));
+  }
+  const server = createServer((request, response) => {
+    assert.equal(request.url, '/install.sh');
+    response.writeHead(404).end('printf "404 body executed"');
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const { port } = server.address() as { port: number };
+  const directory = await mkdtemp(join(tmpdir(), 'murm-download-404-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await assert.rejects(promisify(execFile)('/bin/sh', ['-c', command.replace(
+    'https://luna-shi.github.io/murm/install.sh', `http://127.0.0.1:${port}/install.sh`,
+  )], { env: { ...process.env, TMPDIR: directory }, timeout: 5_000 }), error => {
+    const { code, stdout, stderr } = error as { code: number; stdout: string; stderr: string };
+    assert.equal(code, 22);
+    assert.equal(stdout, '');
+    assert.match(stderr, /404/);
+    return true;
+  });
+  assert.deepEqual(await readdir(directory), []);
+});
 
 test('the public installer rejects an old Node before calling npm', async t => {
   if (!await readFile(installer).catch(() => false)) return t.skip('The website is outside the installed package.');
@@ -51,6 +83,8 @@ esac
     'install', '--global', '--prefix', prefix, '--ignore-scripts', '--allow-remote=root',
     'https://github.com/LuNa-shi/murm/releases/latest/download/luna-shi-murm.tgz',
     `Installed murm 0.2.0 at ${prefix}/bin/murm`,
+    `Package root: ${modules}`,
+    'Install source: https://github.com/LuNa-shi/murm/releases/latest/download/luna-shi-murm.tgz',
   ]);
   assert.match(result.stderr, /export PATH="\$HOME\/\.local\/bin:\$PATH"/);
 });
@@ -73,9 +107,14 @@ esac
   await writeFile(join(modules, 'package.json'), '{"version":"0.2.1"}');
   const env = { ...process.env, HOME: directory, TEST_PREFIX: prefix,
     PATH: `${directory}:${process.env.PATH}` };
-  const result = spawnSync('/bin/sh', [installer], { env, encoding: 'utf8' });
+  const archive = join(directory, 'candidate archive.tgz');
+  await writeFile(archive, '');
+  const result = spawnSync('/bin/sh', [installer, '--archive', archive], { env, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.trim(), `Installed murm 0.2.1 at ${prefix}/bin/murm`);
+  assert.deepEqual(result.stdout.trim().split('\n'), [
+    `Installed murm 0.2.1 at ${prefix}/bin/murm`, `Package root: ${modules}`, `Install source: ${archive}`,
+    'Archive SHA-256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  ]);
   const pathCommand = result.stderr.split('\n').find(line => line.trim().startsWith('export PATH='));
   assert.ok(pathCommand);
   const shell = spawnSync('/bin/sh', ['-c', pathCommand + '\nprintf "%s" "$PATH"'], { env, encoding: 'utf8' });
@@ -196,6 +235,47 @@ test('doctor uses the shared lifecycle environment and requires an authenticated
   assert.doesNotMatch(stdout, /doctor-test-key|private-route/);
 });
 
+test('doctor smoke preserves the rejected startup operation and its private evidence after cleanup', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'murm-doctor-worker-denied-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  let rejected = false;
+  const lifecycle = createServer((request, response) => {
+    response.setHeader('content-type', 'application/json');
+    if (request.headers['open-sandbox-api-key'] !== 'test-lifecycle-key') {
+      response.writeHead(401).end('{}');
+    } else if (request.method === 'POST') {
+      rejected = true;
+      response.writeHead(403).end(JSON.stringify({ message: 'private-provider-response' }));
+    } else {
+      response.end(JSON.stringify({ items: [], pagination: { page: 1, pageSize: 1, totalItems: 0, totalPages: 1, hasNextPage: false } }));
+    }
+  });
+  lifecycle.listen(0, '127.0.0.1');
+  await once(lifecycle, 'listening');
+  t.after(() => lifecycle.close());
+  const { port } = lifecycle.address() as { port: number };
+  await promisify(execFile)(process.execPath, [cli, 'doctor', '--smoke'], {
+    env: {
+      HOME: directory, TMPDIR: directory, MURM_LIFECYCLE_URL: `http://127.0.0.1:${port}/v1`,
+      MURM_LIFECYCLE_TOKEN: 'test-lifecycle-key', MURM_ADVERTISE_HOST: '172.17.0.1',
+    },
+    timeout: 15_000,
+  }).then(() => assert.fail('the smoke probe unexpectedly succeeded'), async error => {
+    const { stdout, stderr, code } = error as { stdout: string; stderr: string; code: number };
+    assert.equal(code, 1);
+    assert.ok(rejected);
+    const { smoke } = JSON.parse(stdout);
+    const failure = smoke.checks.find(check => check.status === 'failed');
+    assert.equal(failure.id, 'host-worker');
+    assert.equal(failure.operation, 'spawn');
+    assert.equal(failure.message, 'OpenSandbox create failed with HTTP 403');
+    assert.equal(smoke.cleanup, 'complete');
+    const evidence = await readFile(join(smoke.outputDir, 'evidence.jsonl'), 'utf8');
+    assert.match(evidence, /OpenSandbox create failed with HTTP 403/);
+    assert.doesNotMatch(stdout + stderr + evidence, /private-provider-response|test-lifecycle-key/);
+  });
+});
+
 test('configured doctor preserves shell values while loading an adjacent environment', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'murm-doctor-env-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
@@ -297,7 +377,7 @@ esac
   });
 });
 
-test('local setup prefers the published built-in Worker before an opt-in source build', async t => {
+test('local setup builds missing or stale built-in Workers and diagnoses an explicit pull', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'murm-setup-worker-build-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const commands = join(directory, 'docker-commands');
@@ -310,7 +390,12 @@ case "$1" in
   inspect) printf '[{"Id":"provider","Image":"server","State":{"Running":true},"Config":{"Labels":{"org.murm.setup.profile":"murm-local-linux-sdk-v3"}}}]';;
   image)
     if [ "$3" != -- ]; then printf 'execd'; exit 0; fi
+    if [ "$TEST_STALE_WORKER" = 1 ]; then
+      printf '[{"Id":"sha256:1111111111111111111111111111111111111111111111111111111111111111","Config":{"Labels":{"org.murm.opensandbox.worker-protocol":"murm-core-v1"}}}]'
+      exit 0
+    fi
     echo 'No such image' >&2; exit 1;;
+  pull) printf '%s\n' "$TEST_REGISTRY_ERROR confidential-message" >&2; exit 1;;
   *) exit 1;;
 esac
 `, { mode: 0o700 });
@@ -323,18 +408,38 @@ esac
   await once(server, 'listening');
   t.after(() => server.close());
   const { port } = server.address() as { port: number };
-  await assert.rejects(promisify(execFile)(process.execPath, [cli, 'setup', '--mode', 'local'], {
-    env: { PATH: `${directory}:${process.env.PATH}`, HOME: directory, DOCKER_CONTEXT: 'test',
-      TEST_DOCKER_COMMANDS: commands, MURM_LIFECYCLE_URL: `http://127.0.0.1:${port}/v1`, MURM_LIFECYCLE_TOKEN: 'local-test-key' },
-  }), error => {
-    const { stdout, code } = error as { stdout: string; code: number };
-    assert.equal(code, 1);
-    assert.equal(JSON.parse(stdout).checks.find(check => !check.ok).id, 'worker-pull');
-    return true;
-  });
-  const dockerCommands = (await readFile(commands, 'utf8')).trim().split('\n');
-  assert.equal(dockerCommands.filter(command => command === 'build').length, 0);
-  assert.equal(dockerCommands.filter(command => command === 'pull').length, 1);
+  const explicit = 'registry.example.test/owner/worker:example';
+  const cases = [
+    { name: 'missing built-in', action: 'build' },
+    { name: 'old protocol', action: 'build', stale: '1' },
+    { name: 'missing manifest', action: 'pull', registryError: 'manifest unknown', detail: /no matching manifest/ },
+    { name: 'denied access', action: 'pull', registryError: 'authentication required', detail: /denied access/ },
+    { name: 'network failure', action: 'pull', registryError: 'dial tcp: connection refused', detail: /connection failed/ },
+  ];
+  for (const { name, action, stale, registryError, detail } of cases) {
+    await t.test(name, async () => {
+      await writeFile(commands, '');
+      await assert.rejects(promisify(execFile)(process.execPath, [cli, 'setup', '--mode', 'local'], {
+        env: { PATH: `${directory}:${process.env.PATH}`, HOME: directory, DOCKER_CONTEXT: 'test',
+          TEST_DOCKER_COMMANDS: commands, TEST_STALE_WORKER: stale, TEST_REGISTRY_ERROR: registryError,
+          MURM_WORKER_IMAGE: registryError ? explicit : undefined,
+          MURM_LIFECYCLE_URL: `http://127.0.0.1:${port}/v1`, MURM_LIFECYCLE_TOKEN: 'local-test-key' },
+      }), error => {
+        const { stdout, stderr, code } = error as { stdout: string; stderr: string; code: number };
+        assert.equal(code, 1);
+        const failed = JSON.parse(stdout).checks.find(check => !check.ok);
+        assert.equal(failed.id, `worker-${action}`);
+        if (detail) {
+          assert.match(failed.detail, detail);
+          assert.ok(failed.detail.includes(explicit));
+          assert.doesNotMatch(stdout + stderr, /confidential-message/);
+        }
+        return true;
+      });
+      const dockerCommands = (await readFile(commands, 'utf8')).trim().split('\n');
+      assert.deepEqual(dockerCommands.filter(command => ['build', 'pull'].includes(command)), [action]);
+    });
+  }
 });
 
 test('existing setup saves a reusable private connection without Docker or allocating a Sandbox', async t => {

@@ -63,7 +63,7 @@
     },
     {
       "path": "scripts/local-setup-smoke.ts",
-      "sha256": "7fea735503fb17eaec5d3cea1c6efee551305dcc9333233584bd3bd40b11e198"
+      "sha256": "abdb31fb1ae8cbf1d1ae2b4c9a98a772c83881f9ad6d80e179087ce128820cab"
     },
     {
       "path": "scripts/local-setup-upstream.ts",
@@ -147,7 +147,7 @@
     },
     {
       "path": "examples/subagents/services/collaboration-service.ts",
-      "sha256": "53976ff472477a0a9903bb4314de1f77e6df1d3ee7a3dd860ae91502c1d8d3c0"
+      "sha256": "c65bb23a4460f2bc82d9b264dd976ae3640c77a14565ff815781ffb82533e05b"
     },
     {
       "path": "test-support/subagents/communication-fixture.ts",

@@ -26,6 +26,28 @@ Subagents 模块默认导出标准 `Harness`（作者规范见 [第一个 SDK Ha
 - **安全中断**：中断 `/root` 时会封锁旧一轮执行，同时允许仍在运行的子 Agent 继续完成各自任务；中断后陆续到达的子结果会暂存在邮箱中，等待用户下一次显式输入时一并交付。
 - **人机问答（`--interaction questions`）**：开启后，Agent 可通过 `swarm service invoke user-interaction ask` 向客户端发起受控提问。
 
+### 验收父子 Agent 委派
+
+沿用同一模型配置，在新的项目目录运行下面的检查。
+创建子 Agent 的 Service 调用最长可等 60 秒，整个 Run 的默认工作时限为 120 秒。宿主较慢时，可在 Subagents 配置中设置 `workTimeoutMs`，并通过 `murm --config` 加载该文件。
+
+```bash
+mkdir -p murm-delegation-check && cd murm-delegation-check
+printf '# Release checklist\n' > README.md
+prompt=$(cat <<'PROMPT'
+Delegate the README heading check to one child and report the exact heading the child returns. Let the child read the file. Use the bash tool with a 75 second tool timeout for each command. First run:
+swarm collaboration spawn_agent --task-name reviewer --message 'Use the read tool to read README.md and return its exact first heading.' --fork-turns none --request-id reviewer-start --timeout-ms 65000
+After spawn succeeds, run:
+printf '{"timeout_ms":60000}\n' | swarm collaboration wait_agent --stdin --request-id wait-reviewer --timeout-ms 65000
+Wait for the reviewer result before reporting the heading.
+PROMPT
+)
+murm --harness subagents --prompt "$prompt" --output-dir ./runs
+murm trace --root ./runs --port 8787 --open
+```
+
+在 Trace Viewer 核对 `/root` 创建了 `/root/reviewer`，子 Agent 的 `read` 工具返回了 `# Release checklist`。打开主 Agent 的 `wait_agent` Service 调用确认它收到子 Agent 的结果。CLI 应输出相同标题，并显示 `cleanup.status: "complete"`。
+
 ## 1. 注册的 Service（`collaboration`）
 
 Subagents 注册了一个领域专属的 **`collaboration` Service**（[collaboration-service.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/services/collaboration-service.ts)），为每位成员分配层级路径（如 `/root`、`/root/reviewer`、`/root/reviewer/parser`）：

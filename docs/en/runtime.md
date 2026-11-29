@@ -185,7 +185,7 @@ const runtime = await recoverRuntime({
 });
 ```
 
-- **Restoring dynamic Services**: Implement `restoreService` to reconstruct any dynamically registered Services from your persisted state (returning `undefined` keeps affected Agents paused from calling that Service). Pass the full original `createRuntime()` options with fresh host credentials. Recovery reconciles existing request IDs and event cursors without re-sending initial prompts; your Harness remains responsible for persisting its own scheduling and Service state.
+- **Restoring dynamic Services**. `trustedServiceResolver` is application code that returns a matching Service registration from its durable business state, or `undefined` when restoration is unavailable. Supply all original options, including fresh host secrets. Dynamically registered Services require this resolver when absent from initial configuration. An unresolved Service keeps Agents fenced. Harness scheduling and Service business recovery need their own durable contracts. Original input IDs and Worker cursors are reconciled; recovery sends no replacement initial prompt.
 - **Recovery scope**: Takeover requires running on the **same Linux host within the same OS boot** and acquiring the exclusive SQLite writer lock. (The Kubernetes manifests inject the node identity via the downward API, so a restarted pod on the same unrebooted node can recover, whereas a different node or rebooted host is rejected.) Automatic cross-node failover and Worker process replacement are not yet supported; runs that were already closing continue cleanup only.
 - **Cleanup-only recovery (CLI)**: To reclaim cleanup authority and finish archiving/deleting sandboxes without resuming work, set `cleanupOnly: true` or run:
 
@@ -197,7 +197,7 @@ The config module's default export can be the original `options` object or a zer
 
 - **Event-path latency probe**: Call `runtime.probeWorkerEvent(agentId, { requestId, timeoutMs })` to measure end-to-end authenticated Worker-to-Runtime event latency without triggering a model request. Workers stream events over bounded cursor long polling; if an event gap is detected, Runtime pauses new work for that Agent and retains uncertain resources for inspection.
 
-See the [Kubernetes deployment guide](../../deploy/opensandbox-kubernetes/README.md), [capacity benchmarks](../../benchmarks/kubernetes/README.md) (real multi-VM runs are verified at small tiers; larger tiers currently cover simulated SDK lifecycle workloads only), and [Runtime Recovery Architecture](../architecture/24-runtime-recovery.md) for full details.
+The [Kubernetes deployment profile](../../deploy/opensandbox-kubernetes/README.md) pins official components and generates private deployment inputs. The [capacity workload](../../benchmarks/kubernetes/README.md) defaults to a `not-run` plan. The two-worker-VM acceptance exercised a hosted Kimi K3 handoff at 2 Sandboxes and 15 minutes of steady work with a controlled model endpoint at 8 Sandboxes. Tiers 32, 128 and 1,024 use local mock Agent APIs. Each simulation passed three waves through production SDK admission, durable ownership, events, export and cleanup. Physical cluster capacity at those sizes remains unverified. A passing workload still requires the separate failure and recovery matrix before a capacity claim. Obtain owner approval before large experiments. The full ownership and retry contract is in [Architecture](../architecture/24-runtime-recovery.md).
 
 ## 7. Session controls and Harness shutdown
 

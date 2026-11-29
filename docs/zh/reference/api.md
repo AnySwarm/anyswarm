@@ -5,11 +5,11 @@ section: 参考手册
 order: 15
 ---
 
-本页汇总 **`@luna-shi/murm`（v0.3.0）** 的公开运行时导出、方法契约与错误恢复规则。概念与实践请先阅读 [Runtime 与 Agent](../runtime.md) 和 [Service 与权限](../services.md)；完整 TypeScript 声明见 [类型定义与源码映射](./types.md)；宿主机与容器命令行参数见 [CLI 参考](./cli.md)。
+本页汇总 **`@luna-shi/murm`（当前源码）** 的公开运行时导出、方法契约与错误恢复规则。概念与实践请先阅读 [Runtime 与 Agent](../runtime.md) 和 [Service 与权限](../services.md)；完整 TypeScript 声明见 [类型定义与源码映射](./types.md)；宿主机与容器命令行参数见 [CLI 参考](./cli.md)。
 
 ## 安装 SDK
 
-按 [快速上手](../quickstart.md) 构建或下载 `v0.3.0` 安装包后，在 Node.js 22.19+ 项目中安装：
+按 [快速上手](../quickstart.md) 构建当前源码安装包后，在 Node.js 22.19+ 项目中安装：
 
 ```bash
 npm install --ignore-scripts /path/to/luna-shi-murm.tgz

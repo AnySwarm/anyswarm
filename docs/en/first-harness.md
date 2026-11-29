@@ -1,130 +1,123 @@
 ---
-title: Build Your First SDK Harness
-description: Build and run a minimal two-Agent handoff Harness using @luna-shi/murm, with interactive terminal input, byte verification, and clean shutdown.
+title: Build your first SDK Harness
+description: Install a fixed murm archive and run a two-Agent handoff with a terminal reply, byte verification, and cleanup.
 section: TUTORIALS
 order: 9
 ---
 
-In this tutorial, you will build and run a minimal, end-to-end **two-Agent interactive handoff Harness** using the `@luna-shi/murm` SDK:
+A publisher reads a reference from its workspace and asks you where to send it. You choose the channel in the terminal. A second Agent retrieves the reference through a Service and writes a checked delivery file. Start with the [Linux prerequisites in Quickstart](quickstart.md#prerequisites). Use Node.js 22.19+ with npm, rootful Docker for the released v0.2.0 path, and a model endpoint that supports streaming and tool calls.
 
-1. A **publisher** Agent reads a release reference from its workspace, registers it with a shared `handoff` Service, and asks which channel to target.
-2. You pick the release channel interactively in your terminal (for example, `beta-east`).
-3. A **writer** Agent retrieves the same reference using its own Service permission and writes `delivery.txt`.
-4. The host verifies the file bytes inside the sandbox and again after export, then archives and deletes every sandbox cleanly.
+## 1. Pick your SDK archive
 
-Before starting, complete the [Quickstart prerequisites](quickstart.md#prerequisites) (Linux, Node.js 22.19+, and Docker for local OpenSandbox or a remote OpenSandbox endpoint) and prepare a streaming, tool-capable model endpoint.
+### Published v0.2.0
 
-## 1. Install and initialize the environment
+Complete the [v0.2.0 host requirements](latest.md#host-requirements), including Landlock ABI 5+, local rootful Docker and the documented non-interactive sudo setup. The default Ubuntu 24.04 kernel does not provide ABI 5.
 
-Install `murm` using [Quickstart](quickstart.md#1-install-murm) (if building from source, keep the generated `.tgz` path in `MURM_SDK_ARCHIVE` so the global CLI and your project share the exact same build), then run `murm setup`:
+Run v0.2.0 on an administrator-prepared strict-local host. On a fresh Debian 13.8 installation the documented sudo checks passed while Agent startup failed. For a first Run on a new host, use the candidate branch of this guide.
 
 ```bash
-# If installing from a local source tarball:
-# export MURM_SDK_ARCHIVE="/path/to/luna-shi-murm.tgz"
-# npm install -g --prefix "$HOME/.local" --ignore-scripts "$MURM_SDK_ARCHIVE"
-# export PATH="$HOME/.local/bin:$PATH"
+mkdir -p "$HOME/murm-first-harness" && cd "$HOME/murm-first-harness"
+curl -fLO https://github.com/LuNa-shi/murm/releases/download/v0.2.0/luna-shi-murm-0.2.0.tgz
+curl -fLO https://github.com/LuNa-shi/murm/releases/download/v0.2.0/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+export MURM_LEGACY_020=1
+export MURM_ADVERTISE_HOST="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
+export MURM_WORKER_IMAGE=ghcr.io/luna-shi/murm-worker:0.2.0
+export MURM_SDK_ARCHIVE="$PWD/luna-shi-murm-0.2.0.tgz"
+```
 
-murm --version
+Use the same Docker context for setup and the example. This archive uses explicit strict-local Sandbox configuration. The version check below uses npm because this release predates `murm --version`.
+
+### Candidate built from current docs
+
+If you are testing a candidate, obtain its exact tarball and checksum from the candidate provider. Set `MURM_SDK_ARCHIVE` to the tarball's absolute path, verify the checksum, and run the remaining steps in a new empty directory. Leave `MURM_LEGACY_020` unset. A candidate may retain the previous manifest version during development, so record the archive SHA-256 as well as the version. For a repository build, use the [source Quickstart](quickstart.md#build-and-install-from-source-main) to generate an archive.
+
+## 2. Install and connect
+
+Use the same archive for the global CLI and your project dependency.
+
+```bash
+npm install -g --prefix "$HOME/.local" --ignore-scripts "$MURM_SDK_ARCHIVE"
+export PATH="$HOME/.local/bin:$PATH"
+command -v murm
+if [ "${MURM_LEGACY_020:-}" = 1 ]; then
+  npm ls --global --prefix "$HOME/.local" @luna-shi/murm --depth=0
+else
+  murm --version
+fi
 set -o pipefail
 murm setup | tee setup.json
 ```
 
-Wait for `"infrastructure": "ready"` and `"ok": true`. The `connection` section in `setup.json` records your OpenSandbox endpoint, Runtime callback URL, and Worker image tag; the example calls `resolveSandboxConnection()` to pick up those same settings and credentials automatically.
+Wait for `"infrastructure": "ready"` and `"ok": true`. Keep the same environment when running the Harness. On a candidate, `connection` in `setup.json` identifies the Lifecycle and callback addresses and the Worker tag. The example uses `resolveSandboxConnection()` in that same environment, including the private local key or the exported credential for an existing service. For a custom Worker, set `MURM_WORKER_IMAGE` for both commands. For a custom local port, pass `murm setup --mode local` with `MURM_LIFECYCLE_URL` set.
 
-> **How traffic flows:** your host connects to OpenSandbox to start real Worker sandboxes, each Worker calls back to your host's Service Bridge and Model Gateway, and your **host** contacts the model endpoint configured below. During `murm setup`, the self-test uses a built-in mock response and spends zero model tokens. Later, run `murm doctor` for a read-only check or `murm doctor --smoke` to rerun the full sandbox probe.
+The host connects to Lifecycle and starts a real Worker. The Worker reaches the Bridge and Model Gateway at the advertised host address. The **host** connects to the actual model endpoint you set below. The setup smoke uses a controlled upstream. A passed smoke records the infrastructure checks and deletion of its temporary Sandbox.
 
-## 2. Create the project and configure your model
+### Recover from a wrong Lifecycle address
 
-Create a fresh directory, install `@luna-shi/murm` and TypeScript, and export your model endpoint, model ID, and API key (omit `MURM_MODEL_TOKEN` if your endpoint needs no auth; Pi workers also support `MURM_MODEL_PROTOCOL=chat-completions` for streaming `/v1/chat/completions` endpoints):
+On the candidate, run the following read-only preflight, then retry with your original environment. The inline assignment applies to that command only.
 
 ```bash
-mkdir -p "$HOME/murm-first-harness" && cd "$HOME/murm-first-harness"
+MURM_LIFECYCLE_URL=http://127.0.0.1:1/v1 murm doctor
+murm doctor
+```
+
+The first preflight should fail at `provider.health` with the configuration entry to check. The second should pass. Use `murm doctor --smoke` to repeat the Worker and callback checks. [Quickstart](quickstart.md#2-prepare-opensandbox-and-the-worker) covers image and Docker failures.
+
+## 3. Make it your project
+
+Install the pinned dependency in the directory where you will save the example. Set your model endpoint, model ID and credential. Omit the token for an upstream that requires none. Candidate Pi Workers also support `MURM_MODEL_PROTOCOL=chat-completions` with a streaming `/v1/chat/completions` endpoint.
+
+```bash
 npm init -y
 npm pkg set type=module
-npm install --ignore-scripts "${MURM_SDK_ARCHIVE:-https://github.com/LuNa-shi/murm/releases/latest/download/luna-shi-murm.tgz}"
+npm install --ignore-scripts "$MURM_SDK_ARCHIVE"
 npm install --save-dev typescript @types/node
-
 export MURM_MODEL_URL='https://api.openai.com/v1/responses'
 export MURM_MODEL_ID='gpt-5-mini'
 read -rsp 'Model API token: ' MURM_MODEL_TOKEN && export MURM_MODEL_TOKEN && printf '\n'
 ```
 
-## 3. Add the standard Harness and run it
+### Add the standard Harness and run it
 
-Save these five files into your project directory:
+Save [harness.ts](../../examples/first-harness/harness.ts), [session.ts](../../examples/first-harness/session.ts), [handoff.ts](../../examples/first-harness/handoff.ts), [config.ts](../../examples/first-harness/config.ts) and [tsconfig.json](../../examples/first-harness/tsconfig.json). The module's default export is a `Harness` with `apiVersion: 1`, `id: 'first-harness'` and `run(context)`.
 
-- [harness.ts](../../examples/first-harness/harness.ts) — default-exports a standard `Harness` (`apiVersion: 1`, `id: 'first-harness'`, and `run(context)`).
-- [session.ts](../../examples/first-harness/session.ts) — terminal client that reads your reply and submits it via `respond()`.
-- [handoff.ts](../../examples/first-harness/handoff.ts) — registers the shared `handoff` Service (`publish` and `take`).
-- [config.ts](../../examples/first-harness/config.ts) — resolves Sandbox and model settings for your environment.
-- [tsconfig.json](../../examples/first-harness/tsconfig.json) — TypeScript build configuration.
+The Harness owns two Profiles and the Handoff Service. The publisher reads the unique reference from its Sandbox and publishes it with a question. `runInput` waits for the exclusive publisher turn. The Harness checks the Service's authenticated publisher, then calls `context.askUser` with that Agent and the Run signal. The writer fetches the same reference with its own permission and uses your answer in `delivery.txt`. The Harness checks the bytes in the Sandbox, requests required export and checks the exported bytes again. The Session manages question identities, answer admission, observation and the final Run report.
 
-### How the pieces work together
-
-1. **Publish and ask**: the `publisher` Agent reads the unique reference from its sandbox and calls `handoff.publish` while `runInput()` waits for its turn to finish. The Harness verifies the authenticated publisher identity and forwards the question via `context.askUser()`.
-2. **Retrieve and write**: once you reply, the `writer` Agent calls `handoff.take` with its own Service grant and writes your chosen channel into `delivery.txt`.
-3. **Verify and clean up**: the Harness checks the file bytes inside the sandbox, requests a required artifact export, and re-verifies the exported bytes and SHA-256 on the host. `HarnessSession` manages question IDs, reply validation, event streaming, and the final run report.
-
-Compile once, then run the exact same Harness definition in-process via the SDK, over JSONL RPC, or in one-shot foreground CLI mode:
+`session.ts` handles terminal input and passes the reply to `respond`. Compile the files and run the same definition in process, over RPC, or in one-shot foreground mode.
 
 ```bash
 ./node_modules/.bin/tsc
 mkdir -p input
-
-# 1. In-process SDK (prompts interactively in your terminal, e.g., beta-east)
 node dist/session.js ./input 'Prepare a release handoff.'
-
-# 2. Out-of-process JSONL RPC (also prompts interactively)
 node dist/session.js --rpc ./input 'Prepare a release handoff.'
-
-# 3. One-shot foreground CLI (reads channel from env and prints final JSON)
 MURM_FIRST_CHANNEL=beta-east murm --harness ./dist/harness.js --cwd ./input --prompt 'Prepare a release handoff.'
 ```
 
-> **Tip:** keep your input files in a separate `./input` folder so `murm` does not capture `node_modules` or run output. Programmatic JSONL clients can also run the foreground CLI with `--interaction questions` and reply by `questionId`.
+Use a separate input directory so capture excludes the example's dependencies and Run output. Both clients prompt for a channel such as `beta-east`. The one-shot foreground takes its channel from `MURM_FIRST_CHANNEL` and prints a final JSON record. JSONL clients may run explicit foreground with `--interaction questions` and answer by `questionId`. A successful run has `outcome: "completed"`, `acceptance.status: "verified"`, `export.status: "complete"` and `cleanup.status: "complete"`. Read the file named by the acceptance receipt, check its `channel=` line and compare its SHA‑256. Use the same Run's `reportPath` for the complete Host report.
 
-A successful run reports:
-- `outcome: "completed"`
-- `acceptance.status: "verified"`
-- `export.status: "complete"`
-- `cleanup.status: "complete"`
+### Published v0.2.0 example
 
-Inspect the exported `delivery.txt` path named in the acceptance receipt to confirm its `channel=` line and `SHA-256` digest; open `reportPath` for the full host report.
+For the released archive, save these five versioned files to the project directory. All application imports use the package root.
+
+- [main.ts](../../examples/first-harness/main.ts) runs the two turns, prints the question, verifies the bytes, and reports cleanup.
+- [handoff.ts](../../examples/first-harness/handoff.ts) registers `publish` and `take`. `take` returns the reference and question in one operation. The writer pipes `swarm service invoke handoff take --request-id take-release` into a formatter that writes two newline-terminated lines.
+- [turn.ts](../../examples/first-harness/turn.ts) is the version 1 reusable turn helper.
+- [config.ts](../../examples/first-harness/config.ts) selects the Sandbox and model settings for the installed archive.
+- [tsconfig.json](../../examples/first-harness/tsconfig.json) compiles the project.
+
+```bash
+./node_modules/.bin/tsc
+node dist/main.js
+```
+
+In the v0.2.0 example, wait for the publisher’s question. Enter a channel such as `beta-east`. Success requires a verified `delivery.txt`, a SHA-256 receipt, `business.ok: true`, and `cleanup.status: "complete"`. The handoff receipt names both Agent IDs and Service request IDs. Verify the exported file with `sha256sum` and read its `channel=` line. Each run creates a new reference, so use the file path from that run's summary.
 
 ## 4. Diagnose and extend
 
-### Inspecting Service schemas and retrying safely
+- Inside an Agent, `swarm service invoke handoff publish --help` shows the authorized schema. With the candidate CLI it also lists required fields and shows example calls when a valid example can be derived. Try a number for the reference and then correct it to the 12-character reference. `SERVICE_INPUT_INVALID` and `request_outcome: not_executed` mean the adapter did not run. For an unknown outcome, query or retry with the same request ID and payload. Use a new request ID when you correct the payload. See [Services](services.md).
+- Keep writes in the writable Agent workspace. For temporary files there, make a temporary subdirectory and remove it before collection. An image can restrict `/tmp`. For a large input pass a short summary and selected files or ranges. Set `MURM_CONTEXT_WINDOW` when you know the upstream's actual per-request limit. The Runtime trace can show provider-reported input and output tokens. Treat missing usage as unknown.
+- Use `murm trace --root ./runs` and select the runtime ID. The failure summary gives the role, phase, error code, and available Agent and request IDs. Search `evidence.jsonl` and `service-calls.jsonl` in that run directory for those IDs. A closed or settled Agent does not attest business success. If cleanup is pending or unknown, inspect the close report before discarding the run directory.
+- Call the candidate SDK’s `runInput` only on idle Agents whose input your application reserves. Distinct Agents can run in parallel. The helper subscribes before sending, requires accepted admission and a successful settlement, and disposes its waiter on completion, error, abort or timeout. If admission or execution was uncertain, inspect `runtime.get` and close the Runtime or explicitly reconcile the request before reusing that Agent. A cancelled wait does not cancel Worker execution. See [Runtime](runtime.md) for `interrupt` and `close`.
 
-Inside a sandbox, `swarm service invoke handoff publish --help` prints the authorized input schema, required fields, and schema-derived example calls. If a request fails with `SERVICE_INPUT_INVALID` and `request_outcome: not_executed`, it was blocked before reaching your adapter and caused no side effects:
-- For an unknown outcome, query or retry with the **same `requestId` and payload**.
-- When correcting a rejected payload, always use a **new `requestId`** (see [Services & Permissions](services.md)).
-
-### Managing workspace files and context limits
-
-- Keep all writes inside the writable Agent workspace; put temporary files in a workspace subdirectory and delete them before export (some images restrict `/tmp`).
-- For large inputs, pass a concise summary plus specific files or line ranges. Set `MURM_CONTEXT_WINDOW` when you know your endpoint's real context limit, and inspect provider-reported token usage in Trace Viewer (unreported usage is recorded as `unknown`).
-
-### Debugging runs with Trace Viewer
-
-Run `murm trace --root ./runs` and open your Runtime ID to inspect the timeline visually, or grab the role, phase, error code, Agent ID, and request ID from the failure summary and search `evidence.jsonl` and `service-calls.jsonl` in that run directory. Remember that a settled turn does not prove business success — always verify exported artifacts independently, and inspect the close report before deleting a run directory if cleanup is `pending` or `unknown`.
-
-### Using `runInput()` safely
-
-The SDK's `runInput()` helper is designed for an idle Agent whose input is exclusively managed by your caller (distinct Agents can run concurrently). It subscribes to events before sending, verifies acceptance and `'completed'` settlement, and disposes its listener on completion, error, abort, or timeout.
-
-Note that **aborting a local wait does not stop Worker execution inside the sandbox**. If admission or execution becomes uncertain, inspect `runtime.get()` and use `runtime.interrupt()` or `runtime.close()` (or explicitly reconcile the original request) before reusing that Agent (see [Runtime](runtime.md)).
-
-<details>
-<summary>Running the legacy v0.2.0 release example</summary>
-
-If you are maintaining a host on the older **v0.2.0** release (which requires the [v0.2.0 host setup](https://github.com/LuNa-shi/murm/blob/v0.2.0/docs/en/quickstart.md#1-prerequisites-execution-host): Landlock ABI 5+, rootful Docker, and non-interactive `sudo`):
-
-1. Download and verify `luna-shi-murm-0.2.0.tgz`, export `MURM_LEGACY_020=1`, `MURM_ADVERTISE_HOST`, and `MURM_WORKER_IMAGE=ghcr.io/luna-shi/murm-worker:0.2.0` (v0.2.0 predates `murm --version`, so verify installation via `npm ls -g --prefix "$HOME/.local" @luna-shi/murm --depth=0`).
-2. Save the five v0.2.0 files: [main.ts](../../examples/first-harness/main.ts), [handoff.ts](../../examples/first-harness/handoff.ts), [turn.ts](../../examples/first-harness/turn.ts), [config.ts](../../examples/first-harness/config.ts), and [tsconfig.json](../../examples/first-harness/tsconfig.json).
-3. Run `./node_modules/.bin/tsc && node dist/main.js`, enter a channel when prompted, and verify `delivery.txt`, its SHA-256 digest, `business.ok: true`, and `cleanup.status: "complete"`.
-
-</details>
-
----
-
-**Next:** scale up to parallel multi-agent coordination in **[Build a Swarm Harness](build-your-harness.md)**.
+Continue with the [source-based parallel Swarm tutorial](build-your-harness.md) to add parallel research rounds and synthesis.

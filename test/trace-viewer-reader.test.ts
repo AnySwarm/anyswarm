@@ -95,6 +95,44 @@ test("historical Core Run preserves Agent identity, evidence and separate status
   assert.equal(detail.event.source.path, "evidence.jsonl");
 });
 
+test("a bundled Harness Run uses its matching project result without reading outside the trace root", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "murm-project-trace-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const runId = "b73bb38c-cd66-4e5a-a0b6-3cbc5f2db565";
+  const runtimeId = "b3e5dff6-000c-4ed1-847b-72a26461309e";
+  const run = join(root, runId, runtimeId);
+  const id = `${runId}/${runtimeId}`;
+  await mkdir(run, { recursive: true });
+  await writeFile(join(run, "runtime.json"), JSON.stringify({
+    runtimeId, status: "closed", cleanup: "complete",
+  }));
+  const result = {
+    runId, harness: { id: "subagents", apiVersion: 1 }, outcome: "completed",
+    result: { runtimeId, reportPath: null, business: { output: "# Hello from murm" }, businessFailure: null },
+    cleanup: { status: "complete" },
+  };
+  const projectReport = join(root, runId, "project-run.json");
+  const reader = await createTraceReader({ root });
+  assert.equal((await reader.summary(id)).outcome.status, "unknown");
+
+  await writeFile(projectReport, JSON.stringify(result));
+  const summary = await reader.summary(id);
+  assert.equal(summary.harness, "subagents");
+  assert.equal(summary.outcome.status, "completed");
+  assert.equal(summary.outcome.output, "# Hello from murm");
+  assert.equal(summary.cleanup, "complete");
+  await assert.rejects(reader.file(id, "../project-run.json"), { status: 403 });
+  const narrowed = await createTraceReader({ root: run });
+  assert.equal((await narrowed.summary(runtimeId)).outcome.status, "unknown");
+
+  await writeFile(projectReport, JSON.stringify({ ...result, result: { ...result.result, runtimeId: "another-runtime" } }));
+  assert.equal((await reader.summary(id)).outcome.status, "unknown");
+  await rm(projectReport);
+  await writeFile(join(root, "unrelated.json"), JSON.stringify(result));
+  await symlink(join(root, "unrelated.json"), projectReport);
+  assert.equal((await reader.summary(id)).outcome.status, "unknown");
+});
+
 test("append, partial lines and cursor survive a fresh reader without skipping records", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "murm-reader-"));
   t.after(() => rm(root, { recursive: true, force: true }));

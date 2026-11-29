@@ -1,21 +1,20 @@
 ---
-title: Latest (v0.3.0)
-description: What's new in murm v0.3.0 — OpenSandbox SDK 1.2.1 and Kubernetes support, the unified HarnessSession contract, per-Agent session controls, and durable recovery.
+title: Releases and main updates
+description: Updates on murm's main branch — OpenSandbox SDK 1.2.1 and Kubernetes support, the unified HarnessSession contract, per-Agent session controls, and durable recovery.
 section: RELEASES
 order: 15
-badge: v0.3.0
 ---
 
-**`murm v0.3.0`** (released **2026-11-29**) focuses on **simpler setup and deployment, a unified Harness authoring and session contract, fine-grained per-Agent session controls, and opt-in durable recovery**.
+The current public release is **[v0.2.0](https://github.com/LuNa-shi/murm/releases/tag/v0.2.0)**. The v0.3.0 notes below describe unreleased changes on `main`. They cover setup and deployment, Harness authoring, per-Agent session controls, and opt-in durable recovery.
 
-| Release item | Details & links |
+| Current source | Details & links |
 | --- | --- |
-| **Version** | `v0.3.0` (full history in the [Changelog](changelog.md)) |
+| **Release notes** | Unreleased (full history in the [Changelog](changelog.md)) |
 | **Sandbox backend** | Official OpenSandbox SDK `1.2.1` (local Docker · remote service · Kubernetes · custom `SandboxProvider`) |
 | **Worker protocol** | `murm-core-v2` (supports Pi `1.3.0`/`1.4.0`, Codex `0.172.0`, and image-installed custom executors) |
 | **Start here** | [Quickstart](quickstart.md) · [Build Your First SDK Harness](first-harness.md) |
 
-## What's new in v0.3.0
+## Main updates for v0.3.0
 
 ### 1. OpenSandbox SDK 1.2.1, unified callbacks, and Kubernetes support
 
@@ -27,7 +26,7 @@ badge: v0.3.0
 
 - **Write once, run three ways**: The root `@luna-shi/murm` entry exports the standard `Harness` and `HarnessContext` contract. The same module runs in-process via `createHarnessSession()`, in the foreground CLI (`murm --harness`), and over JSONL RPC via `HarnessRpcClient`.
 - **Interactive turns & user questions**: Keep runs interactive with `--lifetime interactive`, request terminal or client input with `--interaction questions` and `context.askUser()`, and inspect or control individual Agents while a run is active.
-- **Standalone examples & new walkthrough**: All five built-in Harnesses can be copied into standalone directories and run against `@luna-shi/murm`. Follow [Build Your First SDK Harness](first-harness.md) for a step-by-step two-Agent handoff tutorial.
+- **Standalone examples & new walkthrough**: The five collaboration examples can each be installed and built outside the repository against a matching SDK archive. Follow [Build Your First SDK Harness](first-harness.md) for a step-by-step two-Agent handoff tutorial.
 
 ### 3. Per-Agent session controls & compaction hooks
 
@@ -44,9 +43,10 @@ badge: v0.3.0
 ### 5. Expanded executors, model protocols, and large-directory transfers
 
 - **Pluggable executors & Chat Completions**: Select verified Pi versions or image-installed custom executor adapters; Pi now supports streaming **Chat Completions** alongside Responses, and the host accepts custom trusted model transports.
+- **Local Worker setup**. `murm setup` reuses a compatible local Worker or builds a missing or incompatible built-in Worker from the installed package. The [current-source Quickstart](quickstart.md) includes the verified README run and Trace Viewer steps.
 - **Disk-backed transfers & smoother CLI UX**: Separate import, live-sync, and export file budgets with disk-backed chunked transfers handle larger project folders. The installer now falls back to `$HOME/.local` automatically, `murm --version` reports the installed build, and `swarm service invoke ... --help` prints required fields and derived examples.
 
-## Upgrading from v0.2.0 (breaking changes)
+## Migrating from v0.2.0 to current source
 
 > Need to maintain an existing `v0.2.0` host? See the [v0.2.0 release](https://github.com/LuNa-shi/murm/releases/tag/v0.2.0) and the [v0.2.0 host setup guide](https://github.com/LuNa-shi/murm/blob/v0.2.0/docs/en/quickstart.md).
 
@@ -56,3 +56,27 @@ badge: v0.3.0
 - **Service CLI syntax & benchmark entrypoints**: Startup prompts now advertise `swarm service invoke <service> <operation>` (TaskPool retains its shorthand commands). Fixed Lead-Worker and FATE benchmark runners moved under `dist/benchmarks/`.
 
 See the **[Changelog](changelog.md)** for full release history, or try the interactive **[Trace Viewer](trace-viewer.md)**.
+
+## Install or upgrade
+
+Install the pinned v0.2.0 archive with npm. Its CLI predates `murm --version`, so use npm to verify what installed.
+
+```bash
+prefix="$HOME/.local"
+npm install -g --prefix "$prefix" --ignore-scripts --allow-remote=root \
+  https://github.com/LuNa-shi/murm/releases/download/v0.2.0/luna-shi-murm-0.2.0.tgz
+export PATH="$prefix/bin:$PATH"
+MURM_ROOT="$(npm root -g --prefix "$prefix")/@luna-shi/murm"
+printf '%s\n' "$MURM_ROOT"
+npm ls -g --prefix "$prefix" @luna-shi/murm --depth=0
+```
+
+Use the printed package root to locate the package assets for manual deployment. If you used the website installer, use the root it printed for your actual prefix. An administrator must install any helper invoked through sudo in a root-controlled location, including its parent directories.
+
+A clean Debian 13.8 installation reproduced Agent startup failure after both sudo checks in the v0.2.0 guide passed. This release still requires an administrator-managed strict-local host setup. For a first local Run, use the [current-source Quickstart](quickstart.md), which uses OpenSandbox APIs for Agent startup and cleanup.
+
+For a project SDK dependency, use the same pinned archive URL without `-g` and `--prefix`. npm 12+ requires `--allow-remote=root` when a lockfile contains the GitHub Release tarball URL.
+
+## Host requirements
+
+The released v0.2.0 OpenSandbox isolation backend requires a single Linux host (`x86_64` or `aarch64`) with **Linux kernel Landlock ABI >= 5**, **Node.js 22.19+**, local **rootful Docker Engine**, host utilities (`python3`, `nftables`, `util-linux`, `coreutils`, `iproute2`), and least-privilege non-interactive `sudo` rules. See the [v0.2.0 Quickstart](https://github.com/LuNa-shi/murm/blob/v0.2.0/docs/en/quickstart.md) for this release’s installation instructions.

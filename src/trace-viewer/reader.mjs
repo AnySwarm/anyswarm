@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { constants } from "node:fs";
 import { open, realpath, lstat, readdir } from "node:fs/promises";
-import { resolve, relative, join, basename, isAbsolute, sep } from "node:path";
+import { resolve, relative, join, basename, dirname, isAbsolute, sep } from "node:path";
 
 const version = 1;
 const maxLineBytes = 8 * 1024 * 1024;
@@ -116,6 +116,43 @@ async function readJSON(root, path) {
   }
 }
 
+async function readProjectOutcome(root, runtimeDirectory, runtimeId) {
+  const projectDirectory = dirname(runtimeDirectory);
+  if (!inside(root, projectDirectory) || typeof runtimeId !== "string")
+    return undefined;
+  const name = "project-run.json";
+  let report;
+  try {
+    report = await readJSON(root, relative(root, join(projectDirectory, name)));
+  } catch (error) {
+    // An optional report must not hide the Runtime evidence.
+    if (error instanceof SyntaxError || error.status || ["EACCES", "EPERM"].includes(error.code))
+      return undefined;
+    throw error;
+  }
+  if (!report || report.runId !== basename(projectDirectory) ||
+      report.harness?.apiVersion !== 1 ||
+      !["completed", "failed", "cancelled"].includes(report.outcome))
+    return undefined;
+  const result = report.result;
+  const receipt = report.cleanup?.receipt;
+  if ((result?.runtimeId ?? receipt?.runtimeId) !== runtimeId) return undefined;
+
+  const output = typeof result?.business === "string" ? result.business : result?.business?.output;
+  const businessFailure = result?.businessFailure?.message ?? report.failure?.message;
+  const cleanup = report.cleanup?.status;
+  return {
+    harness: typeof report.harness.id === "string" ? report.harness.id : undefined,
+    outcome: {
+      status: report.outcome,
+      report: name,
+      ...(typeof output === "string" ? { output: output.slice(0, 4000) } : {}),
+      ...(typeof businessFailure === "string" ? { businessFailure: businessFailure.slice(0, 1000) } : {}),
+      ...(["complete", "pending"].includes(cleanup) ? { cleanup } : {}),
+    },
+  };
+}
+
 function encodeCursor(positions) {
   return deflateRawSync(
     Buffer.from(JSON.stringify({ v: version, positions })),
@@ -217,9 +254,10 @@ async function completeModelHeader(root, path, prefix) {
 
 /** A rebuildable metadata index. Bodies remain in the source Run and load on demand. */
 class RunIndex {
-  constructor(path, id) {
+  constructor(path, id, root) {
     this.path = path;
     this.id = id;
+    this.root = root;
     this.sources = new Map();
     this.byId = new Map();
     this.agents = new Map();
@@ -895,6 +933,7 @@ class RunIndex {
     const report = await readJSON(this.path, "runtime.json");
     if (!report) throw failure("Run runtime.json is missing", 404);
     this.report = report;
+    this.project = await readProjectOutcome(this.root, this.path, report.runtimeId);
     const schema = report.config?.schemaVersion ?? report.schemaVersion ?? 1;
     if (schema !== 1)
       this.gap(
@@ -1042,7 +1081,7 @@ class RunIndex {
       ? "Subagents"
       : this.harness?.peers
         ? "Substrate"
-        : undefined;
+        : this.project?.harness;
     return {
       id: this.id,
       runtimeId: report.runtimeId,
@@ -1059,7 +1098,7 @@ class RunIndex {
       spansTruncated,
       spans: timeline.filter((item) => !Object.hasOwn(item, "time")),
       points: timeline.filter((item) => Object.hasOwn(item, "time")),
-      outcome: this.harness
+      outcome: this.project?.outcome ?? (this.harness
         ? {
             status: this.harness.businessFailure
               ? "failed"
@@ -1076,7 +1115,7 @@ class RunIndex {
               ? "harness-report.json"
               : "environment-report.json",
           }
-        : { status: "unknown" },
+        : { status: "unknown" }),
       cleanup: report.cleanup ?? "unknown",
       cursor: encodeCursor(this.positions()),
       total: this.total,
@@ -1137,7 +1176,7 @@ export async function createTraceReader({ root }) {
     const path = runs.get(id);
     if (!path)
       throw failure("Run was not found under the configured root", 404);
-    if (!indexes.has(id)) indexes.set(id, new RunIndex(path, id));
+    if (!indexes.has(id)) indexes.set(id, new RunIndex(path, id, rootPath));
     const current = indexes.get(id);
     await current.update();
     return current;

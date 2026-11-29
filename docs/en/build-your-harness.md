@@ -741,7 +741,7 @@ Once the baseline Swarm runs, you can evolve the coordination policy without tou
 
 ### Packaging your Swarm as a standard `Harness` module
 
-To expose the standalone Swarm above uniformly to `murm --harness`, in-process SDK callers, and JSONL RPC clients, follow the default export pattern in [Build Your First SDK Harness](first-harness.md#3-add-the-standard-harness-and-run-it) (`apiVersion: 1`, a stable `id`, and `run(context)`):
+To expose the standalone Swarm above uniformly to `murm --harness`, in-process SDK callers, and JSONL RPC clients, follow the default export pattern in [Build Your First SDK Harness](first-harness.md#add-the-standard-harness-and-run-it) (`apiVersion: 1`, a stable `id`, and `run(context)`):
 
 - Register your supported input handler and allowed fields/delivery modes before calling `markRunning()`, return admission receipts promptly, and publish progress via `updateStatus()` and `emit()`.
 - Call `context.registerAgentControls({ runtime })` to expose Agent membership and read-only session queries; register mutation handlers only when your scheduler can coordinate exclusive dispatch windows and reconcile affected work.

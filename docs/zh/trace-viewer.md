@@ -32,7 +32,7 @@ murm trace ./runs --port 8787
 由于沙箱跑在 Linux 执行宿主机上，推荐只监听回环地址 `127.0.0.1`，再通过 SSH 转发到你本机浏览器：
 
 ```bash
-# 在 Linux 宿主机上启动（处于 SSH 会话时会自动打印本机转发命令）
+# 在 Linux 宿主机上启动
 murm trace --root /path/to/runs --port 8787
 
 # 在你的本机电脑上执行端口转发

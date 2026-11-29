@@ -5,11 +5,11 @@ section: REFERENCE
 order: 15
 ---
 
-This reference covers the public runtime exports, method contracts, and error recovery rules for **`@luna-shi/murm` (`v0.3.0`)**. For conceptual guides, start with [Runtime & Agents](../runtime.md) and [Services & Permissions](../services.md); for exact TypeScript declarations, see [Types & Source Map](./types.md); for host and container CLIs, see [CLI Reference](./cli.md).
+This reference covers the public runtime exports, method contracts, and error recovery rules for **`@luna-shi/murm` (current source)**. For conceptual guides, start with [Runtime & Agents](../runtime.md) and [Services & Permissions](../services.md); for exact TypeScript declarations, see [Types & Source Map](./types.md); for host and container CLIs, see [CLI Reference](./cli.md).
 
 ## Install the SDK
 
-Build or download the `v0.3.0` package using the [Quickstart](../quickstart.md), then install it into a Node.js 22.19+ project:
+Build the package from current source using the [Quickstart](../quickstart.md), then install it into a Node.js 22.19+ project:
 
 ```bash
 npm install --ignore-scripts /path/to/luna-shi-murm.tgz

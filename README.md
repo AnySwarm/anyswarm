@@ -22,7 +22,7 @@
 <p>
   <a href="https://luna-shi.github.io/murm/">Website</a> ·
   <a href="docs/en/quickstart.md">Quickstart</a> ·
-  <a href="docs/en/latest.md">What's New (v0.3.0)</a> ·
+  <a href="docs/en/latest.md">Releases and main updates</a> ·
   <a href="docs/en/changelog.md">Changelog</a> ·
   <a href="docs/en/build-your-harness.md">Build a Swarm Harness</a> ·
   <a href="docs/zh/overview.md">中文文档</a>
@@ -119,7 +119,7 @@ When started inside an SSH session, `murm trace` prints the matching `ssh -N -L`
 
 ## Releases & documentation
 
-- **Latest release (`v0.3.0`)**: [What's New](docs/en/latest.md) · [最新版本特性 (中文)](docs/zh/latest.md) · [GitHub Releases](https://github.com/LuNa-shi/murm/releases)
+- **Releases and main updates**: [What's New](docs/en/latest.md) · [版本与主线更新 (中文)](docs/zh/latest.md) · [GitHub Releases](https://github.com/LuNa-shi/murm/releases)
 - **Changelog**: [CHANGELOG.md](CHANGELOG.md) · [Website Changelog](docs/en/changelog.md) · [更新日志 (中文)](docs/zh/changelog.md)
 - **Architecture & research**: [Architecture Manual](docs/architecture/INDEX.md) · [Research Context](docs/PROJECT.md) · [ProgramBench Pastel](benchmarks/programbench-pastel/README.md) · [PutnamBench TaskPool](benchmarks/putnambench-taskpool/README.md)
 

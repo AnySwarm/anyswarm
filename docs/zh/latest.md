@@ -1,21 +1,20 @@
 ---
-title: 最新版本 (v0.3.0)
-description: murm v0.3.0 核心更新——OpenSandbox SDK 1.2.1 与 Kubernetes 支持、统一 HarnessSession 接口、按 Agent 会话控制与可选持久化恢复。
+title: 版本与主线更新
+description: murm 主线更新——OpenSandbox SDK 1.2.1 与 Kubernetes 支持、统一 HarnessSession 接口、按 Agent 会话控制与可选持久化恢复。
 section: 版本与更新
 order: 15
-badge: v0.3.0
 ---
 
-**`murm v0.3.0`**（发布日期：**2026-11-29**）聚焦于**更轻量的部署体验、统一的 Harness 编写与会话接口、精细的 Agent 会话控制，以及面向长任务的持久化恢复能力**。
+当前公开发行版为 **[v0.2.0](https://github.com/LuNa-shi/murm/releases/tag/v0.2.0)**。以下 v0.3.0 更新说明对应当前源码，仍待发布。主线改动涵盖**更轻量的部署体验、统一的 Harness 编写与会话接口、精细的 Agent 会话控制，以及面向长任务的持久化恢复能力**。
 
-| 发布项 | 说明与链接 |
+| 当前源码 | 说明与链接 |
 | --- | --- |
-| **版本号** | `v0.3.0`（完整历次变更见[更新日志](changelog.md)） |
+| **发布状态** | 尚未发布（完整历次变更见[更新日志](changelog.md)） |
 | **沙箱后端** | OpenSandbox 官方 SDK `1.2.1`（本机 Docker · 远程服务 · Kubernetes · 自定义 `SandboxProvider`） |
 | **Worker 协议** | `murm-core-v2`（默认支持 Pi `1.3.0`/`1.4.0`、Codex `0.172.0` 与镜像内自定义执行器） |
 | **完整入门** | [快速上手](quickstart.md) · [搭建第一个 SDK Harness](first-harness.md) |
 
-## v0.3.0 核心更新
+## 主线更新（v0.3.0 待发布）
 
 ### 1. OpenSandbox SDK 1.2.1、统一回调入口与 Kubernetes 部署
 
@@ -27,7 +26,7 @@ badge: v0.3.0
 
 - **一套定义，三种运行方式**：从 `@luna-shi/murm` 根入口导出标准 `Harness` 与 `HarnessContext` 接口，同一份自定义 Harness 模块可同时用于进程内 SDK（`createHarnessSession`）、前台 CLI（`murm --harness`）与跨进程 JSONL RPC（`HarnessRpcClient`）。
 - **交互式问答与运行时控制**：支持通过 `--lifetime interactive` 维持多轮交互、通过 `--interaction questions` 与 `context.askUser()` 向终端或客户端发起提问，并支持在运行中按成员查询或控制底层会话。
-- **独立示例与配套教程**：五个内置 Harness 示例均可脱离主仓库，在各自目录安装 `@luna-shi/murm` 独立构建与启动；新增[搭建第一个 SDK Harness](first-harness.md) 实战指南，完整演示双 Agent 交接、终端交互与产物校验。
+- **独立示例与配套教程**：五个协作示例均可在仓库外安装匹配的 SDK 归档，独立构建与启动；新增[搭建第一个 SDK Harness](first-harness.md) 实战指南，完整演示双 Agent 交接、终端交互与产物校验。
 
 ### 3. 按 Agent 粒度的会话控制与自动压缩策略
 
@@ -44,9 +43,10 @@ badge: v0.3.0
 ### 5. 更灵活的执行器、模型协议与大目录传输
 
 - **扩展执行器与模型协议**：Runtime 现支持镜像内自定义执行器适配器与多版本 Pi 选择；Pi 新增流式 **Chat Completions** 协议支持，宿主机也支持接入自定义可信模型传输层。
+- **本地 Worker 准备**。本地 `murm setup` 复用兼容 Worker，内置 Worker 缺失或不兼容时从安装包构建。[当前源码快速上手](quickstart.md)提供经验证的 README 示例及 Trace Viewer 步骤。
 - **更稳健的大目录与安装体验**：项目文件导入、同步与导出支持分阶段预算配置与磁盘分块传输；CLI 安装器在全局 npm 目录不可写时自动回退至 `$HOME/.local`，新增 `murm --version` 与基于 Schema 的 `swarm service invoke ... --help` 参数示例提示。
 
-## 从 v0.2.0 升级（破坏性变更）
+## 从 v0.2.0 迁移至当前源码
 
 > 如果你仍需维护旧的 `v0.2.0` 环境，请参阅 [v0.2.0 发行页](https://github.com/LuNa-shi/murm/releases/tag/v0.2.0) 与 [v0.2.0 宿主机指南](https://github.com/LuNa-shi/murm/blob/v0.2.0/docs/zh/quickstart.md)。
 
@@ -56,3 +56,27 @@ badge: v0.3.0
 - **Service 调用前缀与评测入口**：启动提示统一使用 `swarm service invoke <service> <operation>`（TaskPool 保留快捷命令）；固定编制 Lead-Worker 评测与 FATE 基准入口迁移至源码构建目录 `dist/benchmarks/`。
 
 完整历次版本记录请查看 **[更新日志](changelog.md)**，功能回放演示请查看 **[Trace Viewer 观测与调试](trace-viewer.md)**。
+
+## 安装或升级到 v0.2.0
+
+使用 npm 安装固定的 v0.2.0 归档。该发行版早于 `murm --version`，请通过 npm 确认版本。
+
+```bash
+prefix="$HOME/.local"
+npm install -g --prefix "$prefix" --ignore-scripts --allow-remote=root \
+  https://github.com/LuNa-shi/murm/releases/download/v0.2.0/luna-shi-murm-0.2.0.tgz
+export PATH="$prefix/bin:$PATH"
+MURM_ROOT="$(npm root -g --prefix "$prefix")/@luna-shi/murm"
+printf '%s\n' "$MURM_ROOT"
+npm ls -g --prefix "$prefix" @luna-shi/murm --depth=0
+```
+
+手动部署时，从上面打印的实际包根查找安装文件。如果使用了官网安装器，请沿用安装器输出的包根。通过 sudo 执行的 helper 必须由管理员安装，脚本及父目录都由 root 控制。
+
+在干净的 Debian 13.8 上，v0.2.0 指南的两项 sudo 检查通过后，Agent 仍启动失败。该发行版仍依赖管理员维护的严格本机隔离配置。首次运行请参阅[当前源码快速上手](quickstart.md)，该路径通过 OpenSandbox API 启动和清理 Agent。
+
+在项目中安装 SDK 依赖时，使用同一个固定归档 URL，去掉 `-g` 和 `--prefix`。如果 lockfile 包含 GitHub Release tarball URL，npm 12+ 重装时需要 `--allow-remote=root`。
+
+## 宿主机要求
+
+v0.2.0 已发行版的 OpenSandbox 隔离后端需要单台 Linux 宿主机（`x86_64` 或 `aarch64`），具备 **Linux 内核 Landlock ABI >= 5**、**Node.js 22.19+**、本地 **rootful Docker Engine**、系统工具（`python3`、`nftables`、`util-linux`、`coreutils`、`iproute2`）以及最小权限免密 `sudo` 规则。该发行版的安装说明见 [v0.2.0 快速上手](https://github.com/LuNa-shi/murm/blob/v0.2.0/docs/zh/quickstart.md)。
