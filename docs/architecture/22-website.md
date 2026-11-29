@@ -24,7 +24,7 @@ scripts disabled and remote URLs allowed for the top-level package. The
 installer also accepts an existing absolute tarball path via `--archive` for
 release verification. Install errors keep npm's exit status. On success it
 reports the package version, binary location, actual package root and archive
-source, then checks
+source. It also reports the SHA-256 for a caller-supplied archive. It then checks
 which `murm` resolves on PATH and prints instructions if the selected binary
 is outside the active PATH or shadowed by an older installation. Host setup is
 a separate `murm setup` command.

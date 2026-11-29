@@ -113,6 +113,7 @@ esac
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.stdout.trim().split('\n'), [
     `Installed murm 0.2.1 at ${prefix}/bin/murm`, `Package root: ${modules}`, `Install source: ${archive}`,
+    'Archive SHA-256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
   ]);
   const pathCommand = result.stderr.split('\n').find(line => line.trim().startsWith('export PATH='));
   assert.ok(pathCommand);

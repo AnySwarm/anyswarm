@@ -34,6 +34,16 @@ main() {
     exit 1
   fi
 
+  checksum=
+  if [ "$#" -ne 0 ]; then
+    checksum=$(node -e '
+      const hash = require("node:crypto").createHash("sha256");
+      const stream = require("node:fs").createReadStream(process.argv[1]);
+      stream.on("data", chunk => hash.update(chunk));
+      stream.on("end", () => console.log(hash.digest("hex")));
+    ' "$archive")
+  fi
+
   prefix=$(npm prefix --global)
   modules=$(npm root --global)
   if ! can_write "$prefix/bin" || ! can_write "$modules/@luna-shi"; then
@@ -47,6 +57,9 @@ main() {
   version=$(node -e 'console.log(require(process.argv[1]).version)' "$package_root/package.json")
   printf 'Installed murm %s at %s\n' "$version" "$installed"
   printf 'Package root: %s\nInstall source: %s\n' "$package_root" "$archive"
+  if [ -n "$checksum" ]; then
+    printf 'Archive SHA-256: %s\n' "$checksum"
+  fi
 
   if [ "$(command -v murm || true)" != "$prefix/bin/murm" ]; then
     printf '%s\n' 'To run the installed CLI in this shell, add its bin directory to PATH:' >&2
