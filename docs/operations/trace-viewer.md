@@ -16,7 +16,7 @@ Open [the demo Run](http://127.0.0.1:8787/#run=release-notes). The synthetic Sub
 The Trace Viewer is bundled directly inside `@luna-shi/murm` (`src/trace-viewer/`) with zero extra dependencies:
 
 ```bash
-(murm_installer=$(mktemp) && trap 'rm -f "$murm_installer"' 0 && curl -fsSL https://luna-shi.github.io/murm/install.sh -o "$murm_installer" && sh "$murm_installer")
+murm_install=$(curl -fsSL https://luna-shi.github.io/murm/install.sh) && sh -c "$murm_install"
 murm trace /path/to/private/runs --port 8787 --open
 ```
 
