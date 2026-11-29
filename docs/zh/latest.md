@@ -22,27 +22,23 @@ badge: v0.2.0
 
 ## 安装或升级到 v0.2.0
 
-按下面的宿主机要求准备环境，再通过 GitHub Pages 上的脚本全局安装最新 CLI。如果安装器打印了 PATH 命令，请先执行它，再运行 `murm setup`。
+使用 npm 安装固定的 v0.2.0 归档。该发行版早于 `murm --version`，请通过 npm 确认版本。
 
 ```bash
-curl -fsSL https://luna-shi.github.io/murm/install.sh | sh
-murm setup
-```
-
-或直接使用 npm 从 GitHub Release 安装：
-
-```bash
-# 全局 CLI（指向最新 Release）
-npm install -g --prefix "$HOME/.local" --ignore-scripts --allow-remote=root \
-  https://github.com/LuNa-shi/murm/releases/latest/download/luna-shi-murm.tgz
-export PATH="$HOME/.local/bin:$PATH"
-
-# 项目 SDK 依赖（锁定 v0.2.0）
-npm install --ignore-scripts --allow-remote=root \
+prefix="$HOME/.local"
+npm install -g --prefix "$prefix" --ignore-scripts --allow-remote=root \
   https://github.com/LuNa-shi/murm/releases/download/v0.2.0/luna-shi-murm-0.2.0.tgz
+export PATH="$prefix/bin:$PATH"
+MURM_ROOT="$(npm root -g --prefix "$prefix")/@luna-shi/murm"
+printf '%s\n' "$MURM_ROOT"
+npm ls -g --prefix "$prefix" @luna-shi/murm --depth=0
 ```
 
-> 使用 npm 12+ 从包含 GitHub Release tarball URL 的 lockfile 重新安装时，同样需要传入 `--allow-remote=root`（例如 `npm ci --allow-remote=root`）。
+在 v0.2.0 指南中填写 helper 路径或手动部署时，使用上面打印的实际包根。如果使用了官网安装器，请沿用安装器输出的包根。
+
+在干净的 Debian 13.8 上，v0.2.0 指南的两项 sudo 检查通过后，Agent 仍启动失败。该发行版仍依赖管理员维护的严格本机隔离配置。首次运行请参阅[当前源码快速上手](quickstart.md)，该路径通过 OpenSandbox API 启动和清理 Agent。
+
+在项目中安装 SDK 依赖时，使用同一个固定归档 URL，去掉 `-g` 和 `--prefix`。如果 lockfile 包含 GitHub Release tarball URL，npm 12+ 重装时需要 `--allow-remote=root`。
 
 ## v0.2.0 核心功能
 

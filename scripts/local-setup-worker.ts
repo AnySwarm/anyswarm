@@ -18,12 +18,12 @@ type Image = {
   Config?: { Labels?: Record<string, string>; Env?: string[] };
 };
 export type WorkerImage = { reference: string; id: string; digests: string[]; protocol: string; executor: string; version: string };
-type WorkerInspection = { checks: DiagnosticCheck[]; image?: WorkerImage; absent: boolean };
+type WorkerInspection = { checks: DiagnosticCheck[]; image?: WorkerImage; state: 'unavailable' | 'missing' | 'inspected' };
 const remedy = 'Run murm setup to prepare the selected Worker, or set MURM_WORKER_IMAGE to a compatible image.';
 
 async function inspectWorker(reference: string, driver: ReturnType<typeof selectExecutorDriver>, signal: AbortSignal): Promise<WorkerInspection> {
   if (!imageReferencePattern.test(reference)) return {
-    checks: [{ id: 'worker-image', ok: false, detail: 'The configured Worker image reference is invalid.', remedy }], absent: false,
+    checks: [{ id: 'worker-image', ok: false, detail: 'The configured Worker image reference is invalid.', remedy }], state: 'unavailable',
   };
   let image: Image;
   try {
@@ -36,7 +36,7 @@ async function inspectWorker(reference: string, driver: ReturnType<typeof select
     return {
       checks: [{ id: 'worker-image', ok: false,
         detail: absent ? 'The Worker image is absent from the local Docker cache.' : 'Docker could not inspect the Worker image.',
-        remedy }], absent,
+        remedy }], state: absent ? 'missing' : 'unavailable',
     };
   }
   const labels = image.Config?.Labels ?? {};
@@ -61,42 +61,56 @@ async function inspectWorker(reference: string, driver: ReturnType<typeof select
     ],
     ...(protocolMatches && versionMatches ? { image: { reference, id: image.Id,
       digests: (image.RepoDigests ?? []).filter(value => imageReferencePattern.test(value)), protocol, executor, version } } : {}),
-    absent: false,
+    state: 'inspected',
   };
 }
 
-export async function prepareWorkerImage({ packageRoot, requestedImage, executor = 'pi', install, signal }: {
+function pullFailure(reference: string, error: unknown): DiagnosticCheck {
+  const stderr = (error as { stderr?: string })?.stderr ?? '';
+  const failure = /manifest unknown|manifest for .* not found|no matching manifest/i.test(stderr)
+    ? ['Registry has no matching manifest', 'Verify the tag and platform, or import a compatible image with docker load.']
+    : /unauthorized|authentication required|access denied|pull access denied/i.test(stderr)
+      ? ['Registry denied access', 'Check repository access and authenticate the selected Docker engine.']
+      : /dial tcp|no such host|connection (refused|reset)|timeout|context deadline exceeded|TLS handshake/i.test(stderr) ||
+          (error as { killed?: boolean })?.killed
+        ? ['Registry connection failed or timed out', 'Check network, DNS and proxy access from the selected Docker engine, then retry.']
+        : ['Docker pull failed', 'Check registry access from the selected Docker engine, or use docker load to import a compatible image.'];
+  return { id: 'worker-pull', ok: false, detail: `${failure[0]} for Worker ${reference}.`, remedy: failure[1] };
+}
+
+export async function prepareWorkerImage({ packageRoot, requestedImage, executor = 'pi', install, signal, progress }: {
   packageRoot: string; requestedImage?: string; executor?: ExecutorSelection; install: boolean; signal: AbortSignal;
+  progress?: (message: string) => void;
 }): Promise<WorkerInspection & { reference: string; source: 'cache' | 'build' | 'pull' }> {
   const driver = selectExecutorDriver(executor);
   const reference = requestedImage ?? workerImageFor(executor);
   const cached = await inspectWorker(reference, driver, signal);
-  const sourceBuild = process.env.MURM_BUILD_WORKER === '1' && !requestedImage && !driver.adapter;
-  if (!install || cached.image || (!cached.absent && !sourceBuild)) return { ...cached, reference, source: 'cache' };
+  const sourceBuild = !requestedImage && !driver.adapter;
+  if (!install || cached.image || cached.state === 'unavailable' || (cached.state === 'inspected' && !sourceBuild)) {
+    return { ...cached, reference, source: 'cache' };
+  }
 
   if (requestedImage && imageIdPattern.test(requestedImage)) return { ...cached, reference, source: 'cache' };
   if (!sourceBuild) {
-    console.error('murm setup: pulling the configured Worker image');
+    progress?.(`Pulling Worker ${reference}`);
     try {
       await exec('docker', ['pull', '--', reference], { signal, timeout: 15 * 60_000, maxBuffer: 12 * 1024 * 1024 });
-    } catch {
+    } catch (error) {
       signal.throwIfAborted();
-      return { ...cached, reference, source: 'pull', checks: [{ id: 'worker-pull', ok: false,
-        detail: 'Docker could not pull the configured Worker image.',
-        remedy: 'Check the requested image and Docker daemon registry access, or use docker load to import the matching Worker. For source development, set MURM_BUILD_WORKER=1 to build the bundled image.' }] };
+      return { ...cached, reference, source: 'pull', checks: [pullFailure(reference, error)] };
     }
     return { ...(await inspectWorker(reference, driver, signal)), reference, source: 'pull' };
   }
 
   const buildArgs = ['--build-arg', `WORKER_EXECUTOR=${driver.kind}`, '--build-arg', `${driver.kind.toUpperCase()}_VERSION=${driver.version}`];
-  console.error('murm setup: building the selected Worker from the bundled Dockerfile');
+  progress?.(`Building Worker ${reference} from the bundled Dockerfile`);
   try {
     await exec('docker', ['build', '--file', join(packageRoot, 'deploy/worker/Dockerfile'), '--tag', reference,
       ...buildArgs, packageRoot], { signal, timeout: 15 * 60_000, maxBuffer: 12 * 1024 * 1024 });
   } catch {
     signal.throwIfAborted();
     return { ...cached, reference, source: 'build', checks: [{ id: 'worker-build', ok: false,
-      detail: 'Docker could not build the selected Worker image.',
+      detail: `Docker could not build Worker ${reference}.`,
       remedy: 'Check Docker access to the Node base image and build access to Debian and npm. To see the build error, run in the installed package directory or matching source checkout:\n' +
         `  docker build -f deploy/worker/Dockerfile -t ${reference} ${buildArgs.join(' ')} .\n` +
         'Or import a compatible Worker with docker load and use MURM_WORKER_IMAGE to select it.' }] };

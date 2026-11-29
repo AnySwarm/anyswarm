@@ -14,7 +14,7 @@ murm setup --mode local
 murm doctor --smoke
 ```
 
-setup 准备固定的 OpenSandbox 1.2.1 组件与兼容 Worker 镜像，随后保存连接。默认优先使用已发布镜像。开发时可设置 `MURM_BUILD_WORKER=1` 从源码构建。Worker 握手版本为 `murm-core-v2`，旧镜像会收到明确的版本不匹配错误。
+setup 准备固定的 OpenSandbox 1.2.1 组件与兼容 Worker 镜像，随后保存连接。setup 复用兼容的缓存 Worker，按安装包配方构建缺失或不兼容的默认镜像，并拉取缺失的显式配置镜像。Worker 握手版本为 `murm-core-v2`，旧镜像会收到明确的版本不匹配错误。
 
 ## 连接已有服务
 

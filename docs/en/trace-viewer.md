@@ -32,10 +32,10 @@ Open `http://127.0.0.1:8787`. Trace Viewer reads only saved files — **no Docke
 Because sandboxes run on a Linux host while your browser is usually on a laptop, bind to loopback (`127.0.0.1`) and forward over SSH:
 
 ```bash
-# On the Linux host (automatically prints the matching ssh -L command inside SSH)
+# On the Linux host
 murm trace --root /path/to/runs --port 8787
 
-# On your laptop
+# On your laptop, reuse your normal SSH destination and options
 ssh -N -L 8787:127.0.0.1:8787 user@your-linux-host
 ```
 

@@ -89,7 +89,8 @@ if (args.length === 1 && args[0] === '--version') {
     try {
       const report = command.command === 'init'
         ? await (await import('./local-setup-template.js')).initializeSubagentsProject(command.directory, controller.signal)
-        : await (await import('./local-setup.js')).runLocalCommand(command, controller.signal, process.stderr.isTTY ? message => console.error(message) : undefined);
+        : await (await import('./local-setup.js')).runLocalCommand(command, controller.signal,
+          command.command === 'setup' || process.stderr.isTTY ? message => console.error(message) : undefined);
       console.log(JSON.stringify(report, null, 2));
       process.exitCode = signalCode ?? (report.ok ? 0 : 1);
     } catch {

@@ -149,9 +149,13 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     const label = phaseLabels[id];
     progress?.(label + '…');
     const start = performance.now();
+    const heartbeat = progress && setInterval(() => {
+      progress(`${label} (still running after ${Math.floor((performance.now() - start) / 1000)} s)`);
+    }, 30_000);
     try {
       return await action();
     } finally {
+      if (heartbeat) clearInterval(heartbeat);
       const elapsedMs = Math.round(performance.now() - start);
       timings.push({ id, elapsedMs });
       progress?.(`${label} (${elapsedMs} ms)`);
@@ -239,7 +243,7 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     if (mode === 'local' && smoke) {
       stage = 'worker';
       const worker = await timed('worker', () => prepareWorkerImage({
-        packageRoot, requestedImage: environment.image, executor, install, signal,
+        packageRoot, requestedImage: environment.image, executor, install, signal, progress,
       }));
       checks.push(...worker.checks);
       if (!worker.image || checks.some(check => !check.ok)) return report;
@@ -324,6 +328,7 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     }
     if (report.smoke) {
       for (const check of report.smoke.checks) progress?.(`${check.id} ${check.status}: ${check.message}`);
+      if (report.smoke.outputDir) progress?.(`Probe evidence: ${report.smoke.outputDir}`);
       progress?.('Controlled smoke completed. The configured model upstream was not contacted.');
     }
     if (report.ok) progress?.(installNextStep(command));

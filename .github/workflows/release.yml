@@ -63,6 +63,10 @@ jobs:
           archive="$package_dir/luna-shi-murm-$VERSION.tgz"
           mkdir "$package_dir"
           npm pack --loglevel=error --pack-destination "$package_dir"
+          (
+            cd "$RUNNER_TEMP"
+            npm_config_prefix="$RUNNER_TEMP/murm-cli" sh "$GITHUB_WORKSPACE/website/public/install.sh" --archive "$archive"
+          )
           npm install --prefix "$RUNNER_TEMP/consumer" --prefer-offline --omit=dev --ignore-scripts --no-audit --no-fund "$archive"
       - name: Compile the first SDK Harness against the installed candidate
         shell: bash
@@ -75,13 +79,13 @@ jobs:
           npm install --prefix "$consumer" --ignore-scripts --no-audit --no-fund --save-dev typescript@7.0.2 @types/node@26.6.5
           "$consumer/node_modules/.bin/tsc" -p "$consumer/tsconfig.json"
       - run: npm test
-      - name: Run the installed first SDK Harness with the controlled local model
+      - name: Run the installed Quickstart and first SDK Harness with a controlled local model
         shell: bash
         env:
           MURM_FIRST_HARNESS_DIRECTORY: ${{ runner.temp }}/consumer
+          MURM_RELEASE_CLI: ${{ runner.temp }}/murm-cli/bin/murm
         run: |
-          export PATH="$MURM_FIRST_HARNESS_DIRECTORY/node_modules/.bin:$PATH"
-          murm setup
+          "$MURM_RELEASE_CLI" setup --mode local
           node --test dist/test/first-harness-installed.test.js
       - name: Prepare Release asset names and checksums
         working-directory: ${{ runner.temp }}/murm-release

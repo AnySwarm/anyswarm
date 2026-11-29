@@ -63,7 +63,7 @@
     },
     {
       "path": "scripts/local-setup-smoke.ts",
-      "sha256": "7fea735503fb17eaec5d3cea1c6efee551305dcc9333233584bd3bd40b11e198"
+      "sha256": "abdb31fb1ae8cbf1d1ae2b4c9a98a772c83881f9ad6d80e179087ce128820cab"
     },
     {
       "path": "scripts/local-setup-upstream.ts",

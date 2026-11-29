@@ -129,7 +129,9 @@ test('command helpers support positional root, SSH forwarding hint, validation a
     SSH_CONNECTION: '10.0.0.2 51234 192.168.1.50 22',
     USER: 'alice',
   });
-  assert.match(hint, /ssh -N -L 9090:127\.0\.0\.1:9090 alice@192\.168\.1\.50/);
+  assert.match(hint, /ssh -N -L 9090:127\.0\.0\.1:9090 your-ssh-alias/);
+  assert.match(hint, /custom port or jump host/);
+  assert.doesNotMatch(hint, /192\.168\.1\.50/);
 
   const root = fileURLToPath(new URL('../../test/fixtures/trace-viewer/runs', import.meta.url));
   const viewer = await runTraceCommand([root, '--port', '0']);

@@ -69,7 +69,7 @@ deploys the merged site separately.
 
 Run the [Release workflow](../../.github/workflows/release.yml) manually to verify a
 candidate and download the two tarball filenames and their SHA-256 checksums from
-the workflow artifact. Manual runs only verify. After the source repository is
+the workflow artifact. The verifier installs the exact tarball through the website installer outside the checkout. It runs local setup, the README Quickstart with a controlled model, and the first SDK Harness. The README test checks actual file-tool bytes, CLI and installed Viewer agreement, and Sandbox deletion. Manual runs only verify. After the source repository is
 public and the release owner approves the tested revision, push a
 `v<version>` tag for the matching stable package version.
 

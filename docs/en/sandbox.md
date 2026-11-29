@@ -14,7 +14,7 @@ murm setup --mode local
 murm doctor --smoke
 ```
 
-Setup prepares pinned OpenSandbox 1.2.1 components and a compatible Worker image, then saves the connection. It prefers published Worker images. Development builds can set `MURM_BUILD_WORKER=1`. The Worker handshake is `murm-core-v2`, so an older image receives a version mismatch error.
+Setup prepares pinned OpenSandbox 1.2.1 components and a compatible Worker image, then saves the connection. It reuses compatible cached Workers, builds missing or incompatible defaults from the packaged Dockerfile, and pulls missing explicitly configured images. The Worker handshake is `murm-core-v2`, so an older image receives a version mismatch error.
 
 ## Connect to an existing service
 

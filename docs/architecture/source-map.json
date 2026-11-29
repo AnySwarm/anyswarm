@@ -2375,7 +2375,7 @@
       "chapters": [
         "docs/architecture/22-website.md"
       ],
-      "role": "Public CLI installer for the latest GitHub Release tarball"
+      "role": "Public CLI installer for the latest GitHub Release or a staged candidate tarball"
     },
     {
       "path": "website/public/licenses/caveat.txt",
