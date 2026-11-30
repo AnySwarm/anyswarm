@@ -15,7 +15,7 @@ Build the package from current source using the [Quickstart](../quickstart.md), 
 npm install --ignore-scripts /path/to/luna-shi-anyswarm.tgz
 ```
 
-> If you are maintaining a legacy `v0.2.0` deployment, refer to the [archived v0.2.0 API reference](https://github.com/LuNa-shi/anyswarm/blob/v0.2.0/docs/en/reference/api.md). Keep your installed package, Worker image, and documentation aligned on the same version.
+> If you are maintaining a legacy `v0.2.0` deployment, refer to the [archived v0.2.0 API reference](https://github.com/AnySwarm/anyswarm/blob/v0.2.0/docs/en/reference/api.md). Keep your installed package, Worker image, and documentation aligned on the same version.
 
 ## Public package exports
 

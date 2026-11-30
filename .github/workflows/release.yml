@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       version: ${{ steps.version.outputs.version }}
+      worker_image_repository: ${{ steps.worker.outputs.repository }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,8 +49,8 @@ jobs:
             echo "::error::Make the repository public before publishing an anonymous GitHub Release download."
             exit 1
           fi
-          if [[ "$PUBLISH" == true && "$GITHUB_REPOSITORY" != LuNa-shi/anyswarm ]]; then
-            echo "::error::Publish AnySwarm from LuNa-shi/anyswarm after the repository cutover."
+          if [[ "$PUBLISH" == true && "$GITHUB_REPOSITORY" != AnySwarm/anyswarm ]]; then
+            echo "::error::Publish releases from the AnySwarm/anyswarm repository."
             exit 1
           fi
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
@@ -83,6 +84,11 @@ jobs:
           npm install --prefix "$consumer" --ignore-scripts --no-audit --no-fund --save-dev typescript@7.0.2 @types/node@26.6.5
           "$consumer/node_modules/.bin/tsc" -p "$consumer/tsconfig.json"
       - run: npm test
+      - name: Resolve the Worker image repository used by the SDK
+        id: worker
+        run: |
+          repository=$(node --input-type=module -e "import { WORKER_IMAGE_REPOSITORY } from './dist/src/core/worker-image.js'; console.log(WORKER_IMAGE_REPOSITORY)")
+          printf 'repository=%s\n' "$repository" >> "$GITHUB_OUTPUT"
       - name: Run the installed Quickstart and first SDK Harness with a controlled local model
         shell: bash
         env:
@@ -119,7 +125,7 @@ jobs:
       cancel-in-progress: false
     env:
       GH_REPO: ${{ github.repository }}
-      IMAGE: ghcr.io/luna-shi/anyswarm-worker
+      IMAGE: ${{ needs.verify.outputs.worker_image_repository }}
       VERSION: ${{ needs.verify.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

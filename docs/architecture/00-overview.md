@@ -88,7 +88,7 @@ The retained domain Runtime and TaskPool-specific mechanisms are documented in c
 
 ## Current implementation and evidence
 
-This manual follows the source inventory in [source-map.json](source-map.json). Generated references reproduce prompt, Service, storage and type declarations; they do not prove every branch has been executed. Issues and PRs preserve acceptance evidence, while [experiments](https://github.com/LuNa-shi/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/INDEX.md) retain the settings and results of their own revisions.
+This manual follows the source inventory in [source-map.json](source-map.json). Generated references reproduce prompt, Service, storage and type declarations; they do not prove every branch has been executed. Issues and PRs preserve acceptance evidence, while [experiments](https://github.com/AnySwarm/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/INDEX.md) retain the settings and results of their own revisions.
 
 The [known boundaries](09-known-boundaries.md) belong to the current contract. The [dynamic Lead-Worker design](../designs/dynamic-lead-worker.md) records the approved acceptance requirements. Runtime registration and access APIs and the optional dynamic Harness are implemented; [the Lead-Worker chapter](20-lead-worker-harness.md#dynamic-orders-mode) explains their scope, trusted deployment and remaining evidence requirements.
 

@@ -13,7 +13,7 @@ All notable changes to **AnySwarm** (`@luna-shi/anyswarm`) are tracked here and 
 
 ## v0.3.0
 
-[GitHub Release](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.3.0) · [SHA256SUMS](https://github.com/LuNa-shi/anyswarm/releases/download/v0.3.0/SHA256SUMS)
+[GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.3.0) · [SHA256SUMS](https://github.com/AnySwarm/anyswarm/releases/download/v0.3.0/SHA256SUMS)
 
 v0.3.0 includes OpenSandbox SDK 1.2.1, the `HarnessSession` contract, per-Agent session controls, and opt-in durable recovery.
 
@@ -46,7 +46,7 @@ v0.3.0 includes OpenSandbox SDK 1.2.1, the `HarnessSession` contract, per-Agent 
 
 ## v0.2.0 — 2026-11-27
 
-[GitHub Release](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.2.0) · [SHA256SUMS](https://github.com/LuNa-shi/anyswarm/releases/download/v0.2.0/SHA256SUMS) · `ghcr.io/luna-shi/murm-worker:0.2.0`
+[GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.2.0) · [SHA256SUMS](https://github.com/AnySwarm/anyswarm/releases/download/v0.2.0/SHA256SUMS) · `ghcr.io/luna-shi/murm-worker:0.2.0`
 
 First public open-source release of `murm` as a single unified TypeScript SDK, CLI, and Trace Viewer package.
 
@@ -83,7 +83,7 @@ First public open-source release of `murm` as a single unified TypeScript SDK, C
 
 ## v0.1.2 — 2026-11-12
 
-[GitHub Tag](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.1.2)
+[GitHub Tag](https://github.com/AnySwarm/anyswarm/releases/tag/v0.1.2)
 
 - Mission-scoped flat Task flow with exclusive leases, fencing versions, Material publication, immutable Mission Workspace Git revisions, and centralized Judge checking.
 - Independent Service peer hosts and durable SQLite ledgers.
@@ -92,6 +92,6 @@ First public open-source release of `murm` as a single unified TypeScript SDK, C
 
 ## v0.1.0 — 2026-11-11
 
-[GitHub Tag](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.1.0)
+[GitHub Tag](https://github.com/AnySwarm/anyswarm/releases/tag/v0.1.0)
 
 - Initial SwarmEnv real-Agent acceptance milestone running isolated Pi Agents on OpenSandbox.

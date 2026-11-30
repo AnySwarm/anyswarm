@@ -11,7 +11,7 @@ can_write() {
 }
 
 main() {
-  archive=https://github.com/LuNa-shi/anyswarm/releases/latest/download/luna-shi-anyswarm.tgz
+  archive=https://github.com/AnySwarm/anyswarm/releases/latest/download/luna-shi-anyswarm.tgz
   if [ "$#" -ne 0 ]; then
     if [ "$#" -ne 2 ] || [ "$1" != "--archive" ]; then
       printf '%s\n' 'Usage: sh install.sh [--archive /absolute/path/to/package.tgz]' >&2

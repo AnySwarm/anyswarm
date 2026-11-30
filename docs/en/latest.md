@@ -5,11 +5,11 @@ section: RELEASES
 order: 15
 ---
 
-v0.4.0 is the first version under the **AnySwarm** name. It carries forward OpenSandbox deployment, the unified Harness session contract, per-Agent controls and durable recovery. Check [GitHub Releases](https://github.com/LuNa-shi/anyswarm/releases) for availability.
+v0.4.0 is the first version under the **AnySwarm** name. It carries forward OpenSandbox deployment, the unified Harness session contract, per-Agent controls and durable recovery. Check [GitHub Releases](https://github.com/AnySwarm/anyswarm/releases) for availability.
 
 | Release | Details & links |
 | --- | --- |
-| **Release notes** | [GitHub Release](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.4.0) · [SHA256SUMS](https://github.com/LuNa-shi/anyswarm/releases/download/v0.4.0/SHA256SUMS) · [Changelog](changelog.md) |
+| **Release notes** | [GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.4.0) · [SHA256SUMS](https://github.com/AnySwarm/anyswarm/releases/download/v0.4.0/SHA256SUMS) · [Changelog](changelog.md) |
 | **Sandbox backend** | Official OpenSandbox SDK `1.2.1` (local Docker · remote service · Kubernetes · custom `SandboxProvider`) |
 | **Worker protocol** | `anyswarm-core-v2` (supports Pi `1.3.0`/`1.4.0`, Codex `0.172.0`, and image-installed custom executors) |
 | **Start here** | [Quickstart](quickstart.md) · [Build Your First SDK Harness](first-harness.md) |
@@ -52,8 +52,8 @@ After v0.4.0 is published, verify its pinned archive in a fresh download directo
 
 ```bash
 mkdir -p anyswarm-v0.4.0 && cd anyswarm-v0.4.0
-curl -fLO https://github.com/LuNa-shi/anyswarm/releases/download/v0.4.0/luna-shi-anyswarm-0.4.0.tgz
-curl -fLO https://github.com/LuNa-shi/anyswarm/releases/download/v0.4.0/SHA256SUMS
+curl -fLO https://github.com/AnySwarm/anyswarm/releases/download/v0.4.0/luna-shi-anyswarm-0.4.0.tgz
+curl -fLO https://github.com/AnySwarm/anyswarm/releases/download/v0.4.0/SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
 npm install -g --prefix "$HOME/.local" --ignore-scripts "./luna-shi-anyswarm-0.4.0.tgz"
 export PATH="$HOME/.local/bin:$PATH"
@@ -73,14 +73,14 @@ Expect version `0.4.0`. Continue with [OpenSandbox setup and the first run](quic
 
    Install `@luna-shi/anyswarm`, replace the old dependency and SDK imports in each project, update the npm lockfile, and use `anyswarm` in host scripts. The guest command remains `swarm`.
 3. Replace the `MURM_` environment prefix with `ANYSWARM_`. Rerun `anyswarm setup` to populate private configuration under `~/.config/anyswarm/`. If an old local service still occupies port 8080, retire it after confirming its Sandboxes are gone, or select a free port using `ANYSWARM_LIFECYCLE_URL`.
-4. Update Worker image references to `ghcr.io/luna-shi/anyswarm-worker` and rebuild custom Worker images and executor adapters with the new namespace. Update custom transports and proxy header allowlists to the matching `x-anyswarm-*` headers. Upgrade separately deployed TaskPool Service hosts with the Controller. The renamed Catalog description changes its manifest hash, so a mixed-version Catalog fails the readiness check. See the [Worker protocol](../architecture/16-pi-opensandbox-backend.md) and [Bridge](../architecture/04-services.md) chapters.
+4. For v0.4.0 use `ghcr.io/luna-shi/anyswarm-worker:0.4.0` or its matching executor-specific tag. Subsequent releases use `ghcr.io/anyswarm/anyswarm-worker`. Rebuild custom Worker images and executor adapters with the matching AnySwarm protocol. Update custom transports and proxy header allowlists to the matching `x-anyswarm-*` headers. Upgrade separately deployed TaskPool Service hosts with the Controller. The renamed Catalog description changes its manifest hash, so a mixed-version Catalog fails the readiness check. See the [Worker protocol](../architecture/16-pi-opensandbox-backend.md) and [Bridge](../architecture/04-services.md) chapters.
 5. For editable projects created with `init`, generate a fresh scaffold and port your custom files and settings. The new CLI looks for `.anyswarm/installed.json`, and the generated package uses a content-addressed archive.
 
-The [v0.3.0 release](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.3.0) still contains its original package and checksums. Use the [versioned v0.3.0 guide](https://github.com/LuNa-shi/anyswarm/blob/v0.3.0/docs/en/quickstart.md) for that release.
+The [v0.3.0 release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.3.0) still contains its original package and checksums. Use the [versioned v0.3.0 guide](https://github.com/AnySwarm/anyswarm/blob/v0.3.0/docs/en/quickstart.md) for that release.
 
 ## Migrating from v0.2.0 to v0.3.0
 
-> Need to maintain an existing `v0.2.0` host? See the [v0.2.0 release](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.2.0) and the [v0.2.0 host setup guide](https://github.com/LuNa-shi/anyswarm/blob/v0.2.0/docs/en/quickstart.md).
+> Need to maintain an existing `v0.2.0` host? See the [v0.2.0 release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.2.0) and the [v0.2.0 host setup guide](https://github.com/AnySwarm/anyswarm/blob/v0.2.0/docs/en/quickstart.md).
 
 - **Removed built-in `local-docker` and shared host mounts**: The legacy Landlock ABI 5+ / rootful `sudo` `local-docker` backend, exact byte/inode tmpfs quotas, and live shared workspace mounts have been removed from the built-in provider. Use `runtime.files` or shared Services for file handoffs, and OpenSandbox `dns+nft` for IP/port egress allowlists.
 - **Worker protocol upgraded to `murm-core-v2`**: Upgrade the host CLI/SDK and Worker image together (run `murm setup` to refresh local images); older worker images fail fast on handshake with a protocol mismatch error.
@@ -96,7 +96,7 @@ Install the pinned v0.2.0 archive with npm. Its CLI predates `murm --version`, s
 ```bash
 prefix="$HOME/.local"
 npm install -g --prefix "$prefix" --ignore-scripts --allow-remote=root \
-  https://github.com/LuNa-shi/anyswarm/releases/download/v0.2.0/luna-shi-murm-0.2.0.tgz
+  https://github.com/AnySwarm/anyswarm/releases/download/v0.2.0/luna-shi-murm-0.2.0.tgz
 export PATH="$prefix/bin:$PATH"
 MURM_ROOT="$(npm root -g --prefix "$prefix")/@luna-shi/murm"
 printf '%s\n' "$MURM_ROOT"
@@ -111,4 +111,4 @@ For a project SDK dependency, use the same pinned archive URL without `-g` and `
 
 ## Host requirements
 
-The released v0.2.0 OpenSandbox isolation backend requires a single Linux host (`x86_64` or `aarch64`) with **Linux kernel Landlock ABI >= 5**, **Node.js 22.19+**, local **rootful Docker Engine**, host utilities (`python3`, `nftables`, `util-linux`, `coreutils`, `iproute2`), and least-privilege non-interactive `sudo` rules. See the [v0.2.0 Quickstart](https://github.com/LuNa-shi/anyswarm/blob/v0.2.0/docs/en/quickstart.md) for this release’s installation instructions.
+The released v0.2.0 OpenSandbox isolation backend requires a single Linux host (`x86_64` or `aarch64`) with **Linux kernel Landlock ABI >= 5**, **Node.js 22.19+**, local **rootful Docker Engine**, host utilities (`python3`, `nftables`, `util-linux`, `coreutils`, `iproute2`), and least-privilege non-interactive `sudo` rules. See the [v0.2.0 Quickstart](https://github.com/AnySwarm/anyswarm/blob/v0.2.0/docs/en/quickstart.md) for this release’s installation instructions.

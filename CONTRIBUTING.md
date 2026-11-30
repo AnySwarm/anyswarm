@@ -7,7 +7,7 @@ Thank you for your interest in contributing to **AnySwarm**!
 Requires **Node.js 22.19+**. Deterministic development checks run without a model account or a running Sandbox. Native checks use an authenticated OpenSandbox deployment. Linux local setup uses Docker to prepare that deployment and the Worker image. A Controller using an existing deployment only needs Node.js and network access to the advertised endpoints. See [Quickstart](docs/en/quickstart.md) for the current source build and [release guide](docs/en/latest.md) for the released installation contract.
 
 ```bash
-git clone https://github.com/LuNa-shi/anyswarm.git
+git clone https://github.com/AnySwarm/anyswarm.git
 cd anyswarm
 npm ci --ignore-scripts
 npm run build

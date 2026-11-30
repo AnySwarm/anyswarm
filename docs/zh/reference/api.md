@@ -15,7 +15,7 @@ order: 15
 npm install --ignore-scripts /path/to/luna-shi-anyswarm.tgz
 ```
 
-> 如需查阅旧版 `v0.2.0` 的固定接口文档，请访问 [v0.2.0 归档 API 参考](https://github.com/LuNa-shi/anyswarm/blob/v0.2.0/docs/zh/reference/api.md)。请确保项目安装的 SDK、Worker 镜像与文档对应同一版本。
+> 如需查阅旧版 `v0.2.0` 的固定接口文档，请访问 [v0.2.0 归档 API 参考](https://github.com/AnySwarm/anyswarm/blob/v0.2.0/docs/zh/reference/api.md)。请确保项目安装的 SDK、Worker 镜像与文档对应同一版本。
 
 ## 公开包入口
 

@@ -25,7 +25,8 @@ concurrency:
 jobs:
   release-ready:
     if: >-
-      github.repository == 'LuNa-shi/anyswarm' &&
+      github.repository == 'AnySwarm/anyswarm' &&
+      github.ref == 'refs/heads/main' &&
       (github.event_name != 'workflow_run' ||
         (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest

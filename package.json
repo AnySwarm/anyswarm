@@ -9,12 +9,12 @@
   "description": "Build and run custom multi-agent collaboration with isolated coding agents.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LuNa-shi/anyswarm.git"
+    "url": "git+https://github.com/AnySwarm/anyswarm.git"
   },
   "bugs": {
-    "url": "https://github.com/LuNa-shi/anyswarm/issues"
+    "url": "https://github.com/AnySwarm/anyswarm/issues"
   },
-  "homepage": "https://luna-shi.github.io/anyswarm/",
+  "homepage": "https://anyswarm.github.io/anyswarm/",
   "exports": {
     ".": {
       "types": "./dist/src/core/index.d.ts",

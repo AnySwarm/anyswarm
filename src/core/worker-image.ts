@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { selectExecutorDriver } from './sandbox/executor-driver.js';
 import type { ExecutorSelection } from './executor-adapter.js';
 
-export const WORKER_IMAGE_REPOSITORY = 'ghcr.io/luna-shi/anyswarm-worker';
 export const WORKER_PROTOCOL = 'anyswarm-core-v2';
 export const WORKER_PI_VERSION = '1.3.0';
 
@@ -21,6 +20,11 @@ function readPackageVersion(): string {
 }
 
 export const PACKAGE_VERSION = readPackageVersion();
+
+// The v0.4.0 Worker was published before the organization transfer.
+export const WORKER_IMAGE_REPOSITORY = PACKAGE_VERSION === '0.4.0'
+  ? 'ghcr.io/luna-shi/anyswarm-worker'
+  : 'ghcr.io/anyswarm/anyswarm-worker';
 
 /**
  * OpenSandbox Worker image tag for the combined release image.

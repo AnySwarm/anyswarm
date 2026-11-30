@@ -71,8 +71,8 @@ First public open-source release of `murm` as a single unified TypeScript SDK, C
 
 - Initial SwarmEnv real-Agent acceptance milestone running isolated Pi Agents on OpenSandbox.
 
-[0.2.0]: https://github.com/LuNa-shi/anyswarm/releases/tag/v0.2.0
-[0.1.2]: https://github.com/LuNa-shi/anyswarm/releases/tag/v0.1.2
-[0.1.0]: https://github.com/LuNa-shi/anyswarm/releases/tag/v0.1.0
+[0.2.0]: https://github.com/AnySwarm/anyswarm/releases/tag/v0.2.0
+[0.1.2]: https://github.com/AnySwarm/anyswarm/releases/tag/v0.1.2
+[0.1.0]: https://github.com/AnySwarm/anyswarm/releases/tag/v0.1.0
 
-[0.3.0]: https://github.com/LuNa-shi/anyswarm/releases/tag/v0.3.0
+[0.3.0]: https://github.com/AnySwarm/anyswarm/releases/tag/v0.3.0

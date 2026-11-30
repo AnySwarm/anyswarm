@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../dist');
 const base = '/' + (process.env.BASE_PATH || '/').replace(/^\/+|\/+$/g, '');
 const prefix = base === '/' ? '' : base;
-const origin = new URL(process.env.SITE_URL || 'https://luna-shi.github.io').origin;
+const origin = new URL(process.env.SITE_URL || 'https://anyswarm.github.io').origin;
 const html = [];
 function walk(directory) {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {

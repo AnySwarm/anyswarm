@@ -3,7 +3,7 @@ import { satteri } from '@astrojs/markdown-satteri';
 import markdownDocLinks from './src/lib/markdown-doc-links.mjs';
 
 const base = process.env.BASE_PATH || '/';
-const site = process.env.SITE_URL || 'https://luna-shi.github.io';
+const site = process.env.SITE_URL || 'https://anyswarm.github.io';
 
 export default defineConfig({
   site,

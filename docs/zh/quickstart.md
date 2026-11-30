@@ -38,7 +38,7 @@ sudo systemctl enable --now docker.service
 ### 安装公开发行版
 
 ```bash
-curl -fsSL https://luna-shi.github.io/anyswarm/install.sh | sh
+curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
 ```
 
 该命令安装最新 GitHub Release，输出版本、CLI 路径、实际包根和安装来源。AnySwarm 首版发布前请使用下方的源码安装。若安装器打印了 PATH 命令，请在当前 shell 执行。运行 `anyswarm --version` 确认可用。需要固定 v0.4.0 下载和校验时，请参阅[版本页](latest.md#安装或升级到-v040)。
@@ -48,7 +48,7 @@ curl -fsSL https://luna-shi.github.io/anyswarm/install.sh | sh
 在仓库根目录执行以下命令。流程分为三步：`npm ci` 安装依赖、`npm pack` 自动编译并打成发布压缩包、`npm install -g` 将 `anyswarm` CLI 安装到 `$HOME/.local/bin`：
 
 ```bash
-git clone https://github.com/LuNa-shi/anyswarm.git && cd anyswarm
+git clone https://github.com/AnySwarm/anyswarm.git && cd anyswarm
 npm ci --no-audit --no-fund
 pack_dir=$(mktemp -d)
 npm pack --pack-destination "$pack_dir"
@@ -90,7 +90,7 @@ setup 显示正在准备的镜像及当前阶段的等待时间。显式 Worker 
 
 ## 3. 检查 Sandbox 与文件读取
 
-setup 自检使用受控模型响应。下面的示例使用实际模型端点，运行一个 Agent。[浏览器回放](https://luna-shi.github.io/anyswarm/trace-demo/)无需模型凭据。
+setup 自检使用受控模型响应。下面的示例使用实际模型端点，运行一个 Agent。[浏览器回放](https://anyswarm.github.io/anyswarm/trace-demo/)无需模型凭据。
 
 配置任意兼容 OpenAI Responses 流式协议的模型端点与 API Key（下面以 OpenAI 为例），在新建目录中运行一次内置 `subagents`：
 
