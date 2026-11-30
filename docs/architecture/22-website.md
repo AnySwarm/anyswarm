@@ -16,6 +16,8 @@ The browser handles the landing page diagrams, Harness selector, theme, and site
 
 The Quickstart Markdown links to the published Trace Viewer replay on GitHub Pages. Astro rewrites this link to the current site's base and serves the tracked static replay bundle from `website/public/trace-demo/`. The browser replays the bundled release-notes fixture without contacting a model or a Runtime.
 
+Regenerate that bundle with `node website/scripts/build-trace-demo.mjs`. `--root <directory>` selects a different Run root and enables sanitization by default; `--sanitize` also enables it explicitly. Static export requires each Run's complete timeline to fit within 1,000 intervals and points. After metadata indexing, the generator checks the summary before bundling that Run's raw details and file bodies. It rejects a truncated timeline with an error, leaving the existing bundle untouched. This keeps window queries and start/end focus links complete in the static replay instead of exporting an incomplete index or all bodies of a long Run. Use `anyswarm trace --root <directory>` for larger Runs; its server loads bounded windows and selected bodies on demand. Accepted small demos still bundle record details and at most 256 KiB of each referenced file, so this export is for selected replay fixtures rather than a complete raw-file archive.
+
 ## Publish and recover
 
 Astro copies [the CLI installer](../../website/public/install.sh) verbatim into

@@ -53,6 +53,14 @@ ssh -N -L 8787:127.0.0.1:8787 user@your-linux-host
 | `<agentId>/session/` 与 `artifacts/` | 归档的 Pi / Codex 原生会话与 `Profile.collect` 导出的工作区文件 |
 | `harness-report.json` | 内置 Harness 生成的业务结果与验收报告 |
 
+## 4. 在长任务中检索
+
+顶部的 **Model / Service / Tool** 统计覆盖整次 Run，不受当前时间窗口影响。一次模型请求、Service 调用尝试或工具执行各计一次，开始与结束事件不会重复计数。缺少原生工具边界的旧格式 Run 使用归档 Session 中的工具结果计数，结果缺少时间戳也会计入。
+
+时间线一次最多绘制 1,000 条记录，平移或缩放会从完整索引加载相应时间范围。在 **Search full Run: names or IDs…** 中搜索工具名称、Service 操作、Agent、模型名称或请求／操作 ID，可以找到当前窗口以外的记录；点击结果即可定位到相应时间并打开原始证据。**Events** 页也在整次 Run 内检索，并先组合 Agent、类型与搜索条件再分页；匹配总数覆盖所有页面。
+
+搜索不区分大小写，范围为名称与身份标识，也包含通用 Service `invoke` 调用里的 `input.tool` 名称。搜索不会下载或扫描整段提示词、工具参数和 SSE 响应；这些正文在选中原始记录后按需加载。开启 **Follow live** 时，新增记录会更新当前检索页和匹配总数。旧记录即使没有时间戳也能被检索和查看，但不会被推测放到某个时间位置。
+
 ---
 
 **下一步**：进入「动手实战」，先亲手跑通 **[搭建第一个 SDK Harness](first-harness.md)**，再构建并行调研的 **[多智能体 Swarm Harness](build-your-harness.md)**！

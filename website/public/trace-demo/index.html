@@ -176,11 +176,22 @@
                 <input
                   id="timeline-search"
                   type="search"
-                  placeholder="Filter tool, service, model…"
-                  aria-label="Filter timeline items"
+                  maxlength="256"
+                  placeholder="Search full Run: names or IDs…"
+                  aria-label="Search all Run records by name or ID"
                 />
               </label>
             </div>
+
+            <section id="timeline-search-results" class="run-search-results" aria-label="Full Run search results" hidden>
+              <p id="timeline-search-summary" class="muted" role="status"></p>
+              <div id="timeline-search-list" class="event-list"></div>
+              <footer class="pagination">
+                <button id="timeline-search-previous" type="button" class="button">← Previous matches</button>
+                <span class="muted">Names and IDs only · full bodies open on selection</span>
+                <button id="timeline-search-next" type="button" class="button">Next matches →</button>
+              </footer>
+            </section>
 
             <div id="minimap-section" class="minimap-section">
               <div class="minimap-bar">
@@ -232,8 +243,9 @@
                 <input
                   id="event-search"
                   type="search"
-                  placeholder="Search this page…"
-                  aria-label="Search this event page"
+                  maxlength="256"
+                  placeholder="Search full Run: names or IDs…"
+                  aria-label="Search all Run event names and IDs"
                 />
               </label>
               <span id="page-info" class="page-info"></span>

@@ -256,6 +256,111 @@ test("the timeline caps completed intervals, open intervals and input points tog
   assert.equal(page.events[0].time, at(0));
 });
 
+test("full Run counts and time-window lookup retain early and late activity beyond 2,000 models", async (t) => {
+  const root = await fixture(t, { runtimeId: "long-run", status: "closed", agents: [{ agentId: "a" }] });
+  const at = (second) => new Date(Date.UTC(2026, 0, 1) + second * 1000).toISOString();
+  await jsonLines(root, "evidence.jsonl", [0, 3000].flatMap((second) => [
+    { type: "native", agentId: "a", eventType: "tool_execution_start", workerAt: at(second),
+      event: { toolCallId: `tool-${second}`, toolName: `work_checkout_${second}` } },
+    { type: "native", agentId: "a", eventType: "tool_execution_end", workerAt: at(second + 1),
+      event: { toolCallId: `tool-${second}`, toolName: `work_checkout_${second}`, isError: false } },
+  ]));
+  await jsonLines(root, "service-calls.jsonl", [2, 3002].flatMap((second) => [
+    { phase: "started", agentId: "a", service: "open-swarm", operation: "invoke",
+      operationId: `service-${second}`, at: at(second), input: { tool: `checkout_${second}`, args: {} } },
+    { phase: "settled", agentId: "a", service: "open-swarm", operation: "invoke",
+      operationId: `service-${second}`, at: at(second + 1), startedAt: at(second), endedAt: at(second + 1) },
+  ]));
+  for (let index = 0; index < 2005; index++) {
+    // Directory order deliberately disagrees with event time.
+    const directory = `model-trace/${String(2005 - index).padStart(5, "0")}`;
+    await mkdir(join(root, directory), { recursive: true });
+    await writeFile(join(root, directory, "request.json"), JSON.stringify({
+      agentId: "a", requestId: `request-${index}`, startedAt: at(10 + index),
+      after: { model: "long-test", input: [{ content: "not-indexed-prompt" }] },
+    }));
+    await writeFile(join(root, directory, "result.json"), JSON.stringify({
+      endedAt: at(10 + index + 0.5), state: "completed",
+    }));
+  }
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const summary = await reader.summary(id);
+  assert.deepEqual(summary.activityCounts, { model: 2005, service: 2, tool: 2, input: 0 });
+  assert.equal(summary.spans.length + summary.points.length, 1000);
+  assert.equal(summary.spansTruncated, true);
+  assert.equal(summary.timelineTotal, 2009);
+  assert.ok(summary.spans.some((span) => span.label === "work_checkout_3000"));
+  assert.ok(summary.spans.some((span) => span.kind === "service" && span.startedAt === at(3002)));
+  assert.ok(!summary.spans.some((span) => span.label === "work_checkout_0"));
+
+  const hits = await reader.events(id, { query: "WORK_CHECKOUT_0", type: "tool" });
+  assert.equal(hits.total, 2);
+  const focused = await reader.timeline(id, { focus: hits.events[1].id });
+  assert.ok(focused.spans.some((span) => span.label === "work_checkout_0"));
+  assert.equal(focused.focus.recordId, hits.events[1].id);
+  assert.equal(focused.focus.time, Date.parse(at(1)));
+  assert.equal((await reader.detail(id, focused.focus.recordId)).record.event.toolCallId, "tool-0");
+  const wideFocus = await reader.timeline(id, {
+    from: Date.parse(at(0)), to: Date.parse(at(4000)), focus: hits.events[0].id,
+  });
+  assert.equal(wideFocus.spans.length + wideFocus.points.length, 1000);
+  assert.ok(wideFocus.spans.some((span) => span.label === "work_checkout_0"));
+  assert.equal((await reader.events(id, { query: "checkout_2", type: "service" })).total, 2);
+  assert.equal((await reader.events(id, { query: "request-2004", type: "model" })).total, 2);
+  assert.equal((await reader.events(id, { query: "long-test", type: "model" })).total, 4010);
+  assert.equal((await reader.events(id, { query: "not-indexed-prompt" })).total, 0);
+  await assert.rejects(reader.timeline(id, { from: 2, to: 1 }), /from must not exceed/);
+  await assert.rejects(reader.timeline(id, { focus: "missing" }), { status: 404 });
+});
+
+test("metadata query filters before pagination, counts matches, and finds appended nested tool names", async (t) => {
+  const root = await fixture(t, { runtimeId: "query-pages", agents: [{ agentId: "a", profile: "math-worker" }, { agentId: "b" }] });
+  const call = (index, agentId = "a") => {
+    const at = new Date(Date.UTC(2026, 0, 1, 0, 0, index)).toISOString();
+    return [
+      { agentId, service: "open-swarm", operation: "invoke", operationId: `operation-${index}`,
+        requestId: `request-${index}`, at, phase: "started", input: { tool: "work_checkout", args: { private: "not-searchable" } } },
+      { agentId, service: "open-swarm", operation: "invoke", operationId: `operation-${index}`,
+        requestId: `request-${index}`, at, startedAt: at, endedAt: at, phase: "settled" },
+    ];
+  };
+  await jsonLines(root, "service-calls.jsonl", [
+    ...Array.from({ length: 300 }, (_, index) => call(index)).flat(),
+    ...call(400, "b"),
+  ]);
+  await jsonLines(root, "evidence.jsonl", [
+    { type: "input", agentId: "a", requestId: "work_checkout", at: "2026-01-01T00:10:00Z" },
+  ]);
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const options = { query: "work_checkout", agentId: "a", type: "service", limit: 250 };
+  const first = await reader.events(id, options);
+  const second = await reader.events(id, { ...options, cursor: first.cursor });
+  const third = await reader.events(id, { ...options, cursor: second.cursor });
+  assert.deepEqual([first, second, third].map((page) => [page.events.length, page.total, page.hasMore]),
+    [[250, 600, true], [250, 600, true], [100, 600, false]]);
+  assert.equal(new Set([...first.events, ...second.events, ...third.events].map((event) => event.id)).size, 600);
+  assert.equal(first.runTotal, 603);
+  assert.equal((await reader.events(id, { query: "open-swarm.invoke", agentId: "b" })).total, 2);
+  assert.equal((await reader.events(id, { query: "operation-299", agentId: "a" })).total, 2);
+  assert.equal((await reader.events(id, { query: "request-299", agentId: "a" })).total, 2);
+  assert.equal((await reader.events(id, { query: "math-worker" })).total, 601);
+  assert.equal((await reader.events(id, { query: "not-searchable" })).total, 0);
+  await assert.rejects(reader.events(id, { query: "x".repeat(257) }), /at most 256/);
+  await appendFile(join(root, "service-calls.jsonl"), call(500).map(JSON.stringify).join("\n") + "\n");
+  const appended = await reader.events(id, { ...options, cursor: third.cursor });
+  assert.equal(appended.total, 602);
+  assert.equal(appended.events.length, 2);
+  assert.equal(appended.hasMore, false);
+  assert.equal((await reader.summary(id)).activityCounts.service, 302);
+  const [started, settled] = call(501);
+  await appendFile(join(root, "service-calls.jsonl"), JSON.stringify(started) + "\n");
+  assert.equal((await reader.summary(id)).activityCounts.service, 303);
+  await appendFile(join(root, "service-calls.jsonl"), JSON.stringify(settled) + "\n");
+  assert.equal((await reader.summary(id)).activityCounts.service, 303);
+});
+
 test("native boundaries, unknown service calls and exact Subagents identities have evidence", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "anyswarm-reader-"));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -332,7 +437,8 @@ test("native boundaries, unknown service calls and exact Subagents identities ha
   const reader = await createTraceReader({ root });
   const id = (await reader.listRuns())[0].id;
   const summary = await reader.summary(id);
-  assert.equal(summary.spans[0].startedAt, "2026-01-01T00:00:00Z");
+  assert.equal(summary.spans.find((span) => span.kind === "execution").startedAt, "2026-01-01T00:00:00Z");
+  assert.ok(summary.spans.some((span) => span.kind === "service" && span.startedAt === undefined));
   assert.equal(summary.relations[0].fromAgentId, "a");
   assert.equal(summary.relations[0].toAgentId, "b");
   assert.equal(summary.relations[0].evidenceIds.length, 3);
@@ -363,6 +469,7 @@ test("model results create a new cursor record after requests have been consumed
   const reader = await createTraceReader({ root });
   const id = (await reader.listRuns())[0].id;
   const first = await reader.events(id);
+  assert.equal((await reader.summary(id)).activityCounts.model, 1);
   await writeFile(
     join(root, "model-trace/request/result.json"),
     JSON.stringify({ endedAt: "2026-01-01T00:00:01Z", state: "completed" }),
@@ -370,7 +477,45 @@ test("model results create a new cursor record after requests have been consumed
   const next = await reader.events(id, { cursor: first.cursor });
   assert.equal(next.events.length, 1);
   assert.equal(next.events[0].status, "completed");
+  assert.equal((await reader.summary(id)).activityCounts.model, 1);
 });
+
+for (const [sizeCase, sizeDelta] of [["same-size", 0], ["shorter", -1], ["longer", 1]] as const) {
+test(`foreign Runtime model results preserve the cursor for a ${sizeCase} corrected result`, async (t) => {
+  const root = await fixture(t, { runtimeId: "local" });
+  await mkdir(join(root, "model-trace/q"), { recursive: true });
+  await writeFile(join(root, "model-trace/q/request.json"), JSON.stringify({
+    runtimeId: "local", agentId: "a", requestId: "q", startedAt: "2026-01-01T00:00:00Z",
+  }));
+  const resultPath = join(root, "model-trace/q/result.json");
+  const result = { endedAt: "2026-01-01T00:00:01Z", state: "completed" };
+  await writeFile(resultPath, JSON.stringify({ ...result, runtimeId: "other" }) + "  ");
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const summary = await reader.summary(id);
+  assert.ok(summary.gaps.some(gap => gap.kind === "runtime-mismatch" && gap.path.endsWith("/result.json")));
+  assert.equal(summary.activityCounts.model, 1);
+  assert.equal(summary.spans.length, 1);
+  assert.equal(summary.spans[0].status, "open");
+  assert.equal(summary.spans[0].endedAt, undefined);
+  const rejected = await reader.events(id, { type: "model" });
+  assert.equal(rejected.total, 1);
+
+  // Rejection must not consume any bytes of the future valid result, regardless of file size.
+  await writeFile(resultPath, JSON.stringify({ ...result, runtimeId: "local" }) + " ".repeat(2 + sizeDelta));
+  const delivered = await reader.events(id, { type: "model", cursor: rejected.cursor });
+  assert.equal(delivered.total, 2);
+  assert.equal(delivered.events.length, 1);
+  assert.equal(delivered.events[0].label, "Model result");
+  assert.equal((await reader.events(id, { type: "model", cursor: delivered.cursor })).events.length, 0);
+  const repaired = await reader.summary(id);
+  assert.equal(repaired.activityCounts.model, 1);
+  assert.equal(repaired.spans.length, 1);
+  assert.equal(repaired.spans[0].status, "completed");
+  assert.equal(repaired.spans[0].evidenceIds.length, 2);
+  assert.equal((await reader.events(id, { type: "model" })).total, 2);
+});
+}
 
 test("Run files endpoint admits recorded evidence and rejects unrelated private files", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "anyswarm-reader-"));
@@ -548,6 +693,8 @@ test("native failed and aborted outcomes survive execution settlement", async (t
     summary.spans.map((span) => span.status),
     ["failed", "aborted"],
   );
+  const page = await reader.events(id);
+  assert.equal((await reader.timeline(id, { focus: page.events[0].id })).focus.time, null);
 });
 
 test("empty and partially written model requests recover when the final record arrives", async (t) => {
@@ -867,6 +1014,43 @@ test("historical summary exposes points for inputs and archived Session tool res
   // Historical session tool point must resolve back to the archived session record.
   const toolDetail = await reader.detail(run.id, toolPoints[0].id);
   assert.equal(toolDetail.record.message.toolName, "bash");
+});
+
+test("historical activity counts include undated Session tool results without inventing timeline positions", async (t) => {
+  const root = await fixture(t, { runtimeId: "legacy", agents: [{ agentId: "a" }] });
+  const sessionPath = "a/session/files/session.jsonl";
+  await mkdir(join(root, "a/session/files"), { recursive: true });
+  await writeFile(join(root, "a/session/manifest.json"), JSON.stringify({ files: [{ path: "session.jsonl" }] }));
+  await jsonLines(root, sessionPath, [
+    { type: "message", message: { role: "assistant", content: [{ type: "toolCall", name: "undated_tool" }] } },
+    { type: "message", message: { role: "toolResult", toolName: "undated_tool" } },
+    { type: "message", timestamp: "invalid", message: { role: "toolResult", toolName: "invalid_time_tool" } },
+    { type: "message", timestamp: "2026-01-01T00:00:02Z", message: { role: "toolResult", toolName: "dated_tool" } },
+  ]);
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const summary = await reader.summary(id);
+  assert.equal(summary.activityCounts.tool, 3, "Count each result, not its assistant toolCall projection");
+  assert.equal(summary.points.length, 1);
+  assert.equal(summary.points[0].label, "dated_tool");
+  const hits = await reader.events(id, { query: "undated_tool", type: "tool" });
+  const event = hits.events.find(event => event.status === "returned");
+  assert.ok(event);
+  const focused = await reader.timeline(id, { focus: event.id });
+  assert.equal(focused.focus.time, null);
+  assert.equal(focused.points.some(point => point.id === event.id), false);
+  assert.equal((await reader.detail(id, event.id)).record.message.toolName, "undated_tool");
+
+  await appendFile(join(root, sessionPath), JSON.stringify({ type: "message", message: {
+    role: "toolResult", toolName: "appended_tool",
+  } }) + "\n");
+  assert.equal((await reader.summary(id)).activityCounts.tool, 4);
+  assert.equal((await reader.summary(id)).activityCounts.tool, 4, "Refreshing must not count the same archived result twice");
+  await jsonLines(root, "evidence.jsonl", [
+    { type: "native", agentId: "a", eventType: "tool_execution_start", seq: 1, event: { toolCallId: "t", toolName: "dated_tool" } },
+    { type: "native", agentId: "a", eventType: "tool_execution_end", seq: 2, event: { toolCallId: "t", toolName: "dated_tool" } },
+  ]);
+  assert.equal((await reader.summary(id)).activityCounts.tool, 1, "Native boundaries remain authoritative when available");
 });
 
 test("Subagents relations expose descriptive evidenceLabels", async () => {

@@ -13,6 +13,8 @@ All notable changes to **AnySwarm** (`@luna-shi/anyswarm`) are tracked here and 
 
 - Custom Pi models can map AnySwarm thinking levels to provider values. Startup and session configuration reject explicit unsupported levels.
 
+- Trace Viewer counts activity across the entire Run and supports cross-page event search and timeline navigation to matching evidence.
+
 ## v0.3.0
 
 [GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.3.0) · [SHA256SUMS](https://github.com/AnySwarm/anyswarm/releases/download/v0.3.0/SHA256SUMS)

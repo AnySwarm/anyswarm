@@ -7,6 +7,9 @@
  *   node website/scripts/build-trace-demo.mjs
  *   node website/scripts/build-trace-demo.mjs --root /path/to/substrate-or-peermesh-runs --sanitize
  *
+ * Static export requires each Run to fit the complete 1,000-entry timeline window.
+ * Larger Runs must use the local Trace Viewer, which reads windows on demand.
+ *
  * Supports both full standalone mode (/trace-demo/index.html?run=<id>) and
  * clean zero-chrome docs embed mode (?run=<id>&embed=1) controlled by outer tabs.
  */
@@ -63,7 +66,6 @@ function sanitizeValue(value) {
 }
 
 const cli = parseCliArgs(process.argv.slice(2));
-const fixtureRoot = cli.root;
 
 async function loadTraceReader() {
   const readerPath = resolve(repoDir, 'src/trace-viewer/reader.mjs');
@@ -117,12 +119,12 @@ function stripVolatileFsFields(value) {
   return out;
 }
 
-async function exportDemoData() {
+export async function exportDemoData({ root, sanitize = true }) {
   const createTraceReader = await loadTraceReader();
-  const reader = await createTraceReader({ root: fixtureRoot });
+  const reader = await createTraceReader({ root });
   const runs = await reader.listRuns();
   if (!runs.length) {
-    throw new Error(`No demo runs discovered under ${fixtureRoot}`);
+    throw new Error(`No demo runs discovered under ${root}`);
   }
 
   const summaries = {};
@@ -134,6 +136,10 @@ async function exportDemoData() {
     const runId = runMeta.id;
     const summary = await reader.summary(runId);
     if (!summary) continue;
+    if (summary.spansTruncated) {
+      throw new Error(`Run ${runId} has ${summary.timelineTotal} timeline entries; static Trace Viewer demos support at most 1,000. ` +
+        'Open larger Runs with anyswarm trace --root instead. No demo bundle was written.');
+    }
     summaries[runId] = summary;
 
     const allEvents = [];
@@ -196,7 +202,7 @@ async function exportDemoData() {
     records: recordsByRun,
     files: filesByRun,
   });
-  return cli.sanitize ? sanitizeValue(payload) : payload;
+  return sanitize ? sanitizeValue(payload) : payload;
 }
 
 const DEMO_SHIM_JS = `(() => {
@@ -274,7 +280,7 @@ const DEMO_SHIM_JS = `(() => {
       return jsonResponse({ runs: data.runs });
     }
 
-    const match = /^\\/api\\/runs\\/([^/]+)(?:\\/(events|records|files)(?:\\/([^/]+))?)?$/.exec(parsed.pathname);
+    const match = /^\\/api\\/runs\\/([^/]+)(?:\\/(events|timeline|records|files)(?:\\/([^/]+))?)?$/.exec(parsed.pathname);
     if (!match) return jsonResponse({ error: 'Route not found' }, 404);
 
     const runId = decodeURIComponent(match[1]);
@@ -290,6 +296,8 @@ const DEMO_SHIM_JS = `(() => {
       const all = data.events[runId] || [];
       const agentId = parsed.searchParams.get('agentId') || '';
       const type = parsed.searchParams.get('type') || '';
+      const query = (parsed.searchParams.get('query') || '').trim().toLowerCase();
+      if (query.length > 256) return jsonResponse({ error: 'query must contain at most 256 characters' }, 400);
       const filtered = all.filter((ev) => {
         if (agentId && ev.agentId !== agentId) return false;
         if (type) {
@@ -299,7 +307,10 @@ const DEMO_SHIM_JS = `(() => {
             return false;
           }
         }
-        return true;
+        const agent = data.summaries[runId]?.agents?.find((item) => item.id === ev.agentId);
+        return [ev.label, ev.kind, ev.type, ev.agentId, agent?.label, agent?.profile,
+          ev.requestId, ev.inputId, ev.operationId, ev.service && ev.service + '.' + (ev.operation || ''), ev.toolName, ev.model]
+          .map((value) => typeof value === 'string' ? value.slice(0, 256) : '').join(' ').toLowerCase().includes(query);
       });
       const cursor = Math.max(0, Number(parsed.searchParams.get('cursor') || 0) || 0);
       const limit = Math.min(1000, Math.max(1, Number(parsed.searchParams.get('limit') || 100) || 100));
@@ -310,6 +321,51 @@ const DEMO_SHIM_JS = `(() => {
         cursor: String(nextCursor),
         hasMore: nextCursor < filtered.length,
         total: filtered.length,
+        runTotal: all.length,
+      });
+    }
+
+    if (resource === 'timeline') {
+      const summary = data.summaries[runId];
+      if (!summary) return jsonResponse({ error: 'Run not found' }, 404);
+      const entries = [...(summary.spans || []), ...(summary.points || [])];
+      const start = (item) => Date.parse(item.time || item.startedAt);
+      const compare = (a, b) => start(a) - start(b) || a.id.localeCompare(b.id);
+      let from = parsed.searchParams.has('from') ? Number(parsed.searchParams.get('from')) : undefined;
+      let to = parsed.searchParams.has('to') ? Number(parsed.searchParams.get('to')) : undefined;
+      const agentId = parsed.searchParams.get('agentId');
+      const focus = parsed.searchParams.get('focus');
+      let focusedEvent;
+      let focusedEntry;
+      if (focus) {
+        focusedEvent = (data.events[runId] || []).find((event) => event.id === focus);
+        if (!focusedEvent) return jsonResponse({ error: 'Record was not found' }, 404);
+        focusedEntry = entries.find((item) => item.evidenceIds?.includes(focus));
+        if (!focusedEntry && Number.isFinite(Date.parse(focusedEvent.time))) {
+          focusedEntry = { ...focusedEvent, time: focusedEvent.time, evidenceIds: [focus] };
+          entries.push(focusedEntry);
+        }
+        if (focusedEntry && from === undefined && to === undefined) {
+          from = start(focusedEntry) - 10000;
+          to = (Date.parse(focusedEntry.endedAt) || start(focusedEntry)) + 20000;
+        }
+      }
+      const matches = entries.filter((item) => {
+        const end = Object.hasOwn(item, 'time') ? start(item) : Date.parse(item.endedAt || summary.latestAt) || start(item);
+        return Number.isFinite(start(item)) && (!agentId || item.agentId === agentId) &&
+          (from === undefined || end >= from) && (to === undefined || start(item) <= to);
+      }).sort(compare);
+      const selected = matches.slice(-1000);
+      if (focusedEntry && matches.includes(focusedEntry) && !selected.includes(focusedEntry)) {
+        selected[0] = focusedEntry;
+        selected.sort(compare);
+      }
+      return jsonResponse({
+        spans: selected.filter((item) => !Object.hasOwn(item, 'time')),
+        points: selected.filter((item) => Object.hasOwn(item, 'time')),
+        total: matches.length, truncated: matches.length > 1000, limit: 1000, from, to,
+        ...(focusedEvent ? { focus: { recordId: focus, agentId: focusedEvent.agentId,
+          time: Number.isFinite(Date.parse(focusedEvent.time)) ? Date.parse(focusedEvent.time) : null } } : {}),
       });
     }
 
@@ -451,7 +507,7 @@ html.embed-mode .inspector {
 `;
 
 async function main() {
-  const demoData = await exportDemoData();
+  const demoData = await exportDemoData(cli);
 
   await rm(outDir, { recursive: true, force: true });
   await mkdir(resolve(outDir, 'fonts'), { recursive: true });
@@ -489,7 +545,9 @@ async function main() {
   );
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exitCode = 1;
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main().catch((err) => {
+    console.error(err);
+    process.exitCode = 1;
+  });
+}

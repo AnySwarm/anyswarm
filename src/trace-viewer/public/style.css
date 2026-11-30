@@ -1399,3 +1399,16 @@ h3 {
     transition: none !important;
   }
 }
+.run-search-results {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.run-search-results .event-list {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.run-search-results > p {
+  margin: 0 0 10px;
+}
