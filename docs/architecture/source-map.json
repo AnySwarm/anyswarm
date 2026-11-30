@@ -166,7 +166,15 @@
         "docs/architecture/08-prompts.md",
         "docs/architecture/16-pi-opensandbox-backend.md"
       ],
-      "role": "Guest-local Pi AgentSession SDK loading, startup and resource attestation"
+      "role": "Guest-local Pi SDK loading, resource attestation, incremental event projection and bounded JSONL output"
+    },
+    {
+      "path": "scripts/pi-session-diagnostics.ts",
+      "category": "Backend",
+      "chapters": [
+        "docs/architecture/16-pi-opensandbox-backend.md"
+      ],
+      "role": "Bounded Pi stdout-overflow diagnostics and private stderr filtering"
     },
     {
       "path": "scripts/pi-session-controller.ts",

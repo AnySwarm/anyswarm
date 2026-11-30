@@ -55,7 +55,7 @@
     },
     {
       "path": "scripts/opensandbox-agent-worker.ts",
-      "sha256": "564042450d5487c096eafd127ce882b67eb26d4eb24ca4260c9d9c0cb1f92b38"
+      "sha256": "049c7b980be3e56abaac3a3ebe920e54a2a4d204b5a72e1e7cf8d00628621b6a"
     },
     {
       "path": "scripts/codex-app-server-driver.ts",

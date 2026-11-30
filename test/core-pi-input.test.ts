@@ -571,6 +571,39 @@ test('message delta redaction spans Worker chunks and terminal messages replace 
   assert.equal(JSON.stringify(events).includes('split-secret-marker'), false);
 });
 
+test('bounded Pi overflow diagnostics reach Host errors and evidence without changing an unknown input identity', async t => {
+  const { createPiSessionStderrReader, PI_SESSION_OUTPUT_LIMIT } = await import('../scripts/pi-session-diagnostics.js');
+  const { runtime, agent } = await setup(t);
+  const receipt = await runtime.send(agent.id, 'original input', { requestId: 'overflow-input' });
+  assert.equal(receipt.status, 'unknown');
+  const events: any[] = [];
+  runtime.onEvent(event => events.push(event));
+  const read = createPiSessionStderrReader(record => provider.publish(record));
+  read(Buffer.from('PRIVATE_STDERR_MUST_NOT_BE_PUBLISHED\n'));
+  const line = JSON.stringify({ code: 'PI_SESSION_OUTPUT_OVERFLOW', limitBytes: PI_SESSION_OUTPUT_LIMIT,
+    queuedBytes: PI_SESSION_OUTPUT_LIMIT - 10, recordBytes: 100 }) + '\n';
+  read(Buffer.from(line.slice(0, 40)));
+  read(Buffer.from(line.slice(40)));
+  provider.publish({ type: 'worker_exit', code: 1, signal: null });
+  const deadline = Date.now() + 2500;
+  while (!events.some(event => event.type === 'exit') && Date.now() < deadline) await delay(10);
+  const failure = events.find(event => event.type === 'error');
+  assert.equal(failure?.agentId, agent.id);
+  assert.equal(failure?.fatal, true);
+  assert.equal(failure?.error.code, 'PROCESS_EXITED');
+  assert.match(failure.error.message, /^PI_SESSION_OUTPUT_OVERFLOW:/);
+  assert.equal(events.some(event => event.type === 'settled'), false);
+  assert.equal((await runtime.get(agent.id)).lastError.message, failure.error.message);
+  assert.deepEqual(await runtime.send(agent.id, 'original input', { requestId: 'overflow-input' }), receipt);
+  assert.equal(provider.messages.filter(message => message.type === 'prompt').length, 1);
+  const closed = await runtime.close();
+  const evidence = await readFile(closed.evidence.path, 'utf8');
+  const saved = evidence.trim().split('\n').map(line => JSON.parse(line))
+    .find(row => row.type === 'event' && row.agentId === agent.id && row.event.type === 'error');
+  assert.deepEqual(saved.event.error, failure.error);
+  assert.equal(evidence.includes('PRIVATE_STDERR_MUST_NOT_BE_PUBLISHED'), false);
+});
+
 
 test('beforeCompact awaits Host policy and stopping uses the correlated Guest decision before cleanup', async t => {
   let received;
