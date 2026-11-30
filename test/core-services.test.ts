@@ -31,7 +31,15 @@ test('reserved Agent Service identity and incomplete manifests fail before regis
   assert.throws(() => services.registerService(entry), { code: 'INVALID_CONTRACT' });
   entry.manifest.id = 'notes';
   entry.manifest.contract_version = '1';
-  assert.throws(() => services.registerService(entry), { code: 'INVALID_CONTRACT' });
+  assert.throws(() => services.registerService(entry), error => {
+    assert.equal(error.code, 'INVALID_CONTRACT');
+    assert.match(error.message, /contract_version must be "2"; received "1"/);
+    return true;
+  });
+  delete entry.manifest.contract_version;
+  assert.throws(() => services.registerService(entry), { code: 'INVALID_CONTRACT', message: 'Service contract_version must be "2"; received missing' });
+  entry.manifest.contract_version = 2;
+  assert.throws(() => services.registerService(entry), { code: 'INVALID_CONTRACT', message: 'Service contract_version must be "2"; received 2' });
 });
 
 test('in-process adapter retains its implementation context and result', async () => {

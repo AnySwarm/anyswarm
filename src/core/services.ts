@@ -103,8 +103,14 @@ function validateManifest(input: unknown, builtin = false): ServiceManifest {
   if (!record(input) || !isJson(input) || typeof input.id !== 'string' || !IDENTIFIER.test(input.id) || (input.id === 'agent' && !builtin)) {
     invalid('Service id must be a valid identifier and agent is reserved');
   }
-  if (![input.title, input.purpose, input.provider_version].every(nonempty) || input.contract_version !== '2') {
-    invalid('Service requires title, purpose, provider_version and contract_version 2');
+  if (![input.title, input.purpose, input.provider_version].every(nonempty)) {
+    invalid('Service requires title, purpose and provider_version');
+  }
+  if (input.contract_version !== '2') {
+    const actual = input.contract_version === undefined ? 'missing' : typeof input.contract_version === 'string'
+      ? JSON.stringify(input.contract_version.slice(0, 64)) : input.contract_version === null ? 'null'
+        : ['number', 'boolean'].includes(typeof input.contract_version) ? String(input.contract_version) : typeof input.contract_version;
+    invalid(`Service contract_version must be "2"; received ${actual}`);
   }
   if (!record(input.endpoint) || !['in-process', 'http-json'].includes(input.endpoint.transport as string)) {
     invalid('Service endpoint transport must be in-process or http-json');

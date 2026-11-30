@@ -11,6 +11,10 @@ order: 16
 
 - 项目更名为 AnySwarm，并切换 SDK 包名、宿主 CLI 和 Worker 标识。见[迁移说明](latest.md#从-v030-迁移)。
 
+- 自定义 Pi 模型可将 AnySwarm 推理档位映射到供应商的取值。启动和会话配置会拒绝显式指定的不受支持的档位。
+
+- Trace Viewer 按完整 Run 统计调用，支持跨页搜索事件，并从搜索结果定位到时间线和证据。
+
 ## v0.3.0
 
 [GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.3.0) · [SHA256SUMS](https://github.com/AnySwarm/anyswarm/releases/download/v0.3.0/SHA256SUMS)

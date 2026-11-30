@@ -1,6 +1,7 @@
 import type { JsonValue } from './service-types.js';
 import type { ErrorInfo } from './types.js';
 import type { SteeringMode } from './backend-config.js';
+import type { ModelThinkingLevel } from './model/model-transport.js';
 
 export interface AgentSessionResources {
   skills?: readonly string[];
@@ -9,7 +10,7 @@ export interface AgentSessionResources {
   contextFiles?: readonly string[];
 }
 export interface AgentSessionConfig {
-  thinkingLevel?: 'off' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
+  thinkingLevel?: ModelThinkingLevel;
   compaction?: { enabled?: boolean; reserveTokens?: number; keepRecentTokens?: number };
   retry?: { enabled?: boolean; maxRetries?: number; baseDelayMs?: number; maxAgentDelayMs?: number };
   steeringMode?: SteeringMode;

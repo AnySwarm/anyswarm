@@ -39,7 +39,7 @@
     },
     {
       "path": "src/core/index.ts",
-      "sha256": "98676d67d98f98d7af58f23fa9c2dddcbf2a987545ce12ce35959cd72f46b91b"
+      "sha256": "4eda01086937cedf3fd93f48ea31f3d0d11539737cb81ca6dbb9e73b30810fd6"
     },
     {
       "path": "src/core/bridge.ts",
@@ -51,11 +51,11 @@
     },
     {
       "path": "src/core/sandbox/opensandbox-backend.ts",
-      "sha256": "14cbecd6b9944df7455ac9d6aac7fb78c2eed1229e74b7a533c58a5302b29020"
+      "sha256": "b1cedab22cdea18d6297d86e0a46630aaf93ddee6937acffe7ef07addade1ac4"
     },
     {
       "path": "scripts/opensandbox-agent-worker.ts",
-      "sha256": "564042450d5487c096eafd127ce882b67eb26d4eb24ca4260c9d9c0cb1f92b38"
+      "sha256": "049c7b980be3e56abaac3a3ebe920e54a2a4d204b5a72e1e7cf8d00628621b6a"
     },
     {
       "path": "scripts/codex-app-server-driver.ts",
