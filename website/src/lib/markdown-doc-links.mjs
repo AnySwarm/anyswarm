@@ -3,7 +3,8 @@ import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
-const github = 'https://github.com/LuNa-shi/murm';
+const github = 'https://github.com/AnySwarm/anyswarm';
+const publicTraceDemo = 'https://anyswarm.github.io/anyswarm/trace-demo/';
 
 // Keep Markdown file links readable in GitHub and resolve them to the matching
 // locale and deployment base when the same source is rendered by Astro.
@@ -11,6 +12,10 @@ export default function markdownDocLinks({ base = '/' } = {}) {
   const prefix = base.replace(/^\/+|\/+$/g, '');
   function rewrite(node, context) {
     const url = node.url;
+    if (url === publicTraceDemo) {
+      context.setField(node, 'url', '/' + [prefix, 'trace-demo'].filter(Boolean).join('/') + '/');
+      return;
+    }
     if (!url || /^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(url)) return;
     if (!context.fileURL) throw new Error(`A source file is required to resolve documentation link: ${url}`);
     const source = fileURLToPath(context.fileURL);
@@ -40,10 +45,10 @@ export default function markdownDocLinks({ base = '/' } = {}) {
       const imageDefinition = node.type === 'definition'
         && /\.(?:apng|avif|bmp|gif|ico|jpe?g|png|svg|tiff?|webp)$/i.test(repoPath);
       destination = node.type === 'image' || imageDefinition
-        ? `https://raw.githubusercontent.com/LuNa-shi/murm/main/${encoded}${suffix}`
+        ? `https://raw.githubusercontent.com/AnySwarm/anyswarm/main/${encoded}${suffix}`
         : `${github}/${targetStat.isDirectory() ? 'tree' : 'blob'}/main/${encoded}${suffix}`;
     }
     context.setField(node, 'url', destination);
   }
-  return { name: 'murm-doc-links', link: rewrite, image: rewrite, definition: rewrite };
+  return { name: 'anyswarm-doc-links', link: rewrite, image: rewrite, definition: rewrite };
 }

@@ -9,37 +9,37 @@ import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import * as sourceSdk from '@luna-shi/murm';
-import type { Runtime } from '@luna-shi/murm';
+import * as sourceSdk from '@luna-shi/anyswarm';
+import type { Runtime } from '@luna-shi/anyswarm';
 import sourceSubagents from '../examples/subagents/project.js';
 import { execute, installNativeNotesExample } from './fixtures/notes-installed-package.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
 import { createHarnessSessionUpstream } from './fixtures/harness-session-upstream.js';
 
-const cli = fileURLToPath(new URL('../scripts/murm.js', import.meta.url));
-const nativeEnabled = process.env.MURM_HARNESS_SESSION_REAL_TEST === '1';
+const cli = fileURLToPath(new URL('../scripts/anyswarm.js', import.meta.url));
+const nativeEnabled = process.env.ANYSWARM_HARNESS_SESSION_REAL_TEST === '1';
 
 for (const via of ['sdk', 'rpc', 'export-failure', 'default-task', 'editable']) {
   test(`interactive Subagents controls, interruption and Service questions traverse real OpenSandbox via ${via}`, {
-    skip: (!nativeEnabled || (via === 'editable' && !process.env.MURM_TEST_PACKAGE_ARCHIVE)) && 'Requires candidate Worker and configured local OpenSandbox. Editable mode also requires an installed candidate archive.',
+    skip: (!nativeEnabled || (via === 'editable' && !process.env.ANYSWARM_TEST_PACKAGE_ARCHIVE)) && 'Requires candidate Worker and configured local OpenSandbox. Editable mode also requires an installed candidate archive.',
     timeout: 150_000,
   }, async t => {
-    const image = process.env.MURM_CORE_TEST_IMAGE;
-    const configPath = process.env.MURM_HARNESS_SESSION_SANDBOX_CONFIG;
+    const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
+    const configPath = process.env.ANYSWARM_HARNESS_SESSION_SANDBOX_CONFIG;
     assert.ok(image && configPath);
-    const installed = process.env.MURM_TEST_PACKAGE_ARCHIVE ? await installNativeNotesExample() : undefined;
+    const installed = process.env.ANYSWARM_TEST_PACKAGE_ARCHIVE ? await installNativeNotesExample() : undefined;
     if (installed) t.after(installed.close);
-    const installedRoot = installed && join(installed.directory, 'node_modules', '@luna-shi', 'murm');
-    const sdk = installed ? createRequire(join(installed.directory, 'native-consumer.mjs'))('@luna-shi/murm') as typeof sourceSdk : sourceSdk;
+    const installedRoot = installed && join(installed.directory, 'node_modules', '@luna-shi', 'anyswarm');
+    const sdk = installed ? createRequire(join(installed.directory, 'native-consumer.mjs'))('@luna-shi/anyswarm') as typeof sourceSdk : sourceSdk;
     const subagents = installedRoot ? (await import(pathToFileURL(join(installedRoot, 'dist/examples/subagents/project.js')).href)).default as typeof sourceSubagents : sourceSubagents;
-    let runCli = installed ? join(installed.directory, 'node_modules', '.bin', 'murm') : cli;
+    let runCli = installed ? join(installed.directory, 'node_modules', '.bin', 'anyswarm') : cli;
     const settings = JSON.parse(await readFile(configPath, 'utf8'));
-    const endpoint = process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? settings.endpoint ?? settings.lifecycleBaseUrl;
+    const endpoint = process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? settings.endpoint ?? settings.lifecycleBaseUrl;
     assert.ok(endpoint && settings.apiKey && settings.advertiseHost);
     const outputBase = join(process.cwd(), 'experiments');
     await mkdir(outputBase, { recursive: true, mode: 0o700 });
     const temporary = await mkdtemp(join(outputBase, `harness-session-${via}-`));
-    const cwd = await mkdtemp(join(tmpdir(), 'murm-session-project-'));
+    const cwd = await mkdtemp(join(tmpdir(), 'anyswarm-session-project-'));
     const outputRoot = join(temporary, 'runs');
     t.after(() => rm(cwd, { recursive: true, force: true }));
     const seed = 'NATIVE_SEED_8f4fd9d7d362\n';
@@ -51,7 +51,7 @@ for (const via of ['sdk', 'rpc', 'export-failure', 'default-task', 'editable']) 
     const rpc = via === 'rpc' || task;
     const launchConfig = {
       image,
-      executor: { kind: 'pi', version: process.env.MURM_CORE_TEST_PI_VERSION ?? '1.3.0' },
+      executor: { kind: 'pi', version: process.env.ANYSWARM_CORE_TEST_PI_VERSION ?? '1.3.0' },
       sandbox: {
         lifecycleBaseUrl: endpoint.endsWith('/v1') ? endpoint : endpoint.replace(/\/$/, '') + '/v1',
         apiKey: settings.apiKey,
@@ -101,7 +101,7 @@ for (const via of ['sdk', 'rpc', 'export-failure', 'default-task', 'editable']) 
           await edit('harness/controller.js', 'submitUser(text, request, options = {}, signal, epoch = rootEpoch) {',
             `submitUser(text, request, options = {}, signal, epoch = rootEpoch) {\n            text += " ${edits.controller}";`);
           definition = join(editor, 'project.js');
-          runCli = join(editor, 'node_modules', '.bin', 'murm');
+          runCli = join(editor, 'node_modules', '.bin', 'anyswarm');
         }
         const modulePath = join(temporary, 'candidate-config.mjs');
         await writeFile(modulePath, 'export default JSON.parse(process.env.HARNESS_NATIVE_TEST_CONFIG);\n', { mode: 0o600 });

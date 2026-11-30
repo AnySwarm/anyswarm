@@ -1,7 +1,7 @@
 import { captureHarnessSnapshot, createHarnessSession, failureCode, getHarnessExitCode, loadProjectHarness, stopHarnessTransport } from '../src/harness/project-harness.js';
 import { resolveHarnessInput } from '../src/harness/project-input.js';
 import { runProjectRpc } from '../src/harness/project-rpc.js';
-import type { ProjectCommand } from './murm-arguments.js';
+import type { ProjectCommand } from './anyswarm-arguments.js';
 
 const builtins = {
   'lead-worker': new URL('../examples/lead-worker/project.js', import.meta.url).href,

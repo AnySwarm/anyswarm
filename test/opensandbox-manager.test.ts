@@ -21,7 +21,7 @@ function response(body, { status = 200, contentType = 'application/json' } = {})
 test('OpenSandbox creates an independent sandbox and executes through its Execd endpoint', async () => {
   const calls = [];
   const manager = createOpenSandboxManager({
-    lifecycleBaseUrl: 'http://sandbox.test/v1', image: 'murm/agent:2026-11-11', apiKey: 'test-key', execdToken: 'execd-key',
+    lifecycleBaseUrl: 'http://sandbox.test/v1', image: 'anyswarm/agent:2026-11-11', apiKey: 'test-key', execdToken: 'execd-key',
     fetchImpl: async (url, options) => {
       calls.push({ url, options });
       if (url.endsWith('/sandboxes')) return response({ id: 'sbx-1', status: { state: 'Running' } }, { status: 202 });
@@ -37,7 +37,7 @@ test('OpenSandbox creates an independent sandbox and executes through its Execd 
   assert.equal(started.host_workspace_ref, null);
   assert.equal(calls[0].options.headers['open-sandbox-api-key'], 'test-key');
   const createBody = JSON.parse(calls[0].options.body);
-  assert.equal(createBody.image.uri, 'murm/agent:2026-11-11');
+  assert.equal(createBody.image.uri, 'anyswarm/agent:2026-11-11');
   assert.equal(createBody.metadata.agent_key, openSandboxAgentKey('execution-1'));
   assert.equal(createBody.metadata.binding_version, '3');
   assert.equal(createBody.workspace, undefined);
@@ -168,8 +168,8 @@ test('OpenSandbox starts an authenticated Agent worker through Execd', async () 
   assert.equal(started.worker_port, 44100);
   const sandboxCreate = calls.find((call) => call.url === 'http://sandbox.test/v1/sandboxes');
   const sandboxPayload = JSON.parse(sandboxCreate.options.body);
-  assert.deepEqual(sandboxPayload.entrypoint, ['node', '/opt/murm/agent-worker.mjs', '--port', '44100']);
-  assert.match(sandboxPayload.env.MURM_WORKER_TOKEN, /^[0-9a-f-]{36}$/);
+  assert.deepEqual(sandboxPayload.entrypoint, ['node', '/opt/anyswarm/agent-worker.mjs', '--port', '44100']);
+  assert.match(sandboxPayload.env.ANYSWARM_WORKER_TOKEN, /^[0-9a-f-]{36}$/);
   const launch = calls.find((call) => call.url === 'http://worker.test/sbx-worker/start');
   assert.equal(launch.options.headers.authorization.startsWith('Bearer '), true);
   assert.deepEqual(JSON.parse(launch.options.body).args, ['--mode', 'rpc']);
@@ -197,9 +197,9 @@ test('OpenSandbox keeps explicit Agent secrets in the authenticated worker start
     },
   });
   await manager.ensureExecution({ executionId: 'e-secret', agentId: 'e-secret' });
-  await manager.startAgent({ executionId: 'e-secret', command: 'pi', resources: [], secretEnvironment: { MURM_TASK_SERVICE_TOKEN: 'secret-value' } });
+  await manager.startAgent({ executionId: 'e-secret', command: 'pi', resources: [], secretEnvironment: { ANYSWARM_TASK_SERVICE_TOKEN: 'secret-value' } });
   const startCall = calls.find((call) => call.url === 'http://worker.test/sbx-secret/start');
-  assert.equal(JSON.parse(startCall.options.body).secret_env.MURM_TASK_SERVICE_TOKEN, 'secret-value');
+  assert.equal(JSON.parse(startCall.options.body).secret_env.ANYSWARM_TASK_SERVICE_TOKEN, 'secret-value');
   assert.equal(JSON.stringify(manager.snapshot()).includes('secret-value'), false);
 });
 
@@ -527,7 +527,7 @@ test('restart does not delete an otherwise eligible first page if listing cannot
 });
 
 test('exact catalog attestation is required when configured', async () => {
-  const modelCatalogResource = { path: '/opt/murm/pi-agent/models.json', sha256: 'c'.repeat(64) };
+  const modelCatalogResource = { path: '/opt/anyswarm/pi-agent/models.json', sha256: 'c'.repeat(64) };
   for (const variant of ['catalog mismatch', 'accepted']) {
     const manager = createOpenSandboxManager({ lifecycleBaseUrl: 'http://provider.test', image: 'fixture', waitForExecdReady: false,
       fetchImpl: async (url, options) => {

@@ -253,11 +253,11 @@ test('accepted Bridge finish survives a disconnected caller and closes through t
   });
   t.after(unsubscribe);
   const credentials = controls.credentials.get(f.agent.agentId);
-  const url = new URL(credentials.environment.MURM_BRIDGE_URL);
+  const url = new URL(credentials.environment.ANYSWARM_BRIDGE_URL);
   url.hostname = '127.0.0.1';
   const disconnected = new Promise((resolve, reject) => {
     client = request(new URL(url.href.replace(/\/$/, '') + '/call'), { method: 'POST', headers: {
-      authorization: `Bearer ${credentials.secretEnvironment.MURM_BRIDGE_TOKEN}`,
+      authorization: `Bearer ${credentials.secretEnvironment.ANYSWARM_BRIDGE_TOKEN}`,
       'content-type': 'application/json',
     } });
     client.on('response', response => { response.resume(); reject(new Error('Caller must disconnect before receiving a finish reply')); });

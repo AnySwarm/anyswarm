@@ -31,6 +31,8 @@ export interface LocalSmokeCheck {
   id: string;
   status: 'passed' | 'failed';
   message: string;
+  code?: string;
+  operation?: string;
   remedy?: string;
 }
 
@@ -76,7 +78,7 @@ export async function runLocalSmoke(options: LocalSmokeOptions): Promise<LocalSm
   let unsubscribe: (() => void) | undefined;
   try {
     signal.throwIfAborted();
-    temporary = await mkdtemp(join(tmpdir(), 'murm-setup-smoke-'));
+    temporary = await mkdtemp(join(tmpdir(), 'anyswarm-setup-smoke-'));
     const driver = selectExecutorDriver(options.executor);
     const protocol = options.modelProtocol ?? 'responses';
     if (!driver.adapter) upstream = await createLocalSetupUpstream(driver.kind === 'codex' ? 'codex' : 'pi', protocol);
@@ -159,13 +161,21 @@ export async function runLocalSmoke(options: LocalSmokeOptions): Promise<LocalSm
     passed(stage, 'Stopped Agent export delivered the independently checked file bytes to the host');
   } catch (error) {
     receipt.interrupted = options.signal?.aborted ?? false;
+    const failure = error as { code?: unknown; details?: readonly { message?: unknown }[] } | undefined;
+    const code = !signal.aborted && typeof failure?.code === 'string' && /^[A-Z][A-Z0-9_]{0,79}$/.test(failure.code)
+      ? failure.code : undefined;
+    const operation = stage === 'host-worker' ? 'spawn' : stage === 'artifact-export' ? 'stop' : undefined;
+    const providerMessage = failure?.details?.[0]?.message;
+    const cause = !signal.aborted && typeof providerMessage === 'string' &&
+      /^OpenSandbox (create|resolve (Execd|egress|Worker) endpoint|observe egress policy) (failed with HTTP [45][0-9]{2}|timed out|could not be confirmed)$/.test(providerMessage)
+      ? providerMessage : undefined;
     receipt.checks.push({ id: stage, status: 'failed', message: signal.aborted
       ? (receipt.interrupted ? 'Local probe interrupted' : 'Local probe deadline exceeded')
-      : error instanceof Error && 'code' in error && typeof error.code === 'string' && /^[A-Z_]+$/.test(error.code)
-        ? `Infrastructure probe failed (${error.code}). Check the configured Worker and network routes.`
-        : 'Infrastructure probe failed. Check doctor diagnostics and retained resource identities',
+      : cause ?? (code ? `Infrastructure probe failed (${code}).` : 'Infrastructure probe failed.'),
+      ...(code ? { code } : {}),
+      ...(operation ? { operation } : {}),
       ...(stage === 'agent-bridge-gateway' && !receipt.interrupted ? {
-        remedy: 'Check that the Sandbox can reach connection.publicUrl, the Runtime listener port, and the Bridge and Model Gateway proxy routes. Rerun murm doctor --smoke.',
+        remedy: 'Check that the Sandbox can reach connection.publicUrl, the Runtime listener port, and the Bridge and Model Gateway proxy routes. Rerun anyswarm doctor --smoke.',
       } : {}),
     });
   } finally {
@@ -187,11 +197,13 @@ export async function runLocalSmoke(options: LocalSmokeOptions): Promise<LocalSm
       receipt.checks.push({ id: 'probe-upstream-close', status: 'failed', message: 'Local upstream close could not be confirmed' });
     }
     if (temporary) {
-      if (receipt.cleanup === 'complete') await rm(temporary, { recursive: true, force: true }).catch(() => {
-        receipt.checks.push({ id: 'probe-files-cleanup', status: 'failed', message: 'Temporary probe files could not be removed' });
-        receipt.outputDir = temporary;
-      });
-      else receipt.outputDir = close?.outputDir ?? temporary;
+      // Keep failure evidence after the provider and temporary Sandbox are reclaimed.
+      if (receipt.cleanup === 'complete' && (!runtime || receipt.checks.every(check => check.status === 'passed'))) {
+        await rm(temporary, { recursive: true, force: true }).catch(() => {
+          receipt.checks.push({ id: 'probe-files-cleanup', status: 'failed', message: 'Temporary probe files could not be removed' });
+          receipt.outputDir = temporary;
+        });
+      } else receipt.outputDir = close?.outputDir ?? temporary;
     }
     receipt.durationMs = Date.now() - startedAt;
     receipt.ok = receipt.checks.every(check => check.status === 'passed') && receipt.cleanup === 'complete';

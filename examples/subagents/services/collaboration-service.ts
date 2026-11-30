@@ -1,4 +1,4 @@
-import { createInProcessAdapter, type ServiceManifest, type ServiceRequest, type JsonValue } from '@luna-shi/murm';
+import { createInProcessAdapter, type ServiceManifest, type ServiceRequest, type JsonValue } from '@luna-shi/anyswarm';
 
 const object = (properties: Record<string, unknown>, required: string[] = []) => ({
   type: 'object', properties, required, additionalProperties: false,
@@ -29,7 +29,8 @@ const manifest: ServiceManifest = {
     output_schema: { type: operation === 'list_agents' ? 'array' : 'object' },
     errors: ['INVALID_CONTRACT', 'NOT_ALLOWED', 'NOT_FOUND', 'CONFLICT', 'OPERATION_UNKNOWN', 'SERVICE_UNAVAILABLE']
       .map(code => ({ code, retryable: ['OPERATION_UNKNOWN', 'SERVICE_UNAVAILABLE'].includes(code) })),
-    ...(operation === 'wait_agent' ? { timeout_ms: 3_610_000 } : {}),
+    ...(operation === 'wait_agent' ? { timeout_ms: 3_610_000 } :
+      operation === 'spawn_agent' ? { timeout_ms: 60_000 } : {}),
   })),
 };
 

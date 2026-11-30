@@ -13,13 +13,13 @@ import { ownedContainers } from './fixtures/core-runtime-containers.js';
 
 // Uses real Pi, Worker and OpenSandbox with a loopback model. No paid provider.
 test('Core Context Fork inherits a live native Session with isolated credentials and workDir', {
-  skip: process.env.MURM_CORE_FORK_REAL_TEST !== '1' && 'Real OpenSandbox Context Fork probe requires opt-in',
+  skip: process.env.ANYSWARM_CORE_FORK_REAL_TEST !== '1' && 'Real OpenSandbox Context Fork probe requires opt-in',
   timeout: 180000,
 }, async t => {
-  const { createRuntime } = await import('@luna-shi/murm');
+  const { createRuntime } = await import('@luna-shi/anyswarm');
 
-  const { ServiceRegistry } = await import('@luna-shi/murm');
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const { ServiceRegistry } = await import('@luna-shi/anyswarm');
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.ok(image);
   const requests = [];
   const server = createServer(async (request, response) => {
@@ -58,11 +58,11 @@ test('Core Context Fork inherits a live native Session with isolated credentials
   await mkdir(outputDir, { recursive: true, mode: 0o700 });
   runtime = await createRuntime({
     ...runtimeSettings({
-      sandbox: { lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-        apiKey: process.env.MURM_CORE_TEST_API_KEY,
+      sandbox: { lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+        apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY,
         commandTimeoutMs: 30000 },
-      bridge: { host: '0.0.0.0', publicUrl: process.env.MURM_CORE_TEST_BRIDGE_URL ?? 'http://172.17.0.1:{port}' },
-      modelGateway: { host: '0.0.0.0', advertiseHost: process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1', requestTimeoutMs: 20000, maxOutputTokens: 128 },
+      bridge: { host: '0.0.0.0', publicUrl: process.env.ANYSWARM_CORE_TEST_BRIDGE_URL ?? 'http://172.17.0.1:{port}' },
+      modelGateway: { host: '0.0.0.0', advertiseHost: process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1', requestTimeoutMs: 20000, maxOutputTokens: 128 },
       models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: `http://127.0.0.1:${server.address().port}/v1/responses`, headers: {} } } },
       isolation: { network: 'api' },
     }),

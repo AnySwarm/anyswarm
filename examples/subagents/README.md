@@ -2,7 +2,7 @@
 
 ## Run the project example
 
-Use Node.js 22.19 or newer on Linux. Set `MURM_ARCHIVE` to the absolute path of
+Use Node.js 22.19 or newer on Linux. Set `ANYSWARM_ARCHIVE` to the absolute path of
 the SDK tarball built from this revision. The published v0.2.0 archive predates
 the project author API used here. See [SDK preparation](../README.md#run-an-example-from-its-directory)
 for the pack command, Sandbox setup and model configuration.
@@ -10,7 +10,7 @@ for the pack command, Sandbox setup and model configuration.
 From this example directory:
 
 ```sh
-npm install --no-save "$MURM_ARCHIVE"
+npm install --no-save "$ANYSWARM_ARCHIVE"
 npm run check
 npm run build
 npm run start -- --cwd /absolute/path/to/project \
@@ -38,12 +38,12 @@ If you need to prepare the host, run `./scripts/setup` from the checkout root in
 Create `examples/subagents/.env` with your Worker image ID and a streaming `/v1/responses` endpoint that accepts `k3` and supports tool calls. Fill in the token if the endpoint requires bearer authentication.
 
 ```sh
-MURM_SUBAGENTS_IMAGE="sha256:<your-worker-image-id>"
-MURM_SUBAGENTS_MODEL_URL="https://your-gateway.example/v1/responses"
-MURM_SUBAGENTS_MODEL_TOKEN=""
+ANYSWARM_SUBAGENTS_IMAGE="sha256:<your-worker-image-id>"
+ANYSWARM_SUBAGENTS_MODEL_URL="https://your-gateway.example/v1/responses"
+ANYSWARM_SUBAGENTS_MODEL_TOKEN=""
 ```
 
-The example defaults to a local OpenSandbox lifecycle URL of `http://127.0.0.1:8080/v1`. Set `MURM_SUBAGENTS_LIFECYCLE_URL` for another port and `MURM_SUBAGENTS_LIFECYCLE_TOKEN` if your provider requires authentication.
+The example defaults to a local OpenSandbox lifecycle URL of `http://127.0.0.1:8080/v1`. Set `ANYSWARM_SUBAGENTS_LIFECYCLE_URL` for another port and `ANYSWARM_SUBAGENTS_LIFECYCLE_TOKEN` if your provider requires authentication.
 
 From `examples/subagents/`, run one task.
 
@@ -58,7 +58,7 @@ The entry waits for Root's reply, closes the team, and writes the task result an
 ## Fixed or interactive host entry
 
 The `main.ts` command above is the direct host demonstration. For a captured
-project, use `murm --harness subagents --cwd /path/to/project --prompt '...'`.
+project, use `anyswarm --harness subagents --cwd /path/to/project --prompt '...'`.
 The collaboration Service is in-process and needs no separate deployment.
 
 ## Interactive mode
@@ -67,14 +67,14 @@ Pass `--interactive` in place of the task to keep the example open.
 
 In interactive mode, enter a task or a follow-up as a line, use `/status` to inspect the team, and use `/exit` to close the whole run. A Root reply leaves the team available for further input. End of input and host cancellation also close the team. A host can instead supply `config.goal` or use the exported input, reply, status and close methods.
 
-The example config defaults to four live Agents including Root, with a maximum depth of three child edges from Root. Set `MURM_SUBAGENTS_MAX_AGENTS` and `MURM_SUBAGENTS_MAX_DEPTH` to adjust the limits. Models can be configured as `rootModel` and `childModel` on the host. The default work limit is 120 seconds and cleanup has its own 30-second limit. Set `files` to seed Root, and use a required `collect` specification for files that must be exported. Work directories are private by default. Set `workspace.root` and `workspace.child` to supported Core workspace mounts to enable sharing. Private children can send patches as text to Root.
+The example config defaults to four live Agents including Root, with a maximum depth of three child edges from Root. Set `ANYSWARM_SUBAGENTS_MAX_AGENTS` and `ANYSWARM_SUBAGENTS_MAX_DEPTH` to adjust the limits. Models can be configured as `rootModel` and `childModel` on the host. The default work limit is 120 seconds and cleanup has its own 30-second limit. Set `files` to seed Root, and use a required `collect` specification for files that must be exported. Work directories are private by default. Set `workspace.root` and `workspace.child` to supported Core workspace mounts to enable sharing. Private children can send patches as text to Root.
 
 ## Use the packaged example with Codex
 
-Install the versioned `@luna-shi/murm` tarball from GitHub Release (see [SDK & API Reference](../../docs/en/reference/api.md#install-the-sdk)). The example defaults to Pi. To use Codex from that consumer project, set `MURM_EXECUTOR=codex` (or `MURM_SUBAGENTS_EXECUTOR=codex`), `MURM_MODEL_ID`, and `MURM_MODEL_URL` in the host shell. The Worker image defaults to `DEFAULT_WORKER_IMAGE` (`ghcr.io/luna-shi/murm-worker:0.2.0`) and can be overridden with `MURM_WORKER_IMAGE` or `MURM_SUBAGENTS_IMAGE`. Supply any required model or lifecycle token through the host environment.
+Install the versioned `@luna-shi/anyswarm` tarball from GitHub Release (see [SDK & API Reference](../../docs/en/reference/api.md#install-the-sdk)). The example defaults to Pi. To use Codex from that consumer project, set `ANYSWARM_EXECUTOR=codex` (or `ANYSWARM_SUBAGENTS_EXECUTOR=codex`), `ANYSWARM_MODEL_ID`, and `ANYSWARM_MODEL_URL` in the host shell. The Worker image defaults to `DEFAULT_WORKER_IMAGE` (the Worker for the installed SDK version) and can be overridden with `ANYSWARM_WORKER_IMAGE` or `ANYSWARM_SUBAGENTS_IMAGE`. Supply any required model or lifecycle token through the host environment.
 
 ```sh
-example=node_modules/@luna-shi/murm/dist/examples/subagents
+example=node_modules/@luna-shi/anyswarm/dist/examples/subagents
 node "$example/main.js" "$example/config.js" --interactive
 ```
 
@@ -97,4 +97,4 @@ Import `createSubagentsHarness` from the local example module after building. Th
 
 ## Verification
 
-The [Subagents verification guide](../../test/README.md#subagents-verification) describes the regression and native OpenSandbox checks. The [ProgramBench fd experiment](https://github.com/LuNa-shi/murm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-10-issue199-fd.md) records a real three-Agent run, including the file handoff, follow-up and independent score.
+The [Subagents verification guide](../../test/README.md#subagents-verification) describes the regression and native OpenSandbox checks. The [ProgramBench fd experiment](https://github.com/AnySwarm/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-10-issue199-fd.md) records a real three-Agent run, including the file handoff, follow-up and independent score.

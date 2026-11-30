@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createRuntime } from '@luna-shi/murm';
+import { createRuntime } from '@luna-shi/anyswarm';
 
 import { substratePeerProfile } from '../examples/substrate/harness/index.js';
 import { createSubstrateService } from '../examples/substrate/services/substrate.js';

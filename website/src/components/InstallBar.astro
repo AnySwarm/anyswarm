@@ -9,30 +9,26 @@ const { lang = 'en' } = Astro.props;
 const isZh = lang === 'zh';
 
 const COMMANDS = {
-  curl: 'curl -fsSL https://luna-shi.github.io/murm/install.sh | sh',
-  npm: 'npm install -g --prefix "$HOME/.local" --ignore-scripts --allow-remote=root https://github.com/LuNa-shi/murm/releases/latest/download/luna-shi-murm.tgz && export PATH="$HOME/.local/bin:$PATH"',
+  curl: `curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh`,
+  npm: 'npm install -g --prefix "$HOME/.local" --ignore-scripts --allow-remote=root https://github.com/AnySwarm/anyswarm/releases/latest/download/luna-shi-anyswarm.tgz && export PATH="$HOME/.local/bin:$PATH"',
 };
 
 const copy = isZh
   ? {
-      ariaLabel: '一键安装命令',
+      ariaLabel: 'GitHub 发行版安装命令',
       copyLabel: '[ 复制 ]',
       copiedLabel: '[ 已复制 ✓ ]',
       errorLabel: '[ 复制失败 ]',
-      notePrefix: '按快速上手准备 Linux 环境，安装后运行 ',
-      noteCmd: 'murm setup',
-      noteSuffix: ' 验证 OpenSandbox · ',
-      noteLink: '快速上手 →',
+      note: '安装后运行 anyswarm setup 准备 OpenSandbox 和 Worker。',
+      noteLink: '查看首次运行步骤 →',
     }
   : {
-      ariaLabel: 'One-line install command',
+      ariaLabel: 'Install from GitHub Release',
       copyLabel: '[ COPY ]',
       copiedLabel: '[ COPIED ✓ ]',
       errorLabel: '[ FAILED ]',
-      notePrefix: 'Prepare your Linux host using the Quickstart, then run ',
-      noteCmd: 'murm setup',
-      noteSuffix: ' to verify OpenSandbox · ',
-      noteLink: 'Quickstart →',
+      note: 'After installation, run anyswarm setup to prepare OpenSandbox and the Worker.',
+      noteLink: 'Follow the Quickstart for your first Run →',
     };
 ---
 
@@ -79,7 +75,7 @@ const copy = isZh
     </div>
   </div>
   <p class="install-note">
-    {copy.notePrefix}<code>{copy.noteCmd}</code>{copy.noteSuffix}<a href={docHref(lang, 'quickstart')}>{copy.noteLink}</a>
+    {copy.note} <a href={docHref(lang, 'quickstart')}>{copy.noteLink}</a>
   </p>
 </div>
 

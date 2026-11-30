@@ -1,5 +1,5 @@
 import { randomBytes, createHash } from 'node:crypto';
-import { seedTeamRepository, httpClient } from '@luna-shi/murm';
+import { seedTeamRepository, httpClient } from '@luna-shi/anyswarm';
 import { leadWorkerRoles, matchesRoles, matchesTeam } from './team.js';
 
 const e = encodeURIComponent;
@@ -31,8 +31,8 @@ export async function prepareLeadWorkerGit({ runId, gitea, resources, signal, he
   async function prepareActor(role: string, signal?: AbortSignal) {
     if (signal?.aborted) throw fail('HARNESS_START_ABORTED');
     const prepare = (method: string, path: string, body?: unknown) => raw(method, path, body, { signal });
-    const username = `lh-${role}-${createHash('sha256').update(runId).digest('hex').slice(0, 16)}`; const email = `${username}-${randomBytes(8).toString('hex')}@murm.invalid`;
-    const password = randomBytes(32).toString('base64url'); const tokenName = `murm-${runId}-${role}`;
+    const username = `lh-${role}-${createHash('sha256').update(runId).digest('hex').slice(0, 16)}`; const email = `${username}-${randomBytes(8).toString('hex')}@anyswarm.invalid`;
+    const password = randomBytes(32).toString('base64url'); const tokenName = `anyswarm-${runId}-${role}`;
     const accountHttp = httpClient(gitea.origin, `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}`);
     let account: any; let createUnknown = true; let tokenUnknown = false; let revoked = false;
     resources.own({ kind: 'gitea-account', id: username, close: async () => {

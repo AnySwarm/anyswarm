@@ -615,7 +615,7 @@ test('capped upstream limits actual forwarding and preserves SSE IDs with capped
     deadlineAt: Date.now() + 2000, maxRequests: 1, maxOutputTokens: 64, filename: 'check.txt', marker: 'EXPECTED' });
   t.after(() => cap.close());
   const body = JSON.stringify({ model: 'k3', input: [], max_output_tokens: 1000 });
-  const first = await fetch(cap.url, { method: 'POST', headers: { 'x-murm-request-id': 'original-id' }, body });
+  const first = await fetch(cap.url, { method: 'POST', headers: { 'x-anyswarm-request-id': 'original-id' }, body });
   assert.equal(first.status, 200);
   assert.equal(first.headers.get('x-request-id'), 'upstream-id');
   assert.equal(await first.text(), sse);
@@ -625,7 +625,7 @@ test('capped upstream limits actual forwarding and preserves SSE IDs with capped
   assert.equal(cap.receipt().requests[0].geometry, undefined);
   assert.equal(cap.receipt().requests[0].requestOptions, undefined);
   assert.equal(cap.receipt().requests[0].terminalGeometry, undefined);
-  assert.equal(received[0].headers['x-murm-request-id'], 'original-id');
+  assert.equal(received[0].headers['x-anyswarm-request-id'], 'original-id');
   assert.equal(received[0].headers.authorization, 'Bearer local-test-only');
   assert.equal((await fetch(cap.url, { method: 'POST', body })).status, 429);
   assert.equal(received.length, 1);

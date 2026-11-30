@@ -1,10 +1,9 @@
 import { spawn } from 'node:child_process';
-import { hostname, userInfo } from 'node:os';
 import { parseArgs } from 'node:util';
 
 export const traceUsage = [
-  'Usage: murm trace --root <runs-dir> [--port 8787] [--open]',
-  '       murm trace <runs-dir> [--port 8787] [--open]',
+  'Usage: anyswarm trace --root <runs-dir> [--port 8787] [--open]',
+  '       anyswarm trace <runs-dir> [--port 8787] [--open]',
 ].join('\n');
 
 function openBrowser(url) {
@@ -23,20 +22,11 @@ function openBrowser(url) {
 }
 
 export function formatSshHint(port, env = process.env) {
-  const sshConn = env.SSH_CONNECTION || env.SSH_CLIENT;
-  if (!sshConn) return null;
-  let user = env.USER || env.LOGNAME;
-  if (!user) {
-    try {
-      user = userInfo().username;
-    } catch {
-      user = '<user>';
-    }
-  }
-  const host = env.SSH_CONNECTION?.trim().split(/\s+/)[2] || hostname() || '<server>';
+  if (!(env.SSH_CONNECTION || env.SSH_CLIENT)) return null;
   return [
-    'Remote SSH session detected. Forward from your local machine:',
-    `  ssh -N -L ${port}:127.0.0.1:${port} ${user}@${host}`,
+    'Remote SSH session detected. From your local machine, reuse the destination and options you used to sign in:',
+    `  ssh -N -L ${port}:127.0.0.1:${port} your-ssh-alias`,
+    'Replace your-ssh-alias with your usual destination and include any custom port or jump host options.',
   ].join('\n');
 }
 
@@ -76,7 +66,7 @@ export async function runTraceCommand(args) {
     }
     throw error;
   }
-  console.log('murm Trace Viewer listening at ' + viewer.url);
+  console.log('AnySwarm Trace Viewer listening at ' + viewer.url);
   const actualPort = new URL(viewer.url).port;
   const sshHint = formatSshHint(actualPort);
   if (sshHint) console.log(sshHint);

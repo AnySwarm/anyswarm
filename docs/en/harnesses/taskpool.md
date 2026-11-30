@@ -5,24 +5,24 @@ section: HARNESSES
 order: 11
 ---
 
-**TaskPool** keeps a pool of workers making forward progress even as individual Agents finish, time out, or rotate. Each Agent starts read-only to discover ready Tasks, acquires an exclusive lease on one Task, receives host-installed writable files, publishes reusable Materials, and saves verified revisions back into the shared Workspace. Source: [examples/taskpool](https://github.com/LuNa-shi/murm/tree/main/examples/taskpool).
-
-## Harness Session
-
-The module default-exports a `Harness`. The SDK Session, explicit foreground and RPC all use that definition. The Harness owns the domain workflow and resource cleanup. [Harness authoring guide](../first-harness.md)
-
-`session.input({ taskId, input, mode }, { requestId })` captures the Task’s current Execution, owner, and fence. The controller rechecks them before dispatch and reports `not_submitted` when there is no current route. Feedback applies to that execution. The Task contract and later attempts keep their own state.
+**TaskPool** keeps a pool of workers making forward progress even as individual Agents finish, time out, or rotate. Each Agent starts read-only to discover ready Tasks, acquires an exclusive lease on one Task, receives host-installed writable files, publishes reusable Materials, and saves verified revisions back into the shared Workspace. Source: [examples/taskpool](https://github.com/AnySwarm/anyswarm/tree/main/examples/taskpool).
 
 ## Quick run (CLI)
 
-With `MURM_MODEL_URL` and `MURM_MODEL_TOKEN` configured (see [Quickstart](../quickstart.md)), launch TaskPool directly against a project directory:
+With `ANYSWARM_MODEL_URL` and `ANYSWARM_MODEL_TOKEN` configured (see [Quickstart](../quickstart.md)), launch TaskPool directly against a project directory:
 
 ```bash
 cd my-project
-murm --harness taskpool --prompt "Fix the parser using the project tests"
+anyswarm --harness taskpool --prompt "Fix the parser using the project tests"
 ```
 
-TaskPool initializes a Mission and versioned Workspace inside the Run directory using your prompt as the Mission goal. Workers discover from the read-only project snapshot and unlock writable directories upon claiming a Task. The sections below detail the registered Services, lease handoff, and custom host composition.
+TaskPool initializes a Mission and versioned Workspace inside the Run directory using your prompt as the Mission goal. Workers discover from the read-only project snapshot and unlock writable directories upon claiming a Task. The sections below detail session routing, registered Services, lease handoff, and custom host composition.
+
+## Session input and routing
+
+The TaskPool module default-exports a standard `Harness` (see [Your First SDK Harness](../first-harness.md)) shared across SDK `createHarnessSession`, foreground CLI, and RPC, owning both domain orchestration and resource cleanup.
+
+During a Run, `session.input({ taskId, input, mode }, { requestId })` captures the Task's current Execution, owner, and fencing version at admission time. The controller re-verifies that route immediately before dispatch and explicitly reports `not_submitted` when the Task no longer has an active owner. Feedback applies only to that Execution; the Task contract and future retries retain independent state.
 
 ## Services available to a researcher
 
@@ -50,7 +50,7 @@ After `take` succeeds, edit the private project, save an enabled Workspace revis
 
 ## From discovery to writable work
 
-A worker (`researcher` role) starts with `writable: false`. It can read public Task, Material, and Workspace state through Services while its project directory remains read-only. Winning a Task reservation triggers the four-step host handoff in [task-handoff.ts](https://github.com/LuNa-shi/murm/blob/main/examples/taskpool/task-handoff.ts):
+A worker (`researcher` role) starts with `writable: false`. It can read public Task, Material, and Workspace state through Services while its project directory remains read-only. Winning a Task reservation triggers the four-step host handoff in [task-handoff.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/taskpool/harness/task-handoff.ts):
 
 1. **Pin inputs & keep the lease alive**: resolve the public Workspace revision and linked Material inputs while a preparation heartbeat renews the reservation.
 2. **Capture the read-only digest**: call `runtime.files.snapshot(agentId, { paths: ['.'] })` to obtain the Sandbox's current `complete:sha256:...` digest.
@@ -63,13 +63,13 @@ If a handoff fails after reservation, the host records the exact failure stage a
 
 ## Keep model access tied to the lease
 
-The TaskPool controller watches committed TaskService transitions and arms timers for ownership and deadlines. On loss of authority, expiry or a stop request, it calls `runtime.stop`. Core revokes that Agent’s model credentials and aborts live model connections. TaskPool releases the Task owner only on confirmed execution stop and reuses the Slot only after cleanup completes.
+The TaskPool controller watches committed TaskService transitions and arms timers for ownership and deadlines. On loss of authority, expiry or a stop request, it calls `runtime.stop`. Core revokes that Agent's model credentials and aborts live model connections. TaskPool releases the Task owner only on confirmed execution stop and reuses the Slot only after cleanup completes.
 
-The policy complements Service authorization and file access: a stale Agent must not keep using the model while its container is still being stopped. See [model-access-policy.ts](https://github.com/LuNa-shi/murm/blob/main/examples/taskpool/model-access-policy.ts) for the complete guards.
+The policy complements Service authorization and file access: a stale Agent must not keep using the model while its container is still being stopped. See [controller.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/taskpool/harness/controller.ts) for the complete guards.
 
 ## Continue, retire and replace Agents
 
-The [controller](https://github.com/LuNa-shi/murm/blob/main/examples/taskpool/controller.ts) observes both Runtime events and domain deadlines. A completed `settled` event ends an Agent turn; it does not finish its Task. An active Execution can receive a continuation, and an unbound Agent can receive more discovery guidance. Failed or aborted turns are handled as failures.
+The [controller](https://github.com/AnySwarm/anyswarm/blob/main/examples/taskpool/harness/controller.ts) observes both Runtime events and domain deadlines. A completed `settled` event ends an Agent turn; it does not finish its Task. An active Execution can receive a continuation, and an unbound Agent can receive more discovery guidance. Failed or aborted turns are handled as failures.
 
 A heartbeat renews current leases and reconciles deadlines, finish requests and open capacity. When a Task enters closeout, the controller stops its Agent, reconciles saved work and finalizes the domain state. A replacement is admitted after capacity is released. Unknown execution or pending cleanup remains explicit instead of silently freeing the Slot.
 
@@ -77,7 +77,7 @@ With `completionPolicy: 'tasks'`, success requires all Tasks to reach terminal s
 
 ## Running TaskPool
 
-For ordinary project directories, `murm --harness taskpool` loads the shipped [examples/taskpool/config.ts](https://github.com/LuNa-shi/murm/blob/main/examples/taskpool/config.ts) (which defaults to `DEFAULT_WORKER_IMAGE` and reads `MURM_MODEL_URL`, `MURM_MODEL_TOKEN`, and `MURM_TASKPOOL_*` settings) and initializes the Mission and Workspace automatically.
+For ordinary project directories, `anyswarm --harness taskpool` loads the shipped [examples/taskpool/config.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/taskpool/config.ts) (which defaults to `DEFAULT_WORKER_IMAGE` and reads `ANYSWARM_MODEL_URL`, `ANYSWARM_MODEL_TOKEN`, and `ANYSWARM_TASKPOOL_*` settings) and initializes the Mission and Workspace automatically.
 
 For custom store compositions via the repository's foreground runner, provide an ESM module whose default export contains `mode: 'taskpool'`, a finite `timeoutMs`, and `options` for `runTaskPoolHarness` (pre-initialized domain stores, Mission/Workspace IDs, worker Profile inputs, and deadlines).
 
@@ -99,7 +99,7 @@ node dist/scripts/read-harness-result.js \
 
 ## Implementation reference
 
-- [Harness assembly and closeout](https://github.com/LuNa-shi/murm/blob/main/examples/taskpool/harness.ts)
-- [Task admission and file handoff](https://github.com/LuNa-shi/murm/blob/main/examples/taskpool/task-service.ts)
-- [Material publication, capture and finishing](https://github.com/LuNa-shi/murm/blob/main/examples/taskpool/publication-services.ts)
+- [Harness assembly and closeout](https://github.com/AnySwarm/anyswarm/blob/main/examples/taskpool/harness/harness.ts)
+- [Task admission and file handoff](https://github.com/AnySwarm/anyswarm/blob/main/examples/taskpool/services/task/task-service.ts)
+- [Material publication, capture and finishing](https://github.com/AnySwarm/anyswarm/blob/main/examples/taskpool/services/workspace/publication-services.ts)
 - [TaskPool implementation manual](../../architecture/15-core-runtime.md#taskpool-model-authority-and-trusted-identity-startup)

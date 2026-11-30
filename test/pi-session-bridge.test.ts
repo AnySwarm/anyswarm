@@ -124,7 +124,7 @@ test('Guest native Pi SDK applies settings and appends structured context withou
   const { join } = await import('node:path');
   const { spawn } = await import('node:child_process');
   const { createInterface } = await import('node:readline');
-  const directory = await mkdtemp(join(tmpdir(), 'murm-pi-sdk-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-pi-sdk-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const agentDir = join(directory, 'agent');
   await mkdir(agentDir);
@@ -198,7 +198,7 @@ test('Guest native SDK carries context into actual model requests and runs selec
   const { join } = await import('node:path');
   const { spawn } = await import('node:child_process');
   const { createInterface } = await import('node:readline');
-  const directory = await mkdtemp(join(tmpdir(), 'murm-pi-sdk-model-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-pi-sdk-model-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const upstream = await createControlledUpstream();
   t.after(() => upstream.close());

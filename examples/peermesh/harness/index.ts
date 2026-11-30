@@ -1,4 +1,4 @@
-import { createRuntime, seededCheckoutInstruction, runInput, createOwnedResources } from '@luna-shi/murm';
+import { createRuntime, seededCheckoutInstruction, runInput, createOwnedResources } from '@luna-shi/anyswarm';
 import { preparePeerMeshFacilities } from './provision.js';
 import { createPeerMeshServices } from '../services/services.js';
 
@@ -18,8 +18,8 @@ export function createPeerProfile({ image, model = 'default', facilities }: any)
   const repository: any = new URL(facilities.repositoryUrl);
   return { image, model, writable: true, prompt: facilities.initialCommit ? seededProjectPeerPrompt : facilities.project ? projectPeerPrompt : peerPrompt,
         env: { ...(facilities.initialCommit ? { RUN_INITIAL_COMMIT: facilities.initialCommit } : {}), RUN_REPOSITORY: facilities.repositoryUrl, WORK_BRANCH: facilities.peer.branch ?? `peer-${runId}`, GITEA_USERNAME: facilities.peer.gitea.username,
-          GIT_TERMINAL_PROMPT: '0', GIT_AUTHOR_NAME: facilities.peer.gitea.username, GIT_AUTHOR_EMAIL: `${facilities.peer.gitea.username}@murm.invalid`,
-          GIT_COMMITTER_NAME: facilities.peer.gitea.username, GIT_COMMITTER_EMAIL: `${facilities.peer.gitea.username}@murm.invalid`,
+          GIT_TERMINAL_PROMPT: '0', GIT_AUTHOR_NAME: facilities.peer.gitea.username, GIT_AUTHOR_EMAIL: `${facilities.peer.gitea.username}@anyswarm.invalid`,
+          GIT_COMMITTER_NAME: facilities.peer.gitea.username, GIT_COMMITTER_EMAIL: `${facilities.peer.gitea.username}@anyswarm.invalid`,
           RUN_OWNER: facilities.repository.owner, RUN_REPO: facilities.repository.name, RUN_ISSUE: String(facilities.issueNumber), RUN_CHANNEL: facilities.channelId, RUN_BOARD: facilities.boardId },
         network: { allow: [repository.origin] }, services: { gitea: ['issue_read', 'issue_write', 'pull_request_write', ...(facilities.project ? ['issue_list', 'pull_request_list',
           'pull_request_read', 'comment_list', 'comment_write', 'pull_request_merge'] : [])],

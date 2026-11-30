@@ -1,5 +1,5 @@
-import { createRuntime, createSandbox, MurmError, ProjectPreflightError, observeProjectRuntime, projectConfiguration,
-  runInput, type CreateRuntimeOptions, type Harness, type SandboxConfig } from '@luna-shi/murm';
+import { createRuntime, createSandbox, AnySwarmError, ProjectPreflightError, observeProjectRuntime, projectConfiguration,
+  runInput, type CreateRuntimeOptions, type Harness, type SandboxConfig } from '@luna-shi/anyswarm';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createNotes } from './notes.js';
@@ -20,8 +20,8 @@ export const projectNotesReaderPrompt = 'Retrieve project-observation with swarm
 const notesHarness = {
   id: 'notes', apiVersion: 1,
   async run(context) {
-    const artifact = `murm-notes-${context.runId}.md`;
-    const followup = `murm-notes-followup-${context.runId}.md`;
+    const artifact = `anyswarm-notes-${context.runId}.md`;
+    const followup = `anyswarm-notes-followup-${context.runId}.md`;
     const config = await projectConfiguration<Config>(context, () => import('./config.js'));
     const { image, model = 'default', turnTimeoutMs = 30_000, closeTimeoutMs = 30_000 } = config;
     if (![turnTimeoutMs, closeTimeoutMs].every(ms => Number.isSafeInteger(ms) && ms > 0 && ms <= 2_147_483_647) ||
@@ -55,7 +55,7 @@ const notesHarness = {
           context.markRunning();
           await runInput(runtime, writer.id, input.prompt, { requestId: 'notes-write', timeoutMs: turnTimeoutMs, signal });
           const published = notes.records.get(key);
-          if (published?.author !== writer.id) throw new MurmError('NOTES_PUBLICATION_UNCONFIRMED', 'The writer did not publish its project observation');
+          if (published?.author !== writer.id) throw new AnySwarmError('NOTES_PUBLICATION_UNCONFIRMED', 'The writer did not publish its project observation');
           signal.throwIfAborted();
           state.stage = 'reader';
           state.handoffObserved = true;
@@ -66,7 +66,7 @@ const notesHarness = {
           await runInput(runtime, reader.id, JSON.stringify({ task: input.prompt, artifact }),
             { requestId: 'notes-read', timeoutMs: turnTimeoutMs, signal });
           if (!notes.reads.some((read: { agentId: string; key: string; found: boolean }) => read.agentId === reader.id && read.key === key && read.found)) {
-            throw new MurmError('NOTES_HANDOFF_UNCONFIRMED', 'The reader did not retrieve the writer’s note');
+            throw new AnySwarmError('NOTES_HANDOFF_UNCONFIRMED', 'The reader did not retrieve the writer’s note');
           }
           signal.throwIfAborted();
           state.stage = 'followup';
@@ -78,10 +78,10 @@ const notesHarness = {
           void observation?.refresh();
           const stopped = await runtime.stop(reader.id, { timeoutMs: closeTimeoutMs });
           const files = stopped.artifacts.find(path => path.endsWith('/artifacts/files'));
-          if (!files || stopped.cleanup !== 'complete') throw new MurmError('NOTES_EXPORT_PENDING', 'The result export is incomplete');
+          if (!files || stopped.cleanup !== 'complete') throw new AnySwarmError('NOTES_EXPORT_PENDING', 'The result export is incomplete');
           const result = await readFile(join(files, artifact));
           const followupResult = await readFile(join(files, followup));
-          if (!result.toString('utf8').includes(published.text) || !followupResult.equals(result)) throw new MurmError('NOTES_HANDOFF_UNVERIFIED', 'The exported files do not preserve the note and the reader’s follow-up');
+          if (!result.toString('utf8').includes(published.text) || !followupResult.equals(result)) throw new AnySwarmError('NOTES_HANDOFF_UNVERIFIED', 'The exported files do not preserve the note and the reader’s follow-up');
           state.stage = 'verified';
           state.artifact = join(files, artifact);
           void observation?.refresh();

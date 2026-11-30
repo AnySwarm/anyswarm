@@ -1,7 +1,7 @@
 import { chmodSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { createInProcessAdapter, type JsonValue, type ServiceCaller, type ServiceCapability, type ServiceRegistry, type ServiceManifest, type ServiceRequest } from '@luna-shi/murm';
-import { stableStringify } from '@luna-shi/murm';
+import { createInProcessAdapter, type JsonValue, type ServiceCaller, type ServiceCapability, type ServiceRegistry, type ServiceManifest, type ServiceRequest } from '@luna-shi/anyswarm';
+import { stableStringify } from '@luna-shi/anyswarm';
 import { referenceHelp, validateRationale } from './paper-substrate.js';
 import { fatePins, sha256, type FateVerdict } from './fate-checker.js';
 

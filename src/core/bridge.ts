@@ -53,7 +53,7 @@ interface BridgeFailure extends Error {
 import { createServer } from 'node:http';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { invokeService } from './services.js';
-import { ERROR_CODES, MurmError } from '../errors.js';
+import { ERROR_CODES, AnySwarmError } from '../errors.js';
 
 const WAIT_TIMEOUT_MS = 60_000;
 
@@ -64,7 +64,7 @@ function reply(response: ServerResponse, status: number, body: unknown) {
 }
 
 function invalid(message: string): never {
-  throw new MurmError(ERROR_CODES.INVALID_CONTRACT, message);
+  throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, message);
 }
 
 export async function createCoreBridge({ runtimeId, configuration, getAgent, registrations, serviceTimeoutMs = 30_000, onOwned, recordService, traceService, callback }: BridgeOptions) {
@@ -121,14 +121,14 @@ export async function createCoreBridge({ runtimeId, configuration, getAgent, reg
     const live = () => {
       const agent = getAgent(agentId);
       if (closing || !agentId || tokens.get(token) !== agentId || !agent || agent.unavailable || !['idle', 'running'].includes(agent.status)) {
-        throw new MurmError('NOT_ALLOWED', 'Bridge caller is unavailable');
+        throw new AnySwarmError('NOT_ALLOWED', 'Bridge caller is unavailable');
       }
       return agent;
     };
     try {
       // Health also supports starting Agents while the backend is assembling.
       const agent = agentId && getAgent(agentId);
-      if (closing || !agent || agent.unavailable || ['exited', 'closing', 'closed'].includes(agent.status)) throw new MurmError('NOT_ALLOWED', 'Bridge caller is unavailable');
+      if (closing || !agent || agent.unavailable || ['exited', 'closing', 'closed'].includes(agent.status)) throw new AnySwarmError('NOT_ALLOWED', 'Bridge caller is unavailable');
       if (request.method === 'GET' && request.url === '/health') {
         request.resume(); reply(response, 200, { ok: true, runtimeId, agentId }); return;
       }
@@ -160,7 +160,7 @@ export async function createCoreBridge({ runtimeId, configuration, getAgent, reg
             operation: body.operation, operation_id: body.operation_id, input: {}, startedAt: new Date().toISOString() };
           traceService?.({ ...trace, phase: 'started' });
         }
-        if (!manifest) throw new MurmError('NOT_ALLOWED', 'Service is unavailable to this Profile');
+        if (!manifest) throw new AnySwarmError('NOT_ALLOWED', 'Service is unavailable to this Profile');
         reply(response, 200, { ok: true, result: manifest }); return;
       }
       accessVersion = current.accessVersion;
@@ -171,7 +171,7 @@ export async function createCoreBridge({ runtimeId, configuration, getAgent, reg
         input: Object.hasOwn(body, 'payload') ? body.payload : {}, startedAt: new Date().toISOString() };
       traceService?.({ ...trace, phase: 'started' });
       const registration = registrations.get(body.service_id);
-      if (!registration || !allows(current.services, body.service_id, body.operation)) throw new MurmError('NOT_ALLOWED', 'Profile does not authorize this Service operation');
+      if (!registration || !allows(current.services, body.service_id, body.operation)) throw new AnySwarmError('NOT_ALLOWED', 'Profile does not authorize this Service operation');
       remoteWrite = registration.manifest.endpoint.transport === 'http-json' &&
         registration.manifest.capabilities.some(item => item.operation === body!.operation && item.side_effect === 'write');
       const binding = Object.hasOwn(current.bindings ?? {}, body.service_id) && typeof current.bindings![body.service_id] === 'string'
@@ -194,7 +194,7 @@ export async function createCoreBridge({ runtimeId, configuration, getAgent, reg
           const latest=live();
           if (latest.profile !== caller.profile || !allows(latest.services, body!.service_id, body!.operation)
             || latest.accessGeneration?.(body!.service_id, body!.operation) !== generation) {
-            throw new MurmError('NOT_ALLOWED', 'Service caller authority was revoked');
+            throw new AnySwarmError('NOT_ALLOWED', 'Service caller authority was revoked');
           }
         } }, serviceTimeoutMs);
       trackCompletion(registration.manifest.id, invocation.then(() => {}, () => {}));
@@ -251,7 +251,7 @@ export async function createCoreBridge({ runtimeId, configuration, getAgent, reg
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
         if (!onOwned) void close().catch(() => {});
-        reject(new MurmError(ERROR_CODES.SERVICE_TIMEOUT, 'Bridge listener startup timed out'));
+        reject(new AnySwarmError(ERROR_CODES.SERVICE_TIMEOUT, 'Bridge listener startup timed out'));
       }, WAIT_TIMEOUT_MS);
       const onError = (error: Error) => { clearTimeout(timer); reject(error); };
       server.once('error', onError);
@@ -282,17 +282,17 @@ export async function createCoreBridge({ runtimeId, configuration, getAgent, reg
     credentialsForAgent(agentId: string, restoredToken?: string) {
       const agent = getAgent(agentId);
       if (closing || !agent || agent.unavailable || ['exited', 'closing', 'closed'].includes(agent.status)) {
-        throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Bridge credentials require a live Agent');
+        throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Bridge credentials require a live Agent');
       }
       let token = agentTokens.get(agentId);
       if (!token) {
         token = restoredToken ?? randomBytes(32).toString('hex');
-        if (!/^[a-f0-9]{64}$/.test(token) || tokens.has(token)) throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Bridge control identity is invalid');
+        if (!/^[a-f0-9]{64}$/.test(token) || tokens.has(token)) throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Bridge control identity is invalid');
         agentTokens.set(agentId, token);
         tokens.set(token, agentId);
       }
-      return { environment: { MURM_BRIDGE_URL: publicUrl, MURM_BRIDGE_CONTRACT_VERSION: '2' },
-        secretEnvironment: { MURM_BRIDGE_TOKEN: token } };
+      return { environment: { ANYSWARM_BRIDGE_URL: publicUrl, ANYSWARM_BRIDGE_CONTRACT_VERSION: '2' },
+        secretEnvironment: { ANYSWARM_BRIDGE_TOKEN: token } };
     },
     revokeAgent(agentId: string, { abortActive = false } = {}) {
       const token = agentTokens.get(agentId);

@@ -10,7 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { performance, monitorEventLoopDelay } from 'node:perf_hooks';
 import { ConnectionConfig, SandboxApiException, SandboxManager } from '@alibaba-group/opensandbox';
-import { createRuntime, createSandbox, ServiceRegistry, createInProcessAdapter } from '@luna-shi/murm';
+import { createRuntime, createSandbox, ServiceRegistry, createInProcessAdapter } from '@luna-shi/anyswarm';
 import { streamResponse } from '../../scripts/local-setup-upstream.js';
 import { checkLedger } from './check-ledger.js';
 import { finishCleanup } from './cleanup.js';
@@ -31,7 +31,7 @@ function plan(manifest: any) {
   assert.match(manifest.workerImage, digestReference);
   assert.equal(manifest.executor, 'pi', 'This fixture exercises actual Pi 1.3.0');
   assert.equal(manifest.executorVersion, '1.3.0');
-  assert.equal(manifest.workerProtocol, 'murm-core-v2');
+  assert.equal(manifest.workerProtocol, 'anyswarm-core-v2');
   assert.match(manifest.deploymentId, /^[A-Za-z0-9_.:-]{1,128}$/);
   assert.ok(typeof manifest.seed === 'string' && manifest.seed.length >= 16 && manifest.seed.length <= 256);
   for (const field of ['lifecycleUrl', 'runtimePublicUrl']) {
@@ -66,7 +66,7 @@ function plan(manifest: any) {
   const manifestSha256 = sha256(JSON.stringify(parameters));
   return { schemaVersion: 1, status: 'not-run', tier: manifest.tier, steadyMs, cadenceMs, metricRounds, steadyRounds, churnWaves,
     minimumModelRequests, declaredMaximumModelRequests: manifest.maxModelRequests, maximumComputeHours: computeHours, manifestSha256,
-    execution: 'Requires --execute, an explicit owner approval bound to this hash, and MURM_CLUSTER_EXECUTION_APPROVAL equal to this hash' };
+    execution: 'Requires --execute, an explicit owner approval bound to this hash, and ANYSWARM_CLUSTER_EXECUTION_APPROVAL equal to this hash' };
 }
 
 async function command(file: string, args: string[], signal?: AbortSignal) {
@@ -92,7 +92,7 @@ async function preflight(manifest: any, planned: ReturnType<typeof plan>) {
   assert.equal(manifest.authorization?.approved, true, 'Explicit owner experiment approval is required');
   assert.ok(typeof manifest.authorization.source === 'string' && manifest.authorization.source && !manifest.authorization.source.includes('REPLACE'));
   assert.equal(manifest.authorization.approvedManifestSha256, planned.manifestSha256);
-  assert.equal(process.env.MURM_CLUSTER_EXECUTION_APPROVAL, planned.manifestSha256, 'Explicit execution hash must match the reviewed manifest');
+  assert.equal(process.env.ANYSWARM_CLUSTER_EXECUTION_APPROVAL, planned.manifestSha256, 'Explicit execution hash must match the reviewed manifest');
   assert.ok(Date.parse(manifest.authorization.expiresAt) >= Date.now() + manifest.maxDurationMs, 'Approval must cover the declared run and cleanup window');
   assert.ok(process.env.OPEN_SANDBOX_API_KEY, 'Resolve the API key through the private environment');
   const [bomBytes, siteBytes, inventoryBytes, vmBytes] = await Promise.all(['bomPath', 'sitePath', 'clusterInventoryPath', 'workerVmEvidencePath'].map(field => readFile(resolve(manifest[field]))));
@@ -103,8 +103,8 @@ async function preflight(manifest: any, planned: ReturnType<typeof plan>) {
   assert.equal(bom.opensandbox.sourceCommit, 'db708c218771a8d311356f0e96552c15df6e097a');
   assert.equal(bom.opensandbox.sdk, '@alibaba-group/opensandbox@1.2.1');
   assert.equal(site.workerImage, manifest.workerImage);
-  assert.equal(bom.murm.workerProtocol, manifest.workerProtocol);
-  assert.equal(bom.murm.piVersion, manifest.executorVersion);
+  assert.equal(bom.anyswarm.workerProtocol, manifest.workerProtocol);
+  assert.equal(bom.anyswarm.piVersion, manifest.executorVersion);
   assert.equal(site.trustedPrivateNetwork, true);
   assert.ok(inventory.nodes?.length >= 2 && inventory.kubernetes && inventory.cni?.length);
   assert.ok(Date.now() - Date.parse(inventory.observedAt) < 24 * 3_600_000, 'Refresh target cluster inventory within 24 hours');
@@ -140,7 +140,7 @@ async function preflight(manifest: any, planned: ReturnType<typeof plan>) {
     readFile(new URL(import.meta.url)), readFile(new URL('../../scripts/local-setup-upstream.js', import.meta.url)),
     readFile(new URL('./cleanup.js', import.meta.url)),
   ]);
-  return { site, vm, nodeSelector, hashes: { bom: sha256(bomBytes), site: sha256(siteBytes), inventory: sha256(inventoryBytes), vmEvidence: sha256(vmBytes), executable: sha256(runnerBytes), responsesFixture: sha256(fixtureBytes), cleanup: sha256(cleanupBytes), workdirFixture: sha256('murm-kubernetes-capacity-v1') }, capacity };
+  return { site, vm, nodeSelector, hashes: { bom: sha256(bomBytes), site: sha256(siteBytes), inventory: sha256(inventoryBytes), vmEvidence: sha256(vmBytes), executable: sha256(runnerBytes), responsesFixture: sha256(fixtureBytes), cleanup: sha256(cleanupBytes), workdirFixture: sha256('anyswarm-kubernetes-capacity-v1') }, capacity };
 }
 
 async function boundedMap<T>(items: T[], concurrency: number, action: (item: T, index: number) => Promise<void>, signal?: AbortSignal) {
@@ -176,7 +176,7 @@ async function execute(manifest: any, planned: ReturnType<typeof plan>) {
     faultMatrix: { status: 'not-run', reason: 'Run the separate approved crash, partition and retention protocol before closing #273' },
     costs: { currency: 'USD', estimatedCostUsd: manifest.budget.estimatedCostUsd, maxCostUsd: manifest.budget.maxCostUsd },
     diagnosticsUnavailable: ['Measured Worker/Pi/egress peak usage; declared requests are reservations, not empirical peak evidence'],
-    controllerLocation: { nodeName: process.env.MURM_RUNTIME_NODE_NAME ?? null, hostname: process.env.HOSTNAME ?? null },
+    controllerLocation: { nodeName: process.env.ANYSWARM_RUNTIME_NODE_NAME ?? null, hostname: process.env.HOSTNAME ?? null },
     metricMethod: { control: 'Public Runtime method return after authoritative Worker acknowledgement, including queueing; unknown and timeout count as failure',
       event: 'Monotonic Runtime probe roundtrip through the ordinary Worker event channel and committed cursor', percentile: 'nearest rank', clock: 'Controller monotonic clock' } };
   const loop = monitorEventLoopDelay({ resolution: 20 });
@@ -268,9 +268,9 @@ ${round ? `assert.equal(peerDigest, ${JSON.stringify(expectedDigest(peer, round 
 let pid = process.ppid; let observed = false;
 for (let n=0; n<16 && pid>1; n++) { const stat=fs.readFileSync('/proc/'+pid+'/stat','utf8'); const name=stat.slice(stat.indexOf('(')+1,stat.lastIndexOf(')')); const argv=fs.readFileSync('/proc/'+pid+'/cmdline','utf8'); if (['pi','pi-rpc'].includes(name) || argv.includes('/pi-coding-agent/') || argv.includes('/.bin/pi')) {observed=true; break;} pid=Number(stat.slice(stat.lastIndexOf(')')+2).split(' ')[1]); }
 assert.ok(observed, 'Actual Pi ancestor must execute the controlled tool');
-assert.equal(JSON.parse(fs.readFileSync('/opt/murm/executor/node_modules/@earendil-works/pi-coding-agent/package.json','utf8')).version, '1.3.0');
+assert.equal(JSON.parse(fs.readFileSync('/opt/anyswarm/executor/node_modules/@earendil-works/pi-coding-agent/package.json','utf8')).version, '1.3.0');
 const proof = {slot:${slot}, round:${round}, digest, peerDigest, executorObserved:observed}; fs.writeFileSync('proof.json', JSON.stringify(proof)); console.log(JSON.stringify(proof));`;
-            item = { type: 'function_call', id: `fc_${callId}`, call_id: callId, name: 'bash', arguments: JSON.stringify({ command: `node --input-type=module <<'MURM_CAPACITY'\n${code}\nMURM_CAPACITY`, timeout: 25 }) };
+            item = { type: 'function_call', id: `fc_${callId}`, call_id: callId, name: 'bash', arguments: JSON.stringify({ command: `node --input-type=module <<'ANYSWARM_CAPACITY'\n${code}\nANYSWARM_CAPACITY`, timeout: 25 }) };
           } else {
             const proof = JSON.parse(returned.output.trim());
             assert.equal(proof.slot, slot); assert.equal(proof.round, round); assert.equal(proof.digest, expectedDigest(slot, round)); assert.equal(proof.executorObserved, true);
@@ -289,7 +289,7 @@ const proof = {slot:${slot}, round:${round}, digest, peerDigest, executorObserve
       runtime = await createRuntime({ sandbox: createSandbox({ endpoint: manifest.lifecycleUrl, apiKey: process.env.OPEN_SANDBOX_API_KEY, egressMode: 'dns+nft', timeoutSeconds: 300,
         resourceRequests: { cpu: `${manifest.agentCpuMilli}m`, memory: `${manifest.agentMemoryMiB}Mi` }, resourceLimits: { cpu: `${manifest.agentCpuMilli}m`, memory: `${manifest.agentMemoryMiB}Mi` } }),
         executor: 'pi', maxAgents: manifest.tier, outputDir: waveOutput, services,
-        persistence: { deploymentId: manifest.deploymentId, contract: 'murm-kubernetes-capacity-v1', retainForMs: manifest.retentionMs },
+        persistence: { deploymentId: manifest.deploymentId, contract: 'anyswarm-kubernetes-capacity-v1', retainForMs: manifest.retentionMs },
         operationLimits: { prepare: manifest.createConcurrency, stop: manifest.createConcurrency, transfer: manifest.exportConcurrency, queued: manifest.tier + 32, waitMs: 60_000 },
         connection: { bindHost: manifest.runtimeBindHost, bindPort: manifest.runtimeBindPort, publicUrl: manifest.runtimePublicUrl, modelGateway: { maxRequests: manifest.maxModelRequests, maxOutputTokens: 128, requestTimeoutMs: 30_000 } },
         models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: `http://127.0.0.1:${(upstream.address() as any).port}/v1/responses`, headers: {} } } },

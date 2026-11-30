@@ -2,17 +2,17 @@
 ---
 
 <canvas
-  class="murm-sky-canvas"
-  data-murm-sky
+  class="anyswarm-sky-canvas"
+  data-anyswarm-sky
   aria-hidden="true"
 ></canvas>
 
 <script is:inline>
-  (function initBoidsMurmuration() {
-    if (window.__murmBoidsInit) return;
-    window.__murmBoidsInit = true;
+  (function initFlockCanvas() {
+    if (window.__anyswarmBoidsInit) return;
+    window.__anyswarmBoidsInit = true;
 
-    const canvas = document.querySelector('[data-murm-sky]');
+    const canvas = document.querySelector('[data-anyswarm-sky]');
     const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
     if (!canvas || !ctx) return;
 
@@ -307,7 +307,7 @@
     }
 
     function syncToggleButtons() {
-      document.querySelectorAll('[data-murm-toggle]').forEach((btn) => {
+      document.querySelectorAll('[data-anyswarm-toggle]').forEach((btn) => {
         btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
         btn.setAttribute('title', paused ? 'Resume flock' : 'Pause flock');
       });
@@ -316,7 +316,7 @@
     document.addEventListener('click', (e) => {
       const target = e.target;
       if (!(target instanceof Element)) return;
-      if (target.closest('[data-murm-toggle]')) {
+      if (target.closest('[data-anyswarm-toggle]')) {
         paused = !paused;
         syncToggleButtons();
       }

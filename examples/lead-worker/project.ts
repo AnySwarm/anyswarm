@@ -1,7 +1,7 @@
 import {
   createSandbox, type CreateRuntimeOptions, type SandboxConfig, type Harness,
   ProjectPreflightError, checkGitProject, observeProjectRuntime, projectConfiguration,
-} from '@luna-shi/murm';
+} from '@luna-shi/anyswarm';
 import { runLeadWorker } from './harness/index.js';
 import { deployDynamicContainer } from './dynamic-container.js';
 import { leadWorkerConfig } from './project-config.js';
@@ -14,8 +14,8 @@ const leadWorker = {
   async run(context) {
     const config = await projectConfiguration<Config>(context, async () => ({ default: {
       ...leadWorkerConfig(),
-      team: process.env.MURM_LEAD_WORKER_TEAM,
-      checkingImage: process.env.MURM_LEAD_WORKER_CHECKING_IMAGE,
+      team: process.env.ANYSWARM_LEAD_WORKER_TEAM,
+      checkingImage: process.env.ANYSWARM_LEAD_WORKER_CHECKING_IMAGE,
     } }));
     const { team = 'static' } = config;
     if ((team !== 'static' && team !== 'dynamic') ||

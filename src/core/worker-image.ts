@@ -2,25 +2,29 @@ import { readFileSync } from 'node:fs';
 import { selectExecutorDriver } from './sandbox/executor-driver.js';
 import type { ExecutorSelection } from './executor-adapter.js';
 
-export const WORKER_IMAGE_REPOSITORY = 'ghcr.io/luna-shi/murm-worker';
-export const WORKER_PROTOCOL = 'murm-core-v2';
+export const WORKER_PROTOCOL = 'anyswarm-core-v2';
 export const WORKER_PI_VERSION = '1.3.0';
 
 function readPackageVersion(): string {
   for (const relative of ['../../package.json', '../../../package.json']) {
     try {
       const parsed = JSON.parse(readFileSync(new URL(relative, import.meta.url), 'utf8')) as { name?: string; version?: string };
-      if (parsed.name === '@luna-shi/murm' && typeof parsed.version === 'string' && parsed.version) {
+      if (parsed.name === '@luna-shi/anyswarm' && typeof parsed.version === 'string' && parsed.version) {
         return parsed.version;
       }
     } catch {
       // Try the compiled dist/src/core -> package root path next.
     }
   }
-  return '0.2.0';
+  return '0.4.0';
 }
 
 export const PACKAGE_VERSION = readPackageVersion();
+
+// The v0.4.0 Worker was published before the organization transfer.
+export const WORKER_IMAGE_REPOSITORY = PACKAGE_VERSION === '0.4.0'
+  ? 'ghcr.io/luna-shi/anyswarm-worker'
+  : 'ghcr.io/anyswarm/anyswarm-worker';
 
 /**
  * OpenSandbox Worker image tag for the combined release image.

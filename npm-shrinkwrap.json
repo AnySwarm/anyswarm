@@ -1,12 +1,12 @@
 {
-  "name": "@luna-shi/murm",
-  "version": "0.2.0",
+  "name": "@luna-shi/anyswarm",
+  "version": "0.4.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
-      "name": "@luna-shi/murm",
-      "version": "0.2.0",
+      "name": "@luna-shi/anyswarm",
+      "version": "0.4.0",
       "license": "MIT",
       "dependencies": {
         "@alibaba-group/opensandbox": "1.2.1",
@@ -14,7 +14,7 @@
         "js-tiktoken": "1.0.21"
       },
       "bin": {
-        "murm": "dist/scripts/murm.js",
+        "anyswarm": "dist/scripts/anyswarm.js",
         "swarm": "dist/scripts/swarm.js"
       },
       "devDependencies": {

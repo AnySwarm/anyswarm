@@ -1,6 +1,6 @@
 # Third-party notices
 
-The terms in [LICENSE](../LICENSE) cover murm's original code and documentation. The following incorporated materials carry their own notices and terms.
+The terms in [LICENSE](../LICENSE) cover AnySwarm's original code and documentation. The following incorporated materials carry their own notices and terms.
 
 | Material | License and provenance |
 | --- | --- |

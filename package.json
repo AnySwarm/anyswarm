@@ -1,6 +1,6 @@
 {
-  "name": "@luna-shi/murm",
-  "version": "0.2.0",
+  "name": "@luna-shi/anyswarm",
+  "version": "0.4.0",
   "publishConfig": {
     "access": "public"
   },
@@ -9,12 +9,12 @@
   "description": "Build and run custom multi-agent collaboration with isolated coding agents.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LuNa-shi/murm.git"
+    "url": "git+https://github.com/AnySwarm/anyswarm.git"
   },
   "bugs": {
-    "url": "https://github.com/LuNa-shi/murm/issues"
+    "url": "https://github.com/AnySwarm/anyswarm/issues"
   },
-  "homepage": "https://luna-shi.github.io/murm/",
+  "homepage": "https://anyswarm.github.io/anyswarm/",
   "exports": {
     ".": {
       "types": "./dist/src/core/index.d.ts",
@@ -66,7 +66,7 @@
     "js-tiktoken": "1.0.21"
   },
   "bin": {
-    "murm": "dist/scripts/murm.js",
+    "anyswarm": "dist/scripts/anyswarm.js",
     "swarm": "dist/scripts/swarm.js"
   },
   "devDependencies": {

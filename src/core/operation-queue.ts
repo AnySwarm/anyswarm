@@ -1,4 +1,4 @@
-import { MurmError, ERROR_CODES } from '../errors.js';
+import { AnySwarmError, ERROR_CODES } from '../errors.js';
 
 export interface OperationLimits {
   prepare?: number;
@@ -16,7 +16,7 @@ export function operationLimits(input: OperationLimits = {}) {
     const value = limits[key as keyof typeof limits];
     if (!(key === 'prepare' || key === 'stop' || key === 'renew' || key === 'reconcile' || key === 'transfer' || key === 'queued' || key === 'waitMs') ||
         !Number.isSafeInteger(value) || value < 1 || value > (key === 'waitMs' ? 600_000 : 4096)) {
-      throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Invalid Runtime operation limits');
+      throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Invalid Runtime operation limits');
     }
   }
   return limits;
@@ -32,7 +32,7 @@ export function operationQueue(concurrency: number, maximumQueued: number, waitM
     async run<T>(work: () => Promise<T>, signal?: AbortSignal): Promise<T> {
       signal?.throwIfAborted();
       if (active >= concurrency) {
-        if (waiting.size >= maximumQueued) throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE,
+        if (waiting.size >= maximumQueued) throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE,
           'Runtime operation queue is full', {}, { retryable: true });
         await new Promise<void>((resolve, reject) => {
           function cleanup() {
@@ -51,7 +51,7 @@ export function operationQueue(concurrency: number, maximumQueued: number, waitM
           }
           const timer = setTimeout(() => {
             cleanup();
-            reject(new MurmError(ERROR_CODES.SERVICE_TIMEOUT, 'Runtime operation queue wait expired', {}, { retryable: true }));
+            reject(new AnySwarmError(ERROR_CODES.SERVICE_TIMEOUT, 'Runtime operation queue wait expired', {}, { retryable: true }));
           }, waitMs);
           waiting.add(admit);
           signal?.addEventListener('abort', abort, { once: true });

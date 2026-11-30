@@ -21,7 +21,7 @@ This is a development benchmark run explicitly from a source checkout. [Reposito
 | TaskPool | The host seeds parser, formatter and integration Tasks. The integrator publishes source as Material attachments. The host checks the actual producer and consumer Executions, source hashes and `integration` consumption record. This runner gives each Task a cap equal to the configured work window. The outer window stops model traffic and candidate writes at the common deadline. |
 | PeerMesh | Two contributors start together. The host merges their pinned PR heads, then dispatches the integrator on the resulting main. The host checks Board publication and read order, fixed Git revisions and source bytes incorporated by the integrator. |
 
-The three registered Kimi K3 runs used an earlier revision and each reached its 30-minute deadline without an archive. Subagents delivered child results. TaskPool repeatedly expired at the previous 60-second Task limit. PeerMesh merged the first contribution and never reached the integrator. The version-bound report retains these outcomes and the cleanup evidence. [Issue #209](https://github.com/LuNa-shi/murm/issues/209) · [Formal results](https://github.com/LuNa-shi/murm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-programbench-pastel.md)
+The three registered Kimi K3 runs used an earlier revision and each reached its 30-minute deadline without an archive. Subagents delivered child results. TaskPool repeatedly expired at the previous 60-second Task limit. PeerMesh merged the first contribution and never reached the integrator. The version-bound report retains these outcomes and the cleanup evidence. [Issue #209](https://github.com/AnySwarm/anyswarm/issues/209) · [Formal results](https://github.com/AnySwarm/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-programbench-pastel.md)
 
 ## Prepare a local Worker
 
@@ -38,12 +38,12 @@ docker tag "$cleanroom@$cleanroom_digest" "$cleanroom:task_cleanroom_v6"
 
 docker build -f deploy/worker/Dockerfile \
   --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
-  -t murm-programbench-base:local .
-docker build -t murm-programbench-pastel:local benchmarks/programbench-pastel
-worker=$(docker image inspect murm-programbench-pastel:local --format '{{.Id}}')
+  -t anyswarm-programbench-base:local .
+docker build -t anyswarm-programbench-pastel:local benchmarks/programbench-pastel
+worker=$(docker image inspect anyswarm-programbench-pastel:local --format '{{.Id}}')
 ```
 
-The Worker recipe installs only the reference executable and public documentation from the cleanroom image. Core supplies the Agent network grants. The test data stay in the host evaluator. The Worker has no provider credentials. OpenSandbox defaults to `http://127.0.0.1:8080/v1`, with `127.0.0.1` as endpoint host and `172.17.0.1` as the container-reachable host address. Export `MURM_CORE_TEST_LIFECYCLE_URL`, `MURM_CORE_TEST_ENDPOINT_HOST`, `MURM_CORE_TEST_ADVERTISE_HOST` or `MURM_CORE_TEST_API_KEY` if the provider requires different values.
+The Worker recipe installs only the reference executable and public documentation from the cleanroom image. Core supplies the Agent network grants. The test data stay in the host evaluator. The Worker has no provider credentials. OpenSandbox defaults to `http://127.0.0.1:8080/v1`, with `127.0.0.1` as endpoint host and `172.17.0.1` as the container-reachable host address. Export `ANYSWARM_CORE_TEST_LIFECYCLE_URL`, `ANYSWARM_CORE_TEST_ENDPOINT_HOST`, `ANYSWARM_CORE_TEST_ADVERTISE_HOST` or `ANYSWARM_CORE_TEST_API_KEY` if the provider requires different values.
 
 PeerMesh also requires Docker images for Git, messaging, database and Board. Pull the first three by their pinned digest. The runner resolves those references to local image IDs. Build the Board from the existing pinned submodule and pass its local image ID.
 
@@ -52,13 +52,13 @@ docker pull docker.gitea.com/gitea@sha256:538658de667c5d098a274f2f63aa6ec891d88f
 docker pull mysql@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902
 docker pull mattermost/mattermost-team-edition@sha256:eadc42c1fefbe9837aa628ff3005c1ed7f08df6ecc372d2b549b7fc75736cb41
 git submodule update --init third_party/agensh
-docker build -t murm-programbench-board:local third_party/agensh/board-service
-export PROGRAMBENCH_BOARD_IMAGE=$(docker image inspect murm-programbench-board:local --format '{{.Id}}')
+docker build -t anyswarm-programbench-board:local third_party/agensh/board-service
+export PROGRAMBENCH_BOARD_IMAGE=$(docker image inspect anyswarm-programbench-board:local --format '{{.Id}}')
 ```
 
 ## Run local verification
 
-The benchmark runs its TypeScript source directly with Node. Build murm first so the drivers can import `dist/`. Its separate TypeScript check and run-window tests are opt-in.
+The benchmark runs its TypeScript source directly with Node. Build AnySwarm first so the drivers can import `dist/`. Its separate TypeScript check and run-window tests are opt-in.
 
 ```sh
 ./node_modules/.bin/tsc --project benchmarks/programbench-pastel/tsconfig.json

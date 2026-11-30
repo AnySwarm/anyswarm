@@ -2,7 +2,7 @@
 
 > Project-specific workflow · Updated: 2026-11-26
 
-The default engineering procedure is defined by the [installed Matt Pocock engineering skills](https://github.com/mattpocock/skills/tree/main/skills/engineering). This file adds only murm-specific context and verification boundaries. [AGENTS.md](../../AGENTS.md) defines human/Agent autonomy and permissions.
+The default engineering procedure is defined by the [installed Matt Pocock engineering skills](https://github.com/mattpocock/skills/tree/main/skills/engineering). This file adds only anyswarm-specific context and verification boundaries. [AGENTS.md](../../AGENTS.md) defines human/Agent autonomy and permissions.
 
 ## Current baseline and intended changes
 
@@ -30,14 +30,31 @@ the compiled entry points under `dist/scripts/`. See
 
 [CI](../../.github/workflows/ci.yml) runs on PRs targeting `main` and pushes to
 `main`. It uses Linux and Node.js 24. A newer push to a PR cancels the previous
-run for that PR. Its jobs are `Core CI`, `Trace Viewer CI` and `Website CI`. Branch protection
-is configured separately in GitHub; the workflow itself does not establish
-those settings. The owner approves merges.
+run for that PR. GitHub requires `Core CI`, `Website CI`, and a PR for updates to `main`. The
+[merge ruleset](https://github.com/AnySwarm/anyswarm/rules/28373790) allows only
+`LuNa-shi` to merge into `main`. The
+[CI ruleset](https://github.com/AnySwarm/anyswarm/rules/28146126) applies to the
+owner as well. Collaborators with write access can push feature branches and open PRs.
 
-**Core CI** checks the PR's whitespace, installs locked dependencies, runs
-`npm run typecheck` and runs `npm test`, including the architecture check. To
-reproduce the cold-cache sequence from the repository root, use a fresh cache
-and install the packed Core in a temporary consumer before running tests.
+The workflow checks PR whitespace and compares both sides of the change. From a
+checkout at the revision under test, run `bash .github/ci-scope.sh <base-commit>`
+to see the jobs it selects. An unavailable base or an unknown path selects full
+coverage.
+
+| Changed inputs | Checks |
+| --- | --- |
+| README, internal Markdown or architecture inventory | Generated references and repository links |
+| Website, bilingual guides or documentation images | Generated references, repository links and website build |
+| Website installer, install command or either Quickstart | Website build, focused installer tests and documentation checks |
+| Core, tests, workflow or other inputs | Typecheck, full tests, generated references, repository links and website build |
+
+The full suite runs on three parallel Core runners, including the Viewer reader
+and server tests and the installed-package test. Each runner executes its
+assigned files serially. Local `npm test` still runs every
+test file in one process per file with concurrency set to one.
+
+To reproduce the full cold-cache sequence from the repository root, use a fresh
+cache and install the packed Core in a temporary consumer before running tests.
 
 ```sh
 (
@@ -49,6 +66,8 @@ and install the packed Core in a temporary consumer before running tests.
   npm run typecheck
   npm pack --loglevel=error --pack-destination "$package_dir"
   npm install --prefix "$package_dir/consumer" --prefer-offline --omit=dev --ignore-scripts --no-audit --no-fund "$package_dir"/*.tgz
+  tar -xzf "$package_dir"/*.tgz -C "$package_dir" package/examples/harness-session/package.json
+  npm install --prefix "$package_dir/package/examples/harness-session" --prefer-offline --no-save --ignore-scripts --no-audit --no-fund "$package_dir"/*.tgz
   npm test
 )
 ```
@@ -58,10 +77,9 @@ an offline installation of the packed Core needs. The temporary consumer seeds
 that metadata in the same cache used by the tests. The package tests still
 install offline.
 
-**Trace Viewer CI** runs the compiled Viewer reader and server tests from the root
-package. The full Core suite also includes them. For **Website CI**,
+For **Website CI**,
 run `npm ci` inside `website/`, then
-`BASE_PATH=/murm SITE_URL=https://luna-shi.github.io npm run build`. The job
+`BASE_PATH=/anyswarm SITE_URL=https://anyswarm.github.io npm run build`. The job
 checks for both `dist/index.html` and `dist/zh/index.html`. The Pages workflow
 deploys the merged site separately.
 
@@ -69,19 +87,22 @@ deploys the merged site separately.
 
 Run the [Release workflow](../../.github/workflows/release.yml) manually to verify a
 candidate and download the two tarball filenames and their SHA-256 checksums from
-the workflow artifact. Manual runs only verify. After the source repository is
-public and the release owner approves the tested revision, push a
-`v<version>` tag for the matching stable package version.
+the workflow artifact. The verifier installs the exact tarball through the website installer outside the checkout. It runs local setup, the README Quickstart with a controlled model, and the first SDK Harness through the SDK, JSONL RPC and foreground CLI. The README test checks actual file-tool bytes, CLI and installed Viewer agreement, and Sandbox deletion. Manual runs only verify. After the source repository is
+public and the release owner approves the tested revision, `LuNa-shi` pushes a
+`v<version>` tag for the matching stable package version under the
+[version-tag ruleset](https://github.com/AnySwarm/anyswarm/rules/28373821).
 
-The tag run pushes the versioned GHCR Worker image and checks that an
-unauthenticated client can read its manifest. For the first release, open the
-`murm-worker` container package settings after the initial image push and set
-its visibility to **Public**. Rerun the failed publish job if the first
-anonymous check has already failed. The package settings and the repository
-visibility are independent.
+The tag run pushes versioned Worker images to `ghcr.io/anyswarm/anyswarm-worker`
+and verifies anonymous access before publishing the tarballs. The organization
+must allow container package creation. When the first push creates the package,
+an organization owner sets the package visibility to **Public** and reruns the
+publish job if its anonymous check failed. If the package already exists, give
+the transferred repository write access in the package's Actions access
+settings. The published v0.4.0 SDK and images remain available at their original
+artifact names and registry references.
 
 The job uploads the verified versioned tarball, the byte-identical
-`luna-shi-murm.tgz` alias and `SHA256SUMS` to the tagged Release before
+`luna-shi-anyswarm.tgz` alias and `SHA256SUMS` to the tagged Release before
 publishing it. An older stable tag can still be published as a pinned Release.
 The job promotes the versioned Worker to `:latest` when that tag is
 GitHub's latest Release. The CI-provided GitHub token handles both publications.
@@ -92,7 +113,7 @@ The website renders `docs/en/` and `docs/zh/` directly. Write relative Markdown 
 
 Keep the current architecture explanation beside its implementation. The SDK guide introduces a runnable workflow; API pages describe public exports; architecture chapters explain ownership, call order, state, failures and cleanup. Source links support these explanations. Avoid importing an internal helper in an example advertised as an installed SDK consumer.
 
-## murm verification and synchronization
+## AnySwarm verification and synchronization
 
 - Keep exact commit, environment, provider/model, checker and input identities for substantive evidence. Do not silently change the approved Issue, fixtures, acceptance thresholds or experiment budget.
 - Use Kimi K3 (`PI_PROVIDER=kimi_proxy`, `PI_MODEL=k3`) by default for real Agent tests during development. When a formal experiment or acceptance run pins a different model, use the approved configuration for that run.

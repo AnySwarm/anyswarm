@@ -10,7 +10,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) return { url: new URL('./fixtures/core-agent-service-backend.js', import.meta.url).href, shortCircuit: true };
   return next(specifier, context);
 } });
-const { createRuntime } = await import('@luna-shi/murm'); hooks.deregister();
+const { createRuntime } = await import('@luna-shi/anyswarm'); hooks.deregister();
 async function setup(t, options = {}) {
   transport.reset();
   const outputDir = await mkdtemp(join(tmpdir(), 'agent-service-'));
@@ -22,7 +22,7 @@ async function setup(t, options = {}) {
   const parent = await runtime.spawn({ profile: 'parent', requestId: 'parent', secretEnv: { PARENT_SECRET: 'private-parent' }, bindings: { agent: 'parent-account' } });
   const call = async (operation, payload, id = 'fixed', caller = parent.id) => {
     const credentials = transport.spawns.get(caller).credentials;
-    const response = await fetch(transport.url + '/call', { method: 'POST', headers: { authorization: `Bearer ${credentials.secretEnvironment.MURM_BRIDGE_TOKEN}` }, body: JSON.stringify({ service_id: 'agent', operation, operation_id: id, payload }) });
+    const response = await fetch(transport.url + '/call', { method: 'POST', headers: { authorization: `Bearer ${credentials.secretEnvironment.ANYSWARM_BRIDGE_TOKEN}` }, body: JSON.stringify({ service_id: 'agent', operation, operation_id: id, payload }) });
     return response.json();
   };
   return { runtime, parent, call, outputDir };

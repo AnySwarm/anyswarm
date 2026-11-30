@@ -14,11 +14,11 @@ async function fixture(t) {
   const requests: { path: string; epoch: string | string[] | undefined }[] = [];
   let loseTakeoverResponse = false;
   const server = createServer(async (request, response) => {
-    if (request.headers.authorization !== 'Bearer ingress-route' || request.headers['x-murm-worker-token'] !== 'private-worker') {
+    if (request.headers.authorization !== 'Bearer ingress-route' || request.headers['x-anyswarm-worker-token'] !== 'private-worker') {
       response.writeHead(401).end('{}'); return;
     }
     const path = new URL(request.url!, 'http://fixture').pathname;
-    requests.push({ path, epoch: request.headers['x-murm-controller-epoch'] });
+    requests.push({ path, epoch: request.headers['x-anyswarm-controller-epoch'] });
     const send = value => response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ result: value }));
     try {
       if (path === '/prefix/worker/core/contract') {
@@ -36,14 +36,14 @@ async function fixture(t) {
         if (loseTakeoverResponse) { loseTakeoverResponse = false; response.destroy(); return; }
         send(receipt); return;
       }
-      controls.assertEpoch(Number(request.headers['x-murm-controller-epoch']));
+      controls.assertEpoch(Number(request.headers['x-anyswarm-controller-epoch']));
       if (path.endsWith('/core/events')) {
         const owner = new AbortController();
         response.on('close', () => owner.abort());
         send(await events.poll(input, owner.signal)); return;
       }
       if (path.endsWith('/rpc')) {
-        send(await controls.run(Number(request.headers['x-murm-controller-epoch']), async () => ({ response: { success: true }, records: [] })));
+        send(await controls.run(Number(request.headers['x-anyswarm-controller-epoch']), async () => ({ response: { success: true }, records: [] })));
         return;
       }
       throw new Error('Unrecognized fixture route');

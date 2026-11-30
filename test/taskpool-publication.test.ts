@@ -10,7 +10,7 @@ import { ServiceRegistry, snapshotServiceRegistry, invokeService } from '../src/
 import { completeDigest, decodeFileSeed } from '../src/core/files/core-file-seed.js';
 import { createHash } from 'node:crypto';
 import { prepareTaskPoolInputs } from '../examples/taskpool/harness/prepare-inputs.js';
-import { MurmError } from '../src/errors.js';
+import { AnySwarmError } from '../src/errors.js';
 import { stableStringify, makeEnvelope } from '../examples/taskpool/persistence/envelope.js';
 
 async function fixture(t, options = {}) {
@@ -195,7 +195,7 @@ async function recoveryFixture(t) {
 
 test('flat busy capture failure survives adapter replacement without poisoning a fresh save', async t => {
   const f = await recoveryFixture(t);
-  f.guest.before = () => { throw new MurmError('WORKSPACE_BUSY', 'controlled writer busy'); };
+  f.guest.before = () => { throw new AnySwarmError('WORKSPACE_BUSY', 'controlled writer busy'); };
   let first;
   await assert.rejects(f.save('busy'), error => { first = { code: error.code, message: error.message, details: error.details }; return error.code === 'WORKSPACE_BUSY'; });
   f.guest.before = null;
@@ -218,7 +218,7 @@ test('flat definitive publication rejection replays after replacement and permit
   const importTree = repository.importTree.bind(repository);
   let reject = true;
   repository.importTree = async (...args) => {
-    if (reject) { reject = false; throw new MurmError('NOT_ALLOWED', 'controlled publication rejection'); }
+    if (reject) { reject = false; throw new AnySwarmError('NOT_ALLOWED', 'controlled publication rejection'); }
     return importTree(...args);
   };
   await assert.rejects(f.save('rejected'), { code: 'NOT_ALLOWED' });
@@ -296,7 +296,7 @@ test('flat admitted publication conflict keeps its identity against a changed se
   const importTree = repository.importTree.bind(repository);
   let reject = true;
   repository.importTree = async (...args) => {
-    if (reject) { reject = false; throw new MurmError('CONFLICT', 'controlled publication guard conflict'); }
+    if (reject) { reject = false; throw new AnySwarmError('CONFLICT', 'controlled publication guard conflict'); }
     return importTree(...args);
   };
   await assert.rejects(f.save('guard-conflict'), { code: 'CONFLICT' });
@@ -320,7 +320,7 @@ test('Core snapshot save recovers the original bytes after a lost reply and adap
       const files = { 'proof.bin': { encoding: 'base64', data: bytes.toString('base64'), mode: 0o644 } };
       receipts.set(options.requestId, { agentId, requestId: options.requestId, version: 73, files, scope: 'complete', digest: completeDigest(decodeFileSeed(files).digest) });
     }
-    if (lose) { lose = false; throw new MurmError('OUTCOME_UNKNOWN', 'lost snapshot reply'); }
+    if (lose) { lose = false; throw new AnySwarmError('OUTCOME_UNKNOWN', 'lost snapshot reply'); }
     return receipts.get(options.requestId);
   } };
   await assert.rejects(f.call('workspace', 'workspace_save', {}, 'same-save'), { code: 'WORKSPACE_RESULT_UNKNOWN' });

@@ -2,16 +2,16 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createRuntime } from '@luna-shi/murm';
-import { ServiceRegistry } from '@luna-shi/murm';
+import { createRuntime } from '@luna-shi/anyswarm';
+import { ServiceRegistry } from '@luna-shi/anyswarm';
 import { agentControlBackend, createAgentControlUpstream, parentCommand } from './fixtures/core-agent-service-upstream.js';
 import { cleanupRuntimes } from './fixtures/core-runtime-cleanup.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
 
 test('real parent Bash controls one child through two native Pi rounds and physical stop', {
- skip: process.env.MURM_CORE_AGENT_SERVICE_REAL_TEST !== '1' && 'Independent reviews and explicit local opt-in required', timeout: 160000,
+ skip: process.env.ANYSWARM_CORE_AGENT_SERVICE_REAL_TEST !== '1' && 'Independent reviews and explicit local opt-in required', timeout: 160000,
 }, async t => {
- const image = process.env.MURM_CORE_TEST_IMAGE; assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
+ const image = process.env.ANYSWARM_CORE_TEST_IMAGE; assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
  const plan = {}; const upstream = await createAgentControlUpstream(plan); t.after(() => upstream.close());
  const outputDir = join(process.cwd(), 'experiments', `core-agent-service-${Date.now()}`); await mkdir(outputDir, { recursive:true, mode:0o700 });
  const runtimes=[]; const resources={}; const report={version:1,failure:true,events:[]}; let expired=false;
@@ -23,10 +23,10 @@ test('real parent Bash controls one child through two native Pi rounds and physi
   const success=!expired&&!report.failure&&!report.upstream.failure&&report.upstream.arrivals===6&&report.upstream.accepted===6&&!report.upstream.deadlineExceeded&&report.cleanup.every(r=>r.cleanup==='complete')&&Object.values(resources).every(r=>r.empty);
   report.failure=!success; await writeFile(join(outputDir,'acceptance.json'),JSON.stringify(report,null,2),{mode:0o600}); assert.equal(success,true);
  });
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   const runtime = await createRuntime({ ...agentControlBackend(upstream, {
-    lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-    apiKey: process.env.MURM_CORE_TEST_API_KEY,
+    lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+    apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY,
   }, { host }), profiles: {
     parent: { prompt: 'Execute the fixed parent control script with Bash.', image, model: 'default', writable: false, services: { agent: ['spawn','get','send','stop'] }, spawnProfiles: ['child'] },
     child: { prompt: 'Execute the fixed child steps with Bash.', image, model: 'child', writable: true, services: {} },

@@ -1,4 +1,4 @@
-import { ProjectPreflightError, ServiceRegistry, createInProcessAdapter } from '@luna-shi/murm';
+import { ProjectPreflightError, ServiceRegistry, createInProcessAdapter } from '@luna-shi/anyswarm';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { mkdirSync, chmodSync } from 'node:fs';

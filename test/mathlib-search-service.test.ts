@@ -15,7 +15,7 @@ import { registerUserService, createBuiltinServiceRegistry } from '../examples/t
 import { agentServiceDirectory } from '../examples/taskpool/prompts/agent-contract.js';
 
 async function sourceFixture() {
-  const root = await mkdtemp(join(tmpdir(), 'murm-mathlib-'));
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-mathlib-'));
   await writeFile(join(root, 'Algebra.lean'), [
     'namespace Mathlib',
     'theorem add_comm_demo (a b : Nat) : a + b = b + a := by omega',
@@ -27,7 +27,7 @@ async function sourceFixture() {
 }
 
 async function standaloneMathlibFixture() {
-  const parent = await mkdtemp(join(tmpdir(), 'murm-mathlib-project-'));
+  const parent = await mkdtemp(join(tmpdir(), 'anyswarm-mathlib-project-'));
   const root = join(parent, 'Mathlib');
   await mkdir(root);
   await writeFile(join(root, 'Algebra.lean'), 'theorem add_comm_demo (a b : Nat) : a + b = b + a := by omega\n');
@@ -254,10 +254,10 @@ test('A registered HTTP Mathlib capability is discoverable and executes through 
     runtimeCapabilities: [],
   });
   const bridgeEnvironment = await bridge.start();
-  const previousBridgeUrl = process.env.MURM_BRIDGE_URL;
-  const previousBridgeToken = process.env.MURM_BRIDGE_TOKEN;
-  process.env.MURM_BRIDGE_URL = bridgeEnvironment.MURM_BRIDGE_URL;
-  process.env.MURM_BRIDGE_TOKEN = bridgeEnvironment.MURM_BRIDGE_TOKEN;
+  const previousBridgeUrl = process.env.ANYSWARM_BRIDGE_URL;
+  const previousBridgeToken = process.env.ANYSWARM_BRIDGE_TOKEN;
+  process.env.ANYSWARM_BRIDGE_URL = bridgeEnvironment.ANYSWARM_BRIDGE_URL;
+  process.env.ANYSWARM_BRIDGE_TOKEN = bridgeEnvironment.ANYSWARM_BRIDGE_TOKEN;
   try {
     const profile = bridge.getCapabilityProfile();
     assert.equal(agentServiceDirectory(profile)[0].provider_service, 'mathlib-search');
@@ -266,10 +266,10 @@ test('A registered HTTP Mathlib capability is discoverable and executes through 
     assert.equal(result.mathlib_revision, 'mathlib-named-tool-test');
     assert.equal(result.results[0].name, 'distance_nonneg_demo');
   } finally {
-    if (previousBridgeUrl === undefined) delete process.env.MURM_BRIDGE_URL;
-    else process.env.MURM_BRIDGE_URL = previousBridgeUrl;
-    if (previousBridgeToken === undefined) delete process.env.MURM_BRIDGE_TOKEN;
-    else process.env.MURM_BRIDGE_TOKEN = previousBridgeToken;
+    if (previousBridgeUrl === undefined) delete process.env.ANYSWARM_BRIDGE_URL;
+    else process.env.ANYSWARM_BRIDGE_URL = previousBridgeUrl;
+    if (previousBridgeToken === undefined) delete process.env.ANYSWARM_BRIDGE_TOKEN;
+    else process.env.ANYSWARM_BRIDGE_TOKEN = previousBridgeToken;
     await bridge.stop();
     await host.stop();
     await fixture.cleanup();
@@ -376,7 +376,7 @@ test('Bound Agent Bridge invokes a registered user Service without a generic ser
     assert.equal(result.query, 'commutativity');
     assert.equal(result.result[0].name, 'Nat.add_comm');
     assert.equal(result.actor_ref, 'agent:bound');
-    await assert.rejects(() => bridge.call({ operation: 'murm_call', payload: {} }), /not available/);
+    await assert.rejects(() => bridge.call({ operation: 'anyswarm_call', payload: {} }), /not available/);
   } finally {
     await bridge.stop();
   }

@@ -1,4 +1,4 @@
-import { resolveSandboxConnection, workerImageFor } from '@luna-shi/murm';
+import { resolveSandboxConnection, workerImageFor } from '@luna-shi/anyswarm';
 
 function required(...names: string[]) {
   for (const name of names) {
@@ -12,20 +12,20 @@ export function leadWorkerConfig() {
   const { advertiseHost, publicUrl, image, endpointSource: _source, ...sandbox } = resolveSandboxConnection({}, 'LEAD_WORKER');
   // A scoped endpoint alone historically selected Kimi K3. Keep that route's
   // model identity unless the caller explicitly selects labels or a common URL.
-  const legacyModelDefaults = !process.env.MURM_MODEL_URL;
-  const executor = process.env.MURM_EXECUTOR ?? process.env.MURM_LEAD_WORKER_EXECUTOR ?? 'pi';
-  const token = process.env.MURM_MODEL_TOKEN ?? process.env.MURM_LEAD_WORKER_MODEL_TOKEN;
-  const provider = process.env.MURM_MODEL_PROVIDER ?? process.env.MURM_LEAD_WORKER_MODEL_PROVIDER ?? (legacyModelDefaults ? 'kimi_proxy' : 'openai');
-  const model = process.env.MURM_MODEL_ID ?? process.env.MURM_LEAD_WORKER_MODEL_ID ??
-    (executor === 'codex' ? required('MURM_MODEL_ID', 'MURM_LEAD_WORKER_MODEL_ID') : legacyModelDefaults ? 'k3' : 'gpt-5.4');
+  const legacyModelDefaults = !process.env.ANYSWARM_MODEL_URL;
+  const executor = process.env.ANYSWARM_EXECUTOR ?? process.env.ANYSWARM_LEAD_WORKER_EXECUTOR ?? 'pi';
+  const token = process.env.ANYSWARM_MODEL_TOKEN ?? process.env.ANYSWARM_LEAD_WORKER_MODEL_TOKEN;
+  const provider = process.env.ANYSWARM_MODEL_PROVIDER ?? process.env.ANYSWARM_LEAD_WORKER_MODEL_PROVIDER ?? (legacyModelDefaults ? 'kimi_proxy' : 'openai');
+  const model = process.env.ANYSWARM_MODEL_ID ?? process.env.ANYSWARM_LEAD_WORKER_MODEL_ID ??
+    (executor === 'codex' ? required('ANYSWARM_MODEL_ID', 'ANYSWARM_LEAD_WORKER_MODEL_ID') : legacyModelDefaults ? 'k3' : 'gpt-5.4');
   return {
     image: image ?? workerImageFor(executor), model: 'default', executor,
     helperCount: 2,
     turnTimeoutMs: 30_000, workTimeoutMs: 120_000, closeTimeoutMs: 30_000, exportLimit: 64 * 1024 ** 2,
     gitea: {
-      origin: required('MURM_LEAD_WORKER_GITEA_ORIGIN'),
-      owner: required('MURM_LEAD_WORKER_GITEA_OWNER'),
-      adminToken: required('MURM_LEAD_WORKER_GITEA_ADMIN_TOKEN'),
+      origin: required('ANYSWARM_LEAD_WORKER_GITEA_ORIGIN'),
+      owner: required('ANYSWARM_LEAD_WORKER_GITEA_OWNER'),
+      adminToken: required('ANYSWARM_LEAD_WORKER_GITEA_ADMIN_TOKEN'),
     },
     sandbox: {
       ...sandbox,
@@ -33,11 +33,11 @@ export function leadWorkerConfig() {
     },
     connection: {
       publicUrl,
-      advertiseHost: process.env.MURM_ADVERTISE_HOST ?? process.env.MURM_LEAD_WORKER_HOST ?? advertiseHost ?? '172.17.0.1',
+      advertiseHost: process.env.ANYSWARM_ADVERTISE_HOST ?? process.env.ANYSWARM_LEAD_WORKER_HOST ?? advertiseHost ?? '172.17.0.1',
       modelGateway: { requestTimeoutMs: 25_000, maxOutputTokens: executor === 'codex' ? null : 2048 },
     },
     models: { default: { provider, model, upstream: {
-      url: required('MURM_MODEL_URL', 'MURM_LEAD_WORKER_MODEL_URL'),
+      url: required('ANYSWARM_MODEL_URL', 'ANYSWARM_LEAD_WORKER_MODEL_URL'),
       headers: token ? { authorization: `Bearer ${token}` } : {},
     } } },
   };

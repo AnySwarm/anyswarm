@@ -10,7 +10,7 @@ import { createNativeEvidenceDirectory, execute, installNativeNotesExample } fro
 import { createLocalPeerMeshStack } from './fixtures/peermesh-local-stack.js';
 
 function peerCommand(id: number, prompt: string) {
-  return `python3 - <<'MURM_PROJECT_PEER'
+  return `python3 - <<'ANYSWARM_PROJECT_PEER'
 import json,os,pathlib,subprocess,time
 def git(*args):
  return subprocess.check_output(['git',*args],stderr=subprocess.PIPE,text=True,timeout=15).strip()
@@ -62,14 +62,14 @@ assert pr['head']['sha']==head
 receipt=cli('gitea','pull_request_merge',{**repo,'index':pr['number'],'head_sha':head})
 assert receipt['headSha']==head
 print(json.dumps({'role':role,'path':path,'merge':receipt['mergeSha'],'initial':os.environ['RUN_INITIAL_COMMIT']}))
-MURM_PROJECT_PEER`;
+ANYSWARM_PROJECT_PEER`;
 }
 
 test('installed PeerMesh uses the captured project for peer coordination and merged delivery', {
-  skip: process.env.MURM_PROJECT_PEERMESH_TEST !== '1' && 'Requires local OpenSandbox and the cached PeerMesh facilities',
+  skip: process.env.ANYSWARM_PROJECT_PEERMESH_TEST !== '1' && 'Requires local OpenSandbox and the cached PeerMesh facilities',
   timeout: 290_000,
 }, async t => {
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
   const installation = await installNativeNotesExample();
   t.after(installation.close);
@@ -80,7 +80,7 @@ test('installed PeerMesh uses the captured project for peer coordination and mer
   await writeFile(join(project, '.value'), value + '\n');
   await writeFile(join(project, 'sample.bin'), Buffer.from([255, 0, 7]), { mode: 0o755 });
   const prompt = 'Coordinate an observation from the project value file and publish its adoption on main.';
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   const stack = await createLocalPeerMeshStack({ directory: join(directory, 'facilities'), advertiseHost: host, setupMs: 130_000 });
   let allowStackClose = true;
   t.after(async () => {
@@ -142,7 +142,7 @@ test('installed PeerMesh uses the captured project for peer coordination and mer
   const config = {
     image, durationMs: 34_000, closeTimeoutMs: 30_000, gitea, mattermost,
     sandbox: {
-      lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+      lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
       isolation: { network: 'api' },
     },
     connection: { advertiseHost: host, modelGateway: { requestTimeoutMs: 25_000, maxOutputTokens: 512 } },
@@ -150,7 +150,7 @@ test('installed PeerMesh uses the captured project for peer coordination and mer
   };
   const path = join(directory, 'peermesh.mjs');
   await writeFile(path, `const config = ${JSON.stringify(config)};
-config.sandbox.apiKey = process.env.MURM_CORE_TEST_API_KEY;
+config.sandbox.apiKey = process.env.ANYSWARM_CORE_TEST_API_KEY;
 config.startBoard = async ({boardId, workerId, workerIds, signal}) => {
   const reply = await fetch(${JSON.stringify(base + '/start-board')}, {
     method: 'POST', body: JSON.stringify({boardId, workerId, workerIds}), signal
@@ -162,7 +162,7 @@ export default config;
 `, { mode: 0o600 });
   allowStackClose = false;
   let status = 0;
-  const stdout = await execute(process.execPath, ['node_modules/.bin/murm', '--harness', 'peermesh', '--cwd', project,
+  const stdout = await execute(process.execPath, ['node_modules/.bin/anyswarm', '--harness', 'peermesh', '--cwd', project,
     '--prompt', prompt, '--config', path, '--output-dir', join(directory, 'output')], {
     cwd: installation.directory, env: installation.env, timeout: 150_000, maxBuffer: 4 * 1024 ** 2,
   }).then(value => value.stdout, error => {

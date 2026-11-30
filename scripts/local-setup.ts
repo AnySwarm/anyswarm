@@ -16,7 +16,7 @@ import { snapshotModel } from '../src/core/model/model-access.js';
 import { modelClientProtocol } from '../src/core/model/model-transport.js';
 import type { SandboxConfig } from '../src/core/backend-config.js';
 import { saveSandboxConnection } from '../src/core/sandbox/sandbox-connection.js';
-import type { LocalCommand } from './murm-arguments.js';
+import type { LocalCommand } from './anyswarm-arguments.js';
 
 const packageRoot = fileURLToPath(new URL('../..', import.meta.url));
 type ProjectConfig = Awaited<ReturnType<typeof loadLocalProjectConfig>>;
@@ -68,8 +68,8 @@ function checkProjectRuntime(config: ProjectConfig, sandbox: SandboxConfig): Dia
 }
 
 function bootstrapTimings() {
-  const value = process.env.MURM_SETUP_BOOTSTRAP;
-  delete process.env.MURM_SETUP_BOOTSTRAP;
+  const value = process.env.ANYSWARM_SETUP_BOOTSTRAP;
+  delete process.env.ANYSWARM_SETUP_BOOTSTRAP;
   if (value) {
     try {
       return JSON.parse(value) as { startedAt: number; timings: Timing[] };
@@ -95,7 +95,7 @@ function reportedHost(value?: string): string | undefined {
 
 function installNextStep(command: LocalCommand): string {
   return command.command === 'setup'
-    ? 'Run your Harness with the same environment and resolveSandboxConnection(), or repeat the probe with murm doctor --smoke.'
+    ? 'Run your Harness with the same environment and resolveSandboxConnection(), or repeat the probe with anyswarm doctor --smoke.'
     : 'Run your Harness with the same environment.';
 }
 
@@ -149,9 +149,13 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     const label = phaseLabels[id];
     progress?.(label + '…');
     const start = performance.now();
+    const heartbeat = progress && setInterval(() => {
+      progress(`${label} (still running after ${Math.floor((performance.now() - start) / 1000)} s)`);
+    }, 30_000);
     try {
       return await action();
     } finally {
+      if (heartbeat) clearInterval(heartbeat);
       const elapsedMs = Math.round(performance.now() - start);
       timings.push({ id, elapsedMs });
       progress?.(`${label} (${elapsedMs} ms)`);
@@ -164,7 +168,7 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
   try {
     const config = command.configPath
       ? await loadLocalProjectConfig(command.configPath) : undefined;
-    const executor = (config?.executor ?? process.env.MURM_EXECUTOR) as ExecutorSelection | undefined;
+    const executor = (config?.executor ?? process.env.ANYSWARM_EXECUTOR) as ExecutorSelection | undefined;
     let driver;
     try { driver = selectExecutorDriver(executor); }
     catch {
@@ -239,7 +243,7 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     if (mode === 'local' && smoke) {
       stage = 'worker';
       const worker = await timed('worker', () => prepareWorkerImage({
-        packageRoot, requestedImage: environment.image, executor, install, signal,
+        packageRoot, requestedImage: environment.image, executor, install, signal, progress,
       }));
       checks.push(...worker.checks);
       if (!worker.image || checks.some(check => !check.ok)) return report;
@@ -279,7 +283,7 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
       config: ['Could not load the project configuration.', 'Check the trusted config.js and adjacent .env file.'],
       host: ['Could not complete the host capability checks.', 'Check the installation diagnostics for the selected setup mode.'],
       worker: ['Could not prepare the compatible Worker image.', 'Check local Docker and the configured Worker image.'],
-      provider: ['Could not prepare or verify a compatible OpenSandbox provider.', 'Run murm doctor to check lifecycle authentication. Ensure the requested endpoint or local port is available.'],
+      provider: ['Could not prepare or verify a compatible OpenSandbox provider.', 'Run anyswarm doctor to check lifecycle authentication. Ensure the requested endpoint or local port is available.'],
       smoke: ['Could not complete the infrastructure probe.', 'Check the local OpenSandbox service, Worker image and host network.'],
     };
     let [detail, remedy] = failure[stage];
@@ -289,10 +293,10 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
       const egress = code === 'PROVIDER_EGRESS_PULL_FAILED';
       detail = `Docker could not pull the pinned OpenSandbox ${execd ? 'Execd' : egress ? 'egress' : 'server'} image.`;
       remedy = `Check registry access from the selected Docker daemon, then retry:\n  docker pull ${execd ? localExecdImage : egress ? localEgressImage : localProviderImage}\n` +
-        'Rerun the same murm setup command after the image is available, or configure a reachable OpenSandbox service.';
+        'Rerun the same anyswarm setup command after the image is available, or configure a reachable OpenSandbox service.';
     } else if (stage === 'provider' && code === 'PROVIDER_PORT_IN_USE') {
       detail = 'The local Lifecycle port is already occupied.';
-      remedy = 'Set MURM_LIFECYCLE_URL to a free loopback port and rerun local setup, or use existing mode for a service you operate.';
+      remedy = 'Set ANYSWARM_LIFECYCLE_URL to a free loopback port and rerun local setup, or use existing mode for a service you operate.';
     } else if (stage === 'provider' && rootlessDocker) {
       remedy = 'Verify that the selected rootless Docker context can start containers and expose the Lifecycle address. Check delegated CPU and memory controllers before retrying.';
     }
@@ -324,6 +328,7 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     }
     if (report.smoke) {
       for (const check of report.smoke.checks) progress?.(`${check.id} ${check.status}: ${check.message}`);
+      if (report.smoke.outputDir) progress?.(`Probe evidence: ${report.smoke.outputDir}`);
       progress?.('Controlled smoke completed. The configured model upstream was not contacted.');
     }
     if (report.ok) progress?.(installNextStep(command));

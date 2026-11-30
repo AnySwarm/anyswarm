@@ -1,11 +1,11 @@
 ---
 title: Services & Permissions
-description: Why murm uses host Services instead of local tools for coordination, how to wrap your own classes or external HTTP backends, and how static and dynamic permissions work.
+description: Why AnySwarm uses host Services instead of local tools for coordination, how to wrap your own classes or external HTTP backends, and how static and dynamic permissions work.
 section: CORE BUILDING BLOCKS
 order: 7
 ---
 
-In `murm`, **Services** are how isolated Sandboxes share state and coordinate. Whether you want a shared findings board, a task pool, a Git collaboration server, or an external verifier, you expose it as a Service and let authorized Agents call it through the `swarm` CLI.
+In `anyswarm`, **Services** are how isolated Sandboxes share state and coordinate. Whether you want a shared findings board, a task pool, a Git collaboration server, or an external verifier, you expose it as a Service and let authorized Agents call it through the `swarm` CLI.
 
 ## 1. Why use Services instead of local Agent tools?
 
@@ -19,7 +19,7 @@ In short: **local tools are for solo sandbox work; host Services are for team co
 
 ## 2. In-process Services (write your own class, then register a thin adapter)
 
-Avoid stuffing application logic directly inside giant inline adapter blocks. Write a normal TypeScript class for your domain state first, then connect it to `murm` with a thin registration wrapper.
+Avoid stuffing application logic directly inside giant inline adapter blocks. Write a normal TypeScript class for your domain state first, then connect it to `anyswarm` with a thin registration wrapper.
 
 ### Step 1: Write your domain class normally
 
@@ -58,7 +58,7 @@ export class FindingsBoard {
 ### Step 2: Register a thin Manifest + Adapter wrapper
 
 ```ts
-import { ServiceRegistry, createInProcessAdapter, type JsonValue } from '@luna-shi/murm';
+import { ServiceRegistry, createInProcessAdapter, type JsonValue } from '@luna-shi/anyswarm';
 import { FindingsBoard } from './board.js';
 
 const board = new FindingsBoard();
@@ -126,7 +126,7 @@ Already have business logic in Python, Go, or a standalone service? You don't ne
 2. **Mount it on the host in a few lines**:
 
 ```ts
-import { createHttpJsonAdapter } from '@luna-shi/murm';
+import { createHttpJsonAdapter } from '@luna-shi/anyswarm';
 
 services.registerService({
   manifest: {
@@ -142,11 +142,11 @@ services.registerService({
 });
 ```
 
-> Your application continues to own starting and stopping external HTTP services; `murm` only forwards authenticated calls and records audit logs.
+> Your application continues to own starting and stopping external HTTP services; `anyswarm` only forwards authenticated calls and records audit logs.
 
 ## 4. Static vs. dynamic Services and permissions
 
-`murm` supports two complementary ways to manage Services and Agent access:
+`anyswarm` supports two complementary ways to manage Services and Agent access:
 
 ### Pre-registered Services + role allowlists (most common)
 
@@ -181,10 +181,8 @@ swarm board publish --topic cache --summary 'Race condition under concurrent LRU
 swarm board search --query 'cache' --request-id search-1
 ```
 
-Because `swarm service list` shows only permitted operations, Agents never waste tokens guessing forbidden tools.
+Because `swarm service list` shows only permitted operations, Agents never waste tokens guessing forbidden tools. Inside a sandbox, Agents can also run `swarm service invoke <service> <operation> --help` to inspect input types, required fields, and schema-derived example calls; see [Build Your First SDK Harness](first-harness.md#4-diagnose-and-extend) for safe recovery from `SERVICE_INPUT_INVALID`.
 
 ---
 
-**Next:** explore the live zoomable swimlane right in the docs in **[Trace Viewer](trace-viewer.md)**.
-
-On current candidates, `swarm service invoke <service> <operation> --help` lists input types and required fields. For schema-derived examples and safe recovery from `SERVICE_INPUT_INVALID`, follow the [handoff walkthrough](first-harness.md#4-diagnose-and-extend).
+**Next:** explore the interactive zoomable swimlane right in the docs in **[Trace Viewer](trace-viewer.md)**.

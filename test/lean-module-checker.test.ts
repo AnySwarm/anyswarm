@@ -5,7 +5,7 @@ import { LeanFinalTreeVerifier } from '../examples/taskpool/services/judge/lean-
 import { LeanChecker } from '../examples/taskpool/services/judge/lean-adapter.js';
 import { agentCheckResult, normalizeCheckerResult } from '../examples/taskpool/services/judge/check-result.js';
 
-const leanRoot = process.env.MURM_TEST_LEAN_ROOT;
+const leanRoot = process.env.ANYSWARM_TEST_LEAN_ROOT;
 const real = { skip: !leanRoot };
 function fixture(options = {}) {
   const fixtureSource = 'theorem target : True := by sorry\n';

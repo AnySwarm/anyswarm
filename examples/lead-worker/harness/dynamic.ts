@@ -3,7 +3,7 @@ import {
   type AgentAccessPolicy, type FileTree, type Profile, type Runtime, ServiceRegistry,
   type JsonValue, type ServiceManifest, type ServiceRegistration, seededCheckoutInstruction,
   type createOwnedResources,
-} from '@luna-shi/murm';
+} from '@luna-shi/anyswarm';
 import { dynamicBoardPermissions, type createBoard } from '../services/board.js';
 import type { createLeadWorkerGit, prepareLeadWorkerGit } from './git.js';
 import { dynamicWorkerPrompt, projectDynamicWorkerPrompt } from './prompts.js';
@@ -156,8 +156,8 @@ export function createDynamicLeadWorker({
           profile: profileId, parentId: caller, ...(project ? { files: options.projectFiles } : {}), requestId: `member-${createHash('sha256').update(key).digest('hex')}`,
           bindings: { board: `${runId}:board`, gitea: actor.binding },
           secretEnv: { GITEA_TOKEN: actor.token, WORK_BRANCH: actor.branch, GITEA_USERNAME: actor.username,
-            GIT_AUTHOR_NAME: actor.username, GIT_AUTHOR_EMAIL: `${actor.username}@murm.invalid`,
-            GIT_COMMITTER_NAME: actor.username, GIT_COMMITTER_EMAIL: `${actor.username}@murm.invalid` },
+            GIT_AUTHOR_NAME: actor.username, GIT_AUTHOR_EMAIL: `${actor.username}@anyswarm.invalid`,
+            GIT_COMMITTER_NAME: actor.username, GIT_COMMITTER_EMAIL: `${actor.username}@anyswarm.invalid` },
           collect: { paths: ['.'], includeGit, maxBytes: exportLimit, required: true },
         });
         current.agentId = agent.id;

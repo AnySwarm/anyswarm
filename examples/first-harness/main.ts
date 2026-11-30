@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
-import { createRuntime, createSandbox, ServiceRegistry, type AgentInfo, type CloseReceipt } from '@luna-shi/murm';
+import { createRuntime, createSandbox, ServiceRegistry, type AgentInfo, type CloseReceipt } from '@luna-shi/anyswarm';
 import { createHandoff } from './handoff.js';
 import { createTurnRunner, TurnError } from './turn.js';
 
@@ -33,7 +33,7 @@ async function modelEvidence(reportPath: string) {
 
 async function main() {
   const { default: config } = await import('./config.js');
-  if (!config.models.default.upstream.url) throw new Error('Set MURM_MODEL_URL before running the Harness.');
+  if (!config.models.default.upstream.url) throw new Error('Set ANYSWARM_MODEL_URL before running the Harness.');
   const reference = 'a' + randomBytes(6).toString('hex').slice(1);
   const board = createHandoff();
   const services = new ServiceRegistry();

@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import type { FileTree } from '@luna-shi/murm';
+import type { FileTree } from '@luna-shi/anyswarm';
 import { decodeFileSeed } from '../core/files/core-file-seed.js';
 import { importGitTree, initializeGitRepository, isGitTreePath } from './git-tree.js';
 import { projectError, ProjectPreflightError } from './project-input.js';
@@ -22,7 +22,7 @@ export async function seedTeamRepository({ files, url, owner, token, signal }: {
 }) {
   signal?.throwIfAborted();
   checkGitProject(files);
-  const work = await mkdtemp(join(tmpdir(), 'murm-team-git-'));
+  const work = await mkdtemp(join(tmpdir(), 'anyswarm-team-git-'));
   try {
     const { entries } = decodeFileSeed(files);
     await initializeGitRepository(work);

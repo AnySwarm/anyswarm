@@ -23,20 +23,21 @@ import { fileTreeFrames, receiveFileTree } from '../src/core/files/file-tree-str
 import { fileTransferProtocol } from '../src/core/files/core-file-seed.js';
 import { snapshotSessionFork, sessionForkText } from './core-session-fork.js';
 import { PI_SESSION_PROTOCOL } from '../src/core/executor-adapter.js';
+import { createPiSessionStderrReader } from './pi-session-diagnostics.js';
 
 const argv = process.argv.slice(2);
 function option(name: string, fallback: string | number | null = null) {
   const index = argv.indexOf(name);
   return index >= 0 ? argv[index + 1] ?? fallback : fallback;
 }
-const port = Number(option('--port', process.env.MURM_WORKER_PORT ?? 44100));
-const token = option('--token', process.env.MURM_WORKER_TOKEN) ?? randomUUID();
+const port = Number(option('--port', process.env.ANYSWARM_WORKER_PORT ?? 44100));
+const token = option('--token', process.env.ANYSWARM_WORKER_TOKEN) ?? randomUUID();
 if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error('worker port must be an integer from 1 to 65535');
 
 const project = new SandboxProject();
 let coreWorkDir: any;
 let executionStopped = false;
-const catalogPath = '/opt/murm/pi-agent/models.json';
+const catalogPath = '/opt/anyswarm/pi-agent/models.json';
 const unprivileged = ['--reuid', String(AGENT_UID), '--regid', String(AGENT_UID), '--clear-groups', '--no-new-privs',
   '--bounding-set=-all', '--inh-caps=-all', '--ambient-caps=-all', '--'];
 await project.initialize();
@@ -57,11 +58,11 @@ let stdoutBuffer = '';
 let discardingStdoutLine = false;
 const MAX_STDOUT_LINE_BYTES = 1024 * 1024;
 const eventStream = createWorkerEventStream();
-const controlDirectory = join(dirname(RUNTIME_DIR), '.murm-worker-control');
+const controlDirectory = join(dirname(RUNTIME_DIR), '.anyswarm-worker-control');
 await mkdir(controlDirectory, { recursive: true, mode: 0o700 });
 await chmod(controlDirectory, 0o700);
 const controls = createWorkerControl({ workerInstanceId: eventStream.workerInstanceId,
-  initialEpoch: Number(process.env.MURM_CONTROLLER_EPOCH ?? 0),
+  initialEpoch: Number(process.env.ANYSWARM_CONTROLLER_EPOCH ?? 0),
   async persist(state) {
     const temporary = join(controlDirectory, `state-${randomUUID()}.tmp`);
     try {
@@ -102,7 +103,7 @@ const rpcSubmissions = createRpcSubmissions({ write({ steeringMode, executionEpo
 } });
 
 function authorized(request: IncomingMessage) {
-  const proxyToken = request.headers['x-murm-worker-token'];
+  const proxyToken = request.headers['x-anyswarm-worker-token'];
   return proxyToken === undefined ? request.headers.authorization === `Bearer ${token}` :
     proxyToken === token;
 }
@@ -260,11 +261,11 @@ async function startAgent(input: any) {
     await writeFile(sessionPath, sessionForkText(input.fork_session, cwd), { mode: 0o600, flag: 'wx' });
     await chown(sessionPath, AGENT_UID, AGENT_UID);
   }
-  delete suppliedEnv.MURM_WORKER_TOKEN;
-  delete suppliedEnv.MURM_CONTROLLER_EPOCH;
+  delete suppliedEnv.ANYSWARM_WORKER_TOKEN;
+  delete suppliedEnv.ANYSWARM_CONTROLLER_EPOCH;
   const agentEnvironment = { PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin', LANG: 'C.UTF-8', ...suppliedEnv,
     HOME: join(RUNTIME_DIR, 'home'), TMPDIR: join(RUNTIME_DIR, 'tmp'), PI_CODING_AGENT_DIR: join(RUNTIME_DIR, 'pi-agent'),
-    ...(external ? { MURM_EXECUTOR_SESSION_DIR: join(RUNTIME_DIR, sessionDirectory(executorKind)), MURM_EXECUTOR_SYSTEM_PROMPT: input.system_prompt_path } : {}),
+    ...(external ? { ANYSWARM_EXECUTOR_SESSION_DIR: join(RUNTIME_DIR, sessionDirectory(executorKind)), ANYSWARM_EXECUTOR_SYSTEM_PROMPT: input.system_prompt_path } : {}),
     ...(executorKind === 'codex' ? { CODEX_HOME: join(RUNTIME_DIR, 'codex-home') } : {}) };
   let modelCatalogResource: any = null;
   let executorVersion: string | undefined;
@@ -306,12 +307,12 @@ async function startAgent(input: any) {
       throw startupContractError('Codex CLI version differs from the Runtime selection');
     }
     const configuration = [
-      `model = ${JSON.stringify(input.codex.model)}`, 'model_provider = "murm"', 'approval_policy = "never"',
+      `model = ${JSON.stringify(input.codex.model)}`, 'model_provider = "anyswarm"', 'approval_policy = "never"',
       'sandbox_mode = "danger-full-access"', 'web_search = "disabled"', 'check_for_update_on_startup = false',
       '[agents]', 'enabled = false', '[features]', 'multi_agent = false', 'multi_agent_v2 = false',
       'apps = false', 'plugins = false', 'remote_plugin = false', 'goals = false',
       'enable_request_compression = false', 'api_key_model_discovery = false',
-      '[model_providers.murm]', 'name = "murm"', `base_url = ${JSON.stringify(input.codex.baseUrl)}`,
+      '[model_providers.anyswarm]', 'name = "anyswarm"', `base_url = ${JSON.stringify(input.codex.baseUrl)}`,
       'wire_api = "responses"', 'env_key = "OPENAI_API_KEY"', 'requires_openai_auth = false', 'supports_websockets = false',
     ].join('\n');
     await writeFile(join(agentEnvironment.CODEX_HOME!, 'config.toml'), `${configuration}\n`, { mode: 0o600 });
@@ -342,8 +343,9 @@ async function startAgent(input: any) {
     systemPrompt: input.system_prompt, isInputFenced: () => interrupting, write: message => child.stdin.write(`${JSON.stringify(message)}\n`), publish });
   child.stdout.setEncoding('utf8');
   child.stdout.on('data', processStdout);
-  // Drain the private stderr pipe so a noisy process cannot block on it.
-  child.stderr.resume();
+  // Forward only the Pi bridge's bounded, body-free diagnostic; all other stderr stays private.
+  if (piSessionBridge) child.stderr.on('data', createPiSessionStderrReader(publish));
+  else child.stderr.resume();
   child.on('error', (error: any) => { rpcSubmissions.closeReads(); codexDriver?.close(error); publish({ type: 'worker_error', message: error.message }); });
   child.on('close', (code: any, signal: any) => {
     rpcSubmissions.closeReads();
@@ -580,7 +582,7 @@ async function parseFileRequest(request: IncomingMessage, phase: 'initial' | 're
   if (request.headers['content-type'] !== 'application/x-ndjson') return run(await body(request, 32 * 1024 ** 2));
   requireOpenWorkDir();
   if (receivingTree) throw Object.assign(new Error('A file transfer is already active'), { code: 'WORKSPACE_BUSY' });
-  const policy = phase === 'initial' ? resolveFilePolicy(JSON.parse(String(request.headers['x-murm-file-policy']))) : filePolicy;
+  const policy = phase === 'initial' ? resolveFilePolicy(JSON.parse(String(request.headers['x-anyswarm-file-policy']))) : filePolicy;
   const controller = new AbortController();
   const timer = setTimeout(() => { controller.abort(); request.destroy(); }, policy[phase].timeoutMs);
   const broken = () => controller.abort();
@@ -645,7 +647,7 @@ const server = createServer(async (request: any, response: any) => {
       send(response, 200, { ok: true, result: await controls.takeover(await body(request, 8192)) });
       return;
     }
-    const epochHeader = request.headers['x-murm-controller-epoch'];
+    const epochHeader = request.headers['x-anyswarm-controller-epoch'];
     const controllerEpoch = epochHeader === undefined ? 0 : /^\d+$/.test(String(epochHeader)) ? Number(epochHeader) : -1;
     if (request.method === 'POST' && url.pathname === '/core/events') {
       controls.assertEpoch(controllerEpoch);

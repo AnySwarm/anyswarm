@@ -48,6 +48,9 @@ export async function collectRuntimeEvidence({ createRuntime, run, afterClose, c
     report.result = (await run(runtime)) ?? null;
   } catch (error: any) {
     report.businessFailure = describe(error);
+    if (error instanceof DOMException && error.name === 'TimeoutError') {
+      report.businessFailure.code = 'HARNESS_OPERATION_TIMEOUT';
+    }
     if (!runtime && error?.cleanup === 'pending') report.cleanupFailure = {
       code: 'FACTORY_CLEANUP_PENDING', message: 'Runtime factory cleanup remains pending',
       ...(error?.reportPath ? { reportPath: error.reportPath } : {}),

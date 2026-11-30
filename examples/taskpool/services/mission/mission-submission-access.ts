@@ -1,10 +1,10 @@
-import { ERROR_CODES, MurmError } from '../../errors.js';
+import { ERROR_CODES, AnySwarmError } from '../../errors.js';
 
 /** Bind the retained Bridge entry to host-owned submission storage and run state. */
 export function createMissionSubmissionAccess({ store = null, workspaceId, isStopped }: any = {}) {
   if (store && typeof isStopped !== 'function') throw new TypeError('Mission submission access requires a host stop predicate');
   const requireStore = () => {
-    if (!store) throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Mission submission is not enabled');
+    if (!store) throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Mission submission is not enabled');
     return store;
   };
   return {

@@ -124,9 +124,9 @@ export function selectExecutorDriver(executor: unknown = 'pi'): Readonly<Executo
     return Object.freeze<ExecutorDriver>({
       ...adapter, adapter,
       credentials(model, baseUrl, token) {
-        return { environment: { MURM_MODEL_BASE_URL: baseUrl, MURM_MODEL_ID: model.model,
-          MURM_MODEL_PROTOCOL: typeof model.protocol === 'object' ? model.protocol.id : model.protocol ?? 'responses' },
-        secretEnvironment: { MURM_MODEL_API_KEY: token } };
+        return { environment: { ANYSWARM_MODEL_BASE_URL: baseUrl, ANYSWARM_MODEL_ID: model.model,
+          ANYSWARM_MODEL_PROTOCOL: typeof model.protocol === 'object' ? model.protocol.id : model.protocol ?? 'responses' },
+        secretEnvironment: { ANYSWARM_MODEL_API_KEY: token } };
       },
       start() { return { command: adapter.kind, args: [], externalExecutor: adapter }; },
     });

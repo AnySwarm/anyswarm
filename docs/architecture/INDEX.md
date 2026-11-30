@@ -1,4 +1,4 @@
-# murm implementation manual
+# AnySwarm implementation manual
 
 This directory describes how the current tree runs. It is the authoritative implementation narrative for the Core SDK, backend, Harnesses, domain Services and retained compatibility paths. The [user documentation](../INDEX.md) introduces those capabilities through runnable workflows; this manual explains their ownership, call order, stored state, failure paths and observable results.
 
@@ -51,7 +51,7 @@ For a runtime flow, explain its entry point, callers, inputs and defaults, guard
 
 The prompt reference includes repository-controlled text and the conditions under which it is composed and sent. Future task input, external Service content and executor/provider internals are not fixed repository templates. A composed snapshot or prompt hash does not establish the complete conversation of a particular Run.
 
-Generated references and fingerprints are coverage aids. They reproduce code-controlled facts and identify source bytes; they do not prove semantic completeness, successful model execution or scientific progress. Acceptance evidence stays in the relevant Issue/PR, and historical results stay in their fixed-revision [experiment reports](https://github.com/LuNa-shi/murm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/INDEX.md).
+Generated references and fingerprints are coverage aids. They reproduce code-controlled facts and identify source bytes; they do not prove semantic completeness, successful model execution or scientific progress. Acceptance evidence stays in the relevant Issue/PR, and historical results stay in their fixed-revision [experiment reports](https://github.com/AnySwarm/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/INDEX.md).
 
 ## Current architecture and future changes
 

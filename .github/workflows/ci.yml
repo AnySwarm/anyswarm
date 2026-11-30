@@ -14,29 +14,62 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  core:
-    name: Core CI
+  scope:
+    name: Changed files
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.scope.outputs.full }}
+      website: ${{ steps.scope.outputs.website }}
+      installer: ${{ steps.scope.outputs.installer }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
           persist-credentials: false
+      - name: Check whitespace and select affected jobs
+        id: scope
+        shell: bash
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          base=${PUSH_BEFORE:-missing}
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base=HEAD^1
+            if git cat-file -e "$base^{commit}" 2>/dev/null; then
+              git diff --check "$base" HEAD
+            fi
+          elif [[ "$base" =~ ^[0-9a-f]{40}$ && "$base" != 0000000000000000000000000000000000000000 ]] &&
+               ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "$base" || true
+          fi
+
+          bash .github/ci-scope.sh "$base" | tee -a "$GITHUB_OUTPUT"
+
+  core-tests:
+    name: Core tests (${{ matrix.shard }}/3)
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Check pull request whitespace
-        if: github.event_name == 'pull_request'
-        run: git diff --check HEAD^1 HEAD
       - name: Start with a fresh npm cache
         run: |
-          npm_cache=$(mktemp -d "$RUNNER_TEMP/murm-npm-cache.XXXXXXXX")
+          npm_cache=$(mktemp -d "$RUNNER_TEMP/anyswarm-npm-cache.XXXXXXXX")
           printf 'npm_config_cache=%s\n' "$npm_cache" >> "$GITHUB_ENV"
       - run: npm ci --no-audit --no-fund
-      - run: npm run typecheck
-      - name: Prepare npm cache for offline package tests
+      - name: Build and prepare npm cache for offline package tests
         run: |
           package_dir=$(mktemp -d)
           trap 'rm -rf -- "$package_dir"' EXIT
@@ -44,13 +77,31 @@ jobs:
           npm install --prefix "$package_dir/consumer" --prefer-offline --omit=dev --ignore-scripts --no-audit --no-fund "$package_dir"/*.tgz
           tar -xzf "$package_dir"/*.tgz -C "$package_dir" package/examples/harness-session/package.json
           npm install --prefix "$package_dir/package/examples/harness-session" --prefer-offline --no-save --ignore-scripts --no-audit --no-fund "$package_dir"/*.tgz
-      - run: npm test
+      - name: Run the assigned Core test files
+        shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: node --test --test-concurrency=1 --test-shard="$SHARD/3" 'dist/test/**/*.test.js'
 
-  trace-viewer:
-    name: Trace Viewer CI
+  core:
+    name: Core CI
+    needs: [scope, core-tests]
+    if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - name: Verify routing and test results
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          FULL: ${{ needs.scope.outputs.full }}
+          TEST_RESULT: ${{ needs.core-tests.result }}
+        run: |
+          test "$SCOPE_RESULT" = success
+          case "$FULL" in
+            true) test "$TEST_RESULT" = success ;;
+            false) test "$TEST_RESULT" = skipped ;;
+            *) exit 1 ;;
+          esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -59,16 +110,19 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm ci --no-audit --no-fund
-      - name: Prepare npm cache for the installed Viewer test
-        run: |
-          package_dir=$(mktemp -d)
-          trap 'rm -rf -- "$package_dir"' EXIT
-          npm pack --loglevel=error --pack-destination "$package_dir"
-          npm install --prefix "$package_dir/consumer" --prefer-offline --omit=dev --ignore-scripts --no-audit --no-fund "$package_dir"/*.tgz
-      - run: node --test dist/test/trace-viewer-*.test.js
+      - name: Check Core types
+        if: needs.scope.outputs.full == 'true'
+        run: npm run typecheck
+      - name: Check generated references and documentation links
+        run: npm run docs:check
+      - name: Check the public installer
+        if: needs.scope.outputs.full == 'false' && needs.scope.outputs.installer == 'true'
+        run: node --test --test-name-pattern='homepage install command|public installer' dist/test/anyswarm-local-cli.test.js
 
   website:
     name: Website CI
+    needs: scope
+    if: needs.scope.outputs.website == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
@@ -85,8 +139,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Build and check both locales and installer
         env:
-          BASE_PATH: /murm
-          SITE_URL: https://luna-shi.github.io
+          BASE_PATH: /anyswarm
+          SITE_URL: https://anyswarm.github.io
         run: |
           npm run build
           test -s dist/index.html

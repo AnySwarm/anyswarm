@@ -18,7 +18,7 @@ test('foreground PeerMesh example validates host configuration without starting 
   const cli = new URL('../scripts/run-harness.js', import.meta.url);
   const backendModule = new URL('../src/core/sandbox/opensandbox-backend.js', import.meta.url);
   // Configuration validation does not depend on host network-interface discovery.
-  const env = { PATH: process.env.PATH, MURM_ADVERTISE_HOST: '192.0.2.1' };
+  const env = { PATH: process.env.PATH, ANYSWARM_ADVERTISE_HOST: '192.0.2.1' };
   const options = { cwd: directory, env, timeout: 5_000 };
   const command = [fileURLToPath(cli), '--config', fileURLToPath(config)];
   await assert.rejects(execute(process.execPath, command, options), error => {
@@ -37,7 +37,7 @@ test('foreground PeerMesh example validates host configuration without starting 
     GITEA_TOKEN: 'private-gitea-marker', MATTERMOST_ORIGIN: 'http://127.0.0.1:1', MATTERMOST_TEAM_ID: 'fixture-team',
     MATTERMOST_TOKEN: 'private-mattermost-marker', BOARD_SOURCE: 'unused-board', BOARD_MYSQL_DSN: 'private-DSN-marker',
   };
-  for (const [name, value] of Object.entries(values)) env[`MURM_PEERMESH_${name}`] = value;
+  for (const [name, value] of Object.entries(values)) env[`ANYSWARM_PEERMESH_${name}`] = value;
   const observed = await execute(process.execPath, ['--input-type=module', '-e', `
     import assert from 'node:assert/strict';
     import configuration from ${JSON.stringify(config.href)};

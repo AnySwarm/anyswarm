@@ -9,7 +9,7 @@ import test from 'node:test';
 import { execute, preparePackageArchive } from './fixtures/notes-installed-package.js';
 
 test('one external custom Harness uses the exact candidate SDK, RPC and text clients through package-root imports', { timeout: 180_000 }, async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-session-installed-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-session-installed-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   assert.ok(relative(await realpath(join(import.meta.dirname, '../..')), await realpath(directory)).startsWith('..'));
   const { archive } = await preparePackageArchive(directory);
@@ -19,7 +19,7 @@ test('one external custom Harness uses the exact candidate SDK, RPC and text cli
   const example = join(directory, 'package/examples/harness-session');
   env.PATH = join(example, 'node_modules/.bin') + ':' + env.PATH;
   await execute('npm', ['install', '--offline', '--no-save', '--ignore-scripts', '--no-audit', '--no-fund', archive], { cwd: example, env, timeout: 60_000 });
-  assert.equal((await lstat(join(example, 'node_modules/@luna-shi/murm'))).isSymbolicLink(), false);
+  assert.equal((await lstat(join(example, 'node_modules/@luna-shi/anyswarm'))).isSymbolicLink(), false);
   await execute('npm', ['run', 'check'], { cwd: example, env, timeout: 30_000 });
   await execute('npm', ['run', 'build'], { cwd: example, env, timeout: 30_000 });
   const project = join(directory, 'project');

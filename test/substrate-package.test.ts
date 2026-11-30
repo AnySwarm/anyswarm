@@ -5,16 +5,16 @@ import { installNotesExample, execute, stageInstalledBenchmark } from './fixture
 
 test('installed Substrate host resolves the public backend and saves an aborted run without allocating resources', { timeout: 180_000 }, async t => {
   const installed = await installNotesExample(); t.after(() => installed.close());
-  const main = join(installed.directory, 'node_modules/@luna-shi/murm/dist/examples/substrate/main.js');
+  const main = join(installed.directory, 'node_modules/@luna-shi/anyswarm/dist/examples/substrate/main.js');
   await stageInstalledBenchmark(installed.directory, 'fate');
   const script = `import assert from 'node:assert/strict';
     import {readFile} from 'node:fs/promises';import {pathToFileURL} from 'node:url';
     const {runSubstrateExample}=await import(pathToFileURL(${JSON.stringify(main)}));
     const {runFateExample}=await import(new URL('../../benchmarks/fate/main.js',pathToFileURL(${JSON.stringify(main)})));
     const signal=AbortSignal.abort(Object.assign(new Error('Controlled stop'),{code:'CONTROLLED_ABORT'}));
-    process.env.MURM_SUBSTRATE_RUN='installed-abort';process.env.MURM_SUBSTRATE_IMAGE='no-allocation';
-    process.env.MURM_SUBSTRATE_MODEL_URL='http://127.0.0.1:1/v1/responses';
-    process.env.MURM_SUBSTRATE_MODEL_TOKEN='PRIVATE_MODEL_TOKEN';
+    process.env.ANYSWARM_SUBSTRATE_RUN='installed-abort';process.env.ANYSWARM_SUBSTRATE_IMAGE='no-allocation';
+    process.env.ANYSWARM_SUBSTRATE_MODEL_URL='http://127.0.0.1:1/v1/responses';
+    process.env.ANYSWARM_SUBSTRATE_MODEL_TOKEN='PRIVATE_MODEL_TOKEN';
     const config=(await import(new URL('./config.js',pathToFileURL(${JSON.stringify(main)})))).default;
     assert.equal(config.poolSize,3);assert.equal(config.maxRounds,2);
     assert.equal(config.models.default.provider,'kimi_proxy');assert.equal(config.models.default.model,'k3');
@@ -24,7 +24,7 @@ test('installed Substrate host resolves the public backend and saves an aborted 
     const saved=JSON.parse(await readFile(report.reportPath,'utf8'));
     assert.deepEqual(saved.peers,[]);assert.equal(saved.businessFailure.code,'CONTROLLED_ABORT');
     assert.equal(JSON.stringify(saved).includes('PRIVATE_MODEL_TOKEN'),false);
-    assert.ok(import.meta.resolve('@luna-shi/murm').includes('/node_modules/@luna-shi/murm/'));
+    assert.ok(import.meta.resolve('@luna-shi/anyswarm').includes('/node_modules/@luna-shi/anyswarm/'));
     const fate = { ...config, models: {default: {...config.models.default, provider:'kimi_proxy', model:'k3'}}, poolSize: 4, fate: {projectRoot:'unused', leanRoot:'unused'} };
     const withModel = (provider, model) => ({
       ...fate,
@@ -42,7 +42,7 @@ test('installed Substrate host resolves the public backend and saves an aborted 
 
 test('installed Substrate CLI offers help and saved inspection without loading credentials, and hides configuration errors', { timeout: 180_000 }, async t => {
   const installed = await installNotesExample(); t.after(() => installed.close());
-  const main = join(installed.directory, 'node_modules/@luna-shi/murm/dist/examples/substrate/main.js');
+  const main = join(installed.directory, 'node_modules/@luna-shi/anyswarm/dist/examples/substrate/main.js');
   const { writeFile } = await import('node:fs/promises');
   const config = join(installed.directory, 'private-config.mjs');
   await writeFile(config, "throw new Error('PRIVATE_MODEL_TOKEN');\n");

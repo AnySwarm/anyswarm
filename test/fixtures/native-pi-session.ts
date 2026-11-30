@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 
 // Uses the shipped Guest executable and JSONL protocol with a real Pi Session.
 export async function startNativePiSession(t: any, options: { configuration?: any; upstream?: string; beforeCompact?: any } = {}) {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-native-pi-session-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-native-pi-session-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const agentDir = join(directory, 'agent');
   await mkdir(agentDir);
@@ -41,7 +41,8 @@ export async function startNativePiSession(t: any, options: { configuration?: an
   };
   const send = (message: any) => child.stdin.write(JSON.stringify(message) + '\n');
   await waitFor(() => records.find(record => record.type === 'core_session_ready'));
-  return { child, directory, records, waitFor, send, onRecord(handler: (record: any) => void) { listeners.add(handler); },
+  return { child, directory, records, waitFor, send, get stderr() { return stderr; },
+    onRecord(handler: (record: any) => void) { listeners.add(handler); },
     async command(id: string, type: string, values = {}) {
       send({ id, type, ...values });
       const reply = await waitFor(() => records.find(record => record.type === 'response' && record.id === id));

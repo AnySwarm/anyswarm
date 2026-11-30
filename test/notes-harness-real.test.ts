@@ -11,10 +11,10 @@ import { createNotesHarnessUpstream } from './fixtures/notes-harness-upstream.js
 
 for (const executor of ['pi', 'codex']) {
 test(`installed Notes ${executor} exchanges a native fact and retains the reader Session through its second turn`, {
-  skip: (executor === 'codex' ? process.env.MURM_CODEX_NOTES_REAL_TEST : process.env.MURM_NOTES_HARNESS_REAL_TEST) !== '1' && 'Two independent exact reviews and explicit local opt-in required',
+  skip: (executor === 'codex' ? process.env.ANYSWARM_CODEX_NOTES_REAL_TEST : process.env.ANYSWARM_NOTES_HARNESS_REAL_TEST) !== '1' && 'Two independent exact reviews and explicit local opt-in required',
   timeout: 340_000,
 }, async t => {
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
   const evidenceDir = await createNativeEvidenceDirectory('notes-' + executor);
   const installed = await installNativeNotesExample();
@@ -34,13 +34,13 @@ test(`installed Notes ${executor} exchanges a native fact and retains the reader
     } });
   t.after(() => upstream.close());
   const outputDir = join(evidenceDir, 'output');
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   const config = {
     image, outputDir, turnTimeoutMs: 35_000, closeTimeoutMs: 25_000,
     executor,
-    sandbox: { lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+    sandbox: { lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
       resourceLimits: { cpu: '1', memory: '1Gi' }, commandTimeoutMs: 20_000,
-      ...(process.env.MURM_CORE_TEST_API_POLICY === '1' ? {} :
+      ...(process.env.ANYSWARM_CORE_TEST_API_POLICY === '1' ? {} :
         { isolation: { network: 'api' } }) },
     connection: {
       advertiseHost: host,
@@ -49,7 +49,7 @@ test(`installed Notes ${executor} exchanges a native fact and retains the reader
     models: { default: { provider: executor === 'codex' ? 'openai' : 'kimi_proxy', model: executor === 'codex' ? 'gpt-5.4' : 'k3', upstream: { url: upstream.url, headers: {} } } },
   };
   await writeFile(join(evidenceDir, 'config.mjs'), `const config = ${JSON.stringify(config)};
-config.sandbox.apiKey = process.env.MURM_CORE_TEST_API_KEY;
+config.sandbox.apiKey = process.env.ANYSWARM_CORE_TEST_API_KEY;
 export default config;\n`, { mode: 0o600 });
   const proof = { package: installed.metadata, externalDirectory: installed.directory, image, executor, failure: true };
   let stdout = ''; let stderr = ''; let expired = false;

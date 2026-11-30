@@ -10,10 +10,10 @@ import { ownedContainers } from './fixtures/core-runtime-containers.js';
 import { streamResponse } from './fixtures/core-controlled-upstream.js';
 
 test('normal Subagents resumes a waiting parent after the first child and accepts live user input', {
-  skip: process.env.MURM_SUBAGENTS_COLLABORATION_TEST !== '1' && 'Requires local Pi/OpenSandbox',
+  skip: process.env.ANYSWARM_SUBAGENTS_COLLABORATION_TEST !== '1' && 'Requires local Pi/OpenSandbox',
   timeout: 150_000,
 }, async t => {
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.ok(image);
   const outputDir = join(process.cwd(), 'experiments', 'subagents-collaboration-' + Date.now());
   await mkdir(outputDir, { recursive: true, mode: 0o700 });
@@ -111,10 +111,10 @@ if swarm collaboration spawn_agent --task-name extra --message extra --fork-turn
     server.closeAllConnections();
     return new Promise(resolve => server.close(resolve));
   });
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   const config = { image, outputDir, maxAgents: 4, maxDepth: 2, workTimeoutMs: 90_000, closeTimeoutMs: 25_000, goal: 'ROOT_TASK',
-    sandbox: { lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-      apiKey: process.env.MURM_CORE_TEST_API_KEY,
+    sandbox: { lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+      apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY,
       isolation: { network: 'api' } },
     connection: {
       bridge: { host: '0.0.0.0', publicUrl: `http://${host}:{port}` },
@@ -151,10 +151,10 @@ if swarm collaboration spawn_agent --task-name extra --message extra --fork-turn
 
 for (const workspaceMode of ['private', 'shared']) {
   test(`normal Subagents interrupts one Child and restores its notice and ${workspaceMode} files`, {
-    skip: process.env.MURM_SUBAGENTS_COLLABORATION_TEST !== '1' && 'Requires local Pi/OpenSandbox',
+    skip: process.env.ANYSWARM_SUBAGENTS_COLLABORATION_TEST !== '1' && 'Requires local Pi/OpenSandbox',
     timeout: 150_000,
   }, async t => {
-    const image = process.env.MURM_CORE_TEST_IMAGE;
+    const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
     assert.ok(image);
     const outputDir = join(process.cwd(), 'experiments', 'subagents-continuity-' + Date.now());
     await mkdir(outputDir, { recursive: true, mode: 0o700 });
@@ -245,14 +245,14 @@ for (const workspaceMode of ['private', 'shared']) {
       server.closeAllConnections();
       return new Promise(resolve => server.close(resolve));
     });
-    const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+    const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
     const report = await runSubagentsHarness({ image, outputDir, maxAgents: 3, maxDepth: 1, goal: 'CONTINUITY_ROOT',
       workTimeoutMs: 65_000, closeTimeoutMs: 25_000,
       collect: { paths: ['delivery.txt'], includeGit: false, maxBytes: 4096, required: true },
       ...(workspaceMode === 'shared' ? { workspace: { root: { id: 'team', mode: 'read-write' }, child: { id: 'team', mode: 'read-write' } } } : {}),
       sandbox: {
-        lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-        apiKey: process.env.MURM_CORE_TEST_API_KEY,
+        lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+        apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY,
         isolation: { network: 'api' },
       },
       connection: {

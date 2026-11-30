@@ -19,10 +19,10 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   }
   return next(specifier, context);
 } });
-const { createHarnessSession, createRuntime } = await import('@luna-shi/murm');
+const { createHarnessSession, createRuntime } = await import('@luna-shi/anyswarm');
 const { runtimeSettings } = await import('./fixtures/core-runtime-settings.js');
 
-const { ServiceRegistry } = await import('@luna-shi/murm');
+const { ServiceRegistry } = await import('@luna-shi/anyswarm');
 hooks.deregister();
 
 async function setup(t, { upstreamUrl = 'http://127.0.0.1:1/v1/responses', services = new ServiceRegistry(), permissions = {}, writable = true, maxAgents = 1, upstreamHeaders = {}, runtimeHooks = undefined, readiness = undefined } = {}) {
@@ -62,8 +62,8 @@ test('spawn waits for a slow executor to confirm readiness on the original reque
 
 function bridgeCall(agentId, operation = 'list_services', payload = {}) {
   const startup = provider.starts.get(agentId);
-  return fetch(startup.env.MURM_BRIDGE_URL.replace('172.17.0.1', '127.0.0.1') + '/call', {
-    method: 'POST', headers: { authorization: `Bearer ${startup.secretEnvironment.MURM_BRIDGE_TOKEN}`,
+  return fetch(startup.env.ANYSWARM_BRIDGE_URL.replace('172.17.0.1', '127.0.0.1') + '/call', {
+    method: 'POST', headers: { authorization: `Bearer ${startup.secretEnvironment.ANYSWARM_BRIDGE_TOKEN}`,
       'content-type': 'application/json' }, body: JSON.stringify({ operation, operation_id: 'fixed-operation', ...payload }),
   });
 }
@@ -281,7 +281,7 @@ test('a fatal history gap revokes a held model stream and denies new model reque
   const url = start.env.PI_KIMI_PROXY_BASE_URL.replace('172.17.0.1', '127.0.0.1') + '/responses';
   const call = requestId => fetch(url, { method: 'POST', headers: {
     authorization: `Bearer ${start.secretEnvironment.PI_KIMI_PROXY_API_KEY}`,
-    'content-type': 'application/json', 'x-murm-request-id': requestId,
+    'content-type': 'application/json', 'x-anyswarm-request-id': requestId,
   }, body: JSON.stringify({ model: 'k3', input: 'fixed' }) });
   const response = await call('held');
   assert.equal(response.status, 200);
@@ -437,7 +437,7 @@ test('Gateway records both request bodies and complete success, rejection and in
   const agentToken = start.secretEnvironment.PI_KIMI_PROXY_API_KEY;
   const base = start.env.PI_KIMI_PROXY_BASE_URL.replace('172.17.0.1', '127.0.0.1');
   const call = (id, input, signal) => fetch(base + '/responses', { method: 'POST', signal, headers: {
-    authorization: `Bearer ${agentToken}`, 'content-type': 'application/json', 'x-murm-request-id': id,
+    authorization: `Bearer ${agentToken}`, 'content-type': 'application/json', 'x-anyswarm-request-id': id,
   }, body: JSON.stringify({ input }) });
   const previousCall = { type: 'function_call', call_id: 'call_1', name: 'read', arguments: '{}' };
   const emptyAssistant = { type: 'message', id: 'msg_empty', role: 'assistant', status: 'completed',
@@ -592,6 +592,39 @@ test('message delta redaction spans Worker chunks and terminal messages replace 
   assert.equal(events.at(-1).type, 'messageEnd');
   assert.equal(new Set(events.map(event => event.messageId)).size, 1);
   assert.equal(JSON.stringify(events).includes('split-secret-marker'), false);
+});
+
+test('bounded Pi overflow diagnostics reach Host errors and evidence without changing an unknown input identity', async t => {
+  const { createPiSessionStderrReader, PI_SESSION_OUTPUT_LIMIT } = await import('../scripts/pi-session-diagnostics.js');
+  const { runtime, agent } = await setup(t);
+  const receipt = await runtime.send(agent.id, 'original input', { requestId: 'overflow-input' });
+  assert.equal(receipt.status, 'unknown');
+  const events: any[] = [];
+  runtime.onEvent(event => events.push(event));
+  const read = createPiSessionStderrReader(record => provider.publish(record));
+  read(Buffer.from('PRIVATE_STDERR_MUST_NOT_BE_PUBLISHED\n'));
+  const line = JSON.stringify({ code: 'PI_SESSION_OUTPUT_OVERFLOW', limitBytes: PI_SESSION_OUTPUT_LIMIT,
+    queuedBytes: PI_SESSION_OUTPUT_LIMIT - 10, recordBytes: 100 }) + '\n';
+  read(Buffer.from(line.slice(0, 40)));
+  read(Buffer.from(line.slice(40)));
+  provider.publish({ type: 'worker_exit', code: 1, signal: null });
+  const deadline = Date.now() + 2500;
+  while (!events.some(event => event.type === 'exit') && Date.now() < deadline) await delay(10);
+  const failure = events.find(event => event.type === 'error');
+  assert.equal(failure?.agentId, agent.id);
+  assert.equal(failure?.fatal, true);
+  assert.equal(failure?.error.code, 'PROCESS_EXITED');
+  assert.match(failure.error.message, /^PI_SESSION_OUTPUT_OVERFLOW:/);
+  assert.equal(events.some(event => event.type === 'settled'), false);
+  assert.equal((await runtime.get(agent.id)).lastError.message, failure.error.message);
+  assert.deepEqual(await runtime.send(agent.id, 'original input', { requestId: 'overflow-input' }), receipt);
+  assert.equal(provider.messages.filter(message => message.type === 'prompt').length, 1);
+  const closed = await runtime.close();
+  const evidence = await readFile(closed.evidence.path, 'utf8');
+  const saved = evidence.trim().split('\n').map(line => JSON.parse(line))
+    .find(row => row.type === 'event' && row.agentId === agent.id && row.event.type === 'error');
+  assert.deepEqual(saved.event.error, failure.error);
+  assert.equal(evidence.includes('PRIVATE_STDERR_MUST_NOT_BE_PUBLISHED'), false);
 });
 
 

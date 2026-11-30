@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import * as core from '@luna-shi/murm';
+import * as core from '@luna-shi/anyswarm';
+import { PACKAGE_VERSION } from '../src/core/worker-image.js';
 import { rootExports } from './fixtures/public-entry.js';
 
 test('the Core package has one narrow public entry point', async () => {
   assert.deepEqual(Object.keys(core).sort(), rootExports);
-  assert.match(core.DEFAULT_WORKER_IMAGE, /^ghcr\.io\/luna-shi\/murm-worker:\d+\.\d+\.\d+/);
+  const registryOwner = PACKAGE_VERSION === '0.4.0' ? 'luna-shi' : 'anyswarm';
+  const workerImage = `ghcr.io/${registryOwner}/anyswarm-worker:${PACKAGE_VERSION}`;
+  assert.equal(core.DEFAULT_WORKER_IMAGE, workerImage);
+  assert.equal(core.workerImageFor(), `${workerImage}-pi`);
   for (const name of ['services', 'backends/opensandbox', 'backends/pi-opensandbox']) {
-    await assert.rejects(import(`@luna-shi/murm/${name}`), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
+    await assert.rejects(import(`@luna-shi/anyswarm/${name}`), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
   }
 });
 
@@ -52,7 +56,7 @@ test('a packed SDK consumer can own a Sandbox through a custom Provider', { time
   const { join } = await import('node:path');
   const { tmpdir } = await import('node:os');
   const { execute, preparePackageArchive } = await import('./fixtures/notes-installed-package.js');
-  const directory = await mkdtemp(join(tmpdir(), 'murm-provider-consumer-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-provider-consumer-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const { archive } = await preparePackageArchive(directory);
   await writeFile(join(directory, 'package.json'), '{"type":"module","private":true}');
@@ -60,7 +64,7 @@ test('a packed SDK consumer can own a Sandbox through a custom Provider', { time
   await writeFile(join(directory, 'provider.mjs'), `
     import assert from 'node:assert/strict';
     import { readFile } from 'node:fs/promises';
-    import { createRuntime, createSandbox, ServiceRegistry } from '@luna-shi/murm';
+    import { createRuntime, createSandbox, ServiceRegistry } from '@luna-shi/anyswarm';
     const calls = [];
     const provider = {
       id: 'external', version: '1.0.0', capabilities: {},

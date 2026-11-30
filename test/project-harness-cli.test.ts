@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { EventEmitter, once } from 'node:events';
 import { createInterface } from 'node:readline';
 import { PassThrough } from 'node:stream';
-import { createHarnessSession, HarnessRpcClient } from '@luna-shi/murm';
+import { createHarnessSession, HarnessRpcClient } from '@luna-shi/anyswarm';
 import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,7 +13,7 @@ import { promisify } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const execute = promisify(execFile);
-const cli = fileURLToPath(new URL('../scripts/murm.js', import.meta.url));
+const cli = fileURLToPath(new URL('../scripts/anyswarm.js', import.meta.url));
 
 function rpcClient(t, cwd, args) {
   const child = spawn(process.execPath, [cli, ...args], { cwd, stdio: 'pipe' });
@@ -40,7 +40,7 @@ function rpcClient(t, cwd, args) {
 }
 
 test('the project CLI launches external ESM with the requested prompt and actual project bytes', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-project-cli-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-project-cli-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const launcher = join(directory, 'launcher');
   const project = join(directory, 'project');
@@ -93,7 +93,7 @@ test('the project CLI launches external ESM with the requested prompt and actual
 });
 
 test('RPC acknowledges one Run, keeps control available during input and saves actual stop receipts', { timeout: 10_000 }, async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-project-rpc-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-project-rpc-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const project = join(directory, 'work');
   await mkdir(project);
@@ -154,7 +154,7 @@ test('RPC acknowledges one Run, keeps control available during input and saves a
 });
 
 test('project capture uses the selected Git working subtree and rejects unsupported file objects', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-project-git-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-project-git-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const repo = join(directory, 'repo');
   const project = join(repo, 'subdir');
@@ -200,7 +200,7 @@ test('project capture uses the selected Git working subtree and rejects unsuppor
 });
 
 test('an accepted Run stopped before startup preserves a cancellation report and prompt', { timeout: 10_000 }, async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-project-early-stop-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-project-early-stop-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   await writeFile(join(directory, 'harness.mjs'), `
     export default { id: 'never-run', apiVersion: 1, async run() {
@@ -231,10 +231,10 @@ test('an accepted Run stopped before startup preserves a cancellation report and
 test('the installed executable resolves an import-only Harness package from a separate launch directory',
   { timeout: 120_000 }, async t => {
     const { preparePackageArchive } = await import('./fixtures/notes-installed-package.js');
-    const root = await mkdtemp(join(tmpdir(), 'murm-project-package-'));
+    const root = await mkdtemp(join(tmpdir(), 'anyswarm-project-package-'));
     t.after(() => rm(root, { recursive: true, force: true }));
     const { archive } = await preparePackageArchive(root);
-    const install = join(root, 'murm-install');
+    const install = join(root, 'anyswarm-install');
     const launcher = join(root, 'launcher');
     const project = join(root, 'project');
     const module = join(launcher, 'node_modules', 'test-harness');
@@ -255,7 +255,7 @@ test('the installed executable resolves an import-only Harness package from a se
         }, artifacts: [], cleanup: { status: 'complete' } };
       } };
     `);
-    const { stdout } = await execute(join(install, 'node_modules', '.bin', 'murm'), [
+    const { stdout } = await execute(join(install, 'node_modules', '.bin', 'anyswarm'), [
       '--harness', 'test-harness', '--cwd', '../project', '--prompt', 'Use local package', '--output-dir', '../output',
     ], { cwd: launcher, env, timeout: 10_000 });
     const { result } = JSON.parse(stdout);
@@ -264,7 +264,7 @@ test('the installed executable resolves an import-only Harness package from a se
   });
 
 test('EOF and SIGTERM preserve the admitted Run stop reason and saved result', { timeout: 10_000 }, async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-project-transport-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-project-transport-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   await writeFile(join(directory, 'harness.mjs'), `
     export default { id: 'stop-probe', apiVersion: 1, async run({ signal, markRunning }) {
@@ -292,7 +292,7 @@ test('EOF and SIGTERM preserve the admitted Run stop reason and saved result', {
 
 test('team Git receives exact FileTree bytes and modes, and participant checkout preserves them', async t => {
   const { seedTeamRepository, seededCheckoutInstruction } = await import('../src/harness/project-git.js');
-  const directory = await mkdtemp(join(tmpdir(), 'murm-team-git-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-team-git-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const remote = join(directory, 'remote.git');
   const participant = join(directory, 'participant');
@@ -321,7 +321,7 @@ test('team Git receives exact FileTree bytes and modes, and participant checkout
 });
 
 test('broken RPC output cancels admitted work and saves the available cleanup evidence', { timeout: 10_000 }, async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-project-pipe-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-project-pipe-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   await writeFile(join(directory, 'harness.mjs'), `
     export default { id: 'pipe-probe', apiVersion: 1, async run({ signal, markRunning, emit }) {
@@ -347,7 +347,7 @@ test('broken RPC output cancels admitted work and saves the available cleanup ev
 });
 
 test('RPC bounds a burst of status updates and preserves the next event and result', { timeout: 10_000 }, async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-project-status-burst-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-project-status-burst-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   await writeFile(join(directory, 'harness.mjs'), `
     export default { id: 'status-burst', apiVersion: 1, async run(context) {
@@ -384,7 +384,7 @@ test('RPC bounds a burst of status updates and preserves the next event and resu
 });
 
 test('startup rejection records the configuration error and zero allocated resources', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-startup-validation-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-startup-validation-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const project = join(directory, 'project');
   await mkdir(project);
@@ -407,7 +407,7 @@ test('startup rejection records the configuration error and zero allocated resou
 });
 
 test('a non-Git chain of empty directories cannot exceed the capture depth bound', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-depth-validation-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-depth-validation-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const project = join(directory, 'project');
   await mkdir(join(project, ...Array.from({ length: 129 }, () => 'd')), { recursive: true });
@@ -425,7 +425,7 @@ test('a non-Git chain of empty directories cannot exceed the capture depth bound
 });
 
 test('failed report persistence preserves separate business, export and cleanup facts', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-project-report-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-project-report-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const project = join(directory, 'project');
   await mkdir(project);
@@ -459,7 +459,7 @@ test('failed report persistence preserves separate business, export and cleanup 
 });
 
 test('large multibyte results stay complete on disk and share a bounded SDK, RPC, and foreground result', { timeout: 15_000 }, async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-project-large-report-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-project-large-report-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const project = join(directory, 'project');
   await mkdir(project);
@@ -505,7 +505,7 @@ test('large multibyte results stay complete on disk and share a bounded SDK, RPC
 });
 
 test('startup error from a loaded module preserves unconfirmed cleanup', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-project-external-startup-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-project-external-startup-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const project = join(directory, 'project');
   await mkdir(project);
@@ -529,8 +529,8 @@ test('startup error from a loaded module preserves unconfirmed cleanup', async t
 });
 
 test('the typed RPC client uses a fresh snapshot cut and preserves Unicode input', { timeout: 10_000 }, async t => {
-  const { HarnessRpcClient } = await import('@luna-shi/murm');
-  const directory = await mkdtemp(join(tmpdir(), 'murm-rpc-client-'));
+  const { HarnessRpcClient } = await import('@luna-shi/anyswarm');
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-rpc-client-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   await writeFile(join(directory, 'harness.mjs'), `
     export default { id: 'client-probe', apiVersion: 1, input: true, async run(context) {
@@ -640,7 +640,7 @@ test('the typed RPC client reserves capacity for answers and overall stop', asyn
 });
 
 test('ten thousand RPC status reads can precede answering and stopping the same Run', { timeout: 30_000 }, async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-query-budget-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-query-budget-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const module = join(directory, 'harness.mjs');
   await writeFile(module, `

@@ -7,26 +7,26 @@ order: 13
 
 **PeerMesh**（`examples/peermesh/harness/`）模拟一个 2–8 人的扁平研发小组，没有中心管理员，也不强行对任务加独占锁。每位成员拥有独立的 Gitea 与 Mattermost 账号、持久化会话和本地 Git 仓库：大家在共享任务板上登记自己正在处理的模块（`CLAIM`）、通过频道和私信商量分工、各自在个人分支开发并提 PR，最后由宿主机核验代码后再合入受保护的 `main`。
 
-## Harness Session
-
-模块默认导出 `Harness`。SDK Session、显式前台和 RPC 都使用这份定义。Harness 负责业务流程及资源清理。[Harness 编写指南](../first-harness.md)
-
-`session.input({ recipient, input }, { requestId })` 为指定 peer 排入用户批次。Router 在批次开始时读取最新共享 context。成员停止先关闭其 Router 和来源订阅，再停止 Agent。其他成员继续运行，整个 Run 收尾时导出 main。
-
 ## 快速运行（CLI）
 
-先按 [examples/peermesh/README.md](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/README.md) 配置 Gitea、Mattermost、Board 与模型环境变量，再在项目目录启动：
+先按 [examples/peermesh/README.md](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/README.md) 配置 Gitea、Mattermost、Board 与模型环境变量，再在项目目录启动：
 
 ```bash
 cd my-project
-murm --harness peermesh --prompt "根据解析测试修复当前项目"
+anyswarm --harness peermesh --prompt "根据解析测试修复当前项目"
 ```
 
-PeerMesh 会根据当前目录和提示词自动建立团队仓库与 Issue，为每位成员分配独立沙箱与个人分支。下文介绍其 Services、每成员串行 Router 及前台 JSON 行运行方式。
+PeerMesh 会根据当前目录和提示词自动建立团队仓库与 Issue，为每位成员分配独立沙箱与个人分支。下文介绍其会话控制、Services、每成员串行 Router 及前台 JSON 行运行方式。
+
+## 会话输入与成员停止
+
+PeerMesh 模块默认导出标准 `Harness`（编写规范见 [第一个 SDK Harness](../first-harness.md)），SDK Session、前台 CLI 与 RPC 均复用同一定义，并由 Harness 负责协作流程与资源清理。
+
+运行期间调用 `session.input({ recipient, input }, { requestId })` 可为指定成员排入用户批次，该成员的 Router 会在批次启动前拉取最新共享上下文。单独停止某位成员时，宿主会先关闭其 Router 与事件源订阅再停止容器；其余成员不受影响，待整次 Run 收尾时统一导出 `main` 主干归档。
 
 ## 1. 注册的 Services
 
-[examples/peermesh/services/services.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/services.ts) 为每次运行注册三个 Service，将容器身份精准绑定到该成员专属的外部账号，同时把管理员令牌严格留在宿主机：
+[examples/peermesh/services/services.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/services/services.ts) 为每次运行注册三个 Service，将容器身份精准绑定到该成员专属的外部账号，同时把管理员令牌严格留在宿主机：
 
 | Service | 支持的操作 | 用途 |
 | --- | --- | --- |
@@ -51,11 +51,11 @@ swarm gitea pull_request_merge \
   --request-id merge-pr-3
 ```
 
-调用 `pull_request_merge` 时，[delivery.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/delivery.ts) 会在宿主侧核验调用者身份、仓库、PR 编号与固定的 `head_sha` 后再合入 `main`；若分支已更新导致 SHA 过期，会直接拒绝并要求重新验证。
+调用 `pull_request_merge` 时，[delivery.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/harness/delivery.ts) 会在宿主侧核验调用者身份、仓库、PR 编号与固定的 `head_sha` 后再合入 `main`；若分支已更新导致 SHA 过期，会直接拒绝并要求重新验证。
 
 ## 2. 每成员串行 Router 与途中转向
 
-在 [team.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/team.ts) 和 [router.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/router.ts) 中，每位成员都有一个专属串行 Router。事件订阅轮询 Mattermost 和 Gitea，成功的 Board 写入也会追加通知，Router 将这些事件投递到成员的持久化 Pi 会话中（其中的 `runInput` 是SDK 中用于运行排他 Agent 回合的辅助函数）。下面节选项目运行配置，完整工厂还会安装故障处理与关闭逻辑：
+在 [team.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/harness/team.ts) 和 [router.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/harness/router.ts) 中，每位成员都有一个专属串行 Router。事件订阅轮询 Mattermost 和 Gitea，成功的 Board 写入也会追加通知，Router 将这些事件投递到成员的持久化 Pi 会话中（其中的 `runInput` 是 SDK 中用于运行排他 Agent 回合的辅助函数）。下面节选项目运行配置，完整工厂还会安装故障处理与关闭逻辑：
 
 ```ts
 const router = createPeerMeshRouter({
@@ -102,14 +102,15 @@ const router = createPeerMeshRouter({
 }
 ```
 
-配置宿主环境变量（完整清单见 [examples/peermesh/config.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/config.ts) 与 [examples/peermesh/README.md](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/README.md)），通过前台 CLI 启动：
+配置宿主环境变量（完整清单见 [examples/peermesh/config.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/config.ts) 与 [examples/peermesh/README.md](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/README.md)），通过前台 CLI 启动：
 
 ```bash
-export MURM_PEERMESH_PROJECT_FILE=./project.json
-export MURM_PEERMESH_RUN_ID=color-cli-01
-export MURM_PEERMESH_IMAGE='ghcr.io/luna-shi/murm-worker:0.2.0'
-export MURM_PEERMESH_MODEL_URL='https://your-model-endpoint/v1/responses'
-export MURM_PEERMESH_PEERS=4
+export ANYSWARM_PEERMESH_PROJECT_FILE=./project.json
+export ANYSWARM_PEERMESH_RUN_ID=color-cli-01
+# 可选：自定义 Worker 镜像（默认使用匹配版本的 DEFAULT_WORKER_IMAGE）
+# export ANYSWARM_PEERMESH_IMAGE='ghcr.io/luna-shi/anyswarm-worker:0.4.0'
+export ANYSWARM_PEERMESH_MODEL_URL='https://your-model-endpoint/v1/responses'
+export ANYSWARM_PEERMESH_PEERS=4
 # 以及 Gitea、Mattermost 与 Board MySQL DSN 等宿主环境变量
 
 node dist/scripts/run-harness.js --config dist/examples/peermesh/config.js
@@ -134,8 +135,8 @@ node dist/scripts/read-harness-result.js \
 
 ## 源码索引
 
-- 团队装配与生命周期：[examples/peermesh/harness/team.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/team.ts)
-- 每成员串行 Router、途中 steer 与提醒：[examples/peermesh/harness/router.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/router.ts)
-- Service 封装（`peermesh-context`、`message`、`gitea`）：[examples/peermesh/services/services.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/services.ts)
-- 宿主 PR 合并校验与主干导出：[examples/peermesh/harness/delivery.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/delivery.ts)
-- 示例配置与指南：[examples/peermesh/config.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/config.ts) · [examples/peermesh/README.md](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/README.md)
+- 团队装配与生命周期：[examples/peermesh/harness/team.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/harness/team.ts)
+- 每成员串行 Router、途中 steer 与提醒：[examples/peermesh/harness/router.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/harness/router.ts)
+- Service 封装（`peermesh-context`、`message`、`gitea`）：[examples/peermesh/services/services.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/services/services.ts)
+- 宿主 PR 合并校验与主干导出：[examples/peermesh/harness/delivery.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/harness/delivery.ts)
+- 示例配置与指南：[examples/peermesh/config.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/config.ts) · [examples/peermesh/README.md](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/README.md)

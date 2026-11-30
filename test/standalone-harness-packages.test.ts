@@ -9,7 +9,7 @@ import { execute, preparePackageArchive } from './fixtures/notes-installed-packa
 const examples = ['subagents', 'taskpool', 'peermesh', 'lead-worker', 'substrate'];
 
 test('each collaboration package builds and runs its own project entry from an exact installed SDK archive', { timeout: 240_000 }, async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-standalone-examples-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-standalone-examples-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const checkout = await realpath(join(import.meta.dirname, '../..'));
   const offset = relative(checkout, await realpath(directory));
@@ -63,7 +63,7 @@ test('each collaboration package builds and runs its own project entry from an e
       await writeFile(join(sample, 'seed.bin'), Buffer.from([1, 254]));
       await Promise.all([chmod(join(input, 'seed.bin'), 0o755), chmod(join(sample, 'seed.bin'), 0o755)]);
       await run(cwd, ['npm', 'run', '--silent', 'start', '--'], true);
-      await run(input, [join(cwd, 'node_modules/.bin/murm'), '--harness', join(cwd, 'dist/project.js')], false);
+      await run(input, [join(cwd, 'node_modules/.bin/anyswarm'), '--harness', join(cwd, 'dist/project.js')], false);
     });
   }
 });

@@ -7,8 +7,8 @@ import test from 'node:test';
 import { createHarnessSession, type ProjectHarness, type ProjectHarnessContext } from '../src/harness/project-harness.js';
 
 test('a repeated start retains its admitted Run and a changed operation conflicts', async () => {
-  const cwd = await mkdtemp(join(tmpdir(), 'murm-session-project-'));
-  const outputRoot = await mkdtemp(join(tmpdir(), 'murm-session-output-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'anyswarm-session-project-'));
+  const outputRoot = await mkdtemp(join(tmpdir(), 'anyswarm-session-output-'));
   const harness: ProjectHarness = { apiVersion: 1, id: 'test', async run(context) {
     context.markRunning();
     return { outcome: 'completed', reason: 'done', artifacts: [], cleanup: { status: 'complete' } };
@@ -24,8 +24,8 @@ test('a repeated start retains its admitted Run and a changed operation conflict
 });
 
 test('an exceptional Run fences new work before cancelling questions and saving its terminal record', async t => {
-  const cwd = await mkdtemp(join(tmpdir(), 'murm-session-project-'));
-  const outputRoot = await mkdtemp(join(tmpdir(), 'murm-session-output-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'anyswarm-session-project-'));
+  const outputRoot = await mkdtemp(join(tmpdir(), 'anyswarm-session-output-'));
   t.after(async () => {
     await rm(cwd, { recursive: true, force: true });
     await rm(outputRoot, { recursive: true, force: true });
@@ -73,8 +73,8 @@ test('an exceptional Run fences new work before cancelling questions and saving 
 });
 
 test('answering an existing question and stopping bypass a stalled input', async () => {
-  const cwd = await mkdtemp(join(tmpdir(), 'murm-session-project-'));
-  const outputRoot = await mkdtemp(join(tmpdir(), 'murm-session-output-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'anyswarm-session-project-'));
+  const outputRoot = await mkdtemp(join(tmpdir(), 'anyswarm-session-output-'));
   const ready = Promise.withResolvers<void>();
   let answer: unknown;
   const session = createHarnessSession({ apiVersion: 1, id: 'questions', input: true, questions: true, async run(context) {
@@ -108,8 +108,8 @@ test('answering an existing question and stopping bypass a stalled input', async
 });
 
 test('question identities isolate concurrent sources and cancellation rejects late answers', async () => {
-  const cwd = await mkdtemp(join(tmpdir(), 'murm-session-project-'));
-  const outputRoot = await mkdtemp(join(tmpdir(), 'murm-session-output-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'anyswarm-session-project-'));
+  const outputRoot = await mkdtemp(join(tmpdir(), 'anyswarm-session-output-'));
   const ready = Promise.withResolvers<void>();
   const cancel = new AbortController();
   let first: Promise<unknown>;
@@ -137,8 +137,8 @@ test('question identities isolate concurrent sources and cancellation rejects la
 });
 
 test('pending choice, text and confirm questions keep their budgets across a large live and final view', async t => {
-  const cwd = await mkdtemp(join(tmpdir(), 'murm-question-budget-'));
-  const outputRoot = await mkdtemp(join(tmpdir(), 'murm-question-budget-output-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'anyswarm-question-budget-'));
+  const outputRoot = await mkdtemp(join(tmpdir(), 'anyswarm-question-budget-output-'));
   t.after(async () => {
     await rm(cwd, { recursive: true, force: true });
     await rm(outputRoot, { recursive: true, force: true });
@@ -148,7 +148,7 @@ test('pending choice, text and confirm questions keep their budgets across a lar
   const choiceId = '选'.repeat(6_000);
   const maxText = '答'.repeat(5_460) + 'ab';
   const listed = Array.from({ length: 25 }, (_, index) => ({ id: 'agent-' + index, status: 'idle' }));
-  const runtime = { list: async () => listed, onEvent: () => () => {} } as unknown as import('@luna-shi/murm').Runtime;
+  const runtime = { list: async () => listed, onEvent: () => () => {} } as unknown as import('@luna-shi/anyswarm').Runtime;
   const session = createHarnessSession({ apiVersion: 1, id: 'budget', questions: true, async run(context) {
     context.registerAgentControls({
       runtime, capabilities: { configure: { supported: true, fields: ['setting-' + 's'.repeat(4_650)] } },
@@ -200,8 +200,8 @@ test('pending choice, text and confirm questions keep their budgets across a lar
 });
 
 test('a timed-out input reconciles its original late receipt without invoking the handler twice', async () => {
-  const cwd = await mkdtemp(join(tmpdir(), 'murm-session-project-'));
-  const outputRoot = await mkdtemp(join(tmpdir(), 'murm-session-output-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'anyswarm-session-project-'));
+  const outputRoot = await mkdtemp(join(tmpdir(), 'anyswarm-session-output-'));
   const ready = Promise.withResolvers<void>();
   const finish = Promise.withResolvers<string>();
   let received = 0;
@@ -221,8 +221,8 @@ test('a timed-out input reconciles its original late receipt without invoking th
 });
 
 test('initial snapshots precede reentrant state changes and live output replaces its accumulated delta', async () => {
-  const cwd = await mkdtemp(join(tmpdir(), 'murm-session-project-'));
-  const outputRoot = await mkdtemp(join(tmpdir(), 'murm-session-output-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'anyswarm-session-project-'));
+  const outputRoot = await mkdtemp(join(tmpdir(), 'anyswarm-session-output-'));
   const ready = Promise.withResolvers<import('../src/harness/project-harness.js').ProjectHarnessContext>();
   const session = createHarnessSession({ apiVersion: 1, id: 'observe', async run(context) {
     context.markRunning(); ready.resolve(context);
@@ -251,8 +251,8 @@ test('initial snapshots precede reentrant state changes and live output replaces
 });
 
 test('a slow SDK observer is invalidated without stalling other observers, stop, or completion', async t => {
-  const cwd = await mkdtemp(join(tmpdir(), 'murm-observation-project-'));
-  const outputRoot = await mkdtemp(join(tmpdir(), 'murm-observation-output-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'anyswarm-observation-project-'));
+  const outputRoot = await mkdtemp(join(tmpdir(), 'anyswarm-observation-output-'));
   const ready = Promise.withResolvers<ProjectHarnessContext>();
   const barrier = Promise.withResolvers<void>();
   const failed = Promise.withResolvers<Error>();
@@ -298,8 +298,8 @@ test('a slow SDK observer is invalidated without stalling other observers, stop,
 });
 
 test('input reconciliation keeps its captured binding and publishes changed receipts without stale overwrite', async () => {
-  const cwd = await mkdtemp(join(tmpdir(), 'murm-input-reconcile-'));
-  const outputRoot = await mkdtemp(join(tmpdir(), 'murm-input-reconcile-output-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'anyswarm-input-reconcile-'));
+  const outputRoot = await mkdtemp(join(tmpdir(), 'anyswarm-input-reconcile-output-'));
   const ready = Promise.withResolvers<void>();
   const original = Promise.withResolvers<any>();
   const captured = { executionId: 'original-execution', owner: 'original-agent', fence: 4 };
@@ -336,8 +336,8 @@ test('input reconciliation keeps its captured binding and publishes changed rece
 });
 
 test('question channel, deadline and capacity remain explicit through natural completion', async () => {
-  const cwd = await mkdtemp(join(tmpdir(), 'murm-question-project-'));
-  const outputRoot = await mkdtemp(join(tmpdir(), 'murm-question-output-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'anyswarm-question-project-'));
+  const outputRoot = await mkdtemp(join(tmpdir(), 'anyswarm-question-output-'));
   const complete = Promise.withResolvers<void>();
   const waiting = Promise.withResolvers<ProjectHarnessContext>();
   const harness: ProjectHarness = { apiVersion: 1, id: 'question-deadline', questions: true, async run(context) {
@@ -379,8 +379,8 @@ test('question channel, deadline and capacity remain explicit through natural co
 });
 
 test('a trusted source cancelled during target refresh is never published as pending', { timeout: 3_000 }, async t => {
-  const cwd = await mkdtemp(join(tmpdir(), 'murm-question-target-'));
-  const outputRoot = await mkdtemp(join(tmpdir(), 'murm-question-target-report-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'anyswarm-question-target-'));
+  const outputRoot = await mkdtemp(join(tmpdir(), 'anyswarm-question-target-report-'));
   t.after(() => Promise.all([cwd, outputRoot].map(path => rm(path, { recursive: true, force: true }))));
   const ready = Promise.withResolvers<ProjectHarnessContext>();
   const finish = Promise.withResolvers<void>();
@@ -392,7 +392,7 @@ test('a trusted source cancelled during target refresh is never published as pen
   const allowedModes = ['followUp'];
   let dispatched = 0;
   const agent = { id: 'agent', status: 'idle' };
-  const runtime = { list: async () => [agent], onEvent: () => () => {} } as unknown as import('@luna-shi/murm').Runtime;
+  const runtime = { list: async () => [agent], onEvent: () => () => {} } as unknown as import('@luna-shi/anyswarm').Runtime;
   const session = createHarnessSession({ id: 'source-cancellation', apiVersion: 1, questions: true, async run(context) {
     context.registerAgentControls({
       runtime,
@@ -443,9 +443,28 @@ test('a trusted source cancelled during target refresh is never published as pen
   }
 });
 
+test('Session preserves the work deadline failure and confirmed Runtime cleanup', async t => {
+  const cwd = await mkdtemp(join(tmpdir(), 'anyswarm-work-timeout-'));
+  const outputRoot = await mkdtemp(join(tmpdir(), 'anyswarm-work-timeout-report-'));
+  t.after(() => Promise.all([cwd, outputRoot].map(path => rm(path, { recursive: true, force: true }))));
+  const receipt = { runtimeId: 'deadline-runtime', cleanup: 'complete', agents: [], pending: [] };
+  const timeout = new DOMException('Harness work reached its deadline', 'TimeoutError');
+  const session = createHarnessSession({ id: 'work-timeout', apiVersion: 1, run: context => context.runWithRuntime({
+    createRuntime() { return { id: receipt.runtimeId, async close() { return receipt; } }; },
+    run() { throw timeout; },
+  }) }, { outputRoot });
+  await session.start({ cwd, prompt: 'Preserve the work deadline evidence' }, { requestId: 'start' });
+  const report = (await session.completion)!;
+  assert.equal(report.outcome, 'failed');
+  assert.equal(report.reason, 'HARNESS_OPERATION_TIMEOUT');
+  assert.deepEqual(report.result.businessFailure, { code: 'HARNESS_OPERATION_TIMEOUT', message: timeout.message });
+  assert.deepEqual(report.cleanup, { status: 'complete', receipt, pending: [] });
+  assert.equal(JSON.parse(await readFile(report.reportPath!, 'utf8')).reason, report.reason);
+});
+
 test('Session saves an unconfirmed close and never runs late reconciliation', { timeout: 3_000 }, async t => {
-  const cwd = await mkdtemp(join(tmpdir(), 'murm-close-late-'));
-  const outputRoot = await mkdtemp(join(tmpdir(), 'murm-close-late-report-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'anyswarm-close-late-'));
+  const outputRoot = await mkdtemp(join(tmpdir(), 'anyswarm-close-late-report-'));
   t.after(() => Promise.all([cwd, outputRoot].map(path => rm(path, { recursive: true, force: true }))));
   const receipt = { cleanup: 'pending', agents: [],
     pending: [{ kind: 'agent', id: 'producer', action: 'collect-artifacts', sandboxId: 'original-sandbox' }] };
@@ -471,8 +490,8 @@ test('Session saves an unconfirmed close and never runs late reconciliation', { 
 });
 
 test('Session runs verification after an owned close and records a required export failure separately', async t => {
-  const cwd = await mkdtemp(join(tmpdir(), 'murm-export-owner-'));
-  const outputRoot = await mkdtemp(join(tmpdir(), 'murm-export-owner-report-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'anyswarm-export-owner-'));
+  const outputRoot = await mkdtemp(join(tmpdir(), 'anyswarm-export-owner-report-'));
   t.after(() => Promise.all([cwd, outputRoot].map(path => rm(path, { recursive: true, force: true }))));
   const pending = [{ kind: 'agent', id: 'producer', action: 'collect-artifacts', sandboxId: 'original-sandbox' }];
   const receipt = { agents: [], cleanup: 'pending', pending };

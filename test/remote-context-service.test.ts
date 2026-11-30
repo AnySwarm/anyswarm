@@ -15,7 +15,7 @@ import { makeEnvelope } from '../examples/taskpool/persistence/envelope.js';
 async function startPeer(database) {
   const token = 'coordinator-test-credential-private';
   const child = spawn(process.execPath, ['dist/examples/taskpool/deploy/service-hosts/start-context-service-peer.js'], {
-    env: { ...process.env, MURM_SERVICE_DATABASE: database, MURM_COORDINATOR_TOKEN: token },
+    env: { ...process.env, ANYSWARM_SERVICE_DATABASE: database, ANYSWARM_COORDINATOR_TOKEN: token },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let stderr = '';
@@ -96,7 +96,7 @@ for (const loseResponse of [false, true]) test(`independent Context preserves re
     const result = await promisify(execFile)(process.execPath, ['dist/scripts/swarm.js', 'material', 'view', material.material.material_id, '--json'],
       { env: { ...process.env, ...credentials }, timeout: 5000 });
     assert.equal(JSON.parse(result.stdout).material.content, input.content);
-    const denied = await fetch(`${credentials.MURM_BRIDGE_URL}/call`, { method: 'POST',
+    const denied = await fetch(`${credentials.ANYSWARM_BRIDGE_URL}/call`, { method: 'POST',
       headers: { authorization: 'Bearer invalid', 'content-type': 'application/json' },
       body: JSON.stringify({ operation: 'context_get_material', payload: { material_id: material.material.material_id } }) });
     assert.equal(denied.status, 401);

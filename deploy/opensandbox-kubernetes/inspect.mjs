@@ -34,9 +34,9 @@ const queries = {
   ...(site.csiSelector ? { csiWorkloads: ['get', 'pods', '-n', site.csiNamespace, '-l', site.csiSelector, '-o', 'json'] } : {}),
   storage: ['get', 'storageclass', site.storageClassName, '-o', 'json'],
   system: ['get', 'pods', '-n', 'opensandbox-system', '-o', 'json'],
-  runtime: ['get', 'pods', '-n', 'murm', '-l', 'app=murm-runtime', '-o', 'json'],
+  runtime: ['get', 'pods', '-n', 'anyswarm', '-l', 'app=anyswarm-runtime', '-o', 'json'],
   serverVolumes: ['get', 'pvc', '-n', 'opensandbox-system', '-o', 'json'],
-  runtimeVolumes: ['get', 'pvc', '-n', 'murm', '-o', 'json'],
+  runtimeVolumes: ['get', 'pvc', '-n', 'anyswarm', '-o', 'json'],
 };
 const values = Object.fromEntries(await Promise.all(Object.entries(queries).map(async ([name, args]) => {
   const value = await run('kubectl', args);

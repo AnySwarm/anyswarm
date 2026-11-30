@@ -1,5 +1,5 @@
 {
-  "name": "@luna-shi/murm-example-harness-session",
+  "name": "@luna-shi/anyswarm-example-harness-session",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22.19.0" },
@@ -10,6 +10,6 @@
     "rpc": "node dist/rpc.js",
     "start": "node dist/terminal.js"
   },
-  "dependencies": { "@luna-shi/murm": "^0.2.0" },
+  "dependencies": { "@luna-shi/anyswarm": "^0.4.0" },
   "devDependencies": { "@types/node": "26.6.5", "typescript": "7.0.2" }
 }

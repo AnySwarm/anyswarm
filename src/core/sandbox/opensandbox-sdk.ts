@@ -3,7 +3,7 @@ import {
   type AdapterFactory, type ConnectionConfigOptions, type Sandboxes,
 } from '@alibaba-group/opensandbox';
 import { createEgressClient } from '@alibaba-group/opensandbox/internal';
-import { ERROR_CODES, MurmError } from '../../errors.js';
+import { ERROR_CODES, AnySwarmError } from '../../errors.js';
 
 /** All SDK paths reject redirects before replaying endpoint credentials to another origin. */
 class RedirectRejectingConnection extends ConnectionConfig {
@@ -61,7 +61,7 @@ export class OpenSandboxSdk {
     // also exposes the sidecar's enforcementMode, which must be checked.
     const client = createEgressClient({ baseUrl: endpoint.url, headers: endpoint.headers, fetch: this.connection.fetch });
     const { data, response } = await client.GET('/policy', { signal: AbortSignal.timeout(5_000) });
-    if (!response.ok) throw new MurmError(ERROR_CODES.START_FAILED, 'OpenSandbox could not verify the Sandbox egress policy', { status: response.status });
+    if (!response.ok) throw new AnySwarmError(ERROR_CODES.START_FAILED, 'OpenSandbox could not verify the Sandbox egress policy', { status: response.status });
     return data;
   }
 
@@ -77,10 +77,10 @@ export function sdkExpiry(value: unknown): string | null {
 export async function sdkOperation<T>(stage: string, operation: () => Promise<T>): Promise<T> {
   try { return await operation(); }
   catch (error) {
-    if (error instanceof MurmError) throw error;
+    if (error instanceof AnySwarmError) throw error;
     const status = error instanceof SandboxApiException ? error.statusCode : undefined;
     const timedOut = error instanceof Error && /timeout|timed out|abort/i.test(error.message);
-    throw new MurmError(timedOut ? ERROR_CODES.SERVICE_TIMEOUT : status && status < 500 && status !== 429
+    throw new AnySwarmError(timedOut ? ERROR_CODES.SERVICE_TIMEOUT : status && status < 500 && status !== 429
       ? ERROR_CODES.INVALID_CONTRACT : ERROR_CODES.SERVICE_UNAVAILABLE,
     `OpenSandbox ${stage} ${status ? `failed with HTTP ${status}` : timedOut ? 'timed out' : 'could not be confirmed'}`,
     { stage, ...(status ? { status } : {}), ...(error instanceof SandboxApiException && error.requestId ? { request_id: error.requestId } : {}) },

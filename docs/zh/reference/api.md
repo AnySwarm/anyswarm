@@ -1,48 +1,49 @@
 ---
 title: SDK 与 API 参考
-description: "@luna-shi/murm 公开导出、createSandbox、createRuntime、Agent 生命周期、send/onEvent、runtime.files、Runtime 管理、Service 协议与错误码完整查表。"
+description: "@luna-shi/anyswarm 公开导出、createSandbox、createRuntime、Agent 生命周期、send/onEvent、runtime.files、Runtime 管理、Service 协议与错误码完整查表。"
 section: 参考手册
 order: 15
 ---
 
-本页汇总 **`@luna-shi/murm` 当前源码**的公开运行时导出、方法契约与错误恢复规则。包版本仍为 `0.2.0`，但已发布的 v0.2.0 安装包不包含本页列出的部分新接口。概念与实践请先阅读 [Runtime 与 Agent](../runtime.md) 和 [Service 与权限](../services.md)；完整 TypeScript 声明见 [类型定义与源码映射](./types.md)；宿主机与容器命令行参数见 [CLI 参考](./cli.md)。
+本页汇总 **`@luna-shi/anyswarm`（当前源码）** 的公开运行时导出、方法契约与错误恢复规则。概念与实践请先阅读 [Runtime 与 Agent](../runtime.md) 和 [Service 与权限](../services.md)；完整 TypeScript 声明见 [类型定义与源码映射](./types.md)；宿主机与容器命令行参数见 [CLI 参考](./cli.md)。
 
 ## 安装 SDK
 
-先按 [当前源码快速上手](../quickstart.md)构建候选包，再把同一份文件安装到 Node.js 22.19+ 项目：
+按 [快速上手](../quickstart.md) 构建当前源码安装包后，在 Node.js 22.19+ 项目中安装：
 
 ```bash
-npm install --ignore-scripts /absolute/path/to/luna-shi-murm-0.2.0.tgz
+npm install --ignore-scripts /path/to/luna-shi-anyswarm.tgz
 ```
 
-如果使用正式发行版，请遵循 [v0.2.0 安装指南](../latest.md)及其 [固定版本 API 参考](https://github.com/LuNa-shi/murm/blob/v0.2.0/docs/zh/reference/api.md)。所使用的安装包、Worker 镜像和文档应对应同一源码候选版本。
+> 如需查阅旧版 `v0.2.0` 的固定接口文档，请访问 [v0.2.0 归档 API 参考](https://github.com/AnySwarm/anyswarm/blob/v0.2.0/docs/zh/reference/api.md)。请确保项目安装的 SDK、Worker 镜像与文档对应同一版本。
 
 ## 公开包入口
 
-所有公开值与 TypeScript 类型均从单一根入口 `@luna-shi/murm` 导入：
+所有公开值与 TypeScript 类型均从单一根入口 `@luna-shi/anyswarm` 导入：
 
 | 导出符号 | 类型 | 职责 |
 | --- | --- | --- |
 | `createSandbox(config)` | 函数 | 创建不可变、可复用的 OpenSandbox 连接配置句柄，或接入自定义 `{ provider }` `SandboxProvider`。 |
 | `resolveSandboxConnection(overrides?)` | 函数 | 按与 CLI 一致的优先级解析 Lifecycle 地址、本地密钥与默认镜像（仅在可信宿主配置中使用）。 |
-| `createRuntime(options)` | 异步函数 | 启动单次 Run 的控制面（`outputDir/<runtimeId>/`、Service Bridge、Model Gateway），支持 `executor` 与 `filePolicy` 预算。 |
-| `recoverRuntime(options)` | 异步函数 | 在可验证的同主机归属下恢复持久化 Run，支持只清理和动态 Service 重建。 |
-| `createPiExecutor({ version })` / `createCodexExecutor({ version })` | 函数 | 显式选择受支持的内置执行器版本（Pi `1.3.0` / `1.4.0`、Codex `0.172.0`）；也可继续用 `'pi'` / `'codex'` 简写。 |
-| `createExecutorAdapter(declaration)` / `EXECUTOR_ADAPTER_PROTOCOL` | 函数 / 常量 | 声明并校验镜像内安装的外部执行器适配器（协议 `murm-executor-v1`）。 |
+| `createRuntime(options)` | 异步函数 | 启动单次 Run 的控制面（`outputDir/<runtimeId>/`、Service Bridge、Model Gateway），支持 `executor`、`filePolicy` 与持久化恢复选项。 |
+| `recoverRuntime(options)` | 异步函数 | 在验证同主机、同次启动归属后恢复持久化 Run，支持仅清理模式与动态 Service 重建。 |
+| `createHarnessSession(harness, options)` / `HarnessRpcClient` | 函数 / 类 | 在进程内或通过 JSONL 子进程管道驱动标准 `Harness` 会话，统一支持实时事件、问答与成员控制。 |
+| `createPiExecutor({ version })` / `createCodexExecutor({ version })` | 函数 | 显式选择受支持的内置执行器版本（Pi `1.3.0` / `1.4.0`、Codex `0.172.0`）；也可继续使用 `'pi'` / `'codex'` 简写。 |
+| `createExecutorAdapter(declaration)` / `EXECUTOR_ADAPTER_PROTOCOL` | 函数 / 常量 | 声明并校验镜像内安装的外部执行器适配器（协议 `anyswarm-executor-v1`）。 |
 | `DEFAULT_WORKER_IMAGE` / `workerImageFor(selection)` | 常量 / 函数 | 官方双执行器镜像，或与选定执行器匹配的单执行器 Worker 镜像标签。 |
 | `getExecutorCapabilities(selection)` | 函数 | 静态查询所选执行器的能力矩阵（无网络副作用）。 |
 | `ServiceRegistry` | 类 | 存放传入 `createRuntime()` 的 Service 注册项。 |
 | `createInProcessAdapter(impl)` | 函数 | 将宿主进程内的 `invoke` 处理器（及可选 `exportState`）包装为 `ServiceAdapter`。 |
 | `createHttpJsonAdapter(options)` | 函数 | 将外部 HTTP JSON Service 包装为 `ServiceAdapter`（携带 `Idempotency-Key` 与可选 Bearer 认证）。 |
-| `Harness`、`HarnessContext`、`HarnessInput`、`HarnessJson` | 类型 | 定义项目模块入口、采集的项目、宿主回调和最终结果。 |
-| `ProjectPreflightError`、`projectConfiguration`、`observeProjectRuntime`、`projectResult` | 类和函数 | 处理资源分配前的拒绝、配置、Runtime 状态和结果。 |
-| `runInput`、`createInputAdmission`、`runWithReport`、`readHarnessResult`、`createOwnedResources` | 函数 | 管理独占回合、停止接收输入、读写报告并清理本次运行拥有的资源。 |
-| `checkGitProject`、`seedTeamRepository`、`seededCheckoutInstruction`、`initializeGitRepository`、`importGitTree`、`commitGitTree`、`isGitTreePath` | 函数 | 检查 Git 项目，导入并提交采集的 FileTree，生成初始检出指令。 |
-| `decodeFileTree`、`snapshotFileTree`、`completeFileTreeDigest`、`stableStringify`、`MurmError`、`requestHttp`、`httpClient` | 函数和类 | 读取受限文件内容、计算稳定摘要、保留错误码并连接可信服务。 |
+| `Harness`、`HarnessContext`、`HarnessInput`、`HarnessJson` | 类型 | 定义标准 ESM Harness 入口、采集的项目输入、宿主回调和最终结果。 |
+| `ProjectPreflightError`、`projectConfiguration`、`observeProjectRuntime`、`projectResult` | 类 / 函数 | 处理资源分配前校验失败、可信配置解析、Runtime 状态观测与结果投影。 |
+| `runInput`、`createInputAdmission`、`runWithReport`、`readHarnessResult`、`createOwnedResources` | 函数 | 管理独占回合、停止接收新输入、读写运行报告以及清理本次运行拥有的资源。 |
+| `checkGitProject`、`seedTeamRepository`、`seededCheckoutInstruction`、`initializeGitRepository`、`importGitTree`、`commitGitTree`、`isGitTreePath` | 函数 | 校验 Git 项目、从采集的 FileTree 初始化并提交团队仓库，以及生成初始检出指令。 |
+| `decodeFileTree`、`snapshotFileTree`、`completeFileTreeDigest`、`stableStringify`、`AnySwarmError`、`requestHttp`、`httpClient` | 函数 / 类 | 处理受限文件内容与稳定摘要、保留结构化错误码，以及向可信服务发起 HTTP 请求。 |
 
-五种[参考应用](../../../examples/README.md)都通过此包根入口编译。[Harness 作者契约](../../architecture/23-project-harness.md#authoring-an-example)说明了生命周期和文件处理。内置别名加载 SDK 中打包好的项目入口。
+五种[参考应用](../../../examples/README.md)均直接基于此根入口构建。生命周期与文件处理规范见 [Harness 作者契约](../../architecture/23-project-harness.md#authoring-an-example)；内置别名会直接加载包内打包的对应入口。
 
-Runtime 创建自己的 Bridge、模型网关与内置 `agent` Service。示例创建的进程内 Service 无须独立容器；外部协作设施和可选 [Mathlib Search](../../../examples/services/mathlib-search/README.md)按示例声明部署与资源归属，向 SDK 注册 Service 本身不会启动或销毁这些设施。详见 [部署说明](../../../deploy/README.md)。
+Runtime 会自行拉起 Service Bridge、Model Gateway 与内置 `agent` Service。示例自带的进程内 Service 无需额外容器；外部协作设施及可选的 [Mathlib Search](../../../examples/services/mathlib-search/README.md) 则由各自示例明确部署与资源归属，向 SDK 注册 Service 本身不会启停这些外部设施。详见 [部署说明](../../../deploy/README.md)。
 
 ## `createSandbox(config)` 与 `createRuntime(options)`
 
@@ -52,14 +53,15 @@ import {
   ServiceRegistry,
   createRuntime,
   createSandbox,
-} from '@luna-shi/murm';
+} from '@luna-shi/anyswarm';
 
-const sandbox = createSandbox(); // setup connection defaults
+const sandbox = createSandbox(); // 默认读取 anyswarm setup 保存的连接
 
 const runtime = await createRuntime({
   sandbox,
   executor: 'pi', // 'pi'（默认）| 'codex' | createPiExecutor(...) | createExecutorAdapter(...)
-  connection: { advertiseHost: '172.17.0.1' },
+  // 可选：当 Worker 需要经由自定义地址或反向代理回连宿主机时指定 publicUrl
+  // connection: { publicUrl: 'http://172.17.0.1:43100' },
   models: {
     default: {
       provider: 'openai',
@@ -77,9 +79,8 @@ const runtime = await createRuntime({
 });
 ```
 
-- **`createSandbox`** 读取 setup 默认连接，或接受显式 `endpoint`、`apiKey`、资源和初始生命周期。受信 `{ provider }` 保留自定义集成合同。旧精确配额与 endpoint host 重写在分配前拒绝。
-
-- **`connection`** 使用一个支持反向代理前缀的 `publicUrl`，`bindHost` 与 `bindPort` 控制监听。`modelGateway` 保留 `requestTimeoutMs`、`maxOutputTokens` 与 `maxRequests`。
+- **`createSandbox`**：默认读取 `anyswarm setup` 保存的连接配置，也支持显式传入 `endpoint`、`apiKey`、资源上限与初始生命周期；可信宿主还可传入 `{ provider }` 接入自定义 `SandboxProvider`。旧版精确磁盘配额（`isolation.disk`）与 `endpointHost` 改写会在分配前直接拒绝。
+- **`connection`**：提供统一的 `publicUrl`（支持反向代理路径前缀），并通过 `bindHost` 与 `bindPort` 控制宿主机监听地址；`modelGateway` 支持设置 `requestTimeoutMs`、`maxOutputTokens` 与 `maxRequests`。
 
 - **`models`**：默认使用流式 Responses 协议；Pi 也支持 `protocol: 'chat-completions'` 与 `capabilities: { contextWindow, maxOutputTokens, tools, reasoning }`；可信宿主还可通过 `ModelTransport` 自定义流式传输。上游凭据始终留在可信宿主机。
 - **`filePolicy`**：可选分别调整 `initial`、`snapshot`、`replace`、`export` 与 `session` 阶段的 `maxBytes`、`maxFileBytes`、`maxFiles`、`maxEntries`、`timeoutMs` 以及 `controllerSpoolBytes` / `workerSpoolBytes` 暂存上限。
@@ -97,7 +98,7 @@ const runtime = await createRuntime({
   - 默认 `mode: 'steer'` 且 `wakeIfIdle: true`；传入 `mode: 'followUp'` 将输入排在当前执行之后。
   - 返回 `InputReceipt`（`{ status: 'accepted', disposition: 'started' | 'queued' | 'handled' }` 或 `{ status: 'unknown' }`），当 `wakeIfIdle: false` 且目标空闲时返回 `{ status: 'not-accepted', reason: 'idle' }`。
   - 遇到 `unknown` 时必须使用完全相同的 `requestId` 和参数重试对账；同一 `requestId` 修改参数会抛出 `CONFLICT`。
-- **`runtime.onEvent(listener)`**：返回 `unsubscribe()` 取消订阅函数。先订阅再执行 `spawn`/`send`，随后通过 `get`/`list`/`state` 读取当前视图。 异步回调积压到 32 个时，监听器会在一个回调完成后收到带计数的 `subscriberGap`，随后可重新读取当前状态。
+- **`runtime.onEvent(listener)`**：返回 `unsubscribe()` 取消订阅函数。建议先订阅再执行 `spawn`/`send`，随后通过 `get`/`list`/`state` 读取初始视图。当单个监听者的异步回调积压达到 32 个时，当前回调完成后会收到带丢弃计数的 `subscriberGap` 事件，此时可重新读取当前状态以恢复同步。
   - 推送 `output`、`settled`、`error`、`exit`、`agentChanged`、`runtimeChanged` 与 `management` 事件。
   - 事件可能在 `send()` 返回之前到达；单个监听者的异常彼此隔离并记录到账本。
 
@@ -140,7 +141,7 @@ const receipt = await runtime.files.replace(agentId, {
 - **HTTP JSON 传输契约（`createHttpJsonAdapter`）**：向 `endpoint.url + (capability.path ?? '/v2/' + capability.operation)` 发送 POST `{ input, envelope, caller }`，附带 `Content-Type: application/json`、`Idempotency-Key: <operation_id>` 与可选 `Authorization: Bearer <token>`。远端服务必须先认证宿主连接再信任转发的 `caller`，并返回 `{ "ok": true, "result": <json> }`（上限 2 MiB，禁用重定向）。
 - **内置 `agent` Service**：通过 `Profile.services.agent` 显式授予——支持子 Agent 生命周期（`['spawn', 'get', 'send', 'stop']`）与可选委托权限管理（`['access_get', 'grant', 'revoke']`，受 `agentAccessPolicy` 守卫）。`spawn` 需目标角色在 `Profile.spawnProfiles` 中（`fork: true` 需 `Profile.allowContextFork: true`）；`get`/`send` 仅限自身或直属子 Agent；`stop` 仅限直属子 Agent。
 
-宿主机 `murm` 命令行、容器内 `swarm` 命令行及统一环境变量清单见 **[CLI 参考](./cli.md)**。
+宿主机 `anyswarm` 命令行、容器内 `swarm` 命令行及统一环境变量清单见 **[CLI 参考](./cli.md)**。
 
 ## 错误码与恢复策略
 
@@ -154,23 +155,23 @@ const receipt = await runtime.files.replace(agentId, {
 | `SERVICE_TIMEOUT` / 未知 Service 写入 | Adapter 可能已经产生副作用 | 保留 `operation_id` 并按该 Service 的幂等契约核对状态；Registry 不会自动重试写入 |
 | `cleanup: 'pending'` | 停止执行、会话归档、必选 `collect` 或删除沙箱尚未完成 | 检查 `pending[].action` 与 `errors`，排除障碍后在同一 Runtime 上重试 `stop()` / `close()` |
 
-## recoverRuntime and Worker probes
+## 持久化恢复与 Worker 事件探测
 
-`recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime>` 从包根公开导出。选项扩展 `CreateRuntimeOptions`，增加 `runDirectory`、可选 `cleanupOnly` 和 `restoreService(definition): Promise<ServiceRegistration | undefined>`。创建选项新增 `persistence: { deploymentId, contract, retainForMs? }` 与 `operationLimits`。恢复校验原合同和同主机、同 boot 归属。
-
-`runtime.probeWorkerEvent(agentId, { requestId, timeoutMs? })` 在关联的 Worker 事件到达 Core 后返回 `{ requestId, elapsedMs }`。该方法要求 Agent 存活，使用普通事件接纳链路。参见 [Runtime 恢复](../runtime.md#持久化恢复与-kubernetes)。
+- **`recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime>`**：从 `@luna-shi/anyswarm` 根入口导出。选项继承自 `CreateRuntimeOptions`，新增 `runDirectory`、可选的 `cleanupOnly`（仅清理模式）与 `restoreService(definition): Promise<ServiceRegistration | undefined>`（重建动态 Service）。配套地，`createRuntime()` 新增 `persistence: { deploymentId, contract, retainForMs? }` 与 `operationLimits`。恢复前会严格校验原始持久化契约以及同主机、同次启动（same-host, same-boot）的独占归属。
+- **`runtime.probeWorkerEvent(agentId, { requestId, timeoutMs? })`**：经由常规事件接纳链路向活跃 Agent 发送探测事件，并在关联事件到达 Core 后返回 `{ requestId, elapsedMs }`。完整行为与约束见 [Runtime 持久化恢复](../runtime.md#6-持久化恢复与-kubernetes)。
 
 ## HarnessSession
 
-从包根调用 `createHarnessSession(projectHarness, options)` 创建一轮协作的句柄。选项包括 `lifetime`、已解析的 `configuration` 或 `configPath`、`outputRoot`、以及可选的 `clientCapabilities.questions`。通过 `describe()` 查询可用输入、生命周期和成员操作。调用 `start({ cwd, prompt }, { requestId })` 接纳一次 Run，再通过 `onEvent(handler, { initialSnapshot: true })` 和 `getState()` 观察。`input` 根据 Harness 规则追加工作，`respond` 按 ID 回答问题。`stop({ requestId, reason })` 接纳结束请求，`completion` 包含实际导出、业务与清理结果。
+通过包根导出的 `createHarnessSession(harness, options)` 可为一次多智能体协作创建统一会话句柄：
 
-`HarnessRpcClient` 使用调用方管理的管道子进程，在 `ready` 后提供同一组方法。[包外示例](../../../examples/harness-session/README.md) 包含进程内 SDK、RPC 和文本客户端用法。[运行手册](../../architecture/23-project-harness.md)
+- **配置选项**：指定 `lifetime`（`'task'` 或 `'interactive'`）、已解析的 `configuration` 或 `configPath`、`outputRoot`，以及可选的 `clientCapabilities.questions`。
+- **交互流程**：调用 `describe()` 查询支持的输入格式、生命周期与成员操作；通过 `start({ cwd, prompt }, { requestId })` 启动 Run；借助 `onEvent(handler, { initialSnapshot: true })` 与 `getState()` 实时观察；按需调用 `input()` 追加任务或 `respond()` 回答提问；最后通过 `stop({ requestId, reason })` 收尾并等待 `completion` 检查业务、导出与清理回执。
+- **JSONL RPC 客户端**：`HarnessRpcClient` 包装调用方自行管理的子进程管道，在 `ready` 之后提供与进程内 Session 完全一致的方法。完整示例见 [Harness Session 独立示例](../../../examples/harness-session/README.md) 与 [Harness 生命周期手册](../../architecture/23-project-harness.md)。
 
 ### 作者接口与兼容迁移
 
-模块默认导出 `Harness`，其 `run` 接收 `HarnessContext` 并返回业务、产物和清理证据。Session 补足 Run 身份、提问、操作和报告保存记录，形成 `HarnessResult`。外层 `runId` 和 Core 的 `runtime.id` 分别标识其生命周期。
+标准 Harness 模块默认导出 `Harness` 对象，其 `run` 方法接收 `HarnessContext` 并返回业务、产物与清理证据；Session 会进一步补充 Run 身份、提问记录、操作回执与报告保存状态，汇总为 `HarnessResult`（注意外层会话的 `runId` 与 Core 内部的 `runtime.id` 分别标识各自生命周期）。
 
-- 新模块使用 `inputDescriptor`、`context.registerAgentControls({ runtime })` 和 `context.runWithRuntime`。需要等待排他 Agent 回合时调用 `runInput`。派发回调收到外部 `requestId` 和有界 `operationId`，后者用于原生派发及原回执查询。
-- `ProjectHarness`、`ProjectHarnessContext`、`ProjectHarnessResult` 和 `inputDescription` 是弃用兼容名，指向同一份合同。移除需等后续公布的兼容性修订。
-- `projectConfiguration` 验证可信作者配置，`ProjectPreflightError` 表示资源分配前的拒绝。`observeProjectRuntime` 将业务状态和回执查询接入一次 Session 观察。`projectResult` 为旧 `runWithReport` 调用方复用现行清理投影。
-- 保存成功后使用 Host 的 `reportPath`，读 `project-run.json` 时核对 `runId`。`readHarnessResult` 继续按 Runtime ID 读取旧的独立运行文件。
+- **推荐写法**：新模块使用 `inputDescriptor`、`context.registerAgentControls({ runtime })` 与 `context.runWithRuntime`，需要独占等待单次 Agent 回合时调用 `runInput`。派发回调同时收到外部 `requestId` 与有界 `operationId`，供原生派发及原回执查询复用。
+- **兼容别名**：`ProjectHarness`、`ProjectHarnessContext`、`ProjectHarnessResult` 与 `inputDescription` 作为已弃用的兼容名保留，指向同一套契约，仅会在未来事先公告的兼容性版本中移除。
+- **辅助与报告读取**：`projectConfiguration` 用于校验可信配置，`ProjectPreflightError` 表示资源分配前的校验拒绝；`observeProjectRuntime` 将业务状态与回执查询接入 Session 观测；`projectResult` 供旧 `runWithReport` 调用方复用现行清理投影。报告保存成功后请使用宿主返回的 `reportPath`，读取 `project-run.json` 时应核对 `runId`；旧版独立运行结果仍可通过 `readHarnessResult` 按 `runtimeId` 读取。

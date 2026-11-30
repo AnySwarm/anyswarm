@@ -1,6 +1,6 @@
 # PutnamBench 2025 B1 on TaskPool
 
-This opt-in driver runs the pinned original Lean theorem with the normal TaskPool host and the local Pi/OpenSandbox backend. The trial opens with an empty Task pool and four researcher slots. Agents can save and apply proof files in the same Session. The defaults are Kimi K3 and a one-hour research window. The [TaskPool implementation](../../docs/architecture/02-execution.md) and [Issue #200](https://github.com/LuNa-shi/murm/issues/200) describe the input boundary and its acceptance evidence.
+This opt-in driver runs the pinned original Lean theorem with the normal TaskPool host and the local Pi/OpenSandbox backend. The trial opens with an empty Task pool and four researcher slots. Agents can save and apply proof files in the same Session. The defaults are Kimi K3 and a one-hour research window. The [TaskPool implementation](../../docs/architecture/02-execution.md) and [Issue #200](https://github.com/AnySwarm/anyswarm/issues/200) describe the input boundary and its acceptance evidence.
 
 The driver submits Material notices through Pi's steering queue. A busy recipient can receive a notice in its next model request after its current tool batch. The notice keeps the active Task, Execution and Session. The report records admission separately from model visibility, handling and use in the proof.
 
@@ -18,25 +18,25 @@ The trusted checker configuration uses the same settings as the lock command and
 
 ## Run the registered benchmark
 
-Build the Worker from the clean, pinned implementation, then record its immutable image ID, checker lock, approved model and budget in a private experiment registry and sibling report. Set `MURM_EXPERIMENT_REGISTRY` to that registry's Markdown file; an absolute path is used directly and a relative path resolves from the launch directory. An ignored path such as `experiments/registry/INDEX.md` keeps registration outside the distributed documentation. Follow the [experiment workflow](../../docs/workflows/experiment.md); registration does not replace the human-approved Issue and resource allowance.
+Build the Worker from the clean, pinned implementation, then record its immutable image ID, checker lock, approved model and budget in a private experiment registry and sibling report. Set `ANYSWARM_EXPERIMENT_REGISTRY` to that registry's Markdown file; an absolute path is used directly and a relative path resolves from the launch directory. An ignored path such as `experiments/registry/INDEX.md` keeps registration outside the distributed documentation. Follow the [experiment workflow](../../docs/workflows/experiment.md); registration does not replace the human-approved Issue and resource allowance.
 
 The registry retains the existing Markdown table format. It must contain exactly one row for the run, with `**REGISTERED` status, a link to #200, an implementation commit and a sibling Markdown report link. For example:
 
 ```markdown
 | ID | Parent Issue / context | Type and status | Code | Report |
 | --- | --- | --- | --- | --- |
-| `EXP-YYYYMMDD-NN` | [Issue #200](https://github.com/LuNa-shi/murm/issues/200) | **REGISTERED** | `<implementation-commit>` | [Run](run.md) |
+| `EXP-YYYYMMDD-NN` | [Issue #200](https://github.com/AnySwarm/anyswarm/issues/200) | **REGISTERED** | `<implementation-commit>` | [Run](run.md) |
 ```
 
 Replace both placeholders before launch. The registered commit must resolve to the exact clean checkout `HEAD`, and the Worker revision label must match it. A later documentation commit also requires a new matching implementation pin and Worker build. Keep `run.md` beside the registry and include the selected model line, for example `` Model · `kimi_proxy/k3` ``, along with the approved timing and checker/image pins.
 
-The operator supplies K3 credentials through `PI_KIMI_PROXY_BASE_URL` and `PI_KIMI_PROXY_API_KEY`. An equivalent local Pi catalog can supply the model configuration through `MURM_PI_MODELS_FILE`, which defaults to `~/.pi/agent/models.json`. The local sandbox settings use `MURM_SANDBOX_LIFECYCLE_URL`, `MURM_SANDBOX_ENDPOINT_HOST`, `MURM_SANDBOX_ADVERTISE_HOST` and the optional `MURM_SANDBOX_API_KEY`.
+The operator supplies K3 credentials through `PI_KIMI_PROXY_BASE_URL` and `PI_KIMI_PROXY_API_KEY`. An equivalent local Pi catalog can supply the model configuration through `ANYSWARM_PI_MODELS_FILE`, which defaults to `~/.pi/agent/models.json`. The local sandbox settings use `ANYSWARM_SANDBOX_LIFECYCLE_URL`, `ANYSWARM_SANDBOX_ENDPOINT_HOST`, `ANYSWARM_SANDBOX_ADVERTISE_HOST` and the optional `ANYSWARM_SANDBOX_API_KEY`.
 
 ```sh
 docker build --label org.opencontainers.image.revision="$(git rev-parse HEAD)" \
-  -f deploy/worker/Dockerfile -t murm-putnam-flat .
-docker image inspect murm-putnam-flat --format '{{.Id}}'
-export MURM_EXPERIMENT_REGISTRY=/absolute/private/registry/INDEX.md
+  -f deploy/worker/Dockerfile -t anyswarm-putnam-flat .
+docker image inspect anyswarm-putnam-flat --format '{{.Id}}'
+export ANYSWARM_EXPERIMENT_REGISTRY=/absolute/private/registry/INDEX.md
 node benchmarks/putnambench-taskpool/main.ts run trusted-checker-config.json /path/to/PutnamBench \
   EXP-YYYYMMDD-NN sha256:<worker-image-id>
 ```

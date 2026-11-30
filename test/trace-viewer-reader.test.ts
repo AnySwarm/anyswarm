@@ -57,7 +57,7 @@ test("the offline demo links a child result to the Root request and exported not
 });
 
 test("historical Core Run preserves Agent identity, evidence and separate status", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "murm-reader-"));
+  const root = await mkdtemp(join(tmpdir(), "anyswarm-reader-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, "run"));
   await writeFile(
@@ -95,8 +95,46 @@ test("historical Core Run preserves Agent identity, evidence and separate status
   assert.equal(detail.event.source.path, "evidence.jsonl");
 });
 
+test("a bundled Harness Run uses its matching project result without reading outside the trace root", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "anyswarm-project-trace-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const runId = "b73bb38c-cd66-4e5a-a0b6-3cbc5f2db565";
+  const runtimeId = "b3e5dff6-000c-4ed1-847b-72a26461309e";
+  const run = join(root, runId, runtimeId);
+  const id = `${runId}/${runtimeId}`;
+  await mkdir(run, { recursive: true });
+  await writeFile(join(run, "runtime.json"), JSON.stringify({
+    runtimeId, status: "closed", cleanup: "complete",
+  }));
+  const result = {
+    runId, harness: { id: "subagents", apiVersion: 1 }, outcome: "completed",
+    result: { runtimeId, reportPath: null, business: { output: "# Hello from anyswarm" }, businessFailure: null },
+    cleanup: { status: "complete" },
+  };
+  const projectReport = join(root, runId, "project-run.json");
+  const reader = await createTraceReader({ root });
+  assert.equal((await reader.summary(id)).outcome.status, "unknown");
+
+  await writeFile(projectReport, JSON.stringify(result));
+  const summary = await reader.summary(id);
+  assert.equal(summary.harness, "subagents");
+  assert.equal(summary.outcome.status, "completed");
+  assert.equal(summary.outcome.output, "# Hello from anyswarm");
+  assert.equal(summary.cleanup, "complete");
+  await assert.rejects(reader.file(id, "../project-run.json"), { status: 403 });
+  const narrowed = await createTraceReader({ root: run });
+  assert.equal((await narrowed.summary(runtimeId)).outcome.status, "unknown");
+
+  await writeFile(projectReport, JSON.stringify({ ...result, result: { ...result.result, runtimeId: "another-runtime" } }));
+  assert.equal((await reader.summary(id)).outcome.status, "unknown");
+  await rm(projectReport);
+  await writeFile(join(root, "unrelated.json"), JSON.stringify(result));
+  await symlink(join(root, "unrelated.json"), projectReport);
+  assert.equal((await reader.summary(id)).outcome.status, "unknown");
+});
+
 test("append, partial lines and cursor survive a fresh reader without skipping records", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "murm-reader-"));
+  const root = await mkdtemp(join(tmpdir(), "anyswarm-reader-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   await writeFile(
     join(root, "runtime.json"),
@@ -137,7 +175,7 @@ test("append, partial lines and cursor survive a fresh reader without skipping r
 });
 
 test("file reads reject traversal and symlinks without changing source files", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "murm-reader-"));
+  const root = await mkdtemp(join(tmpdir(), "anyswarm-reader-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   await writeFile(
     join(root, "runtime.json"),
@@ -151,7 +189,7 @@ test("file reads reject traversal and symlinks without changing source files", a
 });
 
 test("100,000 event Run is paginated to 1,000 and refresh only reads appended JSONL bytes", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "murm-reader-"));
+  const root = await mkdtemp(join(tmpdir(), "anyswarm-reader-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   await writeFile(
     join(root, "runtime.json"),
@@ -219,7 +257,7 @@ test("the timeline caps completed intervals, open intervals and input points tog
 });
 
 test("native boundaries, unknown service calls and exact Subagents identities have evidence", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "murm-reader-"));
+  const root = await mkdtemp(join(tmpdir(), "anyswarm-reader-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   await writeFile(
     join(root, "runtime.json"),
@@ -306,7 +344,7 @@ test("native boundaries, unknown service calls and exact Subagents identities ha
 });
 
 test("model results create a new cursor record after requests have been consumed", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "murm-reader-"));
+  const root = await mkdtemp(join(tmpdir(), "anyswarm-reader-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   await writeFile(
     join(root, "runtime.json"),
@@ -335,7 +373,7 @@ test("model results create a new cursor record after requests have been consumed
 });
 
 test("Run files endpoint admits recorded evidence and rejects unrelated private files", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "murm-reader-"));
+  const root = await mkdtemp(join(tmpdir(), "anyswarm-reader-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   await writeFile(
     join(root, "runtime.json"),
@@ -349,7 +387,7 @@ test("Run files endpoint admits recorded evidence and rejects unrelated private 
 });
 
 test("message handoff links to the target actual model input by immutable message identity", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "murm-reader-"));
+  const root = await mkdtemp(join(tmpdir(), "anyswarm-reader-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   await writeFile(
     join(root, "runtime.json"),
@@ -446,7 +484,7 @@ test("message handoff links to the target actual model input by immutable messag
 });
 
 test("FIFO and hard links cannot make evidence reads block or leave the Run boundary", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "murm-reader-"));
+  const root = await mkdtemp(join(tmpdir(), "anyswarm-reader-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   await writeFile(
     join(root, "runtime.json"),
@@ -462,7 +500,7 @@ test("FIFO and hard links cannot make evidence reads block or leave the Run boun
 });
 
 async function fixture(t, runtime = { runtimeId: "r" }) {
-  const root = await mkdtemp(join(tmpdir(), "murm-reader-review-"));
+  const root = await mkdtemp(join(tmpdir(), "anyswarm-reader-review-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   await writeFile(join(root, "runtime.json"), JSON.stringify(runtime));
   return root;

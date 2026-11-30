@@ -14,9 +14,9 @@ const profileValue = 'configured-profile-value';
 async function fixture(t, hooks, { registrations = [], grants = {}, sandbox = {}, modelGateway = {} } = {}) {
   const provider = await createLifecycleProvider(t, hooks);
   provider.allowDeletion();
-  const { createRuntime } = await import('@luna-shi/murm');
+  const { createRuntime } = await import('@luna-shi/anyswarm');
 
-  const { ServiceRegistry } = await import('@luna-shi/murm');
+  const { ServiceRegistry } = await import('@luna-shi/anyswarm');
   const outputDir = await mkdtemp(join(tmpdir(), 'core-report-evidence-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));
   function makeOptions(directory = outputDir) {
@@ -52,9 +52,9 @@ test('Runtime records identity, unknown input reconciliation, sanitised settled 
   let workerToken, bridgeToken, modelToken, submitted;
   let prompts = 0;
   const { provider, makeRuntime } = await fixture(t, {
-    onCreate(_id, body) { workerToken = body.env.MURM_WORKER_TOKEN; },
+    onCreate(_id, body) { workerToken = body.env.ANYSWARM_WORKER_TOKEN; },
     onStart(body) {
-      bridgeToken = body.secret_env.MURM_BRIDGE_TOKEN;
+      bridgeToken = body.secret_env.ANYSWARM_BRIDGE_TOKEN;
       modelToken = body.secret_env.PI_KIMI_PROXY_API_KEY;
     },
     onRpc(message) {
@@ -146,7 +146,7 @@ test('Runtime records identity, unknown input reconciliation, sanitised settled 
 });
 
 test('Runtime report joins a rejected Service write to its trusted caller and effective adapter timeout', async t => {
-  const { createHttpJsonAdapter } = await import('@luna-shi/murm');
+  const { createHttpJsonAdapter } = await import('@luna-shi/anyswarm');
   const manifest = notesManifest();
   manifest.endpoint = { transport: 'http-json', url: 'https://example.invalid' };
   const serviceToken = 'fixture-adapter-credential';
@@ -163,14 +163,14 @@ test('Runtime report joins a rejected Service write to its trusted caller and ef
   t.after(() => runtime.close({ timeoutMs: 100 }));
   const privateMarker = 'private-agent-marker';
   const agent = await runtime.spawn({ requestId: 'service-reporter', profile: 'worker', secretEnv: { PRIVATE_MARKER: privateMarker } });
-  const url = new URL(credentials.env.MURM_BRIDGE_URL);
+  const url = new URL(credentials.env.ANYSWARM_BRIDGE_URL);
   url.hostname = '127.0.0.1';
   url.pathname = url.pathname.replace(/\/$/, '') + '/call';
-  const response = await fetch(url, { method: 'POST', headers: { authorization: `Bearer ${credentials.secret_env.MURM_BRIDGE_TOKEN}` },
+  const response = await fetch(url, { method: 'POST', headers: { authorization: `Bearer ${credentials.secret_env.ANYSWARM_BRIDGE_TOKEN}` },
     body: JSON.stringify({ service_id: 'notes', operation: 'put', operation_id: 'fixed-write',
       payload: { key: 'one', text: 'omitted-service-input' }, caller: { agentId: 'forged' } }) });
   assert.equal((await response.json()).error.code, 'SERVICE_OUTPUT_INVALID');
-  const denied = await fetch(url, { method: 'POST', headers: { authorization: `Bearer ${credentials.secret_env.MURM_BRIDGE_TOKEN}` },
+  const denied = await fetch(url, { method: 'POST', headers: { authorization: `Bearer ${credentials.secret_env.ANYSWARM_BRIDGE_TOKEN}` },
     body: JSON.stringify({ service_id: privateMarker, operation: privateMarker, operation_id: privateMarker }) });
   assert.equal(denied.status, 403);
   assert.equal(writes.length, 1);

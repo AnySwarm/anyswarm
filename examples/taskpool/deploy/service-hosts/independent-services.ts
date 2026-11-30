@@ -38,7 +38,7 @@ async function startPeer(command: any, args: any, env: any, logPath: any, projec
   const log = createWriteStream(logPath, { flags: 'a', mode: 0o600 });
   const inherited = Object.fromEntries(['PATH', 'HOME', 'USER', 'LOGNAME', 'LANG', 'TMPDIR', 'XDG_RUNTIME_DIR']
     .filter((key: any) => process.env[key] !== undefined).map((key: any) => [key, process.env[key]]));
-  const child = spawn(command, args, { cwd: projectDir, env: { ...inherited, MURM_COORDINATOR_PID: String(process.pid), ...env },
+  const child = spawn(command, args, { cwd: projectDir, env: { ...inherited, ANYSWARM_COORDINATOR_PID: String(process.pid), ...env },
     detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
   child.stderr.pipe(log, { end: false });
   let stopped;
@@ -93,7 +93,7 @@ export async function startIndependentServices({ taskService, projectDir, logRoo
   const ownerFile = join(projectDir, 'judge-checker-resources.ndjson');
   const cleanupJudge = () => exec('flock', ['--nonblock', '--no-fork', join(projectDir, 'judge.sqlite.instance-lock'),
     process.execPath, judgeEntrypoint, '--cleanup'], { cwd: projectDir, timeout: 35_000,
-    env: { PATH: process.env.PATH, MURM_JUDGE_PEER_LOCKED: 'true', MURM_CHECKER_OWNER_FILE: ownerFile } });
+    env: { PATH: process.env.PATH, ANYSWARM_JUDGE_PEER_LOCKED: 'true', ANYSWARM_CHECKER_OWNER_FILE: ownerFile } });
   const stopOwned = async () => {
     const results = await Promise.allSettled(peers.map((peer: any) => peer.stop()));
     try { await cleanupJudge(); } catch (error: any) { results.push({ status: 'rejected', reason: error }); }
@@ -103,8 +103,8 @@ export async function startIndependentServices({ taskService, projectDir, logRoo
   await mkdir(join(logRoot, 'services'), { recursive: true });
   try {
     const contextPeer = await startPeer('flock', ['--nonblock', '--no-fork', join(projectDir, 'context.sqlite.instance-lock'), process.execPath, contextEntrypoint], {
-      MURM_SERVICE_DATABASE: join(projectDir, 'context.sqlite'), MURM_COORDINATOR_TOKEN: token,
-      MURM_SERVICE_HOST: '127.0.0.1', MURM_SERVICE_PORT: '0', MURM_SERVICE_PUBLIC_URL: '',
+      ANYSWARM_SERVICE_DATABASE: join(projectDir, 'context.sqlite'), ANYSWARM_COORDINATOR_TOKEN: token,
+      ANYSWARM_SERVICE_HOST: '127.0.0.1', ANYSWARM_SERVICE_PORT: '0', ANYSWARM_SERVICE_PUBLIC_URL: '',
     }, join(logRoot, 'services/context-peer.stderr.log'), projectDir);
     peers.push(contextPeer);
     const context = new RemoteContextService({ taskService, token, url: contextPeer.endpoint.url, logger: contextLogger });
@@ -119,8 +119,8 @@ export async function startIndependentServices({ taskService, projectDir, logRoo
         workRoot: join(projectDir, 'judge-work') } }), { mode: 0o600 });
     const judgePeer = await startPeer('flock', ['--nonblock', '--no-fork', join(projectDir, 'judge.sqlite.instance-lock'),
       process.execPath, judgeEntrypoint], {
-      MURM_SERVICE_DATABASE: join(projectDir, 'judge.sqlite'), MURM_COORDINATOR_TOKEN: token,
-      MURM_JUDGE_PEER_CONFIG: configPath, MURM_CHECKER_OWNER_FILE: ownerFile, MURM_JUDGE_PEER_LOCKED: 'true', MURM_SERVICE_PORT: '0',
+      ANYSWARM_SERVICE_DATABASE: join(projectDir, 'judge.sqlite'), ANYSWARM_COORDINATOR_TOKEN: token,
+      ANYSWARM_JUDGE_PEER_CONFIG: configPath, ANYSWARM_CHECKER_OWNER_FILE: ownerFile, ANYSWARM_JUDGE_PEER_LOCKED: 'true', ANYSWARM_SERVICE_PORT: '0',
     }, join(logRoot, 'services/judge-peer.stderr.log'), projectDir);
     peers.push(judgePeer);
     judge.connect(judgePeer.endpoint.url);

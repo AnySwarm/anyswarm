@@ -12,7 +12,7 @@ const identity = { checker_ref: 'lean', checker_version: '1', environment_ref: '
 const root = { missionId: 'mission:m', workspaceId: 'workspace-m', actorRef: 'agent:first', materialIds: [] };
 
 async function fixture(t, options = {}) {
-  const dir = await mkdtemp(join(tmpdir(), 'murm-submit-'));
+  const dir = await mkdtemp(join(tmpdir(), 'anyswarm-submit-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const workspace = new MissionWorkspace({ rootDir: dir });
   await workspace.create({ missionId: root.missionId, workspaceId: root.workspaceId, initialFiles: { 'proof.lean': 'initial' } });

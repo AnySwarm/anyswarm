@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { createFateChecker, loadFateProject } from '../benchmarks/fate/fate-checker.js';
 import { prepareFate } from '../benchmarks/fate/fate-run.js';
 
-const projectRoot = process.env.MURM_FATE_TEST_PROJECT;
-const leanRoot = process.env.MURM_FATE_TEST_LEAN;
+const projectRoot = process.env.ANYSWARM_FATE_TEST_PROJECT;
+const leanRoot = process.env.ANYSWARM_FATE_TEST_LEAN;
 test('independent FATE-M evaluation checks the original goal and rejects invalid submissions', {
   skip: projectRoot && leanRoot ? false : 'requires the pinned FATE-M project and Lean 4.28',
 }, async t => {
@@ -49,7 +49,7 @@ end FateNamedFixture`;
   assert.equal((await check('by sorry')).status, 'rejected');
 });
 
-const hardProjectRoot = process.env.MURM_FATE_H_TEST_PROJECT;
+const hardProjectRoot = process.env.ANYSWARM_FATE_H_TEST_PROJECT;
 test('FATE-H preparation accepts only the frozen second problem and checks the original goal', {
   skip: hardProjectRoot && leanRoot ? false : 'requires the pinned FATE-H project and Lean 4.28',
 }, async () => {
@@ -62,7 +62,7 @@ test('FATE-H preparation accepts only the frozen second problem and checks the o
   await assert.rejects(prepareFate(wrong), { code: 'ENOENT' });
 });
 
-const expertProjectRoot = process.env.MURM_FATE_X_TEST_PROJECT;
+const expertProjectRoot = process.env.ANYSWARM_FATE_X_TEST_PROJECT;
 test('FATE-X preparation compiles the frozen namespaced problem and rejects a wrong proof term', {
   skip: expertProjectRoot && leanRoot ? false : 'requires the pinned FATE-X project and Lean 4.28',
 }, async () => {

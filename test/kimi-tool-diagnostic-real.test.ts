@@ -18,11 +18,11 @@ import { classifyToolDiagnostic, verifyDiagnosticBounds, diagnosticInput, diagno
 
 // This test diagnoses the native tool-result boundary, not #179 cooperation.
 test('one Kimi Agent diagnoses its actual Bash result continuation with at most two hosted forwards', {
-  skip: process.env.MURM_CORE_LIVE_KIMI_TOOL_DIAGNOSTIC_TEST !== '1' && 'Requires independent exact source/image reviews', timeout: 190_000,
+  skip: process.env.ANYSWARM_CORE_LIVE_KIMI_TOOL_DIAGNOSTIC_TEST !== '1' && 'Requires independent exact source/image reviews', timeout: 190_000,
 }, async () => {
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   if (!/^sha256:[a-f0-9]{64}$/.test(image ?? '')) throw new Error('DIAGNOSTIC_IMAGE_REQUIRED');
-  const headers = parsePrivateUpstreamHeaders(process.env.MURM_CORE_LIVE_UPSTREAM_HEADERS_JSON);
+  const headers = parsePrivateUpstreamHeaders(process.env.ANYSWARM_CORE_LIVE_UPSTREAM_HEADERS_JSON);
   const directory = join(process.cwd(), 'experiments', `kimi-tool-diagnostic-${randomBytes(6).toString('hex')}`);
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const cleanup = createCleanupBudget(60_000), work = createWorkGate(120_000, 'DIAGNOSTIC_WORK_EXPIRED', cleanup);
@@ -31,14 +31,14 @@ test('one Kimi Agent diagnoses its actual Bash result continuation with at most 
   let runtime, proxy, agent, close, unsubscribe, result;
   const events = [];
   try {
-    proxy = await createCappedUpstream({ upstreamUrl: process.env.MURM_CORE_LIVE_UPSTREAM_URL, upstreamHeaders: headers,
+    proxy = await createCappedUpstream({ upstreamUrl: process.env.ANYSWARM_CORE_LIVE_UPSTREAM_URL, upstreamHeaders: headers,
       deadlineAt: work.deadlineAt, maxRequests: 2, maxConcurrent: 1, maxOutputTokens: 512, maxAggregateOutputTokens: 1024,
       maxInputBytes: 128 * 1024, maxAggregateInputBytes: 256 * 1024, filename: diagnosticFilename, marker: diagnosticMarker,
       recordGeometry: true, failFast: true, onFailure: () => work.abort() });
-    const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+    const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
     runtime = await work.create(() => createRuntime({ ...runtimeSettings({
-      sandbox: { lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', apiKey: process.env.MURM_CORE_TEST_API_KEY, commandTimeoutMs: 20_000, resourceLimits: { cpu: '1', memory: '1Gi' } },
-      bridge: { host: '0.0.0.0', publicUrl: process.env.MURM_CORE_TEST_BRIDGE_URL ?? `http://${host}:{port}` },
+      sandbox: { lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY, commandTimeoutMs: 20_000, resourceLimits: { cpu: '1', memory: '1Gi' } },
+      bridge: { host: '0.0.0.0', publicUrl: process.env.ANYSWARM_CORE_TEST_BRIDGE_URL ?? `http://${host}:{port}` },
       modelGateway: { host: '0.0.0.0', advertiseHost: host, requestTimeoutMs: 60_000, maxOutputTokens: 512 },
       models: { default: { provider: 'kimi_proxy', model: 'k3', requestId: 'diagnostic-input', upstream: { url: proxy.url, headers: {} } } },
       isolation: { network: 'api' },
@@ -85,7 +85,7 @@ test('one Kimi Agent diagnoses its actual Bash result continuation with at most 
     report.failure = Boolean(!report.boundsVerified || report.hostFailure || report.cleanupFailure || report.workExpired || report.cleanupBudget.expired || report.proxyCleanup !== 'complete' ||
       close?.cleanup !== 'complete' || close.agents.some(row => row.execution !== 'stopped' || row.cleanup !== 'complete') || !report.physicallyEmpty || report.classification.status === 'uninformative');
     cleanup.dispose(); work.dispose();
-    const secrets = [process.env.MURM_CORE_TEST_API_KEY, ...Object.values(headers)].filter(value => typeof value === 'string' && value)
+    const secrets = [process.env.ANYSWARM_CORE_TEST_API_KEY, ...Object.values(headers)].filter(value => typeof value === 'string' && value)
       .flatMap(value => [value, value.replace(/^(?:Bearer|Basic)\s+/i, '')]).filter(Boolean);
     let serialized = JSON.stringify(report, (_key, value) => typeof value === 'string' ? secrets.reduce((text, secret) => text.replaceAll(secret, '[redacted]'), value) : value, 2);
     // Core receipts contain only resource identities/paths; never add raw tool/model text.

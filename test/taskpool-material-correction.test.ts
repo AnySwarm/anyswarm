@@ -16,7 +16,7 @@ const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.j
 const { createTaskPoolTaskService } = await import('../examples/taskpool/services/task/agent-service.js');
 const { createTaskPoolPublicationServices } = await import('../examples/taskpool/services/workspace/publication-services.js');
 const { makeEnvelope } = await import('../examples/taskpool/persistence/envelope.js');
-const {createRuntime}=await import('@luna-shi/murm');hooks.deregister();
+const {createRuntime}=await import('@luna-shi/anyswarm');hooks.deregister();
 const execute=promisify(execFile);
 async function fixture(t, { corrections = true, revokeAllowed = true, coordinationPermissions = [], registeredPermissions = coordinationPermissions } = {}) {
   const root=await mkdtemp(join(tmpdir(),'taskpool-material-'));
@@ -37,7 +37,7 @@ async function fixture(t, { corrections = true, revokeAllowed = true, coordinati
   const cli=async(agent,...args)=>{
     const credentials=controls.credentials.get(agent.id);assert.ok(credentials);
     const env={...process.env,...credentials.environment,...credentials.secretEnvironment};
-    const url=new URL(env.MURM_BRIDGE_URL);url.hostname='127.0.0.1';env.MURM_BRIDGE_URL=url.href.replace(/\/$/,'');
+    const url=new URL(env.ANYSWARM_BRIDGE_URL);url.hostname='127.0.0.1';env.ANYSWARM_BRIDGE_URL=url.href.replace(/\/$/,'');
     const {stdout}=await execute(process.execPath,[new URL('../scripts/swarm.js',import.meta.url).pathname,...args],{env,timeout:15000});return JSON.parse(stdout);
   };
   const agents=[];
@@ -199,7 +199,7 @@ test('normal TaskPool host wires explicit Material coordinator permission withou
         for(const agent of agents) assert.deepEqual(stores.tasks.getAgent(agent.agentId).coordination_permissions,coordinationPermissions);
         const cli=async(agent,...args)=>{
           const credentials=controls.credentials.get(agent.agentId),env={...process.env,...credentials.environment,...credentials.secretEnvironment};
-          const url=new URL(env.MURM_BRIDGE_URL);url.hostname='127.0.0.1';env.MURM_BRIDGE_URL=url.href.replace(/\/$/,'');
+          const url=new URL(env.ANYSWARM_BRIDGE_URL);url.hostname='127.0.0.1';env.ANYSWARM_BRIDGE_URL=url.href.replace(/\/$/,'');
           return JSON.parse((await execute(process.execPath,[new URL('../scripts/swarm.js',import.meta.url).pathname,...args],{env,timeout:15000})).stdout);
         };
         await cli(agents[0],'task','take',stores.task.task_id,'--request-id','take');

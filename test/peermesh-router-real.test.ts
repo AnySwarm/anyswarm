@@ -18,10 +18,10 @@ import { sessionEvidence } from './fixtures/core-session-evidence.js';
 const execute = promisify(execFile);
 
 test('actual Agensh PR comment and targeted user input cross one serial router into the original peer Session', {
-  skip: process.env.MURM_PEERMESH_ROUTER_REAL_TEST !== '1' && 'Two independent exact source/image reviews required; owned local facilities only', timeout: 420_000,
+  skip: process.env.ANYSWARM_PEERMESH_ROUTER_REAL_TEST !== '1' && 'Two independent exact source/image reviews required; owned local facilities only', timeout: 420_000,
 }, async () => {
-  const image = process.env.MURM_CORE_TEST_IMAGE; assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE; assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   const runId = `router-${randomBytes(6).toString('hex')}`, directory = join(process.cwd(), 'experiments', `agensh-${runId}`);
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const cleanup = createCleanupBudget(80_000), stack = await createLocalPeerMeshStack({ directory: join(directory, 'facilities'), advertiseHost: host });
@@ -38,7 +38,7 @@ test('actual Agensh PR comment and targeted user input cross one serial router i
     upstream = await createRouterUpstream({ deadlineAt: work.deadlineAt, deniedOrigin: `http://${host}:${denied.address().port}`, onFailure: () => work.abort() });
     harness = await work.create(() => createPeerMeshRouterHarness({ ...configuration, runId, image, signal: work.signal, exportLimit: 8 * 1024 ** 2, outputDir: join(directory, 'core'),
       router: { workTimeoutMs: work.remaining(), turnTimeoutMs: 75_000, maxNudges: 0, maxBatches: 8, events: { pollIntervalMs: 1000, maxPolls: 120 } },
-      ...runtimeSettings({ sandbox: { lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', apiKey: process.env.MURM_CORE_TEST_API_KEY, commandTimeoutMs: 20_000, resourceLimits: { cpu: '1', memory: '1Gi' } },
+      ...runtimeSettings({ sandbox: { lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY, commandTimeoutMs: 20_000, resourceLimits: { cpu: '1', memory: '1Gi' } },
         bridge: { host: '0.0.0.0', publicUrl: `http://${host}:{port}` }, modelGateway: { host: '0.0.0.0', advertiseHost: host, maxOutputTokens: 128, requestTimeoutMs: 80_000 },
         models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: upstream.url, headers: {} } } }, isolation: { network: 'api' } }) }));
     report.runtimeId = harness.id; report.agentId = harness.peer.id; report.initial = harness.snapshot();

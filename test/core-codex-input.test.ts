@@ -13,10 +13,10 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   }
   return next(specifier, context);
 } });
-const { createRuntime } = await import('@luna-shi/murm');
+const { createRuntime } = await import('@luna-shi/anyswarm');
 const { runtimeSettings } = await import('./fixtures/core-runtime-settings.js');
 
-const { ServiceRegistry } = await import('@luna-shi/murm');
+const { ServiceRegistry } = await import('@luna-shi/anyswarm');
 hooks.deregister();
 
 test('Codex uses an Agent gateway token and retains one executor across inputs while rejecting unsupported steering before dispatch', async t => {
@@ -42,10 +42,10 @@ test('Codex uses an Agent gateway token and retains one executor across inputs w
   assert.equal(startup.codex.model, 'explicit-codex-model');
   assert.equal(startup.codex.version, '0.172.0');
   assert.match(startup.codex.baseUrl, /^http:\/\/172\.17\.0\.1:\d+\/model\/[a-f0-9]{64}\/v1$/);
-  assert.equal(new URL(startup.codex.baseUrl).origin, new URL(startup.env.MURM_BRIDGE_URL).origin);
-  assert.equal(new URL(startup.env.MURM_BRIDGE_URL).pathname, '/bridge');
+  assert.equal(new URL(startup.codex.baseUrl).origin, new URL(startup.env.ANYSWARM_BRIDGE_URL).origin);
+  assert.equal(new URL(startup.env.ANYSWARM_BRIDGE_URL).pathname, '/bridge');
   assert.ok(startup.secretEnvironment.OPENAI_API_KEY);
-  assert.notEqual(startup.secretEnvironment.OPENAI_API_KEY, startup.secretEnvironment.MURM_BRIDGE_TOKEN);
+  assert.notEqual(startup.secretEnvironment.OPENAI_API_KEY, startup.secretEnvironment.ANYSWARM_BRIDGE_TOKEN);
   assert.equal(JSON.stringify(startup).includes('host-only-secret'), false);
   assert.equal(startup.modelCatalogResource, undefined);
   const before = provider.messages.length;

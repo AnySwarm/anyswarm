@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { createMessageService } from '../../examples/messages/messages.js';
 
-const token = process.env.MURM_TEST_MESSAGE_TOKEN;
+const token = process.env.ANYSWARM_TEST_MESSAGE_TOKEN;
 if (!token || !process.send) throw new Error('Start this fixture from the local acceptance test');
 const { manifest, adapter } = createMessageService();
 const calls = [];

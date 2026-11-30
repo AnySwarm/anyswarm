@@ -33,7 +33,7 @@ for (const type of ['cni', ...(site.csiSelector === null ? [] : ['csi'])]) {
 
 const systemNamespace = 'opensandbox-system';
 const workloadNamespace = 'opensandbox';
-const runtimeNamespace = 'murm';
+const runtimeNamespace = 'anyswarm';
 const pinnedImage = reference => {
   const split = reference.lastIndexOf(':release-');
   assert.ok(split > 0);
@@ -62,7 +62,7 @@ const values = {
       gateway: { enabled: true, host: site.gatewayAddress, gatewayRouteMode: 'uri', secureAccess: { existingSecret: site.signingKeySecret } },
       env: [secretEnv('OPENSANDBOX_SERVER_API_KEY', site.apiKeySecret, 'api-key')],
       resources: { requests: { cpu: '1', memory: '2Gi' }, limits: { cpu: '2', memory: '4Gi' } },
-      volumes: [{ name: 'server-state', persistentVolumeClaim: { claimName: 'opensandbox-server-state' } }, { name: 'sandbox-template', configMap: { name: 'murm-sandbox-template' } }],
+      volumes: [{ name: 'server-state', persistentVolumeClaim: { claimName: 'opensandbox-server-state' } }, { name: 'sandbox-template', configMap: { name: 'anyswarm-sandbox-template' } }],
       volumeMounts: [{ name: 'server-state', mountPath: '/var/lib/opensandbox' }, { name: 'sandbox-template', mountPath: '/etc/opensandbox/workloads', readOnly: true }],
     },
     configToml: `[server]\nhost = "0.0.0.0"\nport = 80\nmax_sandbox_timeout_seconds = 86400\n\n[log]\nlevel = "INFO"\n\n[runtime]\ntype = "kubernetes"\nexecd_image = "${images.execd}"\n\n[kubernetes]\nkubeconfig_path = ""\nnamespace = "${workloadNamespace}"\nworkload_provider = "batchsandbox"\nbatchsandbox_template_file = "/etc/opensandbox/workloads/template.yaml"\ninformer_resync_seconds = 300\ninformer_watch_timeout_seconds = 60\n\n[store]\ntype = "sqlite"\npath = "/var/lib/opensandbox/opensandbox.db"\n\n[egress]\nimage = "${images.egress}"\nmode = "dns+nft"\n\n[egress.requests]\ncpu = "100m"\nmemory = "128Mi"\n\n[egress.limits]\ncpu = "500m"\nmemory = "512Mi"\n`,
@@ -70,31 +70,31 @@ const values = {
 };
 const namespace = name => ({ apiVersion: 'v1', kind: 'Namespace', metadata: { name } });
 const pvc = (name, ns, storage) => ({ apiVersion: 'v1', kind: 'PersistentVolumeClaim', metadata: { name, namespace: ns }, spec: { accessModes: ['ReadWriteOnce'], storageClassName: site.storageClassName, resources: { requests: { storage } } } });
-const workloadTemplate = { metadata: { labels: { 'murm.opensandbox/workload': 'true' } }, spec: { replicas: 1, template: { metadata: { labels: { 'murm.opensandbox/workload': 'true' } }, spec: {
+const workloadTemplate = { metadata: { labels: { 'anyswarm.opensandbox/workload': 'true' } }, spec: { replicas: 1, template: { metadata: { labels: { 'anyswarm.opensandbox/workload': 'true' } }, spec: {
   restartPolicy: 'Never', nodeSelector: site.sandboxNodeSelector,
-  topologySpreadConstraints: [{ maxSkew: 1, topologyKey: 'kubernetes.io/hostname', whenUnsatisfiable: 'ScheduleAnyway', labelSelector: { matchLabels: { 'murm.opensandbox/workload': 'true' } } }],
+  topologySpreadConstraints: [{ maxSkew: 1, topologyKey: 'kubernetes.io/hostname', whenUnsatisfiable: 'ScheduleAnyway', labelSelector: { matchLabels: { 'anyswarm.opensandbox/workload': 'true' } } }],
 } } } };
 const resources = { apiVersion: 'v1', kind: 'List', items: [
   namespace(systemNamespace), namespace(workloadNamespace), namespace(runtimeNamespace),
-  pvc('opensandbox-server-state', systemNamespace, '10Gi'), pvc('murm-run-directory', runtimeNamespace, '20Gi'),
-  { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'murm-sandbox-template', namespace: systemNamespace }, data: { 'template.yaml': JSON.stringify(workloadTemplate) } },
-  { apiVersion: 'v1', kind: 'Service', metadata: { name: 'murm-runtime', namespace: runtimeNamespace }, spec: { ipFamilyPolicy: 'SingleStack', ipFamilies: ['IPv4'], selector: { app: 'murm-runtime' }, ports: [{ name: 'callback', port: 3100, targetPort: 3100 }] } },
-  { apiVersion: 'apps/v1', kind: 'Deployment', metadata: { name: 'murm-runtime', namespace: runtimeNamespace }, spec: {
-    replicas: 1, strategy: { type: 'Recreate' }, selector: { matchLabels: { app: 'murm-runtime' } }, template: { metadata: { labels: { app: 'murm-runtime' } }, spec: {
+  pvc('opensandbox-server-state', systemNamespace, '10Gi'), pvc('anyswarm-run-directory', runtimeNamespace, '20Gi'),
+  { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'anyswarm-sandbox-template', namespace: systemNamespace }, data: { 'template.yaml': JSON.stringify(workloadTemplate) } },
+  { apiVersion: 'v1', kind: 'Service', metadata: { name: 'anyswarm-runtime', namespace: runtimeNamespace }, spec: { ipFamilyPolicy: 'SingleStack', ipFamilies: ['IPv4'], selector: { app: 'anyswarm-runtime' }, ports: [{ name: 'callback', port: 3100, targetPort: 3100 }] } },
+  { apiVersion: 'apps/v1', kind: 'Deployment', metadata: { name: 'anyswarm-runtime', namespace: runtimeNamespace }, spec: {
+    replicas: 1, strategy: { type: 'Recreate' }, selector: { matchLabels: { app: 'anyswarm-runtime' } }, template: { metadata: { labels: { app: 'anyswarm-runtime' } }, spec: {
       nodeSelector: site.runtimeNodeSelector, automountServiceAccountToken: false, enableServiceLinks: true, terminationGracePeriodSeconds: 120,
       containers: [{ name: 'runtime', image: site.runtimeImage, command: site.runtimeCommand,
         env: [
           secretEnv('OPEN_SANDBOX_API_KEY', site.apiKeySecret, 'api-key'),
           { name: 'OPEN_SANDBOX_ENDPOINT', value: `http://opensandbox-server.${systemNamespace}.svc.cluster.local` },
-          { name: 'MURM_RUNTIME_NODE_NAME', valueFrom: { fieldRef: { fieldPath: 'spec.nodeName' } } },
-          { name: 'MURM_RUNTIME_PUBLIC_URL', value: 'http://$(MURM_RUNTIME_SERVICE_HOST):3100' },
-          { name: 'MURM_WORKER_IMAGE', value: site.workerImage },
+          { name: 'ANYSWARM_RUNTIME_NODE_NAME', valueFrom: { fieldRef: { fieldPath: 'spec.nodeName' } } },
+          { name: 'ANYSWARM_RUNTIME_PUBLIC_URL', value: 'http://$(ANYSWARM_RUNTIME_SERVICE_HOST):3100' },
+          { name: 'ANYSWARM_WORKER_IMAGE', value: site.workerImage },
         ],
         ports: [{ name: 'callback', containerPort: 3100 }],
         resources: { requests: { cpu: '1', memory: '1Gi' }, limits: { cpu: '2', memory: '4Gi' } },
-        volumeMounts: [{ name: 'runs', mountPath: '/var/lib/murm' }, { name: 'runtime-config', mountPath: '/etc/murm', readOnly: true }],
+        volumeMounts: [{ name: 'runs', mountPath: '/var/lib/anyswarm' }, { name: 'runtime-config', mountPath: '/etc/anyswarm', readOnly: true }],
       }],
-      volumes: [{ name: 'runs', persistentVolumeClaim: { claimName: 'murm-run-directory' } }, { name: 'runtime-config', secret: { secretName: site.runtimeConfigSecret } }],
+      volumes: [{ name: 'runs', persistentVolumeClaim: { claimName: 'anyswarm-run-directory' } }, { name: 'runtime-config', secret: { secretName: site.runtimeConfigSecret } }],
     } },
   } },
 ] };
@@ -106,6 +106,6 @@ await write('resources.json', resources);
 await write('manifest-inputs.json', { schemaVersion: 1, sourceCommit: bom.opensandbox.sourceCommit,
   sdkLockfileSha256: createHash('sha256').update(lockBytes).digest('hex'),
   bomSha256: createHash('sha256').update(JSON.stringify(bom)).digest('hex'), siteSha256: createHash('sha256').update(JSON.stringify(site)).digest('hex'),
-  workerImage: site.workerImage, runtimeImage: site.runtimeImage, executor: { pi: bom.murm.piVersion, codex: bom.murm.codexVersion },
-  runtime: { replicas: 1, bindHost: '0.0.0.0', bindPort: 3100, runDirectory: '/var/lib/murm' }, status: 'prepared', clusterValidation: 'not-run' });
+  workerImage: site.workerImage, runtimeImage: site.runtimeImage, executor: { pi: bom.anyswarm.piVersion, codex: bom.anyswarm.codexVersion },
+  runtime: { replicas: 1, bindHost: '0.0.0.0', bindPort: 3100, runDirectory: '/var/lib/anyswarm' }, status: 'prepared', clusterValidation: 'not-run' });
 console.log(`Prepared private deployment inputs in ${dir}`);

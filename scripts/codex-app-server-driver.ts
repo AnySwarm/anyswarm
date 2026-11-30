@@ -51,10 +51,10 @@ export function createCodexAppServerDriver(options: DriverOptions) {
   }
 
   const ready = (async () => {
-    await request('initialize', { clientInfo: { name: 'murm', version: '0.2.0' },
+    await request('initialize', { clientInfo: { name: 'anyswarm', version: '0.4.0' },
       capabilities: { experimentalApi: false, requestAttestation: false } });
     options.write({ method: 'initialized', params: {} });
-    const result = await request('thread/start', { model: options.model, modelProvider: 'murm', cwd: options.cwd,
+    const result = await request('thread/start', { model: options.model, modelProvider: 'anyswarm', cwd: options.cwd,
       approvalPolicy: 'never', sandbox: 'danger-full-access', baseInstructions: options.systemPrompt,
       config: { web_search: 'disabled', 'agents.enabled': false, 'features.multi_agent': false,
         'features.multi_agent_v2': false, 'features.apps': false, 'features.plugins': false,
@@ -124,7 +124,7 @@ export function createCodexAppServerDriver(options: DriverOptions) {
     if (typeof record.method !== 'string') return;
     if (record.id !== undefined) {
       // Noninteractive profiles have no host approval or dynamic-tool handler.
-      options.write({ id: record.id, error: { code: -32601, message: 'murm does not support this server request' } });
+      options.write({ id: record.id, error: { code: -32601, message: 'anyswarm does not support this server request' } });
       return;
     }
     const params = record.params ?? {};

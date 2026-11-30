@@ -703,7 +703,7 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
       const credentials = modelAccess.credentialsForAgent(agentId, profile.model);
       const bridgeCredentials = bridge.credentialsForAgent(agentId);
       registerPrivateValues([...Object.values(credentials.secretEnvironment), ...Object.values(bridgeCredentials.secretEnvironment)]);
-      ledger?.checkpoint(agentId, { privateState: { modelToken: credentials.token, bridgeToken: bridgeCredentials.secretEnvironment.MURM_BRIDGE_TOKEN } });
+      ledger?.checkpoint(agentId, { privateState: { modelToken: credentials.token, bridgeToken: bridgeCredentials.secretEnvironment.ANYSWARM_BRIDGE_TOKEN } });
       await provider.prepareSandbox({ sandboxId: sandbox.sandbox_id, agent: identity, bridgeUrl: bridge.publicUrl,
         modelUrl: credentials.baseUrl, additionalEndpoints: profile.network?.allow ?? [], workspace, assertOpen });
       const versions = await manager.agentVersions({ executionId: agentId, executor: driver.kind, externalExecutor: Boolean(driver.adapter) });
@@ -736,7 +736,7 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
           assertOpen();
           if (!ledger) return;
           if (!identity.workerInstanceId || !identity.streamEpoch || identity.controllerEpoch !== controllerEpoch ||
-              identity.eventProtocol !== 'murm-events-v1' || identity.controlProtocol !== 'murm-control-v1') {
+              identity.eventProtocol !== 'anyswarm-events-v1' || identity.controlProtocol !== 'anyswarm-control-v1') {
             throw invalid('Durable Runtime requires a Worker with event and controller recovery support');
           }
           ledger.checkpoint(agentId, { privateState: { workerIdentity: identity } });
@@ -764,7 +764,7 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
       }
       if (ready.response?.success !== true || ready.response.command !== 'get_state') throw invalid('Executor readiness response was not confirmed');
       const worker = (manager as OpenSandboxManager).workerControl?.(agentId);
-      if (worker?.eventProtocol === 'murm-events-v1' && worker.workerInstanceId && worker.streamEpoch) {
+      if (worker?.eventProtocol === 'anyswarm-events-v1' && worker.workerInstanceId && worker.streamEpoch) {
         agent.workerIdentity = { workerInstanceId: worker.workerInstanceId, streamEpoch: worker.streamEpoch };
         ledger?.ready(agentId, agent.workerIdentity);
       }

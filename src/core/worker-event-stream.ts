@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-export const WORKER_EVENT_PROTOCOL = 'murm-events-v1';
+export const WORKER_EVENT_PROTOCOL = 'anyswarm-events-v1';
 export interface WorkerEvent {
   worker_sequence: number;
   worker_at: string;

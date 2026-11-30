@@ -26,11 +26,11 @@ test('actual candidate archive carries pinned third-party sources, licenses and 
   assert.equal(sha256(license), '8b28515ffffc5c0fe2807d8ae3735b00b324d9b7ce807dd63ff6ac8922fbce7e');
   const leanNotice = (await readEntry('examples/taskpool/services/judge/lean-module-verify.NOTICE.md')).toString();
   assert.ok(leanNotice.includes('leanprover/lean4/blob/v4.33.1/src/LeanChecker.lean'));
-  assert.ok(leanNotice.includes('Modified in murm'));
+  assert.ok(leanNotice.includes('Modified in AnySwarm'));
   const driver = (await readEntry('examples/taskpool/services/judge/lean-module-verify.lean')).toString();
   assert.ok(driver.includes('Copyright (c) 2023 Kim Morrison. All rights reserved.'));
   assert.ok(driver.includes('Authors: Kim Morrison, Sebastian Ullrich'));
-  assert.ok(driver.includes('Modified in murm'));
+  assert.ok(driver.includes('Modified in AnySwarm'));
 
   for (const path of files) assert.doesNotMatch(path, /(?:^|\/)agensh-board-schema\./);
 });

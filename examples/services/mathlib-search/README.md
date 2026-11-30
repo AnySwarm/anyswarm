@@ -1,7 +1,7 @@
 # Mathlib Search Service
 
 This optional domain Service supports the TaskPool and Substrate FATE benchmark
-integrations. It is not installed by `murm setup`, and it is unrelated to the
+integrations. It is not installed by `anyswarm setup`, and it is unrelated to the
 MySQL database used by PeerMesh's Board.
 
 The provider exposes `/v1/mathlib_search` through the retained HTTP JSON v1
@@ -24,16 +24,16 @@ The release workflow does not publish an image for this Service. Build the
 following recipe from the repository root:
 
 ```sh
-docker build -f examples/services/mathlib-search/Dockerfile -t murm-mathlib-search .
+docker build -f examples/services/mathlib-search/Dockerfile -t anyswarm-mathlib-search .
 docker run --rm -p 8787:8787 \
   -e MATHLIB_SEARCH_UPSTREAM_URL=http://loogle:8080 \
   -e MATHLIB_SEARCH_PUBLIC_URL=http://mathlib-search:8787 \
   -e MATHLIB_REVISION=<locked-mathlib-revision> \
   -e LEAN_VERSION=<locked-lean-toolchain> \
-  murm-mathlib-search
+  anyswarm-mathlib-search
 ```
 
-The murm process registers the provider with a manifest and an
+The AnySwarm process registers the provider with a manifest and an
 `HttpJsonServiceAdapter`; it does not import Loogle or share the provider's
 process. See the maintained [Mathlib service implementation](../../../docs/architecture/04-services.md#6-optional-mathlib-search) and [Loogle reference](references/loogle.md) for backend behavior and query guidance.
 

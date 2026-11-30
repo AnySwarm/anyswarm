@@ -22,15 +22,15 @@ async function startService(serviceId, port, root, endpoints = {}) {
     cwd: process.cwd(),
     env: {
       ...process.env,
-      MURM_SERVICE_ID: serviceId,
-      MURM_SERVICE_ISOLATED: 'true',
-      MURM_SERVICE_HOST: '127.0.0.1',
-      MURM_SERVICE_PORT: String(port),
-      MURM_SERVICE_PUBLIC_URL: endpoint,
-      MURM_SERVICE_DATABASE: join(root, `${serviceId}.sqlite`),
-      MURM_SERVICE_TOKEN: 'deprecated-shared-token',
-      MURM_SERVICE_PRINCIPALS: JSON.stringify([{ token: 'isolated-probe-token', actor_ref: 'operator:isolated-probe', role: 'bound' }]),
-      ...Object.fromEntries(Object.entries(endpoints).map(([id, url]) => [`MURM_${id.toUpperCase()}_SERVICE_URL`, url])),
+      ANYSWARM_SERVICE_ID: serviceId,
+      ANYSWARM_SERVICE_ISOLATED: 'true',
+      ANYSWARM_SERVICE_HOST: '127.0.0.1',
+      ANYSWARM_SERVICE_PORT: String(port),
+      ANYSWARM_SERVICE_PUBLIC_URL: endpoint,
+      ANYSWARM_SERVICE_DATABASE: join(root, `${serviceId}.sqlite`),
+      ANYSWARM_SERVICE_TOKEN: 'deprecated-shared-token',
+      ANYSWARM_SERVICE_PRINCIPALS: JSON.stringify([{ token: 'isolated-probe-token', actor_ref: 'operator:isolated-probe', role: 'bound' }]),
+      ...Object.fromEntries(Object.entries(endpoints).map(([id, url]) => [`ANYSWARM_${id.toUpperCase()}_SERVICE_URL`, url])),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -79,29 +79,29 @@ test('built-in service image includes the checker git dependency and prebuild en
   const compose = await readFile(new URL('../examples/taskpool/deploy/service-hosts/compose.yaml', import.meta.url), 'utf8');
   assert.match(dockerfile, /apt-get install[\s\S]*ca-certificates git/);
   assert.match(dockerfile, /ENTRYPOINT \["\.\/scripts\/service-host-entrypoint\.sh"\]/);
-  assert.match(entrypoint, /MURM_JUDGE_PREBUILD/);
-  assert.match(entrypoint, /MURM_JUDGE_PREBUILD_KEY/);
-  assert.match(compose, /MURM_CONTEXT_SERVICE_TOKEN: \$\{MURM_CONTEXT_SERVICE_TOKEN:-\}/);
-  assert.match(compose, /MURM_TASK_SERVICE_TOKEN: \$\{MURM_TASK_SERVICE_TOKEN:-\}/);
-  assert.match(compose, /MURM_JUDGE_SERVICE_TOKEN: \$\{MURM_JUDGE_SERVICE_TOKEN:-\}/);
+  assert.match(entrypoint, /ANYSWARM_JUDGE_PREBUILD/);
+  assert.match(entrypoint, /ANYSWARM_JUDGE_PREBUILD_KEY/);
+  assert.match(compose, /ANYSWARM_CONTEXT_SERVICE_TOKEN: \$\{ANYSWARM_CONTEXT_SERVICE_TOKEN:-\}/);
+  assert.match(compose, /ANYSWARM_TASK_SERVICE_TOKEN: \$\{ANYSWARM_TASK_SERVICE_TOKEN:-\}/);
+  assert.match(compose, /ANYSWARM_JUDGE_SERVICE_TOKEN: \$\{ANYSWARM_JUDGE_SERVICE_TOKEN:-\}/);
   for (const id of ['TASK', 'CONTEXT', 'JUDGE', 'CATALOG']) {
-    assert.ok(compose.includes('MURM_SERVICE_PRINCIPALS: ${MURM_' + id + '_SERVICE_PRINCIPALS:-[]}'));
+    assert.ok(compose.includes('ANYSWARM_SERVICE_PRINCIPALS: ${ANYSWARM_' + id + '_SERVICE_PRINCIPALS:-[]}'));
   }
 });
 
 test('service-host isolated mode owns one service database and HTTP manifest', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'murm-isolated-service-'));
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-isolated-service-'));
   const port = await freePort();
   const child = spawn(process.execPath, ['dist/examples/taskpool/deploy/service-hosts/start-service-host.js'], {
     cwd: process.cwd(),
     env: {
       ...process.env,
-      MURM_SERVICE_ID: 'context',
-      MURM_SERVICE_ISOLATED: 'true',
-      MURM_SERVICE_HOST: '127.0.0.1',
-      MURM_SERVICE_PORT: String(port),
-      MURM_SERVICE_PUBLIC_URL: `http://127.0.0.1:${port}`,
-      MURM_SERVICE_DATABASE: join(root, 'context.sqlite'),
+      ANYSWARM_SERVICE_ID: 'context',
+      ANYSWARM_SERVICE_ISOLATED: 'true',
+      ANYSWARM_SERVICE_HOST: '127.0.0.1',
+      ANYSWARM_SERVICE_PORT: String(port),
+      ANYSWARM_SERVICE_PUBLIC_URL: `http://127.0.0.1:${port}`,
+      ANYSWARM_SERVICE_DATABASE: join(root, 'context.sqlite'),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -126,15 +126,15 @@ test('service-host isolated mode owns one service database and HTTP manifest', a
 });
 
 test('isolated hosts remain discoverable while Context fails closed without Mission authority, including after restart', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'murm-isolated-services-'));
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-isolated-services-'));
   const ports = { task: await freePort(), context: await freePort(), judge: await freePort(), catalog: await freePort() };
   const urls = Object.fromEntries(Object.entries(ports).map(([id, port]) => [id, `http://127.0.0.1:${port}`]));
   const services = [];
   const cliEnv = {
     ...process.env,
-    MURM_SERVICE_ENDPOINTS: JSON.stringify(Object.fromEntries(Object.entries(urls).map(([id, url]) => [id, { url, token: 'isolated-probe-token' }]))),
-    MURM_CONTEXT_SERVICE_URL: urls.context,
-    MURM_CONTEXT_SERVICE_TOKEN: 'isolated-probe-token',
+    ANYSWARM_SERVICE_ENDPOINTS: JSON.stringify(Object.fromEntries(Object.entries(urls).map(([id, url]) => [id, { url, token: 'isolated-probe-token' }]))),
+    ANYSWARM_CONTEXT_SERVICE_URL: urls.context,
+    ANYSWARM_CONTEXT_SERVICE_TOKEN: 'isolated-probe-token',
   };
   try {
     services.push(await startService('context', ports.context, root));

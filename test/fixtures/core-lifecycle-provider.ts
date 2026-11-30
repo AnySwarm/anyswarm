@@ -34,7 +34,7 @@ export async function createLifecycleProvider(t, { fileOperation, onStart, onCol
     const active = [...resources.values()].find(resource => path.startsWith('/execd/')
       ? resource.execdToken && request.headers['x-execd-access-token'] === resource.execdToken
       : request.headers.authorization === `Bearer ${resource.workerToken}` ||
-        request.headers['x-murm-worker-token'] === resource.workerToken);
+        request.headers['x-anyswarm-worker-token'] === resource.workerToken);
     if ((path.startsWith('/worker/') || path.startsWith('/execd/')) && !active) {
       return send({ message: 'Data plane authentication required' }, 401);
     }
@@ -43,7 +43,7 @@ export async function createLifecycleProvider(t, { fileOperation, onStart, onCol
       records.length = 0;
       resources.set(id, { id, createdAt: new Date().toISOString(),
         expiresAt: createExpiresAt ? createExpiresAt(id) : new Date(Date.now() + body.timeout * 1000).toISOString(),
-        workerToken: body.env.MURM_WORKER_TOKEN, execdToken: body.env.EXECD_ACCESS_TOKEN,
+        workerToken: body.env.ANYSWARM_WORKER_TOKEN, execdToken: body.env.EXECD_ACCESS_TOKEN,
         resourceLimits: body.resourceLimits, networkPolicy: body.networkPolicy, labels: { ...body.metadata, 'opensandbox.io/id': id } });
       if (await onCreate?.(id, body) === false) return response.destroy();
       return send(info(resources.get(id)));

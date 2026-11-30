@@ -7,29 +7,27 @@ order: 14
 
 **Lead-Worker** (`examples/lead-worker/harness/`) fits teams that want one explicit owner of direction while enforcing that worker feedback discovered during execution actually reaches the next round of planning. One `lead` and 2–7 workers (`helper1..helperN`) run in persistent sessions with separate Gitea accounts, personal Git branches, and a local SQLite **`board` Service**. It supports both a fixed team (default) and a **dynamic team** mode where the Lead can deploy a checking Service, register a Profile, admit a new member, and update Worker grants mid-Run (see [examples/lead-worker/README.md](../../../examples/lead-worker/README.md)).
 
-## Harness Session
-
-The module default-exports a `Harness`. The SDK Session, explicit foreground and RPC all use that definition. The Harness owns the domain workflow and resource cleanup. [Harness authoring guide](../first-harness.md)
-
-Both static and dynamic topologies expose workflow stages, active members, Board state and delivery through the public Session. The implemented controls cover observation and ending the whole Run.
-
 ## Quick run (CLI)
 
 Configure your Gitea and model host variables (see [examples/lead-worker/README.md](../../../examples/lead-worker/README.md)), then launch against any project directory:
 
 ```bash
 cd my-project
-murm --harness lead-worker --prompt "Fix the parser using the project tests"
+anyswarm --harness lead-worker --prompt "Fix the parser using the project tests"
 
 # Optional: enable dynamic team membership & live checking Service
-MURM_LEAD_WORKER_TEAM=dynamic murm --harness lead-worker --prompt "Fix the parser using the project tests"
+ANYSWARM_LEAD_WORKER_TEAM=dynamic anyswarm --harness lead-worker --prompt "Fix the parser using the project tests"
 ```
 
-Lead-Worker initializes the team Git repository and member Sandboxes from your project directory and routes the prompt to the Lead. In dynamic mode, the checker uses `MURM_LEAD_WORKER_CHECKING_IMAGE` (or falls back to the configured Worker image ID). See below for its causal read gates, staged control loop, and source runner.
+Lead-Worker initializes the team Git repository and member Sandboxes from your project directory and routes the prompt to the Lead. In dynamic mode, the checker uses `ANYSWARM_LEAD_WORKER_CHECKING_IMAGE` (or falls back to the configured Worker image ID). See below for session scope, causal read gates, staged control loop, and source runner.
+
+## Session observation and scope
+
+The Lead-Worker module default-exports a standard `Harness` (see [Your First SDK Harness](../first-harness.md)) shared across SDK `createHarnessSession`, foreground CLI, and RPC. Both static and dynamic topologies expose workflow stages, active members, Board state, and delivery progress through the unified session, supporting live observation and whole-Run stop.
 
 ## 1. Registered Services & asymmetric permissions
 
-[examples/lead-worker/services/board.ts](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/harness/board.ts) enforces distinct operations per role at both the Service Bridge (`Profile.services`) and inside the adapter:
+[examples/lead-worker/services/board.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/services/board.ts) enforces distinct operations per role at both the Service Bridge (`Profile.services`) and inside the adapter:
 
 ```ts
 export const boardPermissions = Object.freeze({
@@ -74,7 +72,7 @@ swarm board complete --input complete.json --request-id helper1-done
 
 ## 2. Staged control loop & failure fencing
 
-In [examples/lead-worker/harness/index.ts](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/harness/index.ts), `createLeadWorkerHarness()` spawns the fixed team upfront (`maxAgents: 1 + helperCount`), binds their IDs into `board` and `git`, and subscribes to `runtime.onEvent()` so any fatal error, non-completed settlement, or unexpected exit immediately calls `board.fence()` — freezing further Board mutations while preserving all records for inspection.
+In [examples/lead-worker/harness/index.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/harness/index.ts), `createLeadWorkerHarness()` spawns the fixed team upfront (`maxAgents: 1 + helperCount`), binds their IDs into `board` and `git`, and subscribes to `runtime.onEvent()` so any fatal error, non-completed settlement, or unexpected exit immediately calls `board.fence()` — freezing further Board mutations while preserving all records for inspection.
 
 The default workflow runs two alternating rounds. The SDK helper `runInput` sends one host-owned input after subscribing to settlement events. The following sketch omits the shared cancellation signal and validation around each stage:
 
@@ -111,7 +109,7 @@ The read gates establish which feedback and direction were observed. Delivery ve
 
 ## 3. Running the example
 
-From a built checkout, prepare OpenSandbox, a compatible Pi Worker image, a Gitea instance and a Responses endpoint. The [example README](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/README.md) lists host settings and the installed-package invocation.
+From a built checkout, prepare OpenSandbox, a compatible Pi Worker image, a Gitea instance and a Responses endpoint. The [example README](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/README.md) lists host settings and the installed-package invocation.
 
 ```bash
 # Set run ID, immutable worker image, OpenSandbox URL, Gitea admin credentials, and model URL
@@ -122,7 +120,7 @@ On close, the host fences new Board writes and calls `runtime.close()`. It close
 
 ## Source files
 
-- Harness orchestrator (`runWorkflow`, `prepareStages`, `runStage`): [examples/lead-worker/harness/index.ts](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/harness/index.ts)
-- SQLite `board` Service & causal gates: [examples/lead-worker/services/board.ts](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/harness/board.ts)
-- Gitea provisioning & SHA-256 delivery verification: [examples/lead-worker/harness/git.ts](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/harness/git.ts)
-- Example config & guide: [examples/lead-worker/README.md](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/README.md)
+- Harness orchestrator (`runWorkflow`, `prepareStages`, `runStage`): [examples/lead-worker/harness/index.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/harness/index.ts)
+- SQLite `board` Service & causal gates: [examples/lead-worker/services/board.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/services/board.ts)
+- Gitea provisioning & SHA-256 delivery verification: [examples/lead-worker/harness/git.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/harness/git.ts)
+- Example config & guide: [examples/lead-worker/README.md](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/README.md)

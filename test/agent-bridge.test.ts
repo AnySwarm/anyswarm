@@ -38,9 +38,9 @@ test('the authenticated Agent Bridge gives actionable feedback for premature exi
   const { service, start } = await fixture(t);
   const env = start('agent:discover-gap');
   for (const reason of ['no-work', 'selection-budget']) {
-    const response = await fetch(`${env.MURM_BRIDGE_URL}/call`, {
+    const response = await fetch(`${env.ANYSWARM_BRIDGE_URL}/call`, {
       method: 'POST',
-      headers: { authorization: `Bearer ${env.MURM_BRIDGE_TOKEN}`, 'content-type': 'application/json' },
+      headers: { authorization: `Bearer ${env.ANYSWARM_BRIDGE_TOKEN}`, 'content-type': 'application/json' },
       body: JSON.stringify({ operation: 'agent_exit', payload: { reason } }),
     });
     const receipt = await response.json();
@@ -61,7 +61,7 @@ test('a request authenticated before rotation cannot execute as the successor Ag
   bridge.server.once('request', arrived);
   let req;
   const response = new Promise((resolve, reject) => {
-    req = httpRequest(`${env.MURM_BRIDGE_URL}/call`, { method: 'POST', headers: { authorization: `Bearer ${env.MURM_BRIDGE_TOKEN}`, 'content-length': Buffer.byteLength(body) } }, res => {
+    req = httpRequest(`${env.ANYSWARM_BRIDGE_URL}/call`, { method: 'POST', headers: { authorization: `Bearer ${env.ANYSWARM_BRIDGE_TOKEN}`, 'content-length': Buffer.byteLength(body) } }, res => {
       let result = '';
       res.on('data', chunk => { result += chunk; });
       res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(result) }));
@@ -298,7 +298,7 @@ test('Bridge stop closes an incomplete HTTP request and rejects new direct calls
   let arrived;
   const received = new Promise(resolve => { arrived = resolve; });
   bridge.server.once('request', arrived);
-  const req = httpRequest(`${env.MURM_BRIDGE_URL}/call`, { method: 'POST', headers: { authorization: `Bearer ${env.MURM_BRIDGE_TOKEN}`, 'content-length': '1000' } });
+  const req = httpRequest(`${env.ANYSWARM_BRIDGE_URL}/call`, { method: 'POST', headers: { authorization: `Bearer ${env.ANYSWARM_BRIDGE_TOKEN}`, 'content-length': '1000' } });
   const disconnected = new Promise(resolve => { req.on('error', resolve); req.on('close', resolve); });
   req.write('{');
   await received;
@@ -325,7 +325,7 @@ test('Bridge stop drains an admitted real HTTP call after its connection is gone
     return result;
   } };
   const env = start('agent:admitted-stop');
-  const req = httpRequest(`${env.MURM_BRIDGE_URL}/call`, { method: 'POST', headers: { authorization: `Bearer ${env.MURM_BRIDGE_TOKEN}` } });
+  const req = httpRequest(`${env.ANYSWARM_BRIDGE_URL}/call`, { method: 'POST', headers: { authorization: `Bearer ${env.ANYSWARM_BRIDGE_TOKEN}` } });
   const disconnected = new Promise(resolve => { req.on('error', resolve); req.on('close', resolve); });
   req.end(JSON.stringify({ operation: 'task_list', payload: {} }));
   await accepted;
@@ -465,8 +465,8 @@ test('Mission Bridge supplies trusted scope, rejects checker selection and retur
   assert.equal(reads[0].isStopped(), false);
   assert.deepEqual(reads.map(({ workspaceId, isStopped, ...input }) => input), [{ missionId: 'mission:auth', submissionId: observed.submission_id }]);
   const read = async payload => {
-    const response = await fetch(`${env.MURM_BRIDGE_URL}/call`, { method: 'POST',
-      headers: { authorization: `Bearer ${env.MURM_BRIDGE_TOKEN}`, 'content-type': 'application/json' },
+    const response = await fetch(`${env.ANYSWARM_BRIDGE_URL}/call`, { method: 'POST',
+      headers: { authorization: `Bearer ${env.ANYSWARM_BRIDGE_TOKEN}`, 'content-type': 'application/json' },
       body: JSON.stringify({ operation: 'mission_submission_get', payload }) });
     return { status: response.status, body: await response.json() };
   };
@@ -490,14 +490,14 @@ test('Agent task creation is absent from discovery and rejected through raw and 
   const env = start('agent:no-proposal');
   const payload = { summary: 'Unsupported guest proposal', gap: 'A concrete independent boundary', priority: 'medium', expected_output: 'A note', acceptance_conditions: ['Checked'] };
   for (const route of [{}, { service_id: 'task' }, { capability_id: 'task.task_create' }, { service_id: 'task', capability_id: 'task.task_create' }]) {
-    const response = await fetch(`${env.MURM_BRIDGE_URL}/call`, { method: 'POST', headers: { authorization: `Bearer ${env.MURM_BRIDGE_TOKEN}`, 'content-type': 'application/json' }, body: JSON.stringify({ operation: 'task_create', payload, ...route }) });
+    const response = await fetch(`${env.ANYSWARM_BRIDGE_URL}/call`, { method: 'POST', headers: { authorization: `Bearer ${env.ANYSWARM_BRIDGE_TOKEN}`, 'content-type': 'application/json' }, body: JSON.stringify({ operation: 'task_create', payload, ...route }) });
     assert.equal(response.status, 400);
     assert.equal((await response.json()).error.code, 'NOT_ALLOWED');
   }
   assert.ok(!bridge.getCapabilityProfile().capabilities.some(item => item.service_id === 'task' && item.operation === 'task_create'));
   await assert.rejects(bridge.registry.invoke({ serviceId: 'task', capability: 'task_create', input: payload, envelope: makeEnvelope({ actorRef: 'agent:no-proposal' }), role: 'bound' }), { code: 'SERVICE_CAPABILITY_NOT_FOUND' });
   for (const version of [undefined, '2']) {
-    const childEnv = { PATH: process.env.PATH, ...env, ...(version ? { MURM_BRIDGE_CONTRACT_VERSION: version } : {}) };
+    const childEnv = { PATH: process.env.PATH, ...env, ...(version ? { ANYSWARM_BRIDGE_CONTRACT_VERSION: version } : {}) };
     for (const command of ['propose', 'task_create']) await assert.rejects(promisify(execFile)(process.execPath, ['dist/scripts/swarm.js', 'task', command, '--summary', payload.summary], { env: childEnv, timeout: 10000 }), error => {
       assert.match(error.stderr, /unknown task command/); return true;
     });

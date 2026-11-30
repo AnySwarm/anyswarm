@@ -5,11 +5,11 @@ section: 参考手册
 order: 13
 ---
 
-下面列出 `@luna-shi/murm` 的主要公共类型。完整声明分别位于 [Core types](https://github.com/LuNa-shi/murm/blob/main/src/core/types.ts)、[Service types](https://github.com/LuNa-shi/murm/blob/main/src/core/service-types.ts)、[后端配置](https://github.com/LuNa-shi/murm/blob/main/src/core/backend-config.ts)、[执行器适配器](https://github.com/LuNa-shi/murm/blob/main/src/core/executor-adapter.ts)、[文件策略](https://github.com/LuNa-shi/murm/blob/main/src/core/file-policy.ts)、[模型传输](https://github.com/LuNa-shi/murm/blob/main/src/core/model-transport.ts) 与 [默认 Worker 镜像常量](https://github.com/LuNa-shi/murm/blob/main/src/core/worker-image.ts)。概念与实战请先阅读 [Runtime 运行控制面](../runtime.md) 和 [实战：构建 Swarm Harness](../build-your-harness.md)。
+下面列出 `@luna-shi/anyswarm` 的主要公共类型。完整声明分别位于 [Core types](https://github.com/AnySwarm/anyswarm/blob/main/src/core/types.ts)、[Service types](https://github.com/AnySwarm/anyswarm/blob/main/src/core/service-types.ts)、[后端配置](https://github.com/AnySwarm/anyswarm/blob/main/src/core/backend-config.ts)、[执行器适配器](https://github.com/AnySwarm/anyswarm/blob/main/src/core/executor-adapter.ts)、[文件策略](https://github.com/AnySwarm/anyswarm/blob/main/src/core/file-policy.ts)、[模型传输](https://github.com/AnySwarm/anyswarm/blob/main/src/core/model/model-transport.ts) 与 [默认 Worker 镜像常量](https://github.com/AnySwarm/anyswarm/blob/main/src/core/worker-image.ts)。概念与实战请先阅读 [Runtime 运行控制面](../runtime.md) 和 [实战：构建 Swarm Harness](../build-your-harness.md)。
 
-公开值（`createSandbox`、`resolveSandboxConnection`、`createRuntime`、`createPiExecutor`、`createCodexExecutor`、`createExecutorAdapter`、`EXECUTOR_ADAPTER_PROTOCOL`、`getExecutorCapabilities`、`DEFAULT_WORKER_IMAGE`、`workerImageFor`、`ServiceRegistry`、`createInProcessAdapter`、`createHttpJsonAdapter`）与公开类型均从 `@luna-shi/murm` 导入。以下声明覆盖 Runtime、文件、回执、Sandbox 与 Service 作者边界。
+所有公开值（完整列表见 [SDK 与 API 参考](./api.md#公开包入口)）与公开类型均从 `@luna-shi/anyswarm` 根入口导入。以下声明覆盖 Runtime、文件、回执、Sandbox、Service 与 HarnessSession 作者边界。
 
-## Runtime, Profile, FileTree and events
+## Runtime、Profile、FileTree 与事件类型
 
 ```ts
 export interface Profile {
@@ -354,9 +354,9 @@ export interface RuntimeFiles {
 }
 ```
 
-## Sandbox and Runtime connection
+## Sandbox 与 Runtime 连接配置
 
-`endpointHost` 与 `isolation` 保留在迁移类型中，使旧调用收到明确的校验错误。内置 Provider 在分配前拒绝 endpoint 改写与旧的精确 Workspace 配额。更新配置请参见 [Sandbox 迁移表](../sandbox.md#资源与旧配置迁移)。
+`endpointHost` 与 `isolation` 保留在迁移类型中，用于向旧配置返回明确的校验错误。内置 Provider 会在分配沙箱前拒绝 endpoint 改写与旧版精确 Workspace 磁盘配额；迁移对照见 [Sandbox 资源与迁移表](../sandbox.md#4-资源与旧配置迁移)。
 
 ```ts
 declare const sandboxBrand: unique symbol;
@@ -488,27 +488,26 @@ export interface HttpJsonAdapterOptions {
 
 [服务接口与 HTTP 传输见 API 参考。](api.md#service-协议与内置-agent-service)
 
-## Durable Runtime options
+## 持久化恢复选项
 
 ```ts
-import type { CreateRuntimeOptions, RecoverRuntimeOptions } from "@luna-shi/murm";
+import type { CreateRuntimeOptions, RecoverRuntimeOptions } from "@luna-shi/anyswarm";
 
-// CreateRuntimeOptions additions
+// CreateRuntimeOptions 新增字段
 // persistence?: { deploymentId: string; contract: string; retainForMs?: number };
 // operationLimits?: { prepare?: number; stop?: number; transfer?: number; queued?: number; waitMs?: number };
 
-// RecoverRuntimeOptions extends CreateRuntimeOptions
+// RecoverRuntimeOptions 继承自 CreateRuntimeOptions
 // runDirectory: string;
 // cleanupOnly?: boolean;
 // restoreService?(definition: RuntimeServiceDefinition): Promise<ServiceRegistration | undefined>;
 ```
 
-默认值和恢复前提见 [Runtime](../runtime.md#持久化恢复与-kubernetes)。
+默认值与恢复前提见 [Runtime 持久化恢复](../runtime.md#6-持久化恢复与-kubernetes)。
 
 ## HarnessSession 类型
 
-`Harness` 和 `HarnessContext` 是作者合同。`HarnessSessionOptions` 配置一次协作，`HarnessDescriptor` 与 `HarnessState` 提供能力与当前投影。`HarnessEvent` 区分初始快照、实时状态、问题、操作回执、运行事件和结果。`HarnessAgents` 返回 Runtime 查询和控制回执。协作控制器可以在 `core` 回执旁附 `harnessEffects`。`HarnessResult` 保留业务、产物、清理、命令和问题的处置证据。
-
-`HarnessDispatchRequest` 将调用方的 `requestId`、长度有界的 Runtime `operationId` 和 Run `signal` 传给输入、控制与核对回调。查原 Runtime 回执时复用该操作 ID。`HarnessRuntimeRunOptions` 配置 `context.runWithRuntime` 的自有 Runtime 工厂、业务回调、可选的 `afterClose` 验证和清理超时。
-
-`HarnessQuestionRequest` 支持文字、选择、确认。选择项有固定 ID，文字和选择的回答为字符串，确认为布尔值。`HarnessQuestionSource` 提供 Run 内来源、取消信号和可选授权检查。
+- **核心契约与状态**：`Harness` 与 `HarnessContext` 定义作者接口；`HarnessSessionOptions` 配置单次会话；`HarnessDescriptor` 与 `HarnessState` 分别描述开放能力与当前运行快照；`HarnessEvent` 区分初始快照、状态变更、提问、操作回执、实时事件与最终结果。
+- **成员控制与结果**：`HarnessAgents` 返回 Runtime 查询与 Agent 控制回执，控制器可在 `core` 回执旁附加 `harnessEffects`；`HarnessResult` 保留业务结果、产物、清理状态、已提交命令与终态问题证据。
+- **派发与 Runtime 托管**：`HarnessDispatchRequest` 将调用方 `requestId`、有界 `operationId` 与 Run `signal` 传入输入、控制与核对回调（查询原始 Runtime 回执时复用该 `operationId`）；`HarnessRuntimeRunOptions` 为 `context.runWithRuntime` 配置自有 Runtime 工厂、业务回调、可选 `afterClose` 校验与清理超时。
+- **人机提问**：`HarnessQuestionRequest` 支持 `text`、`choice`（带稳定选项 ID）与 `confirm`（布尔回答）；`HarnessQuestionSource` 将提问绑定到 Run 内部来源，并附带取消信号与可选授权校验。

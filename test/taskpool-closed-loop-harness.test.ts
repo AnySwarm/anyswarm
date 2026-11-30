@@ -54,7 +54,7 @@ for (const capacity of [2, 4]) test(`${capacity} flat Slots contribute distinct 
   const cli = async (agentId, ...args) => {
     const credentials = controls.credentials.get(agentId); assert.ok(credentials);
     const env = { ...process.env, ...credentials.environment, ...credentials.secretEnvironment };
-    const bridge = new URL(env.MURM_BRIDGE_URL); bridge.hostname = '127.0.0.1'; env.MURM_BRIDGE_URL = bridge.href.replace(/\/$/, '');
+    const bridge = new URL(env.ANYSWARM_BRIDGE_URL); bridge.hostname = '127.0.0.1'; env.ANYSWARM_BRIDGE_URL = bridge.href.replace(/\/$/, '');
     const { stdout } = await execute(process.execPath, [new URL('../scripts/swarm.js', import.meta.url).pathname, ...args],
       { cwd: await directoryFor(agentId), env, timeout: 5000 });
     return JSON.parse(stdout);

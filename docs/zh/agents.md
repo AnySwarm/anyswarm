@@ -1,11 +1,11 @@
 ---
 title: Agent 与 Profile
 description: 学会用 Profile 定义角色、启动持久化 Agent 会话、发送消息与途中纠偏、区分受理与收束，以及处理中断和幂等重试。
-section: 核心构件与实战
+section: 核心构件
 order: 5
 ---
 
-在 `murm` 中，**Profile** 是角色蓝图，**Agent** 是按蓝图启动的持久化执行器会话。理解这一页，你就能自如地控制每个成员何时启动、怎么接任务、怎样中途纠偏以及何时回收资源。
+在 `anyswarm` 中，**Profile** 是角色蓝图，**Agent** 是按蓝图启动的持久化执行器会话。理解这一页，你就能自如地控制每个成员何时启动、怎么接任务、怎样中途纠偏以及何时回收资源。
 
 ## 1. 用 Profile 定义角色
 
@@ -96,39 +96,71 @@ const result = await runtime.interrupt(researcher.id, {
 
 `interrupt()` 会立刻中止当前推理和在途 Service 调用、清空排队输入，同时保留容器、会话和并发槽位；确认中断后即可重新 `send()` 新指令。
 
----
+## 6. 会话控制与结构化上下文
 
-**下一步**：看看沙箱里的 Agent 是如何穿过 **[Host Gateway 宿主机网关](gateway.md)** 安全调用模型与共享 Services 的。
-
-## Agent 会话设置与结构化 context
-
-Profile 和单次 spawn 可设置 `session`，包含 thinking、压缩与重试配置、两种队列模式、工具选择及显式 Guest 资源。spawn 的嵌套字段覆盖 Profile 中对应字段，省略的字段继承。每个 Agent 持有自己的实际配置，通过 `runtime.session.getState(agent.id)` 查询执行器已生效的值。
+你可以在 Profile 中或单次 `runtime.spawn()` 时通过 `session` 字段定制执行器会话参数——包括思考深度（`thinkingLevel`）、自动压缩（`compaction`）、失败重试（`retry`）、排队模式、可用工具白名单以及容器内附加资源。`spawn()` 传入的嵌套字段会覆盖 Profile 中的同名项，未填字段自动继承；调用 `runtime.session.getState(agent.id)` 可查询执行器实际生效的配置。
 
 ```ts
 const agent = await runtime.spawn({
-  profile: 'researcher', requestId: 'researcher-session',
+  profile: 'researcher',
+  requestId: 'researcher-session',
   session: { thinkingLevel: 'low', tools: ['read', 'bash'], retry: { enabled: true } },
 });
-await runtime.session.configure(agent.id, {
-  thinkingLevel: 'medium', compaction: { enabled: true },
-}, { requestId: 'configure-researcher' });
-await runtime.send(agent.id, {
-  type: 'context', customType: 'project-reference', content: '使用已评审版本。',
-  display: false, details: { revision: 'reviewed' },
-}, { requestId: 'reference', delivery: 'append' });
+
+// 运行中调整会话配置
+await runtime.session.configure(
+  agent.id,
+  { thinkingLevel: 'medium', compaction: { enabled: true } },
+  { requestId: 'configure-researcher' },
+);
+
+// 向会话注入结构化上下文（不启动新一轮模型推理）
+await runtime.send(
+  agent.id,
+  {
+    type: 'context',
+    customType: 'project-reference',
+    content: '请以已评审版本为准。',
+    display: false,
+    details: { revision: 'reviewed' },
+  },
+  { requestId: 'reference', delivery: 'append' },
+);
+
+// 查询实时会话状态、用量统计与历史消息
 const state = await runtime.session.getState(agent.id);
 const stats = await runtime.session.getStats(agent.id);
-const messages = await runtime.session.getMessages(agent.id, { limit: 50, maxBytes: 65536 });
+const messages = await runtime.session.getMessages(agent.id, { limit: 50, maxBytes: 65_536 });
 ```
 
-context 必须明确 delivery。append 在原生安全边界追加，不启动模型。nextTurn 留待下一次新 run。steer 与 followUp 使用对应输入时机，可通过 wakeIfIdle 决定是否唤醒 idle Agent。interrupt、clearQueue 和 stop 丢弃尚未交付的 nextTurn 与工作 context。已进入历史的内容保留，回执与事件记录实际 inputId 和处置。
+### 结构化上下文的投递方式（`delivery`）
 
-`runtime.session.compact(agent.id, { requestId })` 要求 Agent idle 且没有正在启动的输入，活动期间返回 busy。Harness 还需保护自己的调度窗口。abortRetry 取消当前执行器重试，可能影响该轮结果。clearQueue 返回原生执行器丢弃的文本哈希及 context 身份，Harness 同时负责自己的 inbox、batch 或 notice 队列对账。
+通过 `runtime.send()` 注入结构化上下文（`type: 'context'`）时，必须显式指定 `delivery`：
 
-变更请求的 ID 保留原操作和参数。丢失回执后使用相同 ID 和相同载荷核对，改参返回 conflict。实际能力由执行器声明和 Guest 握手确定，查询无法取得存活 Session 时明确返回 unsupported 或 unavailable。getMessages 默认最多 100 条、64 KiB，可显式限制在 1,000 条和 256 KiB 内，并报告截断。
+| `delivery` 模式 | 行为 |
+| --- | --- |
+| `'append'` | 在执行器的安全边界直接追加进会话历史，**不触发**新一轮模型推理。 |
+| `'nextTurn'` | 暂存起来，等待下一次发起新轮次时一并带入。 |
+| `'steer'` / `'followUp'` | 沿用与普通文本相同的途中纠偏或排队时机，支持 `wakeIfIdle` 控制是否唤醒空闲 Agent。 |
 
-创建 Runtime 时可登记 `hooks.beforeCompact`。当 `request.reason !== 'manual' && request.successfulAutoCompactions >= 3` 时返回 stop，其余返回 allow，即可在第四次自动压缩机会的摘要请求前停止该 Agent。原生 Guest 等待有限期限内的真实决策，并沿普通归档、必需成果导出和清理路径收尾。handler 接收 AbortSignal，应停止处理已取消的决策。
+调用 `interrupt()`、`clearQueue()` 或 `stop()` 会丢弃尚未投递的 `nextTurn` 与排队中的上下文，但已经进入历史记录的内容会继续保留；每次投递的实际 `inputId` 与处理状态都会记录在回执与事件中。
 
-Session 事件通过 `{ type: 'session', agentId, event }` 发布。messageStart、textDelta 与 messageEnd 共享 messageId，delta 带内容块身份，终态携带完整消息用于替换累计内容。工具、压缩、重试、设置和 context 事件保留原生操作身份。`toolActivity` 列出当前正在执行的工具调用。Session usage 与当前 context usage 分开，fork 继承的历史可能贡献 Session 总量。未配置价格时，费用为 null。
+### 常用会话控制操作
 
-随包提供的 `examples/agent-session.ts` 只从包根导入 SDK，读取应用明确提供的配置模块。构建后运行 `node dist/examples/agent-session.js /absolute/config.mjs worker '你的任务'`。模块默认导出完整的 CreateRuntimeOptions，并包含选定 Profile。程序安装三次成功自动压缩后的停止规则，追加 append 与 nextTurn context，查询实际状态、统计和消息，输出 Agent stop 与最终 cleanup 回执。工作窗口为 120 秒，清理窗口为 30 秒，执行环境与资源额度来自传入的模型和 Sandbox 配置。
+- **`runtime.session.compact(agentId, { requestId })`**：手动压缩会话上下文。要求 Agent 当前处于空闲（`idle`）且没有正在启动的输入（活跃期间会返回 `busy`），压缩期间请由 Harness 暂停向该 Agent 派发新任务。
+- **`runtime.session.abortRetry(agentId, { requestId })`**：立即取消执行器当前的自动重试，可能导致本轮以失败结束。
+- **`runtime.session.clearQueue(agentId, { requestId })`**：清空执行器内部尚未消费的排队输入，并返回被丢弃文本的 SHA-256 哈希和上下文 ID（如果你的 Harness 自己维护了邮箱或待发批次，请同步对账）。
+- **幂等与能力查询**：所有写操作均按 `requestId` 保证幂等——若网络异常丢失回执，请用**相同的 `requestId` 与原参数**重试查询（同一 `requestId` 改参会返回 `CONFLICT`）。具体支持哪些控制操作取决于执行器能力声明与启动握手，不支持或会话已失效时会明确返回 `unsupported` / `unavailable`。`getMessages()` 默认最多返回 100 条 / 64 KiB（上限可调至 1,000 条 / 256 KiB），超限时会在结果中标明截断。
+
+### 拦截自动压缩：`hooks.beforeCompact`
+
+你可以在 `createRuntime()` 中注册 `hooks.beforeCompact` 钩子来约束自动上下文压缩。例如，当 `request.reason !== 'manual' && request.successfulAutoCompactions >= 3` 时返回 `'stop'`（其余返回 `'allow'`），就能在 Agent 准备触发第 4 次自动压缩前主动叫停它。容器内执行器会在限定超时内等待宿主返回决定；返回 `'stop'` 后，Agent 会按正常流程依次完成会话归档、必选产物导出与沙箱清理。钩子函数会收到 `AbortSignal`，当回调超时或取消时应及时停止处理。
+
+### 订阅会话事件与完整示例
+
+- **会话事件流**：在发任务前订阅 `runtime.onEvent()`，会话级事件以 `{ type: 'session', agentId, event }` 推送。流式回复中的 `messageStart`、`textDelta` 和 `messageEnd` 共享同一个 `messageId`（可按消息与内容块增量拼接，收到 `messageEnd` 后用完整消息替换）；`toolActivity` 列出当前正在执行的工具调用。会话总用量与当前上下文用量分开统计（分叉继承的历史可能计入会话总量），未配置单价时费用为 `null`。
+- **可运行示例**：仓库自带的 `examples/agent-session.ts` 完整演示了 3 次自动压缩上限策略、`append`/`nextTurn` 上下文注入以及状态与消息查询。编译后可通过 `node dist/examples/agent-session.js /absolute/config.mjs worker '你的任务'` 运行（配置模块默认导出完整的 `CreateRuntimeOptions`，工作时限 120 秒、清理时限 30 秒）。
+
+---
+
+**下一步**：看看沙箱里的 Agent 是如何穿过 **[Host Gateway 宿主机网关](gateway.md)** 安全调用模型与共享 Services 的。
