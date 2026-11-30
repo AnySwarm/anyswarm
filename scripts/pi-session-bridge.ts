@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import { createPiSessionController, PI_SESSION_CAPABILITIES } from './pi-session-controller.js';
+import { PI_SESSION_OUTPUT_LIMIT as maximumOutputBytes } from './pi-session-diagnostics.js';
 
 // This module is a Guest executable. Core never imports the Pi runtime.
 async function loadPi() {
@@ -84,19 +85,40 @@ const { session } = await sdk.createAgentSession({ cwd, agentDir, modelRuntime, 
   sessionManager, resourceLoader: loader, thinkingLevel: configuration.thinkingLevel ?? argument('--thinking'),
   ...(configuration.tools !== undefined ? { tools: configuration.tools } : args.includes('--no-tools') ? { tools: [] } : {}) });
 if (configuration.tools?.some((name: string) => !session.getAllTools().some((tool: any) => tool.name === name))) throw new Error('Unknown Guest tool');
+let outputFailed = false;
 const emit = (record: any) => {
+  if (outputFailed) return;
   const line = JSON.stringify(record) + '\n';
-  if (process.stdout.writableLength + Buffer.byteLength(line) > 8 * 1024 * 1024) {
-    void session.abort();
+  const recordBytes = Buffer.byteLength(line);
+  const queuedBytes = process.stdout.writableLength;
+  if (queuedBytes + recordBytes > maximumOutputBytes) {
+    outputFailed = true;
+    // Never include event content, tool arguments, paths or credentials in this diagnostic.
+    // An extension may have left a private progress fragment without a newline.
+    process.stderr.write('\n' + JSON.stringify({ code: 'PI_SESSION_OUTPUT_OVERFLOW',
+      limitBytes: maximumOutputBytes, queuedBytes, recordBytes }) + '\n');
     process.exitCode = 1;
+    setTimeout(() => process.exit(1), 1000).unref();
+    void session.abort().catch(() => {});
     process.stdin.destroy();
+    // A stalled consumer must not keep a failed bridge alive while its queue drains.
+    process.stdout.destroy();
     return;
   }
   process.stdout.write(line);
 };
 let starting = false;
 controller = createPiSessionController(session, { emit, version, configuration, beforeCompact: options.beforeCompact, isStarting: () => starting });
-session.subscribe((event: any) => emit(controller.observe(event)));
+session.subscribe((event: any) => {
+  // Observe the complete native event before projecting the Guest-to-Host transport.
+  const record = controller.observe(event);
+  if (record.type !== 'message_update') return emit(record);
+  const update = record.assistantMessageEvent;
+  if (update?.type !== 'text_delta' || typeof update.delta !== 'string') return;
+  emit({ type: record.type, messageId: record.messageId, assistantMessageEvent: {
+    type: 'text_delta', contentIndex: update.contentIndex, delta: update.delta,
+  } });
+});
 const unsupportedUI = new Proxy({}, { get: () => () => { throw Object.assign(new Error('Guest extension UI is unavailable'), { code: 'OPERATION_UNSUPPORTED' }); } });
 await session.bindExtensions({ mode: 'rpc', uiContext: unsupportedUI, onError: (failure: any) => emit({ type: 'extension_error', message: failure.message }) });
 emit({ type: 'core_session_ready', version, capabilities: PI_SESSION_CAPABILITIES, resources: resourceHashes });
@@ -130,6 +152,7 @@ async function command(message: any) {
   }
 }
 input.on('line', line => {
+  if (outputFailed) return;
   if (Buffer.byteLength(line) > 1048576) { failure({}, new Error('Guest command exceeds input limit')); return; }
   let message: any;
   try { message = JSON.parse(line); if (!message || typeof message.type !== 'string') throw new Error('Invalid Guest command'); }
