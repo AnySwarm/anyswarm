@@ -36,7 +36,8 @@ An explicit request to invoke a skill permits its normal in-scope operations; it
 
 ## Verification, evidence, and closeout
 
-- Pin the implementation commit; validate affected Agent/Bridge/Service/Runtime paths, authorization, idempotency, fencing, checker integrity, privacy, and cleanup as relevant. Run focused tests and, for code changes when available, `npm test` and `git diff --check`. Report skipped checks honestly.
+- During local implementation, use `npm run test:focus -- <test-file-or-glob> ...` for changed behavior and affected callers. Run `git diff --check` for changes. For a merge candidate, verify the full Core CI result whenever CI selects it. Use local `npm test` when the Issue requires it, when reproducing a suite-wide failure, or when full CI cannot supply the required result.
+- Pin the implementation commit and validate affected Agent/Bridge/Service/Runtime paths, authorization, idempotency, fencing, checker integrity, privacy, and cleanup as relevant. Report skipped checks honestly.
 - Formal research runs follow [the experiment workflow](docs/workflows/experiment.md) and [historical evidence guidance](https://github.com/AnySwarm/anyswarm/blob/dc011003fa0354a881b7a3ba9ba901fe36cbcac9/.codex/skills/experiment-analysis/SKILL.md). Ordinary in-scope tests and diagnostic probes do not require an EXP ID or individual report.
 - At meaningful milestones, link commits, tests/probes, PR review findings, real-run evidence, and remaining gaps **to the GitHub Issue/PR**; the Issue/PR remains the record of progress. Do not require human review after every debugging iteration.
 - Update affected [Architecture](docs/architecture/INDEX.md) in the implementation PR, ready for review with the code. Reconcile the complete affected flow at Issue/stage closeout; documentation is part of completion. Never describe an unverified proposal as accepted or a passing tool call as scientific progress.

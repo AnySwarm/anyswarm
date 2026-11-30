@@ -13,10 +13,15 @@ npm ci --ignore-scripts
 npm run build
 npm run typecheck
 npm run docs:check
-npm test
 ```
 
-For the full CI-equivalent test command (including offline package installation cache seeding), see [docs/workflows/development.md](docs/workflows/development.md).
+During local edits, run the test files that cover the change and its callers.
+
+```bash
+npm run test:focus -- test/core-thinking-levels.test.ts
+```
+
+Use `npm test` for a full local run. For test selection and the full CI-equivalent command with offline package cache seeding, see [the development workflow](docs/workflows/development.md).
 
 ## Documentation & architecture checks
 

@@ -2232,6 +2232,14 @@
       ]
     },
     {
+      "path": "scripts/test-focused.ts",
+      "role": "Source-checkout command for building and running explicitly selected test files.",
+      "category": "Delivery and configuration",
+      "chapters": [
+        "docs/architecture/07-run-configuration.md"
+      ]
+    },
+    {
       "path": "src/core/types.ts",
       "role": "Published Core Runtime, Agent, event and receipt contracts",
       "category": "Core public runtime",
