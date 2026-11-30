@@ -23,6 +23,7 @@ import { fileTreeFrames, receiveFileTree } from '../src/core/files/file-tree-str
 import { fileTransferProtocol } from '../src/core/files/core-file-seed.js';
 import { snapshotSessionFork, sessionForkText } from './core-session-fork.js';
 import { PI_SESSION_PROTOCOL } from '../src/core/executor-adapter.js';
+import { createPiSessionStderrReader } from './pi-session-diagnostics.js';
 
 const argv = process.argv.slice(2);
 function option(name: string, fallback: string | number | null = null) {
@@ -342,8 +343,9 @@ async function startAgent(input: any) {
     systemPrompt: input.system_prompt, isInputFenced: () => interrupting, write: message => child.stdin.write(`${JSON.stringify(message)}\n`), publish });
   child.stdout.setEncoding('utf8');
   child.stdout.on('data', processStdout);
-  // Drain the private stderr pipe so a noisy process cannot block on it.
-  child.stderr.resume();
+  // Forward only the Pi bridge's bounded, body-free diagnostic; all other stderr stays private.
+  if (piSessionBridge) child.stderr.on('data', createPiSessionStderrReader(publish));
+  else child.stderr.resume();
   child.on('error', (error: any) => { rpcSubmissions.closeReads(); codexDriver?.close(error); publish({ type: 'worker_error', message: error.message }); });
   child.on('close', (code: any, signal: any) => {
     rpcSubmissions.closeReads();
