@@ -5,9 +5,9 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createRuntime } from '@luna-shi/murm';
+import { createRuntime } from '@luna-shi/anyswarm';
 
-import { ServiceRegistry } from '@luna-shi/murm';
+import { ServiceRegistry } from '@luna-shi/anyswarm';
 import { TaskService } from '../examples/taskpool/services/task/task-service.js';
 import { makeEnvelope } from '../examples/taskpool/persistence/envelope.js';
 import { createTaskPoolAgentCoordinator } from '../examples/taskpool/harness/agent-coordinator.js';
@@ -18,7 +18,7 @@ import { parsePrivateUpstreamHeaders, createAcceptanceDeadline, acceptanceFailed
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
 
 for (const live of [false, true]) test(`flat readonly selection ${live ? 'live Kimi K3' : 'controlled native Pi'} model authority`, {
-  skip: process.env[live ? 'MURM_TASKPOOL_MODEL_LIVE_KIMI_TEST' : 'MURM_TASKPOOL_MODEL_REAL_TEST'] !== '1' && 'Requires two independent reviews on the pinned commit before explicit opt-in',
+  skip: process.env[live ? 'ANYSWARM_TASKPOOL_MODEL_LIVE_KIMI_TEST' : 'ANYSWARM_TASKPOOL_MODEL_REAL_TEST'] !== '1' && 'Requires two independent reviews on the pinned commit before explicit opt-in',
   timeout: 160_000,
 }, async t => {
   const startedAt = Date.now(), deadlineAt = startedAt + 120_000;
@@ -89,15 +89,15 @@ for (const live of [false, true]) test(`flat readonly selection ${live ? 'live K
     });
     upstream.listen(0, '127.0.0.1'); await once(upstream, 'listening');
   }
-  proxy = await createCappedUpstream({ upstreamUrl: live ? process.env.MURM_CORE_LIVE_UPSTREAM_URL : `http://127.0.0.1:${upstream.address().port}/v1/responses`,
-    upstreamHeaders: live ? parsePrivateUpstreamHeaders(process.env.MURM_CORE_LIVE_UPSTREAM_HEADERS_JSON) : {}, deadlineAt,
+  proxy = await createCappedUpstream({ upstreamUrl: live ? process.env.ANYSWARM_CORE_LIVE_UPSTREAM_URL : `http://127.0.0.1:${upstream.address().port}/v1/responses`,
+    upstreamHeaders: live ? parsePrivateUpstreamHeaders(process.env.ANYSWARM_CORE_LIVE_UPSTREAM_HEADERS_JSON) : {}, deadlineAt,
     maxRequests: report.requestCap, maxOutputTokens: report.maxOutputTokens, disableTools: true, filename: 'unused-selection-check', marker: 'TASKPOOL_SELECTION_OK' });
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   if (typeof image !== 'string' || !/(?:^sha256:|@sha256:)[a-f0-9]{64}$/.test(image)) throw new Error('TASKPOOL_PINNED_IMAGE_REQUIRED');
   report.image = image;
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   runtime = await createRuntime({ ...runtimeSettings({ sandbox: {
-    lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', apiKey: process.env.MURM_CORE_TEST_API_KEY, resourceLimits: { cpu: '1', memory: '1Gi' }, commandTimeoutMs: 20_000 },
+    lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY, resourceLimits: { cpu: '1', memory: '1Gi' }, commandTimeoutMs: 20_000 },
     bridge: { host: '0.0.0.0', publicUrl: `http://${host}:{port}` }, modelGateway: { host: '0.0.0.0', advertiseHost: host, requestTimeoutMs: 60_000, maxOutputTokens: report.maxOutputTokens },
     models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: proxy.url, headers: {} } } },
     isolation: { network: 'api' } }), profiles: {

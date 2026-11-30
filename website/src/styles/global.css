@@ -294,7 +294,7 @@ html[data-theme='dark'] .astro-code span {
 }
 
 /* Ambient Hero Boids Canvas (fades smoothly to 0 as you scroll past Hero) */
-.murm-sky-canvas {
+.anyswarm-sky-canvas {
   position: fixed;
   inset: 0;
   z-index: 0;
@@ -640,7 +640,7 @@ html.reveal-ready [data-reveal-line].is-visible {
   justify-content: center;
 }
 
-/* 01 · WHY MURM: Left-Aligned 2x2 Architectural Open Grid */
+/* 01 · WHY ANYSWARM: Left-Aligned 2x2 Architectural Open Grid */
 .pillars-four {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -683,7 +683,7 @@ html.reveal-ready [data-reveal-line].is-visible {
   color: var(--ink-secondary);
 }
 
-/* 01 · WHY MURM architectural comparison matrix */
+/* 01 · WHY ANYSWARM architectural comparison matrix */
 .why-compare-wrap {
   margin-top: 44px;
   border: 1.5px solid var(--ink);
@@ -772,7 +772,7 @@ html.reveal-ready [data-reveal-line].is-visible {
   border-bottom: 0;
 }
 
-.why-compare-table tbody tr:hover td:not(.why-col-murm) {
+.why-compare-table tbody tr:hover td:not(.why-col-anyswarm) {
   background: color-mix(in srgb, var(--bg-subtle) 55%, transparent);
 }
 
@@ -802,20 +802,20 @@ html.reveal-ready [data-reveal-line].is-visible {
   width: 28%;
 }
 
-.why-compare-table .why-col-murm {
+.why-compare-table .why-col-anyswarm {
   background: color-mix(in srgb, var(--accent-soft) 48%, var(--bg-elevated));
   color: var(--ink);
   width: 24%;
 }
 
-.why-compare-table thead .why-col-murm {
+.why-compare-table thead .why-col-anyswarm {
   background: var(--accent-soft);
   color: var(--accent);
   font-family: var(--font-mono);
   font-size: 14px;
 }
 
-.why-compare-table thead .why-col-murm .why-col-sub {
+.why-compare-table thead .why-col-anyswarm .why-col-sub {
   color: color-mix(in srgb, var(--accent) 72%, var(--ink-muted));
 }
 
@@ -832,7 +832,7 @@ html.reveal-ready [data-reveal-line].is-visible {
   white-space: nowrap;
 }
 
-.why-col-murm .why-cell-note {
+.why-col-anyswarm .why-cell-note {
   color: var(--ink);
   font-weight: 600;
 }

@@ -4,11 +4,11 @@ import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createHttpJsonAdapter } from '@luna-shi/murm';
+import { createHttpJsonAdapter } from '@luna-shi/anyswarm';
 import type { DynamicDeploymentRequest } from './harness/dynamic.js';
 
 const localEndpoint = 'http://127.0.0.1:8080';
-const ownerLabel = 'org.murm.lead-worker.owner';
+const ownerLabel = 'org.anyswarm.lead-worker.owner';
 
 export function assertContainerImage(image: string) {
   if (!/^sha256:[a-f0-9]{64}$/.test(image)) throw new TypeError('Expected an immutable local Docker image ID');
@@ -54,7 +54,7 @@ async function requireDocker(args: string[], options?: Parameters<typeof docker>
 export function isolatedContainer(image: string, directory: string, fixture?: string) {
   assertContainerImage(image);
   const owner = randomBytes(16).toString('hex');
-  const name = `murm-orders-${owner}`;
+  const name = `anyswarm-orders-${owner}`;
   let creating = false;
   let creationKnown = false;
   async function inspect() {
@@ -117,7 +117,7 @@ export function deployDynamicContainer(image: string, { verify }: {
   return async ({ id, manifest, source, signal, resources }: DynamicDeploymentRequest) => {
     const operationPath = manifest.capabilities[0]?.path;
     if (operationPath !== '/v2/check_orders' && operationPath !== '/v2/check_project') throw new TypeError('Unsupported checker endpoint');
-    const directory = await mkdtemp(join(tmpdir(), 'murm-service-'));
+    const directory = await mkdtemp(join(tmpdir(), 'anyswarm-service-'));
     const sandbox = isolatedContainer(image, directory);
     resources.own({ kind: 'checking-container', id: sandbox.name, close: async () => {
       await sandbox.close();

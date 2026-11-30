@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import MurmLogo from './MurmLogo.astro';
-import MurmurationCanvas from './MurmurationCanvas.astro';
+import AnySwarmLogo from './AnySwarmLogo.astro';
+import FlockCanvas from './FlockCanvas.astro';
 import InstallBar from './InstallBar.astro';
 import PillarSchematics from './PillarSchematics.astro';
 import NoRebuildGrid from './NoRebuildGrid.astro';
@@ -23,7 +23,7 @@ const switchHref = alternateHref(lang);
 
 const copy = isZh
   ? {
-      pageTitle: 'murm · 构建你自己的多智能体 Harness',
+      pageTitle: 'AnySwarm · 构建你自己的多智能体 Harness',
       pageDesc: '本地优先的多智能体 TypeScript SDK、统一 CLI 与内置浏览器 Trace Viewer，提供沙箱隔离、可定制协作服务与全链路轨迹回放。',
       docsLink: '文档',
       flockAria: '切换鸟群动画',
@@ -35,7 +35,7 @@ const copy = isZh
       handNote: '一个 Runtime，自由切换任意协作拓扑！',
       scrollCue: '向下探索',
       m2Eyebrow: '02 · 心智模型',
-      m2Title: '多智能体团队如何在 murm 上运行',
+      m2Title: '多智能体团队如何在 AnySwarm 上运行',
       m2DescPre: '你只需编写 ',
       m2DescHighlight: 'Harness',
       m2DescPost: ' 来定义角色、共享服务与控制循环，其余的隔离沙箱、宿主机网关鉴权与轨迹归档全部交给 Runtime。',
@@ -43,7 +43,7 @@ const copy = isZh
       m3Eyebrow: '03 · 观测与调试（TRACE VIEWER）',
       m3Title: '像时间轴一样回放每次多智能体运行',
       m3DescPre: '零额外依赖，一条 ',
-      m3DescHighlight: 'murm trace',
+      m3DescHighlight: 'anyswarm trace',
       m3DescPost: ' 命令即可缩放多 Agent 时间轴、查看模型上下文与跨 Agent 交接链路，并核对导出的运行产物。',
       m3Link: '阅读 Trace Viewer 文档 →',
       m4Eyebrow: '04 · 一个 RUNTIME，五种 HARNESS',
@@ -60,7 +60,7 @@ const copy = isZh
       changelogLink: '更新日志',
     }
   : {
-      pageTitle: 'murm · Build your own multi-agent harness',
+      pageTitle: 'AnySwarm · Build your own multi-agent harness',
       pageDesc: 'A local-first TypeScript SDK, host CLI, and built-in Trace Viewer for isolated Agents, customizable coordination Services, and inspectable Runs.',
       docsLink: 'Docs',
       flockAria: 'Toggle flock animation',
@@ -72,7 +72,7 @@ const copy = isZh
       handNote: 'one runtime, swap any coordination topology!',
       scrollCue: 'SCROLL',
       m2Eyebrow: '02 · MENTAL MODEL',
-      m2Title: 'How a swarm runs on murm',
+      m2Title: 'How a swarm runs on AnySwarm',
       m2DescPre: 'Write a ',
       m2DescHighlight: 'Harness',
       m2DescPost: ' for roles, shared Services, and control rules — Runtime handles isolated sandboxes, host-gated calls, and trace archiving.',
@@ -80,7 +80,7 @@ const copy = isZh
       m3Eyebrow: '03 · OBSERVE & DEBUG (TRACE VIEWER)',
       m3Title: 'Scrub every multi-agent run like a timeline editor',
       m3DescPre: 'Zero extra dependencies: launch ',
-      m3DescHighlight: 'murm trace',
+      m3DescHighlight: 'anyswarm trace',
       m3DescPost: ' to zoom multi-agent swimlanes, inspect model contexts and cross-agent handoffs, and verify exported artifacts.',
       m3Link: 'Read Trace Viewer docs →',
       m4Eyebrow: '04 · ONE RUNTIME, FIVE HARNESSES',
@@ -105,17 +105,17 @@ const copy = isZh
   paperGrid={true}
   lang={lang}
 >
-  <MurmurationCanvas />
+  <FlockCanvas />
 
   <main class="landing-shell">
     <div class="landing-corner" aria-label={isZh ? '快捷导航' : 'Quick links'}>
       <a class="corner-link" href={docHref(lang, 'overview')}>{copy.docsLink}</a>
       <span class="corner-sep" aria-hidden="true">/</span>
-      <a class="corner-link" href={docHref(lang, 'latest')}>v0.3.0</a>
+      <a class="corner-link" href={docHref(lang, 'latest')}>v0.4.0</a>
       <span class="corner-sep" aria-hidden="true">/</span>
       <a class="corner-link" href={docHref(lang, 'changelog')}>{copy.changelogLink}</a>
       <span class="corner-sep" aria-hidden="true">/</span>
-      <a class="corner-link" href="https://github.com/LuNa-shi/murm" target="_blank" rel="noreferrer">GitHub</a>
+      <a class="corner-link" href="https://github.com/LuNa-shi/anyswarm" target="_blank" rel="noreferrer">GitHub</a>
       <a
         class="corner-lang-btn"
         href={switchHref}
@@ -129,7 +129,7 @@ const copy = isZh
         </svg>
         <span>{t.switchLabel}</span>
       </a>
-      <button type="button" class="corner-icon-btn" data-murm-toggle aria-label={copy.flockAria} title={copy.flockTitle}>
+      <button type="button" class="corner-icon-btn" data-anyswarm-toggle aria-label={copy.flockAria} title={copy.flockTitle}>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 14c3-4 6-4 9 0 3-4 6-4 9 0" />
           <path d="M6 9c2-2.5 4-2.5 6 0 2-2.5 4-2.5 6 0" opacity="0.6" />
@@ -147,9 +147,9 @@ const copy = isZh
     <section class="hero hero-stage">
       <div class="hero-core">
         <div class="hero-mark">
-          <MurmLogo variant="hero" />
+          <AnySwarmLogo variant="hero" />
         </div>
-        <p class="hero-brand">murm</p>
+        <p class="hero-brand">AnySwarm</p>
         <h1 class="hero-title">
           {copy.heroPrefix}<span class="circled-word">{copy.heroCircled}<svg viewBox="0 0 420 112" preserveAspectRatio="none" aria-hidden="true"><path d="M 402 25 C 338 4, 80 4, 18 34 C 1 54, 18 96, 152 104 C 296 111, 408 92, 414 56 C 418 32, 366 14, 290 13" /></svg></span>
         </h1>
@@ -160,7 +160,7 @@ const copy = isZh
           <div class="hero-cta">
             <a class="btn btn-tactile" href={docHref(lang, 'quickstart')}>{copy.ctaPrimary}</a>
             <a class="btn btn-outline" href={docHref(lang, 'first-harness')}>{copy.ctaDocs}</a>
-            <a class="btn btn-outline" href="https://github.com/LuNa-shi/murm" target="_blank" rel="noreferrer">GitHub</a>
+            <a class="btn btn-outline" href="https://github.com/LuNa-shi/anyswarm" target="_blank" rel="noreferrer">GitHub</a>
           </div>
           <span class="hero-hand-note" aria-hidden="true">{copy.handNote}</span>
         </div>
@@ -168,14 +168,14 @@ const copy = isZh
         <PillarSchematics lang={lang} />
       </div>
 
-      <a class="scroll-cue" href="#why-murm" aria-label={copy.scrollCue}>
+      <a class="scroll-cue" href="#why-anyswarm" aria-label={copy.scrollCue}>
         <span>{copy.scrollCue}</span>
         <span class="scroll-cue-arrow" aria-hidden="true">↓</span>
       </a>
     </section>
 
-    <!-- Chapter 1: 01 · WHY MURM -->
-    <div id="why-murm">
+    <!-- Chapter 1: 01 · WHY ANYSWARM -->
+    <div id="why-anyswarm">
       <NoRebuildGrid lang={lang} />
     </div>
 
@@ -240,14 +240,14 @@ const copy = isZh
     <DomainStrip lang={lang} />
 
     <footer class="landing-footer" data-reveal>
-      <span class="footer-brand">MURM · SDK &amp; CLI · <code>@luna-shi/murm</code></span>
+      <span class="footer-brand">AnySwarm · SDK &amp; CLI · <code>@luna-shi/anyswarm</code></span>
       <div class="footer-links">
         <a href={docHref(lang, 'quickstart')}>{copy.footerQuickstart}</a>
         <a href={docHref(lang, 'first-harness')}>{copy.footerBuild}</a>
         <a href={docHref(lang, 'reference/api')}>{copy.footerApi}</a>
         <a href={docHref(lang, 'latest')}>{copy.footerLatest}</a>
         <a href={docHref(lang, 'changelog')}>{copy.footerChangelog}</a>
-        <a href="https://github.com/LuNa-shi/murm" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="https://github.com/LuNa-shi/anyswarm" target="_blank" rel="noreferrer">GitHub</a>
       </div>
     </footer>
   </main>

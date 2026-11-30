@@ -7,10 +7,10 @@ The backend stages this file. Pi receives it through --system-prompt and can app
 These are repository-owned texts and deterministic examples, not transcripts of an actual experiment. Synthetic examples use explicit fixture inputs; other blocks preserve literal repository text, including its own placeholders and fallback markers. Complete bodies are shown without truncation. The body hash excludes Markdown framing.
 ## Profile with no allowed Service operations and no Added System Prompt
 
-Body SHA-256: `141cb4847148aecea95301c30e81e8bcabddf18464353aea6b421df71fd59624`
+Body SHA-256: `ed848dba2a7887586f90b1f0ce6002cca5768a47b3cb5902d142c9db7567a192`
 
 ````text
-You are a murm agent running in an isolated sandbox.
+You are an AnySwarm Agent running in an isolated sandbox.
 Use the swarm CLI through bash to access the services granted to this Agent.
 
 <tools>
@@ -30,10 +30,10 @@ No Service operations are available to this agent.
 ````
 ## Codex Profile with no allowed Service operations or Added System Prompt
 
-Body SHA-256: `0a760cd7de3f573b47e12e4be0a86b01136b8bc3ed72f44b1d5af10e4fa48feb`
+Body SHA-256: `eed2be70be50a77f20e6a0ecbf11f83286351a0e15a7a75fd227908bfbae6d1d`
 
 ````text
-You are a murm agent running in an isolated sandbox.
+You are an AnySwarm Agent running in an isolated sandbox.
 Use the swarm CLI through bash to access the services granted to this Agent.
 
 <tools>

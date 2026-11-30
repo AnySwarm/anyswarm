@@ -48,10 +48,14 @@ jobs:
             echo "::error::Make the repository public before publishing an anonymous GitHub Release download."
             exit 1
           fi
+          if [[ "$PUBLISH" == true && "$GITHUB_REPOSITORY" != LuNa-shi/anyswarm ]]; then
+            echo "::error::Publish AnySwarm from LuNa-shi/anyswarm after the repository cutover."
+            exit 1
+          fi
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
       - name: Start with a fresh npm cache
         run: |
-          npm_cache=$(mktemp -d "$RUNNER_TEMP/murm-npm-cache.XXXXXXXX")
+          npm_cache=$(mktemp -d "$RUNNER_TEMP/anyswarm-npm-cache.XXXXXXXX")
           printf 'npm_config_cache=%s\n' "$npm_cache" >> "$GITHUB_ENV"
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run typecheck
@@ -59,21 +63,21 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          package_dir="$RUNNER_TEMP/murm-release"
-          archive="$package_dir/luna-shi-murm-$VERSION.tgz"
+          package_dir="$RUNNER_TEMP/anyswarm-release"
+          archive="$package_dir/luna-shi-anyswarm-$VERSION.tgz"
           mkdir "$package_dir"
           npm pack --loglevel=error --pack-destination "$package_dir"
           (
             cd "$RUNNER_TEMP"
-            npm_config_prefix="$RUNNER_TEMP/murm-cli" sh "$GITHUB_WORKSPACE/website/public/install.sh" --archive "$archive"
+            npm_config_prefix="$RUNNER_TEMP/anyswarm-cli" sh "$GITHUB_WORKSPACE/website/public/install.sh" --archive "$archive"
           )
           npm install --prefix "$RUNNER_TEMP/consumer" --prefer-offline --omit=dev --ignore-scripts --no-audit --no-fund "$archive"
       - name: Compile the first SDK Harness against the installed candidate
         shell: bash
         run: |
           consumer="$RUNNER_TEMP/consumer"
-          sdk="$consumer/node_modules/@luna-shi/murm"
-          test "$("$consumer/node_modules/.bin/murm" --version)" = "$(node -p "require('./package.json').version")"
+          sdk="$consumer/node_modules/@luna-shi/anyswarm"
+          test "$("$consumer/node_modules/.bin/anyswarm" --version)" = "$(node -p "require('./package.json').version")"
           npm pkg set --prefix "$consumer" type=module
           cp "$sdk"/examples/first-harness/{config,handoff,harness,main,session,turn}.ts "$sdk/examples/first-harness/tsconfig.json" "$consumer"/
           npm install --prefix "$consumer" --ignore-scripts --no-audit --no-fund --save-dev typescript@7.0.2 @types/node@26.6.5
@@ -82,23 +86,23 @@ jobs:
       - name: Run the installed Quickstart and first SDK Harness with a controlled local model
         shell: bash
         env:
-          MURM_FIRST_HARNESS_CANDIDATE_DIRECTORY: ${{ runner.temp }}/consumer
-          MURM_FIRST_HARNESS_DIRECTORY: ${{ runner.temp }}/consumer
-          MURM_RELEASE_CLI: ${{ runner.temp }}/murm-cli/bin/murm
+          ANYSWARM_FIRST_HARNESS_CANDIDATE_DIRECTORY: ${{ runner.temp }}/consumer
+          ANYSWARM_FIRST_HARNESS_DIRECTORY: ${{ runner.temp }}/consumer
+          ANYSWARM_RELEASE_CLI: ${{ runner.temp }}/anyswarm-cli/bin/anyswarm
         run: |
-          "$MURM_RELEASE_CLI" setup --mode local
+          "$ANYSWARM_RELEASE_CLI" setup --mode local
           node --test dist/test/first-harness-installed.test.js
       - name: Prepare Release asset names and checksums
-        working-directory: ${{ runner.temp }}/murm-release
+        working-directory: ${{ runner.temp }}/anyswarm-release
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          cp "luna-shi-murm-$VERSION.tgz" luna-shi-murm.tgz
-          sha256sum "luna-shi-murm-$VERSION.tgz" luna-shi-murm.tgz > SHA256SUMS
+          cp "luna-shi-anyswarm-$VERSION.tgz" luna-shi-anyswarm.tgz
+          sha256sum "luna-shi-anyswarm-$VERSION.tgz" luna-shi-anyswarm.tgz > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: murm-release
-          path: ${{ runner.temp }}/murm-release
+          name: anyswarm-release
+          path: ${{ runner.temp }}/anyswarm-release
           if-no-files-found: error
 
   publish:
@@ -115,7 +119,7 @@ jobs:
       cancel-in-progress: false
     env:
       GH_REPO: ${{ github.repository }}
-      IMAGE: ghcr.io/luna-shi/murm-worker
+      IMAGE: ghcr.io/luna-shi/anyswarm-worker
       VERSION: ${{ needs.verify.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -123,13 +127,13 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: murm-release
-          path: ${{ runner.temp }}/murm-release
+          name: anyswarm-release
+          path: ${{ runner.temp }}/anyswarm-release
       - name: Verify staged Release assets
-        working-directory: ${{ runner.temp }}/murm-release
+        working-directory: ${{ runner.temp }}/anyswarm-release
         run: |
           sha256sum --check SHA256SUMS
-          cmp "luna-shi-murm-$VERSION.tgz" luna-shi-murm.tgz
+          cmp "luna-shi-anyswarm-$VERSION.tgz" luna-shi-anyswarm.tgz
       - name: Read existing Release status
         id: release
         shell: bash
@@ -151,16 +155,16 @@ jobs:
           printf 'status=%s\nmake_latest=%s\n' "${status:-missing}" "$make_latest" >> "$GITHUB_OUTPUT"
       - name: Check existing published Release assets
         if: steps.release.outputs.status == 'published'
-        working-directory: ${{ runner.temp }}/murm-release
+        working-directory: ${{ runner.temp }}/anyswarm-release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           existing=$(mktemp -d)
           gh release download "$GITHUB_REF_NAME" --dir "$existing" \
-            --pattern "luna-shi-murm-$VERSION.tgz" --pattern luna-shi-murm.tgz --pattern SHA256SUMS
+            --pattern "luna-shi-anyswarm-$VERSION.tgz" --pattern luna-shi-anyswarm.tgz --pattern SHA256SUMS
           cd "$existing"
-          sha256sum "luna-shi-murm-$VERSION.tgz" luna-shi-murm.tgz | cmp - SHA256SUMS
-          cmp "luna-shi-murm-$VERSION.tgz" luna-shi-murm.tgz
+          sha256sum "luna-shi-anyswarm-$VERSION.tgz" luna-shi-anyswarm.tgz | cmp - SHA256SUMS
+          cmp "luna-shi-anyswarm-$VERSION.tgz" luna-shi-anyswarm.tgz
       - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
         if: steps.release.outputs.status != 'published'
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
@@ -236,7 +240,7 @@ jobs:
           done
       - name: Publish the verified tarball and latest download alias
         if: steps.release.outputs.status != 'published'
-        working-directory: ${{ runner.temp }}/murm-release
+        working-directory: ${{ runner.temp }}/anyswarm-release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -246,7 +250,7 @@ jobs:
           if [ "$RELEASE_STATUS" = missing ]; then
             gh release create "$GITHUB_REF_NAME" --verify-tag --draft --generate-notes
           fi
-          gh release upload "$GITHUB_REF_NAME" --clobber "luna-shi-murm-$VERSION.tgz" luna-shi-murm.tgz SHA256SUMS
+          gh release upload "$GITHUB_REF_NAME" --clobber "luna-shi-anyswarm-$VERSION.tgz" luna-shi-anyswarm.tgz SHA256SUMS
           gh release edit "$GITHUB_REF_NAME" --draft=false --latest="$MAKE_LATEST"
       - name: Point the latest Worker tag at the latest Release
         env:

@@ -58,7 +58,7 @@ test('registered operations in a known command group can run exactly as advertis
   assert.match(operationHelp, /Input schema/);
   assert.doesNotMatch(operationHelp, /A different operation/);
   assert.deepEqual(JSON.parse((await cli(...advertised, '--key', 'one')).stdout), { key: 'one', text: 'fixed', author: 'agent-one' });
-  const offline = { ...env, MURM_BRIDGE_TOKEN: '', MURM_BRIDGE_URL: 'http://127.0.0.1:1' };
+  const offline = { ...env, ANYSWARM_BRIDGE_TOKEN: '', ANYSWARM_BRIDGE_URL: 'http://127.0.0.1:1' };
   const { stdout } = await execute(process.execPath, ['dist/scripts/swarm.js', 'task', '--help'], { env: offline, timeout: 1000 });
   assert.match(stdout, /Usage: swarm task/);
 });

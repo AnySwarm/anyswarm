@@ -1,15 +1,19 @@
 ---
 title: Changelog
-description: Release history for @luna-shi/murm, including unreleased changes and published versions.
+description: Release history for @luna-shi/anyswarm, including unreleased changes and published versions.
 section: RELEASES
 order: 16
 ---
 
-All notable changes to **murm** (`@luna-shi/murm`) are tracked here and in the repository's [`CHANGELOG.md`](../../CHANGELOG.md). For a quick highlight tour on main, see [Releases and main updates](latest.md).
+All notable changes to **AnySwarm** (`@luna-shi/anyswarm`) are tracked here and in the repository's [`CHANGELOG.md`](../../CHANGELOG.md). For a quick highlight tour on main, see [Releases and main updates](latest.md).
+
+## v0.4.0
+
+- AnySwarm has a new SDK package, host CLI and Worker namespace. See the [migration guide](latest.md#migrate-from-v030).
 
 ## v0.3.0
 
-[GitHub Release](https://github.com/LuNa-shi/murm/releases/tag/v0.3.0) · [SHA256SUMS](https://github.com/LuNa-shi/murm/releases/download/v0.3.0/SHA256SUMS)
+[GitHub Release](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.3.0) · [SHA256SUMS](https://github.com/LuNa-shi/anyswarm/releases/download/v0.3.0/SHA256SUMS)
 
 v0.3.0 includes OpenSandbox SDK 1.2.1, the `HarnessSession` contract, per-Agent session controls, and opt-in durable recovery.
 
@@ -42,7 +46,7 @@ v0.3.0 includes OpenSandbox SDK 1.2.1, the `HarnessSession` contract, per-Agent 
 
 ## v0.2.0 — 2026-11-27
 
-[GitHub Release](https://github.com/LuNa-shi/murm/releases/tag/v0.2.0) · [SHA256SUMS](https://github.com/LuNa-shi/murm/releases/download/v0.2.0/SHA256SUMS) · `ghcr.io/luna-shi/murm-worker:0.2.0`
+[GitHub Release](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.2.0) · [SHA256SUMS](https://github.com/LuNa-shi/anyswarm/releases/download/v0.2.0/SHA256SUMS) · `ghcr.io/luna-shi/murm-worker:0.2.0`
 
 First public open-source release of `murm` as a single unified TypeScript SDK, CLI, and Trace Viewer package.
 
@@ -79,7 +83,7 @@ First public open-source release of `murm` as a single unified TypeScript SDK, C
 
 ## v0.1.2 — 2026-11-12
 
-[GitHub Tag](https://github.com/LuNa-shi/murm/releases/tag/v0.1.2)
+[GitHub Tag](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.1.2)
 
 - Mission-scoped flat Task flow with exclusive leases, fencing versions, Material publication, immutable Mission Workspace Git revisions, and centralized Judge checking.
 - Independent Service peer hosts and durable SQLite ledgers.
@@ -88,6 +92,6 @@ First public open-source release of `murm` as a single unified TypeScript SDK, C
 
 ## v0.1.0 — 2026-11-11
 
-[GitHub Tag](https://github.com/LuNa-shi/murm/releases/tag/v0.1.0)
+[GitHub Tag](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.1.0)
 
 - Initial SwarmEnv real-Agent acceptance milestone running isolated Pi Agents on OpenSandbox.

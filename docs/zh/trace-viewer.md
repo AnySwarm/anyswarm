@@ -1,11 +1,11 @@
 ---
 title: 观测与调试（Trace Viewer）
-description: 使用内置零依赖浏览器 Trace Viewer（murm trace）缩放回放多 Agent 泳道时间线、跨 Agent 协作交接、模型上下文与导出文件。
+description: 使用内置零依赖浏览器 Trace Viewer（anyswarm trace）缩放回放多 Agent 泳道时间线、跨 Agent 协作交接、模型上下文与导出文件。
 section: 核心构件
 order: 8
 ---
 
-每一次 `murm` 运行都会将结构化轨迹写入 `outputDir/<runtimeId>/`。内置的 **Trace Viewer**（`murm trace`）让你直接在浏览器里回放已完成或正在进行的 Run，**无需安装任何额外前端依赖**。
+每一次 `anyswarm` 运行都会将结构化轨迹写入 `outputDir/<runtimeId>/`。内置的 **Trace Viewer**（`anyswarm trace`）让你直接在浏览器里回放已完成或正在进行的 Run，**无需安装任何额外前端依赖**。
 
 上方展示的是由内置 `release-notes`（`Subagents`）演示轨迹驱动的**真实交互式泳道组件**——无需滚动内框，直接就能上手操作：
 
@@ -13,16 +13,16 @@ order: 8
 - **泳道缩放与平移**：在泳道上滚动滚轮即可围绕光标精确缩放，拖拽泳道或缩略小地图平移，也可使用 `W`/`S`（缩放）、`A`/`D`（平移）和 `0`（重置）。
 - **悬浮与点击检视**：鼠标悬浮任意色块可实时查看模型/工具耗时与摘要；点击任意色块会在右侧滑出 **Evidence Inspector**，支持 **Structured** 与 **Raw JSON** 两种查看方式。
 
-## 1. 本地启动 `murm trace`
+## 1. 本地启动 `anyswarm trace`
 
-把 `murm trace` 指向包含多次运行的父目录（自动发现目录内所有 Run，包括新启动的）或单个 Run 目录：
+把 `anyswarm trace` 指向包含多次运行的父目录（自动发现目录内所有 Run，包括新启动的）或单个 Run 目录：
 
 ```bash
 # 查看某个 Harness 的全部运行记录
-murm trace --root ./runs --port 8787 --open
+anyswarm trace --root ./runs --port 8787 --open
 
 # 也可以直接把目录作为位置参数传入
-murm trace ./runs --port 8787
+anyswarm trace ./runs --port 8787
 ```
 
 在浏览器打开 `http://127.0.0.1:8787`。Trace Viewer 只读取本地文件，**不需要 Docker、OpenSandbox 或模型密钥**；对正在进行的 Run 会通过 SSE 自动实时刷新。
@@ -33,7 +33,7 @@ murm trace ./runs --port 8787
 
 ```bash
 # 在 Linux 宿主机上启动
-murm trace --root /path/to/runs --port 8787
+anyswarm trace --root /path/to/runs --port 8787
 
 # 在你的本机电脑上执行端口转发
 ssh -N -L 8787:127.0.0.1:8787 user@your-linux-host

@@ -18,27 +18,27 @@ import {
   DEFAULT_WORKER_IMAGE,
   ServiceRegistry,
   createRuntime,
-} from '@luna-shi/murm';
+} from '@luna-shi/anyswarm';
 
 const runtime = await createRuntime({
   sandbox, // Immutable config from createSandbox()
   executor: 'pi', // Default 'pi', or switch to 'codex'
 
   // Optional: local Docker setup auto-discovers this; set publicUrl for remote or reverse-proxied hosts
-  ...(process.env.MURM_RUNTIME_PUBLIC_URL
-    ? { connection: { publicUrl: process.env.MURM_RUNTIME_PUBLIC_URL } }
+  ...(process.env.ANYSWARM_RUNTIME_PUBLIC_URL
+    ? { connection: { publicUrl: process.env.ANYSWARM_RUNTIME_PUBLIC_URL } }
     : {}),
 
   // Model aliases: upstream URLs and API keys stay strictly on the host Model Gateway
   models: {
     default: {
-      provider: process.env.MURM_MODEL_PROVIDER ?? 'openai',
-      model: process.env.MURM_MODEL_ID ?? 'gpt-5.4',
+      provider: process.env.ANYSWARM_MODEL_PROVIDER ?? 'openai',
+      model: process.env.ANYSWARM_MODEL_ID ?? 'gpt-5.4',
       // protocol defaults to 'responses'; Pi also supports 'chat-completions'
       upstream: {
-        url: process.env.MURM_MODEL_URL!,
-        headers: process.env.MURM_MODEL_TOKEN
-          ? { authorization: `Bearer ${process.env.MURM_MODEL_TOKEN}` }
+        url: process.env.ANYSWARM_MODEL_URL!,
+        headers: process.env.ANYSWARM_MODEL_TOKEN
+          ? { authorization: `Bearer ${process.env.ANYSWARM_MODEL_TOKEN}` }
           : {},
       },
     },
@@ -162,7 +162,7 @@ const options = {
   // Supply your original sandbox, models, profiles, services, and outputDir
   ...applicationOptions,
   connection: {
-    publicUrl: process.env.MURM_RUNTIME_PUBLIC_URL,
+    publicUrl: process.env.ANYSWARM_RUNTIME_PUBLIC_URL,
     bindHost: '0.0.0.0',
     bindPort: 3100,
   },
@@ -176,7 +176,7 @@ Durable mode requires three invariants: **a stable callback URL reachable from e
 After the previous host process exits, reconnect to the surviving Workers with `recoverRuntime()`:
 
 ```ts
-import { recoverRuntime } from '@luna-shi/murm';
+import { recoverRuntime } from '@luna-shi/anyswarm';
 
 const runtime = await recoverRuntime({
   ...options,
@@ -190,10 +190,10 @@ const runtime = await recoverRuntime({
 - **Cleanup-only recovery (CLI)**: To reclaim cleanup authority and finish archiving/deleting sandboxes without resuming work, set `cleanupOnly: true` or run:
 
 ```bash
-murm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.mjs
+anyswarm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.mjs
 ```
 
-The config module's default export can be the original `options` object or a zero-argument async factory returning it. `murm recover` runs cleanup-only recovery, calls `close()`, prints the receipt, and exits `0` only when cleanup is complete (otherwise `1`, keeping pending items recorded). When a required export fails, the sandbox is retained until `expiresAt` — fix the issue and retry before expiry (check for `retain-at-risk` if the backend could not confirm the requested retention window).
+The config module's default export can be the original `options` object or a zero-argument async factory returning it. `anyswarm recover` runs cleanup-only recovery, calls `close()`, prints the receipt, and exits `0` only when cleanup is complete (otherwise `1`, keeping pending items recorded). When a required export fails, the sandbox is retained until `expiresAt` — fix the issue and retry before expiry (check for `retain-at-risk` if the backend could not confirm the requested retention window).
 
 - **Event-path latency probe**: Call `runtime.probeWorkerEvent(agentId, { requestId, timeoutMs })` to measure end-to-end authenticated Worker-to-Runtime event latency without triggering a model request. Workers stream events over bounded cursor long polling; if an event gap is detected, Runtime pauses new work for that Agent and retains uncertain resources for inspection.
 

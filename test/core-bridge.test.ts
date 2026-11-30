@@ -9,9 +9,9 @@ test('Core Bridge authenticates live Agent credentials and revocation closes acc
     getAgent: agentId => agentId === 'agent-test' ? agent : null, registrations: new Map() });
   t.after(() => bridge.close());
   const credentials = bridge.credentialsForAgent('agent-test');
-  assert.equal(credentials.environment.MURM_BRIDGE_URL, bridge.publicUrl);
+  assert.equal(credentials.environment.ANYSWARM_BRIDGE_URL, bridge.publicUrl);
   assert.equal((await fetch(`${bridge.publicUrl}/health`)).status, 403);
-  const headers = { authorization: `Bearer ${credentials.secretEnvironment.MURM_BRIDGE_TOKEN}` };
+  const headers = { authorization: `Bearer ${credentials.secretEnvironment.ANYSWARM_BRIDGE_TOKEN}` };
   assert.deepEqual(await (await fetch(`${bridge.publicUrl}/health`, { headers })).json(), {
     ok: true, runtimeId: 'runtime-test', agentId: 'agent-test',
   });

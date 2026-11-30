@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { test } from 'node:test';
-import type { HarnessState } from '@luna-shi/murm';
+import type { HarnessState } from '@luna-shi/anyswarm';
 import { transport } from './fixtures/core-agent-service-backend.js';
 
 const hooks = registerHooks({ resolve(specifier, context, next) {

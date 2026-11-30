@@ -10,12 +10,12 @@ import { sessionEvidence } from './fixtures/core-session-evidence.js';
 import { createSubagentsUpstream } from './fixtures/subagents-upstream.js';
 
 test('installed subagents parent delegates natively and adopts two child results plus a continued child round', {
-  skip: process.env.MURM_SUBAGENTS_REAL_TEST !== '1' && 'Requires two independent exact-pin reviews and local opt-in', timeout: 340_000,
+  skip: process.env.ANYSWARM_SUBAGENTS_REAL_TEST !== '1' && 'Requires two independent exact-pin reviews and local opt-in', timeout: 340_000,
 }, async t => {
-  const image = process.env.MURM_CORE_TEST_IMAGE; assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE; assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
   const evidenceDir = await createNativeEvidenceDirectory('subagents');
   const installed = await installNativeNotesExample();
-  const entry = 'node_modules/@luna-shi/murm/dist/test-support/subagents/communication-fixture.js';
+  const entry = 'node_modules/@luna-shi/anyswarm/dist/test-support/subagents/communication-fixture.js';
   const outputDir = join(evidenceDir, 'output'); let child; let sessions;
   const upstream = await createSubagentsUpstream({ onFailure: () => child?.kill('SIGTERM'), observeSessions: async (phase, native) => {
     const ids = (await readdir(outputDir)).filter(id => /^[a-f0-9-]{36}$/.test(id)); assert.equal(ids.length, 1);
@@ -25,15 +25,15 @@ test('installed subagents parent delegates natively and adopts two child results
     if (phase === 'before-followup') sessions = current;
     else { assert.deepEqual(current, sessions); assert.ok(current.some(row => row.sessionFile === native.find(row => row.turn === 4).sessionFile)); }
   } }); t.after(() => upstream.close());
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   const config = { image, outputDir, goal: 'SUBAGENTS_PARENT', workTimeoutMs: 120_000, closeTimeoutMs: 25_000,
-    sandbox: { lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', resourceLimits: { cpu: '1', memory: '1Gi' }, commandTimeoutMs: 20_000,
+    sandbox: { lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', resourceLimits: { cpu: '1', memory: '1Gi' }, commandTimeoutMs: 20_000,
       isolation: { network: 'api' } },
     connection: { advertiseHost: host,
       modelGateway: { maxOutputTokens: 512, requestTimeoutMs: 30_000 } },
     models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: upstream.url, headers: {} } } },
   };
-  await writeFile(join(evidenceDir, 'config.mjs'), `const config=${JSON.stringify(config)};config.sandbox.apiKey=process.env.MURM_CORE_TEST_API_KEY;export default config;\n`, { mode: 0o600 });
+  await writeFile(join(evidenceDir, 'config.mjs'), `const config=${JSON.stringify(config)};config.sandbox.apiKey=process.env.ANYSWARM_CORE_TEST_API_KEY;export default config;\n`, { mode: 0o600 });
   const proof = { package: installed.metadata, image, externalDirectory: installed.directory, failure: true };
   let stdout = ''; let stderrBytes = 0; let expired = false;
   t.after(async () => {

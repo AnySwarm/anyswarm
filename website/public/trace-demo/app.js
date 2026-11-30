@@ -2351,10 +2351,10 @@ for (const tab of document.querySelectorAll("[data-view]")) {
   tab.addEventListener("click", () => switchView(tab.dataset.view));
 }
 
-// Theme sync (matching murm website localStorage key)
+// Theme sync (matching anyswarm website localStorage key)
 let storedTheme;
 try {
-  storedTheme = localStorage.getItem("murm:theme");
+  storedTheme = localStorage.getItem("anyswarm:theme");
 } catch {
   /* Storage may be disabled. */
 }
@@ -2366,7 +2366,7 @@ $("#theme").addEventListener("click", () => {
     document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = nextTheme;
   try {
-    localStorage.setItem("murm:theme", nextTheme);
+    localStorage.setItem("anyswarm:theme", nextTheme);
   } catch {
     /* Active theme still applies. */
   }

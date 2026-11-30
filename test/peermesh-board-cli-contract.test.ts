@@ -45,7 +45,7 @@ test('Kimi Board instructions describe the real schema and unwrapped CLI results
   assert.deepEqual(manifest.capabilities.find(row => row.operation === 'board_read').output_schema.required, ['rendered']);
   assert.deepEqual(manifest.capabilities.find(row => row.operation === 'board_grep').output_schema.required, ['total', 'entries']);
 
-  const directory = await mkdtemp(join(tmpdir(), 'murm-board-cli-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-board-cli-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const input = join(directory, 'input.json');
   await writeFile(input, JSON.stringify({ board_id: 'board' }));

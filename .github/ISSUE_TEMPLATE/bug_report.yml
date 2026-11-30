@@ -1,12 +1,12 @@
 name: Bug report
-description: Report a bug in the murm SDK, CLI, OpenSandbox backend, or Trace Viewer.
+description: Report a bug in the AnySwarm SDK, CLI, OpenSandbox backend, or Trace Viewer.
 title: "[Bug]: "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting an issue in **murm**. Please do not paste API keys, bearer tokens, or private prompts.
+        Thanks for reporting an issue in **anyswarm**. Please do not paste API keys, bearer tokens, or private prompts.
   - type: textarea
     id: summary
     attributes:
@@ -25,9 +25,9 @@ body:
     id: environment
     attributes:
       label: Execution host environment
-      description: Paste relevant versions (`murm --help`, `node -v`, `uname -r`, `docker version`, `murm doctor` sanitized output).
+      description: Paste relevant versions (`anyswarm --help`, `node -v`, `uname -r`, `docker version`, `anyswarm doctor` sanitized output).
       value: |
-        - murm version / commit: v0.2.0
+        - anyswarm version / commit: v0.4.0
         - Node.js version:
         - Linux distro & kernel (Landlock ABI):
         - Docker Engine version:

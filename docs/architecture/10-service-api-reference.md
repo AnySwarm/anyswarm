@@ -8,7 +8,7 @@ A JSON Schema in a manifest is a declared contract. This implementation validate
 
 | Field | Meaning in this implementation |
 |---|---|
-| `name` / `operation` | Named capability and dispatched handler operation. The Pi tool name is `murm_` followed by the profile's disambiguated `tool_name`. |
+| `name` / `operation` | Named capability and dispatched handler operation. The Pi tool name is `anyswarm_` followed by the profile's disambiguated `tool_name`. |
 | `audience` | Which Session roles may see/call it; currently `bound` and `recovery`. |
 | `context` | Context needed by Bridge; non-catalog registered operations with nonempty context normally require a current Task/Execution, except taking a Task. |
 | `requires_binding` | Additional binding check enforced by Registry and HTTP host, used by Mathlib Search. |
@@ -22,7 +22,7 @@ A JSON Schema in a manifest is a declared contract. This implementation validate
 
 After changing catalogs, capability selection, manifests, schemas or error vocabulary, run `node dist/scripts/generate-architecture-api.js` and review the generated differences. `node dist/scripts/generate-architecture-api.js --check` detects stale generated content without changing it. A successful check detects declaration drift; it does not prove that the explanatory text or runtime behavior is correct.
 
-Internal Services use `MurmError`. The former class/helper exports and the diagnostic error name `MurmError` remain for consumers of the previous names. Structured error codes are listed below.
+Internal Services use `AnySwarmError`. The former class/helper exports and the diagnostic error name `AnySwarmError` remain for consumers of the previous names. Structured error codes are listed below.
 
 <!-- BEGIN GENERATED REFERENCE -->
 
@@ -32,23 +32,23 @@ This section is generated from executable exports and checked against the source
 
 | Source | SHA-256 |
 |---|---|
-| [examples/taskpool/services/service-catalog.ts](../../examples/taskpool/services/service-catalog.ts) | `34da62ab9a42462e3a08837efa890009b1bfb4ca4bfb961319c2369cbb1df01d` |
+| [examples/taskpool/services/service-catalog.ts](../../examples/taskpool/services/service-catalog.ts) | `95a40ad4932aef8b5a1183d8b57e91bf514d19c089a43cbf1e0d8b93d3fdd2c6` |
 | [examples/taskpool/services/builtin-registry.ts](../../examples/taskpool/services/builtin-registry.ts) | `095a61e9242fcc37d88bf18758881b280317b8040a8c38a0fc8cac41aa894306` |
-| [examples/taskpool/deploy/service-hosts/service-manifest.ts](../../examples/taskpool/deploy/service-hosts/service-manifest.ts) | `78fcddbe31f5e2a01aa8702e88d5d15fd0e99d8e6da9809a4755f8530214d02c` |
-| [examples/taskpool/deploy/service-hosts/service-registry.ts](../../examples/taskpool/deploy/service-hosts/service-registry.ts) | `3c74387987c657134699ad39b160f415d7537a21f8e3dffd0b2b298bcd8f27aa` |
+| [examples/taskpool/deploy/service-hosts/service-manifest.ts](../../examples/taskpool/deploy/service-hosts/service-manifest.ts) | `abfe35f57736c2722982d0c20b7fb84d5e17826e5a08e53d675edccefea0ab4e` |
+| [examples/taskpool/deploy/service-hosts/service-registry.ts](../../examples/taskpool/deploy/service-hosts/service-registry.ts) | `749b0915a83a09813f07b926a129be6948e80bb2cb9763c83bba0771929484d5` |
 | [test-support/taskpool-legacy/capability-profile.ts](../../test-support/taskpool-legacy/capability-profile.ts) | `8ff9b1fdcdb4a31421dbb59939a09d381db4de84c13a1b417593b46a533b65c5` |
-| [test-support/taskpool-legacy/services-bridge.ts](../../test-support/taskpool-legacy/services-bridge.ts) | `bddb5744b172e34d5939b958f5e92946f736d6816b31c9b54938976ded8e1ca6` |
-| [examples/services/mathlib-search/service.json](../../examples/services/mathlib-search/service.json) | `c205c3f97119aa171299ce664b40c8c68f0d5a6e88b4938b07e49dd7dd18066f` |
-| [src/errors.ts](../../src/errors.ts) | `5b436c6d7062a7b9fb0fd434af1375b9c050999cfa76bd6d97dac88558dca8b3` |
-| [src/core/index.ts](../../src/core/index.ts) | `cb8f080899151f94e0896ac02d1775189da55f09c1c160533a2925b2f6665c9d` |
+| [test-support/taskpool-legacy/services-bridge.ts](../../test-support/taskpool-legacy/services-bridge.ts) | `7bb38b8ef1d8930a89accbf2cdd72695c4c27f5754ab3b85ee43d3f44ada5ebd` |
+| [examples/services/mathlib-search/service.json](../../examples/services/mathlib-search/service.json) | `caecf2c6344e0f2777b7135a3c6a7fccb3f93d618d11430480b800551038bfae` |
+| [src/errors.ts](../../src/errors.ts) | `c2b15623faa55162f9e0474b9810d1c5f1eea6255520cd423b0dad155511dc65` |
+| [src/core/index.ts](../../src/core/index.ts) | `98676d67d98f98d7af58f23fa9c2dddcbf2a987545ce12ce35959cd72f46b91b` |
 | [src/core/types.ts](../../src/core/types.ts) | `40541748e91eb4890f32954c0627d6e3ce2d69fc2dc4f5bbafedbb52d7d5c30b` |
-| [src/core/services.ts](../../src/core/services.ts) | `794352ccfa8e02f63c4db087f1c165308198c6766c0d8c3cf8872e1b9c0617ab` |
+| [src/core/services.ts](../../src/core/services.ts) | `3505bef9873af287e1a575d5ceba84590d83606f240b1989f78040d822e7b4cf` |
 | [src/core/service-types.ts](../../src/core/service-types.ts) | `e602451c72d58182266255ac9b0e856541f23b7221a931b7beaaffe486909e37` |
-| [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `ebde466a84a1ac06f5026448680562733697254c0c0033ba777f0dda8c267061` |
-| [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | `182e80680d8ea6e1729d524a6927d800a91caffd3657ed796706ebaad9d28131` |
+| [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `14cbecd6b9944df7455ac9d6aac7fb78c2eed1229e74b7a533c58a5302b29020` |
+| [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | `bc30bd923a997b294c723f334758444612a2328c4352004eb7e89764b40d81af` |
 | [src/core/backend-config.ts](../../src/core/backend-config.ts) | `be1c5c7db4876f5632f6f855af3e16e8f59c46a5a76b3f27a934508e15cbdf47` |
 | [src/core/sandbox/opensandbox-provider.ts](../../src/core/sandbox/opensandbox-provider.ts) | `eb98901a846c1ce294621d7a173cec46787ba4bf18b4edc65afc5c867e968c37` |
-| [src/core/sandbox/sandbox-connection.ts](../../src/core/sandbox/sandbox-connection.ts) | `2f7337b6fcbfd9f3df6735dfdf42be0d8f06b4c732963b21d4cdbd331b2f9249` |
+| [src/core/sandbox/sandbox-connection.ts](../../src/core/sandbox/sandbox-connection.ts) | `53760efb3365a00f4ec460b66a8c359510414ef18f7f361cc26cbe5f3384a3f7` |
 
 ### Exact built-in command operation surface
 
@@ -117,19 +117,19 @@ Exact normalized built-in manifest metadata:
   "readiness": {
     "path": "/readyz"
   },
-  "manifest_hash": "804b836fdab0271635e356e1094d1d5e8ddc6d6240cee2b9f9c32abd9aa41cac"
+  "manifest_hash": "5f1bf6f29b1bc78c7945ce8706b1f871566ba17ffa1dc7c924971d7c7a90cce7"
 }
 ```
 
 #### catalog.catalog_list_services
 
-List every available murm Service and its tool count.
+List every available AnySwarm Service and its tool count.
 
 ```json
 {
   "name": "catalog_list_services",
   "operation": "list_services",
-  "description": "List every available murm Service and its tool count.",
+  "description": "List every available AnySwarm Service and its tool count.",
   "input_schema": {
     "type": "object",
     "properties": {},
@@ -155,9 +155,9 @@ List every available murm Service and its tool count.
   "requires_binding": false,
   "scope": "public-read",
   "help": {
-    "when": "List every available murm Service and its tool count.",
+    "when": "List every available AnySwarm Service and its tool count.",
     "ref": "service://catalog/list_services",
-    "text": "Purpose: Role-scoped Service and capability discovery.\nUse when: List every available murm Service and its tool count.\nInputs follow the registered schema. The response is the adapter's structured JSON result. Errors are authoritative and must be handled or retried only as documented by the returned error code."
+    "text": "Purpose: Role-scoped Service and capability discovery.\nUse when: List every available AnySwarm Service and its tool count.\nInputs follow the registered schema. The response is the adapter's structured JSON result. Errors are authoritative and must be handled or retried only as documented by the returned error code."
   },
   "method": "POST",
   "path": "/v1/list_services",
@@ -2711,7 +2711,7 @@ Exact repository bundle declaration. Loading the bundle additionally binds its d
     "references": ["references/loogle.md"]
   },
   "secret_refs": {
-    "token": "env:MURM_MATHLIB_SEARCH_TOKEN"
+    "token": "env:ANYSWARM_MATHLIB_SEARCH_TOKEN"
   },
   "metadata": {
     "backend": "loogle-compatible"
@@ -3110,7 +3110,7 @@ export { httpClient } from '../harness/http.js';
 export { checkGitProject, seedTeamRepository, seededCheckoutInstruction } from '../harness/project-git.js';
 export { initializeGitRepository, importGitTree, commitGitTree, isGitTreePath } from '../harness/git-tree.js';
 export { decodeFileSeed as decodeFileTree, snapshotFileSeed as snapshotFileTree, completeDigest as completeFileTreeDigest } from './files/core-file-seed.js';
-export { MurmError } from '../errors.js';
+export { AnySwarmError } from '../errors.js';
 export { requestHttp } from '../protocol/http-request.js';
 export { stableStringify } from '../protocol/stable-json.js';
 export { createSandbox } from './sandbox/opensandbox-backend.js';
@@ -4333,7 +4333,7 @@ export declare function resolveSandboxConnection(...settings: Parameters<typeof 
 export declare function saveSandboxConnection(input: ConnectionInput & {
     lifecycleBaseUrl: string;
 }): Promise<void>;
-export declare function loadMurmConfig(filename: string): Promise<unknown>;
+export declare function loadAnySwarmConfig(filename: string): Promise<unknown>;
 export {};
 ```
 

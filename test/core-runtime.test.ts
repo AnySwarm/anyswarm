@@ -8,9 +8,9 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { createRuntime } from '@luna-shi/murm';
+import { createRuntime } from '@luna-shi/anyswarm';
 
-import { ServiceRegistry } from '@luna-shi/murm';
+import { ServiceRegistry } from '@luna-shi/anyswarm';
 
 function options(outputDir, model = 'k3', sandbox = {}) {
   return {
@@ -31,7 +31,7 @@ function options(outputDir, model = 'k3', sandbox = {}) {
       writer: {
         prompt: 'Write a file when instructed.',
         model: 'missing-model',
-        image: 'murm-agent:core-test',
+        image: 'anyswarm-agent:core-test',
         writable: true,
         services: {},
       },
@@ -43,7 +43,7 @@ function options(outputDir, model = 'k3', sandbox = {}) {
 }
 
 test('Runtime rejects an unknown Profile model before creating a Agent', async t => {
-  const outputDir = await mkdtemp(join(tmpdir(), 'murm-core-test-'));
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-core-test-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));
 
   await assert.rejects(createRuntime(options(outputDir)), error => {
@@ -57,7 +57,7 @@ test('Runtime rejects an unknown Profile model before creating a Agent', async t
 });
 
 test('Runtime rejects invalid Pi model identifiers and accepts custom Responses models', async t => {
-  const outputDir = await mkdtemp(join(tmpdir(), 'murm-core-test-'));
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-core-test-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));
   const invalidConfig = options(outputDir, '../invalid-model');
   invalidConfig.profiles.writer.model = 'default';
@@ -78,7 +78,7 @@ test('Runtime rejects invalid Pi model identifiers and accepts custom Responses 
 });
 
 test('An empty Runtime opens and closes without contacting an unavailable sandbox lifecycle', async t => {
-  const outputDir = await mkdtemp(join(tmpdir(), 'murm-core-test-'));
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-core-test-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));
   const config = options(outputDir);
   config.profiles.writer.model = 'default';
@@ -103,7 +103,7 @@ test('An empty Runtime opens and closes without contacting an unavailable sandbo
 });
 
 test('factory timeout retains its identity and reconciles a late model listener without opening the Bridge', { timeout: 5000 }, async t => {
-  const outputDir = await mkdtemp(join(tmpdir(), 'murm-core-late-listener-'));
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-core-late-listener-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));
   const config = options(outputDir);
   config.profiles.writer.model = 'default';
@@ -147,7 +147,7 @@ test('factory timeout retains its identity and reconciles a late model listener 
 });
 
 test('close exposes a failed report save and later publishes the same closed Runtime', async t => {
-  const outputDir = await mkdtemp(join(tmpdir(), 'murm-core-report-retry-'));
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-core-report-retry-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));
   const config = options(outputDir);
   config.profiles.writer.model = 'default';
@@ -172,7 +172,7 @@ test('close exposes a failed report save and later publishes the same closed Run
 
 
 test('Runtime accepts a Profile network origin without allocating a sandbox', async t => {
-  const outputDir = await mkdtemp(join(tmpdir(), 'murm-core-test-'));
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-core-test-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));
   const config = options(outputDir);
   config.profiles.writer.model = 'default';
@@ -185,9 +185,9 @@ test('Runtime accepts a Profile network origin without allocating a sandbox', as
 
 
 test('Runtime rejects reserved or unsupported ordinary environment values at assembly', async t => {
-  const outputDir = await mkdtemp(join(tmpdir(), 'murm-core-test-'));
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-core-test-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));
-  for (const env of [{ MURM_WORKER_TOKEN: 'test-only' }, { PI_API_KEY: 'test-only' }, { lower_case: 'unsupported' }, { LABEL: 'x'.repeat(4097) }]) {
+  for (const env of [{ ANYSWARM_WORKER_TOKEN: 'test-only' }, { PI_API_KEY: 'test-only' }, { lower_case: 'unsupported' }, { LABEL: 'x'.repeat(4097) }]) {
     const config = options(outputDir);
     config.profiles.writer.model = 'default';
     config.profiles.writer.env = env;
@@ -230,7 +230,7 @@ async function lifecycleFixture(t) {
 }
 
 test('starting Agent reserves capacity before provider allocation and retains its identity on replay', { timeout: 5000 }, async t => {
-  const outputDir = await mkdtemp(join(tmpdir(), 'murm-core-test-'));
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-core-test-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));
   const provider = await lifecycleFixture(t);
   const config = options(outputDir, 'k3', { lifecycleBaseUrl: provider.url, apiKey: provider.apiKey });
@@ -251,7 +251,7 @@ test('starting Agent reserves capacity before provider allocation and retains it
 });
 
 test('Runtime snapshots Profiles and a reusable Sandbox creates independently owned Runtimes', { timeout: 5000 }, async t => {
-  const outputDir = await mkdtemp(join(tmpdir(), 'murm-core-test-'));
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-core-test-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));
   const provider = await lifecycleFixture(t);
   const config = options(outputDir, 'k3', { lifecycleBaseUrl: provider.url, apiKey: provider.apiKey });
@@ -268,7 +268,7 @@ test('Runtime snapshots Profiles and a reusable Sandbox creates independently ow
   await assert.rejects(runtime.spawn({ requestId: 'added-role', profile: 'added' }), { code: 'INVALID_CONTRACT' });
   const pending = runtime.spawn({ requestId: 'frozen-image', profile: 'writer' }).catch(error => error);
   const response = await provider.first;
-  assert.equal(provider.requests[0].image.uri, 'murm-agent:core-test');
+  assert.equal(provider.requests[0].image.uri, 'anyswarm-agent:core-test');
   provider.reject(response);
   const failure = await pending;
   assert.equal(failure.operation, 'spawn');
@@ -282,7 +282,7 @@ test('Runtime snapshots Profiles and a reusable Sandbox creates independently ow
 });
 
 test('Runtime rejects invalid capability and network configuration before resource creation', async t => {
-  const outputDir = await mkdtemp(join(tmpdir(), 'murm-core-test-'));
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-core-test-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));
   const invalidProfiles = [
     { services: { absent: ['read'] } }, { spawnProfiles: ['absent'] },
@@ -301,13 +301,13 @@ test('Runtime rejects invalid capability and network configuration before resour
 
 
 test('spawn rejects reserved credentials and host policy overrides before dispatch', async t => {
-  const outputDir = await mkdtemp(join(tmpdir(), 'murm-core-test-'));
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-core-test-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));
   const config = options(outputDir);
   config.profiles.writer.model = 'default';
   const runtime = await createRuntime(config);
   t.after(() => runtime.close());
-  for (const override of [{ secretEnv: { MURM_WORKER_TOKEN: 'test-only' } },
+  for (const override of [{ secretEnv: { ANYSWARM_WORKER_TOKEN: 'test-only' } },
     { secretEnv: { PI_KIMI_PROXY_API_KEY: 'test-only' } }, { network: { allow: [] } },
     { image: 'other-image' }, { model: 'other-model' }, { maxAgents: 99 }, { services: {} }]) {
     await assert.rejects(runtime.spawn({ requestId: 'invalid-override', profile: 'writer', ...override }), {
@@ -317,7 +317,7 @@ test('spawn rejects reserved credentials and host policy overrides before dispat
 });
 
 test('an overloaded subscriber gets a counted gap and does not prevent Runtime close', async t => {
-  const outputDir = await mkdtemp(join(tmpdir(), 'murm-subscriber-limit-'));
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-subscriber-limit-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));
   const config = options(outputDir);
   config.profiles.writer.model = 'default';

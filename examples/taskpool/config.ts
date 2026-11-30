@@ -1,4 +1,4 @@
-import { workerImageFor, resolveSandboxConnection } from '@luna-shi/murm';
+import { workerImageFor, resolveSandboxConnection } from '@luna-shi/anyswarm';
 
 function required(...names: string[]) {
   for (const name of names) {
@@ -9,15 +9,15 @@ function required(...names: string[]) {
 }
 
 const { image, advertiseHost, publicUrl, endpointSource: _endpointSource, ...sandbox } = resolveSandboxConnection({}, 'TASKPOOL');
-const upstream = required('MURM_MODEL_URL', 'MURM_TASKPOOL_MODEL_URL');
-const token = process.env.MURM_MODEL_TOKEN ?? process.env.MURM_TASKPOOL_MODEL_TOKEN;
-const executor = process.env.MURM_EXECUTOR ?? process.env.MURM_TASKPOOL_EXECUTOR ?? 'pi';
-const provider = process.env.MURM_MODEL_PROVIDER ?? process.env.MURM_TASKPOOL_MODEL_PROVIDER ?? 'openai';
-const model = process.env.MURM_MODEL_ID ?? process.env.MURM_TASKPOOL_MODEL_ID ?? (executor === 'codex' ? required('MURM_TASKPOOL_MODEL_ID', 'MURM_MODEL_ID') : 'gpt-5.4');
+const upstream = required('ANYSWARM_MODEL_URL', 'ANYSWARM_TASKPOOL_MODEL_URL');
+const token = process.env.ANYSWARM_MODEL_TOKEN ?? process.env.ANYSWARM_TASKPOOL_MODEL_TOKEN;
+const executor = process.env.ANYSWARM_EXECUTOR ?? process.env.ANYSWARM_TASKPOOL_EXECUTOR ?? 'pi';
+const provider = process.env.ANYSWARM_MODEL_PROVIDER ?? process.env.ANYSWARM_TASKPOOL_MODEL_PROVIDER ?? 'openai';
+const model = process.env.ANYSWARM_MODEL_ID ?? process.env.ANYSWARM_TASKPOOL_MODEL_ID ?? (executor === 'codex' ? required('ANYSWARM_TASKPOOL_MODEL_ID', 'ANYSWARM_MODEL_ID') : 'gpt-5.4');
 
 export default {
   model: 'default',
-  capacity: Number(process.env.MURM_TASKPOOL_CAPACITY ?? 2),
+  capacity: Number(process.env.ANYSWARM_TASKPOOL_CAPACITY ?? 2),
   image: image ?? workerImageFor(executor),
   workTimeoutMs: 120_000,
   closeTimeoutMs: 30_000,

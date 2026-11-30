@@ -8,7 +8,7 @@ import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { controls } from './fixtures/taskpool-controller-backend.js';
 import { ServiceRegistry, snapshotServiceRegistry, invokeService } from '../src/core/services.js';
-import { MurmError } from '../src/errors.js';
+import { AnySwarmError } from '../src/errors.js';
 const hooks=registerHooks({resolve(specifier,context,next) {
   if(specifier==='./sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) return {url:new URL('./fixtures/taskpool-controller-backend.js',import.meta.url).href,shortCircuit:true};
   return next(specifier,context);
@@ -17,7 +17,7 @@ const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.j
 const { createTaskPoolTaskService } = await import('../examples/taskpool/services/task/agent-service.js');
 const { createTaskPoolPublicationServices } = await import('../examples/taskpool/services/workspace/publication-services.js');
 const { makeEnvelope } = await import('../examples/taskpool/persistence/envelope.js');
-const {createRuntime}=await import('@luna-shi/murm');hooks.deregister();
+const {createRuntime}=await import('@luna-shi/anyswarm');hooks.deregister();
 const execute=promisify(execFile);
 const identity={checker_ref:'fixed-tree',checker_version:'1',environment_ref:'controlled'};
 async function fixture(t,options={}) {
@@ -42,7 +42,7 @@ async function fixture(t,options={}) {
   const cli=async(agent,...args)=>{
     const credentials=controls.credentials.get(agent.id);assert.ok(credentials);
     const env={...process.env,...credentials.environment,...credentials.secretEnvironment};
-    const url=new URL(env.MURM_BRIDGE_URL);url.hostname='127.0.0.1';env.MURM_BRIDGE_URL=url.href.replace(/\/$/,'');
+    const url=new URL(env.ANYSWARM_BRIDGE_URL);url.hostname='127.0.0.1';env.ANYSWARM_BRIDGE_URL=url.href.replace(/\/$/,'');
     const {stdout}=await execute(process.execPath,[new URL('../scripts/swarm.js',import.meta.url).pathname,...args],{env,timeout:15000});return JSON.parse(stdout);
   };
   const agents=[];
@@ -261,7 +261,7 @@ for(const authority of ['Execution fence','Bridge revoke','TaskPool close']) tes
   let revoked=false;
   const attempt=invokeService(registered,{operation:'workspace_merge',input:{from:f.revisions[0].revision},envelope:{operation_id:requestId},
     caller:{runtimeId:f.runtime.id,agentId:f.agents[0].id,profile:'researcher'},
-    assertAuthorized(){if(revoked) throw new MurmError('NOT_ALLOWED','Caller revoked');},
+    assertAuthorized(){if(revoked) throw new AnySwarmError('NOT_ALLOWED','Caller revoked');},
   }).then(value=>({value}),error=>({error}));
   await entered.promise;
   if(authority==='Execution fence') {
@@ -281,7 +281,7 @@ test('fresh checker failure keeps its original cause when authority is also with
   f=await fixture(t,{async check(){
     const execution=f.tasks.getExecution(f.tasks.getAgent(f.agents[0].id).execution_id);
     f.tasks.dispatch('fence_execution',{reason:'Concurrent checker failure'},makeEnvelope({actorRef:'host',taskId:execution.task_id,executionId:execution.execution_id,specVersion:execution.spec_version,stateVersion:execution.state_version,fencingVersion:execution.fencing_version}));
-    throw new MurmError('SERVICE_TIMEOUT','Controlled checker timeout');
+    throw new AnySwarmError('SERVICE_TIMEOUT','Controlled checker timeout');
   }});
   await assert.rejects(f.cli('workspace','merge','--from',f.revisions[0].revision,'--request-id','original-failure'),error=>/SERVICE_TIMEOUT/.test(error.stderr));
   assert.equal((await f.publication.waitForMerges({timeoutMs:1000})).cleanup,'complete');

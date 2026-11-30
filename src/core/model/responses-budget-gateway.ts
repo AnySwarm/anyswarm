@@ -442,7 +442,7 @@ export class ResponsesBudgetGateway {
     if (!/^application\/json(?:;|$)/i.test(request.headers['content-type'] ?? '')) {
       throw new GatewayError(415, 'json_required');
     }
-    const stableId = request.headers['x-murm-request-id'];
+    const stableId = request.headers['x-anyswarm-request-id'];
     const requestId = stableId ?? randomUUID();
     if (!/^[A-Za-z0-9_.:-]{1,128}$/.test(requestId)) throw new GatewayError(400, 'invalid_request_id');
     const chunks: any[] = [];

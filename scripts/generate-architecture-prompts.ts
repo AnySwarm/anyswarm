@@ -116,7 +116,7 @@ async function listSourceFiles(directory: string): Promise<string[]> {
   for (const entry of await readdir(resolve(root, directory), { withFileTypes: true })) {
     const path = `${directory}/${entry.name}`;
     if (entry.isDirectory()) {
-      if (!['node_modules', 'dist', '.murm'].includes(entry.name)) files.push(...await listSourceFiles(path));
+      if (!['node_modules', 'dist', '.anyswarm'].includes(entry.name)) files.push(...await listSourceFiles(path));
     }
     else if (/\.(?:js|mjs|ts)$/.test(path)) files.push(path);
   }

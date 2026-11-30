@@ -3,16 +3,16 @@ import { test } from 'node:test';
 import { mkdir, readFile, readdir, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createRuntime, createPiExecutor, ServiceRegistry } from '@luna-shi/murm';
+import { createRuntime, createPiExecutor, ServiceRegistry } from '@luna-shi/anyswarm';
 import { runtimeSettings } from './fixtures/core-runtime-settings.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
 import { createAgentControlsUpstream } from './fixtures/core-agent-controls-upstream.js';
 
 test('real Runtime and OpenSandbox commit three automatic compactions, fence the fourth, and recover required export', {
-  skip: process.env.MURM_CORE_AGENT_CONTROLS_REAL_TEST !== '1' && 'Set MURM_CORE_AGENT_CONTROLS_REAL_TEST=1 for the bounded local controlled model path',
+  skip: process.env.ANYSWARM_CORE_AGENT_CONTROLS_REAL_TEST !== '1' && 'Set ANYSWARM_CORE_AGENT_CONTROLS_REAL_TEST=1 for the bounded local controlled model path',
   timeout: 180_000,
 }, async t => {
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.ok(image, 'A pinned Worker image is required');
   const outputDir = join(process.cwd(), 'experiments', `core-agent-controls-${Date.now()}`);
   await mkdir(outputDir, { recursive: true, mode: 0o700 });
@@ -32,7 +32,7 @@ test('real Runtime and OpenSandbox commit three automatic compactions, fence the
     finally {
       await upstream.close();
       await writeFile(join(outputDir, 'acceptance.json'), JSON.stringify({ runtimeId: runtime?.id, image,
-        piVersion: process.env.MURM_CORE_TEST_PI_VERSION ?? '1.3.0', hooks, receipts,
+        piVersion: process.env.ANYSWARM_CORE_TEST_PI_VERSION ?? '1.3.0', hooks, receipts,
         requests: upstream.requests.map(request => ({ kind: request.kind })), records, cleanup }, null, 2), { mode: 0o600 });
     }
     if (runtime) assert.deepEqual(await ownedContainers(runtime.id), []);
@@ -48,14 +48,14 @@ test('real Runtime and OpenSandbox commit three automatic compactions, fence the
     }
   };
   runtime = await createRuntime({ ...runtimeSettings({
-    sandbox: { lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-      endpointHost: process.env.MURM_CORE_TEST_ENDPOINT_HOST ?? '127.0.0.1', apiKey: process.env.MURM_CORE_TEST_API_KEY,
+    sandbox: { lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+      endpointHost: process.env.ANYSWARM_CORE_TEST_ENDPOINT_HOST ?? '127.0.0.1', apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY,
       commandTimeoutMs: 30000 },
-    bridge: { host: '0.0.0.0', publicUrl: process.env.MURM_CORE_TEST_BRIDGE_URL ?? 'http://172.17.0.1:{port}' },
-    modelGateway: { host: '0.0.0.0', advertiseHost: process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1', requestTimeoutMs: 10000, maxOutputTokens: 1000 },
+    bridge: { host: '0.0.0.0', publicUrl: process.env.ANYSWARM_CORE_TEST_BRIDGE_URL ?? 'http://172.17.0.1:{port}' },
+    modelGateway: { host: '0.0.0.0', advertiseHost: process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1', requestTimeoutMs: 10000, maxOutputTokens: 1000 },
     models: { default: { provider: 'controlled', model: 'k3', capabilities: { tools: true, reasoning: false, contextWindow: 8000, maxOutputTokens: 1000 },
       upstream: { url: upstream.url + '/responses', headers: {} } } },
-    executor: createPiExecutor({ version: process.env.MURM_CORE_TEST_PI_VERSION ?? '1.3.0' }),
+    executor: createPiExecutor({ version: process.env.ANYSWARM_CORE_TEST_PI_VERSION ?? '1.3.0' }),
     isolation: { network: 'local-docker', disk: { bytes: 64 * 1024 ** 2, inodes: 4096 } },
   }), profiles: {
     controlled: { prompt: 'Act on controlled input.', image, model: 'default', services: {}, writable: true,
@@ -73,7 +73,7 @@ test('real Runtime and OpenSandbox commit three automatic compactions, fence the
   });
   agentA = await runtime.spawn({ requestId: 'native-controls-a', profile: 'controlled' });
   const agentB = await runtime.spawn({ requestId: 'native-controls-b', profile: 'controlled', session: { compaction: { enabled: false } } });
-  assert.equal((await runtime.session.getState(agentA.id)).executor.version, process.env.MURM_CORE_TEST_PI_VERSION ?? '1.3.0');
+  assert.equal((await runtime.session.getState(agentA.id)).executor.version, process.env.ANYSWARM_CORE_TEST_PI_VERSION ?? '1.3.0');
   assert.equal(upstream.requests.length, 0);
   for (let round = 0; round < 4; round++) {
     const settled = records.filter(event => event.type === 'settled' && event.agentId === agentA.id).length;
@@ -118,9 +118,9 @@ test('real Runtime and OpenSandbox commit three automatic compactions, fence the
 });
 
 for (const fault of ['timeout', 'throw']) test(`real Runtime and Guest ${fault} compaction decision fences A while B continues`, {
-  skip: process.env.MURM_CORE_AGENT_CONTROLS_REAL_TEST !== '1' && 'Bounded local OpenSandbox compaction fault acceptance', timeout: 90000,
+  skip: process.env.ANYSWARM_CORE_AGENT_CONTROLS_REAL_TEST !== '1' && 'Bounded local OpenSandbox compaction fault acceptance', timeout: 90000,
 }, async t => {
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.ok(image);
   const outputDir = join(process.cwd(), 'experiments', `core-agent-controls-${fault}-${Date.now()}`);
   await mkdir(outputDir, { recursive: true, mode: 0o700 });
@@ -140,13 +140,13 @@ for (const fault of ['timeout', 'throw']) test(`real Runtime and Guest ${fault} 
     if (runtime) assert.equal(cleanup.cleanup, 'complete');
   });
   runtime = await createRuntime({ ...runtimeSettings({
-    sandbox: { lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-      endpointHost: process.env.MURM_CORE_TEST_ENDPOINT_HOST ?? '127.0.0.1', apiKey: process.env.MURM_CORE_TEST_API_KEY, commandTimeoutMs: 30000 },
-    bridge: { host: '0.0.0.0', publicUrl: process.env.MURM_CORE_TEST_BRIDGE_URL ?? 'http://172.17.0.1:{port}' },
-    modelGateway: { host: '0.0.0.0', advertiseHost: process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1', requestTimeoutMs: 10000, maxOutputTokens: 1000 },
+    sandbox: { lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+      endpointHost: process.env.ANYSWARM_CORE_TEST_ENDPOINT_HOST ?? '127.0.0.1', apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY, commandTimeoutMs: 30000 },
+    bridge: { host: '0.0.0.0', publicUrl: process.env.ANYSWARM_CORE_TEST_BRIDGE_URL ?? 'http://172.17.0.1:{port}' },
+    modelGateway: { host: '0.0.0.0', advertiseHost: process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1', requestTimeoutMs: 10000, maxOutputTokens: 1000 },
     models: { default: { provider: 'controlled', model: 'k3', capabilities: { tools: true, reasoning: false, contextWindow: 8000, maxOutputTokens: 1000 },
       upstream: { url: upstream.url + '/responses', headers: {} } } },
-    executor: createPiExecutor({ version: process.env.MURM_CORE_TEST_PI_VERSION ?? '1.3.0' }),
+    executor: createPiExecutor({ version: process.env.ANYSWARM_CORE_TEST_PI_VERSION ?? '1.3.0' }),
     isolation: { network: 'local-docker', disk: { bytes: 64 * 1024 ** 2, inodes: 4096 } },
   }), profiles: { worker: { prompt: 'Act on controlled input.', image, model: 'default', services: {}, writable: true,
     session: { tools: [], compaction: { enabled: true, reserveTokens: 3000, keepRecentTokens: 500 }, retry: { enabled: false } } } },

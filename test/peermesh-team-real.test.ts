@@ -17,12 +17,12 @@ import { ownedContainers } from './fixtures/core-runtime-containers.js';
 import { sessionEvidence } from './fixtures/core-session-evidence.js';
 const execute = promisify(execFile);
 
-for (const [peerKeys, optIn] of [[['a', 'b'], 'MURM_PEERMESH_TEAM_REAL_TEST'], [eightPeerKeys, 'MURM_PEERMESH_EIGHT_REAL_TEST']])
+for (const [peerKeys, optIn] of [[['a', 'b'], 'ANYSWARM_PEERMESH_TEAM_REAL_TEST'], [eightPeerKeys, 'ANYSWARM_PEERMESH_EIGHT_REAL_TEST']])
 test(`${peerKeys.length} native Agensh peers negotiate claims and merge adopted contributions in one Core`, {
   skip: process.env[optIn] !== '1' && 'Requires two independent source/image/fixture reviews', timeout: 480_000,
 }, async () => {
-  const image = process.env.MURM_CORE_TEST_IMAGE; assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE; assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   const runId = `team-${randomBytes(6).toString('hex')}`, directory = join(process.cwd(), 'experiments', `agensh-${runId}`);
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const cleanup = createCleanupBudget(100_000), stack = await createLocalPeerMeshStack({ directory: join(directory, 'facilities'), advertiseHost: host });
@@ -38,7 +38,7 @@ test(`${peerKeys.length} native Agensh peers negotiate claims and merge adopted 
     harness = await work.create(() => createPeerMeshTeam({ ...configuration, runId, image, peerKeys, signal: work.signal, outputDir: join(directory, 'core'),
       prepare: async options => { facilities = await preparePeerMeshFacilities(options); return facilities; },
       router: { workTimeoutMs: work.remaining(), turnTimeoutMs: 80_000, maxBatches: 8, maxNudges: 0, events: { pollIntervalMs: 1000, maxPolls: 180 } },
-      ...runtimeSettings({ sandbox: { lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', apiKey: process.env.MURM_CORE_TEST_API_KEY, commandTimeoutMs: 20_000, resourceLimits: { cpu: '1', memory: '1Gi' } },
+      ...runtimeSettings({ sandbox: { lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY, commandTimeoutMs: 20_000, resourceLimits: { cpu: '1', memory: '1Gi' } },
         bridge: { host: '0.0.0.0', publicUrl: `http://${host}:{port}` }, modelGateway: { host: '0.0.0.0', advertiseHost: host, maxOutputTokens: 128, requestTimeoutMs: 85_000 },
         models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: upstream.url, headers: {} } } }, isolation: { network: 'api' } }) }));
     report.runtimeId = harness.id; report.initial = harness.snapshot();

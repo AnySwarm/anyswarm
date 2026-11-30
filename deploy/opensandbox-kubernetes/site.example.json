@@ -2,17 +2,17 @@
   "gatewayAddress": "opensandbox-ingress-gateway.opensandbox-system.svc.cluster.local",
   "trustedPrivateNetwork": true,
   "storageClassName": "REPLACE_WITH_INSTALLED_STORAGE_CLASS",
-  "workerImage": "registry.example.net/murm-worker@sha256:REPLACE_WITH_64_HEX_DIGEST",
-  "runtimeImage": "registry.example.net/murm-runtime@sha256:REPLACE_WITH_64_HEX_DIGEST",
+  "workerImage": "registry.example.net/anyswarm-worker@sha256:REPLACE_WITH_64_HEX_DIGEST",
+  "runtimeImage": "registry.example.net/anyswarm-runtime@sha256:REPLACE_WITH_64_HEX_DIGEST",
   "runtimeCommand": [
     "node",
     "/opt/app/run.mjs"
   ],
-  "runtimeConfigSecret": "murm-runtime-config",
+  "runtimeConfigSecret": "anyswarm-runtime-config",
   "apiKeySecret": "opensandbox-api-key",
   "signingKeySecret": "opensandbox-signing-keys",
   "sandboxNodeSelector": {
-    "murm.opensandbox/worker": "true"
+    "anyswarm.opensandbox/worker": "true"
   },
   "runtimeNodeSelector": {},
   "cniNamespace": "kube-system",

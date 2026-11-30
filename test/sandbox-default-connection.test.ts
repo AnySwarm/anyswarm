@@ -27,9 +27,9 @@ test('an explicit endpoint can replace a malformed saved connection', async t =>
   const [{ mkdtemp, mkdir, writeFile, rm }, { tmpdir }, { join }, { spawnSync }] = await Promise.all([
     import('node:fs/promises'), import('node:os'), import('node:path'), import('node:child_process'),
   ]);
-  const home = await mkdtemp(join(tmpdir(), 'murm-connection-'));
+  const home = await mkdtemp(join(tmpdir(), 'anyswarm-connection-'));
   t.after(() => rm(home, { recursive: true, force: true }));
-  const config = join(home, '.config', 'murm');
+  const config = join(home, '.config', 'anyswarm');
   await mkdir(config, { recursive: true });
   await writeFile(join(config, 'opensandbox.json'), '{invalid', { mode: 0o600 });
   const resolver = new URL('../src/core/sandbox/sandbox-connection.js', import.meta.url);

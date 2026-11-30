@@ -23,10 +23,10 @@ COPY examples/taskpool/deploy/service-hosts/service-host-entrypoint.sh ./scripts
 COPY examples/taskpool/deploy/service-hosts/judge-peer-entrypoint.sh ./scripts/judge-peer-entrypoint.sh
 RUN chmod 0555 ./scripts/service-host-entrypoint.sh ./scripts/judge-peer-entrypoint.sh
 
-ENV MURM_SERVICE_HOST=0.0.0.0
-ENV MURM_SERVICE_PORT=8787
-ENV MURM_SERVICE_ID=task
-ENV MURM_SERVICE_DATABASE=/var/lib/murm/service.sqlite
-VOLUME ["/var/lib/murm"]
+ENV ANYSWARM_SERVICE_HOST=0.0.0.0
+ENV ANYSWARM_SERVICE_PORT=8787
+ENV ANYSWARM_SERVICE_ID=task
+ENV ANYSWARM_SERVICE_DATABASE=/var/lib/anyswarm/service.sqlite
+VOLUME ["/var/lib/anyswarm"]
 EXPOSE 8787
 ENTRYPOINT ["./scripts/service-host-entrypoint.sh"]

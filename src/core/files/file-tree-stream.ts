@@ -104,7 +104,7 @@ export async function receiveFileTree(chunks: AsyncIterable<Uint8Array>, { paren
           throw fault('Declared file transfer exceeds its configured bounds');
         }
         await checkFileSpace(parent, row.totalBytes, row.fileCount + 1, label);
-        directory = await mkdtemp(join(parent, '.murm-files-'));
+        directory = await mkdtemp(join(parent, '.anyswarm-files-'));
         declaration = row;
         meta = row.meta;
       } else if (row.type === 'file' && !current) {

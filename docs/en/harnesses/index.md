@@ -1,15 +1,15 @@
 ---
 title: Choose a Harness
-description: Compare the five built-in multi-agent patterns in murm, run them with one command, or adapt them to build your own team.
+description: Compare the five built-in multi-agent patterns in AnySwarm, run them with one command, or adapt them to build your own team.
 section: BUILT-IN HARNESSES
 order: 10
 ---
 
 A **Harness** defines how a multi-agent team divides work, shares information, and decides when the job is done.
 
-`murm` ships **five reference collaboration patterns** (`Subagents`, `TaskPool`, `PeerMesh`, `Substrate`, and `Lead-Worker`), plus two minimal starters (`notes` and `messages`). All of them share the exact same Sandboxes, Host Gateway, and Trace Viewer — only their Services and orchestration rules differ.
+`anyswarm` ships **five reference collaboration patterns** (`Subagents`, `TaskPool`, `PeerMesh`, `Substrate`, and `Lead-Worker`), plus two minimal starters (`notes` and `messages`). All of them share the exact same Sandboxes, Host Gateway, and Trace Viewer — only their Services and orchestration rules differ.
 
-> **How to use them**: after preparing a pattern's prerequisites, run `murm --harness <name>` (each built-in name loads the standard Harness module from `examples/<name>/`). See the [example index](../../../examples/README.md) to run or adapt one; to build your own from scratch, start with [Your First SDK Harness](../first-harness.md) or [Build a Swarm Harness](../build-your-harness.md).
+> **How to use them**: after preparing a pattern's prerequisites, run `anyswarm --harness <name>` (each built-in name loads the standard Harness module from `examples/<name>/`). See the [example index](../../../examples/README.md) to run or adapt one; to build your own from scratch, start with [Your First SDK Harness](../first-harness.md) or [Build a Swarm Harness](../build-your-harness.md).
 
 ## Run in one command
 
@@ -17,7 +17,7 @@ Once [Quickstart](../quickstart.md) is done, launch against any project folder:
 
 ```bash
 cd my-project
-murm --harness subagents --prompt "Fix the parser and add tests"
+anyswarm --harness subagents --prompt "Fix the parser and add tests"
 ```
 
 Built-in names: `subagents`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes`, `messages`. All patterns share OpenSandbox, a compatible Worker image, and model access; each pattern owns its collaboration Services and any extra facilities:
@@ -29,13 +29,13 @@ Built-in names: `subagents`, `taskpool`, `peermesh`, `substrate`, `lead-worker`,
 | Lead-Worker | Configured Gitea; its optional dynamic mode also needs a Docker image for the checking Service and candidate verifier. |
 | Optional Lean workloads | The TaskPool or Substrate FATE configuration supplies its checker/toolchain and may use [Mathlib Search](../../../examples/services/mathlib-search/README.md). |
 
-Running `murm setup` prepares the common runtime deployment. PeerMesh and Lead-Worker also require an OpenSandbox deployment enforcing Git network allowlists with `dns+nft`. See [deployment ownership](../../../deploy/README.md) for which components `murm setup` manages and which external facilities you bring yourself.
+Running `anyswarm setup` prepares the common runtime deployment. PeerMesh and Lead-Worker also require an OpenSandbox deployment enforcing Git network allowlists with `dns+nft`. See [deployment ownership](../../../deploy/README.md) for which components `anyswarm setup` manages and which external facilities you bring yourself.
 
 ## Where the implementations live
 
 The five mechanisms and their collaboration Services live in `examples/subagents`, `examples/taskpool`, `examples/peermesh`, `examples/substrate`, and `examples/lead-worker`. The shared CLI host only handles module loading, project capture, session lifecycle, and RPC framing; a built-in name is simply a convenience loader for the bundled example entry.
 
-Every example can be copied into a standalone directory, installed against `@luna-shi/murm`, and built independently using only public package exports. See the [example index](../../../examples/README.md#run-an-example-from-its-directory) for setup commands and external facilities.
+Every example can be copied into a standalone directory, installed against `@luna-shi/anyswarm`, and built independently using only public package exports. See the [example index](../../../examples/README.md#run-an-example-from-its-directory) for setup commands and external facilities.
 
 ## Five collaboration patterns at a glance
 

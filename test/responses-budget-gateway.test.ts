@@ -55,7 +55,7 @@ async function fixture(t, fn, { timeBounds = { requestTimeoutMs: 2000, maxOutput
     method: 'POST',
     headers: {
       'content-type': 'application/json', authorization: `Bearer ${token}`,
-      'x-murm-request-id': id, 'x-openai-actor-authorization': 'guest injection',
+      'x-anyswarm-request-id': id, 'x-openai-actor-authorization': 'guest injection',
     },
     body: JSON.stringify(body),
     ...request,
@@ -214,7 +214,7 @@ test('concurrent requests retain unknown usage and reject replay after gateway r
   const nextToken = next.issueToken({ runtimeId: 'r', agentId: 'c' });
   const replay = await fetch(`${baseUrl}/responses`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${nextToken}`, 'x-murm-request-id': '4' },
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${nextToken}`, 'x-anyswarm-request-id': '4' },
     body: JSON.stringify({ model, input: 'prove' }),
   });
   assert.equal(replay.status, 409);
@@ -254,8 +254,8 @@ test('requires time bounds and rejects the retired upstream financial contract',
 });
 
 test('locally installed Pi replays provider reasoning with empty content through the gateway over real SSE', async t => {
-  const packageRoot = process.env.MURM_TEST_PI_AI_ROOT;
-  if (!packageRoot) return t.skip('set MURM_TEST_PI_AI_ROOT to the installed Pi AI package');
+  const packageRoot = process.env.ANYSWARM_TEST_PI_AI_ROOT;
+  if (!packageRoot) return t.skip('set ANYSWARM_TEST_PI_AI_ROOT to the installed Pi AI package');
   const { stream } = await import(new URL('dist/api/openai-responses.js', pathToFileURL(packageRoot + '/')));
   const reasoning = { type: 'reasoning', id: 'rs_fixture', summary: [{ type: 'summary_text', text: 'Fixture summary' }],
     encrypted_content: 'fixture-encrypted', content: [] };

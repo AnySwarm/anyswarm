@@ -5,9 +5,9 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { test } from 'node:test';
-import { createRuntime } from '@luna-shi/murm';
+import { createRuntime } from '@luna-shi/anyswarm';
 
-import { ServiceRegistry } from '@luna-shi/murm';
+import { ServiceRegistry } from '@luna-shi/anyswarm';
 import { createFilesUpstream, seededFiles, preparedFiles } from './fixtures/core-files-upstream.js';
 import { cleanupRuntimes } from './fixtures/core-runtime-cleanup.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
@@ -16,9 +16,9 @@ import { openSandboxAgentKey } from '../src/core/sandbox/opensandbox-metadata.js
 const execute = promisify(execFile);
 
 test('actual no-Task Agents verify initial files and readonly replacement with native file writes', {
-  skip: process.env.MURM_CORE_FILES_REAL_TEST !== '1' && 'Combined implementation pin and fixed local gate require independent review', timeout: 220_000,
+  skip: process.env.ANYSWARM_CORE_FILES_REAL_TEST !== '1' && 'Combined implementation pin and fixed local gate require independent review', timeout: 220_000,
 }, async t => {
-  const image = process.env.MURM_CORE_TEST_IMAGE; assert.ok(image);
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE; assert.ok(image);
   const upstream = await createFilesUpstream(); t.after(() => upstream.close());
   const outputDir = join(process.cwd(), 'experiments', `core-files-${Date.now()}`);
   await mkdir(outputDir, { recursive: true, mode: 0o700 });
@@ -38,10 +38,10 @@ test('actual no-Task Agents verify initial files and readonly replacement with n
     await writeFile(join(outputDir, 'acceptance.json'), JSON.stringify(report, null, 2), { mode: 0o600 });
     assert.equal(report.failure, false, 'Acceptance receipt must confirm workload bounds and complete cleanup');
   });
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   const runtime = await createRuntime({ ...runtimeSettings({
-    sandbox: { lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-      apiKey: process.env.MURM_CORE_TEST_API_KEY,
+    sandbox: { lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+      apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY,
       resourceLimits: { cpu: '1', memory: '1Gi' }, commandTimeoutMs: 20_000 },
     bridge: { host: '0.0.0.0', publicUrl: `http://${host}:{port}` },
     modelGateway: { host: '0.0.0.0', advertiseHost: host, requestTimeoutMs: 30_000, maxOutputTokens: 128 },

@@ -68,7 +68,7 @@ The SQL below is the complete exported create-schema text, including checks, key
 
 ### Core Runtime allocation ownership
 
-Source: [src/core/allocation-ledger.ts](../../src/core/allocation-ledger.ts); source SHA-256: `377a9087b964335e1bc97ca5c84c0922b3fb126b0657fc6a8570228eae6c43a9`.
+Source: [src/core/allocation-ledger.ts](../../src/core/allocation-ledger.ts); source SHA-256: `db8cd87382b0849162f815621353c0218c7ffbcecb15d633a4b102acc0f4212a`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS allocation_run (id INTEGER PRIMARY KEY CHECK (id = 1), body TEXT NOT NULL);
@@ -166,7 +166,7 @@ CREATE TABLE IF NOT EXISTS judge_peer_phases (
 
 ### Core Runtime model attempts
 
-Source: [src/core/model/responses-budget-gateway.ts](../../src/core/model/responses-budget-gateway.ts); source SHA-256: `7087903a0443601443695522eea3c45956d8da2a30789d3f5ed5fd8149fa020c`.
+Source: [src/core/model/responses-budget-gateway.ts](../../src/core/model/responses-budget-gateway.ts); source SHA-256: `ab43429e0d0bc7f1af04c20e6d35e020cb2ccfa094e551bd61af9dc53715129b`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS runtime_model_policies (
@@ -186,7 +186,7 @@ CREATE TABLE IF NOT EXISTS runtime_model_policies (
 
 ### Mission submission coordinator
 
-Source: [examples/taskpool/services/mission/mission-submission.ts](../../examples/taskpool/services/mission/mission-submission.ts); source SHA-256: `73779b0f16a4a44216c082305cff57860480529118326481a0d6579e66b50c49`.
+Source: [examples/taskpool/services/mission/mission-submission.ts](../../examples/taskpool/services/mission/mission-submission.ts); source SHA-256: `462b94d241fc9a9cf4cc52295050d189e926534185ac727824528575060c20c0`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS mission_final_check_policies (
@@ -221,7 +221,7 @@ CREATE TABLE IF NOT EXISTS mission_final_check_policies (
 
 ### Owner-local manual Mission review
 
-Source: [examples/taskpool/services/mission/manual-mission-review.ts](../../examples/taskpool/services/mission/manual-mission-review.ts); source SHA-256: `01d33d37b0ce56bb3eaf2349300fd0bf90dedd9e9aa9f4fe4ba4207c35ee6ef7`.
+Source: [examples/taskpool/services/mission/manual-mission-review.ts](../../examples/taskpool/services/mission/manual-mission-review.ts); source SHA-256: `a74526da754d2b779da6a5a34b6641331cda455173f28fcc5c99896b322517f8`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS mission_manual_reviews (
@@ -238,7 +238,7 @@ CREATE TABLE IF NOT EXISTS mission_manual_reviews (
 
 ### Execution Workspace coordinator
 
-Source: [examples/taskpool/services/workspace/execution-workspace.ts](../../examples/taskpool/services/workspace/execution-workspace.ts); source SHA-256: `2e21ea1b125185c4f4fbcf02eba983d6c6b20eafa10f722be297395500a192f7`.
+Source: [examples/taskpool/services/workspace/execution-workspace.ts](../../examples/taskpool/services/workspace/execution-workspace.ts); source SHA-256: `0b2fd711a0d9aa2634d08800131315955531b21e0a2a1c353f60a879fbc03b6f`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS execution_workspace_state (
@@ -737,7 +737,7 @@ CREATE TABLE IF NOT EXISTS checker_preflights (
 
 ### Constructor-added schema objects
 
-Fresh Task Service initialization adds the following objects beyond the exported create-schema strings. Source: [examples/taskpool/services/task/task-service.ts](../../examples/taskpool/services/task/task-service.ts); SHA-256: `c4317aca8d20cead89313e713760f935f519ddf2342cfd97fe3b884b4bc2daa7`.
+Fresh Task Service initialization adds the following objects beyond the exported create-schema strings. Source: [examples/taskpool/services/task/task-service.ts](../../examples/taskpool/services/task/task-service.ts); SHA-256: `46f9a5374721e90911a2cf58f811be9fe53b62af3a8ffd03c23c79ba9435a73a`.
 
 #### mission_final_check_active
 

@@ -1,8 +1,8 @@
 # Read GitHub issues through a Service
 
 This small adapter demonstrates how a Harness connects an existing host
-application through the public murm Service API. It is not a collaboration
-Harness or a service that every murm installation must deploy.
+application through the public AnySwarm Service API. It is not a collaboration
+Harness or a service that every AnySwarm installation must deploy.
 
 [`index.ts`](index.ts) exports `createGhIssuesService`. The adapter invokes
 `gh issue list` on the host with a fixed repository, bounded result count and
@@ -10,12 +10,12 @@ ten-second timeout. It returns only issue numbers and titles.
 
 ## Register and grant the capability
 
-Copy `index.ts` into your TypeScript application, install `@luna-shi/murm`, and
+Copy `index.ts` into your TypeScript application, install `@luna-shi/anyswarm`, and
 install `gh` on the application host. Supply a host token with read access to
 the selected repository.
 
 ```ts
-import { ServiceRegistry } from '@luna-shi/murm';
+import { ServiceRegistry } from '@luna-shi/anyswarm';
 import { createGhIssuesService } from './index.js';
 
 const services = new ServiceRegistry();

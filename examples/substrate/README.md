@@ -8,12 +8,12 @@ separate database container: the example owns its SQLite publication store.
 ## Configure and run a project
 
 Prepare the common
-OpenSandbox/Worker infrastructure and set `MURM_MODEL_URL`, `MURM_MODEL_TOKEN`,
-`MURM_MODEL_PROVIDER` and `MURM_MODEL_ID`. Pi is the default executor; select
-`MURM_EXECUTOR=codex` with an explicit model ID to use Codex.
-`MURM_SUBSTRATE_MODEL_*` and `MURM_SUBSTRATE_EXECUTOR` remain scoped fallbacks.
+OpenSandbox/Worker infrastructure and set `ANYSWARM_MODEL_URL`, `ANYSWARM_MODEL_TOKEN`,
+`ANYSWARM_MODEL_PROVIDER` and `ANYSWARM_MODEL_ID`. Pi is the default executor; select
+`ANYSWARM_EXECUTOR=codex` with an explicit model ID to use Codex.
+`ANYSWARM_SUBSTRATE_MODEL_*` and `ANYSWARM_SUBSTRATE_EXECUTOR` remain scoped fallbacks.
 
-Use Node.js 22.19 or newer on Linux. Set `MURM_ARCHIVE` to the absolute path of
+Use Node.js 22.19 or newer on Linux. Set `ANYSWARM_ARCHIVE` to the absolute path of
 the SDK tarball built from this revision. The published v0.2.0 archive predates
 the project author API used here. See [SDK preparation](../README.md#run-an-example-from-its-directory)
 for the pack command, Sandbox setup and model configuration.
@@ -21,14 +21,14 @@ for the pack command, Sandbox setup and model configuration.
 From this example directory:
 
 ```sh
-npm install --no-save "$MURM_ARCHIVE"
+npm install --no-save "$ANYSWARM_ARCHIVE"
 npm run check
 npm run build
 npm run start -- --cwd /absolute/path/to/project \
   --prompt 'Compare implementation approaches and cite peer contributions you use'
 ```
 
-With the CLI installed, run `murm --harness substrate --prompt '...'` in your
+With the CLI installed, run `anyswarm --harness substrate --prompt '...'` in your
 project. Each peer receives the captured files and uses the prompt as its
 question. The host creates the run ID. No question/workload file is required.
 
@@ -57,7 +57,7 @@ substrate Service owns publication permissions, ranking and persistence. See the
 
 `main.ts` remains the entry for fixed-question fixtures, saved-result inspection
 for ordinary Substrate. `config.ts` is its fixed-question configuration and
-requires `MURM_SUBSTRATE_RUN`; it is not the input to the normal project command.
+requires `ANYSWARM_SUBSTRATE_RUN`; it is not the input to the normal project command.
 From this directory after building:
 
 ```sh
@@ -66,7 +66,7 @@ node ../../dist/examples/substrate/main.js ../../dist/examples/substrate/config.
 ```
 
 For an installed package, replace `../../dist/examples/substrate` with
-`node_modules/@luna-shi/murm/dist/examples/substrate` from your consumer project.
+`node_modules/@luna-shi/anyswarm/dist/examples/substrate` from your consumer project.
 Keep the shipped modules in their installed location because their relative
 imports are part of the package. `--result <run-directory> --runtime-id <id>`
 reads saved reports without loading model credentials.

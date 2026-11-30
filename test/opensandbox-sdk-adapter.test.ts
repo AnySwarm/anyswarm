@@ -209,7 +209,7 @@ test('Worker endpoint route Authorization and Worker token remain independent', 
   await worker.startAgent({ executionId: 'agent', command: 'pi', resources: [] });
   for (const headers of received) {
     assert.equal(headers.get('authorization'), 'Bearer route-private');
-    assert.equal(headers.get('x-murm-worker-token'), 'worker-private');
+    assert.equal(headers.get('x-anyswarm-worker-token'), 'worker-private');
   }
 });
 

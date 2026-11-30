@@ -18,27 +18,27 @@ import {
   DEFAULT_WORKER_IMAGE,
   ServiceRegistry,
   createRuntime,
-} from '@luna-shi/murm';
+} from '@luna-shi/anyswarm';
 
 const runtime = await createRuntime({
   sandbox, // 上一章用 createSandbox() 创建的隔离配置
   executor: 'pi', // 执行器：默认 'pi'，也可切换为 'codex'
 
   // 可选：本地 Docker 模式会自动解析；远程部署或经过反向代理时显式指定统一回调地址
-  ...(process.env.MURM_RUNTIME_PUBLIC_URL
-    ? { connection: { publicUrl: process.env.MURM_RUNTIME_PUBLIC_URL } }
+  ...(process.env.ANYSWARM_RUNTIME_PUBLIC_URL
+    ? { connection: { publicUrl: process.env.ANYSWARM_RUNTIME_PUBLIC_URL } }
     : {}),
 
   // 模型别名表：上游 URL 和 API Key 只留在宿主机 Model Gateway，绝不进入沙箱
   models: {
     default: {
-      provider: process.env.MURM_MODEL_PROVIDER ?? 'openai',
-      model: process.env.MURM_MODEL_ID ?? 'gpt-5.4',
+      provider: process.env.ANYSWARM_MODEL_PROVIDER ?? 'openai',
+      model: process.env.ANYSWARM_MODEL_ID ?? 'gpt-5.4',
       // protocol 默认 'responses'；使用 Pi 时也可设为 'chat-completions'
       upstream: {
-        url: process.env.MURM_MODEL_URL!,
-        headers: process.env.MURM_MODEL_TOKEN
-          ? { authorization: `Bearer ${process.env.MURM_MODEL_TOKEN}` }
+        url: process.env.ANYSWARM_MODEL_URL!,
+        headers: process.env.ANYSWARM_MODEL_TOKEN
+          ? { authorization: `Bearer ${process.env.ANYSWARM_MODEL_TOKEN}` }
           : {},
       },
     },
@@ -62,7 +62,7 @@ const runtime = await createRuntime({
 });
 ```
 
-调用成功后，`murm` 会在宿主机自动初始化本次运行的目录、Model Gateway 和 Service Bridge，但**尚未启动任何沙箱**——具体何时启动 Agent 由你的 Harness 调用 `runtime.spawn()` 决定（见下一章 [Agent 与 Profile](agents.md)）。
+调用成功后，`anyswarm` 会在宿主机自动初始化本次运行的目录、Model Gateway 和 Service Bridge，但**尚未启动任何沙箱**——具体何时启动 Agent 由你的 Harness 调用 `runtime.spawn()` 决定（见下一章 [Agent 与 Profile](agents.md)）。
 
 > **灵活的执行器与模型选项**：除了 `'pi'`（默认 `1.3.0`）和 `'codex'`（`0.172.0`）简写外，还可以用 `createPiExecutor({ version: '1.4.0' })`、`createCodexExecutor(...)` 或 `createExecutorAdapter(...)` 指定执行器版本或镜像内自定义执行器；Pi 同时支持 **Responses** 与 **Chat Completions** 协议（详见 [SDK 与 API 参考](reference/api.md)）。
 
@@ -162,7 +162,7 @@ const options = {
   // 传入原有的 sandbox、models、profiles、services 和 outputDir
   ...applicationOptions,
   connection: {
-    publicUrl: process.env.MURM_RUNTIME_PUBLIC_URL,
+    publicUrl: process.env.ANYSWARM_RUNTIME_PUBLIC_URL,
     bindHost: '0.0.0.0',
     bindPort: 3100,
   },
@@ -176,7 +176,7 @@ const options = {
 原控制进程退出后，可通过 `recoverRuntime()` 重新接管同一批仍在存活的 Worker：
 
 ```ts
-import { recoverRuntime } from '@luna-shi/murm';
+import { recoverRuntime } from '@luna-shi/anyswarm';
 
 const runtime = await recoverRuntime({
   ...options,
@@ -190,10 +190,10 @@ const runtime = await recoverRuntime({
 - **纯清理恢复（CLI）**：如果只需要把中断遗留的沙箱归档并清理干净，可传入 `cleanupOnly: true` 或直接运行：
 
 ```bash
-murm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.mjs
+anyswarm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.mjs
 ```
 
-配置模块的默认导出可以是原始 `options` 对象或返回该对象的无参异步函数。`murm recover` 只接管清理权限、调用 `close()` 并打印回执（全部清理完成退出码为 `0`，仍有未清理项则为 `1`，未清理资源继续留在待处理清单中）。如果必选产物导出失败，沙箱会暂留至 `expiresAt`，请在到期前排查重试；若输出标记 `retain-at-risk`，说明底层服务未能确认预期的保留时长。
+配置模块的默认导出可以是原始 `options` 对象或返回该对象的无参异步函数。`anyswarm recover` 只接管清理权限、调用 `close()` 并打印回执（全部清理完成退出码为 `0`，仍有未清理项则为 `1`，未清理资源继续留在待处理清单中）。如果必选产物导出失败，沙箱会暂留至 `expiresAt`，请在到期前排查重试；若输出标记 `retain-at-risk`，说明底层服务未能确认预期的保留时长。
 
 - **事件链路探测**：调用 `runtime.probeWorkerEvent(agentId, { requestId, timeoutMs })` 可在不触发模型调用的情况下，通过真实鉴权事件通道测量 Worker 事件送达 Runtime 的端到端耗时。Worker 使用带游标的长轮询推送事件；一旦检测到事件序列缺口，Runtime 会暂停向该 Agent 派发新任务并保留状态不确定的资源以便排查。
 

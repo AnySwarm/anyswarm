@@ -52,7 +52,7 @@ async function fixture(t, { reply, requestTimeoutMs = 2000, maxOutputTokens = 64
   const call = async (requestId = 'request-a', body = { model, input: 'Return a small result.' }) => {
     const response = await fetch(`${credentials.baseUrl}/${endpoint}`, {
       method: 'POST', headers: { authorization: `Bearer ${Object.values(credentials.secretEnvironment)[0]}`,
-        'content-type': 'application/json', 'x-murm-request-id': requestId }, body: JSON.stringify(body),
+        'content-type': 'application/json', 'x-anyswarm-request-id': requestId }, body: JSON.stringify(body),
     });
     return { status: response.status, body: await response.text() };
   };
@@ -107,7 +107,7 @@ test('a generic Runtime Agent calls the shipped model with private upstream cred
   assert.deepEqual(f.credentials.environment, { PI_KIMI_PROXY_BASE_URL: f.credentials.baseUrl });
   assert.notEqual(f.credentials.secretEnvironment.PI_KIMI_PROXY_API_KEY, 'upstream-private');
   assert.deepEqual(Object.keys(f.credentials.secretEnvironment), ['PI_KIMI_PROXY_API_KEY']);
-  assert.equal(f.credentials.catalogResource.path, '/opt/murm/pi-agent/models.json');
+  assert.equal(f.credentials.catalogResource.path, '/opt/anyswarm/pi-agent/models.json');
   assert.match(f.credentials.catalogResource.sha256, /^[a-f0-9]{64}$/);
   assert.equal((await f.call()).body, completion());
   assert.equal(f.requests.length, 1);
@@ -248,7 +248,7 @@ test('invalid model identifiers, malformed endpoints and nonfinite limits fail b
 
 test('Pi accepts shipped OpenAI models and synthesizes attested catalogs for custom Responses models', async t => {
   const shipped = await fixture(t, { provider: 'openai', model: 'gpt-5.4' });
-  assert.equal(shipped.credentials.catalogResource?.path, '/opt/murm/pi-agent/models.json');
+  assert.equal(shipped.credentials.catalogResource?.path, '/opt/anyswarm/pi-agent/models.json');
   assert.equal(shipped.credentials.catalogContent, undefined);
   assert.ok(shipped.credentials.environment.PI_OPENAI_BASE_URL?.endsWith('/v1'));
   assert.ok(shipped.credentials.secretEnvironment.PI_OPENAI_API_KEY);
@@ -275,7 +275,7 @@ test('close aborts live model requests, revokes credentials and is idempotent', 
 });
 
 test('a public transport uses the scoped gateway and shared ledger', async t => {
-  /** @type {import('@luna-shi/murm').ModelTransport} */
+  /** @type {import('@luna-shi/anyswarm').ModelTransport} */
   const protocol = {
     id: 'external-transport', version: '1', clientProtocol: 'responses', path: '/v1/responses',
     validateUpstream: url => url.pathname === '/v1/responses',

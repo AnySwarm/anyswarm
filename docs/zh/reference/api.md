@@ -1,25 +1,25 @@
 ---
 title: SDK 与 API 参考
-description: "@luna-shi/murm 公开导出、createSandbox、createRuntime、Agent 生命周期、send/onEvent、runtime.files、Runtime 管理、Service 协议与错误码完整查表。"
+description: "@luna-shi/anyswarm 公开导出、createSandbox、createRuntime、Agent 生命周期、send/onEvent、runtime.files、Runtime 管理、Service 协议与错误码完整查表。"
 section: 参考手册
 order: 15
 ---
 
-本页汇总 **`@luna-shi/murm`（当前源码）** 的公开运行时导出、方法契约与错误恢复规则。概念与实践请先阅读 [Runtime 与 Agent](../runtime.md) 和 [Service 与权限](../services.md)；完整 TypeScript 声明见 [类型定义与源码映射](./types.md)；宿主机与容器命令行参数见 [CLI 参考](./cli.md)。
+本页汇总 **`@luna-shi/anyswarm`（当前源码）** 的公开运行时导出、方法契约与错误恢复规则。概念与实践请先阅读 [Runtime 与 Agent](../runtime.md) 和 [Service 与权限](../services.md)；完整 TypeScript 声明见 [类型定义与源码映射](./types.md)；宿主机与容器命令行参数见 [CLI 参考](./cli.md)。
 
 ## 安装 SDK
 
 按 [快速上手](../quickstart.md) 构建当前源码安装包后，在 Node.js 22.19+ 项目中安装：
 
 ```bash
-npm install --ignore-scripts /path/to/luna-shi-murm.tgz
+npm install --ignore-scripts /path/to/luna-shi-anyswarm.tgz
 ```
 
-> 如需查阅旧版 `v0.2.0` 的固定接口文档，请访问 [v0.2.0 归档 API 参考](https://github.com/LuNa-shi/murm/blob/v0.2.0/docs/zh/reference/api.md)。请确保项目安装的 SDK、Worker 镜像与文档对应同一版本。
+> 如需查阅旧版 `v0.2.0` 的固定接口文档，请访问 [v0.2.0 归档 API 参考](https://github.com/LuNa-shi/anyswarm/blob/v0.2.0/docs/zh/reference/api.md)。请确保项目安装的 SDK、Worker 镜像与文档对应同一版本。
 
 ## 公开包入口
 
-所有公开值与 TypeScript 类型均从单一根入口 `@luna-shi/murm` 导入：
+所有公开值与 TypeScript 类型均从单一根入口 `@luna-shi/anyswarm` 导入：
 
 | 导出符号 | 类型 | 职责 |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ npm install --ignore-scripts /path/to/luna-shi-murm.tgz
 | `recoverRuntime(options)` | 异步函数 | 在验证同主机、同次启动归属后恢复持久化 Run，支持仅清理模式与动态 Service 重建。 |
 | `createHarnessSession(harness, options)` / `HarnessRpcClient` | 函数 / 类 | 在进程内或通过 JSONL 子进程管道驱动标准 `Harness` 会话，统一支持实时事件、问答与成员控制。 |
 | `createPiExecutor({ version })` / `createCodexExecutor({ version })` | 函数 | 显式选择受支持的内置执行器版本（Pi `1.3.0` / `1.4.0`、Codex `0.172.0`）；也可继续使用 `'pi'` / `'codex'` 简写。 |
-| `createExecutorAdapter(declaration)` / `EXECUTOR_ADAPTER_PROTOCOL` | 函数 / 常量 | 声明并校验镜像内安装的外部执行器适配器（协议 `murm-executor-v1`）。 |
+| `createExecutorAdapter(declaration)` / `EXECUTOR_ADAPTER_PROTOCOL` | 函数 / 常量 | 声明并校验镜像内安装的外部执行器适配器（协议 `anyswarm-executor-v1`）。 |
 | `DEFAULT_WORKER_IMAGE` / `workerImageFor(selection)` | 常量 / 函数 | 官方双执行器镜像，或与选定执行器匹配的单执行器 Worker 镜像标签。 |
 | `getExecutorCapabilities(selection)` | 函数 | 静态查询所选执行器的能力矩阵（无网络副作用）。 |
 | `ServiceRegistry` | 类 | 存放传入 `createRuntime()` 的 Service 注册项。 |
@@ -39,7 +39,7 @@ npm install --ignore-scripts /path/to/luna-shi-murm.tgz
 | `ProjectPreflightError`、`projectConfiguration`、`observeProjectRuntime`、`projectResult` | 类 / 函数 | 处理资源分配前校验失败、可信配置解析、Runtime 状态观测与结果投影。 |
 | `runInput`、`createInputAdmission`、`runWithReport`、`readHarnessResult`、`createOwnedResources` | 函数 | 管理独占回合、停止接收新输入、读写运行报告以及清理本次运行拥有的资源。 |
 | `checkGitProject`、`seedTeamRepository`、`seededCheckoutInstruction`、`initializeGitRepository`、`importGitTree`、`commitGitTree`、`isGitTreePath` | 函数 | 校验 Git 项目、从采集的 FileTree 初始化并提交团队仓库，以及生成初始检出指令。 |
-| `decodeFileTree`、`snapshotFileTree`、`completeFileTreeDigest`、`stableStringify`、`MurmError`、`requestHttp`、`httpClient` | 函数 / 类 | 处理受限文件内容与稳定摘要、保留结构化错误码，以及向可信服务发起 HTTP 请求。 |
+| `decodeFileTree`、`snapshotFileTree`、`completeFileTreeDigest`、`stableStringify`、`AnySwarmError`、`requestHttp`、`httpClient` | 函数 / 类 | 处理受限文件内容与稳定摘要、保留结构化错误码，以及向可信服务发起 HTTP 请求。 |
 
 五种[参考应用](../../../examples/README.md)均直接基于此根入口构建。生命周期与文件处理规范见 [Harness 作者契约](../../architecture/23-project-harness.md#authoring-an-example)；内置别名会直接加载包内打包的对应入口。
 
@@ -53,9 +53,9 @@ import {
   ServiceRegistry,
   createRuntime,
   createSandbox,
-} from '@luna-shi/murm';
+} from '@luna-shi/anyswarm';
 
-const sandbox = createSandbox(); // 默认读取 murm setup 保存的连接
+const sandbox = createSandbox(); // 默认读取 anyswarm setup 保存的连接
 
 const runtime = await createRuntime({
   sandbox,
@@ -79,7 +79,7 @@ const runtime = await createRuntime({
 });
 ```
 
-- **`createSandbox`**：默认读取 `murm setup` 保存的连接配置，也支持显式传入 `endpoint`、`apiKey`、资源上限与初始生命周期；可信宿主还可传入 `{ provider }` 接入自定义 `SandboxProvider`。旧版精确磁盘配额（`isolation.disk`）与 `endpointHost` 改写会在分配前直接拒绝。
+- **`createSandbox`**：默认读取 `anyswarm setup` 保存的连接配置，也支持显式传入 `endpoint`、`apiKey`、资源上限与初始生命周期；可信宿主还可传入 `{ provider }` 接入自定义 `SandboxProvider`。旧版精确磁盘配额（`isolation.disk`）与 `endpointHost` 改写会在分配前直接拒绝。
 - **`connection`**：提供统一的 `publicUrl`（支持反向代理路径前缀），并通过 `bindHost` 与 `bindPort` 控制宿主机监听地址；`modelGateway` 支持设置 `requestTimeoutMs`、`maxOutputTokens` 与 `maxRequests`。
 
 - **`models`**：默认使用流式 Responses 协议；Pi 也支持 `protocol: 'chat-completions'` 与 `capabilities: { contextWindow, maxOutputTokens, tools, reasoning }`；可信宿主还可通过 `ModelTransport` 自定义流式传输。上游凭据始终留在可信宿主机。
@@ -141,7 +141,7 @@ const receipt = await runtime.files.replace(agentId, {
 - **HTTP JSON 传输契约（`createHttpJsonAdapter`）**：向 `endpoint.url + (capability.path ?? '/v2/' + capability.operation)` 发送 POST `{ input, envelope, caller }`，附带 `Content-Type: application/json`、`Idempotency-Key: <operation_id>` 与可选 `Authorization: Bearer <token>`。远端服务必须先认证宿主连接再信任转发的 `caller`，并返回 `{ "ok": true, "result": <json> }`（上限 2 MiB，禁用重定向）。
 - **内置 `agent` Service**：通过 `Profile.services.agent` 显式授予——支持子 Agent 生命周期（`['spawn', 'get', 'send', 'stop']`）与可选委托权限管理（`['access_get', 'grant', 'revoke']`，受 `agentAccessPolicy` 守卫）。`spawn` 需目标角色在 `Profile.spawnProfiles` 中（`fork: true` 需 `Profile.allowContextFork: true`）；`get`/`send` 仅限自身或直属子 Agent；`stop` 仅限直属子 Agent。
 
-宿主机 `murm` 命令行、容器内 `swarm` 命令行及统一环境变量清单见 **[CLI 参考](./cli.md)**。
+宿主机 `anyswarm` 命令行、容器内 `swarm` 命令行及统一环境变量清单见 **[CLI 参考](./cli.md)**。
 
 ## 错误码与恢复策略
 
@@ -157,7 +157,7 @@ const receipt = await runtime.files.replace(agentId, {
 
 ## 持久化恢复与 Worker 事件探测
 
-- **`recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime>`**：从 `@luna-shi/murm` 根入口导出。选项继承自 `CreateRuntimeOptions`，新增 `runDirectory`、可选的 `cleanupOnly`（仅清理模式）与 `restoreService(definition): Promise<ServiceRegistration | undefined>`（重建动态 Service）。配套地，`createRuntime()` 新增 `persistence: { deploymentId, contract, retainForMs? }` 与 `operationLimits`。恢复前会严格校验原始持久化契约以及同主机、同次启动（same-host, same-boot）的独占归属。
+- **`recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime>`**：从 `@luna-shi/anyswarm` 根入口导出。选项继承自 `CreateRuntimeOptions`，新增 `runDirectory`、可选的 `cleanupOnly`（仅清理模式）与 `restoreService(definition): Promise<ServiceRegistration | undefined>`（重建动态 Service）。配套地，`createRuntime()` 新增 `persistence: { deploymentId, contract, retainForMs? }` 与 `operationLimits`。恢复前会严格校验原始持久化契约以及同主机、同次启动（same-host, same-boot）的独占归属。
 - **`runtime.probeWorkerEvent(agentId, { requestId, timeoutMs? })`**：经由常规事件接纳链路向活跃 Agent 发送探测事件，并在关联事件到达 Core 后返回 `{ requestId, elapsedMs }`。完整行为与约束见 [Runtime 持久化恢复](../runtime.md#6-持久化恢复与-kubernetes)。
 
 ## HarnessSession

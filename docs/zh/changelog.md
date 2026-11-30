@@ -1,15 +1,19 @@
 ---
 title: 更新日志
-description: '@luna-shi/murm 的版本发布记录，涵盖尚未发布的变更和历次发行版。'
+description: '@luna-shi/anyswarm 的版本发布记录，涵盖尚未发布的变更和历次发行版。'
 section: 版本与更新
 order: 16
 ---
 
-本页同步记录 **murm**（`@luna-shi/murm`）的历次重要变更，与仓库根目录的 [`CHANGELOG.md`](../../CHANGELOG.md) 保持一致。如需快速了解当前源码的新特性，请查看 [版本与主线更新](latest.md)。
+本页同步记录 **AnySwarm**（`@luna-shi/anyswarm`）的历次重要变更，与仓库根目录的 [`CHANGELOG.md`](../../CHANGELOG.md) 保持一致。如需快速了解当前源码的新特性，请查看 [版本与主线更新](latest.md)。
+
+## v0.4.0
+
+- 项目更名为 AnySwarm，并切换 SDK 包名、宿主 CLI 和 Worker 标识。见[迁移说明](latest.md#从-v030-迁移)。
 
 ## v0.3.0
 
-[GitHub Release](https://github.com/LuNa-shi/murm/releases/tag/v0.3.0) · [SHA256SUMS](https://github.com/LuNa-shi/murm/releases/download/v0.3.0/SHA256SUMS)
+[GitHub Release](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.3.0) · [SHA256SUMS](https://github.com/LuNa-shi/anyswarm/releases/download/v0.3.0/SHA256SUMS)
 
 全面升级至 OpenSandbox SDK 1.2.1，推出统一的 `HarnessSession` 接口、按 Agent 粒度的会话控制以及可选的持久化恢复能力。
 
@@ -42,7 +46,7 @@ order: 16
 
 ## v0.2.0 — 2026-11-27
 
-[GitHub Release](https://github.com/LuNa-shi/murm/releases/tag/v0.2.0) · [SHA256SUMS](https://github.com/LuNa-shi/murm/releases/download/v0.2.0/SHA256SUMS) · `ghcr.io/luna-shi/murm-worker:0.2.0`
+[GitHub Release](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.2.0) · [SHA256SUMS](https://github.com/LuNa-shi/anyswarm/releases/download/v0.2.0/SHA256SUMS) · `ghcr.io/luna-shi/murm-worker:0.2.0`
 
 `murm` 首个正式开源版本，将 TypeScript SDK、宿主机 CLI 与 Trace Viewer 合并为单一安装包发布。
 
@@ -79,7 +83,7 @@ order: 16
 
 ## v0.1.2 — 2026-11-12
 
-[GitHub Tag](https://github.com/LuNa-shi/murm/releases/tag/v0.1.2)
+[GitHub Tag](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.1.2)
 
 - 实现 Mission 级扁平 Task 流转、独占租约与防脑裂版本、Material 成果发布、不可变 Mission Workspace Git 版本以及集中式 Judge 校验。
 - 引入独立 Service 对等节点进程与持久化 SQLite 账本。
@@ -88,6 +92,6 @@ order: 16
 
 ## v0.1.0 — 2026-11-11
 
-[GitHub Tag](https://github.com/LuNa-shi/murm/releases/tag/v0.1.0)
+[GitHub Tag](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.1.0)
 
 - SwarmEnv 首个真实 Agent 端到端验收里程碑：在 OpenSandbox 隔离环境中运行 Pi Agent。

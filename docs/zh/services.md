@@ -1,11 +1,11 @@
 ---
 title: Services 与权限
-description: 理解为什么用宿主机 Service 而不是本地 Tools 做多智能体协作，学会把自己的业务类或外部 HTTP 服务接入 murm，并管理静态与动态权限。
+description: 理解为什么用宿主机 Service 而不是本地 Tools 做多智能体协作，学会把自己的业务类或外部 HTTP 服务接入 AnySwarm，并管理静态与动态权限。
 section: 核心构件
 order: 7
 ---
 
-在 `murm` 里，**Service** 是多个隔离沙箱之间共享状态和协作的核心方式。无论你想要一块共享笔记黑板、一个任务池、一个 Git 协作服务，还是外部的形式化验证器，都是把它注册成 Service，再让容器内的 Agent 用统一的 `swarm` CLI 调用。
+在 `anyswarm` 里，**Service** 是多个隔离沙箱之间共享状态和协作的核心方式。无论你想要一块共享笔记黑板、一个任务池、一个 Git 协作服务，还是外部的形式化验证器，都是把它注册成 Service，再让容器内的 Agent 用统一的 `swarm` CLI 调用。
 
 ## 1. 为什么不用 Agent 自己的 Tools 直接做协作？
 
@@ -15,16 +15,16 @@ order: 7
 - **无法防身份冒充**：如果让 Agent 在工具入参里自己填“我是谁”，模型出错或被注入时可能冒充队友写入数据。
 - **缺少统一审计**：宿主机 Service 经由 [Host Gateway](gateway.md) 统一鉴权、校验参数并记录到 `service-calls.jsonl`，能直接在 [Trace Viewer](trace-viewer.md) 里画出跨 Agent 协作交接。
 
-因此，在 `murm` 中，**本地 Tools 负责单兵作业，宿主机 Service 负责团队协作**。
+因此，在 `anyswarm` 中，**本地 Tools 负责单兵作业，宿主机 Service 负责团队协作**。
 
 ## 2. 接入宿主机进程内 Service（先写业务类，再做薄注册）
 
-如果你用 TypeScript 写共享协作逻辑，**不要把业务代码全塞进适配器回调函数里**。推荐拆成两步：先写一个普通的业务类，再用薄薄一层注册接进 `murm`。
+如果你用 TypeScript 写共享协作逻辑，**不要把业务代码全塞进适配器回调函数里**。推荐拆成两步：先写一个普通的业务类，再用薄薄一层注册接进 `anyswarm`。
 
 ### 第 1 步：用普通 TypeScript 写你自己的业务类
 
 ```ts
-// board.ts —— 普通的业务类，不依赖任何 murm 内部接口
+// board.ts —— 普通的业务类，不依赖任何 anyswarm 内部接口
 export interface Finding {
   id: number;
   authorId: string;
@@ -57,12 +57,12 @@ export class FindingsBoard {
 }
 ```
 
-### 第 2 步：注册成 murm Service（薄薄一层分发）
+### 第 2 步：注册成 AnySwarm Service（薄薄一层分发）
 
 注册时只需要两部分：**Manifest**（向 Agent 声明有哪些操作及参数格式）和 **Adapter**（把操作名分发到你的类方法）：
 
 ```ts
-import { ServiceRegistry, createInProcessAdapter, type JsonValue } from '@luna-shi/murm';
+import { ServiceRegistry, createInProcessAdapter, type JsonValue } from '@luna-shi/anyswarm';
 import { FindingsBoard } from './board.js';
 
 const board = new FindingsBoard();
@@ -130,7 +130,7 @@ services.registerService({
 2. **在宿主机用几行代码挂进 `ServiceRegistry`**：
 
 ```ts
-import { createHttpJsonAdapter } from '@luna-shi/murm';
+import { createHttpJsonAdapter } from '@luna-shi/anyswarm';
 
 services.registerService({
   manifest: {
@@ -150,7 +150,7 @@ services.registerService({
 
 ## 4. 两类 Service 生命周期与权限控制
 
-`murm` 同时支持**运行前预注册**和**运行中动态管理**两类方式，你可以按团队复杂度灵活组合：
+`anyswarm` 同时支持**运行前预注册**和**运行中动态管理**两类方式，你可以按团队复杂度灵活组合：
 
 ### 方式 A：启动前预注册 + 角色白名单（最常用）
 
@@ -161,7 +161,7 @@ services.registerService({
 
 ### 方式 B：运行中动态增删 Service 与调整权限
 
-如果你的系统需要在跑起来之后再动态搭建新工具或调整成员权限，`murm` 提供了一整套运行期工具：
+如果你的系统需要在跑起来之后再动态搭建新工具或调整成员权限，`anyswarm` 提供了一整套运行期工具：
 
 - **宿主直接管理**：
   - `runtime.services.register(...)` / `retire(...)`：动态挂载新 Service，或平滑下线已有 Service。

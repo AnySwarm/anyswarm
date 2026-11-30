@@ -3,7 +3,7 @@ import test from 'node:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ERROR_CODES, MurmError } from '../examples/taskpool/errors.js';
+import { ERROR_CODES, AnySwarmError } from '../examples/taskpool/errors.js';
 import { ServiceRegistry } from '../examples/taskpool/deploy/service-hosts/service-registry.js';
 import { createBuiltinServiceRegistry } from '../examples/taskpool/services/builtin-registry.js';
 import { makeEnvelope } from '../examples/taskpool/persistence/envelope.js';
@@ -54,7 +54,7 @@ async function bundleDir(root, overrides = {}, { skill = '# Locked Research\n\nS
 }
 
 test('service bundle loads required docs and binds them to the manifest', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'murm-bundle-'));
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-bundle-'));
   try {
     const dir = await bundleDir(root);
     const bundle = await loadServiceBundle(dir, { rootDir: root });
@@ -90,7 +90,7 @@ test('service bundle loads required docs and binds them to the manifest', async 
 });
 
 test('service bundle rejects missing docs, traversal, and embedded credentials', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'murm-bundle-invalid-'));
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-bundle-invalid-'));
   try {
     const missingSkill = await bundleDir(root, {}, { skill: null });
     await assert.rejects(loadServiceBundle(missingSkill, { rootDir: root }), (error) => error.code === ERROR_CODES.SERVICE_MANIFEST_INVALID);
@@ -109,7 +109,7 @@ test('service bundle rejects missing docs, traversal, and embedded credentials',
 });
 
 test('service bundle rejects a help ref that is not a bundle resource', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'murm-bundle-ref-'));
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-bundle-ref-'));
   try {
     const dir = await bundleDir(root, {
       capabilities: [{
@@ -117,15 +117,15 @@ test('service bundle rejects a help ref that is not a bundle resource', async ()
         help: { when: 'Read external docs.', ref: 'https://example.invalid/docs' },
       }],
     });
-    await assert.rejects(loadServiceBundle(dir, { rootDir: root }), (error) => error instanceof MurmError && error.code === ERROR_CODES.SERVICE_MANIFEST_INVALID);
+    await assert.rejects(loadServiceBundle(dir, { rootDir: root }), (error) => error instanceof AnySwarmError && error.code === ERROR_CODES.SERVICE_MANIFEST_INVALID);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
 
 test('service bundle rejects a directory outside the configured service root', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'murm-bundle-root-'));
-  const outside = await mkdtemp(join(tmpdir(), 'murm-bundle-outside-'));
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-bundle-root-'));
+  const outside = await mkdtemp(join(tmpdir(), 'anyswarm-bundle-outside-'));
   try {
     const dir = await bundleDir(outside);
     await assert.rejects(loadServiceBundle(dir, { rootDir: root }), (error) => error.code === ERROR_CODES.SERVICE_MANIFEST_INVALID);

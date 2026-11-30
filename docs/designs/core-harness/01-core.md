@@ -7,13 +7,13 @@
 
 ## #271 后续确认的会话合同
 
-[#271](https://github.com/LuNa-shi/murm/issues/271) 在 `f522a42f1b381394206b3ab650144dd9ca264702` 设计基线上确认了 Agent 会话配置、结构化输入、查询、事件、压缩前控制和 HarnessSession。该决定更新本文涉及的启动前固定配置和固定四工具限制。默认仍提供 read/write/edit/bash，可在启动时显式选择受支持的工具和资源。Profile.session 提供默认值，spawn.session 按字段覆盖单个实例；runtime.session 允许动态修改 thinking、compaction/retry 开关与两种输入队列模式。模型、动态资源 reload、Session reset/switch/restore 与 Pi UI 桥继续由后续需求定义。
+[#271](https://github.com/LuNa-shi/anyswarm/issues/271) 在 `f522a42f1b381394206b3ab650144dd9ca264702` 设计基线上确认了 Agent 会话配置、结构化输入、查询、事件、压缩前控制和 HarnessSession。该决定更新本文涉及的启动前固定配置和固定四工具限制。默认仍提供 read/write/edit/bash，可在启动时显式选择受支持的工具和资源。Profile.session 提供默认值，spawn.session 按字段覆盖单个实例；runtime.session 允许动态修改 thinking、compaction/retry 开关与两种输入队列模式。模型、动态资源 reload、Session reset/switch/restore 与 Pi UI 桥继续由后续需求定义。
 
 runtime.session 是指定 Agent 的能力分组。HarnessSession 是一次多 Agent Run 的公共句柄，ProjectHarness.run(context) 继续定义协作过程。HarnessSession 的能力取执行器、Harness 授权和当前目标状态的交集，调度敏感操作由 Harness 登记处理器。SDK 与 RPC 共用受理、去重、问答和运行观察。完整 TUI、持久用户工作流、候选/apply 和后台 attach/detach 由 #252 验收。实现细节见 [Core Runtime](../../architecture/15-core-runtime.md#agent-session-control) 与 [Guest bridge](../../architecture/16-pi-opensandbox-backend.md#guest-sdk-session-bridge)。本次设计、实现、迁移、候选产物、测试和文档通过同一个 #271 实现 PR 评审。
 
 ## 设计概览
 
-murm Core 是面向开发者的 minimal multi-agent harness。它负责运行独立 Agent、提供连续输入和运行事件、落实执行隔离与能力授权。Harness 通过公开模块编写协作逻辑，组合任务池、消息、公共成果库或其他共享服务。
+AnySwarm Core 是面向开发者的 minimal multi-agent harness。它负责运行独立 Agent、提供连续输入和运行事件、落实执行隔离与能力授权。Harness 通过公开模块编写协作逻辑，组合任务池、消息、公共成果库或其他共享服务。
 
 **文档状态：版本化的已评审设计与验收合同。** Q1–Q8 记录首版决策，公共 SDK 合同按 #255 及后续明确决定衔接。当前接口、类型和实现限制见 [Core Runtime](../../architecture/15-core-runtime.md) 与 [SDK 参考](../../en/reference/api.md)；附录 A 是设计版本的声明清单。本文保留的“待实现”项目描述当时的迁移任务，不能代替原 Issue/PR 的当前状态。示例和实现存在均不构成完整真实 backend 验收证据。版本关系与变更规则见[阶段入口](README.md)。
 
@@ -21,9 +21,9 @@ murm Core 是面向开发者的 minimal multi-agent harness。它负责运行独
 
 ## 2026-11-27 已确认的 #272 接入调整
 
-本轮在基线 `f522a42f1b381394206b3ab650144dd9ca264702` 上采用 #272 的 owner 决定，覆盖早期保留内置严格 `local-docker` 的条款。生命周期、endpoint 与 Execd 交给固定官方 SDK 1.2.1；WorkerClient 管理 murm 输入、事件、项目文件和会话。Runtime 使用一个 `connection.publicUrl`，复用 listener 并分别校验 Bridge/模型身份与预算。
+本轮在基线 `f522a42f1b381394206b3ab650144dd9ca264702` 上采用 #272 的 owner 决定，覆盖早期保留内置严格 `local-docker` 的条款。生命周期、endpoint 与 Execd 交给固定官方 SDK 1.2.1；WorkerClient 管理 AnySwarm 输入、事件、项目文件和会话。Runtime 使用一个 `connection.publicUrl`，复用 listener 并分别校验 Bridge/模型身份与预算。
 
-普通本地部署由 setup 准备 OpenSandbox；已有远端 Controller 通过保存的 endpoint/key 与回调地址连接。旧精确 Workspace bytes/inodes、endpointHost 和内置共享挂载请求在资源创建前明确拒绝。Profile IP/port 许可通过官方 `dns+nft` 精确表达并验证，文件预算仍独立。Worker 握手升级为 `murm-core-v2`。活跃 Runtime 自动续租 owned 资源，关闭时保留现场具有实际 expiry 与有限窗口。
+普通本地部署由 setup 准备 OpenSandbox；已有远端 Controller 通过保存的 endpoint/key 与回调地址连接。旧精确 Workspace bytes/inodes、endpointHost 和内置共享挂载请求在资源创建前明确拒绝。Profile IP/port 许可通过官方 `dns+nft` 精确表达并验证，文件预算仍独立。Worker 握手升级为 `anyswarm-core-v2`。活跃 Runtime 自动续租 owned 资源，关闭时保留现场具有实际 expiry 与有限窗口。
 
 #273 继续承担 Kubernetes、多节点、持久恢复、事件长轮询与容量验收。当前实现与可观察行为见 Architecture 07、15、16；验收完成情况以实现 PR 证据为准。大规模运行须先取得 owner 批准。
 
@@ -67,7 +67,7 @@ murm Core 是面向开发者的 minimal multi-agent harness。它负责运行独
 
 一个 Core 包可被多个程序使用；一个程序也可创建多个 Runtime。**本稿建议一个 Harness 运行使用一个 Runtime，里面管理多只 Agent。** 容量 `maxAgents` 属于该 Runtime；跨 Runtime 的全局调度不在首版范围内。
 
-`Session` 指 Agent 的底层模型会话；`settled` 指一次执行收束；`Task / Execution / Mission / Material / Workspace` 保留 TaskPool 的领域含义。Workspace 专指 TaskPool 的公共 Git 项目；Agent 私有目录统一称为 `workDir`。旧容量字段 `coreId` 在迁移时改用 Slot 含义，不能与新 `Runtime.id` 混用。[现有术语](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/GLOSSARY.md)
+`Session` 指 Agent 的底层模型会话；`settled` 指一次执行收束；`Task / Execution / Mission / Material / Workspace` 保留 TaskPool 的领域含义。Workspace 专指 TaskPool 的公共 Git 项目；Agent 私有目录统一称为 `workDir`。旧容量字段 `coreId` 在迁移时改用 Slot 含义，不能与新 `Runtime.id` 混用。[现有术语](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/GLOSSARY.md)
 
 ### 2.2 执行与调用链
 
@@ -84,18 +84,18 @@ flowchart TB
   W -->|"事件"| R
 ```
 
-Runtime、Bridge 和 Harness 在同一宿主进程内运行；业务 Service 可以在进程内或外部部署。Worker 与 Pi 位于每个 Agent 的 sandbox。当前 Worker 启动低权限 Pi 子进程，提供 `/start`、`/rpc`、`/events`、`/stop` 和受控文件入口；管理凭据不传给 Pi。协作决策与事件路由由 Harness 实现。[Worker 启动](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/services/opensandbox-agent/Dockerfile) · [Worker 实现](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/scripts/opensandbox-agent-worker.mjs)
+Runtime、Bridge 和 Harness 在同一宿主进程内运行；业务 Service 可以在进程内或外部部署。Worker 与 Pi 位于每个 Agent 的 sandbox。当前 Worker 启动低权限 Pi 子进程，提供 `/start`、`/rpc`、`/events`、`/stop` 和受控文件入口；管理凭据不传给 Pi。协作决策与事件路由由 Harness 实现。[Worker 启动](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/services/opensandbox-agent/Dockerfile) · [Worker 实现](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/scripts/opensandbox-agent-worker.mjs)
 
 ## 3. 公开模块与装配
 
 ### 3.1 模块入口
 
-[#255](https://github.com/LuNa-shi/murm/issues/255) 更新本阶段的 SDK 合同。npm 包 `@luna-shi/murm` 只公开根入口，JS 与 TS 的运行时导出为 `createSandbox`、`createRuntime`、`getExecutorCapabilities`、`ServiceRegistry`、`createInProcessAdapter`、`createHttpJsonAdapter`。后续根入口增加 `DEFAULT_WORKER_IMAGE` 与 #262 的 `resolveSandboxConnection`，Sandbox Provider 类型也从根入口公开。附录 A 枚举全部基础公共类型。子路径、旧工厂/能力查询、Service 内部装配函数和应用收尾函数从包入口移除。CLI 继续通过包的 bin 安装。
+[#255](https://github.com/LuNa-shi/anyswarm/issues/255) 更新本阶段的 SDK 合同。npm 包 `@luna-shi/anyswarm` 只公开根入口，JS 与 TS 的运行时导出为 `createSandbox`、`createRuntime`、`getExecutorCapabilities`、`ServiceRegistry`、`createInProcessAdapter`、`createHttpJsonAdapter`。后续根入口增加 `DEFAULT_WORKER_IMAGE` 与 #262 的 `resolveSandboxConnection`，Sandbox Provider 类型也从根入口公开。附录 A 枚举全部基础公共类型。子路径、旧工厂/能力查询、Service 内部装配函数和应用收尾函数从包入口移除。CLI 继续通过包的 bin 安装。
 
 ### 3.2 创建 Runtime
 
 ```ts
-import { createRuntime, createSandbox, ServiceRegistry } from "@luna-shi/murm";
+import { createRuntime, createSandbox, ServiceRegistry } from "@luna-shi/anyswarm";
 
 const runtime = await createRuntime({
   sandbox: createSandbox(config.sandbox),
@@ -127,7 +127,7 @@ const runtime = await createRuntime({
 | 模型请求 | 网关默认 120 秒；Pi 默认最多 32768 输出 token，Codex 默认保留执行器参数。显式 `null` 保留参数，数值须为不小于 16 的安全整数。 |
 | Profile / spawn | Profile 选择模型别名、镜像、提示、服务权限、初始 writable、网络附加目标与产物政策；spawn 可提供父子关系、fork、文件、bindings、secretEnv 或共享挂载，以及允许的 writable/collect 覆盖。 |
 
-`createSandbox` 校验并捕获部署配置或外部 Provider，返回不透明的接入对象。Runtime 为自己的 Agent 持有实际 Sandbox 和清理记录；在创建派发前记录原请求和服务身份，获得 ID 后按服务身份与 Sandbox ID 的组合寻址。响应丢失、查询、文件操作与删除均回原服务核对。沿用 [#236](https://github.com/LuNa-shi/murm/issues/236) 的资源归属；默认接入取消同机限制。Provider 声明、检查和落实可选隔离能力。默认 OpenSandbox 核验 Lifecycle、Execd 和 Worker 管理鉴权，并在启动前以低权限 UID 检查凭据隔离、回环访问及实测 CPU/内存上限。它依赖部署提供网络策略，对工作区磁盘上限、显式网络白名单和共享挂载在能力缺失时提前报错。严格本地模式继续要求同机 Docker、Landlock ABI 5 与管理员准备的隔离能力。OpenSandbox 管理凭据和模型上游 headers 留在可信宿主，Agent 仅使用自身的 Bridge/网关凭据；日志和返回对象脱敏。setup/doctor/init/run 共用连接配置解析，已有 endpoint 路径仅需 Linux Controller 的 JS 环境，本地路径先验证 OpenSandbox 然后启动所选 Pi 或 Codex Worker。普通 doctor 不分配 Sandbox。
+`createSandbox` 校验并捕获部署配置或外部 Provider，返回不透明的接入对象。Runtime 为自己的 Agent 持有实际 Sandbox 和清理记录；在创建派发前记录原请求和服务身份，获得 ID 后按服务身份与 Sandbox ID 的组合寻址。响应丢失、查询、文件操作与删除均回原服务核对。沿用 [#236](https://github.com/LuNa-shi/anyswarm/issues/236) 的资源归属；默认接入取消同机限制。Provider 声明、检查和落实可选隔离能力。默认 OpenSandbox 核验 Lifecycle、Execd 和 Worker 管理鉴权，并在启动前以低权限 UID 检查凭据隔离、回环访问及实测 CPU/内存上限。它依赖部署提供网络策略，对工作区磁盘上限、显式网络白名单和共享挂载在能力缺失时提前报错。严格本地模式继续要求同机 Docker、Landlock ABI 5 与管理员准备的隔离能力。OpenSandbox 管理凭据和模型上游 headers 留在可信宿主，Agent 仅使用自身的 Bridge/网关凭据；日志和返回对象脱敏。setup/doctor/init/run 共用连接配置解析，已有 endpoint 路径仅需 Linux Controller 的 JS 环境，本地路径先验证 OpenSandbox 然后启动所选 Pi 或 Codex Worker。普通 doctor 不分配 Sandbox。
 
 `getExecutorCapabilities(executor)` 同步读取静态能力，无网络、监听器和资源分配。Pi 支持上下文分支及 `all`、`one-at-a-time`；Codex 不支持分支且仅支持 `all`。两者报告 active steer、follow-up、条件输入、已排队输入清除能力。Profile 或 spawn 请求不支持的能力时前置拒绝。内置执行器继续使用各自原生 Session 归档格式，并可选择经验证的兼容版本。外部 adapter 随 Worker 镜像部署，Worker 核验协议、实际版本和能力后以 Agent 身份执行。
 
@@ -189,7 +189,7 @@ createRuntime、spawn、files.snapshot/replace 与 send 的单次宿主等待也
 
 请求去重键为 `runtime + caller + operation + target + requestId`。相同键与相同参数复用同一次提交，参数不同报冲突。files.replace 以 Runtime 内的 requestId 标识该次替换，目标 Agent 是绑定参数之一。send 的重试用于读取同一提交记录；unknown 在取得新证据后可以更新，但不能因此再次写入 Pi。并发 stop / close 复用同一收尾流程，后续调用可重试 pending 项。
 
-去重必须贯穿 Core、adapter 和 Worker。现有 adapter 会在部分超时后重试，而 Worker 只缓存完成结果，存在进行中请求被再次提交的窗口；迁移时需加入进行中请求复用，或禁用未知结果的透明重投。[adapter RPC](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/agent/opensandbox-agent-adapter.js) · [Worker RPC](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/scripts/opensandbox-agent-worker.mjs)
+去重必须贯穿 Core、adapter 和 Worker。现有 adapter 会在部分超时后重试，而 Worker 只缓存完成结果，存在进行中请求被再次提交的窗口；迁移时需加入进行中请求复用，或禁用未知结果的透明重投。[adapter RPC](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/agent/opensandbox-agent-adapter.js) · [Worker RPC](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/scripts/opensandbox-agent-worker.mjs)
 
 ## 5. 输入、事件与完成语义
 
@@ -237,17 +237,17 @@ Profile 由宿主建立并冻结。`model` 选择 Runtime 模型表中的别名�
 
 `Profile.env` 是宿主显式给该角色的非秘密环境变量；不会任意继承宿主环境。`SpawnOptions.secretEnv` 是宿主发给特定 Agent 使用的受限凭据。目标 Agent 能读取这些凭据；其值不进入 AgentInfo、事件和普通日志。真正的模型 upstream 凭据、Worker 管理 token 和 Core 保留字段由受信侧管理，禁止覆盖。
 
-`Profile.network.allow` 指定额外目标；Bridge 与模型 gateway 自动加入。严格本地模式只接受非回环 IPv4 字面量的 HTTP(S) origin，按目标 IP 和端口放行。API 模式由部署提供出站策略，只有声明并落实该能力的 Provider 才接收显式 allowlist。Gitea 同一端点的 REST 操作仍受该账户的 upstream ACL 约束，不提供 Git-only 路径限制。此能力需要修改当前只允许 Bridge 与 gateway 的网络规则。[当前网络隔离](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/runtime/docker-bot-network.js)
+`Profile.network.allow` 指定额外目标；Bridge 与模型 gateway 自动加入。严格本地模式只接受非回环 IPv4 字面量的 HTTP(S) origin，按目标 IP 和端口放行。API 模式由部署提供出站策略，只有声明并落实该能力的 Provider 才接收显式 allowlist。Gitea 同一端点的 REST 操作仍受该账户的 upstream ACL 约束，不提供 Git-only 路径限制。此能力需要修改当前只允许 Bridge 与 gateway 的网络规则。[当前网络隔离](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/runtime/docker-bot-network.js)
 
 #### Core 启动提示与 Service 发现
 
 Core 统一装配普通 Agent 的初始 system prompt。开头介绍隔离 Sandbox 和 `swarm` CLI，随后在 `<tools>` 中列出四项原生工具，并在 `<services>` 中列出已注册且当前 Profile 获准调用的操作。目录使用与 `swarm service list` 相同的权限过滤，显示 Service 用途、操作命令和简短说明。详细参数通过操作命令的 `--help` 或 `swarm service view <id>` 查阅。Bridge 调用仍按可信身份与当前权限校验。普通启动不注入 Pi 开发文档目录。
 
-`Profile.prompt` 可选，默认留空。Harness 需要角色或协作说明时，Core 将其追加为 `<added_system_prompt>`。项目、Mission 或子任务通过后续 user message 发送。[已确认规范](https://github.com/LuNa-shi/SwarmEnv/issues/202#issuecomment-7163618408)
+`Profile.prompt` 可选，默认留空。Harness 需要角色或协作说明时，Core 将其追加为 `<added_system_prompt>`。项目、Mission 或子任务通过后续 user message 发送。[已确认规范](https://github.com/LuNa-shi/anyswarm/issues/202#issuecomment-7163618408)
 
 ### 6.2 Service 注册与可信调用
 
-采用 `ServiceRegistry.registerService({manifest, adapter})` 和 `adapter.invoke(request)`。注册表装配、操作发现与 Bash 入口沿用现有结构。HTTP 接入遵循同一个 ServiceAdapter 合同，由 Harness 选择和配置具体实现。新通用 manifest 的合同版本在附录 A 标为 `2`：保留操作名、schema、help、side\_effect、idempotent 与错误定义，将旧 `bound / recovery` audience 和 Task/Execution 上下文校验交还 TaskPool 兼容适配。旧 v1 manifest 必须显式转换，不能静默忽略领域授权。[Registry](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/sdk/service-registry.js) · [manifest](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/sdk/service-manifest.js)
+采用 `ServiceRegistry.registerService({manifest, adapter})` 和 `adapter.invoke(request)`。注册表装配、操作发现与 Bash 入口沿用现有结构。HTTP 接入遵循同一个 ServiceAdapter 合同，由 Harness 选择和配置具体实现。新通用 manifest 的合同版本在附录 A 标为 `2`：保留操作名、schema、help、side\_effect、idempotent 与错误定义，将旧 `bound / recovery` audience 和 Task/Execution 上下文校验交还 TaskPool 兼容适配。旧 v1 manifest 必须显式转换，不能静默忽略领域授权。[Registry](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/sdk/service-registry.js) · [manifest](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/sdk/service-manifest.js)
 
 标准调用顺序：
 
@@ -257,7 +257,7 @@ Core 统一装配普通 Agent 的初始 system prompt。开头介绍隔离 Sandb
 4. Bridge 生成 caller；Registry 完整转发到 adapter。HTTP adapter 通过受信连接传递等价上下文。
 5. Service 检查记录归属、业务状态、事务与重试，返回结果；Registry 校验输出合同并将违规报告为 Service 错误。
 
-`caller` 包含 runtimeId、agentId、profile，以及当前 Service 的 binding。bindings 是宿主预置的身份引用；Bridge 只传当前 Service 对应的一个引用，不能把其他 Service 的凭据一起暴露。输入 JSON 和 envelope 中的同名字段都不能覆盖 caller。旧 Registry 和 HTTP adapter 会重新组装请求，所以 caller 的迁移必须覆盖整条链路。[当前 adapter](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/sdk/service-adapter.js)
+`caller` 包含 runtimeId、agentId、profile，以及当前 Service 的 binding。bindings 是宿主预置的身份引用；Bridge 只传当前 Service 对应的一个引用，不能把其他 Service 的凭据一起暴露。输入 JSON 和 envelope 中的同名字段都不能覆盖 caller。旧 Registry 和 HTTP adapter 会重新组装请求，所以 caller 的迁移必须覆盖整条链路。[当前 adapter](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/sdk/service-adapter.js)
 
 读操作可在其合同允许时重试；写操作的业务幂等由 Service 自己实现。schema 校验失败发生在调用前；输出校验失败可能发生在业务写入后，必须保留 operation\_id，不能因返回格式不符自动重做写操作。
 
@@ -331,7 +331,7 @@ collect 在分配资源前登记并在 Agent 生命周期内固定，所有 stop
 
 includeGit 与 paths 的组合应得到可解释的归档清单；超限或文件缺失明确报告，不截断后宣称成功。导出在 Agent 进程停止后由仍存活的 Worker 执行，结果写到本次 outputDir 的 Agent 子目录。启动凭据置于进程环境或受信位置，不作为普通 FileTree 内容 混入 workDir；Agent 自行写入工作目录的内容仍属于其文件，不能声称归档会自动识别并删除所有秘密。
 
-现有 Workspace snapshot 排除 `.git`，要求 ACTIVE Execution，并有限额；新的 Agent 收尾导出必须有独立的 Agent 资源授权，支持 closing 状态。[当前 snapshot](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/scripts/sandbox-project.mjs)
+现有 Workspace snapshot 排除 `.git`，要求 ACTIVE Execution，并有限额；新的 Agent 收尾导出必须有独立的 Agent 资源授权，支持 closing 状态。[当前 snapshot](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/scripts/sandbox-project.mjs)
 
 ## 8. 停止、关闭与记录
 
@@ -353,7 +353,7 @@ collect.required 表示 Harness 在启动前声明“这些成果必须保存”
 
 已推送到共享 Git、已写入公共 Service 的数据按 Harness 的保留政策处理。本节主要解决仍在 Agent 私有目录中的成果。可选采集失败会保留错误记录，并允许继续销毁；若连 Agent 是否已停止都无法确认，则记录 execution=unknown，不能按“已停止”释放领域工作。
 
-当前 kill、session.stop 和 manager.stopAgent 会分别触发删除或释放 Worker 连接。迁移时将这些动作拆开，由 Runtime 唯一组织停执行、导出、销毁，防止外层采集之前底层已删除资源。[adapter 停止](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/agent/opensandbox-agent-adapter.js) · [manager 停止](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/runtime/opensandbox-manager.js)
+当前 kill、session.stop 和 manager.stopAgent 会分别触发删除或释放 Worker 连接。迁移时将这些动作拆开，由 Runtime 唯一组织停执行、导出、销毁，防止外层采集之前底层已删除资源。[adapter 停止](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/agent/opensandbox-agent-adapter.js) · [manager 停止](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/runtime/opensandbox-manager.js)
 
 ### 8.2 有期限的 close
 
@@ -382,7 +382,7 @@ ResourceError 在已创建身份时提供 runtimeId/agentId/requestId，并尽�
 
 ## 9. 实现迁移与证据
 
-固定核查基线：murm `fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e`；Pi 1.3.0 / `71023aec1546d6d677a65669c5665c0927ce0dd0`。这里说明可复用部分和必须迁移的行为，不表示新 API 已存在。
+固定核查基线：AnySwarm `fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e`；Pi 1.3.0 / `71023aec1546d6d677a65669c5665c0927ce0dd0`。这里说明可复用部分和必须迁移的行为，不表示新 API 已存在。
 
 | 当前模块 | 迁移目标 | 重点约束 |
 | --- | --- | --- |
@@ -397,7 +397,7 @@ ResourceError 在已创建身份时提供 runtimeId/agentId/requestId，并尽�
 | Task loop / controller / notification / watchdog | TaskPool Harness | 选工、续轮、stall 判断与 Task 完成规则不进入 Core |
 | kill / session.stop / stopAgent | 统一 stop/close | 停执行、导出、销毁拆开；删除只有一个组织入口 |
 
-源码入口：[Runtime](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/runtime/runtime.js)、[模型访问](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/agent/bot-model-access.js)、[Service Bridge](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/agent/services-bridge.js)、[Profile](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/agent/capability-profile.js)。
+源码入口：[Runtime](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/runtime/runtime.js)、[模型访问](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/agent/bot-model-access.js)、[Service Bridge](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/agent/services-bridge.js)、[Profile](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/agent/capability-profile.js)。
 
 ## 10. 验收与待确认项
 

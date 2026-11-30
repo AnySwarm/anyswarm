@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import type { createSubagentsHarness } from '../examples/subagents/business.js';
 import { resolveSubagentsEnvironment } from './local-environment.js';
-import { loadMurmConfig } from '../src/core/sandbox/sandbox-connection.js';
+import { loadAnySwarmConfig } from '../src/core/sandbox/sandbox-connection.js';
 import { workerImageFor } from '../src/core/worker-image.js';
 
 const execute = promisify(execFile);
@@ -26,7 +26,7 @@ export interface SubagentsProjectOptions {
 export type LocalProjectConfig = Parameters<typeof createSubagentsHarness>[0];
 
 export async function loadLocalProjectConfig(filename: string): Promise<LocalProjectConfig> {
-  return await loadMurmConfig(filename) as LocalProjectConfig;
+  return await loadAnySwarmConfig(filename) as LocalProjectConfig;
 }
 
 async function exists(filename: string) {
@@ -37,10 +37,10 @@ async function exists(filename: string) {
 function environment(options: SubagentsProjectOptions) {
   const fields = {
 
-    MURM_SUBAGENTS_MODEL_URL: '',
-    MURM_SUBAGENTS_MODEL_TOKEN: '',
+    ANYSWARM_SUBAGENTS_MODEL_URL: '',
+    ANYSWARM_SUBAGENTS_MODEL_TOKEN: '',
   };
-  return '# Set your Responses endpoint and credentials, then run murm in this directory.\n' +
+  return '# Set your Responses endpoint and credentials, then run anyswarm in this directory.\n' +
     Object.entries(fields).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}=${JSON.stringify(value)}`).join('\n') + '\n';
 }
 
@@ -51,17 +51,17 @@ export async function prepareSubagentsProject(options: SubagentsProjectOptions) 
   const preservedFiles: string[] = [];
   options.signal?.throwIfAborted();
   await mkdir(directory, { recursive: true });
-  const lock = join(directory, '.murm-setup.lock');
+  const lock = join(directory, '.anyswarm-setup.lock');
   try { await mkdir(lock); }
   catch (error: any) {
-    if (error.code === 'EEXIST') throw Object.assign(new Error('Another murm init owns this directory. Wait for it to finish, or remove .murm-setup.lock after confirming its process has stopped.'), { code: 'SETUP_BUSY', directory });
+    if (error.code === 'EEXIST') throw Object.assign(new Error('Another anyswarm init owns this directory. Wait for it to finish, or remove .anyswarm-setup.lock after confirming its process has stopped.'), { code: 'SETUP_BUSY', directory });
     throw error;
   }
   let temporary: string | undefined;
   try {
     await writeFile(join(lock, 'owner.json'), JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }));
     const metadata = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8'));
-    temporary = await mkdtemp(join(tmpdir(), 'murm-template-'));
+    temporary = await mkdtemp(join(tmpdir(), 'anyswarm-template-'));
     let archive = options.packageArchive && resolve(options.packageArchive);
     if (!archive) {
       const packed = await execute('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', temporary], {
@@ -79,12 +79,12 @@ export async function prepareSubagentsProject(options: SubagentsProjectOptions) 
       options.signal?.throwIfAborted();
       throw Object.assign(new Error('The candidate archive must contain a valid package/package.json.'), { code: 'PACKAGE_ARCHIVE_INVALID', cause: error });
     }
-    if (archiveMetadata.name !== '@luna-shi/murm' || archiveMetadata.version !== metadata.version) {
+    if (archiveMetadata.name !== '@luna-shi/anyswarm' || archiveMetadata.version !== metadata.version) {
       throw Object.assign(new Error('The candidate archive identity must match this setup package.'), { code: 'PACKAGE_IDENTITY_MISMATCH' });
     }
     const archiveSha256 = createHash('sha256').update(await readFile(archive)).digest('hex');
     const archiveName = `core-${archiveSha256}.tgz`;
-    const privateDirectory = join(directory, '.murm');
+    const privateDirectory = join(directory, '.anyswarm');
     await mkdir(privateDirectory, { recursive: true });
     const destinationArchive = join(privateDirectory, archiveName);
     if (!(await exists(destinationArchive))) {
@@ -108,9 +108,9 @@ export async function prepareSubagentsProject(options: SubagentsProjectOptions) 
         preservedFiles.push(filename);
       }
     }
-    await create('package.json', JSON.stringify({ name: 'my-murm', version: '1.0.0', private: true, type: 'module',
-      scripts: { start: 'murm', doctor: 'murm doctor --config config.js' },
-      dependencies: { '@luna-shi/murm': `file:.murm/${archiveName}` },
+    await create('package.json', JSON.stringify({ name: 'my-anyswarm', version: '1.0.0', private: true, type: 'module',
+      scripts: { start: 'anyswarm', doctor: 'anyswarm doctor --config config.js' },
+      dependencies: { '@luna-shi/anyswarm': `file:.anyswarm/${archiveName}` },
     }, null, 2) + '\n');
     const projectPackage = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'));
     if (projectPackage.type !== 'module') throw Object.assign(new Error('The target package.json must declare type "module" for this Subagents project.'), { code: 'PROJECT_PACKAGE_INCOMPATIBLE' });
@@ -124,9 +124,9 @@ export async function prepareSubagentsProject(options: SubagentsProjectOptions) 
       await create(filename, await readFile(join(packageRoot, 'scripts/local-setup/templates', filename), 'utf8'));
     }
     await create('.env', environment(options), 0o600);
-    await create('.gitignore', 'node_modules/\n.env\n.murm/\n.murm-setup.lock/\nsubagents-runs/\n');
+    await create('.gitignore', 'node_modules/\n.env\n.anyswarm/\n.anyswarm-setup.lock/\nsubagents-runs/\n');
 
-    const installedMetadata = join(directory, 'node_modules/@luna-shi/murm/package.json');
+    const installedMetadata = join(directory, 'node_modules/@luna-shi/anyswarm/package.json');
     const installedRecord = join(privateDirectory, 'installed.json');
     let installed = false;
     const record = await readFile(installedRecord, 'utf8').then(JSON.parse).catch(() => undefined);
@@ -135,7 +135,7 @@ export async function prepareSubagentsProject(options: SubagentsProjectOptions) 
         cwd: directory, signal: options.signal, timeout: 120_000, maxBuffer: 8 * 1024 * 1024,
       });
       const candidate = JSON.parse(await readFile(installedMetadata, 'utf8'));
-      if (candidate.name !== '@luna-shi/murm' || candidate.version !== metadata.version) throw Object.assign(new Error('Installed package identity does not match the setup package.'), { code: 'PACKAGE_IDENTITY_MISMATCH' });
+      if (candidate.name !== '@luna-shi/anyswarm' || candidate.version !== metadata.version) throw Object.assign(new Error('Installed package identity does not match the setup package.'), { code: 'PACKAGE_IDENTITY_MISMATCH' });
       const nextRecord = `${installedRecord}.${randomUUID()}`;
       await writeFile(nextRecord, JSON.stringify({ archiveSha256, version: candidate.version }) + '\n');
       await rename(nextRecord, installedRecord);
@@ -155,7 +155,7 @@ export async function initializeSubagentsProject(directory: string, signal: Abor
   try {
     const config = await resolveSubagentsEnvironment();
     const project = await prepareSubagentsProject({
-      directory, image: config.image ?? workerImageFor(process.env.MURM_EXECUTOR ?? process.env.MURM_SUBAGENTS_EXECUTOR),
+      directory, image: config.image ?? workerImageFor(process.env.ANYSWARM_EXECUTOR ?? process.env.ANYSWARM_SUBAGENTS_EXECUTOR),
       lifecycleBaseUrl: config.lifecycleBaseUrl, publicUrl: config.publicUrl,
       signal,
     });
@@ -163,9 +163,9 @@ export async function initializeSubagentsProject(directory: string, signal: Abor
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     const detail = signal.aborted ? 'Project initialization was interrupted.'
-      : code === 'SETUP_BUSY' ? 'Another murm init owns this directory.'
+      : code === 'SETUP_BUSY' ? 'Another anyswarm init owns this directory.'
       : code === 'PROJECT_PACKAGE_INCOMPATIBLE' ? 'The target package.json must declare type "module".'
-      : 'Could not initialize the Subagents project. Check the target directory and npm access, then rerun murm init.';
+      : 'Could not initialize the Subagents project. Check the target directory and npm access, then rerun anyswarm init.';
     return { command: 'init', ok: false, detail, interrupted: signal.aborted, elapsedMs: Math.round(performance.now() - start) };
   }
 }

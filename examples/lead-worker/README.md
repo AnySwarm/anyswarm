@@ -8,20 +8,20 @@ the Gitea facility and the common OpenSandbox/model infrastructure.
 ## Prepare and configure
 
 Configure the
-common `MURM_MODEL_URL`, `MURM_MODEL_TOKEN`, `MURM_MODEL_PROVIDER`,
-`MURM_MODEL_ID` and optional `MURM_EXECUTOR`. Pi is the default executor;
-Codex requires an explicit model ID. Scoped `MURM_LEAD_WORKER_MODEL_*` and
-`MURM_LEAD_WORKER_EXECUTOR` variables remain fallbacks.
+common `ANYSWARM_MODEL_URL`, `ANYSWARM_MODEL_TOKEN`, `ANYSWARM_MODEL_PROVIDER`,
+`ANYSWARM_MODEL_ID` and optional `ANYSWARM_EXECUTOR`. Pi is the default executor;
+Codex requires an explicit model ID. Scoped `ANYSWARM_LEAD_WORKER_MODEL_*` and
+`ANYSWARM_LEAD_WORKER_EXECUTOR` variables remain fallbacks.
 
 Supply these example dependencies:
 
 | Setting | Purpose |
 | --- | --- |
-| `MURM_LEAD_WORKER_GITEA_ORIGIN` | Gitea origin reachable from the host and Agent network. |
-| `MURM_LEAD_WORKER_GITEA_OWNER` | Owner of the retained per-run repository. |
-| `MURM_LEAD_WORKER_GITEA_ADMIN_TOKEN` | Host credential permitted to create scoped accounts and repositories. |
-| `MURM_LEAD_WORKER_TEAM` | Optional `static` (default) or `dynamic` project team. |
-| `MURM_LEAD_WORKER_CHECKING_IMAGE` | Immutable local Docker image ID for dynamic checking; falls back to the selected Worker image. |
+| `ANYSWARM_LEAD_WORKER_GITEA_ORIGIN` | Gitea origin reachable from the host and Agent network. |
+| `ANYSWARM_LEAD_WORKER_GITEA_OWNER` | Owner of the retained per-run repository. |
+| `ANYSWARM_LEAD_WORKER_GITEA_ADMIN_TOKEN` | Host credential permitted to create scoped accounts and repositories. |
+| `ANYSWARM_LEAD_WORKER_TEAM` | Optional `static` (default) or `dynamic` project team. |
+| `ANYSWARM_LEAD_WORKER_CHECKING_IMAGE` | Immutable local Docker image ID for dynamic checking; falls back to the selected Worker image. |
 
 The Git Profiles require an enforced endpoint allowlist. Use an OpenSandbox
 deployment configured for `dns+nft` and allow the Gitea origin in the platform's
@@ -38,7 +38,7 @@ your Gitea deployment.
 
 ## Run a project
 
-Use Node.js 22.19 or newer on Linux. Set `MURM_ARCHIVE` to the absolute path of
+Use Node.js 22.19 or newer on Linux. Set `ANYSWARM_ARCHIVE` to the absolute path of
 the SDK tarball built from this revision. The published v0.2.0 archive predates
 the project author API used here. See [SDK preparation](../README.md#run-an-example-from-its-directory)
 for the pack command, Sandbox setup and model configuration.
@@ -46,7 +46,7 @@ for the pack command, Sandbox setup and model configuration.
 From this example directory:
 
 ```sh
-npm install --no-save "$MURM_ARCHIVE"
+npm install --no-save "$ANYSWARM_ARCHIVE"
 npm run check
 npm run build
 npm run start -- --cwd /absolute/path/to/project \
@@ -57,14 +57,14 @@ With the CLI installed, the equivalent entry is:
 
 ```sh
 cd my-project
-murm --harness lead-worker --prompt 'Implement the requested change and verify it'
+anyswarm --harness lead-worker --prompt 'Implement the requested change and verify it'
 ```
 
 The directory seeds the team repository and member files; the prompt is the
 Lead's goal. This path creates its own run ID and needs no workload file.
 Dynamic project mode lets the Lead create a checking Service/Profile and change
 member grants through the same Board and Git project. It requires local Docker
-for the example-owned checker containers; default `murm setup` does not deploy
+for the example-owned checker containers; default `anyswarm setup` does not deploy
 Gitea or those application services.
 
 Read the final report for business, export and cleanup status. A failed export

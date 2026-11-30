@@ -3,7 +3,7 @@ import {
   type RuntimeEvent, type ConditionalInputReceipt, type Runtime, type SpawnOptions, type JsonValue,
   type ContextInput, type ContextSendOptions, type SendOptions,
   type ServiceRequest,
-} from '@luna-shi/murm';
+} from '@luna-shi/anyswarm';
 
 type Settled = Extract<RuntimeEvent, { type: 'settled' }>;
 type Exit = Extract<RuntimeEvent, { type: 'exit' }>;

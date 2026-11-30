@@ -7,7 +7,7 @@ Core selects the four native tools read/write/edit/bash. The synthetic namespace
 These are repository-owned texts and deterministic examples, not transcripts of an actual experiment. Synthetic examples use explicit fixture inputs; other blocks preserve literal repository text, including its own placeholders and fallback markers. Complete bodies are shown without truncation. The body hash excludes Markdown framing.
 ## Built-in Services
 
-Body SHA-256: `c480952c3ad90e9295ce1a78f44d30460065cf352b97b36f2a0e2879debc102e`
+Body SHA-256: `9f70a51707410c1a8d0a822a506b3d599fdc774f99dfa5e55ec6e538389881cd`
 
 ````text
 [
@@ -15,7 +15,7 @@ Body SHA-256: `c480952c3ad90e9295ce1a78f44d30460065cf352b97b36f2a0e2879debc102e`
     "name": "service",
     "provider_service": "catalog",
     "provider_version": "builtin-1",
-    "manifest_hash": "804b836fdab0271635e356e1094d1d5e8ddc6d6240cee2b9f9c32abd9aa41cac",
+    "manifest_hash": "5f1bf6f29b1bc78c7945ce8706b1f871566ba17ffa1dc7c924971d7c7a90cce7",
     "help": "swarm service --help",
     "manifest_help": "swarm service view catalog --json",
     "documentation": [],
@@ -85,7 +85,7 @@ Body SHA-256: `c480952c3ad90e9295ce1a78f44d30460065cf352b97b36f2a0e2879debc102e`
 ````
 ## With optional Mathlib Search
 
-Body SHA-256: `eabeb8ce88fcc39531f26ccc6278bf9f3ef880de5ed5953a847b2000d62f2142`
+Body SHA-256: `a9a544674fa5c584f5570f7bc8eb18669345588d445d4218c559916e62db87a9`
 
 ````text
 [
@@ -93,7 +93,7 @@ Body SHA-256: `eabeb8ce88fcc39531f26ccc6278bf9f3ef880de5ed5953a847b2000d62f2142`
     "name": "service",
     "provider_service": "catalog",
     "provider_version": "builtin-1",
-    "manifest_hash": "804b836fdab0271635e356e1094d1d5e8ddc6d6240cee2b9f9c32abd9aa41cac",
+    "manifest_hash": "5f1bf6f29b1bc78c7945ce8706b1f871566ba17ffa1dc7c924971d7c7a90cce7",
     "help": "swarm service --help",
     "manifest_help": "swarm service view catalog --json",
     "documentation": [],

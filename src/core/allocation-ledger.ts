@@ -122,7 +122,7 @@ function decode<T>(row: unknown): T | undefined {
 function currentHostIdentity() {
   // The Runtime Pod gets its node name from Kubernetes' downward API. A
   // recreated Pod can differ in hostname while retaining the same node boot.
-  const node = process.env.MURM_RUNTIME_NODE_NAME;
+  const node = process.env.ANYSWARM_RUNTIME_NODE_NAME;
   const identities = [node ? 'kubernetes' : 'host', node || hostname()];
   try { identities.push(readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()); }
   catch { throw fault('NOT_ALLOWED', 'Durable Runtime requires the Linux kernel boot identity'); }

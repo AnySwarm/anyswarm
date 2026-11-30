@@ -17,11 +17,11 @@ import { ownedContainers } from './fixtures/core-runtime-containers.js';
 
 const execute = promisify(execFile);
 test('actual single Agensh peer uses trusted Services, native Git and one persistent Session, then exports private work', {
-  skip: process.env.MURM_PEERMESH_PEER_REAL_TEST !== '1' && 'Two independent exact-pin reviews required before owned local facilities or Agent start', timeout: 420_000,
+  skip: process.env.ANYSWARM_PEERMESH_PEER_REAL_TEST !== '1' && 'Two independent exact-pin reviews required before owned local facilities or Agent start', timeout: 420_000,
 }, async () => {
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.ok(typeof image === 'string' && image.length > 0, 'Pinned agent image required');
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   const runId = `accept-${randomBytes(6).toString('hex')}`;
   const directory = join(process.cwd(), 'experiments', `agensh-${runId}`); await mkdir(directory, { recursive: true, mode: 0o700 });
   const report = { schemaVersion: 1, failure: true, image, limits: { setupMs: 180_000, workMs: 120_000, cleanupMs: 80_000, arrivals: 4, agents: 1 }, businessFailure: null, cleanupFailure: null };
@@ -48,8 +48,8 @@ test('actual single Agensh peer uses trusted Services, native Git and one persis
     work = createWorkGate(120_000, 'ACTUAL_PEER_WORK_EXPIRED', cleanup);
     upstream = await createPeerUpstream({ deniedOrigin: `http://${host}:${deniedServer.address().port}`, onFailure: () => work.abort() }); upstream.start();
     harness = await work.create(() => createPeerMeshHarness({ ...configuration, signal: work.signal, runId, image, outputDir: join(directory, 'core'), model: 'default', exportLimit: 8 * 1024 ** 2,
-      ...runtimeSettings({ sandbox: { lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-        apiKey: process.env.MURM_CORE_TEST_API_KEY, commandTimeoutMs: 20_000, resourceLimits: { cpu: '1', memory: '1Gi' } },
+      ...runtimeSettings({ sandbox: { lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+        apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY, commandTimeoutMs: 20_000, resourceLimits: { cpu: '1', memory: '1Gi' } },
         bridge: { host: '0.0.0.0', publicUrl: `http://${host}:{port}` }, modelGateway: { host: '0.0.0.0', advertiseHost: host, requestTimeoutMs: 80_000, maxOutputTokens: 128 },
         models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: upstream.url, headers: {} } } },
         isolation: { network: 'api' } }) }));

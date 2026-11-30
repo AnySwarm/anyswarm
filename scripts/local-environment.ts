@@ -14,7 +14,7 @@ const execute = promisify(execFile);
 export const localProviderImage = 'opensandbox/server:release-1.2.1@sha256:07f9b39adb8cadf68357dd1b86367068210e960fc4cb50e11b75176387557ea7';
 export const localExecdImage = 'opensandbox/execd:release-1.2.1@sha256:6b12d17844ac7167271488302c71934e47f76abb9ddab19ec8529bd1c1c56b23';
 export const localEgressImage = 'opensandbox/egress:release-1.2.1@sha256:84b98d3b5989a87389c977f6433f8cd3c7998d03aa15aaae41ebcb15b7eb8000';
-const profileVersion = 'murm-local-linux-sdk-v3';
+const profileVersion = 'anyswarm-local-linux-sdk-v3';
 const sourceRoot = fileURLToPath(new URL('../', import.meta.url));
 const root = sourceRoot.endsWith('/dist/') ? fileURLToPath(new URL('../../', import.meta.url)) : sourceRoot;
 
@@ -91,7 +91,7 @@ async function dockerInstallRemedy(): Promise<string> {
   };
   return (install ? `Run:\n  ${commands[install]} && sudo systemctl enable --now docker.service\n` :
     'Install Docker Engine for this distribution from https://docs.docker.com/engine/install/\n') +
-    'Confirm docker info works as your login user, then rerun the same murm setup command.';
+    'Confirm docker info works as your login user, then rerun the same anyswarm setup command.';
 }
 
 export async function resolveLocalDocker() {
@@ -115,7 +115,7 @@ export async function checkLocalDocker() {
     const missing = (error as NodeJS.ErrnoException).code === 'ENOENT' &&
       (error as NodeJS.ErrnoException).syscall === 'spawn docker';
     const remedy = missing ? await dockerInstallRemedy() :
-      'Run docker context show and docker info. Start the selected engine or use an authorized local Docker context. For a socket permission error, ask the host administrator to grant access and sign in again after any group change. Then rerun the same murm setup command.';
+      'Run docker context show and docker info. Start the selected engine or use an authorized local Docker context. For a socket permission error, ask the host administrator to grant access and sign in again after any group change. Then rerun the same anyswarm setup command.';
     return { diagnostic: check('host.docker-engine', false, 'Could not access a Linux Docker Engine through the selected local Unix Docker context.', remedy) };
   }
 }
@@ -135,8 +135,8 @@ function lifecycleUrl(config: LocalEnvironmentConfig) {
 async function inspectProvider(config: LocalEnvironmentConfig): Promise<ProviderInfo | undefined> {
   const url = lifecycleUrl(config);
   if (!url) return;
-  const rows: ProviderInfo[] = JSON.parse(await run('docker', ['inspect', `murm-opensandbox-${url.port || 80}`]).catch(() => '[]'));
-  return rows.find(row => row.State.Running && row.Config.Labels?.['org.murm.setup.profile'] === profileVersion);
+  const rows: ProviderInfo[] = JSON.parse(await run('docker', ['inspect', `anyswarm-opensandbox-${url.port || 80}`]).catch(() => '[]'));
+  return rows.find(row => row.State.Running && row.Config.Labels?.['org.anyswarm.setup.profile'] === profileVersion);
 }
 
 async function providerHealthy(config: LocalEnvironmentConfig, authenticated: boolean): Promise<boolean> {
@@ -170,10 +170,10 @@ export async function checkLocalProvider(config: LocalEnvironmentConfig, { requi
   const [healthy, denied] = await Promise.all([providerHealthy(config, true), requireAuth ? providerHealthy(config, false) : true]);
   return [
     check('provider.health', healthy, healthy ? 'OpenSandbox lifecycle listing is reachable with the configured credentials.' : 'OpenSandbox lifecycle listing failed.',
-      'Check MURM_LIFECYCLE_URL (or sandbox.lifecycleBaseUrl in --config), TLS trust, and the lifecycle API key. Rerun the same command.'),
+      'Check ANYSWARM_LIFECYCLE_URL (or sandbox.lifecycleBaseUrl in --config), TLS trust, and the lifecycle API key. Rerun the same command.'),
     ...(requireAuth ? [check('provider.authentication', denied && !!config.apiKey,
       denied && config.apiKey ? 'Lifecycle rejects requests without the configured API key.' : 'Lifecycle authentication could not be confirmed.',
-      'Configure a lifecycle API key on OpenSandbox and pass it through trusted murm configuration.')] : []),
+      'Configure a lifecycle API key on OpenSandbox and pass it through trusted anyswarm configuration.')] : []),
   ];
 }
 
@@ -181,7 +181,7 @@ async function withProviderLock<T>(config: LocalEnvironmentConfig, action: () =>
   const url = lifecycleUrl(config);
   if (!url) throw Object.assign(new Error('Local loopback OpenSandbox /v1 URL required'), { code: 'PROVIDER_CONFIGURATION_INVALID' });
   signal?.throwIfAborted();
-  const directory = join(homedir(), '.cache/murm/opensandbox');
+  const directory = join(homedir(), '.cache/anyswarm/opensandbox');
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const child = spawn('flock', ['--exclusive', '--timeout', '180', join(directory, `port-${url.port || 80}.lock`),
     process.execPath, '-e', 'console.log("locked"); process.stdin.resume()'],
@@ -230,7 +230,7 @@ async function prepareProviderImage(image: string, code: string, signal?: AbortS
     await run('docker', ['image', 'inspect', image], signal);
   } catch {
     signal?.throwIfAborted();
-    console.error(`murm setup: pulling ${image}`);
+    console.error(`anyswarm setup: pulling ${image}`);
     try {
       await run('docker', ['pull', image], signal);
     } catch {
@@ -263,8 +263,8 @@ async function ensureLocalProviderLocked(config: LocalEnvironmentConfig, { signa
   }
   if (existing) throw Object.assign(new Error('The pinned OpenSandbox provider exists but its lifecycle API is unavailable or unauthorized'), { code: 'PROVIDER_UNHEALTHY' });
   const token = randomUUID();
-  const stateDir = join(homedir(), '.cache/murm/opensandbox', token);
-  const name = `murm-opensandbox-${url.port || 80}`;
+  const stateDir = join(homedir(), '.cache/anyswarm/opensandbox', token);
+  const name = `anyswarm-opensandbox-${url.port || 80}`;
   const recipe = (await readFile(join(root, 'deploy/opensandbox/config.toml'), 'utf8')).replace('port = 8080',
     `port = ${Number(url.port || 80)}\napi_key = ${JSON.stringify(config.apiKey)}`);
   try {
@@ -280,13 +280,13 @@ async function ensureLocalProviderLocked(config: LocalEnvironmentConfig, { signa
   const handle: LocalProviderHandle = { config, created: false, id: name, images: { server: '', execd: '', egress: '' },
     retain: async () => {
       const current: ProviderInfo = JSON.parse(await run('docker', ['inspect', name]))[0];
-      if (current.Id !== id || current.Config.Labels?.['org.murm.setup.owner'] !== token) throw new Error('Provider ownership changed');
+      if (current.Id !== id || current.Config.Labels?.['org.anyswarm.setup.owner'] !== token) throw new Error('Provider ownership changed');
       await writeFile(join(stateDir, 'adopted'), '', { mode: 0o600 });
     },
     cleanup: async () => {
       try {
         const current: ProviderInfo = JSON.parse(await run('docker', ['inspect', name]))[0];
-        if (current.Config.Labels?.['org.murm.setup.owner'] !== token) {
+        if (current.Config.Labels?.['org.anyswarm.setup.owner'] !== token) {
           await rm(stateDir, { recursive: true, force: true });
           return { status: 'complete', id: id || name };
         }
@@ -307,7 +307,7 @@ async function ensureLocalProviderLocked(config: LocalEnvironmentConfig, { signa
         await rm(stateDir, { recursive: true, force: true });
         return { status: 'complete', id: current.Id };
       } catch {
-        const live = await run('docker', ['ps', '-a', '--no-trunc', '--filter', `label=org.murm.setup.owner=${token}`, '--format', '{{.ID}}']).catch(() => 'unknown');
+        const live = await run('docker', ['ps', '-a', '--no-trunc', '--filter', `label=org.anyswarm.setup.owner=${token}`, '--format', '{{.ID}}']).catch(() => 'unknown');
         if (live) return { status: 'pending', id: id || name };
         await rm(stateDir, { recursive: true, force: true }).catch(() => {});
         return { status: 'complete', id: id || name };
@@ -319,13 +319,13 @@ async function ensureLocalProviderLocked(config: LocalEnvironmentConfig, { signa
     await prepareProviderImage(localEgressImage, 'PROVIDER_EGRESS_PULL_FAILED', signal);
     await prepareProviderImage(localProviderImage, 'PROVIDER_SERVER_PULL_FAILED', signal);
     try {
-      id = await run('docker', ['run', '-d', '--name', name, '--network', 'host', '--restart', 'unless-stopped', '--label', `org.murm.setup.profile=${profileVersion}`, '--label', `org.murm.setup.owner=${token}`, '--label', `org.murm.setup.state=${stateDir}`, '-v', `${socket}:/var/run/docker.sock`, '-v', `${join(stateDir, 'config.toml')}:/config/config.toml:ro`, '-v', `${join(stateDir, 'data')}:/root/.opensandbox`, localProviderImage, '--config', '/config/config.toml'], signal);
+      id = await run('docker', ['run', '-d', '--name', name, '--network', 'host', '--restart', 'unless-stopped', '--label', `org.anyswarm.setup.profile=${profileVersion}`, '--label', `org.anyswarm.setup.owner=${token}`, '--label', `org.anyswarm.setup.state=${stateDir}`, '-v', `${socket}:/var/run/docker.sock`, '-v', `${join(stateDir, 'config.toml')}:/config/config.toml:ro`, '-v', `${join(stateDir, 'data')}:/root/.opensandbox`, localProviderImage, '--config', '/config/config.toml'], signal);
       created = true;
     } catch {
       // Docker atomically reserves the name, allowing simultaneous setup calls to converge.
       const current: ProviderInfo | undefined = JSON.parse(await run('docker', ['inspect', name]).catch(() => '[]'))[0];
-      if (current?.Config.Labels?.['org.murm.setup.owner'] === token) { id = current.Id; created = true; }
-      else if (current?.Config.Labels?.['org.murm.setup.profile'] !== profileVersion) throw Object.assign(new Error('OpenSandbox startup failed or its service name is already occupied'), { code: 'PROVIDER_START_FAILED' });
+      if (current?.Config.Labels?.['org.anyswarm.setup.owner'] === token) { id = current.Id; created = true; }
+      else if (current?.Config.Labels?.['org.anyswarm.setup.profile'] !== profileVersion) throw Object.assign(new Error('OpenSandbox startup failed or its service name is already occupied'), { code: 'PROVIDER_START_FAILED' });
     }
     for (let attempt = 0; attempt < 60; attempt++) {
       signal?.throwIfAborted();
@@ -347,8 +347,8 @@ async function ensureLocalProviderLocked(config: LocalEnvironmentConfig, { signa
   }
 
   async function reuse(provider: ProviderInfo): Promise<LocalProviderHandle> {
-    const path = provider.Config.Labels?.['org.murm.setup.state'];
-    if (provider.Config.Labels?.['org.murm.setup.profile'] === profileVersion && path?.startsWith(join(homedir(), '.cache/murm/opensandbox/'))) await writeFile(join(path, 'adopted'), '', { mode: 0o600 });
+    const path = provider.Config.Labels?.['org.anyswarm.setup.state'];
+    if (provider.Config.Labels?.['org.anyswarm.setup.profile'] === profileVersion && path?.startsWith(join(homedir(), '.cache/anyswarm/opensandbox/'))) await writeFile(join(path, 'adopted'), '', { mode: 0o600 });
     return { config: { ...config, egressMode: 'dns+nft' }, id: provider.Id, images: await imageIds(provider), created: false, retain: async () => {
       const current = await inspectProvider(config);
       if (current?.Id !== provider.Id) throw new Error('Provider identity changed');

@@ -1,6 +1,6 @@
-# murm glossary
+# AnySwarm glossary
 
-These terms describe the current implementation. Read [How murm works](docs/en/concepts.md) for the relationships and the [implementation manual](docs/architecture/INDEX.md) for exact behavior. TaskPool terms apply to that Harness and its domain Services; they are not prerequisites for using the Core SDK.
+These terms describe the current implementation. Read [How AnySwarm works](docs/en/concepts.md) for the relationships and the [implementation manual](docs/architecture/INDEX.md) for exact behavior. TaskPool terms apply to that Harness and its domain Services; they are not prerequisites for using the Core SDK.
 
 ## Core and SDK
 
@@ -9,7 +9,7 @@ These terms describe the current implementation. Read [How murm works](docs/en/c
 | **Harness** | The host application that composes Profiles, Services and a collaboration policy. It chooses when to create Agents, route work, check results and finish. |
 | **HarnessContext** | The SDK-supplied argument to `Harness.run`. It carries captured input, the Run signal, and the registration callbacks for business input, observations and questions. |
 | **HarnessSession** | The public handle for one foreground Harness Run. SDK and RPC clients share its admission, member controls, questions, live state and completion. |
-| **Core** | The reusable library exposed through the `@luna-shi/murm` package. Its root entry provides Sandbox and Runtime creation, Service author APIs and public types. |
+| **Core** | The reusable library exposed through the `@luna-shi/anyswarm` package. Its root entry provides Sandbox and Runtime creation, Service author APIs and public types. |
 | **Runtime** | One live Core instance managing its Agents, capacity, authenticated Service access, input delivery, observation and cleanup. |
 | **Run** | One execution of a Harness, identified by the HarnessSession’s `runId`. It can use zero or more Runtimes, each with its own identity. |
 | **Agent** | A Runtime-owned execution identity with its own Sandbox, working directory and Session. A settled Agent can receive another input. |
@@ -17,7 +17,7 @@ These terms describe the current implementation. Read [How murm works](docs/en/c
 | **Backend** | The execution and resource integration used by the Runtime. The Runtime resolves the executor during assembly and uses a Sandbox Provider to allocate and control Agent resources. |
 | **Executor** | The Agent implementation running inside the Sandbox: a supported Pi or Codex version, or an image-installed adapter. Capabilities such as context fork differ between executors. |
 | **Sandbox** | An Agent's isolated execution environment. The public `createSandbox` factory registers reusable OpenSandbox connection settings or a trusted Provider implementation. |
-| **Worker** | The container image and guest-side programs that implement the murm execution protocol, tools and selected executor. |
+| **Worker** | The container image and guest-side programs that implement the AnySwarm execution protocol, tools and selected executor. |
 | **Sandbox Provider** | Trusted integration implementing Sandbox readiness, allocation, Worker transport, file transfer and cleanup. The default Provider connects through the OpenSandbox API. |
 | **Slot** | One unit of a Runtime's configured Agent capacity. An idle or settled Agent still occupies it; confirmed cleanup releases it. |
 | **Session** | An Agent's conversation and executor context retained across input turns. A Session is distinct from the current execution activity. |

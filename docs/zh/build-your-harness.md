@@ -7,13 +7,13 @@ order: 10
 
 > **新手提示**：如果你想先用一个更轻量的双 Agent 交互交接示例熟悉 `Harness` 接口与项目初始化，请先看上一篇 **[搭建第一个 SDK Harness](first-harness.md)**。
 
-前面六章把 `murm` 的六个核心构件拆开讲透了。这一章我们把它们全部拼起来，从零搭建一套**真正的多智能体 Swarm** —— **并行调研与综合 Swarm（Research Swarm）**：
+前面六章把 `anyswarm` 的六个核心构件拆开讲透了。这一章我们把它们全部拼起来，从零搭建一套**真正的多智能体 Swarm** —— **并行调研与综合 Swarm（Research Swarm）**：
 
 - **3 名并行研究员（`researcher`）**：运行在各自隔离的只读沙箱里，同时探索同一个问题，通过共享黑板 Service 发布发现、检索队友进展并显式引用已有条目。
 - **两轮自主协同**：第 1 轮各自并行探索并上板；第 2 轮大家在保留原会话记忆的前提下，主动查看队友的发现、补充盲区或提出反驳。
 - **1 名综合员（`synthesizer`）**：仅拥有黑板只读权与本地文件写权限，在所有研究员完成后汇聚集体发现，产出 `report.md` 并由 `Profile.collect` 自动导出。
 
-只要完成[快速上手](quickstart.md)中的安装、`murm setup` 和模型配置即可运行本示例（零外部数据库或 Git 依赖）。正文展示拆解后的关键片段，完整可运行代码折叠在文末。
+只要完成[快速上手](quickstart.md)中的安装、`anyswarm setup` 和模型配置即可运行本示例（零外部数据库或 Git 依赖）。正文展示拆解后的关键片段，完整可运行代码折叠在文末。
 
 ## 第 1 步：用普通 TypeScript 写共享黑板类（`board.ts`）
 
@@ -63,7 +63,7 @@ export class FindingsBoard {
 
 ```ts
 // board-service.ts —— 只负责 Manifest 声明与操作分发
-import { createInProcessAdapter, type JsonValue, type ServiceRegistration } from '@luna-shi/murm';
+import { createInProcessAdapter, type JsonValue, type ServiceRegistration } from '@luna-shi/anyswarm';
 import { FindingsBoard } from './board.js';
 
 export function createBoardRegistration(board: FindingsBoard): ServiceRegistration {
@@ -125,7 +125,7 @@ export function createBoardRegistration(board: FindingsBoard): ServiceRegistrati
 把前面注册好的 `board` Service 和两个权限分明的角色交给 `createRuntime()`：
 
 ```ts
-// 1. 直接复用 murm setup 保存的 OpenSandbox 连接，并读取可选回调与镜像配置
+// 1. 直接复用 anyswarm setup 保存的 OpenSandbox 连接，并读取可选回调与镜像配置
 const conn = resolveSandboxConnection();
 const sandbox = createSandbox();
 
@@ -137,13 +137,13 @@ services.registerService(createBoardRegistration(board));
 // 3. 启动 Runtime，并为两种角色划分最小权限
 const runtime = await createRuntime({
   sandbox,
-  executor: process.env.MURM_EXECUTOR === 'codex' ? 'codex' : 'pi',
+  executor: process.env.ANYSWARM_EXECUTOR === 'codex' ? 'codex' : 'pi',
   ...(conn.publicUrl
     ? { connection: { publicUrl: conn.publicUrl } }
     : conn.advertiseHost
       ? { connection: { advertiseHost: conn.advertiseHost } }
       : {}),
-  models: { /* 读取 MURM_MODEL_URL / MURM_MODEL_TOKEN，见文末完整代码 */ },
+  models: { /* 读取 ANYSWARM_MODEL_URL / ANYSWARM_MODEL_TOKEN，见文末完整代码 */ },
   services,
   profiles: {
     // 3 名并行研究员：只读工作区 + 可向黑板发布和检索
@@ -321,13 +321,13 @@ try {
 
 ```bash
 npx tsx run-swarm.ts
-murm trace --root ./swarm-runs --port 8787 --open
+anyswarm trace --root ./swarm-runs --port 8787 --open
 ```
 
 <details>
 <summary>展开查看完整可运行代码（含完整 JSON Schema 与严格 TypeScript 类型，可直接保存运行）</summary>
 
-初始化项目，再用快速上手中从源码构建的 tarball 安装 `@luna-shi/murm`。请在同一个 shell 中运行，或将 `pack_dir` 设为 tarball 所在目录的绝对路径。
+初始化项目，再用快速上手中从源码构建的 tarball 安装 `@luna-shi/anyswarm`。请在同一个 shell 中运行，或将 `pack_dir` 设为 tarball 所在目录的绝对路径。
 
 ```bash
 mkdir research-swarm && cd research-swarm
@@ -382,7 +382,7 @@ import {
   createInProcessAdapter,
   type JsonValue,
   type ServiceRegistration,
-} from '@luna-shi/murm';
+} from '@luna-shi/anyswarm';
 import { FindingsBoard } from './board.js';
 
 const FINDING_SCHEMA = {
@@ -482,7 +482,7 @@ import {
   createSandbox,
   resolveSandboxConnection,
   type FileTree,
-} from '@luna-shi/murm';
+} from '@luna-shi/anyswarm';
 import { FindingsBoard } from './board.js';
 import { createBoardRegistration } from './board-service.js';
 
@@ -517,12 +517,12 @@ services.registerService(createBoardRegistration(board));
 const conn = resolveSandboxConnection();
 const sandbox = createSandbox();
 
-const modelUrl = process.env.MURM_MODEL_URL;
-if (!modelUrl) throw new Error('请先设置 MURM_MODEL_URL');
+const modelUrl = process.env.ANYSWARM_MODEL_URL;
+if (!modelUrl) throw new Error('请先设置 ANYSWARM_MODEL_URL');
 
 const runtime = await createRuntime({
   sandbox,
-  executor: process.env.MURM_EXECUTOR === 'codex' ? 'codex' : 'pi',
+  executor: process.env.ANYSWARM_EXECUTOR === 'codex' ? 'codex' : 'pi',
   ...(conn.publicUrl
     ? { connection: { publicUrl: conn.publicUrl } }
     : conn.advertiseHost
@@ -530,12 +530,12 @@ const runtime = await createRuntime({
       : {}),
   models: {
     default: {
-      provider: process.env.MURM_MODEL_PROVIDER ?? 'openai',
-      model: process.env.MURM_MODEL_ID ?? 'gpt-5.4',
+      provider: process.env.ANYSWARM_MODEL_PROVIDER ?? 'openai',
+      model: process.env.ANYSWARM_MODEL_ID ?? 'gpt-5.4',
       upstream: {
         url: modelUrl,
-        headers: process.env.MURM_MODEL_TOKEN
-          ? { authorization: `Bearer ${process.env.MURM_MODEL_TOKEN}` }
+        headers: process.env.ANYSWARM_MODEL_TOKEN
+          ? { authorization: `Bearer ${process.env.ANYSWARM_MODEL_TOKEN}` }
           : {},
       },
     },
@@ -739,11 +739,11 @@ try {
 | **实时推送重要消息** | 在 `publish` 后向其他正在忙的研究员调用 `runtime.send(..., { mode: 'steer', wakeIfIdle: false })` | [Subagents](harnesses/subagents.md) · [PeerMesh](harnesses/peermesh.md) |
 | **避免多人改同一任务** | 在黑板上加入带超时回收的独占认领，并在抢到任务后再用 `files.replace({ writable: true })` 解锁写权限 | [TaskPool](harnesses/taskpool.md) |
 | **接入外部验证器或已有 Python 服务** | 保留你已有的 Python / Lean / SQLite 后端，通过 `createHttpJsonAdapter` 挂载成 HTTP Service | [Services 与权限](services.md#3-接入外部-http-service复用-python--go--已有后端) · [Substrate](harnesses/substrate.md) |
-| **打包进统一 CLI** | 参考[搭建第一个 SDK Harness](first-harness.md)，默认导出标准 `Harness` 对象，即可通过 `murm --harness ./my-swarm.mjs --prompt "..."` 运行 | [CLI 参考](reference/cli.md) |
+| **打包进统一 CLI** | 参考[搭建第一个 SDK Harness](first-harness.md)，默认导出标准 `Harness` 对象，即可通过 `anyswarm --harness ./my-swarm.mjs --prompt "..."` 运行 | [CLI 参考](reference/cli.md) |
 
 ### 进阶：封装为标准 Harness 模块供 CLI 与客户端调用
 
-如果想把上面的独立脚本改造成能被 `murm --harness`、进程内 SDK 和 JSONL RPC 统一调用的标准模块，可以参考[搭建第一个 SDK Harness](first-harness.md#编写并运行标准-harness)，改为默认导出一个 `Harness` 对象（包含 `apiVersion: 1`、唯一 `id` 与 `run(context)`）：
+如果想把上面的独立脚本改造成能被 `anyswarm --harness`、进程内 SDK 和 JSONL RPC 统一调用的标准模块，可以参考[搭建第一个 SDK Harness](first-harness.md#编写并运行标准-harness)，改为默认导出一个 `Harness` 对象（包含 `apiVersion: 1`、唯一 `id` 与 `run(context)`）：
 
 - 在调用 `markRunning()` 之前注册可接收的输入处理器及允许的字段/投递模式，快速返回受理结果，并通过 `updateStatus()` 和 `emit()` 持续发布进展；
 - 通过 `context.registerAgentControls({ runtime })` 暴露成员状态与只读查询；如需开放运行中变更成员或配置，注册对应的控制回调，由你的协作调度器确保变更期间不会与业务执行冲突；

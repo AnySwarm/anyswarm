@@ -1,4 +1,4 @@
-import { observeProjectRuntime, projectConfiguration, ProjectPreflightError, type Harness } from '@luna-shi/murm';
+import { observeProjectRuntime, projectConfiguration, ProjectPreflightError, type Harness } from '@luna-shi/anyswarm';
 import { runMessageHandoff } from './handoff.js';
 import { handoffConfig, type HandoffConfig } from './handoff-config.js';
 
@@ -16,7 +16,7 @@ const messages = {
     const { report, submissions } = await runMessageHandoff({ ...config, outputDir: context.outputDir },
       context.signal, undefined, {
         files: context.initial.files, prompt: context.input.prompt,
-        artifact: `murm-message-${context.runId}.txt`, ready: context.markRunning,
+        artifact: `anyswarm-message-${context.runId}.txt`, ready: context.markRunning,
         observe(runtime) {
           observation = observeProjectRuntime(runtime, context, () => business);
           return observation.close;

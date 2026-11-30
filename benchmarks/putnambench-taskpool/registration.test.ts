@@ -26,7 +26,7 @@ async function fixture(t: TestContext) {
   await commit();
   const code = await git('rev-parse', 'HEAD');
   const row = (overrides: { issue?: string; status?: string; code?: string; report?: string } = {}) =>
-    `| \`${experimentId}\` | [Issue #200](https://github.com/LuNa-shi/murm/issues/${overrides.issue ?? '200'}) | ${overrides.status ?? '**REGISTERED**'} | \`${overrides.code ?? code}\` | [Run](${overrides.report ?? 'run.md'}) |\n`;
+    `| \`${experimentId}\` | [Issue #200](https://github.com/LuNa-shi/anyswarm/issues/${overrides.issue ?? '200'}) | ${overrides.status ?? '**REGISTERED**'} | \`${overrides.code ?? code}\` | [Run](${overrides.report ?? 'run.md'}) |\n`;
   const registryPath = join(privateDirectory, 'INDEX.md');
   const register = (content = row()) => writeFile(registryPath, content);
   const report = (content = 'Model · `kimi_proxy/k3`\n') => writeFile(join(privateDirectory, 'run.md'), content);
@@ -50,7 +50,7 @@ test('Putnam registration reads private sibling reports using absolute or caller
 
 test('Putnam registration requires an explicit registry and exactly one registered run', async t => {
   const f = await fixture(t);
-  await assert.rejects(verifyPutnamRegistration({ ...f.options, registryPath: undefined }), /MURM_EXPERIMENT_REGISTRY/);
+  await assert.rejects(verifyPutnamRegistration({ ...f.options, registryPath: undefined }), /ANYSWARM_EXPERIMENT_REGISTRY/);
   await f.register('');
   await assert.rejects(verifyPutnamRegistration(f.options), /one entry/);
   await f.register(f.row() + f.row());

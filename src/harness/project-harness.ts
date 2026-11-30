@@ -1,4 +1,4 @@
-import { loadMurmConfig } from '../core/sandbox/sandbox-connection.js';
+import { loadAnySwarmConfig } from '../core/sandbox/sandbox-connection.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { registerHooks } from 'node:module';
@@ -90,7 +90,7 @@ function moduleSpecifier(directory: string, specifier: string) {
 export async function loadProjectHarness(directory: string, specifier: string, builtins: Readonly<Record<string, string>> = {}) {
   const builtin = Object.hasOwn(builtins, specifier) ? builtins[specifier] : undefined;
   const target = builtin ?? moduleSpecifier(directory, specifier);
-  const parentURL = pathToFileURL(join(directory, '.murm-harness-resolver.mjs')).href;
+  const parentURL = pathToFileURL(join(directory, '.anyswarm-harness-resolver.mjs')).href;
   let module: { default?: Partial<ProjectHarness> };
   try {
     // Anchor package lookup at the launching project, keeping Node's ESM import conditions.
@@ -150,7 +150,7 @@ async function loadConfiguration(directory: string, path: string | undefined): P
   if (!path) return undefined;
   let value: unknown;
   try {
-    value = await loadMurmConfig(resolve(directory, path));
+    value = await loadAnySwarmConfig(resolve(directory, path));
   } catch {
     throw projectError('INVALID_RUN_CONFIGURATION', 'Could not load the run configuration module');
   }
@@ -177,7 +177,7 @@ async function prepareOutput(runId: string, options: StartupOptions, cwd: string
       await mkdir(path, { recursive: true, mode: 0o700 });
       return await realpath(path);
     }
-    const stateDirectory = resolve(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'murm', 'runs');
+    const stateDirectory = resolve(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'anyswarm', 'runs');
     if (!isInside(cwd, stateDirectory)) {
       const stateRoot = await mkdir(stateDirectory, { recursive: true, mode: 0o700 })
         .then(() => realpath(stateDirectory)).catch(() => null);
@@ -186,7 +186,7 @@ async function prepareOutput(runId: string, options: StartupOptions, cwd: string
     for (const candidate of new Set([tmpdir(), '/var/tmp', '/tmp'])) {
       const directory = await realpath(candidate).catch(() => null);
       if (!directory || isInside(cwd, directory)) continue;
-      const privateRoot = await mkdtemp(join(directory, 'murm-runs-')).catch(() => null);
+      const privateRoot = await mkdtemp(join(directory, 'anyswarm-runs-')).catch(() => null);
       if (privateRoot) return privateRoot;
     }
   } catch {

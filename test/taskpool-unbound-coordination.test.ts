@@ -15,7 +15,7 @@ const hooks=registerHooks({resolve(specifier,context,next) {
 const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.js');
 const { createTaskPoolTaskService } = await import('../examples/taskpool/services/task/agent-service.js');
 const { makeEnvelope } = await import('../examples/taskpool/persistence/envelope.js');
-const {createRuntime}=await import('@luna-shi/murm');hooks.deregister();
+const {createRuntime}=await import('@luna-shi/anyswarm');hooks.deregister();
 const execute=promisify(execFile);
 async function fixture(t, { coordination = true, autonomousTasks = false } = {}) {
   const root=await mkdtemp(join(tmpdir(),'taskpool-coordination-'));
@@ -32,7 +32,7 @@ async function fixture(t, { coordination = true, autonomousTasks = false } = {})
   const cli=async(agent,...args)=>{
     const credentials=controls.credentials.get(agent.id);assert.ok(credentials);
     const env={...process.env,...credentials.environment,...credentials.secretEnvironment};
-    const url=new URL(env.MURM_BRIDGE_URL);url.hostname='127.0.0.1';env.MURM_BRIDGE_URL=url.href.replace(/\/$/,'');
+    const url=new URL(env.ANYSWARM_BRIDGE_URL);url.hostname='127.0.0.1';env.ANYSWARM_BRIDGE_URL=url.href.replace(/\/$/,'');
     const {stdout}=await execute(process.execPath,[new URL('../scripts/swarm.js',import.meta.url).pathname,...args],{env,timeout:15000});return JSON.parse(stdout);
   };
   const agents=[];

@@ -4,7 +4,7 @@
 
 ```sh
 cd my-project
-murm --harness notes --prompt "Inspect this project and explain how to verify it"
+anyswarm --harness notes --prompt "Inspect this project and explain how to verify it"
 ```
 
 The writer and reader use the same captured project to publish and use a task observation. The reader exports an artifact that includes the retrieved note.
@@ -12,7 +12,7 @@ The writer and reader use the same captured project to publish and use a task ob
 After installing the built tarball, configure the model route, compatible Worker image and other runtime resources described below. A JavaScript config can also be supplied with `--config`. The common command saves its outputs outside the input directory by default.
 
 
-The host imports only from `@luna-shi/murm` for Runtime, Sandbox and Service author APIs. See the [Runtime guide](../../docs/en/runtime.md) for configuration and resource ownership.
+The host imports only from `@luna-shi/anyswarm` for Runtime, Sandbox and Service author APIs. See the [Runtime guide](../../docs/en/runtime.md) for configuration and resource ownership.
 
 Install a release using [Quickstart](../../docs/en/quickstart.md), or build a checkout tarball. Install checkout dependencies with `npm ci --ignore-scripts` first. TypeScript sources compile with `npm run build` into `dist/`; `npm pack` builds JavaScript and declarations before archiving.
 
@@ -31,19 +31,19 @@ from your prompt. Both use the same custom Notes Service.
 This example requires Node.js 22.19 or newer, an authenticated OpenSandbox service reachable from the Controller, and a compatible worker image containing the selected executor. The repository Worker image ships Pi 1.3.0 and Codex CLI 0.172.0. Use an absolute path to the checkout of the tested implementation to build the tarball. The rest of the example runs in an independent directory from that tarball.
 
 ```sh
-repo=/absolute/path/to/murm
+repo=/absolute/path/to/anyswarm
 example_dir=$(mktemp -d)
 npm pack "$repo" --pack-destination "$example_dir"
 cd "$example_dir"
 npm init -y
 npm pkg set type=module
-npm install --omit=dev --ignore-scripts ./luna-shi-murm-0.3.0.tgz
-example=node_modules/@luna-shi/murm/dist/examples/notes
+npm install --omit=dev --ignore-scripts ./luna-shi-anyswarm-0.4.0.tgz
+example=node_modules/@luna-shi/anyswarm/dist/examples/notes
 ```
 
-Set `MURM_NOTES_IMAGE` to your compatible worker image ID and `MURM_NOTES_MODEL_URL` to the trusted Responses endpoint, including the exact `/v1/responses` path. Set `MURM_NOTES_MODEL_TOKEN` if the endpoint requires a bearer token. Configure `MURM_NOTES_ADVERTISE_HOST` to the host's guest-reachable IPv4 address if it differs from `172.17.0.1`. The sample `config.js` also reads optional lifecycle host, endpoint host and token variables. Model and lifecycle secrets stay on the host.
+Set `ANYSWARM_NOTES_IMAGE` to your compatible worker image ID and `ANYSWARM_NOTES_MODEL_URL` to the trusted Responses endpoint, including the exact `/v1/responses` path. Set `ANYSWARM_NOTES_MODEL_TOKEN` if the endpoint requires a bearer token. Configure `ANYSWARM_NOTES_ADVERTISE_HOST` to the host's guest-reachable IPv4 address if it differs from `172.17.0.1`. The sample `config.js` also reads optional lifecycle host, endpoint host and token variables. Model and lifecycle secrets stay on the host.
 
-The sample uses Pi and the configured common model route by default (`openai` / `gpt-5.4` when model labels are omitted). Common `MURM_MODEL_*` and `MURM_EXECUTOR` variables take precedence over scoped Notes variables. To run Codex, set `MURM_NOTES_EXECUTOR=codex` and `MURM_NOTES_MODEL_ID` to the model served by your endpoint. `MURM_NOTES_MODEL_PROVIDER` labels the model and defaults to `openai` for Codex. For a custom configuration module, set `executor` and its `models` mapping. The same Reader thread handles both reader inputs. See the [backend guide](../../docs/architecture/16-pi-opensandbox-backend.md#codex-app-server) for the credential and trace contract.
+The sample uses Pi and the configured common model route by default (`openai` / `gpt-5.4` when model labels are omitted). Common `ANYSWARM_MODEL_*` and `ANYSWARM_EXECUTOR` variables take precedence over scoped Notes variables. To run Codex, set `ANYSWARM_NOTES_EXECUTOR=codex` and `ANYSWARM_NOTES_MODEL_ID` to the model served by your endpoint. `ANYSWARM_NOTES_MODEL_PROVIDER` labels the model and defaults to `openai` for Codex. For a custom configuration module, set `executor` and its `models` mapping. The same Reader thread handles both reader inputs. See the [backend guide](../../docs/architecture/16-pi-opensandbox-backend.md#codex-app-server) for the credential and trace contract.
 
 ```sh
 node "$example/main.js" --help

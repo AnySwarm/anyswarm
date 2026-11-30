@@ -10,7 +10,7 @@ const isZh = lang === 'zh';
 const p = isZh ? 'zh' : 'en';
 ---
 
-<div class="doc-svg-wrap" role="region" aria-label={isZh ? 'murm 六大核心构件与双向调用流' : 'Six core building blocks and bidirectional data flows in murm'}>
+<div class="doc-svg-wrap" role="region" aria-label={isZh ? 'AnySwarm 六大核心构件与双向调用流' : 'Six core building blocks and bidirectional data flows in AnySwarm'}>
   <svg class="doc-svg" viewBox="0 0 880 416" width="880" height="416" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <pattern id={`cg-grid-${p}`} width="24" height="24" patternUnits="userSpaceOnUse">
@@ -81,7 +81,7 @@ const p = isZh ? 'zh' : 'en';
     <text x="636" y="294" class="dsvg-title">RUN TRACES</text>
     <text x="636" y="319" class="dsvg-body">• outputDir/&lt;runtimeId&gt;/</text>
     <text x="636" y="341" class="dsvg-body">{isZh ? '• 会话、模型与 Service 调用记录' : '• Sessions, model & Service logs'}</text>
-    <text x="636" y="363" class="dsvg-body">{isZh ? '• 导出产物 · murm trace 回放' : '• Artifacts · murm trace UI'}</text>
+    <text x="636" y="363" class="dsvg-body">{isZh ? '• 导出产物 · anyswarm trace 回放' : '• Artifacts · anyswarm trace UI'}</text>
 
     <!-- Connector 1: HARNESS -> SHARED SERVICES -->
     <path d="M 152 170 V 262" fill="none" stroke="var(--sch-indigo)" stroke-width="1.9" stroke-dasharray="5 3" marker-end={`url(#cg-ar-in-${p})`} />

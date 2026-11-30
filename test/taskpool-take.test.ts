@@ -18,7 +18,7 @@ async function fixture(t, hooks = {}, config = {}) {
   t.after(async () => { await service?.close(); provider?.allowDeletion(); await runtime?.close({ timeoutMs: 1000 }); stores?.close(); await rm(root, { recursive: true, force: true }); });
   provider = await createLifecycleProvider(t, { fileOperation(action, input) { return { body: { result: action === 'snapshot' ? emptySnapshot(input) : replaced(input) } }; }, ...hooks }); provider.allowDeletion();
   // TaskPool imports the public SDK. Load it after installing the lifecycle fixture.
-  const { createRuntime, ServiceRegistry } = await import('@luna-shi/murm');
+  const { createRuntime, ServiceRegistry } = await import('@luna-shi/anyswarm');
   const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.js');
   const { createTaskPoolTaskService, taskPoolResearcherProfile } = await import('../examples/taskpool/services/task/agent-service.js');
   const { createTaskPoolAgentCoordinator } = await import('../examples/taskpool/harness/agent-coordinator.js');
@@ -70,8 +70,8 @@ test('actual CLI subprocess discovers and takes through the Core v2 Bridge with 
   let startup;
   const f = await fixture(t, { onStart(body) { startup = body; } });
   const agent = await f.spawn('actual-cli');
-  const url = new URL(startup.env.MURM_BRIDGE_URL); url.hostname = '127.0.0.1';
-  const env = { ...process.env, ...startup.env, ...startup.secret_env, MURM_BRIDGE_URL: url.href };
+  const url = new URL(startup.env.ANYSWARM_BRIDGE_URL); url.hostname = '127.0.0.1';
+  const env = { ...process.env, ...startup.env, ...startup.secret_env, ANYSWARM_BRIDGE_URL: url.href };
   const cli = async (...args) => JSON.parse((await runProcess(process.execPath, ['dist/scripts/swarm.js', ...args],
     { env, timeout: 10_000 })).stdout);
   assert.ok((await cli('task', 'list', '--state', 'ready', '--request-id', 'cli-list')).tasks.some(task => task.task_id === f.task.task_id));
@@ -87,7 +87,7 @@ test('actual CLI subprocess discovers and takes through the Core v2 Bridge with 
   assert.deepEqual(await cli('task', 'take', f.task.task_id, '--request-id', 'cli-take'), taken);
   assert.equal(f.tasks.listExecutions(f.task.task_id).length, 1);
   assert.equal(f.service.inspect(agent.id, 'cli-take').stage, 'complete');
-  assert.equal(startup.env.MURM_BRIDGE_CONTRACT_VERSION, '2');
+  assert.equal(startup.env.ANYSWARM_BRIDGE_CONTRACT_VERSION, '2');
   await assert.rejects(cli('task', 'take', f.task.task_id, '--owner-ref', 'forged', '--request-id', 'forged'), /identity overrides/);
 });
 
@@ -133,10 +133,10 @@ for (const { reason, invalidate, agentState } of [
     await release.promise;
     return snapshot;
   };
-  const url = new URL(startup.env.MURM_BRIDGE_URL);
+  const url = new URL(startup.env.ANYSWARM_BRIDGE_URL);
   url.hostname = '127.0.0.1';
   const pending = fetch(`${url.href.replace(/\/$/, '')}/call`, { method: 'POST',
-    headers: { authorization: `Bearer ${startup.secret_env.MURM_BRIDGE_TOKEN}`, 'content-type': 'application/json' },
+    headers: { authorization: `Bearer ${startup.secret_env.ANYSWARM_BRIDGE_TOKEN}`, 'content-type': 'application/json' },
     body: JSON.stringify({ service_id: 'task', operation: 'task_view', operation_id: 'closing-preview', payload: { task_id: f.task.task_id } }),
     signal: AbortSignal.timeout(5000) });
   try {
@@ -162,8 +162,8 @@ test('public Core CLI take pins verified Material and warns when main advances a
     summary: 'Current main and pinned Material', expected_output: 'Independent note', acceptance_conditions: ['Uses fixed inputs'],
     input_material_refs: [f.material.material_id] }, f.makeEnvelope({ actorRef: 'host' })).task;
   const agent = await f.spawn('preview');
-  const url = new URL(startup.env.MURM_BRIDGE_URL); url.hostname = '127.0.0.1';
-  const env = { ...process.env, ...startup.env, ...startup.secret_env, MURM_BRIDGE_URL: url.href };
+  const url = new URL(startup.env.ANYSWARM_BRIDGE_URL); url.hostname = '127.0.0.1';
+  const env = { ...process.env, ...startup.env, ...startup.secret_env, ANYSWARM_BRIDGE_URL: url.href };
   const cli = async (...args) => JSON.parse((await runProcess(process.execPath, ['dist/scripts/swarm.js', ...args],
     { env, timeout: 10_000 })).stdout);
   assert.equal((await cli('task', 'view', task.task_id, '--request-id', 'preview')).task.task_id, task.task_id);

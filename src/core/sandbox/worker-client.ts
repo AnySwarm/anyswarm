@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { lstat, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { ERROR_CODES, MurmError } from '../../errors.js';
+import { ERROR_CODES, AnySwarmError } from '../../errors.js';
 import { required, envs, safeDiagnostic, safeUrl, responseValue } from './sandbox-validation.js';
 import { fileProtocol, fileTransferProtocol, snapshotFileSeed } from '../files/core-file-seed.js';
 import { fileTreeFrames, receiveFileTree } from '../files/file-tree-stream.js';
@@ -20,7 +20,7 @@ function jsonData(data: unknown) {
   try { return JSON.parse(data); } catch { return data; }
 }
 
-/** murm's authenticated Worker protocol, independent of Sandbox lifecycle transport. */
+/** anyswarm's authenticated Worker protocol, independent of Sandbox lifecycle transport. */
 export class WorkerClient {
   readonly executions: Map<string, any>;
   readonly projectInstallReceipts: Map<string, any>;
@@ -55,7 +55,7 @@ export class WorkerClient {
 
   #record(executionId: string) {
     const record = this.executions.get(executionId);
-    if (!record) throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Sandbox is not bound to this Execution', { execution_id: executionId });
+    if (!record) throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Sandbox is not bound to this Execution', { execution_id: executionId });
     return record;
   }
   async startAgent({ writable = false, files, forkSession, workspace, executionId, command: agentCommand, args = [], cwd = '/workspace/project', env = {}, secretEnvironment = {}, systemPrompt = null, systemPromptPath = null, resources, projectQuota = null, modelCatalogResource = null, modelCatalogContent = null, codex, piSession, requirePiSessionProtocol = false, executorVersion, externalExecutor, filePolicy = DEFAULT_FILE_POLICY, controllerSpoolDirectory, signal, requireCoreFileProtocol = false, beforeAgentStart = null }: any = {}) {
@@ -65,18 +65,18 @@ export class WorkerClient {
       ? JSON.stringify(values.map(({ path, sha256 }: any) => ({ path, sha256 })).sort((a: any, b: any) => a.path.localeCompare(b.path))) : null;
     const expectedVersion = files !== undefined || writable ? 1 : 0;
     const expectedDigest = expectedVersion === 1 ? snapshotFileSeed(files ?? {}, filePolicy.initial).digest : undefined;
-    if (signature(resources) !== signature(contract.resources)) throw new MurmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'Agent startup requires the complete pinned Agent contract');
-    if (!record.agentId) throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Agent worker startup requires a registered Agent Sandbox');
-    if (projectQuota) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Exact workspace quotas require a custom Provider or supported OpenSandbox storage capability');
+    if (signature(resources) !== signature(contract.resources)) throw new AnySwarmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'Agent startup requires the complete pinned Agent contract');
+    if (!record.agentId) throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Agent worker startup requires a registered Agent Sandbox');
+    if (projectQuota) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Exact workspace quotas require a custom Provider or supported OpenSandbox storage capability');
     if (record.agent) return { ...record.agent };
     record.executionStopped = false;
     const workerToken = record.workerToken;
-    if (typeof workerToken !== 'string' || workerToken.length === 0) throw new MurmError(ERROR_CODES.START_FAILED, 'OpenSandbox worker token is unavailable for this Execution');
+    if (typeof workerToken !== 'string' || workerToken.length === 0) throw new AnySwarmError(ERROR_CODES.START_FAILED, 'OpenSandbox worker token is unavailable for this Execution');
     const { url: endpoint, headers: routingHeaders } = await this.resolveEndpoint(record);
     for (const value of Object.values(routingHeaders)) record.onWorkerToken?.(value);
     const workerHeaders = {
-      ...routingHeaders, ...(record.controllerEpoch === undefined ? {} : { 'X-Murm-Controller-Epoch': String(record.controllerEpoch) }), ...(this.useServerProxy || new Headers(routingHeaders).has('authorization')
-        ? { 'X-Murm-Worker-Token': workerToken } : { authorization: `Bearer ${workerToken}` }),
+      ...routingHeaders, ...(record.controllerEpoch === undefined ? {} : { 'X-AnySwarm-Controller-Epoch': String(record.controllerEpoch) }), ...(this.useServerProxy || new Headers(routingHeaders).has('authorization')
+        ? { 'X-AnySwarm-Worker-Token': workerToken } : { authorization: `Bearer ${workerToken}` }),
     };
     await this.#waitWorker(endpoint, workerHeaders);
     if (this.requireManagementAuth) {
@@ -84,7 +84,7 @@ export class WorkerClient {
         absolute: true, extraHeaders: routingHeaders, timeoutMs: 5000, allowStatuses: [401, 403],
       });
       if (![401, 403].includes(denied.status)) {
-        throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Worker management authentication could not be confirmed');
+        throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Worker management authentication could not be confirmed');
       }
     }
     let transfer = false;
@@ -96,22 +96,22 @@ export class WorkerClient {
       });
       const detected = probe.body?.result?.worker_protocol;
       workerIdentity = this.#identity(probe.body?.result);
-      if (detected !== WORKER_PROTOCOL) throw new MurmError(ERROR_CODES.AGENT_STARTUP_CONTRACT,
-        `Core requires Worker protocol ${WORKER_PROTOCOL}; detected ${detected ?? 'none'}. Prepare a matching Worker image with murm setup.`);
+      if (detected !== WORKER_PROTOCOL) throw new AnySwarmError(ERROR_CODES.AGENT_STARTUP_CONTRACT,
+        `Core requires Worker protocol ${WORKER_PROTOCOL}; detected ${detected ?? 'none'}. Prepare a matching Worker image with anyswarm setup.`);
       const supported = probe.body?.result?.file_protocol;
       piSessionSupported = probe.body?.result?.pi_session_protocol === PI_SESSION_PROTOCOL;
       transfer = probe.body?.result?.file_transfer === fileTransferProtocol;
       if (requireCoreFileProtocol && supported !== fileProtocol) {
-        throw new MurmError(ERROR_CODES.INVALID_CONTRACT,
+        throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT,
           `Core requires Worker file protocol ${fileProtocol}; detected ${supported ?? 'none'}`);
       }
     }
     if (requirePiSessionProtocol && !piSessionSupported) {
-      throw new MurmError('OPERATION_UNSUPPORTED', 'Worker does not support the Pi Session protocol');
+      throw new AnySwarmError('OPERATION_UNSUPPORTED', 'Worker does not support the Pi Session protocol');
     }
     if (!transfer) {
       if (JSON.stringify(filePolicy) !== JSON.stringify(DEFAULT_FILE_POLICY)) {
-        throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Configured file budgets require a Worker with the streamed file protocol');
+        throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Configured file budgets require a Worker with the streamed file protocol');
       }
       if (files !== undefined) snapshotFileSeed(files, DEFAULT_FILE_POLICY.initial);
     }
@@ -160,26 +160,26 @@ export class WorkerClient {
     });
     const receipt = startup.body?.result?.contract;
     if (receipt?.version !== contract.protocolVersion || (requireCoreFileProtocol && receipt.file_protocol !== fileProtocol) || !Array.isArray(receipt.resources) || signature(receipt.resources) !== signature(resources)) {
-      throw new MurmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'worker did not attest the pinned Agent contract resources');
+      throw new AnySwarmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'worker did not attest the pinned Agent contract resources');
     }
     const backend = startup.body?.result?.backend;
     if (codex && (backend?.kind !== 'codex' || backend.version !== codex.version ||
       backend.authMode !== 'api-key' || typeof backend.threadId !== 'string' || !backend.threadId)) {
-      throw new MurmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'worker did not attest the pinned Codex executor, authentication and Session');
+      throw new AnySwarmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'worker did not attest the pinned Codex executor, authentication and Session');
     }
     if (externalExecutor && (backend?.kind !== externalExecutor.kind ||
       backend.version !== executorVersion || backend.protocol !== externalExecutor.protocol ||
       !isDeepStrictEqual(backend.capabilities, externalExecutor.capabilities))) {
-      throw new MurmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'Worker did not attest the selected adapter protocol, version and capabilities');
+      throw new AnySwarmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'Worker did not attest the selected adapter protocol, version and capabilities');
     }
     const catalogReceipt = startup.body?.result?.model_catalog_resource;
     if (modelCatalogResource && signature([catalogReceipt]) !== signature([modelCatalogResource])) {
-      throw new MurmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'worker did not attest the pinned Pi model catalog');
+      throw new AnySwarmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'worker did not attest the pinned Pi model catalog');
     }
     const fileReceipt = startup.body?.result?.project_files;
-    if (workspace && JSON.stringify(startup.body?.result?.shared_workspace) !== JSON.stringify(workspace)) throw new MurmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'Worker did not attest shared workspace');
+    if (workspace && JSON.stringify(startup.body?.result?.shared_workspace) !== JSON.stringify(workspace)) throw new AnySwarmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'Worker did not attest shared workspace');
     if (!workspace && (fileReceipt?.version !== expectedVersion || fileReceipt.writable !== writable || fileReceipt.digest !== expectedDigest)) {
-      throw new MurmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'worker did not attest initial Core files and workDir permissions');
+      throw new AnySwarmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'worker did not attest initial Core files and workDir permissions');
     }
     record.agent = { endpoint, token: workerToken, headers: workerHeaders, worker_port: this.workerPort, started_at: this.now(), contract: receipt, ...workerIdentity,
       ...(codex || externalExecutor ? { backend } : {}),
@@ -194,7 +194,7 @@ export class WorkerClient {
     if (typeof contract.worker_instance_id !== 'string' || !contract.worker_instance_id ||
         typeof contract.stream_epoch !== 'string' || !contract.stream_epoch ||
         !Number.isSafeInteger(contract.controller_epoch) || contract.controller_epoch < 0) {
-      throw new MurmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'Worker identity contract is invalid');
+      throw new AnySwarmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'Worker identity contract is invalid');
     }
     return { workerInstanceId: contract.worker_instance_id, streamEpoch: contract.stream_epoch,
       controllerEpoch: contract.controller_epoch, eventProtocol: WORKER_EVENT_PROTOCOL, controlProtocol: WORKER_CONTROL_PROTOCOL };
@@ -207,22 +207,22 @@ export class WorkerClient {
   }) {
     const record = this.#record(executionId);
     if (!Number.isSafeInteger(controllerEpoch) || controllerEpoch < 0 || !workerToken) {
-      throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Worker attach requires its original private control identity');
+      throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Worker attach requires its original private control identity');
     }
     const { url: endpoint, headers: routeHeaders } = await this.resolveEndpoint(record);
     for (const value of [workerToken, ...Object.values(routeHeaders)]) record.onWorkerToken?.(value);
     const headers = { ...routeHeaders, ...(this.useServerProxy || new Headers(routeHeaders).has('authorization')
-      ? { 'X-Murm-Worker-Token': workerToken } : { authorization: `Bearer ${workerToken}` }) };
+      ? { 'X-AnySwarm-Worker-Token': workerToken } : { authorization: `Bearer ${workerToken}` }) };
     const response = await this.request(`${endpoint}/core/contract`, { absolute: true, extraHeaders: headers, timeoutMs: 15_000 });
     const contract = response.body?.result;
     const identity = this.#identity(contract);
     if (contract?.worker_protocol !== WORKER_PROTOCOL || contract?.file_protocol !== fileProtocol ||
         identity.workerInstanceId !== workerInstanceId || identity.streamEpoch !== streamEpoch ||
         identity.controlProtocol !== WORKER_CONTROL_PROTOCOL) {
-      throw new MurmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'Worker cannot recover the persisted execution identity');
+      throw new AnySwarmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'Worker cannot recover the persisted execution identity');
     }
     if (executionStopped === true && contract.execution_stopped !== true) {
-      throw new MurmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'Worker stop observation conflicts with the durable receipt');
+      throw new AnySwarmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'Worker stop observation conflicts with the durable receipt');
     }
     record.workerToken = workerToken;
     record.executionStopped = contract.execution_stopped === true;
@@ -239,7 +239,7 @@ export class WorkerClient {
   async takeover(executionId: string, input: WorkerTakeover): Promise<WorkerTakeoverReceipt> {
     const record = this.#record(executionId);
     if (!record.agent || record.agent.controlProtocol !== WORKER_CONTROL_PROTOCOL) {
-      throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Worker does not support recoverable control takeover');
+      throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Worker does not support recoverable control takeover');
     }
     const response = await this.request(`${record.agent.endpoint}/core/control/takeover`, {
       absolute: true, method: 'POST', extraHeaders: this.#workerHeaders(record), body: input, timeoutMs: 20_000,
@@ -247,7 +247,7 @@ export class WorkerClient {
     const receipt = responseValue(response.body);
     if (receipt?.workerInstanceId !== input.workerInstanceId || receipt?.requestId !== input.requestId ||
         receipt?.expectedEpoch !== input.expectedEpoch || receipt?.nextEpoch !== input.nextEpoch ||
-        receipt?.controllerEpoch !== input.nextEpoch) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Worker takeover receipt is invalid');
+        receipt?.controllerEpoch !== input.nextEpoch) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Worker takeover receipt is invalid');
     record.agent.controllerEpoch = input.nextEpoch;
     record.controllerEpoch = input.nextEpoch;
     return receipt;
@@ -256,9 +256,9 @@ export class WorkerClient {
   async readEvents(executionId: string, input: WorkerEventCursor & { signal?: AbortSignal }): Promise<WorkerEventPage> {
     const record = this.#record(executionId);
     if (!record.agent || record.agent.eventProtocol !== WORKER_EVENT_PROTOCOL) {
-      throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Worker does not support the recoverable event protocol');
+      throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Worker does not support the recoverable event protocol');
     }
-    if (record.eventRead) throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Worker already has an active event read');
+    if (record.eventRead) throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Worker already has an active event read');
     const { signal, ...cursor } = input;
     record.eventRead = true;
     try {
@@ -272,23 +272,23 @@ export class WorkerClient {
 
   async syncWorkspace({ executionId, workspaceRef, manifest = null, maxFileBytes = 2 * 1024 * 1024, maxTotalBytes = 16 * 1024 * 1024 }: any = {}) {
     const record: any = this.#record(executionId);
-    if (typeof workspaceRef !== 'string' || workspaceRef.length === 0) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'workspaceRef is required to initialize the provider Workspace');
+    if (typeof workspaceRef !== 'string' || workspaceRef.length === 0) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'workspaceRef is required to initialize the provider Workspace');
     const root = workspaceRef;
     const files: any[] = [];
-    if (!manifest) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Agent input requires a pinned manifest');
+    if (!manifest) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Agent input requires a pinned manifest');
     if (manifest) {
       const rootInfo = await lstat(root);
-      if (rootInfo.isSymbolicLink() || !rootInfo.isDirectory()) throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Public Workspace input root must be a regular directory');
+      if (rootInfo.isSymbolicLink() || !rootInfo.isDirectory()) throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Public Workspace input root must be a regular directory');
       for (const path of Object.keys(manifest)) {
         const segments = path.split('/');
         if (segments.some((segment: any) => !segment || ['.', '..', '.git', '.swarm', '.pi', '.env'].includes(segment) || segment.startsWith('.swarm-') || segment.startsWith('.env.')) || path.includes('\\') || path.includes('\0')) {
-          throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Public Workspace manifest contains a forbidden path');
+          throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Public Workspace manifest contains a forbidden path');
         }
         let current = root;
         for (const [index, segment] of segments.entries()) {
           current = join(current, segment);
           const info = await lstat(current);
-          if (info.isSymbolicLink() || (index < segments.length - 1 ? !info.isDirectory() : !info.isFile())) throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Public Workspace input must contain regular files without symlinks');
+          if (info.isSymbolicLink() || (index < segments.length - 1 ? !info.isDirectory() : !info.isFile())) throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Public Workspace input must contain regular files without symlinks');
         }
         files.push(join(root, path));
       }
@@ -297,11 +297,11 @@ export class WorkerClient {
     const inputFiles = Object.create(null);
     for (const source of files) {
       const content = await readFile(source);
-      if (content.length > maxFileBytes || total + content.length > maxTotalBytes) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'initial Workspace exceeds provider sync bounds', { max_file_bytes: maxFileBytes, max_total_bytes: maxTotalBytes });
+      if (content.length > maxFileBytes || total + content.length > maxTotalBytes) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'initial Workspace exceeds provider sync bounds', { max_file_bytes: maxFileBytes, max_total_bytes: maxTotalBytes });
       total += content.length;
       const path = relative(root, source).split('\\').join('/');
       const digest = createHash('sha256').update(content).digest('hex');
-      if (manifest && (manifest[path]?.content_hash !== digest || manifest[path]?.bytes !== content.length)) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Public Workspace input bytes differ from the pinned manifest', { path });
+      if (manifest && (manifest[path]?.content_hash !== digest || manifest[path]?.bytes !== content.length)) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Public Workspace input bytes differ from the pinned manifest', { path });
       inputFiles[path] = content.toString('base64');
     }
     await this.#projectCall(executionId, 'prepare', manifest, { files: inputFiles });
@@ -311,14 +311,14 @@ export class WorkerClient {
 
   async #projectCall(executionId: any, action: any, manifest: any = undefined, input: any = {}) {
     const record: any = this.#record(executionId);
-    if (!record.agentId || record.boundExecutionId !== executionId || !record.agent || record.stopPromise) throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Project control requires the live bound Agent worker');
+    if (!record.agentId || record.boundExecutionId !== executionId || !record.agent || record.stopPromise) throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Project control requires the live bound Agent worker');
     const body = { ...input, execution_id: executionId, binding_version: record.bindingVersion, ...(manifest ? { manifest } : {}) };
     const response = await this.request(`${record.agent.endpoint}/project/${action}`, { absolute: true, method: 'POST',
       extraHeaders: this.#workerHeaders(record), body, timeoutMs: action.startsWith('install') ? 5000 : 30_000 });
     const result: any = responseValue(response.body);
     const expected = action === 'prepare' ? 'PREPARED' : 'ACTIVE';
-    if ((!action.startsWith('install') && result?.state !== expected) || result?.execution_id !== executionId || result?.binding_version !== record.bindingVersion) throw new MurmError(ERROR_CODES.START_FAILED, 'Worker did not confirm the expected project permission state');
-    if (record.stopPromise || this.executions.get(executionId) !== record) throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Agent stopped during project control');
+    if ((!action.startsWith('install') && result?.state !== expected) || result?.execution_id !== executionId || result?.binding_version !== record.bindingVersion) throw new AnySwarmError(ERROR_CODES.START_FAILED, 'Worker did not confirm the expected project permission state');
+    if (record.stopPromise || this.executions.get(executionId) !== record) throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Agent stopped during project control');
     this.logger?.({ event: `sandbox.project_${action === 'prepare' ? 'prepared' : action === 'grant' ? 'granted' : action}`, agent_id: record.agentId, execution_id: executionId, binding_version: record.bindingVersion });
     return result;
   }
@@ -329,7 +329,7 @@ export class WorkerClient {
   async coreSessionSnapshot(executionId: string) {
     const record = this.#record(executionId);
     if (record.agent?.contract?.version !== WORKER_PROTOCOL || record.stopPromise || record.executionStopped) {
-      throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Context Fork requires a live Agent Worker');
+      throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Context Fork requires a live Agent Worker');
     }
     const response = await this.request(`${record.agent.endpoint}/core/session/snapshot`, {
       absolute: true, method: 'POST', extraHeaders: this.#workerHeaders(record),
@@ -341,7 +341,7 @@ export class WorkerClient {
   async coreFileOperation(executionId: string, action: string, input: unknown) {
     const record = this.#record(executionId);
     if (record.agent?.contract?.version !== WORKER_PROTOCOL || record.stopPromise) {
-      throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Core files require the live Agent Worker');
+      throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Core files require the live Agent Worker');
     }
     if (record.fileTransfer && action === 'snapshot') return this.#streamSnapshot(record, input);
     const replace = record.fileTransfer && action === 'replace';
@@ -358,7 +358,7 @@ export class WorkerClient {
     if (response.status === 400) {
       const { code, error } = response.body ?? {};
       const recognized = ['CONFLICT', 'INVALID_CONTRACT', 'NOT_ALLOWED', 'WORKSPACE_BUSY', 'OPERATION_UNKNOWN', 'FILE_SPACE_INSUFFICIENT'];
-      throw new MurmError(recognized.includes(code) ? code : 'OPERATION_UNKNOWN',
+      throw new AnySwarmError(recognized.includes(code) ? code : 'OPERATION_UNKNOWN',
         typeof error === 'string' ? error : 'Worker could not confirm the Core file operation');
     }
     return responseValue(response.body);
@@ -376,7 +376,7 @@ export class WorkerClient {
     if (response.status === 400) return this.#fileReply({ status: 400, body: await response.json() });
     if (!response.ok || !response.body || response.headers.get('content-type') !== 'application/x-ndjson') {
       await response.body?.cancel();
-      throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Worker did not return a bound file snapshot stream');
+      throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Worker did not return a bound file snapshot stream');
     }
     const staged = await receiveFileTree(response.body as AsyncIterable<Uint8Array>, {
       parent: record.controllerSpoolDirectory, budget, label: 'Controller snapshot staging',
@@ -399,7 +399,7 @@ export class WorkerClient {
   /** Pull guest files back before Runtime checkpoints or deletes the sandbox. */
   async agentRpc(executionId: any, message: any, { timeoutMs = 600_000, since, transportTimeoutMs = timeoutMs + 10_000, signal }: any = {}) {
     const record: any = this.#record(executionId);
-    if (!record.agent) throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Agent worker is not started', { execution_id: executionId });
+    if (!record.agent) throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Agent worker is not started', { execution_id: executionId });
     const response = await this.request(`${record.agent.endpoint}/rpc`, { absolute: true, method: 'POST', extraHeaders: this.#workerHeaders(record), body: { message, timeout_ms: timeoutMs, ...(since === undefined ? {} : { since }) }, timeoutMs: transportTimeoutMs, signal });
     return responseValue(response.body);
   }
@@ -417,7 +417,7 @@ export class WorkerClient {
       this.projectInstallReceipts.set(record.boundExecutionId, { bindingVersion: record.bindingVersion,
         receipts: stopped.project_installs.filter((receipt: any) => receipt.execution_id === record.boundExecutionId && receipt.binding_version === record.bindingVersion) });
     }
-    if (stopped?.stopped !== true) throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Worker did not confirm execution stopped');
+    if (stopped?.stopped !== true) throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Worker did not confirm execution stopped');
     record.executionStopped = true;
     if (!preserveWorker) record.agent = null;
     return true;
@@ -435,11 +435,11 @@ export class WorkerClient {
     const requested = snapshotCollectionSpec(input);
     const spec = { ...requested, maxBytes: Math.min(requested.maxBytes, budget.maxBytes) };
     if (!record.executionStopped || !record.coreAgent || !record.agent || record.stopPromise) {
-      throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Core collection requires a confirmed stopped Agent and retained Worker');
+      throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Core collection requires a confirmed stopped Agent and retained Worker');
     }
     const fingerprint = JSON.stringify(spec);
     const policyKey = session ? 'sessionCollectionSpec' : 'collectionSpec';
-    if (record[policyKey] && record[policyKey] !== fingerprint) throw new MurmError(ERROR_CODES.CONFLICT, 'Agent collection policy is immutable');
+    if (record[policyKey] && record[policyKey] !== fingerprint) throw new AnySwarmError(ERROR_CODES.CONFLICT, 'Agent collection policy is immutable');
     record[policyKey] = fingerprint;
     const controller = new AbortController();
     const deadline = setTimeout(() => controller.abort(new Error('Core collection transport deadline')), budget.timeoutMs);
@@ -449,7 +449,7 @@ export class WorkerClient {
         headers: { ...this.#workerHeaders(record), 'content-type': 'application/json', accept: 'application/x-ndjson' },
         body: JSON.stringify(spec), signal: controller.signal, redirect: 'error' });
       if (!response.ok || !response.body || response.headers.get('content-type')?.split(';')[0] !== 'application/x-ndjson') {
-        throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Worker did not return the bounded Core collection stream');
+        throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Worker did not return the bounded Core collection stream');
       }
       let pending = Buffer.alloc(0);
       let ended = false;
@@ -460,23 +460,23 @@ export class WorkerClient {
           controller.signal.throwIfAborted();
           const newline = bytes.indexOf(10, offset);
           const end = newline === -1 ? bytes.length : newline;
-          if (pending.length + end - offset > MAX_COLLECTION_LINE_BYTES) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Core collection record exceeds its line limit');
+          if (pending.length + end - offset > MAX_COLLECTION_LINE_BYTES) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Core collection record exceeds its line limit');
           pending = Buffer.concat([pending, bytes.subarray(offset, end)]);
           offset = end + (newline === -1 ? 0 : 1);
           if (newline === -1) break;
-          if (ended) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Core collection contains records after its final receipt');
+          if (ended) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Core collection contains records after its final receipt');
           let value;
-          try { value = JSON.parse(pending.toString('utf8')); } catch { throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Core collection record is not valid JSON'); }
+          try { value = JSON.parse(pending.toString('utf8')); } catch { throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Core collection record is not valid JSON'); }
           pending = Buffer.alloc(0);
-          if (value?.type === 'error') throw new MurmError(
+          if (value?.type === 'error') throw new AnySwarmError(
             ['INVALID_CONTRACT', 'NOT_ALLOWED', 'CONFLICT', 'SERVICE_UNAVAILABLE'].includes(value.code) ? value.code : ERROR_CODES.SERVICE_UNAVAILABLE,
             typeof value.message === 'string' ? value.message : 'Worker collection failed');
-          if (!['directory', 'file', 'chunk', 'fileEnd', 'end'].includes(value?.type)) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Core collection record type is invalid');
+          if (!['directory', 'file', 'chunk', 'fileEnd', 'end'].includes(value?.type)) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Core collection record type is invalid');
           ended = value.type === 'end';
           yield value;
         }
       }
-      if (!ended || pending.length) throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Worker collection stream ended without a complete receipt');
+      if (!ended || pending.length) throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Worker collection stream ended without a complete receipt');
     } finally {
       clearTimeout(deadline);
       controller.abort();
@@ -494,13 +494,13 @@ export class WorkerClient {
       } catch { /* worker is still starting */ }
       await new Promise<any>((resolve: any) => setTimeout(resolve, 100));
     }
-    throw new MurmError(ERROR_CODES.START_FAILED, 'Agent worker did not become ready', { endpoint: safeUrl(endpoint) }, { retryable: true });
+    throw new AnySwarmError(ERROR_CODES.START_FAILED, 'Agent worker did not become ready', { endpoint: safeUrl(endpoint) }, { retryable: true });
   }
 
 
   #workerHeaders(record: any) {
     return { ...(record.agent.headers ?? { authorization: `Bearer ${record.agent.token}` }),
-      ...(record.agent.controllerEpoch === undefined ? {} : { 'X-Murm-Controller-Epoch': String(record.agent.controllerEpoch) }) };
+      ...(record.agent.controllerEpoch === undefined ? {} : { 'X-AnySwarm-Controller-Epoch': String(record.agent.controllerEpoch) }) };
   }
 
 
@@ -511,7 +511,7 @@ export class WorkerClient {
     const requestSignal = signal ? AbortSignal.any([controller.signal, signal]) : controller.signal;
     const headers = { accept: 'application/json', ...extraHeaders };
     if (body !== undefined) headers['content-type'] = tree ? 'application/x-ndjson' : 'application/json';
-    if (tree && body?.file_policy) headers['x-murm-file-policy'] = JSON.stringify(body.file_policy);
+    if (tree && body?.file_policy) headers['x-anyswarm-file-policy'] = JSON.stringify(body.file_policy);
     try {
       const payload = tree ? { body: fileTreeFrames(tree, fileBudget, body, requestSignal) as unknown as BodyInit, duplex: 'half' } :
         body === undefined ? {} : { body: JSON.stringify(body) };
@@ -520,22 +520,22 @@ export class WorkerClient {
       const parsed = response.headers?.get?.('content-type')?.includes('text/event-stream') ? null : (text ? jsonData(text) : {});
       if (workerStart && response.status === 400 && parsed?.ok === false) {
         if (parsed.code === 'FILE_SPACE_INSUFFICIENT') {
-          throw new MurmError('FILE_SPACE_INSUFFICIENT', 'Sandbox staging or workDir could not hold the initial project');
+          throw new AnySwarmError('FILE_SPACE_INSUFFICIENT', 'Sandbox staging or workDir could not hold the initial project');
         }
         if (parsed.code === ERROR_CODES.AGENT_STARTUP_CONTRACT) {
-          throw new MurmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'Worker rejected the pinned Agent startup contract');
+          throw new AnySwarmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'Worker rejected the pinned Agent startup contract');
         }
       }
-      if (!response.ok && !allowStatuses.includes(response.status)) throw new MurmError(absolute && /\/project\/(snapshot|install|install-result|install-confirm)$/.test(new URL(url).pathname) && [ERROR_CODES.WORKSPACE_BUSY, ERROR_CODES.WORKSPACE_RESULT_UNKNOWN, ERROR_CODES.WORKSPACE_RECONCILIATION_REQUIRED].includes(parsed?.code)
+      if (!response.ok && !allowStatuses.includes(response.status)) throw new AnySwarmError(absolute && /\/project\/(snapshot|install|install-result|install-confirm)$/.test(new URL(url).pathname) && [ERROR_CODES.WORKSPACE_BUSY, ERROR_CODES.WORKSPACE_RESULT_UNKNOWN, ERROR_CODES.WORKSPACE_RECONCILIATION_REQUIRED].includes(parsed?.code)
         ? parsed.code : response.status >= 500 ? ERROR_CODES.SERVICE_UNAVAILABLE : ERROR_CODES.INVALID_CONTRACT,
       `Worker request failed with HTTP ${response.status}`, { status: response.status, diagnostic: safeDiagnostic(parsed ?? text),
         ...(absolute && parsed?.code === ERROR_CODES.WORKSPACE_BUSY && ['dirty', 'active_writer'].includes(parsed.apply_blocker) ? { apply_blocker: parsed.apply_blocker } : {}) },
       { retryable: response.status >= 500 || response.status === 429 || parsed?.code === ERROR_CODES.WORKSPACE_BUSY });
       return { status: response.status, body: parsed, text };
     } catch (error: any) {
-      if (error instanceof MurmError) throw error;
-      if (controller.signal.aborted) throw new MurmError(ERROR_CODES.SERVICE_TIMEOUT, 'Worker request timed out', { url: safeUrl(url) }, { cause: error, retryable: true });
-      throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE, error?.message ?? 'Worker request failed', { url: safeUrl(url) }, { cause: error, retryable: true });
+      if (error instanceof AnySwarmError) throw error;
+      if (controller.signal.aborted) throw new AnySwarmError(ERROR_CODES.SERVICE_TIMEOUT, 'Worker request timed out', { url: safeUrl(url) }, { cause: error, retryable: true });
+      throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE, error?.message ?? 'Worker request failed', { url: safeUrl(url) }, { cause: error, retryable: true });
     } finally { clearTimeout(timer); }
   }
 }

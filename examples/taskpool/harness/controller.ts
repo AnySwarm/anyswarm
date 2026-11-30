@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { buildAgentContinuationMessage, buildAgentNotification } from '../prompts/agent-contract.js';
-import { MurmError } from '../errors.js';
+import { AnySwarmError } from '../errors.js';
 import { stableStringify } from '../persistence/envelope.js';
 import { createTaskPoolAgentCoordinator } from './agent-coordinator.js';
 import { executionEnvelope } from './prepare-inputs.js';
@@ -30,7 +30,7 @@ export const TASKPOOL_TASK_FINISH_GUIDANCE = 'When your responsibility ends, rep
 export const TASKPOOL_DISCOVERY_MESSAGE='Read public Tasks and take suitable work. Continue in this Session after take.';
 
 const info=(error: any)=>({code:error?.code??'TASKPOOL_CONTROLLER_FAILED',message:error?.message??'TaskPool controller failed'});
-const deny=(message: any)=>{throw new MurmError('NOT_ALLOWED',message);};
+const deny=(message: any)=>{throw new AnySwarmError('NOT_ALLOWED',message);};
 
 /** One serialized source for discovery, continuation and directed user input.
  * Core owns resources; this controller owns only taskpool policy and domain cleanup. */
@@ -302,7 +302,7 @@ export function createTaskPoolController({runtime,taskService,missionId,capacity
       record('host-admission-start',null,{agentIds:[...agents.values()].filter((row: any)=>!row.released).map((row: any)=>row.agentId)});
       try {
         const cancelled=new Promise<any>((_: any,reject: any)=>{
-          aborted=()=>reject(new MurmError('NOT_ALLOWED','TaskPool host admission was cancelled'));
+          aborted=()=>reject(new AnySwarmError('NOT_ALLOWED','TaskPool host admission was cancelled'));
           gate.signal.addEventListener('abort',aborted,{once:true});
           deadline=setTimeout(()=>gate.abort(),Math.max(1,remaining()));
         });
@@ -405,7 +405,7 @@ export function createTaskPoolController({runtime,taskService,missionId,capacity
       if(typeof taskId!=='string'||typeof input!=='string'||!input || typeof requestId!=='string'||!requestId||!['steer','followUp'].includes(mode)) throw new TypeError('Directed TaskPool feedback requires Task, text, stable request and mode');
       const fingerprint=stableStringify({taskId,input,mode,operationId:operationId??null});
       const previous=feedbackRequests.get(requestId);
-      if(previous) {if(previous.fingerprint!==fingerprint) throw new MurmError('CONFLICT','Feedback request changed');return previous.work;}
+      if(previous) {if(previous.fingerprint!==fingerprint) throw new AnySwarmError('CONFLICT','Feedback request changed');return previous.work;}
       binding ??= captureFeedback(taskId);
       const captured = binding;
       const work=enqueue(async()=>{
@@ -475,7 +475,7 @@ export function createTaskPoolController({runtime,taskService,missionId,capacity
         }
       }
       if(reconciliationFailures.length) {
-        const error: any=new MurmError('TASKPOOL_CLOSE_RECONCILIATION_FAILED','TaskPool domain cleanup remains incomplete');
+        const error: any=new AnySwarmError('TASKPOOL_CLOSE_RECONCILIATION_FAILED','TaskPool domain cleanup remains incomplete');
         error.details=reconciliationFailures;
         throw error;
       }

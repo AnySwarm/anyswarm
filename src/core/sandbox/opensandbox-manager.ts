@@ -3,7 +3,7 @@ import { required, envs, safeDiagnostic, safeUrl } from './sandbox-validation.js
 import { OpenSandboxSdk, sdkOperation, sdkExpiry } from './opensandbox-sdk.js';
 import { randomUUID } from 'node:crypto';
 import { DEFAULT_EGRESS_PORT } from '@alibaba-group/opensandbox';
-import { ERROR_CODES, MurmError } from '../../errors.js';
+import { ERROR_CODES, AnySwarmError } from '../../errors.js';
 import { openSandboxAgentKey, openSandboxMissionKey, openSandboxRuntimeKey } from './opensandbox-metadata.js';
 
 const DEFAULT_EXECd_PORT = 44772;
@@ -19,20 +19,20 @@ function baseUrl(value: any) {
 
 function timeout(value: any) {
   if (!Number.isFinite(value) || value <= 0 || value > MAX_TIMEOUT_MS) {
-    throw new MurmError(ERROR_CODES.INVALID_CONTRACT, `sandbox timeout must be between 1 and ${MAX_TIMEOUT_MS} ms`, { timeout_ms: value });
+    throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, `sandbox timeout must be between 1 and ${MAX_TIMEOUT_MS} ms`, { timeout_ms: value });
   }
   return value;
 }
 
 function normalizeVolumes(value: any) {
   if (value === undefined || value === null) return [];
-  if (!Array.isArray(value)) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'sandbox volumes must be an array');
+  if (!Array.isArray(value)) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'sandbox volumes must be an array');
   return value.map((volume: any, index: any) => {
-    if (!volume || typeof volume !== 'object' || Array.isArray(volume)) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, `sandbox volume ${index} must be an object`);
-    if (typeof volume.name !== 'string' || !/^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/.test(volume.name)) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, `sandbox volume ${index} has an invalid name`);
-    if (typeof volume.mountPath !== 'string' || !volume.mountPath.startsWith('/') || volume.mountPath.split('/').includes('..')) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, `sandbox volume ${index} has an invalid mountPath`);
-    if (Object.hasOwn(volume, 'host')) throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'OpenSandbox host-path volumes are not allowed for Agent Executions');
-    if (Object.hasOwn(volume, 'readOnly') && typeof volume.readOnly !== 'boolean') throw new MurmError(ERROR_CODES.INVALID_CONTRACT, `sandbox volume ${index}.readOnly must be boolean`);
+    if (!volume || typeof volume !== 'object' || Array.isArray(volume)) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, `sandbox volume ${index} must be an object`);
+    if (typeof volume.name !== 'string' || !/^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/.test(volume.name)) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, `sandbox volume ${index} has an invalid name`);
+    if (typeof volume.mountPath !== 'string' || !volume.mountPath.startsWith('/') || volume.mountPath.split('/').includes('..')) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, `sandbox volume ${index} has an invalid mountPath`);
+    if (Object.hasOwn(volume, 'host')) throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'OpenSandbox host-path volumes are not allowed for Agent Executions');
+    if (Object.hasOwn(volume, 'readOnly') && typeof volume.readOnly !== 'boolean') throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, `sandbox volume ${index}.readOnly must be boolean`);
     return structuredClone(volume);
   });
 }
@@ -40,13 +40,13 @@ function normalizeVolumes(value: any) {
 function command(value: any) {
   if (typeof value === 'string' && value.trim()) return { command: value };
   if (Array.isArray(value) && value.length > 0 && value.every((part: any) => typeof part === 'string')) return { argv: value };
-  throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'sandbox command must be a non-empty shell string or argv array');
+  throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'sandbox command must be a non-empty shell string or argv array');
 }
 
 function underWorkspace(value: any) {
   const cwd = value ?? '/workspace';
   if (typeof cwd !== 'string' || !(cwd === '/workspace' || cwd.startsWith('/workspace/')) || cwd.split('/').includes('..')) {
-    throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'sandbox cwd must stay inside /workspace', { cwd });
+    throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'sandbox cwd must stay inside /workspace', { cwd });
   }
   return cwd;
 }
@@ -78,7 +78,7 @@ function shellQuote(value: any) { return `'${String(value).replaceAll("'", "'\\'
 
 function exactCommandVersion(value: any, commandName: any) {
   const match = String(value ?? '').match(/\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?/);
-  if (!match) throw new MurmError(ERROR_CODES.START_FAILED, `could not determine ${commandName} version inside OpenSandbox`, { command: commandName });
+  if (!match) throw new AnySwarmError(ERROR_CODES.START_FAILED, `could not determine ${commandName} version inside OpenSandbox`, { command: commandName });
   return match[0];
 }
 
@@ -126,7 +126,7 @@ export class OpenSandboxManager {
   constructor({
     lifecycleBaseUrl,
     apiKey = globalThis.process?.env?.OPEN_SANDBOX_API_KEY ?? null,
-    execdToken = globalThis.process?.env?.MURM_EXECD_ACCESS_TOKEN ?? null,
+    execdToken = globalThis.process?.env?.ANYSWARM_EXECD_ACCESS_TOKEN ?? null,
     image,
     resourceLimits = { cpu: '2', memory: '2Gi' },
     resourceRequests,
@@ -140,7 +140,7 @@ export class OpenSandboxManager {
     useServerProxy = false,
     egressMode,
     workerPort = 44100,
-    workerCommand = ['node', '/opt/murm/agent-worker.mjs'],
+    workerCommand = ['node', '/opt/anyswarm/agent-worker.mjs'],
     foregroundSession = false,
     waitForExecdReady = null,
     execdReadyTimeoutMs = 30_000,
@@ -161,13 +161,13 @@ export class OpenSandboxManager {
     if (!Array.isArray(entrypoint) || entrypoint.length === 0 || !entrypoint.every((part: any) => typeof part === 'string')) throw new TypeError('entrypoint must be a non-empty string array');
     this.entrypoint = [...entrypoint];
     if (this.entrypoint.length !== 3 || this.entrypoint[0] !== 'tail' || this.entrypoint[1] !== '-f' || this.entrypoint[2] !== '/dev/null') {
-      throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'OpenSandbox uses the fixed Agent worker entrypoint; custom entrypoints are not supported');
+      throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'OpenSandbox uses the fixed Agent worker entrypoint; custom entrypoints are not supported');
     }
     this.metadata = { ...metadata };
     this.environment = envs(environment);
     this.volumes = normalizeVolumes(volumes);
     this.execdPort = execdPort;
-    if (endpointHost !== null) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'endpointHost has been removed. Publish reachable endpoints in the OpenSandbox deployment or configure its Ingress.');
+    if (endpointHost !== null) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'endpointHost has been removed. Publish reachable endpoints in the OpenSandbox deployment or configure its Ingress.');
     this.requireManagementAuth = requireManagementAuth === true;
     this.useServerProxy = useServerProxy === true;
     this.egressMode = egressMode;
@@ -203,14 +203,14 @@ export class OpenSandboxManager {
   async preflight({ timeoutMs = 20_000 }: any = {}) {
     const path = '/sandboxes?pageSize=1';
     if (this.requireManagementAuth && !this.apiKey) {
-      throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'OpenSandbox API requires a trusted Lifecycle API key');
+      throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'OpenSandbox API requires a trusted Lifecycle API key');
     }
     await sdkOperation('preflight', () => this.sdk.sandboxes.listSandboxes({ pageSize: 1 }));
     const response = { status: 200 };
     if (this.requireManagementAuth) {
       const unauthenticated = await this.#probeManagementAuthentication(path, { timeoutMs, allowStatuses: [401, 403], omitLifecycleKey: true });
       if (![401, 403].includes(unauthenticated.status)) {
-        throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'OpenSandbox Lifecycle authentication could not be confirmed');
+        throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'OpenSandbox Lifecycle authentication could not be confirmed');
       }
     }
     this.verified = { lifecycle_url: this.lifecycleBaseUrl, provider: 'opensandbox', verified_at: this.now(), status: response.status };
@@ -232,7 +232,7 @@ export class OpenSandboxManager {
     const deadline = Date.now() + timeout(timeoutMs);
     const remaining = () => {
       const ms = deadline - Date.now();
-      if (ms <= 0) throw new MurmError(ERROR_CODES.SERVICE_TIMEOUT, 'OpenSandbox reconciliation timed out', {}, { retryable: true });
+      if (ms <= 0) throw new AnySwarmError(ERROR_CODES.SERVICE_TIMEOUT, 'OpenSandbox reconciliation timed out', {}, { retryable: true });
       return ms;
     };
     const filter: Record<string, string> = runtimeId ? { runtime_key: openSandboxRuntimeKey(runtimeId) } : { mission_key: openSandboxMissionKey(missionId) };
@@ -344,12 +344,12 @@ export class OpenSandboxManager {
       const items = Array.isArray(value) ? value : (value?.items ?? value?.sandboxes);
       const pagination = value?.pagination;
       if (!Array.isArray(items) || (pagination && pagination.page !== page)) {
-        throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Invalid OpenSandbox list page', { page });
+        throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Invalid OpenSandbox list page', { page });
       }
       for (const sandbox of items) {
         const id = sandbox?.id ?? sandbox?.sandbox_id;
         if (typeof id !== 'string' || id.length === 0 || sandboxes.has(id)) {
-          throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'OpenSandbox listing changed or contained invalid IDs', { page }, { retryable: true });
+          throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'OpenSandbox listing changed or contained invalid IDs', { page }, { retryable: true });
         }
         sandboxes.set(id, sandbox.metadata ?? {});
       }
@@ -358,7 +358,7 @@ export class OpenSandboxManager {
       } else if (pagination.hasNextPage === false) {
         return sandboxes;
       } else if (pagination.hasNextPage !== true || items.length === 0) {
-        throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Invalid OpenSandbox list continuation', { page });
+        throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Invalid OpenSandbox list continuation', { page });
       }
     }
   }
@@ -377,7 +377,7 @@ export class OpenSandboxManager {
       if (error?.details?.status === 404) return;
       throw error;
     }
-    throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Sandbox deletion is still pending', { sandbox_id: sandboxId }, { retryable: true });
+    throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Sandbox deletion is still pending', { sandbox_id: sandboxId }, { retryable: true });
   }
 
   async ensureExecution({ executionId, agentId = null, onCreateDispatch = null, onCreateRejected = null, onCreated = null, onWorkerToken, onControlCredentials, controllerEpoch, executionGeneration,
@@ -386,13 +386,13 @@ export class OpenSandboxManager {
     required(agentId, 'agent_id');
     const existing = this.executions.get(id);
     if (existing) {
-      if (existing.preparing || existing.stopPromise) throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Sandbox preparation or cleanup is pending', { execution_id: id }, { retryable: true });
+      if (existing.preparing || existing.stopPromise) throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Sandbox preparation or cleanup is pending', { execution_id: id }, { retryable: true });
       return this.#snapshot(existing);
     }
-    if (this.pendingCreations.has(id)) throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE,
+    if (this.pendingCreations.has(id)) throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE,
       'Sandbox creation or cleanup is pending', { execution_id: id }, { retryable: true });
     if (!Number.isSafeInteger(timeoutSeconds) || timeoutSeconds < 60) {
-      throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Sandbox timeout must be at least 60 seconds');
+      throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Sandbox timeout must be at least 60 seconds');
     }
     const launchBody = { ...this.environment, ...envs(environment) };
     const { mission_id: configuredMission = null, mission_key: _missionKey, agent_id: _agentId, agent_key: _agentKey,
@@ -400,7 +400,7 @@ export class OpenSandboxManager {
     const creation = { agent_id: agentId, resource_key: id, mission_id: configuredMission, runtime_id: configuredRuntime, inFlight: true, onCreated };
     const workerToken = randomUUID();
     const execdAccessToken = this.requireManagementAuth ? randomUUID() : null;
-    if (projectQuotaRequired) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Exact workspace quotas require a custom Provider or supported OpenSandbox storage capability');
+    if (projectQuotaRequired) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Exact workspace quotas require a custom Provider or supported OpenSandbox storage capability');
     const workerEntrypoint = [...this.workerCommand, '--port', String(this.workerPort)];
     this.pendingCreations.set(id, creation);
     try {
@@ -419,7 +419,7 @@ export class OpenSandboxManager {
         entrypoint: workerEntrypoint,
         resourceLimits: this.resourceLimits,
         ...(this.resourceRequests ? { resourceRequests: this.resourceRequests } : {}),
-        env: { ...launchBody, ...(controllerEpoch === undefined ? {} : { MURM_CONTROLLER_EPOCH: String(controllerEpoch) }), MURM_WORKER_TOKEN: workerToken, ...(execdAccessToken ? { EXECD_ACCESS_TOKEN: execdAccessToken } : {}) },
+        env: { ...launchBody, ...(controllerEpoch === undefined ? {} : { ANYSWARM_CONTROLLER_EPOCH: String(controllerEpoch) }), ANYSWARM_WORKER_TOKEN: workerToken, ...(execdAccessToken ? { EXECD_ACCESS_TOKEN: execdAccessToken } : {}) },
         ...(this.volumes.length > 0 ? { volumes: this.volumes } : {}),
         ...(networkPolicy ? { networkPolicy } : {}),
         metadata: {
@@ -444,7 +444,7 @@ export class OpenSandboxManager {
     creation.inFlight = false;
     const sandboxId = created.id;
     if (typeof sandboxId !== 'string' || sandboxId.length === 0) {
-      throw new MurmError(ERROR_CODES.START_FAILED, 'OpenSandbox did not return a sandbox id', { stage: 'create' });
+      throw new AnySwarmError(ERROR_CODES.START_FAILED, 'OpenSandbox did not return a sandbox id', { stage: 'create' });
     }
     let execdUrl: string | null = null;
     let execdHeaders: Record<string, string> = {};
@@ -460,7 +460,7 @@ export class OpenSandboxManager {
       const endpoint = await sdkOperation('resolve Execd endpoint', () => this.sdk.sandboxes.getSandboxEndpoint(sandboxId, this.execdPort, this.useServerProxy));
       execdUrl = endpointUrl(endpoint, this.useServerProxy ? this.lifecycleBaseUrl : undefined);
       execdHeaders = endpoint.headers ?? {};
-      if (!execdUrl) throw new MurmError(ERROR_CODES.START_FAILED, 'OpenSandbox did not return an Execd endpoint', { sandbox_id: sandboxId, port: this.execdPort });
+      if (!execdUrl) throw new AnySwarmError(ERROR_CODES.START_FAILED, 'OpenSandbox did not return an Execd endpoint', { sandbox_id: sandboxId, port: this.execdPort });
       record.execdUrl = execdUrl.replace(/\/$/, '');
       record.execdHeaders = this.#dataPlaneHeaders(execdUrl, execdHeaders);
       const activeToken = record.execdHeaders['x-execd-access-token'] ?? execdAccessToken ?? this.execdToken;
@@ -478,7 +478,7 @@ export class OpenSandboxManager {
       throw error;
     }
     record.preparing = false;
-    if (this.executions.get(id) !== record || record.stopPromise) throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Sandbox was stopped during preparation', { execution_id: id }, { retryable: true });
+    if (this.executions.get(id) !== record || record.stopPromise) throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Sandbox was stopped during preparation', { execution_id: id }, { retryable: true });
     this.logger?.({ event: 'sandbox.started', provider: 'opensandbox', execution_id: id, sandbox_id: sandboxId, binding_version: bindingVersion });
     return this.#snapshot(record);
   }
@@ -489,7 +489,7 @@ export class OpenSandboxManager {
     const identity = this.#recoveryIdentity(runtimeId, agentId, resourceKey, generation);
     const deadline = Date.now() + 30_000;
     const remaining = () => {
-      if (Date.now() >= deadline) throw new MurmError(ERROR_CODES.SERVICE_TIMEOUT, 'Sandbox lookup timed out', {}, { retryable: true });
+      if (Date.now() >= deadline) throw new AnySwarmError(ERROR_CODES.SERVICE_TIMEOUT, 'Sandbox lookup timed out', {}, { retryable: true });
       return deadline - Date.now();
     };
     const sandboxes = await this.#listSandboxes(remaining, identity);
@@ -501,7 +501,7 @@ export class OpenSandboxManager {
     const expected = this.#recoveryIdentity(runtimeId, agentId, resourceKey, generation);
     const current = await sdkOperation('verify recovered Sandbox', () => this.sdk.sandboxes.getSandbox(sandboxId));
     if (!Object.entries(expected).every(([key, value]) => current.metadata?.[key] === value)) {
-      throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Recovered Sandbox ownership does not match its allocation');
+      throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Recovered Sandbox ownership does not match its allocation');
     }
     const record: any = { executionId: resourceKey, agentId, sandboxId, workerToken, controllerEpoch,
       expiresAt: sdkExpiry(current.expiresAt), executionStopped: executionStopped === true, coreAgent: false };
@@ -512,7 +512,7 @@ export class OpenSandboxManager {
     const endpoint = await sdkOperation('resolve recovered Execd endpoint',
       () => this.sdk.sandboxes.getSandboxEndpoint(sandboxId, this.execdPort, this.useServerProxy));
     record.execdUrl = endpointUrl(endpoint, this.useServerProxy ? this.lifecycleBaseUrl : undefined);
-    if (!record.execdUrl) throw new MurmError(ERROR_CODES.START_FAILED, 'Recovered Execd endpoint is invalid');
+    if (!record.execdUrl) throw new AnySwarmError(ERROR_CODES.START_FAILED, 'Recovered Execd endpoint is invalid');
     record.execdHeaders = this.#dataPlaneHeaders(record.execdUrl, endpoint.headers);
     const token = record.execdHeaders['x-execd-access-token'] ?? execdToken;
     delete record.execdHeaders['x-execd-access-token'];
@@ -549,16 +549,16 @@ export class OpenSandboxManager {
 
   async renewExecution(executionId: string, minimumExpiresAtMs: number) {
     if (!Number.isFinite(minimumExpiresAtMs) || minimumExpiresAtMs <= this.now()) {
-      throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Lease minimum expiry must be a future timestamp');
+      throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Lease minimum expiry must be a future timestamp');
     }
     const record = this.#record(executionId);
-    if (record.stopPromise) throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Sandbox deletion is pending', {}, { retryable: true });
+    if (record.stopPromise) throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Sandbox deletion is pending', {}, { retryable: true });
     const previous = record.renewPromise ?? Promise.resolve();
     const operation = previous.catch(() => undefined).then(async () => {
       const current = await sdkOperation('observe lease', () => this.sdk.sandboxes.getSandbox(record.sandboxId));
       record.expiresAt = sdkExpiry(current.expiresAt);
       const observed = record.expiresAt ? Date.parse(record.expiresAt) : Number.NaN;
-      if (!Number.isFinite(observed)) throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Sandbox did not report a finite expiry', {}, { retryable: true });
+      if (!Number.isFinite(observed)) throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Sandbox did not report a finite expiry', {}, { retryable: true });
       if (observed < minimumExpiresAtMs) {
         let renewalError: unknown;
         try {
@@ -568,7 +568,7 @@ export class OpenSandboxManager {
         record.expiresAt = sdkExpiry(confirmed.expiresAt);
         if (!record.expiresAt || Date.parse(record.expiresAt) < minimumExpiresAtMs) {
           if (renewalError) throw renewalError;
-          throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Sandbox lease extension could not be confirmed', { expires_at: record.expiresAt }, { retryable: true });
+          throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Sandbox lease extension could not be confirmed', { expires_at: record.expiresAt }, { retryable: true });
         }
       }
       return { sandboxId: record.sandboxId, expiresAt: record.expiresAt };
@@ -581,12 +581,12 @@ export class OpenSandboxManager {
   bindAgentExecution({ agentId, executionId, bindingVersion = null, workspaceRef = null }: any) {
     const record: any = this.#record(agentId);
     if (record.agentId !== agentId || record.preparing || record.stopPromise) {
-      throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Agent Sandbox is not ready for binding');
+      throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Agent Sandbox is not ready for binding');
     }
     required(executionId, 'execution_id');
     if ((record.boundExecutionId && record.boundExecutionId !== executionId) ||
         (this.executions.has(executionId) && this.executions.get(executionId) !== record)) {
-      throw new MurmError(ERROR_CODES.CONFLICT, 'Agent Sandbox is already bound');
+      throw new AnySwarmError(ERROR_CODES.CONFLICT, 'Agent Sandbox is already bound');
     }
     record.boundExecutionId = executionId;
     record.bindingVersion = bindingVersion;
@@ -669,16 +669,16 @@ export class OpenSandboxManager {
     this.#record(executionId);
     const versions: Record<string, any> = {};
     if (!externalExecutor && executor !== 'pi' && executor !== 'codex') {
-      throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'unknown Agent executor');
+      throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'unknown Agent executor');
     }
     const commands = [
       ...(externalExecutor ? [] : [executor === 'codex' ? ['codexVersion', 'codex', 'codex'] : ['piVersion', 'pi', piCommand]]),
       ['nodeVersion', 'node', nodeCommand],
     ];
     for (const [field, commandName, command] of commands) {
-      if (typeof command !== 'string' || command.length === 0) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, `${commandName} command is required`);
+      if (typeof command !== 'string' || command.length === 0) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, `${commandName} command is required`);
       const result: any = await this.exec({ executionId, command: [command, '--version'], cwd: '/workspace', timeoutMs });
-      if (result.exit_code !== 0) throw new MurmError(ERROR_CODES.START_FAILED, `${commandName} --version failed inside OpenSandbox`, { command: commandName, exit_code: result.exit_code, diagnostic: safeDiagnostic(result.stderr) });
+      if (result.exit_code !== 0) throw new AnySwarmError(ERROR_CODES.START_FAILED, `${commandName} --version failed inside OpenSandbox`, { command: commandName, exit_code: result.exit_code, diagnostic: safeDiagnostic(result.stderr) });
       versions[field] = exactCommandVersion(`${result.stdout}\n${result.stderr}`, commandName);
     }
     return versions;
@@ -699,7 +699,7 @@ export class OpenSandboxManager {
     if (!record) {
       const creation = this.pendingCreations.get(executionId);
       if (!creation) return false;
-      if (creation.inFlight) throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE,
+      if (creation.inFlight) throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE,
         'Sandbox creation is still pending', { execution_id: executionId }, { retryable: true });
       if (!creation.stopPromise) creation.stopPromise = this.#releaseUnknownCreation(creation).finally(() => { creation.stopPromise = null; });
       return creation.stopPromise;
@@ -713,7 +713,7 @@ export class OpenSandboxManager {
   async #deleteExecution(executionId: any, record: any) {
     if (record.coreAgent) {
       if (!await this.stopAgent(executionId, 'SIGTERM', { preserveWorker: true })) {
-        throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Core deletion requires confirmed execution stop');
+        throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Core deletion requires confirmed execution stop');
       }
     }
     else await this.stopAgent(executionId).catch(() => undefined);
@@ -731,7 +731,7 @@ export class OpenSandboxManager {
         agent.sandbox_id = sandboxId;
       } }, creation);
     if (!result.confirmed_agent_ids.includes(creation.agent_id)) {
-      throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Sandbox creation or deletion cannot be confirmed',
+      throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Sandbox creation or deletion cannot be confirmed',
         { agent_id: creation.agent_id, resource_key: creation.resource_key }, { retryable: true });
     }
     this.pendingCreations.delete(creation.resource_key);
@@ -748,7 +748,7 @@ export class OpenSandboxManager {
   snapshot() { return { provider: 'opensandbox', lifecycle_url: this.lifecycleBaseUrl, image: this.image, verified: this.verified, executions: [...new Set(this.executions.values())].map((record: any) => this.#snapshot(record)) }; }
 
   #snapshot(record: any) { return { execution_id: record.boundExecutionId, agent_id: record.agentId, resource_key: record.executionId, sandbox_id: record.sandboxId, expires_at: record.expiresAt ?? null, binding_version: record.bindingVersion, workspace: '/workspace/project', host_workspace_ref: null, agent_worker: record.agent ? { worker_port: record.agent.worker_port, started_at: record.agent.started_at } : null }; }
-  #record(executionId: any) { const record: any = this.executions.get(executionId); if (!record) throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'sandbox is not bound to this Execution', { execution_id: executionId }); return record; }
+  #record(executionId: any) { const record: any = this.executions.get(executionId); if (!record) throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'sandbox is not bound to this Execution', { execution_id: executionId }); return record; }
 
   async #waitExecd(record: any) {
     const deadline = Date.now() + this.execdReadyTimeoutMs;
@@ -758,7 +758,7 @@ export class OpenSandboxManager {
       } catch { /* Execd is still starting. */ }
       await new Promise<void>(resolve => setTimeout(resolve, 100));
     }
-    throw new MurmError(ERROR_CODES.START_FAILED, 'OpenSandbox Execd did not become ready',
+    throw new AnySwarmError(ERROR_CODES.START_FAILED, 'OpenSandbox Execd did not become ready',
       { endpoint: safeUrl(record.execdUrl), timeout_ms: this.execdReadyTimeoutMs }, { retryable: true });
   }
 
@@ -766,7 +766,7 @@ export class OpenSandboxManager {
     const endpoint = await sdkOperation('resolve egress endpoint',
       () => this.sdk.sandboxes.getSandboxEndpoint(record.sandboxId, DEFAULT_EGRESS_PORT, this.useServerProxy));
     const url = endpointUrl(endpoint, this.useServerProxy ? this.lifecycleBaseUrl : undefined);
-    if (!url) throw new MurmError(ERROR_CODES.START_FAILED, 'OpenSandbox did not return an egress endpoint');
+    if (!url) throw new AnySwarmError(ERROR_CODES.START_FAILED, 'OpenSandbox did not return an egress endpoint');
     const headers = this.#associatedEndpointHeaders(record, url, endpoint.headers, DEFAULT_EGRESS_PORT);
     for (const value of Object.values(headers)) record.onWorkerToken?.(value);
     const state = await sdkOperation('observe egress policy', () => this.sdk.readEgressPolicy({ url, headers }));
@@ -776,7 +776,7 @@ export class OpenSandboxManager {
     const observed = targets((state?.policy?.egress ?? []).filter(rule => rule.action === 'allow'));
     if (state?.status !== 'ok' || state.enforcementMode !== 'dns+nft' || state.policy?.defaultAction !== 'deny' ||
         requested.size !== observed.size || [...requested].some(target => !observed.has(target))) {
-      throw new MurmError(ERROR_CODES.START_FAILED, 'OpenSandbox did not confirm the requested dns+nft allowlist',
+      throw new AnySwarmError(ERROR_CODES.START_FAILED, 'OpenSandbox did not confirm the requested dns+nft allowlist',
         { stage: 'egress_policy', enforcement_mode: state?.enforcementMode === 'dns' ? 'dns' : 'unconfirmed' });
     }
   }
@@ -784,7 +784,7 @@ export class OpenSandboxManager {
   async #workerEndpoint(record: any) {
     const info = await sdkOperation('resolve Worker endpoint', () => this.sdk.sandboxes.getSandboxEndpoint(record.sandboxId, this.workerPort, this.useServerProxy));
     const url = endpointUrl(info, this.useServerProxy ? this.lifecycleBaseUrl : undefined);
-    if (!url) throw new MurmError(ERROR_CODES.START_FAILED, 'OpenSandbox did not return the Agent Worker endpoint', { sandbox_id: record.sandboxId });
+    if (!url) throw new AnySwarmError(ERROR_CODES.START_FAILED, 'OpenSandbox did not return the Agent Worker endpoint', { sandbox_id: record.sandboxId });
     return { url, headers: this.#associatedEndpointHeaders(record, url, info.headers, this.workerPort) };
   }
 
@@ -824,7 +824,7 @@ export class OpenSandboxManager {
       for (const name of ['CapInh', 'CapPrm', 'CapEff', 'CapBnd', 'CapAmb']) {
         assert.match(status, new RegExp('^' + name + ':\\\\s+0+$', 'm'));
       }
-      const secretName = /(?:EXECD_ACCESS_TOKEN|MURM_WORKER_TOKEN|OPEN_SANDBOX_API_KEY|OPENSANDBOX_SERVER_API_KEY)=/;
+      const secretName = /(?:EXECD_ACCESS_TOKEN|ANYSWARM_WORKER_TOKEN|OPEN_SANDBOX_API_KEY|OPENSANDBOX_SERVER_API_KEY)=/;
       for (const key of Object.keys(process.env)) assert.ok(!secretName.test(key + '='));
       for (const entry of fs.readdirSync('/proc').filter(entry => /^\\d+$/.test(entry))) {
         for (const file of ['environ', 'cmdline']) {
@@ -866,7 +866,7 @@ export class OpenSandboxManager {
       'PATH=/usr/local/bin:/usr/bin:/bin', 'node', '-e', guestProbe,
     ] }).catch(() => undefined);
     if (result?.exit_code !== 0) {
-      throw new MurmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'Sandbox did not confirm management isolation from the Linux Agent UID');
+      throw new AnySwarmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'Sandbox did not confirm management isolation from the Linux Agent UID');
     }
     const effective = jsonData(result.stdout.trim());
     const cpu = Number.parseFloat(this.resourceLimits.cpu) / (this.resourceLimits.cpu.endsWith('m') ? 1000 : 1);
@@ -874,7 +874,7 @@ export class OpenSandboxManager {
     const exponent = ['', 'k', 'm', 'g', 't'].indexOf(suffix.toLowerCase().replace(/[ib]$/, ''));
     const memory = Number(amount) * (suffix.toLowerCase().endsWith('i') ? 1024 : 1000) ** exponent;
     if (!(effective?.cpu > 0 && effective.cpu <= cpu) || !(effective?.memory > 0 && effective.memory <= memory)) {
-      throw new MurmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'Sandbox did not enforce the requested CPU and memory cgroup limits');
+      throw new AnySwarmError(ERROR_CODES.AGENT_STARTUP_CONTRACT, 'Sandbox did not enforce the requested CPU and memory cgroup limits');
     }
     return { cpu: effective.cpu as number, memoryBytes: effective.memory as number, managementAuthentication: true };
   }
@@ -890,7 +890,7 @@ export class OpenSandboxManager {
         ...(method === 'POST' ? { body: {} } : {}), allowStatuses: [401, 403],
       }).catch(() => undefined);
       if (!response || ![401, 403].includes(response.status)) {
-        throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'OpenSandbox Execd management authentication could not be confirmed');
+        throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'OpenSandbox Execd management authentication could not be confirmed');
       }
     }));
   }

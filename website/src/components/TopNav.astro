@@ -1,5 +1,5 @@
 ---
-import MurmLogo from './MurmLogo.astro';
+import AnySwarmLogo from './AnySwarmLogo.astro';
 import { UI, docHref, homeHref, type Lang } from '../lib/i18n';
 
 interface Props {
@@ -26,15 +26,15 @@ const otherLang: Lang = lang === 'zh' ? 'en' : 'zh';
         </button>
       )}
       <a class="brand-link" href={homeHref(lang)}>
-        <MurmLogo variant="nav" />
-        <span>murm</span>
+        <AnySwarmLogo variant="nav" />
+        <span>AnySwarm</span>
       </a>
       <a
         class="nav-version-pill"
         href={docHref(lang, 'latest')}
         title={lang === 'zh' ? '查看发行版与主线更新' : 'See releases and main updates'}
       >
-        v0.3.0
+        v0.4.0
       </a>
     </div>
 
@@ -71,7 +71,7 @@ const otherLang: Lang = lang === 'zh' ? 'en' : 'zh';
 
       <a
         class="icon-btn"
-        href="https://github.com/LuNa-shi/murm"
+        href="https://github.com/LuNa-shi/anyswarm"
         target="_blank"
         rel="noreferrer"
         aria-label={lang === 'zh' ? 'GitHub 仓库' : 'GitHub repository'}

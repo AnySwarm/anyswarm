@@ -5,15 +5,15 @@ section: 内置 Harness
 order: 12
 ---
 
-**TaskPool** 适合可以拆成一批独立子任务、并且允许成员完工或超时后自动换人接力的场景。所有成员一开始都是**只读**状态，只能查看待办任务和公共资料；谁成功认领了任务（拿到限时独占锁），宿主机就会把任务文件同步进它的沙箱并解锁写权限；做完验证后把改动合入公共工作区，再释放槽位换新成员继续推进。源码：[examples/taskpool](https://github.com/LuNa-shi/murm/tree/main/examples/taskpool)。
+**TaskPool** 适合可以拆成一批独立子任务、并且允许成员完工或超时后自动换人接力的场景。所有成员一开始都是**只读**状态，只能查看待办任务和公共资料；谁成功认领了任务（拿到限时独占锁），宿主机就会把任务文件同步进它的沙箱并解锁写权限；做完验证后把改动合入公共工作区，再释放槽位换新成员继续推进。源码：[examples/taskpool](https://github.com/LuNa-shi/anyswarm/tree/main/examples/taskpool)。
 
 ## 快速运行（CLI）
 
-配置好 `MURM_MODEL_URL` 与 `MURM_MODEL_TOKEN`（见 [快速上手](../quickstart.md)）后，在任意项目目录直接启动：
+配置好 `ANYSWARM_MODEL_URL` 与 `ANYSWARM_MODEL_TOKEN`（见 [快速上手](../quickstart.md)）后，在任意项目目录直接启动：
 
 ```bash
 cd my-project
-murm --harness taskpool --prompt "根据解析测试修复当前项目"
+anyswarm --harness taskpool --prompt "根据解析测试修复当前项目"
 ```
 
 TaskPool 会在运行目录内自动创建 Mission 与版本化 Workspace，把提示词作为 Mission 目标：成员在发现阶段读取只读项目副本，认领 Task 后按选定版本解锁可写工作区。下文拆解其会话路由、Services、四步文件交接、租约门控与自定义装配方式。
@@ -50,7 +50,7 @@ swarm task take TASK_ID_FROM_LIST --request-id take-selected-task
 
 ## 从发现任务到获得写权限
 
-Worker（`researcher` 角色）默认以 `writable: false` 启动，可通过 Service 阅读公共 Task、Material 和 Workspace，同时本地项目目录保持只读。成功预留 Task 后，[task-handoff.ts](https://github.com/LuNa-shi/murm/blob/main/examples/taskpool/harness/task-handoff.ts) 按四个步骤完成交接：
+Worker（`researcher` 角色）默认以 `writable: false` 启动，可通过 Service 阅读公共 Task、Material 和 Workspace，同时本地项目目录保持只读。成功预留 Task 后，[task-handoff.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/taskpool/harness/task-handoff.ts) 按四个步骤完成交接：
 
 1. **固定输入并保活租约**：锁定公共 Workspace 修订与关联 Material 输入，准备期间由心跳定时续租。
 2. **捕获当前目录摘要**：调用 `runtime.files.snapshot(agentId, { paths: ['.'] })` 获取沙箱当前的 `complete:sha256:...` 完整摘要。
@@ -65,11 +65,11 @@ Worker（`researcher` 角色）默认以 `writable: false` 启动，可通过 Se
 
 TaskPool 控制器在可信 TaskService 提交后检查 Mission、归属与截止时间，并调整计时器。归属失效、到期或收到停止请求时，控制器立即调用 `runtime.stop`。Core 撤销该 Agent 的模型权限并中止活动连接。TaskPool 依据执行停止回执释放任务归属，清理完成后才复用槽位。
 
-这层控制与 Service 鉴权和文件权限共同工作：即使容器尚未完全停止，过期 Agent 也不能继续使用模型。完整判断逻辑见 [controller.ts](https://github.com/LuNa-shi/murm/blob/main/examples/taskpool/harness/controller.ts)。
+这层控制与 Service 鉴权和文件权限共同工作：即使容器尚未完全停止，过期 Agent 也不能继续使用模型。完整判断逻辑见 [controller.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/taskpool/harness/controller.ts)。
 
 ## 继续执行、退出与补位
 
-[控制器](https://github.com/LuNa-shi/murm/blob/main/examples/taskpool/harness/controller.ts) 同时观察 Runtime 事件与领域截止时间。`settled` 的 `completed` 结果表示 Agent 的一轮执行结束，不能据此认定 Task 已完成。仍在执行中的 Execution 可以收到继续工作的输入，未绑定任务的 Agent 可以收到更多发现提示。失败或中断的轮次进入失败处理。
+[控制器](https://github.com/LuNa-shi/anyswarm/blob/main/examples/taskpool/harness/controller.ts) 同时观察 Runtime 事件与领域截止时间。`settled` 的 `completed` 结果表示 Agent 的一轮执行结束，不能据此认定 Task 已完成。仍在执行中的 Execution 可以收到继续工作的输入，未绑定任务的 Agent 可以收到更多发现提示。失败或中断的轮次进入失败处理。
 
 心跳为当前租约续期，并协调截止时间、结束请求和空闲容量。Task 进入收尾后，控制器停止 Agent、协调已保存成果并完成领域状态更新，再在容量释放后启动替补。执行状态未知或清理仍待完成时，槽位不会被当成已经释放。
 
@@ -77,7 +77,7 @@ TaskPool 控制器在可信 TaskService 提交后检查 Mission、归属与截�
 
 ## 运行 TaskPool
 
-针对普通项目目录，`murm --harness taskpool` 会直接加载内置的 [examples/taskpool/config.ts](https://github.com/LuNa-shi/murm/blob/main/examples/taskpool/config.ts)（默认使用 `DEFAULT_WORKER_IMAGE`，并读取 `MURM_MODEL_URL`、`MURM_MODEL_TOKEN` 与 `MURM_TASKPOOL_*` 环境变量），自动初始化 Mission 与 Workspace。
+针对普通项目目录，`anyswarm --harness taskpool` 会直接加载内置的 [examples/taskpool/config.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/taskpool/config.ts)（默认使用 `DEFAULT_WORKER_IMAGE`，并读取 `ANYSWARM_MODEL_URL`、`ANYSWARM_MODEL_TOKEN` 与 `ANYSWARM_TASKPOOL_*` 环境变量），自动初始化 Mission 与 Workspace。
 
 如需通过仓库前台运行器挂载自定义领域存储，请编写默认导出 `mode: 'taskpool'`、有限 `timeoutMs` 及 `runTaskPoolHarness` 所需 `options`（预初始化的存储、Mission/Workspace ID、Profile 与截止时间）的 ESM 模块。
 
@@ -99,7 +99,7 @@ node dist/scripts/read-harness-result.js \
 
 ## 实现参考
 
-- [Harness 装配与收尾](https://github.com/LuNa-shi/murm/blob/main/examples/taskpool/harness/harness.ts)
-- [Task 接纳与文件交接](https://github.com/LuNa-shi/murm/blob/main/examples/taskpool/services/task/task-service.ts)
-- [Material 发布、采集与任务结束](https://github.com/LuNa-shi/murm/blob/main/examples/taskpool/services/workspace/publication-services.ts)
+- [Harness 装配与收尾](https://github.com/LuNa-shi/anyswarm/blob/main/examples/taskpool/harness/harness.ts)
+- [Task 接纳与文件交接](https://github.com/LuNa-shi/anyswarm/blob/main/examples/taskpool/services/task/task-service.ts)
+- [Material 发布、采集与任务结束](https://github.com/LuNa-shi/anyswarm/blob/main/examples/taskpool/services/workspace/publication-services.ts)
 - [TaskPool 实现手册](../../architecture/15-core-runtime.md#taskpool-model-authority-and-trusted-identity-startup)

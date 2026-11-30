@@ -22,7 +22,7 @@ const copy = isZh
       ],
       hint: '滚轮缩放 · 拖拽平移 · 悬浮查看耗时 · 点击色块打开 Evidence Inspector',
       openNew: '打开完整版 ↗',
-      iframeTitle: 'murm Trace Viewer 交互式演示（release-notes 运行记录）',
+      iframeTitle: 'AnySwarm Trace Viewer 交互式演示（release-notes 运行记录）',
     }
   : {
       badge: 'INTERACTIVE DEMO',
@@ -33,7 +33,7 @@ const copy = isZh
       ],
       hint: 'Wheel to zoom · Drag to pan · Hover for timing · Click any span to inspect',
       openNew: 'Open full viewer ↗',
-      iframeTitle: 'Interactive murm Trace Viewer demo (release-notes Run)',
+      iframeTitle: 'Interactive AnySwarm Trace Viewer demo (release-notes Run)',
     };
 ---
 
@@ -91,7 +91,7 @@ const copy = isZh
       function syncTheme() {
         if (!iframe || !iframe.contentWindow) return;
         const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-        iframe.contentWindow.postMessage({ type: 'murm:theme', theme }, window.location.origin);
+        iframe.contentWindow.postMessage({ type: 'anyswarm:theme', theme }, window.location.origin);
       }
 
       tabs.forEach((btn) => {
@@ -103,14 +103,14 @@ const copy = isZh
             t.setAttribute('aria-selected', active ? 'true' : 'false');
           });
           if (iframe && iframe.contentWindow && view) {
-            iframe.contentWindow.postMessage({ type: 'murm:trace-view', view }, window.location.origin);
+            iframe.contentWindow.postMessage({ type: 'anyswarm:trace-view', view }, window.location.origin);
           }
         });
       });
 
       window.addEventListener('message', (event) => {
         if (event.origin !== window.location.origin) return;
-        if (event.data && event.data.type === 'murm:trace-height' && typeof event.data.height === 'number') {
+        if (event.data && event.data.type === 'anyswarm:trace-height' && typeof event.data.height === 'number') {
           if (frameWrap && iframe && event.source === iframe.contentWindow) {
             frameWrap.style.height = Math.max(380, Math.min(860, event.data.height)) + 'px';
           }

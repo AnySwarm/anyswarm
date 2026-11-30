@@ -14,8 +14,8 @@ async function wait(promise) {
 
 test('running, unexpectedly exited and pending cleanup Agents retain capacity until confirmed closed', { timeout: 8000 }, async t => {
   const provider = await createLifecycleProvider(t);
-  const { createRuntime } = await import('@luna-shi/murm');
-  const { ServiceRegistry } = await import('@luna-shi/murm');
+  const { createRuntime } = await import('@luna-shi/anyswarm');
+  const { ServiceRegistry } = await import('@luna-shi/anyswarm');
 
   const outputDir = await mkdtemp(join(tmpdir(), 'core-capacity-fixture-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));

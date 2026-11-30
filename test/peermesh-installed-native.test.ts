@@ -15,17 +15,17 @@ import { closeInstalledForeground } from './fixtures/peermesh-installed-cleanup.
 import { sessionEvidence } from './fixtures/core-session-evidence.js';
 
 test('installed foreground Agensh CLI preserves native fixed collaboration and archives', {
-  skip: process.env.MURM_PEERMESH_INSTALLED_REAL_TEST !== '1' && 'Requires independent source/archive/image/fixture reviews',
+  skip: process.env.ANYSWARM_PEERMESH_INSTALLED_REAL_TEST !== '1' && 'Requires independent source/archive/image/fixture reviews',
   timeout: 600_000
 }, async () => {
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
   const directory = await createNativeEvidenceDirectory('agensh-installed');
 
   const installed = await installNativeNotesExample();
-  const root = join(installed.directory, 'node_modules/@luna-shi/murm');
+  const root = join(installed.directory, 'node_modules/@luna-shi/anyswarm');
   const runId = `cli-${randomBytes(6).toString('hex')}`;
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   const cleanup = createCleanupBudget(100_000);
   let work, child, upstream, configuration, ready, terminal, facilityCleanup, exited = false, protocolFailure;
 
@@ -118,8 +118,8 @@ test('installed foreground Agensh CLI preserves native fixed collaboration and a
       image,
       outputDir: join(directory, 'core'),
       upstream: upstream.url,
-      lifecycle: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-      apiKey: process.env.MURM_CORE_TEST_API_KEY
+      lifecycle: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+      apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY
     }), {
       mode: 0o600
     });
@@ -132,7 +132,7 @@ test('installed foreground Agensh CLI preserves native fixed collaboration and a
 
         env: {
           ...installed.env,
-          MURM_PEERMESH_HOST_INPUT: join(directory, 'host-input.json')
+          ANYSWARM_PEERMESH_HOST_INPUT: join(directory, 'host-input.json')
         },
 
         stdio: ['pipe', 'pipe', 'pipe', 'ipc']

@@ -1,46 +1,46 @@
 ---
 title: CLI Reference
-description: Complete command reference for the host murm CLI, unified environment variables, in-container swarm CLI, and repository foreground runners.
+description: Complete command reference for the host AnySwarm CLI, unified environment variables, in-container swarm CLI, and repository foreground runners.
 section: REFERENCE
 order: 16
 ---
 
-`@luna-shi/murm` ships two binaries: **`murm`** (run on the trusted Linux host) and **`swarm`** (preinstalled inside Worker containers so Agents can call Services over the Bridge).
+`@luna-shi/anyswarm` ships two binaries: **`anyswarm`** (run on the trusted Linux host) and **`swarm`** (preinstalled inside Worker containers so Agents can call Services over the Bridge).
 
-## Host CLI (`murm`)
+## Host CLI (`anyswarm`)
 
 ### Commands overview
 
 | Command | Purpose |
 | --- | --- |
-| `murm` | Starts an interactive session in the current murm project directory |
-| `murm --version` | Prints the installed `@luna-shi/murm` version (for legacy `v0.2.0`, check via `npm ls -g @luna-shi/murm --depth=0`) |
-| `murm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--config <module>]` | Starts a managed local OpenSandbox with auto-generated credentials (`--mode local`), or validates and saves an existing service (`--mode existing`); local mode also prepares and probes the selected Worker image |
-| `murm doctor [--config <module>] [--smoke]` | Read-only configuration and Lifecycle auth diagnostics; pass `--smoke` for a live Pi/Codex Worker end-to-end probe |
-| `murm init --template subagents --dir <directory>` | Scaffolds an editable standalone Subagents project directory |
-| `murm --harness <module> --prompt <text> [options]` | Runs a built-in, local ESM, or package Harness in foreground against a project directory |
-| `murm --harness <module> --mode rpc [options]` | Runs a Harness over JSONL `stdin`/`stdout` with `ready`, `run`, `status`, `stop`, and member controls |
-| `murm recover --run-dir <dir> --config <module>` | Performs cleanup-only recovery on a durable Run under same-host, same-boot ownership and prints the receipt |
-| `murm trace [--root] <runs-dir> [--port 8787] [--open]` | Starts the built-in browser [Trace Viewer](../trace-viewer.md) on `127.0.0.1` |
+| `anyswarm` | Starts an interactive session in the current AnySwarm project directory |
+| `anyswarm --version` | Prints the installed `@luna-shi/anyswarm` version |
+| `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--config <module>]` | Starts a managed local OpenSandbox with auto-generated credentials (`--mode local`), or validates and saves an existing service (`--mode existing`); local mode also prepares and probes the selected Worker image |
+| `anyswarm doctor [--config <module>] [--smoke]` | Read-only configuration and Lifecycle auth diagnostics; pass `--smoke` for a live Pi/Codex Worker end-to-end probe |
+| `anyswarm init --template subagents --dir <directory>` | Scaffolds an editable standalone Subagents project directory |
+| `anyswarm --harness <module> --prompt <text> [options]` | Runs a built-in, local ESM, or package Harness in foreground against a project directory |
+| `anyswarm --harness <module> --mode rpc [options]` | Runs a Harness over JSONL `stdin`/`stdout` with `ready`, `run`, `status`, `stop`, and member controls |
+| `anyswarm recover --run-dir <dir> --config <module>` | Performs cleanup-only recovery on a durable Run under same-host, same-boot ownership and prints the receipt |
+| `anyswarm trace [--root] <runs-dir> [--port 8787] [--open]` | Starts the built-in browser [Trace Viewer](../trace-viewer.md) on `127.0.0.1` |
 
-### Running Harnesses (`murm --harness`)
+### Running Harnesses (`anyswarm --harness`)
 
 ```bash
 # Foreground run against the current directory
-murm --harness subagents --prompt "Fix the parser and add regression tests"
+anyswarm --harness subagents --prompt "Fix the parser and add regression tests"
 
 # Explicit target directory, custom config module, and output root
-murm --harness taskpool \
+anyswarm --harness taskpool \
   --cwd ./my-project \
   --config ./taskpool.config.mjs \
   --output-dir ./runs \
   --prompt "Resolve all failing unit tests"
 
 # Local custom ESM Harness module
-murm --harness ./review-harness.mjs --prompt "Audit error handling"
+anyswarm --harness ./review-harness.mjs --prompt "Audit error handling"
 
 # JSONL RPC mode (send {"id":"1","operation":"run","input":{"cwd":"...","prompt":"..."}} after ready)
-murm --harness subagents --mode rpc --output-dir ./runs
+anyswarm --harness subagents --mode rpc --output-dir ./runs
 ```
 
 - **Built-in Harness names**: `subagents`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes`, `messages`.
@@ -60,22 +60,22 @@ Built-in CLI Harnesses (`subagents`, `taskpool`, `notes`, `messages`) share one 
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `MURM_MODEL_URL` | *(required)* | Streaming OpenAI Responses-compatible endpoint ending in `/v1/responses` |
-| `MURM_MODEL_TOKEN` | *(optional)* | Upstream bearer token kept strictly on the host Model Gateway |
-| `MURM_MODEL_PROVIDER` | `openai` | Model provider name for Pi/Codex routing (any custom provider supported) |
-| `MURM_MODEL_ID` | `gpt-5.4` *(Pi)* | Model ID sent to the upstream endpoint (required when `MURM_EXECUTOR=codex`) |
-| `MURM_EXECUTOR` | `pi` | Executor backend: `pi` or `codex` |
-| `MURM_WORKER_IMAGE` | `DEFAULT_WORKER_IMAGE` | Custom Docker Worker image reference (defaults to the matching official `DEFAULT_WORKER_IMAGE`) |
-| `OPEN_SANDBOX_ENDPOINT` | `http://127.0.0.1:8080/v1` | OpenSandbox Lifecycle endpoint, overriding the connection saved by `murm setup` |
+| `ANYSWARM_MODEL_URL` | *(required)* | Streaming OpenAI Responses-compatible endpoint ending in `/v1/responses` |
+| `ANYSWARM_MODEL_TOKEN` | *(optional)* | Upstream bearer token kept strictly on the host Model Gateway |
+| `ANYSWARM_MODEL_PROVIDER` | `openai` | Model provider name for Pi/Codex routing (any custom provider supported) |
+| `ANYSWARM_MODEL_ID` | `gpt-5.4` *(Pi)* | Model ID sent to the upstream endpoint (required when `ANYSWARM_EXECUTOR=codex`) |
+| `ANYSWARM_EXECUTOR` | `pi` | Executor backend: `pi` or `codex` |
+| `ANYSWARM_WORKER_IMAGE` | `DEFAULT_WORKER_IMAGE` | Custom Docker Worker image reference (defaults to the matching official `DEFAULT_WORKER_IMAGE`) |
+| `OPEN_SANDBOX_ENDPOINT` | `http://127.0.0.1:8080/v1` | OpenSandbox Lifecycle endpoint, overriding the connection saved by `anyswarm setup` |
 | `OPEN_SANDBOX_API_KEY` | *(saved connection)* | OpenSandbox management credential |
-| `MURM_RUNTIME_PUBLIC_URL` | *(saved/local discovery)* | Shared Sandbox-reachable Runtime callback URL (supports reverse-proxy prefixes) |
-| `MURM_ADVERTISE_HOST` | *(local discovery)* | Advanced callback host override |
+| `ANYSWARM_RUNTIME_PUBLIC_URL` | *(saved/local discovery)* | Shared Sandbox-reachable Runtime callback URL (supports reverse-proxy prefixes) |
+| `ANYSWARM_ADVERTISE_HOST` | *(local discovery)* | Advanced callback host override |
 
 > `PeerMesh`, `Substrate`, and `Lead-Worker` require additional facility variables (such as Gitea, Mattermost, Board MySQL DSN, or Lean paths). See their individual pages under [Harnesses](../harnesses/index.md).
 
 ## Container CLI (`swarm`)
 
-Inside every Sandbox, `swarm` communicates with the host Service Bridge using Core-injected protected environment variables (`MURM_BRIDGE_URL`, `MURM_BRIDGE_TOKEN`, `MURM_BRIDGE_CONTRACT_VERSION=2`):
+Inside every Sandbox, `swarm` communicates with the host Service Bridge using Core-injected protected environment variables (`ANYSWARM_BRIDGE_URL`, `ANYSWARM_BRIDGE_TOKEN`, `ANYSWARM_BRIDGE_CONTRACT_VERSION=2`):
 
 ```bash
 # Discover permitted Services and inspect full JSON schemas
@@ -105,19 +105,19 @@ swarm agent stop <agent-id> --request-id stop-1
 
 ## Repository foreground runners (from source)
 
-When working directly inside a built `murm` source checkout, two additional developer scripts drive configured `taskpool` or `peermesh` fixtures over JSON-line `stdin` (`status`, `kickoff`, `input`, `wait`, `stop`) and inspect saved reports offline:
+When working directly inside a built `anyswarm` source checkout, two additional developer scripts drive configured `taskpool` or `peermesh` fixtures over JSON-line `stdin` (`status`, `kickoff`, `input`, `wait`, `stop`) and inspect saved reports offline:
 
 ```bash
 node dist/scripts/run-harness.js --config <host-config.mjs>
 node dist/scripts/read-harness-result.js --run-directory <dir> --runtime-id <id>
 ```
 
-`runInput`, `runWithReport` and the legacy `readHarnessResult` reader are available from the `@luna-shi/murm` package root.
+`runInput`, `runWithReport` and the legacy `readHarnessResult` reader are available from the `@luna-shi/anyswarm` package root.
 
-## `murm recover` (durable cleanup recovery)
+## `anyswarm recover` (durable cleanup recovery)
 
 ```bash
-murm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.mjs
+anyswarm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.mjs
 ```
 
 The config module default-exports either the original Runtime options object or a zero-argument async factory returning it. This command performs cleanup-only recovery, calls `close()`, prints the receipt, and exits `0` only when cleanup completes. Recovery requires same-host, same-boot exclusive writer ownership and matching durable persistence settings; unresolved resources remain tracked in the ledger until reconciliation confirms stop and deletion. Retry failed required exports before the reported `expiresAt`. See [Runtime durable recovery](../runtime.md#6-durable-recovery-and-kubernetes).

@@ -33,7 +33,7 @@ async function inspectRun({ outputDir, report, candidate, model, gitea, runId, s
   assert.deepEqual(authorization.verification, { validInput: true, duplicateAndMalformedInput: true });
   const a = report.cleanup.harness.resources.find(row => row.kind === 'checking-container');
   assert.equal(a?.state, 'closed');
-  assert.match(a.id, /^murm-orders-[a-f0-9]{32}$/);
+  assert.match(a.id, /^anyswarm-orders-[a-f0-9]{32}$/);
   const { stdout } = await execute('docker', ['container', 'ls', '-a', '--filter', `name=^/${a.id}$`, '--format', '{{.Names}}'], { timeout: 5000 });
   assert.equal(stdout, '');
   assert.equal(report.cleanup.harness.resources.filter(row => row.kind === 'gitea-account' && row.state === 'closed').length, 4);
@@ -95,11 +95,11 @@ async function inspectRun({ outputDir, report, candidate, model, gitea, runId, s
 }
 
 test('two clean installed-package Lead-Worker Runs against the approved real provider', {
-  skip: process.env.MURM_LEAD_WORKER_DYNAMIC_MODEL_TEST !== '1',
+  skip: process.env.ANYSWARM_LEAD_WORKER_DYNAMIC_MODEL_TEST !== '1',
   timeout: 2_700_000,
 }, async t => {
-  const model = await readJson(process.env.MURM_LEAD_WORKER_DYNAMIC_MODEL_CONFIG);
-  const modelToken = process.env.MURM_LEAD_WORKER_MODEL_TOKEN;
+  const model = await readJson(process.env.ANYSWARM_LEAD_WORKER_DYNAMIC_MODEL_CONFIG);
+  const modelToken = process.env.ANYSWARM_LEAD_WORKER_MODEL_TOKEN;
   assert.ok(modelToken && model.provider && model.model && model.providerAllowance && model.authorization);
   const url = new URL(model.url);
   assert.ok(['https:', 'http:'].includes(url.protocol));
@@ -111,19 +111,19 @@ test('two clean installed-package Lead-Worker Runs against the approved real pro
   for (const [value, min, max] of [[model.maxOutputTokens, 16, 32768], [model.workMs, 1000, 900000]]) {
     assert.ok(Number.isSafeInteger(value) && value >= min && value <= max);
   }
-  const image = process.env.MURM_CORE_TEST_IMAGE, serviceImage = process.env.MURM_LEAD_WORKER_SERVICE_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE, serviceImage = process.env.ANYSWARM_LEAD_WORKER_SERVICE_IMAGE;
   assert.match(image ?? '', imageId);
   assert.match(serviceImage ?? '', imageId);
   const installed = await installNativeNotesExample();
   t.after(installed.close);
   const packageDir = await stageInstalledBenchmark(installed.directory, 'lead-worker-orders');
-  const packagedFiles = join(installed.directory, 'node_modules/@luna-shi/murm');
+  const packagedFiles = join(installed.directory, 'node_modules/@luna-shi/anyswarm');
   const [oracle, specification, rolePrompts] = await Promise.all([
     readFile(join(packageDir, 'fixtures/oracle.mjs')),
     readFile(join(packageDir, 'fixtures/spec.md')),
     readFile(join(packagedFiles, 'dist/examples/lead-worker/harness/prompts.js')),
   ]);
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
 
   for (const variant of ['orders-a', 'orders-b']) await t.test(variant, async () => {
     const directory = await createNativeEvidenceDirectory('lead-worker-model');
@@ -143,7 +143,7 @@ test('two clean installed-package Lead-Worker Runs against the approved real pro
       const { gitea } = await stack.start();
       const configuration = { runId, outputDir, image, gitea, turnTimeoutMs: Math.min(model.workMs, 300_000),
         workTimeoutMs: model.workMs, closeTimeoutMs: 55_000, dynamic: { variant, candidatePath, serviceImage },
-        sandbox: { lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+        sandbox: { lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
           resourceLimits: { cpu: '1', memory: '1Gi' },
           isolation: { network: 'api' } },
         connection: { advertiseHost: host,
@@ -151,7 +151,7 @@ test('two clean installed-package Lead-Worker Runs against the approved real pro
             maxOutputTokens: model.maxOutputTokens, maxRequests: model.requestsPerRun } },
         models: { default: { provider: model.provider, model: model.model, upstream: { url: model.url, headers: {} } } } };
       const configPath = join(directory, 'config.mjs');
-      await writeFile(configPath, `const config=${JSON.stringify(configuration)};config.sandbox.apiKey=process.env.MURM_CORE_TEST_API_KEY;config.models.default.upstream.headers.authorization='Bearer '+process.env.MURM_LEAD_WORKER_MODEL_TOKEN;export default config;\n`, { mode: 0o600 });
+      await writeFile(configPath, `const config=${JSON.stringify(configuration)};config.sandbox.apiKey=process.env.ANYSWARM_CORE_TEST_API_KEY;config.models.default.upstream.headers.authorization='Bearer '+process.env.ANYSWARM_LEAD_WORKER_MODEL_TOKEN;export default config;\n`, { mode: 0o600 });
       const child = await execute(process.execPath, [join(packageDir, 'main.js'), configPath], {
         cwd: installed.directory, env: installed.env, timeout: model.workMs + 180_000, maxBuffer: 8 * 1024 ** 2,
       }).catch(error => ({ stdout: error.stdout, exit: error.code ?? 'MODEL_RUN_FAILED' }));

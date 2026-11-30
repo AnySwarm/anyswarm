@@ -1,46 +1,46 @@
 ---
 title: CLI 参考
-description: 宿主机 murm 命令行、统一环境变量表、容器内 swarm CLI 及源码前台运行器的完整参数参考。
+description: 宿主机 AnySwarm 命令行、统一环境变量表、容器内 swarm CLI 及源码前台运行器的完整参数参考。
 section: 参考手册
 order: 16
 ---
 
-`@luna-shi/murm` 包含两个可执行命令：**`murm`**（运行在可信 Linux 宿主机上）与 **`swarm`**（预装在 Worker 容器内，供 Agent 经 Service Bridge 调用共享服务）。
+`@luna-shi/anyswarm` 包含两个可执行命令：**`anyswarm`**（运行在可信 Linux 宿主机上）与 **`swarm`**（预装在 Worker 容器内，供 Agent 经 Service Bridge 调用共享服务）。
 
-## 宿主机 CLI（`murm`）
+## 宿主机 CLI（`anyswarm`）
 
 ### 子命令一览
 
 | 命令 | 用途 |
 | --- | --- |
-| `murm` | 在当前 murm 项目目录（如由 `murm init` 生成的目录）启动交互式会话 |
-| `murm --version` | 输出当前安装的 `@luna-shi/murm` 版本（旧版 `v0.2.0` 可用 `npm ls -g @luna-shi/murm --depth=0` 查看） |
-| `murm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--config <module>]` | 本地启动托管 OpenSandbox 并自动生成密钥（`--mode local`），或验证并保存已有 OpenSandbox 连接（`--mode existing`）；`local` 模式同时准备并探测所选 Worker 镜像 |
-| `murm doctor [--config <module>] [--smoke]` | 只读诊断配置与 Lifecycle 鉴权；加 `--smoke` 拉起真实 Pi/Codex Worker 运行端到端冒烟验证 |
-| `murm init --template subagents --dir <directory>` | 在指定目录生成可编辑的独立 Subagents 项目脚手架 |
-| `murm --harness <module> --prompt <text> [options]` | 在前台对项目目录运行内置、本地 ESM 或 npm 包 Harness |
-| `murm --harness <module> --mode rpc [options]` | 通过 JSONL `stdin`/`stdout` 以 RPC 模式运行 Harness，支持 `ready`、`run`、`status`、`stop` 与成员控制 |
-| `murm recover --run-dir <dir> --config <module>` | 在同主机、同次启动归属下对持久化 Run 执行仅清理恢复并输出最终回执 |
-| `murm trace [--root] <runs-dir> [--port 8787] [--open]` | 在 `127.0.0.1` 启动内置浏览器 [Trace Viewer](../trace-viewer.md) |
+| `anyswarm` | 在当前 AnySwarm 项目目录（如由 `anyswarm init` 生成的目录）启动交互式会话 |
+| `anyswarm --version` | 输出当前安装的 `@luna-shi/anyswarm` 版本 |
+| `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--config <module>]` | 本地启动托管 OpenSandbox 并自动生成密钥（`--mode local`），或验证并保存已有 OpenSandbox 连接（`--mode existing`）；`local` 模式同时准备并探测所选 Worker 镜像 |
+| `anyswarm doctor [--config <module>] [--smoke]` | 只读诊断配置与 Lifecycle 鉴权；加 `--smoke` 拉起真实 Pi/Codex Worker 运行端到端冒烟验证 |
+| `anyswarm init --template subagents --dir <directory>` | 在指定目录生成可编辑的独立 Subagents 项目脚手架 |
+| `anyswarm --harness <module> --prompt <text> [options]` | 在前台对项目目录运行内置、本地 ESM 或 npm 包 Harness |
+| `anyswarm --harness <module> --mode rpc [options]` | 通过 JSONL `stdin`/`stdout` 以 RPC 模式运行 Harness，支持 `ready`、`run`、`status`、`stop` 与成员控制 |
+| `anyswarm recover --run-dir <dir> --config <module>` | 在同主机、同次启动归属下对持久化 Run 执行仅清理恢复并输出最终回执 |
+| `anyswarm trace [--root] <runs-dir> [--port 8787] [--open]` | 在 `127.0.0.1` 启动内置浏览器 [Trace Viewer](../trace-viewer.md) |
 
-### 运行 Harness（`murm --harness`）
+### 运行 Harness（`anyswarm --harness`）
 
 ```bash
 # 对当前目录前台运行内置 Subagents
-murm --harness subagents --prompt "修复解析器并补充测试"
+anyswarm --harness subagents --prompt "修复解析器并补充测试"
 
 # 显式指定目标目录、配置模块与输出根目录
-murm --harness taskpool \
+anyswarm --harness taskpool \
   --cwd ./my-project \
   --config ./taskpool.config.mjs \
   --output-dir ./runs \
   --prompt "修复所有失败的单元测试"
 
 # 运行你自定义打包的本地 ESM Harness 模块
-murm --harness ./review-harness.mjs --prompt "审计错误处理分支"
+anyswarm --harness ./review-harness.mjs --prompt "审计错误处理分支"
 
 # JSONL RPC 模式（收到 ready 后发送 {"id":"1","operation":"run","input":{"cwd":"...","prompt":"..."}}）
-murm --harness subagents --mode rpc --output-dir ./runs
+anyswarm --harness subagents --mode rpc --output-dir ./runs
 ```
 
 - **内置 Harness 名称**：`subagents`、`taskpool`、`peermesh`、`substrate`、`lead-worker`、`notes`、`messages`。
@@ -60,22 +60,22 @@ murm --harness subagents --mode rpc --output-dir ./runs
 
 | 变量名 | 默认值 | 用途 |
 | --- | --- | --- |
-| `MURM_MODEL_URL` | *（必填）* | 兼容流式 OpenAI Responses 的模型端点（以 `/v1/responses` 结尾） |
-| `MURM_MODEL_TOKEN` | *（可选）* | 上游模型 Bearer 密钥，仅保留在宿主机 Model Gateway |
-| `MURM_MODEL_PROVIDER` | `openai` | Pi/Codex 路由的提供方名称（支持任意自定义 provider） |
-| `MURM_MODEL_ID` | `gpt-5.4` *（Pi）* | 传给上游端点的模型 ID（当 `MURM_EXECUTOR=codex` 时必填） |
-| `MURM_EXECUTOR` | `pi` | 执行器后端：`pi` 或 `codex` |
-| `MURM_WORKER_IMAGE` | `DEFAULT_WORKER_IMAGE` | 自定义 Docker Worker 镜像（默认使用当前版本对应的官方 `DEFAULT_WORKER_IMAGE`） |
-| `OPEN_SANDBOX_ENDPOINT` | `http://127.0.0.1:8080/v1` | OpenSandbox Lifecycle 端点，优先于 `murm setup` 保存的连接 |
+| `ANYSWARM_MODEL_URL` | *（必填）* | 兼容流式 OpenAI Responses 的模型端点（以 `/v1/responses` 结尾） |
+| `ANYSWARM_MODEL_TOKEN` | *（可选）* | 上游模型 Bearer 密钥，仅保留在宿主机 Model Gateway |
+| `ANYSWARM_MODEL_PROVIDER` | `openai` | Pi/Codex 路由的提供方名称（支持任意自定义 provider） |
+| `ANYSWARM_MODEL_ID` | `gpt-5.4` *（Pi）* | 传给上游端点的模型 ID（当 `ANYSWARM_EXECUTOR=codex` 时必填） |
+| `ANYSWARM_EXECUTOR` | `pi` | 执行器后端：`pi` 或 `codex` |
+| `ANYSWARM_WORKER_IMAGE` | `DEFAULT_WORKER_IMAGE` | 自定义 Docker Worker 镜像（默认使用当前版本对应的官方 `DEFAULT_WORKER_IMAGE`） |
+| `OPEN_SANDBOX_ENDPOINT` | `http://127.0.0.1:8080/v1` | OpenSandbox Lifecycle 端点，优先于 `anyswarm setup` 保存的连接 |
 | `OPEN_SANDBOX_API_KEY` | *保存的连接* | OpenSandbox 管理凭据 |
-| `MURM_RUNTIME_PUBLIC_URL` | *保存值或本地发现* | Sandbox 可达的统一 Runtime 回调地址（支持反向代理前缀） |
-| `MURM_ADVERTISE_HOST` | *本地发现* | 高级回调宿主地址覆盖 |
+| `ANYSWARM_RUNTIME_PUBLIC_URL` | *保存值或本地发现* | Sandbox 可达的统一 Runtime 回调地址（支持反向代理前缀） |
+| `ANYSWARM_ADVERTISE_HOST` | *本地发现* | 高级回调宿主地址覆盖 |
 
 > `PeerMesh`、`Substrate` 与 `Lead-Worker` 还需要额外的外部设施配置（如 Gitea、Mattermost、Board MySQL DSN 或 Lean 工具链路径），请参见 [内置 Harness](../harnesses/index.md) 下对应页面。
 
 ## 容器内 CLI（`swarm`）
 
-每个沙箱内预装了 `swarm` 可执行程序，通过 Core 注入的受保护环境变量（`MURM_BRIDGE_URL`、`MURM_BRIDGE_TOKEN`、`MURM_BRIDGE_CONTRACT_VERSION=2`）与宿主机 Service Bridge 通信：
+每个沙箱内预装了 `swarm` 可执行程序，通过 Core 注入的受保护环境变量（`ANYSWARM_BRIDGE_URL`、`ANYSWARM_BRIDGE_TOKEN`、`ANYSWARM_BRIDGE_CONTRACT_VERSION=2`）与宿主机 Service Bridge 通信：
 
 ```bash
 # 发现获准调用的 Services 并查看完整 JSON Schema
@@ -105,19 +105,19 @@ swarm agent stop <agent-id> --request-id stop-1
 
 ## 仓库前台运行器（从源码使用）
 
-在已构建的 `murm` 源码仓库中开发或运行 `taskpool`/`peermesh` 评测夹具时，还可以使用以下两个开发者脚本（通过 `stdin` JSON 行支持 `status`、`kickoff`、`input`、`wait`、`stop`）：
+在已构建的 `anyswarm` 源码仓库中开发或运行 `taskpool`/`peermesh` 评测夹具时，还可以使用以下两个开发者脚本（通过 `stdin` JSON 行支持 `status`、`kickoff`、`input`、`wait`、`stop`）：
 
 ```bash
 node dist/scripts/run-harness.js --config <host-config.mjs>
 node dist/scripts/read-harness-result.js --run-directory <dir> --runtime-id <id>
 ```
 
-`runInput`、`runWithReport` 和旧结果读取函数 `readHarnessResult` 均可从 `@luna-shi/murm` 包根导入。
+`runInput`、`runWithReport` 和旧结果读取函数 `readHarnessResult` 均可从 `@luna-shi/anyswarm` 包根导入。
 
-## `murm recover`（持久化恢复清理）
+## `anyswarm recover`（持久化恢复清理）
 
 ```bash
-murm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.mjs
+anyswarm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.mjs
 ```
 
 配置模块应默认导出原始 Runtime options 对象，或返回该对象的零参数异步工厂。该命令仅以清理模式恢复控制权、调用 `close()` 并打印清理回执；只有确认清理完成时才会以退出码 `0` 结束。执行恢复要求满足同主机、同次启动（same-host, same-boot）的独占写入归属且持久化配置匹配；账本会继续跟踪未完成清理的资源，直至对账确认执行已停止且资源已删除。必需导出失败时，在回执中的 `expiresAt` 前重试。详见 [Runtime 持久化恢复](../runtime.md#6-持久化恢复与-kubernetes)。

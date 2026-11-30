@@ -8,18 +8,18 @@ import { availableParallelism, release } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
-import { createRuntime } from '@luna-shi/murm';
+import { createRuntime } from '@luna-shi/anyswarm';
 
-import { ServiceRegistry } from '@luna-shi/murm';
+import { ServiceRegistry } from '@luna-shi/anyswarm';
 import { runInput } from '../../src/harness/run-input.js';
 import { ownedContainers } from '../fixtures/core-runtime-containers.js';
 import { streamResponse } from '../fixtures/core-controlled-upstream.js';
 
 const run = promisify(execFile);
-const image = process.env.MURM_CORE_TEST_IMAGE;
+const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
 const sizes = process.argv.slice(2).map(Number);
-const providerContainer = process.env.MURM_CAPACITY_PROVIDER_CONTAINER;
-const lifecycle = new URL(process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1');
+const providerContainer = process.env.ANYSWARM_CAPACITY_PROVIDER_CONTAINER;
+const lifecycle = new URL(process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1');
 const memoryPerAgent = 1024 ** 3;
 const idleMs = 10_000;
 const fileBytes = 4 * 1024 ** 2;
@@ -160,7 +160,7 @@ async function measure(count: number) {
   try {
     assert.ok(await availableMemory() > (count + 2) * memoryPerAgent, 'Insufficient headroom for this tier');
     result.hostBaseline = await sample([]);
-    const advertiseHost = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+    const advertiseHost = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
     const backend = runtimeSettings({
       sandbox: { lifecycleBaseUrl: lifecycle.href, resourceLimits: { cpu: '1', memory: '1Gi' } },
       bridge: { host: '0.0.0.0', publicUrl: `http://${advertiseHost}:{port}` },

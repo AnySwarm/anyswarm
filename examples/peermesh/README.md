@@ -4,7 +4,7 @@ PeerMesh gives independent peers a shared Git project, Board and chat channel.
 Peers choose work, maintain their own branches, exchange findings and request
 verified merges. The host creates per-run identities and routes Board/chat
 updates through the public SDK. Its Gitea, Mattermost and MySQL facilities are
-application dependencies, not default murm services.
+application dependencies, not default AnySwarm services.
 
 ## Prepare dependencies
 
@@ -28,7 +28,7 @@ See the [OpenSandbox deployment requirements](../../docs/architecture/16-pi-open
 Check the Gitea `/api/v1/version` and Mattermost `/api/v4/system/ping` endpoints
 at the configured origins. Supply the Board directory from [Agensh commit
 2dae4e14](https://github.com/microsoft/Agensh/tree/2dae4e14a653da48549fd9aa093f834841475d6c)
-and set `MURM_PEERMESH_BOARD_SOURCE` to its absolute `board-service/` path.
+and set `ANYSWARM_PEERMESH_BOARD_SOURCE` to its absolute `board-service/` path.
 Install that directory's `requirements.txt` for the Python executable you
 select. Apply `mini-router/sql/03_board_schema.sql` to the Board database and
 verify the configured DSN before launch. Startup checks that the
@@ -38,31 +38,31 @@ Board process it creates, while the shared services and persisted data remain.
 
 ## Configure and run
 
-Set the common `MURM_MODEL_URL`, `MURM_MODEL_TOKEN`, `MURM_MODEL_PROVIDER` and
-`MURM_MODEL_ID` variables, plus `MURM_EXECUTOR` if using Codex. Pi and the default
+Set the common `ANYSWARM_MODEL_URL`, `ANYSWARM_MODEL_TOKEN`, `ANYSWARM_MODEL_PROVIDER` and
+`ANYSWARM_MODEL_ID` variables, plus `ANYSWARM_EXECUTOR` if using Codex. Pi and the default
 OpenAI model are selected when omitted; Codex requires an explicit model ID.
-`MURM_PEERMESH_MODEL_*` and `MURM_PEERMESH_EXECUTOR` remain scoped fallbacks.
+`ANYSWARM_PEERMESH_MODEL_*` and `ANYSWARM_PEERMESH_EXECUTOR` remain scoped fallbacks.
 Worker and Lifecycle settings follow the same common configuration as Quickstart.
 
 | Required example variable | Purpose |
 | --- | --- |
-| `MURM_PEERMESH_GITEA_ORIGIN` | Gitea origin reachable by the host and Agents. |
-| `MURM_PEERMESH_GITEA_OWNER` | Owner of the per-run repository. |
-| `MURM_PEERMESH_GITEA_TOKEN` | Host provisioning token. |
-| `MURM_PEERMESH_MATTERMOST_ORIGIN` | Mattermost API origin. |
-| `MURM_PEERMESH_MATTERMOST_TEAM_ID` | Existing team identifier. |
-| `MURM_PEERMESH_MATTERMOST_TOKEN` | Host provisioning token. |
-| `MURM_PEERMESH_BOARD_SOURCE` | Pinned Board directory containing `main.py`. |
-| `MURM_PEERMESH_BOARD_MYSQL_DSN` | Connection to the initialized Board database. |
+| `ANYSWARM_PEERMESH_GITEA_ORIGIN` | Gitea origin reachable by the host and Agents. |
+| `ANYSWARM_PEERMESH_GITEA_OWNER` | Owner of the per-run repository. |
+| `ANYSWARM_PEERMESH_GITEA_TOKEN` | Host provisioning token. |
+| `ANYSWARM_PEERMESH_MATTERMOST_ORIGIN` | Mattermost API origin. |
+| `ANYSWARM_PEERMESH_MATTERMOST_TEAM_ID` | Existing team identifier. |
+| `ANYSWARM_PEERMESH_MATTERMOST_TOKEN` | Host provisioning token. |
+| `ANYSWARM_PEERMESH_BOARD_SOURCE` | Pinned Board directory containing `main.py`. |
+| `ANYSWARM_PEERMESH_BOARD_MYSQL_DSN` | Connection to the initialized Board database. |
 
-Optional `MURM_PEERMESH_BOARD_ORIGIN` defaults to `http://127.0.0.1:8660` and
-`MURM_PEERMESH_BOARD_PYTHON` to `python3`. The Board port must be free.
-`MURM_PEERMESH_PEERS` selects 2–8 peers (default 2), and
-`MURM_PEERMESH_DURATION_MS` selects the work window (default 120,000 ms).
+Optional `ANYSWARM_PEERMESH_BOARD_ORIGIN` defaults to `http://127.0.0.1:8660` and
+`ANYSWARM_PEERMESH_BOARD_PYTHON` to `python3`. The Board port must be free.
+`ANYSWARM_PEERMESH_PEERS` selects 2–8 peers (default 2), and
+`ANYSWARM_PEERMESH_DURATION_MS` selects the work window (default 120,000 ms).
 The host has a separate 30-second close wait. Supply a trusted JavaScript module
 with `--config` for further changes to limits, providers and model configuration.
 
-Use Node.js 22.19 or newer on Linux. Set `MURM_ARCHIVE` to the absolute path of
+Use Node.js 22.19 or newer on Linux. Set `ANYSWARM_ARCHIVE` to the absolute path of
 the SDK tarball built from this revision. The published v0.2.0 archive predates
 the project author API used here. See [SDK preparation](../README.md#run-an-example-from-its-directory)
 for the pack command, Sandbox setup and model configuration.
@@ -70,7 +70,7 @@ for the pack command, Sandbox setup and model configuration.
 From this example directory:
 
 ```sh
-npm install --no-save "$MURM_ARCHIVE"
+npm install --no-save "$ANYSWARM_ARCHIVE"
 npm run check
 npm run build
 npm run start -- --cwd /absolute/path/to/project \
@@ -80,12 +80,12 @@ npm run start -- --cwd /absolute/path/to/project \
 With the CLI installed, run the equivalent command in your project:
 
 ```sh
-murm --harness peermesh --prompt 'Implement the requested change and verify it'
+anyswarm --harness peermesh --prompt 'Implement the requested change and verify it'
 ```
 
 The project directory seeds Git and each Agent's files. The prompt becomes the
 shared issue. This entrypoint creates its run identifier; it requires neither
-`MURM_PEERMESH_PROJECT_FILE` nor a workload JSON file. Outputs are stored outside
+`ANYSWARM_PEERMESH_PROJECT_FILE` nor a workload JSON file. Outputs are stored outside
 the input tree by default. Select `--mode rpc` for the common host interaction
 protocol described in [CLI/RPC](../../docs/en/reference/cli.md).
 
@@ -108,8 +108,8 @@ describes provisioning, routing, delivery and the pinned Board schema.
 ## Older foreground fixture and benchmarks
 
 `config.ts` is retained for `scripts/run-harness.ts` and its fixed project fixture.
-That explicit interface reads `MURM_PEERMESH_RUN_ID` and
-`MURM_PEERMESH_PROJECT_FILE`, whose JSON contains `title`, `body`, optional `seed`
+That explicit interface reads `ANYSWARM_PEERMESH_RUN_ID` and
+`ANYSWARM_PEERMESH_PROJECT_FILE`, whose JSON contains `title`, `body`, optional `seed`
 and `durationMs`; its historical duration default is one hour. These settings
 are not inputs to the project command above.
 

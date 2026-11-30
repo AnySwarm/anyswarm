@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import {
   createSandbox, type CreateRuntimeOptions, type SandboxConfig, type Harness,
   ProjectPreflightError, observeProjectRuntime, projectConfiguration,
-} from '@luna-shi/murm';
+} from '@luna-shi/anyswarm';
 import { runSubstrate } from './harness/index.js';
 import type { substrateConfiguration } from './project-config.js';
 

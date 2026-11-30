@@ -1,5 +1,5 @@
-import type { ServiceRegistration } from '@luna-shi/murm';
-import { MurmError } from '../../errors.js';
+import type { ServiceRegistration } from '@luna-shi/anyswarm';
+import { AnySwarmError } from '../../errors.js';
 import { assertNewExecutionWork } from '../task/execution-budget.js';
 import { mathlibSearchCapability } from './search-contract.js';
 
@@ -31,7 +31,7 @@ export function createTaskPoolMathlibService({ provider, runtimeId, taskService,
               agent.state !== 'ACTIVE' || execution?.owner_ref !== agent.agent_id || !Number.isFinite(until) || Date.now() >= until ||
               Date.now() >= Date.parse(execution.lease_expires_at) ||
               taskService.getTask(execution.task_id)?.spec_version !== execution.spec_version) {
-            throw new MurmError('NOT_ALLOWED', 'Mathlib search requires the live execution of this Agent');
+            throw new AnySwarmError('NOT_ALLOWED', 'Mathlib search requires the live execution of this Agent');
           }
           taskService.assertMissionResearchOpen(missionId);
           taskService.assertAgentDeadline(agent.agent_id);
@@ -40,7 +40,7 @@ export function createTaskPoolMathlibService({ provider, runtimeId, taskService,
         };
         const fence = binding();
         const result = await provider.search(input, { signal });
-        if (binding() !== fence) throw new MurmError('FENCED', 'Mathlib search owner changed');
+        if (binding() !== fence) throw new AnySwarmError('FENCED', 'Mathlib search owner changed');
         return result;
       },
     },

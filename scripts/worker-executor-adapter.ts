@@ -11,7 +11,7 @@ export async function loadWorkerExecutor(command: string, selection: any, expect
       selection.protocol !== EXECUTOR_ADAPTER_PROTOCOL || !executorVersion(expectedVersion)) {
     invalid('Worker requires a registered executor adapter and compatible protocol');
   }
-  const directory = '/opt/murm/executors';
+  const directory = '/opt/anyswarm/executors';
   const filename = posix.join(directory, `${command}.json`);
   let descriptor;
   try {

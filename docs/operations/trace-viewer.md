@@ -6,18 +6,18 @@ From a built checkout on Linux or WSL with Node.js 22.19 or later, start the bui
 
 ```bash
 npm run build
-node dist/scripts/murm.js trace --root test/fixtures/trace-viewer/runs --port 8787 --open
+node dist/scripts/anyswarm.js trace --root test/fixtures/trace-viewer/runs --port 8787 --open
 ```
 
 Open [the demo Run](http://127.0.0.1:8787/#run=release-notes). The synthetic Subagents Run covers about 19 seconds. The Root and Child work in parallel to verify a CSV export change and write a release note. On **Timeline**, scroll over the swimlane to zoom around the cursor, drag or swipe horizontally to pan, or drag the overview minimap window (`W`/`S`/`A`/`D`/`0` shortcuts also navigate the timeline). Under **Collaboration**, select **Inspect handoff** or **Core input admission** on the `result` card and follow the first **Actual model context** link to Root request 5. In **Files & results**, open `release-note.md`. The directory includes the Core lifecycle ledger, Bridge Service calls, all six model exchanges, both Session archives, and the exported note.
 
-## Run from an installed `@luna-shi/murm` CLI
+## Run from an installed `@luna-shi/anyswarm` CLI
 
-The Trace Viewer is bundled directly inside `@luna-shi/murm` (`src/trace-viewer/`) with zero extra dependencies:
+The Trace Viewer is bundled directly inside `@luna-shi/anyswarm` (`src/trace-viewer/`) with zero extra dependencies:
 
 ```bash
-curl -fsSL https://luna-shi.github.io/murm/install.sh | sh
-murm trace /path/to/private/runs --port 8787 --open
+curl -fsSL https://luna-shi.github.io/anyswarm/install.sh | sh
+anyswarm trace /path/to/private/runs --port 8787 --open
 ```
 
 Open `http://127.0.0.1:8787`. A configured root (passed via `--root <dir>` or as a positional argument) may be a Core Run directory containing `runtime.json` or a parent output directory. The Viewer opens on an empty parent directory and discovers new Runs there. It needs the saved Run files and Node.js. Core, the executing Harness, Sandbox services and model credentials are independent.
@@ -27,7 +27,7 @@ Open `http://127.0.0.1:8787`. A configured root (passed via `--root <dir>` or as
 Install and start the Viewer on the server that holds the Run files. From the server's Viewer installation directory, run the following command.
 
 ```bash
-./node_modules/.bin/murm trace --root /path/to/remote/runs --port 8787
+./node_modules/.bin/anyswarm trace --root /path/to/remote/runs --port 8787
 ```
 
 On the machine where you will open the browser, use SSH to forward the server's loopback port. When the Viewer starts in an SSH session, it prints a forwarding command you can adapt to your SSH destination.
@@ -55,10 +55,10 @@ Service calls appear across Harnesses. Subagents adds caller and destination lin
 
 ## Replay the private Pastel Run
 
-Use the saved `output` directory for [EXP-20261125-06](https://github.com/LuNa-shi/murm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-06-issue199-pastel.md). It contains the original Runtime `4ea6a746-80ee-4d24-b224-82200a55f384` recorded at `67c21218bf6faa24e5f72a5901baf3028d24414a`. Set `PASTEL_RUN_DIR` to that private directory from the experiment evidence.
+Use the saved `output` directory for [EXP-20261125-06](https://github.com/LuNa-shi/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-06-issue199-pastel.md). It contains the original Runtime `4ea6a746-80ee-4d24-b224-82200a55f384` recorded at `67c21218bf6faa24e5f72a5901baf3028d24414a`. Set `PASTEL_RUN_DIR` to that private directory from the experiment evidence.
 
 ```bash
-./node_modules/.bin/murm trace --root "$PASTEL_RUN_DIR" --port 8787
+./node_modules/.bin/anyswarm trace --root "$PASTEL_RUN_DIR" --port 8787
 ```
 
 This Run predates native execution tracing. Compare overlapping recorded model request intervals, then open the child handoff, corresponding Root model request, and archived result or file. The separately recorded checks concern the Pastel subtask and its seven reference cases.

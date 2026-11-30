@@ -1,7 +1,7 @@
 # Examples and Service integrations
 
 The five collaboration examples demonstrate different policies built on the
-public `@luna-shi/murm` Runtime, Sandbox and Service APIs. Choose one mechanism,
+public `@luna-shi/anyswarm` Runtime, Sandbox and Service APIs. Choose one mechanism,
 prepare its listed dependencies, and give it a **project directory and prompt**.
 A Task/Mission database, Board, chat service or Git workflow belongs to the
 example that uses it.
@@ -30,14 +30,14 @@ Workers can reach the configured Git origin under its platform policy. See the
 ## Run an example from its directory
 
 Prepare a matching Worker, OpenSandbox connection and model route using
-[Quickstart](../docs/en/quickstart.md). The v0.3.0 release provides the Harness author API used by these examples. To
+[Quickstart](../docs/en/quickstart.md). The v0.4.0 release provides the Harness author API used by these examples. To
 use a source build, pack it once from the checkout root:
 
 ```sh
 npm ci --ignore-scripts
 pack_dir=$(mktemp -d)
 archive=$(npm pack --pack-destination "$pack_dir" --loglevel=error)
-export MURM_ARCHIVE="$pack_dir/$archive"
+export ANYSWARM_ARCHIVE="$pack_dir/$archive"
 ```
 
 Each example directory can be copied on its own. Install the exact archive and
@@ -45,14 +45,14 @@ build the example from its own directory:
 
 ```sh
 cd examples/subagents
-npm install --no-save "$MURM_ARCHIVE"
+npm install --no-save "$ANYSWARM_ARCHIVE"
 npm run check
 npm run build
 npm run start -- --cwd /absolute/path/to/project --prompt 'Implement and verify the requested change'
 ```
 
 Use the example's README for its configuration and external facilities.
-Run `murm --harness /absolute/path/to/example/dist/project.js --prompt '…'` from
+Run `anyswarm --harness /absolute/path/to/example/dist/project.js --prompt '…'` from
 the input project to use the same editable example from elsewhere. The
 CLI also includes each example's built-in name as a convenience. The host
 captures the initial directory and writes outputs outside it by default.

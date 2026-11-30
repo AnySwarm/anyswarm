@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 
 // Plan generation, approval rejection, and private ledger verification require no cluster access.
 const runner = resolve(process.argv[2] ?? 'dist/benchmarks/kubernetes/capacity.js');
-const directory = await mkdtemp(join(tmpdir(), 'murm-capacity-offline-'));
+const directory = await mkdtemp(join(tmpdir(), 'anyswarm-capacity-offline-'));
 try {
   const example = JSON.parse(await readFile(new URL('./manifest.example.json', import.meta.url)));
   for (const tier of [2, 8, 32, 128, 1024]) {
@@ -20,7 +20,7 @@ try {
     const filename = join(directory, `manifest-${tier}.json`);
     await writeFile(filename, JSON.stringify(manifest));
     const run = args => spawnSync(process.execPath, [runner, filename, ...args], { encoding: 'utf8', timeout: 15_000,
-      env: { ...process.env, PATH: directory, MURM_CLUSTER_EXECUTION_APPROVAL: '', OPEN_SANDBOX_API_KEY: '' } });
+      env: { ...process.env, PATH: directory, ANYSWARM_CLUSTER_EXECUTION_APPROVAL: '', OPEN_SANDBOX_API_KEY: '' } });
     const planned = run([]);
     assert.equal(planned.status, 0, planned.stderr);
     const parsed = JSON.parse(planned.stdout);

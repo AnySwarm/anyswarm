@@ -40,7 +40,7 @@ async function endpoint(t: TestContext, id: string, version: number,
     }
     if (route === 'POST /v1/sandboxes') {
       metadata = input.metadata;
-      workerToken = input.env.MURM_WORKER_TOKEN;
+      workerToken = input.env.ANYSWARM_WORKER_TOKEN;
       execdToken = input.env.EXECD_ACCESS_TOKEN;
       if (loseCreateResponse) { request.socket.destroy(); return; }
       json({ id: 'same-sandbox', createdAt, expiresAt, metadata, status: { state: 'Running' } }, 202);

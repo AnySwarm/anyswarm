@@ -21,17 +21,17 @@ elan toolchain install leanprover/lean4:v4.28.0
 (cd fate-m && lake exe cache get)
 ```
 
-Build the pinned checkout with `npm ci --ignore-scripts` and `npm run build`. From the checkout root, set `MURM_FATE_PROJECT` to that workspace and `MURM_FATE_LEAN` to the installed Lean toolchain directory. Set `MURM_SUBSTRATE_RUN` to a fresh ID, `MURM_SUBSTRATE_IMAGE` to the reviewed worker image, and `MURM_SUBSTRATE_MODEL_URL` and `MURM_SUBSTRATE_MODEL_TOKEN` to the approved K3 endpoint and credential. The model URL includes its Responses route. Optional lifecycle settings are listed in the ordinary project example. `MURM_SUBSTRATE_OUTPUT` defaults to `./experiments/substrate-fate`.
+Build the pinned checkout with `npm ci --ignore-scripts` and `npm run build`. From the checkout root, set `ANYSWARM_FATE_PROJECT` to that workspace and `ANYSWARM_FATE_LEAN` to the installed Lean toolchain directory. Set `ANYSWARM_SUBSTRATE_RUN` to a fresh ID, `ANYSWARM_SUBSTRATE_IMAGE` to the reviewed worker image, and `ANYSWARM_SUBSTRATE_MODEL_URL` and `ANYSWARM_SUBSTRATE_MODEL_TOKEN` to the approved K3 endpoint and credential. The model URL includes its Responses route. Optional lifecycle settings are listed in the ordinary project example. `ANYSWARM_SUBSTRATE_OUTPUT` defaults to `./experiments/substrate-fate`.
 
 ```sh
 example=dist/benchmarks/fate
-node "$example/main.js" --fate-prepare "$MURM_FATE_PROJECT" "$MURM_FATE_LEAN"
+node "$example/main.js" --fate-prepare "$ANYSWARM_FATE_PROJECT" "$ANYSWARM_FATE_LEAN"
 node "$example/main.js" --fate-matrix "$example/fate-config.js"
-node "$example/main.js" --fate-rescore "$MURM_FATE_PROJECT" "$MURM_FATE_LEAN" \
-  "./experiments/substrate-fate/${MURM_SUBSTRATE_RUN}-shared/fate-frozen-candidates.json"
+node "$example/main.js" --fate-rescore "$ANYSWARM_FATE_PROJECT" "$ANYSWARM_FATE_LEAN" \
+  "./experiments/substrate-fate/${ANYSWARM_SUBSTRATE_RUN}-shared/fate-frozen-candidates.json"
 ```
 
-For a single condition, set `MURM_FATE_MODE` to `shared`, `private` or `none`, then pass the configuration file directly. The matrix uses an independent directory for each condition, in that order, and stops launching groups if a prior group's cleanup is pending. A run ID cannot overwrite earlier evidence. Preparation and rescoring make no model calls. Formal runs require the repository's frozen experiment registration.
+For a single condition, set `ANYSWARM_FATE_MODE` to `shared`, `private` or `none`, then pass the configuration file directly. The matrix uses an independent directory for each condition, in that order, and stops launching groups if a prior group's cleanup is pending. A run ID cannot overwrite earlier evidence. Preparation and rescoring make no model calls. Formal runs require the repository's frozen experiment registration.
 
 `fate-result.json` records task/peer state, score, end reasons, model usage, Core Trace and cleanup, and points to the frozen candidate bundle. A final candidate is a Lean term such as a `by` proof, with any helper lemmas declared locally inside the proof. Sources, candidate contents, peer journals and raw tool results are private run evidence. See the [architecture chapter](../../docs/architecture/19-substrate-harness.md#fate-paper-alignment-configurations) for the current checker, publication and scoring contracts. Experiment reports pin the implementation and evidence for a particular run.
 
@@ -39,11 +39,11 @@ For a single condition, set `MURM_FATE_MODE` to `shared`, `private` or `none`, t
 
 The shipped FATE configuration selects `kimi_proxy/k3`. An explicit host configuration can also set the selected `models` entry to `provider: 'gpt_proxy', model: 'gpt-6.1-sol'` and supply that provider's Responses URL and host credential.
 
-Set `MURM_FATE_BENCHMARK=FATE-H` and `MURM_FATE_PROJECT` to the prepared workspace for FATE-H #2. Freeze [FATE-H at `17967b3`](https://github.com/frenzymath/FATE-H/tree/17967b3118082adfba7c5a5fc03b5f4a53717b59) and run `lake exe cache get` in that workspace. It uses the same Lean 4.28.0 and dependency source revisions as FATE-M. Pass `FATE-H` after the project and toolchain paths in `--fate-prepare`. A frozen bundle selects its own benchmark during rescoring, and the supplied project must match it.
+Set `ANYSWARM_FATE_BENCHMARK=FATE-H` and `ANYSWARM_FATE_PROJECT` to the prepared workspace for FATE-H #2. Freeze [FATE-H at `17967b3`](https://github.com/frenzymath/FATE-H/tree/17967b3118082adfba7c5a5fc03b5f4a53717b59) and run `lake exe cache get` in that workspace. It uses the same Lean 4.28.0 and dependency source revisions as FATE-M. Pass `FATE-H` after the project and toolchain paths in `--fate-prepare`. A frozen bundle selects its own benchmark during rescoring, and the supplied project must match it.
 
 ```sh
-export MURM_FATE_BENCHMARK=FATE-H
-node "$example/main.js" --fate-prepare "$MURM_FATE_PROJECT" "$MURM_FATE_LEAN" FATE-H
+export ANYSWARM_FATE_BENCHMARK=FATE-H
+node "$example/main.js" --fate-prepare "$ANYSWARM_FATE_PROJECT" "$ANYSWARM_FATE_LEAN" FATE-H
 node "$example/main.js" --fate-matrix "$example/fate-config.js"
 ```
 
@@ -51,11 +51,11 @@ This configuration gives four peers up to 45 minutes of work and samples progres
 
 ## FATE-X #31
 
-Prepare [FATE-X at `a6fb49e`](https://github.com/frenzymath/FATE-X/tree/a6fb49ee85fd05bb8ce9fc66e1c66797b5a0592d) with `lake exe cache get`. It uses the same Lean 4.28.0 and Mathlib revision. Point `MURM_FATE_PROJECT` at that workspace, then select FATE-X in the launcher and preparation steps. The checker uses the full original `Problem31.UFD_of_ge_5` declaration with its local definitions. The default work window is 30 minutes.
+Prepare [FATE-X at `a6fb49e`](https://github.com/frenzymath/FATE-X/tree/a6fb49ee85fd05bb8ce9fc66e1c66797b5a0592d) with `lake exe cache get`. It uses the same Lean 4.28.0 and Mathlib revision. Point `ANYSWARM_FATE_PROJECT` at that workspace, then select FATE-X in the launcher and preparation steps. The checker uses the full original `Problem31.UFD_of_ge_5` declaration with its local definitions. The default work window is 30 minutes.
 
 ```sh
-export MURM_FATE_BENCHMARK=FATE-X
-node "$example/main.js" --fate-prepare "$MURM_FATE_PROJECT" "$MURM_FATE_LEAN" FATE-X
+export ANYSWARM_FATE_BENCHMARK=FATE-X
+node "$example/main.js" --fate-prepare "$ANYSWARM_FATE_PROJECT" "$ANYSWARM_FATE_LEAN" FATE-X
 node "$example/main.js" --fate-run "$example/fate-config.js"
 ```
 

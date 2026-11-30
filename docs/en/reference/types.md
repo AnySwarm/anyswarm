@@ -5,9 +5,9 @@ section: REFERENCE
 order: 13
 ---
 
-The excerpts below cover the main public type families in `@luna-shi/murm`. The complete declarations live in [Core types](https://github.com/LuNa-shi/murm/blob/main/src/core/types.ts), [Service types](https://github.com/LuNa-shi/murm/blob/main/src/core/service-types.ts), [backend configuration](https://github.com/LuNa-shi/murm/blob/main/src/core/backend-config.ts), [executor adapters](https://github.com/LuNa-shi/murm/blob/main/src/core/executor-adapter.ts), [file policy](https://github.com/LuNa-shi/murm/blob/main/src/core/file-policy.ts), [model transport](https://github.com/LuNa-shi/murm/blob/main/src/core/model/model-transport.ts), and [default Worker image](https://github.com/LuNa-shi/murm/blob/main/src/core/worker-image.ts). For guided walkthroughs, start with [Runtime](../runtime.md) and [Build a Swarm Harness](../build-your-harness.md).
+The excerpts below cover the main public type families in `@luna-shi/anyswarm`. The complete declarations live in [Core types](https://github.com/LuNa-shi/anyswarm/blob/main/src/core/types.ts), [Service types](https://github.com/LuNa-shi/anyswarm/blob/main/src/core/service-types.ts), [backend configuration](https://github.com/LuNa-shi/anyswarm/blob/main/src/core/backend-config.ts), [executor adapters](https://github.com/LuNa-shi/anyswarm/blob/main/src/core/executor-adapter.ts), [file policy](https://github.com/LuNa-shi/anyswarm/blob/main/src/core/file-policy.ts), [model transport](https://github.com/LuNa-shi/anyswarm/blob/main/src/core/model/model-transport.ts), and [default Worker image](https://github.com/LuNa-shi/anyswarm/blob/main/src/core/worker-image.ts). For guided walkthroughs, start with [Runtime](../runtime.md) and [Build a Swarm Harness](../build-your-harness.md).
 
-All public values (see the full list in [SDK & API Reference](./api.md#public-package-exports)) and public types are imported from `@luna-shi/murm`. The declarations below cover Runtime, files, receipts, Sandbox, Service, and HarnessSession author boundaries.
+All public values (see the full list in [SDK & API Reference](./api.md#public-package-exports)) and public types are imported from `@luna-shi/anyswarm`. The declarations below cover Runtime, files, receipts, Sandbox, Service, and HarnessSession author boundaries.
 
 ## Runtime, Profile, FileTree and events
 
@@ -491,7 +491,7 @@ export interface HttpJsonAdapterOptions {
 ## Durable Runtime options
 
 ```ts
-import type { CreateRuntimeOptions, RecoverRuntimeOptions } from "@luna-shi/murm";
+import type { CreateRuntimeOptions, RecoverRuntimeOptions } from "@luna-shi/anyswarm";
 
 // CreateRuntimeOptions additions
 // persistence?: { deploymentId: string; contract: string; retainForMs?: number };

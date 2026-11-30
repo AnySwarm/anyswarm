@@ -176,9 +176,9 @@ test('actual CLI handoff adopts immutable producer content after producer stop; 
   async function cli(start, operation, input, requestId) {
     const path = join(f.directory, `input-${requestId}.json`);
     const { writeFile } = await import('node:fs/promises'); await writeFile(path, JSON.stringify(input));
-    const url = new URL(start.env.MURM_BRIDGE_URL); url.hostname = '127.0.0.1';
+    const url = new URL(start.env.ANYSWARM_BRIDGE_URL); url.hostname = '127.0.0.1';
     const result = await execute(process.execPath, ['dist/scripts/swarm.js', 'substrate', operation, '--input', path, '--request-id', requestId], {
-      cwd: process.cwd(), env: { ...process.env, ...start.env, ...start.secret_env, MURM_BRIDGE_URL: url.href }, timeout: 5000,
+      cwd: process.cwd(), env: { ...process.env, ...start.env, ...start.secret_env, ANYSWARM_BRIDGE_URL: url.href }, timeout: 5000,
     }); return JSON.parse(result.stdout);
   }
   const f = await fixture(t, async ({ peer, cycle, starts }) => {

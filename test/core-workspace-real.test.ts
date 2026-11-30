@@ -7,8 +7,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
-import { createRuntime } from '@luna-shi/murm';
-import { ServiceRegistry } from '@luna-shi/murm';
+import { createRuntime } from '@luna-shi/anyswarm';
+import { ServiceRegistry } from '@luna-shi/anyswarm';
 
 import { streamResponse } from './fixtures/core-controlled-upstream.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
@@ -44,9 +44,9 @@ async function upstream(commands) {
 const python = source => `python3 - <<'WORKSPACE_PROBE'\n${source}\nprint('PASS')\nWORKSPACE_PROBE`;
 
 test('native running snapshots preserve random bytes and transfer only explicitly seeded files', {
-  skip: process.env.MURM_CORE_WORKSPACE_REAL_TEST !== '1', timeout: 240_000,
+  skip: process.env.ANYSWARM_CORE_WORKSPACE_REAL_TEST !== '1', timeout: 240_000,
 }, async t => {
-  const image = process.env.MURM_CORE_TEST_IMAGE; assert.ok(image);
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE; assert.ok(image);
   const bytes = randomBytes(64);
   const randomText = `snapshot λ ${randomBytes(20).toString('hex')}\n`;
   const commands = new Map([
@@ -58,14 +58,14 @@ assert not pathlib.Path('unexported').exists()
 assert not pathlib.Path('/workspace/runtime/parent-only').exists()
 assert os.environ['WORKSPACE_PROFILE_MARKER']=='reader'
 assert os.environ['WORKSPACE_SECRET_MARKER']=='reader-credential'
-assert 'MURM_WORKER_TOKEN' not in os.environ
-assert hashlib.sha256(os.environ['MURM_BRIDGE_TOKEN'].encode()).hexdigest()!=pathlib.Path('writer-bridge-fingerprint').read_text()`)],
+assert 'ANYSWARM_WORKER_TOKEN' not in os.environ
+assert hashlib.sha256(os.environ['ANYSWARM_BRIDGE_TOKEN'].encode()).hexdigest()!=pathlib.Path('writer-bridge-fingerprint').read_text()`)],
     ['mark', python(`import hashlib,os,pathlib
 assert os.environ['WORKSPACE_PROFILE_MARKER']=='writer'
 assert os.environ['WORKSPACE_SECRET_MARKER']=='writer-credential'
-assert 'MURM_WORKER_TOKEN' not in os.environ
+assert 'ANYSWARM_WORKER_TOKEN' not in os.environ
 pathlib.Path('/workspace/runtime/parent-only').write_text('private')
-pathlib.Path('writer-bridge-fingerprint').write_text(hashlib.sha256(os.environ['MURM_BRIDGE_TOKEN'].encode()).hexdigest())
+pathlib.Path('writer-bridge-fingerprint').write_text(hashlib.sha256(os.environ['ANYSWARM_BRIDGE_TOKEN'].encode()).hexdigest())
 pathlib.Path('unexported').write_text('private')`)],
     ['isolated', python(`import pathlib\nassert list(pathlib.Path('.').iterdir())==[]\nassert not pathlib.Path('/workspace/runtime/parent-only').exists()\npathlib.Path('private').write_text('own')`)],
     ['continue', python(`import pathlib\nassert pathlib.Path('unexported').read_text()=='private'\nassert pathlib.Path('/workspace/runtime/parent-only').read_text()=='private'\npathlib.Path('after-peer-stop').write_text('continued')`)],
@@ -110,10 +110,10 @@ pathlib.Path('unexported').write_text('private')`)],
     }
     await writeFile(join(outputDir, 'receipt.json'), JSON.stringify(report, null, 2), { mode: 0o600 });
   });
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   async function runtime() {
     const result = await createRuntime({ ...runtimeSettings({
-      sandbox: { lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', resourceLimits: { cpu: '1', memory: '1Gi' }, commandTimeoutMs: 20_000 },
+      sandbox: { lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', resourceLimits: { cpu: '1', memory: '1Gi' }, commandTimeoutMs: 20_000 },
       bridge: { host: '0.0.0.0', publicUrl: `http://${host}:{port}` },
       modelGateway: { host: '0.0.0.0', advertiseHost: host, requestTimeoutMs: 30_000, maxOutputTokens: 128 },
       models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: provider.url, headers: {} } } },

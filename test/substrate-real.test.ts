@@ -11,11 +11,11 @@ import { substrateBackendConfiguration } from './fixtures/substrate-configuratio
 import { sessionEvidence } from './fixtures/core-session-evidence.js';
 
 const execute = promisify(execFile);
-for (const [poolSize, optIn] of [[3, 'MURM_SUBSTRATE_REAL_TEST'], [6, 'MURM_SUBSTRATE_SIX_REAL_TEST']])
+for (const [poolSize, optIn] of [[3, 'ANYSWARM_SUBSTRATE_REAL_TEST'], [6, 'ANYSWARM_SUBSTRATE_SIX_REAL_TEST']])
 test(`native fixed ${poolSize}-peer substrate adopts immutable producer content after stop with two same-Session turns each`, {
   skip: process.env[optIn] !== '1' && 'Two independent exact source/image reviews required before any native launch', timeout: 210_000,
 }, async () => {
-  const image = process.env.MURM_CORE_TEST_IMAGE; assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE; assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
   const directory = join(process.cwd(), 'experiments', `scalemas-${Date.now()}`); await mkdir(directory, { recursive: true, mode: 0o700 });
   const deadlineAt = Date.now() + 120_000, controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), Math.max(1, deadlineAt - Date.now()));
@@ -55,10 +55,10 @@ test(`native fixed ${poolSize}-peer substrate adopts immutable producer content 
         proof.producerDeletedBeforeReaderContinuation = true;
       }
     } });
-    const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+    const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
     const backend = substrateBackendConfiguration({ host, upstreamUrl: upstream.url,
-      lifecycleUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-      apiKey: process.env.MURM_CORE_TEST_API_KEY });
+      lifecycleUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+      apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY });
     report = await runSubstrateExample({ ...backend, runId: `native-${Date.now()}`, image, outputDir: directory, question: 'Verify the fixed ARITHMETIC_SEED contribution through publish, search, visit and adoption.', poolSize, maxRounds: 2,
       workTimeoutMs: Math.max(1, deadlineAt - Date.now()), turnTimeoutMs: 40_000, closeTimeoutMs: 30_000 }, controller.signal);
     clearTimeout(timer);

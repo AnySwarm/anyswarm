@@ -54,7 +54,7 @@ jobs:
       - name: Start with a fresh npm cache
         if: steps.scope.outputs.scope == 'full'
         run: |
-          npm_cache=$(mktemp -d "$RUNNER_TEMP/murm-npm-cache.XXXXXXXX")
+          npm_cache=$(mktemp -d "$RUNNER_TEMP/anyswarm-npm-cache.XXXXXXXX")
           printf 'npm_config_cache=%s\n' "$npm_cache" >> "$GITHUB_ENV"
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
@@ -74,7 +74,7 @@ jobs:
         if: steps.scope.outputs.scope == 'docs'
         run: |
           npm run docs:check
-          node --test --test-name-pattern='homepage install command|public installer' dist/test/murm-local-cli.test.js
+          node --test --test-name-pattern='homepage install command|public installer' dist/test/anyswarm-local-cli.test.js
 
   trace-viewer:
     name: Trace Viewer CI
@@ -115,7 +115,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Build and check both locales and installer
         env:
-          BASE_PATH: /murm
+          BASE_PATH: /anyswarm
           SITE_URL: https://luna-shi.github.io
         run: |
           npm run build

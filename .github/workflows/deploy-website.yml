@@ -1,4 +1,4 @@
-name: Deploy murm Documentation Site
+name: Deploy AnySwarm Documentation Site
 
 on:
   push:
@@ -9,6 +9,9 @@ on:
       - 'docs/zh/**'
       - '.github/workflows/deploy-website.yml'
   workflow_dispatch:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
 
 permissions:
   contents: read
@@ -20,7 +23,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  release-ready:
+    if: >-
+      github.repository == 'LuNa-shi/anyswarm' &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-latest
+    outputs:
+      available: ${{ steps.release.outputs.available }}
+    steps:
+      - name: Check the latest release contains the AnySwarm installer archive
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          available=$(gh release view --json assets --jq 'any(.assets[]; .name == "luna-shi-anyswarm.tgz")')
+          printf 'available=%s\n' "$available" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: release-ready
+    if: needs.release-ready.outputs.available == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:

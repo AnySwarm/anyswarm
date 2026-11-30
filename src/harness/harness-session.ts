@@ -99,8 +99,8 @@ export function createHarnessSession(definition: Harness, options: HarnessSessio
   }
   if (limits.snapshotBytes < 16 * 1024) throw projectError('INVALID_RUN_CONFIGURATION', 'Snapshot budget must be at least 16 KiB');
   const questionBudget = Math.min(limits.questionBytes, Math.floor(limits.snapshotBytes / 3));
-  const redactor = createRedactor([process.env.OPEN_SANDBOX_API_KEY, process.env.MURM_LIFECYCLE_TOKEN,
-    process.env.MURM_MODEL_TOKEN, process.env.MURM_EXECD_ACCESS_TOKEN]);
+  const redactor = createRedactor([process.env.OPEN_SANDBOX_API_KEY, process.env.ANYSWARM_LIFECYCLE_TOKEN,
+    process.env.ANYSWARM_MODEL_TOKEN, process.env.ANYSWARM_EXECD_ACCESS_TOKEN]);
   const clientCapabilities = Object.freeze({ questions: options.clientCapabilities?.questions === true });
   const records = new Map<string, OperationRecord>();
   const registrations = new Map<HarnessAgentRegistration, RuntimeObservation>();

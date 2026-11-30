@@ -12,7 +12,7 @@ test('Environment admits one real Core peer with bindings, native Git secret and
   provider.allowDeletion();
   const outputDir = await mkdtemp(join(tmpdir(), 'agensh-harness-')); t.after(() => rm(outputDir, { recursive: true, force: true }));
   let facilityClosed = false;
-  const harness = await createPeerMeshHarness({ runId: 'fixture', image: 'murm-agent:test', outputDir, model: 'default', exportLimit: 1024 * 1024,
+  const harness = await createPeerMeshHarness({ runId: 'fixture', image: 'anyswarm-agent:test', outputDir, model: 'default', exportLimit: 1024 * 1024,
     ...runtimeSettings({ sandbox: { lifecycleBaseUrl: provider.url, apiKey: provider.apiKey, egressMode: 'dns+nft' }, bridge: { host: '127.0.0.1', publicUrl: 'http://172.17.0.1:{port}' },
       modelGateway: { host: '127.0.0.1', advertiseHost: '172.17.0.1' }, models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: 'http://127.0.0.1:1/v1/responses', headers: {} } } },
       isolation: { network: 'api' } }),

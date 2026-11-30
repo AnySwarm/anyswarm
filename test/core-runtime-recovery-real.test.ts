@@ -13,7 +13,7 @@ import { checkLedger } from '../benchmarks/kubernetes/check-ledger.js';
 import { openSandboxRuntimeKey } from '../src/core/sandbox/opensandbox-metadata.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
 
-const kubernetes = process.env.MURM_CORE_TEST_KUBERNETES === '1';
+const kubernetes = process.env.ANYSWARM_CORE_TEST_KUBERNETES === '1';
 const execute = promisify(execFile);
 
 async function listen(server: Server, host = '0.0.0.0') {
@@ -63,17 +63,17 @@ async function verifyKubernetesCleanup(runtimeId: string) {
 }
 
 async function probeRecovery(retainExport: boolean) {
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.match(image ?? '', kubernetes ? /@sha256:[a-f0-9]{64}$/ : /^sha256:[a-f0-9]{64}$/);
-  const callbackHost = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
-  const lifecycle = process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1';
-  const apiKey = process.env.MURM_CORE_TEST_API_KEY;
-  const root = process.env.MURM_CORE_TEST_OUTPUT_DIR ?? resolve('experiments');
-  let callbackPort = Number(process.env.MURM_CORE_TEST_CALLBACK_PORT);
+  const callbackHost = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const lifecycle = process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1';
+  const apiKey = process.env.ANYSWARM_CORE_TEST_API_KEY;
+  const root = process.env.ANYSWARM_CORE_TEST_OUTPUT_DIR ?? resolve('experiments');
+  let callbackPort = Number(process.env.ANYSWARM_CORE_TEST_CALLBACK_PORT);
   if (kubernetes) {
-    assert.ok(isIPv4(callbackHost) && !!process.env.MURM_CORE_TEST_ADVERTISE_HOST);
+    assert.ok(isIPv4(callbackHost) && !!process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST);
     assert.ok(Number.isSafeInteger(callbackPort) && callbackPort > 0 && callbackPort <= 65_535);
-    assert.ok(apiKey && process.env.MURM_CORE_TEST_LIFECYCLE_URL && process.env.MURM_CORE_TEST_OUTPUT_DIR && isAbsolute(root));
+    assert.ok(apiKey && process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL && process.env.ANYSWARM_CORE_TEST_OUTPUT_DIR && isAbsolute(root));
   } else {
     const reservation = createServer();
     callbackPort = await listen(reservation);
@@ -170,7 +170,7 @@ async function probeRecovery(retainExport: boolean) {
   }
 }
 
-const native = { skip: process.env.MURM_CORE_RECOVERY_REAL_TEST !== '1', timeout: kubernetes ? 300_000 : 115_000 };
+const native = { skip: process.env.ANYSWARM_CORE_RECOVERY_REAL_TEST !== '1', timeout: kubernetes ? 300_000 : 115_000 };
 test('one real Worker survives Controller SIGKILL, replays a known input and exports from the existing Sandbox', native,
   () => probeRecovery(false));
 test('a later Controller finishes retained export without reopening a durably closing Run', native,

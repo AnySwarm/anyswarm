@@ -1,4 +1,4 @@
-import { ERROR_CODES, MurmError } from '../../errors.js';
+import { ERROR_CODES, AnySwarmError } from '../../errors.js';
 
 const SECRET_ENVIRONMENT = /(token|secret|passwd|password|api_?key|credential|private_?key)/i;
 
@@ -10,12 +10,12 @@ export function required(value: any, name: any) {
 
 export function envs(value: any, { allowSecrets = false }: any = {}) {
   if (value === undefined || value === null) return {};
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'sandbox env must be an object');
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'sandbox env must be an object');
   const result: Record<string, any> = {};
   for (const [key, item] of Object.entries(value)) {
-    if (!/^[A-Z_][A-Z0-9_]*$/.test(key)) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, `sandbox env key is invalid: ${key}`);
-    if (!allowSecrets && SECRET_ENVIRONMENT.test(key)) throw new MurmError(ERROR_CODES.NOT_ALLOWED, `sandbox env key is not allowed: ${key}`);
-    if (typeof item !== 'string' || item.length > 4096) throw new MurmError(ERROR_CODES.INVALID_CONTRACT, `sandbox env value is invalid: ${key}`);
+    if (!/^[A-Z_][A-Z0-9_]*$/.test(key)) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, `sandbox env key is invalid: ${key}`);
+    if (!allowSecrets && SECRET_ENVIRONMENT.test(key)) throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, `sandbox env key is not allowed: ${key}`);
+    if (typeof item !== 'string' || item.length > 4096) throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, `sandbox env value is invalid: ${key}`);
     result[key] = item;
   }
   return result;

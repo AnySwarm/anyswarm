@@ -5,15 +5,15 @@ section: HARNESSES
 order: 10
 ---
 
-**Subagents** models a hierarchical team where a lead Agent (`/root`) breaks down work, spawns named child Agents recursively (up to `maxDepth`), steers busy children without waking idle ones, and integrates child results. Source: [examples/subagents](https://github.com/LuNa-shi/murm/tree/main/examples/subagents).
+**Subagents** models a hierarchical team where a lead Agent (`/root`) breaks down work, spawns named child Agents recursively (up to `maxDepth`), steers busy children without waking idle ones, and integrates child results. Source: [examples/subagents](https://github.com/LuNa-shi/anyswarm/tree/main/examples/subagents).
 
 ## Quick run (CLI)
 
-With `MURM_MODEL_URL` and `MURM_MODEL_TOKEN` configured (see [Quickstart](../quickstart.md)), run Subagents directly against any project directory:
+With `ANYSWARM_MODEL_URL` and `ANYSWARM_MODEL_TOKEN` configured (see [Quickstart](../quickstart.md)), run Subagents directly against any project directory:
 
 ```bash
 cd my-project
-murm --harness subagents --prompt "Fix the parser using the project tests"
+anyswarm --harness subagents --prompt "Fix the parser using the project tests"
 ```
 
 Subagents sends your prompt to `/root` and seeds each Sandbox with the captured project tree (separate isolated directories per Agent). In `--mode rpc`, follow-up user inputs route directly to `/root`. See the sections below for its interactive session controls, `collaboration` Service protocol, mailbox controller, and source-level embedding.
@@ -29,10 +29,10 @@ The Subagents module default-exports a standard `Harness` (see [Your First SDK H
 ### Verify parent-child delegation
 
 With the same model configuration, run this check in a fresh project directory.
-The child spawn Service call allows up to 60 seconds within the default 120-second Run work deadline. For a slower host, set `workTimeoutMs` in your Subagents configuration and pass the file with `murm --config`.
+The child spawn Service call allows up to 60 seconds within the default 120-second Run work deadline. For a slower host, set `workTimeoutMs` in your Subagents configuration and pass the file with `anyswarm --config`.
 
 ```bash
-mkdir -p murm-delegation-check && cd murm-delegation-check
+mkdir -p anyswarm-delegation-check && cd anyswarm-delegation-check
 printf '# Release checklist\n' > README.md
 prompt=$(cat <<'PROMPT'
 Delegate the README heading check to one child and report the exact heading the child returns. Let the child read the file. Use the bash tool with a 75 second tool timeout for each command. First run:
@@ -42,15 +42,15 @@ printf '{"timeout_ms":60000}\n' | swarm collaboration wait_agent --stdin --reque
 Wait for the reviewer result before reporting the heading.
 PROMPT
 )
-murm --harness subagents --prompt "$prompt" --output-dir ./runs
-murm trace --root ./runs --port 8787 --open
+anyswarm --harness subagents --prompt "$prompt" --output-dir ./runs
+anyswarm trace --root ./runs --port 8787 --open
 ```
 
 In Trace Viewer, check that `/root` spawned `/root/reviewer` and the child's `read` tool returned `# Release checklist`. Open the root's `wait_agent` Service call to confirm it received the child's result. The CLI should report that heading and `cleanup.status: "complete"`.
 
 ## 1. Registered Service (`collaboration`)
 
-Subagents registers one domain-specific **`collaboration` Service** ([collaboration-service.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/services/collaboration-service.ts)) that addresses every team member by hierarchical path (`/root`, `/root/reviewer`, `/root/reviewer/parser`):
+Subagents registers one domain-specific **`collaboration` Service** ([collaboration-service.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/services/collaboration-service.ts)) that addresses every team member by hierarchical path (`/root`, `/root/reviewer`, `/root/reviewer/parser`):
 
 | Operation | Key arguments | Host behavior |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ swarm collaboration wait_agent --timeout-ms 60000 --request-id wait-reviewer
 
 ## 2. How the controller coordinates delivery
 
-The [controller](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/harness/controller.ts) serializes operations per member, offers notices without waking idle members, and forwards child outcomes to their direct parent. The following excerpts illustrate that flow; the complete controller also owns admission, retries and shutdown:
+The [controller](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/harness/controller.ts) serializes operations per member, offers notices without waking idle members, and forwards child outcomes to their direct parent. The following excerpts illustrate that flow; the complete controller also owns admission, retries and shutdown:
 
 ```ts
 // 1. Offer a message to a member: wake an active wait_agent first, else steer only if running
@@ -135,7 +135,7 @@ When a user sends a prompt to `/root` (or a parent calls `followup_task`), `subm
 
 Under the default OpenSandbox backend, every member always gets its own private working directory and children report findings or patches as messages (the built-in OpenSandbox provider does not mount live shared `read-write` workspaces across containers).
 
-When using a custom trusted `SandboxProvider` that declares shared-workspace support — mounting one `read-write` workspace across `/root` and children with a `collect` spec on `/root` — [examples/subagents/main.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/main.ts) stops all child writers **before** calling `runtime.close()` so Root's collected files are guaranteed quiescent:
+When using a custom trusted `SandboxProvider` that declares shared-workspace support — mounting one `read-write` workspace across `/root` and children with a `collect` spec on `/root` — [examples/subagents/main.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/main.ts) stops all child writers **before** calling `runtime.close()` so Root's collected files are guaranteed quiescent:
 
 ```ts
 if (sharedWriters && collect && !sharedDeliveryUnverified) {
@@ -154,13 +154,13 @@ If any child writer fails to confirm `execution === 'stopped'`, the harness appe
 
 ## 4. Programmatic & CLI usage
 
-From a built checkout, configure your model endpoint (the Subagents config defaults to the matching `DEFAULT_WORKER_IMAGE` and accepts `MURM_WORKER_IMAGE` or `MURM_SUBAGENTS_IMAGE` to override it), then use the one-shot or interactive launcher. The [example README](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/README.md) covers OpenSandbox setup and optional host settings:
+From a built checkout, configure your model endpoint (the Subagents config defaults to the matching `DEFAULT_WORKER_IMAGE` and accepts `ANYSWARM_WORKER_IMAGE` or `ANYSWARM_SUBAGENTS_IMAGE` to override it), then use the one-shot or interactive launcher. The [example README](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/README.md) covers OpenSandbox setup and optional host settings:
 
 ```bash
-export MURM_MODEL_URL='https://your-model-endpoint/v1/responses'
-export MURM_MODEL_TOKEN='your-bearer-token'
+export ANYSWARM_MODEL_URL='https://your-model-endpoint/v1/responses'
+export ANYSWARM_MODEL_TOKEN='your-bearer-token'
 # Optional: override the default prebuilt Worker image
-# export MURM_WORKER_IMAGE='ghcr.io/luna-shi/murm-worker:<tag>'
+# export ANYSWARM_WORKER_IMAGE='ghcr.io/luna-shi/anyswarm-worker:<tag>'
 
 node dist/examples/subagents/main.js dist/examples/subagents/config.js \
   'Split this task into two independent checks and summarize the results.'
@@ -192,7 +192,7 @@ The low-level factory does not apply the CLI work deadline to every custom host 
 
 ## Source files
 
-- Entry point & interactive CLI: [examples/subagents/main.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/main.ts)
-- Controller, mailbox & interrupt recovery: [examples/subagents/harness/controller.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/harness/controller.ts)
-- `collaboration` Service manifest: [examples/subagents/services/collaboration-service.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/services/collaboration-service.ts)
-- Setup & verification notes: [examples/subagents/README.md](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/README.md) · [ProgramBench `fd` run record](https://github.com/LuNa-shi/murm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-10-issue199-fd.md)
+- Entry point & interactive CLI: [examples/subagents/main.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/main.ts)
+- Controller, mailbox & interrupt recovery: [examples/subagents/harness/controller.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/harness/controller.ts)
+- `collaboration` Service manifest: [examples/subagents/services/collaboration-service.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/services/collaboration-service.ts)
+- Setup & verification notes: [examples/subagents/README.md](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/README.md) · [ProgramBench `fd` run record](https://github.com/LuNa-shi/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-10-issue199-fd.md)

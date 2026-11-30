@@ -1,26 +1,26 @@
 import { parseArgs } from 'node:util';
 
 export const setupUsage = [
-  'Usage: murm setup [--mode existing|local] [--endpoint <url>] [--public-url <url>] [--config <module>]',
+  'Usage: anyswarm setup [--mode existing|local] [--endpoint <url>] [--public-url <url>] [--config <module>]',
   'Without --mode, reuse a configured or saved connection, or prepare local OpenSandbox when no connection is configured.',
-  'Existing mode saves the authenticated connection. Run murm doctor --smoke to verify Worker and Runtime callbacks.',
+  'Existing mode saves the authenticated connection. Run anyswarm doctor --smoke to verify Worker and Runtime callbacks.',
 ].join('\n');
-export const initUsage = 'Usage: murm init --template subagents --dir <directory>';
-const recoverUsage = 'Usage: murm recover --run-dir <directory> --config <module>';
-export const doctorUsage = 'Usage: murm doctor [--config <module>] [--smoke]';
+export const initUsage = 'Usage: anyswarm init --template subagents --dir <directory>';
+const recoverUsage = 'Usage: anyswarm recover --run-dir <directory> --config <module>';
+export const doctorUsage = 'Usage: anyswarm doctor [--config <module>] [--smoke]';
 const projectUsage = [
-  'Usage: murm --harness <module> --prompt <text> [--cwd <directory>] [--config <module>] [--output-dir <directory>] [--lifetime task|interactive] [--interaction none|questions]',
-  '       murm --harness <module> --mode rpc [--config <module>] [--output-dir <directory>] [--lifetime task|interactive] [--interaction none|questions]',
+  'Usage: anyswarm --harness <module> --prompt <text> [--cwd <directory>] [--config <module>] [--output-dir <directory>] [--lifetime task|interactive] [--interaction none|questions]',
+  '       anyswarm --harness <module> --mode rpc [--config <module>] [--output-dir <directory>] [--lifetime task|interactive] [--interaction none|questions]',
   'Built-in Harnesses: subagents, taskpool, peermesh, substrate, lead-worker, notes, messages',
   'Use a built-in name, an explicit .mjs or ESM .js file, or a package installed from the invocation directory.',
   'An explicit interactive lifetime or questions in foreground mode uses JSONL for subsequent commands.',
   'The project directory defaults to the invocation directory. In RPC mode send cwd and prompt in the run request.',
 ].join('\n');
-export const murmUsage = [
-  'Usage: murm                         Start an interactive session in the current project',
-  'Usage: murm --version',
+export const anyswarmUsage = [
+  'Usage: anyswarm                         Start an interactive session in the current project',
+  'Usage: anyswarm --version',
   projectUsage, setupUsage, initUsage, doctorUsage, recoverUsage,
-  'Usage: murm trace --root <runs-dir> [--port 8787] [--open]',
+  'Usage: anyswarm trace --root <runs-dir> [--port 8787] [--open]',
 ].join('\n');
 
 export type LocalCommand =
@@ -36,15 +36,15 @@ export type ProjectCommand = {
   interaction?: 'none' | 'questions';
 } & ({ mode: 'foreground'; cwd?: string; prompt: string } | { mode: 'rpc' });
 
-type MurmCommand = LocalCommand | { command: 'init'; directory: string } | { command: 'interactive' } | ProjectCommand | { command: 'recover'; directory: string; configPath: string };
+type AnySwarmCommand = LocalCommand | { command: 'init'; directory: string } | { command: 'interactive' } | ProjectCommand | { command: 'recover'; directory: string; configPath: string };
 
-export function parseMurmCommand(args: string[]): MurmCommand | { help: string } {
+export function parseAnySwarmCommand(args: string[]): AnySwarmCommand | { help: string } {
   const [command, ...options] = args;
   if (command === undefined) return { command: 'interactive' };
-  if (command === '--help' && options.length === 0) return { help: murmUsage };
+  if (command === '--help' && options.length === 0) return { help: anyswarmUsage };
   const usages = { setup: setupUsage, init: initUsage, doctor: doctorUsage, recover: recoverUsage };
-  const usage = Object.hasOwn(usages, command) ? usages[command as keyof typeof usages] : murmUsage;
-  if (options.length === 1 && options[0] === '--help' && usage !== murmUsage) return { help: usage };
+  const usage = Object.hasOwn(usages, command) ? usages[command as keyof typeof usages] : anyswarmUsage;
+  if (options.length === 1 && options[0] === '--help' && usage !== anyswarmUsage) return { help: usage };
   try {
     if (command.startsWith('--')) {
       const { values } = parseArgs({ args, options: {

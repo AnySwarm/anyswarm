@@ -10,22 +10,22 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
-import * as sourceSdk from '@luna-shi/murm';
+import * as sourceSdk from '@luna-shi/anyswarm';
 import { preparePackageArchive } from './fixtures/notes-installed-package.js';
 import { streamResponse } from '../scripts/local-setup-upstream.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
 
 // Build a trusted fixture image with the current Worker as its base.
-// docker build -f <(printf 'FROM murm-worker:issue-271-integrated\nCOPY test/fixtures/session-resources /opt/murm/session-proof-resources\n') -t murm-worker:issue-271-session-resources .
+// docker build -f <(printf 'FROM anyswarm-worker:issue-271-integrated\nCOPY test/fixtures/session-resources /opt/anyswarm/session-proof-resources\n') -t anyswarm-worker:issue-271-session-resources .
 test('native Session inputs, isolated configuration, resources, retry and queue controls cross the real Worker', {
-  skip: process.env.MURM_SESSION_INPUT_REAL !== '1' && 'Opt in to the bounded local OpenSandbox Session input/resource acceptance',
+  skip: process.env.ANYSWARM_SESSION_INPUT_REAL !== '1' && 'Opt in to the bounded local OpenSandbox Session input/resource acceptance',
   timeout: 240000,
 }, async t => {
   const execute = promisify(execFile);
-  const image = process.env.MURM_CORE_TEST_IMAGE;
-  const piVersion = process.env.MURM_CORE_TEST_PI_VERSION ?? '1.3.0';
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
+  const piVersion = process.env.ANYSWARM_CORE_TEST_PI_VERSION ?? '1.3.0';
   assert.ok(image, 'An immutable fixture Worker image is required');
-  const settings = JSON.parse(await readFile(process.env.MURM_TEST_SETTINGS ?? join(homedir(), '.config/murm/opensandbox.json'), 'utf8'));
+  const settings = JSON.parse(await readFile(process.env.ANYSWARM_TEST_SETTINGS ?? join(homedir(), '.config/anyswarm/opensandbox.json'), 'utf8'));
   const outputDir = join(process.cwd(), 'experiments', `core-session-input-${Date.now()}`);
   await mkdir(outputDir, { recursive: true, mode: 0o700 });
   let phase = 'initial';
@@ -69,7 +69,7 @@ test('native Session inputs, isolated configuration, resources, retry and queue 
         assert.ok(json.includes('EXTENSION_RESOURCE_MARKER'));
         const names = body.tools.map(tool => tool.name).sort();
         assert.deepEqual(names, ['bash', 'read']);
-        if (phaseRequests === 1) item = { type: 'function_call', id: 'fc_skill', call_id: 'call_skill', name: 'bash', arguments: JSON.stringify({ command: 'cat /opt/murm/session-proof-resources/skills/session-proof/SKILL.md > artifact.txt && cat artifact.txt', timeout: 5 }) };
+        if (phaseRequests === 1) item = { type: 'function_call', id: 'fc_skill', call_id: 'call_skill', name: 'bash', arguments: JSON.stringify({ command: 'cat /opt/anyswarm/session-proof-resources/skills/session-proof/SKILL.md > artifact.txt && cat artifact.txt', timeout: 5 }) };
         else if (phaseRequests === 2) {
           assert.ok(json.includes('SKILL_RESOURCE_MARKER'));
           item = { type: 'function_call', id: 'fc_seed', call_id: 'call_seed', name: 'read', arguments: JSON.stringify({ path: 'marker.txt' }) };
@@ -110,15 +110,15 @@ test('native Session inputs, isolated configuration, resources, retry and queue 
     assert.equal(cleanup?.cleanup, 'complete'); assert.equal(deleted, true); assert.equal(failure, undefined);
   });
   let sdk = sourceSdk;
-  if (process.env.MURM_TEST_PACKAGE_ARCHIVE) {
-    installationDirectory = await mkdtemp(join(tmpdir(), 'murm-session-installed-'));
+  if (process.env.ANYSWARM_TEST_PACKAGE_ARCHIVE) {
+    installationDirectory = await mkdtemp(join(tmpdir(), 'anyswarm-session-installed-'));
     const { archive } = await preparePackageArchive(installationDirectory);
     await writeFile(join(installationDirectory, 'package.json'), JSON.stringify({ private: true, type: 'module' }));
     const env = { ...process.env }; delete env.NODE_PATH; delete env.NODE_OPTIONS;
     await execute('npm', ['install', '--offline', '--ignore-scripts', '--omit=dev', '--no-audit', '--no-fund', archive],
       { cwd: installationDirectory, env, timeout: 120000, maxBuffer: 4 * 1024 ** 2 });
     const require = createRequire(join(installationDirectory, 'consumer.cjs'));
-    sdk = require('@luna-shi/murm') as typeof sourceSdk;
+    sdk = require('@luna-shi/anyswarm') as typeof sourceSdk;
     installedPackage = { sha256: createHash('sha256').update(await readFile(archive)).digest('hex'), rootOnly: true };
   }
   const { createRuntime, createSandbox, createPiExecutor, ServiceRegistry } = sdk;
@@ -134,8 +134,8 @@ test('native Session inputs, isolated configuration, resources, retry and queue 
     profiles: {
       full: { model: 'controlled', image, writable: true, services: {}, collect: { paths: ['artifact.txt'], required: true, includeGit: false, maxBytes: 65536 }, session: {
         tools: ['bash', 'read'], compaction: { enabled: false, reserveTokens: 1024, keepRecentTokens: 128 }, retry: { enabled: true, maxRetries: 2, baseDelayMs: 1000, maxAgentDelayMs: 2000 },
-        resources: { contextFiles: ['/opt/murm/session-proof-resources/context.md'], promptTemplates: ['/opt/murm/session-proof-resources/session-proof.md'],
-          skills: ['/opt/murm/session-proof-resources/skills/session-proof'], extensions: ['/opt/murm/session-proof-resources/extension.mjs'] },
+        resources: { contextFiles: ['/opt/anyswarm/session-proof-resources/context.md'], promptTemplates: ['/opt/anyswarm/session-proof-resources/session-proof.md'],
+          skills: ['/opt/anyswarm/session-proof-resources/skills/session-proof'], extensions: ['/opt/anyswarm/session-proof-resources/extension.mjs'] },
       } },
       read: { model: 'controlled', image, writable: false, services: {}, session: { tools: ['read'], compaction: { enabled: false }, retry: { enabled: false } } },
     }, services: new ServiceRegistry(), maxAgents: 2, outputDir,

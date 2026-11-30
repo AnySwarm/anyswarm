@@ -9,12 +9,12 @@ test('external installed subagents example imports only package exports and adja
   for (const name of ['main.js', 'project.js', 'business.js', 'harness/controller.js', 'services/collaboration-service.js', 'prompts/prompts.js']) {
     const target = join(installed.directory, name);
     await mkdir(dirname(target), { recursive: true });
-    await copyFile(join(installed.directory, 'node_modules/@luna-shi/murm/dist/examples/subagents', name), target);
+    await copyFile(join(installed.directory, 'node_modules/@luna-shi/anyswarm/dist/examples/subagents', name), target);
   }
   await writeFile(join(installed.directory, 'smoke.mjs'), `
 import assert from 'node:assert/strict';
 import {runSubagentsHarness} from './main.js';
-assert.ok(import.meta.resolve('@luna-shi/murm').startsWith(new URL('./node_modules/',import.meta.url).href));
+assert.ok(import.meta.resolve('@luna-shi/anyswarm').startsWith(new URL('./node_modules/',import.meta.url).href));
 const cancelled=new AbortController(); cancelled.abort();
 for (const maxAgents of [2,3,7]) {
 const report=await runSubagentsHarness({maxAgents,sandbox:{},image:'unused',outputDir:'./runs-'+maxAgents},cancelled.signal);

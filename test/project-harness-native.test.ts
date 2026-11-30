@@ -15,10 +15,10 @@ import { createNativeEvidenceDirectory, execute, installNativeNotesExample } fro
 const quote = (text: string) => "'" + text.replaceAll("'", "'\\''") + "'";
 
 test('installed Notes and Messages use the supplied prompt and project in both Worker Sandboxes', {
-  skip: process.env.MURM_PROJECT_NATIVE_TEST !== '1' && 'Requires the local OpenSandbox Worker',
+  skip: process.env.ANYSWARM_PROJECT_NATIVE_TEST !== '1' && 'Requires the local OpenSandbox Worker',
   timeout: 240_000,
 }, async t => {
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
   const installation = await installNativeNotesExample();
   t.after(installation.close);
@@ -34,7 +34,7 @@ test('installed Notes and Messages use the supplied prompt and project in both W
       if (scenario === 'messages-http') {
         const token = randomBytes(24).toString('hex');
         const service = fork(new URL('./fixtures/issue-236-message-server.js', import.meta.url), [], {
-          env: { MURM_TEST_MESSAGE_TOKEN: token }, stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+          env: { ANYSWARM_TEST_MESSAGE_TOKEN: token }, stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
         });
         t.after(() => { service.kill(); });
         const [port] = await once(service, 'message', { signal: AbortSignal.timeout(5_000) });
@@ -53,8 +53,8 @@ test('installed Notes and Messages use the supplied prompt and project in both W
           const last = body.input.filter(row => row.role === 'user').at(-1);
           const input = typeof last.content === 'string' ? last.content : last.content.map(part => part.text).join('');
           assert.ok(input.includes(prompt));
-          const reader = input.includes('murm-notes-') || input.includes('messages get');
-          const followup = input.includes('murm-notes-followup-');
+          const reader = input.includes('anyswarm-notes-') || input.includes('messages get');
+          const followup = input.includes('anyswarm-notes-followup-');
           const role = followup ? 'followup' : reader ? 'reader' : 'writer';
           const callId = 'project_' + role;
           const key = id === 'notes' ? 'project-observation' : /handoff-[\da-f-]+/.exec(input)?.[0];
@@ -66,13 +66,13 @@ test('installed Notes and Messages use the supplied prompt and project in both W
           let command: string;
           if (followup) {
             const files = JSON.parse(input);
-            assert.match(files.artifact, /^murm-notes-[a-f0-9-]+\.md$/);
-            assert.match(files.followup, /^murm-notes-followup-[a-f0-9-]+\.md$/);
+            assert.match(files.artifact, /^anyswarm-notes-[a-f0-9-]+\.md$/);
+            assert.match(files.followup, /^anyswarm-notes-followup-[a-f0-9-]+\.md$/);
             assert.ok(body.input.some(row => row.type === 'function_call_output' && row.call_id === 'project_reader'),
               'followup model request retains the previous reader turn');
             command = `cp -- ${files.artifact} ${files.followup}; cmp ${files.followup} slot.txt;`;
           } else if (reader) {
-            const artifact = /murm-(?:notes|message)-[a-f0-9-]+\.(?:md|txt)/.exec(input)?.[0];
+            const artifact = /anyswarm-(?:notes|message)-[a-f0-9-]+\.(?:md|txt)/.exec(input)?.[0];
             assert.ok(artifact);
             command = `swarm ${id} get --key ${key} --request-id ${getId} | jq -er .text > ${artifact}; cmp ${artifact} slot.txt;`;
           } else {
@@ -101,10 +101,10 @@ test('installed Notes and Messages use the supplied prompt and project in both W
       t.after(() => { server.closeAllConnections(); server.close(); });
       const config = {
         sandbox: {
-          lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+          lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
           isolation: { network: 'api' },
         },
-        connection: { advertiseHost: process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1',
+        connection: { advertiseHost: process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1',
           modelGateway: { requestTimeoutMs: 20_000, maxOutputTokens: 2048 } },
         models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: {
           url: `http://127.0.0.1:${server.address().port}/v1/responses`, headers: {},
@@ -113,13 +113,13 @@ test('installed Notes and Messages use the supplied prompt and project in both W
       };
       const configPath = join(evidenceDir, scenario + '.mjs');
       await writeFile(configPath, `const config = ${JSON.stringify(config)};
-config.sandbox.apiKey = process.env.MURM_CORE_TEST_API_KEY;
-if (process.env.MURM_TEST_MESSAGES_URL) config.externalMessages = { url: process.env.MURM_TEST_MESSAGES_URL, token: process.env.MURM_TEST_MESSAGES_TOKEN };
+config.sandbox.apiKey = process.env.ANYSWARM_CORE_TEST_API_KEY;
+if (process.env.ANYSWARM_TEST_MESSAGES_URL) config.externalMessages = { url: process.env.ANYSWARM_TEST_MESSAGES_URL, token: process.env.ANYSWARM_TEST_MESSAGES_TOKEN };
 export default config;
 `, { mode: 0o600 });
       const { result, status, observation } = await runInstalledHarnessRpc(installation, {
         harness: id, cwd: project, prompt, configPath, outputDir: join(evidenceDir, scenario), timeoutMs: 115_000,
-        ...(external ? { env: { MURM_TEST_MESSAGES_URL: external.url, MURM_TEST_MESSAGES_TOKEN: external.token } } : {}),
+        ...(external ? { env: { ANYSWARM_TEST_MESSAGES_URL: external.url, ANYSWARM_TEST_MESSAGES_TOKEN: external.token } } : {}),
       }).catch(error => { assert.ifError(failure); throw error; });
       assert.ifError(failure);
       assert.equal(status, 0);
@@ -137,7 +137,7 @@ export default config;
         assert.deepEqual(await readFile(business.followup), await readFile(business.artifact));
       }
       assert.ok(files);
-      const name = id === 'notes' ? `murm-notes-${result.runId}.md` : `murm-message-${result.runId}.txt`;
+      const name = id === 'notes' ? `anyswarm-notes-${result.runId}.md` : `anyswarm-message-${result.runId}.txt`;
       assert.equal(await readFile(join(files, name), 'utf8'), value + '\n');
       assert.equal(await readFile(join(project, 'slot.txt'), 'utf8'), value + '\n');
       assert.deepEqual(await ownedContainers(result.result.runtimeId), []);
@@ -159,10 +159,10 @@ export default config;
 });
 
 test('installed TaskPool routes fenced feedback to an installed native execution and publishes to seeded main', {
-  skip: process.env.MURM_PROJECT_NATIVE_TEST !== '1' && 'Requires the local OpenSandbox Worker',
+  skip: process.env.ANYSWARM_PROJECT_NATIVE_TEST !== '1' && 'Requires the local OpenSandbox Worker',
   timeout: 200_000,
 }, async t => {
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
   const installation = await installNativeNotesExample();
   t.after(installation.close);
@@ -180,7 +180,7 @@ test('installed TaskPool routes fenced feedback to an installed native execution
   const feedback = 'TASKPOOL_CURRENT_EXECUTION_FEEDBACK';
   const binding = Promise.withResolvers<string>();
   const release = Promise.withResolvers<void>();
-  const claim = `python3 - <<'MURM_PROJECT_TEST'
+  const claim = `python3 - <<'ANYSWARM_PROJECT_TEST'
 import os,json,subprocess,stat
 def cli(*args):
  p = subprocess.run(['swarm',*args],capture_output=True,text=True,timeout=30)
@@ -208,8 +208,8 @@ take=cli('task','take',task,'--request-id','project-take')
 assert take['execution']['state']=='RUNNING'
 verify_tree()
 print('TAKEN_TASK:' + task)
-MURM_PROJECT_TEST`;
-  const deliver = `python3 - <<'MURM_PROJECT_TEST'
+ANYSWARM_PROJECT_TEST`;
+  const deliver = `python3 - <<'ANYSWARM_PROJECT_TEST'
 import json,subprocess
 def cli(*args):
  p = subprocess.run(['swarm',*args],capture_output=True,text=True,timeout=30)
@@ -222,7 +222,7 @@ merged=cli('workspace','merge','--from',saved['revision'],'--request-id','projec
 assert merged['main_revision']!=saved['revision']
 cli('task','finish','--outcome','done','--request-id','project-finish')
 print('PROJECT_TASKPOOL_OK')
-MURM_PROJECT_TEST`;
+ANYSWARM_PROJECT_TEST`;
   let calls = 0;
   let feedbackObserved = false;
   let failure: unknown;
@@ -267,10 +267,10 @@ MURM_PROJECT_TEST`;
   const configuration = {
     image, capacity: 1, workTimeoutMs: 100_000, closeTimeoutMs: 35_000,
     sandbox: {
-      lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+      lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
       isolation: { network: 'api' },
     },
-    connection: { advertiseHost: process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1',
+    connection: { advertiseHost: process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1',
       modelGateway: { requestTimeoutMs: 20_000, maxOutputTokens: 2048 } },
     models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: {
       url: `http://127.0.0.1:${server.address().port}/v1/responses`, headers: {},
@@ -278,7 +278,7 @@ MURM_PROJECT_TEST`;
   };
   const configPath = join(evidence, 'config.mjs');
   await writeFile(configPath, `const config = ${JSON.stringify(configuration)};
-config.sandbox.apiKey = process.env.MURM_CORE_TEST_API_KEY;
+config.sandbox.apiKey = process.env.ANYSWARM_CORE_TEST_API_KEY;
 export default config;
 `, { mode: 0o600 });
   const { result, observation } = await runInstalledHarnessRpc(installation, {
@@ -338,10 +338,10 @@ export default config;
 });
 
 test('installed Substrate peers publish and cite bytes from the supplied project', {
-  skip: process.env.MURM_PROJECT_NATIVE_TEST !== '1' && 'Requires the local OpenSandbox Worker',
+  skip: process.env.ANYSWARM_PROJECT_NATIVE_TEST !== '1' && 'Requires the local OpenSandbox Worker',
   timeout: 190_000,
 }, async t => {
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
   const installation = await installNativeNotesExample();
   t.after(installation.close);
@@ -356,16 +356,16 @@ test('installed Substrate peers publish and cite bytes from the supplied project
   const configuration = {
     image, poolSize: 3, maxRounds: 2, workTimeoutMs: 95_000, turnTimeoutMs: 35_000, closeTimeoutMs: 30_000,
     sandbox: {
-      lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+      lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
       isolation: { network: 'api' },
     },
-    connection: { advertiseHost: process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1',
+    connection: { advertiseHost: process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1',
       modelGateway: { requestTimeoutMs: 20_000, maxOutputTokens: 128 } },
     models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: upstream.url, headers: {} } } },
   };
   const configPath = join(evidence, 'config.mjs');
   await writeFile(configPath, `const config = ${JSON.stringify(configuration)};
-config.sandbox.apiKey = process.env.MURM_CORE_TEST_API_KEY;
+config.sandbox.apiKey = process.env.ANYSWARM_CORE_TEST_API_KEY;
 export default config;
 `, { mode: 0o600 });
   const { result, status, observation } = await runInstalledHarnessRpc(installation, {

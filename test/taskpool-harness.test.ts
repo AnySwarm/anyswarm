@@ -31,7 +31,7 @@ test('TaskPool can finish with a public Material when no live Workspace capture 
       const [{agentId}]=controller.snapshot().agents;
       const credentials=controls.credentials.get(agentId);
       const env={...process.env,...credentials.environment,...credentials.secretEnvironment};
-      const bridge=new URL(env.MURM_BRIDGE_URL); bridge.hostname='127.0.0.1'; env.MURM_BRIDGE_URL=bridge.href.replace(/\/$/, '');
+      const bridge=new URL(env.ANYSWARM_BRIDGE_URL); bridge.hostname='127.0.0.1'; env.ANYSWARM_BRIDGE_URL=bridge.href.replace(/\/$/, '');
       const cli=async (...args)=>JSON.parse((await promisify(execFile)(process.execPath,['dist/scripts/swarm.js',...args],{env,timeout:5000})).stdout);
       const manifest=await cli('service','view','workspace');
       assert.deepEqual(manifest.capabilities.map(row=>row.name),['public-diff','view','read','files']);
@@ -158,7 +158,7 @@ test('TaskPool host composes public Bash publication and controller finish with 
       const agent=controller.snapshot().agents[0];
       const credentials=controls.credentials.get(agent.agentId);
       const env={...process.env,...credentials.environment,...credentials.secretEnvironment};
-      const bridge=new URL(env.MURM_BRIDGE_URL);bridge.hostname='127.0.0.1';env.MURM_BRIDGE_URL=bridge.href.replace(/\/$/,'');
+      const bridge=new URL(env.ANYSWARM_BRIDGE_URL);bridge.hostname='127.0.0.1';env.ANYSWARM_BRIDGE_URL=bridge.href.replace(/\/$/,'');
       const cli=async args=>{const {stdout}=await promisify(execFile)(process.execPath,['dist/scripts/swarm.js',...args],{env,timeout:5000});return JSON.parse(stdout);};
       await cli(['task','take',stores.task.task_id,'--request-id','take']);
       const attachment=Buffer.from([0,255,65,10]);
@@ -231,13 +231,13 @@ async function runPublicationProbe(t, snapshotProject, probe) {
         const agent = controller.snapshot().agents[0];
         const credentials = controls.credentials.get(agent.agentId);
         const env = { ...process.env, ...credentials.environment, ...credentials.secretEnvironment };
-        const bridge = new URL(env.MURM_BRIDGE_URL); bridge.hostname = '127.0.0.1';
-        env.MURM_BRIDGE_URL = bridge.href.replace(/\/$/, '');
+        const bridge = new URL(env.ANYSWARM_BRIDGE_URL); bridge.hostname = '127.0.0.1';
+        env.ANYSWARM_BRIDGE_URL = bridge.href.replace(/\/$/, '');
         await promisify(execFile)(process.execPath, [new URL('../scripts/swarm.js', import.meta.url).pathname,
           'task', 'take', stores.task.task_id, '--request-id', 'probe-take'], { env, timeout: 5000 });
         const call = async (operation, operationId, payload = {}) => {
           const response = await fetch(`${bridge.href.replace(/\/$/, '')}/call`, { method: 'POST',
-            headers: { authorization: `Bearer ${env.MURM_BRIDGE_TOKEN}`, 'content-type': 'application/json' },
+            headers: { authorization: `Bearer ${env.ANYSWARM_BRIDGE_TOKEN}`, 'content-type': 'application/json' },
             body: JSON.stringify({ service_id: 'workspace', operation, operation_id: operationId, payload }),
             signal: AbortSignal.timeout(5000) });
           return { status: response.status, body: await response.json() };
@@ -461,10 +461,10 @@ for (const [operation, method, payload] of [
       originalAgents = [first.agentId, second.agentId];
       const call = async (agent, requestId) => {
         const credentials = controls.credentials.get(agent.agentId);
-        const url = new URL(credentials.environment.MURM_BRIDGE_URL);
+        const url = new URL(credentials.environment.ANYSWARM_BRIDGE_URL);
         url.hostname = '127.0.0.1';
         const response = await fetch(`${url.href.replace(/\/$/, '')}/call`, { method: 'POST',
-          headers: { authorization: `Bearer ${credentials.secretEnvironment.MURM_BRIDGE_TOKEN}`,
+          headers: { authorization: `Bearer ${credentials.secretEnvironment.ANYSWARM_BRIDGE_TOKEN}`,
             'content-type': 'application/json' },
           body: JSON.stringify({ service_id: operation === 'task_view' ? 'task' : 'workspace', operation, operation_id: requestId,
             payload: payload ?? { task_id: stores.task.task_id } }),
@@ -605,7 +605,7 @@ test('four current CLI discovery Agents take exclusive work and reuse only a phy
   const cli = async (agentId, ...args) => {
     const credentials = controls.credentials.get(agentId); assert.ok(credentials);
     const env = { ...process.env, ...credentials.environment, ...credentials.secretEnvironment };
-    const bridge = new URL(env.MURM_BRIDGE_URL); bridge.hostname = '127.0.0.1'; env.MURM_BRIDGE_URL = bridge.href.replace(/\/$/, '');
+    const bridge = new URL(env.ANYSWARM_BRIDGE_URL); bridge.hostname = '127.0.0.1'; env.ANYSWARM_BRIDGE_URL = bridge.href.replace(/\/$/, '');
     return JSON.parse((await promisify(execFile)(process.execPath, ['dist/scripts/swarm.js', ...args], { env, timeout: 5000 })).stdout);
   };
   let initial, takes, replacement;
@@ -696,7 +696,7 @@ test('the ordinary TaskPool host exposes Mathlib search only to its current rese
       const [{ agentId }] = controller.snapshot().agents;
       const credentials = controls.credentials.get(agentId);
       const env = { ...process.env, ...credentials.environment, ...credentials.secretEnvironment };
-      const bridge = new URL(env.MURM_BRIDGE_URL); bridge.hostname = '127.0.0.1'; env.MURM_BRIDGE_URL = bridge.href.replace(/\/$/, '');
+      const bridge = new URL(env.ANYSWARM_BRIDGE_URL); bridge.hostname = '127.0.0.1'; env.ANYSWARM_BRIDGE_URL = bridge.href.replace(/\/$/, '');
       const cli = async (...args) => JSON.parse((await promisify(execFile)(process.execPath,
         ['dist/scripts/swarm.js', ...args], { env, timeout: 5000 })).stdout);
       await assert.rejects(cli('mathlib-search', 'search', '--query', 'Nat.add_comm'), error => JSON.parse(error.stderr).code === 'NOT_ALLOWED');

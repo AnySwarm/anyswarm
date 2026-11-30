@@ -10,7 +10,7 @@ const isZh = lang === 'zh';
 
 const copy = isZh
   ? {
-      eyebrow: '01 · 为什么选择 MURM',
+      eyebrow: '01 · 为什么选择 AnySwarm',
       title: '为什么不从零拼脚本，也不被单拓扑框架绑死？',
       descPre: '极简内核负责沙箱隔离、安全网关与全链路观测，把协作方式彻底交还给你。',
       descPost: ' 让多智能体系统边界更清晰、上线更快捷，也能平滑切换任意协作拓扑。',
@@ -29,7 +29,7 @@ const copy = isZh
         },
         {
           title: '每次运行，全程透明可回溯',
-          desc: '模型请求、工具执行、跨 Agent 交接与导出文件自动归档，一条 murm trace 命令即可缩放回放。',
+          desc: '模型请求、工具执行、跨 Agent 交接与导出文件自动归档，一条 anyswarm trace 命令即可缩放回放。',
         },
       ],
       compareTitle: '与其他多智能体方案对比',
@@ -38,50 +38,50 @@ const copy = isZh
         { title: '核心能力', sub: '' },
         { title: '工作流 / 图框架', sub: 'LangGraph · CrewAI' },
         { title: '单拓扑工具 / 脚本', sub: '固定模式框架 · 自研胶水' },
-        { title: 'murm', sub: '极简多智能体底座' },
+        { title: 'AnySwarm', sub: '极简多智能体底座' },
       ],
       compareRows: [
         {
           dim: '协作拓扑自由度',
           workflow: { status: 'partial', note: '偏图 / 流水线' },
           bespoke: { status: 'no', note: '绑定单一模式' },
-          murm: { status: 'yes', note: '任意拓扑可切换' },
+          anyswarm: { status: 'yes', note: '任意拓扑可切换' },
         },
         {
           dim: 'Agent 运行隔离',
           workflow: { status: 'no', note: '共享宿主进程' },
           bespoke: { status: 'partial', note: '依赖宿主环境' },
-          murm: { status: 'yes', note: '每 Agent 独立沙箱' },
+          anyswarm: { status: 'yes', note: '每 Agent 独立沙箱' },
         },
         {
           dim: '密钥与权限边界',
           workflow: { status: 'no', note: '凭据在进程内' },
           bespoke: { status: 'partial', note: '手工拼装鉴权' },
-          murm: { status: 'yes', note: '宿主机统一拦截' },
+          anyswarm: { status: 'yes', note: '宿主机统一拦截' },
         },
         {
           dim: '长会话编码 Agent',
           workflow: { status: 'partial', note: '偏无状态节点' },
           bespoke: { status: 'yes', note: '支持持久 CLI 会话' },
-          murm: { status: 'yes', note: 'Pi · Codex · 自定义' },
+          anyswarm: { status: 'yes', note: 'Pi · Codex · 自定义' },
         },
         {
           dim: '共享状态与验证器',
           workflow: { status: 'partial', note: '偏进程内状态' },
           bespoke: { status: 'partial', note: '与调度紧耦合' },
-          murm: { status: 'yes', note: '可插拔 Services' },
+          anyswarm: { status: 'yes', note: '可插拔 Services' },
         },
         {
           dim: '跨 Agent 可观测性',
           workflow: { status: 'partial', note: '依赖外接平台' },
           bespoke: { status: 'no', note: '仅文本日志' },
-          murm: { status: 'yes', note: '内置零依赖回放' },
+          anyswarm: { status: 'yes', note: '内置零依赖回放' },
         },
       ],
     }
   : {
-      eyebrow: '01 · WHY MURM',
-      title: 'Why murm instead of custom glue or single-pattern tools?',
+      eyebrow: '01 · WHY AnySwarm',
+      title: 'Why AnySwarm instead of custom glue or single-pattern tools?',
       descPre: 'A minimal runtime owns sandbox isolation, host-gated secrets, and trace replay — leaving coordination completely open. ',
       descPost: ' gives you cleaner boundaries, faster deployment, and effortless scaling across topologies.',
       cards: [
@@ -99,53 +99,53 @@ const copy = isZh
         },
         {
           title: 'Every run, fully inspectable',
-          desc: 'Model calls, tool runs, cross-agent handoffs, and exported files are archived automatically for instant murm trace replay.',
+          desc: 'Model calls, tool runs, cross-agent handoffs, and exported files are archived automatically for instant anyswarm trace replay.',
         },
       ],
-      compareTitle: 'How murm compares',
+      compareTitle: 'How AnySwarm compares',
       legend: { yes: 'Built-in', partial: 'Partial / DIY', no: 'Not built-in' },
       compareCols: [
         { title: 'Capability', sub: '' },
         { title: 'Workflow / Graph', sub: 'LangGraph · CrewAI' },
         { title: 'Single-Topology Tools', sub: 'Fixed-pattern tools · Custom scripts' },
-        { title: 'murm', sub: 'Minimal multi-agent runtime' },
+        { title: 'AnySwarm', sub: 'Minimal multi-agent runtime' },
       ],
       compareRows: [
         {
           dim: 'Topology flexibility',
           workflow: { status: 'partial', note: 'Graph / DAG bias' },
           bespoke: { status: 'no', note: 'Single pattern' },
-          murm: { status: 'yes', note: 'Any topology' },
+          anyswarm: { status: 'yes', note: 'Any topology' },
         },
         {
           dim: 'Agent isolation',
           workflow: { status: 'no', note: 'Shared process' },
           bespoke: { status: 'partial', note: 'Host-coupled' },
-          murm: { status: 'yes', note: 'Per-agent sandbox' },
+          anyswarm: { status: 'yes', note: 'Per-agent sandbox' },
         },
         {
           dim: 'Secret & tool boundaries',
           workflow: { status: 'no', note: 'In-process keys' },
           bespoke: { status: 'partial', note: 'Custom glue' },
-          murm: { status: 'yes', note: 'Host-gated' },
+          anyswarm: { status: 'yes', note: 'Host-gated' },
         },
         {
           dim: 'Persistent coding agents',
           workflow: { status: 'partial', note: 'Prompt nodes' },
           bespoke: { status: 'yes', note: 'Persistent CLI sessions' },
-          murm: { status: 'yes', note: 'Pi · Codex · custom' },
+          anyswarm: { status: 'yes', note: 'Pi · Codex · custom' },
         },
         {
           dim: 'Shared state & verifiers',
           workflow: { status: 'partial', note: 'In-memory state' },
           bespoke: { status: 'partial', note: 'Hard-coded' },
-          murm: { status: 'yes', note: 'Pluggable Services' },
+          anyswarm: { status: 'yes', note: 'Pluggable Services' },
         },
         {
           dim: 'Multi-agent observability',
           workflow: { status: 'partial', note: 'External SaaS' },
           bespoke: { status: 'no', note: 'Text logs only' },
-          murm: { status: 'yes', note: 'Built-in trace UI' },
+          anyswarm: { status: 'yes', note: 'Built-in trace UI' },
         },
       ],
     };
@@ -163,7 +163,7 @@ const statusLabel = (status: CompareStatus) =>
       <p class="section-eyebrow">{copy.eyebrow}</p>
       <h2 class="section-title">{copy.title}</h2>
       <p class="section-desc">
-        {copy.descPre}<code>murm</code>{copy.descPost}
+        {copy.descPre}AnySwarm{copy.descPost}
       </p>
     </div>
   </div>
@@ -247,7 +247,7 @@ const statusLabel = (status: CompareStatus) =>
         <thead>
           <tr>
             {copy.compareCols.map((col, i) => (
-              <th class={i === 3 ? 'why-col-murm' : undefined}>
+              <th class={i === 3 ? 'why-col-anyswarm' : undefined}>
                 <span>{col.title}</span>
                 {col.sub && <span class="why-col-sub">{col.sub}</span>}
               </th>
@@ -258,8 +258,8 @@ const statusLabel = (status: CompareStatus) =>
           {copy.compareRows.map((row) => (
             <tr>
               <td class="why-dim">{row.dim}</td>
-              {[row.workflow, row.bespoke, row.murm].map((cell, idx) => (
-                <td class={idx === 2 ? 'why-col-murm' : undefined}>
+              {[row.workflow, row.bespoke, row.anyswarm].map((cell, idx) => (
+                <td class={idx === 2 ? 'why-col-anyswarm' : undefined}>
                   <div class="why-cell">
                     <span
                       class={`cmp-badge cmp-${cell.status}`}

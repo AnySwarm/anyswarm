@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createRuntime } from '@luna-shi/murm';
+import { createRuntime } from '@luna-shi/anyswarm';
 
-import { ServiceRegistry } from '@luna-shi/murm';
+import { ServiceRegistry } from '@luna-shi/anyswarm';
 import { createTaskPoolTaskService, taskPoolResearcherProfile } from '../examples/taskpool/services/task/agent-service.js';
 import { createTaskPoolAgentCoordinator } from '../examples/taskpool/harness/agent-coordinator.js';
 import { executionEnvelope } from '../examples/taskpool/harness/prepare-inputs.js';
@@ -19,7 +19,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
 test('actual flat readonly discovery competes for one Task and continues the same native Bash through grant', {
-  skip: process.env.MURM_TASKPOOL_TAKE_REAL_TEST !== '1' && 'Exact pin and bounded local harness require two independent reviews', timeout: 220_000,
+  skip: process.env.ANYSWARM_TASKPOOL_TAKE_REAL_TEST !== '1' && 'Exact pin and bounded local harness require two independent reviews', timeout: 220_000,
 }, async t => {
   const startedAt = Date.now(), deadlineAt = startedAt + 180_000;
   const outputDir = join(process.cwd(), 'experiments', `taskpool-take-${startedAt}`);
@@ -57,10 +57,10 @@ test('actual flat readonly discovery competes for one Task and continues the sam
       assert.equal(report.failure, false, 'Bounded acceptance and physical/domain cleanup must all succeed');
     } finally { deadline.stop(); await upstream?.close(); stores.close(); }
   });
-  const image = process.env.MURM_CORE_TEST_IMAGE; assert.ok(image);
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE; assert.ok(image);
   report.image = image;
   upstream = await createTaskPoolTakeUpstream(stores.task.task_id, deadlineAt);
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   service = createTaskPoolTaskService({ runtime: () => runtime, taskService: stores.tasks, missionId: stores.missionId,
     missionWorkspace: stores.workspace, workspaceId: stores.workspaceId, workspaceManager: stores.manager, contextService: stores.context,
     missionDeadline: () => deadlineAt, executionTimeoutMs: 120_000 });
@@ -78,7 +78,7 @@ test('actual flat readonly discovery competes for one Task and continues the sam
     return service.adapter.invoke(request);
   } } });
   runtime = await createRuntime({ ...runtimeSettings({ sandbox: {
-    lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', apiKey: process.env.MURM_CORE_TEST_API_KEY, resourceLimits: { cpu: '1', memory: '1Gi' }, commandTimeoutMs: 20_000 },
+    lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY, resourceLimits: { cpu: '1', memory: '1Gi' }, commandTimeoutMs: 20_000 },
     bridge: { host: '0.0.0.0', publicUrl: `http://${host}:{port}` }, modelGateway: { host: '0.0.0.0', advertiseHost: host, requestTimeoutMs: 30_000, maxOutputTokens: 2048 },
     models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: upstream.url, headers: {} } } },
     isolation: { network: 'api' } }),

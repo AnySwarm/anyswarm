@@ -14,7 +14,7 @@ unsafe def main (args : List String) : IO UInt32 := do
   let some env ← Elab.runFrontend (← IO.FS.readFile source) {} source moduleName.toName
     (jsonOutput := true) | return 21
   let decl := Declaration.defnDecl {
-    name := moduleName.toName ++ `_swarmenvModuleCompletion
+    name := moduleName.toName ++ `_anyswarmModuleCompletion
     levelParams := []
     type := mkConst ``String
     value := mkStrLit binding

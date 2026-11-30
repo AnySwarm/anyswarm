@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
-import { httpClient } from '@luna-shi/murm';
+import { httpClient } from '@luna-shi/anyswarm';
 
 /** Dedicated pinned native board, with explicit host Python/MySQL prerequisites.
  * Merely constructing this launcher allocates nothing. Calling it is a real

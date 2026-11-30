@@ -1,25 +1,25 @@
 ---
 title: SDK & API Reference
-description: Complete lookup reference for @luna-shi/murm exports, createSandbox, createRuntime, Agent lifecycle, send/onEvent semantics, runtime.files, Runtime management, Service protocol, and error codes.
+description: Complete lookup reference for @luna-shi/anyswarm exports, createSandbox, createRuntime, Agent lifecycle, send/onEvent semantics, runtime.files, Runtime management, Service protocol, and error codes.
 section: REFERENCE
 order: 15
 ---
 
-This reference covers the public runtime exports, method contracts, and error recovery rules for **`@luna-shi/murm` (current source)**. For conceptual guides, start with [Runtime & Agents](../runtime.md) and [Services & Permissions](../services.md); for exact TypeScript declarations, see [Types & Source Map](./types.md); for host and container CLIs, see [CLI Reference](./cli.md).
+This reference covers the public runtime exports, method contracts, and error recovery rules for **`@luna-shi/anyswarm` (current source)**. For conceptual guides, start with [Runtime & Agents](../runtime.md) and [Services & Permissions](../services.md); for exact TypeScript declarations, see [Types & Source Map](./types.md); for host and container CLIs, see [CLI Reference](./cli.md).
 
 ## Install the SDK
 
 Build the package from current source using the [Quickstart](../quickstart.md), then install it into a Node.js 22.19+ project:
 
 ```bash
-npm install --ignore-scripts /path/to/luna-shi-murm.tgz
+npm install --ignore-scripts /path/to/luna-shi-anyswarm.tgz
 ```
 
-> If you are maintaining a legacy `v0.2.0` deployment, refer to the [archived v0.2.0 API reference](https://github.com/LuNa-shi/murm/blob/v0.2.0/docs/en/reference/api.md). Keep your installed package, Worker image, and documentation aligned on the same version.
+> If you are maintaining a legacy `v0.2.0` deployment, refer to the [archived v0.2.0 API reference](https://github.com/LuNa-shi/anyswarm/blob/v0.2.0/docs/en/reference/api.md). Keep your installed package, Worker image, and documentation aligned on the same version.
 
 ## Public package exports
 
-All public values and TypeScript types are imported from the single root entry `@luna-shi/murm`:
+All public values and TypeScript types are imported from the single root entry `@luna-shi/anyswarm`:
 
 | Export | Kind | Purpose |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ All public values and TypeScript types are imported from the single root entry `
 | `recoverRuntime(options)` | Async function | Reopens a durable Run under verified same-host, same-boot ownership; supports cleanup-only mode and dynamic Service restoration. |
 | `createHarnessSession(harness, options)` / `HarnessRpcClient` | Function / Class | Drives a standard `Harness` in-process or over a JSONL child-process pipe with live events, questions, and member controls. |
 | `createPiExecutor({ version })` / `createCodexExecutor({ version })` | Function | Selects a verified built-in executor version (Pi `1.3.0` / `1.4.0`, Codex `0.172.0`); `'pi'` / `'codex'` shorthands remain supported. |
-| `createExecutorAdapter(declaration)` / `EXECUTOR_ADAPTER_PROTOCOL` | Function / Constant | Declares an image-installed external executor adapter (`murm-executor-v1`). |
+| `createExecutorAdapter(declaration)` / `EXECUTOR_ADAPTER_PROTOCOL` | Function / Constant | Declares an image-installed external executor adapter (`anyswarm-executor-v1`). |
 | `DEFAULT_WORKER_IMAGE` / `workerImageFor(selection)` | Constant / Function | Default dual-executor Worker image, or the single-executor Worker image matching a chosen executor. |
 | `getExecutorCapabilities(selection)` | Function | Static capability lookup for a configured executor (no network side effects). |
 | `ServiceRegistry` | Class | Holds Service registrations passed into `createRuntime()`. |
@@ -39,7 +39,7 @@ All public values and TypeScript types are imported from the single root entry `
 | `ProjectPreflightError`, `projectConfiguration`, `observeProjectRuntime`, `projectResult` | Class / Functions | Normalize trusted configuration, signal rejection before allocation, observe Runtime state, and project the saved result. |
 | `runInput`, `createInputAdmission`, `runWithReport`, `readHarnessResult`, `createOwnedResources` | Functions | Track an exclusive turn, fence new input, save or inspect a report, and reconcile owned resources. |
 | `checkGitProject`, `seedTeamRepository`, `seededCheckoutInstruction`, `initializeGitRepository`, `importGitTree`, `commitGitTree`, `isGitTreePath` | Functions | Validate and seed a Git project from a captured FileTree, and generate its initial checkout instructions. |
-| `decodeFileTree`, `snapshotFileTree`, `completeFileTreeDigest`, `stableStringify`, `MurmError`, `requestHttp`, `httpClient` | Functions / Class | Work with bounded file bytes and stable digests, retain structured error codes, or connect to a trusted Service. |
+| `decodeFileTree`, `snapshotFileTree`, `completeFileTreeDigest`, `stableStringify`, `AnySwarmError`, `requestHttp`, `httpClient` | Functions / Class | Work with bounded file bytes and stable digests, retain structured error codes, or connect to a trusted Service. |
 
 All five [reference Harness applications](../../../examples/README.md) build directly against this root entry. Lifecycle and file-handling rules are specified in the [Harness author contract](../../architecture/23-project-harness.md#authoring-an-example), and built-in aliases load the bundled entries.
 
@@ -53,9 +53,9 @@ import {
   ServiceRegistry,
   createRuntime,
   createSandbox,
-} from '@luna-shi/murm';
+} from '@luna-shi/anyswarm';
 
-const sandbox = createSandbox(); // reads defaults saved by murm setup
+const sandbox = createSandbox(); // reads defaults saved by anyswarm setup
 
 const runtime = await createRuntime({
   sandbox,
@@ -79,7 +79,7 @@ const runtime = await createRuntime({
 });
 ```
 
-- **`createSandbox`**: reads saved `murm setup` defaults, or accepts explicit `endpoint`, `apiKey`, resource limits, and creation lifetime. Trusted hosts can still pass `{ provider }` for a custom `SandboxProvider`. Legacy exact disk quotas (`isolation.disk`) and `endpointHost` rewriting fail before allocation.
+- **`createSandbox`**: reads saved `anyswarm setup` defaults, or accepts explicit `endpoint`, `apiKey`, resource limits, and creation lifetime. Trusted hosts can still pass `{ provider }` for a custom `SandboxProvider`. Legacy exact disk quotas (`isolation.disk`) and `endpointHost` rewriting fail before allocation.
 - **`connection`**: uses a single `publicUrl` (supporting reverse-proxy path prefixes), with `bindHost` and `bindPort` controlling the host listener. `modelGateway` retains `requestTimeoutMs`, `maxOutputTokens`, and `maxRequests`.
 
 - **`models`**: defaults to streaming Responses; Pi also supports `protocol: 'chat-completions'` and `capabilities: { contextWindow, maxOutputTokens, tools, reasoning }`; trusted host modules can supply a custom `ModelTransport`. Upstream credentials stay strictly on the host.
@@ -141,7 +141,7 @@ Update Profiles, Services, and Agent permissions while a Run is open (all mutati
 - **HTTP JSON wire contract (`createHttpJsonAdapter`)**: POSTs `{ input, envelope, caller }` to `endpoint.url + (capability.path ?? '/v2/' + capability.operation)` with `Content-Type: application/json`, `Idempotency-Key: <operation_id>`, and optional host `Authorization: Bearer <token>`. Remote servers must authenticate this host connection before trusting `caller` and return `{ "ok": true, "result": <json> }` (2 MiB max, redirects disabled).
 - **Built-in `agent` Service**: grant explicitly in `Profile.services.agent` — child lifecycle (`['spawn', 'get', 'send', 'stop']`) and optional delegated access (`['access_get', 'grant', 'revoke']`, gated by `agentAccessPolicy`). `spawn` requires target role in `Profile.spawnProfiles` (`fork: true` requires `Profile.allowContextFork: true`); `get`/`send` target self or direct children; `stop` targets direct children only.
 
-For host `murm` commands, container `swarm` commands, and environment variables, see **[CLI Reference](./cli.md)**.
+For host `anyswarm` commands, container `swarm` commands, and environment variables, see **[CLI Reference](./cli.md)**.
 
 ## Error codes & recovery
 
@@ -157,7 +157,7 @@ For host `murm` commands, container `swarm` commands, and environment variables,
 
 ## Durable recovery and Worker probes
 
-- **`recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime>`**: exported from `@luna-shi/murm`. Its options extend `CreateRuntimeOptions` with `runDirectory`, optional `cleanupOnly`, and `restoreService(definition): Promise<ServiceRegistration | undefined>`. Creation options add `persistence: { deploymentId, contract, retainForMs? }` and `operationLimits`. Recovery verifies the original persistence contract along with same-host, same-boot ownership.
+- **`recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime>`**: exported from `@luna-shi/anyswarm`. Its options extend `CreateRuntimeOptions` with `runDirectory`, optional `cleanupOnly`, and `restoreService(definition): Promise<ServiceRegistration | undefined>`. Creation options add `persistence: { deploymentId, contract, retainForMs? }` and `operationLimits`. Recovery verifies the original persistence contract along with same-host, same-boot ownership.
 - **`runtime.probeWorkerEvent(agentId, { requestId, timeoutMs? })`**: sends a probe through the normal event ingestion path on a live Agent and resolves with `{ requestId, elapsedMs }` once the correlated Worker event reaches Core. See [Runtime durable recovery](../runtime.md#6-durable-recovery-and-kubernetes).
 
 ## HarnessSession
