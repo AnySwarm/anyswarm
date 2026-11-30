@@ -30,20 +30,29 @@ the compiled entry points under `dist/scripts/`. See
 
 [CI](../../.github/workflows/ci.yml) runs on PRs targeting `main` and pushes to
 `main`. It uses Linux and Node.js 24. A newer push to a PR cancels the previous
-run for that PR. Its jobs are `Core CI`, `Trace Viewer CI` and `Website CI`.
-GitHub requires all three checks and a PR for updates to `main`. The
+run for that PR. The three required checks are `Core CI`, `Trace Viewer CI` and
+`Website CI`. GitHub requires all three checks and a PR for updates to `main`. The
 [merge ruleset](https://github.com/AnySwarm/anyswarm/rules/28373790) allows only
 `LuNa-shi` to merge into `main`. The
 [CI ruleset](https://github.com/AnySwarm/anyswarm/rules/28146126) applies to the
 owner as well. Collaborators with write access can push feature branches and open PRs.
 
-**Core CI** checks the PR's whitespace, installs locked dependencies, and runs
-`npm run typecheck`. Edits limited to the top-level README, changelog and
-contributing guide, Markdown in `docs/`, or the independent `website/` build
-run the architecture and document link checker and the focused public installer
-tests. A PR compares its merge result with the base commit. A push compares
-the new tip with the previous tip. An unavailable base or changes outside the
-document and site paths select the full `npm test` suite.
+The workflow checks PR whitespace and compares both sides of the change. From a
+checkout at the revision under test, run `bash scripts/ci-scope.sh <base-commit>`
+to see the jobs it selects. An unavailable base or an unknown path selects full
+coverage.
+
+| Changed inputs | Checks |
+| --- | --- |
+| README, internal Markdown or architecture inventory | Generated references and repository links |
+| Website, bilingual guides or documentation images | Generated references, repository links and website build |
+| Website installer, install command or either Quickstart | Website build, focused installer tests and documentation checks |
+| Core, tests, workflow or other inputs | Typecheck, full tests, generated references, repository links and website build |
+
+The full tests run on three parallel Core runners and the Trace Viewer runner.
+Each runs its assigned files serially. The Viewer reader and server tests run
+once, including the installed-package test. Local `npm test` still runs every
+test file in one process per file with concurrency set to one.
 
 To reproduce the full cold-cache sequence from the repository root, use a fresh
 cache and install the packed Core in a temporary consumer before running tests.
@@ -58,6 +67,8 @@ cache and install the packed Core in a temporary consumer before running tests.
   npm run typecheck
   npm pack --loglevel=error --pack-destination "$package_dir"
   npm install --prefix "$package_dir/consumer" --prefer-offline --omit=dev --ignore-scripts --no-audit --no-fund "$package_dir"/*.tgz
+  tar -xzf "$package_dir"/*.tgz -C "$package_dir" package/examples/harness-session/package.json
+  npm install --prefix "$package_dir/package/examples/harness-session" --prefer-offline --no-save --ignore-scripts --no-audit --no-fund "$package_dir"/*.tgz
   npm test
 )
 ```
@@ -67,8 +78,7 @@ an offline installation of the packed Core needs. The temporary consumer seeds
 that metadata in the same cache used by the tests. The package tests still
 install offline.
 
-**Trace Viewer CI** runs the compiled Viewer reader and server tests from the root
-package. The full Core suite also includes them. For **Website CI**,
+For **Website CI**,
 run `npm ci` inside `website/`, then
 `BASE_PATH=/anyswarm SITE_URL=https://anyswarm.github.io npm run build`. The job
 checks for both `dist/index.html` and `dist/zh/index.html`. The Pages workflow
