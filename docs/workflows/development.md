@@ -38,7 +38,7 @@ run for that PR. The three required checks are `Core CI`, `Trace Viewer CI` and
 owner as well. Collaborators with write access can push feature branches and open PRs.
 
 The workflow checks PR whitespace and compares both sides of the change. From a
-checkout at the revision under test, run `bash scripts/ci-scope.sh <base-commit>`
+checkout at the revision under test, run `bash .github/ci-scope.sh <base-commit>`
 to see the jobs it selects. An unavailable base or an unknown path selects full
 coverage.
 

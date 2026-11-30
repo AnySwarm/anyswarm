@@ -2627,7 +2627,7 @@
       "role": "Run Core, Trace Viewer and website checks on pull requests and main"
     },
     {
-      "path": "scripts/ci-scope.sh",
+      "path": ".github/ci-scope.sh",
       "category": "build and verification",
       "chapters": [
         "docs/architecture/07-run-configuration.md"

@@ -44,7 +44,7 @@ jobs:
             git fetch --no-tags --depth=1 origin "$base" || true
           fi
 
-          bash scripts/ci-scope.sh "$base" | tee -a "$GITHUB_OUTPUT"
+          bash .github/ci-scope.sh "$base" | tee -a "$GITHUB_OUTPUT"
 
   core-tests:
     name: Core tests (${{ matrix.shard }}/3)

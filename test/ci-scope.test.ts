@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const script = fileURLToPath(new URL('../../scripts/ci-scope.sh', import.meta.url));
+const script = fileURLToPath(new URL('../../.github/ci-scope.sh', import.meta.url));
 
 function createRepo(t: TestContext) {
   const cwd = mkdtempSync(join(tmpdir(), 'anyswarm-ci-scope-'));
