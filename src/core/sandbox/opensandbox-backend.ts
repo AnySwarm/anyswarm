@@ -762,6 +762,11 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
         assertOpen();
         ready = await manager.agentRpc(agentId, readiness, { timeoutMs: 40_000, since: 0, signal });
       }
+      if (ready.response?.id === readiness.id && ready.response.command === 'get_state' && ready.response.success === false) {
+        throw Object.assign(new Error(ready.response.error ?? 'Executor rejected startup configuration'), {
+          code: ready.response.code ?? 'INVALID_CONTRACT',
+        });
+      }
       if (ready.response?.success !== true || ready.response.command !== 'get_state') throw invalid('Executor readiness response was not confirmed');
       const worker = (manager as OpenSandboxManager).workerControl?.(agentId);
       if (worker?.eventProtocol === 'anyswarm-events-v1' && worker.workerInstanceId && worker.streamEpoch) {

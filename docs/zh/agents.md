@@ -29,6 +29,10 @@ const profiles = {
 
 其余常用可选字段：`spawnProfiles` 与 `allowContextFork`（允许该角色通过内置 `agent` Service 派生哪些子角色以及能否分叉上下文）、`network: { allow: [...] }`（放行特定内网地址）。
 
+Profile 必须填写 `image`。`resolveSandboxConnection()` 解析的是连接配置，返回值中可能没有镜像；构造 Profile 时可使用 `connection.image ?? workerImageFor(executor)`。缺少镜像时，错误会在分配 Sandbox 前指出 `profiles.<name>.image` 及可用的 helper。
+
+显式指定的推理档位必须受到所选模型支持。自定义档位请配置[模型能力映射](runtime.md#自定义推理模型)；不支持的启动或动态档位会被拒绝，不再静默降档。
+
 ## 2. 启动与持久化会话生命周期
 
 ```text

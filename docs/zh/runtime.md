@@ -66,6 +66,24 @@ const runtime = await createRuntime({
 
 > **灵活的执行器与模型选项**：除了 `'pi'`（默认 `1.3.0`）和 `'codex'`（`0.172.0`）简写外，还可以用 `createPiExecutor({ version: '1.4.0' })`、`createCodexExecutor(...)` 或 `createExecutorAdapter(...)` 指定执行器版本或镜像内自定义执行器；Pi 同时支持 **Responses** 与 **Chat Completions** 协议（详见 [SDK 与 API 参考](reference/api.md)）。
 
+### 自定义推理模型
+
+在 `models.<alias>.capabilities` 中声明自定义模型的窗口、输出上限和推理档位。如果 Pi 使用的上游支持 `xhigh`，可以配置：
+
+```ts
+capabilities: {
+  contextWindow: 128000,
+  maxOutputTokens: 16384,
+  tools: true,
+  reasoning: true,
+  thinkingLevelMap: { xhigh: 'xhigh' },
+}
+```
+
+映射值是发送给上游的 effort 字符串；`null` 表示不支持该档位。省略的项保留 Pi 的模型默认值，自定义推理模型的 `xhigh` 需要明确映射。框架档位保持为 `off`、`minimal`、`low`、`medium`、`high`、`xhigh`；如果上游把最高档位称为 `max`，配置 `xhigh: 'max'`，调用时仍使用 `thinkingLevel: 'xhigh'`。请使用上游实际支持的名称和容量。Runtime 会复制并冻结映射，将其写入生成的 Pi 模型目录及模型能力记录。
+
+通过 `Profile.session.thinkingLevel`、spawn 覆盖项或 `runtime.session.configure()` 选择档位。显式指定不支持的档位时，启动会在首次模型请求前失败，动态配置会在任何 setter 执行前拒绝整个 patch，不再静默换成其他档位。不填写 `thinkingLevel` 时保持执行器默认行为；`runtime.session.getState()` 返回实际值和可选档位。已有配置只在显式要求自定义模型尚未声明的扩展档位时需要补充映射。
+
 ## 2. 监控运行过程：`runtime.onEvent()`
 
 请务必在调用 `spawn()` 或 `send()` 之前注册事件监听，以免漏掉早期生命周期事件。最常用的事件对应四类需求：

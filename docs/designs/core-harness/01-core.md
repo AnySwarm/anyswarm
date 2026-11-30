@@ -11,6 +11,10 @@
 
 runtime.session 是指定 Agent 的能力分组。HarnessSession 是一次多 Agent Run 的公共句柄，ProjectHarness.run(context) 继续定义协作过程。HarnessSession 的能力取执行器、Harness 授权和当前目标状态的交集，调度敏感操作由 Harness 登记处理器。SDK 与 RPC 共用受理、去重、问答和运行观察。完整 TUI、持久用户工作流、候选/apply 和后台 attach/detach 由 #252 验收。实现细节见 [Core Runtime](../../architecture/15-core-runtime.md#agent-session-control) 与 [Guest bridge](../../architecture/16-pi-opensandbox-backend.md#guest-sdk-session-bridge)。本次设计、实现、迁移、候选产物、测试和文档通过同一个 #271 实现 PR 评审。
 
+## 迁移反馈确认的推理档位修正
+
+在 `b2f8784b815eb66665488113b691567785304feb` 基线上，本轮用户确认修复自定义模型推理档位静默降级。模型能力增加可选的完整档位映射，由 Pi adapter 生成原生目录；`null` 表示不支持，省略保留原生默认。显式启动和动态配置的 `thinkingLevel` 必须受到实际模型支持，动态配置在任何 setter 前完成这项校验；公开档位仍保持到 `xhigh`，供应商的 `max` 可作为映射值，不新增公开档位。该决定收紧 #271 原先允许 clamp 后返回实际值的行为。未显式配置档位的默认行为、原有配置和会话身份/回执合同保持。实现和验收随本次修复 PR 交付，当前流程见 Architecture 07、15、16。
+
 ## 设计概览
 
 AnySwarm Core 是面向开发者的 minimal multi-agent harness。它负责运行独立 Agent、提供连续输入和运行事件、落实执行隔离与能力授权。Harness 通过公开模块编写协作逻辑，组合任务池、消息、公共成果库或其他共享服务。

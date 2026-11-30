@@ -49,8 +49,11 @@ export function snapshotProfiles(profiles: Readonly<Record<string, Profile>>, mo
   const snapshots = new Map<string, Profile>();
   for (const [name, input] of Object.entries(profiles)) {
     if (!validId(name) || !record(input) || (input.prompt !== undefined && typeof input.prompt !== 'string') ||
-        typeof input.writable !== 'boolean' || typeof input.image !== 'string' || !input.image.trim() ||
+        typeof input.writable !== 'boolean' ||
         !record(input.services)) throw new TypeError(`Invalid Profile: ${name}`);
+    if (typeof input.image !== 'string' || !input.image.trim()) {
+      throw new TypeError(`profiles.${name}.image requires a non-empty Worker image; set image explicitly or use workerImageFor(executor)`);
+    }
     if (typeof input.model !== 'string' || !Object.hasOwn(models, input.model)) {
       throw new TypeError(`Profile ${name} references unknown model ${input.model}`);
     }

@@ -5,6 +5,15 @@ export const PI_SESSION_CAPABILITIES = Object.freeze({ configure: true, compact:
   clearQueue: true, state: true, stats: true, messages: true, context: true, beforeCompact: true });
 
 type ContextEntry = { inputId: string; delivery: string; input: any; status: string; generation: number };
+export function assertPiThinkingLevel(session: any, requested: string | undefined) {
+  if (requested === undefined) return;
+  const available = session.getAvailableThinkingLevels?.();
+  if (!Array.isArray(available)) throw Object.assign(new Error('Pi did not report its supported thinking levels'), { code: 'EXECUTOR_CAPABILITY_MISMATCH' });
+  if (!available.includes(requested)) {
+    throw Object.assign(new Error(`thinkingLevel ${JSON.stringify(requested)} is not supported by the selected model; available levels: ${available.join(', ') || '(none)'}`), { code: 'INVALID_CONTRACT' });
+  }
+}
+
 export function createPiSessionController(session: any, options: {
   emit(record: any): void; isStarting?(): boolean; version?: string; configuration?: any; beforeCompact?: { timeoutMs?: number };
 }) {
@@ -68,7 +77,13 @@ export function createPiSessionController(session: any, options: {
       (!patch[key] || Object.keys(patch[key]).some(name => name !== 'enabled') || typeof patch[key].enabled !== 'boolean')) throw error('Only enabled may be changed dynamically');
     for (const key of ['steeringMode', 'followUpMode']) if (patch[key] !== undefined && !['all', 'one-at-a-time'].includes(patch[key])) throw error('Invalid queue mode');
     if (patch.thinkingLevel !== undefined && !['off', 'minimal', 'low', 'medium', 'high', 'xhigh'].includes(patch.thinkingLevel)) throw error('Invalid thinking level');
+    // Pi's setter clamps unsupported requests. Reject the whole patch before
+    // any setter so an invalid effort cannot partially change other settings.
+    assertPiThinkingLevel(session, patch.thinkingLevel);
     if (patch.thinkingLevel !== undefined) session.setThinkingLevel(patch.thinkingLevel);
+    if (patch.thinkingLevel !== undefined && session.thinkingLevel !== patch.thinkingLevel) {
+      throw error('Pi did not apply the requested thinkingLevel; query the effective Session state', 'EXECUTOR_CAPABILITY_MISMATCH');
+    }
     if (patch.compaction) session.setAutoCompactionEnabled(patch.compaction.enabled);
     if (patch.retry) session.setAutoRetryEnabled(patch.retry.enabled);
     if (patch.steeringMode) session.setSteeringMode(patch.steeringMode);
