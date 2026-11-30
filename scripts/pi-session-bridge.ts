@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { createInterface } from 'node:readline';
-import { createPiSessionController, PI_SESSION_CAPABILITIES } from './pi-session-controller.js';
+import { assertPiThinkingLevel, createPiSessionController, PI_SESSION_CAPABILITIES } from './pi-session-controller.js';
 
 // This module is a Guest executable. Core never imports the Pi runtime.
 async function loadPi() {
@@ -80,9 +80,21 @@ if (provider && modelId && !model) throw new Error('Selected model is absent fro
 const sessionPath = argument('--session');
 const sessionDir = argument('--session-dir') ?? join(dirname(agentDir), 'pi-session');
 const sessionManager = sessionPath ? sdk.SessionManager.open(sessionPath, sessionDir, cwd) : sdk.SessionManager.create(cwd, sessionDir);
+const requestedThinkingLevel = configuration.thinkingLevel ?? argument('--thinking');
 const { session } = await sdk.createAgentSession({ cwd, agentDir, modelRuntime, model, settingsManager,
-  sessionManager, resourceLoader: loader, thinkingLevel: configuration.thinkingLevel ?? argument('--thinking'),
+  sessionManager, resourceLoader: loader, thinkingLevel: requestedThinkingLevel,
   ...(configuration.tools !== undefined ? { tools: configuration.tools } : args.includes('--no-tools') ? { tools: [] } : {}) });
+let startupFailure: { message: string; code: string } | undefined;
+try {
+  assertPiThinkingLevel(session, requestedThinkingLevel);
+  if (requestedThinkingLevel !== undefined && session.thinkingLevel !== requestedThinkingLevel) {
+    throw Object.assign(new Error('Pi did not apply the requested startup thinkingLevel'), { code: 'EXECUTOR_CAPABILITY_MISMATCH' });
+  }
+} catch (error: any) {
+  session.dispose();
+  startupFailure = { message: error.message, code: error.code ?? 'INVALID_CONTRACT' };
+  process.exitCode = 1;
+}
 if (configuration.tools?.some((name: string) => !session.getAllTools().some((tool: any) => tool.name === name))) throw new Error('Unknown Guest tool');
 const emit = (record: any) => {
   const line = JSON.stringify(record) + '\n';
@@ -96,14 +108,19 @@ const emit = (record: any) => {
 };
 let starting = false;
 controller = createPiSessionController(session, { emit, version, configuration, beforeCompact: options.beforeCompact, isStarting: () => starting });
-session.subscribe((event: any) => emit(controller.observe(event)));
 const unsupportedUI = new Proxy({}, { get: () => () => { throw Object.assign(new Error('Guest extension UI is unavailable'), { code: 'OPERATION_UNSUPPORTED' }); } });
-await session.bindExtensions({ mode: 'rpc', uiContext: unsupportedUI, onError: (failure: any) => emit({ type: 'extension_error', message: failure.message }) });
-emit({ type: 'core_session_ready', version, capabilities: PI_SESSION_CAPABILITIES, resources: resourceHashes });
+if (!startupFailure) {
+  session.subscribe((event: any) => emit(controller.observe(event)));
+  await session.bindExtensions({ mode: 'rpc', uiContext: unsupportedUI, onError: (failure: any) => emit({ type: 'extension_error', message: failure.message }) });
+  emit({ type: 'core_session_ready', version, capabilities: PI_SESSION_CAPABILITIES, resources: resourceHashes });
+}
 function success(command: any, data?: any) { emit({ type: 'response', id: command.id, command: command.type, success: true, ...(data === undefined ? {} : { data }) }); }
 function failure(command: any, error: any) { emit({ type: 'response', id: command.id, command: command.type, success: false, error: error.message, code: error.code ?? 'EXECUTOR_FAILED' }); }
 const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
 async function command(message: any) {
+  // stderr is private to the Worker. Keep the correlated readiness rejection
+  // available until Host cleanup instead of losing the diagnostic on exit.
+  if (startupFailure) { failure(message, startupFailure); return; }
   if (message.type.startsWith('core_')) { success(message, await controller.command(message)); return; }
   switch (message.type) {
     case 'prompt': {
@@ -137,7 +154,7 @@ input.on('line', line => {
   void command(message).catch(error => failure(message, error));
 });
 let closing = false;
-const stop = () => { if (closing) return; closing = true; input.close(); void controller.interrupt().finally(() => { session.dispose(); }); };
+const stop = () => { if (closing) return; closing = true; input.close(); if (!startupFailure) void controller.interrupt().finally(() => { session.dispose(); }); };
 input.on('close', stop);
 process.once('SIGTERM', stop);
 process.once('SIGINT', stop);

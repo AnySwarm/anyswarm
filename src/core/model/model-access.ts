@@ -91,7 +91,9 @@ export function snapshotModel(model: ModelConfig, executor: string): ModelConfig
     }
     return Object.freeze({ provider: model.provider, model: model.model,
       ...(model.protocol === undefined ? {} : { protocol: typeof model.protocol === 'string' ? model.protocol : transport }),
-      ...(model.capabilities === undefined ? {} : { capabilities: Object.freeze({ ...model.capabilities }) }),
+      ...(model.capabilities === undefined ? {} : { capabilities: Object.freeze({ ...model.capabilities,
+        ...(model.capabilities.thinkingLevelMap === undefined ? {} : { thinkingLevelMap: Object.freeze({ ...model.capabilities.thinkingLevelMap }) }),
+      }) }),
       upstream: Object.freeze({ url: url.href, headers: Object.freeze({ ...model.upstream.headers }) }),
     });
   } catch (error) {

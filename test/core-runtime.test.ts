@@ -56,6 +56,22 @@ test('Runtime rejects an unknown Profile model before creating a Agent', async t
   });
 });
 
+test('missing Profile image identifies the public field and recovery helper before allocation', async t => {
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-profile-image-'));
+  t.after(() => rm(outputDir, { recursive: true, force: true }));
+  const config = options(outputDir, 'k3', { lifecycleBaseUrl: 'http://192.0.2.1:1/v1' });
+  config.profiles.writer.model = 'default';
+  delete config.profiles.writer.image;
+  await assert.rejects(createRuntime(config), error => {
+    assert.equal(error.code, 'INVALID_CONTRACT');
+    assert.equal(error.operation, 'createRuntime');
+    assert.equal(error.cleanup, 'complete');
+    assert.match(error.message, /profiles\.writer\.image/);
+    assert.match(error.message, /workerImageFor/);
+    return true;
+  });
+});
+
 test('Runtime rejects invalid Pi model identifiers and accepts custom Responses models', async t => {
   const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-core-test-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));

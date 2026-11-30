@@ -65,7 +65,7 @@ export type { BuiltinExecutorSelection, ExecutorAdapter, ExecutorSelection } fro
 export { DEFAULT_WORKER_IMAGE, workerImageFor } from './worker-image.js';
 export { ServiceRegistry, createInProcessAdapter, createHttpJsonAdapter } from './services.js';
 export type { ExecutorCapabilities, ExecutorKind, ModelConfig, RuntimeConnectionOptions, Sandbox, SandboxConfig, SandboxProviderConfig, SteeringMode } from './backend-config.js';
-export type { ModelCapabilities, ModelProtocol, ModelStreamTerminal, ModelTransport } from './model/model-transport.js';
+export type { ModelCapabilities, ModelProtocol, ModelStreamTerminal, ModelThinkingLevel, ModelThinkingLevelMap, ModelTransport } from './model/model-transport.js';
 export type { FileBudget, FilePolicy } from './file-policy.js';
 export type { OperationLimits } from './operation-queue.js';
 export type { SandboxPreparation, SandboxProvider } from './sandbox/opensandbox-provider.js';

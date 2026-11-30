@@ -56,6 +56,7 @@ export async function resolvePiModelCatalog({ provider, model, capabilities, pro
             id: model,
             name: model,
             reasoning: effective.reasoning,
+            ...(effective.thinkingLevelMap === undefined ? {} : { thinkingLevelMap: effective.thinkingLevelMap }),
             contextWindow: effective.contextWindow,
             maxTokens: effective.maxOutputTokens,
           },
