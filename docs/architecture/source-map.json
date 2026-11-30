@@ -2362,6 +2362,14 @@
       "role": "Site dependencies and local development, build and preview entry points"
     },
     {
+      "path": "website/public/anyswarm-logo.png",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Downloadable transparent raster export of the six-bird logo"
+    },
+    {
       "path": "website/public/favicon.svg",
       "category": "public documentation website",
       "chapters": [

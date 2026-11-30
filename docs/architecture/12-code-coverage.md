@@ -4,7 +4,7 @@
 
 Runtime baseline: `76aa64dee48052dcf2b861f1fa876eebcbb3b5d6`; review date: 2026-11-28. Runtime, configuration and documentation-tooling files are fingerprinted from the current tree. The baseline identifies the runtime tree used for this integration review; documentation-tooling fingerprints also include changes in the reviewed documentation branch. This is not a claim that every runtime branch was executed or semantically verified.
 
-The declared inventory contains **419 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
+The declared inventory contains **420 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
 
 This is file-level coverage, not a claim of 100% branch verification. A matching hash says the referenced bytes are unchanged. It does not prove that prose is correct, tests passed, a provider launched, or collaboration succeeded. Maintain the narrative and review the whole affected flow before accepting regenerated fingerprints.
 
@@ -514,7 +514,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [scripts/local-setup-upstream.ts](../../scripts/local-setup-upstream.ts) | Loopback controlled Responses server and fixed probe tool sequence | [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md), [08-prompts](08-prompts.md) | `633f6474a54160d965672fe93af213bd976b6fefcddca2b713e6ec8e8ebeb497` |
 | [scripts/local-setup-worker.ts](../../scripts/local-setup-worker.ts) | Worker image selection, identity and compatibility checks, local build and pull | [07-run-configuration](07-run-configuration.md), [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md) | `eebf9a5027d6cfe57c9f8cbd3369cbbe4b858904bd232a5175ab5aa4376dd537` |
 
-### public documentation website (54)
+### public documentation website (55)
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
@@ -523,6 +523,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [website/astro.config.mjs](../../website/astro.config.mjs) | Static build and Markdown rendering configuration, deployment origin and base | [22-website](22-website.md) | `bcbe6b513cb8a39fcb6eb76baafc6487489492d923cb7b5bb1ecf0d9f4188265` |
 | [website/package-lock.json](../../website/package-lock.json) | Locked site build dependencies and package integrity | [22-website](22-website.md) | `5989c5d31c92dd5c43dc6b294971b7d69d9f44f51c49be3432d64c0a3d96ec19` |
 | [website/package.json](../../website/package.json) | Site dependencies and local development, build and preview entry points | [22-website](22-website.md) | `7b9c54a7b5b786fb8f2863d00998022451b5428b15b46d40a8776aafb79b25ac` |
+| [website/public/anyswarm-logo.png](../../website/public/anyswarm-logo.png) | Downloadable transparent raster export of the six-bird logo | [22-website](22-website.md) | `fbc8cd18a8c88bb36a29611e84006f5c28ee145548a7edfcf0b036cd361d47f9` |
 | [website/public/favicon.svg](../../website/public/favicon.svg) | Public site icon | [22-website](22-website.md) | `05ef578d57306b493db211db734b7ea13d0fcee0bb080fb9eaf8256ab08cc8d6` |
 | [website/public/install.sh](../../website/public/install.sh) | Public CLI installer for the latest GitHub Release or a staged candidate tarball | [22-website](22-website.md) | `0ff2c2ce336c0700ac66cd013efc9c17e3451efb9ed65270194a7b089d752a22` |
 | [website/public/licenses/caveat.txt](../../website/public/licenses/caveat.txt) | Distributed font copyright and license notice | [22-website](22-website.md) | `163a2b400e16916ad3196296c946c526d0efce6baf22a2164269ffc62fb9f671` |
