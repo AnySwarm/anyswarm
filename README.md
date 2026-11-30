@@ -3,7 +3,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/anyswarm-logo-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/anyswarm-logo-light.svg" />
-  <img alt="AnySwarm" src="docs/assets/anyswarm-logo-light.svg" width="210" />
+  <img alt="AnySwarm" src="docs/assets/anyswarm-logo-light.svg" width="108" height="90" />
 </picture>
 
 <h1>AnySwarm</h1>
