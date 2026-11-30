@@ -73,7 +73,7 @@
       return jsonResponse({ runs: data.runs });
     }
 
-    const match = /^\/api\/runs\/([^/]+)(?:\/(events|records|files)(?:\/([^/]+))?)?$/.exec(parsed.pathname);
+    const match = /^\/api\/runs\/([^/]+)(?:\/(events|timeline|records|files)(?:\/([^/]+))?)?$/.exec(parsed.pathname);
     if (!match) return jsonResponse({ error: 'Route not found' }, 404);
 
     const runId = decodeURIComponent(match[1]);
@@ -89,6 +89,8 @@
       const all = data.events[runId] || [];
       const agentId = parsed.searchParams.get('agentId') || '';
       const type = parsed.searchParams.get('type') || '';
+      const query = (parsed.searchParams.get('query') || '').trim().toLowerCase();
+      if (query.length > 256) return jsonResponse({ error: 'query must contain at most 256 characters' }, 400);
       const filtered = all.filter((ev) => {
         if (agentId && ev.agentId !== agentId) return false;
         if (type) {
@@ -98,7 +100,10 @@
             return false;
           }
         }
-        return true;
+        const agent = data.summaries[runId]?.agents?.find((item) => item.id === ev.agentId);
+        return [ev.label, ev.kind, ev.type, ev.agentId, agent?.label, agent?.profile,
+          ev.requestId, ev.inputId, ev.operationId, ev.service && ev.service + '.' + (ev.operation || ''), ev.toolName, ev.model]
+          .map((value) => typeof value === 'string' ? value.slice(0, 256) : '').join(' ').toLowerCase().includes(query);
       });
       const cursor = Math.max(0, Number(parsed.searchParams.get('cursor') || 0) || 0);
       const limit = Math.min(1000, Math.max(1, Number(parsed.searchParams.get('limit') || 100) || 100));
@@ -109,6 +114,51 @@
         cursor: String(nextCursor),
         hasMore: nextCursor < filtered.length,
         total: filtered.length,
+        runTotal: all.length,
+      });
+    }
+
+    if (resource === 'timeline') {
+      const summary = data.summaries[runId];
+      if (!summary) return jsonResponse({ error: 'Run not found' }, 404);
+      const entries = [...(summary.spans || []), ...(summary.points || [])];
+      const start = (item) => Date.parse(item.time || item.startedAt);
+      const compare = (a, b) => start(a) - start(b) || a.id.localeCompare(b.id);
+      let from = parsed.searchParams.has('from') ? Number(parsed.searchParams.get('from')) : undefined;
+      let to = parsed.searchParams.has('to') ? Number(parsed.searchParams.get('to')) : undefined;
+      const agentId = parsed.searchParams.get('agentId');
+      const focus = parsed.searchParams.get('focus');
+      let focusedEvent;
+      let focusedEntry;
+      if (focus) {
+        focusedEvent = (data.events[runId] || []).find((event) => event.id === focus);
+        if (!focusedEvent) return jsonResponse({ error: 'Record was not found' }, 404);
+        focusedEntry = entries.find((item) => item.evidenceIds?.includes(focus));
+        if (!focusedEntry && Number.isFinite(Date.parse(focusedEvent.time))) {
+          focusedEntry = { ...focusedEvent, time: focusedEvent.time, evidenceIds: [focus] };
+          entries.push(focusedEntry);
+        }
+        if (focusedEntry && from === undefined && to === undefined) {
+          from = start(focusedEntry) - 10000;
+          to = (Date.parse(focusedEntry.endedAt) || start(focusedEntry)) + 20000;
+        }
+      }
+      const matches = entries.filter((item) => {
+        const end = Object.hasOwn(item, 'time') ? start(item) : Date.parse(item.endedAt || summary.latestAt) || start(item);
+        return Number.isFinite(start(item)) && (!agentId || item.agentId === agentId) &&
+          (from === undefined || end >= from) && (to === undefined || start(item) <= to);
+      }).sort(compare);
+      const selected = matches.slice(-1000);
+      if (focusedEntry && matches.includes(focusedEntry) && !selected.includes(focusedEntry)) {
+        selected[0] = focusedEntry;
+        selected.sort(compare);
+      }
+      return jsonResponse({
+        spans: selected.filter((item) => !Object.hasOwn(item, 'time')),
+        points: selected.filter((item) => Object.hasOwn(item, 'time')),
+        total: matches.length, truncated: matches.length > 1000, limit: 1000, from, to,
+        ...(focusedEvent ? { focus: { recordId: focus, agentId: focusedEvent.agentId,
+          time: Number.isFinite(Date.parse(focusedEvent.time)) ? Date.parse(focusedEvent.time) : null } } : {}),
       });
     }
 

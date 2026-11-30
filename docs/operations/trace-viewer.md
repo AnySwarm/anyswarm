@@ -53,6 +53,18 @@ Use the example's configured `outputDir`. The default output roots are relative 
 
 Service calls appear across Harnesses. Subagents adds caller and destination links backed by the saved evidence. Read the [Architecture chapter](../architecture/06-observability-experiments.md) for the timing and status semantics.
 
+## Find activity in a long Run
+
+The header's **Model / Service / Tool** counts cover the entire Run. They count requests, Service attempts and tool executions once each, including recorded open calls; start and end records are not two calls. Historical Runs without native tool boundaries use archived Session tool results for the Tool count, including results without timestamps. The Events count instead counts raw records.
+
+The timeline draws at most 1,000 entries in its requested time range. Zooming or panning loads that range from the full index. A truncation note means additional entries exist in the range; it does not mean the Run contains only the displayed calls. Header counts stay unchanged when the range or Agent filter changes.
+
+Use **Search full Run: names or IDs…** on Timeline to find a tool such as `work_checkout`, a Service operation, an Agent, or a request/operation ID outside the current window. Search results are paged separately from the drawing. Selecting a result loads its time range and opens the original evidence. **Events** uses the same full-Run search and combines it with Agent and type filters before pagination; it shows both the matching count and Run total.
+
+Search is case-insensitive, supports up to 256 characters, and covers names and identities rather than arbitrary prompt or SSE text. A generic Service `invoke` call also indexes its `input.tool` name. Full arguments, model requests and raw responses load only when selected. With **Follow live** enabled, new matching records update the current search page and matching count. Older records without timestamps can still be searched and inspected, but have no invented position on the timeline.
+
+The website's static replay generator, `node website/scripts/build-trace-demo.mjs --root <directory>`, accepts Runs with at most 1,000 timeline intervals and points. It rejects larger Runs before replacing the existing replay bundle. Use the local Viewer for longer Runs, so search and focus can query the complete index while keeping each response bounded.
+
 ## Replay the private Pastel Run
 
 Use the saved `output` directory for [EXP-20261125-06](https://github.com/AnySwarm/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-06-issue199-pastel.md). It contains the original Runtime `4ea6a746-80ee-4d24-b224-82200a55f384` recorded at `67c21218bf6faa24e5f72a5901baf3028d24414a`. Set `PASTEL_RUN_DIR` to that private directory from the experiment evidence.

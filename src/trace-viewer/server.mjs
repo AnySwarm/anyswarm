@@ -53,7 +53,17 @@ function pageOptions(query) {
     limit: numberParam(query, 'limit', 1000),
     agentId: query.get('agentId') ?? undefined,
     type: query.get('type') ?? undefined,
+    query: query.get('query') ?? undefined,
   };
+}
+
+function timelineTime(query, name) {
+  const raw = query.get(name);
+  if (raw === null) return undefined;
+  if (!/^-?\d+$/.test(raw) || !Number.isSafeInteger(Number(raw))) {
+    throw Object.assign(new Error('Invalid timeline ' + name), { status: 400 });
+  }
+  return Number(raw);
 }
 
 async function live(request, response, reader, runId, query) {
@@ -115,7 +125,7 @@ async function route(request, response, reader) {
     return json(response, 200, { runs: await reader.listRuns() });
   }
   if (!pathname.startsWith('/api/')) return staticAsset(pathname, response);
-  const match = /^\/api\/runs\/([^/]+)(?:\/(events|records|files|live)(?:\/([^/]+))?)?$/.exec(pathname);
+  const match = /^\/api\/runs\/([^/]+)(?:\/(events|timeline|records|files|live)(?:\/([^/]+))?)?$/.exec(pathname);
   if (!match) return json(response, 404, { error: 'Route not found' });
   const [, encodedRun, resource, encodedRecord] = match;
   const runId = decodeURIComponent(encodedRun);
@@ -123,6 +133,12 @@ async function route(request, response, reader) {
   if (!resource) value = await reader.summary(runId);
   else if (resource === 'records' && encodedRecord) value = await reader.detail(runId, decodeURIComponent(encodedRecord));
   else if (resource === 'events' && !encodedRecord) value = await reader.events(runId, pageOptions(searchParams));
+  else if (resource === 'timeline' && !encodedRecord) value = await reader.timeline(runId, {
+    from: timelineTime(searchParams, 'from'),
+    to: timelineTime(searchParams, 'to'),
+    agentId: searchParams.get('agentId') ?? undefined,
+    focus: searchParams.get('focus') ?? undefined,
+  });
   else if (resource === 'files' && !encodedRecord) {
     value = await reader.file(runId, searchParams.get('path'), {
       offset: numberParam(searchParams, 'offset', Number.MAX_SAFE_INTEGER),

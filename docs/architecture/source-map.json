@@ -2648,7 +2648,7 @@
       "chapters": [
         "docs/architecture/06-observability-experiments.md"
       ],
-      "role": "Loopback static assets, read-only API and resumable SSE"
+      "role": "Read-only loopback HTTP routes, filtered event pagination, bounded timeline lookup and resumable live observations"
     },
     {
       "path": "src/trace-viewer/reader.mjs",
@@ -2656,7 +2656,7 @@
       "chapters": [
         "docs/architecture/06-observability-experiments.md"
       ],
-      "role": "Versioned evidence discovery, indexing, projection and bounded raw reads"
+      "role": "Incremental Run metadata index, whole-Run activity counts, bounded timeline windows, full-Run metadata search and evidence reads"
     },
     {
       "path": "src/trace-viewer/public/index.html",
@@ -2672,7 +2672,7 @@
       "chapters": [
         "docs/architecture/06-observability-experiments.md"
       ],
-      "role": "Run navigation, rendering, filtering, stream updates and evidence inspector"
+      "role": "Browser timeline windows, full-Run search with evidence navigation, whole-Run counters and live inspection"
     },
     {
       "path": "src/trace-viewer/public/style.css",
@@ -3132,7 +3132,7 @@
       "chapters": [
         "docs/architecture/22-website.md"
       ],
-      "role": "Generates the self-contained offline Trace Viewer demo bundle from src/trace-viewer/public and the bundled release-notes fixture"
+      "role": "Bounded static Trace Viewer demo export with complete-window validation and matching search/timeline API shim"
     },
     {
       "path": "website/src/components/InstallBar.astro",
