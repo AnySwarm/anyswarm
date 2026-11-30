@@ -65,9 +65,15 @@ Expect version `0.4.0`. Continue with [OpenSandbox setup and the first run](quic
 ## Migrate from v0.3.0
 
 1. Finish or recover active Runs with the original Controller and Worker. Confirm Sandbox deletion or record retained ownership before replacing either component. Use `anyswarm trace --root <old-runs-dir>` to read saved Run reports from the previous root.
-2. Install `@luna-shi/anyswarm`, update SDK imports and npm lockfiles, and use `anyswarm` in host scripts. The guest command remains `swarm`.
+2. Remove the old global package from the npm prefix that installed it before installing AnySwarm in the same prefix. npm rejects the install while the previous package owns the shared `swarm` binary. For the user prefix:
+
+   ```sh
+   npm uninstall --global --prefix "$HOME/.local" @luna-shi/murm
+   ```
+
+   Install `@luna-shi/anyswarm`, replace the old dependency and SDK imports in each project, update the npm lockfile, and use `anyswarm` in host scripts. The guest command remains `swarm`.
 3. Replace the `MURM_` environment prefix with `ANYSWARM_`. Rerun `anyswarm setup` to populate private configuration under `~/.config/anyswarm/`. If an old local service still occupies port 8080, retire it after confirming its Sandboxes are gone, or select a free port using `ANYSWARM_LIFECYCLE_URL`.
-4. Update Worker image references to `ghcr.io/luna-shi/anyswarm-worker` and rebuild custom Worker images and executor adapters with the new namespace. Update custom transports, proxy header allowlists and service hosts to the matching `x-anyswarm-*` headers. See the [Worker protocol](../architecture/16-pi-opensandbox-backend.md) and [Bridge](../architecture/04-services.md) chapters.
+4. Update Worker image references to `ghcr.io/luna-shi/anyswarm-worker` and rebuild custom Worker images and executor adapters with the new namespace. Update custom transports and proxy header allowlists to the matching `x-anyswarm-*` headers. Upgrade separately deployed TaskPool Service hosts with the Controller. The renamed Catalog description changes its manifest hash, so a mixed-version Catalog fails the readiness check. See the [Worker protocol](../architecture/16-pi-opensandbox-backend.md) and [Bridge](../architecture/04-services.md) chapters.
 5. For editable projects created with `init`, generate a fresh scaffold and port your custom files and settings. The new CLI looks for `.anyswarm/installed.json`, and the generated package uses a content-addressed archive.
 
 The [v0.3.0 release](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.3.0) still contains its original package and checksums. Use the [versioned v0.3.0 guide](https://github.com/LuNa-shi/anyswarm/blob/v0.3.0/docs/en/quickstart.md) for that release.

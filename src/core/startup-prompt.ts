@@ -1,7 +1,7 @@
 import type { ServiceManifest } from './service-types.js';
 
 const preamble = [
-  'You are a anyswarm agent running in an isolated sandbox.',
+  'You are an AnySwarm Agent running in an isolated sandbox.',
   'Use the swarm CLI through bash to access the services granted to this Agent.',
 ].join('\n');
 

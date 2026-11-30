@@ -9,7 +9,7 @@ To write an application with an installed SDK archive, follow [Build your first 
 
 AnySwarm ships its CLI and TypeScript SDK in one package and runs Agents inside [OpenSandbox](sandbox.md) containers. You can run OpenSandbox locally with Docker Engine or connect to an existing OpenSandbox service.
 
-This guide applies to v0.4.0. The [published v0.2.0 release](latest.md#install-v020) uses a different host setup and Worker protocol.
+This guide applies to v0.4.0. If you have v0.3.0 installed, [follow the upgrade steps](latest.md#migrate-from-v030) before installing AnySwarm. The [published v0.2.0 release](latest.md#install-v020) uses a different host setup and Worker protocol.
 
 ## Prerequisites
 

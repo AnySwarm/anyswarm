@@ -32,7 +32,7 @@ This section is generated from executable exports and checked against the source
 
 | Source | SHA-256 |
 |---|---|
-| [examples/taskpool/services/service-catalog.ts](../../examples/taskpool/services/service-catalog.ts) | `a120e69ec612c98da512174f7e4899de50f40dccf91376b1123a85ac17cf146f` |
+| [examples/taskpool/services/service-catalog.ts](../../examples/taskpool/services/service-catalog.ts) | `95a40ad4932aef8b5a1183d8b57e91bf514d19c089a43cbf1e0d8b93d3fdd2c6` |
 | [examples/taskpool/services/builtin-registry.ts](../../examples/taskpool/services/builtin-registry.ts) | `095a61e9242fcc37d88bf18758881b280317b8040a8c38a0fc8cac41aa894306` |
 | [examples/taskpool/deploy/service-hosts/service-manifest.ts](../../examples/taskpool/deploy/service-hosts/service-manifest.ts) | `abfe35f57736c2722982d0c20b7fb84d5e17826e5a08e53d675edccefea0ab4e` |
 | [examples/taskpool/deploy/service-hosts/service-registry.ts](../../examples/taskpool/deploy/service-hosts/service-registry.ts) | `749b0915a83a09813f07b926a129be6948e80bb2cb9763c83bba0771929484d5` |
@@ -117,19 +117,19 @@ Exact normalized built-in manifest metadata:
   "readiness": {
     "path": "/readyz"
   },
-  "manifest_hash": "4989fc974e27f48563a40bfbbe66203b92299ce5a5c08f25f8be1a5b888b0490"
+  "manifest_hash": "5f1bf6f29b1bc78c7945ce8706b1f871566ba17ffa1dc7c924971d7c7a90cce7"
 }
 ```
 
 #### catalog.catalog_list_services
 
-List every available anyswarm Service and its tool count.
+List every available AnySwarm Service and its tool count.
 
 ```json
 {
   "name": "catalog_list_services",
   "operation": "list_services",
-  "description": "List every available anyswarm Service and its tool count.",
+  "description": "List every available AnySwarm Service and its tool count.",
   "input_schema": {
     "type": "object",
     "properties": {},
@@ -155,9 +155,9 @@ List every available anyswarm Service and its tool count.
   "requires_binding": false,
   "scope": "public-read",
   "help": {
-    "when": "List every available anyswarm Service and its tool count.",
+    "when": "List every available AnySwarm Service and its tool count.",
     "ref": "service://catalog/list_services",
-    "text": "Purpose: Role-scoped Service and capability discovery.\nUse when: List every available anyswarm Service and its tool count.\nInputs follow the registered schema. The response is the adapter's structured JSON result. Errors are authoritative and must be handled or retried only as documented by the returned error code."
+    "text": "Purpose: Role-scoped Service and capability discovery.\nUse when: List every available AnySwarm Service and its tool count.\nInputs follow the registered schema. The response is the adapter's structured JSON result. Errors are authoritative and must be handled or retried only as documented by the returned error code."
   },
   "method": "POST",
   "path": "/v1/list_services",

@@ -21,7 +21,7 @@ The built-in Registry declares 40 capabilities: Catalog 3, Task 27, Context 8 an
 
 The normal Task surface does not advertise child creation. Registered Agents explicitly save Workspace revisions, publish Materials and finish Tasks. Runtime Sandbox declarations do not permit registered Agents to invoke legacy root shell; their shell is native non-root Pi Bash. Read the generated matrix together with Bridge guards.
 
-Mixed-version HTTP deployments verify the full built-in Service manifest hash at readiness. The Catalog description still says “AnySwarm” in its versioned manifest so a host and an independently deployed Catalog can verify the same bytes across the rename.
+HTTP deployments verify the complete built-in Service manifest hash at readiness, including tool descriptions. Changing the Catalog description to AnySwarm changes its manifest hash. Upgrade the Controller and separately deployed Catalog together. A hash mismatch leaves the Registry entry unready.
 
 Sources: [service catalog](../../examples/taskpool/services/service-catalog.ts), [built-in Registry](../../examples/taskpool/services/builtin-registry.ts), [capability profile](../../test-support/taskpool-legacy/capability-profile.ts).
 

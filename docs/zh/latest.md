@@ -65,9 +65,15 @@ anyswarm --version
 ## 从 v0.3.0 迁移
 
 1. 用原版本的控制端与 Worker 完成或恢复正在运行的 Run。更换任一组件前，确认 Sandbox 已删除，或记录仍保留的资源归属。已保存的 Run 报告可用 `anyswarm trace --root <旧运行目录>` 查看。
-2. 安装 `@luna-shi/anyswarm`，更新 SDK 导入和 npm 锁文件，宿主脚本使用 `anyswarm`。Worker 内的命令仍为 `swarm`。
+2. 在同一 npm 前缀安装 AnySwarm 前，先从原前缀卸载旧的全局包。若旧包仍占用共用的 `swarm` 命令，npm 会拒绝安装。例如，使用用户前缀时执行：
+
+   ```sh
+   npm uninstall --global --prefix "$HOME/.local" @luna-shi/murm
+   ```
+
+   安装 `@luna-shi/anyswarm`，替换各项目的旧依赖与 SDK 导入，更新 npm 锁文件，宿主脚本使用 `anyswarm`。Worker 内的命令仍为 `swarm`。
 3. 将 `MURM_` 环境变量前缀改为 `ANYSWARM_`。重新运行 `anyswarm setup`，在 `~/.config/anyswarm/` 下生成私有配置。如果旧服务仍占用 8080 端口，确认其 Sandbox 全部删除后停用该服务，或通过 `ANYSWARM_LIFECYCLE_URL` 选择其他端口。
-4. 将 Worker 镜像改为 `ghcr.io/luna-shi/anyswarm-worker`，按新标识重建自定义 Worker 和执行器适配器。将自定义传输、代理请求头白名单和 Service 宿主改为对应的 `x-anyswarm-*` 请求头。见 [Worker 协议](../architecture/16-pi-opensandbox-backend.md)与 [Bridge](../architecture/04-services.md)。
+4. 将 Worker 镜像改为 `ghcr.io/luna-shi/anyswarm-worker`，按新标识重建自定义 Worker 和执行器适配器。将自定义传输和代理请求头白名单改为对应的 `x-anyswarm-*` 请求头。独立部署的 TaskPool Service 宿主须与控制端一起升级。Catalog 的描述更名后 manifest 哈希随之变化，混用版本时会无法通过就绪检查。见 [Worker 协议](../architecture/16-pi-opensandbox-backend.md)与 [Bridge](../architecture/04-services.md)。
 5. 对通过 `init` 生成的可编辑项目，重新生成脚手架并迁移自定义文件和配置。新 CLI 读取 `.anyswarm/installed.json`，生成的项目依赖按内容标识的归档。
 
 [v0.3.0 Release](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.3.0) 保留原始安装包与校验和。该版本请使用[固定版本的快速上手](https://github.com/LuNa-shi/anyswarm/blob/v0.3.0/docs/zh/quickstart.md)。

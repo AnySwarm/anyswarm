@@ -81,7 +81,7 @@ test('real Pi receives the permitted Service directory and Bash can call its adv
   const firstRequest = upstream.requests[0];
   const prompt = firstRequest.input.find(item => item.role === 'developer')?.content;
   assert.equal(typeof prompt, 'string');
-  assert.match(prompt, /^You are a anyswarm agent/);
+  assert.match(prompt, /^You are an AnySwarm Agent/);
   const directory = prompt.match(/<services>\n([\s\S]*?)\n<\/services>/)?.[1];
   assert.ok(directory, 'Pi must send a Service directory in its first model request');
   assert.match(directory, /Fixed notes exchange/);

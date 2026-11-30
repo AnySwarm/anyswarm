@@ -47,7 +47,7 @@
     },
     {
       "path": "src/core/startup-prompt.ts",
-      "sha256": "9f03a363c1bac0e8e344e560a2486cca67c26bda427551d0f2aa0a21252ce570"
+      "sha256": "18f95124c406ea68c0a71fe28de9a450aade0878d364b4dfab30897d9851bddb"
     },
     {
       "path": "src/core/sandbox/opensandbox-backend.ts",
@@ -219,7 +219,7 @@
     },
     {
       "path": "examples/taskpool/services/service-catalog.ts",
-      "sha256": "a120e69ec612c98da512174f7e4899de50f40dccf91376b1123a85ac17cf146f"
+      "sha256": "95a40ad4932aef8b5a1183d8b57e91bf514d19c089a43cbf1e0d8b93d3fdd2c6"
     },
     {
       "path": "examples/taskpool/services/builtin-registry.ts",
@@ -823,7 +823,7 @@
   "generated_bodies": [
     {
       "path": "docs/architecture/prompts/02-task-loop-and-tools.md",
-      "sha256": "d79e93c05ceef0d55db9271e294ef2b031119c2e7cd7406ec2091b0d27a03be4"
+      "sha256": "57653db9853b75deaaf3a33b7701cfef8ac59ba0d17ed25fd4edf0088a884ed2"
     },
     {
       "path": "docs/architecture/prompts/03-runtime-turns.md",
@@ -855,11 +855,11 @@
     },
     {
       "path": "docs/architecture/prompts/01-core-startup.md",
-      "sha256": "7284031d1d59da4cdb46a40ae133206a2e8bfd46ef2df726d842afa9a2ccc114"
+      "sha256": "89fb2427d0eb979c9f10bcb8ca25f5578e26de528cf509f3bf669016f350f6dc"
     },
     {
       "path": "docs/architecture/prompts/09-substrate-harness.md",
-      "sha256": "57fc9d29f0a137c29e53f5fbe3eeb8f6826ca0beee8b5441994706b0b79aab90"
+      "sha256": "baff28419cb6d551c3f24055dcafe7b98436bd0584ff41276fe4283e7de32d10"
     },
     {
       "path": "docs/architecture/prompts/08-peermesh-harness.md",

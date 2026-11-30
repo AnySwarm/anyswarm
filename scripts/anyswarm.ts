@@ -40,7 +40,7 @@ if (args.length === 1 && args[0] === '--version') {
     const files = await Promise.all([entry, config, resolve('.anyswarm/installed.json')]
       .map(path => stat(path).then(info => info.isFile(), () => false)));
     if (!files.every(Boolean)) {
-      console.error('Open a anyswarm project directory or create one with anyswarm init --template subagents --dir <directory>.');
+      console.error('Open an AnySwarm project directory or create one with anyswarm init --template subagents --dir <directory>.');
       process.exitCode = 1;
     } else {
       try {
@@ -94,7 +94,7 @@ if (args.length === 1 && args[0] === '--version') {
       console.log(JSON.stringify(report, null, 2));
       process.exitCode = signalCode ?? (report.ok ? 0 : 1);
     } catch {
-      console.error(JSON.stringify({ ok: false, error: 'The requested anyswarm command could not start. Rebuild or reinstall the anyswarm package.' }));
+      console.error(JSON.stringify({ ok: false, error: 'The requested AnySwarm command could not start. Rebuild or reinstall @luna-shi/anyswarm.' }));
       process.exitCode = signalCode ?? 1;
     } finally {
       process.off('SIGINT', interrupt);
