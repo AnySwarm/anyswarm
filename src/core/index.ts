@@ -53,7 +53,7 @@ export { httpClient } from '../harness/http.js';
 export { checkGitProject, seedTeamRepository, seededCheckoutInstruction } from '../harness/project-git.js';
 export { initializeGitRepository, importGitTree, commitGitTree, isGitTreePath } from '../harness/git-tree.js';
 export { decodeFileSeed as decodeFileTree, snapshotFileSeed as snapshotFileTree, completeDigest as completeFileTreeDigest } from './files/core-file-seed.js';
-export { MurmError } from '../errors.js';
+export { AnySwarmError } from '../errors.js';
 export { requestHttp } from '../protocol/http-request.js';
 export { stableStringify } from '../protocol/stable-json.js';
 
@@ -172,7 +172,7 @@ export async function recoverRuntime(options: RecoverRuntimeOptions): Promise<Ru
 async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runtimeId: string; directory: string; restoreService?: RecoverRuntimeOptions['restoreService']; cleanupOnly?: boolean }): Promise<Runtime> {
   const runtimeId = recovery?.runtimeId ?? randomUUID();
   const context = { operation: recovery ? 'recoverRuntime' : 'createRuntime', runtimeId };
-  const redactor = createRedactor([process.env.OPEN_SANDBOX_API_KEY, process.env.MURM_EXECD_ACCESS_TOKEN]);
+  const redactor = createRedactor([process.env.OPEN_SANDBOX_API_KEY, process.env.ANYSWARM_EXECD_ACCESS_TOKEN]);
   const errorInfo = redactor.error;
   let config: ReturnType<typeof claimOpenSandboxBackend>;
   function validateProfileExecution(profile: Profile) {

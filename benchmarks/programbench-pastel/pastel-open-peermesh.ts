@@ -87,7 +87,7 @@ export async function runOpenPeerMesh({ state, task, window, start, deadline, im
   state.stage = 'peermesh-startup';
   const { images } = peerMeshImages ?? await resolvePeerMeshImages();
   const stack = await createLocalPeerMeshStack({ directory: join(outputDir, 'facilities'), setupMs: 120_000,
-    advertiseHost: process.env.MURM_CORE_TEST_ADVERTISE_HOST, images });
+    advertiseHost: process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST, images });
   const runId = `pastel-${randomBytes(6).toString('hex')}`;
   let team, facilities;
   try {

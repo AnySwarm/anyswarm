@@ -78,7 +78,7 @@ export async function runLocalSmoke(options: LocalSmokeOptions): Promise<LocalSm
   let unsubscribe: (() => void) | undefined;
   try {
     signal.throwIfAborted();
-    temporary = await mkdtemp(join(tmpdir(), 'murm-setup-smoke-'));
+    temporary = await mkdtemp(join(tmpdir(), 'anyswarm-setup-smoke-'));
     const driver = selectExecutorDriver(options.executor);
     const protocol = options.modelProtocol ?? 'responses';
     if (!driver.adapter) upstream = await createLocalSetupUpstream(driver.kind === 'codex' ? 'codex' : 'pi', protocol);
@@ -175,7 +175,7 @@ export async function runLocalSmoke(options: LocalSmokeOptions): Promise<LocalSm
       ...(code ? { code } : {}),
       ...(operation ? { operation } : {}),
       ...(stage === 'agent-bridge-gateway' && !receipt.interrupted ? {
-        remedy: 'Check that the Sandbox can reach connection.publicUrl, the Runtime listener port, and the Bridge and Model Gateway proxy routes. Rerun murm doctor --smoke.',
+        remedy: 'Check that the Sandbox can reach connection.publicUrl, the Runtime listener port, and the Bridge and Model Gateway proxy routes. Rerun anyswarm doctor --smoke.',
       } : {}),
     });
   } finally {

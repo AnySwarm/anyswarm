@@ -53,9 +53,9 @@ export async function createMockSandboxProvider() {
         const id = `mock-${++allocations}`;
         const events = createWorkerEventStream({ workerInstanceId: `${id}-worker`, streamEpoch: `${id}-stream` });
         const resource: Resource = { id, createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + body.timeout * 1000).toISOString(),
-          labels: body.metadata, workerToken: body.env.MURM_WORKER_TOKEN, execdToken: body.env.EXECD_ACCESS_TOKEN,
+          labels: body.metadata, workerToken: body.env.ANYSWARM_WORKER_TOKEN, execdToken: body.env.EXECD_ACCESS_TOKEN,
           policy: body.networkPolicy, events, control: createWorkerControl({ workerInstanceId: events.workerInstanceId,
-            initialEpoch: Number(body.env.MURM_CONTROLLER_EPOCH ?? 0) }), replies: new Map(), output: '', stopped: false };
+            initialEpoch: Number(body.env.ANYSWARM_CONTROLLER_EPOCH ?? 0) }), replies: new Map(), output: '', stopped: false };
         resources.set(id, resource);
         tokens.set(resource.workerToken, resource);
         tokens.set(resource.execdToken, resource);
@@ -95,7 +95,7 @@ export async function createMockSandboxProvider() {
       const [kind, action] = [plane[1], plane[3]];
       if (kind === 'egress') { send({ status: 'ok', enforcementMode: 'dns+nft', policy: resource.policy }); return; }
       const token = kind === 'execd' ? request.headers['x-execd-access-token'] :
-        request.headers['x-murm-worker-token'] ?? String(request.headers.authorization ?? '').replace(/^Bearer /, '');
+        request.headers['x-anyswarm-worker-token'] ?? String(request.headers.authorization ?? '').replace(/^Bearer /, '');
       if (typeof token !== 'string' || tokens.get(token) !== resource) { send({}, 401); return; }
       if (action === 'health' || action === 'ping') { send({ ok: true }); return; }
       if (kind === 'execd' && action === 'command') {
@@ -113,7 +113,7 @@ export async function createMockSandboxProvider() {
           project_files: { writable: body.writable, version: body.writable ? 1 : 0, ...(body.writable ? { digest: decodeFileSeed(body.files ?? {}).digest } : {}) } } });
         return;
       }
-      resource.control.assertEpoch(Number(request.headers['x-murm-controller-epoch']));
+      resource.control.assertEpoch(Number(request.headers['x-anyswarm-controller-epoch']));
       if (action === 'core/events') {
         const owner = new AbortController();
         response.on('close', () => owner.abort());

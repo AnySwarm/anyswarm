@@ -8,8 +8,8 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { test } from 'node:test';
-import { createRuntime } from '@luna-shi/murm';
-import { ServiceRegistry } from '@luna-shi/murm';
+import { createRuntime } from '@luna-shi/anyswarm';
+import { ServiceRegistry } from '@luna-shi/anyswarm';
 
 import { createMessageService } from '../examples/messages/messages.js';
 import { createGhIssuesService } from '../examples/services/github-issues/index.js';
@@ -29,11 +29,11 @@ function failure(command, query) {
 
 function bridgeDenied(service, operation, payload, operationId) {
   const body = quote(JSON.stringify({ service_id: service, operation, payload, operation_id: operationId }));
-  return `curl -sS -H "Authorization: Bearer $MURM_BRIDGE_TOKEN" -H 'Content-Type: application/json' --data ${body} "$MURM_BRIDGE_URL/call" | jq -e '.error.code == "NOT_ALLOWED"' >/dev/null`;
+  return `curl -sS -H "Authorization: Bearer $ANYSWARM_BRIDGE_TOKEN" -H 'Content-Type: application/json' --data ${body} "$ANYSWARM_BRIDGE_URL/call" | jq -e '.error.code == "NOT_ALLOWED"' >/dev/null`;
 }
 
 async function openHarness(t, label, registrations, profiles, commands) {
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
   const outputDir = join(process.cwd(), 'experiments', `issue-236-${label}-${Date.now()}`);
   await mkdir(outputDir, { recursive: true, mode: 0o700 });
@@ -66,11 +66,11 @@ async function openHarness(t, label, registrations, profiles, commands) {
   const services = new ServiceRegistry();
   for (const registration of registrations) services.registerService(registration);
   for (const profile of Object.values(profiles)) Object.assign(profile, { image, model: 'default', writable: true });
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   const runtime = await createRuntime({ profiles, services, outputDir, maxAgents: Object.keys(profiles).length,
     ...runtimeSettings({ sandbox: {
-      lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-      apiKey: process.env.MURM_CORE_TEST_API_KEY,
+      lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+      apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY,
       resourceLimits: { cpu: '1', memory: '1Gi' },
     }, bridge: { host: '0.0.0.0', publicUrl: `http://${host}:{port}` }, modelGateway: { host: '0.0.0.0', advertiseHost: host },
     models: { default: { provider: 'kimi_proxy', model: 'k3',
@@ -108,7 +108,7 @@ async function closeHarness({ runtime, outputDir }, agent, path, credentials = [
 }
 
 for (const remote of [false, true]) test(`real Agents hand off a message through the ${remote ? 'pre-existing HTTP' : 'in-process'} Service`, {
-  skip: process.env.MURM_ISSUE_236_MESSAGES_REAL !== '1', timeout: 150_000,
+  skip: process.env.ANYSWARM_ISSUE_236_MESSAGES_REAL !== '1', timeout: 150_000,
 }, async t => {
   const secret = randomBytes(32).toString('hex');
   let url;
@@ -116,7 +116,7 @@ for (const remote of [false, true]) test(`real Agents hand off a message through
     signal: AbortSignal.timeout(5_000) }).then(response => response.json());
   if (remote) {
     const child = fork(new URL('./fixtures/issue-236-message-server.js', import.meta.url), [], {
-      env: { MURM_TEST_MESSAGE_TOKEN: secret }, stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+      env: { ANYSWARM_TEST_MESSAGE_TOKEN: secret }, stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
     });
     t.after(() => child.kill());
     const [port] = await once(child, 'message', { signal: AbortSignal.timeout(5_000) });
@@ -161,10 +161,10 @@ for (const remote of [false, true]) test(`real Agents hand off a message through
 });
 
 test('real Agent CLI authorizes a fixed read-only gh command on the application host', {
-  skip: process.env.MURM_ISSUE_236_GH_REAL !== '1', timeout: 150_000,
+  skip: process.env.ANYSWARM_ISSUE_236_GH_REAL !== '1', timeout: 150_000,
 }, async t => {
-  const token = process.env.MURM_ISSUE_236_GH_TOKEN ?? (await execute('gh', ['auth', 'token'], { timeout: 5000 })).stdout.trim();
-  const repository = process.env.MURM_ISSUE_236_GH_REPO ?? 'LuNa-shi/murm';
+  const token = process.env.ANYSWARM_ISSUE_236_GH_TOKEN ?? (await execute('gh', ['auth', 'token'], { timeout: 5000 })).stdout.trim();
+  const repository = process.env.ANYSWARM_ISSUE_236_GH_REPO ?? 'LuNa-shi/anyswarm';
   const registration = createGhIssuesService({ repository, token });
   const query = { repository, limit: 5 };
   const commands = {

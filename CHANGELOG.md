@@ -1,7 +1,11 @@
 # Changelog
 
-All notable changes to **murm** (`@luna-shi/murm`) are documented in this file.
+All notable changes to **AnySwarm** (`@luna-shi/anyswarm`) are documented in this file.
 For a feature walkthrough of current source and the published release, see [Releases and main updates](docs/en/latest.md) ([中文版](docs/zh/latest.md)).
+
+## [0.4.0]
+
+- Rename the project to AnySwarm. The SDK package is `@luna-shi/anyswarm`, the host CLI is `anyswarm`, and the Worker and Controller must upgrade together. See the [migration guide](docs/en/latest.md#migrate-from-v030).
 
 ## [0.3.0]
 
@@ -67,8 +71,8 @@ First public open-source release of `murm` as a single unified TypeScript SDK, C
 
 - Initial SwarmEnv real-Agent acceptance milestone running isolated Pi Agents on OpenSandbox.
 
-[0.2.0]: https://github.com/LuNa-shi/murm/releases/tag/v0.2.0
-[0.1.2]: https://github.com/LuNa-shi/murm/releases/tag/v0.1.2
-[0.1.0]: https://github.com/LuNa-shi/murm/releases/tag/v0.1.0
+[0.2.0]: https://github.com/LuNa-shi/anyswarm/releases/tag/v0.2.0
+[0.1.2]: https://github.com/LuNa-shi/anyswarm/releases/tag/v0.1.2
+[0.1.0]: https://github.com/LuNa-shi/anyswarm/releases/tag/v0.1.0
 
-[0.3.0]: https://github.com/LuNa-shi/murm/releases/tag/v0.3.0
+[0.3.0]: https://github.com/LuNa-shi/anyswarm/releases/tag/v0.3.0

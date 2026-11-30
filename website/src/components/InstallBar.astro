@@ -9,8 +9,8 @@ const { lang = 'en' } = Astro.props;
 const isZh = lang === 'zh';
 
 const COMMANDS = {
-  curl: `curl -fsSL https://luna-shi.github.io/murm/install.sh | sh`,
-  npm: 'npm install -g --prefix "$HOME/.local" --ignore-scripts --allow-remote=root https://github.com/LuNa-shi/murm/releases/latest/download/luna-shi-murm.tgz && export PATH="$HOME/.local/bin:$PATH"',
+  curl: `curl -fsSL https://luna-shi.github.io/anyswarm/install.sh | sh`,
+  npm: 'npm install -g --prefix "$HOME/.local" --ignore-scripts --allow-remote=root https://github.com/LuNa-shi/anyswarm/releases/latest/download/luna-shi-anyswarm.tgz && export PATH="$HOME/.local/bin:$PATH"',
 };
 
 const copy = isZh
@@ -19,7 +19,7 @@ const copy = isZh
       copyLabel: '[ 复制 ]',
       copiedLabel: '[ 已复制 ✓ ]',
       errorLabel: '[ 复制失败 ]',
-      note: '安装后运行 murm setup 准备 OpenSandbox 和 Worker。',
+      note: '安装后运行 anyswarm setup 准备 OpenSandbox 和 Worker。',
       noteLink: '查看首次运行步骤 →',
     }
   : {
@@ -27,7 +27,7 @@ const copy = isZh
       copyLabel: '[ COPY ]',
       copiedLabel: '[ COPIED ✓ ]',
       errorLabel: '[ FAILED ]',
-      note: 'After installation, run murm setup to prepare OpenSandbox and the Worker.',
+      note: 'After installation, run anyswarm setup to prepare OpenSandbox and the Worker.',
       noteLink: 'Follow the Quickstart for your first Run →',
     };
 ---

@@ -218,22 +218,22 @@ export function createSwarmCli(commands?: SwarmCommands) {
   }
 
   function usage(scope: any = 'top', commandName: any = null) {
-    if (scope === 'top') return `Usage: swarm <service> <command> [options]\n\nServices:\n  service list|view <id>     Discover configured service manifests\n  service invoke <id> <op>  Call a registered operation by its exact ID\n  agent spawn|get|send|stop     Core direct-child control when granted\n${commands ? commands.overview + '\n' : ''}  <configured service> <manifest operation>\n\nOptions:\n  --json                     Pretty-print a JSON result\n  --input <file>             Read JSON input from a file\n  --stdin                    Read JSON input from stdin\n  --request-id <id>          Stable identity for a write; reuse after an unknown response\n  --help                     Show this help\n\nAgents use their protected Bridge binding; caller flags cannot authorize another identity.\nOperator service endpoints use MURM_<SERVICE>_SERVICE_URL,\nMURM_SERVICE_ENDPOINTS, and optional service tokens. Requests are non-interactive JSON.`;
+    if (scope === 'top') return `Usage: swarm <service> <command> [options]\n\nServices:\n  service list|view <id>     Discover configured service manifests\n  service invoke <id> <op>  Call a registered operation by its exact ID\n  agent spawn|get|send|stop     Core direct-child control when granted\n${commands ? commands.overview + '\n' : ''}  <configured service> <manifest operation>\n\nOptions:\n  --json                     Pretty-print a JSON result\n  --input <file>             Read JSON input from a file\n  --stdin                    Read JSON input from stdin\n  --request-id <id>          Stable identity for a write; reuse after an unknown response\n  --help                     Show this help\n\nAgents use their protected Bridge binding; caller flags cannot authorize another identity.\nOperator service endpoints use ANYSWARM_<SERVICE>_SERVICE_URL,\nANYSWARM_SERVICE_ENDPOINTS, and optional service tokens. Requests are non-interactive JSON.`;
     if (scope === 'service') return 'Usage: swarm service list|view <service-id> [--json]\n\nLists configured service manifests or shows one manifest through the Agent Bridge. No network is required for --help.';
     if (commandName && commandHelp(scope, commandName)) return `Usage: swarm ${scope} ${commandName} [options]\n\n${commandHelp(scope, commandName)}\n\nCommon options:\n  --input <file>             Read a JSON request body\n  --stdin                    Read a JSON request body from stdin\n  --json                     Pretty-print the JSON result\n  --request-id <id>        Stable request ID; reuse the same ID and payload after unknown response\n  --timeout-ms <milliseconds>Bound the HTTP request (default ${operationTimeoutMs(operationForCommand(scope, commandName) ?? commandName)})\n  --help                     Show this command help`;
     const details = commands?.groupHelp(scope);
     return `Usage: swarm ${scope} <command> [options]${details ? '\n\n' + details : ''}\n\nUse --input file or --stdin for a complete JSON payload.\nAgent identity always comes from the protected Bridge binding.\nUse "swarm ${scope} <command> --help" for command-specific parameters.`;
   }
 
-  function envName(service: any) { return `MURM_${transportService(service).toUpperCase()}_SERVICE_URL`; }
-  function tokenName(service: any) { return `MURM_${transportService(service).toUpperCase()}_SERVICE_TOKEN`; }
+  function envName(service: any) { return `ANYSWARM_${transportService(service).toUpperCase()}_SERVICE_URL`; }
+  function tokenName(service: any) { return `ANYSWARM_${transportService(service).toUpperCase()}_SERVICE_TOKEN`; }
   function endpointFor(service: any) { return process.env[envName(service)] ?? null; }
   function configuredEndpoint(service: any) {
     service = transportService(service);
     const direct = endpointFor(service);
     if (direct) return { url: direct, token: process.env[tokenName(service)] ?? null };
-    if (!process.env.MURM_SERVICE_ENDPOINTS) return null;
-    const configured = JSON.parse(process.env.MURM_SERVICE_ENDPOINTS);
+    if (!process.env.ANYSWARM_SERVICE_ENDPOINTS) return null;
+    const configured = JSON.parse(process.env.ANYSWARM_SERVICE_ENDPOINTS);
     const value = configured?.[service];
     if (!value) return null;
     if (typeof value === 'string') return { url: value, token: null };
@@ -242,9 +242,9 @@ export function createSwarmCli(commands?: SwarmCommands) {
   function configuredService(service: any) { return typeof service === 'string' && (commands?.services.includes(service) || Boolean(configuredEndpoint(service))); }
 
   async function manifest(service: any) {
-    if (process.env.MURM_BRIDGE_URL) {
+    if (process.env.ANYSWARM_BRIDGE_URL) {
       const alias = transportService(service);
-      if (alias !== service && (service === 'agent' || process.env.MURM_BRIDGE_CONTRACT_VERSION === '2')) {
+      if (alias !== service && (service === 'agent' || process.env.ANYSWARM_BRIDGE_CONTRACT_VERSION === '2')) {
         try { return await bridgeCall('get_service_metadata', { service }); }
         catch (error: any) { if (error.code !== 'NOT_ALLOWED') throw error; }
       }
@@ -257,8 +257,8 @@ export function createSwarmCli(commands?: SwarmCommands) {
   }
 
   async function listServices() {
-    if (process.env.MURM_BRIDGE_URL) return bridgeCall('list_services', {});
-    const configured = process.env.MURM_SERVICE_ENDPOINTS ? JSON.parse(process.env.MURM_SERVICE_ENDPOINTS) : {};
+    if (process.env.ANYSWARM_BRIDGE_URL) return bridgeCall('list_services', {});
+    const configured = process.env.ANYSWARM_SERVICE_ENDPOINTS ? JSON.parse(process.env.ANYSWARM_SERVICE_ENDPOINTS) : {};
     const services = [...new Set([...(commands?.services ?? []), ...Object.keys(configured)])];
     const result: any[] = [];
     for (const service of services) {
@@ -272,10 +272,10 @@ export function createSwarmCli(commands?: SwarmCommands) {
   }
 
   async function bridgeCall(operation: string, payload: unknown, options: any = {}, serviceId?: string, capabilityTimeoutMs?: number) {
-    const token = process.env.MURM_BRIDGE_TOKEN;
-    if (!token) throw new Error('MURM_BRIDGE_TOKEN is required for Agent operations');
+    const token = process.env.ANYSWARM_BRIDGE_TOKEN;
+    if (!token) throw new Error('ANYSWARM_BRIDGE_TOKEN is required for Agent operations');
     const requestId = options['request-id'] ?? `cli:${commands?.requestLabel(operation) ?? operation}:${randomUUID()}`;
-    try { return await request(`${process.env.MURM_BRIDGE_URL!.replace(/\/$/, '')}/call`, {
+    try { return await request(`${process.env.ANYSWARM_BRIDGE_URL!.replace(/\/$/, '')}/call`, {
       method: 'POST', token, timeoutMs: options['timeout-ms'] === undefined && capabilityTimeoutMs !== undefined ? capabilityTimeoutMs + 1000 : operationTimeoutMs(operation, options['timeout-ms']),
       body: { operation, service_id: serviceId, operation_id: requestId, payload },
     }); } catch (error: any) {
@@ -288,14 +288,14 @@ export function createSwarmCli(commands?: SwarmCommands) {
   }
 
   function assertCallerFlags(options: any, input: Record<string, any>) {
-    if (process.env.MURM_BRIDGE_URL) {
+    if (process.env.ANYSWARM_BRIDGE_URL) {
       const forbidden = ['actor_ref', 'owner_ref', 'agent_id', 'agent', 'core_id', 'execution_id', 'execution', 'task_owner', 'fencing_version', 'spec_version', 'state_version'];
       if (options['actor-ref'] !== undefined || forbidden.some((key: any) => input[key] !== undefined)) throw new Error('Agent identity comes from the protected Bridge; identity overrides are not allowed');
     }
   }
 
   async function invoke(service: any, commandName: any, options: any, args: any = []) {
-    if (process.env.MURM_BRIDGE_URL && service === 'agent' && CORE_AGENT_OPERATIONS.includes(commandName)) {
+    if (process.env.ANYSWARM_BRIDGE_URL && service === 'agent' && CORE_AGENT_OPERATIONS.includes(commandName)) {
       const metadata = await manifest('agent');
       if (metadata.id !== 'agent' || !metadata.capabilities.some((item: any) => item.operation === commandName)) throw new Error(`service agent does not advertise capability ${commandName}`);
       const input = { ...(await inputFrom(options)), ...flagInput(options) };
@@ -312,14 +312,14 @@ export function createSwarmCli(commands?: SwarmCommands) {
     }
     const alias = operationForCommand(service, commandName);
     const knownGroup = hasAliases(service);
-    const coreV2 = process.env.MURM_BRIDGE_URL && process.env.MURM_BRIDGE_CONTRACT_VERSION === '2';
+    const coreV2 = process.env.ANYSWARM_BRIDGE_URL && process.env.ANYSWARM_BRIDGE_CONTRACT_VERSION === '2';
     if (knownGroup && !alias && !coreV2) throw new Error(`unknown ${service} command: ${commandName}`);
     const payload = { ...(await inputFrom(options)), ...flagInput(options) };
     if (!commands && args.length) throw new Error('unexpected positional arguments');
     const input = commands?.transformInput(service, commandName, args, payload) ?? payload;
     assertCallerFlags(options, input);
     const operation = commands?.selectOperation(service, commandName, alias ?? commandName, input) ?? alias ?? commandName;
-    if (process.env.MURM_BRIDGE_URL) {
+    if (process.env.ANYSWARM_BRIDGE_URL) {
       if (coreV2 || !knownGroup) {
         const metadata = await manifest(service);
         const capability = metadata.capabilities?.find((item: { operation: string }) => item.operation === operation) ??
@@ -363,7 +363,7 @@ export function createSwarmCli(commands?: SwarmCommands) {
         'Run the operation with --help. Replace extra positional arguments with the documented flags, --input or --stdin.');
       throw new Error('service invoke requires one registered service ID and one operation');
     }
-    if (!process.env.MURM_BRIDGE_URL || process.env.MURM_BRIDGE_CONTRACT_VERSION !== '2') {
+    if (!process.env.ANYSWARM_BRIDGE_URL || process.env.ANYSWARM_BRIDGE_CONTRACT_VERSION !== '2') {
       throw new Error('service invoke requires a Core v2 Bridge');
     }
     const provider = await bridgeCall('get_service_metadata', { service });
@@ -391,7 +391,7 @@ export function createSwarmCli(commands?: SwarmCommands) {
     const agentDiscovery = helpService === 'agent' && !helpCommand;
     const manifestHelp = options.help && helpService && helpService !== 'service' && !hasLocalHelp &&
       (Boolean(helpCommand) || !hasAliases(helpService));
-    if ((manifestHelp || agentDiscovery) && process.env.MURM_BRIDGE_URL) {
+    if ((manifestHelp || agentDiscovery) && process.env.ANYSWARM_BRIDGE_URL) {
       const provider = await manifest(helpService);
       if (agentDiscovery && provider.id !== 'agent') { stdout.write(usage('agent') + '\n'); return 0; }
       const operation = operationForCommand(helpService, helpCommand) ?? helpCommand;
@@ -417,7 +417,7 @@ export function createSwarmCli(commands?: SwarmCommands) {
       if (commandName === 'view') { if (!serviceId) throw new Error('service view requires a service id'); return writeResult(await manifest(serviceId), options, stdout); }
       throw new Error(`unknown service command: ${commandName}`);
     }
-    if (!configuredService(service) && !process.env.MURM_BRIDGE_URL) throw new Error(`unknown service: ${service}; configure ${envName(service)} or MURM_SERVICE_ENDPOINTS`);
+    if (!configuredService(service) && !process.env.ANYSWARM_BRIDGE_URL) throw new Error(`unknown service: ${service}; configure ${envName(service)} or ANYSWARM_SERVICE_ENDPOINTS`);
     if (!commandName || options.help) { stdout.write(`${usage(service, commandName)}\n`); return 0; }
     return writeResult(await invoke(service, commandName, options, args), options, stdout);
   }

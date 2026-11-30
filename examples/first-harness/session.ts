@@ -2,13 +2,13 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline/promises';
-import { createHarnessSession, HarnessRpcClient } from '@luna-shi/murm';
+import { createHarnessSession, HarnessRpcClient } from '@luna-shi/anyswarm';
 import firstHarness from './harness.js';
 
 const rpc = process.argv[2] === '--rpc';
 const [cwd = process.cwd(), prompt = 'Prepare a release handoff.'] = process.argv.slice(rpc ? 3 : 2);
 const file = fileURLToPath(new URL('./harness.js', import.meta.url));
-const child = rpc ? spawn('murm', ['--harness', file, '--mode', 'rpc', '--interaction', 'questions'],
+const child = rpc ? spawn('anyswarm', ['--harness', file, '--mode', 'rpc', '--interaction', 'questions'],
   { stdio: ['pipe', 'pipe', 'inherit'] }) : undefined;
 const session = child ? new HarnessRpcClient(child) : createHarnessSession(firstHarness, { clientCapabilities: { questions: true } });
 const terminal = createInterface({ input: process.stdin, output: process.stderr });

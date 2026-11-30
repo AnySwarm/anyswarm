@@ -16,18 +16,18 @@ import { auditCheckerAdoption } from './fixtures/lead-worker-collaboration.js';
 const execute = promisify(execFile);
 
 test('dynamic Lead-Worker runs via the installed package with native Pi, Gitea and an isolated checking Service', {
-  skip: process.env.MURM_LEAD_WORKER_DYNAMIC_NATIVE_TEST !== '1',
+  skip: process.env.ANYSWARM_LEAD_WORKER_DYNAMIC_NATIVE_TEST !== '1',
   timeout: 650_000,
 }, async t => {
   const previousUmask = process.umask(0o077);
   t.after(() => { process.umask(previousUmask); });
-  const image = process.env.MURM_CORE_TEST_IMAGE;
-  const serviceImage = process.env.MURM_LEAD_WORKER_SERVICE_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
+  const serviceImage = process.env.ANYSWARM_LEAD_WORKER_SERVICE_IMAGE;
   assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
   assert.match(serviceImage ?? '', /^sha256:[a-f0-9]{64}$/);
   const directory = await createNativeEvidenceDirectory('lead-worker-dynamic');
   const runId = `dyn-${randomBytes(6).toString('hex')}`;
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   const outputDir = join(directory, 'output');
   const candidatePath = join(directory, 'candidate.json');
   await mkdir(outputDir);
@@ -49,14 +49,14 @@ test('dynamic Lead-Worker runs via the installed package with native Pi, Gitea a
     upstream = await createDynamicLeadWorkerUpstream();
     const configuration = { runId, image, outputDir, gitea: facility.gitea, turnTimeoutMs: 150_000, workTimeoutMs: 240_000,
       closeTimeoutMs: 55_000, exportLimit: 16 * 1024 ** 2, dynamic: { variant: 'orders-a', serviceImage, candidatePath },
-      sandbox: { lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+      sandbox: { lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
           resourceLimits: { cpu: '1', memory: '1Gi' }, commandTimeoutMs: 20_000, isolation: { network: 'api' } },
       connection: { advertiseHost: host,
         modelGateway: { requestTimeoutMs: 25_000, maxOutputTokens: 512, maxRequests: 64 } },
       models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: upstream.url, headers: {} } } },
     };
     const configPath = join(directory, 'config.mjs');
-    await writeFile(configPath, `const config=${JSON.stringify(configuration)};config.sandbox.apiKey=process.env.MURM_CORE_TEST_API_KEY;export default config;\n`, { mode: 0o600 });
+    await writeFile(configPath, `const config=${JSON.stringify(configuration)};config.sandbox.apiKey=process.env.ANYSWARM_CORE_TEST_API_KEY;export default config;\n`, { mode: 0o600 });
     let exit = 0;
     try {
       const result = await execute(process.execPath, [join(packageDir, 'main.js'), configPath], {
@@ -136,7 +136,7 @@ test('dynamic Lead-Worker runs via the installed package with native Pi, Gitea a
     proof.facilityCleanup = absence ? await stack.close(cleanup).catch(() => ({ cleanup: 'pending' })) : { cleanup: 'pending' };
     cleanup.dispose();
     let json = JSON.stringify(proof, null, 2);
-    for (const secret of [...stack.secrets, resources?.gitea?.adminToken, process.env.MURM_CORE_TEST_API_KEY].filter(Boolean)) {
+    for (const secret of [...stack.secrets, resources?.gitea?.adminToken, process.env.ANYSWARM_CORE_TEST_API_KEY].filter(Boolean)) {
       json = json.split(JSON.stringify(secret).slice(1, -1)).join('[redacted]');
     }
     await writeFile(join(directory, 'acceptance.json'), json, { mode: 0o600 });

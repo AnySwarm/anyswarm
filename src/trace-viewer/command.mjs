@@ -2,8 +2,8 @@ import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
 
 export const traceUsage = [
-  'Usage: murm trace --root <runs-dir> [--port 8787] [--open]',
-  '       murm trace <runs-dir> [--port 8787] [--open]',
+  'Usage: anyswarm trace --root <runs-dir> [--port 8787] [--open]',
+  '       anyswarm trace <runs-dir> [--port 8787] [--open]',
 ].join('\n');
 
 function openBrowser(url) {
@@ -66,7 +66,7 @@ export async function runTraceCommand(args) {
     }
     throw error;
   }
-  console.log('murm Trace Viewer listening at ' + viewer.url);
+  console.log('AnySwarm Trace Viewer listening at ' + viewer.url);
   const actualPort = new URL(viewer.url).port;
   const sshHint = formatSshHint(actualPort);
   if (sshHint) console.log(sshHint);

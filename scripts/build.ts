@@ -13,7 +13,7 @@ function compile(project: string) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
-await rm(resolve(root, 'node_modules/.murm-setup-build'), { force: true });
+await rm(resolve(root, 'node_modules/.anyswarm-setup-build'), { force: true });
 await rm(dist, { recursive: true, force: true });
 compile('tsconfig.json');
 
@@ -29,7 +29,7 @@ for (const directory of ['src', 'scripts', 'deploy', 'examples', 'benchmarks/fat
   await cp(source, resolve(dist, directory), {
     recursive: true,
     filter: path => (!/\.[cm]?[jt]s$/.test(path) || path.includes('/lead-worker-orders/fixtures/')) &&
-      !/\/(?:dist|node_modules|\.murm)(?:\/|$)/.test(path.slice(root.length)) &&
+      !/\/(?:dist|node_modules|\.anyswarm)(?:\/|$)/.test(path.slice(root.length)) &&
       !/\/examples\/[^/]+\/(?:package(?:-lock)?|tsconfig)\.json$/.test(path.slice(root.length)),
   });
 }
@@ -49,6 +49,6 @@ if (await stat(traceViewerSource).catch(error => {
   await cp(traceViewerSource, resolve(dist, 'src/trace-viewer'), { recursive: true });
 }
 
-for (const name of ['murm', 'swarm']) {
+for (const name of ['anyswarm', 'swarm']) {
   await chmod(resolve(dist, `scripts/${name}.js`), 0o755);
 }

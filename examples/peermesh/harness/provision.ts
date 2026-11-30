@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { seedTeamRepository, httpClient } from '@luna-shi/murm';
+import { seedTeamRepository, httpClient } from '@luna-shi/anyswarm';
 
 export const initialFile = 'INITIAL\n';
 export const initialIssue = 'Apply the fixed acceptance change on your private branch; preserve the second-turn private checkpoint.';
@@ -44,11 +44,11 @@ export async function preparePeerMeshFacilities({ runId, gitea, mattermost, star
   const peers: any[] = [];
   for (const key of keys) {
     const suffix = peerKeys ? `${runId}-${key}` : runId;
-    const username = `peer-${suffix}`; const email = `${username}-${randomBytes(8).toString('hex')}@murm.invalid`;
+    const username = `peer-${suffix}`; const email = `${username}-${randomBytes(8).toString('hex')}@anyswarm.invalid`;
     const password = randomBytes(32).toString('base64url');
     const rawAccountGit = httpClient(gitea.origin, `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}`);
     const accountGit = startup(rawAccountGit);
-    const tokenName = `murm-${suffix}`;
+    const tokenName = `anyswarm-${suffix}`;
     // Intent precedes the remote write. Unknown outcomes remain reconcilable by
     // the unique email instead of deleting an unrelated pre-existing account.
     let gitUser: any; let gitAccountCreateUnknown = false; let gitTokenCreateUnknown = false; let gitTokensRevoked = false;
@@ -119,7 +119,7 @@ export async function preparePeerMeshFacilities({ runId, gitea, mattermost, star
       resources.own({ kind: 'channel', id: channel.id, retained: true });
     }
     await mm('POST', `/api/v4/channels/${e(channel.id)}/members`, { user_id: mmUser.id });
-    const mmTokenName = `murm-${suffix}`;
+    const mmTokenName = `anyswarm-${suffix}`;
     resources.own({ kind: 'mattermost-token', id: mmTokenName, close: async () => {
       const tokens = await rawMm('GET', `/api/v4/users/${e(mmUser.id)}/tokens?page=0&per_page=200`);
       if (!Array.isArray(tokens)) throw new Error('unconfirmed tokens');

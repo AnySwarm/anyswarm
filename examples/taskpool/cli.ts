@@ -172,6 +172,6 @@ export const taskPoolCommands = {
     return operation;
   },
   timeout: (operation: string) => ['workspace_check', 'workspace_merge', 'mission_submit'].includes(operation)
-    ? process.env.MURM_CLI_CHECK_REQUEST_TIMEOUT_MS : undefined,
+    ? process.env.ANYSWARM_CLI_CHECK_REQUEST_TIMEOUT_MS : undefined,
   requestLabel: (operation: string) => operation === 'task_take' ? 'take' : operation,
 };

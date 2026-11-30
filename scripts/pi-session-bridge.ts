@@ -10,7 +10,7 @@ import { createPiSessionController, PI_SESSION_CAPABILITIES } from './pi-session
 async function loadPi() {
   let entry: string;
   try { entry = import.meta.resolve('@earendil-works/pi-coding-agent'); }
-  catch { entry = pathToFileURL('/opt/murm/executor/node_modules/@earendil-works/pi-coding-agent/dist/index.js').href; }
+  catch { entry = pathToFileURL('/opt/anyswarm/executor/node_modules/@earendil-works/pi-coding-agent/dist/index.js').href; }
   const sdk: any = await import(entry);
   const packagePath = new URL('../package.json', entry);
   const metadata = JSON.parse(await readFile(packagePath, 'utf8'));

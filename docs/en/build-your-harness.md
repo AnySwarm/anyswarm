@@ -13,14 +13,14 @@ Now let's combine all six building blocks into a **real multi-agent Swarm** — 
 - **Two collaborative rounds**: round 1 gathers independent findings onto the board; round 2 keeps each Agent's session context alive while peers search each other's entries to fill gaps or challenge claims with explicit citations.
 - **1 synthesizer (`synthesizer`)**: read-only access to the board (`board: ['search']`) plus write access to its workspace; reads the team's collective findings and writes `report.md`, exported automatically via `Profile.collect`.
 
-Complete the installation, `murm setup`, and model configuration in [Quickstart](quickstart.md) before running. The Swarm runs locally with zero external databases or Git servers. The guide walks through the key snippets, with the complete runnable files collapsed at the bottom.
+Complete the installation, `anyswarm setup`, and model configuration in [Quickstart](quickstart.md) before running. The Swarm runs locally with zero external databases or Git servers. The guide walks through the key snippets, with the complete runnable files collapsed at the bottom.
 
 ## Step 1: Write your shared board as a plain class (`board.ts`)
 
 Start with ordinary TypeScript logic — no framework glue yet:
 
 ```ts
-// board.ts — plain domain class decoupled from murm internals
+// board.ts — plain domain class decoupled from anyswarm internals
 export interface Finding {
   id: number;
   authorId: string; // Verified Agent ID injected by Host Gateway
@@ -65,7 +65,7 @@ Register a thin manifest + adapter layer that routes `swarm board publish` and `
 
 ```ts
 // board-service.ts — thin manifest & dispatch wrapper
-import { createInProcessAdapter, type JsonValue, type ServiceRegistration } from '@luna-shi/murm';
+import { createInProcessAdapter, type JsonValue, type ServiceRegistration } from '@luna-shi/anyswarm';
 import { FindingsBoard } from './board.js';
 
 export function createBoardRegistration(board: FindingsBoard): ServiceRegistration {
@@ -127,7 +127,7 @@ export function createBoardRegistration(board: FindingsBoard): ServiceRegistrati
 Give `researcher` read-only workspace access plus board read/write, and give `synthesizer` board read-only plus workspace write + `collect`:
 
 ```ts
-// 1. Reuse the OpenSandbox connection saved by `murm setup` and read optional callback/image overrides
+// 1. Reuse the OpenSandbox connection saved by `anyswarm setup` and read optional callback/image overrides
 const conn = resolveSandboxConnection();
 const sandbox = createSandbox();
 
@@ -139,13 +139,13 @@ services.registerService(createBoardRegistration(board));
 // 3. Create Runtime with least-privilege Profiles
 const runtime = await createRuntime({
   sandbox,
-  executor: process.env.MURM_EXECUTOR === 'codex' ? 'codex' : 'pi',
+  executor: process.env.ANYSWARM_EXECUTOR === 'codex' ? 'codex' : 'pi',
   ...(conn.publicUrl
     ? { connection: { publicUrl: conn.publicUrl } }
     : conn.advertiseHost
       ? { connection: { advertiseHost: conn.advertiseHost } }
       : {}),
-  models: { /* configured from MURM_MODEL_URL & MURM_MODEL_TOKEN — see full code */ },
+  models: { /* configured from ANYSWARM_MODEL_URL & ANYSWARM_MODEL_TOKEN — see full code */ },
   services,
   profiles: {
     researcher: {
@@ -317,7 +317,7 @@ try {
 
 ```bash
 npx tsx run-swarm.ts
-murm trace --root ./swarm-runs --port 8787 --open
+anyswarm trace --root ./swarm-runs --port 8787 --open
 ```
 
 Trace Viewer shows all 3 parallel researcher swimlanes, their shared `board` calls, the synthesizer turn, and the exported `report.md` side by side.
@@ -325,7 +325,7 @@ Trace Viewer shows all 3 parallel researcher swimlanes, their shared `board` cal
 <details>
 <summary>Expand complete runnable source files (strict TypeScript, ready to save and execute)</summary>
 
-Initialize a project and install `@luna-shi/murm` from the source tarball you built in Quickstart. Use the same shell so `pack_dir` is available, or set it to the absolute path of the directory containing the tarball.
+Initialize a project and install `@luna-shi/anyswarm` from the source tarball you built in Quickstart. Use the same shell so `pack_dir` is available, or set it to the absolute path of the directory containing the tarball.
 
 ```bash
 mkdir research-swarm && cd research-swarm
@@ -380,7 +380,7 @@ import {
   createInProcessAdapter,
   type JsonValue,
   type ServiceRegistration,
-} from '@luna-shi/murm';
+} from '@luna-shi/anyswarm';
 import { FindingsBoard } from './board.js';
 
 const FINDING_SCHEMA = {
@@ -480,7 +480,7 @@ import {
   createSandbox,
   resolveSandboxConnection,
   type FileTree,
-} from '@luna-shi/murm';
+} from '@luna-shi/anyswarm';
 import { FindingsBoard } from './board.js';
 import { createBoardRegistration } from './board-service.js';
 
@@ -515,12 +515,12 @@ services.registerService(createBoardRegistration(board));
 const conn = resolveSandboxConnection();
 const sandbox = createSandbox();
 
-const modelUrl = process.env.MURM_MODEL_URL;
-if (!modelUrl) throw new Error('Set MURM_MODEL_URL before running');
+const modelUrl = process.env.ANYSWARM_MODEL_URL;
+if (!modelUrl) throw new Error('Set ANYSWARM_MODEL_URL before running');
 
 const runtime = await createRuntime({
   sandbox,
-  executor: process.env.MURM_EXECUTOR === 'codex' ? 'codex' : 'pi',
+  executor: process.env.ANYSWARM_EXECUTOR === 'codex' ? 'codex' : 'pi',
   ...(conn.publicUrl
     ? { connection: { publicUrl: conn.publicUrl } }
     : conn.advertiseHost
@@ -528,12 +528,12 @@ const runtime = await createRuntime({
       : {}),
   models: {
     default: {
-      provider: process.env.MURM_MODEL_PROVIDER ?? 'openai',
-      model: process.env.MURM_MODEL_ID ?? 'gpt-5.4',
+      provider: process.env.ANYSWARM_MODEL_PROVIDER ?? 'openai',
+      model: process.env.ANYSWARM_MODEL_ID ?? 'gpt-5.4',
       upstream: {
         url: modelUrl,
-        headers: process.env.MURM_MODEL_TOKEN
-          ? { authorization: `Bearer ${process.env.MURM_MODEL_TOKEN}` }
+        headers: process.env.ANYSWARM_MODEL_TOKEN
+          ? { authorization: `Bearer ${process.env.ANYSWARM_MODEL_TOKEN}` }
           : {},
       },
     },
@@ -737,11 +737,11 @@ Once the baseline Swarm runs, you can evolve the coordination policy without tou
 | **Push urgent updates mid-turn** | After `publish`, notify busy peers via `runtime.send(..., { mode: 'steer', wakeIfIdle: false })` | [Subagents](harnesses/subagents.md) · [PeerMesh](harnesses/peermesh.md) |
 | **Prevent duplicate work** | Add time-bounded exclusive claims and unlock writes on handoff via `files.replace({ writable: true })` | [TaskPool](harnesses/taskpool.md) |
 | **Reuse an existing Python / verifier backend** | Keep your domain code in Python/Lean/SQLite and mount it via `createHttpJsonAdapter` | [Services & Permissions](services.md#3-connecting-external-http-services-python-go-existing-backends) · [Substrate](harnesses/substrate.md) |
-| **Package for the `murm` CLI** | Export a default `Harness` object as in [Build Your First SDK Harness](first-harness.md) and invoke `murm --harness ./my-swarm.mjs --prompt "..."` | [CLI Reference](reference/cli.md) |
+| **Package for the `anyswarm` CLI** | Export a default `Harness` object as in [Build Your First SDK Harness](first-harness.md) and invoke `anyswarm --harness ./my-swarm.mjs --prompt "..."` | [CLI Reference](reference/cli.md) |
 
 ### Packaging your Swarm as a standard `Harness` module
 
-To expose the standalone Swarm above uniformly to `murm --harness`, in-process SDK callers, and JSONL RPC clients, follow the default export pattern in [Build Your First SDK Harness](first-harness.md#add-the-standard-harness-and-run-it) (`apiVersion: 1`, a stable `id`, and `run(context)`):
+To expose the standalone Swarm above uniformly to `anyswarm --harness`, in-process SDK callers, and JSONL RPC clients, follow the default export pattern in [Build Your First SDK Harness](first-harness.md#add-the-standard-harness-and-run-it) (`apiVersion: 1`, a stable `id`, and `run(context)`):
 
 - Register your supported input handler and allowed fields/delivery modes before calling `markRunning()`, return admission receipts promptly, and publish progress via `updateStatus()` and `emit()`.
 - Call `context.registerAgentControls({ runtime })` to expose Agent membership and read-only session queries; register mutation handlers only when your scheduler can coordinate exclusive dispatch windows and reconcile affected work.
@@ -751,4 +751,4 @@ See the [standalone Harness Session example](../../examples/harness-session/READ
 
 ---
 
-**Next section:** explore the five production-ready patterns already built into `murm` in **[Choose a Harness](harnesses/index.md)**.
+**Next section:** explore the five production-ready patterns already built into `anyswarm` in **[Choose a Harness](harnesses/index.md)**.

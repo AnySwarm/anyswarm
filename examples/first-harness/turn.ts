@@ -1,4 +1,4 @@
-import type { ConditionalInputReceipt, Runtime, RuntimeEvent } from '@luna-shi/murm';
+import type { ConditionalInputReceipt, Runtime, RuntimeEvent } from '@luna-shi/anyswarm';
 
 type TurnRuntime = Pick<Runtime, 'state' | 'get' | 'send' | 'onEvent'>;
 type TurnOptions = { requestId: string; timeoutMs?: number; signal?: AbortSignal };

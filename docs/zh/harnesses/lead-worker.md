@@ -13,13 +13,13 @@ order: 15
 
 ```bash
 cd my-project
-murm --harness lead-worker --prompt "根据解析测试修复当前项目"
+anyswarm --harness lead-worker --prompt "根据解析测试修复当前项目"
 
 # 可选：启用动态团队编制与运行期动态检查 Service
-MURM_LEAD_WORKER_TEAM=dynamic murm --harness lead-worker --prompt "根据解析测试修复当前项目"
+ANYSWARM_LEAD_WORKER_TEAM=dynamic anyswarm --harness lead-worker --prompt "根据解析测试修复当前项目"
 ```
 
-Lead-Worker 会根据项目目录初始化团队 Git 仓库与成员沙箱，并将提示词交给主管。动态模式下，检查器使用 `MURM_LEAD_WORKER_CHECKING_IMAGE`（或回退到 Worker 镜像设置）。下文介绍其会话观测、“先读后写”校验规则、分阶段控制循环与源码运行方式。
+Lead-Worker 会根据项目目录初始化团队 Git 仓库与成员沙箱，并将提示词交给主管。动态模式下，检查器使用 `ANYSWARM_LEAD_WORKER_CHECKING_IMAGE`（或回退到 Worker 镜像设置）。下文介绍其会话观测、“先读后写”校验规则、分阶段控制循环与源码运行方式。
 
 ## 会话观测与边界
 
@@ -27,7 +27,7 @@ Lead-Worker 模块默认导出标准 `Harness`（编写规范见 [第一个 SDK 
 
 ## 1. 注册的 Services 与非对称权限
 
-[examples/lead-worker/services/board.ts](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/services/board.ts) 在 Service Bridge（`Profile.services`）与适配器内部双重执行非对称角色权限：
+[examples/lead-worker/services/board.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/lead-worker/services/board.ts) 在 Service Bridge（`Profile.services`）与适配器内部双重执行非对称角色权限：
 
 ```ts
 export const boardPermissions = Object.freeze({
@@ -72,7 +72,7 @@ swarm board complete --input complete.json --request-id helper1-done
 
 ## 2. 分阶段控制循环与故障围栏
 
-在 [examples/lead-worker/harness/index.ts](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/harness/index.ts) 中，`createLeadWorkerHarness()` 一次性启动固定团队（`maxAgents: 1 + helperCount`），把团队成员绑定到 `board` 与 `git`，并订阅 `runtime.onEvent()`——一旦任何成员出现 `fatal` 错误、非 `completed` 收束或意外退出，立即调用 `board.fence()` 冻结后续写操作，同时完整保留所有证据与归属状态。
+在 [examples/lead-worker/harness/index.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/lead-worker/harness/index.ts) 中，`createLeadWorkerHarness()` 一次性启动固定团队（`maxAgents: 1 + helperCount`），把团队成员绑定到 `board` 与 `git`，并订阅 `runtime.onEvent()`——一旦任何成员出现 `fatal` 错误、非 `completed` 收束或意外退出，立即调用 `board.fence()` 冻结后续写操作，同时完整保留所有证据与归属状态。
 
 默认工作流交替执行两轮。SDK 辅助函数 `runInput` 先订阅收束事件，再投递一个由宿主独占管理的输入。下面的流程省略了每个阶段共用的取消信号与结果验证：
 
@@ -109,7 +109,7 @@ await Promise.all(
 
 ## 3. 运行示例
 
-从已构建的仓库运行前，需要准备 OpenSandbox、兼容的 Pi Worker 镜像、Gitea 和 Responses 模型端点。[示例 README](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/README.md) 说明宿主设置和已安装包的启动方式。
+从已构建的仓库运行前，需要准备 OpenSandbox、兼容的 Pi Worker 镜像、Gitea 和 Responses 模型端点。[示例 README](https://github.com/LuNa-shi/anyswarm/blob/main/examples/lead-worker/README.md) 说明宿主设置和已安装包的启动方式。
 
 ```bash
 # 配置 run ID、不可变 Worker 镜像、OpenSandbox 地址、Gitea 管理员凭证与模型端点
@@ -120,7 +120,7 @@ node dist/benchmarks/lead-worker-orders/main.js dist/benchmarks/lead-worker-orde
 
 ## 源码索引
 
-- 编排器（`runWorkflow`、`prepareStages`、`runStage`）：[examples/lead-worker/harness/index.ts](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/harness/index.ts)
-- SQLite `board` Service 与因果门控：[examples/lead-worker/services/board.ts](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/services/board.ts)
-- Gitea 资源准备与 SHA-256 交付核验：[examples/lead-worker/harness/git.ts](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/harness/git.ts)
-- 示例配置与说明：[examples/lead-worker/README.md](https://github.com/LuNa-shi/murm/blob/main/examples/lead-worker/README.md)
+- 编排器（`runWorkflow`、`prepareStages`、`runStage`）：[examples/lead-worker/harness/index.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/lead-worker/harness/index.ts)
+- SQLite `board` Service 与因果门控：[examples/lead-worker/services/board.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/lead-worker/services/board.ts)
+- Gitea 资源准备与 SHA-256 交付核验：[examples/lead-worker/harness/git.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/lead-worker/harness/git.ts)
+- 示例配置与说明：[examples/lead-worker/README.md](https://github.com/LuNa-shi/anyswarm/blob/main/examples/lead-worker/README.md)

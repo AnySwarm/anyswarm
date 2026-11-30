@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto';
 import { JudgeService } from '../examples/taskpool/services/judge/judge-service.js';
 import { LeanChecker } from '../examples/taskpool/services/judge/lean-adapter.js';
 import { LeanFinalTreeVerifier } from '../examples/taskpool/services/judge/lean-final-tree-verifier.js';
-import { MurmError } from '../src/errors.js';
+import { AnySwarmError } from '../src/errors.js';
 import { makeEnvelope } from '../examples/taskpool/persistence/envelope.js';
 
 const manifest = { fixture_id: 'module-admission', putnambench_commit: 'a'.repeat(40), problem_file: 'Target.lean',
@@ -27,7 +27,7 @@ function harness(t, { check, checker, fixtureManifest = manifest, files = source
   let authorityChecks = 0;
   let lockDepth = 0;
   const taskService = { db, getAgent: () => true, getTask: () => ({ task_id: 't', mission_id: 'm' }), getExecution: () => execution,
-    materialScope(envelope) { authorityChecks++; if (envelope.fencing_version !== execution.fencing_version || Date.parse(execution.lease_expires_at) <= Date.now()) throw new MurmError('FENCED', 'Stale authority'); if (execution.state !== 'RUNNING') throw new MurmError('FENCED', 'Execution ended'); return { mission_id: 'm' }; },
+    materialScope(envelope) { authorityChecks++; if (envelope.fencing_version !== execution.fencing_version || Date.parse(execution.lease_expires_at) <= Date.now()) throw new AnySwarmError('FENCED', 'Stale authority'); if (execution.state !== 'RUNNING') throw new AnySwarmError('FENCED', 'Execution ended'); return { mission_id: 'm' }; },
     assertMissionResearchOpen() {}, withServiceLifecycleWrite(fn) { lockDepth++; try { return fn(); } finally { lockDepth--; } } };
   const judge = new JudgeService(':memory:', { taskService, fixtureManifest,
     checker: checker ?? { timeoutMs: 30000, projectChecker: true,
@@ -92,14 +92,14 @@ test('module launch rechecks soft closeout and the unchanged absolute source dea
   });
 });
 
-test('real Judge and locked Lean complete cold and warm module checks under source admission', { skip: !process.env.MURM_TEST_LEAN_ROOT }, async t => {
+test('real Judge and locked Lean complete cold and warm module checks under source admission', { skip: !process.env.ANYSWARM_TEST_LEAN_ROOT }, async t => {
   const directory = await mkdtemp(join(tmpdir(), 'judge-module-real-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const fixture = 'theorem target : True := by sorry\n';
   await writeFile(join(directory, 'Target.lean'), fixture);
   await writeFile(join(directory, 'lean-toolchain'), 'leanprover/lean4:v4.33.1\n');
   const fixtureManifest = { ...manifest, project_root: directory, problem_file_hash: createHash('sha256').update(fixture).digest('hex') };
-  const leanRoot = process.env.MURM_TEST_LEAN_ROOT;
+  const leanRoot = process.env.ANYSWARM_TEST_LEAN_ROOT;
   const verifier = new LeanFinalTreeVerifier({ identity: manifest, leanRoot, libraryRoots: [], comparatorLibraryRoots: ['/unused', '/unused'],
     exporterPath: '/unused/export', targetPath: 'Target.lean', declarationName: 'target', fixtureSource: fixture,
     fixtureSha256: fixtureManifest.problem_file_hash, projectChecks: true, allowUnboundedDiagnostics: true, timeoutMs: 30000 });
@@ -121,7 +121,7 @@ test('real Judge and locked Lean complete cold and warm module checks under sour
 });
 
 
-for (const cancelDuringParser of [false, true]) test(`independent Judge peer gates real module workers (cancel during parser: ${cancelDuringParser})`, { skip: !process.env.MURM_TEST_LEAN_ROOT, timeout: 30000 }, async t => {
+for (const cancelDuringParser of [false, true]) test(`independent Judge peer gates real module workers (cancel during parser: ${cancelDuringParser})`, { skip: !process.env.ANYSWARM_TEST_LEAN_ROOT, timeout: 30000 }, async t => {
   const root = await mkdtemp(join(tmpdir(), 'judge-module-peer-'));
   const tasks = new TaskService(join(root, 'task.sqlite'));
   const fixture = 'theorem target : True := by sorry\n';
@@ -135,7 +135,7 @@ for (const cancelDuringParser of [false, true]) test(`independent Judge peer gat
   const coordinator = await judge.startCoordinator();
   const child = spawn('flock', ['--nonblock', '--no-fork', join(root, 'judge.lock'), process.execPath, 'dist/test-support/judge-peer-fixture.js'], {
     env: { ...process.env, JUDGE_PEER_FIXTURE: JSON.stringify({ database: join(root, 'judge.sqlite'), token,
-      coordinator: { url: coordinator.url, token }, fixtureManifest, projectChecks: true, realLeanRoot: process.env.MURM_TEST_LEAN_ROOT }) },
+      coordinator: { url: coordinator.url, token }, fixtureManifest, projectChecks: true, realLeanRoot: process.env.ANYSWARM_TEST_LEAN_ROOT }) },
     stdio: ['ignore', 'pipe', 'pipe'] });
   t.after(async () => { await judge.close(); if (child.exitCode === null && child.signalCode === null) { const done = once(child, 'exit'); child.kill(); await done; } tasks.close(); await rm(root, { recursive: true, force: true }); });
   let errors = '';
@@ -179,14 +179,14 @@ for (const cancelDuringParser of [false, true]) test(`independent Judge peer gat
 });
 
 
-test('completed module artifact rejection preserves feedback and checker health through real Judge', { skip: !process.env.MURM_TEST_LEAN_ROOT }, async t => {
+test('completed module artifact rejection preserves feedback and checker health through real Judge', { skip: !process.env.ANYSWARM_TEST_LEAN_ROOT }, async t => {
   const directory = await mkdtemp(join(tmpdir(), 'judge-module-rejection-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const fixture = 'theorem target : True := by sorry\n';
   await writeFile(join(directory, 'Target.lean'), fixture);
   await writeFile(join(directory, 'lean-toolchain'), 'leanprover/lean4:v4.33.1\n');
   const fixtureManifest = { ...manifest, project_root: directory, problem_file_hash: createHash('sha256').update(fixture).digest('hex') };
-  const leanRoot = process.env.MURM_TEST_LEAN_ROOT;
+  const leanRoot = process.env.ANYSWARM_TEST_LEAN_ROOT;
   const verifier = new LeanFinalTreeVerifier({ identity: manifest, leanRoot, libraryRoots: [], comparatorLibraryRoots: ['/unused', '/unused'],
     exporterPath: '/unused/export', targetPath: 'Target.lean', declarationName: 'target', fixtureSource: fixture,
     fixtureSha256: fixtureManifest.problem_file_hash, projectChecks: true, allowUnboundedDiagnostics: true, timeoutMs: 30000 });

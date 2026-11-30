@@ -12,14 +12,14 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   }
   return next(specifier, context);
 } });
-const { createRuntime, createHttpJsonAdapter, ServiceRegistry } = await import('@luna-shi/murm');
+const { createRuntime, createHttpJsonAdapter, ServiceRegistry } = await import('@luna-shi/anyswarm');
 hooks.deregister();
 
 const initial = { prompt: 'Initial Worker', model: 'default', image: 'test', writable: true, services: {} };
 
 async function setup(t) {
   transport.reset();
-  const outputDir = await mkdtemp(join(tmpdir(), 'murm-dynamic-registry-'));
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-dynamic-registry-'));
   const runtime = await createRuntime({
     sandbox: {}, services: new ServiceRegistry(), profiles: { worker: initial }, maxAgents: 3, outputDir,
   });
@@ -91,7 +91,7 @@ const checkManifest = {
 async function call(agentId, operation, payload = {}, service_id) {
   const { secretEnvironment } = transport.spawns.get(agentId).credentials;
   const response = await fetch(transport.url + '/call', {
-    method: 'POST', headers: { authorization: `Bearer ${secretEnvironment.MURM_BRIDGE_TOKEN}` },
+    method: 'POST', headers: { authorization: `Bearer ${secretEnvironment.ANYSWARM_BRIDGE_TOKEN}` },
     body: JSON.stringify({ service_id, operation, operation_id: 'fixture-call', payload }),
   });
   return response.json();

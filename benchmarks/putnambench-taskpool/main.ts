@@ -22,7 +22,7 @@ let code: string | undefined;
 let directory: string | undefined;
 if (operation === 'run') {
   const registration = await verifyPutnamRegistration({
-    registryPath: process.env.MURM_EXPERIMENT_REGISTRY, experimentId, repository: root,
+    registryPath: process.env.ANYSWARM_EXPERIMENT_REGISTRY, experimentId, repository: root,
     model: problem, requireModel: modelArg !== undefined,
   });
   code = registration.code;
@@ -50,14 +50,14 @@ if (operation === 'preflight') {
     artifactLock: checks.evidence.artifact_lock_sha256, project: seed.project.verdict, final: seed.final.verdict }) + '\n');
 } else {
   const { runPutnamTaskPool } = await import('./run.ts');
-  const { createSandbox } = await import('@luna-shi/murm');
+  const { createSandbox } = await import('@luna-shi/anyswarm');
   const { assertShippedModelPair } = await import('../../dist/src/core/model/model-catalog.js');
   await assertShippedModelPair({ provider: problem.provider, model: problem.model });
   const environmentPrefix = 'PI_' + problem.provider.toUpperCase();
   let base = process.env[environmentPrefix + '_BASE_URL'];
   let key = process.env[environmentPrefix + '_API_KEY'];
   if (!base && !key) {
-    const catalogPath = process.env.MURM_PI_MODELS_FILE ?? join(homedir(), '.pi/agent/models.json');
+    const catalogPath = process.env.ANYSWARM_PI_MODELS_FILE ?? join(homedir(), '.pi/agent/models.json');
     const { providers } = JSON.parse(await readFile(catalogPath, 'utf8'));
     const configured = providers?.[problem.provider];
     if (configured?.api === 'openai-responses' && configured.authHeader === true &&
@@ -74,7 +74,7 @@ if (operation === 'preflight') {
   if (!upstream || !['http:', 'https:'].includes(upstream.protocol) || upstream.username || upstream.password ||
       upstream.search || upstream.hash) throw new Error('Invalid Putnam model endpoint');
   upstream.pathname = upstream.pathname.replace(/\/$/, '').replace(/(?:\/v1)?$/, '/v1/responses');
-  const host = process.env.MURM_SANDBOX_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_SANDBOX_ADVERTISE_HOST ?? '172.17.0.1';
   const abort = new AbortController();
   const stop = () => abort.abort(new Error('Operator stopped the run'));
   process.once('SIGINT', stop);
@@ -84,8 +84,8 @@ if (operation === 'preflight') {
       upstream: { url: upstream.href, headers: { authorization: 'Bearer ' + key } }, signal: abort.signal,
       runtimeSettings: endpoint => ({
         sandbox: createSandbox({
-          lifecycleBaseUrl: process.env.MURM_SANDBOX_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-          endpointHost: process.env.MURM_SANDBOX_ENDPOINT_HOST ?? '127.0.0.1', apiKey: process.env.MURM_SANDBOX_API_KEY,
+          lifecycleBaseUrl: process.env.ANYSWARM_SANDBOX_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+          endpointHost: process.env.ANYSWARM_SANDBOX_ENDPOINT_HOST ?? '127.0.0.1', apiKey: process.env.ANYSWARM_SANDBOX_API_KEY,
           timeoutSeconds: 4_080, commandTimeoutMs: 20_000,
           isolation: { disk: { bytes: 64 * 1024 ** 2, inodes: 8192 } },
         }),

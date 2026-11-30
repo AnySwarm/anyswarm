@@ -6,7 +6,7 @@ import { performance } from 'node:perf_hooks';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { ConnectionConfig, SandboxApiException, SandboxManager } from '@alibaba-group/opensandbox';
-import { createRuntime, createSandbox, ServiceRegistry } from '@luna-shi/murm';
+import { createRuntime, createSandbox, ServiceRegistry } from '@luna-shi/anyswarm';
 import { createMockSandboxProvider } from './mock-provider.js';
 import { checkLedger } from './check-ledger.js';
 

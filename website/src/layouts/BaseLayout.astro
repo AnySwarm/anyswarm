@@ -43,7 +43,7 @@ const switchHref = alternateHref(lang, currentSlug);
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     <script is:inline>
       (function () {
-        const stored = localStorage.getItem('murm:theme');
+        const stored = localStorage.getItem('anyswarm:theme');
         const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         const theme = stored || (prefersDark ? 'dark' : 'light');
         document.documentElement.dataset.theme = theme;
@@ -71,7 +71,7 @@ const switchHref = alternateHref(lang, currentSlug);
           btn.addEventListener('click', () => {
             const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
             document.documentElement.dataset.theme = next;
-            localStorage.setItem('murm:theme', next);
+            localStorage.setItem('anyswarm:theme', next);
           });
         });
 
@@ -79,7 +79,7 @@ const switchHref = alternateHref(lang, currentSlug);
           link.addEventListener('click', () => {
             const target = link.getAttribute('data-lang-switch');
             if (target === 'en' || target === 'zh') {
-              localStorage.setItem('murm:lang', target);
+              localStorage.setItem('anyswarm:lang', target);
             }
           });
         });

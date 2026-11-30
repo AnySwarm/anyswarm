@@ -21,7 +21,7 @@ def git(*args):
  assert result.returncode==0, 'git '+args[0]+': '+result.stderr[:300]
  return result.stdout.strip()
 def cli(service,operation,value,denied=False,request=None):
- path=root/'.murm-request.json'
+ path=root/'.anyswarm-request.json'
  path.write_text(json.dumps(value))
  result=run('swarm',service,operation,'--input',str(path),'--request-id',request or str(uuid.uuid4()))
  if denied:
@@ -116,8 +116,8 @@ else:
  elif id=='initial-test': (root/path).write_text("import assert from 'node:assert/strict';import { summarize } from './orders-lib.mjs';assert.deepEqual(summarize(''),{valid:[],totals:{},errors:[]});\\n")
  elif id in ['before','granted','revoked']:
   result['cli']=cli(service,'check_orders',{'jsonl':valid},denied=id!='granted')
-  token=os.environ['MURM_BRIDGE_TOKEN']
-  request=urllib.request.Request(os.environ['MURM_BRIDGE_URL'].rstrip('/')+'/call', method='POST',
+  token=os.environ['ANYSWARM_BRIDGE_TOKEN']
+  request=urllib.request.Request(os.environ['ANYSWARM_BRIDGE_URL'].rstrip('/')+'/call', method='POST',
     data=json.dumps({'service_id':service,'operation':'check_orders','operation_id':'direct-'+id,'payload':{'jsonl':valid}}).encode(),
     headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
   try:

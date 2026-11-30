@@ -17,9 +17,9 @@ The bounded local runner accepts at most 32 concurrent operations, three waves, 
 
 ## Real cluster tiers
 
-The 2- and 8-Sandbox workloads passed with native Pi and a controlled Responses endpoint on two worker VMs sharing one physical host. The 8-Sandbox workload sustained work for 15 minutes. A separate 2-Sandbox handoff used hosted Kimi K3. The combined live network partition and Lifecycle 404 case, Ingress failover, and per-component resource peaks still require validation. See the [measured results and cleanup evidence](https://github.com/LuNa-shi/murm/pull/279#issuecomment-7240453686).
+The 2- and 8-Sandbox workloads passed with native Pi and a controlled Responses endpoint on two worker VMs sharing one physical host. The 8-Sandbox workload sustained work for 15 minutes. A separate 2-Sandbox handoff used hosted Kimi K3. The combined live network partition and Lifecycle 404 case, Ingress failover, and per-component resource peaks still require validation. See the [measured results and cleanup evidence](https://github.com/LuNa-shi/anyswarm/pull/279#issuecomment-7240453686).
 
-Build normally, copy `manifest.example.json` to a private location, and replace every placeholder. Set `runtimePublicUrl` to `MURM_RUNTIME_PUBLIC_URL` from the Runtime Pod, which contains the `murm-runtime` Service's IPv4 address and port. Run from the pinned checkout, inside the Runtime's private network and writable persistent directory. The runner occupies the stable Runtime Service listener. The Service must keep its ClusterIP and route to this process, and the Sandbox policy permits that address on the exact callback port. Apply the [deployment profile](../../deploy/opensandbox-kubernetes/README.md) and record its inventory first.
+Build normally, copy `manifest.example.json` to a private location, and replace every placeholder. Set `runtimePublicUrl` to `ANYSWARM_RUNTIME_PUBLIC_URL` from the Runtime Pod, which contains the `anyswarm-runtime` Service's IPv4 address and port. Run from the pinned checkout, inside the Runtime's private network and writable persistent directory. The runner occupies the stable Runtime Service listener. The Service must keep its ClusterIP and route to this process, and the Sandbox policy permits that address on the exact callback port. Apply the [deployment profile](../../deploy/opensandbox-kubernetes/README.md) and record its inventory first.
 
 After the workload, the runner retries pending stops and close within the manifest's cleanup deadline while the receipts remain retryable. Core reuses the original stop and export state. The runner then checks the ledger, Lifecycle and Kubernetes resources independently within that deadline. A required export failure or unresolved resource stays visible in the report.
 
@@ -34,7 +34,7 @@ The first command invocation only validates parameters, calculates the minimum r
 Request explicit owner approval for that exact manifest hash, tier, cluster, time window and budget. The `authorization` object is excluded from the hash so approval can be attached without changing the reviewed workload. Record the approval reference, expiry, and hash. The owner must approve before an operator supplies the private API key and matching hash, then explicitly invokes `--execute`:
 
 ```sh
-# Set OPEN_SANDBOX_API_KEY and MURM_CLUSTER_EXECUTION_APPROVAL through the private environment.
+# Set OPEN_SANDBOX_API_KEY and ANYSWARM_CLUSTER_EXECUTION_APPROVAL through the private environment.
 node dist/benchmarks/kubernetes/capacity.js /secure/capacity-manifest.json --execute
 ```
 
@@ -68,17 +68,17 @@ For each authorized fault window, allocate a fresh durable Run on the pinned dep
 | Required export destination fails, then the closing Controller exits | Check the retained allocation owner, reason and actual expiry. Recover before expiry, retry from the original Run directory, verify file digests, and confirm deletion. |
 | Disk, Service, consumer or event backpressure | Record queue, memory and latency before, during and after the fault. Verify old event delivery is either replayed once by cursor or reported as a gap. Pending controls and resources remain visible through recovery. |
 
-The [approved Issue matrix](https://github.com/LuNa-shi/murm/issues/273) specifies the full evidence set. The [native recovery probe](../../test/core-runtime-recovery-real.test.ts) verifies Controller process loss and retained export with a real Worker and scripted Responses. Run it inside the Runtime Pod while the benchmark listener is idle. The Pod needs the pinned checkout, a private persistent output directory, and read access to Pods and BatchSandbox objects in the Sandbox namespace. The probe sends one input per Run and checks that recovery sends no additional model request.
+The [approved Issue matrix](https://github.com/LuNa-shi/anyswarm/issues/273) specifies the full evidence set. The [native recovery probe](../../test/core-runtime-recovery-real.test.ts) verifies Controller process loss and retained export with a real Worker and scripted Responses. Run it inside the Runtime Pod while the benchmark listener is idle. The Pod needs the pinned checkout, a private persistent output directory, and read access to Pods and BatchSandbox objects in the Sandbox namespace. The probe sends one input per Run and checks that recovery sends no additional model request.
 
 ```sh
-export MURM_CORE_RECOVERY_REAL_TEST=1 MURM_CORE_TEST_KUBERNETES=1
-export MURM_CORE_TEST_IMAGE="$MURM_WORKER_IMAGE"
-export MURM_CORE_TEST_LIFECYCLE_URL="${OPEN_SANDBOX_ENDPOINT%/}/v1"
-export MURM_CORE_TEST_API_KEY="$OPEN_SANDBOX_API_KEY"
-export MURM_CORE_TEST_ADVERTISE_HOST="$MURM_RUNTIME_SERVICE_HOST"
-export MURM_CORE_TEST_CALLBACK_PORT=3100
-export MURM_CORE_TEST_OUTPUT_DIR=/var/lib/murm/results/recovery
-export KUBECONFIG=/etc/murm/kubeconfig
+export ANYSWARM_CORE_RECOVERY_REAL_TEST=1 ANYSWARM_CORE_TEST_KUBERNETES=1
+export ANYSWARM_CORE_TEST_IMAGE="$ANYSWARM_WORKER_IMAGE"
+export ANYSWARM_CORE_TEST_LIFECYCLE_URL="${OPEN_SANDBOX_ENDPOINT%/}/v1"
+export ANYSWARM_CORE_TEST_API_KEY="$OPEN_SANDBOX_API_KEY"
+export ANYSWARM_CORE_TEST_ADVERTISE_HOST="$ANYSWARM_RUNTIME_SERVICE_HOST"
+export ANYSWARM_CORE_TEST_CALLBACK_PORT=3100
+export ANYSWARM_CORE_TEST_OUTPUT_DIR=/var/lib/anyswarm/results/recovery
+export KUBECONFIG=/etc/anyswarm/kubeconfig
 node --test --test-concurrency=1 dist/test/core-runtime-recovery-real.test.js
 ```
 

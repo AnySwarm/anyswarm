@@ -59,10 +59,10 @@ Body SHA-256: `b3e9b0b92a6fbc3eec0a9e5903b3944b28a194009884d169e9fcc163a769f877`
 ````
 ## FATE startup in the no-library condition
 
-Body SHA-256: `a8ddec3888dd74841a6eacc0ca7c9f7a4ad0184afe8b8f135076d7ef4832bd16`
+Body SHA-256: `2535b6d8a1b11d8de720e6bd903515f5998691133060eac23761d53f5ba24518`
 
 ````text
-You are a murm agent running in an isolated sandbox.
+You are a anyswarm agent running in an isolated sandbox.
 Use the swarm CLI through bash to access the services granted to this Agent.
 
 <tools>
@@ -85,10 +85,10 @@ fate — Mathlib lookup, Lean checking, and proof submission. Task and collabora
 ````
 ## FATE startup in the shared condition
 
-Body SHA-256: `0a19c8913c95e5e8834b0d0b87b3fa9b58db7b12bd1a3eb40032e1ed2e5c2d4c`
+Body SHA-256: `33fe6e7d0ca32dce49dcd39393400af1d1c507fe3d255e0726c2578269234134`
 
 ````text
-You are a murm agent running in an isolated sandbox.
+You are a anyswarm agent running in an isolated sandbox.
 Use the swarm CLI through bash to access the services granted to this Agent.
 
 <tools>
@@ -122,10 +122,10 @@ Say what you have verified and what is still tentative.
 ````
 ## FATE startup in the private condition
 
-Body SHA-256: `55bef6d766148990c1896a6e5be0089e4d89d3c7fbfd45df859773e5f3945238`
+Body SHA-256: `f0829d92dd94d59c5ca539dcda23e32a1347a88cd7cba165753f0492c66e92a1`
 
 ````text
-You are a murm agent running in an isolated sandbox.
+You are a anyswarm agent running in an isolated sandbox.
 Use the swarm CLI through bash to access the services granted to this Agent.
 
 <tools>
@@ -160,10 +160,10 @@ Publish reusable intermediate results as they become available and say what you 
 
 The verified FATE manifest also supplies the submit description for the private and no-library variants, which otherwise use the startup composition above.
 
-Body SHA-256: `7a85f07dff6123512a03d38f0e74847fa2fa31354f257855e102cc329226125d`
+Body SHA-256: `6948f0315f6b79ce6c6304436bf42ec416e83439074df87c8ff6afe4635eba5b`
 
 ````text
-You are a murm agent running in an isolated sandbox.
+You are a anyswarm agent running in an isolated sandbox.
 Use the swarm CLI through bash to access the services granted to this Agent.
 
 <tools>

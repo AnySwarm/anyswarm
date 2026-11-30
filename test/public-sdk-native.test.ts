@@ -79,13 +79,13 @@ async function scriptedResponses(t, executor: 'pi' | 'codex', mode: Scenario) {
 }
 
 test('a clean external project typechecks and runs the same public handoff on Pi, Codex and the existing HTTP Service', {
-  skip: process.env.MURM_SDK_NATIVE_REAL !== '1' && 'Requires the local OpenSandbox acceptance environment',
+  skip: process.env.ANYSWARM_SDK_NATIVE_REAL !== '1' && 'Requires the local OpenSandbox acceptance environment',
   timeout: 240_000,
 }, async t => {
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
   const evidence = await createNativeEvidenceDirectory('public-sdk');
-  const project = await mkdtemp(join(tmpdir(), 'murm-public-sdk-consumer-'));
+  const project = await mkdtemp(join(tmpdir(), 'anyswarm-public-sdk-consumer-'));
   t.after(() => rm(project, { recursive: true, force: true }));
   const root = resolve(import.meta.dirname, '../..');
   assert.ok(relative(root, await realpath(project)).startsWith('..'));
@@ -99,7 +99,7 @@ test('a clean external project typechecks and runs the same public handoff on Pi
   delete env.NODE_OPTIONS;
   await execute('npm', ['install', '--prefer-offline', '--ignore-scripts', '--no-audit', '--no-fund', packed.archive,
     `typescript@${typeScriptVersion}`, `@types/node@${nodeTypesVersion}`], { cwd: project, env, timeout: 90_000 });
-  const installed = join(project, 'node_modules/@luna-shi/murm');
+  const installed = join(project, 'node_modules/@luna-shi/anyswarm');
   assert.equal((await lstat(installed)).isSymbolicLink(), false);
   for (const name of ['handoff.ts', 'handoff-config.ts', 'messages.ts', 'tsconfig.handoff.json']) {
     await copyFile(join(installed, 'examples/messages', name), join(project, name));
@@ -117,7 +117,7 @@ test('a clean external project typechecks and runs the same public handoff on Pi
       if (mode === 'external') {
         const token = randomBytes(24).toString('hex');
         const child = fork(new URL('./fixtures/issue-236-message-server.js', import.meta.url), [], {
-          env: { MURM_TEST_MESSAGE_TOKEN: token }, stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+          env: { ANYSWARM_TEST_MESSAGE_TOKEN: token }, stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
         });
         scenario.after(() => child.kill());
         const [port] = await once(child, 'message', { signal: AbortSignal.timeout(5_000) });
@@ -143,15 +143,15 @@ process.stdout.write(JSON.stringify(result));
       const { stdout, stderr } = await execute(process.execPath, [entry], {
         cwd: source === 'installed' ? project : root, timeout: 95_000, env: {
         ...env,
-        MURM_SDK_IMAGE: image,
-        MURM_SDK_EXECUTOR: executor,
-        MURM_SDK_LIFECYCLE_URL: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-        MURM_SDK_ENDPOINT_HOST: process.env.MURM_CORE_TEST_ENDPOINT_HOST ?? '127.0.0.1',
-        MURM_SDK_LIFECYCLE_TOKEN: process.env.MURM_CORE_TEST_API_KEY,
-        MURM_SDK_ADVERTISE_HOST: process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1',
-        MURM_SDK_MODEL_URL: upstream.url, MURM_SDK_MODEL_ID: upstream.model, MURM_SDK_MODEL_TOKEN: '',
-        MURM_SDK_MODEL_PROVIDER: executor === 'pi' ? 'kimi_proxy' : 'openai',
-        MURM_SDK_OUTPUT: output, MURM_SDK_MESSAGE_URL: external?.url, MURM_SDK_MESSAGE_TOKEN: external?.token,
+        ANYSWARM_SDK_IMAGE: image,
+        ANYSWARM_SDK_EXECUTOR: executor,
+        ANYSWARM_SDK_LIFECYCLE_URL: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+        ANYSWARM_SDK_ENDPOINT_HOST: process.env.ANYSWARM_CORE_TEST_ENDPOINT_HOST ?? '127.0.0.1',
+        ANYSWARM_SDK_LIFECYCLE_TOKEN: process.env.ANYSWARM_CORE_TEST_API_KEY,
+        ANYSWARM_SDK_ADVERTISE_HOST: process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1',
+        ANYSWARM_SDK_MODEL_URL: upstream.url, ANYSWARM_SDK_MODEL_ID: upstream.model, ANYSWARM_SDK_MODEL_TOKEN: '',
+        ANYSWARM_SDK_MODEL_PROVIDER: executor === 'pi' ? 'kimi_proxy' : 'openai',
+        ANYSWARM_SDK_OUTPUT: output, ANYSWARM_SDK_MESSAGE_URL: external?.url, ANYSWARM_SDK_MESSAGE_TOKEN: external?.token,
       } });
       const { report, submissions, key } = JSON.parse(stdout);
       assert.equal(upstream.failure(), undefined);
@@ -210,7 +210,7 @@ process.stdout.write(JSON.stringify(result));
   await t.test('installed Codex rejects unsupported Context Fork authority before allocation', async () => {
     await writeFile(join(project, 'unsupported.mjs'), `
 import assert from 'node:assert/strict';
-import { createRuntime, createSandbox, getExecutorCapabilities, ServiceRegistry } from '@luna-shi/murm';
+import { createRuntime, createSandbox, getExecutorCapabilities, ServiceRegistry } from '@luna-shi/anyswarm';
 import { handoffConfig } from './build/handoff-config.js';
 const config = handoffConfig();
 assert.equal(getExecutorCapabilities(config.executor).contextFork, false);
@@ -225,9 +225,9 @@ await assert.rejects(createRuntime({ sandbox: createSandbox(config.sandbox), exe
 `);
     const output = join(evidence, 'unsupported');
     const { stdout: runtimeId } = await execute(process.execPath, ['unsupported.mjs'], { cwd: project, env: {
-      ...env, MURM_SDK_IMAGE: image, MURM_SDK_EXECUTOR: 'codex', MURM_SDK_OUTPUT: output,
-      MURM_SDK_MODEL_ID: 'gpt-5.4', MURM_SDK_MODEL_URL: 'http://127.0.0.1:1/v1/responses',
-      MURM_SDK_LIFECYCLE_URL: 'http://127.0.0.1:1/v1', MURM_SDK_MESSAGE_URL: '',
+      ...env, ANYSWARM_SDK_IMAGE: image, ANYSWARM_SDK_EXECUTOR: 'codex', ANYSWARM_SDK_OUTPUT: output,
+      ANYSWARM_SDK_MODEL_ID: 'gpt-5.4', ANYSWARM_SDK_MODEL_URL: 'http://127.0.0.1:1/v1/responses',
+      ANYSWARM_SDK_LIFECYCLE_URL: 'http://127.0.0.1:1/v1', ANYSWARM_SDK_MESSAGE_URL: '',
     } });
     assert.match(runtimeId, /^[a-f0-9-]+$/);
     await assert.rejects(readdir(output), { code: 'ENOENT' });

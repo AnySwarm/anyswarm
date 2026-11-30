@@ -9,7 +9,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import * as sourceSdk from '@luna-shi/murm';
+import * as sourceSdk from '@luna-shi/anyswarm';
 import sourcePeerMesh from '../examples/peermesh/project.js';
 import { preparePeerMeshFacilities } from '../examples/peermesh/harness/provision.js';
 import { httpClient } from '../src/harness/http.js';
@@ -22,19 +22,19 @@ const execute = promisify(execFile);
 // Same public built-in project consumed by SDK/RPC, with actual facilities,
 // native Worker/Pi and bounded local model responses. No external model access.
 test('PeerMesh HarnessSession directs native next-batch input and stops one member while its peer continues', {
-  skip: process.env.MURM_PEERMESH_SESSION_REAL_TEST !== '1', timeout: 420_000,
+  skip: process.env.ANYSWARM_PEERMESH_SESSION_REAL_TEST !== '1', timeout: 420_000,
 }, async t => {
-  const image = process.env.MURM_CORE_TEST_IMAGE; assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
-  const installed = process.env.MURM_TEST_PACKAGE_ARCHIVE ? await installNativeNotesExample() : undefined;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE; assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
+  const installed = process.env.ANYSWARM_TEST_PACKAGE_ARCHIVE ? await installNativeNotesExample() : undefined;
   if (installed) t.after(installed.close);
-  const sdk = installed ? createRequire(join(installed.directory, 'consumer.mjs'))('@luna-shi/murm') as typeof sourceSdk : sourceSdk;
-  const installedModule = installed && join(installed.directory, 'node_modules/@luna-shi/murm/dist/examples/peermesh/project.js');
+  const sdk = installed ? createRequire(join(installed.directory, 'consumer.mjs'))('@luna-shi/anyswarm') as typeof sourceSdk : sourceSdk;
+  const installedModule = installed && join(installed.directory, 'node_modules/@luna-shi/anyswarm/dist/examples/peermesh/project.js');
   const peerMesh: typeof sourcePeerMesh = installedModule ? (await import(pathToFileURL(installedModule).href)).default : sourcePeerMesh;
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   const directory = join(process.cwd(), 'experiments', `peermesh-session-${randomBytes(6).toString('hex')}`);
   const cwd = join(directory, 'project'); await mkdir(cwd, { recursive: true, mode: 0o700 });
   const git = (...args: string[]) => execute('git', ['-C', cwd, ...args], { timeout: 10_000 });
-  await git('init', '-b', 'main'); await git('config', 'user.name', 'Controlled acceptance'); await git('config', 'user.email', 'controlled@murm.invalid');
+  await git('init', '-b', 'main'); await git('config', 'user.name', 'Controlled acceptance'); await git('config', 'user.email', 'controlled@anyswarm.invalid');
   await writeFile(join(cwd, 'seed.txt'), 'H6_NATIVE_PROJECT_SEED\n'); await git('add', '.'); await git('commit', '-m', 'Native project seed');
   const stack = await createLocalPeerMeshStack({ directory: join(directory, 'facilities'), advertiseHost: host });
   let release!: () => void; const held = new Promise<void>(resolve => { release = resolve; });
@@ -70,8 +70,8 @@ test('PeerMesh HarnessSession directs native next-batch input and stops one memb
   try {
     const config = await stack.start(); deadline = Date.now() + 120_000;
     session = sdk.createHarnessSession(peerMesh, { outputRoot: join(directory, 'runs'), stopTimeoutMs: 90_000, configuration: {
-      ...config, image, executor: sdk.createPiExecutor({ version: process.env.MURM_CORE_TEST_PI_VERSION ?? '1.3.0' }), peerKeys: ['a', 'b'], durationMs: 120_000, closeTimeoutMs: 70_000,
-      sandbox: { lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', apiKey: process.env.MURM_CORE_TEST_API_KEY,
+      ...config, image, executor: sdk.createPiExecutor({ version: process.env.ANYSWARM_CORE_TEST_PI_VERSION ?? '1.3.0' }), peerKeys: ['a', 'b'], durationMs: 120_000, closeTimeoutMs: 70_000,
+      sandbox: { lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY,
         resourceLimits: { cpu: '1', memory: '1Gi' }, commandTimeoutMs: 20_000, isolation: { network: 'api' } },
       connection: { advertiseHost: host, modelGateway: { maxOutputTokens: 128, requestTimeoutMs: 60_000 } },
       models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: `http://127.0.0.1:${(upstream.address() as any).port}/v1/responses`, headers: {} } } },
@@ -85,7 +85,7 @@ test('PeerMesh HarnessSession directs native next-batch input and stops one memb
     const state = await session.getState(); runtimeId = (state.business as any).runtimeId;
     const peers = (state.business as any).detail.peers; assert.equal(peers.length, 2);
     const a = peers.find((peer: any) => peer.key === 'a').agentId, b = peers.find((peer: any) => peer.key === 'b').agentId;
-    assert.equal((await session.agents.getState(a)).executor.version, process.env.MURM_CORE_TEST_PI_VERSION ?? '1.3.0');
+    assert.equal((await session.agents.getState(a)).executor.version, process.env.ANYSWARM_CORE_TEST_PI_VERSION ?? '1.3.0');
     const input = { recipient: 'a', input: 'H6_TARGETED_USER_A' };
     const receipt = await session.input(input, { requestId: 'h6-user-a' }); assert.equal(receipt.status, 'accepted'); assert.equal((receipt.result as any).state, 'queued');
     assert.deepEqual(await session.input(input, { requestId: 'h6-user-a' }), receipt);

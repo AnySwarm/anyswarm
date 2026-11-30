@@ -1,13 +1,13 @@
 import { once } from 'node:events';
-import { createRuntime, createSandbox, recoverRuntime, ServiceRegistry, type CreateRuntimeOptions } from '@luna-shi/murm';
+import { createRuntime, createSandbox, recoverRuntime, ServiceRegistry, type CreateRuntimeOptions } from '@luna-shi/anyswarm';
 import { finishCleanup } from '../../benchmarks/kubernetes/cleanup.js';
 
 const [mode, outputDir, configuration, runDirectory] = process.argv.slice(2);
 const { image, callbackHost, callbackPort, modelPort, deploymentId, kubernetes } = JSON.parse(configuration);
 const options: CreateRuntimeOptions = {
   sandbox: createSandbox({
-    endpoint: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-    apiKey: process.env.MURM_CORE_TEST_API_KEY, timeoutSeconds: 300,
+    endpoint: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+    apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY, timeoutSeconds: 300,
     ...(kubernetes ? { egressMode: 'dns+nft' } : {}),
     resourceRequests: { cpu: '1', memory: '1Gi' }, resourceLimits: { cpu: '1', memory: '1Gi' },
   }),

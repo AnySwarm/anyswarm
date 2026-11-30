@@ -1,41 +1,41 @@
 ---
 title: Sandbox 隔离沙箱
-description: 了解 murm 如何通过 OpenSandbox（本机、远程或 Kubernetes）与自定义 Sandbox Provider 隔离每个 Agent，以及 createSandbox() 配置和旧版本迁移说明。
+description: 了解 AnySwarm 如何通过 OpenSandbox（本机、远程或 Kubernetes）与自定义 Sandbox Provider 隔离每个 Agent，以及 createSandbox() 配置和旧版本迁移说明。
 section: 核心构件
 order: 3
 ---
 
-在 `murm` 中，每个 Agent 都运行在独立的 **OpenSandbox** 沙箱里，拥有彼此隔离的 `/workspace/project` 工作区。容器内的 Worker 监督进程负责拉起并托管 Pi、Codex 或镜像内自定义执行器，校验进出沙箱的文件传输，并在确认执行停止后归档会话与导出成果。
+在 `anyswarm` 中，每个 Agent 都运行在独立的 **OpenSandbox** 沙箱里，拥有彼此隔离的 `/workspace/project` 工作区。容器内的 Worker 监督进程负责拉起并托管 Pi、Codex 或镜像内自定义执行器，校验进出沙箱的文件传输，并在确认执行停止后归档会话与导出成果。
 
 ## 1. 本机运行
 
 ```bash
-murm setup --mode local
-murm doctor --smoke
+anyswarm setup --mode local
+anyswarm doctor --smoke
 ```
 
-setup 准备固定的 OpenSandbox 1.2.1 组件与兼容 Worker 镜像，随后保存连接。setup 复用兼容的缓存 Worker，按安装包配方构建缺失或不兼容的默认镜像，并拉取缺失的显式配置镜像。Worker 握手版本为 `murm-core-v2`，旧镜像会收到明确的版本不匹配错误。
+setup 准备固定的 OpenSandbox 1.2.1 组件与兼容 Worker 镜像，随后保存连接。setup 复用兼容的缓存 Worker，按安装包配方构建缺失或不兼容的默认镜像，并拉取缺失的显式配置镜像。Worker 握手版本为 `anyswarm-core-v2`，旧镜像会收到明确的版本不匹配错误。
 
 ## 2. 连接已有 OpenSandbox 服务
 
 ```bash
 export OPEN_SANDBOX_API_KEY='<管理员提供的密钥>'
-murm setup --mode existing \
+anyswarm setup --mode existing \
   --endpoint https://sandbox.example.net \
-  --public-url https://runtime.example.net/murm
-murm doctor --smoke
+  --public-url https://runtime.example.net/anyswarm
+anyswarm doctor --smoke
 ```
 
-`--mode existing` 会先校验管理端 API 密钥，再保存远程连接配置（写入仅当前用户可读写的本地配置文件），不会提前启动容器。随后运行 `murm doctor --smoke`，会创建一个临时沙箱并走完完整清理流程，依次验证「宿主机访问 Worker → 沙箱回连 Runtime → 文件导出 → 沙箱销毁」整条链路。
+`--mode existing` 会先校验管理端 API 密钥，再保存远程连接配置（写入仅当前用户可读写的本地配置文件），不会提前启动容器。随后运行 `anyswarm doctor --smoke`，会创建一个临时沙箱并走完完整清理流程，依次验证「宿主机访问 Worker → 沙箱回连 Runtime → 文件导出 → 沙箱销毁」整条链路。
 
-在远程模式下，Worker 镜像由服务端管理员预置，运行 `murm` 的控制端只需具备 Node.js 环境和网络连通性。跨不可信网络传输凭据时，请务必启用 TLS（HTTPS）或走可信私网。
+在远程模式下，Worker 镜像由服务端管理员预置，运行 `anyswarm` 的控制端只需具备 Node.js 环境和网络连通性。跨不可信网络传输凭据时，请务必启用 TLS（HTTPS）或走可信私网。
 
 ## 3. 在 SDK 中配置 `createSandbox()`
 
 ```ts
-import { createSandbox } from '@luna-shi/murm';
+import { createSandbox } from '@luna-shi/anyswarm';
 
-// 直接复用 murm setup 保存的连接配置（推荐）
+// 直接复用 anyswarm setup 保存的连接配置（推荐）
 const sandbox = createSandbox();
 
 // 或显式指定远程服务与资源限额
@@ -47,9 +47,9 @@ const remote = createSandbox({
 });
 ```
 
-连接配置的生效优先级从高到低为：**SDK/CLI 显式传参 > 环境变量 > `murm setup` 保存的本地配置 > 本地默认值**。`createSandbox()` 只负责校验并冻结配置，不会立即创建容器；直到调用 `runtime.spawn()` 时才会实际分配沙箱。
+连接配置的生效优先级从高到低为：**SDK/CLI 显式传参 > 环境变量 > `anyswarm setup` 保存的本地配置 > 本地默认值**。`createSandbox()` 只负责校验并冻结配置，不会立即创建容器；直到调用 `runtime.spawn()` 时才会实际分配沙箱。
 
-如果沙箱运行在远程主机或反向代理之后，可在 `createRuntime()` 中通过 `connection: { publicUrl: 'https://runtime.example.net/murm' }` 声明一个沙箱可访问的统一回调地址（反向代理的路径前缀会自动保留；高级场景可配合 `bindHost` 和 `bindPort` 固定监听端口）。运行 `murm doctor` 可查看当前生效的回调地址；若沙箱无法回连 Runtime，`--smoke` 探测会明确提示排查回调地址、监听端口和代理路由。同时，OpenSandbox 服务端也需向外发布控制端可达的 endpoint 及所需请求头。
+如果沙箱运行在远程主机或反向代理之后，可在 `createRuntime()` 中通过 `connection: { publicUrl: 'https://runtime.example.net/anyswarm' }` 声明一个沙箱可访问的统一回调地址（反向代理的路径前缀会自动保留；高级场景可配合 `bindHost` 和 `bindPort` 固定监听端口）。运行 `anyswarm doctor` 可查看当前生效的回调地址；若沙箱无法回连 Runtime，`--smoke` 探测会明确提示排查回调地址、监听端口和代理路由。同时，OpenSandbox 服务端也需向外发布控制端可达的 endpoint 及所需请求头。
 
 ## 4. 资源与旧配置迁移
 
@@ -75,7 +75,7 @@ const remote = createSandbox({
 
 - **`workerImageFor(executor)`**：返回与所选执行器匹配的精简单执行器镜像。
 - **`DEFAULT_WORKER_IMAGE`**：内置 Pi 与 Codex 的通用组合镜像。
-- 如果某个角色需要额外工具链（例如 Lean 4、Rust 或自定义编译器），可基于官方镜像扩展并在对应 [Agent Profile](agents.md) 中指定 `Profile.image`（注意保持 SDK 版本、Worker 协议 `murm-core-v2` 与执行器版本兼容）。
+- 如果某个角色需要额外工具链（例如 Lean 4、Rust 或自定义编译器），可基于官方镜像扩展并在对应 [Agent Profile](agents.md) 中指定 `Profile.image`（注意保持 SDK 版本、Worker 协议 `anyswarm-core-v2` 与执行器版本兼容）。
 - 如需接入自建沙箱平台，可通过 `createSandbox({ provider, timeoutSeconds })` 实现公开的 `SandboxProvider` 接口。具体部署清单与组件版本锁定见[部署指南](../../deploy/README.md)。
 
 ## 6. Kubernetes 部署

@@ -19,7 +19,7 @@ const { verifyOrders } = await import(oracleUrl.href) as {
 };
 
 test('the independent orders oracle rejects the initial project and a wrong total', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-orders-oracle-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-orders-oracle-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
 
   const entry = join(directory, 'orders.mjs');
@@ -69,7 +69,7 @@ test('the independent orders oracle rejects the initial project and a wrong tota
 });
 
 test('offline verification requires the closed Git identities before starting Docker', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-orders-closed-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-orders-closed-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const report = join(directory, 'report.json');
   const candidate = join(directory, 'candidate.json');

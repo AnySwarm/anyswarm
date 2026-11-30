@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const cli = fileURLToPath(new URL('../scripts/murm.js', import.meta.url));
+const cli = fileURLToPath(new URL('../scripts/anyswarm.js', import.meta.url));
 const setup = fileURLToPath(new URL('../../scripts/setup', import.meta.url));
 const installer = fileURLToPath(new URL('../../website/public/install.sh', import.meta.url));
 
@@ -32,10 +32,10 @@ test('the homepage install command reports 404 without executing the response', 
   await once(server, 'listening');
   t.after(() => server.close());
   const { port } = server.address() as { port: number };
-  const directory = await mkdtemp(join(tmpdir(), 'murm-download-404-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-download-404-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const localCommand = command.replace(
-    'https://luna-shi.github.io/murm/install.sh', `http://127.0.0.1:${port}/install.sh`,
+    'https://luna-shi.github.io/anyswarm/install.sh', `http://127.0.0.1:${port}/install.sh`,
   );
   const options = { env: { ...process.env, TMPDIR: directory }, timeout: 5_000 };
   const run = promisify(execFile);
@@ -54,7 +54,7 @@ test('the homepage install command reports 404 without executing the response', 
 
 test('the public installer rejects an old Node before calling npm', async t => {
   if (!await readFile(installer).catch(() => false)) return t.skip('The website is outside the installed package.');
-  const directory = await mkdtemp(join(tmpdir(), 'murm-install-node-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-install-node-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   await writeFile(join(directory, 'node'), '#!/bin/sh\nexit 1\n', { mode: 0o700 });
   await writeFile(join(directory, 'npm'), '#!/bin/sh\necho "npm was called"\n', { mode: 0o700 });
@@ -66,11 +66,11 @@ test('the public installer rejects an old Node before calling npm', async t => {
 
 test('the public installer uses a user prefix when the npm global prefix cannot be written', async t => {
   if (!await readFile(installer).catch(() => false)) return t.skip('The website is outside the installed package.');
-  const directory = await mkdtemp(join(tmpdir(), 'murm-install-prefix-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-install-prefix-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   await symlink(process.execPath, join(directory, 'node'));
   const prefix = join(directory, '.local');
-  const modules = join(prefix, 'lib/node_modules/@luna-shi/murm');
+  const modules = join(prefix, 'lib/node_modules/@luna-shi/anyswarm');
   await mkdir(modules, { recursive: true });
   await writeFile(join(modules, 'package.json'), '{"version":"0.2.0"}');
   await writeFile(join(directory, 'npm'), `#!/bin/sh
@@ -87,17 +87,17 @@ esac
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.stdout.trim().split('\n'), [
     'install', '--global', '--prefix', prefix, '--ignore-scripts', '--allow-remote=root',
-    'https://github.com/LuNa-shi/murm/releases/latest/download/luna-shi-murm.tgz',
-    `Installed murm 0.2.0 at ${prefix}/bin/murm`,
+    'https://github.com/LuNa-shi/anyswarm/releases/latest/download/luna-shi-anyswarm.tgz',
+    `Installed AnySwarm 0.2.0 at ${prefix}/bin/anyswarm`,
     `Package root: ${modules}`,
-    'Install source: https://github.com/LuNa-shi/murm/releases/latest/download/luna-shi-murm.tgz',
+    'Install source: https://github.com/LuNa-shi/anyswarm/releases/latest/download/luna-shi-anyswarm.tgz',
   ]);
   assert.match(result.stderr, /export PATH="\$HOME\/\.local\/bin:\$PATH"/);
 });
 
 test('the public installer prints a copyable PATH command for a writable custom prefix', async t => {
   if (!await readFile(installer).catch(() => false)) return t.skip('The website is outside the installed package.');
-  const directory = await mkdtemp(join(tmpdir(), 'murm-install-path-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-install-path-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   await symlink(process.execPath, join(directory, 'node'));
   await writeFile(join(directory, 'npm'), `#!/bin/sh
@@ -108,7 +108,7 @@ case "$1" in
 esac
 `, { mode: 0o700 });
   const prefix = join(directory, "team's tools");
-  const modules = join(prefix, 'lib/node_modules/@luna-shi/murm');
+  const modules = join(prefix, 'lib/node_modules/@luna-shi/anyswarm');
   await mkdir(modules, { recursive: true });
   await writeFile(join(modules, 'package.json'), '{"version":"0.2.1"}');
   const env = { ...process.env, HOME: directory, TEST_PREFIX: prefix,
@@ -118,7 +118,7 @@ esac
   const result = spawnSync('/bin/sh', [installer, '--archive', archive], { env, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.stdout.trim().split('\n'), [
-    `Installed murm 0.2.1 at ${prefix}/bin/murm`, `Package root: ${modules}`, `Install source: ${archive}`,
+    `Installed AnySwarm 0.2.1 at ${prefix}/bin/anyswarm`, `Package root: ${modules}`, `Install source: ${archive}`,
     'Archive SHA-256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
   ]);
   const pathCommand = result.stderr.split('\n').find(line => line.trim().startsWith('export PATH='));
@@ -130,10 +130,10 @@ esac
 
 test('the host bin and checkout entry advertise the same setup command', async () => {
   const manifest = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
-  assert.equal(manifest.bin.murm, 'dist/scripts/murm.js');
+  assert.equal(manifest.bin.anyswarm, 'dist/scripts/anyswarm.js');
   assert.equal(manifest.bin.swarm, 'dist/scripts/swarm.js');
   const result = execFileSync(process.execPath, [cli, 'setup', '--help'], { encoding: 'utf8' });
-  assert.equal(result.trim().split('\n')[0], 'Usage: murm setup [--mode existing|local] [--endpoint <url>] [--public-url <url>] [--config <module>]');
+  assert.equal(result.trim().split('\n')[0], 'Usage: anyswarm setup [--mode existing|local] [--endpoint <url>] [--public-url <url>] [--config <module>]');
   assert.match(result, /reuse a configured or saved connection/);
   assert.match(result, /doctor --smoke/);
   assert.equal(execFileSync(setup, ['--help'], { encoding: 'utf8' }), result);
@@ -144,35 +144,35 @@ test('setup rejects project options at both entry points', () => {
   for (const [exe, run] of [[process.execPath, [cli, 'setup', ...args]], [setup, args]]) {
     const result = spawnSync(exe, run, { encoding: 'utf8' });
     assert.equal(result.status, 2);
-    assert.match(result.stderr, /Usage: murm setup/);
+    assert.match(result.stderr, /Usage: anyswarm setup/);
   }
 });
 
-test('bare murm executes the current project entry in interactive mode', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-interactive-'));
+test('bare anyswarm executes the current project entry in interactive mode', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-interactive-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   await writeFile(join(directory, 'package.json'), '{"type":"module"}');
   await writeFile(join(directory, 'config.js'), 'export default {};');
   await writeFile(join(directory, 'main.js'), 'console.log(JSON.stringify(process.argv.slice(2)));');
   const absent = spawnSync(process.execPath, [cli], { cwd: directory, encoding: 'utf8' });
   assert.equal(absent.status, 1);
-  assert.match(absent.stderr, /murm init/);
-  await mkdir(join(directory, '.murm'));
-  await writeFile(join(directory, '.murm/installed.json'), '{}');
+  assert.match(absent.stderr, /anyswarm init/);
+  await mkdir(join(directory, '.anyswarm'));
+  await writeFile(join(directory, '.anyswarm/installed.json'), '{}');
   const active = spawnSync(process.execPath, [cli], { cwd: directory, encoding: 'utf8' });
   assert.equal(active.status, 0, active.stderr);
   assert.deepEqual(JSON.parse(active.stdout), [join(directory, 'config.js'), '--interactive']);
 });
 
-test('murm rejects an invalid argument before loading developer configuration', () => {
+test('anyswarm rejects an invalid argument before loading developer configuration', () => {
   const result = spawnSync(process.execPath, [cli, 'doctor', '--config', '/does-not-exist', '--unknown'], { encoding: 'utf8' });
   assert.equal(result.status, 2);
-  assert.match(result.stderr, /Usage: murm doctor/);
+  assert.match(result.stderr, /Usage: anyswarm doctor/);
 });
 
 
 test('doctor rejects invalid editable Runtime settings before infrastructure work', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-doctor-config-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-doctor-config-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const sandbox = {
     lifecycleBaseUrl: 'http://127.0.0.1:1/v1',
@@ -198,7 +198,7 @@ test('doctor rejects invalid editable Runtime settings before infrastructure wor
 });
 
 test('doctor classifies invalid active model routes before allocation', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-doctor-model-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-doctor-model-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const filename = join(directory, 'config.mjs');
   await writeFile(filename, `export default {
@@ -230,8 +230,8 @@ test('doctor uses the shared lifecycle environment and requires an authenticated
   t.after(() => server.close());
   const address = server.address() as { port: number };
   const { stdout } = await promisify(execFile)(process.execPath, [cli, 'doctor'], {
-    env: { PATH: '/does-not-exist', MURM_LIFECYCLE_URL: `http://127.0.0.1:${address.port}/v1`,
-      MURM_LIFECYCLE_TOKEN: 'doctor-test-key', MURM_RUNTIME_PUBLIC_URL: 'https://runtime.example.test:8443/private-route' },
+    env: { PATH: '/does-not-exist', ANYSWARM_LIFECYCLE_URL: `http://127.0.0.1:${address.port}/v1`,
+      ANYSWARM_LIFECYCLE_TOKEN: 'doctor-test-key', ANYSWARM_RUNTIME_PUBLIC_URL: 'https://runtime.example.test:8443/private-route' },
   });
   const report = JSON.parse(stdout);
   assert.equal(report.infrastructure, 'preflight-passed');
@@ -242,7 +242,7 @@ test('doctor uses the shared lifecycle environment and requires an authenticated
 });
 
 test('doctor smoke preserves the rejected startup operation and its private evidence after cleanup', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-doctor-worker-denied-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-doctor-worker-denied-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   let rejected = false;
   const lifecycle = createServer((request, response) => {
@@ -262,8 +262,8 @@ test('doctor smoke preserves the rejected startup operation and its private evid
   const { port } = lifecycle.address() as { port: number };
   await promisify(execFile)(process.execPath, [cli, 'doctor', '--smoke'], {
     env: {
-      HOME: directory, TMPDIR: directory, MURM_LIFECYCLE_URL: `http://127.0.0.1:${port}/v1`,
-      MURM_LIFECYCLE_TOKEN: 'test-lifecycle-key', MURM_ADVERTISE_HOST: '172.17.0.1',
+      HOME: directory, TMPDIR: directory, ANYSWARM_LIFECYCLE_URL: `http://127.0.0.1:${port}/v1`,
+      ANYSWARM_LIFECYCLE_TOKEN: 'test-lifecycle-key', ANYSWARM_ADVERTISE_HOST: '172.17.0.1',
     },
     timeout: 15_000,
   }).then(() => assert.fail('the smoke probe unexpectedly succeeded'), async error => {
@@ -283,7 +283,7 @@ test('doctor smoke preserves the rejected startup operation and its private evid
 });
 
 test('configured doctor preserves shell values while loading an adjacent environment', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-doctor-env-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-doctor-env-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const server = createServer((request, response) => {
     const ready = request.headers['open-sandbox-api-key'] === 'shell-test-key';
@@ -295,7 +295,7 @@ test('configured doctor preserves shell values while loading an adjacent environ
   t.after(() => server.close());
   const address = server.address() as { port: number };
   await writeFile(join(directory, '.env'),
-    `TEST_CONFIG_URL=http://127.0.0.1:${address.port}/v1\nMURM_LIFECYCLE_TOKEN=file-test-credential\n`);
+    `TEST_CONFIG_URL=http://127.0.0.1:${address.port}/v1\nANYSWARM_LIFECYCLE_TOKEN=file-test-credential\n`);
   const filename = join(directory, 'config.mjs');
   await writeFile(filename, `export default {
     image: 'unused', sandbox: { lifecycleBaseUrl: process.env.TEST_CONFIG_URL },
@@ -305,7 +305,7 @@ test('configured doctor preserves shell values while loading an adjacent environ
     },
   };`);
   const { stdout } = await promisify(execFile)(process.execPath, [cli, 'doctor', '--config', filename], {
-    env: { PATH: '/does-not-exist', MURM_LIFECYCLE_URL: 'http://127.0.0.1:1/v1', MURM_LIFECYCLE_TOKEN: 'shell-test-key' },
+    env: { PATH: '/does-not-exist', ANYSWARM_LIFECYCLE_URL: 'http://127.0.0.1:1/v1', ANYSWARM_LIFECYCLE_TOKEN: 'shell-test-key' },
   });
   const report = JSON.parse(stdout);
   assert.equal(report.mode, 'existing');
@@ -316,7 +316,7 @@ test('configured doctor preserves shell values while loading an adjacent environ
 });
 
 test('local setup preserves a port conflict without sending it a lifecycle key', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-setup-port-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-setup-port-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   await writeFile(join(directory, 'docker'), `#!/bin/sh
 case "$1" in
@@ -335,7 +335,7 @@ esac
   const url = `http://127.0.0.1:${address.port}`;
   await assert.rejects(promisify(execFile)(process.execPath, [cli, 'setup', '--mode', 'local'], {
     env: { ...process.env, PATH: `${directory}:${process.env.PATH}`,
-      DOCKER_CONTEXT: 'test', MURM_LIFECYCLE_URL: `${url}/v1`, MURM_LIFECYCLE_TOKEN: 'local-test-credential' },
+      DOCKER_CONTEXT: 'test', ANYSWARM_LIFECYCLE_URL: `${url}/v1`, ANYSWARM_LIFECYCLE_TOKEN: 'local-test-credential' },
   }), error => {
     const { stdout, code } = error as { stdout: string; code: number };
     assert.equal(code, 1);
@@ -350,7 +350,7 @@ esac
 });
 
 test('local setup names the OpenSandbox dependency that Docker cannot pull', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-setup-pull-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-setup-pull-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   await writeFile(join(directory, 'docker'), `#!/bin/sh
 case "$1" in
@@ -369,7 +369,7 @@ esac
   await new Promise<void>(resolve => listener.close(() => resolve()));
   await assert.rejects(promisify(execFile)(process.execPath, [cli, 'setup', '--mode', 'local'], {
     env: { PATH: `${directory}:${process.env.PATH}`, HOME: directory, DOCKER_CONTEXT: 'test',
-      MURM_LIFECYCLE_URL: `http://127.0.0.1:${port}/v1`, MURM_LIFECYCLE_TOKEN: 'local-test-credential' },
+      ANYSWARM_LIFECYCLE_URL: `http://127.0.0.1:${port}/v1`, ANYSWARM_LIFECYCLE_TOKEN: 'local-test-credential' },
   }), error => {
     const { stdout, stderr, code } = error as { stdout: string; stderr: string; code: number };
     assert.equal(code, 1);
@@ -384,7 +384,7 @@ esac
 });
 
 test('local setup builds missing or stale built-in Workers and diagnoses an explicit pull', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-setup-worker-build-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-setup-worker-build-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const commands = join(directory, 'docker-commands');
   await writeFile(join(directory, 'docker'), `#!/bin/sh
@@ -393,11 +393,11 @@ case "$1" in
   context) printf '[{"Endpoints":{"docker":{"Host":"unix:///dev/null"}}}]';;
   info) printf '{"OSType":"linux","SecurityOptions":[]}';;
   network) printf '[]';;
-  inspect) printf '[{"Id":"provider","Image":"server","State":{"Running":true},"Config":{"Labels":{"org.murm.setup.profile":"murm-local-linux-sdk-v3"}}}]';;
+  inspect) printf '[{"Id":"provider","Image":"server","State":{"Running":true},"Config":{"Labels":{"org.anyswarm.setup.profile":"anyswarm-local-linux-sdk-v3"}}}]';;
   image)
     if [ "$3" != -- ]; then printf 'execd'; exit 0; fi
     if [ "$TEST_STALE_WORKER" = 1 ]; then
-      printf '[{"Id":"sha256:1111111111111111111111111111111111111111111111111111111111111111","Config":{"Labels":{"org.murm.opensandbox.worker-protocol":"murm-core-v1"}}}]'
+      printf '[{"Id":"sha256:1111111111111111111111111111111111111111111111111111111111111111","Config":{"Labels":{"org.anyswarm.opensandbox.worker-protocol":"anyswarm-core-v1"}}}]'
       exit 0
     fi
     echo 'No such image' >&2; exit 1;;
@@ -428,8 +428,8 @@ esac
       await assert.rejects(promisify(execFile)(process.execPath, [cli, 'setup', '--mode', 'local'], {
         env: { PATH: `${directory}:${process.env.PATH}`, HOME: directory, DOCKER_CONTEXT: 'test',
           TEST_DOCKER_COMMANDS: commands, TEST_STALE_WORKER: stale, TEST_REGISTRY_ERROR: registryError,
-          MURM_WORKER_IMAGE: registryError ? explicit : undefined,
-          MURM_LIFECYCLE_URL: `http://127.0.0.1:${port}/v1`, MURM_LIFECYCLE_TOKEN: 'local-test-key' },
+          ANYSWARM_WORKER_IMAGE: registryError ? explicit : undefined,
+          ANYSWARM_LIFECYCLE_URL: `http://127.0.0.1:${port}/v1`, ANYSWARM_LIFECYCLE_TOKEN: 'local-test-key' },
       }), error => {
         const { stdout, stderr, code } = error as { stdout: string; stderr: string; code: number };
         assert.equal(code, 1);
@@ -449,7 +449,7 @@ esac
 });
 
 test('existing setup saves a reusable private connection without Docker or allocating a Sandbox', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-existing-connection-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-existing-connection-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const methods: string[] = [];
   const server = createServer((request, response) => {
@@ -472,7 +472,7 @@ test('existing setup saves a reusable private connection without Docker or alloc
   assert.equal(report.smoke, undefined);
   assert.ok(methods.every(method => method === 'GET'));
   assert.doesNotMatch(stdout, /saved-test-key/);
-  const filename = join(directory, '.config/murm/opensandbox.json');
+  const filename = join(directory, '.config/anyswarm/opensandbox.json');
   const saved = JSON.parse(await readFile(filename, 'utf8'));
   assert.equal(saved.endpoint, `http://127.0.0.1:${port}/v1`);
   assert.equal(saved.publicUrl, 'https://runtime.example.test/team');

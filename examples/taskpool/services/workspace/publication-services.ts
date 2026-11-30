@@ -1,17 +1,17 @@
 import { createHash } from 'node:crypto';
-import { completeFileTreeDigest, decodeFileTree } from '@luna-shi/murm';
+import { completeFileTreeDigest, decodeFileTree } from '@luna-shi/anyswarm';
 import { taskPoolCoordinationPermissions } from '../mission/coordination-permissions.js';
 import { createWorkspaceMergeService } from './workspace-merge.js';
 import { MISSION_WORKSPACE_READS } from './workspace-public-reads.js';
 import { prepareWorkspaceCheckSource } from '../judge/workspace-check-source.js';
 import { agentCheckResult } from '../judge/check-result.js';
 import { ExecutionWorkspace, isPublishedProjectPath, WorkspaceRequestMismatchError } from './execution-workspace.js';
-import { MurmError } from '../../errors.js';
+import { AnySwarmError } from '../../errors.js';
 import { makeEnvelope, stableStringify } from '../../persistence/envelope.js';
 import { inputFingerprint, executionEnvelope } from '../../harness/prepare-inputs.js';
 import { listTools } from '../service-catalog.js';
 
-const fail = (code: any, message: any) => { throw new MurmError(code, message); };
+const fail = (code: any, message: any) => { throw new AnySwarmError(code, message); };
 const publicationRequestId = (runtimeId: any, agentId: any, requestId: any) =>
   `taskpool:publication:${inputFingerprint([runtimeId,agentId,requestId])}`;
 const text: any = { type:'string', minLength:1, maxLength:4000 };

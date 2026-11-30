@@ -15,7 +15,7 @@ Build the checkout once and prepare the common infrastructure described in
 [Quickstart](../../docs/en/quickstart.md). From this example directory:
 
 ```sh
-node ../../dist/scripts/murm.js --harness messages \
+node ../../dist/scripts/anyswarm.js --harness messages \
   --cwd /absolute/path/to/project \
   --prompt 'Inspect this project and explain how to verify it'
 ```
@@ -24,13 +24,13 @@ With the current candidate package installed, the same entry is:
 
 ```sh
 cd my-project
-murm --harness messages --prompt 'Inspect this project and explain how to verify it'
+anyswarm --harness messages --prompt 'Inspect this project and explain how to verify it'
 ```
 
-Set `MURM_MODEL_URL`, optional `MURM_MODEL_TOKEN`, `MURM_MODEL_PROVIDER` and
-`MURM_MODEL_ID`, plus the Sandbox/Worker connection when using non-default
+Set `ANYSWARM_MODEL_URL`, optional `ANYSWARM_MODEL_TOKEN`, `ANYSWARM_MODEL_PROVIDER` and
+`ANYSWARM_MODEL_ID`, plus the Sandbox/Worker connection when using non-default
 infrastructure. Pi defaults to `openai/gpt-5.4`. Select Codex with
-`MURM_EXECUTOR=codex` and its model configuration. `--config` can provide a trusted
+`ANYSWARM_EXECUTOR=codex` and its model configuration. `--config` can provide a trusted
 JavaScript configuration module. The common host stores output outside the input
 directory and returns its report path; `--output-dir` chooses another location.
 
@@ -40,7 +40,7 @@ directory and returns its report path; `--output-dir` chooses another location.
 `createMessageService`. The default adapter stores messages in the host process:
 
 ```ts
-import { ServiceRegistry } from '@luna-shi/murm';
+import { ServiceRegistry } from '@luna-shi/anyswarm';
 import { createMessageService } from './messages.js';
 
 const services = new ServiceRegistry();
@@ -65,7 +65,7 @@ container to configure.
 ## Connect an existing HTTP Service
 
 Register `createMessageService({ url, token })`, or set
-`MURM_SDK_MESSAGE_URL` and `MURM_SDK_MESSAGE_TOKEN` for this runner. The remote
+`ANYSWARM_SDK_MESSAGE_URL` and `ANYSWARM_SDK_MESSAGE_TOKEN` for this runner. The remote
 application must already implement HTTP JSON v2. The adapter sends
 `POST /v2/put` and `POST /v2/get` relative to the configured URL with
 `{ input, envelope, caller }`, and expects `{ ok: true, result }` on success.
@@ -81,7 +81,7 @@ The external Service remains running after the Harness closes.
 [`handoff.ts`](handoff.ts) is a separate fixed-payload diagnostic, invoked from
 the checkout root with `node dist/examples/messages/handoff.js`. It seeds a
 value in the writer's files, then compares the reader's exported `received.txt`
-byte for byte. Its report goes under `handoff-runs/` unless `MURM_SDK_OUTPUT`
+byte for byte. Its report goes under `handoff-runs/` unless `ANYSWARM_SDK_OUTPUT`
 overrides it. The common project runner has its own input and report handling.
 
 The host subscribes to Runtime events before sending work. Service call evidence,

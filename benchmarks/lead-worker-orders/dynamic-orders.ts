@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { DynamicDeploymentRequest, DynamicLeadWorkerOptions } from '../../examples/lead-worker/harness/dynamic.js';
-import { httpClient } from '@luna-shi/murm';
+import { httpClient } from '@luna-shi/anyswarm';
 import { assertContainerImage, deployDynamicContainer, docker, isolatedContainer } from '../../examples/lead-worker/dynamic-container.js';
 
 type Variant = 'orders-a' | 'orders-b';
@@ -59,7 +59,7 @@ export async function withOrdersCandidate<T>(files: Candidate, image: string, ru
   assertContainerImage(image);
   let projectBytes = 0;
   if (!Object.hasOwn(files, 'orders.mjs') || Object.keys(files).length > 64) throw new Error('Invalid frozen candidate');
-  const directory = await mkdtemp(join(tmpdir(), 'murm-candidate-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-candidate-'));
   try {
     const work = join(directory, 'project');
     await mkdir(work, { mode: 0o700 });

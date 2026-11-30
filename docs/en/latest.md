@@ -1,30 +1,30 @@
 ---
 title: Releases and main updates
-description: Updates on murm's main branch — OpenSandbox SDK 1.2.1 and Kubernetes support, the unified HarnessSession contract, per-Agent session controls, and durable recovery.
+description: Updates on AnySwarm's main branch — OpenSandbox SDK 1.2.1 and Kubernetes support, the unified HarnessSession contract, per-Agent session controls, and durable recovery.
 section: RELEASES
 order: 15
 ---
 
-The current public release is **[v0.3.0](https://github.com/LuNa-shi/murm/releases/tag/v0.3.0)**. It includes OpenSandbox deployment, the unified Harness session contract, per-Agent session controls, and opt-in durable recovery.
+v0.4.0 is the first version under the **AnySwarm** name. It carries forward OpenSandbox deployment, the unified Harness session contract, per-Agent controls and durable recovery. Check [GitHub Releases](https://github.com/LuNa-shi/anyswarm/releases) for availability.
 
 | Release | Details & links |
 | --- | --- |
-| **Release notes** | [GitHub Release](https://github.com/LuNa-shi/murm/releases/tag/v0.3.0) · [SHA256SUMS](https://github.com/LuNa-shi/murm/releases/download/v0.3.0/SHA256SUMS) · [Changelog](changelog.md) |
+| **Release notes** | [GitHub Release](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.4.0) · [SHA256SUMS](https://github.com/LuNa-shi/anyswarm/releases/download/v0.4.0/SHA256SUMS) · [Changelog](changelog.md) |
 | **Sandbox backend** | Official OpenSandbox SDK `1.2.1` (local Docker · remote service · Kubernetes · custom `SandboxProvider`) |
-| **Worker protocol** | `murm-core-v2` (supports Pi `1.3.0`/`1.4.0`, Codex `0.172.0`, and image-installed custom executors) |
+| **Worker protocol** | `anyswarm-core-v2` (supports Pi `1.3.0`/`1.4.0`, Codex `0.172.0`, and image-installed custom executors) |
 | **Start here** | [Quickstart](quickstart.md) · [Build Your First SDK Harness](first-harness.md) |
 
-## What is new in v0.3.0
+## Features available in v0.4.0
 
 ### 1. OpenSandbox SDK 1.2.1, unified callbacks, and Kubernetes support
 
-- **Official SDK integration**: Both local and remote connections now run through OpenSandbox SDK 1.2.1. `murm setup` persists your endpoint, credentials, and callback URL in owner-only user config shared across `setup`, `doctor`, and built-in Harnesses.
+- **Official SDK integration**: Both local and remote connections now run through OpenSandbox SDK 1.2.1. `anyswarm setup` persists your endpoint, credentials, and callback URL in owner-only user config shared across `setup`, `doctor`, and built-in Harnesses.
 - **Single callback URL (`connection.publicUrl`)**: Each Runtime serves both Service Bridge (`/bridge`) and Model Gateway (`/model/<alias>`) from one callback origin, preserving reverse-proxy path prefixes and replacing the old dual-URL `{port}` templates.
 - **Custom providers & Kubernetes guide**: Plug in any external sandbox backend via `createSandbox({ provider })`, use the pinned [OpenSandbox Kubernetes deployment guide](../../deploy/opensandbox-kubernetes/README.md), and enable packet-level allowlists with `egressMode: 'dns+nft'`.
 
 ### 2. Unified `Harness` contract & `HarnessSession`
 
-- **Write once, run three ways**: The root `@luna-shi/murm` entry exports the standard `Harness` and `HarnessContext` contract. The same module runs in-process via `createHarnessSession()`, in the foreground CLI (`murm --harness`), and over JSONL RPC via `HarnessRpcClient`.
+- **Write once, run three ways**: The root `@luna-shi/anyswarm` entry exports the standard `Harness` and `HarnessContext` contract. The same module runs in-process via `createHarnessSession()`, in the foreground CLI (`anyswarm --harness`), and over JSONL RPC via `HarnessRpcClient`.
 - **Interactive turns & user questions**: Keep runs interactive with `--lifetime interactive`, request terminal or client input with `--interaction questions` and `context.askUser()`, and inspect or control individual Agents while a run is active.
 - **Standalone examples & new walkthrough**: The five collaboration examples can each be installed and built outside the repository against a matching SDK archive. Follow [Build Your First SDK Harness](first-harness.md) for a step-by-step two-Agent handoff tutorial.
 
@@ -34,37 +34,47 @@ The current public release is **[v0.3.0](https://github.com/LuNa-shi/murm/releas
 - **Structured context injection**: Send structured context payloads via `runtime.send()` with explicit `delivery` timing (`'append'`, `'nextTurn'`, `'steer'`, or `'followUp'`).
 - **Compaction guard (`hooks.beforeCompact`)**: Register a host policy in `createRuntime()` to cap automatic compactions and cleanly stop, archive, and export an Agent before an unwanted compaction cycle (see [Agent session settings and context](agents.md#6-session-controls-and-structured-context)).
 
-### 4. Opt-in durable recovery & `murm recover`
+### 4. Opt-in durable recovery & `anyswarm recover`
 
 - **Recover interrupted runs**: Enable `persistence` in `createRuntime()` to store durable allocation ownership on the host, then resume an interrupted run on the same Linux host (within the same OS boot) via `recoverRuntime()` and reattach dynamic Services through `restoreService`.
-- **Cleanup-only recovery CLI**: Run `murm recover --run-dir <dir> --config <module>` to reclaim cleanup authority, run `close()`, and confirm full archival and sandbox deletion (exits `0` only when cleanup is complete).
+- **Cleanup-only recovery CLI**: Run `anyswarm recover --run-dir <dir> --config <module>` to reclaim cleanup authority, run `close()`, and confirm full archival and sandbox deletion (exits `0` only when cleanup is complete).
 - **Cursor-based event streaming & probes**: Workers stream events over bounded cursor long polling, and `runtime.probeWorkerEvent()` measures end-to-end authenticated event latency without calling a model (see [Durable recovery and Kubernetes](runtime.md#6-durable-recovery-and-kubernetes)).
 
 ### 5. Expanded executors, model protocols, and large-directory transfers
 
 - **Pluggable executors & Chat Completions**: Select verified Pi versions or image-installed custom executor adapters; Pi now supports streaming **Chat Completions** alongside Responses, and the host accepts custom trusted model transports.
-- **Local Worker setup**. `murm setup` reuses a compatible local Worker or builds a missing or incompatible built-in Worker from the installed package. The [Quickstart](quickstart.md) includes the verified README run and Trace Viewer steps.
-- **Disk-backed transfers & smoother CLI UX**: Separate import, live-sync, and export file budgets with disk-backed chunked transfers handle larger project folders. The installer now falls back to `$HOME/.local` automatically, `murm --version` reports the installed build, and `swarm service invoke ... --help` prints required fields and derived examples.
+- **Local Worker setup**. `anyswarm setup` reuses a compatible local Worker or builds a missing or incompatible built-in Worker from the installed package. The [Quickstart](quickstart.md) includes the verified README run and Trace Viewer steps.
+- **Disk-backed transfers & smoother CLI UX**: Separate import, live-sync, and export file budgets with disk-backed chunked transfers handle larger project folders. The installer now falls back to `$HOME/.local` automatically, `anyswarm --version` reports the installed build, and `swarm service invoke ... --help` prints required fields and derived examples.
 
 ## Install or upgrade
 
-Verify the pinned v0.3.0 archive in a fresh download directory and install it for the current user.
+After v0.4.0 is published, verify its pinned archive in a fresh download directory and install it for the current user. To try the source build before publication, follow the [source Quickstart](quickstart.md#build-and-install-from-source-main).
 
 ```bash
-mkdir -p murm-v0.3.0 && cd murm-v0.3.0
-curl -fLO https://github.com/LuNa-shi/murm/releases/download/v0.3.0/luna-shi-murm-0.3.0.tgz
-curl -fLO https://github.com/LuNa-shi/murm/releases/download/v0.3.0/SHA256SUMS
+mkdir -p anyswarm-v0.4.0 && cd anyswarm-v0.4.0
+curl -fLO https://github.com/LuNa-shi/anyswarm/releases/download/v0.4.0/luna-shi-anyswarm-0.4.0.tgz
+curl -fLO https://github.com/LuNa-shi/anyswarm/releases/download/v0.4.0/SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
-npm install -g --prefix "$HOME/.local" --ignore-scripts "./luna-shi-murm-0.3.0.tgz"
+npm install -g --prefix "$HOME/.local" --ignore-scripts "./luna-shi-anyswarm-0.4.0.tgz"
 export PATH="$HOME/.local/bin:$PATH"
-murm --version
+anyswarm --version
 ```
 
-Expect version `0.3.0`. Continue with [OpenSandbox setup and the first run](quickstart.md#2-prepare-opensandbox-and-the-worker).
+Expect version `0.4.0`. Continue with [OpenSandbox setup and the first run](quickstart.md#2-prepare-opensandbox-and-the-worker).
+
+## Migrate from v0.3.0
+
+1. Finish or recover active Runs with the original Controller and Worker. Confirm Sandbox deletion or record retained ownership before replacing either component. Use `anyswarm trace --root <old-runs-dir>` to read saved Run reports from the previous root.
+2. Install `@luna-shi/anyswarm`, update SDK imports and npm lockfiles, and use `anyswarm` in host scripts. The guest command remains `swarm`.
+3. Replace the `MURM_` environment prefix with `ANYSWARM_`. Rerun `anyswarm setup` to populate private configuration under `~/.config/anyswarm/`. If an old local service still occupies port 8080, retire it after confirming its Sandboxes are gone, or select a free port using `ANYSWARM_LIFECYCLE_URL`.
+4. Update Worker image references to `ghcr.io/luna-shi/anyswarm-worker` and rebuild custom Worker images and executor adapters with the new namespace. Update custom transports, proxy header allowlists and service hosts to the matching `x-anyswarm-*` headers. See the [Worker protocol](../architecture/16-pi-opensandbox-backend.md) and [Bridge](../architecture/04-services.md) chapters.
+5. For editable projects created with `init`, generate a fresh scaffold and port your custom files and settings. The new CLI looks for `.anyswarm/installed.json`, and the generated package uses a content-addressed archive.
+
+The [v0.3.0 release](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.3.0) still contains its original package and checksums. Use the [versioned v0.3.0 guide](https://github.com/LuNa-shi/anyswarm/blob/v0.3.0/docs/en/quickstart.md) for that release.
 
 ## Migrating from v0.2.0 to v0.3.0
 
-> Need to maintain an existing `v0.2.0` host? See the [v0.2.0 release](https://github.com/LuNa-shi/murm/releases/tag/v0.2.0) and the [v0.2.0 host setup guide](https://github.com/LuNa-shi/murm/blob/v0.2.0/docs/en/quickstart.md).
+> Need to maintain an existing `v0.2.0` host? See the [v0.2.0 release](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.2.0) and the [v0.2.0 host setup guide](https://github.com/LuNa-shi/anyswarm/blob/v0.2.0/docs/en/quickstart.md).
 
 - **Removed built-in `local-docker` and shared host mounts**: The legacy Landlock ABI 5+ / rootful `sudo` `local-docker` backend, exact byte/inode tmpfs quotas, and live shared workspace mounts have been removed from the built-in provider. Use `runtime.files` or shared Services for file handoffs, and OpenSandbox `dns+nft` for IP/port egress allowlists.
 - **Worker protocol upgraded to `murm-core-v2`**: Upgrade the host CLI/SDK and Worker image together (run `murm setup` to refresh local images); older worker images fail fast on handshake with a protocol mismatch error.
@@ -80,7 +90,7 @@ Install the pinned v0.2.0 archive with npm. Its CLI predates `murm --version`, s
 ```bash
 prefix="$HOME/.local"
 npm install -g --prefix "$prefix" --ignore-scripts --allow-remote=root \
-  https://github.com/LuNa-shi/murm/releases/download/v0.2.0/luna-shi-murm-0.2.0.tgz
+  https://github.com/LuNa-shi/anyswarm/releases/download/v0.2.0/luna-shi-murm-0.2.0.tgz
 export PATH="$prefix/bin:$PATH"
 MURM_ROOT="$(npm root -g --prefix "$prefix")/@luna-shi/murm"
 printf '%s\n' "$MURM_ROOT"
@@ -95,4 +105,4 @@ For a project SDK dependency, use the same pinned archive URL without `-g` and `
 
 ## Host requirements
 
-The released v0.2.0 OpenSandbox isolation backend requires a single Linux host (`x86_64` or `aarch64`) with **Linux kernel Landlock ABI >= 5**, **Node.js 22.19+**, local **rootful Docker Engine**, host utilities (`python3`, `nftables`, `util-linux`, `coreutils`, `iproute2`), and least-privilege non-interactive `sudo` rules. See the [v0.2.0 Quickstart](https://github.com/LuNa-shi/murm/blob/v0.2.0/docs/en/quickstart.md) for this release’s installation instructions.
+The released v0.2.0 OpenSandbox isolation backend requires a single Linux host (`x86_64` or `aarch64`) with **Linux kernel Landlock ABI >= 5**, **Node.js 22.19+**, local **rootful Docker Engine**, host utilities (`python3`, `nftables`, `util-linux`, `coreutils`, `iproute2`), and least-privilege non-interactive `sudo` rules. See the [v0.2.0 Quickstart](https://github.com/LuNa-shi/anyswarm/blob/v0.2.0/docs/en/quickstart.md) for this release’s installation instructions.

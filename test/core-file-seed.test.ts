@@ -1,7 +1,7 @@
 import { access, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { importGitTree } from '@luna-shi/murm';
+import { importGitTree } from '@luna-shi/anyswarm';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { decodeFileSeed } from '../src/core/files/core-file-seed.js';
@@ -54,7 +54,7 @@ test('FileSeed enforces existing per-file and collective byte bounds without tru
 });
 
 test('public Git import rejects invalid FileTree paths and modes before staging any bytes', async t => {
-  const root = await mkdtemp(join(tmpdir(), 'murm-git-import-'));
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-git-import-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const rejected = { code: 'INVALID_CONTRACT' };
   for (const files of [

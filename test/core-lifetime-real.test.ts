@@ -10,11 +10,11 @@ import { ownedContainers } from './fixtures/core-runtime-containers.js';
 import { createLifetimeProbeBudget, lifetimeProbePlan, runLifetimeProbe } from './fixtures/native-lifetime-probe.js';
 
 test('four idle native Core Agents attest actual provider lifetime and terminal deletion without model work', {
-  skip: process.env.MURM_CORE_LIFETIME_REAL_TEST !== '1' && 'Set MURM_CORE_LIFETIME_REAL_TEST=1 after exact artifact review',
+  skip: process.env.ANYSWARM_CORE_LIFETIME_REAL_TEST !== '1' && 'Set ANYSWARM_CORE_LIFETIME_REAL_TEST=1 after exact artifact review',
   timeout: 180000,
 }, async () => {
   const budget = createLifetimeProbeBudget();
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
   // No hosted configuration is consumed, and even accidental local model work fails.
   let requests = 0;
@@ -23,19 +23,19 @@ test('four idle native Core Agents attest actual provider lifetime and terminal 
   const root = resolve('experiments'); await mkdir(root, { recursive: true, mode: 0o700 });
   assert.equal(await realpath(root), root, 'experiment parent must not traverse symlinks');
   const outputDir = await mkdtemp(join(root, 'core-lifetime-')); await chmod(outputDir, 0o700);
-  const lifecycle = process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1';
-  const apiKey = process.env.MURM_CORE_TEST_API_KEY;
+  const lifecycle = process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1';
+  const apiKey = process.env.ANYSWARM_CORE_TEST_API_KEY;
   const headers = apiKey ? { 'OPEN-SANDBOX-API-KEY': apiKey } : {};
   let runtime, receiptSaved = false, probing = false;
   try {
-    const { createRuntime } = await import('@luna-shi/murm');
-    const { ServiceRegistry } = await import('@luna-shi/murm');
+    const { createRuntime } = await import('@luna-shi/anyswarm');
+    const { ServiceRegistry } = await import('@luna-shi/anyswarm');
 
     const backend = runtimeSettings({
       sandbox: { lifecycleBaseUrl: lifecycle, apiKey,
         timeoutSeconds: lifetimeProbePlan.timeoutSeconds, resourceLimits: lifetimeProbePlan.resourceLimits, commandTimeoutMs: 30000 },
-      bridge: { host: '0.0.0.0', publicUrl: process.env.MURM_CORE_TEST_BRIDGE_URL ?? 'http://172.17.0.1:{port}' },
-      modelGateway: { host: '0.0.0.0', advertiseHost: process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1', ...lifetimeProbePlan.modelGatewayLimits },
+      bridge: { host: '0.0.0.0', publicUrl: process.env.ANYSWARM_CORE_TEST_BRIDGE_URL ?? 'http://172.17.0.1:{port}' },
+      modelGateway: { host: '0.0.0.0', advertiseHost: process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1', ...lifetimeProbePlan.modelGatewayLimits },
       models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: `http://127.0.0.1:${upstream.address().port}/v1/responses`, headers: {} } } },
       isolation: { network: 'api' },
     });
@@ -85,16 +85,16 @@ test('four idle native Core Agents attest actual provider lifetime and terminal 
 });
 
 for (const mode of ['idle', 'active'] as const) test(`one ${mode} Agent remains usable past the observed initial lease and exports its files`, {
-  skip: process.env.MURM_CORE_RENEWAL_REAL_TEST !== '1', timeout: 120_000,
+  skip: process.env.ANYSWARM_CORE_RENEWAL_REAL_TEST !== '1', timeout: 120_000,
 }, async t => {
-  const { createRuntime, ServiceRegistry } = await import('@luna-shi/murm');
+  const { createRuntime, ServiceRegistry } = await import('@luna-shi/anyswarm');
   const { resolveSandboxConnection } = await import('../src/core/sandbox/sandbox-connection.js');
   const { OpenSandboxSdk } = await import('../src/core/sandbox/opensandbox-sdk.js');
   const { setTimeout: delay } = await import('node:timers/promises');
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
-  const lifecycle = process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1';
-  const apiKey = process.env.MURM_CORE_TEST_API_KEY;
+  const lifecycle = process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1';
+  const apiKey = process.env.ANYSWARM_CORE_TEST_API_KEY;
   const connection = resolveSandboxConnection({ lifecycleBaseUrl: lifecycle, apiKey });
   // This observer only reads Lifecycle state and does not need to hold a pool.
   const observerFetch = (...args: Parameters<typeof fetch>) => fetch(...args);
@@ -103,7 +103,7 @@ for (const mode of ['idle', 'active'] as const) test(`one ${mode} Agent remains 
   const root = resolve('experiments');
   await mkdir(root, { recursive: true, mode: 0o700 });
   const outputDir = await mkdtemp(join(root, 'core-renewal-'));
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   let upstreamUrl = 'http://127.0.0.1:1/v1/responses';
   let completeModel: (() => void) | undefined;
   if (mode === 'active') {

@@ -113,7 +113,7 @@ result={'feedback':feedback,'role':'B-apply','revision':saved['revision'],'text'
 }
 
 const nativeOptions = {
-  skip: process.env.MURM_TASKPOOL_NATIVE_WORKSPACE_TEST !== '1', timeout: 270_000,
+  skip: process.env.ANYSWARM_TASKPOOL_NATIVE_WORKSPACE_TEST !== '1', timeout: 270_000,
 };
 test('native TaskPool saves and applies exact guest bytes in the original Session then replaces its finished Agent', nativeOptions,
   t => checkNativeAdoption(t, 'followUp'));
@@ -121,7 +121,7 @@ test('native TaskPool delivers a configured Material notice in a live tool loop 
   t => checkNativeAdoption(t, 'steer'));
 
 async function checkNativeAdoption(t, materialNotificationMode) {
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.match(image ?? '', /(?:^sha256:|@sha256:)[a-f0-9]{64}$/);
   const outputDir = join(process.cwd(), 'experiments', `taskpool-native-workspace-${Date.now()}`);
   await mkdir(outputDir, { recursive: true, mode: 0o700 });
@@ -231,13 +231,13 @@ async function checkNativeAdoption(t, materialNotificationMode) {
   });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   t.after(async () => { continueB.resolve(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); context.close(); tasks.close(); });
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   const budget = setTimeout(() => { for (const deferred of awaiting.values()) deferred.reject(new Error('Native diagnostic deadline')); }, 210_000);
   t.after(() => clearTimeout(budget));
   try {
     report = await runTaskPoolHarness({
       ...runtimeSettings({ sandbox: {
-        lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', apiKey: process.env.MURM_CORE_TEST_API_KEY, resourceLimits: { cpu: '1', memory: '1Gi' }, commandTimeoutMs: 20_000 },
+        lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY, resourceLimits: { cpu: '1', memory: '1Gi' }, commandTimeoutMs: 20_000 },
         bridge: { host: '0.0.0.0', publicUrl: `http://${host}:{port}` }, modelGateway: { host: '0.0.0.0', advertiseHost: host, requestTimeoutMs: 150_000, maxOutputTokens: 4096 },
         models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: `http://127.0.0.1:${server.address().port}/v1/responses`, headers: {} } } },
         isolation: { network: 'api' } }),

@@ -32,7 +32,7 @@ async function nativeCodexWorkerProbe() {
 
   function stream(number: number, item: any) {
     const event = (type: string, fields: unknown) => `event: ${type}\ndata: ${JSON.stringify({ type, ...fields as object })}\n\n`;
-    const response = { id: `resp_control_${number}`, object: 'response', model: 'murm-control-probe', status: 'completed', output: [item],
+    const response = { id: `resp_control_${number}`, object: 'response', model: 'anyswarm-control-probe', status: 'completed', output: [item],
       usage: { input_tokens: 20, output_tokens: 20, total_tokens: 40 } };
     let value = event('response.created', { response: { ...response, status: 'in_progress', output: [] } });
     value += event('response.output_item.added', { output_index: 0, item: item.type === 'function_call' ? { ...item, arguments: '' } : { ...item, content: [] } });
@@ -59,7 +59,7 @@ async function nativeCodexWorkerProbe() {
         chunks.push(chunk);
       }
       const body = JSON.parse(Buffer.concat(chunks).toString());
-      assert.equal(body.model, 'murm-control-probe');
+      assert.equal(body.model, 'anyswarm-control-probe');
       bodies.push(body);
       const number = bodies.length;
       assert.ok(number <= 5, 'Codex sent an unexpected additional native request');
@@ -110,11 +110,11 @@ async function nativeCodexWorkerProbe() {
   await once(relay, 'listening');
   const relayAddress = relay.address() as { port: number };
   try {
-    worker = spawn(process.execPath, ['/opt/murm/agent-worker.mjs', '--token', 'local-codex-control-probe'], { stdio: 'ignore' });
+    worker = spawn(process.execPath, ['/opt/anyswarm/agent-worker.mjs', '--token', 'local-codex-control-probe'], { stdio: 'ignore' });
     await until(() => fetch(origin + '/health').then(response => response.ok, () => false));
-    const started = await post('/start', { contract_version: 'murm-core-v2', resources: [], command: 'codex', args: [], writable: true,
+    const started = await post('/start', { contract_version: 'anyswarm-core-v2', resources: [], command: 'codex', args: [], writable: true,
       system_prompt: 'Execute only the explicit input and use local files for evidence.', system_prompt_path: '/workspace/runtime/profile-prompt.txt',
-      codex: { model: 'murm-control-probe', baseUrl: `http://127.0.0.1:${upstreamAddress.port}/v1` }, secret_env: { OPENAI_API_KEY: 'local-gateway-token' } });
+      codex: { model: 'anyswarm-control-probe', baseUrl: `http://127.0.0.1:${upstreamAddress.port}/v1` }, secret_env: { OPENAI_API_KEY: 'local-gateway-token' } });
     assert.equal(started.status, 200, JSON.stringify(started.body));
     const backend = started.body.result.backend;
     assert.equal(backend.kind, 'codex');
@@ -172,22 +172,22 @@ async function nativeCodexWorkerProbe() {
 }
 
 test('native Codex Worker recovers dropped receipts, steers, interrupts and resumes its thread', {
-  skip: process.env.MURM_CODEX_WORKER_REAL_TEST !== '1' && 'Opt in to the bounded local Codex CLI protocol probe',
+  skip: process.env.ANYSWARM_CODEX_WORKER_REAL_TEST !== '1' && 'Opt in to the bounded local Codex CLI protocol probe',
   timeout: 80_000,
 }, async t => {
   const run = promisify(execFile);
-  const image = process.env.MURM_TEST_AGENT_IMAGE;
-  assert.ok(image, 'MURM_TEST_AGENT_IMAGE must select the candidate Worker image');
+  const image = process.env.ANYSWARM_TEST_AGENT_IMAGE;
+  assert.ok(image, 'ANYSWARM_TEST_AGENT_IMAGE must select the candidate Worker image');
   const imageId = (await run('docker', ['image', 'inspect', image, '--format', '{{.Id}}'], { timeout: 5_000 })).stdout.trim();
   assert.match(imageId, /^sha256:[a-f0-9]{64}$/);
   const probeId = randomUUID();
-  const name = `murm-codex-control-${probeId}`;
+  const name = `anyswarm-codex-control-${probeId}`;
   t.after(async () => {
     await run('docker', ['rm', '--force', name], { timeout: 5_000 }).catch(() => undefined);
-    const remaining = await run('docker', ['ps', '--all', '--quiet', '--filter', `label=murm.codex-control-probe=${probeId}`], { timeout: 5_000 });
+    const remaining = await run('docker', ['ps', '--all', '--quiet', '--filter', `label=anyswarm.codex-control-probe=${probeId}`], { timeout: 5_000 });
     assert.equal(remaining.stdout.trim(), '', 'Codex protocol probe must leave no owned container');
   });
-  const result = await run('docker', ['run', '--rm', '--name', name, '--label', `murm.codex-control-probe=${probeId}`,
+  const result = await run('docker', ['run', '--rm', '--name', name, '--label', `anyswarm.codex-control-probe=${probeId}`,
     '--cpus', '1', '--memory', '1g', '--pids-limit', '128', '--network', 'none', '--entrypoint', 'node', imageId,
     '--input-type=module', '-e', `await (${nativeCodexWorkerProbe.toString()})();`], { timeout: 70_000, maxBuffer: 128 * 1024 });
   assert.deepEqual(JSON.parse(result.stdout.trim()), { version: '0.172.0', nativeRequests: 5, originalReceiptRecovered: true, conflict: true,

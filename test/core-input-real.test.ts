@@ -11,13 +11,13 @@ import { createInputUpstream } from './fixtures/core-input-upstream.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
 
 test('real Pi batches steer before start and preserves Session and files across a fenced interrupt', {
-  skip: process.env.MURM_CORE_INPUT_REAL_TEST !== '1' && 'Controlled Pi/OpenSandbox input acceptance requires independent review and explicit opt-in',
+  skip: process.env.ANYSWARM_CORE_INPUT_REAL_TEST !== '1' && 'Controlled Pi/OpenSandbox input acceptance requires independent review and explicit opt-in',
   timeout: 180_000,
 }, async t => {
-  const { createRuntime } = await import('@luna-shi/murm');
+  const { createRuntime } = await import('@luna-shi/anyswarm');
 
-  const { ServiceRegistry } = await import('@luna-shi/murm');
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const { ServiceRegistry } = await import('@luna-shi/anyswarm');
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.ok(image);
   const outputDir = join(process.cwd(), 'experiments', `core-input-${Date.now()}`);
   await mkdir(outputDir, { recursive: true, mode: 0o700 });
@@ -48,11 +48,11 @@ test('real Pi batches steer before start and preserves Session and files across 
   });
   runtime = await createRuntime({
     ...runtimeSettings({
-      sandbox: { lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-        apiKey: process.env.MURM_CORE_TEST_API_KEY,
+      sandbox: { lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+        apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY,
         commandTimeoutMs: 30_000 },
-      bridge: { host: '0.0.0.0', publicUrl: process.env.MURM_CORE_TEST_BRIDGE_URL ?? 'http://172.17.0.1:{port}' },
-      modelGateway: { host: '0.0.0.0', advertiseHost: process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1', requestTimeoutMs: 20_000, maxOutputTokens: 128 },
+      bridge: { host: '0.0.0.0', publicUrl: process.env.ANYSWARM_CORE_TEST_BRIDGE_URL ?? 'http://172.17.0.1:{port}' },
+      modelGateway: { host: '0.0.0.0', advertiseHost: process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1', requestTimeoutMs: 20_000, maxOutputTokens: 128 },
       models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: upstream.url, headers: {} } } },
       isolation: { network: 'api' },
     }),

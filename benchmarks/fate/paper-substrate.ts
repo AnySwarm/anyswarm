@@ -4,8 +4,8 @@ import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Tiktoken } from 'js-tiktoken/lite';
 import encoder from 'js-tiktoken/ranks/o200k_base';
-import { createInProcessAdapter, type JsonValue, type ServiceCaller, type ServiceCapability, type ServiceManifest, type ServiceRegistry } from '@luna-shi/murm';
-import { stableStringify } from '@luna-shi/murm';
+import { createInProcessAdapter, type JsonValue, type ServiceCaller, type ServiceCapability, type ServiceManifest, type ServiceRegistry } from '@luna-shi/anyswarm';
+import { stableStringify } from '@luna-shi/anyswarm';
 
 export type SharingMode = 'shared' | 'private' | 'none';
 

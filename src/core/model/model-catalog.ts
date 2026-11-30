@@ -31,7 +31,7 @@ export async function resolvePiModelCatalog({ provider, model, capabilities, pro
   const shipped = row && entry?.api === api && entry.baseUrl === `$${prefix}_BASE_URL` &&
     entry.apiKey === `$${prefix}_API_KEY` && entry.authHeader === true;
   if (!capabilities && shipped) {
-    return { path: '/opt/murm/pi-agent/models.json', sha256: createHash('sha256').update(catalogBytes).digest('hex'),
+    return { path: '/opt/anyswarm/pi-agent/models.json', sha256: createHash('sha256').update(catalogBytes).digest('hex'),
       capabilities: { contextWindow: row.contextWindow, maxOutputTokens: row.maxTokens, tools: true, reasoning: row.reasoning },
       capabilitySource: 'shipped-catalog' };
   }

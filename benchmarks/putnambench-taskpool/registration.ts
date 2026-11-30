@@ -17,7 +17,7 @@ export async function verifyPutnamRegistration({
   cwd?: string;
 }) {
   if (!registryPath?.trim()) {
-    throw new Error('MURM_EXPERIMENT_REGISTRY must name the private experiment registry');
+    throw new Error('ANYSWARM_EXPERIMENT_REGISTRY must name the private experiment registry');
   }
   if (!/^EXP-\d{8}-\d{2}$/.test(experimentId)) throw new Error('Invalid formal run ID');
   const registry = resolve(cwd, registryPath);

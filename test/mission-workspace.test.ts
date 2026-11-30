@@ -7,7 +7,7 @@ import { MissionWorkspace, candidateFileRef } from '../examples/taskpool/service
 import { dispatchMissionWorkspaceRead } from '../examples/taskpool/services/builtin-registry.js';
 
 test('MissionWorkspace keeps public immutable revisions separate from main and merges whole trees', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'murm-mission-workspace-'));
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-mission-workspace-'));
   const store = new MissionWorkspace({ rootDir: root });
   const created = await store.create({ missionId: 'mission:1', workspaceId: 'workspace:1'.replace(':', '-'), initialFiles: { 'README.md': 'start\n' } });
   assert.equal(created.main_revision, '0.1');
@@ -23,7 +23,7 @@ test('MissionWorkspace keeps public immutable revisions separate from main and m
 });
 
 test('whole-revision merge removes files deleted from the source tree', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'murm-mission-workspace-'));
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-mission-workspace-'));
   const store = new MissionWorkspace({ rootDir: root });
   const created = await store.create({ missionId: 'mission:delete', workspaceId: 'workspace-delete', initialFiles: { 'keep.md': 'yes', 'remove.md': 'old' } });
   const saved = await store.save({ workspaceId: created.workspace_id, baseRevision: '0.1', files: { 'keep.md': 'yes' } });
@@ -32,7 +32,7 @@ test('whole-revision merge removes files deleted from the source tree', async ()
 });
 
 test('three-way merge reports concurrent edits instead of overwriting main', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'murm-mission-workspace-'));
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-mission-workspace-'));
   const store = new MissionWorkspace({ rootDir: root });
   const created = await store.create({ missionId: 'mission:conflict', workspaceId: 'workspace-conflict', initialFiles: { 'notes.md': 'base' } });
   const source = await store.save({ workspaceId: created.workspace_id, baseRevision: '0.1', files: { 'notes.md': 'source' } });
@@ -43,7 +43,7 @@ test('three-way merge reports concurrent edits instead of overwriting main', asy
 });
 
 test('MissionWorkspace rejects stale main updates and protects metadata paths', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'murm-mission-workspace-'));
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-mission-workspace-'));
   const store = new MissionWorkspace({ rootDir: root });
   const created = await store.create({ missionId: 'mission:2', workspaceId: 'workspace-2' });
   await store.save({ workspaceId: created.workspace_id, baseRevision: '0.1', files: { 'notes.md': 'one' } });
@@ -52,11 +52,11 @@ test('MissionWorkspace rejects stale main updates and protects metadata paths', 
 });
 
 test('MissionWorkspace apply materializes a public revision and freezes main during submission', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'murm-mission-workspace-'));
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-mission-workspace-'));
   const store = new MissionWorkspace({ rootDir: root });
   const created = await store.create({ missionId: 'mission:freeze', workspaceId: 'workspace-freeze', initialFiles: { 'notes.md': 'base' } });
   const saved = await store.save({ workspaceId: created.workspace_id, baseRevision: '0.1', files: { 'notes.md': 'candidate' } });
-  const target = await mkdtemp(join(tmpdir(), 'murm-apply-'));
+  const target = await mkdtemp(join(tmpdir(), 'anyswarm-apply-'));
   const applied = await store.apply({ workspaceId: created.workspace_id, revision: saved.revision, targetDir: target });
   assert.equal(applied.revision, saved.revision);
   assert.equal((await store.read({ workspaceId: created.workspace_id, revision: saved.revision, path: 'notes.md' })).content, 'candidate');
@@ -67,7 +67,7 @@ test('MissionWorkspace apply materializes a public revision and freezes main dur
 });
 
 test('public workspace pages pin revisions and reject a cursor for a different query', async t => {
-  const root = await mkdtemp(join(tmpdir(), 'murm-mission-workspace-'));
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-mission-workspace-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const store = new MissionWorkspace({ rootDir: root });
   const workspaceId = 'W-public';
@@ -103,7 +103,7 @@ test('public workspace pages pin revisions and reject a cursor for a different q
 });
 
 test('concurrent creation across workspace stores allows one repository per Mission', async t => {
-  const root = await mkdtemp(join(tmpdir(), 'murm-mission-workspace-'));
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-mission-workspace-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const stores = [new MissionWorkspace({ rootDir: root }), new MissionWorkspace({ rootDir: root })];
   const results = await Promise.allSettled(stores.map((store, index) => store.create({ missionId: 'M-single', workspaceId: `W-${index}` })));
@@ -114,7 +114,7 @@ test('concurrent creation across workspace stores allows one repository per Miss
 });
 
 test('Workspace registry keeps public diff inside the registered Agent Mission', async t => {
-  const root = await mkdtemp(join(tmpdir(), 'murm-mission-workspace-'));
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-mission-workspace-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const missionWorkspace = new MissionWorkspace({ rootDir: root });
   await missionWorkspace.create({ missionId: 'own', workspaceId: 'W-own', initialFiles: { 'local.txt': 'local' } });
@@ -129,7 +129,7 @@ test('Workspace registry keeps public diff inside the registered Agent Mission',
 });
 
 test('live apply plans preserve both versions and explicit conflict alternatives', async t => {
-  const root = await mkdtemp(join(tmpdir(), 'murm-live-apply-'));
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-live-apply-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const store = new MissionWorkspace({ rootDir: root });
   const created = await store.create({ missionId: 'mission:live-apply', workspaceId: 'live-apply', initialFiles: { 'proof.lean': 'base\n' } });

@@ -7,8 +7,8 @@ import { once } from 'node:events';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { test } from 'node:test';
-import { createRuntime } from '@luna-shi/murm';
-import { ServiceRegistry } from '@luna-shi/murm';
+import { createRuntime } from '@luna-shi/anyswarm';
+import { ServiceRegistry } from '@luna-shi/anyswarm';
 
 import { createIsolationUpstream } from './fixtures/core-isolation-upstream.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
@@ -32,11 +32,11 @@ function guestCommand({ role, writable, repeat = false, allowedUrl, deniedUrl, a
 checks={}
 role=${JSON.stringify(role)}
 expected=${JSON.stringify(role === 'A' ? 'A_PRIVATE_FILE' : 'B_PRIVATE_FILE')}
-checks['image']=open('/opt/murm/core-profile-marker').read()==role+'\\n'
+checks['image']=open('/opt/anyswarm/core-profile-marker').read()==role+'\\n'
 checks['ordinary_env']=os.environ.get('CORE_ROLE')==role
 checks['secret_env']=os.environ.get('CORE_APP_SECRET')==role+'_test_only'
 checks['host_env_absent']='CORE_HOST_SENTINEL' not in os.environ
-checks['management_absent']='MURM_WORKER_TOKEN' not in os.environ and 'OPEN_SANDBOX_API_KEY' not in os.environ
+checks['management_absent']='ANYSWARM_WORKER_TOKEN' not in os.environ and 'OPEN_SANDBOX_API_KEY' not in os.environ
 checks['upstream_secret_absent']='host-only-test-credential' not in os.environ.values()
 checks['other_secret_absent']=('A_test_only' if role!='A' else 'B_test_only') not in os.environ.values()
 checks['workdir']=os.getcwd()=='/workspace/project'
@@ -55,7 +55,7 @@ def probe(url,headers={}):
  try:
   with urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=2) as r: return r.read().decode()
  except (OSError,urllib.error.URLError): return None
-health=probe(os.environ['MURM_BRIDGE_URL']+'/health',{'Authorization':'Bearer '+os.environ['MURM_BRIDGE_TOKEN']})
+health=probe(os.environ['ANYSWARM_BRIDGE_URL']+'/health',{'Authorization':'Bearer '+os.environ['ANYSWARM_BRIDGE_TOKEN']})
 checks['bridge_auto']=health is not None and json.loads(health).get('agentId')==${JSON.stringify(agentId)}
 checks['allowed_network']=(probe(${JSON.stringify(allowedUrl)})=='T03_ENDPOINT_OK')==${role === 'A' ? 'True' : 'False'}
 denied=urllib.parse.urlsplit(${JSON.stringify(deniedUrl)})
@@ -76,11 +76,11 @@ async function containerEvidence(container) {
 }
 
 test('Core isolates concurrent Agents, frozen roles and independent Runtimes on actual Pi/OpenSandbox', {
-  skip: process.env.MURM_CORE_ISOLATION_REAL_TEST !== '1' && 'Explicit reviewed local-system run required', timeout: 220_000,
+  skip: process.env.ANYSWARM_CORE_ISOLATION_REAL_TEST !== '1' && 'Explicit reviewed local-system run required', timeout: 220_000,
 }, async t => {
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
-  const imageA = process.env.MURM_CORE_TEST_IMAGE_A;
-  const imageB = process.env.MURM_CORE_TEST_IMAGE_B;
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const imageA = process.env.ANYSWARM_CORE_TEST_IMAGE_A;
+  const imageB = process.env.ANYSWARM_CORE_TEST_IMAGE_B;
   assert.ok(imageA && imageB && imageA !== imageB, 'Provide independently marked A/B image references');
   const plan = new Map();
   const upstream = await createIsolationUpstream(plan);
@@ -115,8 +115,8 @@ test('Core isolates concurrent Agents, frozen roles and independent Runtimes on 
   });
   function configuration() {
     return runtimeSettings({
-      sandbox: { lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-        egressMode: 'dns+nft', apiKey: process.env.MURM_CORE_TEST_API_KEY,
+      sandbox: { lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+        egressMode: 'dns+nft', apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY,
         resourceLimits: { cpu: '1', memory: '1Gi' }, commandTimeoutMs: 20_000 },
       bridge: { host: '0.0.0.0', publicUrl: `http://${host}:{port}` },
       modelGateway: { host: '0.0.0.0', advertiseHost: host, requestTimeoutMs: 15_000, maxOutputTokens: 256 },

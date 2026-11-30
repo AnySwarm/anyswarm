@@ -1,41 +1,41 @@
 ---
 title: Sandboxes
-description: Learn how murm isolates every Agent via OpenSandbox (local Docker, remote service, or Kubernetes) or a custom Sandbox Provider, plus createSandbox() options and migration notes.
+description: Learn how AnySwarm isolates every Agent via OpenSandbox (local Docker, remote service, or Kubernetes) or a custom Sandbox Provider, plus createSandbox() options and migration notes.
 section: CORE BUILDING BLOCKS
 order: 3
 ---
 
-Each Agent runs inside an isolated **OpenSandbox** container with its own private `/workspace/project` workspace. Inside the sandbox, the murm worker supervisor launches your chosen executor (Pi, Codex, or an image-installed custom adapter), verifies file transfers, and exports the Agent's session and artifacts once execution has cleanly stopped.
+Each Agent runs inside an isolated **OpenSandbox** container with its own private `/workspace/project` workspace. Inside the sandbox, the AnySwarm worker supervisor launches your chosen executor (Pi, Codex, or an image-installed custom adapter), verifies file transfers, and exports the Agent's session and artifacts once execution has cleanly stopped.
 
 ## 1. Local setup
 
 ```bash
-murm setup --mode local
-murm doctor --smoke
+anyswarm setup --mode local
+anyswarm doctor --smoke
 ```
 
-Setup prepares pinned OpenSandbox 1.2.1 components and a compatible Worker image, then saves the connection. It reuses compatible cached Workers, builds missing or incompatible defaults from the packaged Dockerfile, and pulls missing explicitly configured images. The Worker handshake is `murm-core-v2`, so an older image receives a version mismatch error.
+Setup prepares pinned OpenSandbox 1.2.1 components and a compatible Worker image, then saves the connection. It reuses compatible cached Workers, builds missing or incompatible defaults from the packaged Dockerfile, and pulls missing explicitly configured images. The Worker handshake is `anyswarm-core-v2`, so an older image receives a version mismatch error.
 
 ## 2. Connect to an existing service
 
 ```bash
 export OPEN_SANDBOX_API_KEY='<operator-provided-key>'
-murm setup --mode existing \
+anyswarm setup --mode existing \
   --endpoint https://sandbox.example.net \
-  --public-url https://runtime.example.net/murm
-murm doctor --smoke
+  --public-url https://runtime.example.net/anyswarm
+anyswarm doctor --smoke
 ```
 
-Existing mode verifies your management API key and saves the connection in owner-only user config without launching a container. Running `murm doctor --smoke` then creates and deletes a temporary sandbox to verify host-to-worker access, Runtime callbacks, file export, and cleanup.
+Existing mode verifies your management API key and saves the connection in owner-only user config without launching a container. Running `anyswarm doctor --smoke` then creates and deletes a temporary sandbox to verify host-to-worker access, Runtime callbacks, file export, and cleanup.
 
-In remote mode, the OpenSandbox operator supplies the Worker image; your host machine running `murm` only needs Node.js and network access. Protect credentials with TLS (HTTPS) or a trusted private network.
+In remote mode, the OpenSandbox operator supplies the Worker image; your host machine running `anyswarm` only needs Node.js and network access. Protect credentials with TLS (HTTPS) or a trusted private network.
 
 ## 3. Configure `createSandbox()` in the SDK
 
 ```ts
-import { createSandbox } from '@luna-shi/murm';
+import { createSandbox } from '@luna-shi/anyswarm';
 
-// Reuse the connection saved by `murm setup` (recommended)
+// Reuse the connection saved by `anyswarm setup` (recommended)
 const sandbox = createSandbox();
 
 // Or specify a remote endpoint and resource limits explicitly
@@ -49,7 +49,7 @@ const remote = createSandbox({
 
 Configuration precedence is: **explicit SDK/CLI options → environment variables → saved user config (owner-only permissions) → local defaults**. `createSandbox()` validates and snapshots settings without launching containers; allocation starts only when you call `runtime.spawn()`.
 
-When sandboxes run on a remote host or behind a reverse proxy, pass `connection: { publicUrl: 'https://runtime.example.net/murm' }` to `createRuntime()` to advertise a single reachable callback URL (reverse-proxy path prefixes are preserved; use `bindHost` and `bindPort` only when you need custom listener binding). `murm doctor` reports the active callback origin, and `murm doctor --smoke` points to the callback address, port, and proxy routes if sandboxes cannot call back. Configure OpenSandbox to publish reachable container endpoints and required headers.
+When sandboxes run on a remote host or behind a reverse proxy, pass `connection: { publicUrl: 'https://runtime.example.net/anyswarm' }` to `createRuntime()` to advertise a single reachable callback URL (reverse-proxy path prefixes are preserved; use `bindHost` and `bindPort` only when you need custom listener binding). `anyswarm doctor` reports the active callback origin, and `anyswarm doctor --smoke` points to the callback address, port, and proxy routes if sandboxes cannot call back. Configure OpenSandbox to publish reachable container endpoints and required headers.
 
 ## 4. Resources and migration from v0.2.0
 
@@ -69,13 +69,13 @@ When sandboxes run on a remote host or behind a reverse proxy, pass `connection:
 
 ### Packet-level egress allowlists (`egressMode: 'dns+nft'`)
 
-Set `egressMode: 'dns+nft'` when your OpenSandbox deployment has administrator-configured packet filtering enabled. `murm` compiles each Profile's IPv4 HTTP(S) `network.allow` origins — plus the Runtime callback target — into exact IP and TCP port rules, failing fast before allocation if the deployment does not advertise `dns+nft` support. Before starting an Agent, Runtime verifies that the egress sidecar reports `dns+nft` mode with the requested allowlist. Test blocked destinations directly in your deployment, and keep in mind that cluster-wide deny policies still take precedence.
+Set `egressMode: 'dns+nft'` when your OpenSandbox deployment has administrator-configured packet filtering enabled. `anyswarm` compiles each Profile's IPv4 HTTP(S) `network.allow` origins — plus the Runtime callback target — into exact IP and TCP port rules, failing fast before allocation if the deployment does not advertise `dns+nft` support. Before starting an Agent, Runtime verifies that the egress sidecar reports `dns+nft` mode with the requested allowlist. Test blocked destinations directly in your deployment, and keep in mind that cluster-wide deny policies still take precedence.
 
 ## 5. Worker images and custom Providers
 
 - **`workerImageFor(executor)`** selects the slim single-executor Worker image.
 - **`DEFAULT_WORKER_IMAGE`** selects the combined Pi + Codex image.
-- Extend the official image and set `Profile.image` when a role needs extra toolchains (such as Lean 4 or custom compilers), keeping the SDK version, `murm-core-v2` protocol, and executor version aligned.
+- Extend the official image and set `Profile.image` when a role needs extra toolchains (such as Lean 4 or custom compilers), keeping the SDK version, `anyswarm-core-v2` protocol, and executor version aligned.
 - To integrate another sandbox platform, pass `createSandbox({ provider, timeoutSeconds })` implementing the public `SandboxProvider` interface. Deployment recipes and pinned versions live in the [Deployment Guide](../../deploy/README.md).
 
 ## 6. Kubernetes deployment

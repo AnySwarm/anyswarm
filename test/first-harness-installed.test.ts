@@ -12,18 +12,18 @@ import { createServer } from 'node:http';
 import test from 'node:test';
 import { streamResponse } from '../scripts/local-setup-upstream.js';
 
-const installedCli = process.env.MURM_RELEASE_CLI;
+const installedCli = process.env.ANYSWARM_RELEASE_CLI;
 test('the installed Quickstart reads the README and reports the same result through Trace Viewer', {
-  skip: !installedCli && 'Set MURM_RELEASE_CLI to the installed murm binary',
+  skip: !installedCli && 'Set ANYSWARM_RELEASE_CLI to the installed anyswarm binary',
   timeout: 150_000,
 }, async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-quickstart-installed-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-quickstart-installed-'));
   let verified = false;
   t.after(() => {
     if (verified) return rm(directory, { recursive: true, force: true });
     t.diagnostic(`Retained Quickstart evidence at ${directory}`);
   });
-  const heading = '# Hello from murm';
+  const heading = '# Hello from AnySwarm';
   await writeFile(join(directory, 'README.md'), heading + '\n');
   const model = 'gpt-5-mini';
   let arrivals = 0;
@@ -65,7 +65,7 @@ test('the installed Quickstart reads the README and reports the same result thro
   const { stdout } = await promisify(execFile)(installedCli!, [
     '--harness', 'subagents', '--prompt', 'Read README.md and report its heading.', '--output-dir', './runs',
   ], { cwd: directory, timeout: 105_000, env: { ...process.env,
-    MURM_MODEL_ID: model, MURM_MODEL_URL: `http://127.0.0.1:${address.port}/v1/responses`, MURM_MODEL_PROTOCOL: 'responses',
+    ANYSWARM_MODEL_ID: model, ANYSWARM_MODEL_URL: `http://127.0.0.1:${address.port}/v1/responses`, ANYSWARM_MODEL_PROTOCOL: 'responses',
   } });
   assert.ifError(upstreamError);
   assert.equal(arrivals, 2);
@@ -96,7 +96,7 @@ test('the installed Quickstart reads the README and reports the same result thro
 });
 
 for (const mode of ['released', 'sdk', 'rpc', 'foreground', 'foreground-questions'] as const) {
-  const directory = mode === 'released' ? process.env.MURM_FIRST_HARNESS_DIRECTORY : process.env.MURM_FIRST_HARNESS_CANDIDATE_DIRECTORY;
+  const directory = mode === 'released' ? process.env.ANYSWARM_FIRST_HARNESS_DIRECTORY : process.env.ANYSWARM_FIRST_HARNESS_CANDIDATE_DIRECTORY;
   test(`the installed first Harness verifies real Service handoff and exports exact bytes via ${mode}`, {
   skip: !directory && 'Set the installed first Harness directory for this mode',
   timeout: 180_000,
@@ -176,13 +176,13 @@ PYTHON`;
   await mkdir(inputDirectory, { recursive: true });
   const foreground = mode === 'foreground' || mode === 'foreground-questions';
   const args = mode === 'released' ? ['dist/main.js'] : foreground ? [
-    'node_modules/.bin/murm', '--harness', './dist/harness.js', '--cwd', inputDirectory, '--prompt', 'Prepare a release handoff.',
+    'node_modules/.bin/anyswarm', '--harness', './dist/harness.js', '--cwd', inputDirectory, '--prompt', 'Prepare a release handoff.',
     ...(mode === 'foreground-questions' ? ['--interaction', 'questions'] : []),
   ] : ['dist/session.js', ...(mode === 'rpc' ? ['--rpc'] : []), inputDirectory, 'Prepare a release handoff.'];
   const child = spawn(process.execPath, args, {
     cwd: directory, stdio: 'pipe', signal: AbortSignal.timeout(160_000),
     env: { ...process.env, PATH: join(directory, 'node_modules/.bin') + ':' + process.env.PATH,
-      MURM_FIRST_CHANNEL: channel, MURM_MODEL_URL: `http://127.0.0.1:${address.port}/v1/responses`, MURM_MODEL_ID: model, MURM_MODEL_PROTOCOL: 'responses' },
+      ANYSWARM_FIRST_CHANNEL: channel, ANYSWARM_MODEL_URL: `http://127.0.0.1:${address.port}/v1/responses`, ANYSWARM_MODEL_ID: model, ANYSWARM_MODEL_PROTOCOL: 'responses' },
   });
   const closed = once(child, 'close');
   let output = '';

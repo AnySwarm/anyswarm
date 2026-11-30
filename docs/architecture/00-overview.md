@@ -1,6 +1,6 @@
 # 00. System overview
 
-murm separates the collaboration policy from Agent execution. A host program, called a Harness, decides who works, how work is shared and what counts as success. It uses the public Core SDK to create a Runtime, connect Services and run Agents. The Runtime handles isolation, authenticated calls, input delivery, execution records and resource cleanup.
+AnySwarm separates the collaboration policy from Agent execution. A host program, called a Harness, decides who works, how work is shared and what counts as success. It uses the public Core SDK to create a Runtime, connect Services and run Agents. The Runtime handles isolation, authenticated calls, input delivery, execution records and resource cleanup.
 
 A Runtime can run a single Agent, a parent with children, a fixed peer pool or a task-driven team. It does not require a Mission, Task pool, shared Git branch or leader. Those are choices made by the Harness and its Services. Start with [Runtime](../en/runtime.md) and [Build a Swarm Harness](../en/build-your-harness.md) for a runnable application; this chapter explains the implementation boundaries behind it.
 
@@ -28,13 +28,13 @@ flowchart TD
 | Service adapter | The named operation's implementation and domain state, in process or behind a configured external endpoint. | Agent resource lifecycle unless explicitly delegated by a Harness. |
 | Model gateway | Host-owned model routing, credentials, access policy and traces. | Service manifests or task completion. |
 
-The public package entry is `@luna-shi/murm`. It supplies Sandbox and Runtime assembly, Service author interfaces and public types. The [Core chapter](15-core-runtime.md) describes each contract.
+The public package entry is `@luna-shi/anyswarm`. It supplies Sandbox and Runtime assembly, Service author interfaces and public types. The [Core chapter](15-core-runtime.md) describes each contract.
 
 ## Repository layout and application ownership
 
 The public SDK is implemented in `src/core/`. Shared project capture, host/RPC, reporting and resource helpers live in `src/harness/`; these are private implementation support, not a collection of built-in collaboration policies. The five mechanism applications live in `examples/subagents`, `examples/taskpool`, `examples/peermesh`, `examples/substrate` and `examples/lead-worker`. PeerMesh, Substrate and Lead-Worker keep their controllers and Services under their own `harness/` directories. Subagents and TaskPool keep the corresponding modules directly in their example directories.
 
-The `murm --harness` names are CLI aliases for those ordinary example modules. The same loader can select a local module or installed package. The aliases do not make TaskPool, a Board, or another example's Services part of Core. The older TaskPool/PeerMesh foreground dispatch lives in `src/cli/foreground-harnesses.ts`, separate from common host support. `examples/messages` and `examples/notes` are smaller Service tutorials; `examples/services` holds optional integration examples.
+The `anyswarm --harness` names are CLI aliases for those ordinary example modules. The same loader can select a local module or installed package. The aliases do not make TaskPool, a Board, or another example's Services part of Core. The older TaskPool/PeerMesh foreground dispatch lives in `src/cli/foreground-harnesses.ts`, separate from common host support. `examples/messages` and `examples/notes` are smaller Service tutorials; `examples/services` holds optional integration examples.
 
 Shared deployment under `deploy/` prepares OpenSandbox and the Worker image. Each Runtime starts its own Bridge, Model Gateway and built-in `agent` Service without another container. Examples assemble their own in-process Services and explicitly configured external facilities. Mathlib Search belongs to `examples/services/mathlib-search` and is optional for Lean workloads; it is unrelated to PeerMesh's MySQL Board database. [Deployment ownership](../../deploy/README.md) and the [example index](../../examples/README.md) list the actual prerequisites.
 
@@ -88,6 +88,12 @@ The retained domain Runtime and TaskPool-specific mechanisms are documented in c
 
 ## Current implementation and evidence
 
-This manual follows the source inventory in [source-map.json](source-map.json). Generated references reproduce prompt, Service, storage and type declarations; they do not prove every branch has been executed. Issues and PRs preserve acceptance evidence, while [experiments](https://github.com/LuNa-shi/murm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/INDEX.md) retain the settings and results of their own revisions.
+This manual follows the source inventory in [source-map.json](source-map.json). Generated references reproduce prompt, Service, storage and type declarations; they do not prove every branch has been executed. Issues and PRs preserve acceptance evidence, while [experiments](https://github.com/LuNa-shi/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/INDEX.md) retain the settings and results of their own revisions.
 
 The [known boundaries](09-known-boundaries.md) belong to the current contract. The [dynamic Lead-Worker design](../designs/dynamic-lead-worker.md) records the approved acceptance requirements. Runtime registration and access APIs and the optional dynamic Harness are implemented; [the Lead-Worker chapter](20-lead-worker-harness.md#dynamic-orders-mode) explains their scope, trusted deployment and remaining evidence requirements.
+
+## Project identifiers and upgrades
+
+AnySwarm ships one package, `@luna-shi/anyswarm`. The host invokes `anyswarm`, and the Agent invokes `swarm` in its Sandbox. The Controller and Worker share `ANYSWARM_*` variables and `x-anyswarm-*` headers. The Worker advertises `anyswarm-core-v2` and installs its programs under `/opt/anyswarm`. Runtime startup and recovery attest the Worker protocol before using its control and event interfaces. An incompatible Worker fails the protocol check; a failed startup retains ownership until allocation cleanup is confirmed.
+
+Setup writes private connection settings under `~/.config/anyswarm/` and local Lifecycle keys under `~/.cache/anyswarm/opensandbox/`. Editable projects use `.anyswarm/`; default foreground run output is under the `anyswarm/runs` path of the user state directory. Existing release settings and editable projects require migration. Keep the previous host and Worker available for any in-progress recovery, and use an explicit trace root to inspect older saved reports. See the [upgrade steps](../en/latest.md#migrate-from-v030).

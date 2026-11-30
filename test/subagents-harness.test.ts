@@ -34,7 +34,7 @@ test('subagents host closes its complete dynamic tree and verifies adoption thro
   let parentId;
   const call = async (operation, payload, operation_id) => {
     const credentials = transport.spawns.get(parentId).credentials;
-    const response = await fetch(transport.url + '/call', { method: 'POST', headers: { authorization: `Bearer ${credentials.secretEnvironment.MURM_BRIDGE_TOKEN}` }, body: JSON.stringify({ service_id: 'agent', operation, payload, operation_id }) });
+    const response = await fetch(transport.url + '/call', { method: 'POST', headers: { authorization: `Bearer ${credentials.secretEnvironment.ANYSWARM_BRIDGE_TOKEN}` }, body: JSON.stringify({ service_id: 'agent', operation, payload, operation_id }) });
     const result = await response.json(); assert.ok(result.ok, JSON.stringify(result)); return result.result;
   };
   // Only native transport is simulated. Runtime, Agent Service, Bridge, routes and reports are real.
@@ -104,7 +104,7 @@ for (const [childCount, pending] of [[3, false], [7, false], [3, true]]) {
     transport.onSpawn = options => { if (!options.options.parentId) parentId = options.agentId; };
     const call = async (operation, payload, operation_id) => {
       const credentials = transport.spawns.get(parentId).credentials;
-      const response = await fetch(transport.url + '/call', { method: 'POST', headers: { authorization: `Bearer ${credentials.secretEnvironment.MURM_BRIDGE_TOKEN}` },
+      const response = await fetch(transport.url + '/call', { method: 'POST', headers: { authorization: `Bearer ${credentials.secretEnvironment.ANYSWARM_BRIDGE_TOKEN}` },
         body: JSON.stringify({ service_id: 'agent', operation, payload, operation_id }) });
       return response.json();
     };
@@ -159,8 +159,8 @@ test('invalid subagents child counts fail before Agent creation', async () => {
 });
 
 test('four staged groups use real Core and parent Agent Service inputs without ending at the first integration', async t => {
-  const { createRuntime } = await import('@luna-shi/murm');
-  const { ServiceRegistry } = await import('@luna-shi/murm');
+  const { createRuntime } = await import('@luna-shi/anyswarm');
+  const { ServiceRegistry } = await import('@luna-shi/anyswarm');
   const { runInput } = await import('../src/harness/run-input.js');
   const { createSubagentsStages } = await import('../test-support/subagents/stages.js');
   transport.reset(); transport.collectable = true;
@@ -175,7 +175,7 @@ test('four staged groups use real Core and parent Agent Service inputs without e
   const childIds = []; const conclusions = []; let stageResults = 0; let currentStage;
   const call = async (operation, payload, operation_id) => {
     const credentials = transport.spawns.get(parent.id).credentials;
-    const response = await fetch(transport.url + '/call', { method: 'POST', headers: { authorization: `Bearer ${credentials.secretEnvironment.MURM_BRIDGE_TOKEN}` }, body: JSON.stringify({ service_id: 'agent', operation, operation_id, payload }) });
+    const response = await fetch(transport.url + '/call', { method: 'POST', headers: { authorization: `Bearer ${credentials.secretEnvironment.ANYSWARM_BRIDGE_TOKEN}` }, body: JSON.stringify({ service_id: 'agent', operation, operation_id, payload }) });
     const result = await response.json(); assert.equal(result.ok, true, JSON.stringify(result)); return result.result;
   };
   function arm() { transport.next = async inputId => {

@@ -9,11 +9,11 @@ order: 12
 
 ## Quick run (CLI)
 
-Configure your Gitea, Mattermost, Board, and model host variables (see [examples/peermesh/README.md](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/README.md)), then launch against any project directory:
+Configure your Gitea, Mattermost, Board, and model host variables (see [examples/peermesh/README.md](https://github.com/LuNa-shi/anyswarm/blob/main/examples/peermesh/README.md)), then launch against any project directory:
 
 ```bash
 cd my-project
-murm --harness peermesh --prompt "Fix the parser using the project tests"
+anyswarm --harness peermesh --prompt "Fix the parser using the project tests"
 ```
 
 PeerMesh creates a shared project repository and issue from the directory and prompt, giving each peer its own Sandbox and branch. See the sections below for session controls, Services, per-peer Router, and the JSON-line foreground runner.
@@ -26,7 +26,7 @@ During a Run, `session.input({ recipient, input }, { requestId })` queues a dire
 
 ## 1. Registered Services
 
-[examples/peermesh/services/services.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/services/services.ts) registers three Services per run, binding every peer's container identity to its own provisioned accounts while keeping facility administrator and Service-adapter tokens on the host. Native Git uses a separate per-peer token supplied through `secretEnv`, as described below:
+[examples/peermesh/services/services.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/peermesh/services/services.ts) registers three Services per run, binding every peer's container identity to its own provisioned accounts while keeping facility administrator and Service-adapter tokens on the host. Native Git uses a separate per-peer token supplied through `secretEnv`, as described below:
 
 | Service | Operations | Purpose |
 | --- | --- | --- |
@@ -51,11 +51,11 @@ swarm gitea pull_request_merge \
   --request-id merge-pr-3
 ```
 
-When a peer calls `pull_request_merge`, [delivery.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/delivery.ts) verifies the caller, repository, PR number, and pinned `head_sha` before merging into protected `main`. A stale commit SHA is rejected and requires a fresh merge check.
+When a peer calls `pull_request_merge`, [delivery.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/peermesh/harness/delivery.ts) verifies the caller, repository, PR number, and pinned `head_sha` before merging into protected `main`. A stale commit SHA is rejected and requires a fresh merge check.
 
 ## 2. Per-peer router & mid-turn steering
 
-In [team.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/team.ts) and [router.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/router.ts), each peer gets an independent serial router. Event subscriptions poll Mattermost and Gitea; successful Board writes also enqueue notices. The router delivers these events into the peer's persistent Pi session (`runInput` is the SDK helper for an exclusive Agent turn). This excerpt shows the project-run configuration; the complete factory also installs failure fencing and shutdown handlers:
+In [team.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/peermesh/harness/team.ts) and [router.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/peermesh/harness/router.ts), each peer gets an independent serial router. Event subscriptions poll Mattermost and Gitea; successful Board writes also enqueue notices. The router delivers these events into the peer's persistent Pi session (`runInput` is the SDK helper for an exclusive Agent turn). This excerpt shows the project-run configuration; the complete factory also installs failure fencing and shutdown handlers:
 
 ```ts
 const router = createPeerMeshRouter({
@@ -102,15 +102,15 @@ Create a project JSON file describing the shared issue and optional seeded files
 }
 ```
 
-Configure the host environment variables (see [examples/peermesh/config.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/config.ts) and [examples/peermesh/README.md](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/README.md)) and launch via the foreground CLI:
+Configure the host environment variables (see [examples/peermesh/config.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/peermesh/config.ts) and [examples/peermesh/README.md](https://github.com/LuNa-shi/anyswarm/blob/main/examples/peermesh/README.md)) and launch via the foreground CLI:
 
 ```bash
-export MURM_PEERMESH_PROJECT_FILE=./project.json
-export MURM_PEERMESH_RUN_ID=color-cli-01
+export ANYSWARM_PEERMESH_PROJECT_FILE=./project.json
+export ANYSWARM_PEERMESH_RUN_ID=color-cli-01
 # Optional: override the default Worker image (DEFAULT_WORKER_IMAGE)
-# export MURM_PEERMESH_IMAGE='ghcr.io/luna-shi/murm-worker:<tag>'
-export MURM_PEERMESH_MODEL_URL='https://your-model-endpoint/v1/responses'
-export MURM_PEERMESH_PEERS=4
+# export ANYSWARM_PEERMESH_IMAGE='ghcr.io/luna-shi/anyswarm-worker:<tag>'
+export ANYSWARM_PEERMESH_MODEL_URL='https://your-model-endpoint/v1/responses'
+export ANYSWARM_PEERMESH_PEERS=4
 # Plus Gitea, Mattermost, and Board MySQL DSN host variables
 
 node dist/scripts/run-harness.js --config dist/examples/peermesh/config.js
@@ -135,8 +135,8 @@ node dist/scripts/read-harness-result.js \
 
 ## Source files
 
-- Team assembly & lifecycle: [examples/peermesh/harness/team.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/team.ts)
-- Per-peer router, steering & nudges: [examples/peermesh/harness/router.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/router.ts)
-- Service wrappers (`peermesh-context`, `message`, `gitea`): [examples/peermesh/services/services.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/services/services.ts)
-- Host PR merge verification & archive export: [examples/peermesh/harness/delivery.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/harness/delivery.ts)
-- Example config & guide: [examples/peermesh/config.ts](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/config.ts) · [examples/peermesh/README.md](https://github.com/LuNa-shi/murm/blob/main/examples/peermesh/README.md)
+- Team assembly & lifecycle: [examples/peermesh/harness/team.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/peermesh/harness/team.ts)
+- Per-peer router, steering & nudges: [examples/peermesh/harness/router.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/peermesh/harness/router.ts)
+- Service wrappers (`peermesh-context`, `message`, `gitea`): [examples/peermesh/services/services.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/peermesh/services/services.ts)
+- Host PR merge verification & archive export: [examples/peermesh/harness/delivery.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/peermesh/harness/delivery.ts)
+- Example config & guide: [examples/peermesh/config.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/peermesh/config.ts) · [examples/peermesh/README.md](https://github.com/LuNa-shi/anyswarm/blob/main/examples/peermesh/README.md)

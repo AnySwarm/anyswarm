@@ -1,15 +1,15 @@
 import { assertServiceCommitSettled } from '../../deploy/service-hosts/service-commit-gate.js';
 import { createHash } from 'node:crypto';
 import { stableStringify } from '../../persistence/envelope.js';
-import { ERROR_CODES, MurmError } from '../../errors.js';
+import { ERROR_CODES, AnySwarmError } from '../../errors.js';
 import { assertNewExecutionWork } from '../task/execution-budget.js';
 import { publishWorkspace } from './workspace-publication.js';
 import { isWorkspaceGitPath } from './workspace-repository.js';
-import type { CompleteFileDigest, FileTree } from '@luna-shi/murm';
+import type { CompleteFileDigest, FileTree } from '@luna-shi/anyswarm';
 
 const hash = (value: any) => createHash('sha256').update(value).digest('hex');
 const json = (value: any) => JSON.stringify(value);
-const invalid = (message: any) => new MurmError(ERROR_CODES.INVALID_CONTRACT, message);
+const invalid = (message: any) => new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, message);
 export function isPublishedProjectPath(path: string, projectFileTree = false) {
   if (projectFileTree) return isWorkspaceGitPath(path);
   return !path.includes('\\') && !path.includes('\0') &&
@@ -21,7 +21,7 @@ const changed = (before: any, after: any) => [...new Set([...Object.keys(before)
   .filter((path: any) => before[path]?.content_hash !== after[path]?.content_hash || before[path]?.bytes !== after[path]?.bytes);
 
 // Internal coordinator signal: the candidate never owned this durable request.
-export class WorkspaceRequestMismatchError extends MurmError {
+export class WorkspaceRequestMismatchError extends AnySwarmError {
   constructor() {
     super(ERROR_CODES.CONFLICT, 'Workspace request ID was reused with another payload');
   }
@@ -130,7 +130,7 @@ export class ExecutionWorkspace {
     return this.workspace.repository.requestLocked(this.workspace.workspacePath(state.workspace_id), hash(`execution:${executionId}`), async () => {
       for (const prior of pending) {
         const row = this.#request(executionId, prior.request_id);
-        if (row.phase === 'capturing') this.#fail(row, new MurmError(ERROR_CODES.WORKSPACE_REQUEST_ABORTED, 'Snapshot owner ended before recording its immutable input; use a new request ID'));
+        if (row.phase === 'capturing') this.#fail(row, new AnySwarmError(ERROR_CODES.WORKSPACE_REQUEST_ABORTED, 'Snapshot owner ended before recording its immutable input; use a new request ID'));
         else if (['captured', 'installing', 'installed'].includes(row.phase)) {
           const source = JSON.parse(row.captured_json).source;
           try { await this.#complete(row, { actorRef: source.agent_id, taskId: source.task_id, executionId, fencingVersion: source.fencing_version }, { closedConfirmed }); }
@@ -162,7 +162,7 @@ export class ExecutionWorkspace {
       this.guard(identity, { receiptOnly: true });
       const original = this.#request(execution.execution_id, requestId);
       if (original && original.fingerprint !== fingerprint) throw new WorkspaceRequestMismatchError();
-      if (original?.error_json) { const error = JSON.parse(original.error_json); throw new MurmError(error.code, error.message, error.details); }
+      if (original?.error_json) { const error = JSON.parse(original.error_json); throw new AnySwarmError(error.code, error.message, error.details); }
       if (original?.phase === 'done' && original.result_json) return JSON.parse(original.result_json);
       // A prior process can have committed Git before its SQL acknowledgement.
       // Reconcile captured operations before selecting the next saved parent.
@@ -170,9 +170,9 @@ export class ExecutionWorkspace {
         if (pending.phase === 'capturing') {
           if (this.sandbox.recoverSnapshot) {
             if (pending.request_id === requestId) continue;
-            throw new MurmError(ERROR_CODES.WORKSPACE_RESULT_UNKNOWN, 'An earlier snapshot awaits its original request ID', undefined, { retryable: true });
+            throw new AnySwarmError(ERROR_CODES.WORKSPACE_RESULT_UNKNOWN, 'An earlier snapshot awaits its original request ID', undefined, { retryable: true });
           }
-          this.#fail(pending, new MurmError(ERROR_CODES.WORKSPACE_REQUEST_ABORTED, 'Snapshot owner ended before recording its immutable input; use a new request ID'));
+          this.#fail(pending, new AnySwarmError(ERROR_CODES.WORKSPACE_REQUEST_ABORTED, 'Snapshot owner ended before recording its immutable input; use a new request ID'));
         }
         else {
           const source = JSON.parse(pending.captured_json).source;
@@ -186,7 +186,7 @@ export class ExecutionWorkspace {
       const existing = this.#request(execution.execution_id, requestId);
       if (existing) {
         if (existing.fingerprint !== fingerprint) throw new WorkspaceRequestMismatchError();
-        if (existing.error_json) { const error = JSON.parse(existing.error_json); throw new MurmError(error.code, error.message, error.details); }
+        if (existing.error_json) { const error = JSON.parse(existing.error_json); throw new AnySwarmError(error.code, error.message, error.details); }
         if (existing.result_json) return JSON.parse(existing.result_json);
       }
       const active = this.guard(identity);
@@ -211,13 +211,13 @@ export class ExecutionWorkspace {
         }
         if (operation === 'save' && input.material_ids?.length) {
           const context = this.context ?? this.tasks.contextService;
-          if (!context?.readWorkspaceMaterialUses) throw new MurmError(ERROR_CODES.SERVICE_NOT_READY, 'Workspace Material use authority is unavailable');
+          if (!context?.readWorkspaceMaterialUses) throw new AnySwarmError(ERROR_CODES.SERVICE_NOT_READY, 'Workspace Material use authority is unavailable');
           captured.source.material_uses = context.readWorkspaceMaterialUses({ missionId: captured.source.mission_id,
             taskId: execution.task_id, executionId: execution.execution_id, materialIds: input.material_ids });
         }
         if (operation === 'apply') {
           assertNewExecutionWork(active);
-          if (this.#view(current, snapshot).dirty) throw new MurmError(ERROR_CODES.WORKSPACE_BUSY, 'Save unsaved project changes before apply', { apply_blocker: 'dirty' });
+          if (this.#view(current, snapshot).dirty) throw new AnySwarmError(ERROR_CODES.WORKSPACE_BUSY, 'Save unsaved project changes before apply', { apply_blocker: 'dirty' });
           const plan = await this.workspace.planApply({ workspaceId: current.workspace_id, baseRevision: captured.base_revision, fromRevision: input.from, requestId, withModes: Boolean(snapshot.core) });
           if (plan.expected_content_hash !== snapshot.content_hash) throw invalid('Apply base differs from the current saved project');
           captured = { kind: 'apply', state_version: current.version, source: captured.source, ...plan,
@@ -225,7 +225,7 @@ export class ExecutionWorkspace {
             files: Object.fromEntries(Object.entries(plan.files).map(([path, bytes]: any) => [path, Buffer.from(bytes).toString('base64')])) };
           if (snapshot.core) {
             if (Object.keys(snapshot.files).some(path => (snapshot.core!.files[path]?.mode ?? 0o644) !== plan.base_file_modes[path])) {
-              throw new MurmError(ERROR_CODES.WORKSPACE_BUSY, 'Save unsaved project mode changes before apply', { apply_blocker: 'dirty' });
+              throw new AnySwarmError(ERROR_CODES.WORKSPACE_BUSY, 'Save unsaved project mode changes before apply', { apply_blocker: 'dirty' });
             }
             const privateFiles = Object.entries(snapshot.core.files).filter(([path]) => !isPublishedProjectPath(path, this.workspace.projectFileTree));
             captured.core = {
@@ -255,9 +255,9 @@ export class ExecutionWorkspace {
           const definitive = known || ['NOT_ALLOWED', 'FENCED', 'CONFLICT'].includes(error.code);
           if (this.sandbox.recoverSnapshot && !definitive) {
             this.onPending?.(execution.execution_id);
-            throw new MurmError(ERROR_CODES.WORKSPACE_RESULT_UNKNOWN, 'Snapshot receipt is unknown; retry the original request ID', undefined, { retryable: true, cause: error });
+            throw new AnySwarmError(ERROR_CODES.WORKSPACE_RESULT_UNKNOWN, 'Snapshot receipt is unknown; retry the original request ID', undefined, { retryable: true, cause: error });
           }
-          const outcome = new MurmError(known ? error.code : ERROR_CODES.WORKSPACE_REQUEST_ABORTED,
+          const outcome = new AnySwarmError(known ? error.code : ERROR_CODES.WORKSPACE_REQUEST_ABORTED,
             known ? `${error.message}; use a new request ID` : 'Snapshot did not complete; use a new request ID', { ...error.details, cause_code: error.code ?? 'SNAPSHOT_ERROR' });
           this.#fail(row, outcome);
           throw outcome;
@@ -291,7 +291,7 @@ export class ExecutionWorkspace {
     try {
       if (row.phase === 'captured') {
         if (closedConfirmed) {
-          const error = new MurmError(ERROR_CODES.WORKSPACE_REQUEST_ABORTED, 'Execution closed before file replacement was dispatched', { worktree_closed: true });
+          const error = new AnySwarmError(ERROR_CODES.WORKSPACE_REQUEST_ABORTED, 'Execution closed before file replacement was dispatched', { worktree_closed: true });
           this.#fail(row, error);
           throw error;
         }
@@ -314,7 +314,7 @@ export class ExecutionWorkspace {
           receipt = await this.sandbox.replaceAgentProject({ executionId: row.execution_id, requestId, ...captured.core });
         } catch (error: any) {
           if (closedConfirmed && error.code === ERROR_CODES.NOT_ALLOWED) {
-            const aborted = new MurmError(ERROR_CODES.WORKSPACE_REQUEST_ABORTED, 'Execution closed without a file replacement receipt', {
+            const aborted = new AnySwarmError(ERROR_CODES.WORKSPACE_REQUEST_ABORTED, 'Execution closed without a file replacement receipt', {
               installation: 'unknown', worktree_closed: true,
             });
             this.#fail(row, aborted);
@@ -327,13 +327,13 @@ export class ExecutionWorkspace {
           throw error;
         }
         if (receipt.status === 'failed') {
-          const error = new MurmError(receipt.error.code, receipt.error.message);
+          const error = new AnySwarmError(receipt.error.code, receipt.error.message);
           this.#fail(row, error);
           throw error;
         }
         if (receipt.status !== 'completed') {
-          if (!closedConfirmed) throw new MurmError(ERROR_CODES.WORKSPACE_RESULT_UNKNOWN, 'Core file replacement is awaiting its original receipt');
-          const error = new MurmError(ERROR_CODES.WORKSPACE_REQUEST_ABORTED, 'Execution closed before file replacement could be confirmed', {
+          if (!closedConfirmed) throw new AnySwarmError(ERROR_CODES.WORKSPACE_RESULT_UNKNOWN, 'Core file replacement is awaiting its original receipt');
+          const error = new AnySwarmError(ERROR_CODES.WORKSPACE_REQUEST_ABORTED, 'Execution closed before file replacement could be confirmed', {
             installation: 'unknown', worktree_closed: true,
           });
           this.#fail(row, error);
@@ -349,7 +349,7 @@ export class ExecutionWorkspace {
       try {
         assertServiceCommitSettled(this.db);
         const execution = this.guard(identity, { receiptOnly: true });
-        if (execution.fencing_version !== identity.fencingVersion) throw new MurmError(ERROR_CODES.FENCED, 'Apply owner fence changed before lineage commit');
+        if (execution.fencing_version !== identity.fencingVersion) throw new AnySwarmError(ERROR_CODES.FENCED, 'Apply owner fence changed before lineage commit');
         const result = this.#commitApplyLineage(row, captured, execution);
         this.db.prepare("UPDATE execution_workspace_requests SET phase = 'done', captured_json = NULL, result_json = ?, updated_at = ? WHERE execution_id = ? AND request_id = ?")
           .run(json(result), new Date().toISOString(), row.execution_id, row.request_id);
@@ -359,7 +359,7 @@ export class ExecutionWorkspace {
     } catch (error: any) {
       if (this.#request(row.execution_id, row.request_id).phase === 'failed') throw error;
       this.onPending?.(row.execution_id, 'apply');
-      throw new MurmError(ERROR_CODES.WORKSPACE_RESULT_UNKNOWN, 'Apply result is pending reconciliation; retry the original request ID', undefined, { retryable: true, cause: error });
+      throw new AnySwarmError(ERROR_CODES.WORKSPACE_RESULT_UNKNOWN, 'Apply result is pending reconciliation; retry the original request ID', undefined, { retryable: true, cause: error });
     }
   }
 
@@ -368,7 +368,7 @@ export class ExecutionWorkspace {
     const applied = [...current.applied_revisions, { revision: captured.source_revision, base_revision: captured.base_revision, request_id: row.request_id, content_hash: captured.content_hash, already_included: captured.already_included }];
     const updated = this.db.prepare(`UPDATE execution_workspace_state SET parents_json = ?, applied_json = ?, conflicts_json = ?, pending_apply = ?, version = version + 1, updated_at = ? WHERE execution_id = ? AND version = ?`)
       .run(json(captured.parents), json(applied), json(captured.conflicts), captured.already_included ? current.pending_apply : 1, new Date().toISOString(), row.execution_id, captured.state_version);
-    if (updated.changes !== 1) throw new MurmError(ERROR_CODES.WORKSPACE_RECONCILIATION_REQUIRED, 'Apply lineage must reconcile with its original Execution version');
+    if (updated.changes !== 1) throw new AnySwarmError(ERROR_CODES.WORKSPACE_RECONCILIATION_REQUIRED, 'Apply lineage must reconcile with its original Execution version');
     return { workspace_id: captured.workspace_id, execution_id: row.execution_id, initial_revision: current.initial_revision,
       base_revision: captured.base_revision, source_revision: captured.source_revision, parents: captured.parents, conflicts: captured.conflicts,
       content_hash: captured.content_hash, changed_paths: captured.changed_paths, already_included: captured.already_included, applied_revisions: applied };
@@ -398,8 +398,8 @@ export class ExecutionWorkspace {
             .run(new Date().toISOString(), row.execution_id, row.request_id);
           return JSON.parse(row.result_json);
         }
-        if (!closedConfirmed) throw new MurmError(ERROR_CODES.WORKSPACE_RESULT_UNKNOWN, 'Apply is waiting for physical close receipts');
-        const aborted = new MurmError(ERROR_CODES.WORKSPACE_REQUEST_ABORTED, 'E closed before apply completion; its private worktree cannot continue', {
+        if (!closedConfirmed) throw new AnySwarmError(ERROR_CODES.WORKSPACE_RESULT_UNKNOWN, 'Apply is waiting for physical close receipts');
+        const aborted = new AnySwarmError(ERROR_CODES.WORKSPACE_REQUEST_ABORTED, 'E closed before apply completion; its private worktree cannot continue', {
           installation: closedReceipt?.phase ?? (row.phase === 'installed' ? 'installed_unconfirmed' : 'unknown'), worktree_closed: true,
           installed_result: row.phase === 'installed' ? JSON.parse(row.result_json) : null });
         this.#fail(row, aborted);
@@ -426,10 +426,10 @@ export class ExecutionWorkspace {
         }
       }
       if (receipt.phase === 'failed') {
-        const error = new MurmError(receipt.error?.code ?? ERROR_CODES.WORKSPACE_REQUEST_ABORTED, receipt.error?.message ?? 'Apply installation failed');
+        const error = new AnySwarmError(receipt.error?.code ?? ERROR_CODES.WORKSPACE_REQUEST_ABORTED, receipt.error?.message ?? 'Apply installation failed');
         this.#fail(row, error); throw error;
       }
-      if (!['installed', 'committed'].includes(receipt.phase)) throw new MurmError(ERROR_CODES.WORKSPACE_RESULT_UNKNOWN, 'Apply installation is not yet acknowledged');
+      if (!['installed', 'committed'].includes(receipt.phase)) throw new AnySwarmError(ERROR_CODES.WORKSPACE_RESULT_UNKNOWN, 'Apply installation is not yet acknowledged');
       if (row.phase === 'installing') {
         this.db.exec('BEGIN IMMEDIATE');
         try {
@@ -444,7 +444,7 @@ export class ExecutionWorkspace {
       if (receipt.phase !== 'committed') {
         this.guard(identity);
         receipt = verify(await this.sandbox.confirmAgentProjectInstall(workerInput));
-        if (receipt.phase !== 'committed') throw new MurmError(ERROR_CODES.WORKSPACE_RESULT_UNKNOWN, 'Worker has not confirmed apply acknowledgement');
+        if (receipt.phase !== 'committed') throw new AnySwarmError(ERROR_CODES.WORKSPACE_RESULT_UNKNOWN, 'Worker has not confirmed apply acknowledgement');
       }
       this.db.prepare("UPDATE execution_workspace_requests SET phase = 'done', captured_json = NULL, updated_at = ? WHERE execution_id = ? AND request_id = ?")
         .run(new Date().toISOString(), row.execution_id, row.request_id);
@@ -452,7 +452,7 @@ export class ExecutionWorkspace {
     } catch (error: any) {
       if (this.#request(row.execution_id, row.request_id).phase === 'failed') throw error;
       this.onPending?.(row.execution_id, 'apply');
-      throw new MurmError(ERROR_CODES.WORKSPACE_RESULT_UNKNOWN, 'Apply result is pending reconciliation; retry the original request ID', undefined, { retryable: true, cause: error });
+      throw new AnySwarmError(ERROR_CODES.WORKSPACE_RESULT_UNKNOWN, 'Apply result is pending reconciliation; retry the original request ID', undefined, { retryable: true, cause: error });
     }
   }
 
@@ -484,7 +484,7 @@ export class ExecutionWorkspace {
       assertServiceCommitSettled(this.db);
       const updated = this.db.prepare(`UPDATE execution_workspace_state SET last_saved_revision = ?, manifest_json = ?, parents_json = ?, conflicts_json = ?, pending_apply = 0, version = version + 1, updated_at = ?
         WHERE execution_id = ? AND version = ?`).run(result.revision, json(captured.manifest), json([result.revision]), json(captured.conflicts), new Date().toISOString(), row.execution_id, captured.state_version);
-      if (updated.changes !== 1) throw new MurmError(ERROR_CODES.WORKSPACE_RECONCILIATION_REQUIRED, 'Saved revision must be reconciled with E lineage before another write');
+      if (updated.changes !== 1) throw new AnySwarmError(ERROR_CODES.WORKSPACE_RECONCILIATION_REQUIRED, 'Saved revision must be reconciled with E lineage before another write');
       this.db.prepare("UPDATE execution_workspace_requests SET phase = 'done', captured_json = NULL, result_json = ?, updated_at = ? WHERE execution_id = ? AND request_id = ?")
         .run(json(receipt), new Date().toISOString(), row.execution_id, row.request_id);
       this.db.exec('COMMIT');
@@ -492,7 +492,7 @@ export class ExecutionWorkspace {
     } catch (error: any) {
       if (transaction) { try { this.db.exec('ROLLBACK'); } catch { /* COMMIT may have succeeded before acknowledgement failed. */ } }
       if (error.code === ERROR_CODES.WORKSPACE_RECONCILIATION_REQUIRED) throw error;
-      throw new MurmError('WORKSPACE_RESULT_UNKNOWN', 'Saved revision acknowledgement is unavailable; retry the original request ID', undefined, { retryable: true, cause: error });
+      throw new AnySwarmError('WORKSPACE_RESULT_UNKNOWN', 'Saved revision acknowledgement is unavailable; retry the original request ID', undefined, { retryable: true, cause: error });
     }
   }
 }

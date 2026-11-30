@@ -2,7 +2,7 @@
 
 > Project-specific workflow · Updated: 2026-11-26
 
-The default engineering procedure is defined by the [installed Matt Pocock engineering skills](https://github.com/mattpocock/skills/tree/main/skills/engineering). This file adds only murm-specific context and verification boundaries. [AGENTS.md](../../AGENTS.md) defines human/Agent autonomy and permissions.
+The default engineering procedure is defined by the [installed Matt Pocock engineering skills](https://github.com/mattpocock/skills/tree/main/skills/engineering). This file adds only anyswarm-specific context and verification boundaries. [AGENTS.md](../../AGENTS.md) defines human/Agent autonomy and permissions.
 
 ## Current baseline and intended changes
 
@@ -67,7 +67,7 @@ install offline.
 **Trace Viewer CI** runs the compiled Viewer reader and server tests from the root
 package. The full Core suite also includes them. For **Website CI**,
 run `npm ci` inside `website/`, then
-`BASE_PATH=/murm SITE_URL=https://luna-shi.github.io npm run build`. The job
+`BASE_PATH=/anyswarm SITE_URL=https://luna-shi.github.io npm run build`. The job
 checks for both `dist/index.html` and `dist/zh/index.html`. The Pages workflow
 deploys the merged site separately.
 
@@ -81,13 +81,13 @@ public and the release owner approves the tested revision, push a
 
 The tag run pushes the versioned GHCR Worker image and checks that an
 unauthenticated client can read its manifest. For the first release, open the
-`murm-worker` container package settings after the initial image push and set
+`anyswarm-worker` container package settings after the initial image push and set
 its visibility to **Public**. Rerun the failed publish job if the first
 anonymous check has already failed. The package settings and the repository
 visibility are independent.
 
 The job uploads the verified versioned tarball, the byte-identical
-`luna-shi-murm.tgz` alias and `SHA256SUMS` to the tagged Release before
+`luna-shi-anyswarm.tgz` alias and `SHA256SUMS` to the tagged Release before
 publishing it. An older stable tag can still be published as a pinned Release.
 The job promotes the versioned Worker to `:latest` when that tag is
 GitHub's latest Release. The CI-provided GitHub token handles both publications.
@@ -98,7 +98,7 @@ The website renders `docs/en/` and `docs/zh/` directly. Write relative Markdown 
 
 Keep the current architecture explanation beside its implementation. The SDK guide introduces a runnable workflow; API pages describe public exports; architecture chapters explain ownership, call order, state, failures and cleanup. Source links support these explanations. Avoid importing an internal helper in an example advertised as an installed SDK consumer.
 
-## murm verification and synchronization
+## AnySwarm verification and synchronization
 
 - Keep exact commit, environment, provider/model, checker and input identities for substantive evidence. Do not silently change the approved Issue, fixtures, acceptance thresholds or experiment budget.
 - Use Kimi K3 (`PI_PROVIDER=kimi_proxy`, `PI_MODEL=k3`) by default for real Agent tests during development. When a formal experiment or acceptance run pins a different model, use the approved configuration for that run.

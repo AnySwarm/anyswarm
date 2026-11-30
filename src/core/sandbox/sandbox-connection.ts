@@ -18,7 +18,7 @@ export function loopbackLifecycle(url: string): URL | undefined {
 }
 
 export function localApiKeyPath(url: URL): string {
-  return join(homedir(), '.cache', 'murm', 'opensandbox', `port-${url.port || 80}.key`);
+  return join(homedir(), '.cache', 'anyswarm', 'opensandbox', `port-${url.port || 80}.key`);
 }
 
 function readPrivateFile(path: string, maxBytes: number): string | undefined {
@@ -47,7 +47,7 @@ interface ConnectionInput {
   egressMode?: 'dns+nft';
 }
 
-const connectionPath = () => join(homedir(), '.config', 'murm', 'opensandbox.json');
+const connectionPath = () => join(homedir(), '.config', 'anyswarm', 'opensandbox.json');
 
 function connectionError(message: string) {
   return Object.assign(new Error(message), { code: 'INVALID_CONTRACT' });
@@ -82,7 +82,7 @@ function loadSavedConnection(): ConnectionInput {
   if (!contents) return {};
   let value: unknown;
   try { value = JSON.parse(contents); }
-  catch { throw connectionError('Saved OpenSandbox connection is invalid. Run murm setup with an explicit endpoint to replace it.'); }
+  catch { throw connectionError('Saved OpenSandbox connection is invalid. Run anyswarm setup with an explicit endpoint to replace it.'); }
   if (!value || typeof value !== 'object' || !('endpoint' in value) || typeof value.endpoint !== 'string') {
     throw connectionError('Saved OpenSandbox connection is missing its endpoint');
   }
@@ -106,15 +106,15 @@ function loadSavedConnection(): ConnectionInput {
 
 export function resolveSandboxConnectionWithSources(input: ConnectionInput = {}, scope?: string, { useSaved = true } = {}) {
   const environment = process.env;
-  const example = (name: string) => scope ? environment[`MURM_${scope}_${name}`] || undefined : undefined;
+  const example = (name: string) => scope ? environment[`ANYSWARM_${scope}_${name}`] || undefined : undefined;
   const explicit = input.endpoint === undefined ? undefined : lifecycleUrl(input.endpoint, 'endpoint');
   const alias = input.lifecycleBaseUrl === undefined ? undefined : lifecycleUrl(input.lifecycleBaseUrl, 'lifecycleBaseUrl');
   if (explicit && alias && explicit !== alias) throw connectionError('endpoint and lifecycleBaseUrl must refer to the same Lifecycle API');
   const candidates: readonly (readonly [string, string | undefined])[] = [
     ['config', explicit ?? alias],
     ['OPEN_SANDBOX_ENDPOINT', environment.OPEN_SANDBOX_ENDPOINT],
-    ['MURM_LIFECYCLE_URL', environment.MURM_LIFECYCLE_URL],
-    [`MURM_${scope}_LIFECYCLE_URL`, example('LIFECYCLE_URL')],
+    ['ANYSWARM_LIFECYCLE_URL', environment.ANYSWARM_LIFECYCLE_URL],
+    [`ANYSWARM_${scope}_LIFECYCLE_URL`, example('LIFECYCLE_URL')],
     ['OPENSANDBOX_BASE_URL', environment.OPENSANDBOX_BASE_URL],
   ];
   const selected = candidates.find(([, value]) => value !== undefined && value !== '');
@@ -134,23 +134,23 @@ export function resolveSandboxConnectionWithSources(input: ConnectionInput = {},
   const lifecycleBaseUrl = lifecycleUrl(endpoint!, 'Endpoint');
   const local = loopbackLifecycle(lifecycleBaseUrl);
   const stored = savedUrl === lifecycleBaseUrl ? saved : {};
-  const endpointHost = input.endpointHost ?? (environment.MURM_ENDPOINT_HOST || undefined) ?? example('ENDPOINT_HOST');
+  const endpointHost = input.endpointHost ?? (environment.ANYSWARM_ENDPOINT_HOST || undefined) ?? example('ENDPOINT_HOST');
   if (endpointHost !== undefined) throw connectionError('endpointHost was removed. Configure OpenSandbox to publish a reachable endpoint.');
-  const publicUrl = input.publicUrl ?? (environment.MURM_RUNTIME_PUBLIC_URL || undefined) ?? stored.publicUrl;
+  const publicUrl = input.publicUrl ?? (environment.ANYSWARM_RUNTIME_PUBLIC_URL || undefined) ?? stored.publicUrl;
   const from = (settings: readonly (readonly [string, string | undefined])[]) =>
     settings.find(([, value]) => value !== undefined && value !== '');
   const callback = from([
-    ['config', input.advertiseHost], ['MURM_ADVERTISE_HOST', environment.MURM_ADVERTISE_HOST],
-    [`MURM_${scope}_ADVERTISE_HOST`, example('ADVERTISE_HOST')], ['saved', stored.advertiseHost],
+    ['config', input.advertiseHost], ['ANYSWARM_ADVERTISE_HOST', environment.ANYSWARM_ADVERTISE_HOST],
+    [`ANYSWARM_${scope}_ADVERTISE_HOST`, example('ADVERTISE_HOST')], ['saved', stored.advertiseHost],
     ['docker0', local ? networkInterfaces().docker0?.find(address => address.family === 'IPv4')?.address : undefined],
   ]);
   const worker = from([
-    ['config', input.image], ['MURM_WORKER_IMAGE', environment.MURM_WORKER_IMAGE],
-    [`MURM_${scope}_IMAGE`, example('IMAGE')], ['saved', stored.image],
+    ['config', input.image], ['ANYSWARM_WORKER_IMAGE', environment.ANYSWARM_WORKER_IMAGE],
+    [`ANYSWARM_${scope}_IMAGE`, example('IMAGE')], ['saved', stored.image],
   ]);
   return {
     lifecycleBaseUrl,
-    apiKey: input.apiKey ?? (environment.OPEN_SANDBOX_API_KEY || environment.MURM_LIFECYCLE_TOKEN || example('LIFECYCLE_TOKEN') ||
+    apiKey: input.apiKey ?? (environment.OPEN_SANDBOX_API_KEY || environment.ANYSWARM_LIFECYCLE_TOKEN || example('LIFECYCLE_TOKEN') ||
       environment.OPENSANDBOX_API_KEY || undefined) ?? stored.apiKey ?? (local && readPrivateFile(localApiKeyPath(local), 256)),
     advertiseHost: callback?.[1],
     publicUrl: publicUrl === undefined ? undefined : normalizeRuntimePublicUrl(publicUrl),
@@ -188,7 +188,7 @@ export async function saveSandboxConnection(input: ConnectionInput & { lifecycle
   }
 }
 
-export async function loadMurmConfig(filename: string): Promise<unknown> {
+export async function loadAnySwarmConfig(filename: string): Promise<unknown> {
   const configPath = resolve(filename);
   try { process.loadEnvFile(join(dirname(configPath), '.env')); }
   catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }

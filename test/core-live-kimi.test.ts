@@ -7,7 +7,7 @@ import { createCappedUpstream } from './fixtures/core-capped-upstream.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
 
 test('public Core live Kimi K3 acceptance verifies actual file tools within the authorized cap', {
-  skip: process.env.MURM_CORE_LIVE_KIMI_TEST !== '1' && 'Live Kimi acceptance requires explicit run authorization and opt-in configuration',
+  skip: process.env.ANYSWARM_CORE_LIVE_KIMI_TEST !== '1' && 'Live Kimi acceptance requires explicit run authorization and opt-in configuration',
   timeout: 155_000,
 }, async t => {
   const startedAt = Date.now();
@@ -48,25 +48,25 @@ test('public Core live Kimi K3 acceptance verifies actual file tools within the 
     errors: receipt.errors?.map(error => ({ code: error.code, retryable: error.retryable })),
   };
   try {
-    const { createRuntime } = await import('@luna-shi/murm');
-    const { ServiceRegistry } = await import('@luna-shi/murm');
+    const { createRuntime } = await import('@luna-shi/anyswarm');
+    const { ServiceRegistry } = await import('@luna-shi/anyswarm');
 
     let upstreamHeaders;
-    try { upstreamHeaders = JSON.parse(process.env.MURM_CORE_LIVE_UPSTREAM_HEADERS_JSON ?? '{}'); }
+    try { upstreamHeaders = JSON.parse(process.env.ANYSWARM_CORE_LIVE_UPSTREAM_HEADERS_JSON ?? '{}'); }
     catch { throw new Error('LIVE_HEADERS_INVALID'); }
-    const image = process.env.MURM_CORE_TEST_IMAGE;
+    const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
     if (!image) throw new Error('LIVE_IMAGE_REQUIRED');
     proxy = await createCappedUpstream({
-      upstreamUrl: process.env.MURM_CORE_LIVE_UPSTREAM_URL,
+      upstreamUrl: process.env.ANYSWARM_CORE_LIVE_UPSTREAM_URL,
       upstreamHeaders, deadlineAt, maxRequests: 8, maxOutputTokens: 4096, filename, marker,
     });
     const backend = runtimeSettings({
       sandbox: {
-        lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-        apiKey: process.env.MURM_CORE_TEST_API_KEY, commandTimeoutMs: 20_000,
+        lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+        apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY, commandTimeoutMs: 20_000,
       },
-      bridge: { host: '0.0.0.0', publicUrl: process.env.MURM_CORE_TEST_BRIDGE_URL ?? 'http://172.17.0.1:{port}' },
-      modelGateway: { host: '0.0.0.0', advertiseHost: process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1',
+      bridge: { host: '0.0.0.0', publicUrl: process.env.ANYSWARM_CORE_TEST_BRIDGE_URL ?? 'http://172.17.0.1:{port}' },
+      modelGateway: { host: '0.0.0.0', advertiseHost: process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1',
         requestTimeoutMs: 30_000, maxOutputTokens: 4096 },
       models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: proxy.url, headers: {} } } },
       isolation: { network: 'api' },

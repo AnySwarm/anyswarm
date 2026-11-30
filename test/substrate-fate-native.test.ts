@@ -36,15 +36,15 @@ print(json.dumps({'original':original,'successor':successor,'submission':submiss
 FATE_HANDOFF`,
 };
 
-const optIn = process.env.MURM_FATE_NATIVE_TEST === '1';
+const optIn = process.env.ANYSWARM_FATE_NATIVE_TEST === '1';
 test('installed FATE-M peer adopts exact anonymous bytes after the producer is physically gone', { skip: !optIn, timeout: 240_000 }, async t => {
   const installed = await installNotesExample();
   t.after(() => installed.close());
-  const evidenceRoot = process.env.MURM_FATE_NATIVE_OUTPUT ?? join(process.cwd(), 'experiments');
+  const evidenceRoot = process.env.ANYSWARM_FATE_NATIVE_OUTPUT ?? join(process.cwd(), 'experiments');
   await mkdir(evidenceRoot, { mode: 0o700, recursive: true });
   const runId = `fate-native-${Date.now()}`;
   const runPath = join(evidenceRoot, runId);
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.match(image, /^sha256:[a-f0-9]{64}$/);
   let providerFailure, producerPublication, consumerAdoption;
   let requests = 0, initial = 0, stopSeq;
@@ -118,14 +118,14 @@ test('installed FATE-M peer adopts exact anonymous bytes after the producer is p
   await once(server, 'listening');
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
   const backend = substrateBackendConfiguration({ upstreamUrl: `http://127.0.0.1:${server.address().port}/v1/responses`,
-    host: process.env.MURM_CORE_TEST_ADVERTISE_HOST,
-    lifecycleUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL, apiKey: process.env.MURM_CORE_TEST_API_KEY });
+    host: process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST,
+    lifecycleUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL, apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY });
   // The local fixture holds the consumer's first response until the producer
   // is physically gone. The production prompt and driver stay identical.
   backend.modelGateway.requestTimeoutMs = 120_000;
   const configuration = join(installed.directory, 'fate-native.mjs');
   await writeFile(configuration, `export default ${JSON.stringify({
-    backend, fate: { projectRoot: process.env.MURM_FATE_TEST_PROJECT, leanRoot: process.env.MURM_FATE_TEST_LEAN, mode: 'shared' },
+    backend, fate: { projectRoot: process.env.ANYSWARM_FATE_TEST_PROJECT, leanRoot: process.env.ANYSWARM_FATE_TEST_LEAN, mode: 'shared' },
     runId, image, outputDir: evidenceRoot, poolSize: 2, workTimeoutMs: 120_000, closeTimeoutMs: 30_000, checkpointAfterMs: 1_000,
   })}\n`, { mode: 0o600 });
   const main = join(await stageInstalledBenchmark(installed.directory, 'fate'), 'main.js');
@@ -152,17 +152,17 @@ test('installed FATE-M peer adopts exact anonymous bytes after the producer is p
     const row = trail.rows.find(row => row.type === 'service' && row.operationId === operationId && row.outcome === 'succeeded');
     assert.ok(row.seq > stopSeq);
   }
-  const scored = await execute(process.execPath, [main, '--fate-rescore', process.env.MURM_FATE_TEST_PROJECT,
-    process.env.MURM_FATE_TEST_LEAN, result.bundlePath], { cwd: installed.directory, env: installed.env, timeout: 60_000 });
+  const scored = await execute(process.execPath, [main, '--fate-rescore', process.env.ANYSWARM_FATE_TEST_PROJECT,
+    process.env.ANYSWARM_FATE_TEST_LEAN, result.bundlePath], { cwd: installed.directory, env: installed.env, timeout: 60_000 });
   assert.equal(JSON.parse(scored.stdout).teamSuccess, true);
 });
 
 test('verified FATE completion continues a prematurely settled Session until its proof passes', { skip: !optIn, timeout: 200_000 }, async t => {
   const installed = await installNotesExample();
   t.after(() => installed.close());
-  const outputDir = process.env.MURM_FATE_NATIVE_OUTPUT ?? join(process.cwd(), 'experiments');
+  const outputDir = process.env.ANYSWARM_FATE_NATIVE_OUTPUT ?? join(process.cwd(), 'experiments');
   const runId = `fate-verified-native-${Date.now()}`;
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.match(image, /^sha256:[a-f0-9]{64}$/);
   const check = bash + `proof='by simp [Fintype.card_pi]'
 for index in range(89):
@@ -224,11 +224,11 @@ FATE_HANDOFF`;
   await once(server, 'listening');
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
   const backend = substrateBackendConfiguration({ upstreamUrl: `http://127.0.0.1:${server.address().port}/v1/responses`,
-    host: process.env.MURM_CORE_TEST_ADVERTISE_HOST,
-    lifecycleUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL, apiKey: process.env.MURM_CORE_TEST_API_KEY });
+    host: process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST,
+    lifecycleUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL, apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY });
   const configuration = join(installed.directory, 'fate-verified-native.mjs');
   await writeFile(configuration, `export default ${JSON.stringify({ backend,
-    fate: { projectRoot: process.env.MURM_FATE_TEST_PROJECT, leanRoot: process.env.MURM_FATE_TEST_LEAN, verifiedCompletion: true },
+    fate: { projectRoot: process.env.ANYSWARM_FATE_TEST_PROJECT, leanRoot: process.env.ANYSWARM_FATE_TEST_LEAN, verifiedCompletion: true },
     runId, image, outputDir, poolSize: 1, workTimeoutMs: 120_000, closeTimeoutMs: 30_000,
   })}\n`, { mode: 0o600 });
   const main = join(await stageInstalledBenchmark(installed.directory, 'fate'), 'main.js');
@@ -252,7 +252,7 @@ for (const { operations, checks, reason } of [
   test(`verified FATE stops after ${operations} operations and ${checks} checks leave no path to a checked submission`, { skip: !optIn, timeout: 180_000 }, async t => {
     const installed = await installNotesExample();
     t.after(() => installed.close());
-    const outputDir = process.env.MURM_FATE_NATIVE_OUTPUT ?? join(process.cwd(), 'experiments');
+    const outputDir = process.env.ANYSWARM_FATE_NATIVE_OUTPUT ?? join(process.cwd(), 'experiments');
     const runId = `fate-operation-budget-${operations}-${Date.now()}`;
     const command = bash + `draft=cli('fate','submit',{'proof':'by exact True.intro','rationale':'A retained draft','refs':[],'finish':False},'retained-draft')
 for index in range(${checks}):
@@ -289,12 +289,12 @@ FATE_HANDOFF`;
     await once(server, 'listening');
     t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
     const backend = substrateBackendConfiguration({ upstreamUrl: `http://127.0.0.1:${server.address().port}/v1/responses`,
-      host: process.env.MURM_CORE_TEST_ADVERTISE_HOST, lifecycleUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL,
-      apiKey: process.env.MURM_CORE_TEST_API_KEY });
+      host: process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST, lifecycleUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL,
+      apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY });
     const configuration = join(installed.directory, 'fate-budget-native.mjs');
     await writeFile(configuration, `export default ${JSON.stringify({ backend, runId, outputDir,
-      image: process.env.MURM_CORE_TEST_IMAGE, poolSize: 1, workTimeoutMs: 90_000, closeTimeoutMs: 30_000,
-      fate: { mode: 'none', projectRoot: process.env.MURM_FATE_TEST_PROJECT, leanRoot: process.env.MURM_FATE_TEST_LEAN, verifiedCompletion: true },
+      image: process.env.ANYSWARM_CORE_TEST_IMAGE, poolSize: 1, workTimeoutMs: 90_000, closeTimeoutMs: 30_000,
+      fate: { mode: 'none', projectRoot: process.env.ANYSWARM_FATE_TEST_PROJECT, leanRoot: process.env.ANYSWARM_FATE_TEST_LEAN, verifiedCompletion: true },
     })}\n`, { mode: 0o600 });
     const main = join(await stageInstalledBenchmark(installed.directory, 'fate'), 'main.js');
     const execution = await execute(process.execPath, [main, configuration], { cwd: installed.directory, env: installed.env, timeout: 160_000 })

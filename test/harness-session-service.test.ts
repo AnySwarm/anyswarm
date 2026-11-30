@@ -15,13 +15,13 @@ const hook = registerHooks({ resolve(specifier, context, next) {
   }
   return next(specifier, context);
 } });
-const { createRuntime } = await import('@luna-shi/murm');
+const { createRuntime } = await import('@luna-shi/anyswarm');
 hook.deregister();
 
 test('an authenticated Service question binds its real caller and ends when authority is revoked', { timeout: 5000 }, async t => {
   transport.reset();
-  const cwd = await mkdtemp(join(tmpdir(), 'murm-question-project-'));
-  const outputRoot = await mkdtemp(join(tmpdir(), 'murm-question-output-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'anyswarm-question-project-'));
+  const outputRoot = await mkdtemp(join(tmpdir(), 'anyswarm-question-output-'));
   t.after(async () => { await rm(cwd, { recursive: true, force: true }); await rm(outputRoot, { recursive: true, force: true }); });
   const ready = Promise.withResolvers<{ url: string; token: string; agentId: string; revoke(): void }>();
   const session = createHarnessSession({ apiVersion: 1, id: 'service-questions', questions: true, async run(context) {
@@ -49,7 +49,7 @@ test('an authenticated Service question binds its real caller and ends when auth
       bridge = await createCoreBridge({ runtimeId: runtime.id, configuration: { host: '127.0.0.1', publicUrl: 'http://127.0.0.1:{port}' }, registrations: snapshotServiceRegistry(services),
         getAgent(id) { return id === agent.id ? { ...agent, services: authorized ? { questions: ['ask'] } : {} } : undefined; } });
       context.markRunning();
-      ready.resolve({ url: bridge.publicUrl, token: bridge.credentialsForAgent(agent.id).secretEnvironment.MURM_BRIDGE_TOKEN, agentId: agent.id, revoke() { authorized = false; } });
+      ready.resolve({ url: bridge.publicUrl, token: bridge.credentialsForAgent(agent.id).secretEnvironment.ANYSWARM_BRIDGE_TOKEN, agentId: agent.id, revoke() { authorized = false; } });
       await new Promise(resolve => context.signal.addEventListener('abort', resolve, { once: true }));
       return { outcome: 'cancelled', reason: 'stopped', artifacts: [], cleanup: { status: 'complete' } };
     } finally { await bridge?.close(); await runtime.close(); unregister(); }

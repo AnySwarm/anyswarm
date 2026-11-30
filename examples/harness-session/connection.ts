@@ -1,10 +1,10 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { HarnessRpcClient } from '@luna-shi/murm';
+import { HarnessRpcClient } from '@luna-shi/anyswarm';
 
 export function connect() {
   const harness = fileURLToPath(new URL('./project.js', import.meta.url));
-  const child = spawn('murm', ['--harness', harness, '--mode', 'rpc', '--lifetime', 'interactive', '--interaction', 'questions'], {
+  const child = spawn('anyswarm', ['--harness', harness, '--mode', 'rpc', '--lifetime', 'interactive', '--interaction', 'questions'], {
     stdio: ['pipe', 'pipe', 'inherit'],
   });
   return { child, session: new HarnessRpcClient(child) };

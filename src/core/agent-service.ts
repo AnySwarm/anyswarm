@@ -49,7 +49,7 @@ interface AgentServiceFailure extends Error {
 }
 
 import { validId } from './config.js';
-import { MurmError } from '../errors.js';
+import { AnySwarmError } from '../errors.js';
 import { builtinAgentRegistration } from './services.js';
 
 const id = { type: 'string', pattern: '^[A-Za-z0-9_.:-]{1,128}$' };
@@ -139,7 +139,7 @@ export function createAgentService({ runtimeId, getAgent, spawn, get, send, stop
           const error = caught as AgentServiceFailure;
           // Startup may already own a child even when its receipt is unknown.
           // Preserve that identity and cleanup state through Service errors.
-          throw new MurmError(error.code ?? 'SERVICE_UNAVAILABLE', error.message, {
+          throw new AnySwarmError(error.code ?? 'SERVICE_UNAVAILABLE', error.message, {
             runtimeId, ...(error.agentId ? { agentId: error.agentId } : {}), requestId,
             ...(error.cleanup ? { cleanup: error.cleanup } : {}),
           }, { retryable: error.code === 'OPERATION_UNKNOWN' });

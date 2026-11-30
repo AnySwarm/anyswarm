@@ -1,4 +1,4 @@
-import { createHarnessSession } from '@luna-shi/murm';
+import { createHarnessSession } from '@luna-shi/anyswarm';
 import harness from './project.js';
 import { consume, inputArguments } from './consume.js';
 

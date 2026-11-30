@@ -1,4 +1,4 @@
-# Local Linux Docker profile for murm setup. Loopback control plane only.
+# Local Linux Docker profile for anyswarm setup. Loopback control plane only.
 [server]
 host = "127.0.0.1"
 port = 8080

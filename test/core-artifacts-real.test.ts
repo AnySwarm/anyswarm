@@ -7,9 +7,9 @@ import { join, isAbsolute } from 'node:path';
 import { promisify } from 'node:util';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { createRuntime } from '@luna-shi/murm';
+import { createRuntime } from '@luna-shi/anyswarm';
 
-import { ServiceRegistry } from '@luna-shi/murm';
+import { ServiceRegistry } from '@luna-shi/anyswarm';
 import { createArtifactsUpstream } from './fixtures/core-artifacts-upstream.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
 import { cleanupRuntimes } from './fixtures/core-runtime-cleanup.js';
@@ -83,9 +83,9 @@ export async function verifyArtifactTree({ manifestPath, filesPath, agentId, com
 }
 
 for (const executor of ['pi', 'codex'] as const) test(`${executor}: required artifacts survive a recoverable host save failure and remain readable after sandbox deletion`, {
-  skip: process.env[executor === 'pi' ? 'MURM_CORE_ARTIFACTS_REAL_TEST' : 'MURM_CODEX_ARTIFACTS_REAL_TEST'] !== '1' && 'Review combined implementation/image pin before fixed local opt-in', timeout: 160_000,
+  skip: process.env[executor === 'pi' ? 'ANYSWARM_CORE_ARTIFACTS_REAL_TEST' : 'ANYSWARM_CODEX_ARTIFACTS_REAL_TEST'] !== '1' && 'Review combined implementation/image pin before fixed local opt-in', timeout: 160_000,
 }, async t => {
-  const image = process.env.MURM_CORE_TEST_IMAGE; assert.ok(image);
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE; assert.ok(image);
   const outputDir = join(process.cwd(), 'experiments', `core-artifacts-${Date.now()}`);
   await mkdir(outputDir, { recursive: true, mode: 0o700 });
   const upstream = await createArtifactsUpstream(executor); t.after(() => upstream.close());
@@ -113,10 +113,10 @@ for (const executor of ['pi', 'codex'] as const) test(`${executor}: required art
     assert.ok(report.cleanup.every(row => row.cleanup === 'complete'));
     assert.ok(Object.values(resources).every(row => row.empty));
   });
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   const runtime = await createRuntime({ ...runtimeSettings({ executor,
-    sandbox: { lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-      apiKey: process.env.MURM_CORE_TEST_API_KEY,
+    sandbox: { lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+      apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY,
       resourceLimits: { cpu: '1', memory: '1Gi' }, commandTimeoutMs: 20_000 },
     bridge: { host: '0.0.0.0', publicUrl: `http://${host}:{port}` },
     modelGateway: { host: '0.0.0.0', advertiseHost: host, requestTimeoutMs: 30_000, maxOutputTokens: 128 },

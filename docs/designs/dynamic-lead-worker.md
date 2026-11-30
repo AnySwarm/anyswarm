@@ -1,8 +1,8 @@
 # 动态 Core 与 Lead–Worker：已评审合同与验收边界
 
-> 状态：已确认的版本化设计；动态 Core 接口与可选 Lead-Worker 模式已有实现。当前行为见 [Core Runtime](../architecture/15-core-runtime.md) 和 [Lead-Worker 固定与动态模式](../architecture/20-lead-worker-harness.md)。完整验收、候选版本与剩余证据继续由 [#235](https://github.com/LuNa-shi/murm/issues/235) 跟踪，本文不宣告验收完成。
+> 状态：已确认的版本化设计；动态 Core 接口与可选 Lead-Worker 模式已有实现。当前行为见 [Core Runtime](../architecture/15-core-runtime.md) 和 [Lead-Worker 固定与动态模式](../architecture/20-lead-worker-harness.md)。完整验收、候选版本与剩余证据继续由 [#235](https://github.com/LuNa-shi/anyswarm/issues/235) 跟踪，本文不宣告验收完成。
 
-本设计记录 owner 在 2026-11-26 确认的扩展，由 [#235](https://github.com/LuNa-shi/murm/issues/235) 跟踪实施与证据。原始核查基线为 [`a6049b1a`](https://github.com/LuNa-shi/murm/commit/a6049b1a227ca0b2d997879c4eae0635d1634915)，本设计复核基线为 [`b7d23b9c`](https://github.com/LuNa-shi/murm/commit/b7d23b9c16043fbdaf4a269c7ad086f5d013b792)。Q2 首版的冻结配置和历史验收按当时版本解释。本文保留该扩展经评审的技术与验收合同；后续明确的 owner 决定按[设计入口的版本规则](core-harness/README.md#权威入口与适用范围)衔接，设计、实现、迁移、测试与文档同 PR 交付。已运行 Agent 的模型、镜像和系统提示热替换、同 ID 服务替换、通用插件加载、跨 Run 服务共享、宿主崩溃自动恢复、完整输入消费追踪及 Trace Viewer 改版均留在本次扩展范围之外。
+本设计记录 owner 在 2026-11-26 确认的扩展，由 [#235](https://github.com/LuNa-shi/anyswarm/issues/235) 跟踪实施与证据。原始核查基线为 [`a6049b1a`](https://github.com/LuNa-shi/anyswarm/commit/a6049b1a227ca0b2d997879c4eae0635d1634915)，本设计复核基线为 [`b7d23b9c`](https://github.com/LuNa-shi/anyswarm/commit/b7d23b9c16043fbdaf4a269c7ad086f5d013b792)。Q2 首版的冻结配置和历史验收按当时版本解释。本文保留该扩展经评审的技术与验收合同；后续明确的 owner 决定按[设计入口的版本规则](core-harness/README.md#权威入口与适用范围)衔接，设计、实现、迁移、测试与文档同 PR 交付。已运行 Agent 的模型、镜像和系统提示热替换、同 ID 服务替换、通用插件加载、跨 Run 服务共享、宿主崩溃自动恢复、完整输入消费追踪及 Trace Viewer 改版均留在本次扩展范围之外。
 
 ## Runtime 合同
 
@@ -25,7 +25,7 @@ Service 发布须完成校验和 readiness，并在 Runtime 仍接纳时一次�
 
 管理操作按 Run、可信 caller、operation、target 和 `requestId` 去重。同请求同参数复用结果，参数冲突拒绝；unknown 以原请求核对。服务登记同时核对部署与实现身份。部署和增员在创建资源前建立回执身份。关闭开始后拒绝新登记、grant 和 spawn，宿主仍可查询原请求并继续撤权、退役、停止和清理。迟到的资源列入关闭清单。该保证以同一个存活宿主进程为边界。受控记录保留初始配置和变更历史，以及非秘密定义、实现/部署引用、源码摘要、可信 caller、请求、授权版本、调用接纳和收尾回执。
 
-[#255 的公共 SDK 合同](core-harness/01-core.md#53-事件合同) 适用于共同入口。#235 的动态登记、退役与授权保持独立验收。动态能力生效的候选把管理变更装入 `RuntimeEvent` 的 `{ type: "management", change: RuntimeManagementChange }` 分支。观察者先订阅并缓存通知，再调用 `runtime.management.get()`，只应用大于快照 sequence 的管理变更；发现编号不连续则重读管理快照。这个编号仅排序管理变更；授权本身的版本继续由 `runtime.access` 返回。旧 Runtime.observe 的管理投影迁移至共同的 onEvent，Core 通用事件仍无公开游标。Profile/Service 目录、实例授权与相关类型沿用同一根包导出。实施时核对 [#251](https://github.com/LuNa-shi/murm/pull/251) 的最终合入修订与该衔接合同。
+[#255 的公共 SDK 合同](core-harness/01-core.md#53-事件合同) 适用于共同入口。#235 的动态登记、退役与授权保持独立验收。动态能力生效的候选把管理变更装入 `RuntimeEvent` 的 `{ type: "management", change: RuntimeManagementChange }` 分支。观察者先订阅并缓存通知，再调用 `runtime.management.get()`，只应用大于快照 sequence 的管理变更；发现编号不连续则重读管理快照。这个编号仅排序管理变更；授权本身的版本继续由 `runtime.access` 返回。旧 Runtime.observe 的管理投影迁移至共同的 onEvent，Core 通用事件仍无公开游标。Profile/Service 目录、实例授权与相关类型沿用同一根包导出。实施时核对 [#251](https://github.com/LuNa-shi/anyswarm/pull/251) 的最终合入修订与该衔接合同。
 
 ## Agent 入口与资源归属
 

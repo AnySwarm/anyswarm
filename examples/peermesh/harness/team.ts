@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { createRuntime, createOwnedResources, httpClient, runInput, createInputAdmission, runWithReport } from '@luna-shi/murm';
+import { createRuntime, createOwnedResources, httpClient, runInput, createInputAdmission, runWithReport } from '@luna-shi/anyswarm';
 import { createPeerProfile } from './index.js';
 import { preparePeerMeshFacilities } from './provision.js';
 import { createPeerMeshDelivery } from './delivery.js';

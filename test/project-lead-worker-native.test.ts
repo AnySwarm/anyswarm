@@ -12,7 +12,7 @@ import { createLocalPeerMeshStack } from './fixtures/peermesh-local-stack.js';
 import { httpClient } from '../src/harness/http.js';
 
 function projectCommand(stage: string, sequence: number, dynamic: boolean) {
-  return `python3 - <<'MURM_PROJECT_TEAM'
+  return `python3 - <<'ANYSWARM_PROJECT_TEAM'
 import hashlib,json,os,pathlib,subprocess
 stage=${JSON.stringify(stage)}
 sequence=${sequence}
@@ -86,14 +86,14 @@ else:
   submission=cli('board','submit',{'delivery':proof('integrated.txt'),'feedback_ids':[row['seq'] for row in notes]})
   assert submission['delivery']['verified']
 print(json.dumps({'role':role,'stage':stage,'baseline':os.environ['RUN_INITIAL_COMMIT']}))
-MURM_PROJECT_TEAM`;
+ANYSWARM_PROJECT_TEAM`;
 }
 
 test('installed Lead–Worker integrates the project through static and dynamic Boards', {
-  skip: process.env.MURM_PROJECT_LEAD_WORKER_TEST !== '1' && 'Requires local OpenSandbox and the cached Gitea fixture image',
+  skip: process.env.ANYSWARM_PROJECT_LEAD_WORKER_TEST !== '1' && 'Requires local OpenSandbox and the cached Gitea fixture image',
   timeout: 300_000,
 }, async t => {
-  const image = process.env.MURM_CORE_TEST_IMAGE;
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.match(image ?? '', /^sha256:[a-f0-9]{64}$/);
   const installation = await installNativeNotesExample();
   t.after(installation.close);
@@ -101,7 +101,7 @@ test('installed Lead–Worker integrates the project through static and dynamic 
   await mkdir(project);
   await writeFile(join(project, 'program.bin'), Buffer.from([0, 199, 255]), { mode: 0o755 });
   const directory = await createNativeEvidenceDirectory('project-lead-worker');
-  const host = process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
+  const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   const stack = await createLocalPeerMeshStack({ directory: join(directory, 'facilities'), advertiseHost: host,
     giteaOnly: true, setupMs: 70_000 });
   let allowStackClose = true;
@@ -156,7 +156,7 @@ test('installed Lead–Worker integrates the project through static and dynamic 
       const config = {
         team, gitea, image, workTimeoutMs: 95_000, turnTimeoutMs: 45_000, closeTimeoutMs: 30_000,
         sandbox: {
-          lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+          lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
           isolation: { network: 'api' },
         },
         connection: { advertiseHost: host, modelGateway: { requestTimeoutMs: 22_000, maxOutputTokens: 512 } },
@@ -166,7 +166,7 @@ test('installed Lead–Worker integrates the project through static and dynamic 
       };
       const path = join(directory, team + '.mjs');
       await writeFile(path, `const config = ${JSON.stringify(config)};
-config.sandbox.apiKey = process.env.MURM_CORE_TEST_API_KEY;
+config.sandbox.apiKey = process.env.ANYSWARM_CORE_TEST_API_KEY;
 export default config;
 `, { mode: 0o600 });
       allowStackClose = false;

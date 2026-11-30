@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { runMockCapacity } from '../benchmarks/kubernetes/mock-capacity.js';
 
 test('32 simulated Agents retain occupied capacity through failed deletion and reconcile every wave', { timeout: 120_000 }, async t => {
-  const outputDirectory = await mkdtemp(join(tmpdir(), 'murm-mock-capacity-'));
+  const outputDirectory = await mkdtemp(join(tmpdir(), 'anyswarm-mock-capacity-'));
   t.after(() => rm(outputDirectory, { recursive: true, force: true }));
   const result = await runMockCapacity({ tier: 32, outputDirectory, waves: 3, rounds: 2, concurrency: 8, maxDurationMs: 100_000 });
   assert.equal(result.status, 'passed-mock-api');

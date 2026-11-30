@@ -3,7 +3,7 @@ Copyright (c) 2023 Kim Morrison. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison, Sebastian Ullrich
 
-Modified in murm: the import/replay sequence is adapted from
+Modified in anyswarm: the import/replay sequence is adapted from
 LeanChecker.replayFromImports in Lean v4.33.1. This driver adds explicit input
 paths, frontend completion binding verification and JSON/axiom reporting.
 The exact upstream license is in lean-module-verify.LICENSE.txt; pinned source
@@ -39,7 +39,7 @@ unsafe def main (args : List String) : IO UInt32 := do
   let mut constants : Std.HashMap Name ConstantInfo := {}
   for name in parts[parts.size - 1].1.constNames, ci in parts[parts.size - 1].1.constants do
     constants := constants.insert name ci
-  let bindingName := moduleName.toName ++ `_swarmenvModuleCompletion
+  let bindingName := moduleName.toName ++ `_anyswarmModuleCompletion
   let some (.defnInfo info) := constants[bindingName]? | throw <| IO.userError "Missing frontend completion binding"
   unless info.value == mkStrLit binding && info.type == mkConst ``String && info.safety == .safe do
     throw <| IO.userError "Module completion binding differs from fixed input"

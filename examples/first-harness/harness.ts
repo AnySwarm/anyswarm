@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createRuntime, createSandbox, ProjectPreflightError, runInput, ServiceRegistry, type Harness } from '@luna-shi/murm';
+import { createRuntime, createSandbox, ProjectPreflightError, runInput, ServiceRegistry, type Harness } from '@luna-shi/anyswarm';
 import { createHandoff } from './handoff.js';
 
 type Configuration = typeof import('./config.js').default & { channel?: string };
@@ -11,7 +11,7 @@ const firstHarness = {
   async run(context) {
     const config = (context.configuration ?? (await import('./config.js')).default) as Configuration;
     if (!context.clientCapabilities.questions && !/^[a-z][a-z0-9-]{0,23}$/.test(config.channel ?? '')) {
-      throw new ProjectPreflightError('INVALID_RUN_CONFIGURATION', 'Set MURM_FIRST_CHANNEL for noninteractive execution');
+      throw new ProjectPreflightError('INVALID_RUN_CONFIGURATION', 'Set ANYSWARM_FIRST_CHANNEL for noninteractive execution');
     }
     const reference = randomBytes(6).toString('hex');
     const handoff = createHandoff();

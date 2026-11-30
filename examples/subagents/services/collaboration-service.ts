@@ -1,4 +1,4 @@
-import { createInProcessAdapter, type ServiceManifest, type ServiceRequest, type JsonValue } from '@luna-shi/murm';
+import { createInProcessAdapter, type ServiceManifest, type ServiceRequest, type JsonValue } from '@luna-shi/anyswarm';
 
 const object = (properties: Record<string, unknown>, required: string[] = []) => ({
   type: 'object', properties, required, additionalProperties: false,

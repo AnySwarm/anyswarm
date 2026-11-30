@@ -3,7 +3,7 @@
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parseMurmCommand } from './murm-arguments.js';
+import { parseAnySwarmCommand } from './anyswarm-arguments.js';
 
 const args = process.argv.slice(2);
 if (args.length === 1 && args[0] === '--version') {
@@ -22,13 +22,13 @@ if (args.length === 1 && args[0] === '--version') {
     }
   } catch (error) {
     const detail = error instanceof Error && error.message ? ` (${error.message})` : '';
-    console.error(`Could not start the Trace Viewer${detail}. Run murm trace --help for supported arguments.`);
+    console.error(`Could not start the Trace Viewer${detail}. Run anyswarm trace --help for supported arguments.`);
     process.exitCode = 1;
   }
 } else {
   let command;
   try {
-    command = parseMurmCommand(args);
+    command = parseAnySwarmCommand(args);
   } catch (error) {
     console.error((error as Error).message);
     process.exitCode = 2;
@@ -37,10 +37,10 @@ if (args.length === 1 && args[0] === '--version') {
   if (command && 'command' in command && command.command === 'interactive') {
     const entry = resolve('main.js');
     const config = resolve('config.js');
-    const files = await Promise.all([entry, config, resolve('.murm/installed.json')]
+    const files = await Promise.all([entry, config, resolve('.anyswarm/installed.json')]
       .map(path => stat(path).then(info => info.isFile(), () => false)));
     if (!files.every(Boolean)) {
-      console.error('Open a murm project directory or create one with murm init --template subagents --dir <directory>.');
+      console.error('Open a anyswarm project directory or create one with anyswarm init --template subagents --dir <directory>.');
       process.exitCode = 1;
     } else {
       try {
@@ -54,7 +54,7 @@ if (args.length === 1 && args[0] === '--version') {
     }
   }
   if (command && 'command' in command && command.command === 'harness') {
-    const { runProjectCommand } = await import('./murm-project.js');
+    const { runProjectCommand } = await import('./anyswarm-project.js');
     process.exit(await runProjectCommand(command, process.cwd()));
   }
   if (command && 'command' in command && command.command === 'recover') {
@@ -94,7 +94,7 @@ if (args.length === 1 && args[0] === '--version') {
       console.log(JSON.stringify(report, null, 2));
       process.exitCode = signalCode ?? (report.ok ? 0 : 1);
     } catch {
-      console.error(JSON.stringify({ ok: false, error: 'The requested murm command could not start. Rebuild or reinstall the murm package.' }));
+      console.error(JSON.stringify({ ok: false, error: 'The requested anyswarm command could not start. Rebuild or reinstall the anyswarm package.' }));
       process.exitCode = signalCode ?? 1;
     } finally {
       process.off('SIGINT', interrupt);

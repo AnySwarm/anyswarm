@@ -21,5 +21,5 @@ __pycache__/
 
 # Editable collaboration example build and run outputs
 /examples/*/dist/
-/examples/*/.murm/
+/examples/*/.anyswarm/
 /examples/taskpool/taskpool-runs/

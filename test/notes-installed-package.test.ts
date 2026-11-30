@@ -47,7 +47,7 @@ test('checkout TMPDIR cannot make an external frozen consumer inherit checkout d
   const packageRoot = join(root, 'package');
   await mkdir(join(packageRoot, 'examples/notes'), { recursive: true });
   await mkdir(join(packageRoot, 'src/harness'), { recursive: true });
-  await writeFile(join(packageRoot, 'package.json'), JSON.stringify({ name: '@luna-shi/murm', version: '0.0.0-external', type: 'module', exports: './examples/notes/main.mjs' }));
+  await writeFile(join(packageRoot, 'package.json'), JSON.stringify({ name: '@luna-shi/anyswarm', version: '0.0.0-external', type: 'module', exports: './examples/notes/main.mjs' }));
   await writeFile(join(packageRoot, 'examples/notes/main.mjs'), `import value from '${dependency}';export default value;`);
   for (const name of ['run-input', 'run-report', 'read-result']) await writeFile(join(packageRoot, `src/harness/${name}.js`), '');
   const archive = join(root, 'candidate.tgz'); await execute('tar', ['-czf', archive, 'package'], { cwd: root, timeout: 5000 });
@@ -65,18 +65,18 @@ test('checkout TMPDIR cannot make an external frozen consumer inherit checkout d
       const installed=await install();try {
         assert.equal((await realpath(installed.directory)).startsWith(checkout+'/'),false);
         assert.notEqual(dirname(installed.directory),temp);
-        await assert.rejects(execute(process.execPath,['--input-type=module','-e',"await import('@luna-shi/murm')"],{cwd:installed.directory,env:installed.env}),error=>/ERR_MODULE_NOT_FOUND/.test(error.stderr));
+        await assert.rejects(execute(process.execPath,['--input-type=module','-e',"await import('@luna-shi/anyswarm')"],{cwd:installed.directory,env:installed.env}),error=>/ERR_MODULE_NOT_FOUND/.test(error.stderr));
         const output=join(evidence,'synthetic-result.json');await writeFile(output,JSON.stringify({installation:installed.directory}));
         assert.equal(JSON.parse(await readFile(output)).installation,installed.directory);
       }finally{await installed.close();}
     }`;
   await execute(process.execPath, ['--input-type=module', '-e', script], { cwd: checkout, env: { ...process.env, TMPDIR: temp,
-    MURM_TEST_PACKAGE_ARCHIVE: archive, MURM_TEST_PACKAGE_SHA256: expectedSha256 }, timeout: 25_000 });
+    ANYSWARM_TEST_PACKAGE_ARCHIVE: archive, ANYSWARM_TEST_PACKAGE_SHA256: expectedSha256 }, timeout: 25_000 });
   // Linked worktrees use a .git file; a symlinked TMPDIR must be checked by its real ancestry too.
   await rm(join(checkout, '.git'), { recursive: true }); await writeFile(join(checkout, '.git'), 'gitdir: private-worktree-metadata');
   const linkedTemp = join(root, 'linked-temp'); await symlink(temp, linkedTemp);
   await execute(process.execPath, ['--input-type=module', '-e', script], { cwd: checkout, env: { ...process.env, TMPDIR: linkedTemp,
-    MURM_TEST_PACKAGE_ARCHIVE: archive, MURM_TEST_PACKAGE_SHA256: expectedSha256 }, timeout: 25_000 });
+    ANYSWARM_TEST_PACKAGE_ARCHIVE: archive, ANYSWARM_TEST_PACKAGE_SHA256: expectedSha256 }, timeout: 25_000 });
 });
 
 test('all external install gates honor the host frozen archive selection without packing a fallback', async t => {
@@ -85,15 +85,15 @@ test('all external install gates honor the host frozen archive selection without
   const script = `import assert from 'node:assert/strict'; import {installNotesExample,installNativeNotesExample} from ${JSON.stringify(fixture)};
     await assert.rejects(installNotesExample(), {code:'FROZEN_PACKAGE_DIGEST_MISMATCH'});
     await assert.rejects(installNativeNotesExample(), {code:'FROZEN_PACKAGE_DIGEST_MISMATCH'});
-    delete process.env.MURM_TEST_PACKAGE_SHA256;
+    delete process.env.ANYSWARM_TEST_PACKAGE_SHA256;
     await assert.rejects(installNotesExample(), {code:'INVALID_FROZEN_PACKAGE'});
     await assert.rejects(installNativeNotesExample(), {code:'INVALID_FROZEN_PACKAGE'});
-    process.env.MURM_TEST_PACKAGE_SHA256='a'.repeat(64);
-    delete process.env.MURM_TEST_PACKAGE_ARCHIVE;
+    process.env.ANYSWARM_TEST_PACKAGE_SHA256='a'.repeat(64);
+    delete process.env.ANYSWARM_TEST_PACKAGE_ARCHIVE;
     await assert.rejects(installNotesExample(), {code:'INVALID_FROZEN_PACKAGE'});
     await assert.rejects(installNativeNotesExample(), {code:'INVALID_FROZEN_PACKAGE'});`;
   await execute(process.execPath, ['--input-type=module', '-e', script], { env: { ...process.env, PATH: '',
-    MURM_TEST_PACKAGE_ARCHIVE: archive, MURM_TEST_PACKAGE_SHA256: 'a'.repeat(64) }, timeout: 5000 });
+    ANYSWARM_TEST_PACKAGE_ARCHIVE: archive, ANYSWARM_TEST_PACKAGE_SHA256: 'a'.repeat(64) }, timeout: 5000 });
 });
 
 test('matching frozen archive installs its exact bytes outside checkout without attributing current Git provenance', { timeout: 30_000 }, async t => {
@@ -101,14 +101,14 @@ test('matching frozen archive installs its exact bytes outside checkout without 
   const packageRoot = join(root, 'package');
   await mkdir(join(packageRoot, 'examples/notes'), { recursive: true });
   await mkdir(join(packageRoot, 'src/harness'), { recursive: true });
-  await writeFile(join(packageRoot, 'package.json'), JSON.stringify({ name: '@luna-shi/murm', version: '0.0.0-frozen-fixture', type: 'module', exports: './examples/notes/main.mjs' }));
+  await writeFile(join(packageRoot, 'package.json'), JSON.stringify({ name: '@luna-shi/anyswarm', version: '0.0.0-frozen-fixture', type: 'module', exports: './examples/notes/main.mjs' }));
   await writeFile(join(packageRoot, 'examples/notes/main.mjs'), "export const marker = 'frozen-candidate';\n");
   for (const name of ['run-input', 'run-report', 'read-result']) await writeFile(join(packageRoot, `src/harness/${name}.js`), `export const name = '${name}';\n`);
   const archive = join(root, 'candidate.tgz');
   await execute('tar', ['-czf', archive, 'package'], { cwd: root, timeout: 5000 });
   const bytes = await readFile(archive), expectedSha256 = createHash('sha256').update(bytes).digest('hex');
   const installed = await installNotesExample({ archive, expectedSha256 }); t.after(() => installed.close());
-  assert.deepEqual(installed.metadata, { name: '@luna-shi/murm', version: '0.0.0-frozen-fixture', sourceCommit: null, sourceDirty: null, sha256: expectedSha256 });
+  assert.deepEqual(installed.metadata, { name: '@luna-shi/anyswarm', version: '0.0.0-frozen-fixture', sourceCommit: null, sourceDirty: null, sha256: expectedSha256 });
   // The platform temporary directory can itself have checkout ancestry.
   let ancestor = await realpath(installed.directory);
   for (;;) {
@@ -121,7 +121,7 @@ test('matching frozen archive installs its exact bytes outside checkout without 
   assert.deepEqual(await readFile(join(installed.directory, 'frozen-package.tgz')), bytes);
   const result = await execute(process.execPath, ['--input-type=module', '-e', `
     import assert from 'node:assert/strict';
-    import { marker } from '@luna-shi/murm';
+    import { marker } from '@luna-shi/anyswarm';
     import { name as input } from './run-input.mjs';
     import { name as reader } from './read-result.mjs';
     assert.equal(marker, 'frozen-candidate');
@@ -137,13 +137,13 @@ const installed=await installNativeNotesExample({parentDirectory:${JSON.stringif
 try {
   assert.equal((await import('node:path')).dirname(installed.directory),${JSON.stringify(nativeParent)});
   assert.equal((await (await import('node:fs/promises')).stat(installed.directory)).mode & 0o777,0o700);
-  assert.equal(installed.metadata.sha256,process.env.MURM_TEST_PACKAGE_SHA256);
+  assert.equal(installed.metadata.sha256,process.env.ANYSWARM_TEST_PACKAGE_SHA256);
   assert.equal(installed.metadata.sourceCommit,null); assert.equal(installed.metadata.sourceDirty,null);
-  const result=await execute(process.execPath,['--input-type=module','-e',"import assert from 'node:assert/strict'; import {marker} from '@luna-shi/murm'; assert.equal(marker,'frozen-candidate');"],{cwd:installed.directory,env:installed.env,timeout:5000});
+  const result=await execute(process.execPath,['--input-type=module','-e',"import assert from 'node:assert/strict'; import {marker} from '@luna-shi/anyswarm'; assert.equal(marker,'frozen-candidate');"],{cwd:installed.directory,env:installed.env,timeout:5000});
   assert.equal(result.stderr,'');
 } finally {await installed.close();}
-`], { env: { ...process.env, MURM_TEST_PACKAGE_ARCHIVE: archive,
-    MURM_TEST_PACKAGE_SHA256: expectedSha256 }, timeout: 15_000 });
+`], { env: { ...process.env, ANYSWARM_TEST_PACKAGE_ARCHIVE: archive,
+    ANYSWARM_TEST_PACKAGE_SHA256: expectedSha256 }, timeout: 15_000 });
   assert.equal(selected.stderr, '');
   assert.deepEqual(await readFile(archive), bytes);
 });
@@ -156,7 +156,7 @@ test('native package gate rejects a dirty checkout before npm and removes its in
   await writeFile(git, "#!/bin/sh\ncase \"$1\" in rev-parse) printf '%s\\n' aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;; status) printf '%s\\n' ' M changed.js';; *) exit 1;; esac\n");
   await chmod(git, 0o700);
   const env = { ...process.env, PATH: commands, TMPDIR: root };
-  delete env.MURM_TEST_PACKAGE_ARCHIVE; delete env.MURM_TEST_PACKAGE_SHA256;
+  delete env.ANYSWARM_TEST_PACKAGE_ARCHIVE; delete env.ANYSWARM_TEST_PACKAGE_SHA256;
   const script = `import assert from 'node:assert/strict'; import {installNativeNotesExample} from ${JSON.stringify(fixture)};
     await assert.rejects(installNativeNotesExample(), {code:'DIRTY_PACKAGE_SOURCE'});`;
   await execute(process.execPath, ['--input-type=module', '-e', script], { env, timeout: 5000 });

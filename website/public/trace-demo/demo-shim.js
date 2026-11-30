@@ -21,17 +21,17 @@
     const mainH = Math.ceil(main.scrollHeight + 24);
     const minH = inspector && !inspector.hidden ? 560 : 440;
     const height = Math.max(minH, Math.min(920, mainH));
-    window.parent.postMessage({ type: 'murm:trace-height', height }, window.location.origin);
+    window.parent.postMessage({ type: 'anyswarm:trace-height', height }, window.location.origin);
   }
 
   // Receive theme sync and external view-tab switches from parent documentation frame.
   window.addEventListener('message', (event) => {
     if (event.origin !== window.location.origin) return;
     if (!event.data || typeof event.data !== 'object') return;
-    if (event.data.type === 'murm:theme' && (event.data.theme === 'light' || event.data.theme === 'dark')) {
+    if (event.data.type === 'anyswarm:theme' && (event.data.theme === 'light' || event.data.theme === 'dark')) {
       document.documentElement.dataset.theme = event.data.theme;
     }
-    if (event.data.type === 'murm:trace-view' && typeof event.data.view === 'string') {
+    if (event.data.type === 'anyswarm:trace-view' && typeof event.data.view === 'string') {
       const btn = document.querySelector('[data-view="' + event.data.view + '"]');
       if (btn) {
         btn.click();

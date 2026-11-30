@@ -9,38 +9,38 @@ import { LeanChecker } from '../../services/judge/lean-adapter.js';
 import { TaskService } from '../../services/task/task-service.js';
 import { createServiceHost } from './service-host.js';
 import { builtInServiceManifest, createBuiltinServiceRegistry } from '../../services/builtin-registry.js';
-import { ERROR_CODES, MurmError } from '../../errors.js';
+import { ERROR_CODES, AnySwarmError } from '../../errors.js';
 
 const SERVICE_IDS = new Set(['task', 'context', 'judge', 'catalog']);
-const serviceId = process.env.MURM_SERVICE_ID ?? '';
-if (!SERVICE_IDS.has(serviceId)) throw new Error(`MURM_SERVICE_ID must be one of ${[...SERVICE_IDS].join(', ')}`);
+const serviceId = process.env.ANYSWARM_SERVICE_ID ?? '';
+if (!SERVICE_IDS.has(serviceId)) throw new Error(`ANYSWARM_SERVICE_ID must be one of ${[...SERVICE_IDS].join(', ')}`);
 
-const host = process.env.MURM_SERVICE_HOST ?? '0.0.0.0';
-const port = Number(process.env.MURM_SERVICE_PORT ?? 8787);
-if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error('MURM_SERVICE_PORT must be an integer from 1 to 65535');
-const advertiseHost = process.env.MURM_SERVICE_ADVERTISE_HOST
+const host = process.env.ANYSWARM_SERVICE_HOST ?? '0.0.0.0';
+const port = Number(process.env.ANYSWARM_SERVICE_PORT ?? 8787);
+if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error('ANYSWARM_SERVICE_PORT must be an integer from 1 to 65535');
+const advertiseHost = process.env.ANYSWARM_SERVICE_ADVERTISE_HOST
   ?? (host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host);
-const endpointUrl = process.env.MURM_SERVICE_PUBLIC_URL ?? `http://${advertiseHost}:${port}`;
+const endpointUrl = process.env.ANYSWARM_SERVICE_PUBLIC_URL ?? `http://${advertiseHost}:${port}`;
 const catalogEndpoints = Object.fromEntries(['task', 'context', 'judge', 'catalog']
-  .map((id: any) => [id, process.env[`MURM_${id.toUpperCase()}_SERVICE_URL`]
-    ? { url: process.env[`MURM_${id.toUpperCase()}_SERVICE_URL`], token: process.env[`MURM_${id.toUpperCase()}_SERVICE_TOKEN`] ?? null }
+  .map((id: any) => [id, process.env[`ANYSWARM_${id.toUpperCase()}_SERVICE_URL`]
+    ? { url: process.env[`ANYSWARM_${id.toUpperCase()}_SERVICE_URL`], token: process.env[`ANYSWARM_${id.toUpperCase()}_SERVICE_TOKEN`] ?? null }
     : undefined])
   .filter(([, endpoint]: any) => endpoint));
 
-const isolated = process.env.MURM_SERVICE_ISOLATED === 'true';
+const isolated = process.env.ANYSWARM_SERVICE_ISOLATED === 'true';
 // Invocation requires an actor-bound credential selected by the host operator.
-const principals = process.env.MURM_SERVICE_PRINCIPALS ? JSON.parse(process.env.MURM_SERVICE_PRINCIPALS) : [];
-if (!Array.isArray(principals)) throw new TypeError('MURM_SERVICE_PRINCIPALS must be a JSON array');
+const principals = process.env.ANYSWARM_SERVICE_PRINCIPALS ? JSON.parse(process.env.ANYSWARM_SERVICE_PRINCIPALS) : [];
+if (!Array.isArray(principals)) throw new TypeError('ANYSWARM_SERVICE_PRINCIPALS must be a JSON array');
 const databasePath = isolated && serviceId === 'catalog'
   ? null
-  : resolve(process.env.MURM_SERVICE_DATABASE ?? `./data/${serviceId}.sqlite`);
+  : resolve(process.env.ANYSWARM_SERVICE_DATABASE ?? `./data/${serviceId}.sqlite`);
 let database: any = null;
 if (databasePath) {
   await mkdir(dirname(databasePath), { recursive: true });
   database = new DatabaseSync(databasePath);
 }
 async function loadJudgeFixtureManifest() {
-  const configured = process.env.MURM_JUDGE_FIXTURE_MANIFEST;
+  const configured = process.env.ANYSWARM_JUDGE_FIXTURE_MANIFEST;
   if (!configured) return null;
   const raw = configured.trim();
   if (raw.startsWith('{')) return JSON.parse(raw);
@@ -55,7 +55,7 @@ if (isolated) {
   if (serviceId === 'context') contextService = new ContextService(database);
   if (serviceId === 'judge') judgeService = new JudgeService(database, {
     fixtureManifest: judgeFixtureManifest,
-    checker: new LeanChecker({ workRoot: resolve(process.env.MURM_JUDGE_WORK_ROOT ?? `./data/${serviceId}-judge-work`), command: process.env.MURM_LEAN_COMMAND ?? 'lake' }),
+    checker: new LeanChecker({ workRoot: resolve(process.env.ANYSWARM_JUDGE_WORK_ROOT ?? `./data/${serviceId}-judge-work`), command: process.env.ANYSWARM_LEAN_COMMAND ?? 'lake' }),
   });
 } else {
   contextService = new ContextService(database);
@@ -64,15 +64,15 @@ if (isolated) {
   judgeService = new JudgeService(database, {
     fixtureManifest: judgeFixtureManifest,
     checker: new LeanChecker({
-      workRoot: resolve(process.env.MURM_JUDGE_WORK_ROOT ?? `./data/${serviceId}-judge-work`),
-      command: process.env.MURM_LEAN_COMMAND ?? 'lake',
+      workRoot: resolve(process.env.ANYSWARM_JUDGE_WORK_ROOT ?? `./data/${serviceId}-judge-work`),
+      command: process.env.ANYSWARM_LEAN_COMMAND ?? 'lake',
     }),
   });
 }
 const catalogRegistry = createBuiltinServiceRegistry({ taskService, contextService, judgeService, serviceEndpoints: catalogEndpoints });
-if (process.env.MURM_CATALOG_MANIFESTS) {
-  const manifests = JSON.parse(process.env.MURM_CATALOG_MANIFESTS);
-  if (!Array.isArray(manifests)) throw new Error('MURM_CATALOG_MANIFESTS must be a JSON array');
+if (process.env.ANYSWARM_CATALOG_MANIFESTS) {
+  const manifests = JSON.parse(process.env.ANYSWARM_CATALOG_MANIFESTS);
+  if (!Array.isArray(manifests)) throw new Error('ANYSWARM_CATALOG_MANIFESTS must be a JSON array');
   for (const manifest of manifests) catalogRegistry.registerService({ manifest, adapter: { invoke: async () => ({}) } });
 }
 
@@ -92,19 +92,19 @@ function dispatch(capability: any, input: any, envelope: any, role: any = null) 
   }
   if (capability.operation === 'task_take' &&
       [input?.owner_ref, input?.ownerRef, input?.actor_ref].some((value: any) => value !== undefined && value !== envelope.actor_ref)) {
-    throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Service credentials cannot assign another Task owner');
+    throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Service credentials cannot assign another Task owner');
   }
   if ((input?.actor_ref !== undefined && input.actor_ref !== envelope.actor_ref) ||
       (input?.actorRef !== undefined && input.actorRef !== envelope.actor_ref)) {
-    throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Service credentials cannot delegate the authenticated actor');
+    throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Service credentials cannot delegate the authenticated actor');
   }
   const service = serviceId === 'task' ? taskService : serviceId === 'context' ? contextService : judgeService;
   if (!service) throw new Error(`isolated ${serviceId} Service is not available in this process`);
   if (serviceId === 'context' && typeof contextService.taskService?.materialScope !== 'function') {
-    throw new MurmError(ERROR_CODES.SERVICE_NOT_READY, 'Context requires an authenticated Mission authority and lifecycle commit boundary');
+    throw new AnySwarmError(ERROR_CODES.SERVICE_NOT_READY, 'Context requires an authenticated Mission authority and lifecycle commit boundary');
   }
   if (serviceId === 'judge' && !judgeService.taskService) {
-    throw new MurmError(ERROR_CODES.SERVICE_NOT_READY, 'Judge requires local Task lifecycle authority and a trusted Workspace source');
+    throw new AnySwarmError(ERROR_CODES.SERVICE_NOT_READY, 'Judge requires local Task lifecycle authority and a trusted Workspace source');
   }
   if (serviceId === 'task') {
     const agent = taskService.getAgent(envelope.actor_ref);
@@ -113,11 +113,11 @@ function dispatch(capability: any, input: any, envelope: any, role: any = null) 
       const taskId = input.task_id ?? input.taskId ?? envelope.task_id;
       if ((requestedMission !== undefined && requestedMission !== agent.mission_id) ||
           (taskId && taskService.getTask(taskId)?.mission_id !== agent.mission_id)) {
-        throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Service request does not belong to the Agent Mission');
+        throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Service request does not belong to the Agent Mission');
       }
       if (['task_list', 'task_status', 'mission_get'].includes(capability.operation)) input = { ...input, mission_id: agent.mission_id };
       if (envelope.execution_id && taskService.getExecution(envelope.execution_id)?.owner_ref !== agent.agent_id) {
-        throw new MurmError(ERROR_CODES.NOT_ALLOWED, 'Service request does not belong to the Agent Execution');
+        throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Service request does not belong to the Agent Execution');
       }
     }
   }

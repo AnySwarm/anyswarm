@@ -42,7 +42,7 @@ test('discovery filters operation permissions and closing, unknown and foreign t
   assert.deepEqual(discovered.result.capabilities.map(capability => capability.operation), ['get']);
   assert.equal((await call('put', { key: 'one', text: 'fixed' })).error.code, 'NOT_ALLOWED');
   const foreign = await setup(t, { invoke() { return null; } });
-  const response = await fetch(bridge.publicUrl + '/call', { method: 'POST', headers: { authorization: 'Bearer ' + foreign.credentials.secretEnvironment.MURM_BRIDGE_TOKEN }, body: '{}' });
+  const response = await fetch(bridge.publicUrl + '/call', { method: 'POST', headers: { authorization: 'Bearer ' + foreign.credentials.secretEnvironment.ANYSWARM_BRIDGE_TOKEN }, body: '{}' });
   assert.equal(response.status, 403);
   for (const status of ['starting', 'exited', 'closing', 'closed']) {
     agent.status = status;

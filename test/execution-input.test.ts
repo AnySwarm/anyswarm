@@ -71,7 +71,7 @@ test('OpenSandbox Agent preparation transfers exact manifest bytes including all
       if (url.includes('/endpoints/')) return new Response('{"url":"http://execd.test"}');
       if (url.endsWith('/health')) return new Response('{}');
       if (url.endsWith('/stop')) return new Response(JSON.stringify({ result: { stopped: true } }));
-      if (url.endsWith('/start')) return new Response(JSON.stringify({ result: { contract: { version: 'murm-core-v2', resources: [] }, project_files: { version: 0, writable: false } } }));
+      if (url.endsWith('/start')) return new Response(JSON.stringify({ result: { contract: { version: 'anyswarm-core-v2', resources: [] }, project_files: { version: 0, writable: false } } }));
       if (url.endsWith('/project/prepare')) {
         const input = JSON.parse(request.body);
         assert.deepEqual(input.manifest, snapshot.manifest);

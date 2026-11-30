@@ -61,7 +61,7 @@ export async function createLocalPeerMeshStack({ directory, advertiseHost = '172
   async function run(kind, { env = {}, ports = [], volumes = [], args = [], cpu, memory, signal }) {
     signal?.throwIfAborted(); setup.remaining();
     const name = `${owner}-${kind}`; names.push(name); unknownContainers.add(name);
-    await docker(['run', '--detach', '--pull=never', '--name', name, '--network', network, '--label', `murm.t13.owner=${owner}`, '--cpus', String(cpu), '--memory', memory,
+    await docker(['run', '--detach', '--pull=never', '--name', name, '--network', network, '--label', `anyswarm.t13.owner=${owner}`, '--cpus', String(cpu), '--memory', memory,
       '--pids-limit', '512', ...Object.entries(env).flatMap(([key, value]) => ['--env', `${key}=${value}`]), ...ports.flatMap(value => ['--publish', value]),
       ...volumes.flatMap(value => ['--volume', value]), images[kind], ...args], signal, `${kind}.start`);
     unknownContainers.delete(name);
@@ -80,7 +80,7 @@ export async function createLocalPeerMeshStack({ directory, advertiseHost = '172
     const cleanupDocker = (stage, args) => budget.step(({ timeoutMs, signal }) => invokeDocker(stage, args, { timeout: timeoutMs, signal }), 15_000);
     const results = await Promise.all(names.map(async name => {
       try {
-        const found = await cleanupDocker('cleanup.containers.inspect', ['ps', '--all', '--quiet', '--filter', `name=^/${name}$`, '--filter', `label=murm.t13.owner=${owner}`]);
+        const found = await cleanupDocker('cleanup.containers.inspect', ['ps', '--all', '--quiet', '--filter', `name=^/${name}$`, '--filter', `label=anyswarm.t13.owner=${owner}`]);
         if (found) { await cleanupDocker('cleanup.container.remove', ['rm', '--force', '--volumes', found]); unknownContainers.delete(name); }
         else if (unknownContainers.has(name)) throw sanitized('FACILITY_CREATE_UNKNOWN');
         return { name, cleanup: 'complete' };
@@ -89,14 +89,14 @@ export async function createLocalPeerMeshStack({ directory, advertiseHost = '172
     let networkCleanup = 'complete';
     if (networkOwned) {
       try {
-        const found = await cleanupDocker('cleanup.network.inspect', ['network', 'ls', '--quiet', '--filter', `name=^${network}$`, '--filter', `label=murm.t13.owner=${owner}`]);
+        const found = await cleanupDocker('cleanup.network.inspect', ['network', 'ls', '--quiet', '--filter', `name=^${network}$`, '--filter', `label=anyswarm.t13.owner=${owner}`]);
         if (found) { await cleanupDocker('cleanup.network.remove', ['network', 'rm', found]); networkCreationUnknown = false; }
         else if (networkCreationUnknown) throw sanitized('FACILITY_CREATE_UNKNOWN');
         networkOwned = false;
       } catch { networkCleanup = 'pending'; }
     }
     let remaining;
-    try { remaining = (await cleanupDocker('cleanup.containers.inspect', ['ps', '--all', '--quiet', '--filter', `label=murm.t13.owner=${owner}`])).split('\n').filter(Boolean); }
+    try { remaining = (await cleanupDocker('cleanup.containers.inspect', ['ps', '--all', '--quiet', '--filter', `label=anyswarm.t13.owner=${owner}`])).split('\n').filter(Boolean); }
     catch { remaining = null; }
     const receipt = { cleanup: results.every(row => row.cleanup === 'complete') && networkCleanup === 'complete' && remaining?.length === 0 ? 'complete' : 'pending', results, networkCleanup, remaining };
     if (ownsBudget) budget.dispose();
@@ -114,7 +114,7 @@ export async function createLocalPeerMeshStack({ directory, advertiseHost = '172
         data[key] = join(directory, key); await setupStep(() => mkdir(data[key], { mode: 0o700 }));
         if (key.startsWith('mm-')) await setupStep(() => chmod(data[key], 0o777)); // parent directory remains private
       }
-      setup.remaining(); networkOwned = true; networkCreationUnknown = true; await docker(['network', 'create', '--label', `murm.t13.owner=${owner}`, network], undefined, 'network.create'); networkCreationUnknown = false;
+      setup.remaining(); networkOwned = true; networkCreationUnknown = true; await docker(['network', 'create', '--label', `anyswarm.t13.owner=${owner}`, network], undefined, 'network.create'); networkCreationUnknown = false;
       let database;
       if (!giteaOnly) {
       database = await run('mysql', { cpu: 1, memory: '1g', env: { MYSQL_ROOT_PASSWORD: dbPassword, MYSQL_DATABASE: 'board', MYSQL_USER: 'agensh', MYSQL_PASSWORD: dbPassword },
@@ -149,7 +149,7 @@ export async function createLocalPeerMeshStack({ directory, advertiseHost = '172
       const gitHost = await published(gitea, 3000); const gitOrigin = await published(gitea, 3000, advertiseHost);
       await wait(() => request(gitHost)('GET', '/api/v1/version'));
       const gitArgs = ['exec', '--user', 'git', '--env', 'GITEA_WORK_DIR=/data/gitea', '--env', 'GITEA_CUSTOM=/data/gitea', gitea, 'gitea', '--config', '/data/gitea/conf/app.ini', 'admin', 'user'];
-      await docker([...gitArgs, 'create', '--username', 'run-owner', '--password', adminPassword, '--email', 'owner@murm.invalid', '--admin', '--must-change-password=false'], undefined, 'gitea.admin-create');
+      await docker([...gitArgs, 'create', '--username', 'run-owner', '--password', adminPassword, '--email', 'owner@anyswarm.invalid', '--admin', '--must-change-password=false'], undefined, 'gitea.admin-create');
       const gitToken = await docker([...gitArgs, 'generate-access-token', '--username', 'run-owner', '--token-name', owner, '--scopes', 'all', '--raw'], undefined, 'gitea.admin-token'); secrets.push(gitToken);
       if (giteaOnly) {
         stack.configuration = { gitea: { origin: gitOrigin, adminToken: gitToken, owner: 'run-owner' } };
@@ -163,7 +163,7 @@ export async function createLocalPeerMeshStack({ directory, advertiseHost = '172
         MM_LOGSETTINGS_CONSOLELEVEL: 'ERROR', MM_LOGSETTINGS_FILELEVEL: 'ERROR', MM_SQLSETTINGS_MAXOPENCONNS: '30', MM_SQLSETTINGS_MAXIDLECONNS: '10' } });
       const mmOrigin = await published(mattermost, 8065);
       await wait(() => request(mmOrigin)('GET', '/api/v4/system/ping'));
-      await request(mmOrigin)('POST', '/api/v4/users', { username: 'run-owner', email: 'owner@murm.invalid', password: adminPassword });
+      await request(mmOrigin)('POST', '/api/v4/users', { username: 'run-owner', email: 'owner@anyswarm.invalid', password: adminPassword });
       let mmToken;
       try {
         const response = await setupStep(({ signal }) => fetch(mmOrigin + '/api/v4/users/login', { method: 'POST', redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]), headers: { 'content-type': 'application/json' }, body: JSON.stringify({ login_id: 'run-owner', password: adminPassword }) }));

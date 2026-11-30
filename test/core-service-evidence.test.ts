@@ -91,7 +91,7 @@ test('lost HTTP receipt cancels invocation and preserves unknown operation ident
   const complete = new Promise(resolve => { settledRecorded = resolve; });
   const { bridge, credentials } = await setup(t, { async invoke({ input, caller }) { writes++; began(); await held; return { ...input, author: caller.agentId }; } }, { bridge: { recordService: row => { rows.push(row); if (row.state === 'response') unknownRecorded(); if (row.state === 'settled') settledRecorded(); } } });
   const abort = new AbortController();
-  const response = fetch(bridge.publicUrl + '/call', { method: 'POST', signal: abort.signal, headers: { authorization: `Bearer ${credentials.secretEnvironment.MURM_BRIDGE_TOKEN}` },
+  const response = fetch(bridge.publicUrl + '/call', { method: 'POST', signal: abort.signal, headers: { authorization: `Bearer ${credentials.secretEnvironment.ANYSWARM_BRIDGE_TOKEN}` },
     body: JSON.stringify({ service_id: 'notes', operation: 'put', operation_id: 'lost-receipt', payload: { key: 'one', text: 'fixed' } }) });
   await started; abort.abort(); await assert.rejects(response);
   await unknown;

@@ -1,5 +1,5 @@
 export const rootExports = [
-  'DEFAULT_WORKER_IMAGE', 'EXECUTOR_ADAPTER_PROTOCOL', 'HarnessRpcClient', 'MurmError', 'ProjectPreflightError',
+  'DEFAULT_WORKER_IMAGE', 'EXECUTOR_ADAPTER_PROTOCOL', 'HarnessRpcClient', 'AnySwarmError', 'ProjectPreflightError',
   'ServiceRegistry', 'checkGitProject', 'commitGitTree', 'completeFileTreeDigest',
   'createCodexExecutor', 'createExecutorAdapter', 'createHarnessSession', 'createHttpJsonAdapter', 'createInProcessAdapter',
   'createInputAdmission', 'createOwnedResources', 'createPiExecutor', 'createRuntime',

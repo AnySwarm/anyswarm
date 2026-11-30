@@ -16,7 +16,7 @@ export async function setup(t, adapter, options = {}) {
   const bridge = await createCoreBridge({ runtimeId: 'run-one', configuration: { host: '127.0.0.1', publicUrl: 'http://127.0.0.1:{port}' }, getAgent: id => id === 'agent-one' ? agent : null, registrations: snapshotServiceRegistry(services), ...options.bridge });
   t.after(() => bridge.close());
   const credentials = bridge.credentialsForAgent('agent-one');
-  const headers = { authorization: `Bearer ${credentials.secretEnvironment.MURM_BRIDGE_TOKEN}` };
+  const headers = { authorization: `Bearer ${credentials.secretEnvironment.ANYSWARM_BRIDGE_TOKEN}` };
   const call = async (operation, payload = {}, extra = {}) => {
     const response = await fetch(bridge.publicUrl + '/call', { method: 'POST', headers, body: JSON.stringify({ service_id: 'notes', operation, operation_id: 'fixed-request', payload, ...extra }) });
     return { status: response.status, ...await response.json() };

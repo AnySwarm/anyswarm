@@ -5,7 +5,7 @@
 `main.ts` and `config.ts` retain a deterministic two-stage text-report exercise
 for verification. Build its pinned checkout with `npm ci --ignore-scripts` and
 `npm run build`. It is separate from the [project example](../../examples/lead-worker/README.md) and requires
-`MURM_LEAD_WORKER_RUN`:
+`ANYSWARM_LEAD_WORKER_RUN`:
 
 ```sh
 node dist/benchmarks/lead-worker-orders/main.js dist/benchmarks/lead-worker-orders/config.js
@@ -45,7 +45,7 @@ Set the optional property below in the configuration passed to the same example 
 ```js
 config.dynamic = {
   variant: 'orders-a',
-  serviceImage: process.env.MURM_LEAD_WORKER_SERVICE_IMAGE,
+  serviceImage: process.env.ANYSWARM_LEAD_WORKER_SERVICE_IMAGE,
   candidatePath: './private-evidence/orders-candidate.json',
 };
 ```
@@ -60,8 +60,8 @@ After a successful Run, execute the offline verifier from the checkout using its
 node dist/benchmarks/lead-worker-orders/verify-orders.js <harness-report.json> <orders-candidate.json>
 ```
 
-The command verifies the frozen candidate and saved cleanup receipts, then reruns the nine independent orders cases. It exits nonzero for a missing or mismatched artifact, incomplete saved cleanup, or a failed case. Full L4 collaboration replay remains a follow-up for [Issue #235](https://github.com/LuNa-shi/murm/issues/235). It must verify grant/revoke, original Worker Session continuity and checker feedback adoption from frozen Run evidence. The [acceptance design](../../docs/designs/dynamic-lead-worker.md) specifies these requirements.
+The command verifies the frozen candidate and saved cleanup receipts, then reruns the nine independent orders cases. It exits nonzero for a missing or mismatched artifact, incomplete saved cleanup, or a failed case. Full L4 collaboration replay remains a follow-up for [Issue #235](https://github.com/LuNa-shi/anyswarm/issues/235). It must verify grant/revoke, original Worker Session continuity and checker feedback adoption from frozen Run evidence. The [acceptance design](../../docs/designs/dynamic-lead-worker.md) specifies these requirements.
 
-The installed native scripted gate can be run with `MURM_LEAD_WORKER_DYNAMIC_NATIVE_TEST=1` and the immutable `MURM_CORE_TEST_IMAGE` and `MURM_LEAD_WORKER_SERVICE_IMAGE` IDs. Build the Checkout first, then run `node --test dist/test/lead-worker-dynamic-native.test.js`. The gate provisions a fresh private Gitea facility, runs the packaged example at an external installation, and reruns its oracle offline.
+The installed native scripted gate can be run with `ANYSWARM_LEAD_WORKER_DYNAMIC_NATIVE_TEST=1` and the immutable `ANYSWARM_CORE_TEST_IMAGE` and `ANYSWARM_LEAD_WORKER_SERVICE_IMAGE` IDs. Build the Checkout first, then run `node --test dist/test/lead-worker-dynamic-native.test.js`. The gate provisions a fresh private Gitea facility, runs the packaged example at an external installation, and reruns its oracle offline.
 
-The real-model gate is `node --test dist/test/lead-worker-dynamic-model.test.js`. Enable it with `MURM_LEAD_WORKER_DYNAMIC_MODEL_TEST=1` once the provider and resource bounds are approved. Set the two immutable image IDs and `MURM_LEAD_WORKER_DYNAMIC_MODEL_CONFIG` to a host JSON file with `provider`, `model`, `url`, `maxOutputTokens`, `workMs`, `authorization` and `providerAllowance`. The latter two record the approved Run and applicable provider allowance. Use the scoped credential in `MURM_LEAD_WORKER_MODEL_TOKEN`. One invocation makes two independent attempts from the same installed package. The working deadline always applies. Set `requestsPerRun` to also enforce an aggregate request cap. Every admitted attempt counts toward a configured cap even when its provider outcome is unknown. The gate records model use in both modes.
+The real-model gate is `node --test dist/test/lead-worker-dynamic-model.test.js`. Enable it with `ANYSWARM_LEAD_WORKER_DYNAMIC_MODEL_TEST=1` once the provider and resource bounds are approved. Set the two immutable image IDs and `ANYSWARM_LEAD_WORKER_DYNAMIC_MODEL_CONFIG` to a host JSON file with `provider`, `model`, `url`, `maxOutputTokens`, `workMs`, `authorization` and `providerAllowance`. The latter two record the approved Run and applicable provider allowance. Use the scoped credential in `ANYSWARM_LEAD_WORKER_MODEL_TOKEN`. One invocation makes two independent attempts from the same installed package. The working deadline always applies. Set `requestsPerRun` to also enforce an aggregate request cap. Every admitted attempt counts toward a configured cap even when its provider outcome is unknown. The gate records model use in both modes.

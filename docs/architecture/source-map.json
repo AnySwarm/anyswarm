@@ -2037,7 +2037,7 @@
       "role": "Retained Bridge binding of host-owned Mission submission storage, Workspace identity and stop state"
     },
     {
-      "path": "scripts/murm-project.ts",
+      "path": "scripts/anyswarm-project.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/17-harness-reporting.md",
@@ -2458,15 +2458,15 @@
       "role": "Shared bilingual landing page component"
     },
     {
-      "path": "website/src/components/MurmLogo.astro",
+      "path": "website/src/components/AnySwarmLogo.astro",
       "category": "public documentation website",
       "chapters": [
         "docs/architecture/22-website.md"
       ],
-      "role": "Shared murm wordmark and icon"
+      "role": "Shared anyswarm wordmark and icon"
     },
     {
-      "path": "website/src/components/MurmurationCanvas.astro",
+      "path": "website/src/components/FlockCanvas.astro",
       "category": "public documentation website",
       "chapters": [
         "docs/architecture/22-website.md"
@@ -2664,7 +2664,7 @@
       "chapters": [
         "docs/architecture/06-observability-experiments.md"
       ],
-      "role": "Responsive layout, timeline layers and murm color themes"
+      "role": "Responsive layout, timeline layers and anyswarm color themes"
     },
     {
       "path": "src/trace-viewer/public/fonts/departure-mono.woff2",
@@ -2720,7 +2720,7 @@
       "chapters": [
         "docs/architecture/06-observability-experiments.md"
       ],
-      "role": "Built-in murm trace subcommand parsing and server launch"
+      "role": "Built-in anyswarm trace subcommand parsing and server launch"
     },
     {
       "path": "scripts/setup",
@@ -2739,7 +2739,7 @@
       "role": "Host preflight, serialized locked dependency installation and cached checkout build"
     },
     {
-      "path": "scripts/murm.ts",
+      "path": "scripts/anyswarm.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/07-run-configuration.md",
@@ -2748,7 +2748,7 @@
       "role": "Host CLI dispatch, current-project interactive entry, signal handling and exit status"
     },
     {
-      "path": "scripts/murm-arguments.ts",
+      "path": "scripts/anyswarm-arguments.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/07-run-configuration.md"
@@ -3450,7 +3450,7 @@
         "docs/architecture/08-prompts.md",
         "docs/architecture/24-runtime-recovery.md"
       ],
-      "role": "Authenticated murm Worker startup, input, file and Session protocol"
+      "role": "Authenticated anyswarm Worker startup, input, file and Session protocol"
     },
     {
       "path": "src/core/allocation-ledger.ts",
@@ -3626,7 +3626,7 @@
       "chapters": [
         "docs/architecture/07-run-configuration.md"
       ],
-      "role": "Published v0.2.0 release-handoff launcher with terminal question, verification and cleanup"
+      "role": "Single-process release-handoff launcher with terminal question, verification and cleanup"
     },
     {
       "path": "examples/first-harness/turn.ts",
@@ -3634,7 +3634,7 @@
       "chapters": [
         "docs/architecture/07-run-configuration.md"
       ],
-      "role": "Published v0.2.0 release-handoff exclusive turn implementation"
+      "role": "Single-process release-handoff exclusive turn implementation"
     },
     {
       "path": "examples/first-harness/tsconfig.json",

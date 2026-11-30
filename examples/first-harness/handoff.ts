@@ -1,4 +1,4 @@
-import { createInProcessAdapter, type ServiceRegistration } from '@luna-shi/murm';
+import { createInProcessAdapter, type ServiceRegistration } from '@luna-shi/anyswarm';
 
 const record = {
   type: 'object', properties: {

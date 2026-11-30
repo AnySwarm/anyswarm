@@ -2,5 +2,5 @@
 /experiments/
 /dist/
 /node_modules/
-/.murm/
+/.anyswarm/
 /.env*

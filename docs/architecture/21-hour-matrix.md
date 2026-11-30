@@ -4,15 +4,15 @@ The shipped package contains the ordinary TaskPool, PeerMesh, Notes, Subagents, 
 
 ## Retained original evidence
 
-The evidence contract for these historical runs included actual prompts, Profile/manifest versions, model configuration, input provenance, Service operations, results and cleanup evidence. Removing an experimental runner does not alter or rerun those records. The authoritative five-run record remains [Issue #185](https://github.com/LuNa-shi/SwarmEnv/issues/185), with per-attempt receipts and independent checks. The original source remains available at these exact Git commits:
+The evidence contract for these historical runs included actual prompts, Profile/manifest versions, model configuration, input provenance, Service operations, results and cleanup evidence. Removing an experimental runner does not alter or rerun those records. The authoritative five-run record remains [Issue #185](https://github.com/LuNa-shi/anyswarm/issues/185), with per-attempt receipts and independent checks. The original source remains available at these exact Git commits:
 
 | Original direction | Exact original source | Existing evidence |
 | --- | --- | --- |
-| PeerMesh, eight Agents | `7643cf195d013797b222f4c273c0d7c88efd04d0` | [Original PeerMesh record](https://github.com/LuNa-shi/SwarmEnv/issues/185#issuecomment-7124839747) |
-| Lead/helper, four Agents | `30c3035e9d96af1b711d07ca637d74d3bd3e39f2` | [Original Lead/helper record](https://github.com/LuNa-shi/SwarmEnv/issues/185#issuecomment-7126614478) |
-| Substrate, six Agents | `47b33a965f1f2a1c4df2707953612482d0ee3256` | [Original Substrate record](https://github.com/LuNa-shi/SwarmEnv/issues/185#issuecomment-7126892228) |
-| TaskPool, four concurrent Agents and one replacement | Core `7643cf195d013797b222f4c273c0d7c88efd04d0`; host `e3880641427dbc13ed4eb4628fe85da70f145565` | [Original TaskPool record](https://github.com/LuNa-shi/SwarmEnv/issues/185#issuecomment-7127873712) |
-| Subagents, one parent and three children | `7ac891bb707bd4e4a97b84693fb750d4bbf7cf85` | Five-run closeout in [Issue #185](https://github.com/LuNa-shi/SwarmEnv/issues/185) |
+| PeerMesh, eight Agents | `7643cf195d013797b222f4c273c0d7c88efd04d0` | [Original PeerMesh record](https://github.com/LuNa-shi/anyswarm/issues/185#issuecomment-7124839747) |
+| Lead/helper, four Agents | `30c3035e9d96af1b711d07ca637d74d3bd3e39f2` | [Original Lead/helper record](https://github.com/LuNa-shi/anyswarm/issues/185#issuecomment-7126614478) |
+| Substrate, six Agents | `47b33a965f1f2a1c4df2707953612482d0ee3256` | [Original Substrate record](https://github.com/LuNa-shi/anyswarm/issues/185#issuecomment-7126892228) |
+| TaskPool, four concurrent Agents and one replacement | Core `7643cf195d013797b222f4c273c0d7c88efd04d0`; host `e3880641427dbc13ed4eb4628fe85da70f145565` | [Original TaskPool record](https://github.com/LuNa-shi/anyswarm/issues/185#issuecomment-7127873712) |
+| Subagents, one parent and three children | `7ac891bb707bd4e4a97b84693fb750d4bbf7cf85` | Five-run closeout in [Issue #185](https://github.com/LuNa-shi/anyswarm/issues/185) |
 
 These are version-bound original proofs, not acceptance runs of subsequent code changes. Raw receipts, private databases, model conversations and source/stdout artifacts remain in the original ignored evidence locations; this manual copies none of them. TaskPool's original proof used fixed public host revisions with live capture disabled. The maintainer-operated Q8 installation/use gate remains distinct from these five model runs.
 
@@ -26,9 +26,9 @@ The offline package-containment regression installs the actual package outside t
 
 ## Current formal benchmark registration
 
-Historical reports are retained at their [fixed Git revision](https://github.com/LuNa-shi/murm/tree/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments); the current checkout has no `docs/experiments` registry. New formal registrations and reviewed conclusions belong in the originating Issue/PR. Source cleanup neither reruns historical experiments nor grants permission for new model spending.
+Historical reports are retained at their [fixed Git revision](https://github.com/LuNa-shi/anyswarm/tree/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments); the current checkout has no `docs/experiments` registry. New formal registrations and reviewed conclusions belong in the originating Issue/PR. Source cleanup neither reruns historical experiments nor grants permission for new model spending.
 
-The current [PutnamBench TaskPool launcher](../../benchmarks/putnambench-taskpool/main.ts) also requires an explicit private registry through `MURM_EXPERIMENT_REGISTRY`. Its [registration check](../../benchmarks/putnambench-taskpool/registration.ts) runs before the experiment directory is reserved. It requires one registered row for the requested EXP ID, a link to Issue #200, a pinned implementation commit and a sibling Markdown report. A declared model, or an explicitly selected command-line model, must match the report. The implementation commit must equal `HEAD`, and Git status must be clean. The launcher separately inspects the immutable Worker image ID and requires its OCI revision label to match that commit.
+The current [PutnamBench TaskPool launcher](../../benchmarks/putnambench-taskpool/main.ts) also requires an explicit private registry through `ANYSWARM_EXPERIMENT_REGISTRY`. Its [registration check](../../benchmarks/putnambench-taskpool/registration.ts) runs before the experiment directory is reserved. It requires one registered row for the requested EXP ID, a link to Issue #200, a pinned implementation commit and a sibling Markdown report. A declared model, or an explicitly selected command-line model, must match the report. The implementation commit must equal `HEAD`, and Git status must be clean. The launcher separately inspects the immutable Worker image ID and requires its OCI revision label to match that commit.
 
 These gates preserve registration, source identity, image identity and model matching after the documentation removal. The private registry belongs outside tracked source, normally under ignored `experiments/`. It does not replace the Issue's approved research scope, resources or acceptance. The [launch procedure](../../benchmarks/putnambench-taskpool/README.md) gives the exact row/report format, environment variables and commands; [configuration](07-run-configuration.md#private-domain-history) explains the unchanged checker and private output boundaries.
 

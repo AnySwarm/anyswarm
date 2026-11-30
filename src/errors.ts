@@ -15,7 +15,7 @@ export const ERROR_CODES = Object.freeze({
 });
 
 
-export class MurmError extends Error {
+export class AnySwarmError extends Error {
   declare code: string;
   declare details: unknown;
   declare retryable: boolean;
@@ -23,7 +23,7 @@ export class MurmError extends Error {
   constructor(code: string, message: string, details: unknown = undefined, options: ErrorOptions & { retryable?: boolean } = {}) {
     super(message, options);
     // Preserve the diagnostic name used by existing log consumers.
-    this.name = 'MurmError';
+    this.name = 'AnySwarmError';
     this.code = code;
     this.details = details;
     this.retryable = options.retryable ?? false;

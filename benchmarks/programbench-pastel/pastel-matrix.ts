@@ -144,8 +144,8 @@ export async function inspectFrozenInputs(worker) {
   const workerImage = JSON.parse(localWorker.stdout);
   const labels = workerImage.Config?.Labels;
   requireThat(workerImage.Id === worker && labels?.['org.opencontainers.image.revision'] === code &&
-    labels['org.murm.benchmark.instance'] === instance &&
-    labels['org.murm.benchmark.cleanroom'] === evaluatorDigest, 'PINNED_WORKER_MISMATCH');
+    labels['org.anyswarm.benchmark.instance'] === instance &&
+    labels['org.anyswarm.benchmark.cleanroom'] === evaluatorDigest, 'PINNED_WORKER_MISMATCH');
   return { code, worker, instance, ...evaluatorPins, provider, model, peerMeshImages, hostDistributionSha256,
     modelCatalogSha256: catalog.sha256, taskSha256: sha256(task), runnerFiles: Object.fromEntries(runnerFiles) };
 }
@@ -237,7 +237,7 @@ function summarizeEvaluation(result) {
 
 /** Call only after checking the human decision linked in the experiment registry. */
 async function runHostedMatrix({ pins, issue, experiments, catalogPath, registryPath }) {
-  requireThat(/^https:\/\/github\.com\/LuNa-shi\/murm\/issues\/[1-9][0-9]*$/.test(issue ?? ''), 'ISSUE_LINK_REQUIRED');
+  requireThat(/^https:\/\/github\.com\/LuNa-shi\/anyswarm\/issues\/[1-9][0-9]*$/.test(issue ?? ''), 'ISSUE_LINK_REQUIRED');
   requireThat(modes.every(mode => /^EXP-[0-9]{8}-[0-9]{2}$/.test(experiments?.[mode] ?? '')) &&
     new Set(modes.map(mode => experiments[mode])).size === modes.length, 'THREE_EXPERIMENT_IDS_REQUIRED');
   const registry = await readFile(registryPath, 'utf8');

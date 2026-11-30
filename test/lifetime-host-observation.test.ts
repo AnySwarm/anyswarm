@@ -13,9 +13,9 @@ async function fixture(t, modify = value => value) {
   const provider = await createLifecycleProvider(t, { createExpiresAt: () => new Date(Date.now() + 5100000).toISOString(),
     onGet(id, resource, response) { gets.push(id); return modify({ id, status: { state: 'Running' }, metadata: resource.labels, expiresAt: new Date(Date.now() + 5000000).toISOString() }, response); } });
   provider.allowDeletion();
-  const { createRuntime } = await import('@luna-shi/murm');
+  const { createRuntime } = await import('@luna-shi/anyswarm');
 
-  const { ServiceRegistry } = await import('@luna-shi/murm');
+  const { ServiceRegistry } = await import('@luna-shi/anyswarm');
   const outputDir = await mkdtemp(join(tmpdir(), 'lifetime-observation-'));
   runtime = await createRuntime({ ...runtimeSettings({
     sandbox: { lifecycleBaseUrl: provider.url, apiKey: provider.apiKey, egressMode: 'dns+nft', timeoutSeconds: 5100 }, bridge: { host: '127.0.0.1', publicUrl: 'http://192.0.2.1:{port}' },

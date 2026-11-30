@@ -19,7 +19,7 @@ type Image = {
 };
 export type WorkerImage = { reference: string; id: string; digests: string[]; protocol: string; executor: string; version: string };
 type WorkerInspection = { checks: DiagnosticCheck[]; image?: WorkerImage; state: 'unavailable' | 'missing' | 'inspected' };
-const remedy = 'Run murm setup to prepare the selected Worker, or set MURM_WORKER_IMAGE to a compatible image.';
+const remedy = 'Run anyswarm setup to prepare the selected Worker, or set ANYSWARM_WORKER_IMAGE to a compatible image.';
 
 async function inspectWorker(reference: string, driver: ReturnType<typeof selectExecutorDriver>, signal: AbortSignal): Promise<WorkerInspection> {
   if (!imageReferencePattern.test(reference)) return {
@@ -40,13 +40,13 @@ async function inspectWorker(reference: string, driver: ReturnType<typeof select
     };
   }
   const labels = image.Config?.Labels ?? {};
-  const protocolMatches = labels['org.murm.opensandbox.worker-protocol'] === protocol &&
-    labels['org.murm.opensandbox.file-protocol'] === fileProtocol;
+  const protocolMatches = labels['org.anyswarm.opensandbox.worker-protocol'] === protocol &&
+    labels['org.anyswarm.opensandbox.file-protocol'] === fileProtocol;
   const { kind: executor, version } = driver;
-  const installed = labels['org.murm.opensandbox.worker-executors'];
-  const actualVersion = labels[`org.murm.opensandbox.${executor}-version`];
+  const installed = labels['org.anyswarm.opensandbox.worker-executors'];
+  const actualVersion = labels[`org.anyswarm.opensandbox.${executor}-version`];
   const versionMatches = driver.adapter
-    ? actualVersion === version && labels[`org.murm.opensandbox.${executor}-protocol`] === driver.adapter.protocol
+    ? actualVersion === version && labels[`org.anyswarm.opensandbox.${executor}-protocol`] === driver.adapter.protocol
     : actualVersion === version && (installed === undefined || installed === 'both' || installed === executor);
   return {
     checks: [
@@ -113,7 +113,7 @@ export async function prepareWorkerImage({ packageRoot, requestedImage, executor
       detail: `Docker could not build Worker ${reference}.`,
       remedy: 'Check Docker access to the Node base image and build access to Debian and npm. To see the build error, run in the installed package directory or matching source checkout:\n' +
         `  docker build -f deploy/worker/Dockerfile -t ${reference} ${buildArgs.join(' ')} .\n` +
-        'Or import a compatible Worker with docker load and use MURM_WORKER_IMAGE to select it.' }] };
+        'Or import a compatible Worker with docker load and use ANYSWARM_WORKER_IMAGE to select it.' }] };
   }
   return { ...(await inspectWorker(reference, driver, signal)), reference, source: 'build' };
 }

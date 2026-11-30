@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-export const WORKER_CONTROL_PROTOCOL = 'murm-control-v1';
+export const WORKER_CONTROL_PROTOCOL = 'anyswarm-control-v1';
 export interface WorkerTakeover {
   requestId: string;
   workerInstanceId: string;

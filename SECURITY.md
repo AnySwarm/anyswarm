@@ -20,8 +20,8 @@ Run output directories (`outputDir/<runtimeId>/`) contain prompts, model traces,
 
 Please **do not** open a public GitHub Issue for security vulnerabilities (such as sandbox escape, credential leakage across the Bridge/Model Gateway, or privilege escalation in host mount/network helpers).
 
-Instead, report vulnerabilities privately through [GitHub Security Advisories](https://github.com/LuNa-shi/murm/security/advisories/new) on `LuNa-shi/murm`. Include:
+Instead, report vulnerabilities privately through [GitHub Security Advisories](https://github.com/LuNa-shi/anyswarm/security/advisories/new) on `LuNa-shi/anyswarm`. Include:
 
-- Affected `murm` version or commit SHA
+- Affected `anyswarm` version or commit SHA
 - Minimal reproduction steps and host configuration
 - Potential security impact and any suggested mitigation

@@ -21,7 +21,7 @@ test('host checkpoints verify durable search, visit, citation and reads after co
   });
   const starts = [];
   const provider = await createLifecycleProvider(t, { onStart: body => starts.push(body) }); provider.allowDeletion();
-  const { createRuntime } = await import('@luna-shi/murm');
+  const { createRuntime } = await import('@luna-shi/anyswarm');
   const { createSubstrateService } = await import('../examples/substrate/services/substrate.js');
   substrate = createSubstrateService({ databasePath: join(directory, 'substrate.sqlite'), runId: 'evidence' });
 
@@ -38,9 +38,9 @@ test('host checkpoints verify durable search, visit, citation and reads after co
   const call = async (author, operation, input) => {
     const start = starts[author === 'publisher' ? 0 : 1]; const requestId = `request-${++request}`;
     const inputPath = join(directory, `${requestId}.json`); await writeFile(inputPath, JSON.stringify(input));
-    const url = new URL(start.env.MURM_BRIDGE_URL); url.hostname = '127.0.0.1';
+    const url = new URL(start.env.ANYSWARM_BRIDGE_URL); url.hostname = '127.0.0.1';
     const result = await execute(process.execPath, ['dist/scripts/swarm.js', 'substrate', operation, '--input', inputPath, '--request-id', requestId], {
-      cwd: process.cwd(), env: { ...process.env, ...start.env, ...start.secret_env, MURM_BRIDGE_URL: url.href }, timeout: 5000,
+      cwd: process.cwd(), env: { ...process.env, ...start.env, ...start.secret_env, ANYSWARM_BRIDGE_URL: url.href }, timeout: 5000,
     }); return JSON.parse(result.stdout);
   };
   const original = await call('publisher', 'publish', { content: 'fixed algebra source' });

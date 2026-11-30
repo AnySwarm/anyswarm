@@ -93,7 +93,7 @@ test('CLI process preserves service retryability and request diagnostic fields',
   await once(server, 'listening');
   t.after(() => server.close());
   await assert.rejects(exec(process.execPath, ['dist/scripts/swarm.js', 'workspace', 'save', '--request-id', 'save-original'], {
-    env: { ...process.env, MURM_BRIDGE_URL: `http://127.0.0.1:${server.address().port}`, MURM_BRIDGE_TOKEN: 'fixture' },
+    env: { ...process.env, ANYSWARM_BRIDGE_URL: `http://127.0.0.1:${server.address().port}`, ANYSWARM_BRIDGE_TOKEN: 'fixture' },
   }), error => {
     const result = JSON.parse(error.stderr.trim());
     assert.equal(result.retryable, false);

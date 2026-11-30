@@ -1,7 +1,7 @@
 import { substrateConfiguration } from './project-config.js';
 
-const runId = process.env.MURM_SUBSTRATE_RUN;
-if (!runId) throw new Error('Set MURM_SUBSTRATE_RUN');
+const runId = process.env.ANYSWARM_SUBSTRATE_RUN;
+if (!runId) throw new Error('Set ANYSWARM_SUBSTRATE_RUN');
 
 export default {
   ...substrateConfiguration(), runId, outputDir: './substrate-runs',

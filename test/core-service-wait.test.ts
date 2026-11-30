@@ -29,7 +29,7 @@ test('disconnecting a waiting Agent request cancels the Service and revokes late
   } });
   const controller = new AbortController();
   const request = fetch(bridge.publicUrl + '/call', { method: 'POST', signal: controller.signal,
-    headers: { authorization: `Bearer ${credentials.secretEnvironment.MURM_BRIDGE_TOKEN}` },
+    headers: { authorization: `Bearer ${credentials.secretEnvironment.ANYSWARM_BRIDGE_TOKEN}` },
     body: JSON.stringify({ service_id: 'notes', operation: 'get', operation_id: 'wait-one', payload: { key: 'one' } }) });
   await ready;
   controller.abort();
@@ -73,7 +73,7 @@ test('external mailbox owns same-turn wait, tree directory and scope policy acro
   const bridge = await createCoreBridge({ runtimeId: 'mailbox-run', configuration: { host: '127.0.0.1', publicUrl: 'http://127.0.0.1:{port}' },
     registrations: snapshotServiceRegistry(registry), getAgent: id => directory.has(id) ? { profile: 'mail-user', status: 'running', services: { mail: ['directory', 'wait', 'publish'] } } : null });
   t.after(() => bridge.close());
-  const tokens = Object.fromEntries([...directory.keys()].map(id => [id, bridge.credentialsForAgent(id).secretEnvironment.MURM_BRIDGE_TOKEN]));
+  const tokens = Object.fromEntries([...directory.keys()].map(id => [id, bridge.credentialsForAgent(id).secretEnvironment.ANYSWARM_BRIDGE_TOKEN]));
   const call = async (agentId, operation, payload = {}) => (await fetch(bridge.publicUrl + '/call', { method: 'POST',
     headers: { authorization: `Bearer ${tokens[agentId]}` }, body: JSON.stringify({ service_id: 'mail', operation, operation_id: `${agentId}:${operation}`, payload }) })).json();
   assert.deepEqual((await call('parent', 'directory')).result.map(item => item.agentId), ['parent', 'child']);

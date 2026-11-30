@@ -11,7 +11,7 @@ can_write() {
 }
 
 main() {
-  archive=https://github.com/LuNa-shi/murm/releases/latest/download/luna-shi-murm.tgz
+  archive=https://github.com/LuNa-shi/anyswarm/releases/latest/download/luna-shi-anyswarm.tgz
   if [ "$#" -ne 0 ]; then
     if [ "$#" -ne 2 ] || [ "$1" != "--archive" ]; then
       printf '%s\n' 'Usage: sh install.sh [--archive /absolute/path/to/package.tgz]' >&2
@@ -51,17 +51,16 @@ main() {
   fi
   npm install --global --prefix "$prefix" --ignore-scripts --allow-remote=root "$archive"
 
-  installed="$prefix/bin/murm"
-  package_root="$(npm root --global --prefix "$prefix")/@luna-shi/murm"
-  # Old releases do not implement --version. Read the installed package metadata.
+  installed="$prefix/bin/anyswarm"
+  package_root="$(npm root --global --prefix "$prefix")/@luna-shi/anyswarm"
   version=$(node -e 'console.log(require(process.argv[1]).version)' "$package_root/package.json")
-  printf 'Installed murm %s at %s\n' "$version" "$installed"
+  printf 'Installed AnySwarm %s at %s\n' "$version" "$installed"
   printf 'Package root: %s\nInstall source: %s\n' "$package_root" "$archive"
   if [ -n "$checksum" ]; then
     printf 'Archive SHA-256: %s\n' "$checksum"
   fi
 
-  if [ "$(command -v murm || true)" != "$prefix/bin/murm" ]; then
+  if [ "$(command -v anyswarm || true)" != "$prefix/bin/anyswarm" ]; then
     printf '%s\n' 'To run the installed CLI in this shell, add its bin directory to PATH:' >&2
     if [ "$prefix" = "$HOME/.local" ]; then
       printf '%s\n' '  export PATH="$HOME/.local/bin:$PATH"' >&2

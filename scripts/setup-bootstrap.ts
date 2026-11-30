@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const script = fileURLToPath(import.meta.url);
 const sourceModule = (file: string) => new URL(file, import.meta.url).href;
-const { parseMurmCommand, setupUsage } = await import(sourceModule('murm-arguments.ts')) as typeof import('./murm-arguments.js');
+const { parseAnySwarmCommand, setupUsage } = await import(sourceModule('anyswarm-arguments.ts')) as typeof import('./anyswarm-arguments.js');
 
 function failure(id: string, detail: string, remedy: string) {
   console.log(JSON.stringify({ command: 'setup', ok: false, checks: [{ id, ok: false, detail, remedy }] }, null, 2));
@@ -62,8 +62,8 @@ async function lockedSetup(startedAt: number, options: string[]) {
   const manifest = await readFile(join(root, 'package.json'));
   const shrinkwrap = await readFile(join(root, 'npm-shrinkwrap.json'));
   const lock = createHash('sha256').update(process.versions.node).update(manifest).update(shrinkwrap).digest('hex');
-  const depsStamp = join(root, 'node_modules/.murm-setup-lock');
-  const distStamp = join(root, 'node_modules/.murm-setup-build');
+  const depsStamp = join(root, 'node_modules/.anyswarm-setup-lock');
+  const distStamp = join(root, 'node_modules/.anyswarm-setup-build');
   const matches = (path: string, value: string) => readFile(path, 'utf8').then(previous => previous === value, () => false);
   let start = performance.now();
   const depsCached = await matches(depsStamp, lock) && await exists(join(root, 'node_modules/.bin/tsc'));
@@ -78,7 +78,7 @@ async function lockedSetup(startedAt: number, options: string[]) {
 
   start = performance.now();
   const build = await buildFingerprint(lock);
-  const cli = join(root, 'dist/scripts/murm.js');
+  const cli = join(root, 'dist/scripts/anyswarm.js');
   const buildCached = await matches(distStamp, build) && await exists(cli);
   if (!buildCached) {
     if (await child(process.execPath, [join(root, 'scripts/build.ts')]) !== 0) {
@@ -90,7 +90,7 @@ async function lockedSetup(startedAt: number, options: string[]) {
   bootstrap.timings.push({ id: 'build', elapsedMs: Math.round(performance.now() - start), cached: buildCached });
 
   return child(process.execPath, [cli, 'setup', ...options],
-    { ...process.env, MURM_SETUP_BOOTSTRAP: JSON.stringify(bootstrap) }, true);
+    { ...process.env, ANYSWARM_SETUP_BOOTSTRAP: JSON.stringify(bootstrap) }, true);
 }
 
 const args = process.argv.slice(2);
@@ -100,7 +100,7 @@ try {
     process.exitCode = await lockedSetup(Number(args[1]), args.slice(2));
   } else {
     const startedAt = Date.now();
-    const command = parseMurmCommand(['setup', ...args]);
+    const command = parseAnySwarmCommand(['setup', ...args]);
     if ('help' in command) {
       console.log(command.help);
     } else {

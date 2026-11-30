@@ -1,15 +1,15 @@
 ---
 title: 选择 Harness
-description: 横向对比 murm 内置的五种多智能体协作模式，用一条命令直接运行，或参考它们来设计自己的团队。
+description: 横向对比 AnySwarm 内置的五种多智能体协作模式，用一条命令直接运行，或参考它们来设计自己的团队。
 section: 内置 Harness
 order: 10
 ---
 
 **Harness** 决定了多智能体团队怎么分工、怎么交换信息、以及什么时候算完成。
 
-`murm` 提供了**五种多智能体协作参考实现**（`Subagents`、`TaskPool`、`PeerMesh`、`Substrate`、`Lead-Worker`），外加两个轻量入门示例（`notes` 与 `messages`）。它们共用同一套沙箱、网关和轨迹观测底座，唯一区别在于协作服务和调度规则。
+`anyswarm` 提供了**五种多智能体协作参考实现**（`Subagents`、`TaskPool`、`PeerMesh`、`Substrate`、`Lead-Worker`），外加两个轻量入门示例（`notes` 与 `messages`）。它们共用同一套沙箱、网关和轨迹观测底座，唯一区别在于协作服务和调度规则。
 
-> **使用方式**：准备好所选模式的前置条件后，运行 `murm --harness <名称>` 即可直接启动（每个内置名称对应加载 `examples/<名称>/` 中的标准 Harness 模块）。详细运行与改写说明见 [示例索引](../../../examples/README.md)；想从零编写自己的协作系统，可以先看 [第一个 SDK Harness](../first-harness.md) 或 [实战：构建 Swarm Harness](../build-your-harness.md)。
+> **使用方式**：准备好所选模式的前置条件后，运行 `anyswarm --harness <名称>` 即可直接启动（每个内置名称对应加载 `examples/<名称>/` 中的标准 Harness 模块）。详细运行与改写说明见 [示例索引](../../../examples/README.md)；想从零编写自己的协作系统，可以先看 [第一个 SDK Harness](../first-harness.md) 或 [实战：构建 Swarm Harness](../build-your-harness.md)。
 
 ## 一条命令运行
 
@@ -17,7 +17,7 @@ order: 10
 
 ```bash
 cd my-project
-murm --harness subagents --prompt "修复解析器并补充测试"
+anyswarm --harness subagents --prompt "修复解析器并补充测试"
 ```
 
 内置名称包括 `subagents`、`taskpool`、`peermesh`、`substrate`、`lead-worker`、`notes`、`messages`。所有模式共用 OpenSandbox、兼容 Worker 镜像与模型端点；各自所需的协作 Service 与外部设施如下：
@@ -29,13 +29,13 @@ murm --harness subagents --prompt "修复解析器并补充测试"
 | Lead-Worker | 已配置的 Gitea；可选动态扩编模式还需要运行检查 Service 与候选验证器的 Docker 镜像。 |
 | 可选 Lean 工作负载 | TaskPool 或 Substrate FATE 配置提供检查器与工具链，并可接入 [Mathlib Search](../../../examples/services/mathlib-search/README.md)。 |
 
-默认 `murm setup` 会准备好通用的运行环境；PeerMesh 与 Lead-Worker 还需要启用 `dns+nft` 出口策略的 OpenSandbox 部署，以强制执行 Git 网络白名单。关于哪些组件由 `murm setup` 管理、哪些需要自行准备并接入，详见 [部署职责](../../../deploy/README.md)。
+默认 `anyswarm setup` 会准备好通用的运行环境；PeerMesh 与 Lead-Worker 还需要启用 `dns+nft` 出口策略的 OpenSandbox 部署，以强制执行 Git 网络白名单。关于哪些组件由 `anyswarm setup` 管理、哪些需要自行准备并接入，详见 [部署职责](../../../deploy/README.md)。
 
 ## 实现放在哪里
 
 五种模式的协作逻辑与专用 Services 分别位于各自的 `examples/<名称>/` 目录中；公共宿主只负责加载模块、采集项目文件、驱动会话以及处理 CLI/RPC 协议，内置别名只是直接加载包内预置入口的便捷方式。
 
-这五个示例都可以单独复制到其他目录，安装 `@luna-shi/murm` SDK 后独立构建并启动。具体命令与外部设施说明见 [示例索引](../../../examples/README.md#run-an-example-from-its-directory)。
+这五个示例都可以单独复制到其他目录，安装 `@luna-shi/anyswarm` SDK 后独立构建并启动。具体命令与外部设施说明见 [示例索引](../../../examples/README.md#run-an-example-from-its-directory)。
 
 ## 五种协作模式一眼看懂
 

@@ -11,8 +11,8 @@ import { preparePackageArchive } from './fixtures/notes-installed-package.js';
 
 const exec = promisify(execFile);
 
-test('installed murm CLI serves read-only Run evidence and resumes a live stream', { timeout: 60_000 }, async (t) => {
-  const root = await mkdtemp(join(tmpdir(), 'murm-trace-http-'));
+test('installed anyswarm CLI serves read-only Run evidence and resumes a live stream', { timeout: 60_000 }, async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-trace-http-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const consumer = join(root, 'consumer');
   await mkdir(consumer);
@@ -27,8 +27,8 @@ test('installed murm CLI serves read-only Run evidence and resumes a live stream
     timeout: 60_000,
     maxBuffer: 4 * 1024 ** 2,
   });
-  const help = await exec(join(consumer, 'node_modules/.bin/murm'), ['trace', '--help'], { cwd: consumer });
-  assert.match(help.stdout, /murm trace/);
+  const help = await exec(join(consumer, 'node_modules/.bin/anyswarm'), ['trace', '--help'], { cwd: consumer });
+  assert.match(help.stdout, /anyswarm trace/);
   const run = join(root, 'fixture');
   await mkdir(run);
   await writeFile(join(run, 'runtime.json'), JSON.stringify({
@@ -41,7 +41,7 @@ test('installed murm CLI serves read-only Run evidence and resumes a live stream
   await writeFile(ledger, row(1) + '\n');
 
   const launch = async () => {
-    const cli = spawn(join(consumer, 'node_modules/.bin/murm'), [
+    const cli = spawn(join(consumer, 'node_modules/.bin/anyswarm'), [
       'trace', '--root', root, '--port', '0',
     ], { cwd: consumer });
     const exited = once(cli, 'exit');

@@ -3,10 +3,10 @@ import { execFile as nodeExecFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { dirname, join } from 'node:path';
 import { isFileTreePath } from '../core/files/core-file-seed.js';
-import { ERROR_CODES, MurmError } from '../errors.js';
+import { ERROR_CODES, AnySwarmError } from '../errors.js';
 
 const execFile = promisify(nodeExecFile);
-const GIT_IDENTITY = ['-c', 'user.name=murm Runtime', '-c', 'user.email=runtime@murm.invalid'];
+const GIT_IDENTITY = ['-c', 'user.name=anyswarm Runtime', '-c', 'user.email=runtime@anyswarm.invalid'];
 
 export function isGitTreePath(path: unknown): path is string {
   return isFileTreePath(path) && !path.split('/').some(part => part.toLowerCase() === '.git');
@@ -19,7 +19,7 @@ function gitEnvironment(extra: NodeJS.ProcessEnv = {}) {
 
 async function git(root: string, args: string[], options: any = {}) {
   try { return (await execFile('git', ['-C', root, ...args], { env: gitEnvironment(), timeout: 30_000, maxBuffer: 32 * 1024 * 1024, ...options })).stdout; }
-  catch (error: any) { throw new MurmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Git tree operation failed', { operation: args[0] }, { cause: error }); }
+  catch (error: any) { throw new AnySwarmError(ERROR_CODES.SERVICE_UNAVAILABLE, 'Git tree operation failed', { operation: args[0] }, { cause: error }); }
 }
 
 export async function initializeGitRepository(root: string) { await git(root, ['init', '--initial-branch=main', '--template=', '--', root]); }
@@ -29,18 +29,18 @@ export async function importGitTree(root: string, files: Readonly<Record<string,
   const paths = new Set(entries.map(([path]) => path));
   for (const [path, content] of entries) {
     if (!isGitTreePath(path) || (typeof content !== 'string' && !(content instanceof Uint8Array))) {
-      throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Git tree requires normalized relative paths and file bytes');
+      throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Git tree requires normalized relative paths and file bytes');
     }
     for (let separator = path.indexOf('/'); separator !== -1; separator = path.indexOf('/', separator + 1)) {
       if (paths.has(path.slice(0, separator))) {
-        throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Git tree paths collide with a parent file');
+        throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Git tree paths collide with a parent file');
       }
     }
   }
   const modesByPath = new Map(Object.entries(modes ?? {}));
   for (const [path, mode] of modesByPath) {
     if (!paths.has(path) || (mode !== 0o644 && mode !== 0o755)) {
-      throw new MurmError(ERROR_CODES.INVALID_CONTRACT, 'Git tree modes must describe ordinary or executable files in the same tree');
+      throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, 'Git tree modes must describe ordinary or executable files in the same tree');
     }
   }
   await mkdir(stageRoot, { recursive: true });

@@ -15,7 +15,7 @@ const intent = {
 };
 
 async function fixture(t, extra = {}) {
-  const directory = await mkdtemp(join(tmpdir(), 'murm-allocation-ledger-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-allocation-ledger-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const options = { directory, runtimeId: 'runtime', configFingerprint: 'config-v1', maxAgents: 1, hostIdentity: 'machine-a', ...extra };
   const ledger = AllocationLedger.open(options);
@@ -63,7 +63,7 @@ test('a second process cannot take the SQLite writer lock and closing releases i
 
 for (const phase of ['before-intent', 'intent', 'dispatched', 'starting', 'closing']) {
   test(`SIGKILL after ${phase} retains its last committed intent and capacity`, async t => {
-    const directory = await mkdtemp(join(tmpdir(), 'murm-ledger-crash-'));
+    const directory = await mkdtemp(join(tmpdir(), 'anyswarm-ledger-crash-'));
     t.after(() => rm(directory, { recursive: true, force: true }));
     const options = { directory, runtimeId: 'crash-runtime', configFingerprint: 'config', maxAgents: 1, hostIdentity: 'same-machine' };
     const module = new URL('../src/core/allocation-ledger.js', import.meta.url).href;

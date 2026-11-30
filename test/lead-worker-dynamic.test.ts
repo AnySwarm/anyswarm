@@ -24,7 +24,7 @@ hook.deregister();
 test('Board work wakes original Agents and a ready checker on normal CLI bindings', { timeout: 40_000 }, async t => {
   transport.reset();
   transport.collectable = true;
-  const directory = await mkdtemp(join(tmpdir(), 'murm-dynamic-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-dynamic-'));
   const commit = 'a'.repeat(40);
   const payload = 'fixed content';
   const sha256 = createHash('sha256').update(payload).digest('hex');

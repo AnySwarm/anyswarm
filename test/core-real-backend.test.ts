@@ -10,14 +10,14 @@ import { ownedContainers } from './fixtures/core-runtime-containers.js';
 
 
 test('real Pi receives the permitted Service directory and Bash can call its advertised commands', {
-  skip: process.env.MURM_CORE_REAL_TEST !== '1' && 'Set MURM_CORE_REAL_TEST=1 with a verified local OpenSandbox image',
+  skip: process.env.ANYSWARM_CORE_REAL_TEST !== '1' && 'Set ANYSWARM_CORE_REAL_TEST=1 with a verified local OpenSandbox image',
   timeout: 180_000,
 }, async t => {
-  const { createRuntime } = await import('@luna-shi/murm');
-  const { ServiceRegistry } = await import('@luna-shi/murm');
+  const { createRuntime } = await import('@luna-shi/anyswarm');
+  const { ServiceRegistry } = await import('@luna-shi/anyswarm');
 
-  const image = process.env.MURM_CORE_TEST_IMAGE;
-  assert.ok(image, 'MURM_CORE_TEST_IMAGE must identify a verified Pi/OpenSandbox image');
+  const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
+  assert.ok(image, 'ANYSWARM_CORE_TEST_IMAGE must identify a verified Pi/OpenSandbox image');
   const upstream = await createControlledUpstream({ listServices: true });
   let runtime;
   let close;
@@ -28,15 +28,15 @@ test('real Pi receives the permitted Service directory and Bash can call its adv
       await upstream.close();
     }
   });
-  const outputDir = await mkdtemp(join(tmpdir(), 'murm-core-smoke-'));
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-core-smoke-'));
   const backend = runtimeSettings({
     sandbox: {
-      lifecycleBaseUrl: process.env.MURM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
-      apiKey: process.env.MURM_CORE_TEST_API_KEY,
+      lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
+      apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY,
       commandTimeoutMs: 30_000,
     },
-    bridge: { host: '0.0.0.0', publicUrl: process.env.MURM_CORE_TEST_BRIDGE_URL ?? 'http://172.17.0.1:{port}' },
-    modelGateway: { host: '0.0.0.0', advertiseHost: process.env.MURM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1',
+    bridge: { host: '0.0.0.0', publicUrl: process.env.ANYSWARM_CORE_TEST_BRIDGE_URL ?? 'http://172.17.0.1:{port}' },
+    modelGateway: { host: '0.0.0.0', advertiseHost: process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1',
       requestTimeoutMs: 20_000, maxOutputTokens: 128 },
     models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: upstream.url, headers: {} } } },
     isolation: { network: 'api' },
@@ -81,7 +81,7 @@ test('real Pi receives the permitted Service directory and Bash can call its adv
   const firstRequest = upstream.requests[0];
   const prompt = firstRequest.input.find(item => item.role === 'developer')?.content;
   assert.equal(typeof prompt, 'string');
-  assert.match(prompt, /^You are a murm agent/);
+  assert.match(prompt, /^You are a anyswarm agent/);
   const directory = prompt.match(/<services>\n([\s\S]*?)\n<\/services>/)?.[1];
   assert.ok(directory, 'Pi must send a Service directory in its first model request');
   assert.match(directory, /Fixed notes exchange/);

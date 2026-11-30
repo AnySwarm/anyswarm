@@ -33,7 +33,7 @@ const ZONES = isZh
       gateway: {
         tag: 'HOST GATEWAY · 宿主机可信网关',
         note: '位于沙箱外部的宿主机可信边界：代理模型请求（API 密钥绝不进入沙箱），并按真实调用者身份与 JSON Schema 校验每一次 Service 调用。',
-        code: 'MURM_BRIDGE_TOKEN -> Service Bridge (auth + schema) · Model Gateway',
+        code: 'ANYSWARM_BRIDGE_TOKEN -> Service Bridge (auth + schema) · Model Gateway',
       },
       service: {
         tag: 'SHARED SERVICES · 可定制共享区域',
@@ -42,8 +42,8 @@ const ZONES = isZh
       },
       trace: {
         tag: 'RUN TRACE VIEWER',
-        note: '模型请求、工具调用、Service 交互与完整会话记录实时落盘；直接运行 murm trace 即可在浏览器中回放泳道时间线、协作交接与清理状态。',
-        code: 'murm trace --root ./runs  ->  outputDir/<runtimeId>/{runtime.json, evidence.jsonl, service-calls.jsonl}',
+        note: '模型请求、工具调用、Service 交互与完整会话记录实时落盘；直接运行 anyswarm trace 即可在浏览器中回放泳道时间线、协作交接与清理状态。',
+        code: 'anyswarm trace --root ./runs  ->  outputDir/<runtimeId>/{runtime.json, evidence.jsonl, service-calls.jsonl}',
       },
     }
   : {
@@ -70,7 +70,7 @@ const ZONES = isZh
       gateway: {
         tag: 'HOST GATEWAY · TRUSTED BOUNDARY',
         note: 'Trusted host boundary outside every sandbox. Proxies model requests (so API keys never enter sandboxes) and authenticates every Service call by caller ID and JSON Schema.',
-        code: 'MURM_BRIDGE_TOKEN -> Service Bridge (auth + schema) · Model Gateway',
+        code: 'ANYSWARM_BRIDGE_TOKEN -> Service Bridge (auth + schema) · Model Gateway',
       },
       service: {
         tag: 'SHARED SERVICES · CUSTOMIZABLE',
@@ -79,8 +79,8 @@ const ZONES = isZh
       },
       trace: {
         tag: 'RUN TRACE VIEWER',
-        note: 'Model, tool, Service, and session records stream into the Run archive; launch murm trace to inspect swimlanes, handoffs, and cleanup status in your browser.',
-        code: 'murm trace --root ./runs  ->  outputDir/<runtimeId>/{runtime.json, evidence.jsonl, service-calls.jsonl}',
+        note: 'Model, tool, Service, and session records stream into the Run archive; launch anyswarm trace to inspect swimlanes, handoffs, and cleanup status in your browser.',
+        code: 'anyswarm trace --root ./runs  ->  outputDir/<runtimeId>/{runtime.json, evidence.jsonl, service-calls.jsonl}',
       },
     };
 
@@ -136,7 +136,7 @@ const ui = isZh
     </div>
 
     <div class="schematic-canvas-scroll">
-      <svg class="schematic-svg arena-svg" viewBox="0 0 1060 448" width="1060" height="448" role="img" aria-label={isZh ? 'murm 沙盘心智模型交互图' : 'Tactical sandtable mental model of murm: Harness control loop steering isolated Sandboxes inside a Runtime arena, connected through an external Host Gateway to Shared Services, with a live Run Trace monitor'}>
+      <svg class="schematic-svg arena-svg" viewBox="0 0 1060 448" width="1060" height="448" role="img" aria-label={isZh ? 'AnySwarm 沙盘心智模型交互图' : 'Tactical sandtable mental model of AnySwarm: Harness control loop steering isolated Sandboxes inside a Runtime arena, connected through an external Host Gateway to Shared Services, with a live Run Trace monitor'}>
         <defs>
           <pattern id="g-arena" width="24" height="24" patternUnits="userSpaceOnUse">
             <path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--sch-grid)" stroke-width="0.9" />
@@ -330,7 +330,7 @@ const ui = isZh
           <rect x="992" y="313" width="24" height="9" rx="2" fill="var(--sch-amber)" />
           <line class="ar-trace-cursor" x1="910" y1="260" x2="910" y2="340" stroke="var(--accent)" stroke-width="1.4" opacity="0.85" />
 
-          <text x="882" y="359" class="ar-meta">murm trace</text>
+          <text x="882" y="359" class="ar-meta">anyswarm trace</text>
           <text x="955" y="422" text-anchor="middle" class="ar-pipe-lbl">{isZh ? '运行轨迹与产物' : 'traces & artifacts'}</text>
         </g>
       </svg>

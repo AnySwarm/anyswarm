@@ -45,7 +45,7 @@ async function fixture(t,options={}) {
   const cli=async(...args)=>{
     const credentials=controls.credentials.get(agent.id);assert.ok(credentials);
     const env={...process.env,...credentials.environment,...credentials.secretEnvironment};
-    const url=new URL(env.MURM_BRIDGE_URL);url.hostname='127.0.0.1';env.MURM_BRIDGE_URL=url.href.replace(/\/$/,'');
+    const url=new URL(env.ANYSWARM_BRIDGE_URL);url.hostname='127.0.0.1';env.ANYSWARM_BRIDGE_URL=url.href.replace(/\/$/,'');
     const {stdout}=await execute(process.execPath,[new URL('../scripts/swarm.js',import.meta.url).pathname,...args],{env,timeout:15000});return JSON.parse(stdout);
   };
   await cli('task','take',stores.task.task_id,'--request-id','fixed-take');
@@ -216,7 +216,7 @@ test('Environment saves owned pending Judge identities when an already started s
       async drive(controller) {
         const agentId=controller.snapshot().agents[0].agentId,credentials=controls.credentials.get(agentId);
         const env={...process.env,...credentials.environment,...credentials.secretEnvironment};
-        const url=new URL(env.MURM_BRIDGE_URL);url.hostname='127.0.0.1';env.MURM_BRIDGE_URL=url.href.replace(/\/$/,'');
+        const url=new URL(env.ANYSWARM_BRIDGE_URL);url.hostname='127.0.0.1';env.ANYSWARM_BRIDGE_URL=url.href.replace(/\/$/,'');
         const cli=(...args)=>execute(process.execPath,[new URL('../scripts/swarm.js',import.meta.url).pathname,...args],{env,timeout:15000});
         await cli('task','take',stores.task.task_id,'--request-id','report-take');
         checking=cli('judge','check','--revision','0.1','--path','input.txt','--request-id','report-held-source').catch(error=>error);

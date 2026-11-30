@@ -12,7 +12,7 @@ const sourceFiles = new Set<string>();
 async function discover(directory: string) {
   for (const item of await readdir(resolve(root, directory), { withFileTypes: true })) {
     const path = `${directory}/${item.name}`;
-    if (item.isDirectory() && ['node_modules', 'dist', '.murm'].includes(item.name)) continue;
+    if (item.isDirectory() && ['node_modules', 'dist', '.anyswarm'].includes(item.name)) continue;
     if (item.isDirectory()) await discover(path);
     else if (/\.(?:ts|[cm]?js)$/.test(path)) sourceFiles.add(path);
   }
@@ -24,7 +24,7 @@ const compiler = fileURLToPath(new URL('./bin/tsc', import.meta.resolve('typescr
 
 async function assertBoundary(entries: string[], forbidden: (path: string) => boolean) {
   assert.ok(entries.length, 'The protected source entrypoints exist');
-  const directory = await mkdtemp(join(tmpdir(), 'murm-dependencies-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-dependencies-'));
   try {
     const project = join(directory, 'tsconfig.json');
     await writeFile(project, JSON.stringify({

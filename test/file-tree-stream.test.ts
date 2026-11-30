@@ -7,7 +7,7 @@ import { checkFileSpace, fileTreeFrames, receiveFileTree } from '../src/core/fil
 import { DEFAULT_FILE_POLICY } from '../src/core/file-policy.js';
 
 test('bounded tree transfers verify fragments and discard incomplete or invalid uploads', async t => {
-  const parent = await mkdtemp(join(tmpdir(), 'murm-file-tree-'));
+  const parent = await mkdtemp(join(tmpdir(), 'anyswarm-file-tree-'));
   t.after(() => rm(parent, { recursive: true, force: true }));
   const { initial: budget, workerSpoolBytes: maxSpoolBytes } = DEFAULT_FILE_POLICY;
   const controller = new AbortController();

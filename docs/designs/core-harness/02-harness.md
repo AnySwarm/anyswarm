@@ -7,7 +7,7 @@
 
 ## 设计概览
 
-Harness 是开发者使用 murm Core 编写的协作程序。它决定哪些 Agent 参与、共享什么、何时继续工作、怎样处理反馈，以及什么结果算完成。Core 提供稳定的执行与接入能力；Harness 将这些能力组织成自己的多智能体系统。
+Harness 是开发者使用 AnySwarm Core 编写的协作程序。它决定哪些 Agent 参与、共享什么、何时继续工作、怎样处理反馈，以及什么结果算完成。Core 提供稳定的执行与接入能力；Harness 将这些能力组织成自己的多智能体系统。
 
 **文档状态：版本化的已评审设计与验收合同。** Q1–Q8 记录首版范围，后续明确变更按[阶段入口](README.md)衔接。五种模式已有实现；各自当前行为与限制见 [Architecture](../../architecture/INDEX.md)，完成与验收证据留在原 Issue/PR。本文中的迁移待办按其版本阅读，不宣告当前全部未实现或全部验收通过。设计层的公共保证记录在 [Core 设计](01-core.md)，当前精确类型见 [SDK 参考](../../en/reference/api.md)。
 
@@ -75,9 +75,9 @@ Service 作者提供 manifest 和 adapter；Harness 将它们注册进 ServiceRe
 
 Bridge 注入真实 caller，Registry 执行参数 schema 校验后再调用 adapter。Service 负责记录归属、事务、业务幂等和外部账户。HTTP adapter 保留相同身份边界；Agent 输入中的 caller/author/binding 字段没有覆盖可信身份的权限。
 
-新通用 manifest 采用 Core 文档定义的 v2 合同。旧 v1 的 Task audience/context 通过 TaskPool 兼容适配保留；不将旧领域检查静默删除。`registerService`、`createInProcessAdapter` 和 `invoke` 的装配形态沿用现有实现。[Registry](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/sdk/service-registry.js) · [adapter](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/sdk/service-adapter.js)
+新通用 manifest 采用 Core 文档定义的 v2 合同。旧 v1 的 Task audience/context 通过 TaskPool 兼容适配保留；不将旧领域检查静默删除。`registerService`、`createInProcessAdapter` 和 `invoke` 的装配形态沿用现有实现。[Registry](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/sdk/service-registry.js) · [adapter](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/sdk/service-adapter.js)
 
-[#236](https://github.com/LuNa-shi/murm/issues/236) 验证同一个 Harness 使用相同消息操作，分别接入进程内实现和已经运行的外部消息 Service。adapter 在应用侧映射服务的原生接口，Bridge 继续校验真实 caller、Profile 权限和 schema。外部写请求超时或响应丢失时保留原 operation ID 和未知结果。两种运行分别通过真实 Agent CLI 交接并验证最终文件，关闭后验证外部服务及数据继续可用。Harness 自建资源先核对归属，再按必需导出与实际依赖完成有界收尾。按 Run 启动 HTTP 服务、通用 v2 服务端和三种设施同场留待具体使用场景。
+[#236](https://github.com/LuNa-shi/anyswarm/issues/236) 验证同一个 Harness 使用相同消息操作，分别接入进程内实现和已经运行的外部消息 Service。adapter 在应用侧映射服务的原生接口，Bridge 继续校验真实 caller、Profile 权限和 schema。外部写请求超时或响应丢失时保留原 operation ID 和未知结果。两种运行分别通过真实 Agent CLI 交接并验证最终文件，关闭后验证外部服务及数据继续可用。Harness 自建资源先核对归属，再按必需导出与实际依赖完成有界收尾。按 Run 启动 HTTP 服务、通用 v2 服务端和三种设施同场留待具体使用场景。
 
 另一接入示例使用真实 GitHub CLI `gh`。Agent 请求获准的只读操作，应用侧 adapter 按固定子命令和仓库范围执行 `gh`，校验参数并返回结构化结果。凭据留在应用侧，Agent 环境和可见记录只保留调用所需的业务字段。需要让 Agent 直接执行 `gh` 的 Harness 可以显式配置镜像、网络和单独的 Agent 凭据。#237 验证相同 Service 合同的仓库外消费。
 
@@ -136,7 +136,7 @@ Core 最低合同不提供逐 inputId 的完成关联。Harness 的多来源结�
 
 ### #271 前台运行合同
 
-[#271](https://github.com/LuNa-shi/murm/issues/271) 第 12–15 节确认以 `HarnessSession` 对外管理一次 Run，仍由 `ProjectHarness.run(context)` 实现协作流程。SDK 和 RPC 共用受理、请求核对、快照、问答和结束回执。各 Harness 登记后续输入、成员控制和清理边界。定向派发、调度排他和领域变更由该 Harness 实现。Agent 会话配置和输入语义沿用 Core `runtime.session` 和 `send`。
+[#271](https://github.com/LuNa-shi/anyswarm/issues/271) 第 12–15 节确认以 `HarnessSession` 对外管理一次 Run，仍由 `ProjectHarness.run(context)` 实现协作流程。SDK 和 RPC 共用受理、请求核对、快照、问答和结束回执。各 Harness 登记后续输入、成员控制和清理边界。定向派发、调度排他和领域变更由该 Harness 实现。Agent 会话配置和输入语义沿用 Core `runtime.session` 和 `send`。
 
 默认 task 继续按原业务退出。Subagents 另外支持有界 interactive，打断 Root 后暂存已在途的协作结果，等待明确工作以继续。TaskPool 追加输入指向受 fence 保护的当前 Execution，PeerMesh 进入指定 peer 的下一 batch，停止该 peer 先撤下 router 和事件源。其余机制可只提供观察、查询与整体停止。真实业务状态、产物保存和清理回执属于同一个 Run 结果。
 
@@ -302,7 +302,7 @@ swarm task finish --input finish.json --request-id finish-1
 
 ### 6.6 来源与适配差异
 
-固定 murm `fcbe0107` 的 putnam-runner、task-controller、identity-task-loop 与 workspace-publication 提供现有业务链路。重点核对 [Runtime 的准备、heartbeat、激活与 grant](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/runtime/runtime.js#L758-L876)，同文件的 #prepareWorkspace、#saveWorkspaceReference、#executionEnvelope 与 deadline 计算随 TaskPool 迁出。[TaskService 的登记与 ready 检查](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/task/task-service.js#L626-L713) 也需与新资源归属对齐。
+固定 AnySwarm `fcbe0107` 的 putnam-runner、task-controller、identity-task-loop 与 workspace-publication 提供现有业务链路。重点核对 [Runtime 的准备、heartbeat、激活与 grant](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/runtime/runtime.js#L758-L876)，同文件的 #prepareWorkspace、#saveWorkspaceReference、#executionEnvelope 与 deadline 计算随 TaskPool 迁出。[TaskService 的登记与 ready 检查](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/task/task-service.js#L626-L713) 也需与新资源归属对齐。
 
 新 files API、领域 ready 入口、模型授权策略与 legacySlotId 兼容层尚需实现，不能只替换 import 就视为迁移完成。
 
@@ -373,7 +373,7 @@ budgetExpired、resultAccepted 与 driver 均由 Harness 实现。多个 peers �
 
 ### 7.6 来源与适配差异
 
-[作者介绍](https://scottyih.org/publication/2026-10-11-scaling-multi-agent-intelligence-with-substrate-centric-coordination) 提供 publish/search/visit、引用、有界检索和内容保留的机制说明；尚未定位官方实现仓库。固定池、driver、CLI、结束条件和具体排序是本项目适配。复用 [ContextService](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/context/context-service.js) 时，需拆开其中的 Task/Execution 授权及引用校验。
+[作者介绍](https://scottyih.org/publication/2026-10-11-scaling-multi-agent-intelligence-with-substrate-centric-coordination) 提供 publish/search/visit、引用、有界检索和内容保留的机制说明；尚未定位官方实现仓库。固定池、driver、CLI、结束条件和具体排序是本项目适配。复用 [ContextService](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/context/context-service.js) 时，需拆开其中的 Task/Execution 授权及引用校验。
 
 <a id="8-agensh"></a>
 
@@ -502,7 +502,7 @@ PeerMesh 已选为一周版的第二个验收案例，与 TaskPool 共用同一�
 | [MCP allowlist](https://github.com/microsoft/Agensh/blob/2dae4e14a653da48549fd9aa093f834841475d6c/agent/config/mcp_allowed_tools.json) / [board adapter](https://github.com/microsoft/Agensh/blob/2dae4e14a653da48549fd9aa093f834841475d6c/board-service/mcp.cjs) | 操作参数与 board 身份合同 |
 | [team\_run 收尾](https://github.com/microsoft/Agensh/blob/2dae4e14a653da48549fd9aa093f834841475d6c/agensh/team_run.py#L1049-L1155) | 停新工作、归档与共享设施收尾 |
 
-共享设施和 router 规则可复用；ACP→CoreChannel、MCP→Bash、身份安装、Git 凭据与 Core 导出属于适配。现有 murm [网络配置](https://github.com/LuNa-shi/SwarmEnv/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/runtime/docker-bot-network.js#L24-L59) 只放行 Bridge/gateway；network.allow、secretEnv 与旧 adapter 的环境变量 allowlist 都需改造。当前 backend 仅以 IPv4 字面量的 HTTP(S) origin 为接入目标，不承诺域名解析或远端 Docker 的完整兼容。
+共享设施和 router 规则可复用；ACP→CoreChannel、MCP→Bash、身份安装、Git 凭据与 Core 导出属于适配。现有 AnySwarm [网络配置](https://github.com/LuNa-shi/anyswarm/blob/fcbe0107d8b4b204db0bcfa2a1ad1b2339c6293e/src/runtime/docker-bot-network.js#L24-L59) 只放行 Bridge/gateway；network.allow、secretEnv 与旧 adapter 的环境变量 allowlist 都需改造。当前 backend 仅以 IPv4 字面量的 HTTP(S) origin 为接入目标，不承诺域名解析或远端 Docker 的完整兼容。
 
 ## 9. Lead-Worker
 
@@ -627,7 +627,7 @@ runInput、Board 验收与 controller 是 Harness 代码。controller 决定触�
 
 ```ts
 // Proposed generic Service contract v2; not accepted by the legacy v1 parser.
-import type { ServiceManifest } from "@luna-shi/murm";
+import type { ServiceManifest } from "@luna-shi/anyswarm";
 
 const noteProperties = {
   key: { type: "string", minLength: 1, maxLength: 128 },
@@ -695,7 +695,7 @@ import {
   type Runtime, type AgentInfo, type CloseReceipt, type Profile, type ErrorInfo,
   type RuntimeEvent, type InputReceipt, type ModelConfig, type RuntimeConnectionOptions,
   type SandboxConfig,
-} from "@luna-shi/murm";
+} from "@luna-shi/anyswarm";
 import { runInput } from "./run-input.js";
 
 type Note = { key: string; text: string; author: string };
@@ -852,8 +852,8 @@ export async function main(config: Config, signal?: AbortSignal) {
 文件为 Harness 的 `run-input.ts`。仅用于第 4.1 节的严格独占场景；不能作为通用输入完成协议。timeoutMs 要为有限正整数，所有取消只结束宿主等待。已提交但结果不确定时保留请求身份并进入收尾，不通过另起一次等待猜测之前的结果。
 
 ```ts
-// Proposal example, not an implemented @luna-shi/murm API.
-import type { Runtime, RuntimeEvent, InputReceipt } from "@luna-shi/murm";
+// Proposal example, not an implemented @luna-shi/anyswarm API.
+import type { Runtime, RuntimeEvent, InputReceipt } from "@luna-shi/anyswarm";
 
 type Settled = Extract<RuntimeEvent, { type: "settled" }>;
 type Guard = { active: boolean; unresolved: boolean; used: Set<string> };

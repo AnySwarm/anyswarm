@@ -1,6 +1,6 @@
 # Research context
 
-murm studies how groups of Agents turn additional computation into useful, accumulated work. Its engineering goal is a reusable SDK for changing collaboration mechanisms while keeping Agent execution, isolation, Service access and Run records on a common foundation.
+AnySwarm studies how groups of Agents turn additional computation into useful, accumulated work. Its engineering goal is a reusable SDK for changing collaboration mechanisms while keeping Agent execution, isolation, Service access and Run records on a common foundation.
 
 ## What the toolkit contributes
 
@@ -21,6 +21,6 @@ The SDK exposes operations needed to investigate these questions. Successful exe
 
 ## Current evaluation and documentation
 
-The repository includes [ProgramBench Pastel](../benchmarks/programbench-pastel/README.md), [PutnamBench TaskPool](../benchmarks/putnambench-taskpool/README.md), and [Substrate FATE configurations](../examples/substrate/README.md). These are opt-in evaluation paths with their own inputs, limits and result checks. Earlier embedded datasets and dedicated mathematical runners remain in the [fixed research revision](https://github.com/LuNa-shi/SwarmEnv/tree/dc011003fa0354a881b7a3ba9ba901fe36cbcac9).
+The repository includes [ProgramBench Pastel](../benchmarks/programbench-pastel/README.md), [PutnamBench TaskPool](../benchmarks/putnambench-taskpool/README.md), and [Substrate FATE configurations](../examples/substrate/README.md). These are opt-in evaluation paths with their own inputs, limits and result checks. Earlier embedded datasets and dedicated mathematical runners remain in the [fixed research revision](https://github.com/LuNa-shi/anyswarm/tree/dc011003fa0354a881b7a3ba9ba901fe36cbcac9).
 
-Use the [Runtime](en/runtime.md) and [Swarm Harness](en/build-your-harness.md) guides to build a Harness and the [architecture manual](architecture/INDEX.md) to inspect the implementation. Proposed research and engineering work belongs in the relevant human-approved Issue. [Historical experiment reports](https://github.com/LuNa-shi/murm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/INDEX.md) preserve version-specific observations; the [experiment workflow](workflows/experiment.md) defines their evidence and resource requirements.
+Use the [Runtime](en/runtime.md) and [Swarm Harness](en/build-your-harness.md) guides to build a Harness and the [architecture manual](architecture/INDEX.md) to inspect the implementation. Proposed research and engineering work belongs in the relevant human-approved Issue. [Historical experiment reports](https://github.com/LuNa-shi/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/INDEX.md) preserve version-specific observations; the [experiment workflow](workflows/experiment.md) defines their evidence and resource requirements.

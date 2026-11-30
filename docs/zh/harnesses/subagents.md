@@ -5,15 +5,15 @@ section: 内置 Harness
 order: 11
 ---
 
-**Subagents** 模拟常见的层级研发团队：由主 Agent（`/root`）拆解目标、按需创建子 Agent（最多 `maxDepth` 层）、通过邮箱收发消息并在必要时中途纠偏，最后由 `/root` 整合交付结果。源码：[examples/subagents](https://github.com/LuNa-shi/murm/tree/main/examples/subagents)。
+**Subagents** 模拟常见的层级研发团队：由主 Agent（`/root`）拆解目标、按需创建子 Agent（最多 `maxDepth` 层）、通过邮箱收发消息并在必要时中途纠偏，最后由 `/root` 整合交付结果。源码：[examples/subagents](https://github.com/LuNa-shi/anyswarm/tree/main/examples/subagents)。
 
 ## 快速运行（CLI）
 
-配置好 `MURM_MODEL_URL` 与 `MURM_MODEL_TOKEN`（见 [快速上手](../quickstart.md)）后，在任意项目目录直接启动：
+配置好 `ANYSWARM_MODEL_URL` 与 `ANYSWARM_MODEL_TOKEN`（见 [快速上手](../quickstart.md)）后，在任意项目目录直接启动：
 
 ```bash
 cd my-project
-murm --harness subagents --prompt "根据解析测试修复当前项目"
+anyswarm --harness subagents --prompt "根据解析测试修复当前项目"
 ```
 
 Subagents 会把提示词发送给 `/root`，并为 `/root` 及每个子 Agent 各自准备独立的项目沙箱副本；在 `--mode rpc` 下，运行中追加的用户输入会路由给 `/root`。下文拆解其交互会话能力、`collaboration` Service、邮箱调度器以及从源码嵌入运行的方式。
@@ -29,10 +29,10 @@ Subagents 模块默认导出标准 `Harness`（作者规范见 [第一个 SDK Ha
 ### 验收父子 Agent 委派
 
 沿用同一模型配置，在新的项目目录运行下面的检查。
-创建子 Agent 的 Service 调用最长可等 60 秒，整个 Run 的默认工作时限为 120 秒。宿主较慢时，可在 Subagents 配置中设置 `workTimeoutMs`，并通过 `murm --config` 加载该文件。
+创建子 Agent 的 Service 调用最长可等 60 秒，整个 Run 的默认工作时限为 120 秒。宿主较慢时，可在 Subagents 配置中设置 `workTimeoutMs`，并通过 `anyswarm --config` 加载该文件。
 
 ```bash
-mkdir -p murm-delegation-check && cd murm-delegation-check
+mkdir -p anyswarm-delegation-check && cd anyswarm-delegation-check
 printf '# Release checklist\n' > README.md
 prompt=$(cat <<'PROMPT'
 Delegate the README heading check to one child and report the exact heading the child returns. Let the child read the file. Use the bash tool with a 75 second tool timeout for each command. First run:
@@ -42,15 +42,15 @@ printf '{"timeout_ms":60000}\n' | swarm collaboration wait_agent --stdin --reque
 Wait for the reviewer result before reporting the heading.
 PROMPT
 )
-murm --harness subagents --prompt "$prompt" --output-dir ./runs
-murm trace --root ./runs --port 8787 --open
+anyswarm --harness subagents --prompt "$prompt" --output-dir ./runs
+anyswarm trace --root ./runs --port 8787 --open
 ```
 
 在 Trace Viewer 核对 `/root` 创建了 `/root/reviewer`，子 Agent 的 `read` 工具返回了 `# Release checklist`。打开主 Agent 的 `wait_agent` Service 调用确认它收到子 Agent 的结果。CLI 应输出相同标题，并显示 `cleanup.status: "complete"`。
 
 ## 1. 注册的 Service（`collaboration`）
 
-Subagents 注册了一个领域专属的 **`collaboration` Service**（[collaboration-service.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/services/collaboration-service.ts)），为每位成员分配层级路径（如 `/root`、`/root/reviewer`、`/root/reviewer/parser`）：
+Subagents 注册了一个领域专属的 **`collaboration` Service**（[collaboration-service.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/services/collaboration-service.ts)），为每位成员分配层级路径（如 `/root`、`/root/reviewer`、`/root/reviewer/parser`）：
 
 | 操作 | 核心参数 | 宿主行为 |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ swarm collaboration wait_agent --timeout-ms 60000 --request-id wait-reviewer
 
 ## 2. 控制器如何协调消息投递
 
-[examples/subagents/harness/controller.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/harness/controller.ts) 按成员串行化操作，在不唤醒空闲成员的前提下尝试投递通知，并把子成员结果送回直属父节点。下面的节选展示投递流程，完整控制器还负责接纳、重试与关闭：
+[examples/subagents/harness/controller.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/harness/controller.ts) 按成员串行化操作，在不唤醒空闲成员的前提下尝试投递通知，并把子成员结果送回直属父节点。下面的节选展示投递流程，完整控制器还负责接纳、重试与关闭：
 
 ```ts
 // 1. 向成员投递消息：若正在 wait_agent 则直接唤醒，否则仅在 running 时 steer
@@ -135,7 +135,7 @@ const unsubscribe = runtime.onEvent((event) => {
 
 在默认的 OpenSandbox 部署下，每位成员始终拥有独立的私有工作目录，子 Agent 以文本消息或补丁回报结果（内置 OpenSandbox Provider 不支持多容器实时共享 `read-write` 挂载）。
 
-如果你接入了声明支持共享工作区的自定义可信 `SandboxProvider`，并通过 `config.workspace` 给 `/root` 与子 Agent 挂载同一 `read-write` 目录、同时在 `/root` 配置了 `collect` 导出，[examples/subagents/main.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/main.ts) 会先停止全部子写者并确认 `execution === 'stopped'`，再调用 `runtime.close()` 归档：
+如果你接入了声明支持共享工作区的自定义可信 `SandboxProvider`，并通过 `config.workspace` 给 `/root` 与子 Agent 挂载同一 `read-write` 目录、同时在 `/root` 配置了 `collect` 导出，[examples/subagents/main.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/main.ts) 会先停止全部子写者并确认 `execution === 'stopped'`，再调用 `runtime.close()` 归档：
 
 ```ts
 if (sharedWriters && collect && !sharedDeliveryUnverified) {
@@ -154,13 +154,13 @@ const receipt = await runtime.close({ timeoutMs: remainingCloseMs });
 
 ## 4. 命令行与代码集成方式
 
-从已构建的仓库运行，只需配置模型端点（Subagents 默认使用当前版本对应的 `DEFAULT_WORKER_IMAGE`，也可通过 `MURM_WORKER_IMAGE` 或 `MURM_SUBAGENTS_IMAGE` 覆盖），然后选择单次任务或交互入口。[示例 README](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/README.md) 说明 OpenSandbox 准备步骤与可选宿主设置：
+从已构建的仓库运行，只需配置模型端点（Subagents 默认使用当前版本对应的 `DEFAULT_WORKER_IMAGE`，也可通过 `ANYSWARM_WORKER_IMAGE` 或 `ANYSWARM_SUBAGENTS_IMAGE` 覆盖），然后选择单次任务或交互入口。[示例 README](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/README.md) 说明 OpenSandbox 准备步骤与可选宿主设置：
 
 ```bash
-export MURM_MODEL_URL='https://your-model-endpoint/v1/responses'
-export MURM_MODEL_TOKEN='your-bearer-token'
+export ANYSWARM_MODEL_URL='https://your-model-endpoint/v1/responses'
+export ANYSWARM_MODEL_TOKEN='your-bearer-token'
 # 可选：覆盖默认官方 Worker 镜像
-# export MURM_WORKER_IMAGE='ghcr.io/luna-shi/murm-worker:<tag>'
+# export ANYSWARM_WORKER_IMAGE='ghcr.io/luna-shi/anyswarm-worker:<tag>'
 
 node dist/examples/subagents/main.js dist/examples/subagents/config.js \
   'Split this task into two independent checks and summarize the results.'
@@ -192,7 +192,7 @@ try {
 
 ## 源码索引
 
-- 入口与交互 CLI：[examples/subagents/main.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/main.ts)
-- 控制器、邮箱与中断恢复：[examples/subagents/harness/controller.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/harness/controller.ts)
-- `collaboration` Service Manifest：[examples/subagents/services/collaboration-service.ts](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/services/collaboration-service.ts)
-- 运行说明与实验记录：[examples/subagents/README.md](https://github.com/LuNa-shi/murm/blob/main/examples/subagents/README.md) · [ProgramBench `fd` 实验报告](https://github.com/LuNa-shi/murm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-10-issue199-fd.md)
+- 入口与交互 CLI：[examples/subagents/main.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/main.ts)
+- 控制器、邮箱与中断恢复：[examples/subagents/harness/controller.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/harness/controller.ts)
+- `collaboration` Service Manifest：[examples/subagents/services/collaboration-service.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/services/collaboration-service.ts)
+- 运行说明与实验记录：[examples/subagents/README.md](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/README.md) · [ProgramBench `fd` 实验报告](https://github.com/LuNa-shi/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-10-issue199-fd.md)

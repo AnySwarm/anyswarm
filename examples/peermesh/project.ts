@@ -1,7 +1,7 @@
 import {
   createSandbox, type CreateRuntimeOptions, type SandboxConfig, type HarnessJson, type Harness,
   ProjectPreflightError, checkGitProject, observeProjectRuntime, projectConfiguration,
-} from '@luna-shi/murm';
+} from '@luna-shi/anyswarm';
 import { addAbortListener } from 'node:events';
 import { peerBatchReceipt, runPeerMeshTeam, type createPeerMeshTeam } from './harness/team.js';
 import { peerMeshConfig } from './project-config.js';

@@ -1,5 +1,5 @@
-import { MurmError } from '@luna-shi/murm';
-export { MurmError };
+import { AnySwarmError } from '@luna-shi/anyswarm';
+export { AnySwarmError };
 
 export const ERROR_CODES = Object.freeze({
   CONFLICT: 'CONFLICT',
@@ -40,13 +40,13 @@ export const ERROR_CODES = Object.freeze({
   SERVICE_TIMEOUT: 'SERVICE_TIMEOUT',
 });
 
-export function asMurmError(error: any, fallbackCode: string = ERROR_CODES.INVALID_CONTRACT) {
-  if (error instanceof MurmError) return error;
-  return new MurmError(fallbackCode, error?.message ?? String(error), undefined, {
+export function asAnySwarmError(error: any, fallbackCode: string = ERROR_CODES.INVALID_CONTRACT) {
+  if (error instanceof AnySwarmError) return error;
+  return new AnySwarmError(fallbackCode, error?.message ?? String(error), undefined, {
     cause: error,
   });
 }
 
 export function fail(code: string, message: string, details: unknown = undefined, options: ErrorOptions & { retryable?: boolean } = {}): never {
-  throw new MurmError(code, message, details, options);
+  throw new AnySwarmError(code, message, details, options);
 }

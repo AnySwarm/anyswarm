@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { MurmError } from '../errors.js';
+import { AnySwarmError } from '../errors.js';
 import { executionEnvelope, prepareTaskPoolInputs } from './prepare-inputs.js';
 
-const failure = (message: any) => new MurmError('NOT_ALLOWED', message);
+const failure = (message: any) => new AnySwarmError('NOT_ALLOWED', message);
 const errorInfo = (error: any) => ({ code: error?.code ?? 'SERVICE_UNAVAILABLE', message: error?.message ?? 'TaskPool handoff failed' });
 
 export function startPreparationHeartbeat({ taskService, missionId, agentId, executionId, expectedFence, intervalMs, isClosing, checkSignal }: any) {
@@ -76,8 +76,8 @@ export async function runTaskPoolHandoff({ request, runtime, taskService, missio
     const options = { requestId: `${id}:replace`, expectedDigest: snapshot.digest, files: inputs.files, writable: true };
     let replacement = await bounded(() => runtime.files.replace(agentId, options));
     if (replacement.status === 'unknown') replacement = await bounded(() => runtime.files.replace(agentId, options));
-    if (replacement.status === 'unknown') throw new MurmError('OPERATION_UNKNOWN', 'TaskPool file replacement has no receipt');
-    if (replacement.status === 'failed') throw new MurmError(replacement.error.code, replacement.error.message);
+    if (replacement.status === 'unknown') throw new AnySwarmError('OPERATION_UNKNOWN', 'TaskPool file replacement has no receipt');
+    if (replacement.status === 'failed') throw new AnySwarmError(replacement.error.code, replacement.error.message);
     const core = await bounded(() => runtime.get(agentId));
     checkSignal();
     taskService.assertMissionResearchOpen(missionId); taskService.assertAgentDeadline(agentId);

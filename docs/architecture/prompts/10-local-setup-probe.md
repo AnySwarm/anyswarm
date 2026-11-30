@@ -21,11 +21,11 @@ Verify the local Service, write and read setup-smoke.txt, and return the confirm
 ````
 ## Controlled Bash arguments
 
-Body SHA-256: `a4def41ec2d2db6d19065d14698053802b0b54af142967200ebece4a18ebba31`
+Body SHA-256: `69411b6c6968ecc0633f34b4cc84a1c4ad179d40c7d667006e1c8d0c5c085316`
 
 ````text
 {
-  "command": "printf '%s' '{\"key\":\"smoke\"}' | swarm service invoke setup-probe verify --stdin --request-id setup-probe && printf '%s\\n' 'MURM_LOCAL_SETUP_VERIFIED' > setup-smoke.txt",
+  "command": "printf '%s' '{\"key\":\"smoke\"}' | swarm service invoke setup-probe verify --stdin --request-id setup-probe && printf '%s\\n' 'ANYSWARM_LOCAL_SETUP_VERIFIED' > setup-smoke.txt",
   "timeout": 10
 }
 ````

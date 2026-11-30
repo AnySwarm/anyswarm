@@ -4,11 +4,11 @@ set -eu
 # A Judge deployment may mount a locked Lean project and toolchain. Prebuild
 # only when explicitly requested and retain the result in the service volume;
 # ordinary service starts never compile a checker implicitly.
-if [ "${MURM_JUDGE_PREBUILD:-false}" = "true" ]; then
-  project_root=${MURM_JUDGE_PROJECT_ROOT:?MURM_JUDGE_PROJECT_ROOT is required when prebuilding the Judge}
-  lake_command=${MURM_LEAN_COMMAND:-lake}
-  marker=${MURM_JUDGE_PREBUILD_MARKER:-/var/lib/murm/.checker-prebuilt}
-  key=${MURM_JUDGE_PREBUILD_KEY:-${MURM_JUDGE_FIXTURE_MANIFEST:-default}}
+if [ "${ANYSWARM_JUDGE_PREBUILD:-false}" = "true" ]; then
+  project_root=${ANYSWARM_JUDGE_PROJECT_ROOT:?ANYSWARM_JUDGE_PROJECT_ROOT is required when prebuilding the Judge}
+  lake_command=${ANYSWARM_LEAN_COMMAND:-lake}
+  marker=${ANYSWARM_JUDGE_PREBUILD_MARKER:-/var/lib/anyswarm/.checker-prebuilt}
+  key=${ANYSWARM_JUDGE_PREBUILD_KEY:-${ANYSWARM_JUDGE_FIXTURE_MANIFEST:-default}}
   previous=''
   if [ -f "$marker" ]; then previous=$(cat "$marker"); fi
   if [ "$previous" != "$key" ]; then
