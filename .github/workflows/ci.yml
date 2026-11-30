@@ -81,13 +81,7 @@ jobs:
         shell: bash
         env:
           SHARD: ${{ matrix.shard }}
-        run: |
-          find dist/test -regextype posix-extended -type f -name '*.test.js' \
-            ! -regex 'dist/test/trace-viewer-[^/]*\.test\.js' -print0 |
-            LC_ALL=C sort -z > "$RUNNER_TEMP/core-test-files"
-          mapfile -d '' -t tests < "$RUNNER_TEMP/core-test-files"
-          test "${#tests[@]}" -gt 0
-          node --test --test-concurrency=1 --test-shard="$SHARD/3" "${tests[@]}"
+        run: node --test --test-concurrency=1 --test-shard="$SHARD/3" 'dist/test/**/*.test.js'
 
   core:
     name: Core CI
@@ -124,29 +118,6 @@ jobs:
       - name: Check the public installer
         if: needs.scope.outputs.full == 'false' && needs.scope.outputs.installer == 'true'
         run: node --test --test-name-pattern='homepage install command|public installer' dist/test/anyswarm-local-cli.test.js
-
-  trace-viewer:
-    name: Trace Viewer CI
-    needs: scope
-    if: needs.scope.outputs.full == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - run: npm ci --no-audit --no-fund
-      - name: Prepare npm cache for the installed Viewer test
-        run: |
-          package_dir=$(mktemp -d)
-          trap 'rm -rf -- "$package_dir"' EXIT
-          npm pack --loglevel=error --pack-destination "$package_dir"
-          npm install --prefix "$package_dir/consumer" --prefer-offline --omit=dev --ignore-scripts --no-audit --no-fund "$package_dir"/*.tgz
-      - run: node --test --test-concurrency=1 'dist/test/trace-viewer-*.test.js'
 
   website:
     name: Website CI

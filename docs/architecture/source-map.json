@@ -2624,7 +2624,7 @@
         "docs/architecture/07-run-configuration.md",
         "docs/architecture/22-website.md"
       ],
-      "role": "Run Core, Trace Viewer and website checks on pull requests and main"
+      "role": "Run scoped Core and website checks on pull requests and main"
     },
     {
       "path": ".github/ci-scope.sh",

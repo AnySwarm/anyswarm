@@ -296,7 +296,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [.github/ci-scope.sh](../../.github/ci-scope.sh) | Change classification for Core, website, and public installer verification | [07-run-configuration](07-run-configuration.md) | `10c937869e183c92052aa13e21bcfe6195b700b8e90dff0b42b92782404b8851` |
-| [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Run Core, Trace Viewer and website checks on pull requests and main | [07-run-configuration](07-run-configuration.md), [22-website](22-website.md) | `77ba1a9d854466407b72b8951bfce1876f564452b5f8075edf87bd7cfb9e82b2` |
+| [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Run scoped Core and website checks on pull requests and main | [07-run-configuration](07-run-configuration.md), [22-website](22-website.md) | `863fcb55498dbc8bacc22e5bc51ad753da44755a44ca01d697b738fc4f47ee79` |
 
 ### cli (1)
 

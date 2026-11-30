@@ -30,8 +30,7 @@ the compiled entry points under `dist/scripts/`. See
 
 [CI](../../.github/workflows/ci.yml) runs on PRs targeting `main` and pushes to
 `main`. It uses Linux and Node.js 24. A newer push to a PR cancels the previous
-run for that PR. The three required checks are `Core CI`, `Trace Viewer CI` and
-`Website CI`. GitHub requires all three checks and a PR for updates to `main`. The
+run for that PR. GitHub requires `Core CI`, `Website CI`, and a PR for updates to `main`. The
 [merge ruleset](https://github.com/AnySwarm/anyswarm/rules/28373790) allows only
 `LuNa-shi` to merge into `main`. The
 [CI ruleset](https://github.com/AnySwarm/anyswarm/rules/28146126) applies to the
@@ -49,9 +48,9 @@ coverage.
 | Website installer, install command or either Quickstart | Website build, focused installer tests and documentation checks |
 | Core, tests, workflow or other inputs | Typecheck, full tests, generated references, repository links and website build |
 
-The full tests run on three parallel Core runners and the Trace Viewer runner.
-Each runs its assigned files serially. The Viewer reader and server tests run
-once, including the installed-package test. Local `npm test` still runs every
+The full suite runs on three parallel Core runners, including the Viewer reader
+and server tests and the installed-package test. Each runner executes its
+assigned files serially. Local `npm test` still runs every
 test file in one process per file with concurrency set to one.
 
 To reproduce the full cold-cache sequence from the repository root, use a fresh
