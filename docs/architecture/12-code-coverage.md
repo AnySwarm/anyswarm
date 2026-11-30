@@ -4,7 +4,7 @@
 
 Runtime baseline: `76aa64dee48052dcf2b861f1fa876eebcbb3b5d6`; review date: 2026-11-28. Runtime, configuration and documentation-tooling files are fingerprinted from the current tree. The baseline identifies the runtime tree used for this integration review; documentation-tooling fingerprints also include changes in the reviewed documentation branch. This is not a claim that every runtime branch was executed or semantically verified.
 
-The declared inventory contains **420 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
+The declared inventory contains **421 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
 
 This is file-level coverage, not a claim of 100% branch verification. A matching hash says the referenced bytes are unchanged. It does not prove that prose is correct, tests passed, a provider launched, or collaboration succeeded. Maintain the narrative and review the whole affected flow before accepting regenerated fingerprints.
 
@@ -291,11 +291,12 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 |---|---|---|---|
 | [benchmarks/putnambench-taskpool/registration.test.ts](../../benchmarks/putnambench-taskpool/registration.test.ts) | Offline validation of private Putnam registration gates | [21-hour-matrix](21-hour-matrix.md) | `0901d7683481651dbce30e6d279b7986c70e39e86e41b0cf78ca8c094dbbea14` |
 
-### build and verification (1)
+### build and verification (2)
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
-| [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Run Core, Trace Viewer and website checks on pull requests and main | [07-run-configuration](07-run-configuration.md), [22-website](22-website.md) | `17b41308e4b84d5b142645b6fb34624041937d48828bc66ad26c87868e9adf1a` |
+| [.github/ci-scope.sh](../../.github/ci-scope.sh) | Change classification for Core, website, and public installer verification | [07-run-configuration](07-run-configuration.md) | `10c937869e183c92052aa13e21bcfe6195b700b8e90dff0b42b92782404b8851` |
+| [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Run scoped Core and website checks on pull requests and main | [07-run-configuration](07-run-configuration.md), [22-website](22-website.md) | `863fcb55498dbc8bacc22e5bc51ad753da44755a44ca01d697b738fc4f47ee79` |
 
 ### cli (1)
 
