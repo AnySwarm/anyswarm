@@ -396,9 +396,22 @@ export interface ExecutorCapabilities {
   readonly steeringModes: readonly SteeringMode[];
 }
 
+export type ModelThinkingLevel = 'off' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
+export type ModelThinkingLevelMap = Partial<Record<ModelThinkingLevel, string | null>>;
+
+export interface ModelCapabilities {
+  contextWindow: number;
+  maxOutputTokens: number;
+  tools: boolean;
+  reasoning: boolean;
+  thinkingLevelMap?: ModelThinkingLevelMap;
+}
+
 export interface ModelConfig {
   provider: string;
   model: string;
+  protocol?: 'responses' | 'chat-completions' | ModelTransport;
+  capabilities?: ModelCapabilities;
   upstream: { url: string; headers: Readonly<Record<string, string>> };
 }
 

@@ -27,6 +27,13 @@ const state = {
   agentFilter: "",
   trackFilter: "all",
   timelineSearch: "",
+  timelinePage: null,
+  timelineFocus: null,
+  timelineGeneration: 0,
+  searchGeneration: 0,
+  searchPage: null,
+  searchCursor: 0,
+  searchHistory: [],
   showSpawn: true,
   trajLimit: 60,
   events: [],
@@ -35,6 +42,7 @@ const state = {
   history: [],
   hasMore: false,
   total: 0,
+  runTotal: 0,
   view: "timeline",
   selected: null,
   hovered: null,
@@ -53,6 +61,9 @@ let mmWidth = 0;
 let rafPending = false;
 let trajDebounce = null;
 let swimlaneDragged = false;
+let timelineLoadTimer = null;
+let timelineSearchTimer = null;
+let eventSearchTimer = null;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -255,6 +266,11 @@ async function openRun(id) {
   const generation = ++state.generation;
   ++state.inspectorGeneration;
   ++state.pageGeneration;
+  ++state.timelineGeneration;
+  ++state.searchGeneration;
+  clearTimeout(timelineLoadTimer);
+  clearTimeout(timelineSearchTimer);
+  clearTimeout(eventSearchTimer);
   state.stream?.close();
   const run = await api(`/api/runs/${encodeURIComponent(id)}`);
   if (generation !== state.generation) return;
@@ -266,6 +282,11 @@ async function openRun(id) {
   state.agentFilter = "";
   state.trackFilter = "all";
   state.timelineSearch = "";
+  state.timelinePage = null;
+  state.timelineFocus = null;
+  state.searchPage = null;
+  state.searchCursor = 0;
+  state.searchHistory = [];
   state.trajLimit = 60;
   state.lastDetail = null;
   mmBuiltKey = "";
@@ -278,6 +299,7 @@ async function openRun(id) {
   $("#type-filter").value = "";
   $("#event-search").value = "";
   $("#timeline-search").value = "";
+  renderTimelineSearch();
   rebuildTimelineModel(true);
   renderSummary();
   renderRuns();
@@ -291,9 +313,10 @@ async function openRun(id) {
 function rebuildTimelineModel(resetWindow = false) {
   const run = state.run;
   if (!run) return;
+  const timeline = state.timelinePage ?? run;
   const items = [];
   let modelSeq = 0;
-  for (const span of run.spans ?? []) {
+  for (const span of timeline.spans ?? []) {
     if (span.kind === "execution") continue;
     const s = dateValue(span.startedAt);
     if (!Number.isFinite(s)) continue;
@@ -330,7 +353,7 @@ function rebuildTimelineModel(resetWindow = false) {
       usage: span.usage,
     });
   }
-  for (const pt of run.points ?? []) {
+  for (const pt of timeline.points ?? []) {
     const t = dateValue(pt.time);
     if (!Number.isFinite(t)) continue;
     items.push({
@@ -355,14 +378,14 @@ function rebuildTimelineModel(resetWindow = false) {
   items.sort((a, b) => a.startedAt - b.startedAt || a.endedAt - b.endedAt);
 
   const times = items.flatMap((it) => [it.startedAt, it.endedAt]);
-  for (const span of run.spans ?? []) {
+  for (const span of timeline.spans ?? []) {
     const s = dateValue(span.startedAt);
     const e = dateValue(span.endedAt);
     if (Number.isFinite(s)) times.push(s);
     if (Number.isFinite(e)) times.push(e);
   }
   const runStart = dateValue(run.startedAt);
-  const runEnd = dateValue(run.endedAt);
+  const runEnd = dateValue(run.endedAt ?? run.latestAt);
   const minT = Number.isFinite(runStart)
     ? runStart
     : times.length
@@ -418,6 +441,54 @@ function setWindow(s, e, immediateTraj = false) {
   } else {
     trajDebounce = setTimeout(renderTrajectory, 80);
   }
+  scheduleTimelineWindow();
+}
+
+function scheduleTimelineWindow() {
+  ++state.timelineGeneration;
+  clearTimeout(timelineLoadTimer);
+  timelineLoadTimer = setTimeout(() => loadTimelineWindow().catch(showError), 120);
+}
+
+async function loadTimelineWindow(focus) {
+  if (!state.run) return;
+  const generation = state.generation;
+  const request = ++state.timelineGeneration;
+  const params = new URLSearchParams();
+  if (focus) params.set("focus", focus);
+  else {
+    params.set("from", String(Math.floor(state.domainStart + (state.scale === "duration" ? state.winStart : 0))));
+    params.set("to", String(Math.ceil(state.scale === "duration" ? state.domainStart + state.winEnd : state.domainEnd)));
+    if (state.agentFilter) params.set("agentId", state.agentFilter);
+    if (state.timelineFocus) params.set("focus", state.timelineFocus);
+  }
+  const page = await api(runPath(`/timeline?${params}`));
+  if (generation !== state.generation || request !== state.timelineGeneration) return;
+  state.timelinePage = page;
+  mmBuiltKey = "";
+  rebuildTimelineModel(false);
+  if (focus) {
+    state.timelineFocus = focus;
+    if (state.agentFilter && page.focus?.agentId !== state.agentFilter) state.agentFilter = "";
+    if (page.focus?.time !== null && Number.isFinite(page.from) && Number.isFinite(page.to)) {
+      state.scale = "duration";
+      for (const item of document.querySelectorAll("[data-scale]")) {
+        item.classList.toggle("active", item.dataset.scale === state.scale);
+      }
+      setWindow(page.from - state.domainStart, page.to - state.domainStart, true);
+    }
+    renderSummary();
+  } else renderTimelineArea();
+  return page;
+}
+
+async function locateRecord(id, inspect = true) {
+  const generation = state.generation;
+  clearTimeout(timelineLoadTimer);
+  const page = await loadTimelineWindow(id);
+  if (!page || generation !== state.generation) return;
+  switchView("timeline");
+  if (inspect) await inspectRecord(id);
 }
 
 function zoomAround(anchorMs, scaleFactor) {
@@ -462,9 +533,9 @@ function renderSummary() {
 
   const start = dateValue(run.startedAt);
   const end = dateValue(run.endedAt);
-  const modelCnt = state.timelineItems.filter((i) => i.kind === "model").length;
-  const svcCnt = state.timelineItems.filter((i) => i.kind === "service").length;
-  const toolCnt = state.timelineItems.filter((i) => i.kind === "tool").length;
+  const modelCnt = run.activityCounts?.model ?? state.timelineItems.filter((i) => i.kind === "model").length;
+  const svcCnt = run.activityCounts?.service ?? state.timelineItems.filter((i) => i.kind === "service").length;
+  const toolCnt = run.activityCounts?.tool ?? state.timelineItems.filter((i) => i.kind === "tool").length;
 
   const cells = [
     ["Run", run.status],
@@ -513,6 +584,10 @@ function renderSummary() {
       `seg-button${state.agentFilter === id ? " active" : ""}`,
       () => {
         state.agentFilter = id;
+        state.searchHistory = [];
+        state.searchCursor = 0;
+        if (state.timelineSearch.trim()) loadTimelineSearch(0).catch(showError);
+        scheduleTimelineWindow();
         renderSummary();
       },
     );
@@ -833,14 +908,6 @@ function layoutTrackBars(trackItems, xOf, isPointTrack) {
 // ============================================================================
 // SWIMLANE RENDERER (Explicit Left Sub-Tracks: Input / Model / Tools / Service)
 // ============================================================================
-function matchesTimelineSearch(it) {
-  const q = state.timelineSearch.trim().toLowerCase();
-  if (!q) return true;
-  return `${it.label} ${it.kind} ${it.status} ${it.detail} ${agentLabel(it.agentId)}`
-    .toLowerCase()
-    .includes(q);
-}
-
 function renderSwimlane() {
   const run = state.run;
   const host = $("#timeline");
@@ -902,8 +969,7 @@ function renderSwimlane() {
   if (state.scale === "sequence") {
     seqItems = state.timelineItems.filter(
       (it) =>
-        (!state.agentFilter || it.agentId === state.agentFilter) &&
-        matchesTimelineSearch(it),
+        !state.agentFilter || it.agentId === state.agentFilter,
     );
     const slotW = Math.max(
       10,
@@ -1200,8 +1266,7 @@ function renderSwimlane() {
             it.agentId === g.ag.id &&
             it.kind === td.key &&
             it.endedAt - state.domainStart >= state.winStart &&
-            it.startedAt - state.domainStart <= state.winEnd &&
-            matchesTimelineSearch(it),
+            it.startedAt - state.domainStart <= state.winEnd,
         );
         const isPointTrack =
           td.key === "input" || (td.key === "tool" && !run.hasNative);
@@ -1220,7 +1285,7 @@ function renderSwimlane() {
           const isCluster = r.items.length > 1;
           const first = r.items[0];
           const fill = r.hasError ? "var(--red)" : td.color;
-          const isSel = !isCluster && state.selected === first.evidenceId;
+          const isSel = r.items.some(isSelectedTimelineItem);
           const isHov = !isCluster && state.hovered === first.id;
 
           const bGroup = svgEl("g", {
@@ -1308,7 +1373,7 @@ function renderSwimlane() {
       const y = g.rowY[it.kind] + 3.5;
       const h = subH - 7;
       const fill = it.isError ? "var(--red)" : td.color;
-      const isSel = state.selected === it.evidenceId;
+      const isSel = isSelectedTimelineItem(it);
       const bGroup = svgEl("g", {
         class: `sl-block${isSel ? " active" : ""}`,
         "data-item-id": it.id,
@@ -1407,8 +1472,9 @@ function renderSwimlane() {
       ? `${totalOverlaps} OVERLAPS · ${totalMerged} MERGED AT THIS ZOOM`
       : `${totalOverlaps} OVERLAPS`;
 
-  $("#timeline-note").textContent = run.spansTruncated
-    ? "Showing up to 1,000 timeline entries. Use the Events tab for earlier records."
+  const page = state.timelinePage;
+  $("#timeline-note").textContent = (page?.truncated ?? run.spansTruncated)
+    ? `Showing up to 1,000 of ${(page?.total ?? run.timelineTotal ?? run.total).toLocaleString()} entries in this time range. Zoom to load a smaller range, or search the full Run above. Header counts cover the full Run.`
     : !run.hasNative
       ? "Historical schema: Tools track plots archived Session toolResult timestamps alongside recorded Model and Service intervals."
       : "Execution, Model, Tool, Service and Input tracks use recorded Run boundaries directly.";
@@ -1494,6 +1560,10 @@ function setHovered(itemId) {
   }
 }
 
+function isSelectedTimelineItem(item) {
+  return item.evidenceIds.includes(state.selected);
+}
+
 // ============================================================================
 // WINDOW-SYNCED TRAJECTORY LIST (Below Swimlane)
 // ============================================================================
@@ -1546,7 +1616,7 @@ function renderTrajectory() {
     ) {
       return false;
     }
-    return matchesTimelineSearch(it);
+    return true;
   });
 
   const slice = list.slice(0, state.trajLimit);
@@ -1564,7 +1634,7 @@ function renderTrajectory() {
     for (const it of slice) {
       const row = button(
         "",
-        `event-row${state.selected === it.evidenceId ? " selected" : ""}`,
+        `event-row${isSelectedTimelineItem(it) ? " selected" : ""}`,
         () => inspectRecord(it.evidenceId),
       );
       row.dataset.itemId = it.id;
@@ -1613,6 +1683,56 @@ function renderTimelineArea() {
 }
 
 // ============================================================================
+// FULL-RUN METADATA SEARCH & TIME-WINDOW NAVIGATION
+// ============================================================================
+async function loadTimelineSearch(cursor = 0) {
+  const generation = state.generation;
+  const request = ++state.searchGeneration;
+  const query = state.timelineSearch.trim();
+  if (!state.run || !query) {
+    state.searchPage = null;
+    renderTimelineSearch();
+    return;
+  }
+  const params = new URLSearchParams({ query, limit: "25" });
+  if (cursor) params.set("cursor", String(cursor));
+  if (state.agentFilter) params.set("agentId", state.agentFilter);
+  const page = await api(runPath(`/events?${params}`));
+  if (generation !== state.generation || request !== state.searchGeneration) return;
+  state.searchPage = page;
+  state.searchCursor = cursor;
+  renderTimelineSearch();
+}
+
+function renderTimelineSearch() {
+  const panel = $("#timeline-search-results");
+  panel.hidden = !state.timelineSearch.trim();
+  const list = $("#timeline-search-list");
+  list.replaceChildren();
+  if (panel.hidden) return;
+  const page = state.searchPage;
+  $("#timeline-search-summary").textContent = page
+    ? `${page.total.toLocaleString()} matching records across the Run${state.agentFilter ? " for this Agent" : ""} · select a record to locate its time and evidence`
+    : "Searching the full Run…";
+  for (const event of page?.events ?? []) {
+    const label = [event.label, event.toolName].filter((value, index, values) => value && values.indexOf(value) === index).join(" · ");
+    const row = button("", "event-row", () => locateRecord(event.id).catch(showError));
+    row.dataset.recordId = event.id;
+    row.append(
+      element("span", "event-time", clock(event.time ?? event.startedAt)),
+      element("span", "event-agent", agentLabel(event.agentId)),
+      element("span", `pill-badge ${event.kind}`, event.kind),
+      element("strong", "event-label", label),
+      element("span", "event-dur", "Locate ↗"),
+    );
+    list.append(row);
+  }
+  if (page && !page.events.length) list.append(element("div", "empty-state", "No recorded names or IDs match this search."));
+  $("#timeline-search-previous").disabled = !page || !state.searchHistory.length;
+  $("#timeline-search-next").disabled = !page?.hasMore;
+}
+
+// ============================================================================
 // EVENTS TAB (Server-paginated Raw Ledger)
 // ============================================================================
 async function loadPage(cursor) {
@@ -1622,6 +1742,7 @@ async function loadPage(cursor) {
   if (cursor) params.set("cursor", String(cursor));
   if ($("#agent-filter").value) params.set("agentId", $("#agent-filter").value);
   if ($("#type-filter").value) params.set("type", $("#type-filter").value);
+  if ($("#event-search").value.trim()) params.set("query", $("#event-search").value.trim());
   const result = await api(runPath(`/events?${params}`));
   if (
     generation !== state.generation ||
@@ -1634,6 +1755,7 @@ async function loadPage(cursor) {
   state.nextCursor = result.cursor;
   state.hasMore = result.hasMore;
   state.total = result.total;
+  state.runTotal = result.runTotal ?? result.total;
   renderEvents();
 }
 
@@ -1642,12 +1764,7 @@ function eventKind(event) {
 }
 
 function renderEvents() {
-  const query = $("#event-search").value.trim().toLowerCase();
-  const visible = state.events.filter((event) =>
-    `${event.label} ${event.type} ${event.kind} ${event.agentId ?? ""} ${event.requestId ?? ""} ${event.operationId ?? ""}`
-      .toLowerCase()
-      .includes(query),
-  );
+  const visible = state.events;
   const container = $("#events");
   container.replaceChildren();
   for (const event of visible) {
@@ -1665,7 +1782,8 @@ function renderEvents() {
 
     const labelWrap = element("span", "event-label");
     labelWrap.append(
-      element("strong", "", event.label ?? event.type ?? kind),
+      element("strong", "", [event.label ?? event.type ?? kind, event.toolName]
+        .filter((value, index, values) => value && values.indexOf(value) === index).join(" · ")),
       element(
         "span",
         "event-detail",
@@ -1683,13 +1801,13 @@ function renderEvents() {
   }
   if (!visible.length) {
     container.append(
-      element("div", "empty-state", "No events match this page and filter."),
+      element("div", "empty-state", "No events match this Run search and filter."),
     );
   }
   $("#page-info").textContent =
-    `${visible.length} shown · ${state.total.toLocaleString()} total`;
+    `${visible.length} shown · ${state.total.toLocaleString()} matching records`;
   $("#pagination-info").textContent =
-    `${state.events.length} on page · ${state.total.toLocaleString()} total`;
+    `${state.events.length} on page · ${state.total.toLocaleString()} matching · ${state.runTotal.toLocaleString()} in Run`;
   $("#previous").disabled = !state.history.length;
   $("#next").disabled = !state.hasMore;
 }
@@ -1918,11 +2036,9 @@ function renderRecordDetail(detail) {
 
   const eventTime = dateValue(event.time ?? event.startedAt);
   if (Number.isFinite(eventTime)) {
-    const zoomBtn = button("Zoom Timeline to this record ↗", "button", () => {
-      switchView("timeline");
-      const relMs = eventTime - state.domainStart;
-      setWindow(relMs - 10000, relMs + 20000, true);
-    });
+    const zoomBtn = button("Zoom Timeline to this record ↗", "button", () =>
+      locateRecord(event.id, false).catch(showError),
+    );
     zoomBtn.style.marginTop = "10px";
     title.append(zoomBtn);
   }
@@ -2140,8 +2256,15 @@ function connectLive(cursor) {
     const run = await api(runPath());
     if (generation !== state.generation) return null;
     state.run = run;
+    // Extend a full window before fetching its new tail; preserve a zoomed range.
     rebuildTimelineModel(false);
+    if (state.timelinePage) await loadTimelineWindow();
+    if (generation !== state.generation) return null;
     renderSummary();
+    if (state.follow && state.timelineSearch.trim()) await loadTimelineSearch(state.searchCursor);
+    if (state.follow && ($("#event-search").value.trim() || $("#agent-filter").value || $("#type-filter").value)) {
+      await loadPage(state.cursor);
+    }
     return run;
   };
   const handleUpdateError = (error) => {
@@ -2162,13 +2285,15 @@ function connectLive(cursor) {
           state.follow &&
           result.events?.length &&
           !$("#agent-filter").value &&
-          !$("#type-filter").value
+          !$("#type-filter").value &&
+          !$("#event-search").value.trim()
         ) {
           const byId = new Map(state.events.map((event) => [event.id, event]));
           for (const event of result.events) byId.set(event.id, event);
           ++state.pageGeneration;
           state.events = [...byId.values()].slice(-250);
           state.total = result.total ?? run.total ?? state.total;
+          state.runTotal = result.runTotal ?? run.total ?? state.total;
           state.nextCursor = result.cursor;
           state.hasMore = result.hasMore;
           renderEvents();
@@ -2282,9 +2407,20 @@ $("#run-search").addEventListener("input", renderRuns);
 $("#refresh").addEventListener("click", loadRuns);
 $("#timeline-search").addEventListener("input", (e) => {
   state.timelineSearch = e.target.value;
-  state.trajLimit = 60;
-  renderSwimlane();
-  renderTrajectory();
+  ++state.searchGeneration;
+  state.searchPage = null;
+  state.searchHistory = [];
+  state.searchCursor = 0;
+  renderTimelineSearch();
+  clearTimeout(timelineSearchTimer);
+  timelineSearchTimer = setTimeout(() => loadTimelineSearch(0).catch(showError), 150);
+});
+$("#timeline-search-previous").addEventListener("click", () =>
+  loadTimelineSearch(state.searchHistory.pop() ?? 0).catch(showError),
+);
+$("#timeline-search-next").addEventListener("click", () => {
+  state.searchHistory.push(state.searchCursor);
+  loadTimelineSearch(state.searchPage.cursor).catch(showError);
 });
 $("#spawn-toggle").addEventListener("change", (e) => {
   state.showSpawn = e.target.checked;
@@ -2302,6 +2438,7 @@ for (const btn of document.querySelectorAll("[data-scale]")) {
       item.classList.toggle("active", item.dataset.scale === state.scale);
     }
     renderTimelineArea();
+    scheduleTimelineWindow();
   });
 }
 
@@ -2315,10 +2452,17 @@ $("#zoom-fit").addEventListener("click", () =>
   setWindow(0, totalDurationMs(), true),
 );
 
-$("#event-search").addEventListener("input", renderEvents);
+$("#event-search").addEventListener("input", () => {
+  ++state.pageGeneration;
+  state.history = [];
+  state.cursor = 0;
+  clearTimeout(eventSearchTimer);
+  eventSearchTimer = setTimeout(() => loadPage(0).catch(showError), 150);
+});
 for (const id of ["#agent-filter", "#type-filter"]) {
   $(id).addEventListener("change", () => {
     state.history = [];
+    state.cursor = 0;
     loadPage(0).catch(showError);
   });
 }

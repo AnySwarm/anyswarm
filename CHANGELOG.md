@@ -7,6 +7,10 @@ For a feature walkthrough of current source and the published release, see [Rele
 
 - Rename the project to AnySwarm. The SDK package is `@luna-shi/anyswarm`, the host CLI is `anyswarm`, and the Worker and Controller must upgrade together. See the [migration guide](docs/en/latest.md#migrate-from-v030).
 
+- Custom Pi model configurations can map AnySwarm thinking levels to provider values. Explicit unsupported levels fail at startup or during configuration.
+
+- Trace Viewer counts activity across the entire Run and supports cross-page event search and timeline navigation to matching evidence.
+
 ## [0.3.0]
 
 v0.3.0 includes OpenSandbox SDK 1.2.1, the `HarnessSession` contract, per-Agent session controls, and opt-in durable recovery.

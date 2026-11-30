@@ -66,6 +66,24 @@ const runtime = await createRuntime({
 
 > **Flexible executors & model protocols**: beyond the `'pi'` (`1.3.0` default) and `'codex'` (`0.172.0`) shorthands, use `createPiExecutor({ version: '1.4.0' })`, `createCodexExecutor(...)`, or `createExecutorAdapter(...)` for image-installed executors. Pi supports both **Responses** and **Chat Completions** (see [SDK & API Reference](reference/api.md)).
 
+### Custom reasoning models
+
+Declare a custom model's limits and reasoning levels in `models.<alias>.capabilities`. For a Pi model whose upstream accepts `xhigh`, use:
+
+```ts
+capabilities: {
+  contextWindow: 128000,
+  maxOutputTokens: 16384,
+  tools: true,
+  reasoning: true,
+  thinkingLevelMap: { xhigh: 'xhigh' },
+}
+```
+
+Each mapping value is the effort string sent upstream; `null` marks a level unsupported. Omitted entries retain Pi's model defaults, and custom reasoning models need an explicit mapping for `xhigh`. Framework levels remain `off`, `minimal`, `low`, `medium`, `high` and `xhigh`; for an upstream that calls its highest effort `max`, configure `xhigh: 'max'` and request `thinkingLevel: 'xhigh'`. Use the upstream's actual effort names and limits. The mapping is copied and frozen with the model configuration and included in the generated Pi catalog and model capability record.
+
+Select a level with `Profile.session.thinkingLevel`, a spawn override, or `runtime.session.configure()`. An explicit unsupported level fails before the first model request at startup, or before any setter in a dynamic patch. It is never silently replaced with another level. Omitting `thinkingLevel` keeps the executor's default; `runtime.session.getState()` reports its actual value and available levels. Existing configurations need a mapping only when they explicitly request an extended level that their custom model does not already advertise.
+
 ## 2. Monitoring what happens: `runtime.onEvent()`
 
 Register your listener before calling `spawn()` or `send()` so you never miss early lifecycle events:

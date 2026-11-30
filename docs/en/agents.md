@@ -29,6 +29,8 @@ const profiles = {
 
 Other optional fields include `spawnProfiles` and `allowContextFork` (for delegating child Agents via the built-in `agent` Service) and `network: { allow: [...] }` (to permit specific internal IPv4 endpoints).
 
+A Profile always needs `image`. `resolveSandboxConnection()` resolves connection settings and can return no image; use `connection.image ?? workerImageFor(executor)` when constructing the Profile. A missing image reports `profiles.<name>.image` and the helper to use, before any Sandbox allocation.
+
 ## 2. Persistent session lifecycle and capacity slots
 
 ```text
@@ -97,6 +99,8 @@ const result = await runtime.interrupt(researcher.id, {
 `interrupt()` aborts active inference and in-flight Bridge calls, clears queued inputs, and leaves the Agent ready for fresh `send()` calls.
 
 ## 6. Session controls and structured context
+
+Explicit thinking levels must be supported by the selected model. Configure custom levels with the [model capability mapping](runtime.md#custom-reasoning-models); unsupported startup or dynamic values are rejected instead of clamped.
 
 Add `session` to a Profile or an individual `runtime.spawn()` call to configure thinking level, compaction and retry behavior, queue modes, allowed tools, and explicit sandbox resources. Nested fields passed at spawn override the Profile's defaults while omitted fields inherit them. Call `runtime.session.getState(agent.id)` to inspect the executor's active settings.
 

@@ -1,10 +1,16 @@
 export type ModelProtocol = 'responses' | 'chat-completions';
 
+export type ModelThinkingLevel = 'off' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
+/** Native effort strings for supported levels; null explicitly disables a level. */
+export type ModelThinkingLevelMap = Partial<Record<ModelThinkingLevel, string | null>>;
+
 export interface ModelCapabilities {
   contextWindow: number;
   maxOutputTokens: number;
   tools: boolean;
   reasoning: boolean;
+  /** Pi preserves omitted defaults; xhigh requires an explicit mapping on custom models. */
+  thinkingLevelMap?: ModelThinkingLevelMap;
 }
 
 export interface ModelStreamTerminal {
@@ -43,5 +49,11 @@ export function validateModelCapabilities(capabilities: ModelCapabilities | unde
       capabilities.maxOutputTokens > capabilities.contextWindow ||
       typeof capabilities.tools !== 'boolean' || typeof capabilities.reasoning !== 'boolean') {
     throw new TypeError('Model capabilities require a finite context window and output ceiling, plus tools and reasoning flags');
+  }
+  const mapping = capabilities.thinkingLevelMap;
+  if (mapping !== undefined && (!mapping || typeof mapping !== 'object' || Object.getPrototypeOf(mapping) !== Object.prototype ||
+      Object.entries(mapping).some(([level, value]) => !['off', 'minimal', 'low', 'medium', 'high', 'xhigh'].includes(level) ||
+        (value !== null && (typeof value !== 'string' || !value.trim() || value.length > 128 || /[\u0000-\u001f\u007f]/.test(value)))))) {
+    throw new TypeError('Model capabilities.thinkingLevelMap requires supported level keys and nonempty effort strings of at most 128 characters, or null');
   }
 }

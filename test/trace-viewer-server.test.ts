@@ -1,15 +1,124 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdtemp, mkdir, writeFile, appendFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, appendFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { execFile, spawn } from 'node:child_process';
+import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import { preparePackageArchive } from './fixtures/notes-installed-package.js';
 
 const exec = promisify(execFile);
+
+test('the static website demo preserves full-Run query and timeline focus navigation', async () => {
+  const directory = new URL('../../website/public/trace-demo/', import.meta.url);
+  const data = JSON.parse(await readFile(new URL('demo-data.json', directory), 'utf8'));
+  const source = await readFile(new URL('demo-shim.js', directory), 'utf8');
+  const context = {
+    URL, URLSearchParams, Response, setTimeout,
+    location: new URL('http://demo.test/trace-demo/index.html'),
+    addEventListener() {},
+    fetch: async () => new Response(JSON.stringify(data)),
+    EventSource: class {},
+  };
+  context.window = context;
+  runInNewContext(source, context);
+  const { createTraceReader } = await import('../src/trace-viewer/reader.mjs');
+  const reader = await createTraceReader({ root: fileURLToPath(new URL('../../test/fixtures/trace-viewer/runs/', import.meta.url)) });
+  const [{ id }] = data.runs;
+  const base = '/api/runs/' + encodeURIComponent(id);
+  const page = await (await context.fetch(base + '/events?query=bash&type=tool&limit=25')).json();
+  const expected = await reader.events(id, { query: 'bash', type: 'tool', limit: 25 });
+  assert.ok(page.events.length > 0);
+  assert.equal(page.total, expected.total);
+  assert.equal(page.runTotal, expected.runTotal);
+  assert.deepEqual(page.events.map((event) => event.id), expected.events.map((event) => event.id));
+  const focused = await (await context.fetch(base + '/timeline?' + new URLSearchParams({ focus: page.events[0].id }))).json();
+  const original = await reader.timeline(id, { focus: page.events[0].id });
+  assert.deepEqual(focused.focus, original.focus);
+  assert.deepEqual(focused.spans.map((span) => span.id), original.spans.map((span) => span.id));
+  assert.equal((await context.fetch(base + '/events?query=' + 'x'.repeat(257))).status, 400);
+});
+
+test('static demo export preserves the complete boundary window and rejects larger Runs', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-trace-demo-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const run = join(root, 'bounded');
+  await mkdir(run);
+  await writeFile(join(run, 'runtime.json'), JSON.stringify({ runtimeId: 'bounded', agents: [{ agentId: 'a' }] }));
+  const at = (index: number) => new Date(Date.UTC(2026, 0, 1) + index * 1000).toISOString();
+  const input = (index: number) => ({ type: 'input', agentId: 'a', state: 'accepted', at: at(index), seq: index + 1 });
+  const rows = [
+    { type: 'native', agentId: 'a', seq: 1, at: at(0), eventType: 'tool_execution_start', event: { toolCallId: 't', toolName: 'early_tool' } },
+    { type: 'native', agentId: 'a', seq: 2, at: at(1), eventType: 'tool_execution_end', event: { toolCallId: 't', toolName: 'early_tool' } },
+    ...Array.from({ length: 999 }, (_, index) => input(index + 2)),
+  ];
+  const ledger = join(run, 'evidence.jsonl');
+  await writeFile(ledger, rows.map(row => JSON.stringify(row) + '\n').join(''));
+  const { exportDemoData } = await import(new URL('../../website/scripts/build-trace-demo.mjs', import.meta.url).href);
+  const data = await exportDemoData({ root, sanitize: false });
+  assert.equal(data.summaries.bounded.timelineTotal, 1000);
+  assert.equal(data.summaries.bounded.spansTruncated, false);
+  const end = data.events.bounded.find(event => event.label === 'tool_execution_end');
+  const source = await readFile(new URL('../../website/public/trace-demo/demo-shim.js', import.meta.url), 'utf8');
+  const context: any = { URL, URLSearchParams, Response, setTimeout, location: new URL('http://demo.test/'),
+    addEventListener() {}, fetch: async () => Response.json(data), EventSource: class {} };
+  context.window = context;
+  runInNewContext(source, context);
+  const page = await (await context.fetch('/api/runs/bounded/timeline?' + new URLSearchParams({ focus: end.id }))).json();
+  assert.equal(page.spans.find(span => span.kind === 'tool')?.evidenceIds.length, 2);
+  assert.ok(page.spans.some(span => span.evidenceIds.includes(end.id)));
+
+  await appendFile(ledger, JSON.stringify(input(1001)) + '\n');
+  await assert.rejects(exportDemoData({ root, sanitize: false }), /1001 timeline entries;.*at most 1,000/);
+  // The CLI must fail without replacing the checked-in demo bundle.
+  const bundle = new URL('../../website/public/trace-demo/demo-data.json', import.meta.url);
+  const before = await readFile(bundle);
+  await assert.rejects(exec(process.execPath, [fileURLToPath(new URL('../../website/scripts/build-trace-demo.mjs', import.meta.url)),
+    '--root', root]), error => error.code === 1 && /No demo bundle was written/.test(error.stderr));
+  assert.deepEqual(await readFile(bundle), before);
+});
+
+test('HTTP query searches beyond the first page and locates a record outside the displayed time range', async (t) => {
+  const { startTraceServer } = await import('../src/trace-viewer/server.mjs');
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-trace-query-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await writeFile(join(root, 'runtime.json'), JSON.stringify({ runtimeId: 'query', agents: [{ agentId: 'a' }] }));
+  const at = (index) => new Date(Date.UTC(2026, 0, 1, 0, 0, index)).toISOString();
+  await writeFile(join(root, 'evidence.jsonl'), Array.from({ length: 280 }, (_, index) => JSON.stringify({
+    type: 'input', agentId: 'a', state: 'accepted', requestId: index === 275 ? 'target-request' : `request-${index}`,
+    at: at(index), seq: index + 1,
+  })).join('\n') + '\n');
+  const viewer = await startTraceServer({ root, port: 0 });
+  t.after(() => viewer.close());
+  const { runs } = await (await fetch(viewer.url + '/api/runs')).json();
+  const base = viewer.url + '/api/runs/' + encodeURIComponent(runs[0].id);
+  const initial = await (await fetch(base + '/events?limit=250')).json();
+  assert.equal(initial.events.length, 250);
+  assert.ok(initial.events.every((event) => event.requestId !== 'target-request'));
+  const query = new URLSearchParams({ query: 'TARGET-REQUEST', agentId: 'a', type: 'input', limit: '250' });
+  const page = await (await fetch(base + '/events?' + query)).json();
+  assert.equal(page.total, 1);
+  assert.equal(page.runTotal, 280);
+  assert.equal(page.hasMore, false);
+  const [event] = page.events;
+  const window = new URLSearchParams({ from: String(Date.parse(at(0))), to: String(Date.parse(at(10))) });
+  const outside = await (await fetch(base + '/timeline?' + window)).json();
+  assert.ok(outside.points.every((point) => point.id !== event.id));
+  const focus = await (await fetch(base + '/timeline?' + new URLSearchParams({ focus: event.id }))).json();
+  assert.ok(focus.points.some((point) => point.id === event.id));
+  assert.equal(focus.focus.time, Date.parse(at(275)));
+  assert.ok(focus.spans.length + focus.points.length <= 1000);
+  const detail = await (await fetch(base + '/records/' + encodeURIComponent(event.id))).json();
+  assert.equal(detail.record.requestId, 'target-request');
+  assert.equal((await fetch(base + '/timeline?from=3&to=2')).status, 400);
+  assert.equal((await fetch(base + '/timeline?from=invalid')).status, 400);
+  assert.equal((await fetch(base + '/events?query=' + 'x'.repeat(257))).status, 400);
+  query.set('agentId', 'b');
+  assert.equal((await (await fetch(base + '/events?' + query)).json()).total, 0);
+});
 
 test('installed anyswarm CLI serves read-only Run evidence and resumes a live stream', { timeout: 60_000 }, async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'anyswarm-trace-http-'));

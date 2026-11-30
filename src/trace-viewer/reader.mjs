@@ -8,6 +8,17 @@ const version = 1;
 const maxLineBytes = 8 * 1024 * 1024;
 const maxBodyBytes = 1024 * 1024;
 const timelineLimit = 1000;
+const searchFieldLimit = 256;
+const lifecycleKinds = new Set(["spawn", "stop", "event", "runtime", "session-archive", "lifecycle"]);
+const searchName = (value) => typeof value === "string" ? value.slice(0, searchFieldLimit) : undefined;
+const timestamp = (value) => typeof value === "number" ? value : Date.parse(value);
+const timelineStart = (item) => timestamp(item.time ?? item.startedAt);
+const compareTimeline = (left, right) => {
+  const a = timelineStart(left);
+  const b = timelineStart(right);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return Number(Number.isFinite(a)) - Number(Number.isFinite(b));
+  return a - b || left.id.localeCompare(right.id);
+};
 const missing = (error) => error.code === "ENOENT" || error.code === "ENOTDIR";
 const identity = (record) =>
   record.agentId ??
@@ -264,8 +275,8 @@ class RunIndex {
     this.gaps = [];
     this.gapKeys = new Set();
     this.spans = [];
-    this.inputPoints = [];
-    this.sessionToolPoints = [];
+    this.inputObservations = [];
+    this.sessionToolResults = [];
     this.relations = [];
     this.serviceStarts = new Map();
     this.coreAgents = new Set();
@@ -344,6 +355,9 @@ class RunIndex {
       requestId: record.requestId,
       inputId: record.inputId,
       operationId: record.operationId ?? record.operation_id,
+      service: searchName(record.service),
+      operation: searchName(record.operation),
+      toolName: searchName(record.event?.toolName ?? record.message?.toolName ?? record.input?.tool),
       ...overrides,
     };
     if (sessionTools) {
@@ -362,12 +376,8 @@ class RunIndex {
             ? "failed"
             : "returned"
           : "recorded-call";
-      if (
-        record.message.role === "toolResult" &&
-        agentId &&
-        Number.isFinite(Date.parse(event.time))
-      ) {
-        this.sessionToolPoints.push({
+      if (record.message.role === "toolResult" && agentId) {
+        this.sessionToolResults.push({
           id: event.id,
           agentId,
           kind: "tool",
@@ -402,18 +412,16 @@ class RunIndex {
             source: record.source,
           });
         }
-        if (Number.isFinite(Date.parse(event.time))) {
-          this.inputPoints.push({
-            id: event.id,
-            agentId,
-            kind: "input",
-            label: record.source ?? "input",
-            time: event.time,
-            status: record.disposition ?? "accepted",
-            detail: record.mode ? `mode: ${record.mode}` : undefined,
-            evidenceIds: [event.id],
-          });
-        }
+        this.inputObservations.push({
+          id: event.id,
+          agentId,
+          kind: "input",
+          label: record.source ?? "input",
+          time: event.time,
+          status: record.disposition ?? "accepted",
+          detail: record.mode ? `mode: ${record.mode}` : undefined,
+          evidenceIds: [event.id],
+        });
       }
     }
     if (
@@ -511,6 +519,7 @@ class RunIndex {
       this.serviceStarts.set(key, { event, input: record.input });
     if (record.phase !== "settled") return;
     const start = this.serviceStarts.get(key);
+    event.toolName ??= searchName(start?.input?.tool);
     if (start) {
       const errDetail = record.error
         ? String(record.error.code ?? record.error.message ?? "error").slice(0, 120)
@@ -835,6 +844,7 @@ class RunIndex {
           label: "Model request",
           status: "running",
           startedAt: record.startedAt,
+          model: searchName(header.modelAlias ?? header.after?.model),
         });
         model = {
           event,
@@ -865,10 +875,7 @@ class RunIndex {
           throw error;
         }
         if (result) {
-          model.finished = true;
-          model.event.endedAt = result.endedAt;
-          model.event.status =
-            result.state ?? result.terminalStatus ?? "unknown";
+          const status = result.state ?? result.terminalStatus ?? "unknown";
           const resultPath = `model-trace/${entry.name}/result.json`;
           const resultSource = await readBytes(this.path, resultPath, 0, 1);
           const size = resultSource.total;
@@ -877,7 +884,7 @@ class RunIndex {
             position: size,
             events: [],
           });
-          this.add(
+          const resultEvent = this.add(
             {
               ...result,
               type: "model",
@@ -896,9 +903,18 @@ class RunIndex {
             {
               kind: "model",
               label: "Model result",
-              status: model.event.status,
+              status,
+              model: model.event.model,
             },
           );
+          // A foreign result neither completes the request nor consumes its future result bytes.
+          if (!resultEvent) {
+            this.sources.delete(resultPath);
+            continue;
+          }
+          model.finished = true;
+          model.event.endedAt = result.endedAt;
+          model.event.status = status;
           const inTok = result.usage?.inputTokens ?? result.usage?.input_tokens;
           const outTok = result.usage?.outputTokens ?? result.usage?.output_tokens;
           const usage =
@@ -915,7 +931,7 @@ class RunIndex {
             status: model.event.status,
             ...(model.modelName ? { model: model.modelName } : {}),
             ...(usage ? { usage } : {}),
-            evidenceIds: [model.event.id],
+            evidenceIds: [model.event.id, resultEvent.id],
           });
         }
       }
@@ -1034,6 +1050,134 @@ class RunIndex {
     );
   }
 
+  activityEntries() {
+    const openSpans = [...this.nativeStarts.values()].map((event) => ({
+      id: event.id,
+      agentId: event.agentId,
+      kind: event.kind,
+      label: event.toolName ?? event.label,
+      startedAt: event.time,
+      status: "open",
+      evidenceIds: [event.id],
+    }));
+    for (const { event } of this.serviceStarts.values()) {
+      openSpans.push({
+        id: event.id,
+        agentId: event.agentId,
+        kind: "service",
+        label: `${event.service}.${event.operation}`,
+        startedAt: event.time,
+        status: "open",
+        evidenceIds: [event.id],
+      });
+    }
+    for (const model of this.modelDirectories.values()) {
+      if (!model.finished) openSpans.push({
+        id: model.event.id,
+        agentId: model.event.agentId,
+        kind: "model",
+        label: "Model request",
+        model: model.modelName,
+        startedAt: model.event.startedAt,
+        status: "open",
+        evidenceIds: [model.event.id],
+      });
+    }
+    return [
+      ...this.spans,
+      ...openSpans,
+      ...this.inputObservations,
+      ...(!this.hasNative ? this.sessionToolResults : []),
+    ];
+  }
+
+  timelineEntries() {
+    // Undated observations still count as activity, but cannot be placed on a clock.
+    return this.activityEntries().filter((item) =>
+      !Object.hasOwn(item, "time") || Number.isFinite(timestamp(item.time)));
+  }
+
+  timeline({ from, to, agentId, focus } = {}) {
+    const entries = this.timelineEntries();
+    let focusedEntry;
+    let focusedEvent;
+    if (focus !== undefined) {
+      focusedEvent = this.byId.get(focus);
+      if (!focusedEvent) throw failure("Record was not found", 404);
+      focusedEntry = entries.find((item) => item.evidenceIds?.includes(focus));
+      // A raw observation without a paired interval stays a timestamped point.
+      if (!focusedEntry && Number.isFinite(timestamp(focusedEvent.time))) {
+        focusedEntry = {
+          id: focusedEvent.id, agentId: focusedEvent.agentId,
+          kind: focusedEvent.kind, label: focusedEvent.label,
+          time: focusedEvent.time, status: focusedEvent.status,
+          evidenceIds: [focusedEvent.id],
+        };
+        entries.push(focusedEntry);
+      }
+      if (focusedEntry && Number.isFinite(timelineStart(focusedEntry)) && from === undefined && to === undefined) {
+        from = timelineStart(focusedEntry) - 10000;
+        to = (timestamp(focusedEntry.endedAt) || timelineStart(focusedEntry)) + 20000;
+      }
+    }
+    for (const [name, value] of [["from", from], ["to", to]]) {
+      if (value !== undefined && (!Number.isSafeInteger(value) || Math.abs(value) > 8.64e15)) {
+        throw failure(`Invalid timeline ${name}`);
+      }
+    }
+    if (from !== undefined && to !== undefined && from > to) {
+      throw failure("Timeline from must not exceed to");
+    }
+    const endOfOpen = timestamp(this.endedAt);
+    const matches = entries.filter((item) => {
+      const start = timelineStart(item);
+      const end = Object.hasOwn(item, "time") ? start : timestamp(item.endedAt) || endOfOpen || start;
+      return (!agentId || item.agentId === agentId) &&
+        (from === undefined || end >= from) && (to === undefined || start <= to);
+    }).sort(compareTimeline);
+    const selected = matches.slice(-timelineLimit);
+    // A searched boundary is always visible, even in a window with >1,000 entries.
+    if (focusedEntry && matches.includes(focusedEntry) && !selected.includes(focusedEntry)) {
+      selected[0] = focusedEntry;
+      selected.sort(compareTimeline);
+    }
+    return {
+      spans: selected.filter((item) => !Object.hasOwn(item, "time")),
+      points: selected.filter((item) => Object.hasOwn(item, "time")),
+      total: matches.length,
+      truncated: matches.length > timelineLimit,
+      limit: timelineLimit,
+      ...(from === undefined ? {} : { from }),
+      ...(to === undefined ? {} : { to }),
+      ...(focusedEvent ? { focus: {
+        recordId: focusedEvent.id,
+        agentId: focusedEvent.agentId,
+        time: Number.isFinite(timestamp(focusedEvent.time)) ? timestamp(focusedEvent.time) : null,
+      } } : {}),
+    };
+  }
+
+  eventFilter({ agentId, type, query = "" } = {}) {
+    if (typeof query !== "string" || query.length > searchFieldLimit) {
+      throw failure(`query must contain at most ${searchFieldLimit} characters`);
+    }
+    const needle = query.trim().toLowerCase();
+    return (event) => {
+      if (agentId && event.agentId !== agentId) return false;
+      if (type && (type === "lifecycle"
+        ? !lifecycleKinds.has(event.kind) && !lifecycleKinds.has(event.type)
+        : event.kind !== type && event.type !== type)) return false;
+      if (!needle) return true;
+      const agent = this.agents.get(event.agentId);
+      // Only bounded names and identities enter search; prompt/SSE bodies stay on disk.
+      return [event.label, event.kind, event.type, event.agentId, agent?.label,
+        agent?.profile, event.requestId, event.inputId, event.operationId,
+        event.service && `${event.service}.${event.operation ?? ""}`,
+        event.toolName, event.model]
+        .map((value) => searchName(value) ?? "").join(" ").toLowerCase().includes(needle);
+    };
+  }
+
   summary() {
     const report = this.report;
     const gaps = [...this.gaps];
@@ -1058,25 +1202,11 @@ class RunIndex {
         kind: "pending",
         message: `${report.evidence.pending} lifecycle records await persistence`,
       });
-    const openSpans = [...this.nativeStarts.values()].map((event) => ({
-      id: event.id,
-      agentId: event.agentId,
-      kind: event.kind,
-      label: event.label,
-      startedAt: event.time,
-      status: "open",
-      evidenceIds: [event.id],
-    }));
-    const timelineSources = [this.spans, openSpans, this.inputPoints];
-    if (!this.hasNative) timelineSources.push(this.sessionToolPoints);
-    const timelineCandidates = timelineSources.flatMap((source) => source.slice(-timelineLimit));
-    const spansTruncated = timelineSources.reduce((count, source) => count + source.length, 0) > timelineLimit;
-    const timeline = spansTruncated
-      ? timelineCandidates.sort((left, right) =>
-        (Date.parse(left.time ?? left.startedAt) || 0) -
-        (Date.parse(right.time ?? right.startedAt) || 0),
-      ).slice(-timelineLimit)
-      : timelineCandidates;
+    const activityCounts = { model: 0, service: 0, tool: 0, input: 0 };
+    for (const item of this.activityEntries()) {
+      if (Object.hasOwn(activityCounts, item.kind)) activityCounts[item.kind]++;
+    }
+    const timeline = this.timeline();
     const harnessName = this.harness?.collaboration
       ? "Subagents"
       : this.harness?.peers
@@ -1090,14 +1220,17 @@ class RunIndex {
       status: report.status ?? "unknown",
       startedAt: this.startedAt,
       endedAt: report.status === "closed" ? this.endedAt : undefined,
+      latestAt: this.endedAt,
       agents: [...this.agents.values()],
       relations: this.relations,
       gaps,
       files: [...this.files.values()],
       hasNative: this.hasNative,
-      spansTruncated,
-      spans: timeline.filter((item) => !Object.hasOwn(item, "time")),
-      points: timeline.filter((item) => Object.hasOwn(item, "time")),
+      activityCounts,
+      spansTruncated: timeline.truncated,
+      timelineTotal: timeline.total,
+      spans: timeline.spans,
+      points: timeline.points,
       outcome: this.project?.outcome ?? (this.harness
         ? {
             status: this.harness.businessFailure
@@ -1208,14 +1341,21 @@ export async function createTraceReader({ root }) {
     async summary(id) {
       return (await index(id)).summary();
     },
-    async events(id, { cursor, limit = 1000, agentId, type } = {}) {
+    async timeline(id, options = {}) {
+      return (await index(id)).timeline(options);
+    },
+    async events(id, { cursor, limit = 1000, agentId, type, query } = {}) {
       const current = await index(id);
+      const matches = current.eventFilter({ agentId, type, query });
+      const total = [...current.sources.values()].reduce((count, source) =>
+        count + (source.invalid ? 0 : source.events.reduce((n, event) => n + Number(matches(event)), 0)), 0);
       if (cursor === "latest")
         return {
           events: [],
           cursor: encodeCursor(current.positions()),
           hasMore: false,
-          total: current.total,
+          total,
+          runTotal: current.total,
         };
       const positions = decodeCursor(cursor);
       const cap = Math.max(
@@ -1252,17 +1392,14 @@ export async function createTraceReader({ root }) {
           candidate.position++
         ) {
           const event = candidate.source.events[candidate.position];
-          if (events.length === cap) {
+          const matched = matches(event);
+          if (matched && events.length === cap) {
             hasMore = true;
             break;
           }
           positions[event.source.path] =
             event.source.offset + event.source.length;
-          if (
-            (!agentId || event.agentId === agentId) &&
-            (!type || event.kind === type || event.type === type)
-          )
-            events.push(event);
+          if (matched) events.push(event);
         }
         if (hasMore) break;
         positions[candidate.source.path] = candidate.source.position;
@@ -1271,7 +1408,8 @@ export async function createTraceReader({ root }) {
         events,
         cursor: encodeCursor(positions),
         hasMore,
-        total: current.total,
+        total,
+        runTotal: current.total,
       };
     },
     async detail(id, eventId) {
