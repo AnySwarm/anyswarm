@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { spawn } from 'node:child_process';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
@@ -13,7 +14,7 @@ import { streamResponse } from './fixtures/core-controlled-upstream.js';
 const piCli = join(dirname(fileURLToPath(import.meta.resolve('@earendil-works/pi-coding-agent'))), 'cli.js');
 
 test('native Pi forks a running Session at a complete boundary and continues independently', { timeout: 20000 }, async () => {
-  const directory = await mkdtemp('/tmp/pi-fork-');
+  const directory = await mkdtemp(join(tmpdir(), 'pi-fork-'));
   const requests = [];
   const processes = [];
   const server = createServer(async (request, response) => {
