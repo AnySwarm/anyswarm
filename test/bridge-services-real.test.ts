@@ -164,7 +164,7 @@ test('real Agent CLI authorizes a fixed read-only gh command on the application 
   skip: process.env.ANYSWARM_ISSUE_236_GH_REAL !== '1', timeout: 150_000,
 }, async t => {
   const token = process.env.ANYSWARM_ISSUE_236_GH_TOKEN ?? (await execute('gh', ['auth', 'token'], { timeout: 5000 })).stdout.trim();
-  const repository = process.env.ANYSWARM_ISSUE_236_GH_REPO ?? 'LuNa-shi/anyswarm';
+  const repository = process.env.ANYSWARM_ISSUE_236_GH_REPO ?? 'AnySwarm/anyswarm';
   const registration = createGhIssuesService({ repository, token });
   const query = { repository, limit: 5 };
   const commands = {

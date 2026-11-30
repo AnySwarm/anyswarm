@@ -9,8 +9,8 @@ const { lang = 'en' } = Astro.props;
 const isZh = lang === 'zh';
 
 const COMMANDS = {
-  curl: `curl -fsSL https://luna-shi.github.io/anyswarm/install.sh | sh`,
-  npm: 'npm install -g --prefix "$HOME/.local" --ignore-scripts --allow-remote=root https://github.com/LuNa-shi/anyswarm/releases/latest/download/luna-shi-anyswarm.tgz && export PATH="$HOME/.local/bin:$PATH"',
+  curl: `curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh`,
+  npm: 'npm install -g --prefix "$HOME/.local" --ignore-scripts --allow-remote=root https://github.com/AnySwarm/anyswarm/releases/latest/download/luna-shi-anyswarm.tgz && export PATH="$HOME/.local/bin:$PATH"',
 };
 
 const copy = isZh

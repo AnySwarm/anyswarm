@@ -39,7 +39,7 @@ The [offline demo](../operations/trace-viewer.md#replay-the-included-demo) exerc
 
 The research tree at `dc011003fa0354a881b7a3ba9ba901fe36cbcac9` preserves benchmark report construction, parallelism accounting, offline research analysis, historical importer and their tests. Historical report fields and results retain the semantics of their recorded source revision.
 
-Historical implementation details remain in the [research observation manual](https://github.com/LuNa-shi/anyswarm/blob/dc011003fa0354a881b7a3ba9ba901fe36cbcac9/docs/architecture/06-observability-experiments.md). Formal evidence structure follows the [experiment workflow](../workflows/experiment.md) and [report template](https://github.com/LuNa-shi/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/TEMPLATE.md).
+Historical implementation details remain in the [research observation manual](https://github.com/AnySwarm/anyswarm/blob/dc011003fa0354a881b7a3ba9ba901fe36cbcac9/docs/architecture/06-observability-experiments.md). Formal evidence structure follows the [experiment workflow](../workflows/experiment.md) and [report template](https://github.com/AnySwarm/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/TEMPLATE.md).
 
 ## Evidence needed for runtime questions
 
@@ -65,7 +65,7 @@ The independent-service coordinator exposes remote Context/Judge request observa
 
 ## Retired embedded benchmark inputs
 
-The dedicated benchmark CLI, fixed Putnam/FLT/OpenAI Math configurations, embedded mathematical datasets, paper inputs and Pass@K group scheduler have been removed. Their version-bound inputs and operator instructions remain in the [research tree](https://github.com/LuNa-shi/anyswarm/tree/dc011003fa0354a881b7a3ba9ba901fe36cbcac9). Historical reports remain preserved on the research branch with their original provenance and metrics. The benchmark runner, fixture/context helpers and parallelism tracker have also been removed. Harness entry points use the public Core.
+The dedicated benchmark CLI, fixed Putnam/FLT/OpenAI Math configurations, embedded mathematical datasets, paper inputs and Pass@K group scheduler have been removed. Their version-bound inputs and operator instructions remain in the [research tree](https://github.com/AnySwarm/anyswarm/tree/dc011003fa0354a881b7a3ba9ba901fe36cbcac9). Historical reports remain preserved on the research branch with their original provenance and metrics. The benchmark runner, fixture/context helpers and parallelism tracker have also been removed. Harness entry points use the public Core.
 
 ## Historical independent-attempt evidence
 

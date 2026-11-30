@@ -13,7 +13,7 @@ order: 16
 
 ## v0.3.0
 
-[GitHub Release](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.3.0) · [SHA256SUMS](https://github.com/LuNa-shi/anyswarm/releases/download/v0.3.0/SHA256SUMS)
+[GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.3.0) · [SHA256SUMS](https://github.com/AnySwarm/anyswarm/releases/download/v0.3.0/SHA256SUMS)
 
 全面升级至 OpenSandbox SDK 1.2.1，推出统一的 `HarnessSession` 接口、按 Agent 粒度的会话控制以及可选的持久化恢复能力。
 
@@ -46,7 +46,7 @@ order: 16
 
 ## v0.2.0 — 2026-11-27
 
-[GitHub Release](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.2.0) · [SHA256SUMS](https://github.com/LuNa-shi/anyswarm/releases/download/v0.2.0/SHA256SUMS) · `ghcr.io/luna-shi/murm-worker:0.2.0`
+[GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.2.0) · [SHA256SUMS](https://github.com/AnySwarm/anyswarm/releases/download/v0.2.0/SHA256SUMS) · `ghcr.io/luna-shi/murm-worker:0.2.0`
 
 `murm` 首个正式开源版本，将 TypeScript SDK、宿主机 CLI 与 Trace Viewer 合并为单一安装包发布。
 
@@ -83,7 +83,7 @@ order: 16
 
 ## v0.1.2 — 2026-11-12
 
-[GitHub Tag](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.1.2)
+[GitHub Tag](https://github.com/AnySwarm/anyswarm/releases/tag/v0.1.2)
 
 - 实现 Mission 级扁平 Task 流转、独占租约与防脑裂版本、Material 成果发布、不可变 Mission Workspace Git 版本以及集中式 Judge 校验。
 - 引入独立 Service 对等节点进程与持久化 SQLite 账本。
@@ -92,6 +92,6 @@ order: 16
 
 ## v0.1.0 — 2026-11-11
 
-[GitHub Tag](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.1.0)
+[GitHub Tag](https://github.com/AnySwarm/anyswarm/releases/tag/v0.1.0)
 
 - SwarmEnv 首个真实 Agent 端到端验收里程碑：在 OpenSandbox 隔离环境中运行 Pi Agent。

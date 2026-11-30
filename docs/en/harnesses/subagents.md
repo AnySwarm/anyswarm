@@ -5,7 +5,7 @@ section: HARNESSES
 order: 10
 ---
 
-**Subagents** models a hierarchical team where a lead Agent (`/root`) breaks down work, spawns named child Agents recursively (up to `maxDepth`), steers busy children without waking idle ones, and integrates child results. Source: [examples/subagents](https://github.com/LuNa-shi/anyswarm/tree/main/examples/subagents).
+**Subagents** models a hierarchical team where a lead Agent (`/root`) breaks down work, spawns named child Agents recursively (up to `maxDepth`), steers busy children without waking idle ones, and integrates child results. Source: [examples/subagents](https://github.com/AnySwarm/anyswarm/tree/main/examples/subagents).
 
 ## Quick run (CLI)
 
@@ -50,7 +50,7 @@ In Trace Viewer, check that `/root` spawned `/root/reviewer` and the child's `re
 
 ## 1. Registered Service (`collaboration`)
 
-Subagents registers one domain-specific **`collaboration` Service** ([collaboration-service.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/services/collaboration-service.ts)) that addresses every team member by hierarchical path (`/root`, `/root/reviewer`, `/root/reviewer/parser`):
+Subagents registers one domain-specific **`collaboration` Service** ([collaboration-service.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/subagents/services/collaboration-service.ts)) that addresses every team member by hierarchical path (`/root`, `/root/reviewer`, `/root/reviewer/parser`):
 
 | Operation | Key arguments | Host behavior |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ swarm collaboration wait_agent --timeout-ms 60000 --request-id wait-reviewer
 
 ## 2. How the controller coordinates delivery
 
-The [controller](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/harness/controller.ts) serializes operations per member, offers notices without waking idle members, and forwards child outcomes to their direct parent. The following excerpts illustrate that flow; the complete controller also owns admission, retries and shutdown:
+The [controller](https://github.com/AnySwarm/anyswarm/blob/main/examples/subagents/harness/controller.ts) serializes operations per member, offers notices without waking idle members, and forwards child outcomes to their direct parent. The following excerpts illustrate that flow; the complete controller also owns admission, retries and shutdown:
 
 ```ts
 // 1. Offer a message to a member: wake an active wait_agent first, else steer only if running
@@ -135,7 +135,7 @@ When a user sends a prompt to `/root` (or a parent calls `followup_task`), `subm
 
 Under the default OpenSandbox backend, every member always gets its own private working directory and children report findings or patches as messages (the built-in OpenSandbox provider does not mount live shared `read-write` workspaces across containers).
 
-When using a custom trusted `SandboxProvider` that declares shared-workspace support — mounting one `read-write` workspace across `/root` and children with a `collect` spec on `/root` — [examples/subagents/main.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/main.ts) stops all child writers **before** calling `runtime.close()` so Root's collected files are guaranteed quiescent:
+When using a custom trusted `SandboxProvider` that declares shared-workspace support — mounting one `read-write` workspace across `/root` and children with a `collect` spec on `/root` — [examples/subagents/main.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/subagents/main.ts) stops all child writers **before** calling `runtime.close()` so Root's collected files are guaranteed quiescent:
 
 ```ts
 if (sharedWriters && collect && !sharedDeliveryUnverified) {
@@ -154,13 +154,13 @@ If any child writer fails to confirm `execution === 'stopped'`, the harness appe
 
 ## 4. Programmatic & CLI usage
 
-From a built checkout, configure your model endpoint (the Subagents config defaults to the matching `DEFAULT_WORKER_IMAGE` and accepts `ANYSWARM_WORKER_IMAGE` or `ANYSWARM_SUBAGENTS_IMAGE` to override it), then use the one-shot or interactive launcher. The [example README](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/README.md) covers OpenSandbox setup and optional host settings:
+From a built checkout, configure your model endpoint (the Subagents config defaults to the matching `DEFAULT_WORKER_IMAGE` and accepts `ANYSWARM_WORKER_IMAGE` or `ANYSWARM_SUBAGENTS_IMAGE` to override it), then use the one-shot or interactive launcher. The [example README](https://github.com/AnySwarm/anyswarm/blob/main/examples/subagents/README.md) covers OpenSandbox setup and optional host settings:
 
 ```bash
 export ANYSWARM_MODEL_URL='https://your-model-endpoint/v1/responses'
 export ANYSWARM_MODEL_TOKEN='your-bearer-token'
 # Optional: override the default prebuilt Worker image
-# export ANYSWARM_WORKER_IMAGE='ghcr.io/luna-shi/anyswarm-worker:<tag>'
+# export ANYSWARM_WORKER_IMAGE='ghcr.io/luna-shi/anyswarm-worker:0.4.0'
 
 node dist/examples/subagents/main.js dist/examples/subagents/config.js \
   'Split this task into two independent checks and summarize the results.'
@@ -192,7 +192,7 @@ The low-level factory does not apply the CLI work deadline to every custom host 
 
 ## Source files
 
-- Entry point & interactive CLI: [examples/subagents/main.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/main.ts)
-- Controller, mailbox & interrupt recovery: [examples/subagents/harness/controller.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/harness/controller.ts)
-- `collaboration` Service manifest: [examples/subagents/services/collaboration-service.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/services/collaboration-service.ts)
-- Setup & verification notes: [examples/subagents/README.md](https://github.com/LuNa-shi/anyswarm/blob/main/examples/subagents/README.md) · [ProgramBench `fd` run record](https://github.com/LuNa-shi/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-10-issue199-fd.md)
+- Entry point & interactive CLI: [examples/subagents/main.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/subagents/main.ts)
+- Controller, mailbox & interrupt recovery: [examples/subagents/harness/controller.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/subagents/harness/controller.ts)
+- `collaboration` Service manifest: [examples/subagents/services/collaboration-service.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/subagents/services/collaboration-service.ts)
+- Setup & verification notes: [examples/subagents/README.md](https://github.com/AnySwarm/anyswarm/blob/main/examples/subagents/README.md) · [ProgramBench `fd` run record](https://github.com/AnySwarm/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-10-issue199-fd.md)

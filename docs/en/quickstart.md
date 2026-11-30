@@ -38,7 +38,7 @@ If the Docker socket denies access, an administrator can run `sudo usermod -aG d
 ### Install a published release
 
 ```bash
-curl -fsSL https://luna-shi.github.io/anyswarm/install.sh | sh
+curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
 ```
 
 This command installs the latest GitHub Release and reports the version, CLI path, package root, and archive source. Before the first AnySwarm release is published, use the source build below. Apply the printed PATH command if needed, then run `anyswarm --version`. For the pinned v0.4.0 download and checksum, see the [release guide](latest.md#install-or-upgrade).
@@ -48,7 +48,7 @@ This command installs the latest GitHub Release and reports the version, CLI pat
 Run these commands from the repository root. `npm ci` installs dependencies, `npm pack` compiles and packages the tarball, and `npm install -g` installs the `anyswarm` binary into `$HOME/.local/bin`:
 
 ```bash
-git clone https://github.com/LuNa-shi/anyswarm.git && cd anyswarm
+git clone https://github.com/AnySwarm/anyswarm.git && cd anyswarm
 npm ci --no-audit --no-fund
 pack_dir=$(mktemp -d)
 npm pack --pack-destination "$pack_dir"
@@ -90,7 +90,7 @@ For built-in Workers, rerun `anyswarm setup --mode local` after fixing access to
 
 ## 3. Run a Sandbox and file-reading check
 
-The setup smoke uses a controlled model response. This example uses your actual upstream and runs one Agent. The [browser replay](https://luna-shi.github.io/anyswarm/trace-demo/) is available without a model credential.
+The setup smoke uses a controlled model response. This example uses your actual upstream and runs one Agent. The [browser replay](https://anyswarm.github.io/anyswarm/trace-demo/) is available without a model credential.
 
 Export any streaming OpenAI Responses-compatible endpoint and API key (OpenAI shown below), then run the built-in `subagents` Harness in a fresh directory:
 

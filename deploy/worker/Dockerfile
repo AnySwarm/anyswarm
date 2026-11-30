@@ -15,7 +15,7 @@ FROM ${NODE_IMAGE}
 ARG PI_VERSION=1.3.0
 ARG CODEX_VERSION=0.172.0
 ARG WORKER_EXECUTOR=both
-LABEL org.opencontainers.image.source="https://github.com/LuNa-shi/anyswarm" \
+LABEL org.opencontainers.image.source="https://github.com/AnySwarm/anyswarm" \
       org.opencontainers.image.description="AnySwarm OpenSandbox Agent Worker (Pi + Codex + swarm CLI)" \
       org.anyswarm.opensandbox.pi-version="${PI_VERSION}" \
       org.anyswarm.opensandbox.codex-version="${CODEX_VERSION}" \

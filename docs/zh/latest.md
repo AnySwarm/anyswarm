@@ -5,11 +5,11 @@ section: 版本与更新
 order: 15
 ---
 
-v0.4.0 是首个采用 **AnySwarm** 名称的版本，延续 OpenSandbox 部署、统一 Harness 会话接口、按 Agent 会话控制与可选持久化恢复。发布状态见 [GitHub Releases](https://github.com/LuNa-shi/anyswarm/releases)。
+v0.4.0 是首个采用 **AnySwarm** 名称的版本，延续 OpenSandbox 部署、统一 Harness 会话接口、按 Agent 会话控制与可选持久化恢复。发布状态见 [GitHub Releases](https://github.com/AnySwarm/anyswarm/releases)。
 
 | 发行版 | 说明与链接 |
 | --- | --- |
-| **发布状态** | [GitHub Release](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.4.0) · [SHA256SUMS](https://github.com/LuNa-shi/anyswarm/releases/download/v0.4.0/SHA256SUMS) · [更新日志](changelog.md) |
+| **发布状态** | [GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.4.0) · [SHA256SUMS](https://github.com/AnySwarm/anyswarm/releases/download/v0.4.0/SHA256SUMS) · [更新日志](changelog.md) |
 | **沙箱后端** | OpenSandbox 官方 SDK `1.2.1`（本机 Docker · 远程服务 · Kubernetes · 自定义 `SandboxProvider`） |
 | **Worker 协议** | `anyswarm-core-v2`（默认支持 Pi `1.3.0`/`1.4.0`、Codex `0.172.0` 与镜像内自定义执行器） |
 | **完整入门** | [快速上手](quickstart.md) · [搭建第一个 SDK Harness](first-harness.md) |
@@ -52,8 +52,8 @@ v0.4.0 发布后，在空目录下载并校验固定归档，再安装到当前�
 
 ```bash
 mkdir -p anyswarm-v0.4.0 && cd anyswarm-v0.4.0
-curl -fLO https://github.com/LuNa-shi/anyswarm/releases/download/v0.4.0/luna-shi-anyswarm-0.4.0.tgz
-curl -fLO https://github.com/LuNa-shi/anyswarm/releases/download/v0.4.0/SHA256SUMS
+curl -fLO https://github.com/AnySwarm/anyswarm/releases/download/v0.4.0/luna-shi-anyswarm-0.4.0.tgz
+curl -fLO https://github.com/AnySwarm/anyswarm/releases/download/v0.4.0/SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
 npm install -g --prefix "$HOME/.local" --ignore-scripts "./luna-shi-anyswarm-0.4.0.tgz"
 export PATH="$HOME/.local/bin:$PATH"
@@ -73,14 +73,14 @@ anyswarm --version
 
    安装 `@luna-shi/anyswarm`，替换各项目的旧依赖与 SDK 导入，更新 npm 锁文件，宿主脚本使用 `anyswarm`。Worker 内的命令仍为 `swarm`。
 3. 将 `MURM_` 环境变量前缀改为 `ANYSWARM_`。重新运行 `anyswarm setup`，在 `~/.config/anyswarm/` 下生成私有配置。如果旧服务仍占用 8080 端口，确认其 Sandbox 全部删除后停用该服务，或通过 `ANYSWARM_LIFECYCLE_URL` 选择其他端口。
-4. 将 Worker 镜像改为 `ghcr.io/luna-shi/anyswarm-worker`，按新标识重建自定义 Worker 和执行器适配器。将自定义传输和代理请求头白名单改为对应的 `x-anyswarm-*` 请求头。独立部署的 TaskPool Service 宿主须与控制端一起升级。Catalog 的描述更名后 manifest 哈希随之变化，混用版本时会无法通过就绪检查。见 [Worker 协议](../architecture/16-pi-opensandbox-backend.md)与 [Bridge](../architecture/04-services.md)。
+4. v0.4.0 使用 `ghcr.io/luna-shi/anyswarm-worker:0.4.0` 或匹配的执行器变体。后续版本使用 `ghcr.io/anyswarm/anyswarm-worker`。按匹配的 AnySwarm 协议重建自定义 Worker 和执行器适配器。将自定义传输和代理请求头白名单改为对应的 `x-anyswarm-*` 请求头。独立部署的 TaskPool Service 宿主须与控制端一起升级。Catalog 的描述更名后 manifest 哈希随之变化，混用版本时会无法通过就绪检查。见 [Worker 协议](../architecture/16-pi-opensandbox-backend.md)与 [Bridge](../architecture/04-services.md)。
 5. 对通过 `init` 生成的可编辑项目，重新生成脚手架并迁移自定义文件和配置。新 CLI 读取 `.anyswarm/installed.json`，生成的项目依赖按内容标识的归档。
 
-[v0.3.0 Release](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.3.0) 保留原始安装包与校验和。该版本请使用[固定版本的快速上手](https://github.com/LuNa-shi/anyswarm/blob/v0.3.0/docs/zh/quickstart.md)。
+[v0.3.0 Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.3.0) 保留原始安装包与校验和。该版本请使用[固定版本的快速上手](https://github.com/AnySwarm/anyswarm/blob/v0.3.0/docs/zh/quickstart.md)。
 
 ## 从 v0.2.0 迁移至 v0.3.0
 
-> 如果你仍需维护旧的 `v0.2.0` 环境，请参阅 [v0.2.0 发行页](https://github.com/LuNa-shi/anyswarm/releases/tag/v0.2.0) 与 [v0.2.0 宿主机指南](https://github.com/LuNa-shi/anyswarm/blob/v0.2.0/docs/zh/quickstart.md)。
+> 如果你仍需维护旧的 `v0.2.0` 环境，请参阅 [v0.2.0 发行页](https://github.com/AnySwarm/anyswarm/releases/tag/v0.2.0) 与 [v0.2.0 宿主机指南](https://github.com/AnySwarm/anyswarm/blob/v0.2.0/docs/zh/quickstart.md)。
 
 - **移除内置 `local-docker` 与共享挂载**：不再内置依赖宿主机 Landlock ABI 5+ / rootful `sudo` 的 `local-docker` 模式、精确字节/inode 磁盘配额以及宿主机实时共享目录挂载。跨 Agent 文件交换请使用 `runtime.files` 或共享 Service，精确 IP/端口出站白名单请使用 OpenSandbox `dns+nft`。
 - **Worker 协议升级至 `murm-core-v2`**：升级控制端时请同步更新 Worker 镜像（或运行 `murm setup` 重新拉取/构建），旧版 Worker 镜像会在握手阶段直接报错提示版本不匹配。
@@ -96,7 +96,7 @@ anyswarm --version
 ```bash
 prefix="$HOME/.local"
 npm install -g --prefix "$prefix" --ignore-scripts --allow-remote=root \
-  https://github.com/LuNa-shi/anyswarm/releases/download/v0.2.0/luna-shi-murm-0.2.0.tgz
+  https://github.com/AnySwarm/anyswarm/releases/download/v0.2.0/luna-shi-murm-0.2.0.tgz
 export PATH="$prefix/bin:$PATH"
 MURM_ROOT="$(npm root -g --prefix "$prefix")/@luna-shi/murm"
 printf '%s\n' "$MURM_ROOT"
@@ -111,4 +111,4 @@ npm ls -g --prefix "$prefix" @luna-shi/murm --depth=0
 
 ## 宿主机要求
 
-v0.2.0 已发行版的 OpenSandbox 隔离后端需要单台 Linux 宿主机（`x86_64` 或 `aarch64`），具备 **Linux 内核 Landlock ABI >= 5**、**Node.js 22.19+**、本地 **rootful Docker Engine**、系统工具（`python3`、`nftables`、`util-linux`、`coreutils`、`iproute2`）以及最小权限免密 `sudo` 规则。该发行版的安装说明见 [v0.2.0 快速上手](https://github.com/LuNa-shi/anyswarm/blob/v0.2.0/docs/zh/quickstart.md)。
+v0.2.0 已发行版的 OpenSandbox 隔离后端需要单台 Linux 宿主机（`x86_64` 或 `aarch64`），具备 **Linux 内核 Landlock ABI >= 5**、**Node.js 22.19+**、本地 **rootful Docker Engine**、系统工具（`python3`、`nftables`、`util-linux`、`coreutils`、`iproute2`）以及最小权限免密 `sudo` 规则。该发行版的安装说明见 [v0.2.0 快速上手](https://github.com/AnySwarm/anyswarm/blob/v0.2.0/docs/zh/quickstart.md)。

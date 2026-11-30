@@ -30,9 +30,12 @@ the compiled entry points under `dist/scripts/`. See
 
 [CI](../../.github/workflows/ci.yml) runs on PRs targeting `main` and pushes to
 `main`. It uses Linux and Node.js 24. A newer push to a PR cancels the previous
-run for that PR. Its jobs are `Core CI`, `Trace Viewer CI` and `Website CI`. Branch protection
-is configured separately in GitHub; the workflow itself does not establish
-those settings. The owner approves merges.
+run for that PR. Its jobs are `Core CI`, `Trace Viewer CI` and `Website CI`.
+GitHub requires all three checks and a PR for updates to `main`. The
+[merge ruleset](https://github.com/AnySwarm/anyswarm/rules/28373790) allows only
+`LuNa-shi` to merge into `main`. The
+[CI ruleset](https://github.com/AnySwarm/anyswarm/rules/28146126) applies to the
+owner as well. Collaborators with write access can push feature branches and open PRs.
 
 **Core CI** checks the PR's whitespace, installs locked dependencies, and runs
 `npm run typecheck`. Edits limited to the top-level README, changelog and
@@ -67,7 +70,7 @@ install offline.
 **Trace Viewer CI** runs the compiled Viewer reader and server tests from the root
 package. The full Core suite also includes them. For **Website CI**,
 run `npm ci` inside `website/`, then
-`BASE_PATH=/anyswarm SITE_URL=https://luna-shi.github.io npm run build`. The job
+`BASE_PATH=/anyswarm SITE_URL=https://anyswarm.github.io npm run build`. The job
 checks for both `dist/index.html` and `dist/zh/index.html`. The Pages workflow
 deploys the merged site separately.
 
@@ -76,15 +79,18 @@ deploys the merged site separately.
 Run the [Release workflow](../../.github/workflows/release.yml) manually to verify a
 candidate and download the two tarball filenames and their SHA-256 checksums from
 the workflow artifact. The verifier installs the exact tarball through the website installer outside the checkout. It runs local setup, the README Quickstart with a controlled model, and the first SDK Harness through the SDK, JSONL RPC and foreground CLI. The README test checks actual file-tool bytes, CLI and installed Viewer agreement, and Sandbox deletion. Manual runs only verify. After the source repository is
-public and the release owner approves the tested revision, push a
-`v<version>` tag for the matching stable package version.
+public and the release owner approves the tested revision, `LuNa-shi` pushes a
+`v<version>` tag for the matching stable package version under the
+[version-tag ruleset](https://github.com/AnySwarm/anyswarm/rules/28373821).
 
-The tag run pushes the versioned GHCR Worker image and checks that an
-unauthenticated client can read its manifest. For the first release, open the
-`anyswarm-worker` container package settings after the initial image push and set
-its visibility to **Public**. Rerun the failed publish job if the first
-anonymous check has already failed. The package settings and the repository
-visibility are independent.
+The tag run pushes versioned Worker images to `ghcr.io/anyswarm/anyswarm-worker`
+and verifies anonymous access before publishing the tarballs. The organization
+must allow container package creation. When the first push creates the package,
+an organization owner sets the package visibility to **Public** and reruns the
+publish job if its anonymous check failed. If the package already exists, give
+the transferred repository write access in the package's Actions access
+settings. The published v0.4.0 SDK and images remain available at their original
+artifact names and registry references.
 
 The job uploads the verified versioned tarball, the byte-identical
 `luna-shi-anyswarm.tgz` alias and `SHA256SUMS` to the tagged Release before

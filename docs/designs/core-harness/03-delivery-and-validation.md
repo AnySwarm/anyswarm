@@ -66,7 +66,7 @@
 
 ## 公共 SDK 的外部应用验收
 
-[#237](https://github.com/LuNa-shi/anyswarm/issues/237) 的已完成验收适用于其原候选。[#255](https://github.com/LuNa-shi/anyswarm/issues/255) 按新版公共合同在同机 Linux、Docker、OpenSandbox 与受控 Responses 上重新验证。下列条目保留 #255 当时的候选与验收合同，未完成项继续由该 Issue 跟踪，后续接口扩展按对应已确认 Issue 衔接。设计类型见 [Core 设计](01-core.md#附录-a公共类型清单)，当前类型见 [SDK 参考](../../en/reference/api.md)。
+[#237](https://github.com/AnySwarm/anyswarm/issues/237) 的已完成验收适用于其原候选。[#255](https://github.com/AnySwarm/anyswarm/issues/255) 按新版公共合同在同机 Linux、Docker、OpenSandbox 与受控 Responses 上重新验证。下列条目保留 #255 当时的候选与验收合同，未完成项继续由该 Issue 跟踪，后续接口扩展按对应已确认 Issue 衔接。设计类型见 [Core 设计](01-core.md#附录-a公共类型清单)，当前类型见 [SDK 参考](../../en/reference/api.md)。
 
 | 里程碑 | 实施与验证 |
 | --- | --- |
@@ -76,7 +76,7 @@
 | M3 | 接入期限触发及并行撤销后移除模型 policy 和 phase。验 A7 与停止/清理竞争。 |
 | M4 | Core/Worker 共同实现统一 FileTree、完整替换和权限转换；迁移 TaskPool handoff、在线 apply、pending/reconcile/finish。验 A8–A11。 |
 | M5 | 应用内收尾、生产消费者、Messages/HTTP、Notes、Subagents 与安装模板；验证产物和资源归属。验 A12–A14。 |
-| M6 | 候选包与配套 Worker 上两条 E2E，检查 Architecture 和 source-map、生成引用、中英文指南、网站与 CLI 帮助。绑定证据并交 [#206](https://github.com/LuNa-shi/anyswarm/issues/206)。 |
+| M6 | 候选包与配套 Worker 上两条 E2E，检查 Architecture 和 source-map、生成引用、中英文指南、网站与 CLI 帮助。绑定证据并交 [#206](https://github.com/AnySwarm/anyswarm/issues/206)。 |
 
 | 验收 | 证据 |
 | --- | --- |
@@ -136,6 +136,6 @@ TODO：
 
 ## Run 复盘入口（#223）
 
-[#223](https://github.com/LuNa-shi/anyswarm/issues/223) 从已保存 Run 读取执行、模型、Service、Session 和收尾证据。目标入口是独立安装的 `anyswarm trace --root <runs-dir> --port 8787`，浏览器通过本机只读 HTTP/SSE 查看，远程宿主通过 SSH 转发。Run、业务结果与资源清理沿用本阶段 Core/Harness 的独立状态。新增原生事件只补充实际执行观察，输入接纳和执行收束仍各自保留语义。首个专用协作解析覆盖 Subagents，所有 Service 保留通用调用视图。
+[#223](https://github.com/AnySwarm/anyswarm/issues/223) 从已保存 Run 读取执行、模型、Service、Session 和收尾证据。目标入口是独立安装的 `anyswarm trace --root <runs-dir> --port 8787`，浏览器通过本机只读 HTTP/SSE 查看，远程宿主通过 SSH 转发。Run、业务结果与资源清理沿用本阶段 Core/Harness 的独立状态。新增原生事件只补充实际执行观察，输入接纳和执行收束仍各自保留语义。首个专用协作解析覆盖 Subagents，所有 Service 保留通用调用视图。
 
 实现及验收以 [Trace Viewer Architecture](../../architecture/06-observability-experiments.md) 和 Issue/PR 记录为准。

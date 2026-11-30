@@ -32,4 +32,4 @@ The guide walks through the **six building blocks** from the homepage one by one
 4. **Built-in Harnesses**: [Choose a Harness](harnesses/index.md) — run or adapt `Subagents`, `TaskPool`, `PeerMesh`, `Substrate`, and `Lead-Worker`.
 5. **Reference & Releases**: [SDK & API Reference](reference/api.md) · [CLI Reference](reference/cli.md) · [Types & Source Map](reference/types.md) · [Releases and main updates](latest.md) · [Changelog](changelog.md).
 
-> Looking for internal implementation details or maintainer specs? See the repository's [Architecture Manual](https://github.com/LuNa-shi/anyswarm/blob/main/docs/architecture/INDEX.md).
+> Looking for internal implementation details or maintainer specs? See the repository's [Architecture Manual](https://github.com/AnySwarm/anyswarm/blob/main/docs/architecture/INDEX.md).

@@ -2,7 +2,7 @@
 
 This profile uses the official OpenSandbox 1.2.1 umbrella chart at `db708c218771a8d311356f0e96552c15df6e097a`. It deploys ordinary BatchSandbox Pods behind the official Ingress gateway. The Lifecycle Server has one replica, the gateway has two, and the AnySwarm Runtime has one. Kubernetes places Agent Pods on nodes selected by the operator.
 
-The implementation is tracked in [#273](https://github.com/LuNa-shi/anyswarm/issues/273) and depends on [#272](https://github.com/LuNa-shi/anyswarm/issues/272). Cluster acceptance and capacity measurements are `not-run` in this checkout. Running the real 2/8 tiers requires the owner's explicit experiment approval. The owner requires local mock Agent API simulation for 32/128/1,024 tiers, and the workload CLI refuses real cluster execution at those tiers. Rendering these manifests allocates no cluster resources.
+The implementation is tracked in [#273](https://github.com/AnySwarm/anyswarm/issues/273) and depends on [#272](https://github.com/AnySwarm/anyswarm/issues/272). Cluster acceptance and capacity measurements are `not-run` in this checkout. Running the real 2/8 tiers requires the owner's explicit experiment approval. The owner requires local mock Agent API simulation for 32/128/1,024 tiers, and the workload CLI refuses real cluster execution at those tiers. Rendering these manifests allocates no cluster resources.
 
 ## Prerequisites
 

@@ -1,9 +1,9 @@
 # Repository ownership and example extraction
 
 This implementation plan accompanies the repository-cleanup PR. Its audit baseline is
-[`main@207be635`](https://github.com/LuNa-shi/anyswarm/tree/207be6356c16e5fb60c4b3c5b236d7a98383f991).
+[`main@207be635`](https://github.com/AnySwarm/anyswarm/tree/207be6356c16e5fb60c4b3c5b236d7a98383f991).
 This document records the original audit and the migration implemented in
-[#268](https://github.com/LuNa-shi/anyswarm/pull/268). The layout and acceptance
+[#268](https://github.com/AnySwarm/anyswarm/pull/268). The layout and acceptance
 criteria below are preserved with the audit. Read the [current layout and launch
 commands](../../examples/README.md) and [implementation manual](../architecture/INDEX.md)
 for actual behavior. The PR tracks checks and remaining compatibility work.

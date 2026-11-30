@@ -116,7 +116,7 @@ jobs:
       - name: Build and check both locales and installer
         env:
           BASE_PATH: /anyswarm
-          SITE_URL: https://luna-shi.github.io
+          SITE_URL: https://anyswarm.github.io
         run: |
           npm run build
           test -s dist/index.html

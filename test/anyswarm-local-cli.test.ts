@@ -35,7 +35,7 @@ test('the homepage install command reports 404 without executing the response', 
   const directory = await mkdtemp(join(tmpdir(), 'anyswarm-download-404-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const localCommand = command.replace(
-    'https://luna-shi.github.io/anyswarm/install.sh', `http://127.0.0.1:${port}/install.sh`,
+    'https://anyswarm.github.io/anyswarm/install.sh', `http://127.0.0.1:${port}/install.sh`,
   );
   const options = { env: { ...process.env, TMPDIR: directory }, timeout: 5_000 };
   const run = promisify(execFile);
@@ -87,10 +87,10 @@ esac
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.stdout.trim().split('\n'), [
     'install', '--global', '--prefix', prefix, '--ignore-scripts', '--allow-remote=root',
-    'https://github.com/LuNa-shi/anyswarm/releases/latest/download/luna-shi-anyswarm.tgz',
+    'https://github.com/AnySwarm/anyswarm/releases/latest/download/luna-shi-anyswarm.tgz',
     `Installed AnySwarm 0.2.0 at ${prefix}/bin/anyswarm`,
     `Package root: ${modules}`,
-    'Install source: https://github.com/LuNa-shi/anyswarm/releases/latest/download/luna-shi-anyswarm.tgz',
+    'Install source: https://github.com/AnySwarm/anyswarm/releases/latest/download/luna-shi-anyswarm.tgz',
   ]);
   assert.match(result.stderr, /export PATH="\$HOME\/\.local\/bin:\$PATH"/);
 });

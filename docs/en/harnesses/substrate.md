@@ -9,7 +9,7 @@ order: 13
 
 ## Quick run (CLI)
 
-Configure `ANYSWARM_SUBSTRATE_*` environment variables (see [examples/substrate/README.md](https://github.com/LuNa-shi/anyswarm/blob/main/examples/substrate/README.md)), then launch against any project directory:
+Configure `ANYSWARM_SUBSTRATE_*` environment variables (see [examples/substrate/README.md](https://github.com/AnySwarm/anyswarm/blob/main/examples/substrate/README.md)), then launch against any project directory:
 
 ```bash
 cd my-project
@@ -24,7 +24,7 @@ The Substrate module default-exports a standard `Harness` (see [Your First SDK H
 
 ## 1. Generic publication Service (`substrate`)
 
-[examples/substrate/services/substrate.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/substrate/services/substrate.ts) registers a single in-process SQLite Service (`substrate`) with three operations:
+[examples/substrate/services/substrate.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/substrate/services/substrate.ts) registers a single in-process SQLite Service (`substrate`) with three operations:
 
 | Operation | Input | Guarantees |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Because entries are immutable, correcting or extending an earlier finding means 
 
 ## 2. Host control loop
 
-The host uses `createRuntime`, `spawn`, input delivery, events and `stop`/`close`. Import `runInput` from the package root to send one host-owned input to an idle Agent. The helper subscribes before sending and checks its settlement. In [examples/substrate/harness/index.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/substrate/harness/index.ts), `Promise.all` drives every peer concurrently across `maxRounds` turns (2–32), with optional `maxConcurrentInputs` throttling and an `onCycle` hook for host-side correction turns. The following excerpt omits the deadline and error bookkeeping:
+The host uses `createRuntime`, `spawn`, input delivery, events and `stop`/`close`. Import `runInput` from the package root to send one host-owned input to an idle Agent. The helper subscribes before sending and checks its settlement. In [examples/substrate/harness/index.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/substrate/harness/index.ts), `Promise.all` drives every peer concurrently across `maxRounds` turns (2–32), with optional `maxConcurrentInputs` throttling and an `onCycle` hook for host-side correction turns. The following excerpt omits the deadline and error bookkeeping:
 
 ```ts
 // 1. Spawn poolSize (3..8) equal peers and bind their IDs to the substrate Service
@@ -87,12 +87,12 @@ When each peer finishes its rounds, `substrate.retirePeer(peer.agentId)` rejects
 
 ## 3. Running Substrate & inspecting reuse
 
-Use a built checkout or `@luna-shi/anyswarm` installation with a compatible Pi Worker image, running OpenSandbox provider, and configured Responses endpoint. See the [example README](https://github.com/LuNa-shi/anyswarm/blob/main/examples/substrate/README.md) for environment options.
+Use a built checkout or `@luna-shi/anyswarm` installation with a compatible Pi Worker image, running OpenSandbox provider, and configured Responses endpoint. See the [example README](https://github.com/AnySwarm/anyswarm/blob/main/examples/substrate/README.md) for environment options.
 
 ```bash
 export ANYSWARM_SUBSTRATE_RUN=research-01
 # Optional: override the default Worker image (DEFAULT_WORKER_IMAGE)
-# export ANYSWARM_SUBSTRATE_IMAGE='ghcr.io/luna-shi/anyswarm-worker:<tag>'
+# export ANYSWARM_SUBSTRATE_IMAGE='ghcr.io/luna-shi/anyswarm-worker:0.4.0'
 export ANYSWARM_SUBSTRATE_MODEL_URL='https://your-model-endpoint/v1/responses'
 export ANYSWARM_SUBSTRATE_MODEL_TOKEN='your-bearer-token'
 
@@ -103,7 +103,7 @@ runtime_id=RUNTIME_ID_FROM_RESULT
 node dist/examples/substrate/main.js --result "./substrate-runs/$runtime_id" --runtime-id "$runtime_id"
 ```
 
-[collaboration-evidence.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/substrate/harness/collaboration-evidence.ts) audits `substrate_contents`, `substrate_references`, and `substrate_reads` to inspect a cross-peer reuse chain:
+[collaboration-evidence.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/substrate/harness/collaboration-evidence.ts) audits `substrate_contents`, `substrate_references`, and `substrate_reads` to inspect a cross-peer reuse chain:
 
 1. Peer A publishes an artifact that persists after Peer A retires;
 2. Peer B discovers it via `search` and reads it via `visit`;
@@ -116,7 +116,7 @@ The same example CLI selects a separate FATE runner when `config.fate` is presen
 - `private`: each peer has only its own isolated library;
 - `none`: no substrate library.
 
-The FATE publication implementation is [paper-substrate.ts](https://github.com/LuNa-shi/anyswarm/blob/main/benchmarks/fate/paper-substrate.ts). It publishes `{ sub_task, artifact, rationale, refs }`, visits an `addresses` array, and ranks search results using normalized BM25 plus citation weight. Those contracts differ from the generic `content` / `references` store above. Use `swarm service view substrate` in the selected run to inspect the actual schema.
+The FATE publication implementation is [paper-substrate.ts](https://github.com/AnySwarm/anyswarm/blob/main/benchmarks/fate/paper-substrate.ts). It publishes `{ sub_task, artifact, rationale, refs }`, visits an `addresses` array, and ranks search results using normalized BM25 plus citation weight. Those contracts differ from the generic `content` / `references` store above. Use `swarm service view substrate` in the selected run to inspect the actual schema.
 
 Setting `fate.verifiedCompletion: true` requires a `passed` check on the exact proof submitted for early completion. An unfinished reply can trigger another input in the same Session while the work deadline and remaining Service/check allowances permit it. Host checks of the frozen candidate determine correctness; a publication or citation alone does not.
 
@@ -133,7 +133,7 @@ node dist/benchmarks/fate/main.js --fate-run dist/benchmarks/fate/fate-config.js
 
 ## Source files
 
-- Concurrent round driver: [examples/substrate/harness/index.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/substrate/harness/index.ts)
-- SQLite `substrate` Service: [examples/substrate/services/substrate.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/substrate/services/substrate.ts)
-- Cross-peer reuse auditor: [examples/substrate/harness/collaboration-evidence.ts](https://github.com/LuNa-shi/anyswarm/blob/main/examples/substrate/harness/collaboration-evidence.ts)
-- CLI & FATE Lean configs: [examples/substrate/README.md](https://github.com/LuNa-shi/anyswarm/blob/main/examples/substrate/README.md) · [FATE-X #31 run report](https://github.com/LuNa-shi/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-20-scalemas-fatex-verified.md)
+- Concurrent round driver: [examples/substrate/harness/index.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/substrate/harness/index.ts)
+- SQLite `substrate` Service: [examples/substrate/services/substrate.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/substrate/services/substrate.ts)
+- Cross-peer reuse auditor: [examples/substrate/harness/collaboration-evidence.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/substrate/harness/collaboration-evidence.ts)
+- CLI & FATE Lean configs: [examples/substrate/README.md](https://github.com/AnySwarm/anyswarm/blob/main/examples/substrate/README.md) · [FATE-X #31 run report](https://github.com/AnySwarm/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-20-scalemas-fatex-verified.md)

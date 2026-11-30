@@ -15,8 +15,8 @@ After publication, download and verify the pinned v0.4.0 SDK archive in a new di
 
 ```bash
 mkdir -p "$HOME/anyswarm-first-harness" && cd "$HOME/anyswarm-first-harness"
-curl -fLO https://github.com/LuNa-shi/anyswarm/releases/download/v0.4.0/luna-shi-anyswarm-0.4.0.tgz
-curl -fLO https://github.com/LuNa-shi/anyswarm/releases/download/v0.4.0/SHA256SUMS
+curl -fLO https://github.com/AnySwarm/anyswarm/releases/download/v0.4.0/luna-shi-anyswarm-0.4.0.tgz
+curl -fLO https://github.com/AnySwarm/anyswarm/releases/download/v0.4.0/SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
 export ANYSWARM_SDK_ARCHIVE="$PWD/luna-shi-anyswarm-0.4.0.tgz"
 ```

@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as core from '@luna-shi/anyswarm';
+import { PACKAGE_VERSION } from '../src/core/worker-image.js';
 import { rootExports } from './fixtures/public-entry.js';
 
 test('the Core package has one narrow public entry point', async () => {
   assert.deepEqual(Object.keys(core).sort(), rootExports);
-  assert.match(core.DEFAULT_WORKER_IMAGE, /^ghcr\.io\/luna-shi\/anyswarm-worker:\d+\.\d+\.\d+/);
+  const registryOwner = PACKAGE_VERSION === '0.4.0' ? 'luna-shi' : 'anyswarm';
+  const workerImage = `ghcr.io/${registryOwner}/anyswarm-worker:${PACKAGE_VERSION}`;
+  assert.equal(core.DEFAULT_WORKER_IMAGE, workerImage);
+  assert.equal(core.workerImageFor(), `${workerImage}-pi`);
   for (const name of ['services', 'backends/opensandbox', 'backends/pi-opensandbox']) {
     await assert.rejects(import(`@luna-shi/anyswarm/${name}`), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
   }

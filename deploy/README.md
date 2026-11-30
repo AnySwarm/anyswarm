@@ -26,7 +26,8 @@ establishes that a real model completed an application task. See
   agent-side `swarm` command. [`worker/pi-models.json`](worker/pi-models.json) is
   the bundled Pi model catalog.
 - [The release workflow](../.github/workflows/release.yml) builds versioned images
-  at `ghcr.io/luna-shi/anyswarm-worker`, including executor-specific variants.
+  at `ghcr.io/anyswarm/anyswarm-worker`, including executor-specific variants.
+  The already-published v0.4.0 images are at `ghcr.io/luna-shi/anyswarm-worker:0.4.0` and its executor-specific tags.
   Select `ANYSWARM_EXECUTOR`, and override `ANYSWARM_WORKER_IMAGE` only when choosing a
   compatible custom image. Custom executor adapters supply their own image.
 - An explicitly configured custom image is pulled when absent; setup does not

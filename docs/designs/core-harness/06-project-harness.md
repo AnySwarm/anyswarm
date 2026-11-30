@@ -1,10 +1,10 @@
 # 项目 Harness 的共同入口
 
-本页记录随 [#257](https://github.com/LuNa-shi/anyswarm/issues/257) 实施 PR 一起评审的共同入口合同；当前实现见 [Project Harness](../../architecture/23-project-harness.md)，验收状态由原 Issue/PR 跟踪。Core 文件、事件和停止合同以 [#255](https://github.com/LuNa-shi/anyswarm/issues/255) 的最终实现版本为准。仓库的 [Architecture](../../architecture/INDEX.md) 说明已实现的行为。
+本页记录随 [#257](https://github.com/AnySwarm/anyswarm/issues/257) 实施 PR 一起评审的共同入口合同；当前实现见 [Project Harness](../../architecture/23-project-harness.md)，验收状态由原 Issue/PR 跟踪。Core 文件、事件和停止合同以 [#255](https://github.com/AnySwarm/anyswarm/issues/255) 的最终实现版本为准。仓库的 [Architecture](../../architecture/INDEX.md) 说明已实现的行为。
 
 ## #281 作者合同与可恢复的交互
 
-[#281](https://github.com/LuNa-shi/anyswarm/issues/281) 依据 [f36055f2 设计修订](https://github.com/LuNa-shi/anyswarm/tree/f36055f286687e7658b2818e7c065a1d5588f1b2/docs/designs/core-harness) 收敛作者入口。`Harness.run(HarnessContext)` 定义协作，`HarnessSession` 提供一次前台 Run 的控制和观察，Core Runtime 管理其 Agent 资源。SDK、显式前台和 JSONL RPC 使用同一个定义。Session 管理受理、回执核对、提问、观察和最终报告。Harness 继续管理业务、调度、产物核验及自有设施。原类型名以弃用别名兼容。新的终端界面由 [#280](https://github.com/LuNa-shi/anyswarm/issues/280) 在此合同上消费。
+[#281](https://github.com/AnySwarm/anyswarm/issues/281) 依据 [f36055f2 设计修订](https://github.com/AnySwarm/anyswarm/tree/f36055f286687e7658b2818e7c065a1d5588f1b2/docs/designs/core-harness) 收敛作者入口。`Harness.run(HarnessContext)` 定义协作，`HarnessSession` 提供一次前台 Run 的控制和观察，Core Runtime 管理其 Agent 资源。SDK、显式前台和 JSONL RPC 使用同一个定义。Session 管理受理、回执核对、提问、观察和最终报告。Harness 继续管理业务、调度、产物核验及自有设施。原类型名以弃用别名兼容。新的终端界面由 [#280](https://github.com/AnySwarm/anyswarm/issues/280) 在此合同上消费。
 
 - 已接纳 Run 的结束顺序为封闭新工作、结算提问、记录当时的回执和持久报告。迟到物理回执沿原身份核对。Run 保存失败和客户端传输失败各有独立结果。
 - 原生 context disposition 带真实持久条目和消息 ID。实时逐消息增量和查询投影共享身份。已丢弃输入不可由下一轮重新注入。
@@ -48,7 +48,7 @@ Team Git 使用同一树初始化固定提交，以单次提交保存字节和�
 | `stop` | 优先关闭 run/input 接纳并发出停止请求，立即回复实际状态。尚未启动时确认无活动 Run 并退出。已排队的未执行请求获得取消回执，已提交请求保留实际接纳或未知状态。 |
 | `event` 和 `result` | 事件与结果带 Run ID。收尾包括必需导出、资源清理和报告保存。最终结果在正常管道上完成输出后退出。 |
 
-Host 沿用有界 JSONL 行和命令队列。协议记录独占 stdout，诊断写 stderr。请求 ID 与规范化操作参数绑定，同 ID 改参返回冲突。普通命令使用有界队列，状态查询与停止独立于普通输入队列处理，在启动、模型等待和停止期间保持可用。单条无效命令返回 error。EOF、进程信号及管道错误触发有界停止。普通前台运行不监听 RPC EOF。退出码与 [#257 第 5 节](https://github.com/LuNa-shi/anyswarm/issues/257) 一致。
+Host 沿用有界 JSONL 行和命令队列。协议记录独占 stdout，诊断写 stderr。请求 ID 与规范化操作参数绑定，同 ID 改参返回冲突。普通命令使用有界队列，状态查询与停止独立于普通输入队列处理，在启动、模型等待和停止期间保持可用。单条无效命令返回 error。EOF、进程信号及管道错误触发有界停止。普通前台运行不监听 RPC EOF。退出码与 [#257 第 5 节](https://github.com/AnySwarm/anyswarm/issues/257) 一致。
 
 Harness 在异步捕获、设施或 Agent 创建返回后复核停止状态。关闭后到达的创建结果进入清理或记录为 pending。公共结果保留业务结局、结束原因、产物、必需导出与清理回执、报告保存结果，列明 pending 和仍由外部拥有的设施。
 
@@ -66,4 +66,4 @@ Harness 在异步捕获、设施或 Agent 创建返回后复核停止状态。�
 
 ## 验证方式
 
-CLI、RPC、Worker 和安装后的调用路径执行 [#257 的 A1–A12](https://github.com/LuNa-shi/anyswarm/issues/257)。以两组不同的目录内容和 prompt 验证任务确实改变，并在 Sandbox 核对实际 cwd、字节和模式。失败测试覆盖安装前后、等待中与停止后的创建和输入竞态。以同一个候选 tarball 在 checkout 外测试内置、显式 ESM 文件和已安装包入口。五个主要 Harness 各验证一次有界真实模型协作及其产物和收尾，Notes 与 Messages 验证真实 Service 交接。结果记录绑定候选提交、包摘要和 Worker 版本。
+CLI、RPC、Worker 和安装后的调用路径执行 [#257 的 A1–A12](https://github.com/AnySwarm/anyswarm/issues/257)。以两组不同的目录内容和 prompt 验证任务确实改变，并在 Sandbox 核对实际 cwd、字节和模式。失败测试覆盖安装前后、等待中与停止后的创建和输入竞态。以同一个候选 tarball 在 checkout 外测试内置、显式 ESM 文件和已安装包入口。五个主要 Harness 各验证一次有界真实模型协作及其产物和收尾，Notes 与 Messages 验证真实 Service 交接。结果记录绑定候选提交、包摘要和 Worker 版本。

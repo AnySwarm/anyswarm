@@ -13,14 +13,14 @@
 <p>A local-first TypeScript SDK and CLI for running isolated Agents, connecting them to shared Services, and observing checkable multi-agent Runs.</p>
 
 <p>
-  <a href="https://github.com/LuNa-shi/anyswarm/releases"><img alt="Releases" src="https://img.shields.io/github/v/release/LuNa-shi/anyswarm?style=flat-square&color=111318" /></a>
-  <a href="https://github.com/LuNa-shi/anyswarm/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/LuNa-shi/anyswarm/ci.yml?branch=main&style=flat-square&label=CI" /></a>
+  <a href="https://github.com/AnySwarm/anyswarm/releases"><img alt="Releases" src="https://img.shields.io/github/v/release/AnySwarm/anyswarm?style=flat-square&color=111318" /></a>
+  <a href="https://github.com/AnySwarm/anyswarm/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/AnySwarm/anyswarm/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" /></a>
   <img alt="Node >= 22.19" src="https://img.shields.io/badge/node-%3E%3D22.19-16a34a?style=flat-square" />
 </p>
 
 <p>
-  <a href="https://luna-shi.github.io/anyswarm/">Website</a> ·
+  <a href="https://anyswarm.github.io/anyswarm/">Website</a> ·
   <a href="docs/en/quickstart.md">Quickstart</a> ·
   <a href="docs/en/latest.md">Releases and main updates</a> ·
   <a href="docs/en/changelog.md">Changelog</a> ·
@@ -47,7 +47,7 @@ Use Node.js 22.19+ and Git on Linux, with Docker Engine for local OpenSandbox. T
 
 ```sh
 # 1. Install the released CLI
-curl -fsSL https://luna-shi.github.io/anyswarm/install.sh | sh
+curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
 # Apply the installer’s PATH command if needed.
 anyswarm --version
 
@@ -117,14 +117,14 @@ When started inside an SSH session, `anyswarm trace` prints the matching `ssh -N
 
 ## Releases & documentation
 
-- **Releases and main updates**: [What's New](docs/en/latest.md) · [版本与主线更新 (中文)](docs/zh/latest.md) · [GitHub Releases](https://github.com/LuNa-shi/anyswarm/releases)
+- **Releases and main updates**: [What's New](docs/en/latest.md) · [版本与主线更新 (中文)](docs/zh/latest.md) · [GitHub Releases](https://github.com/AnySwarm/anyswarm/releases)
 - **Changelog**: [CHANGELOG.md](CHANGELOG.md) · [Website Changelog](docs/en/changelog.md) · [更新日志 (中文)](docs/zh/changelog.md)
 - **Architecture & research**: [Architecture Manual](docs/architecture/INDEX.md) · [Research Context](docs/PROJECT.md) · [ProgramBench Pastel](benchmarks/programbench-pastel/README.md) · [PutnamBench TaskPool](benchmarks/putnambench-taskpool/README.md)
 
 ## Contributing & developing from source
 
 ```sh
-git clone https://github.com/LuNa-shi/anyswarm.git
+git clone https://github.com/AnySwarm/anyswarm.git
 cd anyswarm
 npm ci --ignore-scripts
 npm run build
