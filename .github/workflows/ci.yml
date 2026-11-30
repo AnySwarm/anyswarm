@@ -82,7 +82,9 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
         run: |
-          find dist/test -type f -name '*.test.js' ! -path 'dist/test/trace-viewer-*.test.js' -print0 | LC_ALL=C sort -z > "$RUNNER_TEMP/core-test-files"
+          find dist/test -regextype posix-extended -type f -name '*.test.js' \
+            ! -regex 'dist/test/trace-viewer-[^/]*\.test\.js' -print0 |
+            LC_ALL=C sort -z > "$RUNNER_TEMP/core-test-files"
           mapfile -d '' -t tests < "$RUNNER_TEMP/core-test-files"
           test "${#tests[@]}" -gt 0
           node --test --test-concurrency=1 --test-shard="$SHARD/3" "${tests[@]}"
