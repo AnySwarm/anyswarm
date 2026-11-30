@@ -40,11 +40,11 @@ This section is generated from executable exports and checked against the source
 | [test-support/taskpool-legacy/services-bridge.ts](../../test-support/taskpool-legacy/services-bridge.ts) | `7bb38b8ef1d8930a89accbf2cdd72695c4c27f5754ab3b85ee43d3f44ada5ebd` |
 | [examples/services/mathlib-search/service.json](../../examples/services/mathlib-search/service.json) | `caecf2c6344e0f2777b7135a3c6a7fccb3f93d618d11430480b800551038bfae` |
 | [src/errors.ts](../../src/errors.ts) | `c2b15623faa55162f9e0474b9810d1c5f1eea6255520cd423b0dad155511dc65` |
-| [src/core/index.ts](../../src/core/index.ts) | `4eda01086937cedf3fd93f48ea31f3d0d11539737cb81ca6dbb9e73b30810fd6` |
+| [src/core/index.ts](../../src/core/index.ts) | `babc3be12b862c89ca8e86aa14ed8185dae42630695dc61fb03a6b6fe70330e3` |
 | [src/core/types.ts](../../src/core/types.ts) | `40541748e91eb4890f32954c0627d6e3ce2d69fc2dc4f5bbafedbb52d7d5c30b` |
 | [src/core/services.ts](../../src/core/services.ts) | `e500ab6a13a880e71e93d315b757b5235f0c958e40d9fa72ad63fea5e1cca29f` |
 | [src/core/service-types.ts](../../src/core/service-types.ts) | `e602451c72d58182266255ac9b0e856541f23b7221a931b7beaaffe486909e37` |
-| [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `b1cedab22cdea18d6297d86e0a46630aaf93ddee6937acffe7ef07addade1ac4` |
+| [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `b3aa982ccdf6669a92ce3a50f596be76ca052ea305eee6950c18dc0214ea06fa` |
 | [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | `bc30bd923a997b294c723f334758444612a2328c4352004eb7e89764b40d81af` |
 | [src/core/backend-config.ts](../../src/core/backend-config.ts) | `be1c5c7db4876f5632f6f855af3e16e8f59c46a5a76b3f27a934508e15cbdf47` |
 | [src/core/sandbox/opensandbox-provider.ts](../../src/core/sandbox/opensandbox-provider.ts) | `eb98901a846c1ce294621d7a173cec46787ba4bf18b4edc65afc5c867e968c37` |
@@ -3721,7 +3721,7 @@ export type BackendInputReceipt = {
     disposition: 'started' | 'queued' | 'handled';
 };
 interface InputSubmission {
-    input: string;
+    input: string | undefined;
     mode: InputMode;
     wakeIfIdle: boolean;
     first: boolean;
@@ -3991,7 +3991,7 @@ export declare function openOpenSandboxBackend(config: ResolvedOpenSandboxBacken
     resume(agentId: string): void;
     snapshotFiles(agentId: string, input: FileSnapshotOptions): Promise<WorkerFileSnapshot>;
     replaceFiles(agentId: string, input: FileReplaceOptions): Promise<WorkerFileReplace>;
-    send(agentId: string, input: string, { mode, inputId, steeringMode, executionEpoch, wakeIfIdle, queryOnly }: {
+    send(agentId: string, input: string | undefined, { mode, inputId, steeringMode, executionEpoch, wakeIfIdle, queryOnly }: {
         mode: InputMode;
         inputId: string;
         steeringMode?: SendOptions['steeringMode'];

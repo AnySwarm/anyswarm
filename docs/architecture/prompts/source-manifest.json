@@ -39,7 +39,7 @@
     },
     {
       "path": "src/core/index.ts",
-      "sha256": "4eda01086937cedf3fd93f48ea31f3d0d11539737cb81ca6dbb9e73b30810fd6"
+      "sha256": "babc3be12b862c89ca8e86aa14ed8185dae42630695dc61fb03a6b6fe70330e3"
     },
     {
       "path": "src/core/bridge.ts",
@@ -51,7 +51,7 @@
     },
     {
       "path": "src/core/sandbox/opensandbox-backend.ts",
-      "sha256": "b1cedab22cdea18d6297d86e0a46630aaf93ddee6937acffe7ef07addade1ac4"
+      "sha256": "b3aa982ccdf6669a92ce3a50f596be76ca052ea305eee6950c18dc0214ea06fa"
     },
     {
       "path": "scripts/opensandbox-agent-worker.ts",
