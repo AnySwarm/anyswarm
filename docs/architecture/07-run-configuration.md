@@ -140,7 +140,7 @@ TaskPool's optional standalone hosts now live under `examples/taskpool/deploy/se
 
 The built-in Trace Viewer (`src/trace-viewer/`) opens an output root containing saved or active Core Runs via `anyswarm trace`. Its loopback HTTP server serves a browser interface and resumable SSE. Current-run control still goes through the foreground Harness. The [Trace Viewer guide](../operations/trace-viewer.md) covers usage and SSH port forwarding.
 
-`npm test` runs the full suite (including the Trace Viewer tests) with the offline `docs:check` pretest. `docs:generate` refreshes prompt/API/storage references and source fingerprints.
+`npm test` runs the full suite (including the Trace Viewer tests) with the offline `docs:check` pretest. The source-checkout command `npm run test:focus -- <test-file-or-glob> ...` resolves explicit `test/**/*.test.ts` files before the build. Missing or unmatched arguments and matches outside `test/` fail before compilation. A valid selection triggers one build, then runs the selected files from `dist/test/` serially and returns the build or test exit status. Run `npm run docs:check` separately for documentation verification. `docs:generate` refreshes prompt/API/storage references and source fingerprints.
 
 ## CI build and verification
 

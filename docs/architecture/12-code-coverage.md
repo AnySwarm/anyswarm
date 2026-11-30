@@ -4,7 +4,7 @@
 
 Runtime baseline: `76aa64dee48052dcf2b861f1fa876eebcbb3b5d6`; review date: 2026-11-28. Runtime, configuration and documentation-tooling files are fingerprinted from the current tree. The baseline identifies the runtime tree used for this integration review; documentation-tooling fingerprints also include changes in the reviewed documentation branch. This is not a claim that every runtime branch was executed or semantically verified.
 
-The declared inventory contains **422 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
+The declared inventory contains **423 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
 
 This is file-level coverage, not a claim of 100% branch verification. A matching hash says the referenced bytes are unchanged. It does not prove that prose is correct, tests passed, a provider launched, or collaboration succeeded. Maintain the narrative and review the whole affected flow before accepting regenerated fingerprints.
 
@@ -96,12 +96,13 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [src/core/sandbox/sandbox-connection.ts](../../src/core/sandbox/sandbox-connection.ts) | Connection precedence, owner-only local key discovery, and adjacent environment loading | [07-run-configuration](07-run-configuration.md), [15-core-runtime](15-core-runtime.md) | `53760efb3365a00f4ec460b66a8c359510414ef18f7f361cc26cbe5f3384a3f7` |
 | [src/core/worker-event-poll.ts](../../src/core/worker-event-poll.ts) | Interruptible bounded polling schedule for a single Worker | [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md), [24-runtime-recovery](24-runtime-recovery.md) | `559479f1789da56b72a198bc940960e525ecc249cf939d1e6a26c51fbf1e1b5d` |
 
-### Delivery and configuration (4)
+### Delivery and configuration (5)
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [.dockerignore](../../.dockerignore) | Build context exclusions for generated outputs, dependency trees and local data. | [07-run-configuration](07-run-configuration.md) | `5592ad2f492c4d0255176e75ff5f8e8ac0460821f95d1a89b0f841f8c98aa8ac` |
 | [scripts/build.ts](../../scripts/build.ts) | Clean TypeScript compilation and staging of runtime and verification assets in dist. | [07-run-configuration](07-run-configuration.md) | `982d73cd066abe4f8d008d4925870624d4c8066e58ee03c919cb4ab6d17cc625` |
+| [scripts/test-focused.ts](../../scripts/test-focused.ts) | Source-checkout command for building and running explicitly selected test files. | [07-run-configuration](07-run-configuration.md) | `616820c0ec48115b18b8e85d58b2cf1e005f8e10fc33839b32ffbf7d9915fc8d` |
 | [tsconfig.json](../../tsconfig.json) | Strict TypeScript and Node ESM compiler configuration for the mirrored dist tree. | [07-run-configuration](07-run-configuration.md) | `27de261d8d02dcfccb58fdafd8dd48bd0d895448d8fe00c9a6f7edbeba0f91ba` |
 | [tsconfig.tests.json](../../tsconfig.tests.json) | TypeScript test emission configuration for the executable test tree. | [07-run-configuration](07-run-configuration.md) | `9927b0d021c575089dd66a4b84056140dd25b9dd24201df5913ee42d8acf8d0f` |
 
@@ -433,7 +434,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [examples/taskpool/deploy/service-hosts/start-service-host.ts](../../examples/taskpool/deploy/service-hosts/start-service-host.ts) | Built-in HTTP service process composition and environment settings | [00-overview](00-overview.md), [07-run-configuration](07-run-configuration.md) | `b2c7a7bd1033957c365b35a3ff0382cbe8b56422eff331dd79e35a3a028e3c82` |
 | [examples/taskpool/project.ts](../../examples/taskpool/project.ts) | TaskPool Mission and Workspace instantiation, fixed discovery files and reports | [23-project-harness](23-project-harness.md) | `a23174e5405d71cccc456f71d9e7c83301193d03b76a730e03c9180025711f98` |
 | [npm-shrinkwrap.json](../../npm-shrinkwrap.json) | Shipped exact dependency resolution for public package and image builds | [00-overview](00-overview.md), [07-run-configuration](07-run-configuration.md), [15-core-runtime](15-core-runtime.md) | `51d00f9be64ba32555486694f1c03c2c739dd5da46ccc74efb134f25bce20196` |
-| [package.json](../../package.json) | Node support, dependency requirements and executable package scripts | [00-overview](00-overview.md), [07-run-configuration](07-run-configuration.md), [15-core-runtime](15-core-runtime.md) | `a128c645d3e13d8e61ac9b51857fa92fada37084afd1c23a61ebdc3d43e7e8b9` |
+| [package.json](../../package.json) | Node support, dependency requirements and executable package scripts | [00-overview](00-overview.md), [07-run-configuration](07-run-configuration.md), [15-core-runtime](15-core-runtime.md) | `4d57ae5cea728294657b544bac1acb62c14f007e4e5b26482555a5fa2bf8aff0` |
 | [scripts/anyswarm-arguments.ts](../../scripts/anyswarm-arguments.ts) | Shared host command syntax and setup wrapper arguments | [07-run-configuration](07-run-configuration.md) | `c8bf3f84d0ddb61a2c37c09e0a743978cb8b5bb3bdf20fef0222e42c5fbb4491` |
 | [scripts/anyswarm-project.ts](../../scripts/anyswarm-project.ts) | Installed project command, stream ownership, signal handling and protocol flush | [17-harness-reporting](17-harness-reporting.md), [23-project-harness](23-project-harness.md) | `ec8771bd808ef0c28af3018971ea3022eb22ace614548ef60ce900ff80d467e2` |
 | [scripts/anyswarm.ts](../../scripts/anyswarm.ts) | Host CLI dispatch, current-project interactive entry, signal handling and exit status | [07-run-configuration](07-run-configuration.md), [24-runtime-recovery](24-runtime-recovery.md) | `199ccae1fa17a090906654bb03884a66f738c04b509ccc01e66c71d9d0ca306f` |

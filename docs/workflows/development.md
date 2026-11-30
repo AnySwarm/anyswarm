@@ -23,8 +23,24 @@ the compiled entry points under `dist/scripts/`. See
 
 - Use `/implement` for one Issue/ticket or `/implement-spec` for a ticket graph. Follow their branch, worktree, integration and review conventions.
 - Use `/tdd` at pre-agreed public seams; for tricky defects use `/diagnosing-bugs`. Repeat tests, fixes and authorized diagnostic probes within Issue scope **without reporting after each iteration**.
-- Run relevant tests, full suite when available, and `git diff --check`. Run `/code-review` with separate **Spec** and **Standards** findings. Use `/pr` for a concise Summary, before/after Evidence and Merge Danger.
+- Use the focused test command during local iteration and run `git diff --check`. For merge candidates, verify the full Core CI result when selected. Use local `npm test` when the Issue requires it, when reproducing a suite-wide failure, or when full CI cannot supply the required result. Run `/code-review` with separate **Spec** and **Standards** findings. Use `/pr` for a concise Summary, before/after Evidence and Merge Danger.
 - If a skill is unavailable, report that limitation and follow the applicable documented engineering requirements without claiming the skill ran.
+
+## Focused local tests
+
+After installing development dependencies, pass one or more source test files
+or quoted globs under `test/`. Select the changed behavior and its affected
+callers. Group related files in a single invocation so they share one build.
+
+```sh
+npm run test:focus -- test/core-input-ledger.test.ts test/core-pi-input.test.ts
+npm run test:focus -- 'test/core-thinking-*.test.ts'
+```
+
+The command rejects missing or unmatched selections and matches outside
+`test/` before building. It then runs the selected compiled files serially.
+Run `npm run docs:check` separately when verifying documentation. `npm test` is
+the full local suite, including the documentation pretest.
 
 ## Repository CI checks
 
