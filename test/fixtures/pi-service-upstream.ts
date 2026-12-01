@@ -29,4 +29,3 @@ export async function createServiceToolsUpstream(t: any, choose: (body: any, cou
 }
 export const serviceToolCompletion = { type: 'message', id: 'answer', role: 'assistant', status: 'completed',
   content: [{ type: 'output_text', text: 'SERVICE_VERIFIED', annotations: [] }] };
-
