@@ -30,7 +30,7 @@ test('host checkpoints verify durable search, visit, citation and reads after co
     models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: 'http://127.0.0.1:1/v1/responses', headers: {} } } },
     isolation: { network: 'api' } });
   runtime = await createRuntime({ ...backend, outputDir: directory, maxAgents: 2, services: substrate.services,
-    profiles: { peer: { image: 'fixture', model: 'default', prompt: 'Fixed peer', writable: true, services: { substrate: ['publish', 'search', 'visit'] } } } });
+    profiles: { peer: { image: 'fixture', model: 'default', addedSystemPrompt: 'Fixed peer', writable: true, services: { substrate: ['publish', 'search', 'visit'] } } } });
   substrate.bindRuntime(runtime.id);
   const publisher = await runtime.spawn({ requestId: 'publisher', profile: 'peer' }); substrate.bindPeer(publisher.id);
   const consumer = await runtime.spawn({ requestId: 'consumer', profile: 'peer' }); substrate.bindPeer(consumer.id);

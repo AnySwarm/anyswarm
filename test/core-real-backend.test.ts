@@ -50,7 +50,7 @@ test('real Pi receives the permitted Service directory and Bash can call its adv
     services.registerService({ manifest, adapter: { invoke: () => null } });
   }
   runtime = await createRuntime({ ...backend, profiles: {
-    worker: { prompt: 'Perform the requested local file operation and return its verified result.', model: 'default', image,
+    worker: { addedSystemPrompt: 'Perform the requested local file operation and return its verified result.', model: 'default', image,
       writable: true, services: { notes: ['get'], task: ['task_list'], context: ['read_materials'] } },
   }, services, maxAgents: 1, outputDir });
   assert.deepEqual(await ownedContainers(runtime.id), []);

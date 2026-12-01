@@ -15,7 +15,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
 const { createRuntime, createHttpJsonAdapter, ServiceRegistry } = await import('@luna-shi/anyswarm');
 hooks.deregister();
 
-const initial = { prompt: 'Initial Worker', model: 'default', image: 'test', writable: true, services: {} };
+const initial = { addedSystemPrompt: 'Initial Worker', model: 'default', image: 'test', writable: true, services: {} };
 
 async function setup(t) {
   transport.reset();
@@ -46,7 +46,7 @@ test('a Runtime registers a copied Profile once and spawns it through the same l
   ]);
   assert.deepEqual(duplicate, first);
   assert.match(first.digest, /^[a-f0-9]{64}$/);
-  profile.prompt = 'mutated caller object';
+  profile.addedSystemPrompt = 'mutated caller object';
   await assert.rejects(runtime.profiles.register(input), { code: 'CONFLICT' });
   await assert.rejects(runtime.profiles.register({ ...input, requestId: 'replace' }), { code: 'CONFLICT' });
   await assert.rejects(runtime.profiles.register({
@@ -59,11 +59,11 @@ test('a Runtime registers a copied Profile once and spawns it through the same l
   assert.equal(observed.type, 'management');
   assert.equal(observed.change.operation, 'profile.register');
   assert.equal(observed.change.sequence, first.sequence);
-  assert.equal((await runtime.profiles.get('orders-checker')).profile.prompt, 'Review delivered orders');
+  assert.equal((await runtime.profiles.get('orders-checker')).profile.addedSystemPrompt, 'Review delivered orders');
   assert.deepEqual((await runtime.profiles.list()).map(entry => entry.id), ['worker', 'orders-checker']);
 
   const checker = await runtime.spawn({ profile: 'orders-checker', requestId: 'checker' });
-  assert.equal(transport.spawns.get(checker.id).profile.prompt, 'Review delivered orders');
+  assert.equal(transport.spawns.get(checker.id).profile.addedSystemPrompt, 'Review delivered orders');
   assert.deepEqual(await runtime.get(worker.id), worker);
 
   const closed = await runtime.close();
@@ -136,7 +136,10 @@ test('service retirement hides the service immediately and reconciles original d
   assert.equal((await runtime.spawn(spawn)).id, checker.id);
 
   release.resolve();
-  assert.deepEqual(await work, { ok: true, result: true });
+  const reply = await work;
+  assert.equal(reply.ok, true);
+  assert.equal(reply.result, true);
+  assert.equal(reply.meta.requestOutcome, 'returned');
   const retired = await runtime.services.retire({ ...request, timeoutMs: 5000 });
   assert.equal(retired.state, 'retired');
   assert.equal(exports, 1);
@@ -225,7 +228,7 @@ test('an unknown HTTP write keeps retirement and close pending until trusted con
     profile: { ...initial, services: { 'check-orders': ['check'] } } });
   const checker = await runtime.spawn({ profile: 'checker', requestId: 'checker' });
   const invocation = await call(checker.id, 'check', {}, 'check-orders');
-  assert.equal(invocation.error.details.request_outcome, 'unknown');
+  assert.equal(invocation.meta.requestOutcome, 'unknown');
   assert.equal(remotePending, true);
   const retirement = await runtime.services.retire({ serviceId: 'check-orders', requestId: 'http-retire' });
   assert.equal(retirement.state, 'retiring');

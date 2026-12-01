@@ -88,7 +88,7 @@ export async function runMockCapacity(options: MockCapacityOptions) {
         operationLimits: { prepare: concurrency, stop: concurrency, transfer: concurrency, queued: tier + 32, waitMs: 60_000 },
         connection: { bindHost: '127.0.0.1', bindPort: callbackPort, publicUrl: `http://192.0.2.1:${callbackPort}` },
         models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: 'http://127.0.0.1:1/v1/responses', headers: {} } } },
-        profiles: { probe: { image: 'mock-api-worker', model: 'default', prompt: 'Simulated API input', writable: true, services: {},
+        profiles: { probe: { image: 'mock-api-worker', model: 'default', addedSystemPrompt: 'Simulated API input', writable: true, services: {},
           collect: { paths: ['proof.txt'], maxBytes: 4096, includeGit: false, required: true } } } });
       const current = runtime;
       const agents: Awaited<ReturnType<typeof current.spawn>>[] = new Array(tier);

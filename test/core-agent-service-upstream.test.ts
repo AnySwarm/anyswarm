@@ -31,7 +31,7 @@ test('both controlled model aliases assemble the real Core gateway without creat
   const upstream = await createAgentControlUpstream({}); t.after(() => upstream.close());
   const outputDir = await mkdtemp(join(tmpdir(), 'agent-service-gate-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));
-  const profile = { prompt: 'Fixed', image: 'unused', writable: false, services: {} };
+  const profile = { addedSystemPrompt: 'Fixed', image: 'unused', writable: false, services: {} };
   const runtime = await createRuntime({
     ...agentControlBackend(upstream, { lifecycleBaseUrl: 'http://127.0.0.1:1/v1' }, { listen: '127.0.0.1' }),
     profiles: { parent: { ...profile, model: 'default' }, child: { ...profile, model: 'child' } },

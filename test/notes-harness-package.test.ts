@@ -129,7 +129,7 @@ for (const old of ['/services','/backends/opensandbox','/backends/pi-opensandbox
 const sandbox={lifecycleBaseUrl:'http://127.0.0.1:1/v1',isolation: { network: 'api' }};
 const settings={sandbox,connection:{advertiseHost:'172.17.0.1'},models:{default:{provider:'kimi_proxy',model:'k3',upstream:{url:${JSON.stringify(upstream.url)},headers:{}}}}};
 assert.equal(getExecutorCapabilities('codex').contextFork,false);
-const runtime=await createRuntime({...settings,sandbox:createSandbox(sandbox),services:new ServiceRegistry(),profiles:{reader:{prompt:'fixed',model:'default',image:'unused',writable:false,services:{}}},maxAgents:2,outputDir:'./preflight'});
+const runtime=await createRuntime({...settings,sandbox:createSandbox(sandbox),services:new ServiceRegistry(),profiles:{reader:{addedSystemPrompt:'fixed',model:'default',image:'unused',writable:false,services:{}}},maxAgents:2,outputDir:'./preflight'});
 const closed=await runtime.close(); assert.equal(closed.cleanup,'complete'); assert.deepEqual(closed.agents,[]);
 const controller=new AbortController(); controller.abort();
 const report=await runNotesHarness({...settings,image:'unused',outputDir:'./cancelled'},controller.signal);
@@ -168,7 +168,7 @@ const supportsFork: boolean = getExecutorCapabilities('codex').contextFork;
 const runtime: Runtime = await createRuntime({ sandbox: createSandbox(config),
   models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: 'http://127.0.0.1/v1/responses', headers: {} } } },
   connection: { advertiseHost: '172.17.0.1' },
-  profiles: { reader: { prompt: 'Read', model: 'default', image: 'image', writable: false, services: {} } },
+  profiles: { reader: { addedSystemPrompt: 'Read', model: 'default', image: 'image', writable: false, services: {} } },
   services: registry, maxAgents: 2, outputDir: './output' });
 const unsubscribe = runtime.onEvent((event: RuntimeEvent) => void event.type);
 const agent = await runtime.spawn({ requestId: 'spawn', profile: 'reader' });

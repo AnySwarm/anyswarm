@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { Ajv } from 'ajv';
+import type { ServiceReply } from '../core/service-types.js';
 import { requestHttp } from '../protocol/http-request.js';
 const CORE_AGENT_OPERATIONS = ['spawn', 'get', 'send', 'stop', 'access_get', 'grant', 'revoke'];
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
@@ -165,7 +166,7 @@ function safeEndpoint(value: any) {
   } catch { return '[invalid endpoint]'; }
 }
 
-async function request(url: any, { method = 'GET', token = null, body = undefined, timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS }: any = {}) {
+async function request(url: any, { method = 'GET', token = null, body = undefined, timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS, fullReply = false }: any = {}) {
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > MAX_REQUEST_TIMEOUT_MS) throw new Error(`timeout-ms must be between 1 and ${MAX_REQUEST_TIMEOUT_MS}`);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new Error('CLI request timed out')), timeoutMs);
@@ -177,6 +178,7 @@ async function request(url: any, { method = 'GET', token = null, body = undefine
     const text = response.text;
     let parsed: Record<string, any> = {};
     try { parsed = text ? JSON.parse(text) : {}; } catch { parsed = { raw: text }; }
+    if (fullReply && (parsed.ok === true && Object.hasOwn(parsed, 'result') || parsed.ok === false && parsed.error)) return parsed;
     if (!response.ok || parsed.ok === false) {
       const error = parsed.error ?? {};
       const failure: any = new Error(error.message ?? `HTTP ${response.status}`);
@@ -187,7 +189,7 @@ async function request(url: any, { method = 'GET', token = null, body = undefine
       if (error.request_id !== undefined) failure.request_id = error.request_id;
       throw failure;
     }
-    return parsed.result ?? parsed;
+    return Object.hasOwn(parsed, 'result') ? parsed.result : parsed;
   } catch (error: any) {
     if (error?.name === 'AbortError' || controller.signal.aborted) {
       const timeoutError: any = new Error(`service request timed out after ${timeoutMs}ms`);
@@ -218,9 +220,9 @@ export function createSwarmCli(commands?: SwarmCommands) {
   }
 
   function usage(scope: any = 'top', commandName: any = null) {
-    if (scope === 'top') return `Usage: swarm <service> <command> [options]\n\nServices:\n  service list|view <id>     Discover configured service manifests\n  service invoke <id> <op>  Call a registered operation by its exact ID\n  agent spawn|get|send|stop     Core direct-child control when granted\n${commands ? commands.overview + '\n' : ''}  <configured service> <manifest operation>\n\nOptions:\n  --json                     Pretty-print a JSON result\n  --input <file>             Read JSON input from a file\n  --stdin                    Read JSON input from stdin\n  --request-id <id>          Stable identity for a write; reuse after an unknown response\n  --help                     Show this help\n\nAgents use their protected Bridge binding; caller flags cannot authorize another identity.\nOperator service endpoints use ANYSWARM_<SERVICE>_SERVICE_URL,\nANYSWARM_SERVICE_ENDPOINTS, and optional service tokens. Requests are non-interactive JSON.`;
+    if (scope === 'top') return `Usage: swarm <service> <command> [options]\n\nServices:\n  service list|view <id>     Discover configured service manifests\n  service invoke <id> <op>  Call a registered operation by its exact ID\n  agent spawn|get|send|stop     Core direct-child control when granted\n${commands ? commands.overview + '\n' : ''}  <configured service> <manifest operation>\n\nOptions:\n  --json                     Pretty-print a JSON result\n  --input <file>             Read JSON input from a file\n  --stdin                    Read JSON input from stdin\n  --request-id <id>          Logical operation identity for tracing and Service-specific recovery\n  --help                     Show this help\n\nAgents use their protected Bridge binding; caller flags cannot authorize another identity.\nOperator service endpoints use ANYSWARM_<SERVICE>_SERVICE_URL,\nANYSWARM_SERVICE_ENDPOINTS, and optional service tokens. Requests are non-interactive JSON.`;
     if (scope === 'service') return 'Usage: swarm service list|view <service-id> [--json]\n\nLists configured service manifests or shows one manifest through the Agent Bridge. No network is required for --help.';
-    if (commandName && commandHelp(scope, commandName)) return `Usage: swarm ${scope} ${commandName} [options]\n\n${commandHelp(scope, commandName)}\n\nCommon options:\n  --input <file>             Read a JSON request body\n  --stdin                    Read a JSON request body from stdin\n  --json                     Pretty-print the JSON result\n  --request-id <id>        Stable request ID; reuse the same ID and payload after unknown response\n  --timeout-ms <milliseconds>Bound the HTTP request (default ${operationTimeoutMs(operationForCommand(scope, commandName) ?? commandName)})\n  --help                     Show this command help`;
+    if (commandName && commandHelp(scope, commandName)) return `Usage: swarm ${scope} ${commandName} [options]\n\n${commandHelp(scope, commandName)}\n\nCommon options:\n  --input <file>             Read a JSON request body\n  --stdin                    Read a JSON request body from stdin\n  --json                     Pretty-print the JSON result\n  --request-id <id>        Logical operation identity for tracing and Service-specific recovery\n  --timeout-ms <milliseconds>Bound the HTTP request (default ${operationTimeoutMs(operationForCommand(scope, commandName) ?? commandName)})\n  --help                     Show this command help`;
     const details = commands?.groupHelp(scope);
     return `Usage: swarm ${scope} <command> [options]${details ? '\n\n' + details : ''}\n\nUse --input file or --stdin for a complete JSON payload.\nAgent identity always comes from the protected Bridge binding.\nUse "swarm ${scope} <command> --help" for command-specific parameters.`;
   }
@@ -271,17 +273,21 @@ export function createSwarmCli(commands?: SwarmCommands) {
     return { services: result };
   }
 
-  async function bridgeCall(operation: string, payload: unknown, options: any = {}, serviceId?: string, capabilityTimeoutMs?: number) {
+  async function bridgeCall(operation: string, payload: unknown, options: any = {}, serviceId?: string, capabilityTimeoutMs?: number, fullReply = false) {
     const token = process.env.ANYSWARM_BRIDGE_TOKEN;
     if (!token) throw new Error('ANYSWARM_BRIDGE_TOKEN is required for Agent operations');
     const requestId = options['request-id'] ?? `cli:${commands?.requestLabel(operation) ?? operation}:${randomUUID()}`;
     try { return await request(`${process.env.ANYSWARM_BRIDGE_URL!.replace(/\/$/, '')}/call`, {
-      method: 'POST', token, timeoutMs: options['timeout-ms'] === undefined && capabilityTimeoutMs !== undefined ? capabilityTimeoutMs + 1000 : operationTimeoutMs(operation, options['timeout-ms']),
+      method: 'POST', token, fullReply, timeoutMs: options['timeout-ms'] === undefined && capabilityTimeoutMs !== undefined ? capabilityTimeoutMs + 1000 : operationTimeoutMs(operation, options['timeout-ms']),
       body: { operation, service_id: serviceId, operation_id: requestId, payload },
     }); } catch (error: any) {
       if (requestId && (error.code === 'SERVICE_TIMEOUT' || !error.code || /^(ECONN|EPIPE|ENET|EHOST|EAI_)/.test(error.code))) {
+        const recovery = serviceId === 'agent' && ['spawn', 'send', 'stop'].includes(operation)
+          ? 'Reconcile the original built-in operation using its existing request ID and unchanged input.'
+          : 'Keep this ID and use any outcome check provided by the Service.';
         error.details = { ...error.details, request_id: requestId, operation, request_outcome: 'unknown',
-          notice: `The outcome of request ${requestId} is unknown. Query or retry the same request. Resume the original request only with the same ID and parameters; use a new request for changed parameters.` };
+          notice: `The outcome of request ${requestId} is unknown. ${recovery}` };
+        if (fullReply) return { ok: false, error: { code: error.code ?? 'SERVICE_UNAVAILABLE', message: 'Bridge response was not received', details: error.details } };
       }
       throw error;
     }
@@ -378,7 +384,9 @@ export function createSwarmCli(commands?: SwarmCommands) {
     }
     // The v2 manifest validates target fields; the Bridge determines the caller from its credential.
     if (options['actor-ref'] !== undefined) throw new Error('Agent identity comes from the protected Bridge; identity overrides are not allowed');
-    return writeResult(await bridgeCall(operation, input, options, service, capability.timeout_ms), options, stdout);
+    const reply: ServiceReply = await bridgeCall(operation, input, options, service, capability.timeout_ms, true);
+    stdout.write(`${JSON.stringify(reply, null, options.json ? 2 : 0)}\n`);
+    return reply.ok ? 0 : 1;
   }
 
   async function runSwarmCli(argv: any = process.argv.slice(2), { stdout = process.stdout }: any = {}) {

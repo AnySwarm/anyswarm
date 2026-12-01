@@ -3,7 +3,8 @@ import type { ModelConfig, RuntimeConnectionOptions, Sandbox, SteeringMode } fro
 import type { ExecutorSelection } from './executor-adapter.js';
 import type { FilePolicy } from './file-policy.js';
 import type { ServiceRegistration, ServiceRegistry } from './services.js';
-import type { ServiceManifest } from './service-types.js';
+import type { ServiceStorage, ServiceResources } from './service-lifecycle-types.js';
+import type { JsonValue, ServiceDefinition, ServiceToolMode, ServiceManifest } from './service-types.js';
 
 import type { AgentSessionConfig, ContextInput, ContextInputReceipt, ContextSendOptions, RuntimeHooks, RuntimeSession, SessionEvent } from './session-types.js';
 export {};
@@ -11,11 +12,14 @@ export {};
 export interface Profile {
   session?: AgentSessionConfig;
   /** Optional Harness instructions added to the standard startup prompt. */
-  prompt?: string;
+  addedSystemPrompt?: string;
+  /** Local backend tools. Omitted uses backend defaults, [] disables local tools. */
+  tools?: readonly string[];
+  serviceToolMode?: 'direct' | 'code' | 'cli';
   model: string;
   image: string;
   writable: boolean;
-  services: Readonly<Record<string, readonly string[]>>;
+  services?: Readonly<Record<string, readonly string[]>>;
   spawnProfiles?: readonly string[];
   allowContextFork?: boolean;
   env?: Readonly<Record<string, string>>;
@@ -298,7 +302,7 @@ export interface ProfileDefinition {
   readonly profile: Profile;
 }
 
-export interface RuntimeServiceRegistration {
+export interface LegacyRuntimeServiceRegistration {
   readonly actorId?: string;
   readonly requestId: string;
   readonly registration: ServiceRegistration;
@@ -306,6 +310,14 @@ export interface RuntimeServiceRegistration {
   readonly implementationId: string;
   readonly ownership: 'run' | 'external';
 }
+
+export type RuntimeServiceRegistration = LegacyRuntimeServiceRegistration | {
+  readonly name: string;
+  readonly service: ServiceDefinition;
+  readonly toolMode?: ServiceToolMode;
+  readonly requestId: string;
+  readonly actorId?: string;
+};
 
 export interface ServiceRetirement {
   readonly actorId?: string;
@@ -319,10 +331,16 @@ export interface RuntimeServiceDefinition {
   readonly id: string;
   readonly manifest: ServiceManifest;
   readonly sequence: number;
-  readonly state: 'ready' | 'retiring' | 'retired';
+  readonly state: 'registered' | 'starting' | 'ready' | 'stopping' | 'stopped' | 'retiring' | 'retired' | 'blocked';
+  readonly instanceId?: string;
+  readonly resource?: JsonValue;
+  readonly storage?: ServiceStorage;
+  readonly resources?: ServiceResources;
+  readonly health?: JsonValue;
+  readonly observationError?: ErrorInfo;
   readonly deploymentRef?: string;
   readonly implementationId?: string;
-  readonly ownership?: RuntimeServiceRegistration['ownership'];
+  readonly ownership?: LegacyRuntimeServiceRegistration['ownership'] | 'managed' | 'attached';
   readonly error?: ErrorInfo;
 }
 
@@ -366,7 +384,7 @@ export type RuntimeManagementChange = {
   readonly requestId: string;
 } & (
   | { readonly operation: 'profile.register'; readonly definition: ProfileDefinition }
-  | { readonly operation: 'service.register' | 'service.retire'; readonly definition: RuntimeServiceDefinition }
+  | { readonly operation: 'service.register' | 'service.retire' | 'service.start' | 'service.stop' | 'service.restart' | 'service.health'; readonly definition: RuntimeServiceDefinition }
   | { readonly operation: 'access.grant' | 'access.revoke'; readonly access: AgentAccess; readonly serviceId: string; readonly operations: readonly string[] }
 );
 
@@ -405,6 +423,10 @@ export interface Runtime {
     register(input: RuntimeServiceRegistration): Promise<RuntimeServiceDefinition>;
     get(id: string): RuntimeServiceDefinition | null;
     list(): readonly RuntimeServiceDefinition[];
+    start(input: ServiceRetirement): Promise<RuntimeServiceDefinition>;
+    stop(input: ServiceRetirement): Promise<RuntimeServiceDefinition>;
+    restart(input: ServiceRetirement): Promise<RuntimeServiceDefinition>;
+    health(serviceId: string): Promise<JsonValue>;
     retire(input: ServiceRetirement): Promise<RuntimeServiceDefinition>;
   };
   readonly management: { get(): RuntimeManagementSnapshot };

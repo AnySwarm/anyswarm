@@ -23,11 +23,11 @@ const firstHarness = {
       profiles: {
         publisher: {
           model: config.model, image: config.image, writable: false, services: { handoff: ['publish'] },
-          prompt: 'Read release-data.txt. Publish its reference and one short question asking the user for a release channel. Run swarm service invoke handoff publish --help for arguments. Use the workspace for reading files.',
+          addedSystemPrompt: 'Read release-data.txt. Publish its reference and one short question asking the user for a release channel. Run swarm service invoke handoff publish --help for arguments. Use the workspace for reading files.',
         },
         writer: {
           model: config.model, image: config.image, services: { handoff: ['take'] }, writable: true,
-          prompt: 'Run swarm service invoke handoff take using the exact Bash command supplied in your task. Use the bash tool in your writable workspace. The command reads the reference from the Service and writes delivery.txt with two newline-terminated lines.',
+          addedSystemPrompt: 'Run swarm service invoke handoff take using the exact Bash command supplied in your task. Use the bash tool in your writable workspace. The command reads the reference from the Service and writes delivery.txt with two newline-terminated lines.',
         },
       },
     });
@@ -71,7 +71,7 @@ const firstHarness = {
       });
       writerId = writer.id;
       await runInput(runtime, writer.id, `The user chose channel ${channel}. Run the following exact command with the bash tool in your workspace:
-swarm service invoke handoff take --request-id take-release | node -e 'const { reference } = JSON.parse(require("node:fs").readFileSync(0, "utf8")); console.log("reference=" + reference); console.log("channel=${channel}");' > delivery.txt
+swarm service invoke handoff take --request-id take-release | node -e 'const { reference } = JSON.parse(require("node:fs").readFileSync(0, "utf8")).result; console.log("reference=" + reference); console.log("channel=${channel}");' > delivery.txt
 Finish when the command succeeds.`, { ...turn, requestId: 'writer-turn' });
       if (handoff.evidence().read?.reader !== writer.id) throw Object.assign(new Error(), { code: 'HANDOFF_NOT_READ' });
 

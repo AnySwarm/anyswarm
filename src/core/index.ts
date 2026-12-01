@@ -71,6 +71,8 @@ export { EXECUTOR_ADAPTER_PROTOCOL } from './executor-adapter.js';
 export type { BuiltinExecutorSelection, ExecutorAdapter, ExecutorSelection } from './executor-adapter.js';
 export { DEFAULT_WORKER_IMAGE, workerImageFor } from './worker-image.js';
 export { ServiceRegistry, inProcessService, httpService, createInProcessAdapter, createHttpJsonAdapter, createServiceReplyAdapter } from './services.js';
+export { mcpService } from './mcp-service.js';
+export type { McpServiceOptions } from './mcp-service.js';
 export type { ServiceStateMetadata, ServiceStatePresentation } from './service-observation-types.js';
 export type { ServiceLifecycle, ServiceLifecycleContext, ServiceStorage, ServiceResources } from './service-lifecycle-types.js';
 export type { ExecutorCapabilities, ExecutorKind, ModelConfig, RuntimeConnectionOptions, Sandbox, SandboxConfig, SandboxProviderConfig, SteeringMode } from './backend-config.js';
@@ -256,8 +258,12 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
   let config: ReturnType<typeof claimOpenSandboxBackend>;
   let localWorker: LocalWorker | undefined;
   function validateProfileExecution(profile: Profile) {
-    if (profile.session?.tools?.length && config.models[profile.model]?.capabilities?.tools === false) throw new TypeError('Model does not support configured tools');
+    if (profile.tools?.length && config.models[profile.model]?.capabilities?.tools === false) throw new TypeError('Model does not support configured tools');
     if (profile.session && !config.driver.capabilities.session) throw new TypeError('Executor does not support session configuration');
+    if (config.driver.kind === 'codex' && profile.tools !== undefined) throw new TypeError('Codex does not support Profile.tools control');
+    const modes = Object.keys(profile.services ?? {}).filter(id => profile.services![id].length).map(id => profile.serviceToolMode ?? (registrations.get(id) as ServiceRegistration & { toolMode?: 'direct' | 'code' | 'cli' })?.toolMode ?? 'direct');
+    if (config.driver.kind === 'codex' && modes.some(mode => mode !== 'cli')) throw new TypeError('Codex Service tools require explicit serviceToolMode: cli; direct/code are unsupported');
+    if (modes.includes('cli') && config.driver.kind === 'pi' && profile.tools !== undefined && !profile.tools.includes('bash')) throw new TypeError('Service CLI mode requires bash in Profile.tools');
     config.driver.assertEnvironment?.(profile.env);
     if (profile.allowContextFork && !config.driver.capabilities.contextFork) throw new TypeError('Backend does not support Profile Context Fork authority');
   }
@@ -398,8 +404,12 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
   let callbackOwner: { close(): Promise<void> } | undefined;
   let bridge: any, modelAccess: any;
   let backend!: Awaited<ReturnType<typeof openOpenSandboxBackend>>;
+  const handlers = new Set<{ handler: Parameters<Runtime['onEvent']>[0]; active: number; dropped: number }>();
+  const notifications: { event: RuntimeEvent; seq?: number }[] = [];
+  const workerProbes = new Map<string, () => void>();
+  let notifying = false;
   const management = createRuntimeManagement({
-    profiles, registrations,
+    profiles, registrations, runtimeId, runDirectory: outputDir,
     validateProfile(id, profile) {
       const snapshot = snapshotProfiles({ [id]: freezeProfileWorker(profile, config, localWorker) }, config.models, registrations, profiles).get(id)!;
       validateProfileExecution(snapshot);
@@ -486,6 +496,11 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
       }),
       onOwned: (owner: any) => { bridge = owner; } });
     assertAssembling();
+    if (!recovery) {
+      await management.prepareAll();
+      snapshotProfiles(Object.fromEntries(profiles), config.models, registrations);
+    }
+    assertAssembling();
     backend = await openOpenSandboxBackend(config, { runtimeId, outputDir, bridge, modelAccess,
       registerPrivateValues: redactor.add, ...(ledger ? { durability: { ledger, retainForMs, renewConcurrency: limits.renew } } : {}) });
     await saveSummary('open');
@@ -495,7 +510,9 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
   ]);
   const rollbackAssembly = async () => {
     const failure = await assembly.then(() => undefined, (error: any) => errorInfo(error));
-    await Promise.all([closeEndpoints(), closeEndpoint('backend', backend)]);
+    await closeEndpoints();
+    await management.retireAll(30_000);
+    await closeEndpoint('backend', backend);
     ledger?.close();
     const pending = pendingEndpoints();
     const errors = pending.flatMap((item: any) => item.error ? [item.error] : []);
@@ -534,10 +551,6 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     });
   }
 
-  const handlers = new Set<{ handler: Parameters<Runtime['onEvent']>[0]; active: number; dropped: number }>();
-  const notifications: { event: RuntimeEvent; seq?: number }[] = [];
-  const workerProbes = new Map<string, () => void>();
-  let notifying = false;
   const spawnRequests = new Map<any, any>();
   const inputRequests = createInputLedger<InputRequest>(runtimeId);
   const boundedFiles = {
@@ -852,7 +865,6 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     catch (error) { throw problem('INVALID_CONTRACT', (error as Error).message, 'spawn', undefined, requestId); }
     if (parameters.forkFrom !== undefined && !config.driver.capabilities.contextFork) throw problem('NOT_ALLOWED', 'Backend does not support Context Fork', 'spawn', undefined, requestId);
     if (caller !== 'host' && parameters.workspace) throw problem('NOT_ALLOWED', 'Only the host can select workspace mounts', 'spawn', undefined, requestId);
-    if (parameters.session?.tools?.length && config.models[profiles.get(parameters.profile)!.model]?.capabilities?.tools === false) throw problem('INVALID_CONTRACT', 'Model does not support configured tools', 'spawn', undefined, requestId);
     if (parameters.session && !config.driver.capabilities.session) throw problem('OPERATION_UNSUPPORTED', 'Executor does not support session configuration', 'spawn', undefined, requestId);
     const { files, ...selection } = parameters;
     const fingerprint = createHash('sha256').update(JSON.stringify([Object.entries(selection).sort(), fileDigest])).digest('hex');
@@ -875,7 +887,7 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
       }
       const definition = profiles.get(parameters.profile)!;
       const profile = parameters.session ? { ...definition, session: parameters.session } : definition;
-      if ([...Object.keys(profile.services), ...Object.keys(parameters.bindings ?? {})].some(id => !registrations.has(id))) {
+      if ([...Object.keys(profile.services ?? {}), ...Object.keys(parameters.bindings ?? {})].some(id => !registrations.has(id))) {
         throw problem('NOT_ALLOWED', 'Profile requires an unavailable Service', 'spawn', undefined, requestId);
       }
       const info: AgentInfo = { id: randomUUID(), profile: parameters.profile, status: 'starting',
@@ -893,7 +905,7 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
       };
       fileControls.register(agent, { writable: parameters.writable ?? agent.profile.writable, shared: !!parameters.workspace });
       request = { fingerprint, agent };
-      management.initAccess(info.id, profile.services, parameters.bindings);
+      management.initAccess(info.id, profile.services ?? {}, parameters.bindings);
       agents.set(info.id, agent);
       spawnRequests.set(requestKey, request);
       records.record('spawn', { state: 'registered', agentId: info.id, parentId: info.parentId, profile: info.profile, profileDigest: management.profileDigest(info.profile),
@@ -1378,9 +1390,9 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     closing = ledger!.run.state === 'closing';
     const managementState = ledger!.run.privateState.management as ReturnType<typeof management.checkpoint> | undefined;
     if (managementState) blockedServices = await management.restore(managementState, async definition => {
-      try { return closing ? undefined : await recovery?.restoreService?.(definition); }
+      try { return await recovery?.restoreService?.(definition); }
       catch { return undefined; }
-    });
+    }, closing);
     if (blockedServices.length) records.record('runtime', { state: 'authority-blocked', serviceIds: blockedServices });
     const resumed: { agent: RuntimeAgent; row: AllocationRecord }[] = [];
     const pending: { agent: RuntimeAgent; row: AllocationRecord }[] = [];
@@ -1397,7 +1409,7 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
         nativeExecuting: publicState.nativeExecuting === true, executionStopped: row.stopConfirmed, executionEpoch: Number(publicState.executionEpoch ?? 0),
         eventSequence: row.afterSequence, interruptRequests: new Map(), collect: publicState.collect as CollectionSpec | undefined,
         collectable: publicState.collectable === true || (publicState.collectable === undefined && row.stopConfirmed && Boolean(row.workerInstanceId)), sessionArchive: row.archive, artifacts: row.artifacts } as RuntimeAgent;
-      management.initAccess(info.id, profile.services, row.privateState?.bindings as Record<string, string> | undefined);
+      management.initAccess(info.id, profile.services ?? {}, row.privateState?.bindings as Record<string, string> | undefined);
       agents.set(info.id, agent);
       fileControls.register(agent, { writable: publicState.writable === true, shared: false });
       const request = { fingerprint: row.parameterFingerprint, agent, result: Promise.resolve(info) };

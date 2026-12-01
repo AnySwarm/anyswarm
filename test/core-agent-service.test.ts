@@ -14,7 +14,7 @@ const { createRuntime } = await import('@luna-shi/anyswarm'); hooks.deregister()
 async function setup(t, options = {}) {
   transport.reset();
   const outputDir = await mkdtemp(join(tmpdir(), 'agent-service-'));
-  const base = { prompt: 'fixed', model: 'default', image: 'test', writable: true, services: {} };
+  const base = { addedSystemPrompt: 'fixed', model: 'default', image: 'test', writable: true, services: {} };
   const runtime = await createRuntime({ sandbox: {}, profiles: {
     parent: { ...base, services: { agent: ['spawn', 'get', 'send', 'stop'] }, spawnProfiles: ['child'] }, child: base,
   }, services: new ServiceRegistry(), maxAgents: 8, ...options, outputDir });
@@ -207,7 +207,7 @@ test('child creation finishing after a parent fatal error cannot send its late i
 });
 
 test('a read-only control grant does not authorize spawn, send or stop', async t => {
-  const profile = { prompt: 'fixed', model: 'default', image: 'test', writable: true, services: {} };
+  const profile = { addedSystemPrompt: 'fixed', model: 'default', image: 'test', writable: true, services: {} };
   const { runtime, parent, call } = await setup(t, { profiles: { parent: { ...profile, services: { agent: ['get'] }, spawnProfiles: ['child'] }, child: profile } });
   const child = await runtime.spawn({ profile: 'child', parentId: parent.id, requestId: 'host-child' });
   assert.equal((await call('get', { agent_id: child.id })).result.id, child.id);
@@ -223,7 +223,7 @@ test('the public registry cannot override the reserved built-in identity', () =>
 });
 
 test('child Profile collection returns actual saved artifact paths through stop and get', async t => {
-  const profile = { prompt: 'fixed', model: 'default', image: 'test', writable: true, services: {} };
+  const profile = { addedSystemPrompt: 'fixed', model: 'default', image: 'test', writable: true, services: {} };
   const { call } = await setup(t, { profiles: {
     parent: { ...profile, services: { agent: ['spawn', 'stop', 'get'] }, spawnProfiles: ['child'] },
     child: { ...profile, collect: { paths: ['.'], includeGit: false, maxBytes: 1024, required: true } },
@@ -326,7 +326,7 @@ test('Agent context fork requires the caller Profile permission and uses its own
   const { runtime, parent, call } = await setup(t);
   assert.equal((await call('spawn', { profile: 'child', fork: true }, 'denied-fork')).error.code, 'NOT_ALLOWED');
   assert.equal(transport.spawns.size, 1);
-  const base = { prompt: 'fixed', model: 'default', image: 'test', writable: true, services: {} };
+  const base = { addedSystemPrompt: 'fixed', model: 'default', image: 'test', writable: true, services: {} };
   const allowed = await setup(t, { profiles: {
     parent: { ...base, services: { agent: ['spawn'] }, spawnProfiles: ['child'], allowContextFork: true }, child: base,
   } });

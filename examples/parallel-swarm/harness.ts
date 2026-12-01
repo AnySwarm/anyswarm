@@ -34,9 +34,9 @@ const parallelSwarm = {
         upstream: { url, headers: token ? { authorization: `Bearer ${token}` } : {} },
       } },
       profiles: {
-        researcher: { prompt: researcherPrompt, model: 'default', image, writable: false,
+        researcher: { addedSystemPrompt: researcherPrompt, model: 'default', image, writable: false,
           services: { board: ['publish', 'search'] } },
-        synthesizer: { prompt: synthesizerPrompt, model: 'default', image, writable: true,
+        synthesizer: { addedSystemPrompt: synthesizerPrompt, model: 'default', image, writable: true,
           services: { board: ['search'] },
           collect: { paths: ['report.md'], includeGit: false, maxBytes: 1_048_576, required: true } },
       },

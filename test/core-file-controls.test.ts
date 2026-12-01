@@ -21,7 +21,7 @@ async function openHarness(t, hooks) {
     modelGateway: { host: '127.0.0.1', advertiseHost: '192.0.2.1' },
     models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: 'http://127.0.0.1:1/v1/responses', headers: {} } } },
     isolation: { network: 'api' },
-  }), profiles: { worker: { image: 'fixture-image', model: 'default', prompt: 'fixture', writable: false, services: {} } },
+  }), profiles: { worker: { image: 'fixture-image', model: 'default', addedSystemPrompt: 'fixture', writable: false, services: {} } },
   services: new ServiceRegistry(), maxAgents: 1, outputDir });
   provider.allowDeletion();
   return { runtime, provider, async cleanup() {

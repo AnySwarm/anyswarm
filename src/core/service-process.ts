@@ -1,0 +1,105 @@
+import { spawn, type ChildProcess } from 'node:child_process';
+import { readFile, access } from 'node:fs/promises';
+import { isAbsolute } from 'node:path';
+import type { JsonValue } from './service-types.js';
+import type { ServiceLifecycle, ServiceLifecycleContext, ServiceStorage } from './service-lifecycle-types.js';
+
+export interface ManagedProcessOptions {
+  readonly implementationId: string;
+  readonly command: string;
+  readonly args?: readonly string[];
+  readonly cwd?: string;
+  readonly env?: Readonly<Record<string, string>>;
+  readonly storage?: ServiceStorage;
+  readonly ready: (context: ServiceLifecycleContext) => Promise<boolean>;
+  readonly health?: (context: ServiceLifecycleContext) => Promise<JsonValue>;
+}
+
+export type ProcessIdentity = { pid: number; startTime: string; bootId: string };
+
+export async function processIdentity(pid: number): Promise<ProcessIdentity | undefined> {
+  try {
+    const [stat, bootId] = await Promise.all([
+      readFile(`/proc/${pid}/stat`, 'utf8'), readFile('/proc/sys/kernel/random/boot_id', 'utf8'),
+    ]);
+    const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+    if (fields[0] === 'Z') return undefined;
+    return { pid, startTime: fields[19], bootId: bootId.trim() };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
+
+function resourceIdentity(context: ServiceLifecycleContext): ProcessIdentity | undefined {
+  const resource = context.resource;
+  if (!resource || typeof resource !== 'object' || Array.isArray(resource)) return undefined;
+  if (typeof resource.pid !== 'number' || typeof resource.startTime !== 'string' || typeof resource.bootId !== 'string') return undefined;
+  return resource as ProcessIdentity;
+}
+
+/** Linux same-host process ownership with argv execution and PID reuse protection. */
+export function managedProcessLifecycle(options: ManagedProcessOptions): ServiceLifecycle {
+  let child: ChildProcess | undefined;
+  return {
+    ownership: 'managed', implementationId: options.implementationId,
+    storage: options.storage,
+    validate(resources) {
+      if (process.platform !== 'linux') throw new Error('Managed process identity requires Linux /proc');
+      if (!isAbsolute(options.command) || !options.implementationId) throw new Error('Managed process requires an absolute executable and implementation ID');
+      if (resources && Object.keys(resources).length) throw new Error('This process backend does not enforce CPU or memory limits');
+    },
+    async prepare(context) {
+      if (context.resource) {
+        const prior = resourceIdentity(context);
+        if (!prior) throw new Error('Managed process resource identity is unavailable');
+        const current = await processIdentity(prior.pid);
+        if (current) throw new Error('Previous process must be confirmed stopped before a new process starts');
+      }
+      child = spawn(options.command, [...options.args ?? []], {
+        cwd: options.cwd, env: options.env ? { ...process.env, ...options.env } : process.env,
+        stdio: 'ignore', shell: false,
+      });
+      // Attach error handling before yielding to avoid an unhandled failed-exec event.
+      const started = new Promise<void>((resolve, reject) => {
+        child!.once('spawn', resolve);
+        child!.once('error', reject);
+      });
+      await started;
+      const identity = child.pid && await processIdentity(child.pid);
+      if (!identity) throw new Error('Process exited before ownership could be recorded');
+      context.recordResource(identity);
+    },
+    ready: options.ready,
+    ...(options.health ? { health: options.health } : {}),
+    async stop(context) {
+      const prior = resourceIdentity(context);
+      if (!prior) {
+        if (context.resource) throw new Error('Managed process identity cannot be verified');
+        return;
+      }
+      const current = await processIdentity(prior.pid);
+      if (!current) return;
+      if (current.startTime !== prior.startTime || current.bootId !== prior.bootId) throw new Error('Managed process identity changed');
+      process.kill(prior.pid, 'SIGTERM');
+      const deadline = Date.now() + 5_000;
+      while (await processIdentity(prior.pid)) {
+        if (context.signal.aborted || Date.now() >= deadline) throw new Error('Managed process termination is pending');
+        await new Promise(resolve => setTimeout(resolve, 25));
+      }
+      child = undefined;
+    },
+    async restore(context) {
+      if (context.storage) {
+        try { await access(context.storage.path); }
+        catch { return 'blocked'; }
+      }
+      const prior = resourceIdentity(context);
+      if (!prior) return context.resource ? 'blocked' : 'stopped';
+      const current = await processIdentity(prior.pid);
+      if (!current) return 'stopped';
+      if (current.startTime !== prior.startTime || current.bootId !== prior.bootId) return 'blocked';
+      return await options.ready(context) ? 'ready' : 'blocked';
+    },
+  };
+}

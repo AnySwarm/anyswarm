@@ -48,9 +48,10 @@ export function snapshotProfiles(profiles: Readonly<Record<string, Profile>>, mo
   if (!record(profiles) || Object.keys(profiles).length === 0) throw new TypeError('At least one Profile is required');
   const snapshots = new Map<string, Profile>();
   for (const [name, input] of Object.entries(profiles)) {
-    if (!validId(name) || !record(input) || (input.prompt !== undefined && typeof input.prompt !== 'string') ||
+    if (record(input) && Object.hasOwn(input, 'prompt')) throw new TypeError('Profile.prompt moved to Profile.addedSystemPrompt');
+    if (!validId(name) || !record(input) || (input.addedSystemPrompt !== undefined && typeof input.addedSystemPrompt !== 'string') ||
         typeof input.writable !== 'boolean' ||
-        !record(input.services)) throw new TypeError(`Invalid Profile: ${name}`);
+        (input.services !== undefined && !record(input.services))) throw new TypeError(`Invalid Profile: ${name}`);
     if (typeof input.image !== 'string' || !input.image.trim()) {
       throw new TypeError(`profiles.${name}.image requires a non-empty Worker image; set image explicitly or use workerImageFor(executor)`);
     }
@@ -62,6 +63,9 @@ export function snapshotProfiles(profiles: Readonly<Record<string, Profile>>, mo
         !Array.isArray(input.network.allow) || !input.network.allow.every(origin))) {
       throw new TypeError(`Profile ${name} network must contain non-loopback IPv4 HTTP(S) origins`);
     }
+    if (input.serviceToolMode !== undefined && !['direct', 'code', 'cli'].includes(input.serviceToolMode)) throw new TypeError('Invalid Profile.serviceToolMode');
+    if (input.tools !== undefined && (!Array.isArray(input.tools) || new Set(input.tools).size !== input.tools.length ||
+        input.tools.some(tool => typeof tool !== 'string' || !/^[A-Za-z][A-Za-z0-9_.-]{0,127}$/.test(tool)))) throw new TypeError('Invalid Profile.tools');
     const collect = snapshotCollection(input.collect);
     const session = snapshotSessionConfig(input.session);
     if (input.allowContextFork !== undefined && typeof input.allowContextFork !== 'boolean') {
@@ -70,14 +74,14 @@ export function snapshotProfiles(profiles: Readonly<Record<string, Profile>>, mo
     if (input.spawnProfiles !== undefined && !strings(input.spawnProfiles)) {
       throw new TypeError(`Profile ${name} has invalid spawnProfiles`);
     }
-    for (const [service, operations] of Object.entries(input.services)) {
+    for (const [service, operations] of Object.entries(input.services ?? {})) {
       const registration = registrations.get(service);
       if (!strings(operations) || !registration || operations.some(operation =>
         !registration.manifest.capabilities.some(capability => capability.operation === operation))) {
         throw new TypeError(`Profile ${name} references unknown Service operations in ${service}`);
       }
     }
-    snapshots.set(name, { ...structuredClone(input), ...(session === undefined ? {} : { session }), ...(collect === undefined ? {} : { collect }) });
+    snapshots.set(name, { ...structuredClone(input), services: structuredClone(input.services ?? {}), ...(session === undefined ? {} : { session }), ...(collect === undefined ? {} : { collect }) });
   }
   for (const [name, profile] of snapshots) {
     if (profile.spawnProfiles?.some(target => !snapshots.has(target) && !existing?.has(target))) {

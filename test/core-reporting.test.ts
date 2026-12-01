@@ -31,7 +31,7 @@ async function fixture(t, hooks, { registrations = [], grants = {}, sandbox = {}
           headers: { authorization: `Bearer ${upstreamSecret}` } } } },
         isolation: { network: 'api' },
       }),
-      profiles: { worker: { image: 'fixture', model: 'default', prompt: 'fixture', writable: true, services: grants,
+      profiles: { worker: { image: 'fixture', model: 'default', addedSystemPrompt: 'fixture', writable: true, services: grants,
         env: { CORE_REPORT_DATA: profileValue } } },
       services, maxAgents: 2, outputDir: directory,
     };

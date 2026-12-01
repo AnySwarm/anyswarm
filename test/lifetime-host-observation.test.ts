@@ -22,7 +22,7 @@ async function fixture(t, modify = value => value) {
     modelGateway: { host: '127.0.0.1', advertiseHost: '192.0.2.1' },
     models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: 'http://127.0.0.1:1/v1/responses', headers: {} } } },
     isolation: { network: 'api' },
-  }), profiles: { peer: { image: 'fixture', model: 'default', prompt: 'fixed', writable: false, services: {} } }, services: new ServiceRegistry(), maxAgents: 4, outputDir });
+  }), profiles: { peer: { image: 'fixture', model: 'default', addedSystemPrompt: 'fixed', writable: false, services: {} } }, services: new ServiceRegistry(), maxAgents: 4, outputDir });
   t.after(() => rm(outputDir, { recursive: true, force: true }));
   const agents = []; for (let i = 0; i < 4; i++) agents.push(await runtime.spawn({ profile: 'peer', requestId: `spawn-${i}` }));
   const options = { runtime, outputDir, agentIds: agents.map(agent => agent.id), workMs: 3600000, cleanupMs: 180000, recoveryMs: 300000, marginMs: 120000,
