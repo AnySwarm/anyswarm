@@ -40,8 +40,8 @@ export async function runSubagentsHarness({ sandbox, models, connection, model =
       signal?.throwIfAborted();
       const common: any = { model, image, writable: true };
       const runtime = await createRuntime({ sandbox: createSandbox(sandbox), models, connection, outputDir, services: new ServiceRegistry(), maxAgents: childCount + 1, profiles: {
-        parent: { ...common, prompt: parentPromptFor(childCount), services: { agent: ['spawn', 'get', 'send', 'stop'] }, spawnProfiles: ['child'] },
-        child: { ...common, prompt: childPrompt, services: {} },
+        parent: { ...common, addedSystemPrompt: parentPromptFor(childCount), services: { agent: ['spawn', 'get', 'send', 'stop'] }, spawnProfiles: ['child'] },
+        child: { ...common, addedSystemPrompt: childPrompt, services: {} },
       } });
       return { ...runtime, close(options: any) {
         controller?.stop();

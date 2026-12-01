@@ -34,38 +34,75 @@ infrastructure. Pi defaults to `openai/gpt-5.4`. Select Codex with
 JavaScript configuration module. The common host stores output outside the input
 directory and returns its report path; `--output-dir` chooses another location.
 
-## Define a Service and grant operations
+## Install and build matching sources
 
-[`messages.ts`](messages.ts) imports the public SDK and exports
-`createMessageService`. The default adapter stores messages in the host process:
+Set `ANYSWARM_SDK_ARCHIVE` to the absolute path of a candidate tarball whose
+SHA-256 you have verified. Run these commands in an empty directory. The copied
+source and installed SDK come from the same archive.
 
-```ts
-import { ServiceRegistry } from '@anyswarm/anyswarm';
-import { createMessageService } from './messages.js';
-
-const services = new ServiceRegistry();
-services.registerService(createMessageService());
+```sh
+npm init -y
+npm install --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
+npm install --save-dev typescript @types/node
+cp -R node_modules/@anyswarm/anyswarm/examples/messages demo
+cd demo
+npm run build
+npm start
 ```
 
-Pass the registry to `createRuntime`. Give the writer
-`services: { messages: ['put'] }` and the reader
-`services: { messages: ['get'] }`. An Agent uses the ordinary `swarm` CLI:
+Configure the Sandbox, Worker and model environment before the final command.
+The result reports business, artifact verification and `coreClose` separately.
+Read `coreClose.receipt` and `reportPath` when cleanup is pending. The diagnostic
+exits successfully after the exact received bytes are verified and cleanup is
+complete.
+
+## Define a Service and grant operations
+
+[`messages.ts`](messages.ts) exports `createMessageService`. Its `service`
+definition adapts the retained HTTP JSON manifest inside this module. The default
+business implementation stores messages in the Host process. The Host owns the
+Registry and grants each role its operations explicitly, as in
+[`handoff.ts`](handoff.ts).
+
+```ts
+import { resolveSandboxConnection, ServiceRegistry, workerImageFor } from '@anyswarm/anyswarm';
+import { createMessageService } from './messages.js';
+
+const image = resolveSandboxConnection().image ?? workerImageFor('pi');
+const services = new ServiceRegistry();
+services.register('messages', createMessageService().service, { toolMode: 'cli' });
+const base = { image, model: 'default', writable: true };
+const profiles = {
+  writer: { ...base, services: { messages: ['put'] } },
+  reader: { ...base, services: { messages: ['get'] } },
+};
+```
+
+Pass `services` and `profiles` to `createRuntime`. This example chooses CLI mode
+and requires Bash in each Agent's effective local tools. In the Agent, the generic
+CLI returns a `ServiceReply` whose business value is in `.result`.
 
 ```sh
 printf '%s' '{"key":"review","text":"Ready to check"}' \
-  | swarm messages put --stdin --request-id publish-review
+  | swarm service invoke messages put --stdin --request-id publish-review
 printf '%s' '{"key":"review"}' \
-  | swarm messages get --stdin --request-id read-review
+  | swarm service invoke messages get --stdin --request-id read-review \
+  | jq -er '.result.text'
 ```
 
-The Bridge authenticates each Agent and enforces its declared operations. The
-Service owns the shared message state; there is no separate default Service
-container to configure.
+The diagnostic runner retains the `swarm messages` shorthand, which returns the
+business value directly. Its reader uses `.text`. The Bridge authenticates each
+Agent and enforces its grants. The message state belongs to the Service.
 
 ## Connect an existing HTTP Service
 
-Register `createMessageService({ url, token })`, or set
-`ANYSWARM_SDK_MESSAGE_URL` and `ANYSWARM_SDK_MESSAGE_TOKEN` for this runner. The remote
+Register the HTTP definition from the factory's `service` field.
+
+```ts
+services.register('messages', createMessageService({ url, token }).service, { toolMode: 'cli' });
+```
+
+Alternatively, set `ANYSWARM_SDK_MESSAGE_URL` and `ANYSWARM_SDK_MESSAGE_TOKEN` for this runner. The remote
 application must already implement HTTP JSON v2. The adapter sends
 `POST /v2/put` and `POST /v2/get` relative to the configured URL with
 `{ input, envelope, caller }`, and expects `{ ok: true, result }` on success.

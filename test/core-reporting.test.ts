@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import { runtimeSettings } from './fixtures/core-runtime-settings.js';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
@@ -21,7 +22,7 @@ async function fixture(t, hooks, { registrations = [], grants = {}, sandbox = {}
   t.after(() => rm(outputDir, { recursive: true, force: true }));
   function makeOptions(directory = outputDir) {
     const services = new ServiceRegistry();
-    for (const registration of registrations) services.registerService(registration);
+    for (const registration of registrations) services.register(...serviceFromManifest(registration));
     return {
       ...runtimeSettings({
         sandbox: { lifecycleBaseUrl: provider.url, apiKey: provider.apiKey, egressMode: 'dns+nft', resourceLimits: { cpu: '1', memory: '1Gi' }, ...sandbox },
@@ -31,7 +32,7 @@ async function fixture(t, hooks, { registrations = [], grants = {}, sandbox = {}
           headers: { authorization: `Bearer ${upstreamSecret}` } } } },
         isolation: { network: 'api' },
       }),
-      profiles: { worker: { image: 'fixture', model: 'default', prompt: 'fixture', writable: true, services: grants,
+      profiles: { worker: { image: 'fixture', model: 'default', addedSystemPrompt: 'fixture', writable: true, services: grants,
         env: { CORE_REPORT_DATA: profileValue } } },
       services, maxAgents: 2, outputDir: directory,
     };
@@ -176,7 +177,8 @@ test('Runtime report joins a rejected Service write to its trusted caller and ef
   assert.equal(writes.length, 1);
   assert.equal(writes[0].caller.agentId, agent.id);
   const close = await runtime.close();
-  assert.equal(close.cleanup, 'complete');
+  // An invalid remote write result provides no evidence that side effects have stopped.
+  assert.equal(close.cleanup, 'pending');
   const raw = await readFile(close.evidence.path, 'utf8');
   const report = await readFile(close.reportPath, 'utf8');
   for (const marker of [privateMarker, serviceToken, 'omitted-service-input', 'invalid-adapter-output', 'forged']) {

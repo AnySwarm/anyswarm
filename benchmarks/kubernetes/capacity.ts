@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '@anyswarm/anyswarm';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -220,7 +221,7 @@ async function execute(manifest: any, planned: ReturnType<typeof plan>) {
       const expectedDigest = (slot: number, round: number) => sha256(`${manifest.seed}:${wave}:${slot}:${round}`);
       const services = new ServiceRegistry();
       const schema = { type: 'object', additionalProperties: false, properties: { slot: { type: 'integer', minimum: 0, maximum: manifest.tier - 1 }, round: { type: 'integer', minimum: 0, maximum: 100000 } }, required: ['slot', 'round'] };
-      services.registerService({ manifest: { id: 'capacity', title: 'Capacity handoff', purpose: 'Publish and read independently checked file digests', provider_version: '1', contract_version: '2', endpoint: { transport: 'in-process' }, capabilities: [
+      services.register(...serviceFromManifest({ manifest: { id: 'capacity', title: 'Capacity handoff', purpose: 'Publish and read independently checked file digests', provider_version: '1', contract_version: '2', endpoint: { transport: 'in-process' }, capabilities: [
         { name: 'publish', operation: 'publish', description: 'Publish your verified file digest', side_effect: 'write', idempotent: true, help: { when: 'After writing probe.txt' }, input_schema: { ...schema, properties: { ...schema.properties, sha256: { type: 'string', pattern: '^[a-f0-9]{64}$' } }, required: ['slot', 'round', 'sha256'] }, output_schema: { type: 'object', properties: { sha256: { type: 'string' } }, required: ['sha256'], additionalProperties: false }, errors: [] },
         { name: 'read', operation: 'read', description: 'Read the previous peer digest', side_effect: 'read', idempotent: true, help: { when: 'Verifying another Agent result' }, input_schema: schema, output_schema: { type: 'object', properties: { sha256: { type: 'string' } }, required: ['sha256'], additionalProperties: false }, errors: [] },
       ] }, adapter: createInProcessAdapter({ invoke(request) {
@@ -234,7 +235,7 @@ async function execute(manifest: any, planned: ReturnType<typeof plan>) {
         const row = database.prepare('SELECT sha256 FROM facts WHERE slot=? AND round=?').get(input.slot, input.round) as { sha256: string } | undefined;
         assert.ok(row, 'Peer must publish before another Agent reads');
         return { sha256: row.sha256 };
-      }, exportState() { return { database: 'service.sqlite', facts: Number((database.prepare('SELECT count(*) AS count FROM facts').get() as any).count) }; } }) });
+      }, exportState() { return { database: 'service.sqlite', facts: Number((database.prepare('SELECT count(*) AS count FROM facts').get() as any).count) }; } }) }));
       const rounds = new Map<string, { slot: number; round: number }>();
       let sequence = 0;
       const upstream = createServer(async (request, response) => {
@@ -293,7 +294,7 @@ const proof = {slot:${slot}, round:${round}, digest, peerDigest, executorObserve
         operationLimits: { prepare: manifest.createConcurrency, stop: manifest.createConcurrency, transfer: manifest.exportConcurrency, queued: manifest.tier + 32, waitMs: 60_000 },
         connection: { bindHost: manifest.runtimeBindHost, bindPort: manifest.runtimeBindPort, publicUrl: manifest.runtimePublicUrl, modelGateway: { maxRequests: manifest.maxModelRequests, maxOutputTokens: 128, requestTimeoutMs: 30_000 } },
         models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: `http://127.0.0.1:${(upstream.address() as any).port}/v1/responses`, headers: {} } } },
-        profiles: { probe: { image: manifest.workerImage, writable: true, model: 'default', services: { capacity: ['publish', 'read'] }, prompt: 'Execute the fixed approved capacity work and report its checked result.', network: { allow: [] },
+        profiles: { probe: { image: manifest.workerImage, writable: true, model: 'default', services: { capacity: ['publish', 'read'] }, addedSystemPrompt: 'Execute the fixed approved capacity work and report its checked result.', network: { allow: [] },
           collect: { paths: ['probe.txt', 'proof.json'], maxBytes: 16 * 1024, includeGit: false, required: true } } },
       });
       runs.push({ id: runtime.id, directory: join(waveOutput, runtime.id) });

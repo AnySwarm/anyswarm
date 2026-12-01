@@ -9,19 +9,20 @@ order: 9
 
 ## 1. 选择 SDK 版本
 
-本示例使用 npm 上的 v0.4.1。要使用[源码构建的版本](quickstart.md#从源码构建并安装main)，向 `npm install` 传入校验后的归档绝对路径。v0.4.0 用户请使用[该版本的教程](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/zh/first-harness.md)。
+本示例默认使用 npm 上的 `@anyswarm/anyswarm@0.4.1`。要使用[源码构建的版本](quickstart.md#从源码构建并安装main)，先校验 SHA-256，再将 `ANYSWARM_SDK_ARCHIVE` 设为归档的绝对路径。请从已安装的 SDK 复制相应的示例源码。候选包与公开包即使版本号相同，也可能提供不同的 API。v0.4.0 用户请使用[该版本的教程](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/zh/first-harness.md)。
 
 ## 2. 安装并连接
 
-在空目录中把 SDK 作为普通项目依赖安装，并执行该依赖提供的 CLI。全局安装 AnySwarm 是可选的。先按[快速上手](quickstart.md#2-准备-opensandbox-与-worker)在主机安装支持的 Pi。
+在空目录中把 SDK 作为普通项目依赖安装，并执行该依赖提供的 CLI。全局安装 AnySwarm 是可选的。
 
 ```bash
 npm init -y
 npm pkg set type=module
-npm install @anyswarm/anyswarm@0.4.1
+npm install "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm@0.4.1}"
 npm install --save-dev typescript @types/node
-./node_modules/.bin/anyswarm setup --backend pi
 ```
+
+新建本地 OpenSandbox 时，先按[快速上手](quickstart.md#2-准备-opensandbox-与-worker)安装支持的 Pi，再运行 `./node_modules/.bin/anyswarm setup --mode local --backend pi`。使用已有部署时，[配置其 endpoint、鉴权、回调和 Worker 镜像](quickstart.md#连接已有-opensandbox)，再运行 `./node_modules/.bin/anyswarm setup --mode existing` 和 `./node_modules/.bin/anyswarm doctor --smoke`。
 
 等待 `"infrastructure": "ready"` 和 `"ok": true`。受控自检会验证 Worker 启动、Service、Gateway、文件、导出和删除。示例在同一环境中用 `resolveSandboxConnection()` 读取连接。需要构建镜像时，项目实际导入的 SDK 使用自身包内材料。
 
@@ -37,7 +38,14 @@ read -rsp 'Model API token: ' ANYSWARM_MODEL_TOKEN && export ANYSWARM_MODEL_TOKE
 
 ### 编写并运行标准 Harness
 
-保存 [harness.ts](../../examples/first-harness/harness.ts)、[session.ts](../../examples/first-harness/session.ts)、[handoff.ts](../../examples/first-harness/handoff.ts)、[config.ts](../../examples/first-harness/config.ts) 和 [tsconfig.json](../../examples/first-harness/tsconfig.json)。`harness.ts` 默认导出一个 `Harness`，包含 `apiVersion: 1`、`id: 'first-harness'` 和 `run(context)`。
+从已安装的 SDK 复制示例源码和编译配置。
+
+```bash
+example=node_modules/@anyswarm/anyswarm/examples/first-harness
+cp "$example"/{harness.ts,session.ts,handoff.ts,config.ts,tsconfig.json} .
+```
+
+`harness.ts` 默认导出一个 `Harness`，包含 `apiVersion: 1`、`id: 'first-harness'` 和 `run(context)`。[仓库当前版本](../../examples/first-harness/harness.ts)使用新版 Service 注册 API，配套的是从该源码构建的候选包。
 
 Harness 负责两个 Profile 和 Handoff Service。发布者在 Sandbox 里读取唯一编号，将编号和问题发布到 Service。公共 `runInput` 等待发布者的排他回合。Harness 核对 Service 认证过的发布者，再将 Agent 身份和 Run 的取消信号交给 `context.askUser`。写作者用自己的权限读取同一个编号，按你的回答生成 `delivery.txt`。Harness 在 Sandbox 里核对文件，要求导出，再核对 Host 导出的字节。Session 管理提问身份、回答准入、观察和最终 Run 报告。
 
@@ -47,7 +55,7 @@ Harness 负责两个 Profile 和 Handoff Service。发布者在 Sandbox 里读�
 ./node_modules/.bin/tsc
 mkdir -p input
 node dist/session.js ./input 'Prepare a release handoff.'
-node dist/session.js --rpc ./input 'Prepare a release handoff.'
+PATH="$PWD/node_modules/.bin:$PATH" node dist/session.js --rpc ./input 'Prepare a release handoff.'
 ANYSWARM_FIRST_CHANNEL=beta-east ./node_modules/.bin/anyswarm --harness ./dist/harness.js --cwd ./input --prompt 'Prepare a release handoff.'
 ```
 

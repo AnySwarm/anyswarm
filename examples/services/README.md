@@ -6,10 +6,18 @@ They are separate from the five collaboration mechanisms listed in
 
 | Example | What it demonstrates | Deployment |
 | --- | --- | --- |
+| [Persistent Board](persistent-board/README.md) | SQLite transactions, role-specific grants, a replacement reader and Viewer state. | In-process SQLite or a separately started Python HTTP server. |
+| [Agent Control](agent-control/README.md) | Explicit built-in `agent` grants, input admission, stop and Runtime close receipts. | A Pi Worker with Bash. Core registers `agent`. |
+| [Managed MCP and process](mcp-managed/README.md) | MCP discovery and content, owned process recovery and attached shutdown semantics. | Linux and local Node processes. The Agent workload also uses a Pi Worker. |
 | [GitHub issues](github-issues/README.md) | A public SDK adapter invokes a scoped, read-only host CLI operation. | Install and authenticate `gh` on the application host. No extra container. |
 | [Mathlib Search](mathlib-search/README.md) | A domain search provider used by TaskPool and the Substrate FATE benchmark. | Explicit source-built HTTP provider with Loogle or a pinned source tree. |
 
-For a small runnable two-Agent example using the current Service API, start with
+Persistent Board, Agent Control and Managed MCP use the same installation,
+copy, build and start commands. Set `ANYSWARM_SDK_ARCHIVE` to the verified
+archive's absolute path. After starting, use the verified result and cleanup
+receipt from each README to check the Run.
+
+For a smaller two-Agent handoff, see
 [Messages](../messages/README.md). It demonstrates registration, per-Profile
 grants, an in-process adapter and an existing HTTP JSON v2 service.
 

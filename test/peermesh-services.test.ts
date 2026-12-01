@@ -1,3 +1,4 @@
+import { ServiceRegistry } from '@anyswarm/anyswarm';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createServer } from 'node:http';
@@ -19,7 +20,11 @@ test('all three Services resolve only their own trusted account and fix board id
     endpoints: { gitea: origin, message: origin, board: origin },
     peer: { gitea: { binding: 'git-binding', accountId: 'git-user', token: 'git-secret' }, message: { binding: 'mm-binding', accountId: 'mm-user', token: 'mm-secret' }, board: { binding: 'board-binding', workerId: 'different-worker' } } });
   service.bindAgent({ runtimeId: 'runtime', agentId: 'agent' });
-  const registry = snapshotServiceRegistry(service.services);
+  const services = new ServiceRegistry();
+  services.register('gitea', service.definitions.gitea);
+  services.register('message', service.definitions.message);
+  services.register('peermesh-context', service.definitions['peermesh-context']);
+  const registry = snapshotServiceRegistry(services);
   let counter = 0;
   const call = (id, operation, input, binding = service.bindings[id]) => invokeService(registry.get(id), {
     operation, input, caller: { runtimeId: 'runtime', agentId: 'agent', profile: 'peer', binding }, envelope: { operation_id: `op-${++counter}` },
@@ -59,7 +64,11 @@ test('one registry selects each peer token and board identity from its trusted A
     message: { binding: `mm-${name}`, accountId: name, token: `mm-token-${name}` }, board: { binding: `board-${name}`, workerId: `worker-${name}` } }));
   const service = createPeerMeshServices({ runId: 'team', repository: { owner: 'owner', name: 'repo' }, channelId: 'channel', boardId: 'board', endpoints: { gitea: origin, message: origin, board: origin }, peers });
   for (const peer of peers) service.bindAgent({ runtimeId: 'runtime', agentId: `agent-${peer.key}`, peerKey: peer.key });
-  const registry = snapshotServiceRegistry(service.services);
+  const services = new ServiceRegistry();
+  services.register('gitea', service.definitions.gitea);
+  services.register('message', service.definitions.message);
+  services.register('peermesh-context', service.definitions['peermesh-context']);
+  const registry = snapshotServiceRegistry(services);
   const call = (key, id, operation, input, binding) => invokeService(registry.get(id), { operation, input,
     caller: { runtimeId: 'runtime', agentId: `agent-${key}`, profile: 'peer', binding }, envelope: { operation_id: `${key}-${operation}` } });
   for (const key of ['a', 'b']) {
@@ -99,7 +108,11 @@ test('project peers can open and merge a PR from a self-chosen branch in their r
   const { createPeerMeshDelivery } = await import('../examples/peermesh/harness/delivery.js');
   const service = createPeerMeshServices(facilities, createPeerMeshDelivery({ facilities, adminToken: 'host', maxReadinessReads: 1 }));
   service.bindAgent({ runtimeId: 'runtime', agentId: 'agent', peerKey: 'a', profile: 'peer-a' });
-  const registry = snapshotServiceRegistry(service.services);
+  const services = new ServiceRegistry();
+  services.register('gitea', service.definitions.gitea);
+  services.register('message', service.definitions.message);
+  services.register('peermesh-context', service.definitions['peermesh-context']);
+  const registry = snapshotServiceRegistry(services);
   let counter = 0;
   const call = (operation, input) => invokeService(registry.get('gitea'), {
     operation, input: { owner: 'owner', repo: 'repo', ...input }, caller: { runtimeId: 'runtime', agentId: 'agent', profile: 'peer-a', binding: 'git' }, envelope: { operation_id: `op-${++counter}` },

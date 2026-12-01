@@ -127,9 +127,9 @@ test('Core isolates concurrent Agents, frozen roles and independent Runtimes on 
     });
   }
   const profiles = {
-    writer: { prompt: 'FROZEN_PROFILE_A', model: 'alpha', image: imageA, writable: true, services: {},
+    writer: { addedSystemPrompt: 'FROZEN_PROFILE_A', model: 'alpha', image: imageA, writable: true, services: {},
       env: { CORE_ROLE: 'A' }, network: { allow: [allowed.url] } },
-    peer: { prompt: 'FROZEN_PROFILE_B', model: 'beta', image: imageB, writable: true, services: {}, env: { CORE_ROLE: 'B' }, network: { allow: [] } },
+    peer: { addedSystemPrompt: 'FROZEN_PROFILE_B', model: 'beta', image: imageB, writable: true, services: {}, env: { CORE_ROLE: 'B' }, network: { allow: [] } },
   };
   const runtime = await createRuntime({ ...configuration(), profiles, services: new ServiceRegistry(), maxAgents: 2, outputDir });
   runtimes.push(runtime);
@@ -159,7 +159,7 @@ test('Core isolates concurrent Agents, frozen roles and independent Runtimes on 
     reports.agents.push({ runtimeId: runtime.id, agentId: agent.id, profile: agent.profile, initialStatus: agent.status, ...observed });
   }
   const other = await createRuntime({ ...configuration(), profiles: {
-    observer: { prompt: 'FROZEN_PROFILE_C', model: 'alpha', image: imageB, writable: false, services: {}, env: { CORE_ROLE: 'B' }, network: { allow: [] } },
+    observer: { addedSystemPrompt: 'FROZEN_PROFILE_C', model: 'alpha', image: imageB, writable: false, services: {}, env: { CORE_ROLE: 'B' }, network: { allow: [] } },
   }, services: new ServiceRegistry(), maxAgents: 1, outputDir });
   runtimes.push(other);
   reports.resources[other.id] = { maxAgents: 1, beforeSpawnCount: (await ownedContainers(other.id)).length };
@@ -177,7 +177,7 @@ test('Core isolates concurrent Agents, frozen roles and independent Runtimes on 
   async function turn(owner, agent, id, role, writable, repeat) {
     assert.equal(deadlineExpired, false);
     plan.set(id, { model: role === 'A' || id.startsWith('T03_C') ? 'k3' : 'gpt-6.1-sol',
-      prompt: id.startsWith('T03_C') ? 'FROZEN_PROFILE_C' : `FROZEN_PROFILE_${role}`,
+      addedSystemPrompt: id.startsWith('T03_C') ? 'FROZEN_PROFILE_C' : `FROZEN_PROFILE_${role}`,
       command: guestCommand({ role, writable, repeat, allowedUrl: allowed.url, deniedUrl: denied.url, agentId: agent.id }) });
     let resolve;
     const completed = new Promise(done => { resolve = done; });

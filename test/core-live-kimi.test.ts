@@ -73,7 +73,7 @@ test('public Core live Kimi K3 acceptance verifies actual file tools within the 
     });
     phase = 'runtime_create';
     runtime = await createRuntime({ ...backend, profiles: {
-      worker: { prompt: 'Use the requested Bash and read tools directly. Verify the file contents before reporting completion. Keep the response brief.',
+      worker: { addedSystemPrompt: 'Use the requested Bash and read tools directly. Verify the file contents before reporting completion. Keep the response brief.',
         model: 'default', image, writable: true, services: {} },
     }, services: new ServiceRegistry(), maxAgents: 1, outputDir });
     if (Date.now() >= deadlineAt) throw new Error('LIVE_DEADLINE');

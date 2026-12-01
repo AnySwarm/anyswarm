@@ -83,8 +83,10 @@ const {createNotes}=await import('./notes.js');
 const {createCoreBridge}=await import('./node_modules/@anyswarm/anyswarm/dist/src/core/bridge.js');
 const {snapshotServiceRegistry}=await import('./node_modules/@anyswarm/anyswarm/dist/src/core/services.js');
 const notes=createNotes();
+const services=new ServiceRegistry();
+services.register('notes',notes.service);
 const agents={writer:{profile:'writer',status:'idle',services:{notes:['put']}},reader:{profile:'reader',status:'idle',services:{notes:['get']}}};
-const bridge=await createCoreBridge({runtimeId:'notes-package',configuration:{host:'127.0.0.1',publicUrl:'http://127.0.0.1:{port}'},getAgent:id=>agents[id]??null,registrations:snapshotServiceRegistry(notes.services)});
+const bridge=await createCoreBridge({runtimeId:'notes-package',configuration:{host:'127.0.0.1',publicUrl:'http://127.0.0.1:{port}'},getAgent:id=>agents[id]??null,registrations:snapshotServiceRegistry(services)});
 try {
  const run=promisify(execFile);
  const cli=async(agent,...args)=>{
@@ -129,7 +131,7 @@ for (const old of ['/services','/backends/opensandbox','/backends/pi-opensandbox
 const sandbox={lifecycleBaseUrl:'http://127.0.0.1:1/v1',isolation: { network: 'api' }};
 const settings={sandbox,connection:{advertiseHost:'172.17.0.1'},models:{default:{provider:'kimi_proxy',model:'k3',upstream:{url:${JSON.stringify(upstream.url)},headers:{}}}}};
 assert.equal(getExecutorCapabilities('codex').contextFork,false);
-const runtime=await createRuntime({...settings,sandbox:createSandbox(sandbox),services:new ServiceRegistry(),profiles:{reader:{prompt:'fixed',model:'default',image:'unused',writable:false,services:{}}},maxAgents:2,outputDir:'./preflight'});
+const runtime=await createRuntime({...settings,sandbox:createSandbox(sandbox),services:new ServiceRegistry(),profiles:{reader:{addedSystemPrompt:'fixed',model:'default',image:'unused',writable:false,services:{}}},maxAgents:2,outputDir:'./preflight'});
 const closed=await runtime.close(); assert.equal(closed.cleanup,'complete'); assert.deepEqual(closed.agents,[]);
 const controller=new AbortController(); controller.abort();
 const report=await runNotesHarness({...settings,image:'unused',outputDir:'./cancelled'},controller.signal);
@@ -146,7 +148,7 @@ console.log(JSON.stringify({resolved:true,closed:true,cancelled:true}));
     files: ['consumer.mts'],
   }));
   const consumer = `
-import { DEFAULT_WORKER_IMAGE, createRuntime, createSandbox, getExecutorCapabilities, ServiceRegistry, createInProcessAdapter, createHttpJsonAdapter,
+import { DEFAULT_WORKER_IMAGE, createRuntime, createSandbox, getExecutorCapabilities, ServiceRegistry, serviceFromManifest, createInProcessAdapter, createHttpJsonAdapter,
   type Runtime, type RuntimeEvent, type RuntimeFiles, type SandboxConfig, type FileTree, type SendOptions } from '@anyswarm/anyswarm';
 type Assert<T extends true> = T;
 type Same<A, B> = [A, B] extends [B, A] ? true : false;
@@ -161,14 +163,14 @@ const adapter = createInProcessAdapter({
   invoke: request => { request.assertAuthorized(); return { author: request.caller.agentId }; },
   exportState: ({ signal }) => { signal.throwIfAborted(); return { entries: [] }; },
 });
-registry.registerService({ manifest: { id: 'notes', title: 'Notes', purpose: 'Store notes', provider_version: '1',
-  contract_version: '2', endpoint: { transport: 'in-process' }, capabilities: [] }, adapter });
+registry.register(...serviceFromManifest({ manifest: { id: 'notes', title: 'Notes', purpose: 'Store notes', provider_version: '1',
+  contract_version: '2', endpoint: { transport: 'in-process' }, capabilities: [] }, adapter }));
 createHttpJsonAdapter({ token: 'host-only', timeoutMs: 1000 });
 const supportsFork: boolean = getExecutorCapabilities('codex').contextFork;
 const runtime: Runtime = await createRuntime({ sandbox: createSandbox(config),
   models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: 'http://127.0.0.1/v1/responses', headers: {} } } },
   connection: { advertiseHost: '172.17.0.1' },
-  profiles: { reader: { prompt: 'Read', model: 'default', image: 'image', writable: false, services: {} } },
+  profiles: { reader: { addedSystemPrompt: 'Read', model: 'default', image: 'image', writable: false, services: {} } },
   services: registry, maxAgents: 2, outputDir: './output' });
 const unsubscribe = runtime.onEvent((event: RuntimeEvent) => void event.type);
 const agent = await runtime.spawn({ requestId: 'spawn', profile: 'reader' });
@@ -186,8 +188,8 @@ unsubscribe();
 await runtime.send(agent.id, 'Read a note', { requestId: 'invalid', mode: 'later' });
 // @ts-expect-error The options type only allows a documented input mode.
 const invalidOptions: SendOptions = { requestId: 'invalid', mode: 'later' };
-// @ts-expect-error Services require their complete manifest.
-registry.registerService({ manifest: {}, adapter });
+// @ts-expect-error Registration requires a Service definition.
+registry.register('invalid', { manifest: {}, adapter });
 // @ts-expect-error OpenSandbox rejects removed local-docker configuration.
 createSandbox({ kind: 'local-docker' });
 // @ts-expect-error A built-in version selection uses a version string.
@@ -205,7 +207,7 @@ await runtime.close();
   await assert.rejects(execute(process.execPath, [compiler, '--project', 'tsconfig.json', '--pretty', 'false'], compilerOptions), error => {
     assert.equal(error.code, 1);
     assert.match(error.stdout, /InputMode/);
-    assert.match(error.stdout, /ServiceManifest/);
+    assert.match(error.stdout, /ServiceDefinition/);
     assert.match(error.stdout, /local-docker/);
     return true;
   });

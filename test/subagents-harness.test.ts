@@ -165,7 +165,7 @@ test('four staged groups use real Core and parent Agent Service inputs without e
   const { createSubagentsStages } = await import('../test-support/subagents/stages.js');
   transport.reset(); transport.collectable = true;
   const outputDir = await mkdtemp(join(tmpdir(), 'subagents-stages-'));
-  const common = { prompt: 'Controlled stage contract.', model: 'default', image: 'test', writable: true, services: {} };
+  const common = { addedSystemPrompt: 'Controlled stage contract.', model: 'default', image: 'test', writable: true, services: {} };
   const runtime = await createRuntime({ sandbox: {}, outputDir, maxAgents: 4, services: new ServiceRegistry(), profiles: {
     parent: { ...common, services: { agent: ['spawn', 'get', 'send', 'stop'] }, spawnProfiles: ['child'] }, child: common,
   } });

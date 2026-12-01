@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { registerHooks } from 'node:module';
@@ -30,12 +31,12 @@ async function fixture(t, { feedbackAllowed = true } = {}) {
   const policy={deadlineAt:Date.now()+60000,beforeGet:null};
   const discovery=createTaskPoolTaskService({runtime:()=>runtime,taskService:stores.tasks,contextService:stores.context,missionWorkspace:stores.workspace,workspaceManager:stores.manager,missionId:stores.missionId,workspaceId:stores.workspaceId,missionDeadline:()=>Date.now()+60000});
   const publication=createTaskPoolPublicationServices({runtime:()=>({...runtime,async get(id){const result=await runtime.get(id);await policy.beforeGet?.();return result;}}),taskService:stores.tasks,contextService:stores.context,missionWorkspace:stores.workspace,missionId:stores.missionId,workspaceId:stores.workspaceId,deadline:()=>policy.deadlineAt});
-  const services=new ServiceRegistry();services.registerService(publication.composeTask(discovery));
-  for(const row of publication.registrations.filter(row=>row.manifest.id!=='task')) services.registerService(row);
+  const services=new ServiceRegistry();services.register(...serviceFromManifest(publication.composeTask(discovery)));
+  for(const row of publication.registrations.filter(row=>row.manifest.id!=='task')) services.register(...serviceFromManifest(row));
   const allowed=Object.fromEntries(publication.registrations.map(row=>[row.manifest.id,row.manifest.capabilities.map(cap=>cap.operation)]));
   allowed.task.push(...discovery.manifest.capabilities.map(cap=>cap.operation));
   if(!feedbackAllowed) allowed.task=allowed.task.filter(operation=>operation!=='task_feedback');
-  runtime=await createRuntime({sandbox: {},profiles:{researcher:{prompt:'Handle notifications using the actual Task binding',model:'default',image:'fixture',writable:false,services:allowed}},services,maxAgents:2,outputDir:root});
+  runtime=await createRuntime({sandbox: {},profiles:{researcher:{addedSystemPrompt:'Handle notifications using the actual Task binding',model:'default',image:'fixture',writable:false,services:allowed}},services,maxAgents:2,outputDir:root});
   t.after(async()=>{publication.close();await discovery.close();await runtime.close({timeoutMs:1000});await publication.waitForMerges?.({timeoutMs:1000});stores.close();await rm(root,{recursive:true,force:true});});
   const cli=async(agent,...args)=>{
     const credentials=controls.credentials.get(agent.id);assert.ok(credentials);

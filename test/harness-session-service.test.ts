@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { registerHooks } from 'node:module';
@@ -32,7 +33,7 @@ test('an authenticated Service question binds its real caller and ends when auth
       const agent = await runtime.spawn({ profile: 'writer', requestId: 'writer' });
       let authorized = true;
       const services = new ServiceRegistry();
-      services.registerService({ manifest: {
+      services.register(...serviceFromManifest({ manifest: {
         id: 'questions', title: 'Questions', purpose: 'Ask a business question', provider_version: '1', contract_version: '2', endpoint: { transport: 'in-process' },
         capabilities: [{ name: 'ask', operation: 'ask', description: 'Ask', side_effect: 'read', idempotent: true, timeout_ms: 2000,
           help: { when: 'Need a decision' }, errors: [{ code: 'QUESTION_CANCELLED', retryable: false }],
@@ -45,7 +46,7 @@ test('an authenticated Service question binds its real caller and ends when auth
         });
         request.assertAuthorized();
         return { answer: answer as string };
-      } } });
+      } } }));
       bridge = await createCoreBridge({ runtimeId: runtime.id, configuration: { host: '127.0.0.1', publicUrl: 'http://127.0.0.1:{port}' }, registrations: snapshotServiceRegistry(services),
         getAgent(id) { return id === agent.id ? { ...agent, services: authorized ? { questions: ['ask'] } : {} } : undefined; } });
       context.markRunning();

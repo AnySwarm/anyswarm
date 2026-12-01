@@ -1,6 +1,7 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtemp, readFile, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServiceTrace } from '../src/core/service-trace.js';
@@ -53,10 +54,10 @@ test('optional Service state hooks survive public adapter registration and expos
   const { notesManifest } = await import('./fixtures/core-notes-service.js');
   const outputDir = await mkdtemp(join(tmpdir(), 'core-service-state-'));
   const services = new ServiceRegistry();
-  services.registerService({ manifest: notesManifest(), adapter: createInProcessAdapter({ invoke() { return null; },
-    exportState() { return { messages: [{ text: 'stored' }] }; } }) });
-  services.registerService({ manifest: notesManifest('waiting'), adapter: { invoke() { return null; },
-    exportState({ signal }) { signal.addEventListener('abort', () => {}); return new Promise(() => {}); } } });
+  services.register(...serviceFromManifest({ manifest: notesManifest(), adapter: createInProcessAdapter({ invoke() { return null; },
+    exportState() { return { messages: [{ text: 'stored' }] }; } }) }));
+  services.register(...serviceFromManifest({ manifest: notesManifest('waiting'), adapter: { invoke() { return null; },
+    exportState({ signal }) { signal.addEventListener('abort', () => {}); return new Promise(() => {}); } } }));
   const results = await exportServiceStates(snapshotServiceRegistry(services), outputDir, value => value, 10);
   assert.deepEqual(JSON.parse(await readFile(results[0].path, 'utf8')).state, { messages: [{ text: 'stored' }] });
   assert.equal(results[1].error.code, 'SERVICE_TIMEOUT');
@@ -67,8 +68,53 @@ test('HTTP adapter host credentials remain available for trace redaction through
   const { notesManifest } = await import('./fixtures/core-notes-service.js');
   const registry = new ServiceRegistry();
   const manifest = notesManifest(); manifest.endpoint = { transport: 'http-json', url: 'https://example.invalid' };
-  registry.registerService({ manifest, adapter: createHttpJsonAdapter({ token: 'host-authentication-marker' }) });
+  registry.register(...serviceFromManifest({ manifest, adapter: createHttpJsonAdapter({ token: 'host-authentication-marker' }) }));
   const values = [];
   registerServicePrivateValues(snapshotServiceRegistry(registry), entries => values.push(...entries));
   assert.deepEqual(values, ['host-authentication-marker']);
+});
+
+test('Service exports persist a distinct observation index with provider capture facts and absent states', async () => {
+  const { exportServiceStates } = await import('../src/core/service-trace.js');
+  const { notesManifest } = await import('./fixtures/core-notes-service.js');
+  const outputDir = await mkdtemp(join(tmpdir(), 'core-service-observation-'));
+  const registrations = new Map([
+    ['notes', { manifest: notesManifest(), adapter: { invoke: () => null,
+      exportState: () => ({ entries: [{ text: 'confirmed' }] }),
+      exportStateMetadata: () => ({ capturedAt: '2026-01-01T00:00:00Z', revision: 'board-7',
+        presentation: { summary: [{ label: 'Entries', path: '/entries/length' }] } }),
+    } }],
+    ['plain', { manifest: notesManifest('plain'), adapter: { invoke: () => null } }],
+  ]);
+  const first = await exportServiceStates(registrations, outputDir, value => value);
+  assert.equal(first[0].status, 'exported');
+  assert.equal(first[1].status, 'not-provided');
+  const observation = JSON.parse(await readFile(first[0].path!, 'utf8'));
+  assert.equal(observation.metadata.capturedAt, '2026-01-01T00:00:00Z');
+  assert.equal(observation.metadata.revision, 'board-7');
+  assert.ok(Date.parse(observation.exportEndedAt) >= Date.parse(observation.exportStartedAt));
+  assert.equal(Object.hasOwn(observation, 'at'), false);
+  const second = await exportServiceStates(registrations, outputDir, value => value);
+  assert.notEqual(first[0].path, second[0].path);
+  const index = (await readFile(join(outputDir, 'service-states.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  assert.equal(index.length, 4);
+  assert.ok(index[0].path.startsWith('service-state.notes.'));
+  assert.equal(index[0].status, 'exported');
+});
+
+
+test('Service observation index failures remain bounded results without blocking cleanup', async t => {
+  const { exportServiceStates } = await import('../src/core/service-trace.js');
+  const { notesManifest } = await import('./fixtures/core-notes-service.js');
+  const outputDir = await mkdtemp(join(tmpdir(), 'core-service-index-failure-'));
+  t.after(() => rm(outputDir, { recursive: true, force: true }));
+  await mkdir(join(outputDir, 'service-states.jsonl'));
+  const registrations = new Map([['notes', { manifest: notesManifest(), adapter: {
+    invoke: () => null, exportState: () => ({ entries: [] }),
+  } }]]);
+  const [result] = await exportServiceStates(registrations, outputDir, value => value);
+  assert.equal(result.status, 'failed');
+  assert.deepEqual(result.error, { code: 'SERVICE_STATE_INDEX_WRITE_FAILED',
+    message: 'Service state observation index could not be saved' });
+  assert.deepEqual(JSON.parse(await readFile(result.path!, 'utf8')).state, { entries: [] });
 });

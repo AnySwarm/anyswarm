@@ -1,5 +1,6 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { registerHooks } from 'node:module';
@@ -14,7 +15,7 @@ const { createRuntime } = await import('@anyswarm/anyswarm'); hooks.deregister()
 async function setup(t, options = {}) {
   transport.reset();
   const outputDir = await mkdtemp(join(tmpdir(), 'agent-service-'));
-  const base = { prompt: 'fixed', model: 'default', image: 'test', writable: true, services: {} };
+  const base = { addedSystemPrompt: 'fixed', model: 'default', image: 'test', writable: true, services: {} };
   const runtime = await createRuntime({ sandbox: {}, profiles: {
     parent: { ...base, services: { agent: ['spawn', 'get', 'send', 'stop'] }, spawnProfiles: ['child'] }, child: base,
   }, services: new ServiceRegistry(), maxAgents: 8, ...options, outputDir });
@@ -36,7 +37,10 @@ test('parent discovers built-in control and creates exactly one child with no in
   assert.equal(childStartup.options.secretEnv, undefined); assert.equal(childStartup.options.bindings, undefined);
   assert.equal(childStartup.options.writable, undefined); assert.equal(childStartup.profile.writable, true);
   assert.equal(childStartup.profile.image, 'test');
-  assert.deepEqual(await call('spawn', { profile: 'child' }), first);
+  const repeat = await call('spawn', { profile: 'child' });
+  assert.deepEqual(repeat.result, first.result);
+  assert.equal(repeat.meta.operationId, first.meta.operationId);
+  assert.notEqual(repeat.meta.attemptId, first.meta.attemptId);
   assert.equal(transport.spawns.size, 2); assert.equal(transport.submissions.size, 0);
   assert.equal((await call('get', { agent_id: first.result.agent.id })).result.id, first.result.agent.id);
   assert.equal((await call('stop', { agent_id: first.result.agent.id })).result.cleanup, 'complete');
@@ -72,7 +76,7 @@ test('concurrent spawn preserves initial input identity, relationships and unkno
   };
   const payload = { profile: 'child', input: 'fixed' };
   const [first, duplicate] = await Promise.all([call('spawn', payload), call('spawn', { ...payload, mode: 'steer' })]);
-  assert.deepEqual(first, duplicate); assert.equal(first.result.initialInput.status, 'unknown');
+  assert.deepEqual(first.result, duplicate.result); assert.equal(first.result.initialInput.status, 'unknown');
   assert.equal(transport.spawns.size, 2); assert.equal(transport.submissions.size, 1);
   assert.equal((await events[0].agent).parentId, parent.id);
   transport.submissions.get(first.result.initialInput.inputId).receipt = { status: 'accepted', disposition: 'started' };
@@ -104,7 +108,7 @@ test('initial rejection retains child identity and never resubmits the rejected 
   assert.equal(first.ok, true); assert.equal(first.result.initialInput.status, 'rejected');
   assert.equal(first.result.initialInput.error.code, 'NOT_ALLOWED');
   assert.equal((await runtime.get(first.result.agent.id)).parentId !== undefined, true);
-  assert.deepEqual(await call('spawn', { profile: 'child', input: 'fixed' }), first);
+  assert.deepEqual((await call('spawn', { profile: 'child', input: 'fixed' })).result, first.result);
   assert.equal(transport.submissions.size, 1);
   assert.equal((await call('stop', { agent_id: first.result.agent.id })).result.cleanup, 'complete');
 });
@@ -174,6 +178,126 @@ test('pending stop retries retain the child and global close also retries it', a
   assert.equal((await runtime.close()).cleanup, 'complete');
 });
 
+test('the Agent Control example returns its settled turn and pending Runtime close report', async t => {
+  const { runControlDemo } = await import('../examples/services/agent-control/run.js');
+  transport.reset();
+  const outputDir = await mkdtemp(join(tmpdir(), 'agent-control-pending-'));
+  t.after(() => rm(outputDir, { recursive: true, force: true }));
+  transport.next = async inputId => {
+    const { agentId } = transport.submissions.get(inputId);
+    transport.spawns.get(agentId).onEvent({ type: 'settled', outcome: 'completed', output: 'demo finished' });
+  };
+  transport.onStop = async () => {
+    throw Object.assign(new Error('controlled cleanup failure'), { code: 'SERVICE_UNAVAILABLE' });
+  };
+
+  const result = await runControlDemo({ sandbox: {}, outputDir }, 'test');
+  assert.equal(result.turn.settled.outcome, 'completed');
+  assert.equal(result.close.cleanup, 'pending');
+  assert.ok(result.close.pending.some(pending => pending.kind === 'agent' &&
+    pending.id === result.turn.settled.agentId && pending.action === 'stop-execution'));
+  assert.ok(result.reportPath);
+  assert.equal(result.reportPath, result.close.reportPath);
+  const report = JSON.parse(await readFile(result.reportPath, 'utf8'));
+  assert.equal(report.cleanup, 'pending');
+});
+
+test('the Agent Control example returns input failure with its pending close receipt', async t => {
+  const { runControlDemo } = await import('../examples/services/agent-control/run.js');
+  transport.reset();
+  const outputDir = await mkdtemp(join(tmpdir(), 'agent-control-input-failed-'));
+  t.after(() => rm(outputDir, { recursive: true, force: true }));
+  transport.next = async inputId => {
+    const { agentId } = transport.submissions.get(inputId);
+    transport.spawns.get(agentId).onEvent({ type: 'settled', outcome: 'failed',
+      error: { code: 'SERVICE_UNAVAILABLE', message: 'private upstream failure', retryable: false } });
+  };
+  transport.onStop = async () => {
+    throw Object.assign(new Error('controlled cleanup failure'), { code: 'SERVICE_UNAVAILABLE' });
+  };
+
+  const result = await runControlDemo({ sandbox: {}, outputDir }, 'test');
+  assert.equal(result.turn, undefined);
+  assert.equal(result.failure.stage, 'input');
+  assert.equal(result.failure.code, 'input_failed');
+  assert.equal(result.close.cleanup, 'pending');
+  assert.ok(result.close.pending.some(pending => pending.kind === 'agent'));
+  assert.equal(result.reportPath, result.close.reportPath);
+  assert.equal(JSON.parse(await readFile(result.reportPath, 'utf8')).cleanup, 'pending');
+  assert.equal(JSON.stringify(result.failure).includes('private upstream failure'), false);
+});
+
+test('the Agent Control example returns spawn failure with its pending close receipt', async t => {
+  const { runControlDemo } = await import('../examples/services/agent-control/run.js');
+  transport.reset();
+  const outputDir = await mkdtemp(join(tmpdir(), 'agent-control-spawn-failed-'));
+  t.after(() => rm(outputDir, { recursive: true, force: true }));
+  transport.onSpawn = async () => {
+    throw Object.assign(new Error('private startup failure'), { code: 'START_FAILED' });
+  };
+  transport.onStop = async () => {
+    throw Object.assign(new Error('controlled cleanup failure'), { code: 'SERVICE_UNAVAILABLE' });
+  };
+
+  const result = await runControlDemo({ sandbox: {}, outputDir }, 'test');
+  assert.equal(result.turn, undefined);
+  assert.equal(result.failure.stage, 'spawn');
+  assert.equal(result.failure.code, 'START_FAILED');
+  assert.equal(result.close.cleanup, 'pending');
+  assert.ok(result.close.pending.some(pending => pending.kind === 'agent'));
+  assert.equal(result.reportPath, result.close.reportPath);
+  assert.equal(JSON.parse(await readFile(result.reportPath, 'utf8')).cleanup, 'pending');
+  assert.equal(JSON.stringify(result.failure).includes('private startup failure'), false);
+});
+
+test('Agent Control CLI prints input failure and its pending close before exiting with status one', async t => {
+  const { promisify } = await import('node:util');
+  const { execFile } = await import('node:child_process');
+  const { pathToFileURL, fileURLToPath } = await import('node:url');
+  const directory = await mkdtemp(join(tmpdir(), 'agent-control-cli-failed-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const loader = join(directory, 'sandbox.mjs');
+  const fixture = new URL('./fixtures/core-agent-service-backend.js', import.meta.url).href;
+  await writeFile(loader, `
+    import { registerHooks } from 'node:module';
+    import { transport } from ${JSON.stringify(fixture)};
+    registerHooks({ resolve(specifier, context, next) {
+      if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) {
+        return { url: ${JSON.stringify(fixture)}, shortCircuit: true };
+      }
+      return next(specifier, context);
+    } });
+    transport.reset();
+    transport.next = async inputId => {
+      const { agentId } = transport.submissions.get(inputId);
+      transport.spawns.get(agentId).onEvent({ type: 'settled', outcome: 'failed',
+        error: { code: 'SERVICE_UNAVAILABLE', message: 'private-cli-upstream', retryable: false } });
+    };
+    transport.onStop = async () => {
+      throw Object.assign(new Error('controlled cleanup failure'), { code: 'SERVICE_UNAVAILABLE' });
+    };
+  `);
+  const main = fileURLToPath(new URL('../examples/services/agent-control/main.js', import.meta.url));
+  let result;
+  await assert.rejects(promisify(execFile)(process.execPath, ['--import', pathToFileURL(loader).href, main], {
+    cwd: directory,
+    env: { ...process.env, ANYSWARM_WORKER_IMAGE: 'test',
+      ANYSWARM_MODEL_URL: 'http://127.0.0.1:1/v1/responses', ANYSWARM_MODEL_ID: 'k3' },
+    timeout: 10_000,
+  }), error => {
+    assert.equal(error.code, 1);
+    result = JSON.parse(error.stdout.trim());
+    assert.equal(result.failure.stage, 'input');
+    assert.equal(result.failure.code, 'input_failed');
+    assert.equal(result.close.cleanup, 'pending');
+    assert.ok(result.close.pending.some(pending => pending.kind === 'agent'));
+    assert.equal(result.reportPath, result.close.reportPath);
+    assert.equal(error.stdout.includes('private-cli-upstream'), false);
+    return true;
+  });
+  assert.equal(JSON.parse(await readFile(result.reportPath, 'utf8')).cleanup, 'pending');
+});
+
 test('child creation finishes after parent stop but does not admit a late initial input', async t => {
   const { runtime, parent, call } = await setup(t);
   let ready; let release; const created = new Promise(resolve => { ready = resolve; });
@@ -207,7 +331,7 @@ test('child creation finishing after a parent fatal error cannot send its late i
 });
 
 test('a read-only control grant does not authorize spawn, send or stop', async t => {
-  const profile = { prompt: 'fixed', model: 'default', image: 'test', writable: true, services: {} };
+  const profile = { addedSystemPrompt: 'fixed', model: 'default', image: 'test', writable: true, services: {} };
   const { runtime, parent, call } = await setup(t, { profiles: { parent: { ...profile, services: { agent: ['get'] }, spawnProfiles: ['child'] }, child: profile } });
   const child = await runtime.spawn({ profile: 'child', parentId: parent.id, requestId: 'host-child' });
   assert.equal((await call('get', { agent_id: child.id })).result.id, child.id);
@@ -219,11 +343,11 @@ test('a read-only control grant does not authorize spawn, send or stop', async t
 
 test('the public registry cannot override the reserved built-in identity', () => {
   const services = new ServiceRegistry();
-  assert.throws(() => services.registerService({ manifest: { id: 'agent' }, adapter: { invoke() {} } }), { code: 'INVALID_CONTRACT' });
+  assert.throws(() => services.register(...serviceFromManifest({ manifest: { id: 'agent' }, adapter: { invoke() {} } })), { code: 'INVALID_CONTRACT' });
 });
 
 test('child Profile collection returns actual saved artifact paths through stop and get', async t => {
-  const profile = { prompt: 'fixed', model: 'default', image: 'test', writable: true, services: {} };
+  const profile = { addedSystemPrompt: 'fixed', model: 'default', image: 'test', writable: true, services: {} };
   const { call } = await setup(t, { profiles: {
     parent: { ...profile, services: { agent: ['spawn', 'stop', 'get'] }, spawnProfiles: ['child'] },
     child: { ...profile, collect: { paths: ['.'], includeGit: false, maxBytes: 1024, required: true } },
@@ -326,7 +450,7 @@ test('Agent context fork requires the caller Profile permission and uses its own
   const { runtime, parent, call } = await setup(t);
   assert.equal((await call('spawn', { profile: 'child', fork: true }, 'denied-fork')).error.code, 'NOT_ALLOWED');
   assert.equal(transport.spawns.size, 1);
-  const base = { prompt: 'fixed', model: 'default', image: 'test', writable: true, services: {} };
+  const base = { addedSystemPrompt: 'fixed', model: 'default', image: 'test', writable: true, services: {} };
   const allowed = await setup(t, { profiles: {
     parent: { ...base, services: { agent: ['spawn'] }, spawnProfiles: ['child'], allowContextFork: true }, child: base,
   } });
@@ -388,7 +512,7 @@ test('Core v2 CLI grants and revokes only explicitly delegated operations for a 
   await writeFile(path, JSON.stringify(payload));
   const grant = JSON.parse(await cli(parent.id, 'agent', 'grant', '--input', path, '--request-id', 'grant'));
   assert.equal(grant.version, 1);
-  assert.equal(JSON.parse(await cli(child.id, 'service', 'invoke', 'orders', 'check')), true);
+  assert.equal(JSON.parse(await cli(child.id, 'service', 'invoke', 'orders', 'check')).result, true);
   const revoke = JSON.parse(await cli(parent.id, 'agent', 'revoke', '--input', path, '--request-id', 'revoke'));
   assert.equal(revoke.version, 2);
   await assert.rejects(cli(child.id, 'service', 'invoke', 'orders', 'check'));

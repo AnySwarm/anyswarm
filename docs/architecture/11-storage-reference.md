@@ -14,7 +14,7 @@ This chapter lists the exported SQLite schemas for this tree. A restarted proces
 | Observation Store | Experiment registry, ordered events, operator payload, redacted Agent payload and payload hash | SSE connections, event-emitter subscriptions, server caches and client projection |
 | Core Runtime allocation owner | Run closing intent, original Sandbox identity, independent stop/deletion observations, Worker epoch and cursor, input receipts and export checkpoints | The actual Worker process, CNI state and unconfirmed transport requests |
 | Core model gateway | Runtime policy pin, Agent request attempts, observed usage, bounded HTTP diagnostics and eligible replay receipts | Agent credentials and live HTTP transport |
-| Registry/Bridge | Manifest/profile hashes can be recorded in run metadata; source/bundle files define defaults | Registered adapters, readiness cache, Bridge token, current binding, deferred lifecycle callback |
+| Core Service management | Run checkpoint holds definitions, instance, storage and resource identities, live grants and unresolved remote writes. Redacted Service trace and observation export indexes are separate JSONL files. | Business data and durable receipts belong to the Service. Adapter functions and pending Host promises are re-established by the application. |
 | Sandbox | Registered Agents publish files through explicit public save; compatibility paths retain checkpoint/progress | Container/process state, background job handles; cleanup and saving are separate steps |
 
 Production uses `project.sqlite` for Task/Mission/Workspace coordination, `context.sqlite` for Material state, and `judge.sqlite` for diagnostic checking. Core creates one owner-private SQLite ledger per configured model alias under the Runtime's `model-access` directory. The alias's SHA-256 determines its filename. Each service owns its connection and schema. Independent peers exchange explicit HTTP commands and receipts. The Task-owned durable gate orders revocation against Context commit and actual Judge spawn. Unknown outcomes remain fenced until exact reconciliation. Resource-unit ownership survives Judge crashes independently of the in-memory checker promise. Current service compositions use the configured local or independent service boundaries. See [Services](04-services.md#independent-contextjudge-deployment) for order, bounds and cleanup.
@@ -68,7 +68,7 @@ The SQL below is the complete exported create-schema text, including checks, key
 
 ### Core Runtime allocation ownership
 
-Source: [src/core/allocation-ledger.ts](../../src/core/allocation-ledger.ts); source SHA-256: `db8cd87382b0849162f815621353c0218c7ffbcecb15d633a4b102acc0f4212a`.
+Source: [src/core/allocation-ledger.ts](../../src/core/allocation-ledger.ts); source SHA-256: `02d3189a3e8706937dfd561be47510a172d20dfccfb454997a1ba55078266297`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS allocation_run (id INTEGER PRIMARY KEY CHECK (id = 1), body TEXT NOT NULL);

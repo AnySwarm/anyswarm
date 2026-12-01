@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { registerHooks } from 'node:module';
@@ -26,10 +27,10 @@ async function fixture(t, { coordinationPermissions = ['task_dependency_replace'
   const lookup={beforeGet:null};
   const discovery=createTaskPoolTaskService({runtime:()=>({...runtime,async get(id){const result=await runtime.get(id);await lookup.beforeGet?.();return result;}}),taskService:stores.tasks,contextService:stores.context,missionWorkspace:stores.workspace,workspaceManager:stores.manager,missionId:stores.missionId,workspaceId:stores.workspaceId,missionDeadline:()=>Date.now()+60000,coordinationPermissions});
   const services = new ServiceRegistry();
-  services.registerService(discovery);
+  services.register(...serviceFromManifest(discovery));
   const allowed = { task: discovery.manifest.capabilities.map(capability => capability.operation) };
   if (!profileAllows) allowed.task=allowed.task.filter(operation=>operation!=='task_dependency_replace');
-  runtime=await createRuntime({sandbox: {},profiles:{researcher:{prompt:'Revise unowned public Task responsibilities',model:'default',image:'fixture',writable:false,services:allowed}},services,maxAgents:2,outputDir:root});
+  runtime=await createRuntime({sandbox: {},profiles:{researcher:{addedSystemPrompt:'Revise unowned public Task responsibilities',model:'default',image:'fixture',writable:false,services:allowed}},services,maxAgents:2,outputDir:root});
   t.after(async()=>{await discovery.close();await runtime.close({timeoutMs:1000});stores.close();await rm(root,{recursive:true,force:true});});
   const cli=async(agent,...args)=>{
     const credentials=controls.credentials.get(agent.id);assert.ok(credentials);

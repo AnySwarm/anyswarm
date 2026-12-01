@@ -4,11 +4,42 @@ The installed `anyswarm --harness` command runs one project. Its task input is a
 
 ## Authoring an example
 
+The Host entry owns its `ServiceRegistry` and completes static registration before
+calling `createRuntime`. Provider modules export Service definitions and any
+business handles needed for independent verification. Adapters for retained
+manifests call `serviceFromManifest` inside their provider module. Notes exports
+its `service`, `records` and `reads`. Messages retains its manifest/adapter for
+its HTTP server and also exports the matching `service`. The Host names each
+registration explicitly and gives writer and reader distinct operation grants.
+Both examples select CLI mode because their prompts invoke shell commands.
+The generic `swarm service invoke` command returns `ServiceReply.result`, while
+the retained `swarm notes` and `swarm messages` shortcuts return business data.
+
+Subagents registers `collaboration` and optional `user-interaction` definitions
+before Runtime construction. Its Root and child Profiles share the permitted
+collaboration operations and explicit CLI mode. TaskPool's Host registers
+`task`, `workspace` and `context`, then optional `judge`, `mission` and
+`mathlib-search`. Publication Service composition and legacy manifest conversion
+stay in its provider modules. The Host chooses the researcher's grants from the
+enabled operations and coordination permissions before creating the Runtime.
+Profile configuration modules resolve one Worker image for the selected executor
+and reuse it across the Run's roles. Scheduling still validates Service results,
+exported files and the original close receipt before accepting the Run.
+
+Public installation instructions first install the published SDK or an explicitly
+selected, checksum-verified source archive, then copy the example source and
+compiler configuration from that installation. The copied standalone project
+uses its parent installation's SDK and compiler. The Parallel Swarm tutorial
+uses the compiler configuration included with the installed First Harness. Its
+Host resolves model and Sandbox settings from the configured environment. An
+edited repository example must use a package built from the same source revision. Matching package version numbers alone cannot establish
+that source/API pairing.
+
 Each of the five mechanism directories contains a `package.json`, `tsconfig.json`
 and `project.ts`. `npm run build` emits `dist/project.js` in that directory.
 `npm run start -- --cwd <project> --prompt <text>` passes it to the installed
 CLI. An absolute `--harness` path selects the editable module from any working
-directory. Built-in aliases use the copies compiled into the installed package.
+directory. Built-in aliases use the copies compiled into the installed package. The SDK ships source directories with their standalone build scripts. The root build keeps package and TypeScript configuration out of compiled example directories at every depth so bundled imports of `@anyswarm/anyswarm` resolve inside the SDK package scope. It copies non-TypeScript runtime resources, such as the Agent Control script, beside the compiled code.
 The examples' Services and scheduling code import the package root or local
 modules. TaskPool chooses its Workspace revision after the initial capture.
 PeerMesh and Lead–Worker initialize their team repositories from a shared SDK

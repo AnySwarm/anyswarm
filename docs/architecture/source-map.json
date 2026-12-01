@@ -59,8 +59,8 @@
       "reason": "Pinned external PeerMesh source. The public-Core Harness documents the native board protocol and schema provenance at its local integration boundary."
     },
     {
-      "path": "dist/",
-      "reason": "Generated output from TypeScript and accompanying runtime assets. The inventory fingerprints the source inputs."
+      "path": "dist/ and examples/**/__pycache__/",
+      "reason": "Generated build output and Python bytecode caches. The inventory fingerprints the source inputs."
     },
     {
       "path": "website/node_modules/, website/.astro/ and website/dist/",
@@ -2243,7 +2243,8 @@
       "role": "Clean TypeScript compilation and staging of runtime and verification assets in dist.",
       "category": "Delivery and configuration",
       "chapters": [
-        "docs/architecture/07-run-configuration.md"
+        "docs/architecture/07-run-configuration.md",
+        "docs/architecture/23-project-harness.md"
       ]
     },
     {
@@ -2283,7 +2284,8 @@
       "path": "src/core/service-trace.ts",
       "category": "observability and evidence",
       "chapters": [
-        "docs/architecture/17-harness-reporting.md"
+        "docs/architecture/17-harness-reporting.md",
+        "docs/architecture/06-observability-experiments.md"
       ],
       "role": "Full Bridge operation trace and optional Service state snapshots"
     },
@@ -2961,7 +2963,7 @@
       "chapters": [
         "docs/architecture/23-project-harness.md"
       ],
-      "role": "Lead\u2013Worker project resource, provider and Gitea defaults"
+      "role": "Lead–Worker project resource, provider and Gitea defaults"
     },
     {
       "path": "examples/lead-worker/project.ts",
@@ -2969,7 +2971,7 @@
       "chapters": [
         "docs/architecture/23-project-harness.md"
       ],
-      "role": "Static and dynamic Lead\u2013Worker project dispatch and final delivery receipt"
+      "role": "Static and dynamic Lead–Worker project dispatch and final delivery receipt"
     },
     {
       "path": "examples/notes/project.ts",
@@ -3758,6 +3760,267 @@
         "docs/architecture/22-website.md"
       ],
       "role": "Static parallel author example source downloads from the SDK tree"
+    },
+    {
+      "path": "src/core/service-observation-types.ts",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Service public capture facts and declarative JSON Pointer summary and table contract"
+    },
+    {
+      "path": "examples/services/persistent-board/business.ts",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Independent SQLite Board with committed durable publish and ordered read"
+    },
+    {
+      "path": "examples/services/persistent-board/interface.ts",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Shared Board operations used by local and ordinary HTTP adapters"
+    },
+    {
+      "path": "examples/services/persistent-board/index.ts",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Per-Run Board lifecycle, authenticated caller mapping and state presentation"
+    },
+    {
+      "path": "examples/services/persistent-board/run.ts",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Host grants, replacement reader and settled Service evidence verification for the installed Board"
+    },
+    {
+      "path": "examples/services/persistent-board/python/board.py",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Independent Python SQLite Board business implementation"
+    },
+    {
+      "path": "examples/services/persistent-board/python/server.py",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Authenticated loopback REST mapping for the Python Board"
+    },
+    {
+      "path": "examples/services/persistent-board/README.md",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Candidate package installation and local or Python Board execution guide"
+    },
+    {
+      "path": "examples/services/persistent-board/tsconfig.json",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Installed package compilation of the public Board example"
+    },
+    {
+      "path": "examples/services/persistent-board/package.json",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Standalone installed-candidate Board build and launch commands"
+    },
+    {
+      "path": "src/core/service-lifecycle-types.ts",
+      "category": "Core runtime",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md",
+        "docs/architecture/24-runtime-recovery.md"
+      ],
+      "role": "Host lifecycle ownership, storage and resource identity, readiness and recovery hook contract"
+    },
+    {
+      "path": "src/core/service-process.ts",
+      "category": "Core runtime",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md",
+        "docs/architecture/24-runtime-recovery.md"
+      ],
+      "role": "Managed Linux subprocess creation, PID and boot identity verification, stop and original-instance recovery"
+    },
+    {
+      "path": "src/core/mcp-service.ts",
+      "category": "programmable Core",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md",
+        "docs/architecture/24-runtime-recovery.md"
+      ],
+      "role": "Attached MCP HTTP and managed stdio discovery, directory changes and one-shot typed tool invocation"
+    },
+    {
+      "path": "scripts/pi-service-tools.ts",
+      "category": "Worker and executor",
+      "chapters": [
+        "docs/architecture/08-prompts.md",
+        "docs/architecture/16-pi-opensandbox-backend.md"
+      ],
+      "role": "Pi projects direct and code Service operations and refreshes at safe boundaries"
+    },
+    {
+      "path": "examples/services/agent-control/README.md",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md"
+      ],
+      "role": "Public built-in Agent Service flow instructions"
+    },
+    {
+      "path": "examples/services/agent-control/flow.sh",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md"
+      ],
+      "role": "Spawn, get, send and stop through generic protected Service CLI"
+    },
+    {
+      "path": "examples/services/agent-control/run.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md",
+        "docs/architecture/08-prompts.md"
+      ],
+      "role": "Built-in Agent grants, fixed input, and the original Runtime close receipt"
+    },
+    {
+      "path": "examples/services/agent-control/main.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md"
+      ],
+      "role": "Pi Worker and model setup and verification of built-in Agent Service results"
+    },
+    {
+      "path": "examples/services/agent-control/package.json",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Standalone Agent Control compilation, flow script staging and launch"
+    },
+    {
+      "path": "examples/services/agent-control/tsconfig.json",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Standalone Agent Control TypeScript compiler configuration"
+    },
+    {
+      "path": "examples/services/mcp-managed/README.md",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Copyable Agent, lifecycle and Controller crash execution instructions"
+    },
+    {
+      "path": "examples/services/mcp-managed/controller.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/24-runtime-recovery.md"
+      ],
+      "role": "Child Controller entry for original Run preparation and process identity evidence"
+    },
+    {
+      "path": "examples/services/mcp-managed/host.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md"
+      ],
+      "role": "Named registrations, fixed recovery configuration and scoped reader grants"
+    },
+    {
+      "path": "examples/services/mcp-managed/lifecycle.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md"
+      ],
+      "role": "Live managed stop/start/retire and attached upstream survival checks"
+    },
+    {
+      "path": "examples/services/mcp-managed/mcp-server.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md"
+      ],
+      "role": "Standalone MCP server returning structured, text and image content"
+    },
+    {
+      "path": "examples/services/mcp-managed/package.json",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Installed MCP example compilation and execution scripts"
+    },
+    {
+      "path": "examples/services/mcp-managed/process-server.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md"
+      ],
+      "role": "Real HTTP process persisting and serving the example finding"
+    },
+    {
+      "path": "examples/services/mcp-managed/recovery.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/24-runtime-recovery.md"
+      ],
+      "role": "Controller crash and ordinary or cleanup-only recovery of original processes"
+    },
+    {
+      "path": "examples/services/mcp-managed/run.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/08-prompts.md"
+      ],
+      "role": "Direct-mode fixed Agent input and validation of recorded Service results"
+    },
+    {
+      "path": "examples/services/mcp-managed/service.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md"
+      ],
+      "role": "SDK adapters for stdio MCP and managed or attached ordinary HTTP"
+    },
+    {
+      "path": "examples/services/mcp-managed/tsconfig.json",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Standalone MCP example TypeScript compiler configuration"
+    },
+    {
+      "path": "examples/messages/package.json",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Standalone installed Messages diagnostic build and launch commands"
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '@anyswarm/anyswarm';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { leadWorkerRoles, matchesTeam } from '../harness/team.js';
@@ -149,7 +150,7 @@ export function createBoard({ path: databasePath, runId, helperCount, verifyDeli
       });
     } } };
   return Object.freeze({
-    register(services: any) { services.registerService(registration); },
+    service: serviceFromManifest(registration)[1],
     bindTeam(runtimeId: any, team: any) {
       transaction((state: any) => {
         if (state.team || typeof runtimeId !== 'string' || !runtimeId || !matchesTeam(roles, team)) throw error('NOT_ALLOWED');

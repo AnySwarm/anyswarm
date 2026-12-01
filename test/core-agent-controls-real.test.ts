@@ -58,8 +58,8 @@ test('real Runtime and OpenSandbox commit three automatic compactions, fence the
     executor: createPiExecutor({ version: process.env.ANYSWARM_CORE_TEST_PI_VERSION ?? '1.3.0' }),
     isolation: { network: 'local-docker', disk: { bytes: 64 * 1024 ** 2, inodes: 4096 } },
   }), profiles: {
-    controlled: { prompt: 'Act on controlled input.', image, model: 'default', services: {}, writable: true,
-      session: { tools: [], compaction: { enabled: true, reserveTokens: 3000, keepRecentTokens: 500 }, retry: { enabled: false } } },
+    controlled: { addedSystemPrompt: 'Act on controlled input.', image, model: 'default', services: {}, writable: true,
+      tools: [], session: { compaction: { enabled: true, reserveTokens: 3000, keepRecentTokens: 500 }, retry: { enabled: false } } },
   }, maxAgents: 2, services: new ServiceRegistry(), outputDir, hooks: { beforeCompact: { timeoutMs: 10000,
     async handler(request) {
       hooks.push({ agentId: request.agentId, compactionId: request.compactionId, count: request.successfulAutoCompactions, reason: request.reason });
@@ -148,8 +148,8 @@ for (const fault of ['timeout', 'throw']) test(`real Runtime and Guest ${fault} 
       upstream: { url: upstream.url + '/responses', headers: {} } } },
     executor: createPiExecutor({ version: process.env.ANYSWARM_CORE_TEST_PI_VERSION ?? '1.3.0' }),
     isolation: { network: 'local-docker', disk: { bytes: 64 * 1024 ** 2, inodes: 4096 } },
-  }), profiles: { worker: { prompt: 'Act on controlled input.', image, model: 'default', services: {}, writable: true,
-    session: { tools: [], compaction: { enabled: true, reserveTokens: 3000, keepRecentTokens: 500 }, retry: { enabled: false } } } },
+  }), profiles: { worker: { addedSystemPrompt: 'Act on controlled input.', image, model: 'default', services: {}, writable: true,
+    tools: [], session: { compaction: { enabled: true, reserveTokens: 3000, keepRecentTokens: 500 }, retry: { enabled: false } } } },
     maxAgents: 2, services: new ServiceRegistry(), outputDir,
     hooks: { beforeCompact: { timeoutMs: 100,
       handler() { if (fault === 'throw') throw new Error('CONTROLLED_HOOK_FAILURE'); return new Promise(resolve => { resolveLate = resolve; }); } } } });

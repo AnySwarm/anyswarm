@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { registerHooks } from 'node:module';
@@ -33,11 +34,11 @@ async function fixture(t,options={}) {
   stores.tasks.contextService=stores.context;
   const discovery=createTaskPoolTaskService({runtime:()=>runtime,taskService:stores.tasks,contextService:stores.context,missionWorkspace:stores.workspace,workspaceManager:stores.manager,missionId:stores.missionId,workspaceId:stores.workspaceId,missionDeadline:()=>deadlineAt});
   const publication=createTaskPoolPublicationServices({runtime:()=>runtime,taskService:stores.tasks,contextService:stores.context,missionWorkspace:stores.workspace,missionId:stores.missionId,workspaceId:stores.workspaceId,deadline:()=>deadlineAt,judgeService:judge});
-  const services=new ServiceRegistry();services.registerService(publication.composeTask(discovery));
-  for(const row of publication.registrations.filter(row=>row.manifest.id!=='task')) services.registerService(row);
+  const services=new ServiceRegistry();services.register(...serviceFromManifest(publication.composeTask(discovery)));
+  for(const row of publication.registrations.filter(row=>row.manifest.id!=='task')) services.register(...serviceFromManifest(row));
   const allowed=Object.fromEntries(publication.registrations.map(row=>[row.manifest.id,row.manifest.capabilities.map(cap=>cap.operation)]));
   allowed.task.push(...discovery.manifest.capabilities.map(cap=>cap.operation));
-  runtime=await createRuntime({sandbox: {},profiles:{researcher:{prompt:'Check a fixed public revision',model:'default',image:'fixture',writable:false,services:allowed}},services,maxAgents:1,outputDir:root});
+  runtime=await createRuntime({sandbox: {},profiles:{researcher:{addedSystemPrompt:'Check a fixed public revision',model:'default',image:'fixture',writable:false,services:allowed}},services,maxAgents:1,outputDir:root});
   t.after(async()=>{publication.close();await discovery.close();await runtime.close({timeoutMs:1000});await judge.waitForIdle();judge.close();stores.close();await rm(root,{recursive:true,force:true});});
   const agent=await runtime.spawn({profile:'researcher',requestId:'fixed-checker'});
   stores.tasks.registerAgent({agentId:agent.id,missionId:stores.missionId,legacySlotId:'taskpool-slot:checker',selectionDeadline:new Date(Date.now()+60000).toISOString()});

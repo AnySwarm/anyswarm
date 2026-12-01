@@ -1,9 +1,9 @@
-import { createHash } from 'node:crypto';
 import { addAbortListener } from 'node:events';
 import { runSubagentsHarness } from './business.js';
+import { createUserQuestionsService } from './services/collaboration-service.js';
 import {
-  createInProcessAdapter, getExecutorCapabilities, type ContextInput, type ContextSendOptions,
-  type HarnessJson, type Harness, type HarnessContext, type SendOptions, type ServiceManifest,
+  getExecutorCapabilities, type ContextInput, type ContextSendOptions,
+  type HarnessJson, type Harness, type SendOptions,
   ProjectPreflightError, observeProjectRuntime, projectConfiguration,
 } from '@anyswarm/anyswarm';
 
@@ -26,40 +26,6 @@ function parseInput(payload: HarnessJson) {
   throw Object.assign(new TypeError('Expected nonblank Root text and an optional send mode'), { code: 'INVALID_HARNESS_INPUT' });
 }
 
-const questionManifest: ServiceManifest = {
-  id: 'user-interaction', title: 'Ask the user', purpose: 'Ask an explicit question needed for the current work.',
-  provider_version: '1', contract_version: '2', endpoint: { transport: 'in-process' },
-  capabilities: [{
-    name: 'ask', operation: 'ask', description: 'Wait for the user to answer a specific question.',
-    side_effect: 'write', idempotent: true, timeout_ms: 65_000,
-    help: { when: 'Ask for a fact or decision that is needed to continue the work.' },
-    input_schema: { type: 'object', required: ['text'], additionalProperties: false,
-      properties: { text: { type: 'string', minLength: 1, maxLength: 2048 } } },
-    output_schema: { type: 'object', required: ['answer'], properties: { answer: { type: 'string' } }, additionalProperties: false },
-    errors: [{ code: 'QUESTION_CANCELLED', retryable: false }, { code: 'QUESTION_EXPIRED', retryable: false }],
-  }],
-};
-
-function userQuestions(context: HarnessContext) {
-  return {
-    manifest: questionManifest,
-    adapter: createInProcessAdapter({
-      async invoke(request) {
-        request.assertAuthorized();
-        const id = createHash('sha256').update(JSON.stringify([request.caller.agentId, request.envelope.operation_id])).digest('hex');
-        const answer = await context.askUser({
-          kind: 'text', requestId: 'ask:' + id, agentId: request.caller.agentId,
-          text: (request.input as { text: string }).text, timeoutMs: 60_000,
-        }, {
-          id, agentId: request.caller.agentId, signal: request.signal, assertAuthorized: request.assertAuthorized,
-        });
-        request.signal.throwIfAborted();
-        request.assertAuthorized();
-        return { answer: answer as string };
-      },
-    }),
-  };
-}
 
 const subagents = {
   id: 'subagents',
@@ -99,7 +65,7 @@ const subagents = {
       } : undefined, {
         childFiles: context.initial.files,
         onChange: () => { void observation?.refresh(); },
-        userQuestions: context.clientCapabilities.questions ? userQuestions(context) : undefined,
+        userQuestions: context.clientCapabilities.questions ? createUserQuestionsService(context) : undefined,
         onRuntime: (runtime, team) => {
           const native = getExecutorCapabilities(config.executor ?? 'pi');
           observation = observeProjectRuntime(runtime, context, team.exportState, {

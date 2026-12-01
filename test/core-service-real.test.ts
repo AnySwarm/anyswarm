@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import { runtimeSettings } from './fixtures/core-runtime-settings.js';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -47,15 +48,15 @@ test('real Pi Bash holds the same execution through a long authenticated HTTP Se
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
   const registry = new ServiceRegistry();
-  registry.registerService({ manifest: notesManifest(), adapter: {
+  registry.register(...serviceFromManifest({ manifest: notesManifest(), adapter: {
     ...local.adapter,
     exportState: () => ({ notes: [...local.entries.values()] }),
-  } });
+  } }));
   const remoteManifest = notesManifest('remote-notes');
   remoteManifest.endpoint = { transport: 'http-json', url: `http://127.0.0.1:${server.address().port}` };
   for (const capability of remoteManifest.capabilities) capability.path = '/' + capability.operation;
   remoteManifest.capabilities.find(capability => capability.operation === 'get').timeout_ms = 40_000;
-  registry.registerService({ manifest: remoteManifest, adapter: createHttpJsonAdapter({ token: hostToken, timeoutMs: 41_000 }) });
+  registry.register(...serviceFromManifest({ manifest: remoteManifest, adapter: createHttpJsonAdapter({ token: hostToken, timeoutMs: 41_000 }) }));
   const outputDir = join(process.cwd(), 'experiments', `core-service-${Date.now()}`);
   await mkdir(outputDir, { recursive: true, mode: 0o700 });
   const runtimes = []; const resources = {}; const report = { failure: true };
@@ -77,7 +78,7 @@ test('real Pi Bash holds the same execution through a long authenticated HTTP Se
     modelGateway: { host: '0.0.0.0', advertiseHost: host, requestTimeoutMs: 80_000, maxOutputTokens: 128 },
     models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: upstream.url, headers: {} } } },
     isolation: { network: 'api' },
-  }), profiles: { worker: { prompt: 'Execute the fixed Notes checks using Bash.', image, model: 'default', writable: false,
+  }), profiles: { worker: { addedSystemPrompt: 'Execute the fixed Notes checks using Bash.', image, model: 'default', writable: false,
     services: { notes: ['put', 'get'], 'remote-notes': ['put', 'get'] } } }, services: registry, maxAgents: 1, outputDir });
   runtimes.push(runtime);
   const agent = await runtime.spawn({ requestId: 'notes-spawn', profile: 'worker', bindings: { notes: 'local-account', 'remote-notes': 'remote-account' } });

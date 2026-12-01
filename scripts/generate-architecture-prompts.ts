@@ -33,11 +33,13 @@ const check = args[0] === '--check';
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 const sourcePaths = [
   'examples/taskpool/prompts/agent-contract.ts',
-  'examples/first-harness/harness.ts', 'examples/first-harness/handoff.ts', 'examples/parallel-swarm/harness.ts', 'examples/parallel-swarm/board-service.ts',
+  'examples/services/agent-control/run.ts', 'examples/services/agent-control/flow.sh', 'examples/services/persistent-board/run.ts',
+  'examples/services/mcp-managed/run.ts', 'examples/first-harness/harness.ts', 'examples/first-harness/handoff.ts',
+  'examples/parallel-swarm/harness.ts', 'examples/parallel-swarm/board-service.ts',
   'test-support/taskpool-legacy/capability-profile.ts',
   'test-support/taskpool-legacy/services-bridge.ts',
   'src/cli/swarm-cli.ts', 'examples/taskpool/cli.ts',
-  'src/core/index.ts', 'src/core/bridge.ts', 'src/core/startup-prompt.ts', 'src/core/sandbox/opensandbox-backend.ts', 'scripts/opensandbox-agent-worker.ts', 'scripts/codex-app-server-driver.ts',
+  'src/core/index.ts', 'src/core/bridge.ts', 'src/core/startup-prompt.ts', 'src/core/sandbox/opensandbox-backend.ts', 'scripts/opensandbox-agent-worker.ts', 'scripts/codex-app-server-driver.ts', 'scripts/pi-session-bridge.ts', 'scripts/pi-service-tools.ts',
   'scripts/local-setup-smoke.ts', 'scripts/local-setup-upstream.ts',
   'examples/messages/handoff.ts',
   'examples/notes/main.ts', 'examples/notes/notes.ts', 'examples/notes/project.ts', 'examples/taskpool/project.ts', 'src/harness/project-git.ts', 'src/harness/run-input.ts', 'examples/substrate/harness/index.ts', 'examples/substrate/services/substrate.ts',
@@ -98,7 +100,7 @@ const extendedRegistry = createBuiltinServiceRegistry();
 extendedRegistry.registerService({ manifest: mathlibBundle.manifest, bundle: mathlibBundle, adapter: { invoke() { throw new Error('documentation never invokes services'); } } });
 const extendedProfile = buildCapabilityProfile({ registry: extendedRegistry, role: AGENT_ROLES.BOUND });
 
-let toolsDoc = header('CLI directory and optional Service documentation', 'Core selects the four native tools read/write/edit/bash. The synthetic namespace directories below illustrate the retained agentServiceDirectory projection; current startup discovery is composed by the Harness. Schemas and documentation are fetched through swarm service commands, not registered as separate Pi tools.');
+let toolsDoc = header('CLI directory and optional Service documentation', 'Profile.tools selects local backend tools. The retained TaskPool namespace directories below illustrate the CLI projection. Pi direct/code projections separately register authorized operations with their input schemas and complete ServiceReply output schema. The selected mode determines which discovery instructions reach the Agent.');
 for (const [title, p] of [['Built-in Services', profile], ['With optional Mathlib Search', extendedProfile]] as const) toolsDoc += block(title, JSON.stringify(agentServiceDirectory(p), null, 2));
 for (const path of ['examples/services/mathlib-search/SKILL.md', 'examples/services/mathlib-search/references/loogle.md']) toolsDoc += block(path, sources.get(path), 'Available through the authorized Service documentation resource. The directory example above shows its metadata and hash.');
 output('02-task-loop-and-tools.md', toolsDoc);
@@ -160,6 +162,7 @@ for (const path of (await Promise.all(['src', 'examples/taskpool', 'test-support
     guidanceDoc += block(`${key} — ${path}:${line}`, value, `Source: [${path}](../../../${path}). This block is the complete value of the ${key} field, without JSON quoting. See delivery conditions above.`);
   }
 }
+guidanceDoc += block('Uncertain Guest Bridge response', between('scripts/pi-service-tools.ts', 'notice: `', '`'), 'The Guest creates operationId for the attempted call. This field is returned only when its Bridge response was lost or invalid. No Host attempt ID is invented, and the framework does not replay the operation.');
 output('06-tool-return-guidance.md', guidanceDoc);
 output('10-local-setup-probe.md', header('Complete local setup probe texts',
   'Setup and explicit doctor smoke use one temporary Runtime and the controlled Responses gateway. The probe input follows admitted Worker startup. The two tool calls and final result come from the fixed loopback upstream sequence.')
@@ -216,9 +219,12 @@ const substrateIndexPath = 'examples/substrate/harness/index.ts';
 const substratePath = 'examples/substrate/services/substrate.ts';
 const fatePath = 'benchmarks/fate/fate-run.ts';
 output('01-core-startup.md', header('Core startup system prompt',
-  'The backend stages this file. Pi receives it through --system-prompt and can append its working directory. Codex receives it as thread/start baseInstructions and can add its own context. Services are rendered from the registered manifest purpose and operation descriptions after Bridge permission filtering. An optional nonblank Profile.prompt is included verbatim inside added_system_prompt.')
+  'The backend stages this file. Pi appends it through DefaultResourceLoader.appendSystemPrompt while retaining its backend foundation and tool instructions. Codex receives it as thread/start baseInstructions and can add its own context. Services are rendered from the registered manifest purpose and operation descriptions after Bridge permission filtering. An optional nonblank Profile.addedSystemPrompt is included verbatim inside added_system_prompt.')
   + block('Profile with no allowed Service operations and no Added System Prompt', renderStartupPrompt([]))
-  + block('Codex Profile with no allowed Service operations or Added System Prompt', renderStartupPrompt([], undefined, 'codex')));
+  + block('Codex Profile with no allowed Service operations or Added System Prompt', renderStartupPrompt([], undefined, 'codex'))
+  + block('Pi direct Service mode with no local tools', renderStartupPrompt([fateServiceManifest()], '<ROLE>', 'pi', [], 'direct'))
+  + block('Pi code Service mode with no local tools', renderStartupPrompt([fateServiceManifest()], '<ROLE>', 'pi', [], 'code'))
+  + block('Pi CLI Service mode with Bash', renderStartupPrompt([fateServiceManifest()], '<ROLE>', 'pi', ['bash'], 'cli')));
 const fateManifest = fateServiceManifest();
 const fateSharing = evaluate(between(fatePath, 'export const fateSharingPrompt = ', ';\n'));
 const fatePrivate = evaluate(between(fatePath, 'export const fatePrivatePrompt = ', ';\n'));
@@ -275,7 +281,7 @@ for (const name of ['leadPrompt', 'helperPrompt', 'initializeInstruction', 'help
 }
 leadWorkerDoc += block('Staged corrective input composition and send', between('examples/lead-worker/harness/index.ts', '                  const nextPath =', '\n                  final = board.snapshot();'), 'The trusted host checker must explicitly return STAGE_CANDIDATE_REJECTED. Actual stage, helper role and attempt derive the fresh path and request ID; the original task and monotonic deadline remain fixed. No reference answer or new permission is supplied.');
 leadWorkerDoc += block('Dynamic goal and dispatch', between('examples/lead-worker/harness/dynamic-scheduler.ts', "    send(lead, { type: 'dynamic-goal'", '\n  } finally'), 'The ordinary project path sends the original user prompt in goal. The Orders fixture uses its frozen task specification and selected public JSONL data. Later inputs contain committed Board sequence numbers, member and task identities, and the current revision. Each ready recipient receives an exclusive followUp in its original Session.');
-leadWorkerDoc += block('Dynamic checker Profile composition', between('examples/lead-worker/harness/dynamic.ts', '                model, image, writable: true, prompt:', '\n                network:'), 'The shared Worker instructions precede the Lead-authored Profile instructions. The composed string becomes the startup Profile prompt for the new Agent.');
+leadWorkerDoc += block('Dynamic checker Profile composition', between('examples/lead-worker/harness/dynamic.ts', "                model, image, writable: true, serviceToolMode: 'cli', addedSystemPrompt:", '\n                network:'), 'The shared Worker instructions precede the Lead-authored Profile instructions. The composed string becomes the startup Profile prompt for the new Agent.');
 output('08-lead-worker-harness.md', leadWorkerDoc);
 const flatControllerPath = 'examples/taskpool/harness/controller.ts';
 const taskPoolHarnessPath = 'examples/taskpool/harness/harness.ts';
@@ -327,8 +333,8 @@ for (const [index, line] of sources.get(flatControllerPath)!.split('\n').entries
   if (line.includes('await runtime.send(')) sendSites.push({ path: flatControllerPath, line: index + 1, expression: line.trim() });
 }
 const candidateFirstHarnessPath = 'examples/first-harness/harness.ts';
-const candidatePublisher = between(candidateFirstHarnessPath, "prompt: '", "',", 'publisher: {');
-const candidateWriter = between(candidateFirstHarnessPath, "prompt: '", "',", 'writer: {');
+const candidatePublisher = between(candidateFirstHarnessPath, "addedSystemPrompt: '", "',", 'publisher: {');
+const candidateWriter = between(candidateFirstHarnessPath, "addedSystemPrompt: '", "',", 'writer: {');
 const candidatePublisherInput = ['<ORIGINAL_USER_PROMPT>', ...between(candidateFirstHarnessPath, 'runInput(runtime, publisher.id, [', "].join(' ')")
   .split('\n').flatMap(line => /^\s*'(.+)',\s*$/.exec(line)?.[1] ?? [])].join(' ');
 const candidateWriterInput = between(candidateFirstHarnessPath, 'runInput(runtime, writer.id, `', '`');
@@ -343,9 +349,9 @@ output('11-first-sdk-harness.md', '# First SDK Harness prompts\n\n'
   + block('Writer follow-up', candidateWriterInput,
     'The Harness interpolates channel after validating the reply from the current Session question or the configured noninteractive channel. runInput sends it to the spawned Writer.')
   + block('Handoff Service discovery', [
-    between(firstHarnessServicePath, "purpose: '", "',"),
-    between(firstHarnessServicePath, "operation: 'publish', description: '", "',"),
-    between(firstHarnessServicePath, "operation: 'take', description: '", "',"),
+    between(firstHarnessServicePath, "description: '", "',"),
+    between(firstHarnessServicePath, "publish: { description: '", "',"),
+    between(firstHarnessServicePath, "take: { description: '", "',"),
   ].join('\n'), 'Startup discovery includes the purpose and the description for the operation granted to that Agent.'));
 const parallelHost = 'examples/parallel-swarm/harness.ts';
 const parallelService = 'examples/parallel-swarm/board-service.ts';
@@ -360,7 +366,23 @@ output('16-parallel-swarm.md', '# Parallel Swarm prompts\n\n'
     between(parallelService, "description: '", "',", "operation: 'publish',"),
     between(parallelService, "description: '", "',", "operation: 'search',"),
   ].join('\n'), 'Each Profile receives guidance for the admitted operations. The shared board stores the actual authenticated caller.'));
-for (const path of [candidateFirstHarnessPath, parallelHost]) {
+const durableBoardPath = 'examples/services/persistent-board/run.ts';
+output('17-persistent-board.md', header('Persistent Board Service example prompts',
+  'The standalone Board example uses the regular startup prompt with distinct grants. It sends publication, independent reading, and reading after publisher replacement through runInput and Runtime.send. Direct and code select an empty local tool set. CLI selects Bash.')
+  + block('Publisher input', between(durableBoardPath, 'const publishFinding = `', '`;').replace('${finding}',
+    between(durableBoardPath, "const finding = '", "';")))
+  + block('Reader and replacement input', between(durableBoardPath, "const readFinding = '", "';")));
+const agentControl = 'examples/services/agent-control/run.ts';
+output('18-agent-control.md', header('Built-in Agent control example prompt',
+  'The Host spawns a lead with the bundled flow script and uses runInput to submit the fixed user input below.')
+  + block('Lead task', between(agentControl, "runInput(runtime, lead.id, '", "',"))
+  + block('Child follow-up', between('examples/services/agent-control/flow.sh', '"input":"', '","mode":'),
+    'The bundled script sends this text through the built-in agent Service. The send receipt reports admission. The script requests stop after admission.'));
+const managedMcp = 'examples/services/mcp-managed/run.ts';
+output('19-managed-mcp.md', header('Managed MCP and process example prompt',
+  'The Host creates the reader and sends one task through runInput. The reader receives only the two granted direct Service tools and no local tools.')
+  + block('Reader task', between(managedMcp, "runInput(runtime, reader.id,\n    '", "',")));
+for (const path of [candidateFirstHarnessPath, parallelHost, durableBoardPath, agentControl, managedMcp]) {
   for (const [index, line] of sources.get(path)!.split('\n').entries()) {
     if (line.includes('runInput(runtime,')) sendSites.push({ path, line: index + 1, expression: line.trim() });
   }

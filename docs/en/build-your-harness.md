@@ -9,11 +9,19 @@ This guide uses the same installed SDK and public Harness interface as the [firs
 
 ## Install the example
 
-Use the v0.4.1 SDK. Follow [first Harness setup](first-harness.md#2-install-and-connect) to install your project dependency, prepare the local Worker and configure a streaming Responses endpoint. Save [board.ts](../../examples/parallel-swarm/board.ts), [board-service.ts](../../examples/parallel-swarm/board-service.ts), [harness.ts](../../examples/parallel-swarm/harness.ts) and the shared [tsconfig.json](../../examples/first-harness/tsconfig.json).
+Follow [first Harness setup](first-harness.md#2-install-and-connect) in an empty directory to install the published SDK or a verified candidate archive, prepare the Worker and configure a streaming Responses endpoint. Copy the sources and compiler configuration from that installed SDK.
+
+```bash
+example=node_modules/@anyswarm/anyswarm/examples
+cp "$example"/parallel-swarm/{board.ts,board-service.ts,harness.ts} .
+cp "$example"/first-harness/tsconfig.json .
+```
+
+Use a separate directory for this Harness if you already copied First Harness sources elsewhere. Keep the installed SDK, its copied examples and compiler configuration together. To edit current repository sources, install their matching [source archive](../../examples/README.md#run-an-example-from-its-directory) before copying them.
 
 ## Share findings through a Service
 
-`FindingsBoard` stores each finding, its author and citations. `createBoardRegistration` exposes `publish` and `search` with schemas, uses the authenticated caller as the author, and provides a state export. Researcher Profiles may post and read. The synthesizer is read-only on the board and can write in its own workspace.
+`FindingsBoard` stores each finding, its author and citations. `boardService` exposes `publish` and `search` with schemas, uses the authenticated caller as the author, and provides a state export. Researcher Profiles may post and read. The synthesizer is read-only on the board and can write in its own workspace.
 
 ## Run two parallel rounds
 

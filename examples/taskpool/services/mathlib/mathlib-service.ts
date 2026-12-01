@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '@anyswarm/anyswarm';
 import type { ServiceRegistration } from '@anyswarm/anyswarm';
 import { AnySwarmError } from '../../errors.js';
 import { assertNewExecutionWork } from '../task/execution-budget.js';
@@ -9,9 +10,9 @@ export function createTaskPoolMathlibService({ provider, runtimeId, taskService,
   taskService: any;
   missionId: string;
   deadline: () => number;
-}): ServiceRegistration {
+}) {
   const search = mathlibSearchCapability();
-  return {
+  const registration: ServiceRegistration = {
     manifest: {
       id: 'mathlib-search', title: 'Mathlib Search', purpose: 'Search the pinned Mathlib source used by the Lean checker.',
       provider_version: '1', contract_version: '2', endpoint: { transport: 'in-process' },
@@ -45,4 +46,5 @@ export function createTaskPoolMathlibService({ provider, runtimeId, taskService,
       },
     },
   };
+  return { ...registration, service: serviceFromManifest(registration)[1] };
 }

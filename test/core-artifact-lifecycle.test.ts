@@ -32,7 +32,7 @@ async function runtimeFixture(t, hooks, { collection = collect, maxAgents = 1, n
     modelGateway: { host: '127.0.0.1', advertiseHost: '192.0.2.1' },
     models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: 'http://127.0.0.1:1/v1/responses', headers: {} } } },
     isolation: { network: 'api' },
-  }), profiles: { worker: { image: 'fixture', model: 'default', prompt: 'fixture', writable: true, services: {}, collect: collection, ...(network ? { network } : {}) } },
+  }), profiles: { worker: { image: 'fixture', model: 'default', addedSystemPrompt: 'fixture', writable: true, services: {}, collect: collection, ...(network ? { network } : {}) } },
   services: new ServiceRegistry(), maxAgents, outputDir });
   return { provider, runtime, outputDir: join(outputDir, runtime.id) };
 }

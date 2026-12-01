@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createRuntime, createSandbox, getExecutorCapabilities, runWithReport, ServiceRegistry, type CollectionSpec,
   type AgentSessionConfig, type CreateRuntimeOptions, type FileTree, type Runtime, type SandboxConfig,
-  type SendOptions, type ServiceRegistration, type SpawnOptions } from '@anyswarm/anyswarm';
+  type SendOptions, type ServiceDefinition, type SpawnOptions } from '@anyswarm/anyswarm';
 import { collaborationOperations, createCollaborationService } from './services/collaboration-service.js';
 import { createSubagentsController } from './harness/controller.js';
 import { childPrompt, rootPrompt } from './prompts/prompts.js';
@@ -37,7 +37,7 @@ type ProjectControls = {
   signal?: AbortSignal;
   childFiles?: FileTree;
   onRuntime?: (runtime: Runtime, team: ReturnType<typeof createSubagentsController>) => void;
-  userQuestions?: ServiceRegistration;
+  userQuestions?: ServiceDefinition;
   onChange?: () => void;
 };
 
@@ -53,9 +53,9 @@ export async function createSubagentsHarness(config: Config, controls: ProjectCo
   const services = new ServiceRegistry();
   let team: ReturnType<typeof createSubagentsController>;
   const { contextFork: allowContextFork } = getExecutorCapabilities(config.executor ?? 'pi');
-  services.registerService(createCollaborationService(request => team.invoke(request), () => team.exportState(), { allowContextFork }));
-  if (controls.userQuestions) services.registerService(controls.userQuestions);
-  const common = { image, writable: true, services: { collaboration: collaborationOperations,
+  services.register('collaboration', createCollaborationService(request => team.invoke(request), () => team.exportState(), { allowContextFork }));
+  if (controls.userQuestions) services.register('user-interaction', controls.userQuestions);
+  const common = { image, writable: true, serviceToolMode: 'cli' as const, services: { collaboration: collaborationOperations,
     ...(controls.userQuestions ? { 'user-interaction': ['ask'] } : {}),
   },
     spawnProfiles: ['child'], allowContextFork };
@@ -63,8 +63,8 @@ export async function createSubagentsHarness(config: Config, controls: ProjectCo
     sandbox: createSandbox(config.sandbox), executor: config.executor, models: config.models,
     connection: config.connection, filePolicy: config.filePolicy, hooks: config.hooks, outputDir, services, maxAgents,
     profiles: {
-      root: { ...common, model: rootModel, prompt: rootPrompt, session: config.rootSession },
-      child: { ...common, model: childModel, prompt: childPrompt, session: config.childSession },
+      root: { ...common, model: rootModel, addedSystemPrompt: rootPrompt, session: config.rootSession },
+      child: { ...common, model: childModel, addedSystemPrompt: childPrompt, session: config.childSession },
     },
   });
   team = createSubagentsController(runtime, {

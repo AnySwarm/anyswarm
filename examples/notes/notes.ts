@@ -1,4 +1,5 @@
-import { createInProcessAdapter, ServiceRegistry } from '@anyswarm/anyswarm';
+import { serviceFromManifest } from '@anyswarm/anyswarm';
+import { createInProcessAdapter } from '@anyswarm/anyswarm';
 
 const textField: any = { type: 'string', minLength: 1, maxLength: 2048 };
 const keyField: any = { type: 'string', minLength: 1, maxLength: 64 };
@@ -23,7 +24,6 @@ const notesManifest: any = {
 export function createNotes() {
   const records: any = new Map();
   const reads: any[] = [];
-  const services: any = new ServiceRegistry();
   const adapter = createInProcessAdapter({ invoke({ capability, input, caller }: any) {
     const previous = records.get(input.key);
     if (capability.operation === 'get') {
@@ -38,6 +38,6 @@ export function createNotes() {
     records.set(input.key, current);
     return current;
   } });
-  services.registerService({ manifest: notesManifest, adapter });
-  return { services, records, reads };
+  const service = serviceFromManifest({ manifest: notesManifest, adapter })[1];
+  return { service, records, reads };
 }

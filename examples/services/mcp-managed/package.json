@@ -1,0 +1,11 @@
+{
+  "name": "anyswarm-mcp-managed-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/run.js",
+    "lifecycle": "node dist/lifecycle.js",
+    "recovery": "node dist/recovery.js"
+  }
+}

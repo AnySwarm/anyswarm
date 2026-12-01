@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ServiceRegistry } from '../src/core/services.js';
@@ -68,7 +69,7 @@ test('v1, malformed identities, unsupported schemas and asynchronous validation 
     m => { m.capabilities[0].input_schema = { $ref: 'https://untrusted.invalid/schema' }; },
     m => { m.capabilities[0].input_schema.$async = true; }]) {
     const manifest = notesManifest(); change(manifest);
-    assert.throws(() => new ServiceRegistry().registerService({ manifest, adapter: { invoke() {} } }), { code: 'INVALID_CONTRACT' });
+    assert.throws(() => new ServiceRegistry().register(...serviceFromManifest({ manifest, adapter: { invoke() {} } })), { code: 'INVALID_CONTRACT' });
   }
 });
 
@@ -88,7 +89,7 @@ test('Service names that match Object prototype keys never create implicit Profi
   let calls = 0;
   const { agent, call } = await setup(t, { invoke() { calls++; return null; } }, { manifest: notesManifest('constructor') });
   agent.services = {};
-  assert.deepEqual((await call('list_services', {}, { service_id: undefined })).result, { services: [] });
+  assert.deepEqual((await call('list_services', {}, { service_id: undefined })).result.services, []);
   assert.equal((await call('get', { key: 'one' }, { service_id: 'constructor' })).error.code, 'NOT_ALLOWED');
   assert.equal(calls, 0);
 });
@@ -130,16 +131,17 @@ test('installed swarm help describes an authorized operation and its executable 
   assert.match(stdout, /swarm service invoke notes put .*--key=/);
   assert.match(stdout, /swarm service invoke notes put --stdin/);
   await assert.rejects(execute(process.execPath, [...args, '--key=123', '--text=private-value'], { env }), error => {
-    assert.equal(error.code, 2);
-    const diagnostic = JSON.parse(error.stderr);
+    assert.equal(error.code, 1);
+    const { error: diagnostic, meta } = JSON.parse(error.stdout);
+    assert.equal(meta.requestOutcome, 'not_executed');
     assert.equal(diagnostic.code, 'SERVICE_INPUT_INVALID');
     assert.equal(diagnostic.details.request_outcome, 'not_executed');
     assert.deepEqual(diagnostic.details.validation, [{ pointer: '/key', expected: 'string', actual: 'number' }]);
-    assert.ok(!error.stderr.includes('private-value'));
+    assert.ok(!error.stdout.includes('private-value'));
     return true;
   });
   assert.equal(writes, 0);
   const result = await execute(process.execPath, [...args, '--key=key', '--text=text'], { env });
-  assert.deepEqual(JSON.parse(result.stdout), { key: 'key', text: 'text', author: 'agent-one' });
+  assert.deepEqual(JSON.parse(result.stdout).result, { key: 'key', text: 'text', author: 'agent-one' });
   assert.equal(writes, 1);
 });

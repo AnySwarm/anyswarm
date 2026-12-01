@@ -1,4 +1,4 @@
-import { createRuntime, seededCheckoutInstruction, runInput, createOwnedResources } from '@anyswarm/anyswarm';
+import { ServiceRegistry, createRuntime, seededCheckoutInstruction, runInput, createOwnedResources } from '@anyswarm/anyswarm';
 import { preparePeerMeshFacilities } from './provision.js';
 import { createPeerMeshServices } from '../services/services.js';
 
@@ -16,12 +16,12 @@ export const seededProjectPeerPrompt = projectPeerPrompt.replace(
 export function createPeerProfile({ image, model = 'default', facilities }: any) {
   const { runId } = facilities;
   const repository: any = new URL(facilities.repositoryUrl);
-  return { image, model, writable: true, prompt: facilities.initialCommit ? seededProjectPeerPrompt : facilities.project ? projectPeerPrompt : peerPrompt,
+  return { image, model, writable: true, addedSystemPrompt: facilities.initialCommit ? seededProjectPeerPrompt : facilities.project ? projectPeerPrompt : peerPrompt,
         env: { ...(facilities.initialCommit ? { RUN_INITIAL_COMMIT: facilities.initialCommit } : {}), RUN_REPOSITORY: facilities.repositoryUrl, WORK_BRANCH: facilities.peer.branch ?? `peer-${runId}`, GITEA_USERNAME: facilities.peer.gitea.username,
           GIT_TERMINAL_PROMPT: '0', GIT_AUTHOR_NAME: facilities.peer.gitea.username, GIT_AUTHOR_EMAIL: `${facilities.peer.gitea.username}@anyswarm.invalid`,
           GIT_COMMITTER_NAME: facilities.peer.gitea.username, GIT_COMMITTER_EMAIL: `${facilities.peer.gitea.username}@anyswarm.invalid`,
           RUN_OWNER: facilities.repository.owner, RUN_REPO: facilities.repository.name, RUN_ISSUE: String(facilities.issueNumber), RUN_CHANNEL: facilities.channelId, RUN_BOARD: facilities.boardId },
-        network: { allow: [repository.origin] }, services: { gitea: ['issue_read', 'issue_write', 'pull_request_write', ...(facilities.project ? ['issue_list', 'pull_request_list',
+        network: { allow: [repository.origin] }, serviceToolMode: 'cli' as const, services: { gitea: ['issue_read', 'issue_write', 'pull_request_write', ...(facilities.project ? ['issue_list', 'pull_request_list',
           'pull_request_read', 'comment_list', 'comment_write', 'pull_request_merge'] : [])],
           message: ['post_message', ...(facilities.project ? ['peer_list', 'send_dm'] : [])], 'peermesh-context': ['board_read', 'board_write', 'board_grep', 'board_unfold'] } };
 }
@@ -73,7 +73,11 @@ export async function createPeerMeshHarness(options: any) {
     const repository: any = new URL(facilities.repositoryUrl);
     if (repository.origin !== new URL(facilities.endpoints.gitea).origin || repository.username || repository.password || repository.search || repository.hash) throw new TypeError('Git repository must use the configured credential-free Gitea origin');
     checkStartup();
-    runtime = await createRuntime({ sandbox, executor, models, connection, services: service.services, maxAgents: 1, outputDir,
+    const registry = new ServiceRegistry();
+    registry.register('gitea', service.definitions.gitea);
+    registry.register('message', service.definitions.message);
+    registry.register('peermesh-context', service.definitions['peermesh-context']);
+    runtime = await createRuntime({ sandbox, executor, models, connection, services: registry, maxAgents: 1, outputDir,
       profiles: { peer: createPeerProfile({ image, model, facilities }) } });
     checkStartup();
     unsubscribe = runtime.onEvent((event: any) => {

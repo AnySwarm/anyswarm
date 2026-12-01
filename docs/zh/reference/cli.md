@@ -96,6 +96,8 @@ swarm agent send <agent-id> --text 'Focus on error paths' --mode steer --wake-if
 swarm agent stop <agent-id> --request-id stop-1
 ```
 
+`swarm service invoke` 把 `ServiceReply` 写入 stdout。`ok: true` 时退出 0，`ok: false` 时退出 1。业务值在 `.result`，可用的 Bridge 调用身份与结果状态在 `.meta`。已有的具名兼容命令保留原输出和退出约定。
+
 ### `swarm` 退出码
 
 | 退出码 | 含义 |

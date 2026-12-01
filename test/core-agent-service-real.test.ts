@@ -28,8 +28,8 @@ test('real parent Bash controls one child through two native Pi rounds and physi
     lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1',
     apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY,
   }, { host }), profiles: {
-    parent: { prompt: 'Execute the fixed parent control script with Bash.', image, model: 'default', writable: false, services: { agent: ['spawn','get','send','stop'] }, spawnProfiles: ['child'] },
-    child: { prompt: 'Execute the fixed child steps with Bash.', image, model: 'child', writable: true, services: {} },
+    parent: { addedSystemPrompt: 'Execute the fixed parent control script with Bash.', image, model: 'default', writable: false, services: { agent: ['spawn','get','send','stop'] }, spawnProfiles: ['child'] },
+    child: { addedSystemPrompt: 'Execute the fixed child steps with Bash.', image, model: 'child', writable: true, services: {} },
   }, services: new ServiceRegistry(), maxAgents: 2, outputDir });
  runtimes.push(runtime); report.runtimeId=runtime.id;
  let resolve; const settled=new Promise(done=>{resolve=done;});

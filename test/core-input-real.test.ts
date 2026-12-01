@@ -56,7 +56,7 @@ test('real Pi batches steer before start and preserves Session and files across 
       models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: upstream.url, headers: {} } } },
       isolation: { network: 'api' },
     }),
-    profiles: { worker: { prompt: 'Perform the exact requested tool steps.', model: 'default', image, writable: true, services: {} } },
+    profiles: { worker: { addedSystemPrompt: 'Perform the exact requested tool steps.', model: 'default', image, writable: true, services: {} } },
     services: new ServiceRegistry(), maxAgents: 1, outputDir,
   });
   assert.deepEqual(await ownedContainers(runtime.id), []);

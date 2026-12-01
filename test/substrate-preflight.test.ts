@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createRuntime } from '@anyswarm/anyswarm';
+import { ServiceRegistry, createRuntime } from '@anyswarm/anyswarm';
 
 import { substratePeerProfile } from '../examples/substrate/harness/index.js';
 import { createSubstrateService } from '../examples/substrate/services/substrate.js';
@@ -16,8 +16,10 @@ for (const poolSize of [3, 6]) test(`exact native ${poolSize}-peer Substrate con
   const upstream = await createSubstrateUpstream({ deadlineAt: Date.now() + 5000, poolSize }); t.after(() => upstream.close());
   const substrate = createSubstrateService({ databasePath: join(root, 'content.sqlite'), runId: 'preflight', poolSize }); t.after(() => substrate.close());
   assert.throws(() => substrateBackendConfiguration({ upstreamUrl: 'https://hosted.invalid/v1/responses' }));
+  const services = new ServiceRegistry();
+  services.register('substrate', substrate.service);
   const runtime = await createRuntime({ ...runtimeSettings(substrateBackendConfiguration({ upstreamUrl: upstream.url })),
-    profiles: { peer: substratePeerProfile({ image: 'unused' }) }, services: substrate.services, maxAgents: poolSize, outputDir: root });
+    profiles: { peer: substratePeerProfile({ image: 'unused' }) }, services, maxAgents: poolSize, outputDir: root });
   const closed = await runtime.close(); assert.equal(closed.cleanup, 'complete'); assert.deepEqual(closed.agents, []);
   assert.equal(upstream.receipt().arrivals, 0);
 });

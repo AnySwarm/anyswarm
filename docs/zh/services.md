@@ -1,192 +1,95 @@
 ---
-title: Services 与权限
-description: 理解为什么用宿主机 Service 而不是本地 Tools 做多智能体协作，学会把自己的业务类或外部 HTTP 服务接入 AnySwarm，并管理静态与动态权限。
+title: Services
+description: 注册共享能力、授予 Agent 操作权限并管理 Service 实例。
 section: 核心构件
 order: 7
 ---
 
-在 `anyswarm` 里，**Service** 是多个隔离沙箱之间共享状态和协作的核心方式。无论你想要一块共享笔记黑板、一个任务池、一个 Git 协作服务，还是外部的形式化验证器，都是把它注册成 Service，再让容器内的 Agent 用统一的 `swarm` CLI 调用。
+Service 提供 Agent 协作所需的共享业务能力。业务模块维护规则和状态，操作接口描述调用合同，接入包把调用映射到业务模块或外部提供方。Runtime 管理 Service 实例，宿主 Bridge 每次调用都核验 Agent 身份、权限和参数。
 
-## 1. 为什么不用 Agent 自己的 Tools 直接做协作？
-
-每个 Agent 运行在隔离沙箱里，它自带的本地 Tools（`read`、`write`、`edit`、`bash`）只适合处理**自己工作区内的事**，但并不适合跨 Agent 协作：
-
-- **无法安全共享状态**：每个容器文件系统互相隔离，本地 Tool 碰不到其他 Agent 的状态；如果直接挂载共享目录或塞进数据库密码，又会破坏隔离边界。
-- **无法防身份冒充**：如果让 Agent 在工具入参里自己填“我是谁”，模型出错或被注入时可能冒充队友写入数据。
-- **缺少统一审计**：宿主机 Service 经由 [Host Gateway](gateway.md) 统一鉴权、校验参数并记录到 `service-calls.jsonl`，能直接在 [Trace Viewer](trace-viewer.md) 里画出跨 Agent 协作交接。
-
-因此，在 `anyswarm` 中，**本地 Tools 负责单兵作业，宿主机 Service 负责团队协作**。
-
-## 2. 接入宿主机进程内 Service（先写业务类，再做薄注册）
-
-如果你用 TypeScript 写共享协作逻辑，**不要把业务代码全塞进适配器回调函数里**。推荐拆成两步：先写一个普通的业务类，再用薄薄一层注册接进 `anyswarm`。
-
-### 第 1 步：用普通 TypeScript 写你自己的业务类
+## 注册并授权
 
 ```ts
-// board.ts —— 普通的业务类，不依赖任何 anyswarm 内部接口
-export interface Finding {
-  id: number;
-  authorId: string;
-  topic: string;
-  summary: string;
-}
+import { inProcessService, ServiceRegistry } from '@anyswarm/anyswarm';
 
-export class FindingsBoard {
-  private entries: Finding[] = [];
-
-  // 发布一条新发现（由宿主传入经过鉴权的真实 authorId）
-  publish(authorId: string, topic: string, summary: string): Finding {
-    const entry = { id: this.entries.length + 1, authorId, topic, summary };
-    this.entries.push(entry);
-    return entry;
-  }
-
-  // 按关键词检索队友已发布的发现
-  search(query: string): Finding[] {
-    const q = query.trim().toLowerCase();
-    return q
-      ? this.entries.filter((e) => `${e.topic} ${e.summary}`.toLowerCase().includes(q))
-      : [...this.entries];
-  }
-
-  // 可选：在 runtime.close() 时导出最终快照供复盘
-  exportState() {
-    return { total: this.entries.length, entries: this.entries };
-  }
-}
-```
-
-### 第 2 步：注册成 AnySwarm Service（薄薄一层分发）
-
-注册时只需要两部分：**Manifest**（向 Agent 声明有哪些操作及参数格式）和 **Adapter**（把操作名分发到你的类方法）：
-
-```ts
-import { ServiceRegistry, createInProcessAdapter, type JsonValue } from '@anyswarm/anyswarm';
-import { FindingsBoard } from './board.js';
-
-const board = new FindingsBoard();
 const services = new ServiceRegistry();
+const catalog = { title: '发布检查', entries: ['验证安装包', '检查资源清理'] };
 
-services.registerService({
-  manifest: {
-    contract_version: '2', // 协议固定常量
-    id: 'board', // 唯一服务名（'agent' 为内置保留名）
-    title: 'Shared Findings Board',
-    purpose: '让团队成员发布与检索调研发现。',
-    provider_version: '1.0.0',
-    endpoint: { transport: 'in-process' },
-    capabilities: [
-      {
-        name: 'publish',
-        operation: 'publish',
-        description: '发布一条经过验证的新发现。',
-        side_effect: 'write',
-        idempotent: false,
-        help: { when: '有新结论需要分享给队友时' },
-        errors: [],
-        input_schema: { /* 定义 topic、summary 字段，完整 Schema 见下方折叠示例 */ },
-        output_schema: { /* 定义返回值格式 */ },
-      },
-      {
-        name: 'search',
-        operation: 'search',
-        description: '检索团队已发布的发现。',
-        side_effect: 'read',
-        idempotent: true,
-        help: { when: '查看其他成员的进展以避免重复劳动' },
-        errors: [],
-        input_schema: { /* 定义 query 字段 */ },
-        output_schema: { /* 定义返回数组格式 */ },
-      },
-    ],
-  },
-  adapter: createInProcessAdapter({
-    invoke({ capability, input, caller, assertAuthorized }): JsonValue {
-      if (capability.operation === 'publish') {
-        // 写入共享状态前复核一次调用者权限，防止已被停止或撤销权限的 Agent 落盘
-        assertAuthorized();
-        const { topic, summary } = input as { topic: string; summary: string };
-        return board.publish(caller.agentId, topic, summary);
-      }
-      const { query = '' } = input as { query?: string };
-      return { entries: board.search(query) };
-    },
-    exportState: () => board.exportState(),
-  }),
-});
+services.register('checklist', inProcessService({
+  description: '读取发布检查清单',
+  operations: { read: { description: '读取全部检查项目', sideEffect: 'read' } },
+}, { read: () => catalog }), { toolMode: 'direct' });
+
+const reader = {
+  model: 'default', image: 'your-worker-image', writable: false,
+  tools: [],
+  services: { checklist: ['read'] },
+  addedSystemPrompt: '报告发布准备情况前，先读取检查清单。',
+};
 ```
 
-> **提示**：写适配器时请始终使用宿主注入的 `caller.agentId`（或 `caller.binding`）判断作者身份，不要信任入参中 Agent 自己填写的名字。完整字段定义与 JSON Schema 写法请查 [SDK 与 API 参考](reference/api.md) 或下一章 [Swarm 实战](build-your-harness.md)。
+调用 `createRuntime()` 时传入 `services` 和 `profiles: { reader }`。注册名只写一次，`operations` 的键是操作名。Service 名和操作名均为 1 到 128 个字符，以小写 ASCII 字母开头，其余字符可用小写 ASCII 字母、数字、连字符和下划线。省略 `inputSchema` 时仅接受 `{}`。可选的 `outputSchema` 校验成功的业务数据。未声明 `sideEffect` 时按可能写入处理，可选的 `idempotent` 和 `timeoutMs` 描述幂等性与调用期限。Bridge 每次调用只派发一次。
 
-## 3. 接入外部 HTTP Service（复用 Python / Go / 已有后端）
+`register()` 保存定义并检查静态 Schema。Runtime 创建接入实例、执行准备和就绪检查。同一 Run 中获授权的 Agent 共用实例。接入包可以按 Run 创建状态，也可以明确绑定已有系统。上例复用一个内存对象。[持久 Board 示例](https://github.com/AnySwarm/anyswarm/tree/main/examples/services/persistent-board) 将业务模块、接口和接入分开，用 SQLite 提交条目。
 
-如果你已经有现成的 Python、Go 或独立数据库服务，完全不需要用 TypeScript 重写：
+## 选择提供方和 Agent 工具模式
 
-1. **在你的后端暴露对应的 HTTP POST 接口**：
-   - 每个操作对应一个路径（默认 `/v2/<operation>`，也可在 capability 的 `path` 字段自定义）。
-   - 请求体由宿主网关自动打包为 `{ "input": {...}, "envelope": {...}, "caller": { "agentId": "...", "profile": "...", "binding": ... } }`，并附带 `Authorization: Bearer <token>` 与 `Idempotency-Key` 请求头。
-   - 你的后端只需先校验 Bearer Token，再按 `caller` 身份执行自己的业务逻辑，最后返回 `{ "ok": true, "result": <json> }` 即可。
-2. **在宿主机用几行代码挂进 `ServiceRegistry`**：
+| 提供方 | 接入入口 | 执行位置 |
+| --- | --- | --- |
+| in-process | `inProcessService(interface, handlers)` | 在宿主进程内运行，共用该进程的资源与故障边界。 |
+| HTTP | `httpService(interface, { url, operations, mapResponse, token })` | 连接独立 API。宿主映射方法、路径、请求头和 JSON，从可信 Bridge 上下文取得调用者。见 Python Board 示例。 |
+| MCP | `mcpService({ url, token })` 或 `mcpService({ command, args })` | 连接远端 Streamable HTTP 服务，或在 Linux 托管 stdio 子进程。宿主负责目录发现、Schema 导入和凭证。 |
+| 外部 CLI | 例如 `ghIssuesService({ repository, token })` | 宿主接入包生成受控 argv，运行子进程并解释结果。见 [GitHub Issues 示例](https://github.com/AnySwarm/anyswarm/tree/main/examples/services/github-issues)。 |
 
-```ts
-import { createHttpJsonAdapter } from '@anyswarm/anyswarm';
+[托管 MCP 和进程示例](https://github.com/AnySwarm/anyswarm/tree/main/examples/services/mcp-managed) 可在 Linux 上从已安装的 SDK 复制运行。它用根包导出接入 stdio MCP 和本地主机进程，并检查结构化结果与富内容。独立命令会验证 attached 关闭语义，以及 Controller 崩溃后如何清理原进程。[Agent Control](https://github.com/AnySwarm/anyswarm/tree/main/examples/services/agent-control) 分别输出 Lead 回合结果和 Runtime 的原始关闭回执。
 
-services.registerService({
-  manifest: {
-    contract_version: '2',
-    id: 'math-judge',
-    title: 'Lean Verifier',
-    purpose: '校验候选证明并更新数学状态。',
-    provider_version: '1.0.0',
-    endpoint: { transport: 'http-json', url: 'http://127.0.0.1:9000' },
-    capabilities: [/* 声明操作名与输入输出 Schema */],
-  },
-  adapter: createHttpJsonAdapter({ token: process.env.JUDGE_SERVICE_TOKEN }),
-});
-```
+`Profile.serviceToolMode` 优先于注册时的 `toolMode`。两者都省略时使用 `direct`。
 
-> 外部 HTTP 服务的启动与关闭仍由你的应用自行管理，宿主机只会转发调用并在发生错误或超时时做好审计记录。
+| 模式 | Agent 入口 | 后端 |
+| --- | --- | --- |
+| `direct` | 每个获授权操作对应一个具名工具 | Pi |
+| `code` | `tool_search`、Pi 原生 `codemode` 和获授权的操作代理。每次内部调用都经过 Bridge。 | Pi |
+| `cli` | `swarm service list`、`swarm service view <id>` 和 `swarm service invoke <id> <operation>` | 有可用 shell 的 Pi 或 Codex |
 
-## 4. 两类 Service 生命周期与权限控制
+`Profile.tools` 选择后端的本地工具。省略时使用后端默认值，显式数组指定集合，`[]` 关闭本地工具。Pi 使用支持工具的模型时，即使设置 `tools: []`，仍可使用 direct 和 code Service 工具。Pi 的 CLI 模式要求有效本地工具集中包含 `bash`。模型设置 `capabilities.tools: false` 时，所有模式的 Service 授权都会被拒绝。Codex 需显式选 `serviceToolMode: 'cli'`，并省略 `tools`。进程对文件和网络的其他访问由 Sandbox 策略控制。
 
-`anyswarm` 同时支持**运行前预注册**和**运行中动态管理**两类方式，你可以按团队复杂度灵活组合：
+运行中的授权与撤权通过 `runtime.access` 更新。旧工具描述和脚本仍须经过 Host 的当前权限检查。Pi 在安全的回合边界报告应用的目录版本，同时记录授权版本。MCP 新增操作需要显式授权；移除后重新出现的同名操作也需要重新授权。
 
-### 方式 A：启动前预注册 + 角色白名单（最常用）
+## 默认 Service 与 Agent 控制
 
-- 在调用 `createRuntime()` 之前，把所有共享 Services 注册到 `ServiceRegistry`。
-- 在每个角色的 `Profile.services` 里按最小权限声明允许调用的操作——例如：
-  - `researcher` 角色：`services: { board: ['publish', 'search'] }`
-  - `synthesizer` 角色：`services: { board: ['search'] }`（只能读、不能改写）
+**Core 只默认注册 `agent`。** 用户新建的 `ServiceRegistry` 为空，`createRuntime()` 装配内置 `agent`。Board、TaskPool 的 task/context/judge/catalog 等领域 Service 由各自的 Harness 或应用注册。
 
-### 方式 B：运行中动态增删 Service 与调整权限
+**注册与授权分别配置。** `services: {}` 或省略 `services` 时，Agent 没有 Service 操作权限。管理直接子 Agent 时，配置 `services: { agent: ['spawn', 'get', 'send', 'stop'] }`，用 `spawnProfiles` 列出允许创建的 Profile。Pi 可用 `tools: []` 搭配 `serviceToolMode: 'direct'` 或 `'code'`，也可用 [Agent 控制示例](https://github.com/AnySwarm/anyswarm/tree/main/examples/services/agent-control) 的 CLI Profile。
 
-如果你的系统需要在跑起来之后再动态搭建新工具或调整成员权限，`anyswarm` 提供了一整套运行期工具：
+| 操作 | 模型侧参数和默认值 | 目标与额外权限 | 回执 |
+| --- | --- | --- | --- |
+| `spawn` | 必填 `profile`。可选文本 `input`、`mode`（默认 `steer`，也支持 `followUp`）和 `fork`（默认 false）。 | 依据 `spawnProfiles` 创建直接子 Agent。fork 同时要求 `allowContextFork` 和 backend 支持。 | Agent 身份及 `initialInput`，可能是 null、输入回执或显式拒绝。 |
+| `get` | 必填 `agent_id`。 | 自己或直接子 Agent。 | 当前状态及公开结果信息。 |
+| `send` | 必填 `agent_id` 和文本 `input`。`mode` 默认 `steer`，也支持 `followUp`。`wake_if_idle` 默认 true。 | 自己或直接子 Agent。 | 输入已接纳（已启动、排队或处理）、未接纳（空闲）或未知。 |
+| `stop` | 必填 `agent_id`。 | 直接子 Agent。 | 执行停止、清理、产物和公开错误回执。 |
+| `access_get` | 必填 `agent_id`。 | Host 的 `agentAccessPolicy` 明确允许查询。 | 当前操作权限和授权版本。 |
+| `grant` / `revoke` | 必填 `agent_id`、`service_id` 和非空、无重复的 `operations`。 | Host 的 `agentAccessPolicy` 允许每项操作。拒绝对自己修改权限。 | 更新后的权限和授权版本。 |
 
-- **宿主直接管理**：
-  - `runtime.services.register(...)` / `retire(...)`：动态挂载新 Service，或平滑下线已有 Service。
-  - `runtime.access.get(agentId)`：查看某个 Agent 当前拥有哪些 Service 权限。
-  - `runtime.access.grant(...)` / `revoke(...)`：随时为单个活跃 Agent 新增（可附带 `binding`）或撤销权限，无需重启容器。
-- **委托给指定 Agent（内置 `agent` Service）**：
-  - 每个 Runtime 自动内置一个保留名为 `agent` 的系统 Service，提供子 Agent 生命周期操作（`spawn`、`get`、`send`、`stop`）以及权限管理操作（`access_get`、`grant`、`revoke`）。
-  - 这些操作默认全部关闭；如果希望某个管理角色能动态帮队友授权，只需在它的 `Profile.services.agent` 中显式开放，并在 `createRuntime()` 中传入同步校验函数 `agentAccessPolicy` 把关每一次授权请求。
+在使用示例 Profile 的 lead Agent 中运行 [`flow.sh`](https://github.com/AnySwarm/anyswarm/blob/main/examples/services/agent-control/flow.sh)。脚本从 spawn 回执取到实际子 Agent ID，用这个 ID 查询、发送文本和停止。
 
-## 5. Agent 在沙箱里如何使用 Service
+`agent.send` 与 Host `runtime.send()` 复用同一文本投递链路。Host API 还支持结构化 context 和额外投递控制。输入接纳表示启动、排队或接收，业务结果需要另行检查。内置 `spawn` 和 `send` 支持在原权限下用同一逻辑 ID、同一参数核对原输入，参数不同返回 `CONFLICT`。CLI 通过 `--request-id` 指定逻辑 ID。目标或策略不允许时返回 `NOT_ALLOWED`，Schema 拒绝发生在提供方派发前。
 
-无论后端是进程内类还是外部 HTTP 服务，容器里的 Agent 看到的都是完全一致的 `swarm` CLI：
+## 结果与证据
 
-```bash
-# 仅列出当前 Agent 获准调用的 Services 与参数说明
-swarm service list
-swarm service view board --json
+`swarm service invoke`、Pi 具名工具和 code 代理都返回 `ServiceReply`。先判断 `ok`。成功读取 `result`，失败读取 `error.code`、`message`、可选的 `details` 和 `retryable`。提供方还可以提供可序列化的文字、图片等内容块。通用 CLI 成功退出 0，收到 `ok: false` 退出 1。已有的 `swarm agent get` 等命名命令继续使用原业务结果视图。
 
-# 调用任意授权操作
-swarm board publish --topic cache --summary 'LRU 淘汰逻辑在高并发下存在竞态' --request-id note-1
-swarm board search --query 'cache' --request-id search-1
-```
+`meta.operationId` 是逻辑调用身份，`attemptId` 是一次 Bridge 调用尝试。`requestOutcome` 记录调用事实，分别为派发前拒绝 `not_executed`、已获得有效响应 `returned`（也包括业务失败）、执行结果未知 `unknown`。`failureSource` 区分 Service、Bridge 与传输。未收到 Bridge 响应时，保留逻辑 ID，使用该 Service 提供的核对方法。幂等和重放规则由每个 Service 定义。Trace Viewer 可定位原调用。
 
-因为 `swarm service list` 只展示当前身份有权限的操作，Agent 不会把上下文浪费在无权使用的工具上。你也可以在沙箱内执行 `swarm service invoke <service> <operation> --help` 查看具体字段类型、必填项与自动推导的合法调用示例；关于 Schema 校验失败（`SERVICE_INPUT_INVALID`）后的重试规则，请参考[搭建第一个 SDK Harness](first-harness.md#4-排错与扩展)。
+MCP 的 `structuredContent` 成为业务结果。声明输出 Schema 的成功调用必须提供合法结构化结果，原内容块仍可查看。`isError` 映射为 `MCP_TOOL_ERROR`，保留公开的结构化错误详情。需要交互续接的 MCP 流程返回明确的 unsupported 错误。
 
----
+## 实例管理与观测
 
-**下一步**：在 **[Trace Viewer 观测与调试](trace-viewer.md)** 里直接体验真实的可缩放泳道图，看清模型调用与 Service 协作交接是如何被记录下来的。
+用 `runtime.services.get/list` 检查就绪、所有权和管理状态。实现生命周期钩子的 Service 按能力开放 Host `start`、`stop`、`restart` 和 `retire`，管理动作带请求 ID。提供 health 钩子时可调用 `health`。managed 资源由 Host 创建并清理。attached 连接只释放本地资源，外部服务继续运行。普通 HTTP 映射提供 API 调用能力，本身没有上游启停权限。
+
+关闭或退役时封闭业务入口并收束在途工作。可选的 `exportState` 提供 [Trace Viewer](trace-viewer.md) 可查看的公开 JSON。接入包可以附加真实采集时点、业务版本、字段说明、摘要和表格配置。状态导出用于观测，业务持久化由 Service 自己提交。[Runtime 恢复](runtime.md) 说明原 Run 和存储身份要求。
+
+## 更新现有 SDK 调用
+
+把 `registerService({ manifest, adapter })` 改成 `register(name, definition)`。仍需对接已有 Manifest 协议的应用可以用 `services.register(...serviceFromManifest({ manifest, adapter }))`。将 `Profile.session.tools` 移到 `Profile.tools`，将 `Profile.prompt` 改成 `Profile.addedSystemPrompt`。通用 CLI 成功响应的业务数据在 `.result`，本地命令用法错误仍写入 stderr。旧 Trace 文件仍可读取。
+
+HTTP 映射需要恢复时，设置稳定 JSON `recoveryIdentity`，覆盖请求和响应映射函数闭包中的配置。接入器同时核对端点、认证、限制、映射函数和这个值。闭包中的路由、方法、请求头或结果解释变化时更新该值。新 Run 可省略这个字段，恢复时则因闭包配置无法核对而保持 blocked。托管进程接入器捕获并核对可执行文件、参数、工作目录和实际环境，Runtime get/list 可查看配置指纹。

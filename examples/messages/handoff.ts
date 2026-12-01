@@ -59,15 +59,15 @@ export async function runMessageHandoff(
     });
   });
   const services = new ServiceRegistry();
-  services.registerService(messages);
+  services.register('messages', messages.service, { toolMode: 'cli' });
   const capabilities = getExecutorCapabilities(config.executor ?? 'pi');
   const profile = { model: 'default', image: config.image, writable: true };
   const runtime = await createRuntime({
     sandbox: createSandbox(config.sandbox), executor: config.executor, models: config.models,
     connection: config.connection, services, maxAgents: 2, outputDir: config.outputDir,
     profiles: {
-      writer: { ...profile, prompt: writerPrompt, services: { messages: ['put'] } },
-      reader: { ...profile, prompt: readerPrompt, services: { messages: ['get'] },
+      writer: { ...profile, addedSystemPrompt: writerPrompt, services: { messages: ['put'] } },
+      reader: { ...profile, addedSystemPrompt: readerPrompt, services: { messages: ['get'] },
         collect: { paths: [receivedFile], includeGit: false, maxBytes: 4096, required: true } },
     },
   });

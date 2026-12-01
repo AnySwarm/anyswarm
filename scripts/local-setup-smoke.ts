@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '@anyswarm/anyswarm';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -88,14 +89,14 @@ export async function runLocalSmoke(options: LocalSmokeOptions): Promise<LocalSm
     signal.throwIfAborted();
     const services = new ServiceRegistry();
     let serviceCaller: string | undefined;
-    services.registerService({ manifest: {
+    services.register(...serviceFromManifest({ manifest: {
       id: 'setup-probe', title: 'Local setup probe', purpose: 'Verify the local Agent Bridge',
       provider_version: '1', contract_version: '2', endpoint: { transport: 'in-process' },
       capabilities: [{ name: 'verify', operation: 'verify', description: 'Verify a fixed local probe',
         side_effect: 'read', idempotent: true, help: { when: 'During local infrastructure setup' }, errors: [],
         input_schema: { type: 'object', properties: { key: { const: 'smoke' } }, required: ['key'], additionalProperties: false },
         output_schema: { type: 'object', properties: { verified: { const: true } }, required: ['verified'], additionalProperties: false } }],
-    }, adapter: { invoke(request) { request.assertAuthorized(); serviceCaller = request.caller.agentId; return { verified: true }; } } });
+    }, adapter: { invoke(request) { request.assertAuthorized(); serviceCaller = request.caller.agentId; return { verified: true }; } } }));
     runtime = await createRuntime({
       sandbox: createSandbox({
         commandTimeoutMs: 20_000, resourceLimits: { cpu: '1', memory: '1Gi' },
@@ -109,7 +110,7 @@ export async function runLocalSmoke(options: LocalSmokeOptions): Promise<LocalSm
         modelGateway: { requestTimeoutMs: 20_000, maxOutputTokens: 128, ...options.connection?.modelGateway },
       },
       models: { default: model }, filePolicy: options.filePolicy,
-      profiles: { probe: { prompt: SETUP_PROFILE_PROMPT, model: 'default', image: options.image,
+      profiles: { probe: { addedSystemPrompt: SETUP_PROFILE_PROMPT, model: 'default', image: options.image,
         writable: true, services: { 'setup-probe': ['verify'] } } },
       services, maxAgents: 1, outputDir: temporary,
     });

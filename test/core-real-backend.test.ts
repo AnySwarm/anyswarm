@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import { runtimeSettings } from './fixtures/core-runtime-settings.js';
 import assert from 'node:assert/strict';
 import { mkdtemp } from 'node:fs/promises';
@@ -42,15 +43,15 @@ test('real Pi receives the permitted Service directory and Bash can call its adv
     isolation: { network: 'api' },
   });
   const services = new ServiceRegistry();
-  services.registerService({ manifest: notesManifest(), adapter: createNotesService().adapter });
-  services.registerService({ manifest: notesManifest('other-notes'), adapter: createNotesService().adapter });
+  services.register(...serviceFromManifest({ manifest: notesManifest(), adapter: createNotesService().adapter }));
+  services.register(...serviceFromManifest({ manifest: notesManifest('other-notes'), adapter: createNotesService().adapter }));
   for (const [service, operation] of [['task', 'task_list'], ['context', 'read_materials']]) {
     const manifest = notesManifest(service);
     manifest.capabilities = [{ ...manifest.capabilities[1], name: 'list', description: 'List permitted entries', operation }];
-    services.registerService({ manifest, adapter: { invoke: () => null } });
+    services.register(...serviceFromManifest({ manifest, adapter: { invoke: () => null } }));
   }
   runtime = await createRuntime({ ...backend, profiles: {
-    worker: { prompt: 'Perform the requested local file operation and return its verified result.', model: 'default', image,
+    worker: { addedSystemPrompt: 'Perform the requested local file operation and return its verified result.', model: 'default', image,
       writable: true, services: { notes: ['get'], task: ['task_list'], context: ['read_materials'] } },
   }, services, maxAgents: 1, outputDir });
   assert.deepEqual(await ownedContainers(runtime.id), []);

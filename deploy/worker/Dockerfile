@@ -40,7 +40,7 @@ COPY --chown=0:0 \
   dist/scripts/opensandbox-agent-worker.js dist/scripts/sandbox-project.js \
   dist/scripts/core-work-dir.js \
   dist/scripts/pi-session-bridge.js dist/scripts/pi-session-controller.js dist/scripts/pi-message-identity.js \
-  dist/scripts/pi-session-diagnostics.js \
+  dist/scripts/pi-session-diagnostics.js dist/scripts/pi-service-tools.js \
   dist/scripts/rpc-submissions.js dist/scripts/pi-rpc-submissions.js dist/scripts/core-session-fork.js \
   dist/scripts/codex-app-server-driver.js dist/scripts/worker-executor-adapter.js \
   dist/scripts/project-install.js dist/scripts/project-processes.js \

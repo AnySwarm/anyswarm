@@ -4,6 +4,9 @@ The installed project command runs with a captured directory and the initial pro
 
 `runSubstrate` in `examples/substrate/harness/index.ts` is a host Harness using only the public Core and Service APIs. It creates a fixed pool of equal peers and a Harness-owned content Service. This mode has no Task, Mission, Execution, Judge or peer-spawn operation. Implementation and verification evidence is tracked in Issue #190 and its follow-up work. The ranking below is a local adaptation, not a reproduction of a paper's retrieval results.
 
+
+The Host in `harness/index.ts` creates the Registry and explicitly registers `substrate` before creating the Runtime. `createSubstrateService` exports the Service definition, original manifest/adapter and the SQLite/binding handles. Each peer Profile explicitly grants publish, search and visit in CLI mode. The project configuration resolves one Worker image shared by the pool.
+
 ## Host entry and ownership
 
 The editable [installed host example](../../examples/substrate/README.md) provides `main.js` and `config.js` under `dist/examples/substrate/`. Its exported `runSubstrateExample(config, signal)` assembles the public Pi/OpenSandbox backend from `config.backend`, then calls the existing `runSubstrate` with the remaining host settings. The ordinary project entry uses the SDK author contract. The fixed-question entry remains available independently of the project command. The config selects Kimi K3, three peers, two rounds, a 120-second work window, 30-second turn/close waits and 2,048 output tokens per request. Lifecycle and model tokens come from environment variables and remain backend settings; they are not inserted into peer prompts. Resource settings remain one CPU, one GiB, 64 MiB project storage and 4,096 inodes per Agent.

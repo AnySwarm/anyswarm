@@ -2,7 +2,9 @@
 
 This chapter describes what happens after an Agent calls a AnySwarm tool. Read [10 Complete API reference](10-service-api-reference.md) for every advertised input/output schema and help text, and [11 Storage reference](11-storage-reference.md) for every durable field. Task state transitions are explained in [03 Mission and Task](03-mission-task.md); physical Session/Core/Workspace transitions are in [02 Execution](02-execution.md) and [05 Workspace](05-workspace-continuity.md).
 
-Core's normal project startup uses the [v2 manifest and Bridge](15-core-runtime.md#service-v2-registration-discovery-and-invocation). This chapter describes the TaskPool domain contracts and retained v1 service hosts. Their code, schemas and stores live under `examples/taskpool`. The legacy Runtime, Bridge and profiles under `test-support/taskpool-legacy/` exercise historical Session binding, cleanup and persisted domain contracts in source-checkout tests. The SDK archive excludes these implementations. The ordinary TaskPool project entry uses Core v2. The separate deployed Context/Judge peer processes retain their private coordinator protocol.
+[Core Service registration and dispatch](15-core-runtime.md#service-v2-registration-discovery-and-invocation) describes the public SDK. Core combines a named operation interface and provider adapter, then grants operations separately for each Agent. Core supports in-process, mapped HTTP, MCP and Host subprocess providers. Pi native tools, Pi code proxies and the Worker CLI all enter the authenticated Bridge. The sections below describe the TaskPool domain contracts and retained compatibility hosts.
+
+TaskPool's code, schemas and stores live under `examples/taskpool`. The historical test-only Runtime, Bridge and Profiles under `test-support/taskpool-legacy/` exercise Session binding, cleanup and persisted domain contracts. The SDK archive excludes these implementations. The ordinary TaskPool project assembles its domain Services through public Core. Separately deployed Context and Judge peers retain their private coordinator protocol.
 
 ## 1. Ownership and actual exposure
 

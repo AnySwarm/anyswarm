@@ -62,15 +62,18 @@ Optional `ANYSWARM_PEERMESH_BOARD_ORIGIN` defaults to `http://127.0.0.1:8660` an
 The host has a separate 30-second close wait. Supply a trusted JavaScript module
 with `--config` for further changes to limits, providers and model configuration.
 
-Use Node.js 22.19 or newer on Linux. The example installs its SDK dependency
-from npm. See [SDK preparation](../README.md#run-an-example-from-its-directory)
-for Sandbox setup, model configuration and how to use an SDK tarball from a
-source build.
-
-From this example directory:
+Use Node.js 22.19 or newer on Linux. Follow [SDK preparation](../README.md#run-an-example-from-its-directory)
+for Sandbox and model configuration. In an empty directory outside the checkout,
+install the SDK and copy its matching example sources. Set `ANYSWARM_SDK_ARCHIVE`
+to a verified archive's absolute path to use a candidate built from current
+repository sources.
 
 ```sh
-npm install
+npm init -y
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm@0.4.1}"
+npm install --save-dev typescript @types/node
+cp -R node_modules/@anyswarm/anyswarm/examples/peermesh demo
+cd demo
 npm run check
 npm run build
 npm run start -- --cwd /absolute/path/to/project \
@@ -117,3 +120,7 @@ The four-peer Pandoc exercise is a separate ProgramBench workload. Use the
 upstream [pinned reproduction guide](https://github.com/microsoft/Agensh/blob/2dae4e14a653da48549fd9aa093f834841475d6c/REPRODUCE.md#configure-the-experiment)
 and freeze the task/image/model/budget before that benchmark. The ordinary
 example does not require a ProgramBench image or claim its published results.
+
+## Host assembly
+
+Open [`harness/team.ts`](harness/team.ts) for Service registration, role permissions and the main scheduling and cleanup flow. [`project-config.ts`](project-config.ts) resolves the Worker image once for the selected executor and shares it across Profiles. [`services/services.ts`](services/services.ts) owns the Service adapter. The Host explicitly registers `gitea`, `message` and `peermesh-context`. `createPeerProfile` in `harness/index.ts` shows the scoped CLI grants shared by equal peers. The provider module exports definitions and identity-binding handles.

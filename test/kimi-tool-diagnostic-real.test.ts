@@ -42,7 +42,7 @@ test('one Kimi Agent diagnoses its actual Bash result continuation with at most 
       modelGateway: { host: '0.0.0.0', advertiseHost: host, requestTimeoutMs: 60_000, maxOutputTokens: 512 },
       models: { default: { provider: 'kimi_proxy', model: 'k3', requestId: 'diagnostic-input', upstream: { url: proxy.url, headers: {} } } },
       isolation: { network: 'api' },
-    }), services: new ServiceRegistry(), profiles: { worker: { prompt: 'Use the one requested Bash call, then finish briefly. Never inspect credentials or configuration.', model: 'default', image, writable: true, services: {},
+    }), services: new ServiceRegistry(), profiles: { worker: { addedSystemPrompt: 'Use the one requested Bash call, then finish briefly. Never inspect credentials or configuration.', model: 'default', image, writable: true, services: {},
       collect: { paths: ['.'], includeGit: false, maxBytes: 64 * 1024, required: true } } }, maxAgents: 1, outputDir: join(directory, 'core') }));
     report.runtimeId = runtime.id;
     agent = await work.step(() => runtime.spawn({ requestId: 'diagnostic-spawn', profile: 'worker' })); report.agentId = agent.id;

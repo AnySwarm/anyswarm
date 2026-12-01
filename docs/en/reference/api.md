@@ -38,9 +38,13 @@ All public values and TypeScript types are imported from the single root entry `
 | `createExecutorAdapter(declaration)` / `EXECUTOR_ADAPTER_PROTOCOL` | Function / Constant | Declares an image-installed external executor adapter (`anyswarm-executor-v1`). |
 | `DEFAULT_WORKER_IMAGE` / `workerImageFor(selection)` | Constant / Function | Select local Worker preparation for the Runtime’s executor, or select a particular executor and optionally pin its version. |
 | `getExecutorCapabilities(selection)` | Function | Static capability lookup for a configured executor (no network side effects). |
-| `ServiceRegistry` | Class | Holds Service registrations passed into `createRuntime()`. |
-| `createInProcessAdapter(impl)` | Function | Wraps a host-process `invoke` handler (and optional `exportState`) as a `ServiceAdapter`. |
-| `createHttpJsonAdapter(options)` | Function | Wraps an external HTTP JSON Service endpoint with `Idempotency-Key` and optional bearer auth. |
+| `ServiceRegistry` | Class | Accepts `register(name, definition, { toolMode? })` for Runtime assembly. |
+| `inProcessService(interface, handlers)` | Function | Binds operation names to host business handlers. |
+| `httpService(interface, options)` | Function | Maps a Service interface to a regular HTTP API. |
+| `mcpService(options)` | Function | Discovers and invokes remote Streamable HTTP or managed Linux stdio tools. |
+| `managedProcessLifecycle(options)` | Function | Starts and stops an owned Linux process using recorded identity. |
+| `serviceFromManifest(registration)` | Function | Adapts a legacy manifest and adapter for `register()`. |
+| `createInProcessAdapter` / `createHttpJsonAdapter` | Functions | Legacy adapter helpers for retained manifest integrations. |
 | `Harness`, `HarnessContext`, `HarnessInput`, `HarnessJson` | Types | Describe a standard ESM Harness entry, captured input, host callbacks, and final result. |
 | `ProjectPreflightError`, `projectConfiguration`, `observeProjectRuntime`, `projectResult` | Class / Functions | Normalize trusted configuration, signal rejection before allocation, observe Runtime state, and project the saved result. |
 | `runInput`, `createInputAdmission`, `runWithReport`, `readHarnessResult`, `createOwnedResources` | Functions | Track an exclusive turn, fence new input, save or inspect a report, and reconcile owned resources. |
@@ -135,17 +139,16 @@ const receipt = await runtime.files.replace(agentId, {
 Update Profiles, Services, and Agent permissions while a Run is open (all mutations require stable `requestId`s):
 
 - **`runtime.profiles`**: `register({ id, requestId, profile, actorId? })`, `get(id)`, `list()` — adds immutable Profiles mid-Run.
-- **`runtime.services`**: `register({ requestId, registration, deploymentRef, implementationId, ownership, actorId? })`, `get(id)`, `list()`, `retire({ serviceId, requestId, timeoutMs?, actorId? })` — dynamically mounts Services or drains and retires them.
+- **`runtime.services`** uses `register({ name, service, toolMode?, requestId, actorId? })`, `get(id)`, `list()` and `health(id)`. Lifecycle methods `start`, `stop`, `restart` and `retire` accept `{ serviceId, requestId, timeoutMs?, actorId? }`. See [lifecycle and recovery](../services.md#manage-and-observe-an-instance).
 - **`runtime.access`**: `get(agentId)`, `grant({ agentId, serviceId, operations, requestId, binding? })`, `revoke({ agentId, serviceId, operations, requestId })` — mutates live Agent Service grants (optionally gated by `agentAccessPolicy`).
 - **`runtime.management.get()`**: returns the current sequenced snapshot (`{ sequence, profiles, services, access }`). Subscribe via `onEvent` before reading, buffer `management` events with higher `sequence`, and re-read if a sequence gap appears.
 
 ## Service protocol & built-in `agent` Service
 
-- **Registration (`ServiceRegistry.registerService`)**: requires `contract_version: '2'`, unique `id` (not reserved `'agent'`), `title`, `purpose`, `provider_version`, `endpoint` (`{ transport: 'in-process' }` or `{ transport: 'http-json', url }`), and non-empty `capabilities`. Schemas compile strictly with Ajv `8.20.0` draft-07 (synchronous, no coercion, no defaults).
-- **Invocation (`ServiceAdapter.invoke`)**: receives `{ manifest, capability, input, envelope: { operation_id }, caller: { runtimeId, agentId, profile, binding? }, signal, assertAuthorized }`. Default per-call timeout is `30_000` ms (configurable per capability via `timeout_ms`: `1..86_400_000`).
-- **Optional state export (`ServiceAdapter.exportState({ signal })`)**: called once during `runtime.close()` (30-second cap) and written to `service-state.<id>.json`.
-- **HTTP JSON wire contract (`createHttpJsonAdapter`)**: POSTs `{ input, envelope, caller }` to `endpoint.url + (capability.path ?? '/v2/' + capability.operation)` with `Content-Type: application/json`, `Idempotency-Key: <operation_id>`, and optional host `Authorization: Bearer <token>`. Remote servers must authenticate this host connection before trusting `caller` and return `{ "ok": true, "result": <json> }` (2 MiB max, redirects disabled).
-- **Built-in `agent` Service**: grant explicitly in `Profile.services.agent` — child lifecycle (`['spawn', 'get', 'send', 'stop']`) and optional delegated access (`['access_get', 'grant', 'revoke']`, gated by `agentAccessPolicy`). `spawn` requires target role in `Profile.spawnProfiles` (`fork: true` requires `Profile.allowContextFork: true`); `get`/`send` target self or direct children; `stop` targets direct children only.
+- Register a Service name, `ServiceDefinition` and optional `toolMode`. Operation keys supply the names. Schemas use strict synchronous JSON Schema. An omitted input schema accepts only `{}`.
+- Provider adapters receive validated input, trusted `caller`, logical `operation_id`, cancellation and `assertAuthorized()`. The default timeout is 30 seconds. The Bridge returns `ServiceReply`, with a business value or public error and operation/attempt metadata.
+- Optional `exportState({ signal })` exports public observation JSON at close or retire. See [Trace Viewer](../trace-viewer.md) for evidence and file links.
+- Core registers the built-in `agent` Service. Explicit grants are required for all operations. See the [operation table and example](../services.md#default-services-and-agent-control).
 
 For host `anyswarm` commands, container `swarm` commands, and environment variables, see **[CLI Reference](./cli.md)**.
 

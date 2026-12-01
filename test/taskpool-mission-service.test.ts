@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { registerHooks } from 'node:module';
@@ -35,8 +36,8 @@ async function fixture(t,{permissions=['mission_submit'],registered=permissions,
     missionWorkspace:stores.workspace,missionId:stores.missionId,workspaceId:stores.workspaceId,missionCoordination:store,coordinationPermissions:permissions,deadline:()=>policy.deadline});
   const discovery=createTaskPoolTaskService({runtime:()=>runtime,taskService:stores.tasks,contextService:stores.context,missionWorkspace:stores.workspace,workspaceManager:stores.manager,
     missionId:stores.missionId,workspaceId:stores.workspaceId,missionDeadline:()=>Date.now()+60000});
-  const services=new ServiceRegistry();services.registerService(mission);services.registerService(discovery);
-  runtime=await createRuntime({sandbox: {},profiles:{researcher:{prompt:'Submit only fixed public results',model:'default',image:'fixture',writable:false,
+  const services=new ServiceRegistry();services.register(...serviceFromManifest(mission));services.register(...serviceFromManifest(discovery));
+  runtime=await createRuntime({sandbox: {},profiles:{researcher:{addedSystemPrompt:'Submit only fixed public results',model:'default',image:'fixture',writable:false,
     services:{task:discovery.manifest.capabilities.map(cap=>cap.operation),mission:mission.manifest.capabilities.filter(cap=>profileAllows||cap.operation!=='mission_submit').map(cap=>cap.operation)}}},services,maxAgents:1,outputDir:root});
   const coordinator=createTaskPoolAgentCoordinator({runtime,taskService:stores.tasks,missionId:stores.missionId,coordinationPermissions:registered});
   const agent=await coordinator.spawn({profile:'researcher',requestId:'coordinator',legacySlotId:'taskpool-slot',selectionDeadline:new Date(Date.now()+60000).toISOString()});

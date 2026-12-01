@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import { runtimeSettings } from './fixtures/core-runtime-settings.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -33,7 +34,7 @@ test('TaskPool recovers exact binary workDir bytes through Core after a lost sna
     modelGateway: { host: '127.0.0.1', advertiseHost: '192.0.2.1' },
     models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: 'http://127.0.0.1:1/v1/responses', headers: {} } } },
     isolation: { network: 'api' },
-  }), profiles: { researcher: { image: 'fixture-image', model: 'default', prompt: 'fixture', writable: false, services: {} } },
+  }), profiles: { researcher: { image: 'fixture-image', model: 'default', addedSystemPrompt: 'fixture', writable: false, services: {} } },
   services: new ServiceRegistry(), maxAgents: 1, outputDir });
   try {
     const agent = await runtime.spawn({ profile: 'researcher', requestId: 'guest', writable: true });
@@ -48,7 +49,7 @@ test('TaskPool recovers exact binary workDir bytes through Core after a lost sna
     stores.tasks.dispatch('start_execution', { core_id: 'slot:A' }, makeEnvelope({ actorRef: agent.id, taskId: execution.task_id, executionId: execution.execution_id, specVersion: execution.spec_version, stateVersion: execution.state_version, fencingVersion: execution.fencing_version }));
     const publication = createTaskPoolPublicationServices({ runtime, taskService: stores.tasks, contextService: stores.context, missionWorkspace: stores.workspace, missionId: stores.missionId, workspaceId: stores.workspaceId, workspaceCapture: 'core', deadline: () => Date.now() + 60000 });
     const registry = new ServiceRegistry();
-    for (const service of publication.registrations) registry.registerService(service);
+    for (const service of publication.registrations) registry.register(...serviceFromManifest(service));
     const services = snapshotServiceRegistry(registry);
     const f = { ...stores, call: (service, operation, input, requestId) => invokeService(services.get(service), { operation, input, envelope: { operation_id: requestId }, caller: { runtimeId: runtime.id, agentId: agent.id, profile: 'researcher' } }) };
     await assert.rejects(f.call('workspace', 'workspace_save', {}, 'guest-save'), { code: 'WORKSPACE_RESULT_UNKNOWN' });

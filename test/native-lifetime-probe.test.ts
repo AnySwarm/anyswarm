@@ -33,7 +33,7 @@ test('native lifetime gateway limits start production Core without allocating or
   let runtime;
   t.after(async () => { try { if (runtime) await runtime.close({ timeoutMs: 1000 }); } finally { await rm(root, { recursive: true, force: true }); } });
   runtime = await createRuntime({ outputDir: root, services: new ServiceRegistry(), maxAgents: lifetimeProbePlan.agents,
-    profiles: { worker: { image: 'fixture', prompt: 'Wait.', writable: false, model: 'default', services: {} } },
+    profiles: { worker: { image: 'fixture', addedSystemPrompt: 'Wait.', writable: false, model: 'default', services: {} } },
     ...runtimeSettings({
       sandbox: { lifecycleBaseUrl: 'http://127.0.0.1:1/v1', timeoutSeconds: lifetimeProbePlan.timeoutSeconds, resourceLimits: lifetimeProbePlan.resourceLimits },
       bridge: { host: '127.0.0.1', publicUrl: 'http://172.17.0.1:{port}' },

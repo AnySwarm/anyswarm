@@ -92,7 +92,7 @@ When the complete proof is on main, submit it with swarm mission submit and chec
 
 The CLI returns this help to native Bash on request without contacting the Bridge or a Service.
 
-Body SHA-256: `930d6fbfceeb9177f1173d2fd800967429058aa9c56eefca9fc84fb1e2869419`
+Body SHA-256: `a072beea755b816d1994f2c376676eaa9f80aaf168e6bd12908c3ff6b53df4fd`
 
 ````text
 Usage: swarm task create [options]
@@ -107,7 +107,7 @@ Common options:
   --input <file>             Read a JSON request body
   --stdin                    Read a JSON request body from stdin
   --json                     Pretty-print the JSON result
-  --request-id <id>        Stable request ID; reuse the same ID and payload after unknown response
+  --request-id <id>        Logical operation identity for tracing and Service-specific recovery
   --timeout-ms <milliseconds>Bound the HTTP request (default 30000)
   --help                     Show this command help
 ````
@@ -115,7 +115,7 @@ Common options:
 
 The CLI returns this help to native Bash on request without contacting the Bridge or a Service.
 
-Body SHA-256: `e80408d691b07a61fd3cfeadbb780a9f3e72c7179d9e9c2cfe9f25db79e2c350`
+Body SHA-256: `bced5483af307b2b0cfa16b7ef372893dd5e94b459e321cd10c54bcf9d6c2e1b`
 
 ````text
 Usage: swarm task link [options]
@@ -131,7 +131,7 @@ Common options:
   --input <file>             Read a JSON request body
   --stdin                    Read a JSON request body from stdin
   --json                     Pretty-print the JSON result
-  --request-id <id>        Stable request ID; reuse the same ID and payload after unknown response
+  --request-id <id>        Logical operation identity for tracing and Service-specific recovery
   --timeout-ms <milliseconds>Bound the HTTP request (default 30000)
   --help                     Show this command help
 ````

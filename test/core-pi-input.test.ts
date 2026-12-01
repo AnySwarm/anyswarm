@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
@@ -39,7 +40,7 @@ async function setup(t, { upstreamUrl = 'http://127.0.0.1:1/v1/responses', servi
       models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: upstreamUrl, headers: upstreamHeaders } } },
       isolation: { network: 'api' }, executor,
     }),
-    profiles: { worker: { prompt: 'fixed', model: 'default', image: 'test', writable, services: permissions } },
+    profiles: { worker: { addedSystemPrompt: 'fixed', model: 'default', image: 'test', writable, services: permissions } },
     services, maxAgents, outputDir, hooks: runtimeHooks,
   });
   t.after(async () => { await runtime.close(); await rm(outputDir, { recursive: true, force: true }); });
@@ -91,9 +92,10 @@ test('ready configuration remains in Run evidence after closing without sending 
 test('each submitted startup prompt parameter matches its Agent and dynamic Profile', async t => {
   const { runtime, agent, outputDir } = await setup(t, { maxAgents: 3 });
   provider.attest = true;
-  const other = await runtime.spawn({ requestId: 'different-tools', profile: 'worker', session: { tools: ['read'] } });
+  await runtime.profiles.register({ requestId: 'read-only-profile', id: 'read-only', profile: { addedSystemPrompt: 'fixed', model: 'default', image: 'test', writable: true, services: {}, tools: ['read'] } });
+  const other = await runtime.spawn({ requestId: 'different-tools', profile: 'read-only' });
   const added = await runtime.profiles.register({ requestId: 'register', id: 'added', profile: {
-    prompt: 'Dynamically registered prompt', model: 'default', image: 'test', writable: true, services: {},
+    addedSystemPrompt: 'Dynamically registered prompt', model: 'default', image: 'test', writable: true, services: {},
   } });
   const dynamic = await runtime.spawn({ requestId: 'dynamic', profile: 'added' });
   await runtime.close();
@@ -447,7 +449,7 @@ test('fatal revocation cancels only its own pending Service and preserves unknow
   let ready;
   const entered = new Promise(resolve => { ready = resolve; });
   const services = new ServiceRegistry();
-  services.registerService({ manifest: {
+  services.register(...serviceFromManifest({ manifest: {
     id: 'notes', title: 'Notes', purpose: 'Store a fixed note', provider_version: '1', contract_version: '2',
     endpoint: { transport: 'in-process' }, capabilities: [{
       name: 'put', operation: 'put', description: 'Store a note', side_effect: 'write', idempotent: true,
@@ -457,7 +459,7 @@ test('fatal revocation cancels only its own pending Service and preserves unknow
   }, adapter: { invoke: ({ caller, signal }) => new Promise(resolve => {
     pending.set(caller.agentId, { signal, resolve });
     if (pending.size === 2) ready();
-  }) } });
+  }) } }));
   const { runtime, agent } = await setup(t, { services, permissions: { notes: ['put'] }, maxAgents: 2 });
   const other = await runtime.spawn({ profile: 'worker', requestId: 'other' });
   const firstWrite = bridgeCall(agent.id, 'put', { service_id: 'notes', payload: {} });
@@ -476,9 +478,12 @@ test('fatal revocation cancels only its own pending Service and preserves unknow
   assert.equal(failed.status, 503);
   const failure = await failed.json();
   assert.equal(failure.error.code, 'SERVICE_UNAVAILABLE');
-  assert.equal(failure.error.details.request_outcome, 'unknown');
-  assert.equal(failure.error.details.operation_id, 'fixed-operation');
-  assert.deepEqual(await (await otherWrite).json(), { ok: true, result: 'other result' });
+  assert.equal(failure.meta.requestOutcome, 'unknown');
+  assert.equal(failure.meta.operationId, 'fixed-operation');
+  const completed = await (await otherWrite).json();
+  assert.equal(completed.ok, true);
+  assert.equal(completed.result, 'other result');
+  assert.equal(completed.meta.requestOutcome, 'returned');
   assert.equal((await bridgeCall(other.id)).status, 200);
 });
 

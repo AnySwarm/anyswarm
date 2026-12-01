@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '@anyswarm/anyswarm';
 import { createHash } from 'node:crypto';
 import {
   type AgentAccessPolicy, type FileTree, type Profile, type Runtime, ServiceRegistry,
@@ -190,7 +191,7 @@ export function createDynamicLeadWorker({
     } else {
       admit();
       if (known().services.get(manifest.id) || ['agent', 'manage', 'team'].includes(manifest.id)) throw fail('CONFLICT');
-      new ServiceRegistry().registerService({ manifest, adapter: { invoke: () => null } });
+      new ServiceRegistry().register(...serviceFromManifest({ manifest, adapter: { invoke: () => null } }));
       deployment = { id: manifest.id, fingerprint };
       deploymentKey = key;
     }
@@ -221,9 +222,10 @@ export function createDynamicLeadWorker({
     return current.work;
   }
 
-  function register(registry: ServiceRegistry) {
+  function definitions() {
+    const services: Record<string, ReturnType<typeof serviceFromManifest>[1]> = {};
     for (const [service, list] of [['manage', manageOperations], ['team', teamOperations]] as const) {
-      registry.registerService({
+      services[service] = serviceFromManifest({
         manifest: {
           id: service, title: `Lead-Worker ${service}`, purpose: 'Manage the current team and its scoped checking capability.',
           contract_version: '2', provider_version: '1', endpoint: { transport: 'in-process' },
@@ -246,7 +248,7 @@ export function createDynamicLeadWorker({
               const serviceId = value.check_service_id;
               if (serviceId !== undefined && !owned(serviceId, caller.agentId)) throw fail('NOT_ALLOWED');
               const profile: Profile = {
-                model, image, writable: true, prompt: `${project ? [projectDynamicWorkerPrompt, seededCheckoutInstruction].join('\n\n') : dynamicWorkerPrompt}\n\n${value.prompt}`,
+                model, image, writable: true, serviceToolMode: 'cli', addedSystemPrompt: `${project ? [projectDynamicWorkerPrompt, seededCheckoutInstruction].join('\n\n') : dynamicWorkerPrompt}\n\n${value.prompt}`,
                 network: { allow: [new URL(facilities.repositoryUrl).origin] },
                 env: { ...(facilities.initialCommit ? { RUN_INITIAL_COMMIT: facilities.initialCommit } : {}), RUN_REPOSITORY: facilities.repositoryUrl, RUN_OWNER: facilities.repository.owner,
                   RUN_REPO: facilities.repository.name, GIT_TERMINAL_PROMPT: '0' },
@@ -272,8 +274,9 @@ export function createDynamicLeadWorker({
             case 'member_get': return member && memberKey === keyFor(caller.agentId, value.request_id) ? memberView(member) : null;
           }
         } },
-      });
+      })[1];
     }
+    return services;
   }
 
   const agentAccessPolicy: AgentAccessPolicy = request => {
@@ -283,7 +286,7 @@ export function createDynamicLeadWorker({
   };
 
   return {
-    register, agentAccessPolicy,
+    services: definitions(), agentAccessPolicy,
     async settled(timeoutMs: number) {
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {

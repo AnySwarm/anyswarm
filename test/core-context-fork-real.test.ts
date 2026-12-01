@@ -67,10 +67,10 @@ test('Core Context Fork inherits a live native Session with isolated credentials
       isolation: { network: 'api' },
     }),
     profiles: {
-      worker: { prompt: 'Perform the requested steps.', model: 'default', image, writable: true, services: {} },
-      allowed: { prompt: 'Perform the requested steps.', model: 'default', image, writable: true,
+      worker: { addedSystemPrompt: 'Perform the requested steps.', model: 'default', image, writable: true, services: {} },
+      allowed: { addedSystemPrompt: 'Perform the requested steps.', model: 'default', image, writable: true,
         services: { agent: ['spawn'] }, spawnProfiles: ['worker'], allowContextFork: true },
-      denied: { prompt: 'Perform the requested steps.', model: 'default', image, writable: true,
+      denied: { addedSystemPrompt: 'Perform the requested steps.', model: 'default', image, writable: true,
         services: { agent: ['spawn'] }, spawnProfiles: ['worker'], allowContextFork: false },
     },
     services: new ServiceRegistry(), maxAgents: 5, outputDir,

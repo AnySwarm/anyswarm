@@ -15,7 +15,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
 const { createRuntime, createHttpJsonAdapter, ServiceRegistry } = await import('@anyswarm/anyswarm');
 hooks.deregister();
 
-const initial = { prompt: 'Initial Worker', model: 'default', image: 'test', writable: true, services: {} };
+const initial = { addedSystemPrompt: 'Initial Worker', model: 'default', image: 'test', writable: true, services: {} };
 
 async function setup(t) {
   transport.reset();
@@ -38,7 +38,7 @@ test('a Runtime registers a copied Profile once and spawns it through the same l
   const baseline = runtime.management.get();
   assert.deepEqual(baseline.profiles.map(entry => entry.id), ['worker']);
 
-  const profile = { ...initial, prompt: 'Review delivered orders' };
+  const profile = { ...initial, addedSystemPrompt: 'Review delivered orders' };
   const input = { id: 'orders-checker', requestId: 'register-checker', profile };
   const [first, duplicate] = await Promise.all([
     runtime.profiles.register(input),
@@ -46,7 +46,7 @@ test('a Runtime registers a copied Profile once and spawns it through the same l
   ]);
   assert.deepEqual(duplicate, first);
   assert.match(first.digest, /^[a-f0-9]{64}$/);
-  profile.prompt = 'mutated caller object';
+  profile.addedSystemPrompt = 'mutated caller object';
   await assert.rejects(runtime.profiles.register(input), { code: 'CONFLICT' });
   await assert.rejects(runtime.profiles.register({ ...input, requestId: 'replace' }), { code: 'CONFLICT' });
   await assert.rejects(runtime.profiles.register({
@@ -59,16 +59,16 @@ test('a Runtime registers a copied Profile once and spawns it through the same l
   assert.equal(observed.type, 'management');
   assert.equal(observed.change.operation, 'profile.register');
   assert.equal(observed.change.sequence, first.sequence);
-  assert.equal((await runtime.profiles.get('orders-checker')).profile.prompt, 'Review delivered orders');
+  assert.equal((await runtime.profiles.get('orders-checker')).profile.addedSystemPrompt, 'Review delivered orders');
   assert.deepEqual((await runtime.profiles.list()).map(entry => entry.id), ['worker', 'orders-checker']);
 
   const checker = await runtime.spawn({ profile: 'orders-checker', requestId: 'checker' });
-  assert.equal(transport.spawns.get(checker.id).profile.prompt, 'Review delivered orders');
+  assert.equal(transport.spawns.get(checker.id).profile.addedSystemPrompt, 'Review delivered orders');
   assert.deepEqual(await runtime.get(worker.id), worker);
 
   const closed = await runtime.close();
   assert.equal(closed.cleanup, 'complete');
-  assert.deepEqual(await runtime.profiles.register({ ...input, profile: { ...initial, prompt: 'Review delivered orders' } }), first);
+  assert.deepEqual(await runtime.profiles.register({ ...input, profile: { ...initial, addedSystemPrompt: 'Review delivered orders' } }), first);
   await assert.rejects(runtime.profiles.register({ id: 'late', requestId: 'late', profile: initial }), { code: 'NOT_ALLOWED' });
   const rows = (await readFile(closed.evidence.path, 'utf8')).trim().split('\n').map(row => JSON.parse(row));
   const registration = rows.filter(row => row.type === 'management');
@@ -136,7 +136,10 @@ test('service retirement hides the service immediately and reconciles original d
   assert.equal((await runtime.spawn(spawn)).id, checker.id);
 
   release.resolve();
-  assert.deepEqual(await work, { ok: true, result: true });
+  const reply = await work;
+  assert.equal(reply.ok, true);
+  assert.equal(reply.result, true);
+  assert.equal(reply.meta.requestOutcome, 'returned');
   const retired = await runtime.services.retire({ ...request, timeoutMs: 5000 });
   assert.equal(retired.state, 'retired');
   assert.equal(exports, 1);
@@ -225,7 +228,7 @@ test('an unknown HTTP write keeps retirement and close pending until trusted con
     profile: { ...initial, services: { 'check-orders': ['check'] } } });
   const checker = await runtime.spawn({ profile: 'checker', requestId: 'checker' });
   const invocation = await call(checker.id, 'check', {}, 'check-orders');
-  assert.equal(invocation.error.details.request_outcome, 'unknown');
+  assert.equal(invocation.meta.requestOutcome, 'unknown');
   assert.equal(remotePending, true);
   const retirement = await runtime.services.retire({ serviceId: 'check-orders', requestId: 'http-retire' });
   assert.equal(retirement.state, 'retiring');
@@ -238,4 +241,47 @@ test('an unknown HTTP write keeps retirement and close pending until trusted con
   remotePending = false;
   assert.equal((await runtime.close()).cleanup, 'complete');
   assert.equal(exported, 1);
+});
+
+test('closing a static attached HTTP Service stays pending until uncertain writes converge', async t => {
+  const { httpService } = await import('@anyswarm/anyswarm');
+  const { createServer } = await import('node:http');
+  const { once } = await import('node:events');
+  let remotePending = false;
+  let writes = 0;
+  const upstream = createServer((request, response) => {
+    remotePending = true;
+    writes++;
+    request.resume();
+    request.on('end', () => response.destroy());
+  });
+  upstream.listen(0, '127.0.0.1'); await once(upstream, 'listening');
+  t.after(() => new Promise<void>(resolve => upstream.close(() => resolve())));
+  const definition = httpService({ description: 'Remote board', operations: { publish: { description: 'Write', sideEffect: 'write' } } }, {
+    url: `http://127.0.0.1:${upstream.address().port}`,
+    operations: { publish: () => ({ method: 'POST', path: '/entries', body: {} }) },
+  });
+  const services = new ServiceRegistry();
+  services.register('remote', { ...definition, create() {
+    const registration = definition.create();
+    return { ...registration, adapter: { ...registration.adapter, confirmQuiescent: () => !remotePending } };
+  } });
+  transport.reset();
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-static-http-close-'));
+  const runtime = await createRuntime({ sandbox: {}, services,
+    profiles: { worker: { ...initial, services: { remote: ['publish'] } } }, maxAgents: 1, outputDir,
+  });
+  t.after(async () => { remotePending = false; await runtime.close(); await rm(outputDir, { recursive: true, force: true }); });
+  assert.equal(runtime.services.get('remote').ownership, 'attached');
+  assert.ok(runtime.services.get('remote').configurationFingerprint);
+  const worker = await runtime.spawn({ profile: 'worker', requestId: 'worker' });
+  const reply = await call(worker.id, 'publish', {}, 'remote');
+  assert.equal(reply.meta.requestOutcome, 'unknown');
+  assert.equal(writes, 1);
+  const pending = await runtime.close();
+  assert.equal(pending.cleanup, 'pending');
+  assert.ok(pending.pending.some(entry => entry.kind === 'service' && entry.id === 'remote'));
+  remotePending = false;
+  assert.equal((await runtime.close()).cleanup, 'complete');
+  assert.equal(writes, 1);
 });

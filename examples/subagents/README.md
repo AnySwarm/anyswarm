@@ -2,15 +2,18 @@
 
 ## Run the project example
 
-Use Node.js 22.19 or newer on Linux. The example installs its SDK dependency
-from npm. See [SDK preparation](../README.md#run-an-example-from-its-directory)
-for Sandbox setup, model configuration and how to use an SDK tarball from a
-source build.
-
-From this example directory:
+Use Node.js 22.19 or newer on Linux. Follow [SDK preparation](../README.md#run-an-example-from-its-directory)
+for Sandbox and model configuration. In an empty directory outside the checkout,
+install the SDK and copy its matching example sources. Set `ANYSWARM_SDK_ARCHIVE`
+to a verified archive's absolute path to use a candidate built from current
+repository sources.
 
 ```sh
-npm install
+npm init -y
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm@0.4.1}"
+npm install --save-dev typescript @types/node
+cp -R node_modules/@anyswarm/anyswarm/examples/subagents demo
+cd demo
 npm run check
 npm run build
 npm run start -- --cwd /absolute/path/to/project \
@@ -98,3 +101,7 @@ Import `createSubagentsHarness` from the local example module after building. Th
 ## Verification
 
 The [Subagents verification guide](../../test/README.md#subagents-verification) describes the regression and native OpenSandbox checks. The [ProgramBench fd experiment](https://github.com/AnySwarm/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-10-issue199-fd.md) records a real three-Agent run, including the file handoff, follow-up and independent score.
+
+## Host assembly
+
+Open [`business.ts`](business.ts) for Service registration, role permissions and the main scheduling and cleanup flow. [`config.ts`](config.ts) resolves the Worker image once for the selected executor and shares it across Profiles. [`services/collaboration-service.ts`](services/collaboration-service.ts) owns the Service adapter. The Host explicitly registers `collaboration` and the optional `user-interaction` definition before creating the Runtime. Root and child Profiles declare their collaboration grants in CLI mode.

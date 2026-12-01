@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../../src/core/services.js';
 import { ServiceRegistry, snapshotServiceRegistry } from '../../src/core/services.js';
 import { createCoreBridge } from '../../src/core/bridge.js';
 
@@ -11,7 +12,7 @@ export function notesManifest(id = 'notes') {
 }
 export async function setup(t, adapter, options = {}) {
   const services = new ServiceRegistry();
-  services.registerService({ manifest: options.manifest ?? notesManifest(), adapter });
+  services.register(...serviceFromManifest({ manifest: options.manifest ?? notesManifest(), adapter }));
   const agent = { profile: 'writer', status: 'idle', services: { notes: ['put', 'get'] }, bindings: { notes: 'notes-account', other: 'must-not-leak' } };
   const bridge = await createCoreBridge({ runtimeId: 'run-one', configuration: { host: '127.0.0.1', publicUrl: 'http://127.0.0.1:{port}' }, getAgent: id => id === 'agent-one' ? agent : null, registrations: snapshotServiceRegistry(services), ...options.bridge });
   t.after(() => bridge.close());

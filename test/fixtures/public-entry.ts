@@ -3,9 +3,9 @@ export const rootExports = [
   'ServiceRegistry', 'checkGitProject', 'commitGitTree', 'completeFileTreeDigest',
   'createCodexExecutor', 'createExecutorAdapter', 'createHarnessSession', 'createHttpJsonAdapter', 'createInProcessAdapter',
   'createInputAdmission', 'createOwnedResources', 'createPiExecutor', 'createRuntime',
-  'createSandbox', 'decodeFileTree', 'getExecutorCapabilities', 'httpClient',
-  'importGitTree', 'initializeGitRepository', 'isGitTreePath', 'observeProjectRuntime',
+  'createSandbox', 'createServiceReplyAdapter', 'decodeFileTree', 'getExecutorCapabilities', 'httpClient', 'httpService',
+  'importGitTree', 'inProcessService', 'initializeGitRepository', 'isGitTreePath', 'managedProcessLifecycle', 'mcpService', 'observeProjectRuntime',
   'projectConfiguration', 'projectResult', 'readHarnessResult', 'recoverRuntime', 'requestHttp',
   'resolveSandboxConnection', 'runInput', 'runWithReport', 'seedTeamRepository',
-  'seededCheckoutInstruction', 'snapshotFileTree', 'stableStringify', 'workerImageFor',
+  'seededCheckoutInstruction', 'serviceFromManifest', 'snapshotFileTree', 'stableStringify', 'workerImageFor',
 ];

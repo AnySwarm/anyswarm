@@ -2,6 +2,7 @@ import {
   createInProcessAdapter,
   type JsonValue,
   type ServiceRegistration,
+  serviceFromManifest,
 } from '@anyswarm/anyswarm';
 import { FindingsBoard } from './board.js';
 
@@ -87,4 +88,8 @@ export function createBoardRegistration(board: FindingsBoard): ServiceRegistrati
       exportState: () => board.exportState() as unknown as JsonValue,
     }),
   };
+}
+
+export function boardService(board: FindingsBoard) {
+  return serviceFromManifest(createBoardRegistration(board))[1];
 }

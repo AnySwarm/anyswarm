@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { createRuntime, createSandbox, readHarnessResult, runInput, runWithReport } from '@anyswarm/anyswarm';
+import { ServiceRegistry, createRuntime, createSandbox, readHarnessResult, runInput, runWithReport } from '@anyswarm/anyswarm';
 import { createNotes } from './notes.js';
 
 const key = 'core-service-boundary';
@@ -34,6 +34,8 @@ const inputText = Object.freeze({
 export async function runNotesHarness({ sandbox, executor, models, connection, model = 'default', image, outputDir, fact = fixedFact,
   turnTimeoutMs = 30_000, closeTimeoutMs = 30_000 }: any, signal: any) {
   const notes = createNotes();
+  const services = new ServiceRegistry();
+  services.register('notes', notes.service, { toolMode: 'cli' });
   const redact = reportRedactor(sandbox, models);
   const completed: any[] = [];
   let original: any;
@@ -45,8 +47,8 @@ export async function runNotesHarness({ sandbox, executor, models, connection, m
     },
     createRuntime: async () => {
       signal?.throwIfAborted();
-      const common: any = { model, image, writable: true };
-      return createRuntime({ sandbox: createSandbox(sandbox), executor, models, connection, services: notes.services, maxAgents: 2, outputDir,
+      const common = { model, image, writable: true };
+      return createRuntime({ sandbox: createSandbox(sandbox), executor, models, connection, services, maxAgents: 2, outputDir,
         profiles: {
           writer: { ...common, services: { notes: ['put'] } },
           reader: { ...common, services: { notes: ['get'] },

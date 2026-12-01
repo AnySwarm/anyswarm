@@ -5,7 +5,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRuntime } from '../src/core/index.js';
+import { ServiceRegistry, createRuntime } from '../src/core/index.js';
 import { createPeerProfile } from '../examples/peermesh/harness/index.js';
 import { createPeerMeshServices } from '../examples/peermesh/services/services.js';
 import { createBoardLauncher } from '../examples/peermesh/services/board-process.js';
@@ -65,7 +65,11 @@ test('exact PeerMesh Profile and Services assemble actual Runtime/Bridge/gateway
   const facilities = { runId: 'preflight', repositoryUrl: 'http://192.0.2.1:3000/owner/repo.git', repository: { owner: 'owner', name: 'repo' }, issueNumber: 1,
     channelId: 'channel', boardId: 'board', endpoints: { gitea: 'http://192.0.2.1:3000', message: 'http://127.0.0.1:1', board: 'http://127.0.0.1:1' },
     peer: { gitea: { binding: 'git', accountId: 'git-account', username: 'peer', token: 'git-private' }, message: { binding: 'message', accountId: 'mm-account', token: 'mm-private' }, board: { binding: 'board', workerId: 'worker' } } };
-  const { services } = createPeerMeshServices(facilities);
+  const { definitions } = createPeerMeshServices(facilities);
+  const services = new ServiceRegistry();
+  services.register('gitea', definitions.gitea);
+  services.register('message', definitions.message);
+  services.register('peermesh-context', definitions['peermesh-context']);
   const profile = createPeerProfile({ image: 'fixture-no-allocation', facilities });
   const runtime = await createRuntime({ outputDir, maxAgents: 1, services, profiles: { peer: profile }, ...runtimeSettings({
     sandbox: { lifecycleBaseUrl: 'http://127.0.0.1:1/v1' }, bridge: { host: '127.0.0.1', publicUrl: 'http://192.0.2.1:{port}' }, modelGateway: { host: '127.0.0.1', advertiseHost: '192.0.2.1' },

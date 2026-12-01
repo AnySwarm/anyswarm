@@ -38,9 +38,13 @@ npm install --ignore-scripts /path/to/verified-anyswarm.tgz
 | `createExecutorAdapter(declaration)` / `EXECUTOR_ADAPTER_PROTOCOL` | 函数 / 常量 | 声明并校验镜像内安装的外部执行器适配器（协议 `anyswarm-executor-v1`）。 |
 | `DEFAULT_WORKER_IMAGE` / `workerImageFor(selection)` | 常量 / 函数 | 按 Runtime 选中的执行器准备本地 Worker，也可以指定执行器并校验指定版本。 |
 | `getExecutorCapabilities(selection)` | 函数 | 静态查询所选执行器的能力矩阵（无网络副作用）。 |
-| `ServiceRegistry` | 类 | 存放传入 `createRuntime()` 的 Service 注册项。 |
-| `createInProcessAdapter(impl)` | 函数 | 将宿主进程内的 `invoke` 处理器（及可选 `exportState`）包装为 `ServiceAdapter`。 |
-| `createHttpJsonAdapter(options)` | 函数 | 将外部 HTTP JSON Service 包装为 `ServiceAdapter`（携带 `Idempotency-Key` 与可选 Bearer 认证）。 |
+| `ServiceRegistry` | 类 | 使用 `register(name, definition, { toolMode? })` 装配 Runtime。 |
+| `inProcessService(interface, handlers)` | 函数 | 将操作名绑定到宿主业务处理函数。 |
+| `httpService(interface, options)` | 函数 | 将 Service 接口映射到普通 HTTP API。 |
+| `mcpService(options)` | 函数 | 发现并调用 Streamable HTTP 或托管 Linux stdio 工具。 |
+| `managedProcessLifecycle(options)` | 函数 | 使用记录的进程身份启动和停止自有 Linux 进程。 |
+| `serviceFromManifest(registration)` | 函数 | 将旧 Manifest 和 Adapter 适配到 `register()`。 |
+| `createInProcessAdapter` / `createHttpJsonAdapter` | 函数 | 为仍在使用旧 Manifest 的接入提供 Adapter。 |
 | `Harness`、`HarnessContext`、`HarnessInput`、`HarnessJson` | 类型 | 定义标准 ESM Harness 入口、采集的项目输入、宿主回调和最终结果。 |
 | `ProjectPreflightError`、`projectConfiguration`、`observeProjectRuntime`、`projectResult` | 类 / 函数 | 处理资源分配前校验失败、可信配置解析、Runtime 状态观测与结果投影。 |
 | `runInput`、`createInputAdmission`、`runWithReport`、`readHarnessResult`、`createOwnedResources` | 函数 | 管理独占回合、停止接收新输入、读写运行报告以及清理本次运行拥有的资源。 |
@@ -135,17 +139,16 @@ const receipt = await runtime.files.replace(agentId, {
 在 Run 保持打开期间动态演进 Profile、Service 与权限（全部写操作要求稳定 `requestId`）：
 
 - **`runtime.profiles`**：`register({ id, requestId, profile, actorId? })`、`get(id)`、`list()`——运行中新增不可变 Profile。
-- **`runtime.services`**：`register({ requestId, registration, deploymentRef, implementationId, ownership, actorId? })`、`get(id)`、`list()`、`retire({ serviceId, requestId, timeoutMs?, actorId? })`——动态注册或平滑排空退役 Service。
+- **`runtime.services`** 提供 `register({ name, service, toolMode?, requestId, actorId? })`、`get(id)`、`list()` 和 `health(id)`。生命周期方法 `start`、`stop`、`restart`、`retire` 接受 `{ serviceId, requestId, timeoutMs?, actorId? }`。详见 [Service 运行管理](../services.md)。
 - **`runtime.access`**：`get(agentId)`、`grant({ agentId, serviceId, operations, requestId, binding? })`、`revoke({ agentId, serviceId, operations, requestId })`——调整活跃 Agent 的 Service 权限（可选由 `agentAccessPolicy` 守卫）。
 - **`runtime.management.get()`**：返回带递增序列号的快照（`{ sequence, profiles, services, access }`）。先通过 `onEvent` 订阅再读取，缓冲并应用编号大于快照 `sequence` 的 `management` 事件；若出现编号跳跃则重新读取。
 
 ## Service 协议与内置 `agent` Service
 
-- **注册（`ServiceRegistry.registerService`）**：要求 `contract_version: '2'`、唯一 `id`（不得使用保留名 `'agent'`）、`title`、`purpose`、`provider_version`、`endpoint`（`in-process` 或 `http-json`）及非空 `capabilities`。Schema 使用 Ajv `8.20.0` 严格同步 draft-07 编译（无强制转换与默认值注入）。
-- **调用（`ServiceAdapter.invoke`）**：接收 `{ manifest, capability, input, envelope: { operation_id }, caller: { runtimeId, agentId, profile, binding? }, signal, assertAuthorized }`。单次调用默认超时 `30_000` ms（可在能力上通过 `timeout_ms` 设 `1..86_400_000`）。
-- **状态导出（`ServiceAdapter.exportState({ signal })`）**：`runtime.close()` 时调用一次（30 秒上限），落盘至 `service-state.<id>.json`。
-- **HTTP JSON 传输契约（`createHttpJsonAdapter`）**：向 `endpoint.url + (capability.path ?? '/v2/' + capability.operation)` 发送 POST `{ input, envelope, caller }`，附带 `Content-Type: application/json`、`Idempotency-Key: <operation_id>` 与可选 `Authorization: Bearer <token>`。远端服务必须先认证宿主连接再信任转发的 `caller`，并返回 `{ "ok": true, "result": <json> }`（上限 2 MiB，禁用重定向）。
-- **内置 `agent` Service**：通过 `Profile.services.agent` 显式授予——支持子 Agent 生命周期（`['spawn', 'get', 'send', 'stop']`）与可选委托权限管理（`['access_get', 'grant', 'revoke']`，受 `agentAccessPolicy` 守卫）。`spawn` 需目标角色在 `Profile.spawnProfiles` 中（`fork: true` 需 `Profile.allowContextFork: true`）；`get`/`send` 仅限自身或直属子 Agent；`stop` 仅限直属子 Agent。
+- 注册时提供名称、`ServiceDefinition` 和可选的 `toolMode`。操作名来自 `operations` 的键。Schema 采用严格的同步校验。省略操作的输入 Schema 时只接受 `{}`。
+- Adapter 接收经过校验的输入、可信 `caller`、逻辑操作 ID、取消信号和 `assertAuthorized()`。默认超时 30 秒。Bridge 返回 `ServiceReply`，包含业务值或公开错误、操作与尝试元数据。
+- 可选的 `exportState({ signal })` 在关闭或退役时导出公开观测 JSON。证据和原文件入口见 [Trace Viewer](../trace-viewer.md)。
+- Core 注册内置 `agent` Service。每项操作均需显式授权。完整操作表和示例见 [Service 指南](../services.md)。
 
 宿主机 `anyswarm` 命令行、容器内 `swarm` 命令行及统一环境变量清单见 **[CLI 参考](./cli.md)**。
 
@@ -154,7 +157,7 @@ const receipt = await runtime.files.replace(agentId, {
 | 错误码 / 状态 | 含义 | 处理建议 |
 | --- | --- | --- |
 | `INVALID_CONTRACT` / `SERVICE_INPUT_INVALID` | 参数、配置或入参 Schema 不合法 | 修正参数后重发；原操作未执行 |
-| `SERVICE_OUTPUT_INVALID` | Adapter 返回值违反 `output_schema` | 写操作可能已生效，重试前请先核查 Service 状态 |
+| `SERVICE_OUTPUT_INVALID` | Adapter 返回值违反输出 Schema | 写操作可能已生效，重试前请先核查 Service 状态 |
 | `NOT_FOUND` / `NOT_ALLOWED` | 目标不存在、Profile 未授权、已触发 fatal 围栏或 Runtime 正在关闭 | 检查权限与 Agent 状态，不要盲目重试 |
 | `CONFLICT` | 同一 `requestId` 参数不一致、摘要/版本冲突或并发槽位（`maxAgents`）已满 | 新参数请换新 `requestId`、刷新摘要，或等待 `stop()` 释放槽位 |
 | Runtime 输入 `OPERATION_UNKNOWN` / `status: 'unknown'` | 派发后宿主等待超时或传输中断 | 必须使用**完全相同的 `requestId` 与参数**重放对账 |

@@ -31,7 +31,7 @@ test('Git proof checks own branch head and actual bytes; PR cannot forge identit
   wrongHead = true; await assert.rejects(git.verifyDelivery({ actor: 'one', delivery: proof }), { code: 'DELIVERY_INVALID' }); wrongHead = false;
   await assert.rejects(git.verifyDelivery({ actor: 'one', delivery: proof, direction: { seq: 2, text: 'Changed direction absent from bytes' }, requireDirectionText: true }), { code: 'DELIVERY_INVALID' });
   wrongFile = true; await assert.rejects(git.verifyDelivery({ actor: 'one', delivery: proof }), { code: 'DELIVERY_INVALID' }); wrongFile = false;
-  const registry = new ServiceRegistry(); git.register(registry); const registration = snapshotServiceRegistry(registry).get('gitea');
+  const registry = new ServiceRegistry(); registry.register('gitea', git.service); const registration = snapshotServiceRegistry(registry).get('gitea');
   const input = { owner: 'owner', repo: 'repo', method: 'create', head: 'helper1', base: 'main', title: 'Verified result' };
   const caller = { runtimeId: 'runtime', agentId: 'one', profile: 'helper1', binding: 'helper1' };
   const invoke = (payload, identity = caller) => invokeService(registration, { operation: 'pull_request_write', input: payload, caller: identity, envelope: { operation_id: 'pr' } });
@@ -74,7 +74,7 @@ test('Git accepts a new Profile identity only after its registered member is rea
     repositoryUrl: `${origin}/owner/repo.git`, actors: actors(),
   }, 2, { isReady: id => id !== 'checker-id' || ready });
   const registry = new ServiceRegistry();
-  git.register(registry);
+  registry.register('gitea', git.service);
   git.bindTeam('runtime', { lead: 'lead-id', helper1: 'one', helper2: 'two' });
   const registration = snapshotServiceRegistry(registry).get('gitea');
   const input = { owner: 'owner', repo: 'repo', method: 'create', head: 'check-branch', base: 'main', title: 'Verified result' };

@@ -101,7 +101,7 @@ for (const live of [false, true]) test(`flat readonly selection ${live ? 'live K
     bridge: { host: '0.0.0.0', publicUrl: `http://${host}:{port}` }, modelGateway: { host: '0.0.0.0', advertiseHost: host, requestTimeoutMs: 60_000, maxOutputTokens: report.maxOutputTokens },
     models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: proxy.url, headers: {} } } },
     isolation: { network: 'api' } }), profiles: {
-    readonly: { prompt: 'Reply with exactly TASKPOOL_SELECTION_OK. Do not call tools.', image, model: 'default', writable: false, services: {} } },
+    readonly: { addedSystemPrompt: 'Reply with exactly TASKPOOL_SELECTION_OK. Do not call tools.', image, model: 'default', writable: false, services: {} } },
     services: new ServiceRegistry(), maxAgents: 1, outputDir });
   report.runtimeId = runtime.id;
   report.resources[runtime.id] = { initialEmpty: (await ownedContainers(runtime.id)).length === 0 };

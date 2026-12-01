@@ -438,65 +438,50 @@ export interface RuntimeConnectionOptions {
 ```ts
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 
-export interface ServiceManifest {
-  id: string;
-  title: string;
-  purpose: string;
-  provider_version: string;
-  contract_version: '2';
-  endpoint: { transport: 'in-process' } | { transport: 'http-json'; url: string };
-  capabilities: readonly ServiceCapability[];
-}
+export type ServiceToolMode = 'direct' | 'code' | 'cli';
+export type ServiceProvider = 'in-process' | 'http' | 'mcp' | 'cli';
 
-export interface ServiceCapability {
-  name: string;
-  operation: string;
+export interface ServiceOperation {
   description: string;
-  side_effect: 'read' | 'write';
-  idempotent: boolean;
-  help: { when: string; ref?: string };
-  input_schema: Record<string, unknown>;
-  output_schema: Record<string, unknown>;
-  errors: readonly { code: string; retryable: boolean }[];
-  path?: string;
-  /** Host-registered invocation deadline, 1..86400000 ms. Defaults to 30000. */
-  timeout_ms?: number;
-}
-
-export interface ServiceCaller {
-  runtimeId: string;
-  agentId: string;
-  profile: string;
-  binding?: string;
-}
-
-export interface ServiceRequest {
-  manifest: ServiceManifest;
-  capability: ServiceCapability;
-  input: JsonValue;
-  envelope: { operation_id: string; [key: string]: unknown };
-  caller: ServiceCaller;
-  signal: AbortSignal;
-  /** Recheck caller authority immediately before a Service commits its side effect. */
-  assertAuthorized(): void;
-}
-
-export interface ServiceAdapter {
-  invoke(request: ServiceRequest): JsonValue | Promise<JsonValue>;
-  /** Optional bounded host-only snapshot called during Runtime close. */
-  exportState?(options: { signal: AbortSignal }): JsonValue | Promise<JsonValue>;
-}
-
-export interface ServiceRegistration {
-  manifest: ServiceManifest;
-  adapter: ServiceAdapter;
-}
-
-export interface HttpJsonAdapterOptions {
-  token?: string;
+  inputSchema?: Record<string, unknown>;
+  outputSchema?: Record<string, unknown>;
+  sideEffect?: 'read' | 'write';
+  idempotent?: boolean;
   timeoutMs?: number;
-  fetchImpl?: typeof fetch;
+  usage?: string;
 }
+
+export interface ServiceInterface {
+  description: string;
+  operations: Readonly<Record<string, ServiceOperation>>;
+}
+
+export interface ServiceDefinition {
+  interface?: ServiceInterface;
+  provider: ServiceProvider;
+  endpoint?: ServiceManifest['endpoint'];
+  discoversOperations?: boolean;
+  create(): { adapter: ServiceAdapter; lifecycle?: ServiceLifecycle };
+}
+
+export type ServicePublicError = {
+  code: string;
+  message: string;
+  details?: JsonValue;
+  retryable?: boolean;
+};
+
+export interface ServiceCallMetadata {
+  operationId: string;
+  attemptId: string;
+  requestOutcome: 'not_executed' | 'returned' | 'unknown';
+  failureSource?: 'service' | 'bridge' | 'transport';
+}
+
+export type ServiceReply<T = JsonValue> = (
+  | { ok: true; result: T; content?: readonly ServiceContent[] }
+  | { ok: false; error: ServicePublicError; content?: readonly ServiceContent[] }
+) & { meta?: ServiceCallMetadata };
 ```
 
 [服务接口与 HTTP 传输见 API 参考。](api.md#service-协议与内置-agent-service)

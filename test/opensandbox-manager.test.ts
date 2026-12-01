@@ -640,7 +640,7 @@ test('Core startup accepts explicitly classified nonsecret application environme
   assert.equal(launch.env.TOKENIZER, 'nonsecret-test-value');
 });
 
-for (const worker of ['legacy', 'current']) {
+for (const worker of ['legacy', 'current', 'service-tools']) {
   test(`Pi Session startup follows the ${worker} Worker capability before dispatch`, async () => {
     const starts = [];
     const manager = createOpenSandboxManager({
@@ -650,7 +650,8 @@ for (const worker of ['legacy', 'current']) {
         if (url.includes('/endpoints/')) return response({ url: 'http://worker.test' });
         if (url.endsWith('/health')) return response({ ok: true });
         if (url.endsWith('/core/contract')) return response({ result: { worker_protocol: WORKER_PROTOCOL, file_protocol: fileProtocol,
-          ...(worker === 'current' ? { pi_session_protocol: 'pi-session-v1' } : {}) } });
+          ...(worker !== 'legacy' ? { pi_session_protocol: 'pi-session-v1' } : {}),
+          ...(worker === 'service-tools' ? { service_tools_protocol: 'pi-service-tools-v1' } : {}) } });
         if (url.endsWith('/start')) {
           starts.push(JSON.parse(options.body));
           return response({ result: { contract: { version: WORKER_PROTOCOL, file_protocol: fileProtocol, resources: [] },
@@ -662,9 +663,18 @@ for (const worker of ['legacy', 'current']) {
     await manager.ensureExecution({ executionId: 'core-session', agentId: 'core-session' });
     const session = { configuration: { tools: ['read'] } };
     const startup = { executionId: 'core-session', command: 'pi', resources: [], requireCoreFileProtocol: true };
-    if (worker === 'current') {
+    if (worker !== 'legacy') {
       await manager.startAgent({ ...startup, piSession: session, requirePiSessionProtocol: true });
       assert.deepEqual(starts.map(body => body.piSession), [session]);
+      await manager.ensureExecution({ executionId: 'core-service-tools', agentId: 'core-service-tools' });
+      if (worker === 'service-tools') {
+        const projected = { configuration: {}, tools: [], services: { mode: 'direct' } };
+        await manager.startAgent({ ...startup, executionId: 'core-service-tools', piSession: projected, requireServiceToolsProtocol: true });
+        assert.deepEqual(starts.map(body => body.piSession), [session, projected]);
+      } else {
+        await assert.rejects(manager.startAgent({ ...startup, executionId: 'core-service-tools', piSession: session, requireServiceToolsProtocol: true }), { code: 'OPERATION_UNSUPPORTED' });
+        assert.equal(starts.length, 1);
+      }
     } else {
       await assert.rejects(manager.startAgent({ ...startup, piSession: session, requirePiSessionProtocol: true }),
         { code: 'OPERATION_UNSUPPORTED' });

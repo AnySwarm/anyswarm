@@ -122,7 +122,7 @@ for (const executor of ['pi', 'codex'] as const) test(`${executor}: required art
     modelGateway: { host: '0.0.0.0', advertiseHost: host, requestTimeoutMs: 30_000, maxOutputTokens: 128 },
     models: { default: { provider: executor === 'codex' ? 'openai' : 'kimi_proxy', model: executor === 'codex' ? 'gpt-5.4' : 'k3', upstream: { url: upstream.url, headers: {} } } },
     isolation: { network: 'api' },
-  }), profiles: { worker: { prompt: 'Execute the fixed local artifact command without any network publication.', model: 'default', image, writable: true, services: {} } },
+  }), profiles: { worker: { addedSystemPrompt: 'Execute the fixed local artifact command without any network publication.', model: 'default', image, writable: true, services: {} } },
     services: new ServiceRegistry(), maxAgents: 1, outputDir });
   runtimes.push(runtime); report.runtimeId = runtime.id;
   const agent = await runtime.spawn({ requestId: 'artifact-spawn', profile: 'worker', collect });

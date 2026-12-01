@@ -136,3 +136,12 @@ Body SHA-256: `7af334feba548e61407fc567e864d00b71807635e1f20077aee4c8a64ad0e75e`
 ````text
 retry_with_the_registered_input_schema
 ````
+## Uncertain Guest Bridge response
+
+The Guest creates operationId for the attempted call. This field is returned only when its Bridge response was lost or invalid. No Host attempt ID is invented, and the framework does not replay the operation.
+
+Body SHA-256: `a0ad713b7c2459d905f9bcd3dfe6b37ef582a5191cb68da52020401d068d16ea`
+
+````text
+The outcome of request ${operationId} is unknown. Keep this ID and use any outcome check provided by the Service.
+````

@@ -1,4 +1,5 @@
-import { createInProcessAdapter, type ServiceManifest, type ServiceRequest, type JsonValue } from '@anyswarm/anyswarm';
+import { createHash } from 'node:crypto';
+import { serviceFromManifest, createInProcessAdapter, type HarnessContext, type ServiceManifest, type ServiceRequest, type JsonValue } from '@anyswarm/anyswarm';
 
 const object = (properties: Record<string, unknown>, required: string[] = []) => ({
   type: 'object', properties, required, additionalProperties: false,
@@ -51,5 +52,40 @@ export function createCollaborationService(
   exportState: () => JsonValue,
   { allowContextFork = true } = {},
 ) {
-  return { manifest: allowContextFork ? manifest : freshChildManifest, adapter: createInProcessAdapter({ invoke, exportState }) };
+  return serviceFromManifest({ manifest: allowContextFork ? manifest : freshChildManifest, adapter: createInProcessAdapter({ invoke, exportState }) })[1];
+}
+
+const questionManifest: ServiceManifest = {
+  id: 'user-interaction', title: 'Ask the user', purpose: 'Ask an explicit question needed for the current work.',
+  provider_version: '1', contract_version: '2', endpoint: { transport: 'in-process' },
+  capabilities: [{
+    name: 'ask', operation: 'ask', description: 'Wait for the user to answer a specific question.',
+    side_effect: 'write', idempotent: true, timeout_ms: 65_000,
+    help: { when: 'Ask for a fact or decision that is needed to continue the work.' },
+    input_schema: { type: 'object', required: ['text'], additionalProperties: false,
+      properties: { text: { type: 'string', minLength: 1, maxLength: 2048 } } },
+    output_schema: { type: 'object', required: ['answer'], properties: { answer: { type: 'string' } }, additionalProperties: false },
+    errors: [{ code: 'QUESTION_CANCELLED', retryable: false }, { code: 'QUESTION_EXPIRED', retryable: false }],
+  }],
+};
+
+export function createUserQuestionsService(context: HarnessContext) {
+  return serviceFromManifest({
+    manifest: questionManifest,
+    adapter: createInProcessAdapter({
+      async invoke(request) {
+        request.assertAuthorized();
+        const id = createHash('sha256').update(JSON.stringify([request.caller.agentId, request.envelope.operation_id])).digest('hex');
+        const answer = await context.askUser({
+          kind: 'text', requestId: 'ask:' + id, agentId: request.caller.agentId,
+          text: (request.input as { text: string }).text, timeoutMs: 60_000,
+        }, {
+          id, agentId: request.caller.agentId, signal: request.signal, assertAuthorized: request.assertAuthorized,
+        });
+        request.signal.throwIfAborted();
+        request.assertAuthorized();
+        return { answer: answer as string };
+      },
+    }),
+  })[1];
 }

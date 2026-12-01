@@ -13,7 +13,7 @@ async function recordedRun(t, run = async () => ({ accepted: true, privateOutput
   const outputDir = await mkdtemp(join(tmpdir(), 'host-result-reader-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));
   const report = await runWithReport({ outputDir, createRuntime: () => createRuntime({
-    outputDir, maxAgents: 1, profiles: { worker: { prompt: 'Unused profile', model: 'default', image: 'unused', writable: true, services: {} } }, services: new ServiceRegistry(),
+    outputDir, maxAgents: 1, profiles: { worker: { addedSystemPrompt: 'Unused profile', model: 'default', image: 'unused', writable: true, services: {} } }, services: new ServiceRegistry(),
     ...runtimeSettings({
       sandbox: { lifecycleBaseUrl: 'http://127.0.0.1:1/v1' },
       bridge: { host: '127.0.0.1', publicUrl: 'http://172.17.0.1:{port}' },

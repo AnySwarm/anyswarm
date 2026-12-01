@@ -108,7 +108,7 @@ export async function runPutnamTaskPool({ problem, checks, directory, runtimeSet
     const runSignal = AbortSignal.any([signal, ownDeadline.signal, window.signal]);
     const report = await runTaskPoolHarness({
       ...runtimeSettings(window.upstream), model: 'default', image, outputDir: directory, signal: runSignal,
-      prompt: '', taskService, contextService, missionWorkspace, workspaceManager, missionId, workspaceId,
+      addedSystemPrompt: '', taskService, contextService, missionWorkspace, workspaceManager, missionId, workspaceId,
       deadlineAt: initialDeadline, activeDeadline: deadline, capacity: problem.capacity,
       autonomousTasks: true, completionPolicy: 'mission', workspaceCapture: 'core', mathlibSearch,
       judgeService, workspaceProjectCheck: true, workspaceMergeChecker: mergeChecker, missionCoordination,

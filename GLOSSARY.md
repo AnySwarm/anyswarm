@@ -13,7 +13,7 @@ These terms describe the current implementation. Read [How AnySwarm works](docs/
 | **Runtime** | One live Core instance managing its Agents, capacity, authenticated Service access, input delivery, observation and cleanup. |
 | **Run** | One execution of a Harness, identified by the HarnessSession’s `runId`. It can use zero or more Runtimes, each with its own identity. |
 | **Agent** | A Runtime-owned execution identity with its own Sandbox, working directory and Session. A settled Agent can receive another input. |
-| **Profile** | A named Agent configuration containing its prompt, model, image, Service permissions and optional control/file settings. Runtime creation captures its definition. A host can register additional immutable definitions during the Run. |
+| **Profile** | A named Agent configuration containing its added system prompt, model, image, local tools, Service grants and optional control/file settings. Runtime creation captures its definition. A host can register additional immutable definitions during the Run. |
 | **Backend** | The execution and resource integration used by the Runtime. The Runtime resolves the executor during assembly and uses a Sandbox Provider to allocate and control Agent resources. |
 | **Executor** | The Agent implementation running inside the Sandbox: a supported Pi or Codex version, or an image-installed adapter. Capabilities such as context fork differ between executors. |
 | **Sandbox** | An Agent's isolated execution environment. The public `createSandbox` factory registers reusable OpenSandbox connection settings or a trusted Provider implementation. |
@@ -23,7 +23,10 @@ These terms describe the current implementation. Read [How AnySwarm works](docs/
 | **Session** | An Agent's conversation and executor context retained across input turns. A Session is distinct from the current execution activity. |
 | **Agent session controls** | The Runtime's `session` methods for one Agent's effective settings, messages, statistics, compaction, retry and queues. A HarnessSession exposes the operations the Harness has authorized for its members. |
 | **Working directory** | An Agent's project files, private by default. A Harness can explicitly select a shared workspace or publish files through its Services. |
-| **Service** | A named capability with a manifest, operations and an adapter. It may hold collaboration state or connect an existing application. |
+| **Service** | A named business capability with an operation interface and an adapter. Its business implementation may hold collaboration state or run in an existing application. |
+| **Service Registry** | Host collection of Service definitions, names, and default tool modes used to assemble a Runtime. |
+| **Tool** | An executor-native function. A backend provides local tools such as file operations. A Service tool calls a granted operation through the Host Bridge. |
+| **Service reply** | The business result or public error with optional content and Bridge metadata identifying the logical operation, attempt and outcome. |
 | **Bridge** | The trusted host boundary that authenticates Agent calls, discovers permitted operations, validates requests and invokes Service adapters. |
 | **Model gateway** | The host handler for configured model requests, credentials, access checks and traces. It shares the Runtime callback listener with the authenticated Service Bridge and checks its own scoped credentials and budgets. |
 

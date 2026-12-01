@@ -13,15 +13,18 @@ OpenSandbox/Worker infrastructure and set `ANYSWARM_MODEL_URL`, `ANYSWARM_MODEL_
 `ANYSWARM_EXECUTOR=codex` with an explicit model ID to use Codex.
 `ANYSWARM_SUBSTRATE_MODEL_*` and `ANYSWARM_SUBSTRATE_EXECUTOR` remain scoped fallbacks.
 
-Use Node.js 22.19 or newer on Linux. The example installs its SDK dependency
-from npm. See [SDK preparation](../README.md#run-an-example-from-its-directory)
-for Sandbox setup, model configuration and how to use an SDK tarball from a
-source build.
-
-From this example directory:
+Use Node.js 22.19 or newer on Linux. Follow [SDK preparation](../README.md#run-an-example-from-its-directory)
+for Sandbox and model configuration. In an empty directory outside the checkout,
+install the SDK and copy its matching example sources. Set `ANYSWARM_SDK_ARCHIVE`
+to a verified archive's absolute path to use a candidate built from current
+repository sources.
 
 ```sh
-npm install
+npm init -y
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm@0.4.1}"
+npm install --save-dev typescript @types/node
+cp -R node_modules/@anyswarm/anyswarm/examples/substrate demo
+cd demo
 npm run check
 npm run build
 npm run start -- --cwd /absolute/path/to/project \
@@ -74,3 +77,7 @@ reads saved reports without loading model credentials.
 The dedicated [FATE benchmark](../../benchmarks/fate/README.md) owns its Lean
 checker, paper-oriented publication policy, scoring and pinned workload
 configuration. Ordinary projects use the SQLite Service described above.
+
+## Host assembly
+
+Open [`harness/index.ts`](harness/index.ts) for Service registration, role permissions and the main scheduling and cleanup flow. [`project-config.ts`](project-config.ts) resolves the Worker image once for the selected executor and shares it across Profiles. [`services/substrate.ts`](services/substrate.ts) owns the Service adapter. The Host explicitly registers `substrate`. `substratePeerProfile` grants `publish`, `search` and `visit` in CLI mode. The Service module exports its definition and persistence/binding handles.

@@ -1,4 +1,4 @@
-import { createInProcessAdapter, type ServiceRegistration } from '@anyswarm/anyswarm';
+import { createServiceReplyAdapter, type ServiceDefinition, type ServiceInterface } from '@anyswarm/anyswarm';
 
 const record = {
   type: 'object', properties: {
@@ -7,46 +7,35 @@ const record = {
   },
   required: ['reference', 'question'], additionalProperties: false,
 };
-const empty = { type: 'object', additionalProperties: false };
+export const handoffInterface: ServiceInterface = {
+  description: 'Publish a release reference and user question for the next Agent.',
+  operations: {
+    publish: { description: 'Save the release reference and ask the user for a channel.',
+      usage: 'After reading release-data.txt.', inputSchema: record, outputSchema: record, idempotent: true },
+    take: { description: 'Fetch the reference and question together.',
+      usage: 'After the Harness gives you the user’s answer.', sideEffect: 'read', outputSchema: record },
+  },
+};
 
 export function createHandoff() {
   let note: { reference: string; question: string; author: string; requestId: string } | undefined;
   let read: { reader: string; requestId: string } | undefined;
-  const registration: ServiceRegistration = {
-    manifest: {
-      id: 'handoff', title: 'Release handoff', purpose: 'Publish a reference and a user question for the next Agent.',
-      contract_version: '2', provider_version: '1', endpoint: { transport: 'in-process' },
-      capabilities: [
-        {
-          name: 'publish', operation: 'publish', description: 'Save the release reference and ask the user for a channel.',
-          help: { when: 'After reading release-data.txt.' },
-          side_effect: 'write', idempotent: true, input_schema: record, output_schema: record,
-          errors: [{ code: 'CONFLICT', retryable: false }],
-        },
-        {
-          name: 'take', operation: 'take', description: 'Fetch the reference and question together.',
-          help: { when: 'After the Harness gives you the user’s answer.' },
-          side_effect: 'read', idempotent: true, input_schema: empty, output_schema: record,
-          errors: [{ code: 'NO_HANDOFF', retryable: false }],
-        },
-      ],
-    },
-    adapter: createInProcessAdapter({
-      invoke({ capability, input, caller, envelope, assertAuthorized }) {
+  const service: ServiceDefinition = {
+    interface: handoffInterface, provider: 'in-process',
+    create: () => ({ adapter: createServiceReplyAdapter(({ capability, input, caller, envelope, assertAuthorized }) => {
         assertAuthorized();
         if (capability.operation === 'publish') {
           const { reference, question } = input as { reference: string; question: string };
           if (note && (note.reference !== reference || note.question !== question || note.author !== caller.agentId)) {
-            throw Object.assign(new Error('Handoff already published'), { code: 'CONFLICT' });
+            return { ok: false, error: { code: 'CONFLICT', message: 'Handoff already published' } };
           }
           note ??= { reference, question, author: caller.agentId, requestId: envelope.operation_id };
         } else {
-          if (!note) throw Object.assign(new Error('Wait for the publisher turn'), { code: 'NO_HANDOFF' });
+          if (!note) return { ok: false, error: { code: 'NO_HANDOFF', message: 'Wait for the publisher turn' } };
           read ??= { reader: caller.agentId, requestId: envelope.operation_id };
         }
-        return { reference: note.reference, question: note.question };
-      },
-    }),
+        return { ok: true, result: { reference: note.reference, question: note.question } };
+    }) }),
   };
-  return { registration, evidence: () => ({ note, read }) };
+  return { service, evidence: () => ({ note, read }) };
 }
