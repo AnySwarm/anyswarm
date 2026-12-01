@@ -167,7 +167,7 @@ export function runtimeConfiguration({ config, profiles, registrations, maxAgent
     profiles: Object.fromEntries([...profiles].map(([id, profile]) => [id, {
       model: profile.model, image: redact(profile.image), writable: profile.writable, services: profile.services,
       environmentKeys: Object.keys(profile.env ?? {}).sort(), network: profile.network, collect: profile.collect,
-      session: profile.session, spawnProfiles: profile.spawnProfiles, promptSha256: createHash('sha256').update(profile.addedSystemPrompt ?? '').digest('hex'),
+      session: profile.session, tools: profile.tools, serviceToolMode: profile.serviceToolMode, spawnProfiles: profile.spawnProfiles, promptSha256: createHash('sha256').update(profile.addedSystemPrompt ?? '').digest('hex'),
       stagedSystemPromptSha256: createHash('sha256').update(renderStartupPrompt(permittedServiceManifests(registrations, profile.services ?? {}), profile.addedSystemPrompt, driver.kind, config.models[profile.model].capabilities?.tools === false ? [] : profile.tools, profile.serviceToolMode)).digest('hex'),
     }])),
     services: [...registrations.values()].map(({ manifest, adapter }) => ({

@@ -35,9 +35,9 @@ const parallelSwarm = {
       } },
       profiles: {
         researcher: { addedSystemPrompt: researcherPrompt, model: 'default', image, writable: false,
-          services: { board: ['publish', 'search'] } },
+          serviceToolMode: 'cli' as const, services: { board: ['publish', 'search'] } },
         synthesizer: { addedSystemPrompt: synthesizerPrompt, model: 'default', image, writable: true,
-          services: { board: ['search'] },
+          serviceToolMode: 'cli' as const, services: { board: ['search'] },
           collect: { paths: ['report.md'], includeGit: false, maxBytes: 1_048_576, required: true } },
       },
     });

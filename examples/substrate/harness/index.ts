@@ -17,7 +17,7 @@ function waitFor(promise: any, signal: any) {
 }
 
 export function substratePeerProfile({ image, model = 'default', exportLimit = 2 * 1024 ** 2 }: any) {
-  return { image, model, addedSystemPrompt: peerPrompt, writable: true, services: { substrate: ['publish', 'search', 'visit'] },
+  return { image, model, addedSystemPrompt: peerPrompt, writable: true, serviceToolMode: 'cli' as const, services: { substrate: ['publish', 'search', 'visit'] },
     collect: { paths: ['.'], includeGit: false, maxBytes: exportLimit, required: true } };
 }
 

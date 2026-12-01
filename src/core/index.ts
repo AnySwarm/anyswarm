@@ -259,7 +259,7 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     if (profile.tools?.length && config.models[profile.model]?.capabilities?.tools === false) throw new TypeError('Model does not support configured tools');
     if (profile.session && !config.driver.capabilities.session) throw new TypeError('Executor does not support session configuration');
     if (config.driver.kind === 'codex' && profile.tools !== undefined) throw new TypeError('Codex does not support Profile.tools control');
-    const modes = Object.keys(profile.services ?? {}).filter(id => profile.services![id].length).map(id => profile.serviceToolMode ?? (registrations.get(id) as ServiceRegistration & { toolMode?: 'direct' | 'code' | 'cli' })?.toolMode ?? 'direct');
+    const modes = Object.keys(profile.services ?? {}).filter(id => profile.services![id].length).map(id => profile.serviceToolMode ?? registrations.get(id)?.toolMode ?? 'direct');
     if (config.driver.kind === 'codex' && modes.some(mode => mode !== 'cli')) throw new TypeError('Codex Service tools require explicit serviceToolMode: cli; direct/code are unsupported');
     if (modes.includes('cli') && config.driver.kind === 'pi' && profile.tools !== undefined && !profile.tools.includes('bash')) throw new TypeError('Service CLI mode requires bash in Profile.tools');
     config.driver.assertEnvironment?.(profile.env);

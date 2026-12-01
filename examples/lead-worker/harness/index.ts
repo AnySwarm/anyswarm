@@ -122,9 +122,9 @@ export async function createLeadWorkerHarness(options: any) {
       const prompt = project
         ? [dynamic ? (isLead ? projectDynamicLeadPrompt : projectDynamicWorkerPrompt) : (isLead ? projectLeadPrompt : projectStaticWorkerPrompt), seededCheckoutInstruction].join('\n\n')
         : dynamic ? (isLead ? dynamicLeadPrompt : dynamicWorkerPrompt) : (isLead ? leadPrompt : helperPrompt);
-      return [role, { image, model, writable: true, prompt,
+      return [role, { image, model, writable: true, addedSystemPrompt: prompt,
         env: { ...(initialCommit ? { RUN_INITIAL_COMMIT: initialCommit } : {}), RUN_REPOSITORY: facilities.repositoryUrl, WORK_BRANCH: actor.branch, GITEA_USERNAME: actor.username, GIT_TERMINAL_PROMPT: '0', GIT_AUTHOR_NAME: actor.username, GIT_AUTHOR_EMAIL: `${actor.username}@anyswarm.invalid`, GIT_COMMITTER_NAME: actor.username, GIT_COMMITTER_EMAIL: `${actor.username}@anyswarm.invalid`, RUN_OWNER: facilities.repository.owner, RUN_REPO: facilities.repository.name },
-        network: { allow: [new URL(facilities.repositoryUrl).origin] }, services: dynamic ? dynamicServices(role === 'lead' ? 'lead' : 'helper') : { board: (project ? projectBoardPermissions : boardPermissions)[isLead ? 'lead' : 'helper'], gitea: ['pull_request_write'] } }];
+        network: { allow: [new URL(facilities.repositoryUrl).origin] }, serviceToolMode: 'cli' as const, services: dynamic ? dynamicServices(role === 'lead' ? 'lead' : 'helper') : { board: (project ? projectBoardPermissions : boardPermissions)[isLead ? 'lead' : 'helper'], gitea: ['pull_request_write'] } }];
     }));
     runtime = await createRuntime({ sandbox, executor, models, connection, filePolicy, services, profiles, maxAgents: roles.length + (dynamic ? 1 : 0), outputDir, ...(dynamicControl ? { agentAccessPolicy: dynamicControl.agentAccessPolicy } : {}) });
     if (startup.aborted) throw fail('HARNESS_START_ABORTED');

@@ -91,7 +91,8 @@ test('ready configuration remains in Run evidence after closing without sending 
 test('each submitted startup prompt parameter matches its Agent and dynamic Profile', async t => {
   const { runtime, agent, outputDir } = await setup(t, { maxAgents: 3 });
   provider.attest = true;
-  const other = await runtime.spawn({ requestId: 'different-tools', profile: 'worker', session: { tools: ['read'] } });
+  await runtime.profiles.register({ requestId: 'read-only-profile', id: 'read-only', profile: { addedSystemPrompt: 'fixed', model: 'default', image: 'test', writable: true, services: {}, tools: ['read'] } });
+  const other = await runtime.spawn({ requestId: 'different-tools', profile: 'read-only' });
   const added = await runtime.profiles.register({ requestId: 'register', id: 'added', profile: {
     addedSystemPrompt: 'Dynamically registered prompt', model: 'default', image: 'test', writable: true, services: {},
   } });
@@ -476,9 +477,12 @@ test('fatal revocation cancels only its own pending Service and preserves unknow
   assert.equal(failed.status, 503);
   const failure = await failed.json();
   assert.equal(failure.error.code, 'SERVICE_UNAVAILABLE');
-  assert.equal(failure.error.details.request_outcome, 'unknown');
-  assert.equal(failure.error.details.operation_id, 'fixed-operation');
-  assert.deepEqual(await (await otherWrite).json(), { ok: true, result: 'other result' });
+  assert.equal(failure.meta.requestOutcome, 'unknown');
+  assert.equal(failure.meta.operationId, 'fixed-operation');
+  const completed = await (await otherWrite).json();
+  assert.equal(completed.ok, true);
+  assert.equal(completed.result, 'other result');
+  assert.equal(completed.meta.requestOutcome, 'returned');
   assert.equal((await bridgeCall(other.id)).status, 200);
 });
 

@@ -22,7 +22,7 @@ import { DEFAULT_FILE_POLICY, resolveFilePolicy } from '../src/core/file-policy.
 import { fileTreeFrames, receiveFileTree } from '../src/core/files/file-tree-stream.js';
 import { fileTransferProtocol } from '../src/core/files/core-file-seed.js';
 import { snapshotSessionFork, sessionForkText } from './core-session-fork.js';
-import { PI_SESSION_PROTOCOL } from '../src/core/executor-adapter.js';
+import { PI_SESSION_PROTOCOL, PI_SERVICE_TOOLS_PROTOCOL } from '../src/core/executor-adapter.js';
 import { createPiSessionStderrReader } from './pi-session-diagnostics.js';
 
 const argv = process.argv.slice(2);
@@ -635,7 +635,7 @@ const server = createServer(async (request: any, response: any) => {
     if (!authorized(request)) { send(response, 401, { ok: false, error: 'worker authorization required' }); return; }
     if (request.method === 'GET' && url.pathname === '/core/contract') {
       send(response, 200, { ok: true, result: {
-        worker_protocol: WORKER_PROTOCOL, file_protocol: fileProtocol, file_transfer: fileTransferProtocol, pi_session_protocol: PI_SESSION_PROTOCOL,
+        worker_protocol: WORKER_PROTOCOL, file_protocol: fileProtocol, file_transfer: fileTransferProtocol, pi_session_protocol: PI_SESSION_PROTOCOL, service_tools_protocol: PI_SERVICE_TOOLS_PROTOCOL,
         event_protocol: WORKER_EVENT_PROTOCOL, control_protocol: WORKER_CONTROL_PROTOCOL,
         worker_instance_id: controls.workerInstanceId, stream_epoch: eventStream.streamEpoch,
         controller_epoch: controls.controllerEpoch, execution_stopped: executionStopped,

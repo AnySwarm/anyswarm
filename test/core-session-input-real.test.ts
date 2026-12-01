@@ -132,12 +132,12 @@ test('native Session inputs, isolated configuration, resources, retry and queue 
       upstream: { url: `http://127.0.0.1:${server.address().port}/v1/responses`, headers: {} } } },
     connection: { bridge: { host: '0.0.0.0', publicUrl: `http://${host}:{port}` }, modelGateway: { host: '0.0.0.0', advertiseHost: host, requestTimeoutMs: 15000, maxRequests: 28, maxOutputTokens: 1024 } },
     profiles: {
-      full: { model: 'controlled', image, writable: true, services: {}, collect: { paths: ['artifact.txt'], required: true, includeGit: false, maxBytes: 65536 }, session: {
-        tools: ['bash', 'read'], compaction: { enabled: false, reserveTokens: 1024, keepRecentTokens: 128 }, retry: { enabled: true, maxRetries: 2, baseDelayMs: 1000, maxAgentDelayMs: 2000 },
+      full: { model: 'controlled', image, writable: true, services: {}, collect: { paths: ['artifact.txt'], required: true, includeGit: false, maxBytes: 65536 }, tools: ['bash', 'read'], session: {
+        compaction: { enabled: false, reserveTokens: 1024, keepRecentTokens: 128 }, retry: { enabled: true, maxRetries: 2, baseDelayMs: 1000, maxAgentDelayMs: 2000 },
         resources: { contextFiles: ['/opt/anyswarm/session-proof-resources/context.md'], promptTemplates: ['/opt/anyswarm/session-proof-resources/session-proof.md'],
           skills: ['/opt/anyswarm/session-proof-resources/skills/session-proof'], extensions: ['/opt/anyswarm/session-proof-resources/extension.mjs'] },
       } },
-      read: { model: 'controlled', image, writable: false, services: {}, session: { tools: ['read'], compaction: { enabled: false }, retry: { enabled: false } } },
+      read: { model: 'controlled', image, writable: false, services: {}, tools: ['read'], session: { compaction: { enabled: false }, retry: { enabled: false } } },
     }, services: new ServiceRegistry(), maxAgents: 2, outputDir,
   });
   runtime.onEvent(event => events.push(event));

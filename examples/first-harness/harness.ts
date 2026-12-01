@@ -22,11 +22,11 @@ const firstHarness = {
       services, maxAgents: 2, outputDir: context.outputDir,
       profiles: {
         publisher: {
-          model: config.model, image: config.image, writable: false, services: { handoff: ['publish'] },
+          model: config.model, image: config.image, writable: false, serviceToolMode: 'cli' as const, services: { handoff: ['publish'] },
           addedSystemPrompt: 'Read release-data.txt. Publish its reference and one short question asking the user for a release channel. Run swarm service invoke handoff publish --help for arguments. Use the workspace for reading files.',
         },
         writer: {
-          model: config.model, image: config.image, services: { handoff: ['take'] }, writable: true,
+          model: config.model, image: config.image, serviceToolMode: 'cli' as const, services: { handoff: ['take'] }, writable: true,
           addedSystemPrompt: 'Run swarm service invoke handoff take using the exact Bash command supplied in your task. Use the bash tool in your writable workspace. The command reads the reference from the Service and writes delivery.txt with two newline-terminated lines.',
         },
       },

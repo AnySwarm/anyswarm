@@ -37,7 +37,7 @@ const sourcePaths = [
   'test-support/taskpool-legacy/capability-profile.ts',
   'test-support/taskpool-legacy/services-bridge.ts',
   'src/cli/swarm-cli.ts', 'examples/taskpool/cli.ts',
-  'src/core/index.ts', 'src/core/bridge.ts', 'src/core/startup-prompt.ts', 'src/core/sandbox/opensandbox-backend.ts', 'scripts/opensandbox-agent-worker.ts', 'scripts/codex-app-server-driver.ts',
+  'src/core/index.ts', 'src/core/bridge.ts', 'src/core/startup-prompt.ts', 'src/core/sandbox/opensandbox-backend.ts', 'scripts/opensandbox-agent-worker.ts', 'scripts/codex-app-server-driver.ts', 'scripts/pi-session-bridge.ts', 'scripts/pi-service-tools.ts',
   'scripts/local-setup-smoke.ts', 'scripts/local-setup-upstream.ts',
   'examples/messages/handoff.ts',
   'examples/notes/main.ts', 'examples/notes/notes.ts', 'examples/notes/project.ts', 'examples/taskpool/project.ts', 'src/harness/project-git.ts', 'src/harness/run-input.ts', 'examples/substrate/harness/index.ts', 'examples/substrate/services/substrate.ts',
@@ -98,7 +98,7 @@ const extendedRegistry = createBuiltinServiceRegistry();
 extendedRegistry.registerService({ manifest: mathlibBundle.manifest, bundle: mathlibBundle, adapter: { invoke() { throw new Error('documentation never invokes services'); } } });
 const extendedProfile = buildCapabilityProfile({ registry: extendedRegistry, role: AGENT_ROLES.BOUND });
 
-let toolsDoc = header('CLI directory and optional Service documentation', 'Core selects the four native tools read/write/edit/bash. The synthetic namespace directories below illustrate the retained agentServiceDirectory projection; current startup discovery is composed by the Harness. Schemas and documentation are fetched through swarm service commands, not registered as separate Pi tools.');
+let toolsDoc = header('CLI directory and optional Service documentation', 'Profile.tools selects local backend tools. The retained TaskPool namespace directories below illustrate the CLI projection. Pi direct/code projections separately register authorized operations with their input schemas and complete ServiceReply output schema. The selected mode determines which discovery instructions reach the Agent.');
 for (const [title, p] of [['Built-in Services', profile], ['With optional Mathlib Search', extendedProfile]] as const) toolsDoc += block(title, JSON.stringify(agentServiceDirectory(p), null, 2));
 for (const path of ['examples/services/mathlib-search/SKILL.md', 'examples/services/mathlib-search/references/loogle.md']) toolsDoc += block(path, sources.get(path), 'Available through the authorized Service documentation resource. The directory example above shows its metadata and hash.');
 output('02-task-loop-and-tools.md', toolsDoc);
@@ -160,6 +160,7 @@ for (const path of (await Promise.all(['src', 'examples/taskpool', 'test-support
     guidanceDoc += block(`${key} — ${path}:${line}`, value, `Source: [${path}](../../../${path}). This block is the complete value of the ${key} field, without JSON quoting. See delivery conditions above.`);
   }
 }
+guidanceDoc += block('Uncertain Guest Bridge response', between('scripts/pi-service-tools.ts', 'notice: `', '`'), 'The Guest creates operationId for the attempted call. This field is returned only when its Bridge response was lost or invalid. No Host attempt ID is invented, and the framework does not replay the operation.');
 output('06-tool-return-guidance.md', guidanceDoc);
 output('10-local-setup-probe.md', header('Complete local setup probe texts',
   'Setup and explicit doctor smoke use one temporary Runtime and the controlled Responses gateway. The probe input follows admitted Worker startup. The two tool calls and final result come from the fixed loopback upstream sequence.')
@@ -216,9 +217,12 @@ const substrateIndexPath = 'examples/substrate/harness/index.ts';
 const substratePath = 'examples/substrate/services/substrate.ts';
 const fatePath = 'benchmarks/fate/fate-run.ts';
 output('01-core-startup.md', header('Core startup system prompt',
-  'The backend stages this file. Pi receives it through --system-prompt and can append its working directory. Codex receives it as thread/start baseInstructions and can add its own context. Services are rendered from the registered manifest purpose and operation descriptions after Bridge permission filtering. An optional nonblank Profile.prompt is included verbatim inside added_system_prompt.')
+  'The backend stages this file. Pi appends it through DefaultResourceLoader.appendSystemPrompt while retaining its backend foundation and tool instructions. Codex receives it as thread/start baseInstructions and can add its own context. Services are rendered from the registered manifest purpose and operation descriptions after Bridge permission filtering. An optional nonblank Profile.addedSystemPrompt is included verbatim inside added_system_prompt.')
   + block('Profile with no allowed Service operations and no Added System Prompt', renderStartupPrompt([]))
-  + block('Codex Profile with no allowed Service operations or Added System Prompt', renderStartupPrompt([], undefined, 'codex')));
+  + block('Codex Profile with no allowed Service operations or Added System Prompt', renderStartupPrompt([], undefined, 'codex'))
+  + block('Pi direct Service mode with no local tools', renderStartupPrompt([fateServiceManifest()], '<ROLE>', 'pi', [], 'direct'))
+  + block('Pi code Service mode with no local tools', renderStartupPrompt([fateServiceManifest()], '<ROLE>', 'pi', [], 'code'))
+  + block('Pi CLI Service mode with Bash', renderStartupPrompt([fateServiceManifest()], '<ROLE>', 'pi', ['bash'], 'cli')));
 const fateManifest = fateServiceManifest();
 const fateSharing = evaluate(between(fatePath, 'export const fateSharingPrompt = ', ';\n'));
 const fatePrivate = evaluate(between(fatePath, 'export const fatePrivatePrompt = ', ';\n'));

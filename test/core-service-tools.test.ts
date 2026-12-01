@@ -1,14 +1,52 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { snapshotProfiles } from '../src/core/config.js';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createRuntime, ServiceRegistry } from '@luna-shi/anyswarm';
+import { runtimeSettings } from './fixtures/core-runtime-settings.js';
 
-const models = { default: {} } as any;
+const configuration = {
+  sandbox: { lifecycleBaseUrl: 'http://127.0.0.1:1/v1' }, isolation: { network: 'api' },
+  bridge: { host: '127.0.0.1', publicUrl: 'http://172.17.0.1:{port}' },
+  models: { default: { provider: 'controlled', model: 'k3', upstream: { url: 'http://127.0.0.1:1/v1/responses', headers: {} } } },
+};
 const base = { model: 'default', image: 'test', writable: true };
 
-test('Profile exposes an empty local loadout independently from Service grants', () => {
-  const profiles = snapshotProfiles({ worker: { ...base, tools: [], addedSystemPrompt: 'Share findings.' } } as any, models, new Map());
-  assert.deepEqual(profiles.get('worker'), { ...base, tools: [], addedSystemPrompt: 'Share findings.', services: {} });
+async function options(t: any, profile: any, executor: 'pi' | 'codex' = 'pi') {
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-service-tools-'));
+  t.after(() => rm(outputDir, { recursive: true, force: true }));
+  return { ...runtimeSettings({ ...configuration, executor }), profiles: { worker: { ...base, ...profile } },
+    services: new ServiceRegistry(), maxAgents: 1, outputDir };
+}
+
+test('Profile exposes an empty local loadout independently from Service grants', async t => {
+  const runtime = await createRuntime(await options(t, { tools: [], addedSystemPrompt: 'Share findings.' }));
+  t.after(() => runtime.close());
+  const profile = runtime.profiles.get('worker')!.profile;
+  assert.deepEqual(profile.tools, []);
+  assert.equal(profile.addedSystemPrompt, 'Share findings.');
+  assert.deepEqual(profile.services, {});
+});
+
+test('obsolete Profile settings identify their replacement before allocation', async t => {
   for (const obsolete of [{ prompt: 'old' }, { session: { tools: [] } }]) {
-    assert.throws(() => snapshotProfiles({ worker: { ...base, services: {}, ...obsolete } } as any, models, new Map()), /Profile\.(?:prompt|session\.tools).*Profile\.(?:addedSystemPrompt|tools)/);
+    await assert.rejects(createRuntime(await options(t, obsolete)), error => {
+      assert.match(error.message, /Profile\.(?:prompt|session\.tools).*Profile\.(?:addedSystemPrompt|tools)/);
+      assert.equal(error.cleanup, 'complete');
+      return true;
+    });
   }
+});
+
+test('Pi CLI without Bash and Codex unsupported tool modes fail before allocating a Sandbox', async t => {
+  const grants = { services: { agent: ['get'] } };
+  await assert.rejects(createRuntime(await options(t, { ...grants, tools: [], serviceToolMode: 'cli' })), /requires bash/);
+  for (const serviceToolMode of ['direct', 'code']) {
+    await assert.rejects(createRuntime(await options(t, { ...grants, serviceToolMode }, 'codex')), /direct\/code are unsupported/);
+  }
+  await assert.rejects(createRuntime(await options(t, { tools: [] }, 'codex')), /Codex does not support Profile.tools/);
+  const runtime = await createRuntime(await options(t, { ...grants, serviceToolMode: 'cli' }, 'codex'));
+  t.after(() => runtime.close());
+  assert.equal(runtime.profiles.get('worker')!.profile.serviceToolMode, 'cli');
 });

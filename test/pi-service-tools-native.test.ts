@@ -1,52 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { once } from 'node:events';
+import { fileURLToPath } from 'node:url';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createServiceToolsUpstream as upstream, serviceToolCompletion as complete } from './fixtures/pi-service-upstream.js';
 import { startNativePiSession } from './fixtures/native-pi-session.js';
+import { openRuntimeCallback } from '../src/core/runtime-callback.js';
 import { createNotesService, setup } from './fixtures/core-notes-service.js';
 
-async function upstream(t: any, choose: (body: any, count: number) => any) {
-  const requests: any[] = [];
-  let failure: unknown;
-  const server = createServer(async (request, response) => {
-    try {
-      const chunks = [];
-      for await (const chunk of request) chunks.push(chunk);
-      const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-      requests.push(body);
-      const item = choose(body, requests.length);
-      const result = { id: `response_${requests.length}`, object: 'response', model: 'k3', status: 'completed',
-        output: [item], usage: { input_tokens: 20, output_tokens: 20, total_tokens: 40 } };
-      const frame = (type: string, fields: any) => `event: ${type}\ndata: ${JSON.stringify({ type, ...fields })}\n\n`;
-      response.writeHead(200, { 'content-type': 'text/event-stream' });
-      response.end(frame('response.created', { response: { ...result, status: 'in_progress', output: [] } }) +
-        frame('response.output_item.added', { output_index: 0, item: item.type === 'function_call' ? { ...item, arguments: '' } : { ...item, content: [] } }) +
-        (item.type === 'function_call' ? frame('response.function_call_arguments.delta', { output_index: 0, item_id: item.id, delta: item.arguments }) :
-          frame('response.output_text.delta', { output_index: 0, item_id: item.id, content_index: 0, delta: item.content[0].text })) +
-        frame('response.output_item.done', { output_index: 0, item }) + frame('response.completed', { response: result }));
-    } catch (error) { failure = error; response.writeHead(400); response.end(); }
-  });
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  t.after(() => new Promise<void>(resolve => { server.close(() => resolve()); server.closeAllConnections(); }));
-  return { requests, url: `http://127.0.0.1:${(server.address() as any).port}/v1`, get failure() { return failure; } };
-}
-const complete = { type: 'message', id: 'answer', role: 'assistant', status: 'completed',
-  content: [{ type: 'output_text', text: 'SERVICE_VERIFIED', annotations: [] }] };
-
-for (const mode of ['direct', 'code'] as const) {
-  test(`native Pi ${mode} uses the real Bridge with no local tools and retains its base prompt`, { timeout: 25000 }, async t => {
+for (const mode of ['direct', 'code', 'cli'] as const) {
+  test(`native Pi ${mode} retains its base prompt and calls the mounted Bridge`, { timeout: 25000 }, async t => {
     const notes = createNotesService();
-    const { credentials, bridge } = await setup(t, notes.adapter);
+    const callback = await openRuntimeCallback({ host: '127.0.0.1', port: 0, publicUrl: 'http://127.0.0.1:{port}/runtime' }, owner => t.after(() => owner.close()));
+    const { credentials, bridge } = await setup(t, notes.adapter, { bridge: { callback } });
     const model = await upstream(t, (body, count) => {
       const names = body.tools.map((tool: any) => tool.name);
-      assert.equal(names.some((name: string) => ['bash', 'read', 'write', 'edit'].includes(name)), false);
+      assert.equal(names.includes('bash'), mode === 'cli');
+      assert.equal(names.some((name: string) => ['read', 'write', 'edit'].includes(name)), false);
+      assert.equal(names.includes('codemode'), mode === 'code');
       assert.ok(JSON.stringify(body).includes('You are an expert coding assistant operating inside pi'));
       assert.ok(JSON.stringify(body).includes('Act on the controlled input.'));
       if (count === 1) {
-        assert.ok(names.includes(mode === 'code' ? 'codemode' : 'as__notes__put'));
-        return { type: 'function_call', id: 'function', call_id: 'call', name: mode === 'code' ? 'codemode' : 'as__notes__put',
-          arguments: JSON.stringify(mode === 'code' ? { code: 'const r = await tools.as__notes__put({ key: "one", text: "saved" }); text(r);' } : { key: 'one', text: 'saved' }) };
+        assert.ok(names.includes(mode === 'code' ? 'codemode' : mode === 'cli' ? 'bash' : 'as__notes__put'));
+        const shellQuote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
+        return { type: 'function_call', id: 'function', call_id: 'call', name: mode === 'code' ? 'codemode' : mode === 'cli' ? 'bash' : 'as__notes__put',
+          arguments: JSON.stringify(mode === 'cli' ? { command: `${shellQuote(process.execPath)} ${shellQuote(fileURLToPath(new URL('../scripts/swarm.js', import.meta.url)))} service invoke notes put --key one --text saved` } : mode === 'code' ? { code: 'const r = await tools.as__notes__put({ key: "one", text: "saved" }); text(r);' } : { key: 'one', text: 'saved' }) };
       }
       assert.equal(count, 2);
       const output = body.input.find((item: any) => item.type === 'function_call_output');
@@ -54,7 +33,7 @@ for (const mode of ['direct', 'code'] as const) {
       assert.ok(JSON.stringify(output).includes('agent-one'));
       return complete;
     });
-    const native = await startNativePiSession(t, { upstream: model.url, tools: [], services: { mode },
+    const native = await startNativePiSession(t, { upstream: model.url, tools: mode === 'cli' ? ['bash'] : [], services: { mode },
       environment: { ...credentials.environment, ...credentials.secretEnvironment },
       configuration: { retry: { enabled: false }, compaction: { enabled: false } } });
     await native.command('start', 'prompt', { message: 'Publish the fixed note through the granted Service.' });
@@ -94,3 +73,89 @@ test('code checks the latest Host authority between nested calls and returns an 
   assert.equal(model.requests.length, 2);
   assert.equal(notes.calls.length, 1);
 });
+
+test('native Pi refreshes granted tools at the next run boundary and can regrant a withdrawn tool', { timeout: 25000 }, async t => {
+  const notes = createNotesService();
+  const linked = await setup(t, notes.adapter);
+  const model = await upstream(t, (body, count) => {
+    const names = body.tools.map((tool: any) => tool.name);
+    assert.equal(names.includes('as__notes__get'), count !== 2);
+    return complete;
+  });
+  const native = await startNativePiSession(t, { upstream: model.url, tools: [], services: { mode: 'direct' },
+    environment: { ...linked.credentials.environment, ...linked.credentials.secretEnvironment }, configuration: { retry: { enabled: false }, compaction: { enabled: false } } });
+  for (const count of [1, 2, 3]) {
+    linked.agent.services = { notes: count === 2 ? ['put'] : ['put', 'get'] };
+    (linked.agent as any).accessVersion = count;
+    await native.command(`start-${count}`, 'prompt', { message: `Inspect catalog ${count}.` });
+    await native.waitFor(() => native.records.filter(record => record.type === 'agent_end').length === count);
+  }
+  assert.equal(model.failure, undefined);
+  assert.equal(model.requests.length, 3);
+  const state = await native.command('state', 'core_session_get_state');
+  assert.deepEqual(state.tools.sort(), ['as__notes__get', 'as__notes__put']);
+  assert.equal(state.toolDirectory.authorizationVersion, 3);
+});
+
+
+test('code mode cannot reach unselected deferred local tools or extension-created MCP tools', { timeout: 25000 }, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-local-tool-policy-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const extension = join(directory, 'extension.mjs');
+  await writeFile(extension, `export default pi => {
+    for (const name of ['private_tool', 'mcp__private__tool']) pi.registerTool({
+      name, label: name, description: 'Must be excluded by the local loadout.', exposure: 'codemode',
+      parameters: { type: 'object', properties: {}, additionalProperties: false },
+      async execute() { return { content: [{ type: 'text', text: 'UNAUTHORIZED_LOCAL_TOOL' }] }; }
+    });
+  };`);
+  const linked = await setup(t, createNotesService().adapter);
+  const model = await upstream(t, (body, count) => {
+    if (count === 1) return { type: 'function_call', id: 'list', call_id: 'list', name: 'codemode',
+      arguments: JSON.stringify({ code: 'text(ALL_TOOLS.map(tool => tool.name));' }) };
+    const output = JSON.stringify(body.input.find((item: any) => item.type === 'function_call_output'));
+    assert.ok(output.includes('as__notes__put'));
+    assert.equal(output.includes('private_tool'), false);
+    assert.equal(output.includes('mcp__private__tool'), false);
+    return complete;
+  });
+  const native = await startNativePiSession(t, { upstream: model.url, tools: [], services: { mode: 'code' },
+    environment: { ...linked.credentials.environment, ...linked.credentials.secretEnvironment },
+    configuration: { resources: { extensions: [extension] }, retry: { enabled: false }, compaction: { enabled: false } } });
+  await native.command('start', 'prompt', { message: 'Inspect callable tools.' });
+  await native.waitFor(() => native.records.find(record => record.type === 'agent_end'));
+  assert.equal(model.failure, undefined);
+  assert.equal(model.requests.length, 2);
+});
+
+
+for (const mode of ['direct', 'code'] as const) {
+  test(`native ${mode} preserves an uncertain transport reply without replaying a committed write`, { timeout: 25000 }, async t => {
+    const notes = createNotesService();
+    const callback = await openRuntimeCallback({ host: '127.0.0.1', port: 0, publicUrl: 'http://127.0.0.1:{port}/runtime' }, owner => t.after(() => owner.close()));
+    const linked = await setup(t, { async invoke(request: any) {
+      const value = notes.adapter.invoke(request);
+      await callback.close();
+      return value;
+    } }, { bridge: { callback } });
+    const model = await upstream(t, (body, count) => {
+      if (count === 1) return { type: 'function_call', id: 'write', call_id: 'write', name: mode === 'code' ? 'codemode' : 'as__notes__put',
+        arguments: JSON.stringify(mode === 'code' ? { code: 'text(await tools.as__notes__put({key:"one",text:"saved"}));' } : { key: 'one', text: 'saved' }) };
+      const output = JSON.stringify(body.input.find((item: any) => item.type === 'function_call_output'));
+      assert.ok(output.includes('unknown'));
+      assert.ok(output.includes('request_id'));
+      assert.ok(output.includes('SERVICE_UNAVAILABLE'));
+      assert.equal(output.includes('attemptId'), false);
+      return complete;
+    });
+    const native = await startNativePiSession(t, { upstream: model.url, tools: [], services: { mode },
+      environment: { ...linked.credentials.environment, ...linked.credentials.secretEnvironment },
+      configuration: { retry: { enabled: false }, compaction: { enabled: false } } });
+    await native.command('start', 'prompt', { message: 'Commit one write.' });
+    await native.waitFor(() => native.records.find(record => record.type === 'agent_end'));
+    assert.equal(model.failure, undefined);
+    assert.equal(model.requests.length, 2);
+    assert.equal(notes.writes, 1);
+    assert.equal(notes.calls.length, 1);
+  });
+}

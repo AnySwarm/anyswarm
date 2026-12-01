@@ -23,7 +23,7 @@ export function renderStartupPrompt(services: readonly ServiceManifest[], addedS
     edit: 'Make targeted changes to files where you have write access.', bash: 'Run shell commands in the sandbox.',
     grep: 'Search file contents in the sandbox.', find: 'Find files in the sandbox.', ls: 'List directories in the sandbox.',
   };
-  const tools = executor === 'codex' ? ['exec_command', 'write_stdin'] : enabledTools ?? ['read', 'write', 'edit', 'bash'];
+  const tools = executor === 'codex' ? ['exec_command', 'write_stdin'] : executor === 'pi' ? enabledTools ?? ['read', 'write', 'edit', 'bash'] : [];
   const sections = [preamble,
     ...(tools.length ? [`<tools>\n${tools.map(name => `- ${name}: ${descriptions[name] ?? 'Explicitly registered backend tool.'}`).join('\n')}\n</tools>`] : []),
     `<services>\n${cli ? serviceHelp + '\n\n' : ''}${code ? 'Use codemode to call discovered Service tools. Every call returns a ServiceReply. Check its ok field.\n\n' : ''}${directory || 'No Service operations are available to this agent.'}\n</services>`,

@@ -749,7 +749,7 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
           piSession: { configuration: options.session ?? profile.session ?? {}, tools: model.capabilities?.tools === false ? [] : profile.tools,
             services: { ...(profile.serviceToolMode ? { mode: profile.serviceToolMode } : {}) },
             ...(beforeCompact ? { beforeCompact: { timeoutMs: beforeCompact.timeoutMs } } : {}) },
-          requirePiSessionProtocol: options.session !== undefined || profile.session !== undefined || beforeCompact !== undefined,
+          requirePiSessionProtocol: true, requireServiceToolsProtocol: true,
         } : {}),
         systemPrompt: renderStartupPrompt(bridge.visibleServices(profile.services ?? {}), profile.addedSystemPrompt, driver.kind, model.capabilities?.tools === false ? [] : profile.tools, profile.serviceToolMode),
         systemPromptPath: '/workspace/runtime/profile-prompt.txt', resources: [],

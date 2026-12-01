@@ -16,7 +16,7 @@ const taskId: any = { type: 'string', minLength: 1, maxLength: 256 };
 export function taskPoolResearcherProfile({ prompt, model, image, coordinationPermissions = [], autonomousTasks = false, ...options }: any) {
   if (typeof autonomousTasks !== 'boolean') invalid('TaskPool autonomous Task configuration must be boolean');
   if (Object.keys(options).some((key: any) => !['env', 'network', 'collect'].includes(key))) invalid('TaskPool researcher only accepts readonly discovery resource defaults');
-  return { ...options, addedSystemPrompt: prompt, model, image, writable: false, services: { task: [...operations, ...(autonomousTasks ? ['task_create'] : []), ...taskPoolCoordinationPermissions(coordinationPermissions).filter((permission: any) => permission === 'task_dependency_replace')] } };
+  return { ...options, addedSystemPrompt: prompt, model, image, writable: false, serviceToolMode: 'cli' as const, services: { task: [...operations, ...(autonomousTasks ? ['task_create'] : []), ...taskPoolCoordinationPermissions(coordinationPermissions).filter((permission: any) => permission === 'task_dependency_replace')] } };
 }
 
 /** Trusted host composition. The getter permits registration before Core assembly. */

@@ -76,8 +76,8 @@ export function snapshotProfiles(profiles: Readonly<Record<string, Profile>>, mo
     }
     for (const [service, operations] of Object.entries(input.services ?? {})) {
       const registration = registrations.get(service);
-      if (!strings(operations) || !registration || operations.some(operation =>
-        !registration.manifest.capabilities.some(capability => capability.operation === operation))) {
+      if (!strings(operations) || !registration || (!registration.directoryPending && operations.some(operation =>
+        !registration.manifest.capabilities.some(capability => capability.operation === operation)))) {
         throw new TypeError(`Profile ${name} references unknown Service operations in ${service}`);
       }
     }

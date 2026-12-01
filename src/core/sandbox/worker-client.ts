@@ -10,7 +10,7 @@ import { required, envs, safeDiagnostic, safeUrl, responseValue } from './sandbo
 import { fileProtocol, fileTransferProtocol, snapshotFileSeed } from '../files/core-file-seed.js';
 import { fileTreeFrames, receiveFileTree } from '../files/file-tree-stream.js';
 import { DEFAULT_FILE_POLICY } from '../file-policy.js';
-import { PI_SESSION_PROTOCOL } from '../executor-adapter.js';
+import { PI_SESSION_PROTOCOL, PI_SERVICE_TOOLS_PROTOCOL } from '../executor-adapter.js';
 import type { FileTree } from '../types.js';
 import { snapshotCollectionSpec, MAX_COLLECTION_LINE_BYTES } from '../files/core-collection.js';
 
@@ -58,7 +58,7 @@ export class WorkerClient {
     if (!record) throw new AnySwarmError(ERROR_CODES.NOT_ALLOWED, 'Sandbox is not bound to this Execution', { execution_id: executionId });
     return record;
   }
-  async startAgent({ writable = false, files, forkSession, workspace, executionId, command: agentCommand, args = [], cwd = '/workspace/project', env = {}, secretEnvironment = {}, systemPrompt = null, systemPromptPath = null, resources, projectQuota = null, modelCatalogResource = null, modelCatalogContent = null, codex, piSession, requirePiSessionProtocol = false, executorVersion, externalExecutor, filePolicy = DEFAULT_FILE_POLICY, controllerSpoolDirectory, signal, requireCoreFileProtocol = false, beforeAgentStart = null }: any = {}) {
+  async startAgent({ writable = false, files, forkSession, workspace, executionId, command: agentCommand, args = [], cwd = '/workspace/project', env = {}, secretEnvironment = {}, systemPrompt = null, systemPromptPath = null, resources, projectQuota = null, modelCatalogResource = null, modelCatalogContent = null, codex, piSession, requirePiSessionProtocol = false, requireServiceToolsProtocol = false, executorVersion, externalExecutor, filePolicy = DEFAULT_FILE_POLICY, controllerSpoolDirectory, signal, requireCoreFileProtocol = false, beforeAgentStart = null }: any = {}) {
     const contract = { protocolVersion: WORKER_PROTOCOL, resources: [] };
     const record: any = this.#record(executionId);
     const signature = (values: any) => Array.isArray(values) && values.every((item: any) => item && typeof item.path === 'string' && /^[a-f0-9]{64}$/.test(item.sha256))
@@ -90,7 +90,8 @@ export class WorkerClient {
     let transfer = false;
     let workerIdentity: Record<string, unknown> = {};
     let piSessionSupported = false;
-    if (requireCoreFileProtocol || requirePiSessionProtocol) {
+    let serviceToolsSupported = false;
+    if (requireCoreFileProtocol || requirePiSessionProtocol || requireServiceToolsProtocol) {
       const probe = await this.request(`${endpoint}/core/contract`, {
         absolute: true, method: 'GET', extraHeaders: workerHeaders, timeoutMs: 15_000, allowStatuses: [400, 404],
       });
@@ -100,11 +101,18 @@ export class WorkerClient {
         `Core requires Worker protocol ${WORKER_PROTOCOL}; detected ${detected ?? 'none'}. Prepare a matching Worker image with anyswarm setup.`);
       const supported = probe.body?.result?.file_protocol;
       piSessionSupported = probe.body?.result?.pi_session_protocol === PI_SESSION_PROTOCOL;
+      serviceToolsSupported = probe.body?.result?.service_tools_protocol === PI_SERVICE_TOOLS_PROTOCOL;
       transfer = probe.body?.result?.file_transfer === fileTransferProtocol;
+      if (requireServiceToolsProtocol && probe.body?.result?.service_tools_protocol !== PI_SERVICE_TOOLS_PROTOCOL) {
+        throw new AnySwarmError('OPERATION_UNSUPPORTED', 'Worker does not support Profile.tools, appended system prompts and Service tool projection; prepare a matching Worker image');
+      }
       if (requireCoreFileProtocol && supported !== fileProtocol) {
         throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT,
           `Core requires Worker file protocol ${fileProtocol}; detected ${supported ?? 'none'}`);
       }
+    }
+    if (requireServiceToolsProtocol && !serviceToolsSupported) {
+      throw new AnySwarmError('OPERATION_UNSUPPORTED', 'Worker does not support Profile.tools and Service tool projection; prepare a matching Worker image');
     }
     if (requirePiSessionProtocol && !piSessionSupported) {
       throw new AnySwarmError('OPERATION_UNSUPPORTED', 'Worker does not support the Pi Session protocol');
