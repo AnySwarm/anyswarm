@@ -17,6 +17,8 @@ export interface ServiceLifecycleContext {
   readonly runDirectory: string;
   readonly signal: AbortSignal;
   readonly resource?: JsonValue;
+  readonly storage?: ServiceStorage;
+  recordStorage(storage: ServiceStorage): void;
   /** Save the resource identity immediately after allocation, before readiness. */
   recordResource(resource: JsonValue): void;
 }
