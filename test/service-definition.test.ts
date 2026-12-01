@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createServer } from 'node:http';
@@ -127,7 +128,7 @@ test('MCP imports schema and preserves structured results and rich content throu
   t.after(() => registration.lifecycle.stop(context));
   registration = replaceServiceInterface(registration, await registration.lifecycle.discover(context));
   const registry = new ServiceRegistry();
-  registry.registerService(registration);
+  registry.register(...serviceFromManifest(registration));
   const { call } = await bridgeFixture(t, registry, { 'mcp-board': ['board_read', 'board_reject', 'board_empty'] });
 
   const invalid = await call({ service_id: 'mcp-board', operation: 'board_read', payload: { author: 'imposter' } });

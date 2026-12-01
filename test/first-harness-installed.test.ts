@@ -110,14 +110,14 @@ for (const mode of ['released', 'sdk', 'rpc', 'foreground', 'foreground-question
 import json, pathlib, subprocess
 command = ['swarm', 'service', 'invoke', 'handoff', 'publish']
 bad = subprocess.run(command+['--reference=123', '--question=Which channel?', '--request-id=invalid-reference'], capture_output=True, text=True)
-assert bad.returncode == 2, bad.stderr
-diagnostic = json.loads(bad.stderr)
+assert bad.returncode == ${mode === 'released' ? 2 : 1}, bad.stdout + bad.stderr
+diagnostic = ${mode === 'released' ? 'json.loads(bad.stderr)' : "json.loads(bad.stdout)['error']"}
 assert diagnostic['code'] == 'SERVICE_INPUT_INVALID'
 assert diagnostic['details']['request_outcome'] == 'not_executed'
 assert diagnostic['details']['validation'] == [{'pointer':'/reference','expected':'string','actual':'number'}]
 ref = pathlib.Path('release-data.txt').read_text().strip()
 good = subprocess.check_output(command+['--reference='+ref, '--question=Which channel?', '--request-id=publish-release'], text=True)
-print(json.loads(good)['reference'])
+print(json.loads(good)${mode === 'released' ? '' : "['result']"}['reference'])
 PYTHON`;
   const tool = (id: string, command: string) => ({
     type: 'function_call', id: `fc_${id}`, call_id: id, name: 'bash',

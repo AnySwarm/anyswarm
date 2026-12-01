@@ -6,6 +6,7 @@ import type { JsonValue, ServiceManifest, ServiceCaller, ServiceRequest, Service
   ServiceDefinition, ServiceInterface, ServiceProvider, ServicePublicError, ServiceRegistrationOptions, ServiceReply, ServiceToolMode } from './service-types.js';
 export type * from './service-types.js';
 import { ERROR_CODES, AnySwarmError } from '../errors.js';
+import { HttpResponseLimitError, requestHttp } from '../protocol/http-request.js';
 
 const IDENTIFIER = /^[a-z][a-z0-9_-]*$/;
 export interface ServiceRegistration {
@@ -58,8 +59,8 @@ interface ServiceFailure extends Error {
   details?: { request_outcome?: string; [key: string]: unknown };
 }
 
-type RegistryEntry = Readonly<ServiceRegistration> | (() => Readonly<ServiceRegistration>);
-const registryEntries = new WeakMap<ServiceRegistry, Map<string, RegistryEntry>>();
+const registryEntries = new WeakMap<ServiceRegistry, Map<string, () => Readonly<ServiceRegistration>>>();
+const legacyDefinitions = new WeakMap<ServiceDefinition, Readonly<ServiceRegistration>>();
 const validators = new WeakMap<ServiceManifest, Map<string, { input: ValidateFunction; output: ValidateFunction }>>();
 const adapterMetadata = new WeakMap<ServiceAdapter, Readonly<AdapterMetadata>>();
 const adapterPrivateValues = new WeakMap<ServiceAdapter, readonly string[]>();
@@ -199,6 +200,11 @@ function registrationFactory(name: string, definition: ServiceDefinition, option
   if (!definition || typeof definition.create !== 'function' ||
       !['in-process', 'http', 'mcp', 'cli'].includes(definition.provider)) invalid('Service requires a provider and an adapter factory');
   if (!options || typeof options !== 'object' || Array.isArray(options) || (options.toolMode !== undefined && !['direct', 'code', 'cli'].includes(options.toolMode))) invalid('Service toolMode must be direct, code or cli');
+  const legacy = legacyDefinitions.get(definition);
+  if (legacy) {
+    if (legacy.manifest.id !== name) invalid('Legacy manifest identity must match the registration name');
+    return () => captureRegistration({ ...legacy, toolMode: options.toolMode ?? legacy.toolMode });
+  }
   const { provider, discoversOperations: directoryPending, create } = definition;
   if (directoryPending !== undefined && typeof directoryPending !== 'boolean') invalid('Service discoversOperations must be boolean');
   const endpoint = definition.endpoint ?? { transport: 'in-process' };
@@ -232,18 +238,21 @@ export class ServiceRegistry {
     entries.set(name, create);
   }
 
-  /** Compatibility for existing manifest-based integrations. Use register for new Services. */
-  registerService(registration: ServiceRegistration): void;
-  registerService({ manifest, adapter, ...options }: Partial<ServiceRegistration> = {}): void {
-    const snapshot = validateManifest(manifest);
-    compileManifest(snapshot);
-    if (!adapter || typeof adapter.invoke !== 'function') invalid('Service adapter requires invoke(request)');
-    if (registryEntries.get(this)!.has(snapshot.id)) {
-      throw new AnySwarmError(ERROR_CODES.CONFLICT, `Service is already registered: ${snapshot.id}`);
-    }
-    registryEntries.get(this)!.set(snapshot.id, Object.freeze({ manifest: snapshot, adapter, ...options }));
+  /** @deprecated Migrate with register(name, definition), or adapt existing Service hosts explicitly. */
+  registerService(..._legacy: unknown[]): never {
+    return invalid('Use ServiceRegistry.register(name, definition). Wrap existing manifest adapters with serviceFromManifest.');
   }
+}
 
+/** Adapt an existing manifest-based integration while it retains the original provider contract. */
+export function serviceFromManifest(registration: ServiceRegistration): [string, ServiceDefinition] {
+  const snapshot = snapshotServiceRegistration(registration);
+  const definition: ServiceDefinition = {
+    provider: snapshot.manifest.endpoint.transport === 'http-json' ? 'http' : 'in-process',
+    create: () => ({ adapter: snapshot.adapter, lifecycle: snapshot.lifecycle }),
+  };
+  legacyDefinitions.set(definition, snapshot);
+  return [snapshot.manifest.id, definition];
 }
 
 // Internal Core assembly only; the public registry continues to reject agent.
@@ -260,7 +269,23 @@ export function createInProcessAdapter(implementation: ServiceAdapter): ServiceA
   return captureRegistration({ adapter: implementation } as ServiceRegistration).adapter;
 }
 
-function captureRegistration({ adapter, ...registration }: ServiceRegistration): Readonly<ServiceRegistration> {
+function captureLifecycle(lifecycle: ServiceLifecycle): ServiceLifecycle {
+  const { ownership, implementationId, storage, resources } = lifecycle;
+  const hooks = ['prepare', 'discover', 'ready', 'health', 'stop', 'restore', 'validate', 'watchDirectory'] as const;
+  if (!['managed', 'attached'].includes(ownership) || !nonempty(implementationId) ||
+      typeof lifecycle.prepare !== 'function' || typeof lifecycle.stop !== 'function' ||
+      hooks.some(hook => lifecycle[hook] !== undefined && typeof lifecycle[hook] !== 'function')) {
+    invalid('Service lifecycle requires ownership, implementationId and prepare/stop hooks');
+  }
+  const bound = Object.fromEntries(hooks.flatMap(hook => lifecycle[hook] ? [[hook, lifecycle[hook].bind(lifecycle)]] : []));
+  return Object.freeze({ ownership, implementationId,
+    ...(storage ? { storage: freeze(structuredClone(storage)) } : {}),
+    ...(resources ? { resources: freeze(structuredClone(resources)) } : {}),
+    ...bound,
+  }) as ServiceLifecycle;
+}
+
+function captureRegistration({ adapter, lifecycle, ...registration }: ServiceRegistration): Readonly<ServiceRegistration> {
   if (!adapter || typeof adapter.invoke !== 'function') invalid('Service adapter requires invoke(request)');
   for (const hook of ['invokeReply', 'exportStateMetadata'] as const) {
     if (adapter[hook] !== undefined && typeof adapter[hook] !== 'function') invalid(`Service ${hook} must be a function`);
@@ -276,19 +301,17 @@ function captureRegistration({ adapter, ...registration }: ServiceRegistration):
   if (metadata) adapterMetadata.set(captured, metadata);
   const privateValues = adapterPrivateValues.get(adapter);
   if (privateValues) adapterPrivateValues.set(captured, privateValues);
-  return Object.freeze({ ...registration, adapter: captured });
+  return Object.freeze({ ...registration, adapter: captured, ...(lifecycle ? { lifecycle: captureLifecycle(lifecycle) } : {}) });
 }
 
 export function snapshotServiceRegistration(registration: ServiceRegistration): Readonly<ServiceRegistration> {
-  const registry = new ServiceRegistry();
-  registry.registerService(registration);
-  const snapshot = registryEntries.get(registry)!.values().next().value as ServiceRegistration;
-  return captureRegistration({ ...registration, manifest: snapshot.manifest });
+  const manifest = compileManifest(validateManifest(registration?.manifest, false, registration?.directoryPending === true));
+  return captureRegistration({ ...registration, manifest });
 }
 
 export function snapshotServiceRegistry(services: ServiceRegistry): Map<string, Readonly<ServiceRegistration>> {
   if (!registryEntries.has(services)) invalid('services must be a ServiceRegistry');
-  return new Map([...registryEntries.get(services)!].map(([id, registration]) => [id, typeof registration === 'function' ? registration() : captureRegistration(registration)]));
+  return new Map([...registryEntries.get(services)!].map(([id, registration]) => [id, registration()]));
 }
 
 function schemaPropertyNames(value: unknown, names = new Set<string>()): Set<string> {
@@ -521,9 +544,7 @@ async function readServiceResponse(response: Response, maxBytes: number): Promis
       }
     } finally { reader.releaseLock(); }
   }
-  if (!bytes) return null;
-  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
-  catch { throw new ServiceTransportError('SERVICE_UNAVAILABLE', 'HTTP Service returned invalid JSON'); }
+  return parseHttpServiceJson(Buffer.concat(chunks).toString('utf8'));
 }
 
 export interface HttpServiceRequest {
@@ -566,22 +587,30 @@ export function httpService(contract: ServiceInterface, options: HttpServiceOpti
       if (mapped.body !== undefined && !headers.has('content-type')) headers.set('content-type', 'application/json');
       if (token !== undefined) headers.set('authorization', `Bearer ${token}`);
       request.assertAuthorized();
-      let response: Response, body: JsonValue;
-      try {
-        response = await fetch(url, { method: mapped.method, headers, redirect: 'error', signal: request.signal,
-          ...(mapped.body === undefined ? {} : { body: JSON.stringify(mapped.body) }) });
-        body = await readServiceResponse(response, maxResponseBytes);
-      } catch (error) {
-        if (error instanceof ServiceTransportError) throw error;
-        throw new ServiceTransportError('SERVICE_UNAVAILABLE', 'HTTP Service is unavailable');
-      }
-      if (mapResponse) return mapResponse({ status: response.status, body }, request);
-      if (!response.ok) throw new ServiceTransportError('SERVICE_UNAVAILABLE', 'HTTP Service returned an unsuccessful status', { status: response.status });
+      const response = await sendHttpService(url, { method: mapped.method, headers: Object.fromEntries(headers), signal: request.signal,
+        ...(mapped.body === undefined ? {} : { body: JSON.stringify(mapped.body) }), maxResponseBytes });
+      const body = parseHttpServiceJson(response.text);
+      if (mapResponse) return mapResponse({ status: response.status!, body }, request);
+      if (!response.ok) throw new ServiceTransportError('SERVICE_UNAVAILABLE', 'HTTP Service returned an unsuccessful status', { status: response.status ?? 0 });
       return { ok: true, result: body };
     });
     if (token !== undefined) setAdapterPrivateValues(adapter, [token]);
     return { adapter };
   } };
+}
+
+async function sendHttpService(url: string | URL, options: Parameters<typeof requestHttp>[1]) {
+  try { return await requestHttp(url, options); }
+  catch (error) {
+    const message = error instanceof HttpResponseLimitError ? 'HTTP Service response exceeds the configured size limit' : 'HTTP Service is unavailable';
+    throw new ServiceTransportError('SERVICE_UNAVAILABLE', message);
+  }
+}
+
+function parseHttpServiceJson(text: string): JsonValue {
+  if (!text) return null;
+  try { return JSON.parse(text); }
+  catch { throw new ServiceTransportError('SERVICE_UNAVAILABLE', 'HTTP Service returned invalid JSON'); }
 }
 
 /** Adapter for existing TaskPool Service hosts using the v2 envelope. */

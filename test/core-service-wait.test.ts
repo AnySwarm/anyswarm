@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -50,7 +51,7 @@ test('external mailbox owns same-turn wait, tree directory and scope policy acro
     timeout_ms: 1000, help: { when: operation }, errors: [{ code: 'NOT_ALLOWED', retryable: false }],
     input_schema: { type: 'object' }, output_schema: {} }));
   const registry = new ServiceRegistry();
-  registry.registerService({ manifest, adapter: { invoke({ capability, input, caller, signal, assertAuthorized }) {
+  registry.register(...serviceFromManifest({ manifest, adapter: { invoke({ capability, input, caller, signal, assertAuthorized }) {
     const own = directory.get(caller.agentId);
     if (capability.operation === 'directory') return [...directory].filter(([, node]) => node.path.startsWith(own.path)).map(([agentId, node]) => ({ agentId, ...node }));
     if (capability.operation === 'publish') {
@@ -69,7 +70,7 @@ test('external mailbox owns same-turn wait, tree directory and scope policy acro
       signal.addEventListener('abort', cancel, { once: true });
       pending.set(caller.agentId, settle);
     });
-  } } });
+  } } }));
   const bridge = await createCoreBridge({ runtimeId: 'mailbox-run', configuration: { host: '127.0.0.1', publicUrl: 'http://127.0.0.1:{port}' },
     registrations: snapshotServiceRegistry(registry), getAgent: id => directory.has(id) ? { profile: 'mail-user', status: 'running', services: { mail: ['directory', 'wait', 'publish'] } } : null });
   t.after(() => bridge.close());

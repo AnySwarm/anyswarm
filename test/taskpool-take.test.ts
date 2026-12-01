@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import { runtimeSettings } from './fixtures/core-runtime-settings.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -31,7 +32,7 @@ async function fixture(t, hooks = {}, config = {}) {
     taskService: tasks, missionId, missionWorkspace: workspace,
     workspaceId, workspaceManager: manager, contextService: context,
     missionDeadline: () => Date.now() + 60_000, executionTimeoutMs: 60_000, ...serviceConfig });
-  const services = new ServiceRegistry(); services.registerService(service);
+  const services = new ServiceRegistry(); services.register(...serviceFromManifest(service));
   runtime = await createRuntime({ ...runtimeSettings({ sandbox: { lifecycleBaseUrl: provider.url, apiKey: provider.apiKey, egressMode: 'dns+nft' },
     bridge: { host: '127.0.0.1', publicUrl: 'http://192.0.2.1:{port}' }, modelGateway: { host: '127.0.0.1', advertiseHost: '192.0.2.1' },
     models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: 'http://127.0.0.1:1/v1/responses', headers: {} } } },

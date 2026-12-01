@@ -372,10 +372,16 @@ export function createSwarmCli(commands?: SwarmCommands) {
     if (!process.env.ANYSWARM_BRIDGE_URL || process.env.ANYSWARM_BRIDGE_CONTRACT_VERSION !== '2') {
       throw new Error('service invoke requires a Core v2 Bridge');
     }
-    const provider = await bridgeCall('get_service_metadata', { service });
-    const capability = provider.capabilities?.find((item: any) => item.operation === operation);
-    if (!capability) throw new Error(`service ${service} does not advertise capability ${operation}`);
-    if (options.help) return writeManifestHelp(stdout, `swarm service invoke ${service} ${operation}`, provider, [capability]);
+    let provider;
+    try { provider = await bridgeCall('get_service_metadata', { service }); }
+    catch (error) {
+      if (options.help || (error as { code?: string }).code !== 'NOT_ALLOWED') throw error;
+    }
+    const capability = provider?.capabilities?.find((item: any) => item.operation === operation);
+    if (options.help) {
+      if (!capability) throw new Error(`service ${service} does not advertise capability ${operation}`);
+      return writeManifestHelp(stdout, `swarm service invoke ${service} ${operation}`, provider, [capability]);
+    }
     let input;
     try { input = { ...(await inputFrom(options)), ...flagInput(options) }; }
     catch {
@@ -384,7 +390,7 @@ export function createSwarmCli(commands?: SwarmCommands) {
     }
     // The v2 manifest validates target fields; the Bridge determines the caller from its credential.
     if (options['actor-ref'] !== undefined) throw new Error('Agent identity comes from the protected Bridge; identity overrides are not allowed');
-    const reply: ServiceReply = await bridgeCall(operation, input, options, service, capability.timeout_ms, true);
+    const reply: ServiceReply = await bridgeCall(operation, input, options, service, capability?.timeout_ms, true);
     stdout.write(`${JSON.stringify(reply, null, options.json ? 2 : 0)}\n`);
     return reply.ok ? 0 : 1;
   }

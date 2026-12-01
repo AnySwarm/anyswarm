@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '@luna-shi/anyswarm';
 import { ProjectPreflightError, ServiceRegistry, createInProcessAdapter } from '@luna-shi/anyswarm';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
@@ -94,7 +95,7 @@ export function createSubstrateService({ databasePath, runId, poolSize = 3 }: an
       capability('visit', 'Read the exact content, author, version and references at a shared address.', object({ address }), record),
       capability('search', 'Find Agent publications in this run by matching words in their content.', object({ query: string(512), limit: { type: 'integer', minimum: 1, maximum: 8 } }), searchResult),
     ] };
-  const services: any = new ServiceRegistry(); services.registerService({ manifest, adapter });
+  const services: any = new ServiceRegistry(); services.register(...serviceFromManifest({ manifest, adapter }));
   return Object.freeze({ services, manifest, adapter,
     bindRuntime(id: any) {
       if (closed || runtimeId || typeof id !== 'string' || !id) throw error('NOT_ALLOWED', 'Substrate Runtime is already bound or invalid');

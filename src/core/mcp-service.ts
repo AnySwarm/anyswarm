@@ -1,14 +1,26 @@
 import { createHash } from 'node:crypto';
-import { Client, StreamableHTTPClientTransport, isInputRequiredResult, type Tool } from '@modelcontextprotocol/client';
+import { isAbsolute } from 'node:path';
+import { Client, StreamableHTTPClientTransport, isInputRequiredResult, type Tool, type Transport } from '@modelcontextprotocol/client';
+import { StdioClientTransport, type StdioServerParameters } from '@modelcontextprotocol/client/stdio';
 import { AnySwarmError } from '../errors.js';
 import { createServiceReplyAdapter, isJson, ServiceTransportError, setAdapterPrivateValues } from './services.js';
 import type { ServiceDefinition, ServiceInterface, ServiceOperation, ServiceReply } from './service-types.js';
 import type { ServiceLifecycleContext } from './service-lifecycle-types.js';
+import { processIdentity } from './service-process.js';
 
-export interface McpServiceOptions {
+export interface McpHttpServiceOptions {
   url: string;
   token?: string;
 }
+
+export interface McpStdioServiceOptions {
+  command: string;
+  args?: readonly string[];
+  env?: Readonly<Record<string, string>>;
+  cwd?: string;
+}
+
+export type McpServiceOptions = McpHttpServiceOptions | McpStdioServiceOptions;
 
 const MCP_INTERFACE_DESCRIPTION = 'Tools advertised by the connected MCP server';
 const DRAFT_2020 = 'https://json-schema.org/draft/2020-12/schema';
@@ -34,21 +46,67 @@ function importTools(tools: readonly Tool[]) {
   return { names, definition: { description: MCP_INTERFACE_DESCRIPTION, operations } satisfies ServiceInterface };
 }
 
-function identity(url: URL, token: string | undefined) {
-  return 'mcp-http-' + createHash('sha256').update(JSON.stringify([url.href, token ?? null])).digest('hex');
+class ManagedMcpTransport extends StdioClientTransport {
+  constructor(parameters: StdioServerParameters, private context: ServiceLifecycleContext) { super(parameters); }
+
+  override async start() {
+    await super.start();
+    const identity = this.pid && await processIdentity(this.pid);
+    if (!identity) throw new AnySwarmError('SERVICE_UNAVAILABLE', 'MCP process exited before its ownership could be recorded');
+    this.context.recordResource(identity);
+  }
+}
+
+function mcpEndpoint(options: McpServiceOptions) {
+  if ('url' in options) {
+    const { token } = options;
+    let url: URL;
+    try { url = new URL(options.url); }
+    catch { throw new AnySwarmError('INVALID_CONTRACT', 'MCP Service requires a valid URL'); }
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hash || url.search ||
+        (token !== undefined && (typeof token !== 'string' || !token.trim()))) {
+      throw new AnySwarmError('INVALID_CONTRACT', 'MCP Service requires a credential-free HTTP(S) URL and an optional Host bearer token');
+    }
+    const endpoint = { transport: 'http-json' as const, url: url.href };
+    const implementationId = 'mcp-http-' + createHash('sha256').update(JSON.stringify([url.href, token ?? null])).digest('hex');
+    return { endpoint, implementationId, ownership: 'attached' as const, secrets: token ? [token] : [],
+      transport: (): Transport => new StreamableHTTPClientTransport(url, { requestInit: {
+        redirect: 'error', ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
+      } }),
+    };
+  }
+  if (process.platform !== 'linux' || !isAbsolute(options.command) ||
+      (options.args !== undefined && (!Array.isArray(options.args) || options.args.some(argument => typeof argument !== 'string'))) ||
+      (options.cwd !== undefined && !isAbsolute(options.cwd)) ||
+      (options.env !== undefined && Object.values(options.env).some(value => typeof value !== 'string'))) {
+    throw new AnySwarmError('INVALID_CONTRACT', 'Managed MCP stdio requires Linux, an absolute executable and typed argv/environment');
+  }
+  const parameters = { command: options.command, args: [...options.args ?? []], cwd: options.cwd,
+    env: Object.fromEntries(Object.entries(options.env ?? {}).sort(([a], [b]) => a.localeCompare(b))) };
+  const implementationId = 'mcp-stdio-' + createHash('sha256').update(JSON.stringify(parameters)).digest('hex');
+  return { endpoint: { transport: 'in-process' as const }, implementationId, ownership: 'managed' as const,
+    secrets: Object.values(parameters.env), transport: (context: ServiceLifecycleContext): Transport => new ManagedMcpTransport({
+      ...parameters, stderr: 'ignore', maxBufferSize: MAX_RESULT_BYTES,
+    }, context),
+  };
+}
+
+async function managedProcessPresent({ resource }: ServiceLifecycleContext) {
+  if (resource === undefined) return false;
+  if (!resource || typeof resource !== 'object' || Array.isArray(resource) ||
+      typeof resource.pid !== 'number' || !Number.isSafeInteger(resource.pid) || resource.pid <= 0 ||
+      typeof resource.startTime !== 'string' || typeof resource.bootId !== 'string') {
+    throw new AnySwarmError('OPERATION_UNKNOWN', 'MCP process identity could not be verified');
+  }
+  const current = await processIdentity(resource.pid);
+  return current?.startTime === resource.startTime && current.bootId === resource.bootId;
 }
 
 export function mcpService(options: McpServiceOptions): ServiceDefinition {
-  const { token } = options;
-  let url: URL;
-  try { url = new URL(options.url); }
-  catch { throw new AnySwarmError('INVALID_CONTRACT', 'MCP Service requires a valid URL'); }
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hash || url.search ||
-      (token !== undefined && (typeof token !== 'string' || !token.trim()))) {
-    throw new AnySwarmError('INVALID_CONTRACT', 'MCP Service requires a credential-free HTTP(S) URL and an optional Host bearer token');
-  }
+  const { endpoint, implementationId, ownership, secrets, transport } = mcpEndpoint(options);
+  const token = 'url' in options ? options.token : undefined;
   return {
-    provider: 'mcp', endpoint: { transport: 'http-json', url: url.href }, discoversOperations: true,
+    provider: 'mcp', endpoint, discoversOperations: true,
     create() {
       let client: Client | undefined;
       let directory = importTools([]);
@@ -63,9 +121,12 @@ export function mcpService(options: McpServiceOptions): ServiceDefinition {
         directory = next;
         return next.definition;
       };
-      async function connect({ signal, recordResource }: ServiceLifecycleContext) {
+      async function connect(context: ServiceLifecycleContext) {
+        if (ownership === 'managed' && await managedProcessPresent(context)) {
+          throw new AnySwarmError('OPERATION_UNKNOWN', 'The previous MCP subprocess still holds its connection identity');
+        }
         const connection = new Client({ name: 'AnySwarm', version: '1' }, {
-          versionNegotiation: { mode: 'auto' }, inputRequired: { autoFulfill: false },
+          versionNegotiation: { mode: 'auto', probe: { timeoutMs: 3000 } }, inputRequired: { autoFulfill: false },
           listChanged: { tools: { onChanged(error, tools) {
             if (connection !== client) return;
             if (error || !tools) { clearDirectory(); return; }
@@ -74,10 +135,8 @@ export function mcpService(options: McpServiceOptions): ServiceDefinition {
         });
         client = connection;
         try {
-          await connection.connect(new StreamableHTTPClientTransport(url, { requestInit: {
-            redirect: 'error', ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
-          } }), { signal });
-          recordResource({ connection: identity(url, token) });
+          await connection.connect(transport(context), { signal: context.signal });
+          if (ownership === 'attached') context.recordResource({ connection: implementationId });
         } catch {
           throw new AnySwarmError('SERVICE_UNAVAILABLE', 'MCP connection could not be established');
         }
@@ -120,13 +179,19 @@ export function mcpService(options: McpServiceOptions): ServiceDefinition {
         }
         return { ok: true, result: isJson(safe.structuredContent) ? safe.structuredContent : null, content };
       });
-      if (token) setAdapterPrivateValues(adapter, [token]);
+      if (secrets.length) setAdapterPrivateValues(adapter, secrets);
       return { adapter, lifecycle: {
-        ownership: 'attached', implementationId: identity(url, token),
+        ownership, implementationId,
         prepare: connect,
         async restore(context) {
+          if (ownership === 'managed') return await managedProcessPresent(context) ? 'blocked' : 'stopped';
           await connect(context);
           return 'ready';
+        },
+        async health({ signal }) {
+          if (!client) return { status: 'disconnected' };
+          await client.ping({ signal });
+          return { status: 'ready' };
         },
         async discover({ signal }) {
           if (!client) throw new AnySwarmError('SERVICE_UNAVAILABLE', 'MCP Service is disconnected');
@@ -139,12 +204,15 @@ export function mcpService(options: McpServiceOptions): ServiceDefinition {
           publish = listener;
           return () => { publish = undefined; };
         },
-        async stop() {
+        async stop(context) {
           const connection = client;
-          client = undefined;
           publish = undefined;
           clearDirectory();
           await connection?.close();
+          if (ownership === 'managed' && await managedProcessPresent(context)) {
+            throw new AnySwarmError('OPERATION_UNKNOWN', 'MCP subprocess exit is unconfirmed');
+          }
+          client = undefined;
         },
       } };
     },

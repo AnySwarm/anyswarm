@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '@luna-shi/anyswarm';
 import { createRuntime } from '../../dist/src/core/index.js';
 import { ServiceRegistry, type ServiceRegistration } from '../../dist/src/core/services.js';
 import { createSubagentsController } from '../../dist/test-support/subagents/communication-fixture-controller.js';
@@ -45,7 +46,7 @@ export async function runOpenSubagents({ state, task, window, start, deadline, i
   const services = new ServiceRegistry();
   const operations = new Map();
   let runtime, parent, controller;
-  services.registerService(publishService(({ caller, envelope, input, assertAuthorized }) => {
+  services.register(...serviceFromManifest(publishService(({ caller, envelope, input, assertAuthorized }) => {
     if (caller.agentId !== parent.id) throw new Error('Candidate publication requires the parent Agent');
     // The Bridge checks this shape against the publish schema before calling the adapter.
     const submission = input as {
@@ -78,7 +79,7 @@ export async function runOpenSubagents({ state, task, window, start, deadline, i
     })();
     operations.set(envelope.operation_id, { fingerprint, work });
     return work;
-  }));
+  })));
   try {
     state.stage = 'subagents-startup';
     const common = { image, writable: true, model: 'default' };

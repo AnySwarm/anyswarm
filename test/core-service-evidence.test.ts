@@ -1,8 +1,9 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { setup } from './fixtures/core-notes-service.js';
 
-test('revocation before scheduled adapter entry prevents a late write and retains unknown identity', async t => {
+test('revocation before scheduled adapter entry records non-execution and prevents a late write', async t => {
   let writes = 0;
   let entrySignal;
   let fixture;
@@ -16,11 +17,11 @@ test('revocation before scheduled adapter entry prevents a late write and retain
     if (row.state === 'invocation') queueMicrotask(() => fixture.bridge.revokeAgent('agent-one', { abortActive: true }));
   } } });
   const failure = await fixture.call('put', { key: 'one', text: 'fixed' });
-  assert.equal(failure.error.code, 'SERVICE_UNAVAILABLE');
-  assert.equal(failure.error.details.request_outcome, 'unknown');
+  assert.equal(failure.error.code, 'NOT_ALLOWED');
+  assert.equal(failure.meta.requestOutcome, 'not_executed');
   assert.equal(failure.error.details.operation_id, 'fixed-request');
   assert.equal(writes, 0, `Adapter entered after revoke with signal.aborted=${entrySignal?.aborted}`);
-  assert.equal(rows.at(-1).outcome, 'unknown');
+  assert.equal(rows.at(-1).outcome, 'not_executed');
   assert.equal(rows.some(row => row.outcome === 'succeeded'), false);
 });
 
@@ -73,7 +74,7 @@ test('write output violation and lost reply retain unknown operation identity an
   assert.equal(writes, 1);
   const { attemptId, ...settled } = rows.at(-1);
   assert.equal(typeof attemptId, 'string');
-  assert.deepEqual(settled, { runtimeId: 'run-one', agentId: 'agent-one', profile: 'writer', serviceId: 'notes', operation: 'put', operationId: 'fixed-request', state: 'settled', outcome: 'unknown', error: { code: 'SERVICE_OUTPUT_INVALID', retryable: false } });
+  assert.deepEqual(settled, { runtimeId: 'run-one', agentId: 'agent-one', profile: 'writer', serviceId: 'notes', operation: 'put', operationId: 'fixed-request', state: 'settled', outcome: 'unknown', requestOutcome: 'unknown', failureSource: 'bridge', error: { code: 'SERVICE_OUTPUT_INVALID', retryable: false } });
   assert.equal(JSON.stringify(rows).includes('private-secret'), false);
   const lost = [];
   const held = await setup(t, { invoke() { writes++; return new Promise(() => {}); } }, { bridge: { serviceTimeoutMs: 10, recordService: row => lost.push(row) } });
@@ -106,7 +107,7 @@ test('effective HTTP adapter timeout remains inspectable after registry snapshot
   const { notesManifest } = await import('./fixtures/core-notes-service.js');
   const registry = new ServiceRegistry();
   const manifest = notesManifest(); manifest.endpoint = { transport: 'http-json', url: 'https://example.invalid' };
-  registry.registerService({ manifest, adapter: createHttpJsonAdapter({ token: 'private-token-marker', timeoutMs: 1234 }) });
+  registry.register(...serviceFromManifest({ manifest, adapter: createHttpJsonAdapter({ token: 'private-token-marker', timeoutMs: 1234 }) }));
   const metadata = getAdapterMetadata(snapshotServiceRegistry(registry).get('notes').adapter);
   assert.deepEqual(metadata, { transport: 'http-json', timeoutMs: 1234 });
   assert.equal(JSON.stringify(metadata).includes('private-token-marker'), false);

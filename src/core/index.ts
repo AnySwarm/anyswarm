@@ -70,10 +70,12 @@ export { createCodexExecutor, createExecutorAdapter, createPiExecutor, getExecut
 export { EXECUTOR_ADAPTER_PROTOCOL } from './executor-adapter.js';
 export type { BuiltinExecutorSelection, ExecutorAdapter, ExecutorSelection } from './executor-adapter.js';
 export { DEFAULT_WORKER_IMAGE, workerImageFor } from './worker-image.js';
-export { ServiceRegistry, inProcessService, httpService, createInProcessAdapter, createHttpJsonAdapter, createServiceReplyAdapter } from './services.js';
+export { ServiceRegistry, serviceFromManifest, inProcessService, httpService, createInProcessAdapter, createHttpJsonAdapter, createServiceReplyAdapter } from './services.js';
 export { mcpService } from './mcp-service.js';
-export type { McpServiceOptions } from './mcp-service.js';
+export type { McpServiceOptions, McpHttpServiceOptions, McpStdioServiceOptions } from './mcp-service.js';
 export type { ServiceStateMetadata, ServiceStatePresentation } from './service-observation-types.js';
+export { managedProcessLifecycle } from './service-process.js';
+export type { ManagedProcessOptions } from './service-process.js';
 export type { ServiceLifecycle, ServiceLifecycleContext, ServiceStorage, ServiceResources } from './service-lifecycle-types.js';
 export type { ExecutorCapabilities, ExecutorKind, ModelConfig, RuntimeConnectionOptions, Sandbox, SandboxConfig, SandboxProviderConfig, SteeringMode } from './backend-config.js';
 export type { ModelCapabilities, ModelProtocol, ModelStreamTerminal, ModelThinkingLevel, ModelThinkingLevelMap, ModelTransport } from './model/model-transport.js';

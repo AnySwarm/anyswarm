@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { registerHooks } from 'node:module';
@@ -44,8 +45,8 @@ async function fixture(t,installed) {
       const manifest=Object.fromEntries(Object.entries(files).map(([path,bytes])=>[path,{bytes:bytes.length,content_hash:hash(bytes)}]));
       return {execution_id:executionId,binding_version:fencingVersion,state:'ACTIVE',files:Object.fromEntries(Object.entries(files).map(([path,bytes])=>[path,bytes.toString('base64')])),manifest,content_hash:hash(stableStringify(manifest))};
     }});
-  const services=new ServiceRegistry();services.registerService(publication.composeTask(discovery));
-  for(const row of publication.registrations.filter(row=>row.manifest.id!=='task')) services.registerService(row);
+  const services=new ServiceRegistry();services.register(...serviceFromManifest(publication.composeTask(discovery)));
+  for(const row of publication.registrations.filter(row=>row.manifest.id!=='task')) services.register(...serviceFromManifest(row));
   const allowed=Object.fromEntries(publication.registrations.map(row=>[row.manifest.id,row.manifest.capabilities.map(cap=>cap.operation)]));
   allowed.task.push(...discovery.manifest.capabilities.map(cap=>cap.operation));
   runtime=await createRuntime({sandbox: {},profiles:{researcher:{addedSystemPrompt:'Publish fixed bytes',model:'default',image:'fixture',writable:false,services:allowed}},services,maxAgents:1,outputDir:root});

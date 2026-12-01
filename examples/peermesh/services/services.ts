@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '@luna-shi/anyswarm';
 import { httpClient, ServiceRegistry } from '@luna-shi/anyswarm';
 
 const text: any = { type: 'string', minLength: 1, maxLength: 16383 };
@@ -123,7 +124,7 @@ export function createPeerMeshServices(configuration: any, delivery?: { merge(in
   });
   const readOperation = (operation: string) => /read|list|grep|unfold/.test(operation);
   for (const [id, rules] of Object.entries((operations as Record<string, any>))) {
-    services.registerService({
+    services.register(...serviceFromManifest({
       manifest: { id, title: id, purpose: 'One run PeerMesh peer access', provider_version: 'peermesh-rest-1', contract_version: '2', endpoint: { transport: 'in-process' },
         capabilities: Object.entries((rules as Record<string, any>)).map(([operation, rule]: any) => ({ name: operation, operation, description: `Run-scoped ${operation}`, help: { when: `Use ${operation} for this run's shared data` },
           side_effect: readOperation(operation) ? 'read' : 'write', idempotent: readOperation(operation) || operation === 'pull_request_merge', input_schema: rule.schema,
@@ -156,7 +157,7 @@ export function createPeerMeshServices(configuration: any, delivery?: { merge(in
           throw failure(error?.status === 401 || error?.status === 403 ? 'NOT_ALLOWED' : 'SERVICE_UNAVAILABLE');
         }
       } },
-    });
+    }));
   }
   const identities = (peer: any, agent: any) => ({ runId, ...(agent ? { runtimeId: agent.runtimeId, agentId: agent.agentId } : {}), gitea: { binding: peer.gitea.binding, accountId: peer.gitea.accountId, repository },
     message: { binding: peer.message.binding, accountId: peer.message.accountId, channelId }, board: { binding: peer.board.binding, workerId: peer.board.workerId, boardId } });

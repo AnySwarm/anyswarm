@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '@luna-shi/anyswarm';
 import { randomUUID } from 'node:crypto';
 import { createRuntime, createSandbox, getExecutorCapabilities, runWithReport, ServiceRegistry, type CollectionSpec,
   type AgentSessionConfig, type CreateRuntimeOptions, type FileTree, type Runtime, type SandboxConfig,
@@ -53,8 +54,8 @@ export async function createSubagentsHarness(config: Config, controls: ProjectCo
   const services = new ServiceRegistry();
   let team: ReturnType<typeof createSubagentsController>;
   const { contextFork: allowContextFork } = getExecutorCapabilities(config.executor ?? 'pi');
-  services.registerService(createCollaborationService(request => team.invoke(request), () => team.exportState(), { allowContextFork }));
-  if (controls.userQuestions) services.registerService(controls.userQuestions);
+  services.register(...serviceFromManifest(createCollaborationService(request => team.invoke(request), () => team.exportState(), { allowContextFork })));
+  if (controls.userQuestions) services.register(...serviceFromManifest(controls.userQuestions));
   const common = { image, writable: true, services: { collaboration: collaborationOperations,
     ...(controls.userQuestions ? { 'user-interaction': ['ask'] } : {}),
   },

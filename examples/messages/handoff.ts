@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '@luna-shi/anyswarm';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { addAbortListener } from 'node:events';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -59,7 +60,7 @@ export async function runMessageHandoff(
     });
   });
   const services = new ServiceRegistry();
-  services.registerService(messages);
+  services.register(...serviceFromManifest(messages));
   const capabilities = getExecutorCapabilities(config.executor ?? 'pi');
   const profile = { model: 'default', image: config.image, writable: true };
   const runtime = await createRuntime({

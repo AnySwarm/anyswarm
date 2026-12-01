@@ -146,7 +146,7 @@ console.log(JSON.stringify({resolved:true,closed:true,cancelled:true}));
     files: ['consumer.mts'],
   }));
   const consumer = `
-import { DEFAULT_WORKER_IMAGE, createRuntime, createSandbox, getExecutorCapabilities, ServiceRegistry, createInProcessAdapter, createHttpJsonAdapter,
+import { DEFAULT_WORKER_IMAGE, createRuntime, createSandbox, getExecutorCapabilities, ServiceRegistry, serviceFromManifest, createInProcessAdapter, createHttpJsonAdapter,
   type Runtime, type RuntimeEvent, type RuntimeFiles, type SandboxConfig, type FileTree, type SendOptions } from '@luna-shi/anyswarm';
 type Assert<T extends true> = T;
 type Same<A, B> = [A, B] extends [B, A] ? true : false;
@@ -161,8 +161,8 @@ const adapter = createInProcessAdapter({
   invoke: request => { request.assertAuthorized(); return { author: request.caller.agentId }; },
   exportState: ({ signal }) => { signal.throwIfAborted(); return { entries: [] }; },
 });
-registry.registerService({ manifest: { id: 'notes', title: 'Notes', purpose: 'Store notes', provider_version: '1',
-  contract_version: '2', endpoint: { transport: 'in-process' }, capabilities: [] }, adapter });
+registry.register(...serviceFromManifest({ manifest: { id: 'notes', title: 'Notes', purpose: 'Store notes', provider_version: '1',
+  contract_version: '2', endpoint: { transport: 'in-process' }, capabilities: [] }, adapter }));
 createHttpJsonAdapter({ token: 'host-only', timeoutMs: 1000 });
 const supportsFork: boolean = getExecutorCapabilities('codex').contextFork;
 const runtime: Runtime = await createRuntime({ sandbox: createSandbox(config),
@@ -186,8 +186,8 @@ unsubscribe();
 await runtime.send(agent.id, 'Read a note', { requestId: 'invalid', mode: 'later' });
 // @ts-expect-error The options type only allows a documented input mode.
 const invalidOptions: SendOptions = { requestId: 'invalid', mode: 'later' };
-// @ts-expect-error Services require their complete manifest.
-registry.registerService({ manifest: {}, adapter });
+// @ts-expect-error Registration requires a Service definition.
+registry.register('invalid', { manifest: {}, adapter });
 // @ts-expect-error OpenSandbox rejects removed local-docker configuration.
 createSandbox({ kind: 'local-docker' });
 // @ts-expect-error A built-in version selection uses a version string.

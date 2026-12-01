@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import { runtimeSettings } from './fixtures/core-runtime-settings.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -67,7 +68,7 @@ test('actual flat readonly discovery competes for one Task and continues the sam
   // Both real Bash processes reach take before either transactional reservation.
   const barrier = Promise.withResolvers(); let takeCalls = 0;
   const services = new ServiceRegistry();
-  services.registerService({ manifest: service.manifest, adapter: { async invoke(request) {
+  services.register(...serviceFromManifest({ manifest: service.manifest, adapter: { async invoke(request) {
     if (request.capability.operation === 'task_take') {
       assert.ok(++takeCalls <= 2);
       if (takeCalls === 2) barrier.resolve();
@@ -76,7 +77,7 @@ test('actual flat readonly discovery competes for one Task and continues the sam
       finally { clearTimeout(timer); }
     }
     return service.adapter.invoke(request);
-  } } });
+  } } }));
   runtime = await createRuntime({ ...runtimeSettings({ sandbox: {
     lifecycleBaseUrl: process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? 'http://127.0.0.1:8080/v1', apiKey: process.env.ANYSWARM_CORE_TEST_API_KEY, resourceLimits: { cpu: '1', memory: '1Gi' }, commandTimeoutMs: 20_000 },
     bridge: { host: '0.0.0.0', publicUrl: `http://${host}:{port}` }, modelGateway: { host: '0.0.0.0', advertiseHost: host, requestTimeoutMs: 30_000, maxOutputTokens: 2048 },
