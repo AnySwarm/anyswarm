@@ -96,8 +96,13 @@ Agent and enforces its grants. The message state belongs to the Service.
 
 ## Connect an existing HTTP Service
 
-Register `createMessageService({ url, token })`, or set
-`ANYSWARM_SDK_MESSAGE_URL` and `ANYSWARM_SDK_MESSAGE_TOKEN` for this runner. The remote
+Register the HTTP definition from the factory's `service` field.
+
+```ts
+services.register('messages', createMessageService({ url, token }).service, { toolMode: 'cli' });
+```
+
+Alternatively, set `ANYSWARM_SDK_MESSAGE_URL` and `ANYSWARM_SDK_MESSAGE_TOKEN` for this runner. The remote
 application must already implement HTTP JSON v2. The adapter sends
 `POST /v2/put` and `POST /v2/get` relative to the configured URL with
 `{ input, envelope, caller }`, and expects `{ ok: true, result }` on success.

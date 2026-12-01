@@ -26,6 +26,15 @@ Profile configuration modules resolve one Worker image for the selected executor
 and reuse it across the Run's roles. Scheduling still validates Service results,
 exported files and the original close receipt before accepting the Run.
 
+Public installation instructions first install the published SDK or an explicitly
+selected, checksum-verified source archive, then copy the example source and
+compiler configuration from that installation. The copied standalone project
+uses its parent installation's SDK and compiler. The Parallel Swarm tutorial
+uses the compiler configuration included with the installed First Harness. Its
+Host resolves model and Sandbox settings from the configured environment. An
+edited repository example must use a package built from the same source revision. Matching package version numbers alone cannot establish
+that source/API pairing.
+
 Each of the five mechanism directories contains a `package.json`, `tsconfig.json`
 and `project.ts`. `npm run build` emits `dist/project.js` in that directory.
 `npm run start -- --cwd <project> --prompt <text>` passes it to the installed

@@ -30,29 +30,42 @@ Workers can reach the configured Git origin under its platform policy. See the
 ## Run an example from its directory
 
 Prepare OpenSandbox, the Worker and a model route using
-[Quickstart](../docs/en/quickstart.md). Each example declares its SDK dependency
-on `@anyswarm/anyswarm`. You can copy the directory into a separate project and
-install its dependencies from npm.
+[Quickstart](../docs/en/quickstart.md). Start in an empty directory outside the
+checkout. Install either the published SDK or a verified candidate archive,
+then copy that installed SDK's example sources into your project. This keeps
+the source and API together even when a candidate and release share a version
+number.
 
 ```sh
-cd examples/subagents
-npm install
+npm init -y
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm@0.4.1}"
+npm install --save-dev typescript @types/node
+cp -R node_modules/@anyswarm/anyswarm/examples/subagents demo
+cd demo
 npm run check
 npm run build
 npm run start -- --cwd /absolute/path/to/project --prompt 'Implement and verify the requested change'
 ```
 
-For unreleased SDK changes, pack a tarball from the checkout root:
+For another collaboration mechanism, replace `subagents` in the copy command
+with `taskpool`, `peermesh`, `lead-worker` or `substrate`. The copied project
+resolves the SDK and compiler from its parent installation.
+
+For current repository sources, build the matching SDK archive from that
+checkout's root first. Record its commit and SHA-256, and set the absolute
+archive path before running the commands above.
 
 ```sh
 npm ci --ignore-scripts
 pack_dir=$(mktemp -d)
 archive=$(npm pack --pack-destination "$pack_dir" --silent)
+sha256sum "$pack_dir/$archive"
 export ANYSWARM_SDK_ARCHIVE="$pack_dir/$archive"
 ```
 
-In the example directory, use `npm install --no-save "$ANYSWARM_SDK_ARCHIVE"` in
-place of `npm install`, then run the same check, build and start commands.
+When editing an existing example directly in this checkout, install this
+archive with `npm install --no-save "$ANYSWARM_SDK_ARCHIVE"` in that example's
+directory before its check and build commands.
 
 Use the example's README for its configuration and external facilities.
 Run `anyswarm --harness /absolute/path/to/example/dist/project.js --prompt '…'` from

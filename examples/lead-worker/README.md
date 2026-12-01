@@ -38,15 +38,18 @@ your Gitea deployment.
 
 ## Run a project
 
-Use Node.js 22.19 or newer on Linux. The example installs its SDK dependency
-from npm. See [SDK preparation](../README.md#run-an-example-from-its-directory)
-for Sandbox setup, model configuration and how to use an SDK tarball from a
-source build.
-
-From this example directory:
+Use Node.js 22.19 or newer on Linux. Follow [SDK preparation](../README.md#run-an-example-from-its-directory)
+for Sandbox and model configuration. In an empty directory outside the checkout,
+install the SDK and copy its matching example sources. Set `ANYSWARM_SDK_ARCHIVE`
+to a verified archive's absolute path to use a candidate built from current
+repository sources.
 
 ```sh
-npm install
+npm init -y
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm@0.4.1}"
+npm install --save-dev typescript @types/node
+cp -R node_modules/@anyswarm/anyswarm/examples/lead-worker demo
+cd demo
 npm run check
 npm run build
 npm run start -- --cwd /absolute/path/to/project \

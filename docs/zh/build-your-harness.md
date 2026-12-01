@@ -9,7 +9,15 @@ order: 10
 
 ## 安装示例
 
-使用 v0.4.1 SDK。按[第一个 Harness 的安装步骤](first-harness.md#2-安装并连接)安装项目 SDK、准备本地 Worker 和配置流式 Responses 端点。下载 [board.ts](../../examples/parallel-swarm/board.ts)、[board-service.ts](../../examples/parallel-swarm/board-service.ts)、[harness.ts](../../examples/parallel-swarm/harness.ts) 和共用的 [tsconfig.json](../../examples/first-harness/tsconfig.json)。
+在空目录中按[第一个 Harness 的安装步骤](first-harness.md#2-安装并连接)安装公开 SDK 或已校验的候选归档，准备 Worker 并配置流式 Responses 端点。从该安装包复制配套源码与编译配置。
+
+```bash
+example=node_modules/@anyswarm/anyswarm/examples
+cp "$example"/parallel-swarm/{board.ts,board-service.ts,harness.ts} .
+cp "$example"/first-harness/tsconfig.json .
+```
+
+如果已经在其他目录复制过 First Harness，为这个 Harness 另建空目录。SDK、示例源码与编译配置均使用同一安装包的版本。编辑当前仓库源码时，先安装与该源码匹配的[候选归档](../../examples/README.md#run-an-example-from-its-directory)，再复制其中的示例。
 
 ## 通过 Service 共享发现
 
