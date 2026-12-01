@@ -13,15 +13,17 @@ order: 16
 
 | 命令 | 用途 |
 | --- | --- |
-| `anyswarm` | 在当前 AnySwarm 项目目录（如由 `anyswarm init` 生成的目录）启动交互式会话 |
+| `anyswarm` | 在终端或非交互模式下打印帮助并成功退出 |
 | `anyswarm --version` | 输出当前安装的 `@luna-shi/anyswarm` 版本 |
-| `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--config <module>]` | 本地启动托管 OpenSandbox 并自动生成密钥（`--mode local`），或验证并保存已有 OpenSandbox 连接（`--mode existing`）；`local` 模式同时准备并探测所选 Worker 镜像 |
+| `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--backend pi\|codex] [--backend-path <executable>] [--config <module>]` | 本地启动托管 OpenSandbox 并自动生成密钥（`--mode local`），或验证并保存已有 OpenSandbox 连接（`--mode existing`）；`local` 模式同时准备并探测所选 Worker 镜像 |
 | `anyswarm doctor [--config <module>] [--smoke]` | 只读诊断配置与 Lifecycle 鉴权；加 `--smoke` 拉起真实 Pi/Codex Worker 运行端到端冒烟验证 |
-| `anyswarm init --template subagents --dir <directory>` | 在指定目录生成可编辑的独立 Subagents 项目脚手架 |
+| `anyswarm update` | 对当前托管安装校验、准备并切换到最新稳定 CLI |
 | `anyswarm --harness <module> --prompt <text> [options]` | 在前台对项目目录运行内置、本地 ESM 或 npm 包 Harness |
 | `anyswarm --harness <module> --mode rpc [options]` | 通过 JSONL `stdin`/`stdout` 以 RPC 模式运行 Harness，支持 `ready`、`run`、`status`、`stop` 与成员控制 |
 | `anyswarm recover --run-dir <dir> --config <module>` | 在同主机、同次启动归属下对持久化 Run 执行仅清理恢复并输出最终回执 |
 | `anyswarm trace [--root] <runs-dir> [--port 8787] [--open]` | 在 `127.0.0.1` 启动内置浏览器 [Trace Viewer](../trace-viewer.md) |
+
+脚手架命令已移除。已有自定义 host 可用 `node main.js config.js '任务内容'` 显式执行，或用 `node main.js config.js --interactive` 使用原有终端入口。已经导出 Harness 的项目可用 `anyswarm --harness ./project.js --config ./config.js --cwd ./input --prompt '任务内容'`。正式 TUI 由 [#280](https://github.com/AnySwarm/anyswarm/issues/280) 跟踪。
 
 ### 运行 Harness（`anyswarm --harness`）
 
@@ -65,7 +67,7 @@ anyswarm --harness subagents --mode rpc --output-dir ./runs
 | `ANYSWARM_MODEL_PROVIDER` | `openai` | Pi/Codex 路由的提供方名称（支持任意自定义 provider） |
 | `ANYSWARM_MODEL_ID` | `gpt-5.4` *（Pi）* | 传给上游端点的模型 ID（当 `ANYSWARM_EXECUTOR=codex` 时必填） |
 | `ANYSWARM_EXECUTOR` | `pi` | 执行器后端：`pi` 或 `codex` |
-| `ANYSWARM_WORKER_IMAGE` | `DEFAULT_WORKER_IMAGE` | 自定义 Docker Worker 镜像（默认使用当前版本对应的官方 `DEFAULT_WORKER_IMAGE`） |
+| `ANYSWARM_WORKER_IMAGE` | 当前 SDK 的本地 Worker | 管理员提供的兼容 Worker，可显式指定 |
 | `OPEN_SANDBOX_ENDPOINT` | `http://127.0.0.1:8080/v1` | OpenSandbox Lifecycle 端点，优先于 `anyswarm setup` 保存的连接 |
 | `OPEN_SANDBOX_API_KEY` | *保存的连接* | OpenSandbox 管理凭据 |
 | `ANYSWARM_RUNTIME_PUBLIC_URL` | *保存值或本地发现* | Sandbox 可达的统一 Runtime 回调地址（支持反向代理前缀） |

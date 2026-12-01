@@ -1,11 +1,12 @@
 import { fileProtocol } from '../src/core/files/core-file-seed.js';
 import { execFile } from 'node:child_process';
-import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { workerImageFor, WORKER_PROTOCOL } from '../src/core/worker-image.js';
+import { isOfficialWorkerImage, WORKER_PROTOCOL } from '../src/core/worker-image.js';
 import { selectExecutorDriver } from '../src/core/sandbox/executor-driver.js';
 import type { ExecutorSelection } from '../src/core/executor-adapter.js';
 import type { DiagnosticCheck } from './local-environment.js';
+import { prepareLocalWorker, type LocalWorker } from '../src/core/sandbox/local-worker.js';
+import type { LocalExecutorSelection } from '../src/core/sandbox/local-executor.js';
 
 const exec = promisify(execFile);
 const protocol = WORKER_PROTOCOL;
@@ -17,7 +18,7 @@ type Image = {
   RepoDigests?: string[];
   Config?: { Labels?: Record<string, string>; Env?: string[] };
 };
-export type WorkerImage = { reference: string; id: string; digests: string[]; protocol: string; executor: string; version: string };
+export type WorkerImage = Partial<Omit<LocalWorker, 'source'>> & { reference: string; id: string; digests: string[]; protocol: string; executor: string; version: string };
 type WorkerInspection = { checks: DiagnosticCheck[]; image?: WorkerImage; state: 'unavailable' | 'missing' | 'inspected' };
 const remedy = 'Run anyswarm setup to prepare the selected Worker, or set ANYSWARM_WORKER_IMAGE to a compatible image.';
 
@@ -78,42 +79,42 @@ function pullFailure(reference: string, error: unknown): DiagnosticCheck {
   return { id: 'worker-pull', ok: false, detail: `${failure[0]} for Worker ${reference}.`, remedy: failure[1] };
 }
 
-export async function prepareWorkerImage({ packageRoot, requestedImage, executor = 'pi', install, signal, progress }: {
-  packageRoot: string; requestedImage?: string; executor?: ExecutorSelection; install: boolean; signal: AbortSignal;
-  progress?: (message: string) => void;
+export async function prepareWorkerImage({ requestedImage, executor = 'pi', localExecutor, install, signal, progress }: {
+  requestedImage?: string; executor?: ExecutorSelection; localExecutor?: LocalExecutorSelection;
+  install: boolean; signal: AbortSignal; progress?: (message: string) => void;
 }): Promise<WorkerInspection & { reference: string; source: 'cache' | 'build' | 'pull' }> {
   const driver = selectExecutorDriver(executor);
-  const reference = requestedImage ?? workerImageFor(executor);
-  const cached = await inspectWorker(reference, driver, signal);
-  const sourceBuild = !requestedImage && !driver.adapter;
-  if (!install || cached.image || cached.state === 'unavailable' || (cached.state === 'inspected' && !sourceBuild)) {
-    return { ...cached, reference, source: 'cache' };
-  }
-
-  if (requestedImage && imageIdPattern.test(requestedImage)) return { ...cached, reference, source: 'cache' };
-  if (!sourceBuild) {
-    progress?.(`Pulling Worker ${reference}`);
+  const reference = requestedImage ?? driver.adapter?.image;
+  if (!reference) {
+    if (!localExecutor) return {
+      checks: [{ id: 'worker-executor', ok: false, detail: 'Select an installed Pi or Codex with anyswarm setup --backend pi|codex.', remedy }],
+      reference: '', source: 'cache', state: 'unavailable',
+    };
     try {
-      await exec('docker', ['pull', '--', reference], { signal, timeout: 15 * 60_000, maxBuffer: 12 * 1024 * 1024 });
+      const worker = await prepareLocalWorker(localExecutor, { build: install, signal, progress });
+      const { source, ...image } = worker;
+      return { image: { ...image, digests: [] }, checks: [{ id: 'worker-image', ok: true, detail: `Docker resolved ${image.id}.` }],
+        reference: image.reference, source, state: 'inspected' };
     } catch (error) {
       signal.throwIfAborted();
-      return { ...cached, reference, source: 'pull', checks: [pullFailure(reference, error)] };
+      if (!['LOCAL_EXECUTOR_UNAVAILABLE', 'LOCAL_WORKER_UNAVAILABLE'].includes((error as { code?: string }).code ?? '')) throw error;
+      return { checks: [{ id: 'worker-prepare', ok: false, detail: (error as Error).message }], reference: '', source: 'build', state: 'unavailable' };
     }
-    return { ...(await inspectWorker(reference, driver, signal)), reference, source: 'pull' };
   }
-
-  const buildArgs = ['--build-arg', `WORKER_EXECUTOR=${driver.kind}`, '--build-arg', `${driver.kind.toUpperCase()}_VERSION=${driver.version}`];
-  progress?.(`Building Worker ${reference} from the bundled Dockerfile`);
+  if (isOfficialWorkerImage(reference)) return {
+    reference, state: 'unavailable', source: 'cache',
+    checks: [{ id: 'worker-image', ok: false, detail: 'Official AnySwarm Worker images are no longer fetched. Select a local backend to build a Worker.' }],
+  };
+  const cached = await inspectWorker(reference, driver, signal);
+  if (!install || cached.image || cached.state !== 'missing' || imageIdPattern.test(reference)) {
+    return { ...cached, reference, source: 'cache' };
+  }
+  progress?.(`Pulling explicitly selected Worker ${reference}`);
   try {
-    await exec('docker', ['build', '--file', join(packageRoot, 'deploy/worker/Dockerfile'), '--tag', reference,
-      ...buildArgs, packageRoot], { signal, timeout: 15 * 60_000, maxBuffer: 12 * 1024 * 1024 });
-  } catch {
+    await exec('docker', ['pull', '--', reference], { signal, timeout: 15 * 60_000, maxBuffer: 12 * 1024 * 1024 });
+  } catch (error) {
     signal.throwIfAborted();
-    return { ...cached, reference, source: 'build', checks: [{ id: 'worker-build', ok: false,
-      detail: `Docker could not build Worker ${reference}.`,
-      remedy: 'Check Docker access to the Node base image and build access to Debian and npm. To see the build error, run in the installed package directory or matching source checkout:\n' +
-        `  docker build -f deploy/worker/Dockerfile -t ${reference} ${buildArgs.join(' ')} .\n` +
-        'Or import a compatible Worker with docker load and use ANYSWARM_WORKER_IMAGE to select it.' }] };
+    return { ...cached, reference, source: 'pull', checks: [pullFailure(reference, error)] };
   }
-  return { ...(await inspectWorker(reference, driver, signal)), reference, source: 'build' };
+  return { ...(await inspectWorker(reference, driver, signal)), reference, source: 'pull' };
 }

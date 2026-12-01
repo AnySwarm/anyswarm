@@ -1,25 +1,27 @@
 import { isIP } from 'node:net';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+import { stdin, stderr } from 'node:process';
+import { createInterface } from 'node:readline/promises';
 import {
   checkLinuxHost, checkLocalDocker, checkLocalProvider, ensureLocalProvider, localExecdImage, localEgressImage, localProviderImage, resolveLocalEnvironment,
   type DiagnosticCheck,
 } from './local-environment.js';
 import { runLocalSmoke } from './local-setup-smoke.js';
-import { loadLocalProjectConfig } from './local-setup-template.js';
+import type { createSubagentsHarness } from '../examples/subagents/business.js';
 import { prepareWorkerImage } from './local-setup-worker.js';
 import { selectExecutorDriver } from '../src/core/sandbox/executor-driver.js';
 import { workerImageFor } from '../src/core/worker-image.js';
 import type { ExecutorSelection } from '../src/core/executor-adapter.js';
+import { findExecutorEntry, type LocalExecutorSelection } from '../src/core/sandbox/local-executor.js';
 import { resolveFilePolicy, type ResolvedFilePolicy } from '../src/core/file-policy.js';
 import { claimOpenSandboxBackend, createSandbox } from '../src/core/sandbox/opensandbox-backend.js';
 import { snapshotModel } from '../src/core/model/model-access.js';
 import { modelClientProtocol } from '../src/core/model/model-transport.js';
 import type { SandboxConfig } from '../src/core/backend-config.js';
-import { saveSandboxConnection } from '../src/core/sandbox/sandbox-connection.js';
+import { loadAnySwarmConfig, saveSandboxConnection } from '../src/core/sandbox/sandbox-connection.js';
 import type { LocalCommand } from './anyswarm-arguments.js';
 
-const packageRoot = fileURLToPath(new URL('../..', import.meta.url));
-type ProjectConfig = Awaited<ReturnType<typeof loadLocalProjectConfig>>;
+type ProjectConfig = Parameters<typeof createSubagentsHarness>[0];
 type Provider = Awaited<ReturnType<typeof ensureLocalProvider>>;
 type Smoke = Awaited<ReturnType<typeof runLocalSmoke>>;
 type Timing = { id: string; elapsedMs: number; cached?: boolean };
@@ -103,9 +105,39 @@ const phaseLabels: Record<string, string> = {
   host: 'Check local Docker',
   'provider-start': 'Prepare local OpenSandbox (may pull images)',
   provider: 'Check host to Lifecycle and authentication',
-  worker: 'Prepare Worker image (cache, pull or build)',
+  worker: 'Prepare Worker image',
   smoke: 'Start Worker and check Bridge, controlled Gateway, files and deletion',
 };
+
+async function chooseBackend(
+  command: LocalCommand, saved: LocalExecutorSelection | undefined, configured: ExecutorSelection | undefined, signal: AbortSignal,
+): Promise<LocalExecutorSelection | undefined> {
+  const explicit = command.command === 'setup' ? command.backend : undefined;
+  if (command.command === 'setup' && command.backendPath && explicit) return { kind: explicit, entry: resolve(command.backendPath) };
+  const preferred = explicit ?? (configured ? selectExecutorDriver(configured).kind : saved?.kind);
+  if (preferred && preferred !== 'pi' && preferred !== 'codex') return;
+  if (saved && (!preferred || preferred === saved.kind) && !explicit) return saved;
+  if (preferred) {
+    const kind = preferred as LocalExecutorSelection['kind'];
+    const entry = await findExecutorEntry(kind);
+    return entry ? { kind, entry } : undefined;
+  }
+
+  const installed = (await Promise.all((['pi', 'codex'] as const).map(async kind => {
+    const entry = await findExecutorEntry(kind);
+    return entry ? { kind, entry } : undefined;
+  }))).filter(value => value !== undefined);
+  if (installed.length <= 1) return installed[0];
+  if (command.command !== 'setup' || !stdin.isTTY || !stderr.isTTY) return;
+  const input = createInterface({ input: stdin, output: stderr });
+  try {
+    const choices = installed.map(({ kind, entry }) => `${kind} (${entry})`).join(', ');
+    const answer = (await input.question(`Select a local backend [${choices}] (pi): `, { signal })).trim() || 'pi';
+    return installed.find(candidate => candidate.kind === answer);
+  } finally {
+    input.close();
+  }
+}
 
 export async function runLocalCommand(command: LocalCommand, signal: AbortSignal, progress?: (message: string) => void) {
   const { startedAt, timings } = bootstrapTimings();
@@ -167,20 +199,17 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
   let stage = 'config';
   try {
     const config = command.configPath
-      ? await loadLocalProjectConfig(command.configPath) : undefined;
-    const executor = (config?.executor ?? process.env.ANYSWARM_EXECUTOR) as ExecutorSelection | undefined;
+      ? await loadAnySwarmConfig(command.configPath) as ProjectConfig : undefined;
+    const configured = (config?.executor ?? process.env.ANYSWARM_EXECUTOR) as ExecutorSelection | undefined;
+    let executor = (command.command === 'setup' ? command.backend : undefined) ?? configured;
+    const install = command.command === 'setup';
+    let localExecutor: LocalExecutorSelection | undefined;
     let driver;
     try { driver = selectExecutorDriver(executor); }
     catch {
       checks.push({ id: 'config.executor', ok: false, detail: 'Select a configured executor.' });
       return report;
     }
-    if (config) report.model = modelState(config, driver.kind);
-    if (report.model?.configuration === 'invalid') checks.push({
-      id: 'config.models', ok: false, detail: 'An active model alias, capability declaration or protocol endpoint is invalid for the selected executor.',
-      remedy: 'Use a supported executor and protocol combination, and configure an HTTP(S) endpoint without embedded credentials for each active model alias.',
-    });
-    if (checks.some(check => !check.ok)) return report;
     const environment = await resolveLocalEnvironment({
       ...config?.sandbox,
       ...(command.command === 'setup' && command.endpoint ? { endpoint: command.endpoint, lifecycleBaseUrl: undefined } : {}),
@@ -188,10 +217,43 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
       image: config?.image,
       advertiseHost: config?.connection?.advertiseHost ?? config?.connection?.modelGateway?.advertiseHost,
     });
+    const mode = (command.command === 'setup' ? command.mode : undefined) ?? environment.mode;
+    const smoke = install ? mode === 'local' : command.smoke;
+    if (command.command === 'setup' && command.backend && mode !== 'local') {
+      report.mode = mode;
+      checks.push({ id: 'config.executor', ok: false, detail: 'Installation selection requires --mode local on the same Linux host.',
+        remedy: 'For an existing deployment, use its prepared Worker image.' });
+      return report;
+    }
+    if (smoke && mode === 'existing' && !environment.image && !driver.adapter) {
+      report.mode = mode;
+      checks.push({ id: 'config.worker', ok: false, detail: 'An existing service requires an explicitly prepared Worker image.',
+        remedy: 'Set ANYSWARM_WORKER_IMAGE to the image provided by the operator.' });
+      return report;
+    }
+    if (mode === 'local' && !environment.image && !driver.adapter && (smoke || environment.localExecutor)) {
+      localExecutor = await chooseBackend(command, environment.localExecutor, configured, signal);
+      if (!localExecutor) {
+        report.mode = mode;
+        checks.push({
+          id: 'config.executor', ok: false, detail: 'Select a supported local Pi or Codex executable.',
+          remedy: 'Install Pi or Codex with npm and rerun setup --backend pi|codex. Use --backend-path for a different installation.',
+        });
+        return report;
+      }
+      executor = localExecutor.kind;
+      driver = selectExecutorDriver(executor);
+    }
+    report.model = config ? modelState(config, driver.kind) : { configuration: 'missing', verification: 'not-verified' };
+    if (report.model?.configuration === 'invalid') checks.push({
+      id: 'config.models', ok: false, detail: 'An active model alias, capability declaration or protocol endpoint is invalid for the selected executor.',
+      remedy: 'Use a supported executor and protocol combination, and configure an HTTP(S) endpoint without embedded credentials for each active model alias.',
+    });
+    if (checks.some(check => !check.ok)) return report;
     if (config) {
       const { lifecycleBaseUrl, apiKey, endpointHost } = environment;
       checks.push(checkProjectRuntime({
-        ...config, connection: { ...config.connection, publicUrl: environment.publicUrl },
+        ...config, executor, connection: { ...config.connection, publicUrl: environment.publicUrl },
       }, { ...config.sandbox, endpoint: undefined, lifecycleBaseUrl, apiKey, endpointHost }));
     }
     if (checks.some(check => !check.ok)) return report;
@@ -200,7 +262,6 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
       image: environment.image ?? workerImageFor(executor),
       filePolicy: resolveFilePolicy(config?.filePolicy),
     };
-    const mode = (command.command === 'setup' ? command.mode : undefined) ?? environment.mode;
     const publicUrl = environment.publicUrl ?? config?.connection?.bridge?.publicUrl ?? config?.connection?.modelGateway?.publicUrl;
     report.mode = mode;
     report.lifecycleSource = environment.endpointSource;
@@ -210,13 +271,12 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
       callbackOrigin: publicUrl ? new URL(publicUrl).origin : undefined,
       image: report.configuration.image,
       sources: { ...environment.sources, image: environment.sources.image ?? 'executor-default' },
+      ...(environment.preparedImage && mode === 'local' && !smoke ? { imageId: environment.preparedImage } : {}),
       resolveWith: 'resolveSandboxConnection',
     };
     stage = 'host';
     checks.push(...checkLinuxHost());
     if (checks.some(check => !check.ok)) return report;
-    const install = command.command === 'setup';
-    const smoke = install ? mode === 'local' : command.smoke;
     let advertiseHost = environment.advertiseHost;
     if (mode === 'local' && smoke) {
       const docker = await timed('host', checkLocalDocker);
@@ -229,6 +289,26 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
         report.connection.sources.advertiseHost = 'docker-network';
       }
     }
+    let image = report.configuration.image;
+    if (mode === 'local' && smoke) {
+      stage = 'worker';
+      const worker = await timed('worker', () => prepareWorkerImage({
+        requestedImage: environment.image, executor, localExecutor, install, signal, progress,
+      }));
+      checks.push(...worker.checks);
+      if (!worker.image || checks.some(check => !check.ok)) return report;
+      report.worker = { ...worker.image, source: worker.source };
+      image = worker.image.id;
+      report.connection.imageId = image;
+      report.connection.image = worker.image.reference;
+      report.connection.sources.image = worker.source;
+      report.configuration.image = worker.image.reference;
+      if (localExecutor) {
+        executor = { kind: localExecutor.kind, version: worker.image.version };
+        report.configuration.executor.version = worker.image.version;
+      }
+      progress?.(`Worker image source: ${worker.source}`);
+    }
     stage = 'provider';
     if (install && mode === 'local') {
       provider = await timed('provider-start', () => ensureLocalProvider(environment, { signal }));
@@ -239,19 +319,6 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     checks.push(...await timed('provider', () => checkLocalProvider(active)));
     if (checks.some(check => !check.ok)) return report;
 
-    let image = report.configuration.image;
-    if (mode === 'local' && smoke) {
-      stage = 'worker';
-      const worker = await timed('worker', () => prepareWorkerImage({
-        packageRoot, requestedImage: environment.image, executor, install, signal, progress,
-      }));
-      checks.push(...worker.checks);
-      if (!worker.image || checks.some(check => !check.ok)) return report;
-      report.worker = { ...worker.image, source: worker.source };
-      image = worker.image.id;
-      report.connection.imageId = image;
-      progress?.(`Worker image source: ${worker.source}`);
-    }
     report.infrastructure = 'preflight-passed';
     if (smoke) {
       stage = 'smoke';
@@ -272,7 +339,8 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     signal.throwIfAborted();
     if (install) {
       await saveSandboxConnection({ ...active, publicUrl: environment.publicUrl,
-        advertiseHost, image: environment.image,
+        advertiseHost, image: environment.image, localExecutor,
+        management: mode, providerId: provider?.id, preparedImage: report.worker?.id,
         egressMode: mode === 'local' ? 'dns+nft' : environment.egressMode });
       checks.push({ id: 'connection.saved', ok: true, detail: 'OpenSandbox connection saved in the owner-only user configuration.' });
     }
@@ -295,8 +363,17 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
       remedy = `Check registry access from the selected Docker daemon, then retry:\n  docker pull ${execd ? localExecdImage : egress ? localEgressImage : localProviderImage}\n` +
         'Rerun the same anyswarm setup command after the image is available, or configure a reachable OpenSandbox service.';
     } else if (stage === 'provider' && code === 'PROVIDER_PORT_IN_USE') {
-      detail = 'The local Lifecycle port is already occupied.';
+      detail = `The local Lifecycle port for ${report.connection?.lifecycleBaseUrl ?? 'this connection'} is already occupied.`;
       remedy = 'Set ANYSWARM_LIFECYCLE_URL to a free loopback port and rerun local setup, or use existing mode for a service you operate.';
+    } else if (stage === 'provider' && code === 'PROVIDER_NAME_IN_USE') {
+      detail = `The named Docker container for ${report.connection?.lifecycleBaseUrl ?? 'this connection'} is managed elsewhere.`;
+      remedy = 'Select a free loopback port for a managed service, or use --mode existing with the correct endpoint and key.';
+    } else if (stage === 'provider' && code === 'PROVIDER_AUTHENTICATION') {
+      detail = `Lifecycle authentication failed for ${report.connection?.lifecycleBaseUrl ?? 'the managed service'}.`;
+      remedy = 'Check the configured Lifecycle API key and the key belonging to this service.';
+    } else if (stage === 'provider' && ['PROVIDER_START_TIMEOUT', 'PROVIDER_RESTART_FAILED'].includes(code ?? '')) {
+      detail = `The managed OpenSandbox did not start at ${report.connection?.lifecycleBaseUrl ?? 'its configured address'}.`;
+      remedy = 'Check the managed Docker container status and logs, then rerun setup.';
     } else if (stage === 'provider' && rootlessDocker) {
       remedy = 'Verify that the selected rootless Docker context can start containers and expose the Lifecycle address. Check delegated CPU and memory controllers before retrying.';
     }

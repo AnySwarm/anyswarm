@@ -108,7 +108,7 @@ const router = createPeerMeshRouter({
 export ANYSWARM_PEERMESH_PROJECT_FILE=./project.json
 export ANYSWARM_PEERMESH_RUN_ID=color-cli-01
 # 可选：自定义 Worker 镜像（默认使用匹配版本的 DEFAULT_WORKER_IMAGE）
-# export ANYSWARM_PEERMESH_IMAGE='ghcr.io/luna-shi/anyswarm-worker:0.4.0'
+# export ANYSWARM_PEERMESH_IMAGE='your-registry.example/compatible-worker:tag'
 export ANYSWARM_PEERMESH_MODEL_URL='https://your-model-endpoint/v1/responses'
 export ANYSWARM_PEERMESH_PEERS=4
 # 以及 Gitea、Mattermost 与 Board MySQL DSN 等宿主环境变量

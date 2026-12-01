@@ -160,7 +160,7 @@ const receipt = await runtime.close({ timeoutMs: remainingCloseMs });
 export ANYSWARM_MODEL_URL='https://your-model-endpoint/v1/responses'
 export ANYSWARM_MODEL_TOKEN='your-bearer-token'
 # 可选：覆盖默认官方 Worker 镜像
-# export ANYSWARM_WORKER_IMAGE='ghcr.io/luna-shi/anyswarm-worker:0.4.0'
+# export ANYSWARM_WORKER_IMAGE='your-registry.example/compatible-worker:tag'
 
 node dist/examples/subagents/main.js dist/examples/subagents/config.js \
   'Split this task into two independent checks and summarize the results.'

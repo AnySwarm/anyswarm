@@ -18,9 +18,9 @@ function required(...names: string[]) {
 }
 
 export function handoffConfig(): HandoffConfig {
-  const executor = process.env.ANYSWARM_EXECUTOR ?? process.env.ANYSWARM_SDK_EXECUTOR ?? 'pi';
+  const { image, advertiseHost, publicUrl, endpointSource: _endpointSource, executor: setupExecutor, ...sandbox } = resolveSandboxConnection({}, 'SDK');
+  const executor = process.env.ANYSWARM_EXECUTOR ?? process.env.ANYSWARM_SDK_EXECUTOR ?? setupExecutor ?? 'pi';
   if (executor !== 'pi' && executor !== 'codex') throw new Error('Use pi or codex for ANYSWARM_SDK_EXECUTOR');
-  const { image, advertiseHost, publicUrl, endpointSource: _endpointSource, ...sandbox } = resolveSandboxConnection({}, 'SDK');
   const token = process.env.ANYSWARM_MODEL_TOKEN ?? process.env.ANYSWARM_SDK_MODEL_TOKEN;
   const externalUrl = process.env.ANYSWARM_SDK_MESSAGE_URL;
   return {

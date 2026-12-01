@@ -4,6 +4,7 @@ import { lstat, mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { homedir, networkInterfaces } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { LocalExecutorSelection } from './local-executor.js';
 
 export const defaultLifecycleUrl = 'http://127.0.0.1:8080/v1';
 
@@ -45,9 +46,13 @@ interface ConnectionInput {
   image?: string;
   useServerProxy?: boolean;
   egressMode?: 'dns+nft';
+  management?: 'local' | 'existing';
+  providerId?: string;
+  localExecutor?: LocalExecutorSelection;
+  preparedImage?: string;
 }
 
-const connectionPath = () => join(homedir(), '.config', 'anyswarm', 'opensandbox.json');
+const connectionPath = () => join(process.env.ANYSWARM_CONFIG_DIR || join(homedir(), '.config', 'anyswarm'), 'opensandbox.json');
 
 function connectionError(message: string) {
   return Object.assign(new Error(message), { code: 'INVALID_CONTRACT' });
@@ -86,6 +91,7 @@ function loadSavedConnection(): ConnectionInput {
   if (!value || typeof value !== 'object' || !('endpoint' in value) || typeof value.endpoint !== 'string') {
     throw connectionError('Saved OpenSandbox connection is missing its endpoint');
   }
+  if (!('schema' in value) || value.schema !== 1) return {};
   const saved: ConnectionInput = { endpoint: value.endpoint };
   for (const field of ['apiKey', 'publicUrl', 'advertiseHost', 'image'] as const) {
     if (!(field in value)) continue;
@@ -100,6 +106,13 @@ function loadSavedConnection(): ConnectionInput {
   if ('egressMode' in value) {
     if (value.egressMode !== 'dns+nft') throw connectionError('Saved egress mode is invalid');
     saved.egressMode = value.egressMode;
+  }
+  if ('management' in value && (value.management === 'local' || value.management === 'existing')) saved.management = value.management;
+  if ('providerId' in value && typeof value.providerId === 'string' && /^[a-f0-9]{64}$/.test(value.providerId)) saved.providerId = value.providerId;
+  if ('preparedImage' in value && typeof value.preparedImage === 'string' && /^sha256:[a-f0-9]{64}$/.test(value.preparedImage)) saved.preparedImage = value.preparedImage;
+  if ('localExecutor' in value && value.localExecutor && typeof value.localExecutor === 'object') {
+    const { kind, entry } = value.localExecutor as LocalExecutorSelection;
+    if ((kind === 'pi' || kind === 'codex') && typeof entry === 'string' && entry.startsWith('/')) saved.localExecutor = { kind, entry };
   }
   return saved;
 }
@@ -159,13 +172,18 @@ export function resolveSandboxConnectionWithSources(input: ConnectionInput = {},
     egressMode: input.egressMode ?? stored.egressMode,
     endpointHost: undefined,
     endpointSource,
+    management: stored.management,
+    providerId: stored.providerId,
+    localExecutor: stored.localExecutor,
+    preparedImage: stored.preparedImage,
     sources: { lifecycleBaseUrl: endpointSource, advertiseHost: callback?.[0], image: worker?.[0] },
   };
 }
 
 export function resolveSandboxConnection(...settings: Parameters<typeof resolveSandboxConnectionWithSources>) {
-  const { sources: _sources, ...connection } = resolveSandboxConnectionWithSources(...settings);
-  return connection;
+  const { sources: _sources, management: _management, providerId: _providerId,
+    localExecutor, preparedImage: _preparedImage, ...connection } = resolveSandboxConnectionWithSources(...settings);
+  return { ...connection, executor: localExecutor?.kind };
 }
 
 export async function saveSandboxConnection(input: ConnectionInput & { lifecycleBaseUrl: string }) {
@@ -177,10 +195,12 @@ export async function saveSandboxConnection(input: ConnectionInput & { lifecycle
     throw connectionError('OpenSandbox configuration directory must be owned by the current user and writable only by its owner');
   }
   const temporary = join(directory, `.opensandbox-${randomUUID()}.tmp`);
-  const { lifecycleBaseUrl, apiKey, publicUrl, advertiseHost, image, useServerProxy, egressMode } = input;
+  const { lifecycleBaseUrl, apiKey, publicUrl, advertiseHost, image, useServerProxy, egressMode,
+    management, providerId, localExecutor, preparedImage } = input;
   try {
     await writeFile(temporary, JSON.stringify({
-      endpoint: lifecycleBaseUrl, apiKey, publicUrl, advertiseHost, image, useServerProxy, egressMode,
+      schema: 1, endpoint: lifecycleBaseUrl, apiKey, publicUrl, advertiseHost, image, useServerProxy, egressMode,
+      management, providerId, localExecutor, preparedImage,
     }, null, 2) + '\n', { mode: 0o600, flag: 'wx' });
     await rename(temporary, path);
   } finally {

@@ -1,15 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as core from '@luna-shi/anyswarm';
-import { PACKAGE_VERSION } from '../src/core/worker-image.js';
 import { rootExports } from './fixtures/public-entry.js';
 
 test('the Core package has one narrow public entry point', async () => {
   assert.deepEqual(Object.keys(core).sort(), rootExports);
-  const registryOwner = PACKAGE_VERSION === '0.4.0' ? 'luna-shi' : 'anyswarm';
-  const workerImage = `ghcr.io/${registryOwner}/anyswarm-worker:${PACKAGE_VERSION}`;
-  assert.equal(core.DEFAULT_WORKER_IMAGE, workerImage);
-  assert.equal(core.workerImageFor(), `${workerImage}-pi`);
+  assert.equal(core.DEFAULT_WORKER_IMAGE, 'anyswarm-worker-local:default');
+  assert.equal(core.workerImageFor(), 'anyswarm-worker-local:pi');
+  assert.equal(core.workerImageFor('codex'), 'anyswarm-worker-local:codex');
   for (const name of ['services', 'backends/opensandbox', 'backends/pi-opensandbox']) {
     await assert.rejects(import(`@luna-shi/anyswarm/${name}`), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
   }
@@ -158,7 +156,7 @@ test('a packed SDK consumer can own a Sandbox through a custom Provider', { time
 test('the public executor factories reject unverified versions and select matching images', () => {
   assert.equal(core.createPiExecutor().version, '1.3.0');
   assert.equal(core.createCodexExecutor().version, '0.172.0');
-  assert.match(core.workerImageFor(core.createPiExecutor({ version: '1.4.0' })), /-pi-1\.4\.0$/);
-  assert.match(core.workerImageFor('codex'), /-codex$/);
+  assert.equal(core.workerImageFor(core.createPiExecutor({ version: '1.4.0' })), 'anyswarm-worker-local:pi-1.4.0');
+  assert.equal(core.workerImageFor('codex'), 'anyswarm-worker-local:codex');
   assert.throws(() => core.createPiExecutor({ version: '10.0.0' }), { code: 'INVALID_CONTRACT' });
 });

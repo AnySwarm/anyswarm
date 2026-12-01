@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { promisify } from 'node:util';
@@ -9,6 +9,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import { preparePackageArchive } from './fixtures/notes-installed-package.js';
 
 const cli = fileURLToPath(new URL('../scripts/anyswarm.js', import.meta.url));
 const setup = fileURLToPath(new URL('../../scripts/setup', import.meta.url));
@@ -64,68 +66,70 @@ test('the public installer rejects an old Node before calling npm', async t => {
   assert.doesNotMatch(result.stdout, /npm was called/);
 });
 
-test('the public installer uses a user prefix when the npm global prefix cannot be written', async t => {
+test('the installed CLI updates in place and preserves the entry after failed verification', { timeout: 60_000 }, async t => {
   if (!await readFile(installer).catch(() => false)) return t.skip('The website is outside the installed package.');
-  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-install-prefix-'));
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-managed-update-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  await symlink(process.execPath, join(directory, 'node'));
-  const prefix = join(directory, '.local');
-  const modules = join(prefix, 'lib/node_modules/@luna-shi/anyswarm');
-  await mkdir(modules, { recursive: true });
-  await writeFile(join(modules, 'package.json'), '{"version":"0.2.0"}');
-  await writeFile(join(directory, 'npm'), `#!/bin/sh
-case "$1" in
-  prefix) echo /dev/null;;
-  root)
-    if [ "$#" = 4 ]; then printf '%s\\n' "$4/lib/node_modules"; else echo /dev/null/lib/node_modules; fi;;
-  *) printf '%s\\n' "$@";;
-esac
-`, { mode: 0o700 });
-  const result = spawnSync('/bin/sh', [installer], {
-    env: { ...process.env, HOME: directory, PATH: `${directory}:${process.env.PATH}` }, encoding: 'utf8',
-  });
-  assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(result.stdout.trim().split('\n'), [
-    'install', '--global', '--prefix', prefix, '--ignore-scripts', '--allow-remote=root',
-    'https://github.com/AnySwarm/anyswarm/releases/latest/download/luna-shi-anyswarm.tgz',
-    `Installed AnySwarm 0.2.0 at ${prefix}/bin/anyswarm`,
-    `Package root: ${modules}`,
-    'Install source: https://github.com/AnySwarm/anyswarm/releases/latest/download/luna-shi-anyswarm.tgz',
-  ]);
-  assert.match(result.stderr, /export PATH="\$HOME\/\.local\/bin:\$PATH"/);
-});
-
-test('the public installer prints a copyable PATH command for a writable custom prefix', async t => {
-  if (!await readFile(installer).catch(() => false)) return t.skip('The website is outside the installed package.');
-  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-install-path-'));
-  t.after(() => rm(directory, { recursive: true, force: true }));
-  await symlink(process.execPath, join(directory, 'node'));
-  await writeFile(join(directory, 'npm'), `#!/bin/sh
-case "$1" in
-  prefix) printf '%s\\n' "$TEST_PREFIX";;
-  root) printf '%s\\n' "$TEST_PREFIX/lib/node_modules";;
-  *) exit 0;;
-esac
-`, { mode: 0o700 });
+  const { archive } = await preparePackageArchive(directory);
+  const run = promisify(execFile);
   const prefix = join(directory, "team's tools");
-  const modules = join(prefix, 'lib/node_modules/@luna-shi/anyswarm');
-  await mkdir(modules, { recursive: true });
-  await writeFile(join(modules, 'package.json'), '{"version":"0.2.1"}');
-  const env = { ...process.env, HOME: directory, TEST_PREFIX: prefix,
-    PATH: `${directory}:${process.env.PATH}` };
-  const archive = join(directory, 'candidate archive.tgz');
-  await writeFile(archive, '');
-  const result = spawnSync('/bin/sh', [installer, '--archive', archive], { env, encoding: 'utf8' });
-  assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(result.stdout.trim().split('\n'), [
-    `Installed AnySwarm 0.2.1 at ${prefix}/bin/anyswarm`, `Package root: ${modules}`, `Install source: ${archive}`,
-    'Archive SHA-256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-  ]);
+  const environment = { ...process.env, HOME: directory, npm_config_prefix: prefix,
+    npm_config_offline: 'true' };
+  const result = await run('/bin/sh', [installer, '--archive', archive], { env: environment });
+  const entry = join(prefix, 'bin', 'anyswarm');
+  assert.match(result.stdout, /Archive SHA-256: [a-f0-9]{64}/);
   const pathCommand = result.stderr.split('\n').find(line => line.trim().startsWith('export PATH='));
   assert.ok(pathCommand);
-  const shell = spawnSync('/bin/sh', ['-c', pathCommand + '\nprintf "%s" "$PATH"'], { env, encoding: 'utf8' });
+  const shell = spawnSync('/bin/sh', ['-c', pathCommand + '\nprintf "%s" "$PATH"'], { env: environment, encoding: 'utf8' });
   assert.equal(shell.status, 0, shell.stderr);
-  assert.equal(shell.stdout, `${prefix}/bin:${env.PATH}`);
+  assert.equal(shell.stdout, join(prefix, 'bin') + ':' + environment.PATH);
+
+  const prior = await realpath(entry);
+  const priorVersion = (await run(entry, ['--version'], { env: environment })).stdout.trim();
+  const tryUpdate = async (path: string, digest: string, detail: RegExp) => {
+    await assert.rejects(run(entry, ['update', '--archive', path, '--sha256', digest], { env: environment }), error => {
+      const { stdout, code } = error as { stdout: string; code: number };
+      assert.equal(code, 1);
+      const report = JSON.parse(stdout);
+      assert.equal(report.result, 'preserved');
+      assert.match(report.detail, detail);
+      return true;
+    });
+    assert.equal(await realpath(entry), prior);
+    assert.equal((await run(entry, ['--version'], { env: environment })).stdout.trim(), priorVersion);
+  };
+  await tryUpdate(archive, '0'.repeat(64), /SHA-256/);
+
+  const next = join(directory, 'next');
+  await mkdir(join(next, 'bin'), { recursive: true });
+  await writeFile(join(next, 'package.json'), JSON.stringify({ name: '@luna-shi/anyswarm', version: '98.0.1',
+    bin: { anyswarm: 'bin/anyswarm.js', swarm: 'bin/anyswarm.js' } }));
+  const script = join(next, 'bin/anyswarm.js');
+  await writeFile(script, '#!/usr/bin/env node\nconsole.log("98.0.0");\n');
+  const pack = async () => {
+    const { stdout } = await run('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', directory], { cwd: next });
+    const path = join(directory, JSON.parse(stdout)[0].filename);
+    return { path, digest: createHash('sha256').update(await readFile(path)).digest('hex') };
+  };
+  const broken = await pack();
+  await tryUpdate(broken.path, broken.digest, /did not report the package version/);
+
+  await writeFile(script, '#!/usr/bin/env node\nconsole.log("98.0.1");\n');
+  const candidate = await pack();
+  const elsewhere = join(directory, 'other-bin');
+  await mkdir(elsewhere);
+  await writeFile(join(elsewhere, 'anyswarm'), '#!/bin/sh\necho other-installation\n', { mode: 0o700 });
+  const { stdout } = await run(entry, ['update', '--archive', candidate.path, '--sha256', candidate.digest], {
+    env: { ...environment, PATH: elsewhere + ':' + environment.PATH },
+  });
+  const report = JSON.parse(stdout);
+  assert.equal(report.result, 'updated');
+  assert.equal(report.after, '98.0.1');
+  assert.equal(report.path, entry);
+  assert.notEqual(await realpath(entry), prior);
+  assert.equal((await run(entry, ['--version'])).stdout.trim(), '98.0.1');
+  assert.equal((await run(join(elsewhere, 'anyswarm'), ['--version'])).stdout.trim(), 'other-installation');
+  assert.equal((await run(prior, ['--version'])).stdout.trim(), priorVersion);
 });
 
 test('the host bin and checkout entry advertise the same setup command', async () => {
@@ -133,8 +137,8 @@ test('the host bin and checkout entry advertise the same setup command', async (
   assert.equal(manifest.bin.anyswarm, 'dist/scripts/anyswarm.js');
   assert.equal(manifest.bin.swarm, 'dist/scripts/swarm.js');
   const result = execFileSync(process.execPath, [cli, 'setup', '--help'], { encoding: 'utf8' });
-  assert.equal(result.trim().split('\n')[0], 'Usage: anyswarm setup [--mode existing|local] [--endpoint <url>] [--public-url <url>] [--config <module>]');
-  assert.match(result, /reuse a configured or saved connection/);
+  assert.equal(result.trim().split('\n')[0], 'Usage: anyswarm setup [--mode existing|local] [--endpoint <url>] [--public-url <url>] [--backend pi|codex] [--backend-path <executable>] [--config <module>]');
+  assert.match(result, /reuse a saved managed local service/);
   assert.match(result, /doctor --smoke/);
   assert.equal(execFileSync(setup, ['--help'], { encoding: 'utf8' }), result);
 });
@@ -148,20 +152,31 @@ test('setup rejects project options at both entry points', () => {
   }
 });
 
-test('bare anyswarm executes the current project entry in interactive mode', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-interactive-'));
+test('bare anyswarm shows help without executing or writing a project', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-help-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  await writeFile(join(directory, 'package.json'), '{"type":"module"}');
-  await writeFile(join(directory, 'config.js'), 'export default {};');
-  await writeFile(join(directory, 'main.js'), 'console.log(JSON.stringify(process.argv.slice(2)));');
-  const absent = spawnSync(process.execPath, [cli], { cwd: directory, encoding: 'utf8' });
-  assert.equal(absent.status, 1);
-  assert.match(absent.stderr, /anyswarm init/);
+  const expected = execFileSync(process.execPath, [cli, '--help'], { encoding: 'utf8' });
+  assert.match(expected, /Usage: anyswarm/);
+  assert.doesNotMatch(expected, /anyswarm init/);
+
+  const empty = spawnSync(process.execPath, [cli], { cwd: directory, encoding: 'utf8' });
+  assert.equal(empty.status, 0, empty.stderr);
+  assert.equal(empty.stdout, expected);
+  assert.deepEqual(await readdir(directory), []);
+
+  const sideEffect = "require('node:fs').writeFileSync('executed', 'yes');";
+  await writeFile(join(directory, 'config.js'), sideEffect);
+  await writeFile(join(directory, 'main.js'), sideEffect);
   await mkdir(join(directory, '.anyswarm'));
   await writeFile(join(directory, '.anyswarm/installed.json'), '{}');
-  const active = spawnSync(process.execPath, [cli], { cwd: directory, encoding: 'utf8' });
-  assert.equal(active.status, 0, active.stderr);
-  assert.deepEqual(JSON.parse(active.stdout), [join(directory, 'config.js'), '--interactive']);
+  const project = spawnSync(process.execPath, [cli], { cwd: directory, encoding: 'utf8' });
+  assert.equal(project.status, 0, project.stderr);
+  assert.equal(project.stdout, expected);
+  const init = spawnSync(process.execPath, [cli, 'init', '--template', 'subagents', '--dir', 'new'], {
+    cwd: directory, encoding: 'utf8',
+  });
+  assert.equal(init.status, 2, init.stderr);
+  assert.deepEqual((await readdir(directory)).sort(), ['.anyswarm', 'config.js', 'main.js']);
 });
 
 test('anyswarm rejects an invalid argument before loading developer configuration', () => {
@@ -263,7 +278,7 @@ test('doctor smoke preserves the rejected startup operation and its private evid
   await promisify(execFile)(process.execPath, [cli, 'doctor', '--smoke'], {
     env: {
       HOME: directory, TMPDIR: directory, ANYSWARM_LIFECYCLE_URL: `http://127.0.0.1:${port}/v1`,
-      ANYSWARM_LIFECYCLE_TOKEN: 'test-lifecycle-key', ANYSWARM_ADVERTISE_HOST: '172.17.0.1',
+      ANYSWARM_LIFECYCLE_TOKEN: 'test-lifecycle-key', ANYSWARM_ADVERTISE_HOST: '172.17.0.1', ANYSWARM_WORKER_IMAGE: 'test-worker:local',
     },
     timeout: 15_000,
   }).then(() => assert.fail('the smoke probe unexpectedly succeeded'), async error => {
@@ -323,6 +338,12 @@ case "$1" in
   context) printf '[{"Endpoints":{"docker":{"Host":"unix:///dev/null"}}}]';;
   info) printf '{"OSType":"linux","SecurityOptions":[]}';;
   network) printf '[]';;
+  image)
+    if [ "$3" = -- ]; then
+      printf '[{"Id":"sha256:1111111111111111111111111111111111111111111111111111111111111111","Config":{"Labels":{"org.anyswarm.opensandbox.worker-protocol":"anyswarm-core-v2","org.anyswarm.opensandbox.file-protocol":"file-tree-v1","org.anyswarm.opensandbox.pi-version":"1.3.0"}}}]'
+      exit 0
+    fi
+    exit 1;;
   *) exit 1;;
 esac
 `, { mode: 0o700 });
@@ -335,12 +356,12 @@ esac
   const url = `http://127.0.0.1:${address.port}`;
   await assert.rejects(promisify(execFile)(process.execPath, [cli, 'setup', '--mode', 'local'], {
     env: { ...process.env, PATH: `${directory}:${process.env.PATH}`,
-      DOCKER_CONTEXT: 'test', ANYSWARM_LIFECYCLE_URL: `${url}/v1`, ANYSWARM_LIFECYCLE_TOKEN: 'local-test-credential' },
+      DOCKER_CONTEXT: 'test', ANYSWARM_WORKER_IMAGE: 'test-worker:local', ANYSWARM_LIFECYCLE_URL: `${url}/v1`, ANYSWARM_LIFECYCLE_TOKEN: 'local-test-credential' },
   }), error => {
     const { stdout, code } = error as { stdout: string; code: number };
     assert.equal(code, 1);
     const report = JSON.parse(stdout);
-    assert.match(report.checks.find(check => !check.ok).detail, /port is already occupied/);
+    assert.match(report.checks.find(check => !check.ok).detail, /port .* is already occupied/);
     assert.equal(report.smoke, undefined);
     assert.doesNotMatch(stdout, /local-test-credential/);
     return true;
@@ -357,6 +378,12 @@ case "$1" in
   context) printf '[{"Endpoints":{"docker":{"Host":"unix:///dev/null"}}}]';;
   info) printf '{"OSType":"linux","SecurityOptions":[]}';;
   network) printf '[]';;
+  image)
+    if [ "$3" = -- ]; then
+      printf '[{"Id":"sha256:1111111111111111111111111111111111111111111111111111111111111111","Config":{"Labels":{"org.anyswarm.opensandbox.worker-protocol":"anyswarm-core-v2","org.anyswarm.opensandbox.file-protocol":"file-tree-v1","org.anyswarm.opensandbox.pi-version":"1.3.0"}}}]'
+      exit 0
+    fi
+    exit 1;;
   pull) echo 'registry response containing a private token' >&2; exit 1;;
   ps) exit 0;;
   *) exit 1;;
@@ -368,7 +395,7 @@ esac
   const { port } = listener.address() as { port: number };
   await new Promise<void>(resolve => listener.close(() => resolve()));
   await assert.rejects(promisify(execFile)(process.execPath, [cli, 'setup', '--mode', 'local'], {
-    env: { PATH: `${directory}:${process.env.PATH}`, HOME: directory, DOCKER_CONTEXT: 'test',
+    env: { PATH: `${directory}:${process.env.PATH}`, HOME: directory, DOCKER_CONTEXT: 'test', ANYSWARM_WORKER_IMAGE: 'test-worker:local',
       ANYSWARM_LIFECYCLE_URL: `http://127.0.0.1:${port}/v1`, ANYSWARM_LIFECYCLE_TOKEN: 'local-test-credential' },
   }), error => {
     const { stdout, stderr, code } = error as { stdout: string; stderr: string; code: number };
@@ -383,7 +410,7 @@ esac
   });
 });
 
-test('local setup builds missing or stale built-in Workers and diagnoses an explicit pull', async t => {
+test('local setup diagnoses explicitly selected Worker pulls and skips official registry pulls', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'anyswarm-setup-worker-build-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const commands = join(directory, 'docker-commands');
@@ -416,34 +443,33 @@ esac
   const { port } = server.address() as { port: number };
   const explicit = 'registry.example.test/owner/worker:example';
   const cases = [
-    { name: 'missing built-in', action: 'build' },
-    { name: 'old protocol', action: 'build', stale: '1' },
+    { name: 'legacy official image', action: undefined, detail: /no longer fetched/ },
     { name: 'missing manifest', action: 'pull', registryError: 'manifest unknown', detail: /no matching manifest/ },
     { name: 'denied access', action: 'pull', registryError: 'authentication required', detail: /denied access/ },
     { name: 'network failure', action: 'pull', registryError: 'dial tcp: connection refused', detail: /connection failed/ },
   ];
-  for (const { name, action, stale, registryError, detail } of cases) {
+  for (const { name, action, registryError, detail } of cases) {
     await t.test(name, async () => {
       await writeFile(commands, '');
       await assert.rejects(promisify(execFile)(process.execPath, [cli, 'setup', '--mode', 'local'], {
         env: { PATH: `${directory}:${process.env.PATH}`, HOME: directory, DOCKER_CONTEXT: 'test',
-          TEST_DOCKER_COMMANDS: commands, TEST_STALE_WORKER: stale, TEST_REGISTRY_ERROR: registryError,
-          ANYSWARM_WORKER_IMAGE: registryError ? explicit : undefined,
+          TEST_DOCKER_COMMANDS: commands, TEST_REGISTRY_ERROR: registryError,
+          ANYSWARM_WORKER_IMAGE: registryError ? explicit : 'ghcr.io/luna-shi/anyswarm-worker:0.4.0',
           ANYSWARM_LIFECYCLE_URL: `http://127.0.0.1:${port}/v1`, ANYSWARM_LIFECYCLE_TOKEN: 'local-test-key' },
       }), error => {
         const { stdout, stderr, code } = error as { stdout: string; stderr: string; code: number };
         assert.equal(code, 1);
         const failed = JSON.parse(stdout).checks.find(check => !check.ok);
-        assert.equal(failed.id, `worker-${action}`);
+        assert.equal(failed.id, action ? `worker-${action}` : 'worker-image');
         if (detail) {
           assert.match(failed.detail, detail);
-          assert.ok(failed.detail.includes(explicit));
+          if (action) assert.ok(failed.detail.includes(explicit));
           assert.doesNotMatch(stdout + stderr, /confidential-message/);
         }
         return true;
       });
       const dockerCommands = (await readFile(commands, 'utf8')).trim().split('\n');
-      assert.deepEqual(dockerCommands.filter(command => ['build', 'pull'].includes(command)), [action]);
+      assert.deepEqual(dockerCommands.filter(command => ['build', 'pull'].includes(command)), action ? [action] : []);
     });
   }
 });

@@ -36,7 +36,7 @@ establishes that a real model completed an application task. See
 For development or an explicit custom build, run from the checkout/package root:
 
 ```sh
-docker build -f deploy/worker/Dockerfile -t anyswarm-worker:local .
+anyswarm setup --mode local --backend pi
 ```
 
 The release workflow publishes Worker variants. The optional TaskPool and Mathlib

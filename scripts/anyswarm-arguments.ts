@@ -1,11 +1,14 @@
 import { parseArgs } from 'node:util';
 
 export const setupUsage = [
-  'Usage: anyswarm setup [--mode existing|local] [--endpoint <url>] [--public-url <url>] [--config <module>]',
-  'Without --mode, reuse a configured or saved connection, or prepare local OpenSandbox when no connection is configured.',
+  'Usage: anyswarm setup [--mode existing|local] [--endpoint <url>] [--public-url <url>] [--backend pi|codex] [--backend-path <executable>] [--config <module>]',
+  'Without --mode, reuse a saved managed local service or a configured connection. With no connection, prepare local OpenSandbox.',
   'Existing mode saves the authenticated connection. Run anyswarm doctor --smoke to verify Worker and Runtime callbacks.',
 ].join('\n');
-export const initUsage = 'Usage: anyswarm init --template subagents --dir <directory>';
+const updateUsage = [
+  'Usage: anyswarm update [--archive <package.tgz> --sha256 <digest>]',
+  'Update the current official installation to the latest stable release. Project SDK and Worker preparation are independent.',
+].join('\n');
 const recoverUsage = 'Usage: anyswarm recover --run-dir <directory> --config <module>';
 export const doctorUsage = 'Usage: anyswarm doctor [--config <module>] [--smoke]';
 const projectUsage = [
@@ -17,14 +20,14 @@ const projectUsage = [
   'The project directory defaults to the invocation directory. In RPC mode send cwd and prompt in the run request.',
 ].join('\n');
 export const anyswarmUsage = [
-  'Usage: anyswarm                         Start an interactive session in the current project',
+  'Usage: anyswarm [--help]',
   'Usage: anyswarm --version',
-  projectUsage, setupUsage, initUsage, doctorUsage, recoverUsage,
+  projectUsage, setupUsage, updateUsage, doctorUsage, recoverUsage,
   'Usage: anyswarm trace --root <runs-dir> [--port 8787] [--open]',
 ].join('\n');
 
 export type LocalCommand =
-  | { command: 'setup'; mode?: 'existing' | 'local'; endpoint?: string; publicUrl?: string; configPath?: string }
+  | { command: 'setup'; mode?: 'existing' | 'local'; endpoint?: string; publicUrl?: string; configPath?: string; backend?: 'pi' | 'codex'; backendPath?: string }
   | { command: 'doctor'; configPath?: string; smoke: boolean };
 
 export type ProjectCommand = {
@@ -36,13 +39,13 @@ export type ProjectCommand = {
   interaction?: 'none' | 'questions';
 } & ({ mode: 'foreground'; cwd?: string; prompt: string } | { mode: 'rpc' });
 
-type AnySwarmCommand = LocalCommand | { command: 'init'; directory: string } | { command: 'interactive' } | ProjectCommand | { command: 'recover'; directory: string; configPath: string };
+type AnySwarmCommand = LocalCommand | { command: 'update'; archive?: string; sha256?: string } | ProjectCommand | { command: 'recover'; directory: string; configPath: string };
 
 export function parseAnySwarmCommand(args: string[]): AnySwarmCommand | { help: string } {
   const [command, ...options] = args;
-  if (command === undefined) return { command: 'interactive' };
+  if (command === undefined) return { help: anyswarmUsage };
   if (command === '--help' && options.length === 0) return { help: anyswarmUsage };
-  const usages = { setup: setupUsage, init: initUsage, doctor: doctorUsage, recover: recoverUsage };
+  const usages = { setup: setupUsage, update: updateUsage, doctor: doctorUsage, recover: recoverUsage };
   const usage = Object.hasOwn(usages, command) ? usages[command as keyof typeof usages] : anyswarmUsage;
   if (options.length === 1 && options[0] === '--help' && usage !== anyswarmUsage) return { help: usage };
   try {
@@ -65,16 +68,24 @@ export function parseAnySwarmCommand(args: string[]): AnySwarmCommand | { help: 
       }
     }
     if (command === 'setup') {
-      const { values } = parseArgs({ args: options, options: { mode: { type: 'string' }, endpoint: { type: 'string' }, 'public-url': { type: 'string' }, config: { type: 'string' } } });
-      if (values.config !== '' && values.endpoint !== '' && values['public-url'] !== '' && (values.mode === undefined || values.mode === 'existing' || values.mode === 'local')) {
-        return { command, mode: values.mode, endpoint: values.endpoint, publicUrl: values['public-url'], configPath: values.config };
+      const { values } = parseArgs({ args: options, options: {
+        mode: { type: 'string' }, endpoint: { type: 'string' }, 'public-url': { type: 'string' }, config: { type: 'string' },
+        backend: { type: 'string' }, 'backend-path': { type: 'string' },
+      } });
+      const { backend, mode } = values;
+      if (values.config !== '' && values.endpoint !== '' && values['public-url'] !== '' &&
+          (mode === undefined || mode === 'existing' || mode === 'local') &&
+          (backend === undefined || backend === 'pi' || backend === 'codex') &&
+          (values['backend-path'] === undefined || (backend && values['backend-path']))) {
+        return { command, mode, endpoint: values.endpoint, publicUrl: values['public-url'], configPath: values.config,
+          backend, backendPath: values['backend-path'] };
       }
     }
-    if (command === 'init') {
-      const { values } = parseArgs({
-        args: options, options: { template: { type: 'string' }, dir: { type: 'string' } },
-      });
-      if (values.template === 'subagents' && values.dir) return { command, directory: values.dir };
+    if (command === 'update') {
+      const { values } = parseArgs({ args: options, options: { archive: { type: 'string' }, sha256: { type: 'string' } } });
+      if (options.length === 0 || (values.archive && /^[a-f0-9]{64}$/i.test(values.sha256 ?? ''))) {
+        return { command, archive: values.archive, sha256: values.sha256?.toLowerCase() };
+      }
     }
     if (command === 'recover') {
       const { values } = parseArgs({ args: options, options: { 'run-dir': { type: 'string' }, config: { type: 'string' } } });

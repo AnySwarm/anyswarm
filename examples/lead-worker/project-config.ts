@@ -9,11 +9,11 @@ function required(...names: string[]) {
 }
 
 export function leadWorkerConfig() {
-  const { advertiseHost, publicUrl, image, endpointSource: _source, ...sandbox } = resolveSandboxConnection({}, 'LEAD_WORKER');
+  const { advertiseHost, publicUrl, image, endpointSource: _source, executor: setupExecutor, ...sandbox } = resolveSandboxConnection({}, 'LEAD_WORKER');
   // A scoped endpoint alone historically selected Kimi K3. Keep that route's
   // model identity unless the caller explicitly selects labels or a common URL.
   const legacyModelDefaults = !process.env.ANYSWARM_MODEL_URL;
-  const executor = process.env.ANYSWARM_EXECUTOR ?? process.env.ANYSWARM_LEAD_WORKER_EXECUTOR ?? 'pi';
+  const executor = process.env.ANYSWARM_EXECUTOR ?? process.env.ANYSWARM_LEAD_WORKER_EXECUTOR ?? setupExecutor ?? 'pi';
   const token = process.env.ANYSWARM_MODEL_TOKEN ?? process.env.ANYSWARM_LEAD_WORKER_MODEL_TOKEN;
   const provider = process.env.ANYSWARM_MODEL_PROVIDER ?? process.env.ANYSWARM_LEAD_WORKER_MODEL_PROVIDER ?? (legacyModelDefaults ? 'kimi_proxy' : 'openai');
   const model = process.env.ANYSWARM_MODEL_ID ?? process.env.ANYSWARM_LEAD_WORKER_MODEL_ID ??

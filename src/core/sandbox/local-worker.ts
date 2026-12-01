@@ -1,0 +1,146 @@
+import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { PACKAGE_VERSION, WORKER_PROTOCOL } from '../worker-image.js';
+import { fileProtocol } from '../files/core-file-seed.js';
+import { snapshotLocalExecutor, executorFailure, type LocalExecutorSelection } from './local-executor.js';
+
+const execute = promisify(execFile);
+const sdkRoot = fileURLToPath(new URL('../../../..', import.meta.url));
+const imageId = /^sha256:[a-f0-9]{64}$/;
+const label = 'org.anyswarm.opensandbox.';
+const workerInputs = [
+  'package.json', 'npm-shrinkwrap.json', 'dist/src', 'dist/scripts',
+  'deploy/worker/Dockerfile', 'deploy/worker/pi-models.json', 'dist/examples/taskpool/cli.js',
+];
+
+export type LocalWorker = {
+  reference: string;
+  id: string;
+  protocol: string;
+  executor: string;
+  version: string;
+  executorEntry: string;
+  executorDigest: string;
+  sdkVersion: string;
+  sdkDigest: string;
+  fingerprint: string;
+  source: 'cache' | 'build';
+};
+
+export function workerFailure(message: string) {
+  return Object.assign(new Error(message), { code: 'LOCAL_WORKER_UNAVAILABLE' });
+}
+
+async function stageSdk(context: string, signal: AbortSignal) {
+  const hash = createHash('sha256');
+  async function copy(path: string) {
+    signal.throwIfAborted();
+    const stat = await readdir(join(sdkRoot, path), { withFileTypes: true }).catch(error => {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOTDIR') throw error;
+    });
+    if (stat) {
+      for (const entry of stat.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
+        if (!entry.isFile() && !entry.isDirectory()) throw workerFailure('The SDK Worker build inputs contain a linked or non-regular file.');
+        await copy(join(path, entry.name));
+      }
+      return;
+    }
+    const contents = await readFile(join(sdkRoot, path), { signal });
+    const filename = join(context, path);
+    await mkdir(dirname(filename), { recursive: true });
+    await writeFile(filename, contents, { mode: 0o644 });
+    hash.update(JSON.stringify([path, createHash('sha256').update(contents).digest('hex')]));
+  }
+
+  for (const path of workerInputs) await copy(path);
+  return hash.digest('hex');
+}
+
+async function inspect(reference: string, expected: Record<string, string>, signal: AbortSignal) {
+  const result = await execute('docker', ['image', 'inspect', reference], { signal, timeout: 10_000 }).catch(error => {
+    signal.throwIfAborted();
+    if (/No such image|not found/i.test(String(error.stderr))) return undefined;
+    throw workerFailure('Docker could not inspect a local Worker. Check access to the local Docker engine.');
+  });
+  if (!result) return;
+  const [image] = JSON.parse(result.stdout) as { Id: string; Config?: { Labels?: Record<string, string> } }[];
+  const labels = image?.Config?.Labels;
+  if (imageId.test(image?.Id) && Object.entries(expected).every(([key, value]) => labels?.[label + key] === value)) return image.Id;
+}
+
+export async function prepareLocalWorker(selection: LocalExecutorSelection,
+  { signal = AbortSignal.timeout(900_000), build = true, progress, requiredVersion }: {
+    signal?: AbortSignal; build?: boolean; requiredVersion?: string; progress?: (message: string) => void;
+  } = {}): Promise<LocalWorker> {
+  if (process.platform !== 'linux') throw workerFailure('Local Worker preparation requires Linux and a same-host Docker engine.');
+  const context = await mkdtemp(join(tmpdir(), 'anyswarm-worker-'));
+  try {
+    progress?.(`Checking the selected ${selection.kind} installation at ${selection.entry}`);
+    const executor = await snapshotLocalExecutor(selection, join(context, 'executor'), signal);
+    if (requiredVersion !== undefined && requiredVersion !== executor.version) {
+      throw executorFailure(`This Runtime requests ${executor.kind} ${requiredVersion}, but the selected executable at ${executor.entry} is ${executor.version}.`);
+    }
+    const sdkDigest = await stageSdk(context, signal);
+    const platform = await execute('docker', ['info', '--format', '{{.OSType}}/{{.Architecture}}'], { signal, timeout: 10_000 })
+      .then(({ stdout }) => stdout.trim()).catch(() => {
+        signal.throwIfAborted();
+        throw workerFailure('Docker is unavailable. Check access to the same-host Linux Docker engine.');
+      });
+    if (!platform.startsWith('linux/') || ![process.arch, process.arch === 'x64' ? 'x86_64' : 'aarch64'].includes(platform.slice(6))) {
+      throw workerFailure(`Docker platform ${platform} does not match the Linux host executor architecture ${process.arch}.`);
+    }
+    const fingerprint = createHash('sha256')
+      .update(JSON.stringify([sdkDigest, executor.kind, executor.version, executor.digest, platform])).digest('hex');
+    const reference = 'anyswarm-worker-local:' + fingerprint;
+    const verifiedLabels = {
+      'worker-protocol': WORKER_PROTOCOL,
+      'file-protocol': fileProtocol,
+      'worker-executors': executor.kind,
+      [`${executor.kind}-version`]: executor.version,
+      'executor-content': executor.digest,
+      'sdk-content': sdkDigest,
+      'build-identity': fingerprint,
+    };
+    const identity = {
+      reference, protocol: WORKER_PROTOCOL, executor: executor.kind, version: executor.version,
+      executorEntry: executor.entry, executorDigest: executor.digest,
+      sdkVersion: PACKAGE_VERSION, sdkDigest, fingerprint,
+    };
+    const cached = await inspect(reference, verifiedLabels, signal);
+    if (cached) {
+      progress?.(`Reusing Worker ${reference} (${cached})`);
+      return { ...identity, id: cached, source: 'cache' };
+    }
+    if (!build) throw workerFailure(`Worker ${reference} is missing or differs from its inputs. Run anyswarm setup to build it.`);
+
+    progress?.(`Building Worker ${reference} for SDK ${PACKAGE_VERSION} and ${executor.kind} ${executor.version}`);
+    const resultFile = join(context, '.image-id');
+    const args = [
+      'build', '--file', join(context, 'deploy/worker/Dockerfile'), '--tag', reference, '--iidfile', resultFile,
+      '--build-arg', `WORKER_EXECUTOR=${executor.kind}`, '--build-arg', `EXECUTOR_VERSION=${executor.version}`,
+      '--build-arg', `EXECUTOR_ENTRY=${executor.guestEntry}`,
+      ...Object.entries(verifiedLabels).flatMap(([key, value]) => ['--label', `${label}${key}=${value}`]),
+      context,
+    ];
+    try {
+      await execute('docker', args, { signal, timeout: 900_000, maxBuffer: 16 * 1024 * 1024 });
+    } catch (error) {
+      signal.throwIfAborted();
+      const cause = String((error as { stderr?: string }).stderr ?? '');
+      const diagnostic = cause.split('\n').filter(line => /(?:ERROR:|returned a non-zero code|failed to solve|Unable to|no space left|denied:)/i.test(line)).slice(-1)[0];
+      throw workerFailure(`Docker could not build ${reference}.${diagnostic ? ` ${diagnostic.slice(0, 500)}` : ''} Check build dependencies, Docker access and free disk space, then retry.`);
+    }
+    const built = (await readFile(resultFile, 'utf8')).trim();
+    if (!imageId.test(built) || !await inspect(built, verifiedLabels, signal)) {
+      throw workerFailure('Docker built a Worker whose identity does not match the SDK and executor materials.');
+    }
+    return { ...identity, id: built, source: 'build' };
+  } finally {
+    await rm(context, { recursive: true, force: true }).catch(() => {});
+  }
+}

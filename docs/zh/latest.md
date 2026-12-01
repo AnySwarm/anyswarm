@@ -14,6 +14,8 @@ v0.4.0 是首个采用 **AnySwarm** 名称的版本，延续 OpenSandbox 部署�
 | **Worker 协议** | `anyswarm-core-v2`（默认支持 Pi `1.3.0`/`1.4.0`、Codex `0.172.0` 与镜像内自定义执行器） |
 | **完整入门** | [快速上手](quickstart.md) · [搭建第一个 SDK Harness](first-harness.md) |
 
+当前主线候选包含托管 CLI 更新、本地 Worker 构建和显式 Harness 入口。候选版本号可能与历史发行版相同，以候选压缩包的 SHA-256 为准。下文 v0.4.0 说明只对应该发行版的安装和执行方式。
+
 ## v0.4.0 提供的功能
 
 ### 1. OpenSandbox SDK 1.2.1、统一回调入口与 Kubernetes 部署
@@ -73,8 +75,7 @@ anyswarm --version
 
    安装 `@luna-shi/anyswarm`，替换各项目的旧依赖与 SDK 导入，更新 npm 锁文件，宿主脚本使用 `anyswarm`。Worker 内的命令仍为 `swarm`。
 3. 将 `MURM_` 环境变量前缀改为 `ANYSWARM_`。重新运行 `anyswarm setup`，在 `~/.config/anyswarm/` 下生成私有配置。如果旧服务仍占用 8080 端口，确认其 Sandbox 全部删除后停用该服务，或通过 `ANYSWARM_LIFECYCLE_URL` 选择其他端口。
-4. v0.4.0 使用 `ghcr.io/luna-shi/anyswarm-worker:0.4.0` 或匹配的执行器变体。后续版本使用 `ghcr.io/anyswarm/anyswarm-worker`。按匹配的 AnySwarm 协议重建自定义 Worker 和执行器适配器。将自定义传输和代理请求头白名单改为对应的 `x-anyswarm-*` 请求头。独立部署的 TaskPool Service 宿主须与控制端一起升级。Catalog 的描述更名后 manifest 哈希随之变化，混用版本时会无法通过就绪检查。见 [Worker 协议](../architecture/16-pi-opensandbox-backend.md)与 [Bridge](../architecture/04-services.md)。
-5. 对通过 `init` 生成的可编辑项目，重新生成脚手架并迁移自定义文件和配置。新 CLI 读取 `.anyswarm/installed.json`，生成的项目依赖按内容标识的归档。
+4. v0.4.0 使用 `ghcr.io/luna-shi/anyswarm-worker:0.4.0` 或匹配的执行器变体。按匹配的 AnySwarm 协议重建自定义 Worker 和执行器适配器。将自定义传输和代理请求头白名单改为对应的 `x-anyswarm-*` 请求头。独立部署的 TaskPool Service 宿主须与控制端一起升级。Catalog 的描述更名后 manifest 哈希随之变化，混用版本时会无法通过就绪检查。见 [Worker 协议](../architecture/16-pi-opensandbox-backend.md)与 [Bridge](../architecture/04-services.md)。
 
 [v0.3.0 Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.3.0) 保留原始安装包与校验和。该版本请使用[固定版本的快速上手](https://github.com/AnySwarm/anyswarm/blob/v0.3.0/docs/zh/quickstart.md)。
 
