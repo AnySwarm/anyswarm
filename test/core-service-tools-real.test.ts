@@ -7,8 +7,8 @@ import { runtimeSettings } from './fixtures/core-runtime-settings.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
 import { createServiceToolsUpstream, serviceToolCompletion } from './fixtures/pi-service-upstream.js';
 
-for (const mode of ['direct', 'code'] as const) {
-  test(`real Worker Pi ${mode} uses Service tools with zero local tools`, {
+for (const mode of ['direct', 'code', 'cli'] as const) {
+  test(`real Worker Pi ${mode} uses Service tools with the selected local tools`, {
     skip: process.env.ANYSWARM_CORE_SERVICE_TOOLS_REAL_TEST !== '1', timeout: 150000,
   }, async t => {
     const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
@@ -16,12 +16,12 @@ for (const mode of ['direct', 'code'] as const) {
     let commits = 0;
     const upstream = await createServiceToolsUpstream(t, (body, count) => {
       const tools = body.tools.map((tool: any) => tool.name);
-      assert.equal(tools.some((name: string) => ['read', 'write', 'edit', 'bash'].includes(name)), false);
+      assert.deepEqual(tools.filter((name: string) => ['read', 'write', 'edit', 'bash'].includes(name)), mode === 'cli' ? ['bash'] : []);
       assert.equal(tools.includes('codemode'), mode === 'code');
       assert.ok(JSON.stringify(body).includes('You are an expert coding assistant operating inside pi'));
       assert.ok(JSON.stringify(body).includes('Use the actual Service result.'));
-      if (count === 1) return { type: 'function_call', id: 'publish', call_id: 'publish', name: mode === 'code' ? 'codemode' : 'as__board__publish',
-        arguments: JSON.stringify(mode === 'code' ? { code: 'text(await tools.as__board__publish({text:"controlled finding"}));' } : { text: 'controlled finding' }) };
+      if (count === 1) return { type: 'function_call', id: 'publish', call_id: 'publish', name: mode === 'code' ? 'codemode' : mode === 'cli' ? 'bash' : 'as__board__publish',
+        arguments: JSON.stringify(mode === 'cli' ? { command: `printf '%s' '{"text":"controlled finding"}' | swarm service invoke board publish --stdin` } : mode === 'code' ? { code: 'text(await tools.as__board__publish({text:"controlled finding"}));' } : { text: 'controlled finding' }) };
       assert.equal(count, 2);
       assert.ok(JSON.stringify(body.input).includes('controlled finding'));
       return serviceToolCompletion;
@@ -39,7 +39,7 @@ for (const mode of ['direct', 'code'] as const) {
       isolation: { network: 'api' }, bridge: { host: '0.0.0.0', publicUrl: `http://${host}:{port}` },
       models: { default: { provider: 'controlled', model: 'k3', capabilities: { tools: true, reasoning: false, contextWindow: 8000, maxOutputTokens: 1000 },
         upstream: { url: upstream.url + '/responses', headers: {} } } },
-    }), services, profiles: { worker: { image, model: 'default', writable: false, tools: [], services: { board: ['publish'] },
+    }), services, profiles: { worker: { image, model: 'default', writable: false, tools: mode === 'cli' ? ['bash'] : [], services: { board: ['publish'] },
       serviceToolMode: mode, addedSystemPrompt: 'Use the actual Service result.', session: { retry: { enabled: false }, compaction: { enabled: false } } } }, maxAgents: 1, outputDir });
     t.after(async () => {
       const closed = await runtime.close({ timeoutMs: 30000 });
@@ -48,12 +48,12 @@ for (const mode of ['direct', 'code'] as const) {
     });
     const agent = await runtime.spawn({ requestId: 'worker', profile: 'worker' });
     const result = await runInput(runtime, agent.id, 'Publish the controlled finding through Board.', { requestId: 'publish', timeoutMs: 60000 });
-    assert.equal(result.outcome, 'completed');
+    assert.equal(result.settled.outcome, 'completed');
     assert.equal(upstream.failure, undefined);
     assert.equal(upstream.requests.length, 2);
     assert.equal(commits, 1);
     const state = await runtime.session.getState(agent.id);
-    assert.equal(state.tools.some(name => ['read', 'write', 'edit', 'bash'].includes(name)), false);
+    assert.deepEqual(state.tools.filter(name => ['read', 'write', 'edit', 'bash'].includes(name)), mode === 'cli' ? ['bash'] : []);
     assert.ok(state.toolDirectory);
     const closed = await runtime.close({ timeoutMs: 30000 });
     assert.equal(closed.cleanup, 'complete');

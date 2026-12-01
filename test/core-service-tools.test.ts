@@ -11,18 +11,22 @@ const configuration = {
   bridge: { host: '127.0.0.1', publicUrl: 'http://172.17.0.1:{port}' },
   models: { default: { provider: 'controlled', model: 'k3', upstream: { url: 'http://127.0.0.1:1/v1/responses', headers: {} } } },
 };
+const runtimes = new WeakMap<any, any[]>();
 const base = { model: 'default', image: 'test', writable: true };
 
 async function options(t: any, profile: any, executor: 'pi' | 'codex' = 'pi') {
   const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-service-tools-'));
-  t.after(() => rm(outputDir, { recursive: true, force: true }));
+  t.after(async () => {
+    await Promise.all((runtimes.get(t) ?? []).map(runtime => runtime.close()));
+    await rm(outputDir, { recursive: true, force: true });
+  });
   return { ...runtimeSettings({ ...configuration, executor }), profiles: { worker: { ...base, ...profile } },
     services: new ServiceRegistry(), maxAgents: 1, outputDir };
 }
 
 test('Profile exposes an empty local loadout independently from Service grants', async t => {
   const runtime = await createRuntime(await options(t, { tools: [], addedSystemPrompt: 'Share findings.' }));
-  t.after(() => runtime.close());
+  runtimes.set(t, [...(runtimes.get(t) ?? []), runtime]);
   const profile = runtime.profiles.get('worker')!.profile;
   assert.deepEqual(profile.tools, []);
   assert.equal(profile.addedSystemPrompt, 'Share findings.');
@@ -47,6 +51,6 @@ test('Pi CLI without Bash and Codex unsupported tool modes fail before allocatin
   }
   await assert.rejects(createRuntime(await options(t, { tools: [] }, 'codex')), /Codex does not support Profile.tools/);
   const runtime = await createRuntime(await options(t, { ...grants, serviceToolMode: 'cli' }, 'codex'));
-  t.after(() => runtime.close());
+  runtimes.set(t, [...(runtimes.get(t) ?? []), runtime]);
   assert.equal(runtime.profiles.get('worker')!.profile.serviceToolMode, 'cli');
 });

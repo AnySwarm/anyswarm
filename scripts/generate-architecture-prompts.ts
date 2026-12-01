@@ -33,7 +33,7 @@ const check = args[0] === '--check';
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 const sourcePaths = [
   'examples/taskpool/prompts/agent-contract.ts',
-  'examples/first-harness/harness.ts', 'examples/first-harness/handoff.ts', 'examples/parallel-swarm/harness.ts', 'examples/parallel-swarm/board-service.ts',
+  'examples/services/persistent-board/run.ts', 'examples/first-harness/harness.ts', 'examples/first-harness/handoff.ts', 'examples/parallel-swarm/harness.ts', 'examples/parallel-swarm/board-service.ts',
   'test-support/taskpool-legacy/capability-profile.ts',
   'test-support/taskpool-legacy/services-bridge.ts',
   'src/cli/swarm-cli.ts', 'examples/taskpool/cli.ts',
@@ -279,7 +279,7 @@ for (const name of ['leadPrompt', 'helperPrompt', 'initializeInstruction', 'help
 }
 leadWorkerDoc += block('Staged corrective input composition and send', between('examples/lead-worker/harness/index.ts', '                  const nextPath =', '\n                  final = board.snapshot();'), 'The trusted host checker must explicitly return STAGE_CANDIDATE_REJECTED. Actual stage, helper role and attempt derive the fresh path and request ID; the original task and monotonic deadline remain fixed. No reference answer or new permission is supplied.');
 leadWorkerDoc += block('Dynamic goal and dispatch', between('examples/lead-worker/harness/dynamic-scheduler.ts', "    send(lead, { type: 'dynamic-goal'", '\n  } finally'), 'The ordinary project path sends the original user prompt in goal. The Orders fixture uses its frozen task specification and selected public JSONL data. Later inputs contain committed Board sequence numbers, member and task identities, and the current revision. Each ready recipient receives an exclusive followUp in its original Session.');
-leadWorkerDoc += block('Dynamic checker Profile composition', between('examples/lead-worker/harness/dynamic.ts', '                model, image, writable: true, addedSystemPrompt:', '\n                network:'), 'The shared Worker instructions precede the Lead-authored Profile instructions. The composed string becomes the startup Profile prompt for the new Agent.');
+leadWorkerDoc += block('Dynamic checker Profile composition', between('examples/lead-worker/harness/dynamic.ts', "                model, image, writable: true, serviceToolMode: 'cli', addedSystemPrompt:", '\n                network:'), 'The shared Worker instructions precede the Lead-authored Profile instructions. The composed string becomes the startup Profile prompt for the new Agent.');
 output('08-lead-worker-harness.md', leadWorkerDoc);
 const flatControllerPath = 'examples/taskpool/harness/controller.ts';
 const taskPoolHarnessPath = 'examples/taskpool/harness/harness.ts';
@@ -347,9 +347,9 @@ output('11-first-sdk-harness.md', '# First SDK Harness prompts\n\n'
   + block('Writer follow-up', candidateWriterInput,
     'The Harness interpolates channel after validating the reply from the current Session question or the configured noninteractive channel. runInput sends it to the spawned Writer.')
   + block('Handoff Service discovery', [
-    between(firstHarnessServicePath, "purpose: '", "',"),
-    between(firstHarnessServicePath, "operation: 'publish', description: '", "',"),
-    between(firstHarnessServicePath, "operation: 'take', description: '", "',"),
+    between(firstHarnessServicePath, "description: '", "',"),
+    between(firstHarnessServicePath, "publish: { description: '", "',"),
+    between(firstHarnessServicePath, "take: { description: '", "',"),
   ].join('\n'), 'Startup discovery includes the purpose and the description for the operation granted to that Agent.'));
 const parallelHost = 'examples/parallel-swarm/harness.ts';
 const parallelService = 'examples/parallel-swarm/board-service.ts';
@@ -364,7 +364,14 @@ output('16-parallel-swarm.md', '# Parallel Swarm prompts\n\n'
     between(parallelService, "description: '", "',", "operation: 'publish',"),
     between(parallelService, "description: '", "',", "operation: 'search',"),
   ].join('\n'), 'Each Profile receives guidance for the admitted operations. The shared board stores the actual authenticated caller.'));
-for (const path of [candidateFirstHarnessPath, parallelHost]) {
+const durableBoardPath = 'examples/services/persistent-board/run.ts';
+output('17-persistent-board.md', header('Persistent Board Service example prompts',
+  'The standalone package example appends its shared Profile text to Pi. It sends three finite inputs through runInput and Runtime.send: publication with verification, independent reading, and reading after publisher replacement. Local tools are empty in direct/code mode; CLI selects Bash.')
+  + block('Member Profile', between(durableBoardPath, "addedSystemPrompt: '", "',"))
+  + block('Publisher input', between(durableBoardPath, "[publisher.id, 'publish', '", "'],"))
+  + block('Reader input', between(durableBoardPath, "[reader.id, 'read', '", "'],"))
+  + block('Replacement input', between(durableBoardPath, "runInput(runtime, replacement.id, '", "',")));
+for (const path of [candidateFirstHarnessPath, parallelHost, durableBoardPath]) {
   for (const [index, line] of sources.get(path)!.split('\n').entries()) {
     if (line.includes('runInput(runtime,')) sendSites.push({ path, line: index + 1, expression: line.trim() });
   }

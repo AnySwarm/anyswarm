@@ -25,8 +25,7 @@ test('public Bash CLI discovers permitted operations, renders manifest help and 
   assert.match(help, /maxLength/);
   assert.match(help, /idempotent/);
   const written = JSON.parse((await cli('notes', 'put', '--key', 'one', '--text', 'fixed', '--request-id', 'cli-write')).stdout);
-  assert.equal(written.ok, true);
-  assert.deepEqual(written.result, { key: 'one', text: 'fixed', author: 'agent-one' });
+  assert.deepEqual(written, { key: 'one', text: 'fixed', author: 'agent-one' });
   agent.services.notes = ['get'];
   const manifests = JSON.parse((await cli('service', 'list')).stdout).services;
   assert.deepEqual(manifests, bridge.visibleServices(agent.services));
