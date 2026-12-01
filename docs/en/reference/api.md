@@ -5,11 +5,17 @@ section: REFERENCE
 order: 15
 ---
 
-This reference covers the public runtime exports, method contracts, and error recovery rules for **`@anyswarm/core` (current source)**. For conceptual guides, start with [Runtime & Agents](../runtime.md) and [Services & Permissions](../services.md); for exact TypeScript declarations, see [Types & Source Map](./types.md); for host and container CLIs, see [CLI Reference](./cli.md).
+This reference covers the public runtime exports, method contracts, and error recovery rules for **`@anyswarm/core`**. For conceptual guides, start with [Runtime & Agents](../runtime.md) and [Services & Permissions](../services.md); for exact TypeScript declarations, see [Types & Source Map](./types.md); for host and container CLIs, see [CLI Reference](./cli.md).
 
 ## Install the SDK
 
-In a Node.js 22.19+ project, install the verified SDK tarball from a [source build](../quickstart.md#build-and-install-from-source-main) to use the current `@anyswarm/core` API. For the published `@anyswarm/anyswarm@0.4.1` SDK and the package-name migration, see [Releases and main updates](../latest.md).
+Use Node.js 22.19 or later in your project.
+
+```bash
+npm install @anyswarm/core
+```
+
+For a verified [source build](../quickstart.md#build-and-install-from-source-main), install its archive with the command below. The [release guide](../latest.md#v050) explains how to migrate an existing SDK project.
 
 ```bash
 npm install --ignore-scripts /path/to/verified-anyswarm.tgz

@@ -9,7 +9,7 @@ order: 16
 
 ## v0.5.0
 
-- 源码构建的 SDK 包名改为 `@anyswarm/core`。迁移时更新项目依赖和导入路径。CLI 首次跨包名升级需使用原前缀重跑官方安装器。
+- SDK 已发布到 npm，包名和版本为 [`@anyswarm/core@0.5.0`](https://www.npmjs.com/package/@anyswarm/core/v/0.5.0)。迁移时更新项目依赖和导入路径。CLI 首次跨包名升级需使用原前缀重跑官方安装器。
 - Service 支持进程内、普通 HTTP、MCP 和外部 CLI 接入。Pi 支持 direct、code、CLI 工具模式。Profile 的 `prompt` 改为 `addedSystemPrompt`，`session.tools` 移至 `tools`。Runtime 管理单实例，Trace Viewer 可查看导出状态。[Service 指南](services.md)。
 
 ## v0.4.1

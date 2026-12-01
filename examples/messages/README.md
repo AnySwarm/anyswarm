@@ -36,13 +36,13 @@ directory and returns its report path; `--output-dir` chooses another location.
 
 ## Install and build matching sources
 
-Set `ANYSWARM_SDK_ARCHIVE` to the absolute path of a candidate tarball whose
-SHA-256 you have verified. Run these commands in an empty directory. The copied
-source and installed SDK come from the same archive.
+Run these commands in an empty directory. To use a source build, set
+`ANYSWARM_SDK_ARCHIVE` to the absolute path of its verified archive. Copy the
+example sources from the SDK you installed.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
 npm install --save-dev typescript @types/node
 cp -R node_modules/@anyswarm/core/examples/messages demo
 cd demo

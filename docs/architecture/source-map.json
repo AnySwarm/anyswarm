@@ -3823,7 +3823,7 @@
       "chapters": [
         "docs/architecture/06-observability-experiments.md"
       ],
-      "role": "Candidate package installation and local or Python Board execution guide"
+      "role": "Public SDK installation and local or Python Board execution guide"
     },
     {
       "path": "examples/services/persistent-board/tsconfig.json",

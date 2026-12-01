@@ -48,10 +48,10 @@ This command installs the latest GitHub Release and reports the version, CLI pat
 Run this command in your Node.js project directory.
 
 ```bash
-npm install @anyswarm/anyswarm@0.4.1
+npm install @anyswarm/core
 ```
 
-This installs the published SDK and uses the import path `@anyswarm/anyswarm`. Build the repository archive below for the current `@anyswarm/core` API.
+Import the SDK from `@anyswarm/core`. For existing projects, see the [SDK migration steps](latest.md#v050).
 
 For project-local setup and a runnable example, follow the [first SDK Harness tutorial](first-harness.md).
 
@@ -73,7 +73,7 @@ The candidate can share its package version with the release. Record the source 
 
 ### Update a managed CLI
 
-`anyswarm update` resolves the latest stable release, checks its archive checksum and runs the staged CLI to verify its version before switching the active entry. A failed update leaves the prior CLI available. Global npm installs and releases that predate `update` can switch to managed installation with the official installer. See [upgrading from v0.4.0](latest.md#upgrade-from-v040-to-the-managed-installer) for the CLI and custom OpenSandbox endpoint steps. For other install scopes, the CLI reports the original package path and the applicable command. The command updates CLI software only. Projects keep their own SDK and lockfile, and setup or the consuming SDK prepares new execution materials as needed.
+`anyswarm update` resolves the latest stable release, checks its archive checksum and runs the staged CLI to verify its version before switching the active entry. A failed update leaves the prior CLI available. For the first upgrade from v0.4.1, rerun the [official installer with your existing prefix](latest.md#v050). Global npm installs and releases that predate `update` can also switch to managed installation with the official installer. See [upgrading from v0.4.0](latest.md#upgrade-from-v040-to-the-managed-installer) for the CLI and custom OpenSandbox endpoint steps. For other install scopes, the CLI reports the original package path and the applicable command. The command updates CLI software only. Projects keep their own SDK and lockfile, and setup or the consuming SDK prepares new execution materials as needed.
 
 ## 2. Prepare OpenSandbox and the Worker
 

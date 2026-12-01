@@ -5,11 +5,17 @@ section: 参考手册
 order: 15
 ---
 
-本页汇总 **`@anyswarm/core`（当前源码）** 的公开运行时导出、方法契约与错误恢复规则。概念与实践请先阅读 [Runtime 与 Agent](../runtime.md) 和 [Service 与权限](../services.md)；完整 TypeScript 声明见 [类型定义与源码映射](./types.md)；宿主机与容器命令行参数见 [CLI 参考](./cli.md)。
+本页汇总 **`@anyswarm/core`** 的公开运行时导出、方法契约与错误恢复规则。概念与实践请先阅读 [Runtime 与 Agent](../runtime.md) 和 [Service 与权限](../services.md)；完整 TypeScript 声明见 [类型定义与源码映射](./types.md)；宿主机与容器命令行参数见 [CLI 参考](./cli.md)。
 
 ## 安装 SDK
 
-在 Node.js 22.19+ 项目中安装经校验的[源码构建归档](../quickstart.md#从源码构建并安装main)，即可使用当前的 `@anyswarm/core` API。已发布的 `@anyswarm/anyswarm@0.4.1` 和包名迁移方式请见[发布与 main 更新](../latest.md)。
+项目需要 Node.js 22.19 或更新版本。
+
+```bash
+npm install @anyswarm/core
+```
+
+要安装经校验的[源码构建归档](../quickstart.md#从源码构建并安装main)，使用下面的命令。已有 SDK 项目的迁移步骤见[版本页](../latest.md#v050)。
 
 ```bash
 npm install --ignore-scripts /path/to/verified-anyswarm.tgz

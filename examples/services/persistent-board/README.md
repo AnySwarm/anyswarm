@@ -4,13 +4,13 @@ Two Agents share a SQLite Board. A replacement Agent reads the committed finding
 
 `business.ts` is an independent SQLite library with publish/list operations. `interface.ts` describes the public operations. `index.ts` binds authenticated callers and supplies lifecycle and observation hooks. `python/board.py` implements the same business operations in Python. `python/server.py` exposes ordinary GET/POST `/entries` REST routes using Python's standard library.
 
-## Run from an installed candidate
+## Run from the installed SDK
 
-Use Node 24 or later. The HTTP variant also needs Python 3. In an empty directory outside the checkout, set `ANYSWARM_SDK_ARCHIVE` to the absolute path of the SDK archive produced by `npm pack`.
+Use Node 24 or later. The HTTP variant also needs Python 3. Run these commands in an empty directory. To use a source build, set `ANYSWARM_SDK_ARCHIVE` to the absolute path of its verified archive.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
 npm install --save-dev typescript @types/node
 cp -R node_modules/@anyswarm/core/examples/services/persistent-board demo
 cd demo

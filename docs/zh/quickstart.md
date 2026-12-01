@@ -48,10 +48,10 @@ curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
 在你的 Node.js 项目目录运行以下命令。
 
 ```bash
-npm install @anyswarm/anyswarm@0.4.1
+npm install @anyswarm/core
 ```
 
-此命令安装已发布的 SDK，导入路径为 `@anyswarm/anyswarm`。要使用当前的 `@anyswarm/core` API，请按下文构建源码归档。
+SDK 的导入路径为 `@anyswarm/core`。已有项目请参照 [SDK 迁移步骤](latest.md#v050)。
 
 项目级环境配置和可运行示例见[第一个 SDK Harness 教程](first-harness.md)。
 
@@ -73,7 +73,7 @@ anyswarm --version
 
 ### 更新托管 CLI
 
-`anyswarm update` 定位最新稳定发行版，校验发行包并运行待切换的 CLI 核对版本，再切换实际入口。失败时原 CLI 仍可用。全局 npm 安装和没有 `update` 的旧版本可通过官方安装器切换到托管安装。CLI 和自定义 OpenSandbox 地址的操作见[从 v0.4.0 升级](latest.md#从-v040-升级到托管安装)。CLI 更新与执行环境准备独立，项目保留自身的 SDK 版本和锁文件。需要新 Worker 时由 setup 或实际运行的 SDK 准备。其他安装范围会显示实际路径和适用的更新命令。
+`anyswarm update` 定位最新稳定发行版，校验发行包并运行待切换的 CLI 核对版本，再切换实际入口。失败时原 CLI 仍可用。从 v0.4.1 首次升级时，需[使用原前缀重新运行官方安装器](latest.md#v050)。全局 npm 安装和没有 `update` 的旧版本也可通过官方安装器切换到托管安装。CLI 和自定义 OpenSandbox 地址的操作见[从 v0.4.0 升级](latest.md#从-v040-升级到托管安装)。CLI 更新与执行环境准备独立，项目保留自身的 SDK 版本和锁文件。需要新 Worker 时由 setup 或实际运行的 SDK 准备。其他安装范围会显示实际路径和适用的更新命令。
 
 ## 2. 准备 OpenSandbox 与 Worker
 
