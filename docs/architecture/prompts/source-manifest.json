@@ -6,16 +6,20 @@
       "sha256": "726c9242d9662c63c0c66d64327744326f04051dc4259540dd8944393d036304"
     },
     {
+      "path": "examples/services/persistent-board/run.ts",
+      "sha256": "b3f6994a5073aa68b1f5b2903d5ad1677910a65ea410eb6636e571d0b228a055"
+    },
+    {
       "path": "examples/first-harness/harness.ts",
-      "sha256": "0dc7f78394d2955a38bc3ffdf0da53c8af34f0faca5b82549b690e25fa34c6d6"
+      "sha256": "3c74f9f2d4ec714c19d9152be840e91c469b57297091756cbedf0a6e0117f1de"
     },
     {
       "path": "examples/first-harness/handoff.ts",
-      "sha256": "76a7edea83bab137a5dd6c6c13e41c3aad40a844739872d2ea9402a9f73bf897"
+      "sha256": "1717f901cce9c3a0d170f9936cf0806a549398575bef1ac39b3ac74a62c03b34"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
-      "sha256": "42b0db2befc3fbd4e2588c826dbde0d86463fd125770cc49f4896d8642ec8fe2"
+      "sha256": "ee3f5095a820487c593c005fb26f2be312b35a01217e6038a3f6010285636963"
     },
     {
       "path": "examples/parallel-swarm/board-service.ts",
@@ -31,7 +35,7 @@
     },
     {
       "path": "src/cli/swarm-cli.ts",
-      "sha256": "141cdb1fd10f6742d3f1c4c6a445b6c7a8c38b9770d5a7c55f8ea3a794490ac7"
+      "sha256": "baf12752d234e7082941c834eacb6056c62d20472ba3e6e8ea83030119898288"
     },
     {
       "path": "examples/taskpool/cli.ts",
@@ -39,31 +43,39 @@
     },
     {
       "path": "src/core/index.ts",
-      "sha256": "cafafef617b3492187197785f3bff0167edad5190205dc210e8b93be22dcf596"
+      "sha256": "6b89c9169800eb630e49dd6363343a1740e755793c9842c5dfa45ca5a19c72a7"
     },
     {
       "path": "src/core/bridge.ts",
-      "sha256": "d39bdabb53e9720b9bf56b0766cb18958f1d14fdb2c6d922fccc171c4750a518"
+      "sha256": "92758a810f6e237f5824e5a7eecb277f6d92ad3023d38a5b42c870ca4ea50109"
     },
     {
       "path": "src/core/startup-prompt.ts",
-      "sha256": "18f95124c406ea68c0a71fe28de9a450aade0878d364b4dfab30897d9851bddb"
+      "sha256": "356212268ef192c3ff22219718455fc9d6cec7792945fdf86c769f7936438657"
     },
     {
       "path": "src/core/sandbox/opensandbox-backend.ts",
-      "sha256": "76f5f0eebc640a16604c1afebe9f2b9f7385cf5ed4c316b277eaa58311b5372c"
+      "sha256": "00680a8f0c93725c9a75301900bc9f8769bee03144f90126d75eca55dae88480"
     },
     {
       "path": "scripts/opensandbox-agent-worker.ts",
-      "sha256": "049c7b980be3e56abaac3a3ebe920e54a2a4d204b5a72e1e7cf8d00628621b6a"
+      "sha256": "80e00ff7799844a11a7d43264e3c0c014330405a1750eeb5f7c088a5b9701bc0"
     },
     {
       "path": "scripts/codex-app-server-driver.ts",
       "sha256": "c2a111c8dd845ef6057086f3bc6a091a2bc27d72e7aebbe6b550035856ba198f"
     },
     {
+      "path": "scripts/pi-session-bridge.ts",
+      "sha256": "031dae2b4eaa56b08970bac9749d13cb7219c4541de82b88efe89d5128ff6fbd"
+    },
+    {
+      "path": "scripts/pi-service-tools.ts",
+      "sha256": "585aa2010c6d3213b4ca12da2b9e5154570f3d8fe6b03119b591470a0b983cfd"
+    },
+    {
       "path": "scripts/local-setup-smoke.ts",
-      "sha256": "b63b439704af86e74ad4e54da6838d2835513719833866962ae94d0308b9bd79"
+      "sha256": "23beef2614417ad129ec1e0cadaa5cacfb2409a5aafd52c52f76a25b787dabd4"
     },
     {
       "path": "scripts/local-setup-upstream.ts",
@@ -71,7 +83,7 @@
     },
     {
       "path": "examples/messages/handoff.ts",
-      "sha256": "c801f084804372b6cd129836ddec199916992c1224dabfbdd10a1b85e29e7d5b"
+      "sha256": "5385552e83d2d55e6c5857a342e0dea845c5cc5f753762f40c43b06520841a72"
     },
     {
       "path": "examples/notes/main.ts",
@@ -79,11 +91,11 @@
     },
     {
       "path": "examples/notes/notes.ts",
-      "sha256": "33ae098beb6fdacd77f8c76755be294908f82c89a28e125623fdfdea6ddc13e2"
+      "sha256": "7ba53a908512e3eb7d7293a0288ac77cb3d47c50767f40800ff9f885a4cb8bd1"
     },
     {
       "path": "examples/notes/project.ts",
-      "sha256": "b1aaefcfa5009ea0e58f4abaff2f4ac4db6b9bcfa2c9453bb13d488f73f9aeac"
+      "sha256": "0e0df820c1615944c439409dc2df8ace4174da9bd619dbb6598ca99d0b08eebb"
     },
     {
       "path": "examples/taskpool/project.ts",
@@ -99,11 +111,11 @@
     },
     {
       "path": "examples/substrate/harness/index.ts",
-      "sha256": "97c222ecc226b9cbdfda8cb073caa50535465bd65e2f30584621282236b8f549"
+      "sha256": "4e1c8ae9e0cf8a4e428d42372b7dd5bba113421a347b8138b0bbcecfae59deac"
     },
     {
       "path": "examples/substrate/services/substrate.ts",
-      "sha256": "24858788630d4e457a61a091823f6acad484e09b58947051d4d922fcfe7f6304"
+      "sha256": "11053356ac09e8131d51470a1df8258befafbd4d3e7c7295fe03fe34640642a5"
     },
     {
       "path": "examples/taskpool/harness/controller.ts",
@@ -111,23 +123,23 @@
     },
     {
       "path": "examples/taskpool/harness/harness.ts",
-      "sha256": "dfb91d82d0467848aff661472203ac75536a38f31c916c6d1745b420a091ec84"
+      "sha256": "9e548413baae242583f3050e10d539cf66f9d1f997b672520de1041941b87e05"
     },
     {
       "path": "benchmarks/fate/fate-run.ts",
-      "sha256": "402f275490a6a16acbbbfc6ff6660045912b827321e9cea83099be5cdf601443"
+      "sha256": "7d9d0812a169c0fa7eea2e46b8dfb1229a3e59f23cc2e86512d07603315b22ec"
     },
     {
       "path": "benchmarks/fate/fate-service.ts",
-      "sha256": "0205cf00379089d8b6e2d608558546de3538394f65fc2c217af5352af176c122"
+      "sha256": "368ce15ab574b0df676b652c24358a7ace4160e0b134142b3ef1921d14a8b5f4"
     },
     {
       "path": "benchmarks/fate/paper-substrate.ts",
-      "sha256": "224f63cd514f4142c5ebba554cf47210f5e97eb809a2e1ac83847fa73b916f28"
+      "sha256": "ded1a865e68d99100a6d2382fcd3bc01fc7528a3038da545584e817816062977"
     },
     {
       "path": "benchmarks/putnambench-taskpool/run.ts",
-      "sha256": "c24e19d0ed8ab0be7ec8b6aac9da1266414467f8f3196e2c5517c5aabcc7ffc5"
+      "sha256": "38cf7e562897aced4cfc34cec623322204d8096b463e8bb2854254e7f55b546b"
     },
     {
       "path": "benchmarks/programbench-pastel/subagents-example.ts",
@@ -135,7 +147,7 @@
     },
     {
       "path": "examples/subagents/business.ts",
-      "sha256": "97356ec1dd1f59d67b15b40d0ef77dc84172e155e14b06cf693a3bb47505eaf1"
+      "sha256": "8f6b56fa85cd229646ab6c42b72de9d42e705228b0a38d7ff98e3dcca0d26f4c"
     },
     {
       "path": "examples/subagents/harness/controller.ts",
@@ -151,7 +163,7 @@
     },
     {
       "path": "test-support/subagents/communication-fixture.ts",
-      "sha256": "3b9cece32a2fc4ff0038e55814c09d28fba69035f0e323ceac2f433ec1780bef"
+      "sha256": "869f1d24418f941649dd0f0294f719f4101654d1f1d07c93e754fed5e3963445"
     },
     {
       "path": "test-support/subagents/communication-fixture-controller.ts",
@@ -163,7 +175,7 @@
     },
     {
       "path": "examples/peermesh/harness/index.ts",
-      "sha256": "066849cf16215c1deec6eaeae5a3d0a8fde18d7b8d67b6470387f70919e1fb81"
+      "sha256": "b36dacd05f3e1732116b117df915c1248b7950a30140749a0a0d52763058567f"
     },
     {
       "path": "examples/peermesh/harness/router.ts",
@@ -191,7 +203,7 @@
     },
     {
       "path": "examples/lead-worker/harness/index.ts",
-      "sha256": "e8d4fb4861aa726d2e39b4a46e4a5b7d6b1fe3fd01a57074cf8f3744f4d2e8bb"
+      "sha256": "d609004e46958e663edadc510e3564fca112e23e986de8fb99773ca1176ec41c"
     },
     {
       "path": "examples/lead-worker/harness/dynamic-scheduler.ts",
@@ -199,7 +211,7 @@
     },
     {
       "path": "examples/lead-worker/harness/dynamic.ts",
-      "sha256": "6b302230a69d014f9214e9920b8b837fa28a45de877c00a0a1b4ba3280ecd7fb"
+      "sha256": "72bbea5a806301fba650def059d1ed65889d308800cdabe39209d6640d6caa80"
     },
     {
       "path": "benchmarks/lead-worker-orders/dynamic-orders.ts",
@@ -264,6 +276,12 @@
   ],
   "extracted_spans": [
     {
+      "path": "scripts/pi-service-tools.ts",
+      "anchor": "notice: `",
+      "line": 59,
+      "sha256": "a0ad713b7c2459d905f9bcd3dfe6b37ef582a5191cb68da52020401d068d16ea"
+    },
+    {
       "path": "examples/notes/main.ts",
       "anchor": "const key = '",
       "line": 7,
@@ -296,37 +314,37 @@
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "const writerPrompt = ",
-      "line": 11,
+      "line": 12,
       "sha256": "80582434592fe2938ac659fbd9e4ed077920d775c6dd2be743e0d5e87c88d1a4"
     },
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "const readerPrompt = ",
-      "line": 12,
+      "line": 13,
       "sha256": "51a136d54713243403eec6e7c7471ec9e9629e5f1e466b6cb12910560662e1e8"
     },
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "`Publish",
-      "line": 122,
+      "line": 123,
       "sha256": "8a7fe8d7d3f66f1d87f7433cb71cf6ebf4abc286d73f539b107ae2c908d2ed9c"
     },
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "`Receive",
-      "line": 130,
+      "line": 131,
       "sha256": "cde44c4b0ea9925676271d20960d61c567ddc218c147cdded5ecd9ab24c18291"
     },
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "`Inspect",
-      "line": 121,
+      "line": 122,
       "sha256": "e42a8b191a851a669fba935c512ac3564dfee3c59ff5b24a921b82c8b9280c4d"
     },
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "`Check",
-      "line": 129,
+      "line": 130,
       "sha256": "67f49aa87701b2da1a9fb0cacd2f31841cf82f8ef53471fd6c57cd37ea80ce9e"
     },
     {
@@ -380,25 +398,25 @@
     {
       "path": "examples/substrate/services/substrate.ts",
       "anchor": "purpose: '",
-      "line": 91,
+      "line": 92,
       "sha256": "0a5954f75ed9fac077a64924acfeeb5b9d0871937b25133d43f17756ab349700"
     },
     {
       "path": "examples/substrate/services/substrate.ts",
       "anchor": "capability('publish', '",
-      "line": 93,
+      "line": 94,
       "sha256": "6467664b40aa318b9471d337f8aff53a5ae1306c1371c6c623bfe4eb3559b5a8"
     },
     {
       "path": "examples/substrate/services/substrate.ts",
       "anchor": "capability('visit', '",
-      "line": 94,
+      "line": 95,
       "sha256": "2ba12cb0a0ff3527b9894ca1582cb29e63d19a6f5e65441a21161867a5adadc8"
     },
     {
       "path": "examples/substrate/services/substrate.ts",
       "anchor": "capability('search', '",
-      "line": 95,
+      "line": 96,
       "sha256": "fbf343059b480fcf7250e0cfe40d58971d1f9151239e1416fa224c4f05973d5d"
     },
     {
@@ -601,8 +619,8 @@
     },
     {
       "path": "examples/lead-worker/harness/dynamic.ts",
-      "anchor": "                model, image, writable: true, prompt:",
-      "line": 249,
+      "anchor": "                model, image, writable: true, serviceToolMode: 'cli', addedSystemPrompt:",
+      "line": 250,
       "sha256": "1554c54d99e2089de7dbf2fd4c4ffdee1f0310288d36a608b7685b1f8d294f83"
     },
     {
@@ -632,7 +650,7 @@
     {
       "path": "examples/taskpool/harness/harness.ts",
       "anchor": "export const TASKPOOL_WITHOUT_WORKSPACE_SAVE_PROMPT = '",
-      "line": 10,
+      "line": 11,
       "sha256": "598459c8887bdd36cec17afedecb8d7dff907b55cc2ca51ffb23c9efcb6fddb7"
     },
     {
@@ -643,13 +661,13 @@
     },
     {
       "path": "examples/first-harness/harness.ts",
-      "anchor": "prompt: '",
+      "anchor": "addedSystemPrompt: '",
       "line": 26,
       "sha256": "13a34f145feb381c6fd3f6f08be0a4fbacdd0c5f91a50f94e9561d88d5c878f6"
     },
     {
       "path": "examples/first-harness/harness.ts",
-      "anchor": "prompt: '",
+      "anchor": "addedSystemPrompt: '",
       "line": 30,
       "sha256": "3a0542d4cd34195627be5c8452929e2c379ceaba4be7bb1b689bb7c3d9d508ed"
     },
@@ -663,48 +681,48 @@
       "path": "examples/first-harness/harness.ts",
       "anchor": "runInput(runtime, writer.id, `",
       "line": 73,
-      "sha256": "3bdfc8f4fbf64d1e68042f5695ccf3dd7faf20a3c663086b357e9d0d1b042d22"
+      "sha256": "35164d4ba8c2ae6c773e9008eee6fb1ab3c1ad7df93714b595df8f477756746c"
     },
     {
       "path": "examples/first-harness/handoff.ts",
-      "anchor": "purpose: '",
-      "line": 17,
-      "sha256": "2bff6838dc9f09a1d9a7152064d1496ab46e779dd0fc48a615b57760eadeba15"
+      "anchor": "description: '",
+      "line": 11,
+      "sha256": "8e0e92e8d6a4ff95f96f52a08f96243283f39b7c2401dc3434e82952eadff8d2"
     },
     {
       "path": "examples/first-harness/handoff.ts",
-      "anchor": "operation: 'publish', description: '",
-      "line": 21,
+      "anchor": "publish: { description: '",
+      "line": 13,
       "sha256": "ee04a6bec5ef6ff1acefd770b8a678ebdd96b1a60d0fdcaa5bb580abd0bd8111"
     },
     {
       "path": "examples/first-harness/handoff.ts",
-      "anchor": "operation: 'take', description: '",
-      "line": 27,
+      "anchor": "take: { description: '",
+      "line": 15,
       "sha256": "d4703e6ec519564fff22bbff350b91de739e495ac74a9b73fd945eb8f51250e2"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
       "anchor": "const researcherPrompt = '",
-      "line": 11,
+      "line": 12,
       "sha256": "28c5c1fe98518e01f78d6c31ddd71da1eaac9a4ac6ef52b376695b1d3238e870"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
       "anchor": "const synthesizerPrompt = '",
-      "line": 12,
+      "line": 13,
       "sha256": "f77121f6b888808184bb7d32004d3c524229552db39a1d3f605d686ef93c53aa"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
       "anchor": "const reviewInput = '",
-      "line": 13,
+      "line": 14,
       "sha256": "c512ebd0bb62d7f869ebf66fa536b627ecbf5c6249079c1cb62465a4edaf4c05"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
       "anchor": "const synthesisInput = '",
-      "line": 14,
+      "line": 15,
       "sha256": "e865a2ac842028bc239a69905c248349e0f7eef4000c69ad4e18b666cfd9d1e6"
     },
     {
@@ -724,6 +742,30 @@
       "anchor": "description: '",
       "line": 54,
       "sha256": "c761c3e2a734d9722c292d404513cea142d77c6e94ac9ddfccb78d6a3488d59a"
+    },
+    {
+      "path": "examples/services/persistent-board/run.ts",
+      "anchor": "addedSystemPrompt: '",
+      "line": 26,
+      "sha256": "38b7e12afc191580241cba717f44e727786c794ffe1e42e4e4b8f0bfb177cc9f"
+    },
+    {
+      "path": "examples/services/persistent-board/run.ts",
+      "anchor": "[publisher.id, 'publish', '",
+      "line": 35,
+      "sha256": "dda09e44e75463b965642da783563bb85765134ae50f33e26f67b61adc6aaa91"
+    },
+    {
+      "path": "examples/services/persistent-board/run.ts",
+      "anchor": "[reader.id, 'read', '",
+      "line": 36,
+      "sha256": "257a0f622e4c604ed5e36f669179a24bd4bf126923f18ca4a68428ac02642492"
+    },
+    {
+      "path": "examples/services/persistent-board/run.ts",
+      "anchor": "runInput(runtime, replacement.id, '",
+      "line": 43,
+      "sha256": "83c8596ace6c49a32307812cc221fb151afa35fc0a20122533f7029b6eb57fe3"
     }
   ],
   "prompt_send_sites": [
@@ -764,18 +806,28 @@
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
-      "line": 55,
+      "line": 56,
       "expression": "runInput(runtime, peer.id, context.input.prompt, { ...turn, requestId: `research-${index + 1}` })));"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
-      "line": 59,
+      "line": 60,
       "expression": "runInput(runtime, peer.id, reviewInput, { ...turn, requestId: `review-${index + 1}` })));"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
-      "line": 64,
+      "line": 65,
       "expression": "await runInput(runtime, synth.id, synthesisInput, { ...turn, requestId: 'synthesize' });"
+    },
+    {
+      "path": "examples/services/persistent-board/run.ts",
+      "line": 38,
+      "expression": "const result = await runInput(runtime, agentId, input, { requestId, timeoutMs: 90000 });"
+    },
+    {
+      "path": "examples/services/persistent-board/run.ts",
+      "line": 43,
+      "expression": "const result = await runInput(runtime, replacement.id, 'Read the Board. Report the durable finding left before you were created.',"
     }
   ],
   "fixed_instruction_fields": [
@@ -861,7 +913,7 @@
   "generated_bodies": [
     {
       "path": "docs/architecture/prompts/02-task-loop-and-tools.md",
-      "sha256": "57653db9853b75deaaf3a33b7701cfef8ac59ba0d17ed25fd4edf0088a884ed2"
+      "sha256": "56a99a158ed2bbdda3ad5eacdca6745e587f0aae889b9295ff415ff1ea966732"
     },
     {
       "path": "docs/architecture/prompts/03-runtime-turns.md",
@@ -873,7 +925,7 @@
     },
     {
       "path": "docs/architecture/prompts/06-tool-return-guidance.md",
-      "sha256": "842bf2583a01856ddd46505e332b5ee921d0e3177cb8afb9cef61bfcc39ad3e4"
+      "sha256": "8303f92f56e4a0296310e369c505fe94d0e0c7148593d2348f02ed078e4a747c"
     },
     {
       "path": "docs/architecture/prompts/10-local-setup-probe.md",
@@ -893,11 +945,11 @@
     },
     {
       "path": "docs/architecture/prompts/01-core-startup.md",
-      "sha256": "89fb2427d0eb979c9f10bcb8ca25f5578e26de528cf509f3bf669016f350f6dc"
+      "sha256": "5404084af310fa5b6dee18319f779ff7d9077d8091fe35726ccf5ac4a20f8174"
     },
     {
       "path": "docs/architecture/prompts/09-substrate-harness.md",
-      "sha256": "baff28419cb6d551c3f24055dcafe7b98436bd0584ff41276fe4283e7de32d10"
+      "sha256": "1e3c943f9fb11cbdca1764d233056b80ae113b2664bd56a467699e54095d9ac0"
     },
     {
       "path": "docs/architecture/prompts/08-peermesh-harness.md",
@@ -909,15 +961,19 @@
     },
     {
       "path": "docs/architecture/prompts/08-taskpool-harness.md",
-      "sha256": "0d8b44a8055fc3954a909166810f482dd9181b660d6c3e2d401db12a79751ccd"
+      "sha256": "5e21d73b49588d606d544a1426fe7977bfda2bb7fbfd5d8c922e6359f0df532f"
     },
     {
       "path": "docs/architecture/prompts/11-first-sdk-harness.md",
-      "sha256": "b28e427d4b3fa7dc24515333ff2f4cf387877857620453034e0d998c243d51e5"
+      "sha256": "b755eb14b7e0e705a9c8aea80e51f05715e934131f12d8924e9265270af3f828"
     },
     {
       "path": "docs/architecture/prompts/16-parallel-swarm.md",
       "sha256": "5b4acd4c52161c6a0f15e17c0ac490e1e686cff3a1c688832e113deb9d5b2193"
+    },
+    {
+      "path": "docs/architecture/prompts/17-persistent-board.md",
+      "sha256": "44d0385a38d6da2d6e64eb7d9471358a2b4b661b94e4d5f304fecddcc5bfa357"
     }
   ]
 }

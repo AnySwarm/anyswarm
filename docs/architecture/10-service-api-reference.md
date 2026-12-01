@@ -40,19 +40,23 @@ This section is generated from executable exports and checked against the source
 | [test-support/taskpool-legacy/services-bridge.ts](../../test-support/taskpool-legacy/services-bridge.ts) | `7bb38b8ef1d8930a89accbf2cdd72695c4c27f5754ab3b85ee43d3f44ada5ebd` |
 | [examples/services/mathlib-search/service.json](../../examples/services/mathlib-search/service.json) | `caecf2c6344e0f2777b7135a3c6a7fccb3f93d618d11430480b800551038bfae` |
 | [src/errors.ts](../../src/errors.ts) | `c2b15623faa55162f9e0474b9810d1c5f1eea6255520cd423b0dad155511dc65` |
-| [src/core/index.ts](../../src/core/index.ts) | `cafafef617b3492187197785f3bff0167edad5190205dc210e8b93be22dcf596` |
-| [src/core/types.ts](../../src/core/types.ts) | `f2a4d421ca7ef2a98e6ce0fa99a4a5587b9ed36cde787f35ca9790bfaa0f26e0` |
-| [src/core/services.ts](../../src/core/services.ts) | `e500ab6a13a880e71e93d315b757b5235f0c958e40d9fa72ad63fea5e1cca29f` |
-| [src/core/service-types.ts](../../src/core/service-types.ts) | `e602451c72d58182266255ac9b0e856541f23b7221a931b7beaaffe486909e37` |
-| [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `76f5f0eebc640a16604c1afebe9f2b9f7385cf5ed4c316b277eaa58311b5372c` |
-| [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | `bc30bd923a997b294c723f334758444612a2328c4352004eb7e89764b40d81af` |
+| [src/core/index.ts](../../src/core/index.ts) | `6b89c9169800eb630e49dd6363343a1740e755793c9842c5dfa45ca5a19c72a7` |
+| [src/core/types.ts](../../src/core/types.ts) | `5c62809c43a06fbd6ed707a5422a40e77e8536983c29bb5b1d1f511da713abdb` |
+| [src/core/services.ts](../../src/core/services.ts) | `5ec8298ee9ed38be3fe332b9d1772652bd3b87491e28bcc6b7e6a7f94bb0ff53` |
+| [src/core/service-types.ts](../../src/core/service-types.ts) | `69356de7b7739acdbf942104d6c62070c8d3fd28dfa018b2630e0147ca251d24` |
+| [src/core/service-lifecycle-types.ts](../../src/core/service-lifecycle-types.ts) | `36c0bc99d88333b5b6955a85467092848a50952c042ff3beea86899342453b5a` |
+| [src/core/service-observation-types.ts](../../src/core/service-observation-types.ts) | `a4e7e149f42bf61792f2bb4dc595b4f3fc2c964d2885dec4ea377920a45dd654` |
+| [src/core/service-process.ts](../../src/core/service-process.ts) | `565012be6f1f2a2515cac7108e18b962c1cf3e31354ea93476caa2fcaf011e29` |
+| [src/core/mcp-service.ts](../../src/core/mcp-service.ts) | `b6280b5730ecb54b7cc9eac5adeaa3ea2ec3ac5f069cab895d6d0e19db5011e6` |
+| [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `00680a8f0c93725c9a75301900bc9f8769bee03144f90126d75eca55dae88480` |
+| [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | `21e08e5a1bbd766bf3ee467c2a4d79aeea1e93768b3bcc41d05935e11ac06260` |
 | [src/core/backend-config.ts](../../src/core/backend-config.ts) | `be1c5c7db4876f5632f6f855af3e16e8f59c46a5a76b3f27a934508e15cbdf47` |
 | [src/core/sandbox/opensandbox-provider.ts](../../src/core/sandbox/opensandbox-provider.ts) | `eb98901a846c1ce294621d7a173cec46787ba4bf18b4edc65afc5c867e968c37` |
 | [src/core/sandbox/sandbox-connection.ts](../../src/core/sandbox/sandbox-connection.ts) | `7c6ce874b1a6effc978bf8e9726a86c89019d05a90120635abfdd261e7f8632d` |
 
-### Exact built-in command operation surface
+### TaskPool command operation surface
 
-Agents use native Bash to invoke typed swarm commands. Registry declarations below describe authorized domain operations; no additional Pi tool registration is installed. Optional Services extend the Registry.
+TaskPool Profiles invoke these domain operations with the protected swarm CLI. This inventory describes TaskPool declarations. Core automatically registers the separate agent Service; it requires explicit grants and participates in the Profile tool modes. See [Default Services](../en/services.md#default-services-and-agent-control).
 
 | Capability identity | Service | Operation |
 |---|---|---|
@@ -3119,15 +3123,21 @@ export { createCodexExecutor, createExecutorAdapter, createPiExecutor, getExecut
 export { EXECUTOR_ADAPTER_PROTOCOL } from './executor-adapter.js';
 export type { BuiltinExecutorSelection, ExecutorAdapter, ExecutorSelection } from './executor-adapter.js';
 export { DEFAULT_WORKER_IMAGE, workerImageFor } from './worker-image.js';
-export { ServiceRegistry, createInProcessAdapter, createHttpJsonAdapter } from './services.js';
+export { ServiceRegistry, serviceFromManifest, inProcessService, httpService, createInProcessAdapter, createHttpJsonAdapter, createServiceReplyAdapter } from './services.js';
+export { mcpService } from './mcp-service.js';
+export type { McpServiceOptions, McpHttpServiceOptions, McpStdioServiceOptions } from './mcp-service.js';
+export type { ServiceStateMetadata, ServiceStatePresentation } from './service-observation-types.js';
+export { managedProcessLifecycle } from './service-process.js';
+export type { ManagedProcessOptions } from './service-process.js';
+export type { ServiceLifecycle, ServiceLifecycleContext, ServiceStorage, ServiceResources } from './service-lifecycle-types.js';
 export type { ExecutorCapabilities, ExecutorKind, ModelConfig, RuntimeConnectionOptions, Sandbox, SandboxConfig, SandboxProviderConfig, SteeringMode } from './backend-config.js';
 export type { ModelCapabilities, ModelProtocol, ModelStreamTerminal, ModelThinkingLevel, ModelThinkingLevelMap, ModelTransport } from './model/model-transport.js';
 export type { FileBudget, FilePolicy } from './file-policy.js';
 export type { OperationLimits } from './operation-queue.js';
 export type { SandboxPreparation, SandboxProvider } from './sandbox/opensandbox-provider.js';
 export type { SandboxManager } from './sandbox/opensandbox-backend.js';
-export type { HttpJsonAdapterOptions, ServiceRegistration } from './services.js';
-export type { JsonValue, ServiceAdapter, ServiceCaller, ServiceCapability, ServiceManifest, ServiceRequest } from './service-types.js';
+export type { HttpJsonAdapterOptions, HttpServiceOptions, HttpServiceRequest, ServiceHandler, ServiceRegistration } from './services.js';
+export type { JsonValue, ServiceAdapter, ServiceCaller, ServiceCapability, ServiceManifest, ServiceRequest, ServiceInterface, ServiceOperation, ServiceDefinition, ServiceRegistrationOptions, ServiceReply, ServiceCallMetadata, ServiceContent, ServicePublicError, ServiceProvider, ServiceToolMode } from './service-types.js';
 export type { AgentAccess, AgentAccessGrant, AgentAccessMutation, AgentAccessPolicy, AgentAccessRequest, AgentInfo, AgentInitialInputResult, AgentListFilter, AgentSpawnReceipt, AgentStatus, CloseOptions, CloseReceipt, CollectionSpec, CompleteFileDigest, CompleteFileSnapshot, CompleteFileSnapshotOptions, ConditionalInputReceipt, CreateRuntimeOptions, RecoverRuntimeOptions, ErrorInfo, ErrorDiagnostic, FileEntry, FileReplaceOptions, FileReplaceReceipt, FileSnapshot, FileSnapshotOptions, FileTree, InputMode, InputReceipt, InterruptOptions, InterruptReceipt, PartialFileDigest, PartialFileSnapshot, PendingCleanup, Profile, ProfileDefinition, ProfileRegistration, ResourceError, Runtime, RuntimeEvent, RuntimeFiles, RuntimeManagementChange, RuntimeManagementSnapshot, RuntimeServiceDefinition, RuntimeServiceRegistration, RuntimeState, SendOptions, ServiceRetirement, SpawnOptions, StopOptions, StopReceipt, WorkspaceOptions, } from './types.js';
 export declare function createRuntime(options: CreateRuntimeOptions): Promise<Runtime>;
 export declare function recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime>;
@@ -3141,17 +3151,21 @@ import type { ModelConfig, RuntimeConnectionOptions, Sandbox, SteeringMode } fro
 import type { ExecutorSelection } from './executor-adapter.js';
 import type { FilePolicy } from './file-policy.js';
 import type { ServiceRegistration, ServiceRegistry } from './services.js';
-import type { ServiceManifest } from './service-types.js';
+import type { ServiceStorage, ServiceResources } from './service-lifecycle-types.js';
+import type { JsonValue, ServiceDefinition, ServiceToolMode, ServiceManifest } from './service-types.js';
 import type { AgentSessionConfig, ContextInput, ContextInputReceipt, ContextSendOptions, RuntimeHooks, RuntimeSession, SessionEvent } from './session-types.js';
 export {};
 export interface Profile {
     session?: AgentSessionConfig;
     /** Optional Harness instructions added to the standard startup prompt. */
-    prompt?: string;
+    addedSystemPrompt?: string;
+    /** Local backend tools. Omitted uses backend defaults, [] disables local tools. */
+    tools?: readonly string[];
+    serviceToolMode?: 'direct' | 'code' | 'cli';
     model: string;
     image: string;
     writable: boolean;
-    services: Readonly<Record<string, readonly string[]>>;
+    services?: Readonly<Record<string, readonly string[]>>;
     spawnProfiles?: readonly string[];
     allowContextFork?: boolean;
     env?: Readonly<Record<string, string>>;
@@ -3463,7 +3477,7 @@ export interface ProfileDefinition {
     readonly sequence: number;
     readonly profile: Profile;
 }
-export interface RuntimeServiceRegistration {
+export interface LegacyRuntimeServiceRegistration {
     readonly actorId?: string;
     readonly requestId: string;
     readonly registration: ServiceRegistration;
@@ -3471,6 +3485,13 @@ export interface RuntimeServiceRegistration {
     readonly implementationId: string;
     readonly ownership: 'run' | 'external';
 }
+export type RuntimeServiceRegistration = LegacyRuntimeServiceRegistration | {
+    readonly name: string;
+    readonly service: ServiceDefinition;
+    readonly toolMode?: ServiceToolMode;
+    readonly requestId: string;
+    readonly actorId?: string;
+};
 export interface ServiceRetirement {
     readonly actorId?: string;
     readonly serviceId: string;
@@ -3482,10 +3503,16 @@ export interface RuntimeServiceDefinition {
     readonly id: string;
     readonly manifest: ServiceManifest;
     readonly sequence: number;
-    readonly state: 'ready' | 'retiring' | 'retired';
+    readonly state: 'registered' | 'starting' | 'ready' | 'stopping' | 'stopped' | 'retiring' | 'retired' | 'blocked';
+    readonly instanceId?: string;
+    readonly resource?: JsonValue;
+    readonly storage?: ServiceStorage;
+    readonly resources?: ServiceResources;
+    readonly health?: JsonValue;
+    readonly observationError?: ErrorInfo;
     readonly deploymentRef?: string;
     readonly implementationId?: string;
-    readonly ownership?: RuntimeServiceRegistration['ownership'];
+    readonly ownership?: LegacyRuntimeServiceRegistration['ownership'] | 'managed' | 'attached';
     readonly error?: ErrorInfo;
 }
 export type AgentAccessRequest = {
@@ -3529,7 +3556,7 @@ export type RuntimeManagementChange = {
     readonly operation: 'profile.register';
     readonly definition: ProfileDefinition;
 } | {
-    readonly operation: 'service.register' | 'service.retire';
+    readonly operation: 'service.register' | 'service.retire' | 'service.start' | 'service.stop' | 'service.restart' | 'service.health';
     readonly definition: RuntimeServiceDefinition;
 } | {
     readonly operation: 'access.grant' | 'access.revoke';
@@ -3583,6 +3610,10 @@ export interface Runtime {
         register(input: RuntimeServiceRegistration): Promise<RuntimeServiceDefinition>;
         get(id: string): RuntimeServiceDefinition | null;
         list(): readonly RuntimeServiceDefinition[];
+        start(input: ServiceRetirement): Promise<RuntimeServiceDefinition>;
+        stop(input: ServiceRetirement): Promise<RuntimeServiceDefinition>;
+        restart(input: ServiceRetirement): Promise<RuntimeServiceDefinition>;
+        health(serviceId: string): Promise<JsonValue>;
         retire(input: ServiceRetirement): Promise<RuntimeServiceDefinition>;
     };
     readonly management: {
@@ -3600,11 +3631,17 @@ export interface RuntimeFiles {
 #### dist/src/core/services.d.ts
 
 ```ts
-import type { JsonValue, ServiceManifest, ServiceCaller, ServiceAdapter } from './service-types.js';
+import type { ServiceLifecycle } from './service-lifecycle-types.js';
+import type { JsonValue, ServiceManifest, ServiceCaller, ServiceRequest, ServiceAdapter, ServiceCallMetadata, ServiceDefinition, ServiceInterface, ServiceProvider, ServiceRegistrationOptions, ServiceReply, ServiceToolMode } from './service-types.js';
 export type * from './service-types.js';
 export interface ServiceRegistration {
     manifest: ServiceManifest;
     adapter: ServiceAdapter;
+    lifecycle?: ServiceLifecycle;
+    instanceId?: string;
+    toolMode?: ServiceToolMode;
+    provider?: ServiceProvider;
+    directoryPending?: boolean;
 }
 export interface AdapterMetadata {
     transport: 'http-json';
@@ -3612,6 +3649,7 @@ export interface AdapterMetadata {
 }
 export interface ServiceInvocation {
     operation: string;
+    attemptId?: string;
     input: unknown;
     envelope: {
         operation_id: string;
@@ -3634,6 +3672,8 @@ export interface ServiceInvocationRecord {
     operationId: string;
     state: string;
     outcome: string;
+    requestOutcome?: ServiceCallMetadata['requestOutcome'];
+    failureSource?: ServiceCallMetadata['failureSource'];
     error?: {
         code: string;
         retryable: boolean;
@@ -3644,16 +3684,51 @@ export declare function registerServicePrivateValues(registrations: ReadonlyMap<
 /** Internal non-credential effective adapter configuration for run evidence. */
 export declare function getAdapterMetadata(adapter: ServiceAdapter): Readonly<AdapterMetadata> | undefined;
 export declare function isJson(value: unknown, seen?: Set<object>, depth?: number): value is JsonValue;
+export declare function buildServiceRegistration(name: string, definition: ServiceDefinition, options?: ServiceRegistrationOptions): Readonly<ServiceRegistration>;
+export declare function replaceServiceInterface(registration: Readonly<ServiceRegistration>, definition: ServiceInterface): Readonly<ServiceRegistration>;
 export declare class ServiceRegistry {
     constructor();
-    registerService(registration: ServiceRegistration): void;
+    register(name: string, definition: ServiceDefinition, options?: ServiceRegistrationOptions): void;
+    /** @deprecated Migrate with register(name, definition), or adapt existing Service hosts explicitly. */
+    registerService(..._legacy: unknown[]): never;
 }
+/** Adapt an existing manifest-based integration while it retains the original provider contract. */
+export declare function serviceFromManifest(registration: ServiceRegistration): [string, ServiceDefinition];
 export declare function builtinAgentRegistration(manifest: ServiceManifest, adapter: ServiceAdapter): Readonly<ServiceRegistration>;
 export declare function createInProcessAdapter(implementation: ServiceAdapter): ServiceAdapter;
 export declare function snapshotServiceRegistration(registration: ServiceRegistration): Readonly<ServiceRegistration>;
 export declare function snapshotServiceRegistry(services: ServiceRegistry): Map<string, Readonly<ServiceRegistration>>;
-export declare function invokeService(registration: ServiceRegistration, { operation, input, envelope, caller, signal, recordService, assertAuthorized, trackCompletion }: ServiceInvocation, timeoutMs?: number): Promise<JsonValue>;
-/** Host-configured HTTP adapter. Its credential never enters Agent environments. */
+export declare class ServiceTransportError extends Error {
+    readonly code: string;
+    readonly details?: JsonValue;
+    constructor(code: string, message: string, details?: JsonValue);
+}
+export declare function invokeServiceReply(registration: ServiceRegistration, { operation, input, envelope, attemptId, caller, signal, recordService, assertAuthorized, trackCompletion, }: ServiceInvocation, timeoutMs?: number): Promise<ServiceReply>;
+/** Business result helper for the in-process compatibility paths. Bridge uses the full reply. */
+export declare function invokeService(registration: ServiceRegistration, invocation: ServiceInvocation, timeoutMs?: number): Promise<JsonValue>;
+export type ServiceHandler = (input: JsonValue, context: ServiceRequest) => JsonValue | Promise<JsonValue>;
+export declare function inProcessService(definition: ServiceInterface, handlers: Readonly<Record<string, ServiceHandler>>): ServiceDefinition;
+/** Bind an explicit provider-reply handler without inspecting arbitrary business values. */
+export declare function createServiceReplyAdapter(invokeReply: NonNullable<ServiceAdapter['invokeReply']>): ServiceAdapter;
+export declare function setAdapterPrivateValues(adapter: ServiceAdapter, values: readonly string[]): void;
+export interface HttpServiceRequest {
+    path: string;
+    method: string;
+    headers?: Readonly<Record<string, string>>;
+    body?: JsonValue;
+}
+export interface HttpServiceOptions {
+    url: string;
+    token?: string;
+    maxResponseBytes?: number;
+    operations: Readonly<Record<string, (input: JsonValue, context: ServiceRequest) => HttpServiceRequest>>;
+    mapResponse?(response: {
+        status: number;
+        body: JsonValue;
+    }, context: ServiceRequest): ServiceReply | Promise<ServiceReply>;
+}
+export declare function httpService(contract: ServiceInterface, options: HttpServiceOptions): ServiceDefinition;
+/** Adapter for existing TaskPool Service hosts using the v2 envelope. */
 export interface HttpJsonAdapterOptions {
     token?: string;
     timeoutMs?: number;
@@ -3665,8 +3740,67 @@ export declare function createHttpJsonAdapter({ token, timeoutMs, fetchImpl }?: 
 #### dist/src/core/service-types.d.ts
 
 ```ts
+import type { ServiceStateMetadata } from './service-observation-types.js';
+import type { ServiceLifecycle } from './service-lifecycle-types.js';
 export type JsonValue = null | boolean | number | string | JsonValue[] | {
     [key: string]: JsonValue;
+};
+export type ServiceToolMode = 'direct' | 'code' | 'cli';
+export interface ServiceOperation {
+    description: string;
+    inputSchema?: Record<string, unknown>;
+    outputSchema?: Record<string, unknown>;
+    sideEffect?: 'read' | 'write';
+    idempotent?: boolean;
+    timeoutMs?: number;
+    usage?: string;
+}
+export interface ServiceInterface {
+    description: string;
+    operations: Readonly<Record<string, ServiceOperation>>;
+}
+export type ServiceProvider = 'in-process' | 'http' | 'mcp' | 'cli';
+/** create allocates local adapter state only. Lifecycle hooks own resource acquisition. */
+export interface ServiceDefinition {
+    interface?: ServiceInterface;
+    provider: ServiceProvider;
+    endpoint?: ServiceManifest['endpoint'];
+    /** A provider which discovers its operations during Runtime preparation. */
+    discoversOperations?: boolean;
+    create(): {
+        adapter: ServiceAdapter;
+        lifecycle?: ServiceLifecycle;
+    };
+}
+export interface ServiceRegistrationOptions {
+    toolMode?: ServiceToolMode;
+}
+export type ServiceContent = {
+    type: string;
+    [field: string]: JsonValue;
+};
+export type ServicePublicError = {
+    code: string;
+    message: string;
+    details?: JsonValue;
+    retryable?: boolean;
+};
+export interface ServiceCallMetadata {
+    operationId: string;
+    attemptId: string;
+    requestOutcome: 'not_executed' | 'returned' | 'unknown';
+    failureSource?: 'service' | 'bridge' | 'transport';
+}
+export type ServiceReply<T = JsonValue> = ({
+    ok: true;
+    result: T;
+    content?: readonly ServiceContent[];
+} | {
+    ok: false;
+    error: ServicePublicError;
+    content?: readonly ServiceContent[];
+}) & {
+    meta?: ServiceCallMetadata;
 };
 export interface ServiceManifest {
     id: string;
@@ -3674,6 +3808,7 @@ export interface ServiceManifest {
     purpose: string;
     provider_version: string;
     contract_version: '2';
+    toolMode?: ServiceToolMode;
     endpoint: {
         transport: 'in-process';
     } | {
@@ -3723,6 +3858,8 @@ export interface ServiceRequest {
 }
 export interface ServiceAdapter {
     invoke(request: ServiceRequest): JsonValue | Promise<JsonValue>;
+    /** Explicit envelope variant for providers. The ordinary invoke method returns a business value. */
+    invokeReply?(request: ServiceRequest): ServiceReply | Promise<ServiceReply>;
     /** Host confirmation that an uncertain HTTP write cannot continue to change remote state. */
     confirmQuiescent?(options: {
         signal: AbortSignal;
@@ -3731,7 +3868,131 @@ export interface ServiceAdapter {
     exportState?(options: {
         signal: AbortSignal;
     }): JsonValue | Promise<JsonValue>;
+    /** Optional public capture facts and declarative display hints for that exact export. */
+    exportStateMetadata?(state: JsonValue): ServiceStateMetadata;
 }
+```
+
+#### dist/src/core/service-lifecycle-types.d.ts
+
+```ts
+import type { JsonValue, ServiceInterface, ServiceManifest } from './service-types.js';
+export interface ServiceStorage {
+    readonly id: string;
+    readonly path: string;
+    readonly format: string;
+}
+export interface ServiceResources {
+    readonly cpu?: number;
+    readonly memoryMb?: number;
+}
+export interface ServiceLifecycleContext {
+    readonly runtimeId: string;
+    readonly serviceId: string;
+    readonly runDirectory: string;
+    readonly state: string;
+    readonly signal: AbortSignal;
+    readonly resource?: JsonValue;
+    readonly storage?: ServiceStorage;
+    recordStorage(storage: ServiceStorage): void;
+    /** Save the resource identity immediately after allocation, before readiness. */
+    recordResource(resource: JsonValue): void;
+}
+/** Host-only hooks. stop disconnects attached connections and releases managed resources. */
+export interface ServiceLifecycle {
+    readonly ownership: 'managed' | 'attached';
+    readonly implementationId: string;
+    readonly storage?: ServiceStorage;
+    readonly resources?: ServiceResources;
+    validate?(resources: ServiceResources | undefined): void;
+    discover?(context: ServiceLifecycleContext): Promise<ServiceInterface>;
+    watchDirectory?(publish: (definition: ServiceInterface) => void): () => void;
+    prepare(context: ServiceLifecycleContext): Promise<void>;
+    ready?(context: ServiceLifecycleContext): Promise<boolean>;
+    health?(context: ServiceLifecycleContext): Promise<JsonValue>;
+    stop(context: ServiceLifecycleContext): Promise<void>;
+    /** Must establish original resource/storage identity before opening admission. */
+    restore?(context: ServiceLifecycleContext): Promise<'ready' | 'stopped' | 'blocked'>;
+}
+export interface ManagedServiceIdentity {
+    readonly instanceId?: string;
+    readonly ownership?: 'managed' | 'attached' | 'run' | 'external';
+    readonly implementationId?: string;
+    readonly storage?: ServiceStorage;
+    readonly resource?: JsonValue;
+    readonly manifest: ServiceManifest;
+}
+```
+
+#### dist/src/core/service-observation-types.d.ts
+
+```ts
+/** Data-only display hints evaluated against an exported JSON state using JSON Pointer. */
+export interface ServiceStatePresentation {
+    summary?: readonly {
+        label: string;
+        path: string;
+    }[];
+    tables?: readonly {
+        title: string;
+        path: string;
+        columns: readonly {
+            label: string;
+            path: string;
+        }[];
+    }[];
+}
+/** Capture and business version facts supplied by the Service itself. */
+export interface ServiceStateMetadata {
+    capturedAt?: string;
+    revision?: string;
+    description?: string;
+    presentation?: ServiceStatePresentation;
+}
+```
+
+#### dist/src/core/service-process.d.ts
+
+```ts
+import type { JsonValue } from './service-types.js';
+import type { ServiceLifecycle, ServiceLifecycleContext, ServiceStorage, ServiceResources } from './service-lifecycle-types.js';
+export interface ManagedProcessOptions {
+    readonly implementationId: string;
+    readonly command: string;
+    readonly args?: readonly string[];
+    readonly cwd?: string;
+    readonly env?: Readonly<Record<string, string>>;
+    readonly storage?: ServiceStorage;
+    readonly resources?: ServiceResources;
+    readonly ready: (context: ServiceLifecycleContext) => Promise<boolean>;
+    readonly health?: (context: ServiceLifecycleContext) => Promise<JsonValue>;
+}
+export type ProcessIdentity = {
+    pid: number;
+    startTime: string;
+    bootId: string;
+};
+export declare function processIdentity(pid: number): Promise<ProcessIdentity | undefined>;
+/** Linux same-host process ownership with argv execution and PID reuse protection. */
+export declare function managedProcessLifecycle(options: ManagedProcessOptions): ServiceLifecycle;
+```
+
+#### dist/src/core/mcp-service.d.ts
+
+```ts
+import type { ServiceDefinition } from './service-types.js';
+export interface McpHttpServiceOptions {
+    url: string;
+    token?: string;
+}
+export interface McpStdioServiceOptions {
+    command: string;
+    args?: readonly string[];
+    env?: Readonly<Record<string, string>>;
+    cwd?: string;
+}
+export type McpServiceOptions = McpHttpServiceOptions | McpStdioServiceOptions;
+export declare function mcpService(options: McpServiceOptions): ServiceDefinition;
 ```
 
 #### dist/src/core/sandbox/opensandbox-backend.d.ts
@@ -3860,7 +4121,7 @@ type WorkerRecord = {
     type: 'agent_start' | 'agent_settled';
     aborted?: boolean;
 } | {
-    type: 'message_start' | 'message_update' | 'core_before_compact' | 'core_before_compact_result' | 'core_context_disposition' | 'core_session_event' | 'core_session_ready' | 'compaction_start' | 'compaction_end' | 'queue_update' | 'thinking_level_changed' | 'summarization_retry_scheduled' | 'summarization_retry_attempt_start' | 'summarization_retry_finished' | 'auto_compaction_start' | 'auto_compaction_end' | 'auto_retry_start' | 'auto_retry_end';
+    type: 'message_start' | 'message_update' | 'core_before_compact' | 'core_before_compact_result' | 'core_context_disposition' | 'core_session_event' | 'core_session_ready' | 'core_service_directory' | 'compaction_start' | 'compaction_end' | 'queue_update' | 'thinking_level_changed' | 'summarization_retry_scheduled' | 'summarization_retry_attempt_start' | 'summarization_retry_finished' | 'auto_compaction_start' | 'auto_compaction_end' | 'auto_retry_start' | 'auto_retry_end';
     [key: string]: any;
 } | {
     type: 'tool_execution_start' | 'tool_execution_update' | 'tool_execution_end';

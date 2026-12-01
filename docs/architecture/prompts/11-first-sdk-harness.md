@@ -31,21 +31,21 @@ Body SHA-256: `c9cb6fe483bcc179012d7c4686fd64edab618684813b4107e0d93423942ac400`
 
 The Harness interpolates channel after validating the reply from the current Session question or the configured noninteractive channel. runInput sends it to the spawned Writer.
 
-Body SHA-256: `3bdfc8f4fbf64d1e68042f5695ccf3dd7faf20a3c663086b357e9d0d1b042d22`
+Body SHA-256: `35164d4ba8c2ae6c773e9008eee6fb1ab3c1ad7df93714b595df8f477756746c`
 
 ````text
 The user chose channel ${channel}. Run the following exact command with the bash tool in your workspace:
-swarm service invoke handoff take --request-id take-release | node -e 'const { reference } = JSON.parse(require("node:fs").readFileSync(0, "utf8")); console.log("reference=" + reference); console.log("channel=${channel}");' > delivery.txt
+swarm service invoke handoff take --request-id take-release | node -e 'const { reference } = JSON.parse(require("node:fs").readFileSync(0, "utf8")).result; console.log("reference=" + reference); console.log("channel=${channel}");' > delivery.txt
 Finish when the command succeeds.
 ````
 ## Handoff Service discovery
 
 Startup discovery includes the purpose and the description for the operation granted to that Agent.
 
-Body SHA-256: `2af91916af6e49afba4011936d9f8a229110c909f4d6e311a6eaa63f0012a800`
+Body SHA-256: `4de116958a1628b617a4019cfbde0dc74fea07dd9167eb208a74043e3084876c`
 
 ````text
-Publish a reference and a user question for the next Agent.
+Publish a release reference and user question for the next Agent.
 Save the release reference and ask the user for a channel.
 Fetch the reference and question together.
 ````

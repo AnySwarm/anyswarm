@@ -68,7 +68,7 @@ The SQL below is the complete exported create-schema text, including checks, key
 
 ### Core Runtime allocation ownership
 
-Source: [src/core/allocation-ledger.ts](../../src/core/allocation-ledger.ts); source SHA-256: `db8cd87382b0849162f815621353c0218c7ffbcecb15d633a4b102acc0f4212a`.
+Source: [src/core/allocation-ledger.ts](../../src/core/allocation-ledger.ts); source SHA-256: `02d3189a3e8706937dfd561be47510a172d20dfccfb454997a1ba55078266297`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS allocation_run (id INTEGER PRIMARY KEY CHECK (id = 1), body TEXT NOT NULL);
