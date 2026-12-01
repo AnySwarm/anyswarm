@@ -162,3 +162,17 @@ test('closing an attached process disconnects the client and leaves the upstream
   assert.equal(connected, false);
   assert.doesNotThrow(() => process.kill(upstream.pid, 0));
 });
+
+
+test('managed process identity captures executable arguments and effective environment immutably', async () => {
+  const { managedProcessLifecycle } = await import('../src/core/service-process.js');
+  const args = ['-e', 'setInterval(() => {}, 1000)'];
+  const configuration = { implementationId: 'same-provider', command: process.execPath, args,
+    env: { SERVICE_MODE: 'first' }, async ready() { return true; } };
+  const first = managedProcessLifecycle(configuration);
+  assert.equal(managedProcessLifecycle(configuration).configurationFingerprint, first.configurationFingerprint);
+  assert.notEqual(managedProcessLifecycle({ ...configuration, args: ['different'] }).configurationFingerprint, first.configurationFingerprint);
+  assert.notEqual(managedProcessLifecycle({ ...configuration, env: { SERVICE_MODE: 'second' } }).configurationFingerprint, first.configurationFingerprint);
+  args.push('caller-mutated');
+  assert.notEqual(managedProcessLifecycle(configuration).configurationFingerprint, first.configurationFingerprint);
+});

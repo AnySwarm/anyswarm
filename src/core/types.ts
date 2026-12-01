@@ -340,6 +340,7 @@ export interface RuntimeServiceDefinition {
   readonly observationError?: ErrorInfo;
   readonly deploymentRef?: string;
   readonly implementationId?: string;
+  readonly configurationFingerprint?: string;
   readonly ownership?: LegacyRuntimeServiceRegistration['ownership'] | 'managed' | 'attached';
   readonly error?: ErrorInfo;
 }

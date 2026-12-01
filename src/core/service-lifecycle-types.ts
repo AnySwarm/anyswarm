@@ -1,4 +1,4 @@
-import type { JsonValue, ServiceInterface, ServiceManifest } from './service-types.js';
+import type { JsonValue, ServiceInterface } from './service-types.js';
 
 export interface ServiceStorage {
   readonly id: string;
@@ -28,6 +28,7 @@ export interface ServiceLifecycleContext {
 export interface ServiceLifecycle {
   readonly ownership: 'managed' | 'attached';
   readonly implementationId: string;
+  readonly configurationFingerprint?: string;
   readonly storage?: ServiceStorage;
   readonly resources?: ServiceResources;
   validate?(resources: ServiceResources | undefined): void;
@@ -39,13 +40,4 @@ export interface ServiceLifecycle {
   stop(context: ServiceLifecycleContext): Promise<void>;
   /** Must establish original resource/storage identity before opening admission. */
   restore?(context: ServiceLifecycleContext): Promise<'ready' | 'stopped' | 'blocked'>;
-}
-
-export interface ManagedServiceIdentity {
-  readonly instanceId?: string;
-  readonly ownership?: 'managed' | 'attached' | 'run' | 'external';
-  readonly implementationId?: string;
-  readonly storage?: ServiceStorage;
-  readonly resource?: JsonValue;
-  readonly manifest: ServiceManifest;
 }

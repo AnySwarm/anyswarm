@@ -89,3 +89,5 @@ MCP 的 `structuredContent` 成为业务结果。声明输出 Schema 的成功�
 ## 更新现有 SDK 调用
 
 把 `registerService({ manifest, adapter })` 改成 `register(name, definition)`。仍需对接已有 Manifest 协议的应用可以用 `services.register(...serviceFromManifest({ manifest, adapter }))`。将 `Profile.session.tools` 移到 `Profile.tools`，将 `Profile.prompt` 改成 `Profile.addedSystemPrompt`。通用 CLI 成功响应的业务数据在 `.result`，本地命令用法错误仍写入 stderr。旧 Trace 文件仍可读取。
+
+HTTP 映射需要恢复时，设置稳定 JSON `recoveryIdentity`，覆盖请求和响应映射函数闭包中的配置。接入器同时核对端点、认证、限制、映射函数和这个值。闭包中的路由、方法、请求头或结果解释变化时更新该值。新 Run 可省略这个字段，恢复时则因闭包配置无法核对而保持 blocked。托管进程接入器捕获并核对可执行文件、参数、工作目录和实际环境，Runtime get/list 可查看配置指纹。

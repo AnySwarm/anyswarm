@@ -24,6 +24,9 @@ export type ServiceProvider = 'in-process' | 'http' | 'mcp' | 'cli';
 
 /** create allocates local adapter state only. Lifecycle hooks own resource acquisition. */
 export interface ServiceDefinition {
+  /** Captured provider implementation/configuration identity for recovery. */
+  configurationFingerprint?: string;
+  recoverySupported?: boolean;
   interface?: ServiceInterface;
   provider: ServiceProvider;
   endpoint?: ServiceManifest['endpoint'];

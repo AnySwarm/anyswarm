@@ -272,6 +272,8 @@ test('closing a static attached HTTP Service stays pending until uncertain write
     profiles: { worker: { ...initial, services: { remote: ['publish'] } } }, maxAgents: 1, outputDir,
   });
   t.after(async () => { remotePending = false; await runtime.close(); await rm(outputDir, { recursive: true, force: true }); });
+  assert.equal(runtime.services.get('remote').ownership, 'attached');
+  assert.ok(runtime.services.get('remote').configurationFingerprint);
   const worker = await runtime.spawn({ profile: 'worker', requestId: 'worker' });
   const reply = await call(worker.id, 'publish', {}, 'remote');
   assert.equal(reply.meta.requestOutcome, 'unknown');
