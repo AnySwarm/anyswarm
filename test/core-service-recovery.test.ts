@@ -82,6 +82,11 @@ test('static HTTP write uncertainty survives Controller loss and cleanup waits f
   assert.ok(recovered.result.close.pending.some(entry => entry.kind === 'service' && entry.id === 'remote'));
   assert.equal(writes, 1);
   await kill(recovered.child);
+  const changed = await launch('changed-http', directory, port, started.result.directory, remoteUrl);
+  t.after(() => kill(changed.child));
+  assert.equal(changed.result.remoteDefinition.state, 'blocked');
+  assert.equal(changed.result.close.cleanup, 'pending');
+  await kill(changed.child);
   pending = false;
   const cleanup = await launch('cleanup', directory, port, started.result.directory, remoteUrl);
   t.after(() => kill(cleanup.child));

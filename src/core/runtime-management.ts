@@ -49,13 +49,6 @@ const protectedServices = new Set(['agent', 'manage', 'team']);
 function validateLifecycle(registration: ServiceRegistration) {
   const lifecycle = registration.lifecycle;
   if (!lifecycle) return;
-  if (!['managed', 'attached'].includes(lifecycle.ownership) || typeof lifecycle.implementationId !== 'string' || !lifecycle.implementationId.trim()
-    || typeof lifecycle.prepare !== 'function' || typeof lifecycle.stop !== 'function') {
-    throw problem('INVALID_CONTRACT', 'Service lifecycle requires ownership, implementation identity, prepare and stop');
-  }
-  for (const hook of ['validate', 'ready', 'health', 'restore', 'discover', 'watchDirectory'] as const) {
-    if (lifecycle[hook] !== undefined && typeof lifecycle[hook] !== 'function') throw problem('INVALID_CONTRACT', `Service lifecycle ${hook} must be a function`);
-  }
   if (lifecycle.storage && !['id', 'path', 'format'].every(key => typeof lifecycle.storage![key as keyof typeof lifecycle.storage] === 'string'
     && lifecycle.storage![key as keyof typeof lifecycle.storage].trim())) throw problem('INVALID_CONTRACT', 'Service storage requires identity, path and format');
   if (lifecycle.resources && (!isJson(lifecycle.resources) || Object.entries(lifecycle.resources).some(([key, value]) => !['cpu', 'memoryMb'].includes(key)
@@ -104,7 +97,7 @@ export function createRuntimeManagement({
     const lifecycle = registration.lifecycle;
     validateLifecycle(registration);
     services.set(id, { registration, definition: { id, manifest: registration.manifest,
-      state: lifecycle ? 'registered' : 'ready', instanceId: registration.instanceId, sequence,
+      state: lifecycle ? 'registered' : 'ready', instanceId: registration.instanceId, configurationFingerprint: lifecycle?.configurationFingerprint ?? registration.configurationFingerprint, sequence,
       ...(!lifecycle && (registration.provider === 'http' || registration.manifest.endpoint.transport === 'http-json') ? { ownership: 'attached' as const } : {}),
       ...(lifecycle ? { ownership: lifecycle.ownership, implementationId: lifecycle.implementationId,
         storage: lifecycle.storage, resources: lifecycle.resources } : {}),
@@ -404,7 +397,8 @@ export function createRuntimeManagement({
     const snapshot = { ...snapshotServiceRegistration(registration), instanceId: `${runtimeId}:${id}:${randomUUID()}` };
     const definition: RuntimeServiceDefinition = {
       id, manifest: snapshot.manifest, instanceId: snapshot.instanceId, deploymentRef, implementationId: snapshot.lifecycle?.implementationId ?? implementationId,
-      ownership: snapshot.lifecycle?.ownership ?? ownership, storage: snapshot.lifecycle?.storage, resources: snapshot.lifecycle?.resources,
+      ownership: snapshot.lifecycle?.ownership ?? (snapshot.provider === 'http' || snapshot.manifest.endpoint.transport === 'http-json' ? 'attached' : ownership),
+      configurationFingerprint: snapshot.lifecycle?.configurationFingerprint ?? snapshot.configurationFingerprint, storage: snapshot.lifecycle?.storage, resources: snapshot.lifecycle?.resources,
       state: snapshot.lifecycle ? 'registered' : 'ready', sequence: ++sequence, ...(actorId ? { actorId } : {}),
     };
     validateLifecycle(snapshot);
@@ -614,9 +608,13 @@ export function createRuntimeManagement({
     for (const [id, stored] of state.services) {
       const registration = (stored.dynamic ? await resolveService(stored.definition) : services.get(id)?.registration ?? registrations.get(id));
       const lifecycle = registration?.lifecycle;
-      const identityMatches = !stored.definition.implementationId || (lifecycle
+      const configurationFingerprint = lifecycle?.configurationFingerprint ?? registration?.configurationFingerprint;
+      const configurationMatches = stored.definition.configurationFingerprint === undefined
+        ? cleanupOnly || configurationFingerprint === undefined
+        : configurationFingerprint === stored.definition.configurationFingerprint && (registration?.recoverySupported ?? true);
+      const identityMatches = configurationMatches && (!stored.definition.implementationId || (lifecycle
         ? lifecycle.implementationId === stored.definition.implementationId && (!lifecycle.storage || digest(lifecycle.storage) === digest(stored.definition.storage ?? null))
-        : !['managed', 'attached'].includes(stored.definition.ownership ?? ''));
+        : !['managed', 'attached'].includes(stored.definition.ownership ?? '') || stored.definition.ownership === 'attached'));
       if (!registration || !identityMatches || (!registration.directoryPending && digest(registration.manifest) !== digest(stored.definition.manifest))) {
         if (stored.definition.state !== 'retired') blocked.push(id);
         registrations.delete(id);

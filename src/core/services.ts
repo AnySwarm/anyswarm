@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Ajv, type ErrorObject, type ValidateFunction } from 'ajv';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import type { ServiceLifecycle } from './service-lifecycle-types.js';
@@ -17,6 +17,8 @@ export interface ServiceRegistration {
   toolMode?: ServiceToolMode;
   provider?: ServiceProvider;
   directoryPending?: boolean;
+  configurationFingerprint?: string;
+  recoverySupported?: boolean;
 }
 
 export interface AdapterMetadata {
@@ -205,7 +207,8 @@ function registrationFactory(name: string, definition: ServiceDefinition, option
     if (legacy.manifest.id !== name) invalid('Legacy manifest identity must match the registration name');
     return () => captureRegistration({ ...legacy, toolMode: options.toolMode ?? legacy.toolMode });
   }
-  const { provider, discoversOperations: directoryPending, create } = definition;
+  const { provider, discoversOperations: directoryPending, create, configurationFingerprint, recoverySupported } = definition;
+  if ((configurationFingerprint !== undefined && !nonempty(configurationFingerprint)) || (recoverySupported !== undefined && typeof recoverySupported !== 'boolean')) invalid('Service recovery metadata must have a configuration fingerprint and boolean support');
   if (directoryPending !== undefined && typeof directoryPending !== 'boolean') invalid('Service discoversOperations must be boolean');
   const endpoint = definition.endpoint ?? { transport: 'in-process' };
   const manifest = serviceManifest(name, definition.interface ?? { description: 'Discover provider operations at Runtime startup', operations: {} }, endpoint, directoryPending);
@@ -213,7 +216,7 @@ function registrationFactory(name: string, definition: ServiceDefinition, option
   return () => {
     const { adapter, lifecycle } = create.call(definition);
     if (directoryPending && !lifecycle?.discover) invalid('Discovered Service operations require a lifecycle discover hook');
-    return captureRegistration({ manifest, adapter, lifecycle, provider, toolMode, directoryPending });
+    return captureRegistration({ manifest, adapter, lifecycle, provider, toolMode, directoryPending, configurationFingerprint, recoverySupported });
   };
 }
 
@@ -270,7 +273,7 @@ export function createInProcessAdapter(implementation: ServiceAdapter): ServiceA
 }
 
 function captureLifecycle(lifecycle: ServiceLifecycle): ServiceLifecycle {
-  const { ownership, implementationId, storage, resources } = lifecycle;
+  const { ownership, implementationId, configurationFingerprint, storage, resources } = lifecycle;
   const hooks = ['prepare', 'discover', 'ready', 'health', 'stop', 'restore', 'validate', 'watchDirectory'] as const;
   if (!['managed', 'attached'].includes(ownership) || !nonempty(implementationId) ||
       typeof lifecycle.prepare !== 'function' || typeof lifecycle.stop !== 'function' ||
@@ -278,7 +281,7 @@ function captureLifecycle(lifecycle: ServiceLifecycle): ServiceLifecycle {
     invalid('Service lifecycle requires ownership, implementationId and prepare/stop hooks');
   }
   const bound = Object.fromEntries(hooks.flatMap(hook => lifecycle[hook] ? [[hook, lifecycle[hook].bind(lifecycle)]] : []));
-  return Object.freeze({ ownership, implementationId,
+  return Object.freeze({ ownership, implementationId, ...(configurationFingerprint ? { configurationFingerprint } : {}),
     ...(storage ? { storage: freeze(structuredClone(storage)) } : {}),
     ...(resources ? { resources: freeze(structuredClone(resources)) } : {}),
     ...bound,
@@ -581,6 +584,8 @@ export interface HttpServiceOptions {
   url: string;
   token?: string;
   maxResponseBytes?: number;
+  /** Stable application identity for configuration captured by request/response mapping closures. */
+  recoveryIdentity?: JsonValue;
   operations: Readonly<Record<string, (input: JsonValue, context: ServiceRequest) => HttpServiceRequest>>;
   mapResponse?(response: { status: number; body: JsonValue }, context: ServiceRequest): ServiceReply | Promise<ServiceReply>;
 }
@@ -597,8 +602,14 @@ export function httpService(contract: ServiceInterface, options: HttpServiceOpti
       Object.keys(contract.operations).some(operation => !Object.hasOwn(options.operations, operation) || typeof options.operations[operation] !== 'function')) {
     invalid('HTTP Service requires exactly one request mapping for each operation');
   }
+  if (options.recoveryIdentity !== undefined && !isJson(options.recoveryIdentity)) invalid('HTTP recoveryIdentity must be JSON');
   const operations = { ...options.operations };
-  return { interface: contract, provider: 'http', endpoint: { transport: 'http-json', url: base.href }, create() {
+  const compatibility = { recoverable: options.recoveryIdentity !== undefined, fingerprint: 'http:' + createHash('sha256').update(JSON.stringify({
+    url: base.href, token, maxResponseBytes,
+    operations: Object.entries(operations).sort(([a], [b]) => a.localeCompare(b)).map(([name, map]) => [name, map.toString()]),
+    mapResponse: mapResponse?.toString(), recoveryIdentity: options.recoveryIdentity,
+  })).digest('hex') };
+  return { interface: contract, provider: 'http', configurationFingerprint: compatibility.fingerprint, recoverySupported: compatibility.recoverable, endpoint: { transport: 'http-json', url: base.href }, create() {
     const adapter = createServiceReplyAdapter(async request => {
       const mapped = operations[request.capability.operation](request.input, request);
       if (typeof mapped?.path !== 'string' || !mapped.path.startsWith('/') || /^[/][\\/]/.test(mapped.path) ||

@@ -43,7 +43,7 @@ services.register('board', {
 });
 if (remoteUrl) {
   const definition = httpService({ description: 'Remote writes', operations: { publish: { description: 'Commit data', timeoutMs: 1000 } } }, {
-    url: remoteUrl, operations: { publish: () => ({ path: '/write', method: 'POST', body: {} }) },
+    url: remoteUrl, recoveryIdentity: { routes: mode === 'changed-http' ? 'publish-v2' : 'publish-v1' }, operations: { publish: () => ({ path: '/write', method: 'POST', body: {} }) },
   });
   services.register('remote', { ...definition, create() {
     const provider = definition.create();
@@ -74,7 +74,7 @@ try {
   }
   const definition = runtime.services.get('board');
   const health = definition?.state === 'ready' ? await runtime.services.health('board') : undefined;
-  const result = { remoteReply, runId: runtime.id, directory: join(directory, runtime.id), state: runtime.state, definition, health,
+  const result = { remoteReply, remoteDefinition: runtime.services.get('remote'), runId: runtime.id, directory: join(directory, runtime.id), state: runtime.state, definition, health,
     ...(!mode.startsWith('start') ? { close: await runtime.close({ timeoutMs: 1_000 }) } : {}) };
   process.send?.(result);
   if (mode.startsWith('start')) setInterval(() => {}, 1000);

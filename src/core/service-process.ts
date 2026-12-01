@@ -1,6 +1,7 @@
+import { createHash } from 'node:crypto';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { readFile, access } from 'node:fs/promises';
-import { isAbsolute } from 'node:path';
+import { isAbsolute, resolve } from 'node:path';
 import type { JsonValue } from './service-types.js';
 import type { ServiceLifecycle, ServiceLifecycleContext, ServiceStorage, ServiceResources } from './service-lifecycle-types.js';
 
@@ -41,9 +42,18 @@ function resourceIdentity(context: ServiceLifecycleContext): ProcessIdentity | u
 
 /** Linux same-host process ownership with argv execution and PID reuse protection. */
 export function managedProcessLifecycle(options: ManagedProcessOptions): ServiceLifecycle {
+  options = { ...options, args: [...options.args ?? []], cwd: resolve(options.cwd ?? process.cwd()),
+    env: Object.fromEntries(Object.entries({ ...process.env, ...options.env }).filter((entry): entry is [string, string] => entry[1] !== undefined).sort(([a], [b]) => a.localeCompare(b))),
+    storage: options.storage && structuredClone(options.storage), resources: options.resources && structuredClone(options.resources),
+  };
+  const configurationFingerprint = 'process:' + createHash('sha256').update(JSON.stringify({
+    command: options.command, args: options.args, cwd: options.cwd, env: options.env,
+    storage: options.storage, resources: options.resources,
+    ready: options.ready.toString(), health: options.health?.toString(),
+  })).digest('hex');
   let child: ChildProcess | undefined;
   return {
-    ownership: 'managed', implementationId: options.implementationId, storage: options.storage, resources: options.resources,
+    ownership: 'managed', implementationId: options.implementationId, configurationFingerprint, storage: options.storage, resources: options.resources,
     validate(resources) {
       if (process.platform !== 'linux') throw new Error('Managed process identity requires Linux /proc');
       if (!isAbsolute(options.command) || !options.implementationId) throw new Error('Managed process requires an absolute executable and implementation ID');
@@ -57,7 +67,7 @@ export function managedProcessLifecycle(options: ManagedProcessOptions): Service
         if (current) throw new Error('Previous process must be confirmed stopped before a new process starts');
       }
       child = spawn(options.command, [...options.args ?? []], {
-        cwd: options.cwd, env: options.env ? { ...process.env, ...options.env } : process.env,
+        cwd: options.cwd, env: options.env,
         stdio: 'ignore', shell: false,
       });
       // Attach error handling before yielding to avoid an unhandled failed-exec event.
