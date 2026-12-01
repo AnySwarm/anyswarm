@@ -85,6 +85,8 @@ export interface AllocationLedgerOptions {
   directory: string;
   runtimeId: string;
   configFingerprint: string;
+  /** Exact legacy fingerprint accepted only while committing cleanup-only state. */
+  cleanupConfigFingerprint?: string;
   maxAgents: number;
   /** A stable identity from a trusted deployment may replace the same-boot OS identity. */
   hostIdentity?: string;
@@ -247,12 +249,13 @@ export class AllocationLedger {
       if (run) {
         if (run.schemaVersion !== 1 || !Number.isSafeInteger(run.controllerEpoch) || run.controllerEpoch < 1 ||
             !['open', 'closing', 'closed'].includes(run.state)) throw fault('INVALID_CONTRACT', 'Allocation ledger run header is invalid');
-        if (run.runtimeId !== options.runtimeId || run.configFingerprint !== options.configFingerprint || run.maxAgents !== options.maxAgents) {
+        const renamedCleanup = run.configFingerprint !== options.configFingerprint && run.configFingerprint === options.cleanupConfigFingerprint;
+        if (run.runtimeId !== options.runtimeId || (!renamedCleanup && run.configFingerprint !== options.configFingerprint) || run.maxAgents !== options.maxAgents) {
           throw fault('CONFLICT', 'Allocation ledger identity or configuration differs from the original run');
         }
         if (run.hostIdentity !== hostIdentity) throw fault('NOT_ALLOWED', 'Allocation ledger cross-host takeover requires verified infrastructure fencing');
         if (run.state === 'closed') throw fault('NOT_ALLOWED', 'A closed allocation run cannot resume control');
-        run = { ...run, controllerEpoch: run.controllerEpoch + 1, updatedAt: now };
+        run = { ...run, ...(renamedCleanup ? { state: 'closing' as const } : {}), controllerEpoch: run.controllerEpoch + 1, updatedAt: now };
       } else {
         run = { schemaVersion: 1, runtimeId: options.runtimeId, configFingerprint: options.configFingerprint,
           maxAgents: options.maxAgents, hostIdentity, controllerEpoch: 1, state: 'open', createdAt: now, updatedAt: now,

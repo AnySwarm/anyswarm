@@ -15,14 +15,6 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
 const { createRuntime, ServiceRegistry } = await import('@luna-shi/anyswarm');
 hooks.deregister();
 
-const manifest = {
-  id: 'board', title: 'Board', purpose: 'Persistent board', provider_version: '1', contract_version: '2',
-  endpoint: { transport: 'in-process' }, capabilities: [{
-    name: 'list', operation: 'list', description: 'Read entries', side_effect: 'read', idempotent: true,
-    help: { when: 'Reading entries' }, input_schema: { type: 'object' }, output_schema: {}, errors: [],
-  }],
-};
-
 test('Runtime prepares one managed Service, preserves storage across stop/start, and releases it on close', async t => {
   transport.reset();
   const directory = await mkdtemp(join(tmpdir(), 'anyswarm-service-life-'));
@@ -31,14 +23,14 @@ test('Runtime prepares one managed Service, preserves storage across stop/start,
   let running = false;
   let generation = 0;
   const entries = ['committed'];
-  services.registerService({ manifest, adapter: { invoke: () => entries }, lifecycle: {
+  services.register('board', { provider: 'in-process', interface: { description: 'Board', operations: { list: { description: 'Read rows' } } }, create: () => ({ adapter: { invoke: () => entries }, lifecycle: {
     ownership: 'managed', implementationId: 'board-v1',
     storage: { id: 'board-data', path: directory, format: 'v1' },
     async prepare(context) { running = true; context.recordResource({ generation: ++generation }); },
     async ready() { return running; },
     async health() { return { running }; },
     async stop() { running = false; },
-  } });
+  } }) });
   const runtime = await createRuntime({ sandbox: {}, services, profiles: { worker: { model: 'default', image: 'test', writable: true, services: {} } }, maxAgents: 1, outputDir: directory });
   t.after(() => runtime.close({ timeoutMs: 1000 }));
   assert.equal(runtime.services.get('board').state, 'ready');
@@ -81,7 +73,7 @@ test('managed process crash preserves committed data and restart uses the origin
     },
     async health(context) { return { pid: context.resource.pid }; },
   });
-  services.registerService({ manifest, adapter: { async invoke() { return JSON.parse(await readFile(storagePath, 'utf8')); } }, lifecycle });
+  services.register('board', { provider: 'in-process', interface: { description: 'Board', operations: { list: { description: 'Read rows' } } }, create: () => ({ adapter: { async invoke() { return JSON.parse(await readFile(storagePath, 'utf8')); } }, lifecycle }) });
   const runtime = await createRuntime({ sandbox: {}, services,
     profiles: { worker: { model: 'default', image: 'test', writable: true, services: { board: ['list'] } } },
     maxAgents: 2, outputDir: directory,
@@ -114,4 +106,59 @@ test('managed process crash preserves committed data and restart uses the origin
   }
   assert.throws(() => process.kill(finalPid, 0), { code: 'ESRCH' });
   assert.equal(JSON.parse(await readFile(storagePath, 'utf8'))[0], 'committed');
+});
+
+test('Service readiness failure retains ownership evidence and releases the created instance', async t => {
+  transport.reset();
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-service-not-ready-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  let running = false;
+  const services = new ServiceRegistry();
+  services.register('board', {
+    provider: 'in-process', interface: { description: 'Board', operations: { list: { description: 'Read' } } },
+    create: () => ({ adapter: { invoke() { throw new Error('unready business call'); } }, lifecycle: {
+      ownership: 'managed', implementationId: 'unready-v1',
+      async prepare(context) { running = true; context.recordResource({ handle: 'created-instance' }); },
+      async ready() { return false; },
+      async stop(context) { assert.deepEqual(context.resource, { handle: 'created-instance' }); running = false; },
+    } }),
+  });
+  await assert.rejects(createRuntime({ sandbox: {}, services,
+    profiles: { worker: { model: 'default', image: 'test', writable: true, services: {} } }, maxAgents: 1, outputDir: directory,
+  }), error => {
+    assert.equal(error.code, 'NOT_READY');
+    assert.equal(error.cleanup, 'complete');
+    assert.ok(error.reportPath);
+    return true;
+  });
+  assert.equal(running, false);
+});
+
+test('closing an attached process disconnects the client and leaves the upstream process running', async t => {
+  const { spawn } = await import('node:child_process');
+  const { once } = await import('node:events');
+  const upstream = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+  await once(upstream, 'spawn');
+  t.after(async () => { const exited = once(upstream, 'exit'); upstream.kill('SIGKILL'); await exited; });
+  transport.reset();
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-service-attached-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  let connected = false;
+  const services = new ServiceRegistry();
+  services.register('board', {
+    provider: 'http', interface: { description: 'Board', operations: { list: { description: 'Read' } } },
+    create: () => ({ adapter: { invoke: () => [] }, lifecycle: {
+      ownership: 'attached', implementationId: 'attached-v1',
+      async prepare(context) { connected = true; context.recordResource({ upstreamPid: upstream.pid }); },
+      async stop() { connected = false; },
+    } }),
+  });
+  const runtime = await createRuntime({ sandbox: {}, services,
+    profiles: { worker: { model: 'default', image: 'test', writable: true, services: {} } }, maxAgents: 1, outputDir: directory,
+  });
+  assert.equal(runtime.services.get('board').ownership, 'attached');
+  assert.equal(connected, true);
+  assert.equal((await runtime.close()).cleanup, 'complete');
+  assert.equal(connected, false);
+  assert.doesNotThrow(() => process.kill(upstream.pid, 0));
 });

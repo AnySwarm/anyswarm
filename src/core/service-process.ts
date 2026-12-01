@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { readFile, access } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import type { JsonValue } from './service-types.js';
-import type { ServiceLifecycle, ServiceLifecycleContext, ServiceStorage } from './service-lifecycle-types.js';
+import type { ServiceLifecycle, ServiceLifecycleContext, ServiceStorage, ServiceResources } from './service-lifecycle-types.js';
 
 export interface ManagedProcessOptions {
   readonly implementationId: string;
@@ -11,6 +11,7 @@ export interface ManagedProcessOptions {
   readonly cwd?: string;
   readonly env?: Readonly<Record<string, string>>;
   readonly storage?: ServiceStorage;
+  readonly resources?: ServiceResources;
   readonly ready: (context: ServiceLifecycleContext) => Promise<boolean>;
   readonly health?: (context: ServiceLifecycleContext) => Promise<JsonValue>;
 }
@@ -42,8 +43,7 @@ function resourceIdentity(context: ServiceLifecycleContext): ProcessIdentity | u
 export function managedProcessLifecycle(options: ManagedProcessOptions): ServiceLifecycle {
   let child: ChildProcess | undefined;
   return {
-    ownership: 'managed', implementationId: options.implementationId,
-    storage: options.storage,
+    ownership: 'managed', implementationId: options.implementationId, storage: options.storage, resources: options.resources,
     validate(resources) {
       if (process.platform !== 'linux') throw new Error('Managed process identity requires Linux /proc');
       if (!isAbsolute(options.command) || !options.implementationId) throw new Error('Managed process requires an absolute executable and implementation ID');
@@ -95,7 +95,7 @@ export function managedProcessLifecycle(options: ManagedProcessOptions): Service
         catch { return 'blocked'; }
       }
       const prior = resourceIdentity(context);
-      if (!prior) return context.resource ? 'blocked' : 'stopped';
+      if (!prior) return context.resource || context.state === 'starting' ? 'blocked' : 'stopped';
       const current = await processIdentity(prior.pid);
       if (!current) return 'stopped';
       if (current.startTime !== prior.startTime || current.bootId !== prior.bootId) return 'blocked';

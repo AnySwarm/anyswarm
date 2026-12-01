@@ -38,7 +38,7 @@ test('a Runtime registers a copied Profile once and spawns it through the same l
   const baseline = runtime.management.get();
   assert.deepEqual(baseline.profiles.map(entry => entry.id), ['worker']);
 
-  const profile = { ...initial, prompt: 'Review delivered orders' };
+  const profile = { ...initial, addedSystemPrompt: 'Review delivered orders' };
   const input = { id: 'orders-checker', requestId: 'register-checker', profile };
   const [first, duplicate] = await Promise.all([
     runtime.profiles.register(input),
@@ -68,7 +68,7 @@ test('a Runtime registers a copied Profile once and spawns it through the same l
 
   const closed = await runtime.close();
   assert.equal(closed.cleanup, 'complete');
-  assert.deepEqual(await runtime.profiles.register({ ...input, profile: { ...initial, prompt: 'Review delivered orders' } }), first);
+  assert.deepEqual(await runtime.profiles.register({ ...input, profile: { ...initial, addedSystemPrompt: 'Review delivered orders' } }), first);
   await assert.rejects(runtime.profiles.register({ id: 'late', requestId: 'late', profile: initial }), { code: 'NOT_ALLOWED' });
   const rows = (await readFile(closed.evidence.path, 'utf8')).trim().split('\n').map(row => JSON.parse(row));
   const registration = rows.filter(row => row.type === 'management');
