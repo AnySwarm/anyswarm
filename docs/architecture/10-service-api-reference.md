@@ -41,12 +41,12 @@ This section is generated from executable exports and checked against the source
 | [examples/services/mathlib-search/service.json](../../examples/services/mathlib-search/service.json) | `caecf2c6344e0f2777b7135a3c6a7fccb3f93d618d11430480b800551038bfae` |
 | [src/errors.ts](../../src/errors.ts) | `c2b15623faa55162f9e0474b9810d1c5f1eea6255520cd423b0dad155511dc65` |
 | [src/core/index.ts](../../src/core/index.ts) | `6b89c9169800eb630e49dd6363343a1740e755793c9842c5dfa45ca5a19c72a7` |
-| [src/core/types.ts](../../src/core/types.ts) | `5c62809c43a06fbd6ed707a5422a40e77e8536983c29bb5b1d1f511da713abdb` |
-| [src/core/services.ts](../../src/core/services.ts) | `5ec8298ee9ed38be3fe332b9d1772652bd3b87491e28bcc6b7e6a7f94bb0ff53` |
-| [src/core/service-types.ts](../../src/core/service-types.ts) | `69356de7b7739acdbf942104d6c62070c8d3fd28dfa018b2630e0147ca251d24` |
-| [src/core/service-lifecycle-types.ts](../../src/core/service-lifecycle-types.ts) | `36c0bc99d88333b5b6955a85467092848a50952c042ff3beea86899342453b5a` |
+| [src/core/types.ts](../../src/core/types.ts) | `24b7e108fccd00e257f678431e97e42bfa0310648eb63c022d1117df77156d13` |
+| [src/core/services.ts](../../src/core/services.ts) | `5199292eebbbb6b5edbf2340284fd21e404d03b3e1dc108d4e919c1e10c6ada9` |
+| [src/core/service-types.ts](../../src/core/service-types.ts) | `d1d8feb5b49734e4559df6c1f8c6b6a2287dcae8970f962b0aa3f8b799d6da4e` |
+| [src/core/service-lifecycle-types.ts](../../src/core/service-lifecycle-types.ts) | `5655b1c7850163c610d591b4669aeda640781ec28e917a91d48724ef4592e89f` |
 | [src/core/service-observation-types.ts](../../src/core/service-observation-types.ts) | `a4e7e149f42bf61792f2bb4dc595b4f3fc2c964d2885dec4ea377920a45dd654` |
-| [src/core/service-process.ts](../../src/core/service-process.ts) | `565012be6f1f2a2515cac7108e18b962c1cf3e31354ea93476caa2fcaf011e29` |
+| [src/core/service-process.ts](../../src/core/service-process.ts) | `8422ddf5c4d79d73e3fea94fb176a55d9e4fb807bd68b20fd250b60b0fdf3143` |
 | [src/core/mcp-service.ts](../../src/core/mcp-service.ts) | `b6280b5730ecb54b7cc9eac5adeaa3ea2ec3ac5f069cab895d6d0e19db5011e6` |
 | [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `00680a8f0c93725c9a75301900bc9f8769bee03144f90126d75eca55dae88480` |
 | [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | `21e08e5a1bbd766bf3ee467c2a4d79aeea1e93768b3bcc41d05935e11ac06260` |
@@ -3512,6 +3512,7 @@ export interface RuntimeServiceDefinition {
     readonly observationError?: ErrorInfo;
     readonly deploymentRef?: string;
     readonly implementationId?: string;
+    readonly configurationFingerprint?: string;
     readonly ownership?: LegacyRuntimeServiceRegistration['ownership'] | 'managed' | 'attached';
     readonly error?: ErrorInfo;
 }
@@ -3642,6 +3643,8 @@ export interface ServiceRegistration {
     toolMode?: ServiceToolMode;
     provider?: ServiceProvider;
     directoryPending?: boolean;
+    configurationFingerprint?: string;
+    recoverySupported?: boolean;
 }
 export interface AdapterMetadata {
     transport: 'http-json';
@@ -3721,6 +3724,8 @@ export interface HttpServiceOptions {
     url: string;
     token?: string;
     maxResponseBytes?: number;
+    /** Stable application identity for configuration captured by request/response mapping closures. */
+    recoveryIdentity?: JsonValue;
     operations: Readonly<Record<string, (input: JsonValue, context: ServiceRequest) => HttpServiceRequest>>;
     mapResponse?(response: {
         status: number;
@@ -3762,6 +3767,9 @@ export interface ServiceInterface {
 export type ServiceProvider = 'in-process' | 'http' | 'mcp' | 'cli';
 /** create allocates local adapter state only. Lifecycle hooks own resource acquisition. */
 export interface ServiceDefinition {
+    /** Captured provider implementation/configuration identity for recovery. */
+    configurationFingerprint?: string;
+    recoverySupported?: boolean;
     interface?: ServiceInterface;
     provider: ServiceProvider;
     endpoint?: ServiceManifest['endpoint'];
@@ -3876,7 +3884,7 @@ export interface ServiceAdapter {
 #### dist/src/core/service-lifecycle-types.d.ts
 
 ```ts
-import type { JsonValue, ServiceInterface, ServiceManifest } from './service-types.js';
+import type { JsonValue, ServiceInterface } from './service-types.js';
 export interface ServiceStorage {
     readonly id: string;
     readonly path: string;
@@ -3902,6 +3910,7 @@ export interface ServiceLifecycleContext {
 export interface ServiceLifecycle {
     readonly ownership: 'managed' | 'attached';
     readonly implementationId: string;
+    readonly configurationFingerprint?: string;
     readonly storage?: ServiceStorage;
     readonly resources?: ServiceResources;
     validate?(resources: ServiceResources | undefined): void;
@@ -3913,14 +3922,6 @@ export interface ServiceLifecycle {
     stop(context: ServiceLifecycleContext): Promise<void>;
     /** Must establish original resource/storage identity before opening admission. */
     restore?(context: ServiceLifecycleContext): Promise<'ready' | 'stopped' | 'blocked'>;
-}
-export interface ManagedServiceIdentity {
-    readonly instanceId?: string;
-    readonly ownership?: 'managed' | 'attached' | 'run' | 'external';
-    readonly implementationId?: string;
-    readonly storage?: ServiceStorage;
-    readonly resource?: JsonValue;
-    readonly manifest: ServiceManifest;
 }
 ```
 

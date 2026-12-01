@@ -1,4 +1,4 @@
-import { serviceFromManifest } from '@luna-shi/anyswarm';
+import { serviceFromManifest } from '@anyswarm/anyswarm';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
