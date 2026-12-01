@@ -704,6 +704,21 @@ function renderSummary() {
     }),
   );
 
+  const serviceStates = $("#service-states");
+  if (serviceStates) {
+    const snapshots = run.serviceStates ?? [];
+    const group = element("details", "relation-card");
+    group.append(element("summary", "", `Service states (${snapshots.length})`));
+    for (const snapshot of snapshots) {
+      const row = element("div", "relation-evidence");
+      row.append(element("span", "", `${snapshot.serviceId} · ${snapshot.status}`));
+      if (snapshot.evidenceId) row.append(button("Inspect state", "button", () => inspectRecord(snapshot.evidenceId)));
+      else if (snapshot.path) row.append(button("Open recorded state", "button", () => inspectFile(snapshot.path)));
+      group.append(row);
+    }
+    serviceStates.replaceChildren(...(snapshots.length ? [group] : []));
+  }
+
   // Sync Events tab select
   const prevSelect = $("#agent-filter").value;
   $("#agent-filter").replaceChildren(new Option("All Agents", ""));
@@ -2389,9 +2404,10 @@ function renderRecordDetail(detail) {
       nodes.push(rawSection("Source record", detail.record));
     }
 
-    if (detail.files?.length) {
+    const relatedFiles = (detail.files ?? []).filter(file => !detail.serviceStates?.some(snapshot => snapshot.path === file.path));
+    if (relatedFiles.length) {
       const files = inspectorSection("Related evidence");
-      for (const file of detail.files) {
+      for (const file of relatedFiles) {
         files.append(button(file.path, "file-row", () => inspectFile(file.path)));
       }
       nodes.push(files);

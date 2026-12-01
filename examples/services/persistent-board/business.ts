@@ -13,9 +13,18 @@ export interface BoardEntry {
 export class Board {
   private readonly database: DatabaseSync;
 
-  constructor(path: string) {
+  constructor(path: string, { create = true }: { create?: boolean } = {}) {
     mkdirSync(dirname(path), { recursive: true });
     this.database = new DatabaseSync(path);
+    if (!create) {
+      const version = this.database.prepare('PRAGMA user_version').get();
+      if (version?.user_version !== 1) {
+        this.database.close();
+        throw new Error('Board storage format is unavailable or incompatible');
+      }
+      this.list();
+      return;
+    }
     this.database.exec(`
       PRAGMA journal_mode = WAL;
       PRAGMA synchronous = FULL;
@@ -25,6 +34,7 @@ export class Board {
         text TEXT NOT NULL,
         created_at TEXT NOT NULL
       );
+      PRAGMA user_version = 1;
     `);
   }
 
@@ -39,8 +49,9 @@ export class Board {
   }
 
   list(): BoardEntry[] {
-    return this.database.prepare('SELECT id, author_id AS authorId, text, created_at AS createdAt FROM entries ORDER BY id')
-      .all() as unknown as BoardEntry[];
+    const rows = this.database.prepare('SELECT id, author_id AS authorId, text, created_at AS createdAt FROM entries ORDER BY id')
+      .all();
+    return rows.map(row => ({ id: Number(row.id), authorId: String(row.authorId), text: String(row.text), createdAt: String(row.createdAt) }));
   }
 
   close(): void {

@@ -48,10 +48,13 @@ Then open `http://127.0.0.1:8787` locally. Keep Run traces private behind SSH â€
 | `runtime.json` | Effective configuration, Agent summary, and final `CloseReceipt` (`cleanup: complete \| pending`) |
 | `evidence.jsonl` | Ordered host lifecycle ledger (spawn, input, settled, interrupt, stop, management) |
 | `service-calls.jsonl` | Every Bridge-authenticated Service call with validated input, reply, timing, and errors |
-| `service-state.<id>.json` | Optional domain state snapshots returned by `exportState()` on close |
+| `service-states.jsonl` | Service export identities, framework export windows, statuses and file references |
+| `service-state.<id>.<uuid>.json` | Optional public state exported on close or retirement, plus Service-provided capture facts and display hints |
 | `model-trace/` | Raw forwarded Responses or Chat Completions requests and streamed responses from Model Gateway |
 | `<agentId>/session/` & `artifacts/` | Archived Pi / Codex native sessions and files collected via `Profile.collect` |
 | `harness-report.json` | Business outcome and verification report written by built-in Harness launchers |
+
+Open **Service states** in the Run header or select a Service call to inspect its exported state. The inspector shows export status, instance identity and the framework export window. Service capture time and business revision appear only when the Service supplies them. Missing hooks, failed exports, truncated content and missing files have distinct statuses. The recorded close/retirement snapshot retains its own observation window beside an earlier call. A Service can provide a data-only summary or table, and the original JSON remains available. The persistent Board example supplies a count and an Entries table. [Run the Board example](../../examples/services/persistent-board/README.md).
 
 ## 4. Search a long Run
 

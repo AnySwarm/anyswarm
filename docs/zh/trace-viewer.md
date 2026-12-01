@@ -48,10 +48,13 @@ ssh -N -L 8787:127.0.0.1:8787 user@your-linux-host
 | `runtime.json` | 本次运行的生效配置、Agent 汇总与最终清理回执（`cleanup: complete \| pending`） |
 | `evidence.jsonl` | 宿主机按时间记录的生命周期事件账本（启动、发消息、收束、中断、停止与管理操作） |
 | `service-calls.jsonl` | 经 Service Bridge 鉴权的全部 Service 调用入参、结果、耗时与错误 |
-| `service-state.<id>.json` | 关闭时由各 Service `exportState()` 导出的业务状态快照 |
+| `service-states.jsonl` | Service 导出身份、框架导出时间窗、状态与文件引用 |
+| `service-state.<id>.<uuid>.json` | close/retire 时导出的公开状态，以及 Service 提供的采集信息和展示配置 |
 | `model-trace/` | 经 Model Gateway 转发的原始 Responses / Chat Completions 请求与流式响应 |
 | `<agentId>/session/` 与 `artifacts/` | 归档的 Pi / Codex 原生会话与 `Profile.collect` 导出的工作区文件 |
 | `harness-report.json` | 内置 Harness 生成的业务结果与验收报告 |
+
+在 Run 顶部打开 **Service states**，或选择一条 Service 调用，即可检查已导出的状态。详情显示导出状态、实例身份和框架导出时间窗。Service 主动提供采集时间和业务版本后才显示对应值。未提供状态、采集失败、内容截断和文件缺失分别保留状态。close/retire 快照展示自己的观测时间窗，查看较早调用时也会保留该说明。Service 可以提供数据形式的摘要和表格，原始 JSON 同时可读。持久 Board 示例提供条目数与 Entries 表格。[运行 Board 示例](../../examples/services/persistent-board/README.md)。
 
 ## 4. 在长任务中检索
 
