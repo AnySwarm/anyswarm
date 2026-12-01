@@ -16,26 +16,30 @@ export class Board {
   constructor(path: string, { create = true }: { create?: boolean } = {}) {
     mkdirSync(dirname(path), { recursive: true });
     this.database = new DatabaseSync(path);
-    if (!create) {
-      const version = this.database.prepare('PRAGMA user_version').get();
-      if (version?.user_version !== 1) {
-        this.database.close();
+    try {
+      const version = this.database.prepare('PRAGMA user_version').get()?.user_version;
+      if (version !== 1 && (!create || version !== 0)) {
         throw new Error('Board storage format is unavailable or incompatible');
       }
-      this.list();
-      return;
+      if (!create) {
+        this.list();
+        return;
+      }
+      this.database.exec(`
+        PRAGMA journal_mode = WAL;
+        PRAGMA synchronous = FULL;
+        CREATE TABLE IF NOT EXISTS entries (
+          id INTEGER PRIMARY KEY,
+          author_id TEXT NOT NULL,
+          text TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        );
+        PRAGMA user_version = 1;
+      `);
+    } catch (error) {
+      this.database.close();
+      throw error;
     }
-    this.database.exec(`
-      PRAGMA journal_mode = WAL;
-      PRAGMA synchronous = FULL;
-      CREATE TABLE IF NOT EXISTS entries (
-        id INTEGER PRIMARY KEY,
-        author_id TEXT NOT NULL,
-        text TEXT NOT NULL,
-        created_at TEXT NOT NULL
-      );
-      PRAGMA user_version = 1;
-    `);
   }
 
   publish(authorId: string, text: string): BoardEntry {
