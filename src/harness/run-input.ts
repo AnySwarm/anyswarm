@@ -36,7 +36,8 @@ export async function runInput(runtime: Runtime, agentId: string, input: string,
     let settled: SettledEvent | undefined;
     let unsubscribe: (() => void) | undefined;
     const diagnostic = () => {
-      const detail = errorDiagnostic(settled?.error);
+      const detail = errorDiagnostic(settled?.error) ?? createErrorDiagnostic({ schemaVersion: 1,
+        layer: 'runtime', stage: 'input_wait', category: 'input_wait_failed', nextStep: 'inspect_request', facts: {} });
       return { inputId: receipt?.inputId, receipt, event: settled,
         ...(detail ? { diagnostic: createErrorDiagnostic({ ...detail, runtimeId: runtime.id, agentId,
           inputRequestId: requestId, ...(receipt?.inputId ? { inputId: receipt.inputId } : {}) }) } : {}),

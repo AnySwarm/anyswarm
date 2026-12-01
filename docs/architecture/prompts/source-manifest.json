@@ -95,7 +95,7 @@
     },
     {
       "path": "src/harness/run-input.ts",
-      "sha256": "9063755031eae1f5d380138ee20be38ee06db4d261d61aaf3ef1a9bcacbbe09b"
+      "sha256": "b7c96401d2b1f596cd48e04b2d9a6b9dc30541f1e0b1da85d4a2f57f4ad5555f"
     },
     {
       "path": "examples/substrate/harness/index.ts",

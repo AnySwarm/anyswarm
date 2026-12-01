@@ -815,3 +815,88 @@ test('the RPC client accepts legacy code-only error frames', async () => {
     await assert.rejects(client.getState(), { code: 'LEGACY_FAILURE', message: 'Harness RPC request failed' });
   } finally { input.close(); transport.emit('close'); }
 });
+
+
+test('wait timeout, cancellation, unknown admission and aborted settlement keep receipts through public completions', { timeout: 30000 }, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-wait-failure-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const module = join(directory, 'harness.mjs');
+  const runInput = new URL('../src/harness/run-input.js', import.meta.url).href;
+  await writeFile(module, `
+    import { runInput } from ${JSON.stringify(runInput)};
+    async function fail(code) {
+      let listener;
+      const controller = new AbortController();
+      const runtime = { id:'wait-runtime', get: async () => ({status:'idle'}),
+        onEvent(handler) { listener = handler; return () => {}; },
+        async send() {
+          if (code === 'wait_aborted') setImmediate(() => controller.abort());
+          if (code === 'input_aborted') setImmediate(() => listener({type:'settled',agentId:'wait-agent',outcome:'aborted'}));
+          return {inputId:'wait-input',status:code === 'input_unknown' ? 'unknown' : 'accepted',
+            ...(code === 'input_unknown' ? {} : {disposition:'started'}), private:'private-receipt-data'};
+        },
+      };
+      return runInput(runtime,'wait-agent','work',{requestId:'wait-request',timeoutMs:20,signal:controller.signal});
+    }
+    export default {id:'wait-failure',apiVersion:1,input:true,async run(context) {
+      context.markRunning();
+      if (context.input.prompt === 'hold') {
+        context.registerInput(fail);
+        await new Promise(resolve => context.signal.addEventListener('abort',resolve,{once:true}));
+        return {outcome:'cancelled',reason:'stopped',artifacts:[],cleanup:{status:'complete'}};
+      }
+      await fail(context.input.prompt);
+    }};
+  `);
+  const harness = (await import(pathToFileURL(module).href)).default;
+  for (const code of ['input_timeout', 'wait_aborted', 'input_unknown', 'input_aborted']) {
+    const input = { cwd: directory, prompt: code };
+    const session = createHarnessSession(harness, { outputRoot: join(directory, code, 'sdk') });
+    await session.start(input, { requestId: 'start' });
+    const sdk = await session.completion;
+    const rpc = rpcClient(t, directory, ['--harness', module, '--mode', 'rpc', '--output-dir', join(directory, code, 'rpc')]);
+    const client = new HarnessRpcClient(rpc.child);
+    await client.start(input, { requestId: 'start' });
+    const remote = await client.completion;
+    let foreground;
+    await assert.rejects(execute(process.execPath, [cli, '--harness', module, '--cwd', directory,
+      '--prompt', code, '--output-dir', join(directory, code, 'foreground')], { cwd: directory }), error => {
+      foreground = JSON.parse(error.stdout).result;
+      return error.code === 1;
+    });
+    for (const result of [sdk, remote, foreground]) {
+      assert.equal(result.failure.code, code);
+      assert.equal(result.failure.runtimeId, 'wait-runtime');
+      assert.equal(result.failure.agentId, 'wait-agent');
+      assert.equal(result.failure.requestId, 'wait-request');
+      assert.equal(result.failure.inputId, 'wait-input');
+      assert.equal(result.failure.diagnostic.stage, 'input_wait');
+      assert.deepEqual(result.failure.diagnostic.facts, {});
+      assert.deepEqual(result.failure.receipt, { inputId: 'wait-input',
+        status: code === 'input_unknown' ? 'unknown' : 'accepted',
+        ...(code === 'input_unknown' ? {} : { disposition: 'started' }) });
+      assert.ok(!JSON.stringify(result.failure).includes('private-receipt-data'));
+      assert.deepEqual(JSON.parse(await readFile(result.reportPath, 'utf8')).failure, result.failure);
+    }
+  }
+  const held = rpcClient(t, directory, ['--harness', module, '--mode', 'rpc', '--output-dir', join(directory, 'held')]);
+  const heldClient = new HarnessRpcClient(held.child);
+  const ready = Promise.withResolvers();
+  heldClient.onEvent(event => {
+    if ((event.type === 'snapshot' || event.type === 'state') && event.state.capabilities.input.available) ready.resolve();
+  });
+  await heldClient.start({ cwd: directory, prompt: 'hold' }, { requestId: 'held-start' });
+  await ready.promise;
+  for (const code of ['input_timeout', 'wait_aborted', 'input_unknown', 'input_aborted']) {
+    await assert.rejects(heldClient.input(code, { requestId: code }), error => {
+      assert.equal(error.code, code);
+      assert.equal(error.requestId, 'wait-request');
+      assert.equal(error.inputId, 'wait-input');
+      assert.equal(error.receipt.status, code === 'input_unknown' ? 'unknown' : 'accepted');
+      assert.deepEqual(error.diagnostic.facts, {});
+      return true;
+    });
+  }
+  await heldClient.stop({ requestId: 'stop' });
+  await heldClient.completion;
+});

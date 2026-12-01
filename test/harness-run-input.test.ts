@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { frameworkErrorFields } from '../src/core/error-diagnostics.js';
+import { failureCode } from '../src/harness/project-harness.js';
 import { runInput } from '../src/harness/run-input.js';
 
 const agentId = 'peer';
@@ -113,4 +115,34 @@ test('a host guard can withdraw a turn after the idle snapshot and before Core r
   assert.deepEqual(calls, []);
   assert.equal(listening(), false);
   assert.equal((await runInput(runtime, agentId, 'other work', { ...options, requestId: 'two' })).receipt, started);
+});
+
+
+test('framework wait failures retain bounded identity and receipt without executor diagnostics', async () => {
+  for (const code of ['input_timeout', 'wait_aborted', 'input_unknown', 'input_aborted', 'input_failed']) {
+    const controller = new AbortController();
+    const receipt = code === 'input_unknown' ? { inputId: started.inputId, status: 'unknown' } : started;
+    const { runtime } = fixture(async publish => {
+      if (code === 'wait_aborted') setImmediate(() => controller.abort());
+      if (code === 'input_aborted' || code === 'input_failed') setImmediate(() => publish({ outcome: code.slice(6) }));
+      return { ...receipt, private: 'must-not-project' };
+    });
+    await assert.rejects(runInput(runtime, agentId, 'work', { ...options, timeoutMs: 20, signal: controller.signal }), error => {
+      const fields = frameworkErrorFields(error);
+      assert.equal(failureCode(error, 'FALLBACK'), code);
+      assert.equal(fields.runtimeId, runtime.id);
+      assert.equal(fields.agentId, agentId);
+      assert.equal(fields.requestId, options.requestId);
+      assert.equal(fields.inputId, started.inputId);
+      assert.deepEqual(fields.receipt, receipt);
+      assert.equal(fields.diagnostic.stage, 'input_wait');
+      assert.deepEqual(fields.diagnostic.facts, {});
+      assert.ok(!JSON.stringify(fields).includes('must-not-project'));
+      return true;
+    });
+  }
+  const untrusted = Object.assign(new Error('private'), { code: 'input_timeout', runtimeId: 'forged',
+    receipt: started, inputId: started.inputId });
+  assert.deepEqual(frameworkErrorFields(untrusted), {});
+  assert.equal(failureCode(untrusted, 'FALLBACK'), 'FALLBACK');
 });

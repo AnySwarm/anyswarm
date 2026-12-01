@@ -123,9 +123,9 @@ export interface SpawnOptions {
 export interface ErrorDiagnostic {
   readonly schemaVersion: 1;
   readonly layer: 'gateway' | 'executor' | 'runtime';
-  readonly stage: 'upstream_request' | 'upstream_response' | 'upstream_stream' | 'downstream_delivery' | 'execution' | 'interrupt' | 'stop';
+  readonly stage: 'upstream_request' | 'upstream_response' | 'upstream_stream' | 'downstream_delivery' | 'execution' | 'interrupt' | 'stop' | 'input_wait';
   readonly category: 'upstream_rejected' | 'missing_body' | 'invalid_content_type' | 'protocol_error' | 'terminal_missing' |
-    'usage_unavailable' | 'transport_failed' | 'delivery_failed' | 'model_failed' | 'interrupted' | 'stop_unconfirmed';
+    'usage_unavailable' | 'transport_failed' | 'delivery_failed' | 'model_failed' | 'interrupted' | 'stop_unconfirmed' | 'input_wait_failed';
   readonly runtimeId?: string;
   readonly agentId?: string;
   readonly modelRequestId?: string;

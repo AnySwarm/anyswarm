@@ -41,7 +41,7 @@ This section is generated from executable exports and checked against the source
 | [examples/services/mathlib-search/service.json](../../examples/services/mathlib-search/service.json) | `caecf2c6344e0f2777b7135a3c6a7fccb3f93d618d11430480b800551038bfae` |
 | [src/errors.ts](../../src/errors.ts) | `c2b15623faa55162f9e0474b9810d1c5f1eea6255520cd423b0dad155511dc65` |
 | [src/core/index.ts](../../src/core/index.ts) | `b77f119481fb35482594deb93a0fab19a313a03f094c79f910494340812a72f8` |
-| [src/core/types.ts](../../src/core/types.ts) | `7e40814a3d3846e8eec9337bb3eecea1ff38b08db03b55c6f5744419c995ff1f` |
+| [src/core/types.ts](../../src/core/types.ts) | `ecd78acb84b17af2247e346dd6696130bd15d7d38097e394d8804fdf1141e2fe` |
 | [src/core/services.ts](../../src/core/services.ts) | `e500ab6a13a880e71e93d315b757b5235f0c958e40d9fa72ad63fea5e1cca29f` |
 | [src/core/service-types.ts](../../src/core/service-types.ts) | `e602451c72d58182266255ac9b0e856541f23b7221a931b7beaaffe486909e37` |
 | [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `b4aca62afda5fab5b099ac8e9cdda1e0b57954b63fd3584a644fcfdc05047038` |
@@ -3264,8 +3264,8 @@ export interface SpawnOptions {
 export interface ErrorDiagnostic {
     readonly schemaVersion: 1;
     readonly layer: 'gateway' | 'executor' | 'runtime';
-    readonly stage: 'upstream_request' | 'upstream_response' | 'upstream_stream' | 'downstream_delivery' | 'execution' | 'interrupt' | 'stop';
-    readonly category: 'upstream_rejected' | 'missing_body' | 'invalid_content_type' | 'protocol_error' | 'terminal_missing' | 'usage_unavailable' | 'transport_failed' | 'delivery_failed' | 'model_failed' | 'interrupted' | 'stop_unconfirmed';
+    readonly stage: 'upstream_request' | 'upstream_response' | 'upstream_stream' | 'downstream_delivery' | 'execution' | 'interrupt' | 'stop' | 'input_wait';
+    readonly category: 'upstream_rejected' | 'missing_body' | 'invalid_content_type' | 'protocol_error' | 'terminal_missing' | 'usage_unavailable' | 'transport_failed' | 'delivery_failed' | 'model_failed' | 'interrupted' | 'stop_unconfirmed' | 'input_wait_failed';
     readonly runtimeId?: string;
     readonly agentId?: string;
     readonly modelRequestId?: string;

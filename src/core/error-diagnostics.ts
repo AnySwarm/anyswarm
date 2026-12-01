@@ -4,9 +4,9 @@ const trusted = new WeakSet<object>();
 const identityFields = ['runtimeId', 'agentId', 'modelRequestId', 'inputId', 'inputRequestId', 'controlOperationId', 'controlRequestId', 'upstreamRequestId'] as const;
 const choices = {
   layer: ['gateway', 'executor', 'runtime'],
-  stage: ['upstream_request', 'upstream_response', 'upstream_stream', 'downstream_delivery', 'execution', 'interrupt', 'stop'],
+  stage: ['upstream_request', 'upstream_response', 'upstream_stream', 'downstream_delivery', 'execution', 'interrupt', 'stop', 'input_wait'],
   category: ['upstream_rejected', 'missing_body', 'invalid_content_type', 'protocol_error', 'terminal_missing',
-    'usage_unavailable', 'transport_failed', 'delivery_failed', 'model_failed', 'interrupted', 'stop_unconfirmed'],
+    'usage_unavailable', 'transport_failed', 'delivery_failed', 'model_failed', 'interrupted', 'stop_unconfirmed', 'input_wait_failed'],
   nextStep: ['check_host_credentials', 'check_host_permissions', 'inspect_request', 'inspect_stop_receipt'],
   control: ['requested', 'confirmed', 'unconfirmed'],
   dispatch: ['started', 'not_dispatched', 'unknown'],
@@ -65,6 +65,7 @@ export function errorDiagnostic(error: unknown): ErrorDiagnostic | undefined {
 }
 
 export function diagnosticMessage(diagnostic: ErrorDiagnostic): string {
+  if (diagnostic.stage === 'input_wait') return 'Input wait ended without confirmed completion. Inspect the original input receipt and execution evidence.';
   if (diagnostic.upstreamStatus === 401) return 'Model upstream rejected Host credentials. Check the Host model credentials.';
   if (diagnostic.upstreamStatus === 403) return 'Model upstream denied access. Check the Host model permissions.';
   if (diagnostic.category === 'interrupted') return 'Execution was interrupted. Inspect the original request and stop receipts.';
