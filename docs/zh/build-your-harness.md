@@ -13,7 +13,6 @@ order: 10
 
 ```bash
 sdk=node_modules/@anyswarm/core
-[ -d "$sdk" ] || sdk=node_modules/@anyswarm/anyswarm
 example="$sdk"/examples
 cp "$example"/parallel-swarm/{board.ts,board-service.ts,harness.ts} .
 cp "$example"/first-harness/tsconfig.json .

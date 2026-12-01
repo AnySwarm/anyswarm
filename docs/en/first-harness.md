@@ -9,7 +9,7 @@ A publisher reads a reference from its workspace and asks you where to send it. 
 
 ## 1. Pick your SDK version
 
-The example uses the published `@anyswarm/anyswarm@0.4.1` SDK by default. To use a [source build](quickstart.md#build-and-install-from-source-main), verify its SHA-256 and set `ANYSWARM_SDK_ARCHIVE` to the absolute path of the tarball. Copy the example sources from whichever SDK you install. The source build and npm release can expose different APIs even when they share a version number. For v0.4.0, follow its [versioned tutorial](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/en/first-harness.md).
+This tutorial uses the `@anyswarm/core@0.5.0` SDK by default. To use a [source build](quickstart.md#build-and-install-from-source-main), verify its SHA-256 and set `ANYSWARM_SDK_ARCHIVE` to the absolute path of the tarball. Copy the example sources from whichever SDK you install. The source build and npm release can expose different APIs even when they share a version number. For v0.4.0, follow its [versioned tutorial](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/en/first-harness.md).
 
 ## 2. Install and connect
 
@@ -18,7 +18,7 @@ In a fresh directory, install the SDK as a normal dependency and run its own CLI
 ```bash
 npm init -y
 npm pkg set type=module
-npm install "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm@0.4.1}"
+npm install "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
 npm install --save-dev typescript @types/node
 ```
 
@@ -42,7 +42,6 @@ Copy the source files and compiler configuration from the SDK you installed.
 
 ```bash
 sdk=node_modules/@anyswarm/core
-[ -d "$sdk" ] || sdk=node_modules/@anyswarm/anyswarm
 example="$sdk"/examples/first-harness
 cp "$example"/{harness.ts,session.ts,handoff.ts,config.ts,tsconfig.json} .
 ```

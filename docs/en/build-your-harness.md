@@ -13,7 +13,6 @@ Follow [first Harness setup](first-harness.md#2-install-and-connect) in an empty
 
 ```bash
 sdk=node_modules/@anyswarm/core
-[ -d "$sdk" ] || sdk=node_modules/@anyswarm/anyswarm
 example="$sdk"/examples
 cp "$example"/parallel-swarm/{board.ts,board-service.ts,harness.ts} .
 cp "$example"/first-harness/tsconfig.json .

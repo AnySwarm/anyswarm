@@ -73,13 +73,13 @@ The installed SDK builds the local Worker using its bundled materials and the se
 
 ## Build with the TypeScript SDK
 
-The current source builds the SDK as `@anyswarm/core`. Install its verified archive and import Runtime, Service and Sandbox Provider APIs from `@anyswarm/core` to use the examples in this checkout. The published v0.4.1 SDK is still available as [`@anyswarm/anyswarm`](https://www.npmjs.com/package/@anyswarm/anyswarm/v/0.4.1).
+Use `@anyswarm/core` for the v0.5.0 SDK:
 
 ```sh
-npm install @anyswarm/anyswarm@0.4.1
+npm install @anyswarm/core@0.5.0
 ```
 
-Use the [SDK reference](docs/en/reference/api.md#install-the-sdk) for source builds and the [First Harness tutorial](docs/en/first-harness.md) to copy examples from the installed SDK.
+Import Runtime, Service and Sandbox Provider APIs from `@anyswarm/core`. The [SDK reference](docs/en/reference/api.md#install-the-sdk) also covers verified source archives. The [First Harness tutorial](docs/en/first-harness.md) copies examples from the installed SDK. Projects staying on v0.4.1 use [`@anyswarm/anyswarm@0.4.1`](https://www.npmjs.com/package/@anyswarm/anyswarm/v/0.4.1).
 
 - Core building blocks & Swarm tutorial: [Sandboxes](docs/en/sandbox.md) · [Runtime](docs/en/runtime.md) · [Agents](docs/en/agents.md) · [Host Gateway](docs/en/gateway.md) · [Services](docs/en/services.md) · [Build a Swarm Harness](docs/en/build-your-harness.md)
 - Minimal runnable two-Agent script: [`examples/messages/handoff.ts`](examples/messages/handoff.ts)

@@ -11,10 +11,9 @@ outside the checkout. Copy the example from that SDK.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm@0.4.1}"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
 npm install --save-dev typescript @types/node
 sdk=node_modules/@anyswarm/core
-[ -d "$sdk" ] || sdk=node_modules/@anyswarm/anyswarm
 cp -R "$sdk"/examples/harness-session demo
 cd demo
 npm run check

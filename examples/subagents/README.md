@@ -10,10 +10,9 @@ repository sources.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm@0.4.1}"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
 npm install --save-dev typescript @types/node
 sdk=node_modules/@anyswarm/core
-[ -d "$sdk" ] || sdk=node_modules/@anyswarm/anyswarm
 cp -R "$sdk"/examples/subagents demo
 cd demo
 npm run check
@@ -80,7 +79,6 @@ Install the published SDK or a matching source archive as described above. The e
 
 ```sh
 sdk=node_modules/@anyswarm/core
-[ -d "$sdk" ] || sdk=node_modules/@anyswarm/anyswarm
 example="$sdk"/dist/examples/subagents
 node "$example/main.js" "$example/config.js" --interactive
 ```

@@ -9,7 +9,7 @@ order: 9
 
 ## 1. 选择 SDK 版本
 
-本示例默认使用 npm 上的 `@anyswarm/anyswarm@0.4.1`。要使用[源码构建的版本](quickstart.md#从源码构建并安装main)，先校验 SHA-256，再将 `ANYSWARM_SDK_ARCHIVE` 设为归档的绝对路径。请从已安装的 SDK 复制相应的示例源码。候选包与公开包即使版本号相同，也可能提供不同的 API。v0.4.0 用户请使用[该版本的教程](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/zh/first-harness.md)。
+本示例默认使用 `@anyswarm/core@0.5.0`。要使用[源码构建的版本](quickstart.md#从源码构建并安装main)，先校验 SHA-256，再将 `ANYSWARM_SDK_ARCHIVE` 设为归档的绝对路径。请从已安装的 SDK 复制相应的示例源码。候选包与公开包即使版本号相同，也可能提供不同的 API。v0.4.0 用户请使用[该版本的教程](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/zh/first-harness.md)。
 
 ## 2. 安装并连接
 
@@ -18,7 +18,7 @@ order: 9
 ```bash
 npm init -y
 npm pkg set type=module
-npm install "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm@0.4.1}"
+npm install "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
 npm install --save-dev typescript @types/node
 ```
 
@@ -42,7 +42,6 @@ read -rsp 'Model API token: ' ANYSWARM_MODEL_TOKEN && export ANYSWARM_MODEL_TOKE
 
 ```bash
 sdk=node_modules/@anyswarm/core
-[ -d "$sdk" ] || sdk=node_modules/@anyswarm/anyswarm
 example="$sdk"/examples/first-harness
 cp "$example"/{harness.ts,session.ts,handoff.ts,config.ts,tsconfig.json} .
 ```
