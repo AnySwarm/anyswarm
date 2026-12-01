@@ -46,6 +46,25 @@ const generationKey = (service: string, operation: string) => JSON.stringify([se
 
 const protectedServices = new Set(['agent', 'manage', 'team']);
 
+function validateLifecycle(registration: ServiceRegistration) {
+  const lifecycle = registration.lifecycle;
+  if (!lifecycle) return;
+  if (!['managed', 'attached'].includes(lifecycle.ownership) || typeof lifecycle.implementationId !== 'string' || !lifecycle.implementationId.trim()
+    || typeof lifecycle.prepare !== 'function' || typeof lifecycle.stop !== 'function') {
+    throw problem('INVALID_CONTRACT', 'Service lifecycle requires ownership, implementation identity, prepare and stop');
+  }
+  for (const hook of ['validate', 'ready', 'health', 'restore', 'discover', 'watchDirectory'] as const) {
+    if (lifecycle[hook] !== undefined && typeof lifecycle[hook] !== 'function') throw problem('INVALID_CONTRACT', `Service lifecycle ${hook} must be a function`);
+  }
+  if (lifecycle.storage && !['id', 'path', 'format'].every(key => typeof lifecycle.storage![key as keyof typeof lifecycle.storage] === 'string'
+    && lifecycle.storage![key as keyof typeof lifecycle.storage].trim())) throw problem('INVALID_CONTRACT', 'Service storage requires identity, path and format');
+  if (lifecycle.resources && (!isJson(lifecycle.resources) || Object.entries(lifecycle.resources).some(([key, value]) => !['cpu', 'memoryMb'].includes(key)
+    || typeof value !== 'number' || !Number.isFinite(value) || value <= 0))) throw problem('INVALID_CONTRACT', 'Service resources require positive CPU or memory settings');
+  if (lifecycle.resources && !lifecycle.validate) throw problem('INVALID_CONTRACT', 'Service resource configuration requires an enforcing backend');
+  lifecycle.validate?.(lifecycle.resources);
+}
+
+
 export function createRuntimeManagement({
   profiles, registrations, runtimeId, runDirectory, validateProfile, isClosing, redact, addSecrets, changed, commit, drainService, hasUncertainWrites, exportService, isAgentLive, cancelAccess,
 }: {
@@ -82,8 +101,7 @@ export function createRuntimeManagement({
     const registration = { ...initialRegistration, instanceId: `${runtimeId}:${id}` };
     registrations.set(id, registration);
     const lifecycle = registration.lifecycle;
-    lifecycle?.validate?.(lifecycle.resources);
-    if (lifecycle?.resources && !lifecycle.validate) throw problem('INVALID_CONTRACT', 'Service resource configuration requires an enforcing backend');
+    validateLifecycle(registration);
     services.set(id, { registration, definition: { id, manifest: registration.manifest,
       state: lifecycle ? 'registered' : 'ready', instanceId: registration.instanceId, sequence,
       ...(!lifecycle && (registration.provider === 'http' || registration.manifest.endpoint.transport === 'http-json') ? { ownership: 'attached' as const } : {}),
@@ -371,8 +389,7 @@ export function createRuntimeManagement({
       ownership: snapshot.lifecycle?.ownership ?? ownership, storage: snapshot.lifecycle?.storage, resources: snapshot.lifecycle?.resources,
       state: snapshot.lifecycle ? 'registered' : 'ready', sequence: ++sequence, ...(actorId ? { actorId } : {}),
     };
-    snapshot.lifecycle?.validate?.(snapshot.lifecycle.resources);
-    if (snapshot.lifecycle?.resources && !snapshot.lifecycle.validate) throw problem('INVALID_CONTRACT', 'Service resource configuration requires an enforcing backend');
+    validateLifecycle(snapshot);
     if (!snapshot.lifecycle) registrations.set(id, snapshot);
     services.set(id, { registration: snapshot, definition, dynamic: true });
     registerServicePrivateValues(new Map([[id, snapshot]]), addSecrets);

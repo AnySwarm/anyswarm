@@ -70,7 +70,15 @@ export function managedProcessLifecycle(options: ManagedProcessOptions): Service
       if (!identity) throw new Error('Process exited before ownership could be recorded');
       context.recordResource(identity);
     },
-    ready: options.ready,
+    async ready(context) {
+      const prior = resourceIdentity(context);
+      if (!prior) return false;
+      const current = await processIdentity(prior.pid);
+      if (!current || current.startTime !== prior.startTime || current.bootId !== prior.bootId) return false;
+      if (!await options.ready(context)) return false;
+      const confirmed = await processIdentity(prior.pid);
+      return confirmed?.startTime === prior.startTime && confirmed.bootId === prior.bootId;
+    },
     ...(options.health ? { health: options.health } : {}),
     async stop(context) {
       const prior = resourceIdentity(context);
