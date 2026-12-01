@@ -424,6 +424,10 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
       validateProfileExecution(snapshot);
       return snapshot;
     },
+    validateAccess(agentId, serviceId, operations) {
+      const profile = agents.get(agentId)!.profile;
+      validateProfileExecution({ ...profile, services: { [serviceId]: [...operations] } });
+    },
     isClosing: () => closing || ledgerFailed || recovering || blockedServices.length > 0,
     isAgentLive: id => agents.has(id) && isLive(agents.get(id)),
     cancelAccess: (agentId, serviceId, operations) => bridge.cancelAccess(agentId, serviceId, operations),

@@ -1,7 +1,8 @@
 export { createSandbox } from './core-input-backend.js';
 import { claimOpenSandboxBackend as claim, configuration } from './core-input-backend.js';
+import { selectExecutorDriver } from '../../src/core/sandbox/executor-driver.js';
 export const transport = { spawns: new Map(), submissions: new Map(), reset() { this.spawns.clear(); this.submissions.clear(); this.next = undefined; this.onSpawn = undefined; this.onStop = undefined; this.onCollect = undefined; this.onSnapshot = undefined; this.collectable = false; } };
-export const claimOpenSandboxBackend = () => ({ ...claim(), bridge: { ...configuration.bridge, publicUrl: 'http://127.0.0.1:{port}' }, isolation: { network: 'api' } });
+export const claimOpenSandboxBackend = (_sandbox, options) => ({ ...claim(), driver: selectExecutorDriver(options?.executor), bridge: { ...configuration.bridge, publicUrl: 'http://127.0.0.1:{port}' }, isolation: { network: 'api' } });
 export async function openOpenSandboxBackend(config, { bridge }) {
   transport.url = bridge.publicUrl;
   return {

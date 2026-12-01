@@ -59,13 +59,14 @@ function validateLifecycle(registration: ServiceRegistration) {
 
 
 export function createRuntimeManagement({
-  profiles, registrations, runtimeId, runDirectory, validateProfile, isClosing, redact, addSecrets, changed, commit, drainService, hasUncertainWrites, exportService, isAgentLive, cancelAccess,
+  profiles, registrations, runtimeId, runDirectory, validateProfile, validateAccess, isClosing, redact, addSecrets, changed, commit, drainService, hasUncertainWrites, exportService, isAgentLive, cancelAccess,
 }: {
   runtimeId: string;
   runDirectory: string;
   profiles: Map<string, Profile>;
   registrations: Map<string, ServiceRegistration>;
   validateProfile(id: string, profile: Profile): Profile;
+  validateAccess(agentId: string, serviceId: string, operations: readonly string[]): void;
   isClosing(): boolean;
   isAgentLive(agentId: string): boolean;
   cancelAccess(agentId: string, serviceId: string, operations: ReadonlySet<string>): void;
@@ -548,6 +549,10 @@ export function createRuntimeManagement({
     const existingBinding = Object.hasOwn(state.bindings, serviceId) ? state.bindings[serviceId] : undefined;
     if (binding !== undefined && existingBinding !== undefined && binding !== existingBinding) {
       throw problem('CONFLICT', 'Service binding cannot be replaced');
+    }
+    if (kind === 'grant') {
+      try { validateAccess(agentId, serviceId, operations); }
+      catch (error) { throw problem('INVALID_CONTRACT', redact((error as Error).message) as string); }
     }
     const prior = new Set(Object.hasOwn(state.services, serviceId) ? state.services[serviceId] : []);
     const affected = operations.filter(operation => kind === 'grant' ? !prior.has(operation) : prior.has(operation));
