@@ -9,7 +9,7 @@ All notable changes to **AnySwarm** (`@luna-shi/anyswarm`) are tracked here and 
 
 ## Unreleased
 
-- Add `anyswarm update` for managed and verified global npm CLI installations. SDK projects select their own dependencies.
+- Add atomic `anyswarm update` for managed CLI installations. Global npm users can switch once with the official installer. SDK projects select their own dependencies.
 - Linux setup and the SDK build Workers locally from the selected installed Pi or Codex. Repeated setup reuses or restarts its managed OpenSandbox service.
 - Remove `anyswarm init`. Running `anyswarm` without arguments displays help. Both author tutorials use the shared SDK turn helper.
 

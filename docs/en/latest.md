@@ -16,6 +16,18 @@ v0.4.0 is the first version under the **AnySwarm** name. It carries forward Open
 
 The current main candidate includes the managed CLI updater, locally built Workers and explicit Harness entry points. Its version can match the historical release. Use the candidate tarball checksum to identify it. The published v0.4.0 guide below describes its own installer and execution paths.
 
+## Upgrade from v0.4.0 to the managed installer
+
+When the first managed release is available, run the [official installer](quickstart.md#1-install-anyswarm) once. If npm installed your current CLI in a custom writable prefix, set `npm_config_prefix` for the installer to use that directory. The installer reports the active CLI path. Later CLI upgrades use `anyswarm update`.
+
+The managed release ignores saved v0.4.0 OpenSandbox connection files. Bring forward any custom endpoint explicitly during setup. To prepare a managed service on the previous port, with Pi selected for example, run:
+
+```sh
+anyswarm setup --mode local --endpoint http://127.0.0.1:18080 --backend pi
+```
+
+Replace the sample address with your own. If the old container still owns that port and the new CLI cannot verify ownership, finish its Runs with the old version and retire the container before preparing a managed service there. To keep an already-running service, use [existing-service mode](quickstart.md#connect-to-an-existing-opensandbox) with its endpoint and credentials. Pass your old callback URL with `--public-url` if you set a custom one.
+
 ## Features available in v0.4.0
 
 ### 1. OpenSandbox SDK 1.2.1, unified callbacks, and Kubernetes support

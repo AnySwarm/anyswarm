@@ -16,6 +16,18 @@ v0.4.0 是首个采用 **AnySwarm** 名称的版本，延续 OpenSandbox 部署�
 
 当前主线候选包含托管 CLI 更新、本地 Worker 构建和显式 Harness 入口。候选版本号可能与历史发行版相同，以候选压缩包的 SHA-256 为准。下文 v0.4.0 说明只对应该发行版的安装和执行方式。
 
+## 从 v0.4.0 升级到托管安装
+
+首个支持托管更新的版本发布后，运行一次[官方安装器](quickstart.md#1-安装-anyswarm)。如果当前 CLI 通过 npm 安装在自定义的可写前缀，可为安装器设置 `npm_config_prefix`。安装器会输出生效的 CLI 路径，后续用 `anyswarm update` 升级。
+
+新版会忽略 v0.4.0 保存的 OpenSandbox 连接文件。用过自定义地址时，请在新版 setup 中显式传入原地址。以下以原端口为 `18080`、选择 Pi 为例：
+
+```sh
+anyswarm setup --mode local --endpoint http://127.0.0.1:18080 --backend pi
+```
+
+将示例地址换成你的实际地址。如果旧容器仍占用端口且新版无法确认它的归属，请先用旧版本结束其运行，再停用旧容器，之后才在原地址创建托管服务。若要继续使用已运行的服务，可按[接入已有服务](quickstart.md#连接已有-opensandbox)传入原地址和凭据。如曾设置自定义回调地址，也可通过 `--public-url` 传入原地址。
+
 ## v0.4.0 提供的功能
 
 ### 1. OpenSandbox SDK 1.2.1、统一回调入口与 Kubernetes 部署

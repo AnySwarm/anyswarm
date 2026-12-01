@@ -5,7 +5,7 @@ For a feature walkthrough of current source and the published release, see [Rele
 
 ## Unreleased
 
-- Add `anyswarm update` for managed and verified global npm CLI installations. SDK projects select their own dependencies.
+- Add atomic `anyswarm update` for managed CLI installations. Global npm users can switch once with the official installer. SDK projects select their own dependencies.
 - Linux setup and the SDK prepare immutable local Worker images from the selected installed Pi or Codex and the SDK's own packaged build inputs. Setup reuses or restarts its managed OpenSandbox service.
 - Remove `anyswarm init`. Running `anyswarm` without arguments displays help. The first and parallel Harness tutorials use the public `runInput` helper.
 

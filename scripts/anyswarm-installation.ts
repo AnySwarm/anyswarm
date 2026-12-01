@@ -2,7 +2,7 @@ import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { constants, createReadStream } from 'node:fs';
 import { access, mkdir, mkdtemp, readFile, readlink, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
-import { homedir, tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -214,14 +214,20 @@ export async function updateAnySwarm(
   const { version: before } = await manifest(packageRoot);
   const invocation = resolve(process.argv[1]);
   const installation = await managedInstallation(invocation, before);
-  const npmPrefix = installation ? undefined : await npmGlobalPrefix(invocation, signal);
-  if (!installation && !npmPrefix) return {
-    ok: false, before, path: invocation, packageRoot, source: 'other',
-    detail: packageManagerRemedy(packageRoot), environment: 'separate',
-  };
+  if (!installation) {
+    const npmPrefix = await npmGlobalPrefix(invocation, signal);
+    if (npmPrefix) return {
+      ok: false, before, after: before, path: invocation, packageRoot, source: 'npm global',
+      result: 'preserved', environment: 'separate',
+      detail: `Once a managed release is available, run the official installer for this npm prefix, then use anyswarm update. \`curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | npm_config_prefix=${quoted(npmPrefix)} sh\``,
+    };
+    return {
+      ok: false, before, path: invocation, packageRoot, source: 'other',
+      detail: packageManagerRemedy(packageRoot), environment: 'separate',
+    };
+  }
 
-  const status = { before, path: installation?.entry ?? invocation, packageRoot,
-    source: installation?.source ?? 'npm global', environment: 'separate' };
+  const status = { before, path: installation.entry, packageRoot, source: installation.source, environment: 'separate' };
   let temporary: string | undefined;
   let stage: string | undefined;
   let activated = false;
@@ -236,7 +242,7 @@ export async function updateAnySwarm(
         return { ok: true, ...status, after: before, result: 'up-to-date' };
       }
     }
-    const parent = installation ? installDirectory(installation.prefix) : tmpdir();
+    const parent = installDirectory(installation.prefix);
     temporary = await mkdtemp(join(parent, 'anyswarm-download-'));
     const archive = options.archive
       ? { path: resolve(options.archive), source: resolve(options.archive), digest: options.sha256! }
@@ -250,31 +256,19 @@ export async function updateAnySwarm(
     progress(`Preparing ${release ? `AnySwarm ${release}` : 'the specified AnySwarm archive'}`);
     const approvedArchive = options.archive ? verifiedArchive : archive.path;
     const npmFlags = ['--omit=dev', '--prefer-offline', '--ignore-scripts', '--no-audit', '--no-fund'];
-    stage = await mkdtemp(installation ? join(installDirectory(installation.prefix), 'versions', 'release-') : join(temporary, 'check-'));
+    stage = await mkdtemp(join(parent, 'versions', 'release-'));
     await execute('npm', ['install', '--prefix', stage, ...npmFlags, approvedArchive], { timeout: 120_000, signal: deadline });
-    const { name, version } = await manifest(installedPackage(stage));
+    const { version } = await manifest(installedPackage(stage));
     if (release && version !== release) throw new Error('The release archive version does not match its release tag.');
-    if (installation) {
-      const updated = await activate(installation.prefix, stage, archive.source, archive.digest, deadline, installation.stage);
-      activated = true;
-      return { ok: true, ...status, ...updated, after: updated.version, source: archive.source, sha256: archive.digest, result: 'updated' };
-    }
-    if (name !== packageName || !stableVersion.test(version)) throw new Error('The archive does not contain a stable AnySwarm distribution.');
-    const staged = await execute(join(stage, 'node_modules', '.bin', 'anyswarm'), ['--version'], { signal: deadline, timeout: 10_000 });
-    if (staged.stdout.trim() !== version) throw new Error('The staged CLI did not report the package version.');
-    if (!npmPrefix || await npmGlobalPrefix(invocation, deadline) !== npmPrefix || (await manifest(packageRoot)).version !== before) {
-      throw new Error('The npm installation changed. Run its current CLI to update.');
-    }
-    await execute('npm', ['install', '--global', '--prefix', npmPrefix, ...npmFlags, approvedArchive], { timeout: 120_000, signal: deadline });
-    const installed = await execute(invocation, ['--version'], { signal: deadline, timeout: 10_000 });
-    if (installed.stdout.trim() !== version) throw new Error('The npm-installed CLI did not report the selected version.');
-    return { ok: true, ...status, after: version, archive: archive.source, sha256: archive.digest, result: 'updated' };
+    const updated = await activate(installation.prefix, stage, archive.source, archive.digest, deadline, installation.stage);
+    activated = true;
+    return { ok: true, ...status, ...updated, after: updated.version, source: archive.source, sha256: archive.digest, result: 'updated' };
   } catch (error) {
     const detail = error instanceof Error && 'cmd' in error
       ? 'A command failed while installing or verifying the staged CLI. Check npm connectivity and installation permissions.'
       : error instanceof Error ? error.message : String(error);
     const activePath = await realpath(status.path).catch(() => undefined);
-    const preserved = installation && activePath === join(packageRoot, 'dist', 'scripts', 'anyswarm.js');
+    const preserved = activePath === join(packageRoot, 'dist', 'scripts', 'anyswarm.js');
     return { ok: false, ...status, ...(preserved ? { after: before } : {}), result: preserved ? 'preserved' : 'failed', detail };
   } finally {
     if (temporary) await rm(temporary, { recursive: true, force: true }).catch(() => {});

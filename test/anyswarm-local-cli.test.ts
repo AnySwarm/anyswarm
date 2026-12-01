@@ -108,8 +108,9 @@ test('the installed CLI updates in place and preserves the entry after failed ve
   await writeFile(join(next, 'dist/scripts/swarm.js'), '#!/usr/bin/env node\n');
   await writeFile(script, '#!/usr/bin/env node\nconsole.log("98.0.0");\n');
   const pack = async () => {
-    const { stdout } = await run('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', directory], { cwd: next });
-    const path = join(directory, JSON.parse(stdout)[0].filename);
+    const destination = await mkdtemp(join(directory, 'archive-'));
+    const { stdout } = await run('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', destination], { cwd: next });
+    const path = join(destination, JSON.parse(stdout)[0].filename);
     return { path, digest: createHash('sha256').update(await readFile(path)).digest('hex') };
   };
   const broken = await pack();
@@ -135,10 +136,42 @@ test('the installed CLI updates in place and preserves the entry after failed ve
   const npmPrefix = join(directory, 'npm-global');
   await run('npm', ['install', '--global', '--prefix', npmPrefix, '--ignore-scripts', '--no-audit', '--no-fund', archive], { env: environment });
   const npmEntry = join(npmPrefix, 'bin', 'anyswarm');
-  const updated = await run(npmEntry, ['update', '--archive', candidate.path, '--sha256', candidate.digest], { env: environment });
-  assert.equal(JSON.parse(updated.stdout).source, 'npm global');
-  assert.equal(JSON.parse(updated.stdout).path, npmEntry);
+  const npmPrior = await realpath(npmEntry);
+  assert.equal((await run(npmEntry, ['--version'])).stdout.trim(), priorVersion);
+
+  await writeFile(script, [
+    '#!/usr/bin/env node',
+    'if (process.argv[1].includes("/npm-global/bin/")) process.exit(3);',
+    'console.log("98.0.1");',
+    '',
+  ].join('\n'));
+  const brokenAtGlobalEntry = await pack();
+  let refused;
+  await assert.rejects(run(npmEntry, ['update', '--archive', brokenAtGlobalEntry.path, '--sha256', brokenAtGlobalEntry.digest], {
+    env: environment,
+  }), error => {
+    const { stdout, code } = error as { stdout: string; code: number };
+    assert.equal(code, 1);
+    refused = JSON.parse(stdout);
+    return true;
+  });
+  assert.equal((await run(npmEntry, ['--version'])).stdout.trim(), priorVersion);
+  assert.equal(await realpath(npmEntry), npmPrior);
+  assert.ok(refused);
+  assert.equal(refused.result, 'preserved');
+  assert.equal(refused.source, 'npm global');
+  assert.equal(refused.path, npmEntry);
+  assert.ok(refused.detail.includes(`install.sh | npm_config_prefix='${npmPrefix}' sh`));
+
+  await run('/bin/sh', [installer, '--archive', archive], {
+    env: { ...environment, npm_config_prefix: npmPrefix },
+  });
+  assert.notEqual(await realpath(npmEntry), npmPrior);
+  assert.equal((await run(npmEntry, ['--version'])).stdout.trim(), priorVersion);
+  const migrated = await run(npmEntry, ['update', '--archive', candidate.path, '--sha256', candidate.digest], { env: environment });
+  assert.equal(JSON.parse(migrated.stdout).result, 'updated');
   assert.equal((await run(npmEntry, ['--version'])).stdout.trim(), '98.0.1');
+  assert.equal((await run(npmPrior, ['--version'])).stdout.trim(), priorVersion);
   assert.equal((await run(prior, ['--version'])).stdout.trim(), priorVersion);
 });
 
