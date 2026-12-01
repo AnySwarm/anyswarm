@@ -18,15 +18,22 @@ export async function runControlDemo(
   });
   let turn;
   let close;
+  let stage: 'spawn' | 'input' = 'spawn';
+  let failure: { stage: 'spawn' | 'input'; code: string; message: string } | undefined;
   try {
     const lead = await runtime.spawn({
       profile: 'lead', requestId: 'lead',
       files: { 'flow.sh': { encoding: 'utf8', data: await readFile(new URL('./flow.sh', import.meta.url), 'utf8') } },
     });
+    stage = 'input';
     turn = await runInput(runtime, lead.id, 'Use Bash to run bash flow.sh once. Report the send and stop receipts.',
       { requestId: 'control-demo', timeoutMs: 120_000 });
+  } catch (error) {
+    const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+      ? error.code : 'AGENT_CONTROL_FAILED';
+    failure = { stage, code, message: `Agent Control ${stage} failed. Inspect the Runtime report.` };
   } finally {
     close = await runtime.close();
   }
-  return { runtimeId: runtime.id, turn, close, reportPath: close.reportPath };
+  return { runtimeId: runtime.id, turn, failure, close, reportPath: close.reportPath };
 }

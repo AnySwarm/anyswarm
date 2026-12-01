@@ -1,6 +1,6 @@
 import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { registerHooks } from 'node:module';
@@ -200,6 +200,102 @@ test('the Agent Control example returns its settled turn and pending Runtime clo
   assert.equal(result.reportPath, result.close.reportPath);
   const report = JSON.parse(await readFile(result.reportPath, 'utf8'));
   assert.equal(report.cleanup, 'pending');
+});
+
+test('the Agent Control example returns input failure with its pending close receipt', async t => {
+  const { runControlDemo } = await import('../examples/services/agent-control/run.js');
+  transport.reset();
+  const outputDir = await mkdtemp(join(tmpdir(), 'agent-control-input-failed-'));
+  t.after(() => rm(outputDir, { recursive: true, force: true }));
+  transport.next = async inputId => {
+    const { agentId } = transport.submissions.get(inputId);
+    transport.spawns.get(agentId).onEvent({ type: 'settled', outcome: 'failed',
+      error: { code: 'SERVICE_UNAVAILABLE', message: 'private upstream failure', retryable: false } });
+  };
+  transport.onStop = async () => {
+    throw Object.assign(new Error('controlled cleanup failure'), { code: 'SERVICE_UNAVAILABLE' });
+  };
+
+  const result = await runControlDemo({ sandbox: {}, outputDir }, 'test');
+  assert.equal(result.turn, undefined);
+  assert.equal(result.failure.stage, 'input');
+  assert.equal(result.failure.code, 'input_failed');
+  assert.equal(result.close.cleanup, 'pending');
+  assert.ok(result.close.pending.some(pending => pending.kind === 'agent'));
+  assert.equal(result.reportPath, result.close.reportPath);
+  assert.equal(JSON.parse(await readFile(result.reportPath, 'utf8')).cleanup, 'pending');
+  assert.equal(JSON.stringify(result.failure).includes('private upstream failure'), false);
+});
+
+test('the Agent Control example returns spawn failure with its pending close receipt', async t => {
+  const { runControlDemo } = await import('../examples/services/agent-control/run.js');
+  transport.reset();
+  const outputDir = await mkdtemp(join(tmpdir(), 'agent-control-spawn-failed-'));
+  t.after(() => rm(outputDir, { recursive: true, force: true }));
+  transport.onSpawn = async () => {
+    throw Object.assign(new Error('private startup failure'), { code: 'START_FAILED' });
+  };
+  transport.onStop = async () => {
+    throw Object.assign(new Error('controlled cleanup failure'), { code: 'SERVICE_UNAVAILABLE' });
+  };
+
+  const result = await runControlDemo({ sandbox: {}, outputDir }, 'test');
+  assert.equal(result.turn, undefined);
+  assert.equal(result.failure.stage, 'spawn');
+  assert.equal(result.failure.code, 'START_FAILED');
+  assert.equal(result.close.cleanup, 'pending');
+  assert.ok(result.close.pending.some(pending => pending.kind === 'agent'));
+  assert.equal(result.reportPath, result.close.reportPath);
+  assert.equal(JSON.parse(await readFile(result.reportPath, 'utf8')).cleanup, 'pending');
+  assert.equal(JSON.stringify(result.failure).includes('private startup failure'), false);
+});
+
+test('Agent Control CLI prints input failure and its pending close before exiting with status one', async t => {
+  const { promisify } = await import('node:util');
+  const { execFile } = await import('node:child_process');
+  const { pathToFileURL, fileURLToPath } = await import('node:url');
+  const directory = await mkdtemp(join(tmpdir(), 'agent-control-cli-failed-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const loader = join(directory, 'sandbox.mjs');
+  const fixture = new URL('./fixtures/core-agent-service-backend.js', import.meta.url).href;
+  await writeFile(loader, `
+    import { registerHooks } from 'node:module';
+    import { transport } from ${JSON.stringify(fixture)};
+    registerHooks({ resolve(specifier, context, next) {
+      if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) {
+        return { url: ${JSON.stringify(fixture)}, shortCircuit: true };
+      }
+      return next(specifier, context);
+    } });
+    transport.reset();
+    transport.next = async inputId => {
+      const { agentId } = transport.submissions.get(inputId);
+      transport.spawns.get(agentId).onEvent({ type: 'settled', outcome: 'failed',
+        error: { code: 'SERVICE_UNAVAILABLE', message: 'private-cli-upstream', retryable: false } });
+    };
+    transport.onStop = async () => {
+      throw Object.assign(new Error('controlled cleanup failure'), { code: 'SERVICE_UNAVAILABLE' });
+    };
+  `);
+  const main = fileURLToPath(new URL('../examples/services/agent-control/main.js', import.meta.url));
+  let result;
+  await assert.rejects(promisify(execFile)(process.execPath, ['--import', pathToFileURL(loader).href, main], {
+    cwd: directory,
+    env: { ...process.env, ANYSWARM_WORKER_IMAGE: 'test',
+      ANYSWARM_MODEL_URL: 'http://127.0.0.1:1/v1/responses', ANYSWARM_MODEL_ID: 'k3' },
+    timeout: 10_000,
+  }), error => {
+    assert.equal(error.code, 1);
+    result = JSON.parse(error.stdout.trim());
+    assert.equal(result.failure.stage, 'input');
+    assert.equal(result.failure.code, 'input_failed');
+    assert.equal(result.close.cleanup, 'pending');
+    assert.ok(result.close.pending.some(pending => pending.kind === 'agent'));
+    assert.equal(result.reportPath, result.close.reportPath);
+    assert.equal(error.stdout.includes('private-cli-upstream'), false);
+    return true;
+  });
+  assert.equal(JSON.parse(await readFile(result.reportPath, 'utf8')).cleanup, 'pending');
 });
 
 test('child creation finishes after parent stop but does not admit a late initial input', async t => {

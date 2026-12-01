@@ -18,16 +18,18 @@ const result = await runControlDemo({
   outputDir: './runs',
 }, image ?? workerImageFor(executor));
 console.log(JSON.stringify(result));
-assert.equal(result.close.cleanup, 'complete', 'Inspect the close report for pending resources');
-
-const trace = await readFile(join(result.close.outputDir, 'service-calls.jsonl'), 'utf8');
-const calls = trace.trim().split('\n').map(line => JSON.parse(line)).filter(call =>
-  call.service === 'agent' && call.phase === 'settled' && call.request_outcome === 'returned' && !call.error);
-assert.deepEqual(calls.map(call => call.operation), ['spawn', 'get', 'send', 'stop']);
-const [spawn, get, send, stop] = calls;
-const childId = spawn.output.agent.id;
-assert.equal(get.output.id, childId);
-assert.equal(send.output.status, 'accepted');
-assert.equal(stop.output.agentId, childId);
-assert.equal(stop.output.cleanup, 'complete');
-console.log(JSON.stringify({ childId, sendStatus: send.output.status, childCleanup: stop.output.cleanup }));
+if (result.failure || result.close.cleanup !== 'complete') {
+  process.exitCode = 1;
+} else {
+  const trace = await readFile(join(result.close.outputDir, 'service-calls.jsonl'), 'utf8');
+  const calls = trace.trim().split('\n').map(line => JSON.parse(line)).filter(call =>
+    call.service === 'agent' && call.phase === 'settled' && call.request_outcome === 'returned' && !call.error);
+  assert.deepEqual(calls.map(call => call.operation), ['spawn', 'get', 'send', 'stop']);
+  const [spawn, get, send, stop] = calls;
+  const childId = spawn.output.agent.id;
+  assert.equal(get.output.id, childId);
+  assert.equal(send.output.status, 'accepted');
+  assert.equal(stop.output.agentId, childId);
+  assert.equal(stop.output.cleanup, 'complete');
+  console.log(JSON.stringify({ childId, sendStatus: send.output.status, childCleanup: stop.output.cleanup }));
+}
