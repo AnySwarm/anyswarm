@@ -1,4 +1,4 @@
-import { workerImageFor, resolveSandboxConnection, type CreateRuntimeOptions, type SandboxConfig } from '@luna-shi/anyswarm';
+import { workerImageFor, resolveSandboxConnection, type CreateRuntimeOptions, type SandboxConfig } from '@anyswarm/anyswarm';
 
 export interface HandoffConfig extends Pick<CreateRuntimeOptions, 'executor' | 'models' | 'connection'> {
   sandbox: SandboxConfig;

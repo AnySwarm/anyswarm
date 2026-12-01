@@ -1,4 +1,4 @@
-import { observeProjectRuntime, projectConfiguration, ProjectPreflightError, type Harness } from '@luna-shi/anyswarm';
+import { observeProjectRuntime, projectConfiguration, ProjectPreflightError, type Harness } from '@anyswarm/anyswarm';
 import { runMessageHandoff } from './handoff.js';
 import { handoffConfig, type HandoffConfig } from './handoff-config.js';
 

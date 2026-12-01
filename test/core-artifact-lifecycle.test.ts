@@ -22,8 +22,8 @@ const records = [
 
 async function runtimeFixture(t, hooks, { collection = collect, maxAgents = 1, network } = {}) {
   const provider = await createLifecycleProvider(t, hooks);
-  const { createRuntime } = await import('@luna-shi/anyswarm');
-  const { ServiceRegistry } = await import('@luna-shi/anyswarm');
+  const { createRuntime } = await import('@anyswarm/anyswarm');
+  const { ServiceRegistry } = await import('@anyswarm/anyswarm');
 
   const outputDir = await mkdtemp(join(tmpdir(), 'core-artifacts-fixture-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));

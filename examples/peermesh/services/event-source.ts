@@ -1,4 +1,4 @@
-import { httpClient } from '@luna-shi/anyswarm';
+import { httpClient } from '@anyswarm/anyswarm';
 const fail = (code: any) => Object.assign(new Error(code), { code });
 const e = encodeURIComponent;
 

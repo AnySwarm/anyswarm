@@ -7,9 +7,9 @@ import { once } from 'node:events';
 import { randomBytes } from 'node:crypto';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createRuntime } from '@luna-shi/anyswarm';
+import { createRuntime } from '@anyswarm/anyswarm';
 
-import { ServiceRegistry, createHttpJsonAdapter } from '@luna-shi/anyswarm';
+import { ServiceRegistry, createHttpJsonAdapter } from '@anyswarm/anyswarm';
 import { createNotesService, notesManifest } from './fixtures/core-notes-service.js';
 import { createNotesUpstream, notesCommand } from './fixtures/core-notes-upstream.js';
 import { cleanupRuntimes } from './fixtures/core-runtime-cleanup.js';

@@ -14,7 +14,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   }
   return next(specifier, context);
 } });
-const { createRuntime } = await import('@luna-shi/anyswarm');
+const { createRuntime } = await import('@anyswarm/anyswarm');
 const { fenceRuntimeAdmissions } = await import('../src/core/runtime-admissions.js');
 hooks.deregister();
 
@@ -82,7 +82,7 @@ test('manual compact refuses pending input and admission fencing rejects new wor
 });
 
 test('public Harness control reconciles the original native receipt after the Agent has stopped', async t => {
-  const { createHarnessSession, observeProjectRuntime } = await import('@luna-shi/anyswarm');
+  const { createHarnessSession, observeProjectRuntime } = await import('@anyswarm/anyswarm');
   const project = await mkdtemp(join(tmpdir(), 'harness-reconcile-'));
   const outputRoot = await mkdtemp(join(tmpdir(), 'harness-reconcile-output-'));
   t.after(async () => { await rm(project, { recursive: true, force: true }); await rm(outputRoot, { recursive: true, force: true }); });
@@ -131,7 +131,7 @@ test('text and structured context share one public send request identity in both
 });
 
 test('Harness stop bypasses a full input queue and fences a late handler at its Runtime', async t => {
-  const { createHarnessSession } = await import('@luna-shi/anyswarm');
+  const { createHarnessSession } = await import('@anyswarm/anyswarm');
   const cwd = await mkdtemp(join(tmpdir(), 'session-stop-project-'));
   const outputRoot = await mkdtemp(join(tmpdir(), 'session-stop-output-'));
   t.after(async () => { await rm(cwd, { recursive: true, force: true }); await rm(outputRoot, { recursive: true, force: true }); });

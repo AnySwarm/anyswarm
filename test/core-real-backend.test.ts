@@ -13,8 +13,8 @@ test('real Pi receives the permitted Service directory and Bash can call its adv
   skip: process.env.ANYSWARM_CORE_REAL_TEST !== '1' && 'Set ANYSWARM_CORE_REAL_TEST=1 with a verified local OpenSandbox image',
   timeout: 180_000,
 }, async t => {
-  const { createRuntime } = await import('@luna-shi/anyswarm');
-  const { ServiceRegistry } = await import('@luna-shi/anyswarm');
+  const { createRuntime } = await import('@anyswarm/anyswarm');
+  const { ServiceRegistry } = await import('@anyswarm/anyswarm');
 
   const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.ok(image, 'ANYSWARM_CORE_TEST_IMAGE must identify a verified Pi/OpenSandbox image');

@@ -1,7 +1,7 @@
 import { access, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { importGitTree } from '@luna-shi/anyswarm';
+import { importGitTree } from '@anyswarm/anyswarm';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { decodeFileSeed } from '../src/core/files/core-file-seed.js';

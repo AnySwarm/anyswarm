@@ -8,8 +8,8 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { test } from 'node:test';
-import { createRuntime } from '@luna-shi/anyswarm';
-import { ServiceRegistry } from '@luna-shi/anyswarm';
+import { createRuntime } from '@anyswarm/anyswarm';
+import { ServiceRegistry } from '@anyswarm/anyswarm';
 
 import { createMessageService } from '../examples/messages/messages.js';
 import { createGhIssuesService } from '../examples/services/github-issues/index.js';

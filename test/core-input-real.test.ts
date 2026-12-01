@@ -14,9 +14,9 @@ test('real Pi batches steer before start and preserves Session and files across 
   skip: process.env.ANYSWARM_CORE_INPUT_REAL_TEST !== '1' && 'Controlled Pi/OpenSandbox input acceptance requires independent review and explicit opt-in',
   timeout: 180_000,
 }, async t => {
-  const { createRuntime } = await import('@luna-shi/anyswarm');
+  const { createRuntime } = await import('@anyswarm/anyswarm');
 
-  const { ServiceRegistry } = await import('@luna-shi/anyswarm');
+  const { ServiceRegistry } = await import('@anyswarm/anyswarm');
   const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.ok(image);
   const outputDir = join(process.cwd(), 'experiments', `core-input-${Date.now()}`);

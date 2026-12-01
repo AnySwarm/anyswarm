@@ -5,9 +5,9 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createRuntime } from '@luna-shi/anyswarm';
+import { createRuntime } from '@anyswarm/anyswarm';
 
-import { ServiceRegistry } from '@luna-shi/anyswarm';
+import { ServiceRegistry } from '@anyswarm/anyswarm';
 import { TaskService } from '../examples/taskpool/services/task/task-service.js';
 import { makeEnvelope } from '../examples/taskpool/persistence/envelope.js';
 import { createTaskPoolAgentCoordinator } from '../examples/taskpool/harness/agent-coordinator.js';

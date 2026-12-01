@@ -1,4 +1,4 @@
-import { createInProcessAdapter, ServiceRegistry } from '@luna-shi/anyswarm';
+import { createInProcessAdapter, ServiceRegistry } from '@anyswarm/anyswarm';
 
 const textField: any = { type: 'string', minLength: 1, maxLength: 2048 };
 const keyField: any = { type: 'string', minLength: 1, maxLength: 64 };

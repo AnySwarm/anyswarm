@@ -91,7 +91,7 @@ export async function installNotesExample(selection, { requireCleanCheckout = fa
     await writeFile(join(directory, 'package.json'), JSON.stringify({ private: true, type: 'module' }));
     await execute('npm', ['install', '--offline', '--ignore-scripts', '--omit=dev', '--no-audit', '--no-fund', archive],
       { cwd: directory, timeout: 120_000, maxBuffer: 4 * 1024 ** 2 });
-    const installed = join(directory, 'node_modules', '@luna-shi', 'anyswarm');
+    const installed = join(directory, 'node_modules', '@anyswarm', 'anyswarm');
     const metadata = JSON.parse(await readFile(join(installed, 'package.json'), 'utf8'));
     const compiled = metadata.exports?.['.']?.default?.startsWith('./dist/');
     const executableRoot = compiled ? join(installed, 'dist') : installed;
@@ -122,7 +122,7 @@ export async function stageInstalledTestFixtures(packageRoot: string) {
 // Explicit developer workloads use the candidate SDK installation and the
 // checkout's compiled runner and fixtures. They are not part of the archive.
 export async function stageInstalledBenchmark(directory: string, name: 'fate' | 'lead-worker-orders') {
-  const root = join(directory, 'node_modules/@luna-shi/anyswarm');
+  const root = join(directory, 'node_modules/@anyswarm/anyswarm');
   const target = join(root, 'dist/benchmarks', name);
   await cp(join(repository, 'dist/benchmarks', name), target, { recursive: true, force: false, errorOnExist: true });
   return target;

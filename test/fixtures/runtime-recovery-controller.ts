@@ -1,5 +1,5 @@
 import { once } from 'node:events';
-import { createRuntime, createSandbox, recoverRuntime, ServiceRegistry, type CreateRuntimeOptions } from '@luna-shi/anyswarm';
+import { createRuntime, createSandbox, recoverRuntime, ServiceRegistry, type CreateRuntimeOptions } from '@anyswarm/anyswarm';
 import { finishCleanup } from '../../benchmarks/kubernetes/cleanup.js';
 import { reconcileRuntimeReceipt } from '../../src/core/runtime-admissions.js';
 

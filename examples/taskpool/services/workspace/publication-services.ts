@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { completeFileTreeDigest, decodeFileTree } from '@luna-shi/anyswarm';
+import { completeFileTreeDigest, decodeFileTree } from '@anyswarm/anyswarm';
 import { taskPoolCoordinationPermissions } from '../mission/coordination-permissions.js';
 import { createWorkspaceMergeService } from './workspace-merge.js';
 import { MISSION_WORKSPACE_READS } from './workspace-public-reads.js';

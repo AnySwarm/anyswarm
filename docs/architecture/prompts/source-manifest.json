@@ -7,19 +7,19 @@
     },
     {
       "path": "examples/first-harness/harness.ts",
-      "sha256": "0dc7f78394d2955a38bc3ffdf0da53c8af34f0faca5b82549b690e25fa34c6d6"
+      "sha256": "15611d1f6367797ffa851a52a4452218590d6bd876245e68360f3266e070fb62"
     },
     {
       "path": "examples/first-harness/handoff.ts",
-      "sha256": "76a7edea83bab137a5dd6c6c13e41c3aad40a844739872d2ea9402a9f73bf897"
+      "sha256": "26a8da85ad74089186e50e91d11d9b780aed131bac7feaf30f943ad08842319f"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
-      "sha256": "42b0db2befc3fbd4e2588c826dbde0d86463fd125770cc49f4896d8642ec8fe2"
+      "sha256": "7d531a3735b9a5e26300a3fd51029c512d949ffaeb299c0acc77965d02d07904"
     },
     {
       "path": "examples/parallel-swarm/board-service.ts",
-      "sha256": "7274a59527f23e2a7a4a4348c69ad7fd91f618b0fe70780ace8c607589f3d104"
+      "sha256": "e123960c473b2f56fc508210fc1dc3e302d5adc986f1263986e549b3c42403b4"
     },
     {
       "path": "test-support/taskpool-legacy/capability-profile.ts",
@@ -59,7 +59,7 @@
     },
     {
       "path": "scripts/codex-app-server-driver.ts",
-      "sha256": "c2a111c8dd845ef6057086f3bc6a091a2bc27d72e7aebbe6b550035856ba198f"
+      "sha256": "d29f0885c117134d6924e2e56b95e313c332271192a6ea61ffa5302156deae03"
     },
     {
       "path": "scripts/local-setup-smoke.ts",
@@ -71,27 +71,27 @@
     },
     {
       "path": "examples/messages/handoff.ts",
-      "sha256": "c801f084804372b6cd129836ddec199916992c1224dabfbdd10a1b85e29e7d5b"
+      "sha256": "a7bd0052c4127e6d8e494461cbdbb46e16b74b602b4662caf3e95c4dc9b0527b"
     },
     {
       "path": "examples/notes/main.ts",
-      "sha256": "d49b8c6069da31a00ddf18ee1dcb4987815fd06d9e22c9a7df5a3d67fcc7a089"
+      "sha256": "3ec9d2a1d83ac610167b21e985a72b4ab57afd834e021989c3b1ee4ecb50dab7"
     },
     {
       "path": "examples/notes/notes.ts",
-      "sha256": "33ae098beb6fdacd77f8c76755be294908f82c89a28e125623fdfdea6ddc13e2"
+      "sha256": "d61ac2e162e65d07e0bf89071d24acbbb933d50524ca40adf0d8f6eb99783e4a"
     },
     {
       "path": "examples/notes/project.ts",
-      "sha256": "b1aaefcfa5009ea0e58f4abaff2f4ac4db6b9bcfa2c9453bb13d488f73f9aeac"
+      "sha256": "b0e06f94617945fcd51d97de81d2f7a9ff35ce6bdf1a175eb725e1ac0781609e"
     },
     {
       "path": "examples/taskpool/project.ts",
-      "sha256": "a23174e5405d71cccc456f71d9e7c83301193d03b76a730e03c9180025711f98"
+      "sha256": "72e8f0cb5be19b5041421daae6369af29bda629af64b99f6907c00fe4943a79a"
     },
     {
       "path": "src/harness/project-git.ts",
-      "sha256": "022e2539c6e05fa98584a59a3e204b929f2b93486ebc93079d9d3aea1e17e404"
+      "sha256": "3c420f20cbc4bd0d68d3d78ef109cf5b057fb6e2556dce462ce5b2c0f1f9e51a"
     },
     {
       "path": "src/harness/run-input.ts",
@@ -99,11 +99,11 @@
     },
     {
       "path": "examples/substrate/harness/index.ts",
-      "sha256": "97c222ecc226b9cbdfda8cb073caa50535465bd65e2f30584621282236b8f549"
+      "sha256": "170bc832fd0de36460da432bf35b5962e5a9f2c899685621ba3ff5d1afe51c41"
     },
     {
       "path": "examples/substrate/services/substrate.ts",
-      "sha256": "24858788630d4e457a61a091823f6acad484e09b58947051d4d922fcfe7f6304"
+      "sha256": "10f0fceeccca85f730324ac90cfa89599b73c6cadbafe1fe7db04d07edcca7f1"
     },
     {
       "path": "examples/taskpool/harness/controller.ts",
@@ -111,23 +111,23 @@
     },
     {
       "path": "examples/taskpool/harness/harness.ts",
-      "sha256": "dfb91d82d0467848aff661472203ac75536a38f31c916c6d1745b420a091ec84"
+      "sha256": "30aebf9aa522b48d22eae3bc3c826dd4211d281b92d865514417d6f8a9a79fd2"
     },
     {
       "path": "benchmarks/fate/fate-run.ts",
-      "sha256": "402f275490a6a16acbbbfc6ff6660045912b827321e9cea83099be5cdf601443"
+      "sha256": "eaed156ad016e69d43091f3ccf057b7baa37962144cfdadf66c75237fd2a4159"
     },
     {
       "path": "benchmarks/fate/fate-service.ts",
-      "sha256": "0205cf00379089d8b6e2d608558546de3538394f65fc2c217af5352af176c122"
+      "sha256": "295507a237dfc43df7ab9b505dbc497195511dfc043e2181ec1a650e4f4417a9"
     },
     {
       "path": "benchmarks/fate/paper-substrate.ts",
-      "sha256": "224f63cd514f4142c5ebba554cf47210f5e97eb809a2e1ac83847fa73b916f28"
+      "sha256": "75dc97e3a85edde621c51fef5fbac0ef46e70637d15896ab0111f1d1f602d1ee"
     },
     {
       "path": "benchmarks/putnambench-taskpool/run.ts",
-      "sha256": "c24e19d0ed8ab0be7ec8b6aac9da1266414467f8f3196e2c5517c5aabcc7ffc5"
+      "sha256": "21ebbb1a071582002e6b6f3a15007b790bf96ea550d64d22ab6c682bcbff272c"
     },
     {
       "path": "benchmarks/programbench-pastel/subagents-example.ts",
@@ -135,11 +135,11 @@
     },
     {
       "path": "examples/subagents/business.ts",
-      "sha256": "97356ec1dd1f59d67b15b40d0ef77dc84172e155e14b06cf693a3bb47505eaf1"
+      "sha256": "db90cfe4c8e784666c92516aafd845258b0c53306fcd4b7c437bb9e1580cb024"
     },
     {
       "path": "examples/subagents/harness/controller.ts",
-      "sha256": "105e25979221554291d53f52cd5e51ff2f4776ec4bc6b4c63c8d0793fc64ce2e"
+      "sha256": "20bdb3adf63082c5c8c0ae04e9c2d908227af54c18bad530090bf5d2897fbf01"
     },
     {
       "path": "examples/subagents/prompts/prompts.ts",
@@ -147,11 +147,11 @@
     },
     {
       "path": "examples/subagents/services/collaboration-service.ts",
-      "sha256": "dc74f950f9133b78273d4390797cc41f1624fa633f2e3195c5e4f4d89a13fa01"
+      "sha256": "03c0074801f3ee5eacc1f732729bf802f599699b58f9f7ca9023aa57cc89a543"
     },
     {
       "path": "test-support/subagents/communication-fixture.ts",
-      "sha256": "3b9cece32a2fc4ff0038e55814c09d28fba69035f0e323ceac2f433ec1780bef"
+      "sha256": "79a10598000d19d8ac978c09c82aa1d07eb5201e698dfc0f9e87eda04291eb42"
     },
     {
       "path": "test-support/subagents/communication-fixture-controller.ts",
@@ -163,19 +163,19 @@
     },
     {
       "path": "examples/peermesh/harness/index.ts",
-      "sha256": "066849cf16215c1deec6eaeae5a3d0a8fde18d7b8d67b6470387f70919e1fb81"
+      "sha256": "8ee290bd1e53b099056c5e06e064754abcfa8ba561585a6adb08048bffa4b43f"
     },
     {
       "path": "examples/peermesh/harness/router.ts",
-      "sha256": "dccfc4aef733853b4e306f23a445a950ddeb0eeff1d67c6e3176cd56820ed5fb"
+      "sha256": "3a1366aea22298b7b9de4069aa96237acf47d6138f8b2fe28d89984a34ada298"
     },
     {
       "path": "examples/peermesh/harness/routed.ts",
-      "sha256": "ac42293fefc466e111582822fec3a0bc04fe1a7f96c5db7d4b7d876121daba5e"
+      "sha256": "9cae06274a4d8385d3b42085836336b6ae53633e02570b0109cd516c24490d74"
     },
     {
       "path": "examples/peermesh/harness/team.ts",
-      "sha256": "392d317922b4054979d2447833f909f7228292ce27383a52b86a4bb99e0d4ae3"
+      "sha256": "efa076b628a057f341c4c8ed6c6ebfcebef687652b1b22a3c058fff0b2066b44"
     },
     {
       "path": "test/fixtures/peermesh-team-kimi.ts",
@@ -191,7 +191,7 @@
     },
     {
       "path": "examples/lead-worker/harness/index.ts",
-      "sha256": "e8d4fb4861aa726d2e39b4a46e4a5b7d6b1fe3fd01a57074cf8f3744f4d2e8bb"
+      "sha256": "cf0c0a52ed34860c966b5b7347499162721c46cb0c116ec9e4c22444268b5918"
     },
     {
       "path": "examples/lead-worker/harness/dynamic-scheduler.ts",
@@ -199,11 +199,11 @@
     },
     {
       "path": "examples/lead-worker/harness/dynamic.ts",
-      "sha256": "6b302230a69d014f9214e9920b8b837fa28a45de877c00a0a1b4ba3280ecd7fb"
+      "sha256": "615aa9a6973185ab3572d17e051e719aec7fdcf6eba7c44eaf1d3799bb4072dd"
     },
     {
       "path": "benchmarks/lead-worker-orders/dynamic-orders.ts",
-      "sha256": "3b1576321fd28f14f6d1c8d1fd48fbce2ec8046746ac764d338dcb125919b59d"
+      "sha256": "091f984890f0585019b2eeb3236750cbf5acc2434c37471ece2258a6bd21bc12"
     },
     {
       "path": "test-support/taskpool-legacy/runtime.ts",
@@ -239,7 +239,7 @@
     },
     {
       "path": "examples/taskpool/persistence/envelope.ts",
-      "sha256": "90b2baba7c0abe41de22732e67dfec6e6829d4523b21538b05fc32e810fcaa80"
+      "sha256": "ad4f300e6dc3985d4cc59ba3eb0a9df5ffdde367c420bd42b086ec9fa62e00f0"
     },
     {
       "path": "examples/taskpool/services/task/task-service.ts",

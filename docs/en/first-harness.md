@@ -7,9 +7,9 @@ order: 9
 
 A publisher reads a reference from its workspace and asks you where to send it. You choose the channel in the terminal. A second Agent retrieves the reference through a Service and writes a checked delivery file. Start with the [Linux prerequisites in Quickstart](quickstart.md#prerequisites). Use Node.js 22.19+ with npm and a model endpoint that supports streaming and tool calls.
 
-## 1. Pick your SDK archive
+## 1. Pick your SDK version
 
-Use an SDK release that contains the local Worker changes, or a candidate that implements them. Verify the archive checksum and set `ANYSWARM_SDK_ARCHIVE` to its absolute path. See [the source Quickstart](quickstart.md#build-and-install-from-source-main) to build it yourself. For the published v0.4.0 package, follow its [versioned tutorial](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/en/first-harness.md).
+Use the published v0.4.1 SDK or a candidate built from current source. For a candidate, verify the archive checksum and set `ANYSWARM_SDK_ARCHIVE` to its absolute path. See [the source Quickstart](quickstart.md#build-and-install-from-source-main) to build it yourself. For v0.4.0, follow its [versioned tutorial](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/en/first-harness.md).
 
 ## 2. Install and connect
 
@@ -18,7 +18,7 @@ In a fresh directory, install the SDK as a normal dependency and run its own CLI
 ```bash
 npm init -y
 npm pkg set type=module
-npm install --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm}"
 npm install --save-dev typescript @types/node
 ./node_modules/.bin/anyswarm setup --backend pi
 ```

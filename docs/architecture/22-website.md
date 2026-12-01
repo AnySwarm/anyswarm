@@ -20,6 +20,8 @@ Regenerate that bundle with `node website/scripts/build-trace-demo.mjs`. `--root
 
 ## Publish and recover
 
+During the v0.4.1 scope transition, Pages serves the installer that understands both the archived v0.4.0 npm scope and the new release before GitHub Latest advances. Both releases use the existing GitHub asset filenames. The release owner verifies the deployed installer before pushing the new tag. [Release procedure](../workflows/development.md#release-verification)
+
 Astro copies [the CLI installer](../../website/public/install.sh) verbatim into the Pages artifact at `/anyswarm/install.sh`. It checks Node.js and npm, chooses a writable prefix, and stages the verified stable archive before activating the two CLI entries. The installer reports the active binary, actual package root, source and SHA-256. Its `--archive` input takes an explicit absolute local tarball for release verification. Host setup and CLI update are separate commands. [Managed installation and update](07-run-configuration.md#managed-cli-installation-and-update) describes the on-disk generations and activation.
 The homepage and Quickstart pipe the installer from curl into POSIX sh. curl prints download errors to stderr. A shell with `pipefail` enabled also propagates a curl failure through the pipeline exit status. The homepage directs first-time users to the Quickstart to prepare OpenSandbox and the Worker. The release guide links the v0.3.0 documentation and retains pinned v0.2.0 instructions for existing hosts. Website CI verifies that the built installer matches the source. The focused install-command and installer tests also run when the installer script, the install command component, or either Quickstart changes. The full Core suite includes those tests.
 

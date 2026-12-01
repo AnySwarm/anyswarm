@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createRuntime } from '@luna-shi/anyswarm';
+import { createRuntime } from '@anyswarm/anyswarm';
 
-import { ServiceRegistry } from '@luna-shi/anyswarm';
+import { ServiceRegistry } from '@anyswarm/anyswarm';
 import { createTaskPoolTaskService, taskPoolResearcherProfile } from '../examples/taskpool/services/task/agent-service.js';
 import { createTaskPoolAgentCoordinator } from '../examples/taskpool/harness/agent-coordinator.js';
 import { executionEnvelope } from '../examples/taskpool/harness/prepare-inputs.js';

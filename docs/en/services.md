@@ -58,7 +58,7 @@ export class FindingsBoard {
 ### Step 2: Register a thin Manifest + Adapter wrapper
 
 ```ts
-import { ServiceRegistry, createInProcessAdapter, type JsonValue } from '@luna-shi/anyswarm';
+import { ServiceRegistry, createInProcessAdapter, type JsonValue } from '@anyswarm/anyswarm';
 import { FindingsBoard } from './board.js';
 
 const board = new FindingsBoard();
@@ -126,7 +126,7 @@ Already have business logic in Python, Go, or a standalone service? You don't ne
 2. **Mount it on the host in a few lines**:
 
 ```ts
-import { createHttpJsonAdapter } from '@luna-shi/anyswarm';
+import { createHttpJsonAdapter } from '@anyswarm/anyswarm';
 
 services.registerService({
   manifest: {

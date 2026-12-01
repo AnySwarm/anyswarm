@@ -18,7 +18,7 @@ import {
   DEFAULT_WORKER_IMAGE,
   ServiceRegistry,
   createRuntime,
-} from '@luna-shi/anyswarm';
+} from '@anyswarm/anyswarm';
 
 const runtime = await createRuntime({
   sandbox, // 上一章用 createSandbox() 创建的隔离配置
@@ -194,7 +194,7 @@ const options = {
 原控制进程退出后，可通过 `recoverRuntime()` 重新接管同一批仍在存活的 Worker：
 
 ```ts
-import { recoverRuntime } from '@luna-shi/anyswarm';
+import { recoverRuntime } from '@anyswarm/anyswarm';
 
 const runtime = await recoverRuntime({
   ...options,

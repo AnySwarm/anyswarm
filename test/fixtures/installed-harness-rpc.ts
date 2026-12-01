@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import type { HarnessRpcClient, HarnessState, HarnessEvent, HarnessResult } from '@luna-shi/anyswarm';
+import type { HarnessRpcClient, HarnessState, HarnessEvent, HarnessResult } from '@anyswarm/anyswarm';
 
 /** Exercise the installed package's root client and installed foreground CLI. */
 export async function runInstalledHarnessRpc(installation: { directory: string; env: NodeJS.ProcessEnv }, options: {
@@ -12,7 +12,7 @@ export async function runInstalledHarnessRpc(installation: { directory: string; 
   interact?: (session: HarnessRpcClient) => Promise<void>;
 }) {
   const require = createRequire(join(installation.directory, 'native-consumer.mjs'));
-  const installed = require('@luna-shi/anyswarm') as typeof import('@luna-shi/anyswarm');
+  const installed = require('@anyswarm/anyswarm') as typeof import('@anyswarm/anyswarm');
   const child = spawn(process.execPath, ['node_modules/.bin/anyswarm', '--harness', options.harness, '--mode', 'rpc', '--lifetime', 'task',
     '--interaction', 'none', '--config', options.configPath, '--output-dir', options.outputDir], {
     cwd: installation.directory, env: { ...installation.env, ...options.env }, stdio: 'pipe',

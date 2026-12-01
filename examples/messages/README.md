@@ -40,7 +40,7 @@ directory and returns its report path; `--output-dir` chooses another location.
 `createMessageService`. The default adapter stores messages in the host process:
 
 ```ts
-import { ServiceRegistry } from '@luna-shi/anyswarm';
+import { ServiceRegistry } from '@anyswarm/anyswarm';
 import { createMessageService } from './messages.js';
 
 const services = new ServiceRegistry();

@@ -1,6 +1,6 @@
 import { taskPoolCoordinationPermissions } from '../services/mission/coordination-permissions.js';
 import { createTaskPoolMissionService } from '../services/mission/mission-service.js';
-import { createRuntime, ServiceRegistry, runWithReport } from '@luna-shi/anyswarm';
+import { createRuntime, ServiceRegistry, runWithReport } from '@anyswarm/anyswarm';
 import { AnySwarmError } from '../errors.js';
 import { createTaskPoolTaskService, taskPoolResearcherProfile } from '../services/task/agent-service.js';
 import { createTaskPoolPublicationServices } from '../services/workspace/publication-services.js';

@@ -5,7 +5,7 @@ section: REFERENCE
 order: 16
 ---
 
-`@luna-shi/anyswarm` ships two binaries: **`anyswarm`** (run on the trusted Linux host) and **`swarm`** (preinstalled inside Worker containers so Agents can call Services over the Bridge).
+`@anyswarm/anyswarm` ships two binaries: **`anyswarm`** (run on the trusted Linux host) and **`swarm`** (preinstalled inside Worker containers so Agents can call Services over the Bridge).
 
 ## Host CLI (`anyswarm`)
 
@@ -14,7 +14,7 @@ order: 16
 | Command | Purpose |
 | --- | --- |
 | `anyswarm` | Prints help and exits successfully in a terminal or pipeline |
-| `anyswarm --version` | Prints the installed `@luna-shi/anyswarm` version |
+| `anyswarm --version` | Prints the installed `@anyswarm/anyswarm` version |
 | `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--backend pi\|codex] [--backend-path <executable>] [--config <module>]` | Starts a managed local OpenSandbox with auto-generated credentials (`--mode local`), or validates and saves an existing service (`--mode existing`); local mode also prepares and probes the selected Worker image |
 | `anyswarm doctor [--config <module>] [--smoke]` | Read-only configuration and Lifecycle auth diagnostics; pass `--smoke` for a live Pi/Codex Worker end-to-end probe |
 | `anyswarm update` | Verifies, stages and activates the latest stable CLI in a managed installation. Global npm users can switch once with the official installer |
@@ -114,7 +114,7 @@ node dist/scripts/run-harness.js --config <host-config.mjs>
 node dist/scripts/read-harness-result.js --run-directory <dir> --runtime-id <id>
 ```
 
-`runInput`, `runWithReport` and the legacy `readHarnessResult` reader are available from the `@luna-shi/anyswarm` package root.
+`runInput`, `runWithReport` and the legacy `readHarnessResult` reader are available from the `@anyswarm/anyswarm` package root.
 
 ## `anyswarm recover` (durable cleanup recovery)
 

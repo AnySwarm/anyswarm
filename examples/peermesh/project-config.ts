@@ -1,4 +1,4 @@
-import { resolveSandboxConnection, workerImageFor } from '@luna-shi/anyswarm';
+import { resolveSandboxConnection, workerImageFor } from '@anyswarm/anyswarm';
 import { resolve } from 'node:path';
 import { createBoardLauncher } from './services/board-process.js';
 

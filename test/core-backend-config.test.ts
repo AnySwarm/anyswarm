@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createSandbox, getExecutorCapabilities } from '@luna-shi/anyswarm';
+import { createSandbox, getExecutorCapabilities } from '@anyswarm/anyswarm';
 import { claimOpenSandboxBackend } from '../src/core/sandbox/opensandbox-backend.js';
 
 const sandboxConfig = {

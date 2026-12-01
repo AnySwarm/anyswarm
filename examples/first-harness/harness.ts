@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createRuntime, createSandbox, ProjectPreflightError, runInput, ServiceRegistry, type Harness } from '@luna-shi/anyswarm';
+import { createRuntime, createSandbox, ProjectPreflightError, runInput, ServiceRegistry, type Harness } from '@anyswarm/anyswarm';
 import { createHandoff } from './handoff.js';
 
 type Configuration = typeof import('./config.js').default & { channel?: string };

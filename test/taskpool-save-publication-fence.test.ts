@@ -19,7 +19,7 @@ const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.j
 const { createTaskPoolTaskService } = await import('../examples/taskpool/services/task/agent-service.js');
 const { createTaskPoolPublicationServices } = await import('../examples/taskpool/services/workspace/publication-services.js');
 const { stableStringify } = await import('../examples/taskpool/persistence/envelope.js');
-const {createRuntime}=await import('@luna-shi/anyswarm');hooks.deregister();
+const {createRuntime}=await import('@anyswarm/anyswarm');hooks.deregister();
 const execute=promisify(execFile);
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const closeFromAnotherProcess=(root,agentId)=>execute(process.execPath,['--input-type=module','-e',`
@@ -56,7 +56,7 @@ async function fixture(t,installed) {
   const credentials=controls.credentials.get(agent.id);
   const env={...installed.env,...credentials.environment,...credentials.secretEnvironment};
   const url=new URL(env.ANYSWARM_BRIDGE_URL);url.hostname='127.0.0.1';env.ANYSWARM_BRIDGE_URL=url.href.replace(/\/$/, '');
-  const cli=async(...args)=>JSON.parse((await execute(process.execPath,[join(installed.directory,'node_modules/@luna-shi/anyswarm/dist/scripts/swarm.js'),...args],{cwd:installed.directory,env,timeout:15000})).stdout);
+  const cli=async(...args)=>JSON.parse((await execute(process.execPath,[join(installed.directory,'node_modules/@anyswarm/anyswarm/dist/scripts/swarm.js'),...args],{cwd:installed.directory,env,timeout:15000})).stdout);
   await cli('task','take',stores.task.task_id,'--request-id','take');
   return {...stores,root,agent,cli,captures:()=>captures};
 }

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { PACKAGE_VERSION } from '../src/core/worker-image.js';
 
 interface DriverOptions {
   model: string;
@@ -51,7 +52,7 @@ export function createCodexAppServerDriver(options: DriverOptions) {
   }
 
   const ready = (async () => {
-    await request('initialize', { clientInfo: { name: 'anyswarm', version: '0.4.0' },
+    await request('initialize', { clientInfo: { name: 'anyswarm', version: PACKAGE_VERSION },
       capabilities: { experimentalApi: false, requestAttestation: false } });
     options.write({ method: 'initialized', params: {} });
     const result = await request('thread/start', { model: options.model, modelProvider: 'anyswarm', cwd: options.cwd,

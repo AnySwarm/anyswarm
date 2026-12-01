@@ -4,8 +4,8 @@ import test from 'node:test';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { createRuntime } from '@luna-shi/anyswarm';
-import { ServiceRegistry } from '@luna-shi/anyswarm';
+import { createRuntime } from '@anyswarm/anyswarm';
+import { ServiceRegistry } from '@anyswarm/anyswarm';
 
 import { runWithReport } from '../src/harness/run-report.js';
 
