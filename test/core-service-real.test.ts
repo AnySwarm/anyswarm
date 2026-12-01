@@ -77,7 +77,7 @@ test('real Pi Bash holds the same execution through a long authenticated HTTP Se
     modelGateway: { host: '0.0.0.0', advertiseHost: host, requestTimeoutMs: 80_000, maxOutputTokens: 128 },
     models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: upstream.url, headers: {} } } },
     isolation: { network: 'api' },
-  }), profiles: { worker: { prompt: 'Execute the fixed Notes checks using Bash.', image, model: 'default', writable: false,
+  }), profiles: { worker: { addedSystemPrompt: 'Execute the fixed Notes checks using Bash.', image, model: 'default', writable: false,
     services: { notes: ['put', 'get'], 'remote-notes': ['put', 'get'] } } }, services: registry, maxAgents: 1, outputDir });
   runtimes.push(runtime);
   const agent = await runtime.spawn({ requestId: 'notes-spawn', profile: 'worker', bindings: { notes: 'local-account', 'remote-notes': 'remote-account' } });

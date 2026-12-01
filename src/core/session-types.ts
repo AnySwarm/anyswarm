@@ -15,7 +15,6 @@ export interface AgentSessionConfig {
   retry?: { enabled?: boolean; maxRetries?: number; baseDelayMs?: number; maxAgentDelayMs?: number };
   steeringMode?: SteeringMode;
   followUpMode?: SteeringMode;
-  tools?: readonly string[];
   resources?: AgentSessionResources;
 }
 export type AgentSessionPatch = Pick<AgentSessionConfig, 'thinkingLevel' | 'steeringMode' | 'followUpMode'> & {

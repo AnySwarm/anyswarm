@@ -293,7 +293,7 @@ const proof = {slot:${slot}, round:${round}, digest, peerDigest, executorObserve
         operationLimits: { prepare: manifest.createConcurrency, stop: manifest.createConcurrency, transfer: manifest.exportConcurrency, queued: manifest.tier + 32, waitMs: 60_000 },
         connection: { bindHost: manifest.runtimeBindHost, bindPort: manifest.runtimeBindPort, publicUrl: manifest.runtimePublicUrl, modelGateway: { maxRequests: manifest.maxModelRequests, maxOutputTokens: 128, requestTimeoutMs: 30_000 } },
         models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: `http://127.0.0.1:${(upstream.address() as any).port}/v1/responses`, headers: {} } } },
-        profiles: { probe: { image: manifest.workerImage, writable: true, model: 'default', services: { capacity: ['publish', 'read'] }, prompt: 'Execute the fixed approved capacity work and report its checked result.', network: { allow: [] },
+        profiles: { probe: { image: manifest.workerImage, writable: true, model: 'default', services: { capacity: ['publish', 'read'] }, addedSystemPrompt: 'Execute the fixed approved capacity work and report its checked result.', network: { allow: [] },
           collect: { paths: ['probe.txt', 'proof.json'], maxBytes: 16 * 1024, includeGit: false, required: true } } },
       });
       runs.push({ id: runtime.id, directory: join(waveOutput, runtime.id) });

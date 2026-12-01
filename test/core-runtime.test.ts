@@ -29,7 +29,7 @@ function options(outputDir, model = 'k3', sandbox = {}) {
     }),
     profiles: {
       writer: {
-        prompt: 'Write a file when instructed.',
+        addedSystemPrompt: 'Write a file when instructed.',
         model: 'missing-model',
         image: 'anyswarm-agent:core-test',
         writable: true,

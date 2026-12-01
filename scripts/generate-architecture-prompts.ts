@@ -275,7 +275,7 @@ for (const name of ['leadPrompt', 'helperPrompt', 'initializeInstruction', 'help
 }
 leadWorkerDoc += block('Staged corrective input composition and send', between('examples/lead-worker/harness/index.ts', '                  const nextPath =', '\n                  final = board.snapshot();'), 'The trusted host checker must explicitly return STAGE_CANDIDATE_REJECTED. Actual stage, helper role and attempt derive the fresh path and request ID; the original task and monotonic deadline remain fixed. No reference answer or new permission is supplied.');
 leadWorkerDoc += block('Dynamic goal and dispatch', between('examples/lead-worker/harness/dynamic-scheduler.ts', "    send(lead, { type: 'dynamic-goal'", '\n  } finally'), 'The ordinary project path sends the original user prompt in goal. The Orders fixture uses its frozen task specification and selected public JSONL data. Later inputs contain committed Board sequence numbers, member and task identities, and the current revision. Each ready recipient receives an exclusive followUp in its original Session.');
-leadWorkerDoc += block('Dynamic checker Profile composition', between('examples/lead-worker/harness/dynamic.ts', '                model, image, writable: true, prompt:', '\n                network:'), 'The shared Worker instructions precede the Lead-authored Profile instructions. The composed string becomes the startup Profile prompt for the new Agent.');
+leadWorkerDoc += block('Dynamic checker Profile composition', between('examples/lead-worker/harness/dynamic.ts', '                model, image, writable: true, addedSystemPrompt:', '\n                network:'), 'The shared Worker instructions precede the Lead-authored Profile instructions. The composed string becomes the startup Profile prompt for the new Agent.');
 output('08-lead-worker-harness.md', leadWorkerDoc);
 const flatControllerPath = 'examples/taskpool/harness/controller.ts';
 const taskPoolHarnessPath = 'examples/taskpool/harness/harness.ts';
@@ -327,8 +327,8 @@ for (const [index, line] of sources.get(flatControllerPath)!.split('\n').entries
   if (line.includes('await runtime.send(')) sendSites.push({ path: flatControllerPath, line: index + 1, expression: line.trim() });
 }
 const candidateFirstHarnessPath = 'examples/first-harness/harness.ts';
-const candidatePublisher = between(candidateFirstHarnessPath, "prompt: '", "',", 'publisher: {');
-const candidateWriter = between(candidateFirstHarnessPath, "prompt: '", "',", 'writer: {');
+const candidatePublisher = between(candidateFirstHarnessPath, "addedSystemPrompt: '", "',", 'publisher: {');
+const candidateWriter = between(candidateFirstHarnessPath, "addedSystemPrompt: '", "',", 'writer: {');
 const candidatePublisherInput = ['<ORIGINAL_USER_PROMPT>', ...between(candidateFirstHarnessPath, 'runInput(runtime, publisher.id, [', "].join(' ')")
   .split('\n').flatMap(line => /^\s*'(.+)',\s*$/.exec(line)?.[1] ?? [])].join(' ');
 const candidateWriterInput = between(candidateFirstHarnessPath, 'runInput(runtime, writer.id, `', '`');

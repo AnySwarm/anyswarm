@@ -48,8 +48,8 @@ test('actual no-Task Agents verify initial files and readonly replacement with n
     models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: upstream.url, headers: {} } } },
     isolation: { network: 'api' },
   }), profiles: {
-    seeded: { prompt: 'Perform the fixed initial file checks.', model: 'default', image, writable: true, services: {} },
-    discovery: { prompt: 'Perform the fixed readonly and file handoff checks.', model: 'default', image, writable: false, services: {} },
+    seeded: { addedSystemPrompt: 'Perform the fixed initial file checks.', model: 'default', image, writable: true, services: {} },
+    discovery: { addedSystemPrompt: 'Perform the fixed readonly and file handoff checks.', model: 'default', image, writable: false, services: {} },
   }, services: new ServiceRegistry(), maxAgents: 2, outputDir });
   runtimes.push(runtime); report.runtimeId = runtime.id;
   assert.deepEqual(await ownedContainers(runtime.id), []);

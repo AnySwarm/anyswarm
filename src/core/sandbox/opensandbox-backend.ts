@@ -91,7 +91,7 @@ type WorkerRecord = { worker_sequence: number; worker_at?: string; [key: string]
   | { type: 'worker_error'; message: string }
   | { type: 'worker_exit'; code?: string | number; signal?: string }
   | { type: 'agent_start' | 'agent_settled'; aborted?: boolean }
-  | { type: 'message_start' | 'message_update' | 'core_before_compact' | 'core_before_compact_result' | 'core_context_disposition' | 'core_session_event' | 'core_session_ready' | 'compaction_start' | 'compaction_end' | 'queue_update' | 'thinking_level_changed' | 'summarization_retry_scheduled' | 'summarization_retry_attempt_start' | 'summarization_retry_finished' | 'auto_compaction_start' | 'auto_compaction_end' | 'auto_retry_start' | 'auto_retry_end'; [key: string]: any }
+  | { type: 'message_start' | 'message_update' | 'core_before_compact' | 'core_before_compact_result' | 'core_context_disposition' | 'core_session_event' | 'core_session_ready' | 'core_service_directory' | 'compaction_start' | 'compaction_end' | 'queue_update' | 'thinking_level_changed' | 'summarization_retry_scheduled' | 'summarization_retry_attempt_start' | 'summarization_retry_finished' | 'auto_compaction_start' | 'auto_compaction_end' | 'auto_retry_start' | 'auto_retry_end'; [key: string]: any }
   | { type: 'tool_execution_start' | 'tool_execution_update' | 'tool_execution_end';
       toolCallId: string; toolName?: string; args?: unknown; result?: unknown; partialResult?: unknown; isError?: boolean }
 );
@@ -468,6 +468,9 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
       }
       agent.cursor = sequence;
       if (record.type === 'controller_probe') agent.onEvent({ type: 'workerProbe', requestId: record.traceId });
+      if (record.type === 'core_service_directory') {
+        trace(agent, { type: 'service-tool-directory', ...Object.fromEntries(['status', 'authorizationVersion', 'appliedDirectoryVersion', 'services'].map(key => [key, record[key]])) });
+      }
       if (record.type === 'core_session_ready') {
         if (!isDeepStrictEqual(record.capabilities, driver.capabilities.session) || record.version !== driver.version) {
           agent.onEvent({ type: 'error', error: { code: 'EXECUTOR_CAPABILITY_MISMATCH', message: 'Guest session bridge does not match selected capabilities', retryable: false }, fatal: true });
@@ -743,11 +746,12 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
         signal,
         executorVersion: driver.version,
         ...(driver.kind === 'pi' ? {
-          piSession: { configuration: options.session ?? profile.session ?? {},
+          piSession: { configuration: options.session ?? profile.session ?? {}, tools: model.capabilities?.tools === false ? [] : profile.tools,
+            services: { ...(profile.serviceToolMode ? { mode: profile.serviceToolMode } : {}) },
             ...(beforeCompact ? { beforeCompact: { timeoutMs: beforeCompact.timeoutMs } } : {}) },
           requirePiSessionProtocol: options.session !== undefined || profile.session !== undefined || beforeCompact !== undefined,
         } : {}),
-        systemPrompt: renderStartupPrompt(bridge.visibleServices(profile.services), profile.prompt, driver.kind, model.capabilities?.tools === false ? [] : (options.session ?? profile.session)?.tools),
+        systemPrompt: renderStartupPrompt(bridge.visibleServices(profile.services ?? {}), profile.addedSystemPrompt, driver.kind, model.capabilities?.tools === false ? [] : profile.tools, profile.serviceToolMode),
         systemPromptPath: '/workspace/runtime/profile-prompt.txt', resources: [],
         writable: options.writable ?? profile.writable,
         files: options.files, forkSession, workspace,

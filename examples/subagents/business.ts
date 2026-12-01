@@ -63,8 +63,8 @@ export async function createSubagentsHarness(config: Config, controls: ProjectCo
     sandbox: createSandbox(config.sandbox), executor: config.executor, models: config.models,
     connection: config.connection, filePolicy: config.filePolicy, hooks: config.hooks, outputDir, services, maxAgents,
     profiles: {
-      root: { ...common, model: rootModel, prompt: rootPrompt, session: config.rootSession },
-      child: { ...common, model: childModel, prompt: childPrompt, session: config.childSession },
+      root: { ...common, model: rootModel, addedSystemPrompt: rootPrompt, session: config.rootSession },
+      child: { ...common, model: childModel, addedSystemPrompt: childPrompt, session: config.childSession },
     },
   });
   team = createSubagentsController(runtime, {

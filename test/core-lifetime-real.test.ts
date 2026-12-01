@@ -41,7 +41,7 @@ test('four idle native Core Agents attest actual provider lifetime and terminal 
     });
     runtime = await budget.run(async () => {
       const created = await createRuntime({ ...backend, outputDir, maxAgents: lifetimeProbePlan.agents, services: new ServiceRegistry(),
-      profiles: { worker: { image, prompt: 'Wait for host input.', writable: false, model: 'default', services: {} } } });
+      profiles: { worker: { image, addedSystemPrompt: 'Wait for host input.', writable: false, model: 'default', services: {} } } });
       runtime = created;
       await writeFile(join(outputDir, 'lifetime-owner.json'), JSON.stringify({ runtimeId: created.id, plan: lifetimeProbePlan,
         state: 'created-before-spawn', elapsedMs: budget.elapsedMs() }) + '\n', { mode: 0o600, flag: 'wx' });
@@ -132,7 +132,7 @@ for (const mode of ['idle', 'active'] as const) test(`one ${mode} Agent remains 
     isolation: { network: 'api' },
   });
   const runtime = await createRuntime({ ...settings, outputDir, maxAgents: 1, services: new ServiceRegistry(),
-    profiles: { worker: { image, prompt: 'Wait for host input.', writable: true, model: 'default', services: {},
+    profiles: { worker: { image, addedSystemPrompt: 'Wait for host input.', writable: true, model: 'default', services: {},
       collect: { paths: ['renewal.txt'], maxBytes: 1024, includeGit: false, required: true } } } });
   try {
     const bytes = Buffer.from('available after the initial lease');

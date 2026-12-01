@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import { assertPiThinkingLevel, createPiSessionController, PI_SESSION_CAPABILITIES } from './pi-session-controller.js';
+import { createPiServiceTools } from './pi-service-tools.js';
 import { PI_SESSION_OUTPUT_LIMIT as maximumOutputBytes } from './pi-session-diagnostics.js';
 
 // This module is a Guest executable. Core never imports the Pi runtime.
@@ -25,6 +26,10 @@ const argument = (name: string) => { const index = args.indexOf(name); return in
 const cwd = process.cwd();
 const agentDir = process.env.PI_CODING_AGENT_DIR!;
 const configuration = options.configuration ?? {};
+const localTools = options.tools ?? configuration.tools ?? (args.includes('--no-tools') ? [] : ['read', 'bash', 'edit', 'write']);
+let publishDirectory: (record: any) => void = () => {};
+const serviceTools = options.services ? await createPiServiceTools({ ...options.services, localTools,
+  url: process.env.ANYSWARM_BRIDGE_URL!, token: process.env.ANYSWARM_BRIDGE_TOKEN!, emit: record => publishDirectory(record) }) : undefined;
 const resources = configuration.resources ?? {};
 const settingsManager = sdk.SettingsManager.inMemory({ ...configuration, resources: undefined, tools: undefined,
   defaultProvider: argument('--provider'), defaultModel: argument('--model') });
@@ -65,10 +70,10 @@ for (const path of resources.contextFiles ?? []) {
 let controller: ReturnType<typeof createPiSessionController>;
 const loader = new sdk.DefaultResourceLoader({ cwd, agentDir, settingsManager,
   noExtensions: true, noSkills: true, noPromptTemplates: true, noThemes: true, noContextFiles: true,
-  systemPrompt, additionalExtensionPaths: resources.extensions ?? [], additionalSkillPaths: resources.skills ?? [],
+  appendSystemPrompt: [systemPrompt], additionalExtensionPaths: resources.extensions ?? [], additionalSkillPaths: resources.skills ?? [],
   additionalPromptTemplatePaths: resources.promptTemplates ?? [],
   agentsFilesOverride: () => ({ agentsFiles: options.contextFiles ?? [] }),
-  extensionFactories: [(pi: any) => { pi.on('session_before_compact', (event: any) => controller.beforeCompact(event)); }] });
+  extensionFactories: [...(serviceTools ? [sdk.createCodemodeExtension({ models: false }), sdk.createToolSearchExtension(), serviceTools.extension] : []), (pi: any) => { pi.on('session_before_compact', (event: any) => controller.beforeCompact(event)); }] });
 await loader.reload();
 const extensionErrors = loader.getExtensions().errors;
 if (extensionErrors?.length) throw new Error('Guest extension loading failed');
@@ -84,7 +89,7 @@ const sessionManager = sessionPath ? sdk.SessionManager.open(sessionPath, sessio
 const requestedThinkingLevel = configuration.thinkingLevel ?? argument('--thinking');
 const { session } = await sdk.createAgentSession({ cwd, agentDir, modelRuntime, model, settingsManager,
   sessionManager, resourceLoader: loader, thinkingLevel: requestedThinkingLevel,
-  ...(configuration.tools !== undefined ? { tools: configuration.tools } : args.includes('--no-tools') ? { tools: [] } : {}) });
+  tools: serviceTools?.allowedTools ?? localTools, excludeTools: ['mcp__*'] });
 let startupFailure: { message: string; code: string } | undefined;
 try {
   assertPiThinkingLevel(session, requestedThinkingLevel);
@@ -96,7 +101,7 @@ try {
   startupFailure = { message: error.message, code: error.code ?? 'INVALID_CONTRACT' };
   process.exitCode = 1;
 }
-if (configuration.tools?.some((name: string) => !session.getAllTools().some((tool: any) => tool.name === name))) throw new Error('Unknown Guest tool');
+if (localTools.some((name: string) => !session.getAllTools().some((tool: any) => tool.name === name))) throw new Error('Unknown Guest tool');
 let outputFailed = false;
 const emit = (record: any) => {
   if (outputFailed) return;
@@ -119,8 +124,10 @@ const emit = (record: any) => {
   }
   process.stdout.write(line);
 };
+publishDirectory = emit;
+if (serviceTools) await serviceTools.refresh();
 let starting = false;
-controller = createPiSessionController(session, { emit, version, configuration, beforeCompact: options.beforeCompact, isStarting: () => starting });
+controller = createPiSessionController(session, { emit, version, configuration, beforeCompact: options.beforeCompact, isStarting: () => starting, toolDirectory: serviceTools?.state });
 const unsupportedUI = new Proxy({}, { get: () => () => { throw Object.assign(new Error('Guest extension UI is unavailable'), { code: 'OPERATION_UNSUPPORTED' }); } });
 if (!startupFailure) {
   session.subscribe((event: any) => {
@@ -135,7 +142,7 @@ if (!startupFailure) {
   });
   await session.bindExtensions({ mode: 'rpc', uiContext: unsupportedUI, onError: (failure: any) => emit({ type: 'extension_error', message: failure.message }) });
   emit({ type: 'core_session_ready', version, capabilities: PI_SESSION_CAPABILITIES, resources: resourceHashes,
-    ...controller.configurationObservation() });
+    ...controller.configurationObservation(), ...(serviceTools ? { toolDirectory: serviceTools.state() } : {}) });
 }
 function success(command: any, data?: any) { emit({ type: 'response', id: command.id, command: command.type, success: true, ...(data === undefined ? {} : { data }) }); }
 function failure(command: any, error: any) { emit({ type: 'response', id: command.id, command: command.type, success: false, error: error.message, code: error.code ?? 'EXECUTOR_FAILED' }); }

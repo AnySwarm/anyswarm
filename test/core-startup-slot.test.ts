@@ -27,7 +27,7 @@ test('Core close stops a ready sibling while a late allocation keeps its origina
     modelGateway: { host: '127.0.0.1', advertiseHost: '192.0.2.1' },
     models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: 'http://127.0.0.1:1/v1/responses', headers: {} } } },
     isolation: { network: 'api' },
-  }), profiles: { worker: { image: 'fixture-image', model: 'default', prompt: 'Controlled startup', writable: false, services: {} } },
+  }), profiles: { worker: { image: 'fixture-image', model: 'default', addedSystemPrompt: 'Controlled startup', writable: false, services: {} } },
   services: new ServiceRegistry(), maxAgents: 2, outputDir });
   t.after(async () => { release(); provider.allowDeletion(); await runtime.close(); });
   const ready = await runtime.spawn({ requestId: 'ready-sibling', profile: 'worker' });

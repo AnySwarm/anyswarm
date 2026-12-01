@@ -52,7 +52,7 @@ const pi: ExecutorDriver = {
       ...(forkSession ? ['--session', '/workspace/runtime/pi-session/fork.jsonl'] : ['--session-id', randomUUID()]),
       ...(model.capabilities?.tools === false ? ['--no-tools'] : ['--tools', 'read,write,edit,bash']),
       '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-context-files',
-      '--system-prompt', '/workspace/runtime/profile-prompt.txt', '--provider', model.provider, '--model', model.model] };
+      '--append-system-prompt', '/workspace/runtime/profile-prompt.txt', '--provider', model.provider, '--model', model.model] };
   },
 };
 
