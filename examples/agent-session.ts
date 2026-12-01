@@ -4,7 +4,7 @@
  */
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { createRuntime, type CreateRuntimeOptions, type RuntimeEvent } from '@anyswarm/anyswarm';
+import { createRuntime, type CreateRuntimeOptions, type RuntimeEvent } from '@anyswarm/core';
 
 const [configurationPath, profile, prompt] = process.argv.slice(2);
 if (!configurationPath || !profile || !prompt) throw new Error('Expected configuration module path, Profile name and prompt');

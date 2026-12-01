@@ -1,21 +1,15 @@
 ---
 title: SDK & API Reference
-description: Complete lookup reference for @anyswarm/anyswarm exports, createSandbox, createRuntime, Agent lifecycle, send/onEvent semantics, runtime.files, Runtime management, Service protocol, and error codes.
+description: Complete lookup reference for @anyswarm/core exports, createSandbox, createRuntime, Agent lifecycle, send/onEvent semantics, runtime.files, Runtime management, Service protocol, and error codes.
 section: REFERENCE
 order: 15
 ---
 
-This reference covers the public runtime exports, method contracts, and error recovery rules for **`@anyswarm/anyswarm` (current source)**. For conceptual guides, start with [Runtime & Agents](../runtime.md) and [Services & Permissions](../services.md); for exact TypeScript declarations, see [Types & Source Map](./types.md); for host and container CLIs, see [CLI Reference](./cli.md).
+This reference covers the public runtime exports, method contracts, and error recovery rules for **`@anyswarm/core` (current source)**. For conceptual guides, start with [Runtime & Agents](../runtime.md) and [Services & Permissions](../services.md); for exact TypeScript declarations, see [Types & Source Map](./types.md); for host and container CLIs, see [CLI Reference](./cli.md).
 
 ## Install the SDK
 
-In a Node.js 22.19+ project, install the SDK from npm.
-
-```bash
-npm install @anyswarm/anyswarm
-```
-
-You can also install a verified [GitHub Release archive](../latest.md#v041) or a tarball from a [source build](../quickstart.md#build-and-install-from-source-main).
+In a Node.js 22.19+ project, install the verified SDK tarball from a [source build](../quickstart.md#build-and-install-from-source-main) to use the current `@anyswarm/core` API. For the published `@anyswarm/anyswarm@0.4.1` SDK and the package-name migration, see [Releases and main updates](../latest.md).
 
 ```bash
 npm install --ignore-scripts /path/to/verified-anyswarm.tgz
@@ -25,7 +19,7 @@ npm install --ignore-scripts /path/to/verified-anyswarm.tgz
 
 ## Public package exports
 
-All public values and TypeScript types are imported from the single root entry `@anyswarm/anyswarm`:
+All public values and TypeScript types are imported from the single root entry `@anyswarm/core`:
 
 | Export | Kind | Purpose |
 | --- | --- | --- |
@@ -63,7 +57,7 @@ import {
   ServiceRegistry,
   createRuntime,
   createSandbox,
-} from '@anyswarm/anyswarm';
+} from '@anyswarm/core';
 
 const sandbox = createSandbox(); // reads defaults saved by anyswarm setup
 
@@ -166,7 +160,7 @@ For host `anyswarm` commands, container `swarm` commands, and environment variab
 
 ## Durable recovery and Worker probes
 
-- **`recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime>`**: exported from `@anyswarm/anyswarm`. Its options extend `CreateRuntimeOptions` with `runDirectory`, optional `cleanupOnly`, and `restoreService(definition): Promise<ServiceRegistration | undefined>`. Creation options add `persistence: { deploymentId, contract, retainForMs? }` and `operationLimits`. Recovery verifies the original persistence contract along with same-host, same-boot ownership.
+- **`recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime>`**: exported from `@anyswarm/core`. Its options extend `CreateRuntimeOptions` with `runDirectory`, optional `cleanupOnly`, and `restoreService(definition): Promise<ServiceRegistration | undefined>`. Creation options add `persistence: { deploymentId, contract, retainForMs? }` and `operationLimits`. Recovery verifies the original persistence contract along with same-host, same-boot ownership.
 - **`runtime.probeWorkerEvent(agentId, { requestId, timeoutMs? })`**: sends a probe through the normal event ingestion path on a live Agent and resolves with `{ requestId, elapsedMs }` once the correlated Worker event reaches Core. See [Runtime durable recovery](../runtime.md#6-durable-recovery-and-kubernetes).
 
 ## HarnessSession

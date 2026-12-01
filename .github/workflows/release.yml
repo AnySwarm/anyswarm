@@ -67,7 +67,7 @@ jobs:
           archive="$package_dir/luna-shi-anyswarm-$VERSION.tgz"
           mkdir "$package_dir"
           npm pack --loglevel=error --pack-destination "$package_dir"
-          mv "$package_dir/anyswarm-anyswarm-$VERSION.tgz" "$archive"
+          mv "$package_dir/anyswarm-core-$VERSION.tgz" "$archive"
           npm publish "$archive" --registry=https://registry.npmjs.org --access public --dry-run --loglevel=error
           (
             cd "$RUNNER_TEMP"
@@ -78,7 +78,7 @@ jobs:
         shell: bash
         run: |
           consumer="$RUNNER_TEMP/consumer"
-          sdk="$consumer/node_modules/@anyswarm/anyswarm"
+          sdk="$consumer/node_modules/@anyswarm/core"
           test "$("$consumer/node_modules/.bin/anyswarm" --version)" = "$(node -p "require('./package.json').version")"
           npm pkg set --prefix "$consumer" type=module
           cp "$sdk"/examples/first-harness/{config,handoff,harness,session}.ts "$sdk/examples/first-harness/tsconfig.json" "$consumer"/

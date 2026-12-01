@@ -48,8 +48,10 @@ This command installs the latest GitHub Release and reports the version, CLI pat
 Run this command in your Node.js project directory.
 
 ```bash
-npm install @anyswarm/anyswarm
+npm install @anyswarm/anyswarm@0.4.1
 ```
+
+This installs the published SDK and uses the import path `@anyswarm/anyswarm`. Build the repository archive below for the current `@anyswarm/core` API.
 
 For project-local setup and a runnable example, follow the [first SDK Harness tutorial](first-harness.md).
 

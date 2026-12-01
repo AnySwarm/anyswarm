@@ -44,7 +44,7 @@ source and installed SDK come from the same archive.
 npm init -y
 npm install --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
 npm install --save-dev typescript @types/node
-cp -R node_modules/@anyswarm/anyswarm/examples/messages demo
+cp -R node_modules/@anyswarm/core/examples/messages demo
 cd demo
 npm run build
 npm start
@@ -65,7 +65,7 @@ Registry and grants each role its operations explicitly, as in
 [`handoff.ts`](handoff.ts).
 
 ```ts
-import { resolveSandboxConnection, ServiceRegistry, workerImageFor } from '@anyswarm/anyswarm';
+import { resolveSandboxConnection, ServiceRegistry, workerImageFor } from '@anyswarm/core';
 import { createMessageService } from './messages.js';
 
 const image = resolveSandboxConnection().image ?? workerImageFor('pi');

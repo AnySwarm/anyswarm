@@ -5,7 +5,7 @@ import {
   getExecutorCapabilities, type ContextInput, type ContextSendOptions,
   type HarnessJson, type Harness, type SendOptions,
   ProjectPreflightError, observeProjectRuntime, projectConfiguration,
-} from '@anyswarm/anyswarm';
+} from '@anyswarm/core';
 
 const rootInput = {
   description: 'Send nonblank text to Root. Shapes are a string or an object containing text and an optional mode.',

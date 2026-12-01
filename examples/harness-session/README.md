@@ -6,10 +6,16 @@ captures a supplied project, asks two independent business questions, records
 subsequent text input, and saves answers before returning its cleanup result.
 It demonstrates the protocol with local work and zero Runtimes. See [first-harness](../../docs/en/first-harness.md) for a publisher and writer exchanging data through a real Service and exporting a verified result.
 
-Copy this directory outside the checkout, install the matching SDK, and build it.
+Install the published SDK or a matching source archive in an empty directory
+outside the checkout. Copy the example from that SDK.
 
 ```sh
-npm install
+npm init -y
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
+npm install --save-dev typescript @types/node
+sdk=node_modules/@anyswarm/core
+cp -R "$sdk"/examples/harness-session demo
+cd demo
 npm run check
 npm run build
 npm run sdk -- /absolute/path/to/project 'Run the direct SDK example'

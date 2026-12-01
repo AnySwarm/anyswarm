@@ -1,5 +1,5 @@
-import { serviceFromManifest } from '@anyswarm/anyswarm';
-import { createInProcessAdapter } from '@anyswarm/anyswarm';
+import { serviceFromManifest } from '@anyswarm/core';
+import { createInProcessAdapter } from '@anyswarm/core';
 
 const textField: any = { type: 'string', minLength: 1, maxLength: 2048 };
 const keyField: any = { type: 'string', minLength: 1, maxLength: 64 };

@@ -12,7 +12,7 @@ Set `ANYSWARM_SDK_ARCHIVE` to the absolute path of the candidate archive. In an 
 npm init -y
 npm install --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
 npm install --save-dev typescript @types/node
-cp -R node_modules/@anyswarm/anyswarm/examples/services/agent-control demo
+cp -R node_modules/@anyswarm/core/examples/services/agent-control demo
 cd demo
 npm run build
 npm start

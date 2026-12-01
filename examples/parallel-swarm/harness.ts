@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import {
   createRuntime, createSandbox, resolveSandboxConnection, runInput, ServiceRegistry,
   workerImageFor, type Harness,
-} from '@anyswarm/anyswarm';
+} from '@anyswarm/core';
 import { FindingsBoard } from './board.js';
 import { boardService } from './board-service.js';
 

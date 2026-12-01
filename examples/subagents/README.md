@@ -10,9 +10,10 @@ repository sources.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm@0.4.1}"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
 npm install --save-dev typescript @types/node
-cp -R node_modules/@anyswarm/anyswarm/examples/subagents demo
+sdk=node_modules/@anyswarm/core
+cp -R "$sdk"/examples/subagents demo
 cd demo
 npm run check
 npm run build
@@ -74,10 +75,11 @@ The example config defaults to four live Agents including Root, with a maximum d
 
 ## Use the packaged example with Codex
 
-Install `@anyswarm/anyswarm` from npm (see [SDK & API Reference](../../docs/en/reference/api.md#install-the-sdk)). The example defaults to Pi. To use Codex from that consumer project, set `ANYSWARM_EXECUTOR=codex` (or `ANYSWARM_SUBAGENTS_EXECUTOR=codex`), `ANYSWARM_MODEL_ID`, and `ANYSWARM_MODEL_URL` in the host shell. The installed SDK builds or reuses a local Worker for the selected executor. To use a prepared image, set `ANYSWARM_WORKER_IMAGE` or `ANYSWARM_SUBAGENTS_IMAGE`. Supply any required model or lifecycle token through the host environment.
+Install the published SDK or a matching source archive as described above. The example defaults to Pi. To use Codex from that consumer project, set `ANYSWARM_EXECUTOR=codex` (or `ANYSWARM_SUBAGENTS_EXECUTOR=codex`), `ANYSWARM_MODEL_ID`, and `ANYSWARM_MODEL_URL` in the host shell. The installed SDK builds or reuses a local Worker for the selected executor. To use a prepared image, set `ANYSWARM_WORKER_IMAGE` or `ANYSWARM_SUBAGENTS_IMAGE`. Supply any required model or lifecycle token through the host environment.
 
 ```sh
-example=node_modules/@anyswarm/anyswarm/dist/examples/subagents
+sdk=node_modules/@anyswarm/core
+example="$sdk"/dist/examples/subagents
 node "$example/main.js" "$example/config.js" --interactive
 ```
 

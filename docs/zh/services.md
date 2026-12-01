@@ -10,7 +10,7 @@ Service 提供 Agent 协作所需的共享业务能力。业务模块维护规�
 ## 注册并授权
 
 ```ts
-import { inProcessService, ServiceRegistry } from '@anyswarm/anyswarm';
+import { inProcessService, ServiceRegistry } from '@anyswarm/core';
 
 const services = new ServiceRegistry();
 const catalog = { title: '发布检查', entries: ['验证安装包', '检查资源清理'] };

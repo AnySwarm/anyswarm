@@ -1,12 +1,12 @@
-import { serviceFromManifest } from '@anyswarm/anyswarm';
+import { serviceFromManifest } from '@anyswarm/core';
 import { createHash } from 'node:crypto';
 import { chmodSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Tiktoken } from 'js-tiktoken/lite';
 import encoder from 'js-tiktoken/ranks/o200k_base';
-import { createInProcessAdapter, type JsonValue, type ServiceCaller, type ServiceCapability, type ServiceManifest, type ServiceRegistry } from '@anyswarm/anyswarm';
-import { stableStringify } from '@anyswarm/anyswarm';
+import { createInProcessAdapter, type JsonValue, type ServiceCaller, type ServiceCapability, type ServiceManifest, type ServiceRegistry } from '@anyswarm/core';
+import { stableStringify } from '@anyswarm/core';
 
 export type SharingMode = 'shared' | 'private' | 'none';
 

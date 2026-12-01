@@ -1,4 +1,4 @@
-import { ServiceRegistry, createRuntime, seededCheckoutInstruction, runInput, createOwnedResources } from '@anyswarm/anyswarm';
+import { ServiceRegistry, createRuntime, seededCheckoutInstruction, runInput, createOwnedResources } from '@anyswarm/core';
 import { preparePeerMeshFacilities } from './provision.js';
 import { createPeerMeshServices } from '../services/services.js';
 

@@ -28,8 +28,8 @@ test('four idle native Core Agents attest actual provider lifetime and terminal 
   const headers = apiKey ? { 'OPEN-SANDBOX-API-KEY': apiKey } : {};
   let runtime, receiptSaved = false, probing = false;
   try {
-    const { createRuntime } = await import('@anyswarm/anyswarm');
-    const { ServiceRegistry } = await import('@anyswarm/anyswarm');
+    const { createRuntime } = await import('@anyswarm/core');
+    const { ServiceRegistry } = await import('@anyswarm/core');
 
     const backend = runtimeSettings({
       sandbox: { lifecycleBaseUrl: lifecycle, apiKey,
@@ -87,7 +87,7 @@ test('four idle native Core Agents attest actual provider lifetime and terminal 
 for (const mode of ['idle', 'active'] as const) test(`one ${mode} Agent remains usable past the observed initial lease and exports its files`, {
   skip: process.env.ANYSWARM_CORE_RENEWAL_REAL_TEST !== '1', timeout: 120_000,
 }, async t => {
-  const { createRuntime, ServiceRegistry } = await import('@anyswarm/anyswarm');
+  const { createRuntime, ServiceRegistry } = await import('@anyswarm/core');
   const { resolveSandboxConnection } = await import('../src/core/sandbox/sandbox-connection.js');
   const { OpenSandboxSdk } = await import('../src/core/sandbox/opensandbox-sdk.js');
   const { setTimeout: delay } = await import('node:timers/promises');

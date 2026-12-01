@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { createRuntime, runInput, ServiceRegistry, type CreateRuntimeOptions } from '@anyswarm/anyswarm';
+import { createRuntime, runInput, ServiceRegistry, type CreateRuntimeOptions } from '@anyswarm/core';
 
 export async function runControlDemo(
   config: Omit<CreateRuntimeOptions, 'profiles' | 'services' | 'maxAgents'>,

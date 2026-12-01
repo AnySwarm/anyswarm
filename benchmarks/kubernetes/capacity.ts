@@ -1,4 +1,4 @@
-import { serviceFromManifest } from '@anyswarm/anyswarm';
+import { serviceFromManifest } from '@anyswarm/core';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -11,7 +11,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { performance, monitorEventLoopDelay } from 'node:perf_hooks';
 import { ConnectionConfig, SandboxApiException, SandboxManager } from '@alibaba-group/opensandbox';
-import { createRuntime, createSandbox, ServiceRegistry, createInProcessAdapter } from '@anyswarm/anyswarm';
+import { createRuntime, createSandbox, ServiceRegistry, createInProcessAdapter } from '@anyswarm/core';
 import { streamResponse } from '../../scripts/local-setup-upstream.js';
 import { checkLedger } from './check-ledger.js';
 import { finishCleanup } from './cleanup.js';

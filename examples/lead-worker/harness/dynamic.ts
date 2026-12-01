@@ -1,10 +1,10 @@
-import { serviceFromManifest } from '@anyswarm/anyswarm';
+import { serviceFromManifest } from '@anyswarm/core';
 import { createHash } from 'node:crypto';
 import {
   type AgentAccessPolicy, type FileTree, type Profile, type Runtime, ServiceRegistry,
   type JsonValue, type ServiceManifest, type ServiceRegistration, seededCheckoutInstruction,
   type createOwnedResources,
-} from '@anyswarm/anyswarm';
+} from '@anyswarm/core';
 import { dynamicBoardPermissions, type createBoard } from '../services/board.js';
 import type { createLeadWorkerGit, prepareLeadWorkerGit } from './git.js';
 import { dynamicWorkerPrompt, projectDynamicWorkerPrompt } from './prompts.js';

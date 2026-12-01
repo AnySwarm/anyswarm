@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { EventEmitter, once } from 'node:events';
 import { createInterface } from 'node:readline';
 import { PassThrough } from 'node:stream';
-import { createHarnessSession, HarnessRpcClient } from '@anyswarm/anyswarm';
+import { createHarnessSession, HarnessRpcClient } from '@anyswarm/core';
 import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -529,7 +529,7 @@ test('startup error from a loaded module preserves unconfirmed cleanup', async t
 });
 
 test('the typed RPC client uses a fresh snapshot cut and preserves Unicode input', { timeout: 10_000 }, async t => {
-  const { HarnessRpcClient } = await import('@anyswarm/anyswarm');
+  const { HarnessRpcClient } = await import('@anyswarm/core');
   const directory = await mkdtemp(join(tmpdir(), 'anyswarm-rpc-client-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   await writeFile(join(directory, 'harness.mjs'), `

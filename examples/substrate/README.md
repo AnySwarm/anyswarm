@@ -21,9 +21,10 @@ repository sources.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm@0.4.1}"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
 npm install --save-dev typescript @types/node
-cp -R node_modules/@anyswarm/anyswarm/examples/substrate demo
+sdk=node_modules/@anyswarm/core
+cp -R "$sdk"/examples/substrate demo
 cd demo
 npm run check
 npm run build
@@ -69,7 +70,7 @@ node ../../dist/examples/substrate/main.js ../../dist/examples/substrate/config.
 ```
 
 For an installed package, replace `../../dist/examples/substrate` with
-`node_modules/@anyswarm/anyswarm/dist/examples/substrate` from your consumer project.
+the `dist/examples/substrate` directory inside the SDK you installed.
 Keep the shipped modules in their installed location because their relative
 imports are part of the package. `--result <run-directory> --runtime-id <id>`
 reads saved reports without loading model credentials.

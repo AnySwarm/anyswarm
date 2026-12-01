@@ -39,7 +39,7 @@ AnySwarm separates **how Agents collaborate** from **how Agents are isolated and
 - **One Runtime, any topology** — Swap between recursive Subagents, leased TaskPool, PeerMesh, Substrate, or Lead-Worker without modifying the Runtime.
 - **Sandbox Provider interface** — Run `anyswarm setup --mode local`, or save an existing OpenSandbox endpoint and one Runtime callback with `anyswarm setup --mode existing`. Supply a custom Provider through the root SDK when you need a different Sandbox integration. Model API keys and external Service tokens stay on the trusted Controller.
 - **Configurable executors, models and file budgets** — Select Pi 1.3.0 or 1.4.0, Codex 0.172.0, or an image-installed adapter. Use Responses with Pi or Codex, Chat Completions with Pi, or a trusted Host transport. Configure import, live file operations and export separately.
-- **Single unified package** — `@anyswarm/anyswarm` bundles the TypeScript SDK, `anyswarm` CLI, `swarm` container CLI, built-in Harnesses, and the zero-dependency browser Trace Viewer (`anyswarm trace`).
+- **Single unified package** — `@anyswarm/core` bundles the TypeScript SDK, `anyswarm` CLI, `swarm` container CLI, built-in Harnesses, and the zero-dependency browser Trace Viewer (`anyswarm trace`).
 
 ## Quick start
 
@@ -73,13 +73,13 @@ The installed SDK builds the local Worker using its bundled materials and the se
 
 ## Build with the TypeScript SDK
 
-Install the [SDK from npm](https://www.npmjs.com/package/@anyswarm/anyswarm) in your Node.js project.
+Use `@anyswarm/core` for the v0.5.0 SDK:
 
 ```sh
-npm install @anyswarm/anyswarm
+npm install @anyswarm/core@0.5.0
 ```
 
-Import Runtime, Service and Sandbox Provider APIs from `@anyswarm/anyswarm`. For a candidate, install its verified archive as described in the [SDK reference](docs/en/reference/api.md#install-the-sdk).
+Import Runtime, Service and Sandbox Provider APIs from `@anyswarm/core`. The [SDK reference](docs/en/reference/api.md#install-the-sdk) also covers verified source archives. The [First Harness tutorial](docs/en/first-harness.md) copies examples from the installed SDK. Projects staying on v0.4.1 use [`@anyswarm/anyswarm@0.4.1`](https://www.npmjs.com/package/@anyswarm/anyswarm/v/0.4.1).
 
 - Core building blocks & Swarm tutorial: [Sandboxes](docs/en/sandbox.md) · [Runtime](docs/en/runtime.md) · [Agents](docs/en/agents.md) · [Host Gateway](docs/en/gateway.md) · [Services](docs/en/services.md) · [Build a Swarm Harness](docs/en/build-your-harness.md)
 - Minimal runnable two-Agent script: [`examples/messages/handoff.ts`](examples/messages/handoff.ts)
@@ -107,7 +107,7 @@ Compare mechanisms in [Choose a Harness](docs/en/harnesses/index.md) or write yo
 
 ## Built-in Trace Viewer
 
-Inspect saved or live Run timelines, Service handoffs, model exchanges, and exported artifacts in a local browser UI bundled inside `@anyswarm/anyswarm` (zero extra dependencies):
+Inspect saved or live Run timelines, Service handoffs, model exchanges, and exported artifacts in a local browser UI bundled inside `@anyswarm/core` (zero extra dependencies):
 
 ```sh
 anyswarm trace --root ./runs --port 8787

@@ -5,6 +5,12 @@ section: 版本与更新
 order: 15
 ---
 
+## main 的 SDK 包名
+
+源码构建现在生成 `@anyswarm/core`。要将项目迁移到已校验的候选包，请安装归档，将导入路径改为 `@anyswarm/core`，确认导入都已迁移后移除旧依赖 `@anyswarm/anyswarm`，并提交更新后的锁文件。示例源码请从实际安装的归档复制。下面的 npm 命令仍用于安装已发布的 v0.4.1 SDK。
+
+首次以新包名发布 GitHub Release 后，v0.4.1 的托管 CLI 需要使用原安装前缀重跑一次官方安装器。v0.4.1 的 updater 会按旧包名查找归档。迁移后继续使用 `anyswarm update`。
+
 ## v0.4.1
 
 AnySwarm v0.4.1 已在 GitHub 和 npm 发布。本版支持托管 CLI 更新，使用本机受支持的 Pi 或 Codex 构建 Worker，并补充了 Run 诊断信息。

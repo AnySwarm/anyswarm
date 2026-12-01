@@ -1,4 +1,4 @@
-import { resolveSandboxConnection, workerImageFor } from '@anyswarm/anyswarm';
+import { resolveSandboxConnection, workerImageFor } from '@anyswarm/core';
 import { resolve } from 'node:path';
 import { createBoardLauncher } from './services/board-process.js';
 

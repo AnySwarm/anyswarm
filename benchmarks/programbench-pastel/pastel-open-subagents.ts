@@ -1,4 +1,4 @@
-import { serviceFromManifest } from '@anyswarm/anyswarm';
+import { serviceFromManifest } from '@anyswarm/core';
 import { createRuntime } from '../../dist/src/core/index.js';
 import { ServiceRegistry, type ServiceRegistration } from '../../dist/src/core/services.js';
 import { createSubagentsController } from '../../dist/test-support/subagents/communication-fixture-controller.js';

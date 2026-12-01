@@ -238,7 +238,7 @@ CREATE TABLE IF NOT EXISTS mission_manual_reviews (
 
 ### Execution Workspace coordinator
 
-Source: [examples/taskpool/services/workspace/execution-workspace.ts](../../examples/taskpool/services/workspace/execution-workspace.ts); source SHA-256: `af87ccecc2cce3508805bf47eab4ca56e1322213d1920151f247e6842f0ef9bc`.
+Source: [examples/taskpool/services/workspace/execution-workspace.ts](../../examples/taskpool/services/workspace/execution-workspace.ts); source SHA-256: `384f99aa4dae38c5a020b7592eda8bf50a3bbb394e6689ecbfb18765d3e03667`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS execution_workspace_state (

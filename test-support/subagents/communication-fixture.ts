@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { createRuntime, createSandbox, ServiceRegistry } from '@anyswarm/anyswarm';
+import { createRuntime, createSandbox, ServiceRegistry } from '@anyswarm/core';
 import { runWithReport } from '../../src/harness/run-report.js';
 import { createSubagentsController } from './communication-fixture-controller.js';
 import { parentPromptFor, childPrompt, initialGoalFor } from './communication-fixture-prompts.js';

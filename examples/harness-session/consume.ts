@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { HarnessInput, HarnessSession } from '@anyswarm/anyswarm';
+import type { HarnessInput, HarnessSession } from '@anyswarm/core';
 
 export function inputArguments(): HarnessInput {
   const cwd = process.argv[2];

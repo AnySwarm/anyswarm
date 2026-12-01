@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { HarnessJson, Harness } from '@anyswarm/anyswarm';
+import type { HarnessJson, Harness } from '@anyswarm/core';
 
 /** A deterministic author-contract example with two independent business questions. */
 const harness: Harness = {

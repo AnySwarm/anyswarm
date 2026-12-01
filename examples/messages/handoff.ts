@@ -3,8 +3,8 @@ import { addAbortListener } from 'node:events';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { createRuntime, createSandbox, getExecutorCapabilities, runInput, ServiceRegistry } from '@anyswarm/anyswarm';
-import type { CloseReceipt, FileTree, Runtime, RuntimeEvent } from '@anyswarm/anyswarm';
+import { createRuntime, createSandbox, getExecutorCapabilities, runInput, ServiceRegistry } from '@anyswarm/core';
+import type { CloseReceipt, FileTree, Runtime, RuntimeEvent } from '@anyswarm/core';
 import { handoffConfig, type HandoffConfig } from './handoff-config.js';
 import { createMessageService } from './messages.js';
 

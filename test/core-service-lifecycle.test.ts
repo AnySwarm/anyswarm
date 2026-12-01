@@ -13,7 +13,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   }
   return next(specifier, context);
 } });
-const { createRuntime, ServiceRegistry } = await import('@anyswarm/anyswarm');
+const { createRuntime, ServiceRegistry } = await import('@anyswarm/core');
 hooks.deregister();
 
 test('Runtime prepares one managed Service, preserves storage across stop/start, and releases it on close', async t => {
@@ -54,7 +54,7 @@ test('Runtime prepares one managed Service, preserves storage across stop/start,
 test('Runtime close confirms a managed process that exits during a /proc stat read', {
   skip: process.platform !== 'linux',
 }, async t => {
-  const { managedProcessLifecycle } = await import('@anyswarm/anyswarm');
+  const { managedProcessLifecycle } = await import('@anyswarm/core');
   transport.reset();
   const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-service-process-exit-'));
   t.after(() => rm(outputDir, { recursive: true, force: true }));

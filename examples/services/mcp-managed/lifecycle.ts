@@ -3,7 +3,7 @@ import { fork } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { createRuntime } from '@anyswarm/anyswarm';
+import { createRuntime } from '@anyswarm/core';
 import { hostOptions } from './host.js';
 import { findingsProcessService, readProcess } from './service.js';
 

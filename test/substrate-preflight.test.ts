@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ServiceRegistry, createRuntime } from '@anyswarm/anyswarm';
+import { ServiceRegistry, createRuntime } from '@anyswarm/core';
 
 import { substratePeerProfile } from '../examples/substrate/harness/index.js';
 import { createSubstrateService } from '../examples/substrate/services/substrate.js';

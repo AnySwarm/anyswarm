@@ -1,17 +1,21 @@
 ---
 title: Changelog
-description: Release history for @anyswarm/anyswarm, including unreleased changes and published versions.
+description: Release history for @anyswarm/core, including unreleased changes and published versions.
 section: RELEASES
 order: 16
 ---
 
-All notable changes to **AnySwarm** (`@anyswarm/anyswarm`) are tracked here and in the repository's [`CHANGELOG.md`](../../CHANGELOG.md). For a quick highlight tour on main, see [Releases and main updates](latest.md).
+All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in the repository's [`CHANGELOG.md`](../../CHANGELOG.md). For a quick highlight tour on main, see [Releases and main updates](latest.md).
+
+## v0.5.0
+
+- Source builds produce `@anyswarm/core`. Update the project dependency and imports together. The first managed CLI upgrade across the package rename uses the official installer with the existing prefix.
+- Register operation interfaces backed by in-process, HTTP, MCP or external CLI providers. Pi supports direct, code and CLI tool modes. Move Profile `prompt` to `addedSystemPrompt` and `session.tools` to `tools`. Runtime manages a single Service instance and Trace Viewer shows exported state. [Services guide](services.md).
 
 ## v0.4.1
 
 - The SDK is available on npm as [`@anyswarm/anyswarm@0.4.1`](https://www.npmjs.com/package/@anyswarm/anyswarm/v/0.4.1). Existing v0.4.0 CLI installations can migrate once through the official installer.
 
-- Register operation interfaces backed by in-process, HTTP, MCP or external CLI providers. Pi supports direct, code and CLI tool modes. Move Profile `prompt` to `addedSystemPrompt` and `session.tools` to `tools`. Runtime manages a single Service instance and Trace Viewer shows exported state. [Services guide](services.md).
 - Add atomic `anyswarm update` for managed CLI installations. Global npm users can switch once with the official installer. SDK projects select their own dependencies.
 - Linux setup and the SDK build Workers locally from the selected installed Pi or Codex. Repeated setup reuses or restarts its managed OpenSandbox service.
 - Remove `anyswarm init`. Running `anyswarm` without arguments displays help. Both author tutorials use the shared SDK turn helper.

@@ -19,7 +19,7 @@ test('one external custom Harness uses the exact candidate SDK, RPC and text cli
   const example = join(directory, 'package/examples/harness-session');
   env.PATH = join(example, 'node_modules/.bin') + ':' + env.PATH;
   await execute('npm', ['install', '--offline', '--no-save', '--ignore-scripts', '--no-audit', '--no-fund', archive], { cwd: example, env, timeout: 60_000 });
-  assert.equal((await lstat(join(example, 'node_modules/@anyswarm/anyswarm'))).isSymbolicLink(), false);
+  assert.equal((await lstat(join(example, 'node_modules/@anyswarm/core'))).isSymbolicLink(), false);
   await execute('npm', ['run', 'check'], { cwd: example, env, timeout: 30_000 });
   await execute('npm', ['run', 'build'], { cwd: example, env, timeout: 30_000 });
   const project = join(directory, 'project');

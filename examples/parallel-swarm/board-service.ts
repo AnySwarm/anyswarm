@@ -3,7 +3,7 @@ import {
   type JsonValue,
   type ServiceRegistration,
   serviceFromManifest,
-} from '@anyswarm/anyswarm';
+} from '@anyswarm/core';
 import { FindingsBoard } from './board.js';
 
 const FINDING_SCHEMA = {

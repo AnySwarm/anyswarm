@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import {
   createRuntime, createSandbox, resolveSandboxConnection, runInput, ServiceRegistry, workerImageFor,
-} from '@anyswarm/anyswarm';
+} from '@anyswarm/core';
 import type { BoardEntry } from './business.js';
 import { boardService, httpBoardService } from './index.js';
 

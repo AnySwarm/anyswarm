@@ -5,7 +5,7 @@ section: 参考手册
 order: 16
 ---
 
-`@anyswarm/anyswarm` 包含两个可执行命令：**`anyswarm`**（运行在可信 Linux 宿主机上）与 **`swarm`**（预装在 Worker 容器内，供 Agent 经 Service Bridge 调用共享服务）。
+`@anyswarm/core` 包含两个可执行命令：**`anyswarm`**（运行在可信 Linux 宿主机上）与 **`swarm`**（预装在 Worker 容器内，供 Agent 经 Service Bridge 调用共享服务）。
 
 ## 宿主机 CLI（`anyswarm`）
 
@@ -14,7 +14,7 @@ order: 16
 | 命令 | 用途 |
 | --- | --- |
 | `anyswarm` | 在终端或非交互模式下打印帮助并成功退出 |
-| `anyswarm --version` | 输出当前安装的 `@anyswarm/anyswarm` 版本 |
+| `anyswarm --version` | 输出当前安装的 `@anyswarm/core` 版本 |
 | `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--backend pi\|codex] [--backend-path <executable>] [--config <module>]` | 本地启动托管 OpenSandbox 并自动生成密钥（`--mode local`），或验证并保存已有 OpenSandbox 连接（`--mode existing`）；`local` 模式同时准备并探测所选 Worker 镜像 |
 | `anyswarm doctor [--config <module>] [--smoke]` | 只读诊断配置与 Lifecycle 鉴权；加 `--smoke` 拉起真实 Pi/Codex Worker 运行端到端冒烟验证 |
 | `anyswarm update` | 校验、暂存并启用托管安装的最新稳定 CLI。全局 npm 用户可通过官方安装器切换一次 |
@@ -116,7 +116,7 @@ node dist/scripts/run-harness.js --config <host-config.mjs>
 node dist/scripts/read-harness-result.js --run-directory <dir> --runtime-id <id>
 ```
 
-`runInput`、`runWithReport` 和旧结果读取函数 `readHarnessResult` 均可从 `@anyswarm/anyswarm` 包根导入。
+`runInput`、`runWithReport` 和旧结果读取函数 `readHarnessResult` 均可从 `@anyswarm/core` 包根导入。
 
 ## `anyswarm recover`（持久化恢复清理）
 

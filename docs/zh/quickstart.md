@@ -48,8 +48,10 @@ curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
 在你的 Node.js 项目目录运行以下命令。
 
 ```bash
-npm install @anyswarm/anyswarm
+npm install @anyswarm/anyswarm@0.4.1
 ```
+
+此命令安装已发布的 SDK，导入路径为 `@anyswarm/anyswarm`。要使用当前的 `@anyswarm/core` API，请按下文构建源码归档。
 
 项目级环境配置和可运行示例见[第一个 SDK Harness 教程](first-harness.md)。
 

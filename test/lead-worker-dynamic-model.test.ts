@@ -117,7 +117,7 @@ test('two clean installed-package Lead-Worker Runs against the approved real pro
   const installed = await installNativeNotesExample();
   t.after(installed.close);
   const packageDir = await stageInstalledBenchmark(installed.directory, 'lead-worker-orders');
-  const packagedFiles = join(installed.directory, 'node_modules/@anyswarm/anyswarm');
+  const packagedFiles = join(installed.directory, 'node_modules/@anyswarm/core');
   const [oracle, specification, rolePrompts] = await Promise.all([
     readFile(join(packageDir, 'fixtures/oracle.mjs')),
     readFile(join(packageDir, 'fixtures/spec.md')),

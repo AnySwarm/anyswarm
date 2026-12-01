@@ -10,6 +10,6 @@
     "rpc": "node dist/rpc.js",
     "start": "node dist/terminal.js"
   },
-  "dependencies": { "@anyswarm/anyswarm": "^0.4.1" },
+  "dependencies": { "@anyswarm/core": "^0.5.0" },
   "devDependencies": { "@types/node": "26.6.5", "typescript": "7.0.2" }
 }

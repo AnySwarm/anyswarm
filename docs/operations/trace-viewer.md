@@ -11,9 +11,9 @@ node dist/scripts/anyswarm.js trace --root test/fixtures/trace-viewer/runs --por
 
 Open [the demo Run](http://127.0.0.1:8787/#run=release-notes). The synthetic Subagents Run covers about 19 seconds. The Root and Child work in parallel to verify a CSV export change and write a release note. On **Timeline**, scroll over the swimlane to zoom around the cursor, drag or swipe horizontally to pan, or drag the overview minimap window (`W`/`S`/`A`/`D`/`0` shortcuts also navigate the timeline). Under **Collaboration**, select **Inspect handoff** or **Core input admission** on the `result` card and follow the first **Actual model context** link to Root request 5. In **Files & results**, open `release-note.md`. The directory includes the Core lifecycle ledger, Bridge Service calls, all six model exchanges, both Session archives, and the exported note.
 
-## Run from an installed `@anyswarm/anyswarm` CLI
+## Run from an installed `@anyswarm/core` CLI
 
-The Trace Viewer is bundled directly inside `@anyswarm/anyswarm` (`src/trace-viewer/`) with zero extra dependencies:
+The Trace Viewer is bundled directly inside `@anyswarm/core` (`src/trace-viewer/`) with zero extra dependencies:
 
 ```bash
 curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh

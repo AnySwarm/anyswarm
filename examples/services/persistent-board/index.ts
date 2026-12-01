@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Board } from './business.js';
 import { boardInterface } from './interface.js';
-import { httpService, type JsonValue, type ServiceDefinition, type ServiceLifecycleContext } from '@anyswarm/anyswarm';
+import { httpService, type JsonValue, type ServiceDefinition, type ServiceLifecycleContext } from '@anyswarm/core';
 
 /** Omit storagePath for a database isolated to the Runtime Run directory. */
 export function boardService({ storagePath }: { storagePath?: string } = {}): ServiceDefinition {

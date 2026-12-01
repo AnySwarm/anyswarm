@@ -33,7 +33,7 @@ In remote mode, the OpenSandbox operator supplies the Worker image, which you se
 ## 3. Configure `createSandbox()` in the SDK
 
 ```ts
-import { createSandbox } from '@anyswarm/anyswarm';
+import { createSandbox } from '@anyswarm/core';
 
 // Reuse the connection saved by `anyswarm setup` (recommended)
 const sandbox = createSandbox();

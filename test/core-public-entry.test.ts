@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import * as core from '@anyswarm/anyswarm';
+import * as core from '@anyswarm/core';
 import { rootExports } from './fixtures/public-entry.js';
 
 test('the Core package has one narrow public entry point', async () => {
@@ -9,7 +9,7 @@ test('the Core package has one narrow public entry point', async () => {
   assert.equal(core.workerImageFor(), 'anyswarm-worker-local:pi');
   assert.equal(core.workerImageFor('codex'), 'anyswarm-worker-local:codex');
   for (const name of ['services', 'backends/opensandbox', 'backends/pi-opensandbox']) {
-    await assert.rejects(import(`@anyswarm/anyswarm/${name}`), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
+    await assert.rejects(import(`@anyswarm/core/${name}`), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
   }
 });
 
@@ -62,7 +62,7 @@ test('a packed SDK consumer can own a Sandbox through a custom Provider', { time
   await writeFile(join(directory, 'provider.mjs'), `
     import assert from 'node:assert/strict';
     import { readFile } from 'node:fs/promises';
-    import { createRuntime, createSandbox, ServiceRegistry } from '@anyswarm/anyswarm';
+    import { createRuntime, createSandbox, ServiceRegistry } from '@anyswarm/core';
     const calls = [];
     const provider = {
       id: 'external', version: '1.0.0', capabilities: {},

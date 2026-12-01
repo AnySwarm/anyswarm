@@ -1,13 +1,17 @@
 # Changelog
 
-All notable changes to **AnySwarm** (`@anyswarm/anyswarm`) are documented in this file.
+All notable changes to **AnySwarm** (`@anyswarm/core`) are documented in this file.
 For a feature walkthrough of current source and the published release, see [Releases and main updates](docs/en/latest.md) ([中文版](docs/zh/latest.md)).
+
+## [0.5.0]
+
+- Source builds produce `@anyswarm/core`. Update the project dependency and imports together. The first managed CLI upgrade across the package rename uses the official installer with the existing prefix.
+- Service registration accepts named operation definitions and in-process, mapped HTTP, MCP or external CLI adapters. Pi Agents select direct, code or CLI tools. Move Profile `prompt` to `addedSystemPrompt` and `session.tools` to `tools`. Runtime manages single Service instances, and Trace Viewer shows exported Service state.
 
 ## [0.4.1]
 
 - The SDK is available on npm as [`@anyswarm/anyswarm@0.4.1`](https://www.npmjs.com/package/@anyswarm/anyswarm/v/0.4.1). Existing v0.4.0 CLI installations can migrate once through the official installer.
 
-- Service registration accepts named operation definitions and in-process, mapped HTTP, MCP or external CLI adapters. Pi Agents select direct, code or CLI tools. Move Profile `prompt` to `addedSystemPrompt` and `session.tools` to `tools`. Runtime manages single Service instances, and Trace Viewer shows exported Service state.
 - Add atomic `anyswarm update` for managed CLI installations. Global npm users can switch once with the official installer. SDK projects select their own dependencies.
 - Linux setup and the SDK prepare immutable local Worker images from the selected installed Pi or Codex and the SDK's own packaged build inputs. Setup reuses or restarts its managed OpenSandbox service.
 - Remove `anyswarm init`. Running `anyswarm` without arguments displays help. The first and parallel Harness tutorials use the public `runInput` helper.

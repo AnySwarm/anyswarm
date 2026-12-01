@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import type { FileTree } from '@anyswarm/anyswarm';
+import type { FileTree } from '@anyswarm/core';
 import { decodeFileSeed } from '../core/files/core-file-seed.js';
 import { importGitTree, initializeGitRepository, isGitTreePath } from './git-tree.js';
 import { projectError, ProjectPreflightError } from './project-input.js';

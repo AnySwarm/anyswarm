@@ -46,9 +46,10 @@ repository sources.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm@0.4.1}"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
 npm install --save-dev typescript @types/node
-cp -R node_modules/@anyswarm/anyswarm/examples/lead-worker demo
+sdk=node_modules/@anyswarm/core
+cp -R "$sdk"/examples/lead-worker demo
 cd demo
 npm run check
 npm run build

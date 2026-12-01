@@ -12,7 +12,8 @@ This guide uses the same installed SDK and public Harness interface as the [firs
 Follow [first Harness setup](first-harness.md#2-install-and-connect) in an empty directory to install the published SDK or a verified candidate archive, prepare the Worker and configure a streaming Responses endpoint. Copy the sources and compiler configuration from that installed SDK.
 
 ```bash
-example=node_modules/@anyswarm/anyswarm/examples
+sdk=node_modules/@anyswarm/core
+example="$sdk"/examples
 cp "$example"/parallel-swarm/{board.ts,board-service.ts,harness.ts} .
 cp "$example"/first-harness/tsconfig.json .
 ```

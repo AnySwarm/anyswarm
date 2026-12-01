@@ -48,8 +48,8 @@ test('public Core live Kimi K3 acceptance verifies actual file tools within the 
     errors: receipt.errors?.map(error => ({ code: error.code, retryable: error.retryable })),
   };
   try {
-    const { createRuntime } = await import('@anyswarm/anyswarm');
-    const { ServiceRegistry } = await import('@anyswarm/anyswarm');
+    const { createRuntime } = await import('@anyswarm/core');
+    const { ServiceRegistry } = await import('@anyswarm/core');
 
     let upstreamHeaders;
     try { upstreamHeaders = JSON.parse(process.env.ANYSWARM_CORE_LIVE_UPSTREAM_HEADERS_JSON ?? '{}'); }

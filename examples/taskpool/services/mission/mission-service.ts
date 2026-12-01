@@ -1,4 +1,4 @@
-import { serviceFromManifest } from '@anyswarm/anyswarm';
+import { serviceFromManifest } from '@anyswarm/core';
 import { AnySwarmError } from '../../errors.js';
 import { listTools } from '../service-catalog.js';
 import { makeEnvelope } from '../../persistence/envelope.js';

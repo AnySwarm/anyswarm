@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { ERROR_CODES, AnySwarmError } from '../errors.js';
 
-import { stableStringify } from '@anyswarm/anyswarm';
+import { stableStringify } from '@anyswarm/core';
 export { stableStringify };
 
 export interface OperationEnvelope {

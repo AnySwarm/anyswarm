@@ -15,7 +15,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   }
   return next(specifier, context);
 } });
-const { createRuntime } = await import('@anyswarm/anyswarm');
+const { createRuntime } = await import('@anyswarm/core');
 hooks.deregister();
 
 async function setup(t) {

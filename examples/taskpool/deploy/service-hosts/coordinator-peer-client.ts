@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { makeEnvelope } from '../../persistence/envelope.js';
 import { ERROR_CODES, AnySwarmError } from '../../errors.js';
-import { requestHttp } from '@anyswarm/anyswarm';
+import { requestHttp } from '@anyswarm/core';
 
 export async function callCoordinatorPeer({ url, token, actorRef, operation, input, timeoutMs = 15_000 }: any) {
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2_147_483_647) throw new TypeError('Peer timeoutMs must be a positive timer-safe integer');

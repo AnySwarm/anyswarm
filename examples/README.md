@@ -1,7 +1,7 @@
 # Examples and Service integrations
 
 The five collaboration examples demonstrate different policies built on the
-public `@anyswarm/anyswarm` Runtime, Sandbox and Service APIs. Choose one mechanism,
+public `@anyswarm/core` Runtime, Sandbox and Service APIs. Choose one mechanism,
 prepare its listed dependencies, and give it a **project directory and prompt**.
 A Task/Mission database, Board, chat service or Git workflow belongs to the
 example that uses it.
@@ -38,9 +38,10 @@ number.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm@0.4.1}"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
 npm install --save-dev typescript @types/node
-cp -R node_modules/@anyswarm/anyswarm/examples/subagents demo
+sdk=node_modules/@anyswarm/core
+cp -R "$sdk"/examples/subagents demo
 cd demo
 npm run check
 npm run build

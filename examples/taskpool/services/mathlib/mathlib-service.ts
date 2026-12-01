@@ -1,5 +1,5 @@
-import { serviceFromManifest } from '@anyswarm/anyswarm';
-import type { ServiceRegistration } from '@anyswarm/anyswarm';
+import { serviceFromManifest } from '@anyswarm/core';
+import type { ServiceRegistration } from '@anyswarm/core';
 import { AnySwarmError } from '../../errors.js';
 import { assertNewExecutionWork } from '../task/execution-budget.js';
 import { mathlibSearchCapability } from './search-contract.js';

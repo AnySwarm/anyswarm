@@ -9,8 +9,8 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { test } from 'node:test';
-import { createRuntime } from '@anyswarm/anyswarm';
-import { ServiceRegistry } from '@anyswarm/anyswarm';
+import { createRuntime } from '@anyswarm/core';
+import { ServiceRegistry } from '@anyswarm/core';
 
 import { createMessageService } from '../examples/messages/messages.js';
 import { ghIssuesService } from '../examples/services/github-issues/index.js';

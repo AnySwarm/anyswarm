@@ -5,9 +5,9 @@ section: 参考手册
 order: 13
 ---
 
-下面列出 `@anyswarm/anyswarm` 的主要公共类型。完整声明分别位于 [Core types](https://github.com/AnySwarm/anyswarm/blob/main/src/core/types.ts)、[Service types](https://github.com/AnySwarm/anyswarm/blob/main/src/core/service-types.ts)、[后端配置](https://github.com/AnySwarm/anyswarm/blob/main/src/core/backend-config.ts)、[执行器适配器](https://github.com/AnySwarm/anyswarm/blob/main/src/core/executor-adapter.ts)、[文件策略](https://github.com/AnySwarm/anyswarm/blob/main/src/core/file-policy.ts)、[模型传输](https://github.com/AnySwarm/anyswarm/blob/main/src/core/model/model-transport.ts) 与 [默认 Worker 镜像常量](https://github.com/AnySwarm/anyswarm/blob/main/src/core/worker-image.ts)。概念与实战请先阅读 [Runtime 运行控制面](../runtime.md) 和 [实战：构建 Swarm Harness](../build-your-harness.md)。
+下面列出 `@anyswarm/core` 的主要公共类型。完整声明分别位于 [Core types](https://github.com/AnySwarm/anyswarm/blob/main/src/core/types.ts)、[Service types](https://github.com/AnySwarm/anyswarm/blob/main/src/core/service-types.ts)、[后端配置](https://github.com/AnySwarm/anyswarm/blob/main/src/core/backend-config.ts)、[执行器适配器](https://github.com/AnySwarm/anyswarm/blob/main/src/core/executor-adapter.ts)、[文件策略](https://github.com/AnySwarm/anyswarm/blob/main/src/core/file-policy.ts)、[模型传输](https://github.com/AnySwarm/anyswarm/blob/main/src/core/model/model-transport.ts) 与 [默认 Worker 镜像常量](https://github.com/AnySwarm/anyswarm/blob/main/src/core/worker-image.ts)。概念与实战请先阅读 [Runtime 运行控制面](../runtime.md) 和 [实战：构建 Swarm Harness](../build-your-harness.md)。
 
-所有公开值（完整列表见 [SDK 与 API 参考](./api.md#公开包入口)）与公开类型均从 `@anyswarm/anyswarm` 根入口导入。以下声明覆盖 Runtime、文件、回执、Sandbox、Service 与 HarnessSession 作者边界。
+所有公开值（完整列表见 [SDK 与 API 参考](./api.md#公开包入口)）与公开类型均从 `@anyswarm/core` 根入口导入。以下声明覆盖 Runtime、文件、回执、Sandbox、Service 与 HarnessSession 作者边界。
 
 ## Runtime、Profile、FileTree 与事件类型
 
@@ -489,7 +489,7 @@ export type ServiceReply<T = JsonValue> = (
 ## 持久化恢复选项
 
 ```ts
-import type { CreateRuntimeOptions, RecoverRuntimeOptions } from "@anyswarm/anyswarm";
+import type { CreateRuntimeOptions, RecoverRuntimeOptions } from "@anyswarm/core";
 
 // CreateRuntimeOptions 新增字段
 // persistence?: { deploymentId: string; contract: string; retainForMs?: number };

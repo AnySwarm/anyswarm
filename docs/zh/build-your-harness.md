@@ -12,7 +12,8 @@ order: 10
 在空目录中按[第一个 Harness 的安装步骤](first-harness.md#2-安装并连接)安装公开 SDK 或已校验的候选归档，准备 Worker 并配置流式 Responses 端点。从该安装包复制配套源码与编译配置。
 
 ```bash
-example=node_modules/@anyswarm/anyswarm/examples
+sdk=node_modules/@anyswarm/core
+example="$sdk"/examples
 cp "$example"/parallel-swarm/{board.ts,board-service.ts,harness.ts} .
 cp "$example"/first-harness/tsconfig.json .
 ```

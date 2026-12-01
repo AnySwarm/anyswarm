@@ -1,4 +1,4 @@
-import { workerImageFor, resolveSandboxConnection } from '@anyswarm/anyswarm';
+import { workerImageFor, resolveSandboxConnection } from '@anyswarm/core';
 
 function required(...names: string[]) {
   for (const name of names) {

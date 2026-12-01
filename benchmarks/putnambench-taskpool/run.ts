@@ -1,4 +1,4 @@
-import type { CreateRuntimeOptions } from '@anyswarm/anyswarm';
+import type { CreateRuntimeOptions } from '@anyswarm/core';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
