@@ -1,28 +1,31 @@
 ---
 title: 版本与主线更新
-description: AnySwarm 主线更新——OpenSandbox SDK 1.2.1 与 Kubernetes 支持、统一 HarnessSession 接口、按 Agent 会话控制与可选持久化恢复。
+description: 安装当前 CLI 和 SDK，从 v0.4.0 迁移，并查看历史发行版。
 section: 版本与更新
 order: 15
 ---
 
-v0.4.0 是首个采用 **AnySwarm** 名称的版本，延续 OpenSandbox 部署、统一 Harness 会话接口、按 Agent 会话控制与可选持久化恢复。发布状态见 [GitHub Releases](https://github.com/AnySwarm/anyswarm/releases)。
-
-| 发行版 | 说明与链接 |
-| --- | --- |
-| **发布状态** | [GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.4.0) · [SHA256SUMS](https://github.com/AnySwarm/anyswarm/releases/download/v0.4.0/SHA256SUMS) · [更新日志](changelog.md) |
-| **沙箱后端** | OpenSandbox 官方 SDK `1.2.1`（本机 Docker · 远程服务 · Kubernetes · 自定义 `SandboxProvider`） |
-| **Worker 协议** | `anyswarm-core-v2`（默认支持 Pi `1.3.0`/`1.4.0`、Codex `0.172.0` 与镜像内自定义执行器） |
-| **完整入门** | [快速上手](quickstart.md) · [搭建第一个 SDK Harness](first-harness.md) |
-
 ## v0.4.1
 
-本版新增托管 CLI 更新、本地 Worker 构建和运行证据。通过 [GitHub Releases](https://github.com/AnySwarm/anyswarm/releases/latest) 查看 CLI 安装包，通过 [npm](https://www.npmjs.com/package/@anyswarm/anyswarm) 查看 SDK 是否已发布。发布前可按[快速上手](quickstart.md)构建候选包，并用 SHA-256 确认包的身份。
+AnySwarm v0.4.1 已在 GitHub 和 npm 发布。本版支持托管 CLI 更新，使用本机受支持的 Pi 或 Codex 构建 Worker，并补充了 Run 诊断信息。
 
-升级项目 SDK 时，待 npm 发布后安装 `@anyswarm/anyswarm@0.4.1`，替换原先从 `@luna-shi/anyswarm` 导入的路径，移除该项目的旧依赖并提交更新后的锁文件。全局 CLI 独立升级。
+| 分发 | 入口 |
+| --- | --- |
+| CLI | [GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.4.1) · [SHA256SUMS](https://github.com/AnySwarm/anyswarm/releases/download/v0.4.1/SHA256SUMS) · [快速上手](quickstart.md) |
+| TypeScript SDK | [npm 上的 @anyswarm/anyswarm](https://www.npmjs.com/package/@anyswarm/anyswarm/v/0.4.1) · [第一个 SDK Harness](first-harness.md) |
+| 版本变更 | [更新日志](changelog.md#v041) |
+
+在项目中安装此版本的 SDK：
+
+```bash
+npm install @anyswarm/anyswarm@0.4.1
+```
+
+已有 v0.4.0 项目升级时，将导入路径从 `@luna-shi/anyswarm` 改为 `@anyswarm/anyswarm`，在项目内运行 `npm uninstall @luna-shi/anyswarm`，并提交更新后的锁文件。全局 CLI 独立升级。
 
 ## 从 v0.4.0 升级到托管安装
 
-首个支持托管更新的版本发布后，运行一次[官方安装器](quickstart.md#1-安装-anyswarm)。如果当前 CLI 通过 npm 安装在自定义的可写前缀，可为安装器设置 `npm_config_prefix`。安装器会输出生效的 CLI 路径，后续用 `anyswarm update` 升级。
+从 v0.4.0 迁移 CLI 时，运行一次[官方安装器](quickstart.md#1-安装-anyswarm)。如果当前 CLI 通过 npm 安装在自定义的可写前缀，可为安装器设置 `npm_config_prefix`。安装器会输出生效的 CLI 路径，后续用 `anyswarm update` 升级。
 
 新版会忽略 v0.4.0 保存的 OpenSandbox 连接文件。用过自定义地址时，请在新版 setup 中显式传入原地址。以下以原端口为 `18080`、选择 Pi 为例：
 

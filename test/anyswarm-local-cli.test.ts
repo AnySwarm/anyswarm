@@ -16,6 +16,18 @@ const cli = fileURLToPath(new URL('../scripts/anyswarm.js', import.meta.url));
 const setup = fileURLToPath(new URL('../../scripts/setup', import.meta.url));
 const installer = fileURLToPath(new URL('../../website/public/install.sh', import.meta.url));
 
+test('the homepage and both Quickstarts install the project SDK from npm', async t => {
+  const website = new URL('../../website/src/components/InstallBar.astro', import.meta.url);
+  const source = await readFile(website, 'utf8').catch(() => null);
+  if (!source) return t.skip('The website is outside the installed package.');
+  const command = source.match(/^  npm: (['`])(.+)\1,$/m)?.[2];
+  assert.equal(command, 'npm install @anyswarm/anyswarm');
+  for (const locale of ['en', 'zh']) {
+    const guide = await readFile(new URL(`../../docs/${locale}/quickstart.md`, import.meta.url), 'utf8');
+    assert.ok(guide.split('\n').includes(command), `${locale} Quickstart`);
+  }
+});
+
 test('the homepage install command reports 404 without executing the response', async t => {
   const website = new URL('../../website/src/components/InstallBar.astro', import.meta.url);
   const source = await readFile(website, 'utf8').catch(() => null);

@@ -1,28 +1,31 @@
 ---
 title: Releases and main updates
-description: Updates on AnySwarm's main branch — OpenSandbox SDK 1.2.1 and Kubernetes support, the unified HarnessSession contract, per-Agent session controls, and durable recovery.
+description: Install the current CLI and SDK, migrate from v0.4.0, and find archived releases.
 section: RELEASES
 order: 15
 ---
 
-v0.4.0 is the first version under the **AnySwarm** name. It carries forward OpenSandbox deployment, the unified Harness session contract, per-Agent controls and durable recovery. Check [GitHub Releases](https://github.com/AnySwarm/anyswarm/releases) for availability.
-
-| Release | Details & links |
-| --- | --- |
-| **Release notes** | [GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.4.0) · [SHA256SUMS](https://github.com/AnySwarm/anyswarm/releases/download/v0.4.0/SHA256SUMS) · [Changelog](changelog.md) |
-| **Sandbox backend** | Official OpenSandbox SDK `1.2.1` (local Docker · remote service · Kubernetes · custom `SandboxProvider`) |
-| **Worker protocol** | `anyswarm-core-v2` (supports Pi `1.3.0`/`1.4.0`, Codex `0.172.0`, and image-installed custom executors) |
-| **Start here** | [Quickstart](quickstart.md) · [Build Your First SDK Harness](first-harness.md) |
-
 ## v0.4.1
 
-This version adds the managed CLI updater, local Worker builds, and updated Run evidence. Check [GitHub Releases](https://github.com/AnySwarm/anyswarm/releases/latest) for the downloadable CLI archive and [npm](https://www.npmjs.com/package/@anyswarm/anyswarm) for SDK availability. For unreleased candidates, follow the [source Quickstart](quickstart.md#build-and-install-from-source-main) and identify the archive by its SHA-256.
+AnySwarm v0.4.1 is available on GitHub and npm. It adds managed CLI updates, local Worker builds from supported Pi or Codex installations, and richer Run diagnostics.
 
-To upgrade a project SDK, install `@anyswarm/anyswarm@0.4.1` after publication, replace the imports from `@luna-shi/anyswarm`, and remove the old dependency in that project. Commit the updated dependency lock. The global CLI upgrade is a separate operation.
+| Distribution | Links |
+| --- | --- |
+| CLI | [GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.4.1) · [SHA256SUMS](https://github.com/AnySwarm/anyswarm/releases/download/v0.4.1/SHA256SUMS) · [Quickstart](quickstart.md) |
+| TypeScript SDK | [@anyswarm/anyswarm on npm](https://www.npmjs.com/package/@anyswarm/anyswarm/v/0.4.1) · [First SDK Harness](first-harness.md) |
+| Changes | [Changelog](changelog.md#v041) |
+
+To install this SDK version in a project, run:
+
+```bash
+npm install @anyswarm/anyswarm@0.4.1
+```
+
+When moving an existing project from v0.4.0, update its imports from `@luna-shi/anyswarm` to `@anyswarm/anyswarm`, run `npm uninstall @luna-shi/anyswarm` in that project, and commit the updated dependency lock. Update the global CLI separately.
 
 ## Upgrade from v0.4.0 to the managed installer
 
-When the first managed release is available, run the [official installer](quickstart.md#1-install-anyswarm) once. If npm installed your current CLI in a custom writable prefix, set `npm_config_prefix` for the installer to use that directory. The installer reports the active CLI path. Later CLI upgrades use `anyswarm update`.
+To migrate a v0.4.0 CLI, run the [official installer](quickstart.md#1-install-anyswarm) once. If npm installed your current CLI in a custom writable prefix, set `npm_config_prefix` for the installer to use that directory. The installer reports the active CLI path. Later CLI upgrades use `anyswarm update`.
 
 The managed release ignores saved v0.4.0 OpenSandbox connection files. Bring forward any custom endpoint explicitly during setup. To prepare a managed service on the previous port, with Pi selected for example, run:
 

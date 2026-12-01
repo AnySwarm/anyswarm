@@ -9,7 +9,7 @@ This guide uses the same installed SDK and public Harness interface as the [firs
 
 ## Install the example
 
-Use a candidate or release SDK that includes this example. Follow [first Harness setup](first-harness.md#2-install-and-connect) to install your project dependency, prepare the local Worker and configure a streaming Responses endpoint. Save [board.ts](../../examples/parallel-swarm/board.ts), [board-service.ts](../../examples/parallel-swarm/board-service.ts), [harness.ts](../../examples/parallel-swarm/harness.ts) and the shared [tsconfig.json](../../examples/first-harness/tsconfig.json).
+Use the v0.4.1 SDK. Follow [first Harness setup](first-harness.md#2-install-and-connect) to install your project dependency, prepare the local Worker and configure a streaming Responses endpoint. Save [board.ts](../../examples/parallel-swarm/board.ts), [board-service.ts](../../examples/parallel-swarm/board-service.ts), [harness.ts](../../examples/parallel-swarm/harness.ts) and the shared [tsconfig.json](../../examples/first-harness/tsconfig.json).
 
 ## Share findings through a Service
 

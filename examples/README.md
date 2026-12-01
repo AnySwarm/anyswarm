@@ -29,9 +29,20 @@ Workers can reach the configured Git origin under its platform policy. See the
 
 ## Run an example from its directory
 
-Prepare a matching Worker, OpenSandbox connection and model route using
-[Quickstart](../docs/en/quickstart.md). Use SDK v0.4.1 or a matching candidate.
-To use a source build, pack it once from the checkout root:
+Prepare OpenSandbox, the Worker and a model route using
+[Quickstart](../docs/en/quickstart.md). Each example declares its SDK dependency
+on `@anyswarm/anyswarm`. You can copy the directory into a separate project and
+install its dependencies from npm.
+
+```sh
+cd examples/subagents
+npm install
+npm run check
+npm run build
+npm run start -- --cwd /absolute/path/to/project --prompt 'Implement and verify the requested change'
+```
+
+For unreleased SDK changes, pack a tarball from the checkout root:
 
 ```sh
 npm ci --ignore-scripts
@@ -40,16 +51,8 @@ archive=$(npm pack --pack-destination "$pack_dir" --silent)
 export ANYSWARM_ARCHIVE="$pack_dir/$archive"
 ```
 
-Each example directory can be copied on its own. Install the exact archive and
-build the example from its own directory:
-
-```sh
-cd examples/subagents
-npm install --no-save "$ANYSWARM_ARCHIVE"
-npm run check
-npm run build
-npm run start -- --cwd /absolute/path/to/project --prompt 'Implement and verify the requested change'
-```
+In the example directory, use `npm install --no-save "$ANYSWARM_ARCHIVE"` in
+place of `npm install`, then run the same check, build and start commands.
 
 Use the example's README for its configuration and external facilities.
 Run `anyswarm --harness /absolute/path/to/example/dist/project.js --prompt '…'` from

@@ -9,7 +9,7 @@ order: 1
 
 `anyswarm` 将 CLI 与 TypeScript SDK 打包在同一个安装包中，并在 [OpenSandbox](sandbox.md) 隔离沙箱中运行 Agent。你可以在 Linux 本机通过 Docker 一键启动 OpenSandbox，也可以接入团队已有的服务。
 
-本指南说明当前实现中的托管安装器和本地 Worker。已发布的 v0.4.0 请使用[该版本的快速上手](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/zh/quickstart.md)。
+本指南适用于 v0.4.1 起的稳定发行版。已经安装 v0.4.0 的用户可参阅[升级说明](latest.md#从-v040-升级到托管安装)。
 
 ## 前置要求
 
@@ -42,6 +42,16 @@ curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
 ```
 
 该命令安装最新 GitHub Release，输出版本、CLI 路径、实际包根和安装来源。若安装器打印了 PATH 命令，请在当前 shell 执行。运行 `anyswarm --version` 确认可用。需要固定 v0.4.0 下载和校验时，请参阅[版本页](latest.md#安装或升级到-v040)。
+
+### 在项目中安装 TypeScript SDK
+
+在你的 Node.js 项目目录运行以下命令。
+
+```bash
+npm install @anyswarm/anyswarm
+```
+
+项目级环境配置和可运行示例见[第一个 SDK Harness 教程](first-harness.md)。
 
 ### 从源码构建并安装（`main`）
 

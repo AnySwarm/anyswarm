@@ -9,13 +9,13 @@ order: 15
 
 ## 安装 SDK
 
-从 v0.4.1 开始，在 Node.js 22.19+ 项目中可以从 npm 安装已发布的 SDK：
+在 Node.js 22.19+ 项目中，从 npm 安装 SDK。
 
 ```bash
 npm install @anyswarm/anyswarm
 ```
 
-发布前可按 [快速上手](../quickstart.md) 从源码构建，或安装已校验的 GitHub 归档：
+也可安装已校验的 [GitHub Release 归档](../latest.md#v041)，或[从源码构建](../quickstart.md#从源码构建并安装main)的 tarball。
 
 ```bash
 npm install --ignore-scripts /path/to/verified-anyswarm.tgz

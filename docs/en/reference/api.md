@@ -9,13 +9,13 @@ This reference covers the public runtime exports, method contracts, and error re
 
 ## Install the SDK
 
-In a Node.js 22.19+ project, install the published SDK from npm starting with v0.4.1:
+In a Node.js 22.19+ project, install the SDK from npm.
 
 ```bash
 npm install @anyswarm/anyswarm
 ```
 
-To try a candidate before publication, follow the [source Quickstart](../quickstart.md#build-and-install-from-source-main) or install its verified GitHub archive:
+You can also install a verified [GitHub Release archive](../latest.md#v041) or a tarball from a [source build](../quickstart.md#build-and-install-from-source-main).
 
 ```bash
 npm install --ignore-scripts /path/to/verified-anyswarm.tgz

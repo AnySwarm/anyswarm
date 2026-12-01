@@ -9,7 +9,7 @@ All notable changes to **AnySwarm** (`@anyswarm/anyswarm`) are tracked here and 
 
 ## v0.4.1
 
-- The SDK package for this version is `@anyswarm/anyswarm`. Existing v0.4.0 CLI installations can migrate once through the official installer.
+- The SDK is available on npm as [`@anyswarm/anyswarm@0.4.1`](https://www.npmjs.com/package/@anyswarm/anyswarm/v/0.4.1). Existing v0.4.0 CLI installations can migrate once through the official installer.
 
 - Register operation interfaces backed by in-process, HTTP, MCP or external CLI providers. Pi supports direct, code and CLI tool modes. Move Profile `prompt` to `addedSystemPrompt` and `session.tools` to `tools`. Runtime manages a single Service instance and Trace Viewer shows exported state. [Services guide](services.md).
 - Add atomic `anyswarm update` for managed CLI installations. Global npm users can switch once with the official installer. SDK projects select their own dependencies.
