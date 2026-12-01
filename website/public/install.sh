@@ -10,8 +10,17 @@ can_write() {
   [ -d "$directory" ] && [ -w "$directory" ] && [ -x "$directory" ]
 }
 
+cleanup() {
+  if [ -n "$download" ]; then rm -rf -- "$download"; fi
+  if [ -n "$stage" ]; then
+    # A signal after activation must leave the active generation intact.
+    if [ "$(readlink "$prefix/lib/anyswarm/current" || true)" != "versions/${stage##*/}" ]; then
+      rm -rf -- "$stage"
+    fi
+  fi
+}
+
 main() {
-  archive=https://github.com/AnySwarm/anyswarm/releases/latest/download/luna-shi-anyswarm.tgz
   if [ "$#" -ne 0 ]; then
     if [ "$#" -ne 2 ] || [ "$1" != "--archive" ]; then
       printf '%s\n' 'Usage: sh install.sh [--archive /absolute/path/to/package.tgz]' >&2
@@ -20,8 +29,8 @@ main() {
     case "$2" in
       /*.tgz) [ -f "$2" ] && archive=$2 ;;
     esac
-    if [ "$archive" != "$2" ]; then
-      printf '%s\n' 'Use an existing tarball with an absolute path for --archive.' >&2
+    if [ "${archive:-}" != "$2" ]; then
+      printf '%s\n' 'Use an existing tarball with an absolute path ending .tgz for --archive.' >&2
       exit 2
     fi
   fi
@@ -34,41 +43,63 @@ main() {
     exit 1
   fi
 
-  checksum=
-  if [ "$#" -ne 0 ]; then
-    checksum=$(node -e '
-      const hash = require("node:crypto").createHash("sha256");
-      const stream = require("node:fs").createReadStream(process.argv[1]);
-      stream.on("data", chunk => hash.update(chunk));
-      stream.on("end", () => console.log(hash.digest("hex")));
-    ' "$archive")
-  fi
-
   prefix=$(npm prefix --global)
-  modules=$(npm root --global)
-  if ! can_write "$prefix/bin" || ! can_write "$modules/@luna-shi"; then
+  if ! can_write "$prefix/bin" || ! can_write "$prefix/lib/anyswarm"; then
     prefix="$HOME/.local"
   fi
-  npm install --global --prefix "$prefix" --ignore-scripts --allow-remote=root "$archive"
+  download=
+  stage=
+  trap cleanup EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
 
-  installed="$prefix/bin/anyswarm"
-  package_root="$(npm root --global --prefix "$prefix")/@luna-shi/anyswarm"
-  version=$(node -e 'console.log(require(process.argv[1]).version)' "$package_root/package.json")
-  printf 'Installed AnySwarm %s at %s\n' "$version" "$installed"
-  printf 'Package root: %s\nInstall source: %s\n' "$package_root" "$archive"
-  if [ -n "$checksum" ]; then
-    printf 'Archive SHA-256: %s\n' "$checksum"
-  fi
-
-  if [ "$(command -v anyswarm || true)" != "$prefix/bin/anyswarm" ]; then
-    printf '%s\n' 'To run the installed CLI in this shell, add its bin directory to PATH:' >&2
-    if [ "$prefix" = "$HOME/.local" ]; then
-      printf '%s\n' '  export PATH="$HOME/.local/bin:$PATH"' >&2
-    else
-      quoted_bin=$(printf '%s' "$prefix/bin" | sed "s/'/'\\\\''/g")
-      printf "  export PATH='%s':\$PATH\n" "$quoted_bin" >&2
+  version=
+  if [ "$#" -eq 0 ]; then
+    download=$(mktemp -d)
+    curl -fsSL --max-time 30 https://api.github.com/repos/AnySwarm/anyswarm/releases/latest > "$download/release.json"
+    version=$(node -e '
+      const { tag_name, draft, prerelease } = require(process.argv[1]);
+      if (!/^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(tag_name) || draft || prerelease) process.exit(1);
+      console.log(tag_name.slice(1));
+    ' "$download/release.json")
+    filename="luna-shi-anyswarm-$version.tgz"
+    release_url="https://github.com/AnySwarm/anyswarm/releases/download/v$version"
+    source="$release_url/$filename"
+    archive="$download/$filename"
+    curl -fsSL --max-time 120 "$source" > "$archive"
+    curl -fsSL --max-time 30 "$release_url/SHA256SUMS" > "$download/SHA256SUMS"
+    digest=$(awk -v file="$filename" '$2 == file { print $1 }' "$download/SHA256SUMS")
+    if [ "${#digest}" -ne 64 ]; then
+      printf '%s\n' 'GitHub Release is missing the package checksum.' >&2
+      exit 1
     fi
+  else
+    source=$archive
+    download=$(mktemp -d)
+    archive="$download/candidate.tgz"
+    cp -- "$source" "$archive"
+    digest=$(sha256sum "$archive")
+    digest=${digest%% *}
   fi
+  printf '%s  %s\n' "$digest" "$archive" | sha256sum --check --status
+
+  mkdir -p -- "$prefix/lib/anyswarm/versions"
+  prefix=$(cd "$prefix" && pwd -P)
+  stage=$(mktemp -d "$prefix/lib/anyswarm/versions/release-XXXXXXXX")
+  npm install --prefix "$stage" --omit=dev --prefer-offline --ignore-scripts --no-audit --no-fund "$archive"
+  entry="$stage/node_modules/@luna-shi/anyswarm/dist/scripts/anyswarm-installation.js"
+  if [ ! -f "$entry" ]; then
+    if [ "$version" = 0.4.0 ] && [ ! -L "$prefix/lib/anyswarm/current" ]; then
+      # Pages can publish before the first managed-install release is available.
+      npm install --global --prefix "$prefix" --ignore-scripts --no-audit --no-fund "$archive"
+      printf 'Installed AnySwarm 0.4.0 at %s/bin/anyswarm\n' "$prefix"
+      return
+    fi
+    printf '%s\n' 'This archive predates the managed installer. Use its versioned installation guide.' >&2
+    exit 1
+  fi
+  node "$entry" "$prefix" "$stage" "$source" "$digest" "$version"
+  stage=
 }
 
 main "$@"

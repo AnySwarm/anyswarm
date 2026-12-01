@@ -33,7 +33,7 @@ const check = args[0] === '--check';
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 const sourcePaths = [
   'examples/taskpool/prompts/agent-contract.ts',
-  'examples/first-harness/main.ts', 'examples/first-harness/harness.ts', 'examples/first-harness/turn.ts', 'examples/first-harness/handoff.ts',
+  'examples/first-harness/harness.ts', 'examples/first-harness/handoff.ts', 'examples/parallel-swarm/harness.ts', 'examples/parallel-swarm/board-service.ts',
   'test-support/taskpool-legacy/capability-profile.ts',
   'test-support/taskpool-legacy/services-bridge.ts',
   'src/cli/swarm-cli.ts', 'examples/taskpool/cli.ts',
@@ -332,38 +332,38 @@ const candidateWriter = between(candidateFirstHarnessPath, "prompt: '", "',", 'w
 const candidatePublisherInput = ['<ORIGINAL_USER_PROMPT>', ...between(candidateFirstHarnessPath, 'runInput(runtime, publisher.id, [', "].join(' ')")
   .split('\n').flatMap(line => /^\s*'(.+)',\s*$/.exec(line)?.[1] ?? [])].join(' ');
 const candidateWriterInput = between(candidateFirstHarnessPath, 'runInput(runtime, writer.id, `', '`');
-const firstHarnessPath = 'examples/first-harness/main.ts';
-const firstHarnessTurnPath = 'examples/first-harness/turn.ts';
 const firstHarnessServicePath = 'examples/first-harness/handoff.ts';
-const publisherProfile = between(firstHarnessPath, "prompt: 'Read release-data.txt.", "',");
-const writerProfile = between(firstHarnessPath, "prompt: 'Run swarm service invoke handoff take", "',");
-const publisherInput = between(firstHarnessPath, "await runTurn(publisher.id, [", "].join(' ')")
-  .split('\n').flatMap(line => /^\s*'(.+)',\s*$/.exec(line)?.[1] ?? []).join(' ');
-const writerInput = between(firstHarnessPath, 'await runTurn(writer.id, `', '`');
 output('11-first-sdk-harness.md', '# First SDK Harness prompts\n\n'
-  + block('Candidate Publisher Profile', candidatePublisher,
+  + block('Publisher Profile', candidatePublisher,
     'The Harness supplies the fresh reference in the Publisher FileTree. This Profile can only publish a handoff.')
-  + block('Candidate Writer Profile', candidateWriter,
+  + block('Writer Profile', candidateWriter,
     'The Writer receives the initial project FileTree and can take the handoff. The reference itself reaches the Writer through the Service.')
-  + block('Candidate Publisher follow-up', candidatePublisherInput,
+  + block('Publisher follow-up', candidatePublisherInput,
     'runInput calls Runtime.send after verifying the Publisher is idle. The first field is the original Run prompt.')
-  + block('Candidate Writer follow-up', candidateWriterInput,
+  + block('Writer follow-up', candidateWriterInput,
     'The Harness interpolates channel after validating the reply from the current Session question or the configured noninteractive channel. runInput sends it to the spawned Writer.')
-  + block('Released v0.2.0 Publisher Profile', 'Read release-data.txt.' + publisherProfile,
-    'The host registers this read-only Profile. The unique reference is in release-data.txt in the publisher workspace.')
-  + block('Released v0.2.0 Writer Profile', 'Run swarm service invoke handoff take' + writerProfile,
-    'The host registers this writable Profile. The writer gets the reference and question from the permitted Service.')
   + block('Handoff Service discovery', [
     between(firstHarnessServicePath, "purpose: '", "',"),
     between(firstHarnessServicePath, "operation: 'publish', description: '", "',"),
     between(firstHarnessServicePath, "operation: 'take', description: '", "',"),
-  ].join('\n'), 'Startup discovery includes the purpose and the description for the operation granted to that Agent.')
-  + block('Released v0.2.0 Publisher follow-up', publisherInput,
-    'The host sends this text after successfully spawning the publisher.')
-  + block('Released v0.2.0 Writer follow-up', writerInput,
-    'The host interpolates channel from its terminal reader after restricting it to a lowercase channel identifier, then starts the writer and sends this input.'));
-for (const [index, line] of sources.get(firstHarnessTurnPath)!.split('\n').entries()) {
-  if (line.includes('await runtime.send(')) sendSites.push({ path: firstHarnessTurnPath, line: index + 1, expression: line.trim() });
+  ].join('\n'), 'Startup discovery includes the purpose and the description for the operation granted to that Agent.'));
+const parallelHost = 'examples/parallel-swarm/harness.ts';
+const parallelService = 'examples/parallel-swarm/board-service.ts';
+output('16-parallel-swarm.md', '# Parallel Swarm prompts\n\n'
+  + block('Researcher Profile', between(parallelHost, "const researcherPrompt = '", "';"))
+  + block('Synthesizer Profile', between(parallelHost, "const synthesizerPrompt = '", "';"))
+  + block('First research round', '<ORIGINAL_USER_PROMPT>', 'Each researcher receives the prompt supplied in the Run input.')
+  + block('Peer review round', between(parallelHost, "const reviewInput = '", "';"))
+  + block('Synthesis round', between(parallelHost, "const synthesisInput = '", "';"))
+  + block('Board discovery', [
+    between(parallelService, "purpose: '", "',"),
+    between(parallelService, "description: '", "',", "operation: 'publish',"),
+    between(parallelService, "description: '", "',", "operation: 'search',"),
+  ].join('\n'), 'Each Profile receives guidance for the admitted operations. The shared board stores the actual authenticated caller.'));
+for (const path of [candidateFirstHarnessPath, parallelHost]) {
+  for (const [index, line] of sources.get(path)!.split('\n').entries()) {
+    if (line.includes('runInput(runtime,')) sendSites.push({ path, line: index + 1, expression: line.trim() });
+  }
 }
 const manifest = {
   description: 'Offline source fingerprints and prompt extraction anchors; no actual run data. A hash match establishes source alignment, not delivery to an Agent.',

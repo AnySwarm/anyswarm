@@ -6,8 +6,9 @@ import type {
   CreateRuntimeOptions, RecoverRuntimeOptions, ErrorInfo, InputReceipt, InterruptReceipt, PendingCleanup, Profile, Runtime,
   RuntimeEvent, SendOptions, StopReceipt,
 } from './types.js';
+import { readFileSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { AllocationLedger, type AllocationInput, type AllocationRecord } from './allocation-ledger.js';
 import { operationLimits, operationQueue } from './operation-queue.js';
@@ -23,6 +24,11 @@ import { saveAgentArtifacts } from './artifact-collection.js';
 import { createRedactor, createRunRecords, runtimeConfiguration } from './run-records.js';
 import { createRuntimeManagement } from './runtime-management.js';
 import { claimOpenSandboxBackend, openOpenSandboxBackend } from './sandbox/opensandbox-backend.js';
+import { isOfficialWorkerImage, localWorkerSelector } from './worker-image.js';
+import { selectExecutorDriver } from './sandbox/executor-driver.js';
+import { findExecutorEntry, executorFailure } from './sandbox/local-executor.js';
+import { prepareLocalWorker, workerFailure, type LocalWorker } from './sandbox/local-worker.js';
+import { loopbackLifecycle, resolveSandboxConnectionWithSources } from './sandbox/sandbox-connection.js';
 import { createAgentService } from './agent-service.js';
 import { createServiceTrace, exportServiceStates } from './service-trace.js';
 import { registerServicePrivateValues, snapshotServiceRegistry, type ServiceRegistration } from './services.js';
@@ -174,12 +180,76 @@ export async function recoverRuntime(options: RecoverRuntimeOptions): Promise<Ru
   });
 }
 
+function planRuntimeWorker(
+  options: CreateRuntimeOptions,
+  config: ReturnType<typeof claimOpenSandboxBackend>,
+  profiles: ReadonlyMap<string, Profile>,
+  recoveryDirectory?: string,
+) {
+  if (config.provider) return;
+  const selectors = [...profiles.values()].flatMap(({ image }) => {
+    if (isOfficialWorkerImage(image)) {
+      throw workerFailure('Official AnySwarm Worker images are no longer fetched. Use workerImageFor() or select an explicit prepared image.');
+    }
+    const selector = localWorkerSelector(image);
+    return selector ? [selector] : [];
+  });
+  if (selectors.length === 0) return;
+  const endpoint = config.sandbox.lifecycleBaseUrl;
+  if (!endpoint || !loopbackLifecycle(endpoint)) {
+    throw workerFailure('A locally built Worker requires same-host OpenSandbox. Configure an explicit Worker image for a different deployment.');
+  }
+  if (recoveryDirectory) {
+    let worker: LocalWorker;
+    try { worker = JSON.parse(readFileSync(join(recoveryDirectory, 'local-worker.json'), 'utf8')); }
+    catch { throw workerFailure('Recovery requires the original local Worker receipt in the Run directory.'); }
+    if (!worker || !/^sha256:[a-f0-9]{64}$/.test(worker.id) ||
+        (worker.executor !== 'pi' && worker.executor !== 'codex') || typeof worker.version !== 'string') {
+      throw workerFailure('Recovery requires the original local Worker receipt in the Run directory.');
+    }
+    return { kind: worker.executor, prepare: async () => worker };
+  }
+  const { localExecutor } = resolveSandboxConnectionWithSources({ lifecycleBaseUrl: endpoint });
+  const kind = options.executor ? config.driver.kind : selectors.find(selector => selector.kind)?.kind ?? localExecutor?.kind ?? config.driver.kind;
+  if (kind !== 'pi' && kind !== 'codex') throw executorFailure('Select Pi or Codex for the built-in local Worker.');
+  if (selectors.some(selector => selector.kind && selector.kind !== kind)) {
+    throw executorFailure('One Runtime uses one executor. Its local Worker selectors must match the configured backend.');
+  }
+  const configuredEntry = options.localWorker?.backendPath
+    ? resolve(options.localWorker.backendPath) : localExecutor?.kind === kind ? localExecutor.entry : undefined;
+  const requiredVersions = new Set(selectors.flatMap(selector => selector.version ? [selector.version] : []));
+  if (typeof options.executor === 'object') requiredVersions.add(config.driver.version);
+  if (requiredVersions.size > 1) throw executorFailure('All local Worker selectors must match the selected installation version.');
+  const [requiredVersion] = requiredVersions;
+  const progress = options.localWorker?.onProgress;
+  return { kind: kind as LocalWorker["executor"], prepare: async () => {
+    const entry = configuredEntry ?? await findExecutorEntry(kind);
+    if (!entry) throw executorFailure(`No local ${kind} executable was found. Install it with npm and run the CLI from this SDK package with setup --backend ${kind}.`);
+    return prepareLocalWorker({ kind, entry }, { progress, requiredVersion });
+  } };
+}
+
+function freezeProfileWorker(profile: Profile, config: ReturnType<typeof claimOpenSandboxBackend>, worker?: LocalWorker): Profile {
+  if (config.provider || !profile || typeof profile.image !== 'string') return profile;
+  if (isOfficialWorkerImage(profile.image)) {
+    throw workerFailure('Official AnySwarm Worker images are no longer fetched. Use workerImageFor() or select an explicit prepared image.');
+  }
+  const selector = localWorkerSelector(profile.image);
+  if (!selector) return profile;
+  if (!worker) throw workerFailure('Register a local Worker Profile at Runtime creation, or reference an explicitly prepared image.');
+  if (selector.kind && selector.kind !== worker.executor || selector.version && selector.version !== worker.version) {
+    throw executorFailure('The Profile local Worker selector differs from the Runtime’s selected backend.');
+  }
+  return { ...profile, image: worker.id };
+}
+
 async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runtimeId: string; directory: string; restoreService?: RecoverRuntimeOptions['restoreService']; cleanupOnly?: boolean }): Promise<Runtime> {
   const runtimeId = recovery?.runtimeId ?? randomUUID();
   const context = { operation: recovery ? 'recoverRuntime' : 'createRuntime', runtimeId };
   const redactor = createRedactor([process.env.OPEN_SANDBOX_API_KEY, process.env.ANYSWARM_EXECD_ACCESS_TOKEN]);
   const errorInfo = redactor.error;
   let config: ReturnType<typeof claimOpenSandboxBackend>;
+  let localWorker: LocalWorker | undefined;
   function validateProfileExecution(profile: Profile) {
     if (profile.session?.tools?.length && config.models[profile.model]?.capabilities?.tools === false) throw new TypeError('Model does not support configured tools');
     if (profile.session && !config.driver.capabilities.session) throw new TypeError('Executor does not support session configuration');
@@ -199,12 +269,15 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     if (options.agentAccessPolicy !== undefined && typeof options.agentAccessPolicy !== 'function') {
       throw new TypeError('agentAccessPolicy must be a synchronous function');
     }
+    options = { ...options,
+      ...(options.persistence ? { persistence: { ...options.persistence } } : {}),
+      ...(options.hooks?.beforeCompact ? { hooks: { ...options.hooks, beforeCompact: { ...options.hooks.beforeCompact } } } : {}),
+    };
     config = claimOpenSandboxBackend(options.sandbox, options);
     if (options.hooks !== undefined && (!options.hooks || Object.keys(options.hooks).some(key => key !== 'beforeCompact'))) throw new TypeError('Unsupported Runtime hook');
     if (options.hooks?.beforeCompact) {
       const hook = options.hooks.beforeCompact;
       if (typeof hook.handler !== 'function' || !Number.isSafeInteger(hook.timeoutMs ?? 10000) || (hook.timeoutMs ?? 10000) < 1 || (hook.timeoutMs ?? 10000) > 60000) throw new TypeError('beforeCompact needs a handler and timeoutMs between 1 and 60000');
-      if (!config.driver.capabilities.session?.beforeCompact) throw new TypeError('Executor does not support beforeCompact');
     }
     redactor.add([config.sandbox.apiKey, config.sandbox.execdToken,
       ...Object.values(config.models).flatMap((model) => Object.values(model.upstream.headers))]);
@@ -214,10 +287,22 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
       spawn: (input, caller) => spawn(input, caller), get, send, stop,
       accessPolicy: options.agentAccessPolicy, getAccess: id => management.access.get(id),
       mutateAccess: (kind, input, caller) => management.mutateAccess(kind, input, caller) }));
-    profiles = snapshotProfiles(options.profiles, config.models, registrations);
+    profiles = snapshotProfiles(options.profiles ?? {}, config.models, registrations);
+    const plan = planRuntimeWorker(options, config, profiles, recovery?.directory);
+    if (plan && plan.kind !== config.driver.kind) {
+      config = claimOpenSandboxBackend(options.sandbox, { ...options, executor: plan.kind });
+    }
+    if (options.hooks?.beforeCompact && !config.driver.capabilities.session?.beforeCompact) {
+      throw new TypeError('Executor does not support beforeCompact');
+    }
     for (const profile of profiles.values()) validateProfileExecution(profile);
     outputDir = recovery?.directory ?? join(resolve(options.outputDir), runtimeId);
     limits = operationLimits(options.operationLimits);
+    if (plan) {
+      localWorker = await plan.prepare();
+      config = Object.freeze({ ...config, driver: selectExecutorDriver({ kind: localWorker.executor, version: localWorker.version }) });
+      for (const [id, profile] of profiles) profiles.set(id, freezeProfileWorker(profile, config, localWorker));
+    }
     if (options.persistence) {
       const { deploymentId, contract, retainForMs: duration = 900_000 } = options.persistence;
       if (!validId(deploymentId) || !validId(contract) || !Number.isSafeInteger(duration) || duration < 300_000 || duration > 3_600_000 ||
@@ -236,10 +321,15 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
         models: modelConfig, modelGateway: config.modelGateway, executor: [config.driver.kind, config.driver.version],
         profiles: Object.fromEntries(profiles), services: [...registrations.values()].map(registration => registration.manifest).sort((a, b) => a.id.localeCompare(b.id)),
         files: config.filePolicy, requests: config.sandbox.resourceRequests, limitsSandbox: config.sandbox.resourceLimits });
+      if (localWorker && !recovery) {
+        await mkdir(outputDir, { recursive: true, mode: 0o700 });
+        await writeRecord(join(outputDir, 'local-worker.json'), localWorker);
+      }
       ledger = AllocationLedger.open({ directory: outputDir, runtimeId, configFingerprint, maxAgents: options.maxAgents });
     }
   } catch (error: any) {
-    const code = error.allocationLedger ? error.code : 'INVALID_CONTRACT';
+    const code = error.allocationLedger || ['LOCAL_EXECUTOR_UNAVAILABLE', 'LOCAL_WORKER_UNAVAILABLE'].includes(error.code)
+      ? error.code : 'INVALID_CONTRACT';
     throw resourceError(code, redactor.text(error.message), context, { details: [errorInfo(error, code)] });
   }
 
@@ -282,7 +372,9 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
   const effectiveConfig = runtimeConfiguration({ config, profiles, registrations, maxAgents, defaultTimeoutMs }, redactor.text);
   const sandboxObservations = new Map<string, unknown>();
   const saveSummary = (status: any, data: any = {}) => writeRecord(reportPath, {
-    runtimeId, status, maxAgents, config: {
+    runtimeId, status, maxAgents,
+    ...(localWorker ? { localWorker: redactor.value(localWorker) } : {}),
+    config: {
       ...effectiveConfig,
       models: Object.fromEntries(Object.entries(effectiveConfig.models).map(([alias, model]) =>
         [alias, { ...model, ...modelAccess?.describe?.()[alias] }])),
@@ -304,7 +396,7 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
   const management = createRuntimeManagement({
     profiles, registrations,
     validateProfile(id, profile) {
-      const snapshot = snapshotProfiles({ [id]: profile }, config.models, registrations, profiles).get(id)!;
+      const snapshot = snapshotProfiles({ [id]: freezeProfileWorker(profile, config, localWorker) }, config.models, registrations, profiles).get(id)!;
       validateProfileExecution(snapshot);
       return snapshot;
     },

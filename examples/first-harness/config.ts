@@ -26,6 +26,6 @@ const connection: RuntimeConnectionOptions = {
   advertiseHost: resolved.advertiseHost,
   modelGateway: { requestTimeoutMs: 90_000, maxOutputTokens: 1024, maxRequests: 32 },
 };
-const image = resolved.image ?? `${sdk.DEFAULT_WORKER_IMAGE}-pi`;
+const image = resolved.image ?? sdk.workerImageFor('pi');
 
 export default { sandbox, connection, executor: 'pi' as const, image, channel: env.ANYSWARM_FIRST_CHANNEL, model: 'default', models: { default: model } };

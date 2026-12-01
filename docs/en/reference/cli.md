@@ -13,15 +13,17 @@ order: 16
 
 | Command | Purpose |
 | --- | --- |
-| `anyswarm` | Starts an interactive session in the current AnySwarm project directory |
+| `anyswarm` | Prints help and exits successfully in a terminal or pipeline |
 | `anyswarm --version` | Prints the installed `@luna-shi/anyswarm` version |
-| `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--config <module>]` | Starts a managed local OpenSandbox with auto-generated credentials (`--mode local`), or validates and saves an existing service (`--mode existing`); local mode also prepares and probes the selected Worker image |
+| `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--backend pi\|codex] [--backend-path <executable>] [--config <module>]` | Starts a managed local OpenSandbox with auto-generated credentials (`--mode local`), or validates and saves an existing service (`--mode existing`); local mode also prepares and probes the selected Worker image |
 | `anyswarm doctor [--config <module>] [--smoke]` | Read-only configuration and Lifecycle auth diagnostics; pass `--smoke` for a live Pi/Codex Worker end-to-end probe |
-| `anyswarm init --template subagents --dir <directory>` | Scaffolds an editable standalone Subagents project directory |
+| `anyswarm update` | Verifies, stages and activates the latest stable CLI in a managed installation. Global npm users can switch once with the official installer |
 | `anyswarm --harness <module> --prompt <text> [options]` | Runs a built-in, local ESM, or package Harness in foreground against a project directory |
 | `anyswarm --harness <module> --mode rpc [options]` | Runs a Harness over JSONL `stdin`/`stdout` with `ready`, `run`, `status`, `stop`, and member controls |
 | `anyswarm recover --run-dir <dir> --config <module>` | Performs cleanup-only recovery on a durable Run under same-host, same-boot ownership and prints the receipt |
 | `anyswarm trace [--root] <runs-dir> [--port 8787] [--open]` | Starts the built-in browser [Trace Viewer](../trace-viewer.md) on `127.0.0.1` |
+
+The former scaffold command has been removed. A customized host can still be run directly with `node main.js config.js 'Your task'`. Use `node main.js config.js --interactive` for its existing terminal mode, or `anyswarm --harness ./project.js --config ./config.js --cwd ./input --prompt 'Your task'` for a project that exports a Harness. The full TUI is tracked in [#280](https://github.com/AnySwarm/anyswarm/issues/280).
 
 ### Running Harnesses (`anyswarm --harness`)
 
@@ -65,7 +67,7 @@ Built-in CLI Harnesses (`subagents`, `taskpool`, `notes`, `messages`) share one 
 | `ANYSWARM_MODEL_PROVIDER` | `openai` | Model provider name for Pi/Codex routing (any custom provider supported) |
 | `ANYSWARM_MODEL_ID` | `gpt-5.4` *(Pi)* | Model ID sent to the upstream endpoint (required when `ANYSWARM_EXECUTOR=codex`) |
 | `ANYSWARM_EXECUTOR` | `pi` | Executor backend: `pi` or `codex` |
-| `ANYSWARM_WORKER_IMAGE` | `DEFAULT_WORKER_IMAGE` | Custom Docker Worker image reference (defaults to the matching official `DEFAULT_WORKER_IMAGE`) |
+| `ANYSWARM_WORKER_IMAGE` | Current SDK local Worker | Explicit compatible Worker supplied by the operator |
 | `OPEN_SANDBOX_ENDPOINT` | `http://127.0.0.1:8080/v1` | OpenSandbox Lifecycle endpoint, overriding the connection saved by `anyswarm setup` |
 | `OPEN_SANDBOX_API_KEY` | *(saved connection)* | OpenSandbox management credential |
 | `ANYSWARM_RUNTIME_PUBLIC_URL` | *(saved/local discovery)* | Shared Sandbox-reachable Runtime callback URL (supports reverse-proxy prefixes) |

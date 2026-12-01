@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { readFile, realpath, stat } from 'node:fs/promises';
+import { readFile, realpath } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseAnySwarmCommand } from './anyswarm-arguments.js';
@@ -34,25 +34,6 @@ if (args.length === 1 && args[0] === '--version') {
     process.exitCode = 2;
   }
   if (command && 'help' in command) console.log(command.help);
-  if (command && 'command' in command && command.command === 'interactive') {
-    const entry = resolve('main.js');
-    const config = resolve('config.js');
-    const files = await Promise.all([entry, config, resolve('.anyswarm/installed.json')]
-      .map(path => stat(path).then(info => info.isFile(), () => false)));
-    if (!files.every(Boolean)) {
-      console.error('Open an AnySwarm project directory or create one with anyswarm init --template subagents --dir <directory>.');
-      process.exitCode = 1;
-    } else {
-      try {
-        const main = await realpath(entry);
-        process.argv = [process.execPath, main, config, '--interactive'];
-        await import(pathToFileURL(main).href);
-      } catch {
-        console.error('Could not start the interactive Subagents project. Check config.js and the project environment.');
-        process.exitCode = 1;
-      }
-    }
-  }
   if (command && 'command' in command && command.command === 'harness') {
     const { runProjectCommand } = await import('./anyswarm-project.js');
     process.exit(await runProjectCommand(command, process.cwd()));
@@ -77,7 +58,7 @@ if (args.length === 1 && args[0] === '--version') {
     // Pending cleanup can still own open sockets and renewable resources. The
     // one-shot command hands those back to the durable record on process exit.
     process.stdout.write(JSON.stringify(report, null, 2) + '\n', () => process.exit(exitCode));
-  } else if (command && 'command' in command && command.command !== 'interactive') {
+  } else if (command && 'command' in command) {
     const controller = new AbortController();
     let signalCode: number | undefined;
     const interrupt = (signal: NodeJS.Signals) => {
@@ -87,8 +68,8 @@ if (args.length === 1 && args[0] === '--version') {
     process.on('SIGINT', interrupt);
     process.on('SIGTERM', interrupt);
     try {
-      const report = command.command === 'init'
-        ? await (await import('./local-setup-template.js')).initializeSubagentsProject(command.directory, controller.signal)
+      const report = command.command === 'update'
+        ? await (await import('./anyswarm-installation.js')).updateAnySwarm(command, controller.signal, console.error)
         : await (await import('./local-setup.js')).runLocalCommand(command, controller.signal,
           command.command === 'setup' || process.stderr.isTTY ? message => console.error(message) : undefined);
       console.log(JSON.stringify(report, null, 2));

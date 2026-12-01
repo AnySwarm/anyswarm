@@ -25,7 +25,7 @@ const profiles = {
 ```
 
 > **Why is `image` on Profile instead of Runtime?**
-> Different roles in one swarm often need different toolchains — for example, general researchers can use an official image (`workerImageFor(executor)` or `DEFAULT_WORKER_IMAGE`), while a formal-verification specialist uses an image with Lean or custom compilers preinstalled. When every role uses the same environment, simply pass the same image constant on each Profile.
+> Different roles in one swarm often need different toolchains — for example, general researchers can use the locally prepared Worker (`workerImageFor(executor)` or `DEFAULT_WORKER_IMAGE`), while a formal-verification specialist uses an image with Lean or custom compilers preinstalled. When every role uses the same environment, simply pass the same image constant on each Profile.
 
 Other optional fields include `spawnProfiles` and `allowContextFork` (for delegating child Agents via the built-in `agent` Service) and `network: { allow: [...] }` (to permit specific internal IPv4 endpoints).
 

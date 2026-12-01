@@ -21,19 +21,23 @@ function readPackageVersion(): string {
 
 export const PACKAGE_VERSION = readPackageVersion();
 
-// The v0.4.0 Worker was published before the organization transfer.
-export const WORKER_IMAGE_REPOSITORY = PACKAGE_VERSION === '0.4.0'
-  ? 'ghcr.io/luna-shi/anyswarm-worker'
-  : 'ghcr.io/anyswarm/anyswarm-worker';
-
-/**
- * OpenSandbox Worker image tag for the combined release image.
- * Local setup prepares the selected executor's variant from `workerImageFor`.
- */
-export const DEFAULT_WORKER_IMAGE = `${WORKER_IMAGE_REPOSITORY}:${PACKAGE_VERSION}`;
+/** Select the locally prepared Worker for the Runtime's executor. */
+export const DEFAULT_WORKER_IMAGE = 'anyswarm-worker-local:default';
 
 export function workerImageFor(executor: ExecutorSelection | string = 'pi'): string {
   const driver = selectExecutorDriver(executor);
-  return driver.adapter?.image ?? `${DEFAULT_WORKER_IMAGE}-${driver.kind}${
-    driver.version === selectExecutorDriver(driver.kind).version ? '' : `-${driver.version}`}`;
+  return driver.adapter?.image ?? `anyswarm-worker-local:${driver.kind}${
+    typeof executor === 'object' && 'version' in executor ? `-${driver.version}` : ''
+  }`;
+}
+
+export function localWorkerSelector(image: string) {
+  if (image === DEFAULT_WORKER_IMAGE) return {};
+  if (typeof image !== 'string') return;
+  const match = /^anyswarm-worker-local:(pi|codex)(?:-(\d+\.\d+\.\d+))?$/.exec(image);
+  if (match) return { kind: match[1] as 'pi' | 'codex', version: match[2] };
+}
+
+export function isOfficialWorkerImage(image: string) {
+  return /^ghcr\.io\/(?:luna-shi|anyswarm)\/anyswarm-worker(?=[:@]|$)/i.test(image);
 }

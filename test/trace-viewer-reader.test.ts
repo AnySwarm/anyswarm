@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import {
   link,
@@ -8,6 +9,7 @@ import {
   appendFile,
   mkdir,
   symlink,
+  utimes,
   rm,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -1073,4 +1075,258 @@ test("Subagents relations expose descriptive evidenceLabels", async () => {
     "Core input admission",
     "Destination Session envelope",
   ]);
+});
+
+test('explicit Harness members preserve four identities across twenty-one instances', async t => {
+  const root = await fixture(t, { runtimeId: 'members', agents: Array.from({ length: 21 }, (_, i) => ({ agentId: `a${i}` })) });
+  const members = Array.from({ length: 4 }, (_, i) => ({ id: `m${i}`, label: 'Repeated name', instances: Array.from({ length: i === 0 ? 6 : 5 }, (_, j) => ({
+    runtimeId: 'members', agentId: `a${i === 0 ? j : 6 + (i - 1) * 5 + j}`, createdAt: '2026-01-01T00:00:00Z', reason: j ? 'Harness replacement' : 'Initial spawn',
+  })) }));
+  await writeFile(join(root, 'harness-report.json'), JSON.stringify({ runtimeId: 'members', collaboration: { schemaVersion: 1, runtimeId: 'members', members } }));
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const summary = await reader.summary(id);
+  assert.equal(summary.members.length, 4);
+  assert.equal(summary.agents.length, 21);
+  assert.equal(summary.members[0].instances.length, 6);
+  assert.equal(summary.agents.find(a => a.id === 'a20').memberId, 'm3');
+  await writeFile(join(root, 'harness-report.json'), JSON.stringify({ runtimeId: 'foreign', collaboration: { schemaVersion: 1, runtimeId: 'foreign', members } }));
+  assert.equal((await reader.summary(id)).members.length, 0);
+});
+
+test("handoff file evidence follows actual archived bytes without changing historical acceptance", async (t) => {
+  const root = await fixture(t, { runtimeId: "handoff-file", agents: [{ agentId: "a" }] });
+  const path = "a/artifacts/files/report.txt";
+  const manifestPath = join(root, "a/artifacts/manifest.json");
+  const reportPath = join(root, "handoff-report.json");
+  const archivedPath = join(root, path);
+  const original = "original bytes";
+  const changed = "oriGINAL bytes";
+  const stamp = new Date("2026-01-01T00:00:00.000Z");
+  await mkdir(join(root, "a/artifacts/files"), { recursive: true });
+  async function record(version) {
+    const sha256 = createHash("sha256").update(version).digest("hex");
+    await writeFile(manifestPath, JSON.stringify({ files: [{ path: "report.txt", bytes: version.length, sha256 }] }));
+    await writeFile(reportPath, JSON.stringify({
+      runtimeId: "handoff-file", business: { status: "completed" }, artifactVerification: { status: "passed" },
+      collaboration: {
+        schemaVersion: 1, runtimeId: "handoff-file",
+        members: [{ id: "a", instances: [{ runtimeId: "handoff-file", agentId: "a" }] }],
+        relations: [{ id: "accept", kind: "business-accepted", fromMemberId: "a", toMemberId: "a",
+          object: { id: "deliverable", version: sha256 }, evidenceRefs: [{ path, sha256 }] }],
+      },
+    }));
+  }
+  await record(original);
+  await writeFile(archivedPath, original);
+  await utimes(archivedPath, stamp, stamp);
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const initial = await reader.summary(id);
+  assert.deepEqual(initial.relations[0].files, [path]);
+  const [link] = initial.relations[0].fileEvidence;
+  assert.equal(link.status, "verified");
+  assert.match(link.identity, /^sha256:[0-9a-f]{64}$/);
+  const firstPage = await reader.file(id, path, { identity: link.identity, limit: 3 });
+  assert.equal(firstPage.text, "ori");
+  assert.equal(firstPage.truncated, true);
+
+  // Same path, inode, size and user-settable mtime. Bytes beyond the first page still matter.
+  await writeFile(archivedPath, changed);
+  await utimes(archivedPath, stamp, stamp);
+  await assert.rejects(reader.file(id, path, { identity: link.identity, limit: 3 }), /version changed/i);
+  const { relation: openedAfterChange } = await reader.detail(id, initial.relations[0].id);
+  assert.equal(openedAfterChange.fileEvidence[0].status, "version-changed");
+  assert.deepEqual(openedAfterChange.files, []);
+  const replaced = await reader.summary(id);
+  assert.equal(replaced.outcome.status, "completed");
+  assert.equal(replaced.verification.status, "passed");
+  assert.equal(replaced.relations[0].id, initial.relations[0].id);
+  assert.equal(replaced.relations[0].kind, "business-accepted");
+  assert.deepEqual(replaced.relations[0].files, []);
+  assert.equal(replaced.relations[0].fileEvidence[0].status, "version-changed");
+  assert.match(replaced.relations[0].gaps[0], /version changed/i);
+  assert.equal(replaced.files.find(item => item.path === path).availability, "version-changed");
+
+  await rm(archivedPath);
+  const { relation: openedAfterDelete } = await reader.detail(id, initial.relations[0].id);
+  assert.equal(openedAfterDelete.fileEvidence[0].status, "missing");
+  const missing = await reader.summary(id);
+  assert.deepEqual(missing.relations[0].files, []);
+  assert.equal(missing.relations[0].fileEvidence[0].status, "missing");
+  assert.match(missing.relations[0].gaps[0], /missing/i);
+  await assert.rejects(reader.file(id, path, { identity: link.identity }), { status: 404 });
+
+  await record(changed);
+  await writeFile(archivedPath, changed);
+  const current = await reader.summary(id);
+  assert.equal(current.relations[0].fileEvidence[0].status, "verified");
+  await assert.rejects(reader.file(id, path, { identity: link.identity }), /version changed/i);
+
+  await writeFile(manifestPath, JSON.stringify({ files: [] }));
+  const { relation: unlisted } = await reader.detail(id, current.relations[0].id);
+  assert.equal(unlisted.fileEvidence[0].status, "record-mismatch");
+  assert.deepEqual(unlisted.files, []);
+  await assert.rejects(reader.file(id, path), { status: 403 });
+});
+
+test('shared record identity rejects a replaced same-path record after a fresh reader', async t => {
+  const root = await fixture(t, { runtimeId: 'identity' });
+  await jsonLines(root, 'evidence.jsonl', [{ type: 'input', agentId: 'a', state: 'accepted', requestId: 'first' }]);
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const [event] = (await reader.events(id)).events;
+  await jsonLines(root, 'evidence.jsonl', [{ type: 'input', agentId: 'a', state: 'accepted', requestId: 'other' }]);
+  const fresh = await createTraceReader({ root });
+  await assert.rejects(fresh.detail(id, event.id), /not found/i);
+});
+
+test('Harness relations require matching participants, operation and object version', async t => {
+  const root = await fixture(t, { runtimeId: 'handoff', agents: [{ agentId: 'writer' }, { agentId: 'reader' }] });
+  await jsonLines(root, 'service-calls.jsonl', [{ phase: 'settled', service: 'messages', operation: 'get', operation_id: 'read-one', caller: { agentId: 'reader' }, output: { key: 'message-one', version: 'v1' } }]);
+  const collaboration = { schemaVersion: 1, runtimeId: 'handoff', members: ['writer', 'reader'].map(id => ({ id, label: id, instances: [{ runtimeId: 'handoff', agentId: id }] })), relations: [
+    { id: 'valid', kind: 'read', fromMemberId: 'writer', toMemberId: 'reader', object: { id: 'message-one', version: 'v1' }, evidenceRefs: [{ serviceId: 'messages', operation: 'get', operationId: 'read-one', agentId: 'reader' }] },
+    { id: 'wrong-version', kind: 'adopted', fromMemberId: 'writer', toMemberId: 'reader', object: { id: 'message-one', version: 'v2' }, evidenceRefs: [{ serviceId: 'messages', operation: 'get', operationId: 'read-one', agentId: 'reader' }] },
+  ] };
+  await writeFile(join(root, 'harness-report.json'), JSON.stringify({ runtimeId: 'handoff', collaboration }));
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const summary = await reader.summary(id);
+  const valid = summary.relations.find(relation => relation.object?.version === 'v1');
+  assert.equal(valid.evidenceIds.length, 1);
+  assert.equal(valid.toAgentId, 'reader');
+  assert.equal(valid.fromAgentId, undefined, 'The Reader cannot substitute a current writer for an unreferenced instance');
+  const mismatch = summary.relations.find(relation => relation.object?.version === 'v2');
+  assert.equal(mismatch.evidenceIds.length, 0);
+  assert.equal(mismatch.toAgentId, undefined, 'A mismatched operation does not establish the instance');
+  assert.match(mismatch.gaps[0], /version/);
+  assert.equal((await reader.events(id, { memberId: 'writer' })).events.length, 0);
+  assert.equal((await reader.events(id, { memberId: 'reader' })).events.length, 1);
+});
+
+test('shared file source identity rejects a replacement after reopening the Reader', async t => {
+  const root = await fixture(t, { runtimeId: 'file-link' });
+  await jsonLines(root, 'evidence.jsonl', [{ type: 'input', agentId: 'a' }]);
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const original = await reader.file(id, 'evidence.jsonl');
+  await rm(join(root, 'evidence.jsonl'));
+  await jsonLines(root, 'evidence.jsonl', [{ type: 'input', agentId: 'b' }]);
+  const fresh = await createTraceReader({ root });
+  await assert.rejects(fresh.file(id, 'evidence.jsonl', { identity: original.identity }), /replaced/);
+});
+
+test('configuration intent, startup parameter and ready observations retain their own evidence', async t => {
+  const root = await fixture(t, { runtimeId: 'configuration', config: { profiles: { initial: { model: 'default', services: { messages: ['get'] } } } } });
+  await jsonLines(root, 'evidence.jsonl', [
+    { type: 'management', operation: 'profile.register', definition: { id: 'dynamic', digest: 'profile-digest', profile: { model: 'default', session: { thinkingLevel: 'high' } } } },
+    { type: 'spawn', state: 'registered', agentId: 'a', profile: 'dynamic', requestId: 'spawn-a', session: { tools: ['read'] } },
+    { type: 'startup-prompt-parameter', agentId: 'a', requestId: 'spawn-a', profileDigest: 'profile-digest', systemPromptSha256: 'prompt-hash' },
+    { type: 'session-configuration', agentId: 'a', source: 'ready', status: 'observed', workerSequence: 8, workerAt: '2026-01-01T00:00:00Z', configuration: { thinkingLevel: 'high', tools: ['read'] } },
+    { type: 'session-event', agentId: 'a', workerSequence: 9, event: { type: 'settings', operationId: 'configure-a', configuration: { thinkingLevel: 'low' } } },
+  ]);
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const { agents } = await reader.summary(id);
+  assert.equal(agents[0].profileDefinition.digest, 'profile-digest');
+  const records = agents[0].configurationRecords;
+  assert.equal(records[0].session.tools[0], 'read');
+  assert.equal(records[1].systemPromptSha256, 'prompt-hash');
+  assert.equal(records[2].workerSequence, 8);
+  assert.equal(records[3].operationId, 'configure-a');
+  assert.equal((await reader.detail(id, records[2].recordId)).record.configuration.thinkingLevel, 'high');
+});
+
+
+test("cleanup evidence preserves unknown, partial and explicitly empty resource lists", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "anyswarm-cleanup-evidence-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const reports = [
+    { runtimeId: "missing", status: "closed" },
+    { runtimeId: "empty", pending: [], agents: [] },
+    { runtimeId: "pending-only", pending: [] },
+    { runtimeId: "agents-only", agents: [{ agentId: "a" }, { agentId: "b", cleanup: "complete" }] },
+    { runtimeId: "legacy", bots: [{ botId: "old", cleanup: "pending" }] },
+  ];
+  for (const report of reports) {
+    await mkdir(join(root, report.runtimeId));
+    await writeFile(join(root, report.runtimeId, "runtime.json"), JSON.stringify(report));
+  }
+  const reader = await createTraceReader({ root });
+  assert.equal((await reader.summary("missing")).pendingResources, undefined);
+  assert.deepEqual((await reader.summary("empty")).pendingResources, { pending: [], agents: [] });
+  assert.deepEqual((await reader.summary("pending-only")).pendingResources, { pending: [] });
+  assert.deepEqual((await reader.summary("agents-only")).pendingResources, {
+    agents: [{ agentId: "a", cleanup: "unknown" }],
+  });
+  assert.deepEqual((await reader.summary("legacy")).pendingResources, {
+    agents: [{ botId: "old", cleanup: "pending" }],
+  });
+});
+
+
+test("standalone business outcomes identify the selected Harness report", async (t) => {
+  const root = await fixture(t, { runtimeId: "local-report" });
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  await writeFile(join(root, "handoff-report.json"), JSON.stringify({
+    runtimeId: "local-report", business: { status: "completed" },
+  }));
+  const handoff = await reader.summary(id);
+  assert.equal(handoff.harness, "Messages");
+  assert.deepEqual(handoff.outcome, { status: "completed", report: "handoff-report.json" });
+  await writeFile(join(root, "harness-report.json"), JSON.stringify({
+    runtimeId: "local-report", harness: "Project", business: { status: "failed" },
+  }));
+  const project = await reader.summary(id);
+  assert.equal(project.harness, "Project");
+  assert.deepEqual(project.outcome, { status: "failed", report: "harness-report.json" });
+});
+
+test('local Worker summary keeps only the recorded build identity fields', async t => {
+  const localWorker = { reference: 'anyswarm-local:build', id: 'sha256:image', protocol: 'anyswarm-core-v2',
+    executor: 'pi', version: '1.3.0', executorDigest: 'sha256:executor',
+    sdkVersion: '0.4.0', sdkDigest: 'sha256:sdk', fingerprint: 'build-fingerprint', source: 'cache' };
+  const root = await fixture(t, { runtimeId: 'worker-build', localWorker: { ...localWorker,
+    executorEntry: '/local/pi-entry.js', privateFile: '/private/worker.json', arbitrary: { secret: 'must-not-project' } } });
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  assert.deepEqual((await reader.summary(id)).localWorker, localWorker);
+  await writeFile(join(root, 'runtime.json'), JSON.stringify({ runtimeId: 'worker-build', config: { worker: 'historical-worker' } }));
+  const historical = await createTraceReader({ root });
+  const summary = await historical.summary(id);
+  assert.equal(summary.localWorker, undefined);
+  assert.equal(summary.configuration.worker, 'historical-worker');
+});
+
+test('startup evidence survives a long configuration history in chronological bounded output', async t => {
+  const root = await fixture(t, { runtimeId: 'long-configuration' });
+  const changes = Array.from({ length: 150 }, (_, index) => ({ type: 'session-event', agentId: 'a',
+    event: { type: 'settings', operationId: `change-${index}`, configuration: { thinkingLevel: 'low' } } }));
+  await jsonLines(root, 'evidence.jsonl', [
+    { type: 'startup-prompt-parameter', agentId: 'a', systemPromptSha256: 'startup-hash' },
+    { type: 'session-configuration', agentId: 'a', source: 'ready', status: 'observed', configuration: { thinkingLevel: 'high' } },
+    ...changes,
+    { type: 'session-configuration', agentId: 'legacy', source: 'ready' },
+    ...changes.map(record => ({ ...record, agentId: 'legacy' })),
+  ]);
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const { agents } = await reader.summary(id);
+  const records = agents[0].configurationRecords;
+  assert.equal(agents[0].configurationRecordTotal, 152);
+  assert.equal(records.length, 102);
+  assert.equal(records[0].systemPromptSha256, 'startup-hash');
+  assert.equal(records[0].startupEvidence, true);
+  assert.equal(records[1].configuration.thinkingLevel, 'high');
+  assert.equal(records[1].startupEvidence, true);
+  assert.equal(records[2].operationId, 'change-50');
+  assert.equal(records.at(-1).operationId, 'change-149');
+  assert.equal((await reader.detail(id, records[1].recordId)).record.configuration.thinkingLevel, 'high');
+  const legacy = agents.find(agent => agent.id === 'legacy').configurationRecords;
+  assert.equal(legacy.length, 101);
+  assert.equal(legacy[0].type, 'session-configuration');
+  assert.equal(legacy[0].startupEvidence, true);
+  assert.equal('configuration' in legacy[0] && legacy[0].configuration !== undefined, false);
+  assert.equal(legacy[1].operationId, 'change-50');
 });

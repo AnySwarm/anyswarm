@@ -64,3 +64,13 @@ Search is case-insensitive and limited to names and IDs, including the `input.to
 ---
 
 **Next:** put the building blocks into practice — start with **[Build Your First SDK Harness](first-harness.md)**, then move on to **[Build a Swarm Harness](build-your-harness.md)**!
+
+## Inspect configuration, failures and shared evidence
+
+Open an Agent to inspect its Profile intent, recorded spawn overrides, resource hashes and executor configuration observations. Each observation links to its original record. Startup evidence remains visible alongside the 100 most recent other configuration records. The startup prompt hash identifies the parameter submitted for that Agent. If the Runtime recorded a local Worker build, the Agent inspector also shows its image ID, executor version and build fingerprint. Saved model requests have their own evidence. Open a model request to see Responses instructions/input or Chat messages, reasoning, tool schemas, actual token-limit fields and before/after differences. Large records show a truncation notice and offer the original file in bounded ranges.
+
+The header keeps application outcome, Runtime state, cleanup and the last recorded activity visible. Expand the failed/unknown list to jump to original evidence across pages and time windows. In **Files & results**, inspect application verification, export status, pending cleanup receipts and artifact availability separately.
+
+When the Harness explicitly supplies member mapping, **Member groups** merges instance activity into stable member lanes. Click a group to expand its instance lanes or switch to **Instances**. **Collaboration** retains original UUIDs, creation/replacement observations, known reasons and evidence. Application-declared publication, reading, adoption and acceptance keep their own fact labels and object versions. Missing evidence appears as a gap.
+
+Use **Copy link** in the inspector to share the selected evidence with its Run, panel, filters and time window. Refresh, Back and Forward restore that position. The recipient needs access to the same Viewer and Run files. Free-text searches stay in your browser history for refresh, Back and Forward. The shared address carries the structured filters and evidence identity. When a handoff file is opened, the Viewer checks its current SHA-256. Missing files and changed versions appear as evidence gaps alongside the historical acceptance.

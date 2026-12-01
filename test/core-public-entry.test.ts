@@ -1,15 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as core from '@luna-shi/anyswarm';
-import { PACKAGE_VERSION } from '../src/core/worker-image.js';
 import { rootExports } from './fixtures/public-entry.js';
 
 test('the Core package has one narrow public entry point', async () => {
   assert.deepEqual(Object.keys(core).sort(), rootExports);
-  const registryOwner = PACKAGE_VERSION === '0.4.0' ? 'luna-shi' : 'anyswarm';
-  const workerImage = `ghcr.io/${registryOwner}/anyswarm-worker:${PACKAGE_VERSION}`;
-  assert.equal(core.DEFAULT_WORKER_IMAGE, workerImage);
-  assert.equal(core.workerImageFor(), `${workerImage}-pi`);
+  assert.equal(core.DEFAULT_WORKER_IMAGE, 'anyswarm-worker-local:default');
+  assert.equal(core.workerImageFor(), 'anyswarm-worker-local:pi');
+  assert.equal(core.workerImageFor('codex'), 'anyswarm-worker-local:codex');
   for (const name of ['services', 'backends/opensandbox', 'backends/pi-opensandbox']) {
     await assert.rejects(import(`@luna-shi/anyswarm/${name}`), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
   }
@@ -158,7 +156,41 @@ test('a packed SDK consumer can own a Sandbox through a custom Provider', { time
 test('the public executor factories reject unverified versions and select matching images', () => {
   assert.equal(core.createPiExecutor().version, '1.3.0');
   assert.equal(core.createCodexExecutor().version, '0.172.0');
-  assert.match(core.workerImageFor(core.createPiExecutor({ version: '1.4.0' })), /-pi-1\.4\.0$/);
-  assert.match(core.workerImageFor('codex'), /-codex$/);
+  assert.equal(core.workerImageFor(core.createPiExecutor({ version: '1.4.0' })), 'anyswarm-worker-local:pi-1.4.0');
+  assert.equal(core.workerImageFor('codex'), 'anyswarm-worker-local:codex');
   assert.throws(() => core.createPiExecutor({ version: '10.0.0' }), { code: 'INVALID_CONTRACT' });
+});
+
+test('a local Worker rejects a remote Docker context before copying executor files', async t => {
+  const { chmod, mkdtemp, rm, writeFile } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-remote-docker-'));
+  const path = process.env.PATH;
+  const context = process.env.DOCKER_CONTEXT;
+  const host = process.env.DOCKER_HOST;
+  t.after(async () => {
+    if (path === undefined) delete process.env.PATH; else process.env.PATH = path;
+    if (context === undefined) delete process.env.DOCKER_CONTEXT; else process.env.DOCKER_CONTEXT = context;
+    if (host === undefined) delete process.env.DOCKER_HOST; else process.env.DOCKER_HOST = host;
+    await rm(directory, { recursive: true, force: true });
+  });
+  const docker = join(directory, 'docker');
+  await writeFile(docker, `#!/bin/sh
+[ "$1" = context ] || exit 1
+printf '[{"Endpoints":{"docker":{"Host":"tcp://docker.example.test:2376"}}}]'
+`);
+  await chmod(docker, 0o700);
+  process.env.PATH = directory + ':' + path;
+  process.env.DOCKER_CONTEXT = 'test';
+  delete process.env.DOCKER_HOST;
+  await assert.rejects(core.createRuntime({
+    sandbox: core.createSandbox({ lifecycleBaseUrl: 'http://127.0.0.1:1/v1' }),
+    executor: 'pi',
+    localWorker: { backendPath: join(directory, 'missing-pi') },
+    models: { default: { provider: 'openai', model: 'gpt-5-mini',
+      upstream: { url: 'http://127.0.0.1:1/v1/responses', headers: {} } } },
+    profiles: { test: { image: core.DEFAULT_WORKER_IMAGE, model: 'default', writable: false, services: {} } },
+    services: new core.ServiceRegistry(), maxAgents: 1, outputDir: directory,
+  }), { code: 'LOCAL_WORKER_UNAVAILABLE', message: /same-host Unix Docker socket/ });
 });

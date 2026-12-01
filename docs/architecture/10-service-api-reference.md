@@ -40,15 +40,15 @@ This section is generated from executable exports and checked against the source
 | [test-support/taskpool-legacy/services-bridge.ts](../../test-support/taskpool-legacy/services-bridge.ts) | `7bb38b8ef1d8930a89accbf2cdd72695c4c27f5754ab3b85ee43d3f44ada5ebd` |
 | [examples/services/mathlib-search/service.json](../../examples/services/mathlib-search/service.json) | `caecf2c6344e0f2777b7135a3c6a7fccb3f93d618d11430480b800551038bfae` |
 | [src/errors.ts](../../src/errors.ts) | `c2b15623faa55162f9e0474b9810d1c5f1eea6255520cd423b0dad155511dc65` |
-| [src/core/index.ts](../../src/core/index.ts) | `5f67096d1307cc542d7f76642cbb49c0f5a5678a0d99da50c6dcbe061d0b56cb` |
-| [src/core/types.ts](../../src/core/types.ts) | `40541748e91eb4890f32954c0627d6e3ce2d69fc2dc4f5bbafedbb52d7d5c30b` |
+| [src/core/index.ts](../../src/core/index.ts) | `cabbf2276d8912c7a48e2ec19e17fac7ebc59f14af0abea16c219e830495409f` |
+| [src/core/types.ts](../../src/core/types.ts) | `c96368f6914c4776ba5b6c619ba0d5869d2277ade5da8e691fe4b5bceb57ed75` |
 | [src/core/services.ts](../../src/core/services.ts) | `e500ab6a13a880e71e93d315b757b5235f0c958e40d9fa72ad63fea5e1cca29f` |
 | [src/core/service-types.ts](../../src/core/service-types.ts) | `e602451c72d58182266255ac9b0e856541f23b7221a931b7beaaffe486909e37` |
 | [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `23ead73bbbd1fea45372bc929c48a224cd73f1f439505780769b0677276e3072` |
 | [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | `bc30bd923a997b294c723f334758444612a2328c4352004eb7e89764b40d81af` |
 | [src/core/backend-config.ts](../../src/core/backend-config.ts) | `be1c5c7db4876f5632f6f855af3e16e8f59c46a5a76b3f27a934508e15cbdf47` |
 | [src/core/sandbox/opensandbox-provider.ts](../../src/core/sandbox/opensandbox-provider.ts) | `eb98901a846c1ce294621d7a173cec46787ba4bf18b4edc65afc5c867e968c37` |
-| [src/core/sandbox/sandbox-connection.ts](../../src/core/sandbox/sandbox-connection.ts) | `53760efb3365a00f4ec460b66a8c359510414ef18f7f361cc26cbe5f3384a3f7` |
+| [src/core/sandbox/sandbox-connection.ts](../../src/core/sandbox/sandbox-connection.ts) | `7c6ce874b1a6effc978bf8e9726a86c89019d05a90120635abfdd261e7f8632d` |
 
 ### Exact built-in command operation surface
 
@@ -3163,6 +3163,10 @@ export interface Profile {
 export interface CreateRuntimeOptions {
     sandbox: Sandbox;
     executor?: ExecutorSelection;
+    localWorker?: {
+        backendPath?: string;
+        onProgress?: (message: string) => void;
+    };
     filePolicy?: FilePolicy;
     models: Readonly<Record<string, ModelConfig>>;
     connection?: RuntimeConnectionOptions;
@@ -4286,6 +4290,7 @@ export declare function adaptSandboxProvider(provider: SandboxProvider): Sandbox
 #### dist/src/core/sandbox/sandbox-connection.d.ts
 
 ```ts
+import type { LocalExecutorSelection } from './local-executor.js';
 export declare const defaultLifecycleUrl = "http://127.0.0.1:8080/v1";
 export declare function loopbackLifecycle(url: string): URL | undefined;
 export declare function localApiKeyPath(url: URL): string;
@@ -4299,6 +4304,10 @@ interface ConnectionInput {
     image?: string;
     useServerProxy?: boolean;
     egressMode?: 'dns+nft';
+    management?: 'local' | 'existing';
+    providerId?: string;
+    localExecutor?: LocalExecutorSelection;
+    preparedImage?: string;
 }
 export declare function normalizeRuntimePublicUrl(value: string): string;
 export declare function resolveSandboxConnectionWithSources(input?: ConnectionInput, scope?: string, { useSaved }?: {
@@ -4313,6 +4322,10 @@ export declare function resolveSandboxConnectionWithSources(input?: ConnectionIn
     egressMode: "dns+nft" | undefined;
     endpointHost: undefined;
     endpointSource: string;
+    management: "existing" | "local" | undefined;
+    providerId: string | undefined;
+    localExecutor: LocalExecutorSelection | undefined;
+    preparedImage: string | undefined;
     sources: {
         lifecycleBaseUrl: string;
         advertiseHost: string | undefined;
@@ -4329,6 +4342,7 @@ export declare function resolveSandboxConnection(...settings: Parameters<typeof 
     egressMode: "dns+nft" | undefined;
     endpointHost: undefined;
     endpointSource: string;
+    executor: import("../backend-config.js").ExecutorKind | undefined;
 };
 export declare function saveSandboxConnection(input: ConnectionInput & {
     lifecycleBaseUrl: string;

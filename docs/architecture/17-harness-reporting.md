@@ -365,3 +365,9 @@ Core writes a management row to `evidence.jsonl` when a new definition is publis
 
 
 For dynamic Service use, a private trace entry with `operation: get_service_metadata` and `error.code: NOT_ALLOWED` means the CLI stopped during discovery. A recorded `check_orders` denial under the same authenticated Agent identity reaches dispatch authorization and records `validation` / `not_executed` in public evidence. The private trace includes the dispatch access version, input, output or error, and ordered start and settlement entries. Inspect the stage when comparing the calls before, during and after the grant.
+
+## Messages member and handoff evidence
+
+The Messages Harness appends optional `collaboration` evidence to the existing standalone report and project result. After each successful writer/reader `spawn`, it stores a stable local member ID and the confirmed Runtime/Agent instance, observation time, reason and original spawn request reference. Its existing validated Service observer emits a `published` or `read` claim for the fixed message key. The claim's object version is SHA-256 of the exact returned text and its reference retains the authenticated Service operation and caller identity. Repeated observations of the same operation do not add a duplicate claim.
+
+After Core close, the existing artifact check reads the exported reader file and compares exact bytes. A passing check adds a `business-accepted` claim with the explicit scope “Exported bytes equal the published message plus one newline”, the two original Service references and the exported relative path/hash. An absent or failed check adds no acceptance claim. The independent business, verification, cleanup and report-save fields retain their existing meaning. The Reader validates this optional evidence as described in [Trace Viewer](06-observability-experiments.md#explicit-harness-members-and-relationships).

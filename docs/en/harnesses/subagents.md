@@ -160,7 +160,7 @@ From a built checkout, configure your model endpoint (the Subagents config defau
 export ANYSWARM_MODEL_URL='https://your-model-endpoint/v1/responses'
 export ANYSWARM_MODEL_TOKEN='your-bearer-token'
 # Optional: override the default prebuilt Worker image
-# export ANYSWARM_WORKER_IMAGE='ghcr.io/luna-shi/anyswarm-worker:0.4.0'
+# export ANYSWARM_WORKER_IMAGE='your-registry.example/compatible-worker:tag'
 
 node dist/examples/subagents/main.js dist/examples/subagents/config.js \
   'Split this task into two independent checks and summarize the results.'

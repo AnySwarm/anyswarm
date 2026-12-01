@@ -9,7 +9,7 @@ the SDK does not require a global Task/Context/Judge/Catalog deployment.
 | Component | Ownership | Normal user action |
 | --- | --- | --- |
 | OpenSandbox Lifecycle service | Your deployment, or the local service created by `anyswarm setup --mode local`. | Connect to an existing authenticated service, or let local setup prepare it. |
-| AnySwarm Worker image | Versioned image built by the release workflow. | Local setup reuses a compatible cached Worker or pulls the published executor variant. `ANYSWARM_BUILD_WORKER=1` enables a development recipe build. An existing service operator prepares the selected reference. |
+| AnySwarm Worker image | Built locally by setup or the consuming SDK. | Prepare a Worker from the selected local Pi or Codex and reuse it on a matching cache hit. An existing service operator supplies a compatible image. |
 | Runtime Bridge, model gateway and built-in `agent` Service | Created by each Runtime. | Configure the Runtime; these have no separate service container to deploy. |
 | TaskPool, Subagents, Lead-Worker and Substrate Services | Their respective example. | The example creates its owned in-process Services/stores. Follow that example's README for extra facilities. |
 | PeerMesh facilities and optional integrations | The application/operator. | Supply the endpoints and credentials listed by the selected example. Setup does not provision them. |
@@ -25,22 +25,17 @@ establishes that a real model completed an application task. See
 - [`worker/Dockerfile`](worker/Dockerfile) builds the Worker, executor CLIs and
   agent-side `swarm` command. [`worker/pi-models.json`](worker/pi-models.json) is
   the bundled Pi model catalog.
-- [The release workflow](../.github/workflows/release.yml) builds versioned images
-  at `ghcr.io/anyswarm/anyswarm-worker`, including executor-specific variants.
-  The already-published v0.4.0 images are at `ghcr.io/luna-shi/anyswarm-worker:0.4.0` and its executor-specific tags.
-  Select `ANYSWARM_EXECUTOR`, and override `ANYSWARM_WORKER_IMAGE` only when choosing a
-  compatible custom image. Custom executor adapters supply their own image.
+- [The release workflow](../.github/workflows/release.yml) verifies local Worker preparation and ships the build inputs in the SDK archive. The historical v0.4.0 images remain at their original registry references. Select the executable with `anyswarm setup --backend pi|codex`. Set `ANYSWARM_WORKER_IMAGE` to use a compatible custom image. Custom executor adapters supply their own image.
 - An explicitly configured custom image is pulled when absent; setup does not
   silently rebuild a different image under that reference.
 
 For development or an explicit custom build, run from the checkout/package root:
 
 ```sh
-docker build -f deploy/worker/Dockerfile -t anyswarm-worker:local .
+anyswarm setup --mode local --backend pi
 ```
 
-The release workflow publishes Worker variants. The optional TaskPool and Mathlib
-Search images use the source build recipes below.
+The optional TaskPool and Mathlib Search images use the source build recipes below.
 
 ## Optional example deployments
 
