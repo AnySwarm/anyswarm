@@ -9,7 +9,7 @@ order: 1
 
 `anyswarm` 将 CLI 与 TypeScript SDK 打包在同一个安装包中，并在 [OpenSandbox](sandbox.md) 隔离沙箱中运行 Agent。你可以在 Linux 本机通过 Docker 一键启动 OpenSandbox，也可以接入团队已有的服务。
 
-本指南适用于 v0.4.0。已安装 v0.3.0 的用户请先完成[迁移步骤](latest.md#从-v030-迁移)。[v0.2.0 的安装路径](latest.md#安装或升级到-v020)使用旧版宿主配置和 Worker 协议。
+本指南说明当前实现中的托管安装器和本地 Worker。已发布的 v0.4.0 请使用[该版本的快速上手](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/zh/quickstart.md)。
 
 ## 前置要求
 
@@ -41,33 +41,43 @@ sudo systemctl enable --now docker.service
 curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
 ```
 
-该命令安装最新 GitHub Release，输出版本、CLI 路径、实际包根和安装来源。AnySwarm 首版发布前请使用下方的源码安装。若安装器打印了 PATH 命令，请在当前 shell 执行。运行 `anyswarm --version` 确认可用。需要固定 v0.4.0 下载和校验时，请参阅[版本页](latest.md#安装或升级到-v040)。
+该命令安装最新 GitHub Release，输出版本、CLI 路径、实际包根和安装来源。若安装器打印了 PATH 命令，请在当前 shell 执行。运行 `anyswarm --version` 确认可用。需要固定 v0.4.0 下载和校验时，请参阅[版本页](latest.md#安装或升级到-v040)。
 
 ### 从源码构建并安装（`main`）
 
-在仓库根目录执行以下命令。流程分为三步：`npm ci` 安装依赖、`npm pack` 自动编译并打成发布压缩包、`npm install -g` 将 `anyswarm` CLI 安装到 `$HOME/.local/bin`：
+在仓库根目录执行以下命令。流程分为三步：`npm ci` 安装依赖、`npm pack` 自动编译并打成发布压缩包、官方安装器将 CLI 安装到 `$HOME/.local`：
 
 ```bash
 git clone https://github.com/AnySwarm/anyswarm.git && cd anyswarm
 npm ci --no-audit --no-fund
 pack_dir=$(mktemp -d)
 npm pack --pack-destination "$pack_dir"
-npm install -g --prefix "$HOME/.local" --ignore-scripts "$pack_dir"/*.tgz
+npm_config_prefix="$HOME/.local" sh website/public/install.sh --archive "$pack_dir"/*.tgz
 export PATH="$HOME/.local/bin:$PATH"
 anyswarm --version
 ```
 
 候选包可能和发行版显示同一个版本号。请记录提交号和 tarball 的 SHA-256。如果要在[独立示例项目](../../examples/README.md)中使用同一份 SDK，请保留生成的候选版 tarball。
 
+### 更新托管 CLI
+
+`anyswarm update` 定位最新稳定发行版，校验发行包并运行待切换的 CLI 核对版本，再切换实际入口。失败时原 CLI 仍可用。全局 npm 安装和没有 `update` 的旧版本可通过官方安装器切换到托管安装。CLI 和自定义 OpenSandbox 地址的操作见[从 v0.4.0 升级](latest.md#从-v040-升级到托管安装)。CLI 更新与执行环境准备独立，项目保留自身的 SDK 版本和锁文件。需要新 Worker 时由 setup 或实际运行的 SDK 准备。其他安装范围会显示实际路径和适用的更新命令。
+
 ## 2. 准备 OpenSandbox 与 Worker
 
+在 Linux 主机安装受支持的 npm 版 Pi 或 Codex。例如：
+
 ```bash
-anyswarm setup
+npm install --global @earendil-works/pi-coding-agent@1.3.0
+pi --version
+anyswarm setup --backend pi
 ```
 
-已有保存或显式连接时，setup 验证并复用该连接；否则在 `127.0.0.1:8080` 准备本地服务。本地 setup 拉取固定的 Server、Execd、Egress 1.2.1 镜像，准备兼容 Worker，并用受控模型响应完成 Service、模型、文件、导出与删除的有界自检。本地探测成功后会显示 `"ok": true` 和 `"infrastructure": "ready"`。
+支持 Pi 1.3.0、1.4.0 及 npm `@openai/codex` 0.172.0。用 `--backend codex` 选择 Codex，或加 `--backend-path /absolute/path/to/bin/pi` 指定某份 npm 安装。没有已保存选择且检测到两种安装时，可在终端选择。自动化中明确传 `--backend`。
 
-本地 setup 复用 Docker 缓存中兼容的内置 Worker。默认镜像缺失或不兼容时，按安装包自带配方构建。Worker 必须匹配 `anyswarm-core-v2` 和所选执行器版本。构建需要访问 Node 基础镜像、Debian 源与 npm。显式设置 `ANYSWARM_WORKER_IMAGE` 时，setup 会在本地缺失时拉取所指定的镜像，并校验兼容性。
+首次本地 setup 默认使用 `127.0.0.1:8080`，用选择的本机程序和实际 SDK 包构建 Worker，并拉取固定版本的 OpenSandbox 1.2.1 上游组件。自检经受控模型验证 Worker、Bridge、Gateway、文件、导出和 Sandbox 删除，之后保存托管连接。成功结果为 `"ok": true` 和 `"infrastructure": "ready"`。重复 setup 会恢复已经停止的托管服务并重新自检。测试时可用 `ANYSWARM_CONFIG_DIR=/path/to/private-directory` 和单独的空闲端口。
+
+AnySwarm Worker 在本机构建，内容匹配时复用已有镜像。构建的基础镜像、apt 和 npm 依赖仍可能需要联网。继续用 AnySwarm 环境变量或项目配置提供模型端点和凭据。setup 的受控模型自检与真实模型凭据验证是两件事。
 
 ### 连接已有 OpenSandbox
 
@@ -78,15 +88,15 @@ anyswarm setup --mode existing --endpoint https://sandbox.example.net \
 anyswarm doctor --smoke
 ```
 
-existing setup 验证鉴权，将 endpoint、密钥和回调地址保存在仅当前用户可读写的配置中。远端 Controller 需要 Node 与网络访问，服务管理员准备匹配的 Worker 镜像。`doctor` 只读检查配置与 Lifecycle；`doctor --smoke` 创建临时 Sandbox，验证控制端访问 Worker 和 Sandbox 回连 Runtime，最后确认导出与删除。已保存远端连接不可达时，会报告该连接的具体错误。
+existing setup 验证鉴权，将 endpoint、密钥和回调地址保存在仅当前用户可读写的配置中。远端 Controller 需要 Node 与网络访问，服务管理员准备匹配的 Worker 镜像。运行探测和项目之前，用 `ANYSWARM_WORKER_IMAGE` 指定该镜像。`doctor` 只读检查配置与 Lifecycle；`doctor --smoke` 创建临时 Sandbox，验证控制端访问 Worker 和 Sandbox 回连 Runtime，最后确认导出与删除。已保存远端连接不可达时，会报告该连接的具体错误。
 
-`connection.publicUrl` 是 Bridge 与模型请求共用的一个回调地址。反向代理应将此前缀转发至 Runtime 的 `bindHost` 与固定 `bindPort`。本地 setup 自动发现可达宿主地址与可用端口。详细说明与旧配置迁移见 [Sandbox](sandbox.md) 和 [宿主网关](gateway.md)。
+`connection.publicUrl` 是 Bridge 与模型请求共用的一个回调地址。反向代理应将此前缀转发至 Runtime 的 `bindHost` 与固定 `bindPort`。本地 setup 自动发现可达宿主地址与可用端口。详细说明见 [Sandbox](sandbox.md) 和 [宿主网关](gateway.md)。
 
 ### 诊断镜像可用性
 
 setup 显示正在准备的镜像及当前阶段的等待时间。显式 Worker 拉取失败时，若 Docker 提供对应原因，会区分镜像清单不存在、注册表拒绝访问和网络错误。修正镜像引用或注册表访问后重试。也可以通过 `docker save` 和 `docker load` 转移兼容镜像，再用 `ANYSWARM_WORKER_IMAGE` 指定。
 
-内置 Worker 构建失败时，修正构建依赖的访问后重试 `anyswarm setup --mode local`。setup 可在任意工作目录定位安装包内的 Dockerfile。
+本地构建失败时可根据报告定位阶段并修复对应依赖。setup 会报告 SDK 的版本与内容、所选执行器及其身份、Worker 镜像 ID 和构建或复用结果。
 
 ## 3. 检查 Sandbox 与文件读取
 

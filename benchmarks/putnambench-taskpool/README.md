@@ -33,8 +33,15 @@ Replace both placeholders before launch. The registered commit must resolve to t
 The operator supplies K3 credentials through `PI_KIMI_PROXY_BASE_URL` and `PI_KIMI_PROXY_API_KEY`. An equivalent local Pi catalog can supply the model configuration through `ANYSWARM_PI_MODELS_FILE`, which defaults to `~/.pi/agent/models.json`. The local sandbox settings use `ANYSWARM_SANDBOX_LIFECYCLE_URL`, `ANYSWARM_SANDBOX_ENDPOINT_HOST`, `ANYSWARM_SANDBOX_ADVERTISE_HOST` and the optional `ANYSWARM_SANDBOX_API_KEY`.
 
 ```sh
-docker build --label org.opencontainers.image.revision="$(git rev-parse HEAD)" \
-  -f deploy/worker/Dockerfile -t anyswarm-putnam-flat .
+npm ci
+npm run build
+receipt=$(mktemp)
+node dist/scripts/anyswarm.js setup --mode local --backend pi > "$receipt"
+base=$(node -e 'const fs=require("node:fs"); console.log(JSON.parse(fs.readFileSync(process.argv[1])).worker.reference)' "$receipt")
+rm "$receipt"
+printf 'FROM %s\n' "$base" | docker build -f - \
+  --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+  -t anyswarm-putnam-flat .
 docker image inspect anyswarm-putnam-flat --format '{{.Id}}'
 export ANYSWARM_EXPERIMENT_REGISTRY=/absolute/private/registry/INDEX.md
 node benchmarks/putnambench-taskpool/main.ts run trusted-checker-config.json /path/to/PutnamBench \

@@ -10,11 +10,11 @@ Each Agent runs inside an isolated **OpenSandbox** container with its own privat
 ## 1. Local setup
 
 ```bash
-anyswarm setup --mode local
+anyswarm setup --mode local --backend pi
 anyswarm doctor --smoke
 ```
 
-Setup prepares pinned OpenSandbox 1.2.1 components and a compatible Worker image, then saves the connection. It reuses compatible cached Workers, builds missing or incompatible defaults from the packaged Dockerfile, and pulls missing explicitly configured images. The Worker handshake is `anyswarm-core-v2`, so an older image receives a version mismatch error.
+Setup uses the selected host npm installation and the current SDK package to prepare a local Worker. It verifies its identity and the pinned OpenSandbox 1.2.1 services, then saves the managed connection after a real controlled smoke. The Worker handshake remains `anyswarm-core-v2`.
 
 ## 2. Connect to an existing service
 
@@ -28,7 +28,7 @@ anyswarm doctor --smoke
 
 Existing mode verifies your management API key and saves the connection in owner-only user config without launching a container. Running `anyswarm doctor --smoke` then creates and deletes a temporary sandbox to verify host-to-worker access, Runtime callbacks, file export, and cleanup.
 
-In remote mode, the OpenSandbox operator supplies the Worker image; your host machine running `anyswarm` only needs Node.js and network access. Protect credentials with TLS (HTTPS) or a trusted private network.
+In remote mode, the OpenSandbox operator supplies the Worker image, which you select with `ANYSWARM_WORKER_IMAGE`; your host machine running `anyswarm` only needs Node.js and network access. Protect credentials with TLS (HTTPS) or a trusted private network.
 
 ## 3. Configure `createSandbox()` in the SDK
 
@@ -73,9 +73,9 @@ Set `egressMode: 'dns+nft'` when your OpenSandbox deployment has administrator-c
 
 ## 5. Worker images and custom Providers
 
-- **`workerImageFor(executor)`** selects the slim single-executor Worker image.
-- **`DEFAULT_WORKER_IMAGE`** selects the combined Pi + Codex image.
-- Extend the official image and set `Profile.image` when a role needs extra toolchains (such as Lean 4 or custom compilers), keeping the SDK version, `anyswarm-core-v2` protocol, and executor version aligned.
+- **`workerImageFor(executor)`** selects a local Worker for that executor. An explicit version pins the expected version.
+- **`DEFAULT_WORKER_IMAGE`** uses the Runtime’s selected local executor.
+- Extend a prepared local Worker by using the reported `worker.reference` as the base image. Set `Profile.image` when a role needs extra toolchains (such as Lean 4 or custom compilers), keeping the SDK version, `anyswarm-core-v2` protocol, and executor version aligned.
 - To integrate another sandbox platform, pass `createSandbox({ provider, timeoutSeconds })` implementing the public `SandboxProvider` interface. Deployment recipes and pinned versions live in the [Deployment Guide](../../deploy/README.md).
 
 ## 6. Kubernetes deployment

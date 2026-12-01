@@ -92,7 +92,7 @@ Use a built checkout or `@luna-shi/anyswarm` installation with a compatible Pi W
 ```bash
 export ANYSWARM_SUBSTRATE_RUN=research-01
 # Optional: override the default Worker image (DEFAULT_WORKER_IMAGE)
-# export ANYSWARM_SUBSTRATE_IMAGE='ghcr.io/luna-shi/anyswarm-worker:0.4.0'
+# export ANYSWARM_SUBSTRATE_IMAGE='your-registry.example/compatible-worker:tag'
 export ANYSWARM_SUBSTRATE_MODEL_URL='https://your-model-endpoint/v1/responses'
 export ANYSWARM_SUBSTRATE_MODEL_TOKEN='your-bearer-token'
 

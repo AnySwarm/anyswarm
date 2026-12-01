@@ -9,7 +9,7 @@ To write an application with an installed SDK archive, follow [Build your first 
 
 AnySwarm ships its CLI and TypeScript SDK in one package and runs Agents inside [OpenSandbox](sandbox.md) containers. You can run OpenSandbox locally with Docker Engine or connect to an existing OpenSandbox service.
 
-This guide applies to v0.4.0. If you have v0.3.0 installed, [follow the upgrade steps](latest.md#migrate-from-v030) before installing AnySwarm. The [published v0.2.0 release](latest.md#install-v020) uses a different host setup and Worker protocol.
+This guide covers the managed installer and local Worker in the current implementation. For the published v0.4.0 package, use the [v0.4.0 Quickstart](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/en/quickstart.md).
 
 ## Prerequisites
 
@@ -41,33 +41,43 @@ If the Docker socket denies access, an administrator can run `sudo usermod -aG d
 curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
 ```
 
-This command installs the latest GitHub Release and reports the version, CLI path, package root, and archive source. Before the first AnySwarm release is published, use the source build below. Apply the printed PATH command if needed, then run `anyswarm --version`. For the pinned v0.4.0 download and checksum, see the [release guide](latest.md#install-or-upgrade).
+This command installs the latest GitHub Release and reports the version, CLI path, package root, and archive source. Apply the printed PATH command if needed, then run `anyswarm --version`. For the pinned v0.4.0 download and checksum, see the [release guide](latest.md#install-or-upgrade).
 
 ### Build and install from source (`main`)
 
-Run these commands from the repository root. `npm ci` installs dependencies, `npm pack` compiles and packages the tarball, and `npm install -g` installs the `anyswarm` binary into `$HOME/.local/bin`:
+Run these commands from the repository root. `npm ci` installs dependencies, `npm pack` compiles and packages the tarball, and the official installer stages the CLI under `$HOME/.local`:
 
 ```bash
 git clone https://github.com/AnySwarm/anyswarm.git && cd anyswarm
 npm ci --no-audit --no-fund
 pack_dir=$(mktemp -d)
 npm pack --pack-destination "$pack_dir"
-npm install -g --prefix "$HOME/.local" --ignore-scripts "$pack_dir"/*.tgz
+npm_config_prefix="$HOME/.local" sh website/public/install.sh --archive "$pack_dir"/*.tgz
 export PATH="$HOME/.local/bin:$PATH"
 anyswarm --version
 ```
 
 The candidate can share its package version with the release. Record the source commit and the tarball SHA-256 to identify it. Keep the candidate tarball if you want to install the same SDK in an [independent example project](../../examples/README.md).
 
+### Update a managed CLI
+
+`anyswarm update` resolves the latest stable release, checks its archive checksum and runs the staged CLI to verify its version before switching the active entry. A failed update leaves the prior CLI available. Global npm installs and releases that predate `update` can switch to managed installation with the official installer. See [upgrading from v0.4.0](latest.md#upgrade-from-v040-to-the-managed-installer) for the CLI and custom OpenSandbox endpoint steps. For other install scopes, the CLI reports the original package path and the applicable command. The command updates CLI software only. Projects keep their own SDK and lockfile, and setup or the consuming SDK prepares new execution materials as needed.
+
 ## 2. Prepare OpenSandbox and the Worker
 
+Choose a supported Linux npm installation of Pi or Codex. For example:
+
 ```bash
-anyswarm setup
+npm install --global @earendil-works/pi-coding-agent@1.3.0
+pi --version
+anyswarm setup --backend pi
 ```
 
-With a saved or configured endpoint, setup verifies and reuses that connection. Otherwise it prepares a local service on `127.0.0.1:8080`. Local setup pulls pinned Server, Execd and Egress 1.2.1 images, prepares a compatible Worker, and runs a bounded smoke check of Service calls, model traffic, files, export and deletion using a controlled model response. Wait for `"ok": true` and `"infrastructure": "ready"` for that local probe.
+Setup accepts Pi 1.3.0 or 1.4.0 and Codex 0.172.0 from the `@openai/codex` npm distribution. Use `--backend codex` to select Codex, or `--backend-path /absolute/path/to/bin/pi` to select a specific npm executable. Without a saved selection, an interactive terminal can choose between two detected installs. Use `--backend` for automation when both are installed.
 
-Local setup reuses a compatible built-in Worker from the local Docker cache. If the default image is missing or incompatible, setup builds it from the recipe inside the installed package. The Worker must support `anyswarm-core-v2` and the selected executor version. Builds require access to the Node base image, Debian repositories and npm. Setup pulls a missing image you explicitly select with `ANYSWARM_WORKER_IMAGE` and checks its compatibility.
+For a new local configuration, setup defaults to `127.0.0.1:8080`, builds a Worker from the selected installation and SDK package, and pulls the pinned upstream OpenSandbox 1.2.1 components. It saves the managed connection after a controlled smoke verifies Worker, Bridge, Gateway, files, export and deletion. Expect `"ok": true` and `"infrastructure": "ready"`. Repeating setup restores a stopped managed service and reruns the smoke. Test with `ANYSWARM_CONFIG_DIR=/path/to/private-directory` and a free loopback port if needed.
+
+Setup builds AnySwarm Workers locally. A matching Docker image is reused by content identity. Base image, apt and npm dependencies can require Internet access. Model routes and credentials still come from your explicit AnySwarm environment or project configuration. The controlled setup smoke does not verify those model credentials.
 
 ### Connect to an existing OpenSandbox
 
@@ -78,15 +88,15 @@ anyswarm setup --mode existing --endpoint https://sandbox.example.net \
 anyswarm doctor --smoke
 ```
 
-Existing setup verifies authentication and saves the endpoint, key and callback in owner-only user configuration. The remote Controller needs Node and network access. Its operator prepares a matching Worker image on the service. `doctor` performs a read-only configuration and Lifecycle check. `doctor --smoke` allocates a temporary Sandbox and verifies Controller-to-Worker and Sandbox-to-Runtime traffic before confirming export and deletion. An unavailable saved remote connection produces an error for that connection.
+Existing setup verifies authentication and saves the endpoint, key and callback in owner-only user configuration. The remote Controller needs Node and network access. Its operator prepares a matching Worker image on the service. Set `ANYSWARM_WORKER_IMAGE` to that image before the probe and your project run. `doctor` performs a read-only configuration and Lifecycle check. `doctor --smoke` allocates a temporary Sandbox and verifies Controller-to-Worker and Sandbox-to-Runtime traffic before confirming export and deletion. An unavailable saved remote connection produces an error for that connection.
 
-`connection.publicUrl` is one callback address for Bridge and model requests. A reverse proxy should forward that path prefix to the Runtime's `bindHost` and fixed `bindPort`. Local setup discovers its reachable host and available port. Details and legacy configuration migration are in [Sandboxes](sandbox.md) and [Host Gateway](gateway.md).
+`connection.publicUrl` is one callback address for Bridge and model requests. A reverse proxy should forward that path prefix to the Runtime's `bindHost` and fixed `bindPort`. Local setup discovers its reachable host and available port. See [Sandboxes](sandbox.md) and [Host Gateway](gateway.md).
 
 ### Diagnose image availability
 
 Setup prints the image it is preparing and reports elapsed time while a phase is running. For an explicit Worker image, it distinguishes a missing manifest, denied registry access and network errors when Docker identifies those causes. Correct the image reference or registry access and rerun setup. You can also transfer a compatible image with `docker save` and `docker load`, then set `ANYSWARM_WORKER_IMAGE` to its local reference.
 
-For built-in Workers, rerun `anyswarm setup --mode local` after fixing access to build dependencies. Setup locates the packaged Dockerfile from any working directory.
+For a local Worker, read the reported build phase and retry after fixing its prerequisite. Setup reports the SDK version and content, the selected executable and its identity, the Worker image ID, and whether it built or reused the image.
 
 ## 3. Run a Sandbox and file-reading check
 

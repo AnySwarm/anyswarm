@@ -26,6 +26,7 @@ export interface Profile {
 export interface CreateRuntimeOptions {
   sandbox: Sandbox;
   executor?: ExecutorSelection;
+  localWorker?: { backendPath?: string; onProgress?: (message: string) => void };
   filePolicy?: FilePolicy;
   models: Readonly<Record<string, ModelConfig>>;
   connection?: RuntimeConnectionOptions;

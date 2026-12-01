@@ -9,9 +9,12 @@ test('OpenSandbox image carries the direct Pi model catalog', async () => {
   const dockerfile = await readFile(new URL('../deploy/worker/Dockerfile', import.meta.url), 'utf8');
   assert.match(dockerfile, /COPY --chown=0:0 deploy\/worker\/pi-models\.json \/opt\/anyswarm\/pi-agent\/models\.json/);
   assert.match(dockerfile, /PI_CODING_AGENT_DIR=/);
+  assert.match(dockerfile, /sha256sum --quiet --check SHA256SUMS/);
+  assert.match(dockerfile, /COPY --from=local-executor/);
+  assert.doesNotMatch(dockerfile, /npm install[^\n]*(@earendil-works|@openai)/);
   assert.match(dockerfile, /chmod 0555 \/opt\/anyswarm\/dist\/scripts\/swarm\.js/);
   assert.match(dockerfile, /mkdir -p \/workspace/);
-  assert.match(dockerfile, /COPY --from=typescript-build --chown=0:0 \/build\/dist\/src \/opt\/anyswarm\/dist\/src/);
+  assert.match(dockerfile, /COPY --chown=0:0 dist\/src \/opt\/anyswarm\/dist\/src/);
   assert.match(dockerfile, /chmod 0755 \/opt\/anyswarm\s/);
   assert.match(dockerfile, /chmod -R u=rwX,go=rX \/opt\/anyswarm\/dist\s/);
 });
