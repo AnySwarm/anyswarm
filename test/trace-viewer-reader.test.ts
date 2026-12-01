@@ -1162,6 +1162,12 @@ test("handoff file evidence follows actual archived bytes without changing histo
   const current = await reader.summary(id);
   assert.equal(current.relations[0].fileEvidence[0].status, "verified");
   await assert.rejects(reader.file(id, path, { identity: link.identity }), /version changed/i);
+
+  await writeFile(manifestPath, JSON.stringify({ files: [] }));
+  const { relation: unlisted } = await reader.detail(id, current.relations[0].id);
+  assert.equal(unlisted.fileEvidence[0].status, "record-mismatch");
+  assert.deepEqual(unlisted.files, []);
+  await assert.rejects(reader.file(id, path), { status: 403 });
 });
 
 test('shared record identity rejects a replaced same-path record after a fresh reader', async t => {

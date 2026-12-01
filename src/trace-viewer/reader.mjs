@@ -15,9 +15,12 @@ function configurationSummary(records = []) {
   let ready = records.findIndex(record => record.type === "session-configuration" && record.status === "observed");
   if (ready < 0) ready = records.findIndex(record => record.type === "session-configuration");
   const startup = new Set([prompt, ready].filter(index => index >= 0));
-  const recent = new Set(records.map((_, index) => index).filter(index => !startup.has(index)).slice(-100));
-  return records.flatMap((record, index) => startup.has(index)
-    ? [{ ...record, startupEvidence: true }] : recent.has(index) ? [record] : []);
+  const recent = [];
+  for (let index = records.length - 1; index >= 0 && recent.length < 100; index--) {
+    if (!startup.has(index)) recent.push(index);
+  }
+  return [...startup, ...recent].sort((left, right) => left - right)
+    .map(index => startup.has(index) ? { ...records[index], startupEvidence: true } : records[index]);
 }
 
 function localWorkerSummary(worker) {
@@ -1103,6 +1106,9 @@ class RunIndex {
         if (!agent.profile) agent.profile = "peer";
       }
     }
+    for (const [path, file] of this.files) {
+      if (file.kind === "artifact" || file.kind === "session") this.files.delete(path);
+    }
     for (const agent of this.agents.values()) {
       for (const kind of ["session", "artifacts"]) {
         const manifestPath = `${agent.id}/${kind}/manifest.json`;
@@ -1153,6 +1159,9 @@ class RunIndex {
       if (file.kind !== "artifact") continue;
       try { const handle = await safeOpen(this.path, file.path); await handle.close(); file.availability = "available"; }
       catch (error) { if (missing(error)) file.availability = "missing"; else if (error.status) file.availability = "unavailable"; else throw error; }
+    }
+    for (const path of this.fileVersionChecks.keys()) {
+      if (!this.files.has(path)) this.fileVersionChecks.delete(path);
     }
     await this.explicitRelations();
   }
