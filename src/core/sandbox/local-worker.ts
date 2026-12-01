@@ -1,12 +1,13 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { PACKAGE_VERSION, WORKER_PROTOCOL } from '../worker-image.js';
 import { fileProtocol } from '../files/core-file-seed.js';
+import type { ExecutorKind } from '../backend-config.js';
 import { snapshotLocalExecutor, executorFailure, type LocalExecutorSelection } from './local-executor.js';
 
 const execute = promisify(execFile);
@@ -22,7 +23,7 @@ export type LocalWorker = {
   reference: string;
   id: string;
   protocol: string;
-  executor: string;
+  executor: ExecutorKind;
   version: string;
   executorEntry: string;
   executorDigest: string;
@@ -34,6 +35,17 @@ export type LocalWorker = {
 
 export function workerFailure(message: string) {
   return Object.assign(new Error(message), { code: 'LOCAL_WORKER_UNAVAILABLE' });
+}
+
+export async function localDockerSocket(signal?: AbortSignal) {
+  const { stdout } = await execute('docker', ['context', 'inspect'], { signal, timeout: 10_000 });
+  const [context] = JSON.parse(stdout);
+  const configured = context?.Endpoints?.docker?.Host;
+  const endpoint = process.env.DOCKER_CONTEXT ? configured : process.env.DOCKER_HOST ?? configured;
+  if (typeof endpoint !== 'string' || !endpoint.startsWith('unix://')) {
+    throw workerFailure('Local Worker preparation needs a same-host Unix Docker socket. Select a local Docker context or an explicit Worker image.');
+  }
+  return realpath(endpoint.slice(7));
 }
 
 async function stageSdk(context: string, signal: AbortSignal) {
@@ -78,10 +90,19 @@ export async function prepareLocalWorker(selection: LocalExecutorSelection,
     signal?: AbortSignal; build?: boolean; requiredVersion?: string; progress?: (message: string) => void;
   } = {}): Promise<LocalWorker> {
   if (process.platform !== 'linux') throw workerFailure('Local Worker preparation requires Linux and a same-host Docker engine.');
+  await localDockerSocket(signal).catch(error => {
+    signal.throwIfAborted();
+    if (error.code === 'LOCAL_WORKER_UNAVAILABLE') throw error;
+    throw workerFailure('Could not resolve the same-host Docker socket. Check Docker context and permissions.');
+  });
   const context = await mkdtemp(join(tmpdir(), 'anyswarm-worker-'));
   try {
     progress?.(`Checking the selected ${selection.kind} installation at ${selection.entry}`);
-    const executor = await snapshotLocalExecutor(selection, join(context, 'executor'), signal);
+    const executor = await snapshotLocalExecutor(selection, join(context, 'executor'), signal).catch(error => {
+      signal.throwIfAborted();
+      if (error.code !== 'LOCAL_EXECUTOR_UNAVAILABLE') throw error;
+      throw executorFailure(`SDK ${PACKAGE_VERSION}: ${error.message}`);
+    });
     if (requiredVersion !== undefined && requiredVersion !== executor.version) {
       throw executorFailure(`This Runtime requests ${executor.kind} ${requiredVersion}, but the selected executable at ${executor.entry} is ${executor.version}.`);
     }

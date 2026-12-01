@@ -6,6 +6,7 @@ import type {
   CreateRuntimeOptions, RecoverRuntimeOptions, ErrorInfo, InputReceipt, InterruptReceipt, PendingCleanup, Profile, Runtime,
   RuntimeEvent, SendOptions, StopReceipt,
 } from './types.js';
+import { readFileSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -24,6 +25,7 @@ import { createRedactor, createRunRecords, runtimeConfiguration } from './run-re
 import { createRuntimeManagement } from './runtime-management.js';
 import { claimOpenSandboxBackend, openOpenSandboxBackend } from './sandbox/opensandbox-backend.js';
 import { isOfficialWorkerImage, localWorkerSelector } from './worker-image.js';
+import { selectExecutorDriver } from './sandbox/executor-driver.js';
 import { findExecutorEntry, executorFailure } from './sandbox/local-executor.js';
 import { prepareLocalWorker, workerFailure, type LocalWorker } from './sandbox/local-worker.js';
 import { loopbackLifecycle, resolveSandboxConnectionWithSources } from './sandbox/sandbox-connection.js';
@@ -178,14 +180,18 @@ export async function recoverRuntime(options: RecoverRuntimeOptions): Promise<Ru
   });
 }
 
-async function resolveRuntimeWorker(
+function planRuntimeWorker(
   options: CreateRuntimeOptions,
   config: ReturnType<typeof claimOpenSandboxBackend>,
+  profiles: ReadonlyMap<string, Profile>,
   recoveryDirectory?: string,
-): Promise<LocalWorker | undefined> {
+) {
   if (config.provider) return;
-  const selectors = Object.values(options.profiles ?? {}).flatMap(profile => {
-    const selector = profile && localWorkerSelector(profile.image);
+  const selectors = [...profiles.values()].flatMap(({ image }) => {
+    if (isOfficialWorkerImage(image)) {
+      throw workerFailure('Official AnySwarm Worker images are no longer fetched. Use workerImageFor() or select an explicit prepared image.');
+    }
+    const selector = localWorkerSelector(image);
     return selector ? [selector] : [];
   });
   if (selectors.length === 0) return;
@@ -194,13 +200,14 @@ async function resolveRuntimeWorker(
     throw workerFailure('A locally built Worker requires same-host OpenSandbox. Configure an explicit Worker image for a different deployment.');
   }
   if (recoveryDirectory) {
-    const path = join(recoveryDirectory, 'local-worker.json');
-    const worker = await readFile(path, 'utf8').then(data => JSON.parse(data) as LocalWorker).catch(() => undefined);
+    let worker: LocalWorker;
+    try { worker = JSON.parse(readFileSync(join(recoveryDirectory, 'local-worker.json'), 'utf8')); }
+    catch { throw workerFailure('Recovery requires the original local Worker receipt in the Run directory.'); }
     if (!worker || !/^sha256:[a-f0-9]{64}$/.test(worker.id) ||
-        !['pi', 'codex'].includes(worker.executor) || typeof worker.version !== 'string') {
+        (worker.executor !== 'pi' && worker.executor !== 'codex') || typeof worker.version !== 'string') {
       throw workerFailure('Recovery requires the original local Worker receipt in the Run directory.');
     }
-    return worker;
+    return { kind: worker.executor, prepare: async () => worker };
   }
   const { localExecutor } = resolveSandboxConnectionWithSources({ lifecycleBaseUrl: endpoint });
   const kind = options.executor ? config.driver.kind : selectors.find(selector => selector.kind)?.kind ?? localExecutor?.kind ?? config.driver.kind;
@@ -208,18 +215,18 @@ async function resolveRuntimeWorker(
   if (selectors.some(selector => selector.kind && selector.kind !== kind)) {
     throw executorFailure('One Runtime uses one executor. Its local Worker selectors must match the configured backend.');
   }
-  const entry = options.localWorker?.backendPath
-    ? resolve(options.localWorker.backendPath)
-    : localExecutor?.kind === kind ? localExecutor.entry : await findExecutorEntry(kind);
-  if (!entry) throw executorFailure(`No local ${kind} executable was found. Install it with npm and run the CLI from this SDK package with setup --backend ${kind}.`);
-  const worker = await prepareLocalWorker({ kind, entry }, {
-    progress: options.localWorker?.onProgress,
-    requiredVersion: typeof options.executor === 'object' ? config.driver.version : selectors.find(selector => selector.version)?.version,
-  });
-  if (selectors.some(selector => selector.version && selector.version !== worker.version)) {
-    throw executorFailure('All local Worker selectors must match the selected installation version.');
-  }
-  return worker;
+  const configuredEntry = options.localWorker?.backendPath
+    ? resolve(options.localWorker.backendPath) : localExecutor?.kind === kind ? localExecutor.entry : undefined;
+  const requiredVersions = new Set(selectors.flatMap(selector => selector.version ? [selector.version] : []));
+  if (typeof options.executor === 'object') requiredVersions.add(config.driver.version);
+  if (requiredVersions.size > 1) throw executorFailure('All local Worker selectors must match the selected installation version.');
+  const [requiredVersion] = requiredVersions;
+  const progress = options.localWorker?.onProgress;
+  return { kind: kind as LocalWorker["executor"], prepare: async () => {
+    const entry = configuredEntry ?? await findExecutorEntry(kind);
+    if (!entry) throw executorFailure(`No local ${kind} executable was found. Install it with npm and run the CLI from this SDK package with setup --backend ${kind}.`);
+    return prepareLocalWorker({ kind, entry }, { progress, requiredVersion });
+  } };
 }
 
 function freezeProfileWorker(profile: Profile, config: ReturnType<typeof claimOpenSandboxBackend>, worker?: LocalWorker): Profile {
@@ -262,16 +269,15 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     if (options.agentAccessPolicy !== undefined && typeof options.agentAccessPolicy !== 'function') {
       throw new TypeError('agentAccessPolicy must be a synchronous function');
     }
+    options = { ...options,
+      ...(options.persistence ? { persistence: { ...options.persistence } } : {}),
+      ...(options.hooks?.beforeCompact ? { hooks: { ...options.hooks, beforeCompact: { ...options.hooks.beforeCompact } } } : {}),
+    };
     config = claimOpenSandboxBackend(options.sandbox, options);
-    localWorker = await resolveRuntimeWorker(options, config, recovery?.directory);
-    if (localWorker) config = claimOpenSandboxBackend(options.sandbox, {
-      ...options, executor: { kind: localWorker.executor as 'pi' | 'codex', version: localWorker.version },
-    });
     if (options.hooks !== undefined && (!options.hooks || Object.keys(options.hooks).some(key => key !== 'beforeCompact'))) throw new TypeError('Unsupported Runtime hook');
     if (options.hooks?.beforeCompact) {
       const hook = options.hooks.beforeCompact;
       if (typeof hook.handler !== 'function' || !Number.isSafeInteger(hook.timeoutMs ?? 10000) || (hook.timeoutMs ?? 10000) < 1 || (hook.timeoutMs ?? 10000) > 60000) throw new TypeError('beforeCompact needs a handler and timeoutMs between 1 and 60000');
-      if (!config.driver.capabilities.session?.beforeCompact) throw new TypeError('Executor does not support beforeCompact');
     }
     redactor.add([config.sandbox.apiKey, config.sandbox.execdToken,
       ...Object.values(config.models).flatMap((model) => Object.values(model.upstream.headers))]);
@@ -281,11 +287,22 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
       spawn: (input, caller) => spawn(input, caller), get, send, stop,
       accessPolicy: options.agentAccessPolicy, getAccess: id => management.access.get(id),
       mutateAccess: (kind, input, caller) => management.mutateAccess(kind, input, caller) }));
-    profiles = snapshotProfiles(Object.fromEntries(Object.entries(options.profiles ?? {})
-      .map(([id, profile]) => [id, freezeProfileWorker(profile, config, localWorker)])), config.models, registrations);
+    profiles = snapshotProfiles(options.profiles ?? {}, config.models, registrations);
+    const plan = planRuntimeWorker(options, config, profiles, recovery?.directory);
+    if (plan && plan.kind !== config.driver.kind) {
+      config = claimOpenSandboxBackend(options.sandbox, { ...options, executor: plan.kind });
+    }
+    if (options.hooks?.beforeCompact && !config.driver.capabilities.session?.beforeCompact) {
+      throw new TypeError('Executor does not support beforeCompact');
+    }
     for (const profile of profiles.values()) validateProfileExecution(profile);
     outputDir = recovery?.directory ?? join(resolve(options.outputDir), runtimeId);
     limits = operationLimits(options.operationLimits);
+    if (plan) {
+      localWorker = await plan.prepare();
+      config = Object.freeze({ ...config, driver: selectExecutorDriver({ kind: localWorker.executor, version: localWorker.version }) });
+      for (const [id, profile] of profiles) profiles.set(id, freezeProfileWorker(profile, config, localWorker));
+    }
     if (options.persistence) {
       const { deploymentId, contract, retainForMs: duration = 900_000 } = options.persistence;
       if (!validId(deploymentId) || !validId(contract) || !Number.isSafeInteger(duration) || duration < 300_000 || duration > 3_600_000 ||

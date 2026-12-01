@@ -7,6 +7,12 @@ order: 16
 
 本页同步记录 **AnySwarm**（`@luna-shi/anyswarm`）的历次重要变更，与仓库根目录的 [`CHANGELOG.md`](../../CHANGELOG.md) 保持一致。如需快速了解当前源码的新特性，请查看 [版本与主线更新](latest.md)。
 
+## 尚未发布
+
+- 新增 `anyswarm update`，更新官方安装或可确认来源的全局 npm CLI。项目继续独立选择 SDK 依赖。
+- Linux setup 和 SDK 使用选中的本机 Pi 或 Codex 构建 Worker。重复 setup 会复用或恢复自己管理的 OpenSandbox。
+- 移除 `anyswarm init`。裸命令显示帮助。两份作者教程共用 SDK 回合 helper。
+
 ## v0.4.0
 
 - 项目更名为 AnySwarm，并切换 SDK 包名、宿主 CLI 和 Worker 标识。见[迁移说明](latest.md#从-v030-迁移)。

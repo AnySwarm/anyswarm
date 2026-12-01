@@ -61,7 +61,7 @@ anyswarm --version
 
 ### 更新托管 CLI
 
-`anyswarm update` 定位最新稳定发行版，校验发行包并运行待切换的 CLI 核对版本，再切换实际入口。失败时原 CLI 仍可用。如果旧版本还没有 `update`，先运行一次官方安装器。CLI 更新与执行环境准备独立，项目保留自身的 SDK 版本和锁文件。需要新 Worker 时由 setup 或实际运行的 SDK 准备。
+`anyswarm update` 定位最新稳定发行版，校验发行包并运行待切换的 CLI 核对版本，再切换实际入口。失败时原 CLI 仍可用。如果旧版本还没有 `update`，先运行一次官方安装器。CLI 更新与执行环境准备独立，项目保留自身的 SDK 版本和锁文件。需要新 Worker 时由 setup 或实际运行的 SDK 准备。CLI 也可以更新可确认来源的全局 npm 安装。其他安装范围会显示实际路径和适用的更新命令。
 
 ## 2. 准备 OpenSandbox 与 Worker
 

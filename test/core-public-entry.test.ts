@@ -160,3 +160,37 @@ test('the public executor factories reject unverified versions and select matchi
   assert.equal(core.workerImageFor('codex'), 'anyswarm-worker-local:codex');
   assert.throws(() => core.createPiExecutor({ version: '10.0.0' }), { code: 'INVALID_CONTRACT' });
 });
+
+test('a local Worker rejects a remote Docker context before copying executor files', async t => {
+  const { chmod, mkdtemp, rm, writeFile } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-remote-docker-'));
+  const path = process.env.PATH;
+  const context = process.env.DOCKER_CONTEXT;
+  const host = process.env.DOCKER_HOST;
+  t.after(async () => {
+    if (path === undefined) delete process.env.PATH; else process.env.PATH = path;
+    if (context === undefined) delete process.env.DOCKER_CONTEXT; else process.env.DOCKER_CONTEXT = context;
+    if (host === undefined) delete process.env.DOCKER_HOST; else process.env.DOCKER_HOST = host;
+    await rm(directory, { recursive: true, force: true });
+  });
+  const docker = join(directory, 'docker');
+  await writeFile(docker, `#!/bin/sh
+[ "$1" = context ] || exit 1
+printf '[{"Endpoints":{"docker":{"Host":"tcp://docker.example.test:2376"}}}]'
+`);
+  await chmod(docker, 0o700);
+  process.env.PATH = directory + ':' + path;
+  process.env.DOCKER_CONTEXT = 'test';
+  delete process.env.DOCKER_HOST;
+  await assert.rejects(core.createRuntime({
+    sandbox: core.createSandbox({ lifecycleBaseUrl: 'http://127.0.0.1:1/v1' }),
+    executor: 'pi',
+    localWorker: { backendPath: join(directory, 'missing-pi') },
+    models: { default: { provider: 'openai', model: 'gpt-5-mini',
+      upstream: { url: 'http://127.0.0.1:1/v1/responses', headers: {} } } },
+    profiles: { test: { image: core.DEFAULT_WORKER_IMAGE, model: 'default', writable: false, services: {} } },
+    services: new core.ServiceRegistry(), maxAgents: 1, outputDir: directory,
+  }), { code: 'LOCAL_WORKER_UNAVAILABLE', message: /same-host Unix Docker socket/ });
+});

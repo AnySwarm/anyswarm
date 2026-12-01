@@ -61,7 +61,7 @@ The candidate can share its package version with the release. Record the source 
 
 ### Update a managed CLI
 
-`anyswarm update` resolves the latest stable release, checks its archive checksum and runs the staged CLI to verify its version before switching the active entry. A failed update leaves the prior CLI available. Use the official installer once if your release predates `update`. The command updates CLI software only. Projects keep their own SDK and lockfile, and setup or the consuming SDK prepares new execution materials as needed.
+`anyswarm update` resolves the latest stable release, checks its archive checksum and runs the staged CLI to verify its version before switching the active entry. A failed update leaves the prior CLI available. The CLI can also update a verified global npm installation in its existing prefix. For other install scopes it reports the original package path and the applicable command. Use the official installer once if your release predates `update`. The command updates CLI software only. Projects keep their own SDK and lockfile, and setup or the consuming SDK prepares new execution materials as needed.
 
 ## 2. Prepare OpenSandbox and the Worker
 

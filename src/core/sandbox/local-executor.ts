@@ -80,6 +80,11 @@ async function locatePackage(selection: LocalExecutorSelection, signal: AbortSig
   }
 }
 
+export async function checkLocalExecutor(selection: LocalExecutorSelection, signal: AbortSignal) {
+  const { version } = await locatePackage(selection, signal);
+  return version;
+}
+
 const dependencyName = /^(?:@[a-z0-9._-]+\/)?[a-z0-9][a-z0-9._-]*$/i;
 
 async function resolveDependency(directory: string, moduleRoot: string, name: string) {

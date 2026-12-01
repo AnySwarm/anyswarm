@@ -7,7 +7,7 @@ export const setupUsage = [
 ].join('\n');
 const updateUsage = [
   'Usage: anyswarm update [--archive <package.tgz> --sha256 <digest>]',
-  'Update the current official installation to the latest stable release. Project SDK and Worker preparation are independent.',
+  'Update this CLI to the latest stable release in its verified installation scope. Project SDK and Worker preparation are independent.',
 ].join('\n');
 const recoverUsage = 'Usage: anyswarm recover --run-dir <directory> --config <module>';
 export const doctorUsage = 'Usage: anyswarm doctor [--config <module>] [--smoke]';

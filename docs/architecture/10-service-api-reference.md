@@ -40,7 +40,7 @@ This section is generated from executable exports and checked against the source
 | [test-support/taskpool-legacy/services-bridge.ts](../../test-support/taskpool-legacy/services-bridge.ts) | `7bb38b8ef1d8930a89accbf2cdd72695c4c27f5754ab3b85ee43d3f44ada5ebd` |
 | [examples/services/mathlib-search/service.json](../../examples/services/mathlib-search/service.json) | `caecf2c6344e0f2777b7135a3c6a7fccb3f93d618d11430480b800551038bfae` |
 | [src/errors.ts](../../src/errors.ts) | `c2b15623faa55162f9e0474b9810d1c5f1eea6255520cd423b0dad155511dc65` |
-| [src/core/index.ts](../../src/core/index.ts) | `fda1b99e13ed8d07734d3341ce9eabe7fa01f85a7adc6ff1d50d005c9903d358` |
+| [src/core/index.ts](../../src/core/index.ts) | `619d8d8fc8de171886fb4a3ddb16c773e0bca54b48213fa100ef6fe6a3c76a2c` |
 | [src/core/types.ts](../../src/core/types.ts) | `c96368f6914c4776ba5b6c619ba0d5869d2277ade5da8e691fe4b5bceb57ed75` |
 | [src/core/services.ts](../../src/core/services.ts) | `e500ab6a13a880e71e93d315b757b5235f0c958e40d9fa72ad63fea5e1cca29f` |
 | [src/core/service-types.ts](../../src/core/service-types.ts) | `e602451c72d58182266255ac9b0e856541f23b7221a931b7beaaffe486909e37` |

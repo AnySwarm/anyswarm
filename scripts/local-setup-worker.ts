@@ -18,7 +18,7 @@ type Image = {
   RepoDigests?: string[];
   Config?: { Labels?: Record<string, string>; Env?: string[] };
 };
-export type WorkerImage = Partial<Omit<LocalWorker, 'source'>> & { reference: string; id: string; digests: string[]; protocol: string; executor: string; version: string };
+export type WorkerImage = Partial<Omit<LocalWorker, 'source' | 'executor'>> & { reference: string; id: string; digests: string[]; protocol: string; executor: string; version: string };
 type WorkerInspection = { checks: DiagnosticCheck[]; image?: WorkerImage; state: 'unavailable' | 'missing' | 'inspected' };
 const remedy = 'Run anyswarm setup to prepare the selected Worker, or set ANYSWARM_WORKER_IMAGE to a compatible image.';
 

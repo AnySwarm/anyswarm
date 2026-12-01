@@ -12,7 +12,7 @@ import { prepareWorkerImage } from './local-setup-worker.js';
 import { selectExecutorDriver } from '../src/core/sandbox/executor-driver.js';
 import { workerImageFor } from '../src/core/worker-image.js';
 import type { ExecutorSelection } from '../src/core/executor-adapter.js';
-import { findExecutorEntry, type LocalExecutorSelection } from '../src/core/sandbox/local-executor.js';
+import { checkLocalExecutor, findExecutorEntry, type LocalExecutorSelection } from '../src/core/sandbox/local-executor.js';
 import { resolveFilePolicy, type ResolvedFilePolicy } from '../src/core/file-policy.js';
 import { claimOpenSandboxBackend, createSandbox } from '../src/core/sandbox/opensandbox-backend.js';
 import { snapshotModel } from '../src/core/model/model-access.js';
@@ -131,9 +131,18 @@ async function chooseBackend(
   if (command.command !== 'setup' || !stdin.isTTY || !stderr.isTTY) return;
   const input = createInterface({ input: stdin, output: stderr });
   try {
-    const choices = installed.map(({ kind, entry }) => `${kind} (${entry})`).join(', ');
-    const answer = (await input.question(`Select a local backend [${choices}] (pi): `, { signal })).trim() || 'pi';
-    return installed.find(candidate => candidate.kind === answer);
+    const probes = await Promise.allSettled(installed.map(candidate => checkLocalExecutor(candidate, signal)));
+    signal.throwIfAborted();
+    const choices = installed.filter(({ kind, entry }, index) => {
+      const probe = probes[index]!;
+      stderr.write(probe.status === 'fulfilled'
+        ? `${kind} ${probe.value} (${entry}) is compatible.\n`
+        : `${probe.reason instanceof Error ? probe.reason.message : `Could not verify ${kind} at ${entry}.`}\n`);
+      return probe.status === 'fulfilled';
+    });
+    if (choices.length <= 1) return choices[0];
+    const answer = (await input.question(`Select a local backend [${choices.map(({ kind }) => kind).join(', ')}] (pi): `, { signal })).trim() || 'pi';
+    return choices.find(candidate => candidate.kind === answer);
   } finally {
     input.close();
   }
@@ -244,7 +253,21 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
       executor = localExecutor.kind;
       driver = selectExecutorDriver(executor);
     }
-    report.model = config ? modelState(config, driver.kind) : { configuration: 'missing', verification: 'not-verified' };
+    if (!config && process.env.ANYSWARM_MODEL_URL) {
+      const route = {
+        provider: process.env.ANYSWARM_MODEL_PROVIDER ?? 'openai',
+        model: process.env.ANYSWARM_MODEL_ID ?? '', protocol: process.env.ANYSWARM_MODEL_PROTOCOL,
+        upstream: { url: process.env.ANYSWARM_MODEL_URL, headers: {} },
+      };
+      try {
+        snapshotModel(route as Parameters<typeof snapshotModel>[0], driver.kind);
+        report.model = { configuration: 'complete', verification: 'not-verified' };
+      } catch {
+        report.model = { configuration: 'invalid', verification: 'not-verified' };
+      }
+    } else {
+      report.model = config ? modelState(config, driver.kind) : { configuration: 'missing', verification: 'not-verified' };
+    }
     if (report.model?.configuration === 'invalid') checks.push({
       id: 'config.models', ok: false, detail: 'An active model alias, capability declaration or protocol endpoint is invalid for the selected executor.',
       remedy: 'Use a supported executor and protocol combination, and configure an HTTP(S) endpoint without embedded credentials for each active model alias.',

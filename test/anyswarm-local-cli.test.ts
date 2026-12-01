@@ -101,10 +101,11 @@ test('the installed CLI updates in place and preserves the entry after failed ve
   await tryUpdate(archive, '0'.repeat(64), /SHA-256/);
 
   const next = join(directory, 'next');
-  await mkdir(join(next, 'bin'), { recursive: true });
+  await mkdir(join(next, 'dist/scripts'), { recursive: true });
   await writeFile(join(next, 'package.json'), JSON.stringify({ name: '@luna-shi/anyswarm', version: '98.0.1',
-    bin: { anyswarm: 'bin/anyswarm.js', swarm: 'bin/anyswarm.js' } }));
-  const script = join(next, 'bin/anyswarm.js');
+    bin: { anyswarm: 'dist/scripts/anyswarm.js', swarm: 'dist/scripts/swarm.js' } }));
+  const script = join(next, 'dist/scripts/anyswarm.js');
+  await writeFile(join(next, 'dist/scripts/swarm.js'), '#!/usr/bin/env node\n');
   await writeFile(script, '#!/usr/bin/env node\nconsole.log("98.0.0");\n');
   const pack = async () => {
     const { stdout } = await run('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', directory], { cwd: next });
@@ -129,6 +130,15 @@ test('the installed CLI updates in place and preserves the entry after failed ve
   assert.notEqual(await realpath(entry), prior);
   assert.equal((await run(entry, ['--version'])).stdout.trim(), '98.0.1');
   assert.equal((await run(join(elsewhere, 'anyswarm'), ['--version'])).stdout.trim(), 'other-installation');
+  assert.equal((await run(prior, ['--version'])).stdout.trim(), priorVersion);
+
+  const npmPrefix = join(directory, 'npm-global');
+  await run('npm', ['install', '--global', '--prefix', npmPrefix, '--ignore-scripts', '--no-audit', '--no-fund', archive], { env: environment });
+  const npmEntry = join(npmPrefix, 'bin', 'anyswarm');
+  const updated = await run(npmEntry, ['update', '--archive', candidate.path, '--sha256', candidate.digest], { env: environment });
+  assert.equal(JSON.parse(updated.stdout).source, 'npm global');
+  assert.equal(JSON.parse(updated.stdout).path, npmEntry);
+  assert.equal((await run(npmEntry, ['--version'])).stdout.trim(), '98.0.1');
   assert.equal((await run(prior, ['--version'])).stdout.trim(), priorVersion);
 });
 
@@ -338,6 +348,7 @@ case "$1" in
   context) printf '[{"Endpoints":{"docker":{"Host":"unix:///dev/null"}}}]';;
   info) printf '{"OSType":"linux","SecurityOptions":[]}';;
   network) printf '[]';;
+  container) echo 'No such container' >&2; exit 1;;
   image)
     if [ "$3" = -- ]; then
       printf '[{"Id":"sha256:1111111111111111111111111111111111111111111111111111111111111111","Config":{"Labels":{"org.anyswarm.opensandbox.worker-protocol":"anyswarm-core-v2","org.anyswarm.opensandbox.file-protocol":"file-tree-v1","org.anyswarm.opensandbox.pi-version":"1.3.0"}}}]'
@@ -378,6 +389,7 @@ case "$1" in
   context) printf '[{"Endpoints":{"docker":{"Host":"unix:///dev/null"}}}]';;
   info) printf '{"OSType":"linux","SecurityOptions":[]}';;
   network) printf '[]';;
+  container) echo 'No such container' >&2; exit 1;;
   image)
     if [ "$3" = -- ]; then
       printf '[{"Id":"sha256:1111111111111111111111111111111111111111111111111111111111111111","Config":{"Labels":{"org.anyswarm.opensandbox.worker-protocol":"anyswarm-core-v2","org.anyswarm.opensandbox.file-protocol":"file-tree-v1","org.anyswarm.opensandbox.pi-version":"1.3.0"}}}]'
@@ -420,7 +432,7 @@ case "$1" in
   context) printf '[{"Endpoints":{"docker":{"Host":"unix:///dev/null"}}}]';;
   info) printf '{"OSType":"linux","SecurityOptions":[]}';;
   network) printf '[]';;
-  inspect) printf '[{"Id":"provider","Image":"server","State":{"Running":true},"Config":{"Labels":{"org.anyswarm.setup.profile":"anyswarm-local-linux-sdk-v3"}}}]';;
+  container) printf '[{"Id":"provider","Image":"server","State":{"Running":true},"Config":{"Labels":{"org.anyswarm.setup.profile":"anyswarm-local-linux-sdk-v3"}}}]';;
   image)
     if [ "$3" != -- ]; then printf 'execd'; exit 0; fi
     if [ "$TEST_STALE_WORKER" = 1 ]; then

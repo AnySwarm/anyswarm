@@ -1,15 +1,15 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { constants, createReadStream } from 'node:fs';
 import { access, mkdir, mkdtemp, readFile, readlink, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const execute = promisify(execFile);
 const packageName = '@luna-shi/anyswarm';
-const packageRoot = fileURLToPath(new URL('../..', import.meta.url));
+const packageRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const releaseRoot = 'https://github.com/AnySwarm/anyswarm/releases/download';
 const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const bins = ['anyswarm', 'swarm'] as const;
@@ -62,6 +62,30 @@ function binTarget(prefix: string, name: typeof bins[number]) {
   return relative(join(prefix, 'bin'), join(currentPath(prefix), 'node_modules', '.bin', name));
 }
 
+async function lockActivation<T>(prefix: string, action: () => Promise<T>, signal?: AbortSignal) {
+  signal?.throwIfAborted();
+  const lock = join(installDirectory(prefix), 'activation-flock');
+  const child = spawn('flock', ['--exclusive', '--timeout', '15', lock, process.execPath, '-e',
+    'console.log("locked"); process.stdin.resume()'], { stdio: ['pipe', 'pipe', 'ignore'] });
+  child.stdin.on('error', () => {});
+  const cancelled = () => child.kill();
+  signal?.addEventListener('abort', cancelled, { once: true });
+  if (signal?.aborted) cancelled();
+  try {
+    await new Promise<void>((ready, reject) => {
+      child.once('error', reject);
+      child.once('exit', () => reject(new Error('The installation is busy. Retry after the other activation finishes.')));
+      child.stdout.once('data', () => ready());
+    });
+    signal?.removeEventListener('abort', cancelled);
+    signal?.throwIfAborted();
+    return await action();
+  } finally {
+    signal?.removeEventListener('abort', cancelled);
+    child.stdin.end();
+  }
+}
+
 async function activate(prefix: string, stage: string, source: string, sha256: string, signal?: AbortSignal, expected?: string) {
   const root = installedPackage(stage);
   const { name, version } = await manifest(root);
@@ -72,41 +96,42 @@ async function activate(prefix: string, stage: string, source: string, sha256: s
   if (stdout.trim() !== version) throw new Error('The staged CLI did not report the package version.');
   await writeFile(join(stage, 'install.json'), JSON.stringify({ schema: 1, prefix, version, source, sha256 } satisfies Installation), { mode: 0o600 });
   await mkdir(join(prefix, 'bin'), { recursive: true });
-  const lock = join(installDirectory(prefix), 'activate.lock');
-  try { await mkdir(lock, { mode: 0o700 }); }
-  catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw new Error(`Another activation owns ${lock}. Retry after it finishes.`);
-    throw error;
-  }
-  const changed: { path: string; previous?: string }[] = [];
-  try {
-    const oldCurrent = await inspectLink(currentPath(prefix));
-    if (expected !== undefined && (!oldCurrent || resolve(installDirectory(prefix), oldCurrent) !== expected)) {
-      throw new Error('Another process already changed this installation. Run the current CLI to update.');
+  for (const bin of bins) {
+    const path = join(stage, 'node_modules', '.bin', bin);
+    if (await realpath(path) !== join(root, 'dist', 'scripts', `${bin}.js`)) {
+      throw new Error(`The staged ${bin} entry does not belong to the package.`);
     }
-    for (const bin of bins) {
-      const path = installBin(prefix, bin);
-      const target = binTarget(prefix, bin);
-      const previous = await inspectLink(path);
-      if (previous === target) continue;
-      if (previous && resolve(dirname(path), previous) !== join(prefix, 'lib', 'node_modules', packageName, 'dist', 'scripts', `${bin}.js`)) {
-        throw new Error(`The link at ${path} belongs to another installation.`);
+    await access(path, constants.X_OK);
+  }
+  return lockActivation(prefix, async () => {
+    const changed: { path: string; previous?: string }[] = [];
+    try {
+      const oldCurrent = await inspectLink(currentPath(prefix));
+      if (expected !== undefined && (!oldCurrent || resolve(installDirectory(prefix), oldCurrent) !== expected)) {
+        throw new Error('Another process already changed this installation. Run the current CLI to update.');
       }
-      await replaceLink(path, target);
-      changed.push({ path, previous });
+      for (const bin of bins) {
+        const path = installBin(prefix, bin);
+        const target = binTarget(prefix, bin);
+        const previous = await inspectLink(path);
+        if (previous === target) continue;
+        if (previous && resolve(dirname(path), previous) !== join(prefix, 'lib', 'node_modules', packageName, 'dist', 'scripts', `${bin}.js`)) {
+          throw new Error(`The link at ${path} belongs to another installation.`);
+        }
+        await replaceLink(path, target);
+        changed.push({ path, previous });
+      }
+      signal?.throwIfAborted();
+      await replaceLink(currentPath(prefix), relative(installDirectory(prefix), stage));
+      return { version, packageRoot: root, path: installBin(prefix, 'anyswarm') };
+    } catch (error) {
+      for (const { path, previous } of changed.reverse()) {
+        if (previous) await replaceLink(path, previous);
+        else await rm(path);
+      }
+      throw error;
     }
-    signal?.throwIfAborted();
-    await replaceLink(currentPath(prefix), relative(installDirectory(prefix), stage));
-    return { version, packageRoot: root, path: installBin(prefix, 'anyswarm') };
-  } catch (error) {
-    for (const { path, previous } of changed.reverse()) {
-      if (previous) await replaceLink(path, previous);
-      else await rm(path);
-    }
-    throw error;
-  } finally {
-    await rm(lock, { recursive: true, force: true }).catch(() => {});
-  }
+  }, signal);
 }
 
 async function managedInstallation(invocation: string, version: string) {
@@ -154,11 +179,31 @@ async function releaseArchive(version: string, temporary: string, signal: AbortS
   return { path, source, digest };
 }
 
+const quoted = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
+
+async function npmGlobalPrefix(invocation: string, signal: AbortSignal) {
+  const prefix = await realpath(dirname(dirname(invocation))).catch(() => undefined);
+  if (!prefix || dirname(invocation) !== join(prefix, 'bin') ||
+      packageRoot !== join(prefix, 'lib', 'node_modules', packageName)) return undefined;
+  if (await realpath(invocation).catch(() => '') !== join(packageRoot, 'dist', 'scripts', 'anyswarm.js')) return undefined;
+  const { stdout } = await execute('npm', ['root', '--global', '--prefix', prefix], { signal, timeout: 10_000 })
+    .catch(() => ({ stdout: '' }));
+  return stdout.trim() === join(prefix, 'lib', 'node_modules') ? prefix : undefined;
+}
+
 function packageManagerRemedy(path: string) {
-  if (path.includes('/.pnpm/') || path.includes('/pnpm/global/')) return `Use pnpm to update ${packageName} in the installation at ${path}.`;
-  if (path.includes('/.yarn/') || path.includes('/yarn/global/')) return `Use Yarn to update ${packageName} in the installation at ${path}.`;
-  if (path.includes('/node_modules/')) return `Update ${packageName} with the same npm command and prefix or project that installed it. Package: ${path}.`;
-  return `Run the updater for the installation at ${path}, or use the official installer on an explicitly chosen prefix.`;
+  const archive = 'https://github.com/AnySwarm/anyswarm/releases/latest/download/luna-shi-anyswarm.tgz';
+  if (path.includes('/.pnpm/') || path.includes('/pnpm/global/')) {
+    return `Use pnpm in the original scope: pnpm add${path.includes('/pnpm/global/') ? ' --global' : ''} ${archive}. Package: ${path}.`;
+  }
+  if (path.includes('/.yarn/') || path.includes('/yarn/global/')) {
+    return `Use Yarn in the original scope: yarn ${path.includes('/yarn/global/') ? 'global ' : ''}add ${archive}. Package: ${path}.`;
+  }
+  if (path.includes('/node_modules/')) {
+    const prefix = path.slice(0, path.lastIndexOf('/node_modules/'));
+    return `To change this project's SDK explicitly, run npm install --prefix ${quoted(prefix)} ${archive}. Package: ${path}.`;
+  }
+  return `Review the installer at ${path} or select a prefix with npm_config_prefix before running the official installer: https://anyswarm.github.io/anyswarm/install.sh`;
 }
 
 export async function updateAnySwarm(
@@ -169,12 +214,14 @@ export async function updateAnySwarm(
   const { version: before } = await manifest(packageRoot);
   const invocation = resolve(process.argv[1]);
   const installation = await managedInstallation(invocation, before);
-  if (!installation) return {
+  const npmPrefix = installation ? undefined : await npmGlobalPrefix(invocation, signal);
+  if (!installation && !npmPrefix) return {
     ok: false, before, path: invocation, packageRoot, source: 'other',
     detail: packageManagerRemedy(packageRoot), environment: 'separate',
   };
 
-  const status = { before, path: installation.entry, packageRoot, source: installation.source, environment: 'separate' };
+  const status = { before, path: installation?.entry ?? invocation, packageRoot,
+    source: installation?.source ?? 'npm global', environment: 'separate' };
   let temporary: string | undefined;
   let stage: string | undefined;
   let activated = false;
@@ -189,7 +236,8 @@ export async function updateAnySwarm(
         return { ok: true, ...status, after: before, result: 'up-to-date' };
       }
     }
-    temporary = await mkdtemp(join(installDirectory(installation.prefix), 'download-'));
+    const parent = installation ? installDirectory(installation.prefix) : tmpdir();
+    temporary = await mkdtemp(join(parent, 'anyswarm-download-'));
     const archive = options.archive
       ? { path: resolve(options.archive), source: resolve(options.archive), digest: options.sha256! }
       : await releaseArchive(release!, temporary, deadline);
@@ -200,19 +248,34 @@ export async function updateAnySwarm(
       if (await archiveDigest(verifiedArchive) !== archive.digest) throw new Error('The archive changed while it was being staged.');
     }
     progress(`Preparing ${release ? `AnySwarm ${release}` : 'the specified AnySwarm archive'}`);
-    stage = await mkdtemp(join(installDirectory(installation.prefix), 'versions', 'release-'));
-    await execute('npm', ['install', '--prefix', stage, '--omit=dev', '--prefer-offline', '--ignore-scripts', '--no-audit', '--no-fund',
-      options.archive ? verifiedArchive : archive.path], { timeout: 120_000, signal: deadline });
-    const { version } = await manifest(installedPackage(stage));
+    const approvedArchive = options.archive ? verifiedArchive : archive.path;
+    const npmFlags = ['--omit=dev', '--prefer-offline', '--ignore-scripts', '--no-audit', '--no-fund'];
+    stage = await mkdtemp(installation ? join(installDirectory(installation.prefix), 'versions', 'release-') : join(temporary, 'check-'));
+    await execute('npm', ['install', '--prefix', stage, ...npmFlags, approvedArchive], { timeout: 120_000, signal: deadline });
+    const { name, version } = await manifest(installedPackage(stage));
     if (release && version !== release) throw new Error('The release archive version does not match its release tag.');
-    const updated = await activate(installation.prefix, stage, archive.source, archive.digest, deadline, installation.stage);
-    activated = true;
-    return { ok: true, ...status, ...updated, after: updated.version, source: archive.source, sha256: archive.digest, result: 'updated' };
+    if (installation) {
+      const updated = await activate(installation.prefix, stage, archive.source, archive.digest, deadline, installation.stage);
+      activated = true;
+      return { ok: true, ...status, ...updated, after: updated.version, source: archive.source, sha256: archive.digest, result: 'updated' };
+    }
+    if (name !== packageName || !stableVersion.test(version)) throw new Error('The archive does not contain a stable AnySwarm distribution.');
+    const staged = await execute(join(stage, 'node_modules', '.bin', 'anyswarm'), ['--version'], { signal: deadline, timeout: 10_000 });
+    if (staged.stdout.trim() !== version) throw new Error('The staged CLI did not report the package version.');
+    if (!npmPrefix || await npmGlobalPrefix(invocation, deadline) !== npmPrefix || (await manifest(packageRoot)).version !== before) {
+      throw new Error('The npm installation changed. Run its current CLI to update.');
+    }
+    await execute('npm', ['install', '--global', '--prefix', npmPrefix, ...npmFlags, approvedArchive], { timeout: 120_000, signal: deadline });
+    const installed = await execute(invocation, ['--version'], { signal: deadline, timeout: 10_000 });
+    if (installed.stdout.trim() !== version) throw new Error('The npm-installed CLI did not report the selected version.');
+    return { ok: true, ...status, after: version, archive: archive.source, sha256: archive.digest, result: 'updated' };
   } catch (error) {
     const detail = error instanceof Error && 'cmd' in error
       ? 'A command failed while installing or verifying the staged CLI. Check npm connectivity and installation permissions.'
       : error instanceof Error ? error.message : String(error);
-    return { ok: false, ...status, after: before, result: 'preserved', detail };
+    const activePath = await realpath(status.path).catch(() => undefined);
+    const preserved = installation && activePath === join(packageRoot, 'dist', 'scripts', 'anyswarm.js');
+    return { ok: false, ...status, ...(preserved ? { after: before } : {}), result: preserved ? 'preserved' : 'failed', detail };
   } finally {
     if (temporary) await rm(temporary, { recursive: true, force: true }).catch(() => {});
     if (stage && !activated) await rm(stage, { recursive: true, force: true }).catch(() => {});

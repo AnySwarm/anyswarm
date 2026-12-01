@@ -39,7 +39,7 @@
     },
     {
       "path": "src/core/index.ts",
-      "sha256": "fda1b99e13ed8d07734d3341ce9eabe7fa01f85a7adc6ff1d50d005c9903d358"
+      "sha256": "619d8d8fc8de171886fb4a3ddb16c773e0bca54b48213fa100ef6fe6a3c76a2c"
     },
     {
       "path": "src/core/bridge.ts",
