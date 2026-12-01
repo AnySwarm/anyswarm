@@ -394,8 +394,12 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
   let callbackOwner: { close(): Promise<void> } | undefined;
   let bridge: any, modelAccess: any;
   let backend!: Awaited<ReturnType<typeof openOpenSandboxBackend>>;
+  const handlers = new Set<{ handler: Parameters<Runtime['onEvent']>[0]; active: number; dropped: number }>();
+  const notifications: { event: RuntimeEvent; seq?: number }[] = [];
+  const workerProbes = new Map<string, () => void>();
+  let notifying = false;
   const management = createRuntimeManagement({
-    profiles, registrations,
+    profiles, registrations, runtimeId, runDirectory: outputDir,
     validateProfile(id, profile) {
       const snapshot = snapshotProfiles({ [id]: freezeProfileWorker(profile, config, localWorker) }, config.models, registrations, profiles).get(id)!;
       validateProfileExecution(snapshot);
@@ -482,6 +486,11 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
       }),
       onOwned: (owner: any) => { bridge = owner; } });
     assertAssembling();
+    if (!recovery) {
+      await management.prepareAll();
+      snapshotProfiles(Object.fromEntries(profiles), config.models, registrations);
+    }
+    assertAssembling();
     backend = await openOpenSandboxBackend(config, { runtimeId, outputDir, bridge, modelAccess,
       registerPrivateValues: redactor.add, ...(ledger ? { durability: { ledger, retainForMs, renewConcurrency: limits.renew } } : {}) });
     await saveSummary('open');
@@ -491,7 +500,9 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
   ]);
   const rollbackAssembly = async () => {
     const failure = await assembly.then(() => undefined, (error: any) => errorInfo(error));
-    await Promise.all([closeEndpoints(), closeEndpoint('backend', backend)]);
+    await closeEndpoints();
+    await management.retireAll(30_000);
+    await closeEndpoint('backend', backend);
     ledger?.close();
     const pending = pendingEndpoints();
     const errors = pending.flatMap((item: any) => item.error ? [item.error] : []);
@@ -530,10 +541,6 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     });
   }
 
-  const handlers = new Set<{ handler: Parameters<Runtime['onEvent']>[0]; active: number; dropped: number }>();
-  const notifications: { event: RuntimeEvent; seq?: number }[] = [];
-  const workerProbes = new Map<string, () => void>();
-  let notifying = false;
   const spawnRequests = new Map<any, any>();
   const inputRequests = createInputLedger<InputRequest>(runtimeId);
   const boundedFiles = {
@@ -1374,9 +1381,9 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     closing = ledger!.run.state === 'closing';
     const managementState = ledger!.run.privateState.management as ReturnType<typeof management.checkpoint> | undefined;
     if (managementState) blockedServices = await management.restore(managementState, async definition => {
-      try { return closing ? undefined : await recovery?.restoreService?.(definition); }
+      try { return await recovery?.restoreService?.(definition); }
       catch { return undefined; }
-    });
+    }, closing);
     if (blockedServices.length) records.record('runtime', { state: 'authority-blocked', serviceIds: blockedServices });
     const resumed: { agent: RuntimeAgent; row: AllocationRecord }[] = [];
     const pending: { agent: RuntimeAgent; row: AllocationRecord }[] = [];
