@@ -4,13 +4,13 @@
 
 [The script](flow.sh) reads the real child ID from the spawn receipt, gets that child, sends a follow-up input and stops the child. The send receipt confirms that the input was accepted. A caller that needs to wait for the child's work should observe its settled event before stopping it.
 
-## Run from an installed candidate
+## Run from the installed SDK
 
-Set `ANYSWARM_SDK_ARCHIVE` to the absolute path of the candidate archive. In an empty directory outside the checkout, run the following. The build puts `flow.sh` beside the compiled runner so the lead can receive it as an initial file.
+Run these commands in an empty directory. To use a source build, set `ANYSWARM_SDK_ARCHIVE` to the absolute path of its verified archive. The build puts `flow.sh` beside the compiled runner so the lead can receive it as an initial file.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
 npm install --save-dev typescript @types/node
 cp -R node_modules/@anyswarm/core/examples/services/agent-control demo
 cd demo

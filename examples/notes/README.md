@@ -9,7 +9,7 @@ anyswarm --harness notes --prompt "Inspect this project and explain how to verif
 
 The writer and reader use the same captured project to publish and use a task observation. The reader exports an artifact that includes the retrieved note.
 
-After installing the built tarball, configure the model route, compatible Worker image and other runtime resources described below. A JavaScript config can also be supplied with `--config`. The common command saves its outputs outside the input directory by default.
+After installing the SDK, configure the model route, compatible Worker image and other runtime resources described below. A JavaScript config can also be supplied with `--config`. The common command saves its outputs outside the input directory by default.
 
 
 The host imports only from `@anyswarm/core` for Runtime, Sandbox and Service author APIs. See the [Runtime guide](../../docs/en/runtime.md) for configuration and resource ownership.
@@ -28,16 +28,12 @@ from your prompt. Both use the same custom Notes Service.
 
 ## Install and configure
 
-This example requires Node.js 22.19 or newer, an authenticated OpenSandbox service reachable from the Controller, and a compatible worker image containing the selected executor. The repository Worker image ships Pi 1.3.0 and Codex CLI 0.172.0. Use an absolute path to the checkout of the tested implementation to build the tarball. The rest of the example runs in an independent directory from that tarball.
+This example requires Node.js 22.19 or newer, an authenticated OpenSandbox service reachable from the Controller, and a compatible worker image containing the selected executor. The repository Worker image ships Pi 1.3.0 and Codex CLI 0.172.0. Run these commands in an empty directory. To use a source build, set `ANYSWARM_SDK_ARCHIVE` to the absolute path of its verified archive.
 
 ```sh
-repo=/absolute/path/to/anyswarm
-example_dir=$(mktemp -d)
-archive=$(npm pack "$repo" --pack-destination "$example_dir" --silent)
-cd "$example_dir"
 npm init -y
 npm pkg set type=module
-npm install --omit=dev --ignore-scripts "./$archive"
+npm install --omit=dev --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
 example=node_modules/@anyswarm/core/dist/examples/notes
 ```
 
