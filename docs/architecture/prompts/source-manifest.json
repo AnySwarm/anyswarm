@@ -7,7 +7,7 @@
     },
     {
       "path": "examples/services/agent-control/run.ts",
-      "sha256": "0e416c979a68e91880992b889b00097d1b9e0e9340695730c06146d0b7062639"
+      "sha256": "fe466ae2c7f43299fe4b9c84f097339ae2a59c6cec3980be0ab1f646f5ebd2c1"
     },
     {
       "path": "examples/services/agent-control/flow.sh",
@@ -55,7 +55,7 @@
     },
     {
       "path": "src/core/index.ts",
-      "sha256": "99f0710ae222a666625920b872c9cca2e62b276c7b8a51b8e6d4ec6537871aab"
+      "sha256": "c91793c42aacd3e1f0286484f6539af2d676febe8331e99d6e07c81af418dfc5"
     },
     {
       "path": "src/core/bridge.ts",
@@ -67,7 +67,7 @@
     },
     {
       "path": "src/core/sandbox/opensandbox-backend.ts",
-      "sha256": "00680a8f0c93725c9a75301900bc9f8769bee03144f90126d75eca55dae88480"
+      "sha256": "ca06344bbd22a64fda6623893520d4adc60e76dd1661111e5038026cb7be25f3"
     },
     {
       "path": "scripts/opensandbox-agent-worker.ts",
@@ -776,7 +776,7 @@
     {
       "path": "examples/services/agent-control/run.ts",
       "anchor": "runInput(runtime, lead.id, '",
-      "line": 26,
+      "line": 29,
       "sha256": "4f327aa08f3971374cc783d181a83fa934be9f014dad7a55e9c3c20dc8329fc7"
     },
     {
@@ -860,7 +860,7 @@
     },
     {
       "path": "examples/services/agent-control/run.ts",
-      "line": 26,
+      "line": 29,
       "expression": "turn = await runInput(runtime, lead.id, 'Use Bash to run bash flow.sh once. Report the send and stop receipts.',"
     },
     {
