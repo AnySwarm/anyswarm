@@ -136,7 +136,10 @@ test('service retirement hides the service immediately and reconciles original d
   assert.equal((await runtime.spawn(spawn)).id, checker.id);
 
   release.resolve();
-  assert.deepEqual(await work, { ok: true, result: true });
+  const reply = await work;
+  assert.equal(reply.ok, true);
+  assert.equal(reply.result, true);
+  assert.equal(reply.meta.requestOutcome, 'returned');
   const retired = await runtime.services.retire({ ...request, timeoutMs: 5000 });
   assert.equal(retired.state, 'retired');
   assert.equal(exports, 1);
@@ -225,7 +228,7 @@ test('an unknown HTTP write keeps retirement and close pending until trusted con
     profile: { ...initial, services: { 'check-orders': ['check'] } } });
   const checker = await runtime.spawn({ profile: 'checker', requestId: 'checker' });
   const invocation = await call(checker.id, 'check', {}, 'check-orders');
-  assert.equal(invocation.error.details.request_outcome, 'unknown');
+  assert.equal(invocation.meta.requestOutcome, 'unknown');
   assert.equal(remotePending, true);
   const retirement = await runtime.services.retire({ serviceId: 'check-orders', requestId: 'http-retire' });
   assert.equal(retirement.state, 'retiring');
