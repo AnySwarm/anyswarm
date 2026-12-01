@@ -15,9 +15,9 @@ export interface ManagedProcessOptions {
   readonly health?: (context: ServiceLifecycleContext) => Promise<JsonValue>;
 }
 
-type ProcessIdentity = { pid: number; startTime: string; bootId: string };
+export type ProcessIdentity = { pid: number; startTime: string; bootId: string };
 
-async function processIdentity(pid: number): Promise<ProcessIdentity | undefined> {
+export async function processIdentity(pid: number): Promise<ProcessIdentity | undefined> {
   try {
     const [stat, bootId] = await Promise.all([
       readFile(`/proc/${pid}/stat`, 'utf8'), readFile('/proc/sys/kernel/random/boot_id', 'utf8'),

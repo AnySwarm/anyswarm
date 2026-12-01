@@ -234,14 +234,14 @@ export class ServiceRegistry {
 
   /** Compatibility for existing manifest-based integrations. Use register for new Services. */
   registerService(registration: ServiceRegistration): void;
-  registerService({ manifest, adapter }: Partial<ServiceRegistration> = {}): void {
+  registerService({ manifest, adapter, ...options }: Partial<ServiceRegistration> = {}): void {
     const snapshot = validateManifest(manifest);
     compileManifest(snapshot);
     if (!adapter || typeof adapter.invoke !== 'function') invalid('Service adapter requires invoke(request)');
     if (registryEntries.get(this)!.has(snapshot.id)) {
       throw new AnySwarmError(ERROR_CODES.CONFLICT, `Service is already registered: ${snapshot.id}`);
     }
-    registryEntries.get(this)!.set(snapshot.id, Object.freeze({ manifest: snapshot, adapter }));
+    registryEntries.get(this)!.set(snapshot.id, Object.freeze({ manifest: snapshot, adapter, ...options }));
   }
 
 }

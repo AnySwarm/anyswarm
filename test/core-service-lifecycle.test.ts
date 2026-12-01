@@ -50,6 +50,9 @@ test('Runtime prepares one managed Service, preserves storage across stop/start,
   const restarted = await runtime.services.start({ serviceId: 'board', requestId: 'start' });
   assert.equal(restarted.state, 'ready');
   assert.deepEqual(restarted.resource, { generation: 2 });
+  assert.equal((await runtime.services.stop({ serviceId: 'board', requestId: 'stop' })).state, 'stopped');
+  assert.equal(runtime.services.get('board').state, 'ready');
+  assert.equal(running, true);
   assert.deepEqual(entries, ['committed']);
   assert.equal((await runtime.close()).cleanup, 'complete');
   assert.equal(running, false);
@@ -102,8 +105,13 @@ test('managed process crash preserves committed data and restart uses the origin
     body: JSON.stringify({ service_id: 'board', operation: 'list', operation_id: 'read-committed', payload: {} }),
   });
   assert.deepEqual((await response.json()).result, ['committed']);
+  const finalPid = runtime.services.get('board').resource.pid;
   const closed = await runtime.close();
   assert.equal(closed.cleanup, 'complete');
-  assert.throws(() => process.kill(restarted.resource.pid, 0), { code: 'ESRCH' });
+  for (let attempt = 0; attempt < 100; attempt++) {
+    try { process.kill(finalPid, 0); await new Promise(resolve => setTimeout(resolve, 10)); }
+    catch { break; }
+  }
+  assert.throws(() => process.kill(finalPid, 0), { code: 'ESRCH' });
   assert.equal(JSON.parse(await readFile(storagePath, 'utf8'))[0], 'committed');
 });

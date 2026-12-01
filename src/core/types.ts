@@ -4,7 +4,7 @@ import type { ExecutorSelection } from './executor-adapter.js';
 import type { FilePolicy } from './file-policy.js';
 import type { ServiceRegistration, ServiceRegistry } from './services.js';
 import type { ServiceStorage, ServiceResources } from './service-lifecycle-types.js';
-import type { JsonValue, ServiceManifest } from './service-types.js';
+import type { JsonValue, ServiceDefinition, ServiceToolMode, ServiceManifest } from './service-types.js';
 
 import type { AgentSessionConfig, ContextInput, ContextInputReceipt, ContextSendOptions, RuntimeHooks, RuntimeSession, SessionEvent } from './session-types.js';
 export {};
@@ -299,7 +299,7 @@ export interface ProfileDefinition {
   readonly profile: Profile;
 }
 
-export interface RuntimeServiceRegistration {
+export interface LegacyRuntimeServiceRegistration {
   readonly actorId?: string;
   readonly requestId: string;
   readonly registration: ServiceRegistration;
@@ -307,6 +307,14 @@ export interface RuntimeServiceRegistration {
   readonly implementationId: string;
   readonly ownership: 'run' | 'external';
 }
+
+export type RuntimeServiceRegistration = LegacyRuntimeServiceRegistration | {
+  readonly name: string;
+  readonly service: ServiceDefinition;
+  readonly toolMode?: ServiceToolMode;
+  readonly requestId: string;
+  readonly actorId?: string;
+};
 
 export interface ServiceRetirement {
   readonly actorId?: string;
@@ -329,7 +337,7 @@ export interface RuntimeServiceDefinition {
   readonly observationError?: ErrorInfo;
   readonly deploymentRef?: string;
   readonly implementationId?: string;
-  readonly ownership?: RuntimeServiceRegistration['ownership'] | 'managed' | 'attached';
+  readonly ownership?: LegacyRuntimeServiceRegistration['ownership'] | 'managed' | 'attached';
   readonly error?: ErrorInfo;
 }
 
