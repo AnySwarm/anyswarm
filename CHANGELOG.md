@@ -3,6 +3,10 @@
 All notable changes to **AnySwarm** (`@luna-shi/anyswarm`) are documented in this file.
 For a feature walkthrough of current source and the published release, see [Releases and main updates](docs/en/latest.md) ([中文版](docs/zh/latest.md)).
 
+## Unreleased
+
+- SDK, Harness, CLI, RPC and Run evidence retain Host model and turn diagnostics, including known upstream status and request identity, and independent stop, protocol and delivery observations.
+
 ## [0.4.0]
 
 - Rename the project to AnySwarm. The SDK package is `@luna-shi/anyswarm`, the host CLI is `anyswarm`, and the Worker and Controller must upgrade together. See the [migration guide](docs/en/latest.md#migrate-from-v030).
