@@ -26,7 +26,7 @@ const identity = (record) =>
   record.caller?.agentId ??
   record.caller?.botId;
 const recordId = (source) =>
-  Buffer.from(`${source.path}\0${source.offset}`).toString("base64url");
+  Buffer.from(`${source.path}\0${source.offset}\0${source.digest ?? source.identityDigest}`).toString("base64url");
 const inside = (root, path) => path === root || path.startsWith(root + sep);
 
 function failure(message, status = 400) {
@@ -154,6 +154,9 @@ async function readProjectOutcome(root, runtimeDirectory, runtimeId) {
   const cleanup = report.cleanup?.status;
   return {
     harness: typeof report.harness.id === "string" ? report.harness.id : undefined,
+    collaboration: result?.collaboration ?? result?.report?.collaboration,
+    verification: { artifactVerification: result?.artifactVerification ?? result?.report?.artifactVerification ?? { status: "not-recorded" }, acceptance: report.acceptance ?? { status: "not-recorded" } },
+    export: report.export,
     outcome: {
       status: report.outcome,
       report: name,
@@ -278,6 +281,11 @@ class RunIndex {
     this.inputObservations = [];
     this.sessionToolResults = [];
     this.relations = [];
+    this.members = [];
+    this.configurationRecords = new Map();
+    this.profileDefinitions = new Map();
+    this.serviceProofs = new Map();
+    this.instanceEvidence = new Map();
     this.serviceStarts = new Map();
     this.coreAgents = new Set();
     this.inputs = new Map();
@@ -340,6 +348,7 @@ class RunIndex {
           record.message.content.some((item) => item?.type === "toolCall")));
     const event = {
       id: recordId(source),
+      sourceIdentity: createHash("sha256").update(JSON.stringify([source.path, source.offset, source.device, source.inode, source.digest ?? source.modifiedAt])).digest("hex"),
       agentId,
       kind,
       type: record.type ?? kind,
@@ -389,7 +398,14 @@ class RunIndex {
         });
       }
     }
+    if (record.event?.error || record.event?.type === "error" || record.error) event.status = "failed";
     this.byId.set(event.id, event);
+    if (agentId && record.requestId) {
+      const key = JSON.stringify([agentId, record.type, record.requestId]);
+      const evidence = this.instanceEvidence.get(key) ?? [];
+      evidence.push(event.id);
+      this.instanceEvidence.set(key, evidence);
+    }
     this.sources.get(source.path).events.push(event);
     this.total++;
     if (event.time && (!this.startedAt || event.time < this.startedAt))
@@ -397,6 +413,20 @@ class RunIndex {
     if (event.time && (!this.endedAt || event.time > this.endedAt))
       this.endedAt = event.time;
     const agent = this.agent(agentId);
+    if (record.type === "management" && record.operation === "profile.register" && record.definition?.id) {
+      this.profileDefinitions.set(record.definition.id, { ...record.definition, recordId: event.id });
+    }
+    if (agent && ["spawn", "profile", "profile-definition", "startup-prompt-parameter", "session-configuration", "session-resources", "session-control"].includes(record.type) ||
+        agent && record.type === "session-event" && record.event?.type === "settings") {
+      const observations = this.configurationRecords.get(agentId) ?? [];
+      observations.push({ recordId: event.id, type: record.type, at: record.at, workerAt: record.workerAt, workerSequence: record.workerSequence,
+        ...(record.type === "spawn" ? { requestId: record.requestId, profile: record.profile, profileDigest: record.profileDigest, session: record.session, writable: record.writable, collect: record.collect, forkFrom: record.forkFrom } : {}),
+        ...(record.type === "startup-prompt-parameter" ? { systemPromptSha256: record.systemPromptSha256, requestId: record.requestId, profileDigest: record.profileDigest } : {}),
+        ...(record.type === "session-configuration" ? { source: record.source, executor: record.executor, version: record.version, status: record.status, observedAt: record.observedAt, model: record.model, configuration: record.configuration } : {}),
+        ...(record.type === "session-resources" ? { executor: record.executor, version: record.version, resources: record.resources } : {}),
+        ...(record.type === "session-event" ? { operationId: record.event.operationId, configuration: record.event.configuration } : {}) });
+      this.configurationRecords.set(agentId, observations);
+    }
     if (record.type === "spawn" && agent) {
       this.coreAgents.add(agentId);
       if (record.profile) agent.profile = record.profile;
@@ -518,6 +548,11 @@ class RunIndex {
     if (record.phase === "started")
       this.serviceStarts.set(key, { event, input: record.input });
     if (record.phase !== "settled") return;
+    event.status = record.error ? (record.request_outcome === "unknown" ? "unknown" : "failed") : "settled";
+    if (!record.error) this.serviceProofs.set(JSON.stringify([record.service, record.operation, event.operationId, event.agentId]), {
+      event, objectId: record.output?.key ?? record.output?.id,
+      version: typeof record.output?.text === "string" ? createHash("sha256").update(record.output.text).digest("hex") : record.output?.version,
+    });
     const start = this.serviceStarts.get(key);
     event.toolName ??= searchName(start?.input?.tool);
     if (start) {
@@ -831,6 +866,7 @@ class RunIndex {
           inode: data.inode,
           device: data.device,
           modifiedAt: data.modifiedAt,
+          identityDigest: createHash("sha256").update(data.text).digest("hex"),
         };
         this.sources.set(name, {
           path: name,
@@ -899,6 +935,7 @@ class RunIndex {
               inode: resultSource.inode,
               device: resultSource.device,
               modifiedAt: resultSource.modifiedAt,
+              identityDigest: createHash("sha256").update(JSON.stringify(result)).digest("hex"),
             },
             {
               kind: "model",
@@ -974,7 +1011,13 @@ class RunIndex {
       this.path,
       "environment-report.json",
     );
-    this.harness = harnessReport ?? environmentReport;
+    const handoffReport = await readJSON(this.path, "handoff-report.json");
+    this.harness = harnessReport ?? environmentReport ?? handoffReport;
+    if (this.harness?.runtimeId && this.harness.runtimeId !== report.runtimeId) {
+      this.gap("report-identity", "Harness report belongs to another Runtime");
+      this.harness = undefined;
+    }
+    if (handoffReport) this.files.set("handoff-report.json", { path: "handoff-report.json", kind: "report" });
     if (harnessReport)
       this.files.set("harness-report.json", {
         path: "harness-report.json",
@@ -985,7 +1028,8 @@ class RunIndex {
         path: "environment-report.json",
         kind: "report",
       });
-    for (const member of this.harness?.collaboration?.members ?? []) {
+    for (const member of Array.isArray(this.harness?.collaboration?.members) ? this.harness.collaboration.members : []) {
+      if (!member) continue;
       const agent = this.agent(member.agentId ?? member.botId);
       if (agent) agent.label = member.path ?? agent.label;
     }
@@ -997,6 +1041,7 @@ class RunIndex {
       }
     }
     this.rebuildRelations();
+    this.explicitCollaboration();
     for (const agent of this.agents.values()) {
       for (const kind of ["session", "artifacts"]) {
         const manifestPath = `${agent.id}/${kind}/manifest.json`;
@@ -1041,7 +1086,14 @@ class RunIndex {
         agent.execution = saved.execution;
     }
     this.rebuildRelations();
+    this.explicitCollaboration();
+    this.explicitRelations();
     this.files.set("runtime.json", { path: "runtime.json", kind: "report" });
+    for (const file of this.files.values()) {
+      if (file.kind !== "artifact") continue;
+      try { const handle = await safeOpen(this.path, file.path); await handle.close(); file.availability = "available"; }
+      catch (error) { if (missing(error)) file.availability = "missing"; else if (error.status) file.availability = "unavailable"; else throw error; }
+    }
   }
 
   positions() {
@@ -1097,7 +1149,7 @@ class RunIndex {
       !Object.hasOwn(item, "time") || Number.isFinite(timestamp(item.time)));
   }
 
-  timeline({ from, to, agentId, focus } = {}) {
+  timeline({ from, to, agentId, memberId, focus } = {}) {
     const entries = this.timelineEntries();
     let focusedEntry;
     let focusedEvent;
@@ -1132,7 +1184,7 @@ class RunIndex {
     const matches = entries.filter((item) => {
       const start = timelineStart(item);
       const end = Object.hasOwn(item, "time") ? start : timestamp(item.endedAt) || endOfOpen || start;
-      return (!agentId || item.agentId === agentId) &&
+      return (!agentId || item.agentId === agentId) && (!memberId || this.agents.get(item.agentId)?.memberId === memberId) &&
         (from === undefined || end >= from) && (to === undefined || start <= to);
     }).sort(compareTimeline);
     const selected = matches.slice(-timelineLimit);
@@ -1178,6 +1230,78 @@ class RunIndex {
     };
   }
 
+  explicitCollaboration() {
+    this.members = [];
+    for (const agent of this.agents.values()) delete agent.memberId;
+    const collaboration = this.harness?.collaboration ?? this.project?.collaboration;
+    if (collaboration?.schemaVersion !== 1 || collaboration.runtimeId !== this.report.runtimeId ||
+        this.harness?.runtimeId && this.harness.runtimeId !== this.report.runtimeId) return;
+    const ids = new Set();
+    const assigned = new Set();
+    for (const member of (Array.isArray(collaboration.members) ? collaboration.members : []).slice(0, 10000)) {
+      if (!member || typeof member.id !== "string" || !member.id || ids.has(member.id) || !Array.isArray(member.instances)) {
+        this.gap("member-identity", "Harness member identity or instances are invalid");
+        continue;
+      }
+      ids.add(member.id);
+      const instances = [];
+      for (const instance of member.instances.slice(0, 10000)) {
+        if (!instance || instance.runtimeId !== this.report.runtimeId || !this.agents.has(instance.agentId) || assigned.has(instance.agentId)) {
+          this.gap("member-instance", "Harness instance identity is missing, outside this Runtime or assigned twice");
+          continue;
+        }
+        assigned.add(instance.agentId);
+        const agent = this.agents.get(instance.agentId);
+        agent.memberId = member.id;
+        instances.push({ agentId: instance.agentId, runtimeId: instance.runtimeId,
+          createdAt: instance.createdAt, replacedAt: instance.replacedAt,
+          reason: typeof instance.reason === "string" ? instance.reason.slice(0, 1000) : undefined,
+          evidenceRefs: Array.isArray(instance.evidenceRefs) ? instance.evidenceRefs.slice(0, 100) : [],
+          evidenceIds: (Array.isArray(instance.evidenceRefs) ? instance.evidenceRefs : []).slice(0, 100)
+            .flatMap(reference => reference ? this.instanceEvidence.get(JSON.stringify([instance.agentId, reference.type, reference.requestId])) ?? [] : []).slice(0, 100) });
+      }
+      if (instances.length) this.members.push({ id: member.id, label: String(member.label ?? member.id).slice(0, 256), instances });
+    }
+  }
+
+  explicitRelations() {
+    const collaboration = this.harness?.collaboration ?? this.project?.collaboration;
+    if (collaboration?.schemaVersion !== 1 || collaboration.runtimeId !== this.report.runtimeId ||
+        this.harness?.runtimeId && this.harness.runtimeId !== this.report.runtimeId) return;
+    for (const relation of (Array.isArray(collaboration.relations) ? collaboration.relations : []).slice(0, 10000)) {
+      if (!relation || typeof relation.id !== "string" || !["published", "read", "handoff", "adopted", "business-accepted"].includes(relation.kind)) {
+        this.gap("relation-identity", "Harness relation has an invalid identity or fact kind");
+        continue;
+      }
+      const from = this.members.find(member => member.id === relation.fromMemberId);
+      const to = this.members.find(member => member.id === relation.toMemberId);
+      if (!from || !to || typeof relation.object?.id !== "string" || typeof relation.object?.version !== "string") {
+        this.gap("relation-reference", "Harness relation participants or object version are unavailable");
+        continue;
+      }
+      const evidenceIds = [];
+      const files = [];
+      const gaps = [];
+      for (const reference of (Array.isArray(relation.evidenceRefs) ? relation.evidenceRefs : []).slice(0, 100)) {
+        if (!reference || typeof reference !== "object") { gaps.push("Invalid evidence reference"); continue; }
+        if (reference.path) {
+          const file = this.files.get(reference.path);
+          if (file && reference.sha256 && file.sha256 === reference.sha256) files.push(reference.path);
+          else gaps.push("File identity or version does not match recorded evidence");
+        } else {
+          const proof = this.serviceProofs.get(JSON.stringify([reference.serviceId, reference.operation, reference.operationId, reference.agentId]));
+          if (proof && proof.objectId === relation.object.id && proof.version === relation.object.version &&
+              [...from.instances, ...to.instances].some(instance => instance.agentId === reference.agentId)) evidenceIds.push(proof.event.id);
+          else gaps.push("Service reference, object version or participant does not match recorded evidence");
+        }
+      }
+      this.relations.push({ ...relation, id: `harness:${relation.id}:${createHash("sha256").update(JSON.stringify(relation)).digest("hex").slice(0, 24)}`, explicit: true,
+        fromAgentId: from.instances.find(instance => (Array.isArray(relation.evidenceRefs) ? relation.evidenceRefs : []).some(ref => ref?.agentId === instance.agentId))?.agentId,
+        toAgentId: to.instances.find(instance => (Array.isArray(relation.evidenceRefs) ? relation.evidenceRefs : []).some(ref => ref?.agentId === instance.agentId))?.agentId,
+        evidenceIds, files, gaps, evidenceLabels: evidenceIds.map(() => "Recorded Service result") });
+    }
+  }
+
   summary() {
     const report = this.report;
     const gaps = [...this.gaps];
@@ -1207,11 +1331,11 @@ class RunIndex {
       if (Object.hasOwn(activityCounts, item.kind)) activityCounts[item.kind]++;
     }
     const timeline = this.timeline();
-    const harnessName = this.harness?.collaboration
+    const harnessName = this.project?.harness ?? this.harness?.harness ?? (this.harness?.collaboration
       ? "Subagents"
       : this.harness?.peers
         ? "Substrate"
-        : this.project?.harness;
+        : undefined);
     return {
       id: this.id,
       runtimeId: report.runtimeId,
@@ -1221,7 +1345,17 @@ class RunIndex {
       startedAt: this.startedAt,
       endedAt: report.status === "closed" ? this.endedAt : undefined,
       latestAt: this.endedAt,
-      agents: [...this.agents.values()],
+      agents: [...this.agents.values()].map(agent => ({ ...agent,
+        profileDefinition: this.profileDefinitions.get(agent.profile) ?? report.config?.profiles?.[agent.profile],
+        configurationRecords: (this.configurationRecords.get(agent.id) ?? []).slice(-100),
+        configurationRecordTotal: this.configurationRecords.get(agent.id)?.length ?? 0 })),
+      members: this.members,
+      configuration: report.config,
+      verification: this.project?.verification ?? this.harness?.artifactVerification ?? { status: "not-recorded" },
+      attentionTotal: [...this.byId.values()].filter(event => /failed|error|unknown|rejected/.test(event.status)).length,
+      attention: [...this.byId.values()].filter(event => /failed|error|unknown|rejected/.test(event.status)).slice(0, 100).map(event => ({ id: event.id, agentId: event.agentId, label: event.label, status: event.status, time: event.time, requestId: event.requestId, operationId: event.operationId })),
+      pendingResources: { pending: report.pending ?? [], agents: report.agents?.filter(agent => agent.cleanup && agent.cleanup !== "complete") ?? [] },
+      export: this.project?.export ?? { status: "not-recorded" },
       relations: this.relations,
       gaps,
       files: [...this.files.values()],
@@ -1231,7 +1365,7 @@ class RunIndex {
       timelineTotal: timeline.total,
       spans: timeline.spans,
       points: timeline.points,
-      outcome: this.project?.outcome ?? (this.harness
+      outcome: this.project?.outcome ?? (this.harness?.business?.status ? { status: this.harness.business.status, report: "handoff-report.json" } : this.harness
         ? {
             status: this.harness.businessFailure
               ? "failed"
@@ -1344,9 +1478,10 @@ export async function createTraceReader({ root }) {
     async timeline(id, options = {}) {
       return (await index(id)).timeline(options);
     },
-    async events(id, { cursor, limit = 1000, agentId, type, query } = {}) {
+    async events(id, { cursor, limit = 1000, agentId, memberId, type, query } = {}) {
       const current = await index(id);
-      const matches = current.eventFilter({ agentId, type, query });
+      const filter = current.eventFilter({ agentId, type, query });
+      const matches = event => filter(event) && (!memberId || current.agents.get(event.agentId)?.memberId === memberId);
       const total = [...current.sources.values()].reduce((count, source) =>
         count + (source.invalid ? 0 : source.events.reduce((n, event) => n + Number(matches(event)), 0)), 0);
       if (cursor === "latest")
@@ -1412,10 +1547,11 @@ export async function createTraceReader({ root }) {
         runTotal: current.total,
       };
     },
-    async detail(id, eventId) {
+    async detail(id, eventId, { identity: expectedIdentity } = {}) {
       const current = await index(id);
       const event = current.byId.get(eventId);
       if (!event) throw failure("Record was not found", 404);
+      if (expectedIdentity && event.sourceIdentity !== expectedIdentity) throw failure("Shared record source changed or was replaced", 409);
       const source = current.sources.get(event.source.path);
       if (source?.invalid)
         throw failure(
@@ -1504,7 +1640,7 @@ export async function createTraceReader({ root }) {
         truncated: event.source.length > maxBodyBytes,
       };
     },
-    async file(id, path, { offset = 0, limit = maxBodyBytes } = {}) {
+    async file(id, path, { offset = 0, limit = maxBodyBytes, identity: expectedIdentity } = {}) {
       const current = await index(id);
       offset = Number(offset);
       limit = Math.min(maxBodyBytes, Number(limit));
@@ -1531,9 +1667,19 @@ export async function createTraceReader({ root }) {
         }
         throw failure("File is outside recorded evidence", 403);
       }
-      const data = await readBytes(current.path, path, offset, limit);
+      const handle = await safeOpen(current.path, path);
+      let fileIdentity;
+      let fileSource;
+      try {
+        const stat = await handle.stat();
+        fileIdentity = createHash("sha256").update(JSON.stringify([path, stat.dev, stat.ino, stat.birthtimeMs, stat.mtimeMs, stat.size])).digest("hex");
+        fileSource = { inode: stat.ino, device: stat.dev, modifiedAt: stat.mtimeMs, length: 0 };
+      } finally { await handle.close(); }
+      if (expectedIdentity && expectedIdentity !== fileIdentity) throw failure("Shared file source was replaced", 409);
+      const data = await readBytes(current.path, path, offset, limit, fileSource);
       return {
         path,
+        identity: fileIdentity,
         text: data.text,
         offset,
         nextOffset: offset + data.bytesRead,

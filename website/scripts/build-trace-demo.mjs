@@ -113,7 +113,7 @@ function stripVolatileFsFields(value) {
   if (Array.isArray(value)) return value.map(stripVolatileFsFields);
   const out = {};
   for (const [k, v] of Object.entries(value)) {
-    if (k === 'inode' || k === 'device' || k === 'modifiedAt') continue;
+    if (k === 'inode' || k === 'device' || k === 'modifiedAt' || k === 'sourceIdentity' || k === 'identity') continue;
     out[k] = stripVolatileFsFields(v);
   }
   return out;

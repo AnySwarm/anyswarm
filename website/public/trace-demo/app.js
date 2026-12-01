@@ -25,6 +25,10 @@ const state = {
   winEnd: 1000,
   scale: "duration", // "duration" | "sequence"
   agentFilter: "",
+  memberFilter: "",
+  memberView: "members",
+  inspection: null,
+  restoring: false,
   trackFilter: "all",
   timelineSearch: "",
   timelinePage: null,
@@ -181,6 +185,68 @@ function agentColor(id) {
   return AGENT_COLORS[Math.max(0, index) % AGENT_COLORS.length];
 }
 
+function saveNavigation(replace = false) {
+  if (!state.run || state.restoring || !window.history) return;
+  const params = new URLSearchParams({ run: state.run.id, view: state.view, scale: state.scale, memberView: state.memberView });
+  const fields = { member: state.memberFilter, agent: state.agentFilter, track: state.trackFilter, search: state.timelineSearch,
+    eventAgent: $("#agent-filter").value, type: $("#type-filter").value, query: $("#event-search").value };
+  for (const [key, value] of Object.entries(fields)) if (value) params.set(key, value);
+  params.set("from", String(Math.round(state.domainStart + state.winStart)));
+  params.set("to", String(Math.round(state.domainStart + state.winEnd)));
+  if (state.inspection) {
+    params.set("selection", state.inspection.kind);
+    params.set("key", state.inspection.key);
+    if (state.inspection.identity) params.set("identity", state.inspection.identity);
+  }
+  const hash = `#${params}`;
+  if (hash !== location.hash) window.history[replace ? "replaceState" : "pushState"](null, "", hash);
+  state.navigationHash = hash;
+}
+
+async function applyNavigation(params) {
+  state.memberView = params.get("memberView") === "instances" ? "instances" : "members";
+  state.memberFilter = (state.run.members ?? []).some(member => member.id === params.get("member")) ? params.get("member") : "";
+  state.agentFilter = params.get("agent") ?? "";
+  state.trackFilter = params.get("track") ?? "all";
+  state.scale = params.get("scale") === "sequence" ? "sequence" : "duration";
+  state.timelineSearch = (params.get("search") ?? "").slice(0, 256);
+  $("#timeline-search").value = state.timelineSearch;
+  $("#agent-filter").value = params.get("eventAgent") ?? "";
+  $("#type-filter").value = params.get("type") ?? "";
+  $("#event-search").value = (params.get("query") ?? "").slice(0, 256);
+  const from = Number(params.get("from")), to = Number(params.get("to"));
+  if (params.has("from") && params.has("to") && Number.isSafeInteger(from) && Number.isSafeInteger(to) && to >= from) {
+    state.winStart = Math.max(0, from - state.domainStart);
+    state.winEnd = Math.max(state.winStart + 1, to - state.domainStart);
+  }
+  await loadTimelineWindow();
+  await loadPage(0);
+  if (state.timelineSearch) await loadTimelineSearch(0);
+  switchView(["events", "collaboration", "artifacts"].includes(params.get("view")) ? params.get("view") : "timeline");
+  renderSummary();
+  const kind = params.get("selection"), key = params.get("key");
+  if (kind === "record" && key) await inspectRecord(key, params.get("identity"));
+  if (kind === "file" && key) await inspectFile(key, 0, false, params.get("identity"));
+  if (kind === "relation" && key) {
+    const relation = state.run.relations.find(relation => relation.id === key);
+    if (relation) await inspectRelation(relation);
+    else showError(new Error("The linked relationship is unavailable"));
+  }
+  if (kind === "agent" && key) {
+    const agent = state.run.agents.find(agent => agent.id === key);
+    if (agent) inspectAgent(agent);
+    else showError(new Error("The linked instance is unavailable"));
+  }
+}
+
+async function restoreNavigation() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  if (!params.get("run") || state.navigationHash === location.hash) return;
+  state.navigationHash = location.hash;
+  try { await openRun(params.get("run"), params); }
+  catch (error) { state.restoring = false; showError(error); }
+}
+
 // ============================================================================
 // RUN LIST & LOADING
 // ============================================================================
@@ -192,7 +258,9 @@ async function loadRuns() {
     const requested = new URLSearchParams(location.hash.slice(1)).get("run");
     if (!state.run) {
       if (requested && state.runs.some((run) => run.id === requested)) {
-        await openRun(requested);
+        await openRun(requested, new URLSearchParams(location.hash.slice(1)));
+      } else if (requested) {
+        throw new Error("The linked Run is unavailable");
       } else if (state.runs.length === 1) {
         await openRun(state.runs[0].id);
       }
@@ -262,7 +330,8 @@ function renderRuns() {
   }
 }
 
-async function openRun(id) {
+async function openRun(id, navigation) {
+  state.restoring = true;
   const generation = ++state.generation;
   ++state.inspectorGeneration;
   ++state.pageGeneration;
@@ -280,6 +349,9 @@ async function openRun(id) {
   state.selected = null;
   state.hovered = null;
   state.agentFilter = "";
+  state.memberFilter = "";
+  state.memberView = "members";
+  state.inspection = null;
   state.trackFilter = "all";
   state.timelineSearch = "";
   state.timelinePage = null;
@@ -294,7 +366,7 @@ async function openRun(id) {
   $("#welcome").hidden = true;
   $("#run-view").hidden = false;
   $("#error").hidden = true;
-  location.hash = new URLSearchParams({ run: id }).toString();
+
   $("#agent-filter").value = "";
   $("#type-filter").value = "";
   $("#event-search").value = "";
@@ -304,7 +376,13 @@ async function openRun(id) {
   renderSummary();
   renderRuns();
   await loadPage(0);
-  if (generation === state.generation) connectLive(run.cursor ?? 0);
+  if (generation === state.generation) {
+    if (navigation) await applyNavigation(navigation);
+    if (generation !== state.generation) return;
+    state.restoring = false;
+    if (!navigation) saveNavigation();
+    connectLive(run.cursor ?? 0);
+  }
 }
 
 // ============================================================================
@@ -442,12 +520,14 @@ function setWindow(s, e, immediateTraj = false) {
     trajDebounce = setTimeout(renderTrajectory, 80);
   }
   scheduleTimelineWindow();
+  saveNavigation(true);
 }
 
 function scheduleTimelineWindow() {
   ++state.timelineGeneration;
   clearTimeout(timelineLoadTimer);
   timelineLoadTimer = setTimeout(() => loadTimelineWindow().catch(showError), 120);
+  saveNavigation();
 }
 
 async function loadTimelineWindow(focus) {
@@ -460,6 +540,7 @@ async function loadTimelineWindow(focus) {
     params.set("from", String(Math.floor(state.domainStart + (state.scale === "duration" ? state.winStart : 0))));
     params.set("to", String(Math.ceil(state.scale === "duration" ? state.domainStart + state.winEnd : state.domainEnd)));
     if (state.agentFilter) params.set("agentId", state.agentFilter);
+    if (state.memberFilter) params.set("memberId", state.memberFilter);
     if (state.timelineFocus) params.set("focus", state.timelineFocus);
   }
   const page = await api(runPath(`/timeline?${params}`));
@@ -539,7 +620,9 @@ function renderSummary() {
 
   const cells = [
     ["Run", run.status],
-    ["Agents", run.agents?.length ?? 0],
+    ["Members / Instances", `${run.members?.length ?? "Not recorded"} / ${run.agents?.length ?? 0}`],
+    ["Business outcome", run.outcome?.status ?? "Not recorded"],
+    ["Last recorded activity", run.latestAt ?? "Not recorded"],
     [
       "Duration",
       Number.isFinite(end) && Number.isFinite(start)
@@ -575,6 +658,14 @@ function renderSummary() {
   }
   $("#agent-filter").value = prevSelect;
 
+  const memberSelect = $("#member-filter");
+  if (memberSelect) {
+    memberSelect.replaceChildren(new Option("All members / instances", ""));
+    for (const member of run.members ?? []) memberSelect.append(new Option(`${member.label} · ${member.instances.length} instances`, member.id));
+    memberSelect.value = state.memberFilter;
+    memberSelect.hidden = !(run.members?.length);
+  }
+  if ($("#member-view")) { $("#member-view").value = state.memberView; $("#member-view").hidden = !(run.members?.length); }
   // Timeline Agent pills
   const pills = $("#agent-pills");
   pills.replaceChildren();
@@ -612,6 +703,7 @@ function renderSummary() {
   renderTimelineArea();
   renderRelations();
   renderFiles();
+  renderAttention();
 }
 
 // ============================================================================
@@ -908,6 +1000,22 @@ function layoutTrackBars(trackItems, xOf, isPointTrack) {
 // ============================================================================
 // SWIMLANE RENDERER (Explicit Left Sub-Tracks: Input / Model / Tools / Service)
 // ============================================================================
+function timelineLanes() {
+  const run = state.run;
+  const agents = (run?.agents ?? []).filter(agent => (!state.agentFilter || agent.id === state.agentFilter) &&
+    (!state.memberFilter || agent.memberId === state.memberFilter));
+  if (state.memberView === "instances" || state.agentFilter || !run?.members?.length) return agents;
+  return [...run.members.filter(member => !state.memberFilter || member.id === state.memberFilter).map(member => ({
+    id: `member:${member.id}`, memberId: member.id, memberGroup: true,
+    label: `${member.label} · ${member.instances.length}`, profile: "member",
+    instanceIds: member.instances.map(instance => instance.agentId),
+  })), ...agents.filter(agent => !agent.memberId)];
+}
+
+function laneContains(lane, agentId) {
+  return lane.instanceIds ? lane.instanceIds.includes(agentId) : lane.id === agentId;
+}
+
 function renderSwimlane() {
   const run = state.run;
   const host = $("#timeline");
@@ -924,9 +1032,7 @@ function renderSwimlane() {
   const subH = 20;
   const laneGap = 8;
 
-  const agents = (run.agents ?? []).filter(
-    (ag) => !state.agentFilter || ag.id === state.agentFilter,
-  );
+  const agents = timelineLanes();
   if (!agents.length || !state.timelineItems.length) {
     host.append(
       element(
@@ -949,7 +1055,7 @@ function renderSwimlane() {
   const geom = [];
   for (const ag of agents) {
     const hasSvc = state.timelineItems.some(
-      (i) => i.agentId === ag.id && i.kind === "service",
+      (i) => laneContains(ag, i.agentId) && i.kind === "service",
     );
     const tracks = TRACK_DEFS.filter((td) => td.key !== "service" || hasSvc);
     const startY = curY;
@@ -1154,13 +1260,20 @@ function renderSwimlane() {
         "stroke-width": 1,
       }),
     );
-    headerGroup.addEventListener("click", () => inspectAgent(g.ag));
+    headerGroup.addEventListener("click", () => {
+      if (g.ag.memberGroup) {
+        state.memberFilter = g.ag.memberId;
+        state.memberView = "instances";
+        renderSummary();
+        scheduleTimelineWindow();
+      } else inspectAgent(g.ag);
+    });
     svg.append(headerGroup);
 
     // Subtle execution bracket behind tracks when native execution spans exist
     if (state.scale === "duration") {
       const execSpans = (run.spans ?? []).filter(
-        (sp) => sp.kind === "execution" && sp.agentId === g.ag.id,
+        (sp) => sp.kind === "execution" && laneContains(g.ag, sp.agentId),
       );
       const trackTop = g.startY + headH + 2;
       const trackH = g.tracks.length * subH - 4;
@@ -1263,7 +1376,7 @@ function renderSwimlane() {
         const h = subH - 7;
         const trackItems = state.timelineItems.filter(
           (it) =>
-            it.agentId === g.ag.id &&
+            laneContains(g.ag, it.agentId) &&
             it.kind === td.key &&
             it.endedAt - state.domainStart >= state.winStart &&
             it.startedAt - state.domainStart <= state.winEnd,
@@ -1365,7 +1478,7 @@ function renderSwimlane() {
       Math.min(28, (trackW - 16) / Math.max(1, seqItems.length)),
     );
     seqItems.forEach((it, idx) => {
-      const g = geom.find((x) => x.ag.id === it.agentId);
+      const g = geom.find((x) => laneContains(x.ag, it.agentId));
       if (!g || g.rowY[it.kind] === undefined) return;
       const td = TRACK_DEFS.find((t) => t.key === it.kind);
       const x = railW + 8 + idx * slotW;
@@ -1405,8 +1518,8 @@ function renderSwimlane() {
       const relMs = dateValue(rel.time) - state.domainStart;
       if (!Number.isFinite(relMs) || relMs < state.winStart || relMs > state.winEnd)
         continue;
-      const g1 = geom.find((g) => g.ag.id === rel.fromAgentId);
-      const g2 = geom.find((g) => g.ag.id === rel.toAgentId);
+      const g1 = geom.find((g) => laneContains(g.ag, rel.fromAgentId));
+      const g2 = geom.find((g) => laneContains(g.ag, rel.toAgentId));
       if (!g1 || !g2) continue;
       const x = xOf(relMs);
       const y1 = (g1.rowY.service ?? g1.rowY.model) + subH / 2;
@@ -1593,6 +1706,7 @@ function renderTrajectory() {
       `seg-button${state.trackFilter === key ? " active" : ""}`,
       () => {
         state.trackFilter = key;
+        saveNavigation();
         state.trajLimit = 60;
         renderTrajectory();
       },
@@ -1603,6 +1717,7 @@ function renderTrajectory() {
 
   const list = state.timelineItems.filter((it) => {
     if (state.agentFilter && it.agentId !== state.agentFilter) return false;
+    if (state.memberFilter && state.run.agents.find(agent => agent.id === it.agentId)?.memberId !== state.memberFilter) return false;
     if (state.scale === "duration") {
       const s = it.startedAt - state.domainStart;
       const e = it.endedAt - state.domainStart;
@@ -1697,11 +1812,13 @@ async function loadTimelineSearch(cursor = 0) {
   const params = new URLSearchParams({ query, limit: "25" });
   if (cursor) params.set("cursor", String(cursor));
   if (state.agentFilter) params.set("agentId", state.agentFilter);
+  if (state.memberFilter) params.set("memberId", state.memberFilter);
   const page = await api(runPath(`/events?${params}`));
   if (generation !== state.generation || request !== state.searchGeneration) return;
   state.searchPage = page;
   state.searchCursor = cursor;
   renderTimelineSearch();
+  saveNavigation();
 }
 
 function renderTimelineSearch() {
@@ -1740,6 +1857,7 @@ async function loadPage(cursor) {
   const pageGeneration = ++state.pageGeneration;
   const params = new URLSearchParams({ limit: "250" });
   if (cursor) params.set("cursor", String(cursor));
+  if (state.memberFilter) params.set("memberId", state.memberFilter);
   if ($("#agent-filter").value) params.set("agentId", $("#agent-filter").value);
   if ($("#type-filter").value) params.set("type", $("#type-filter").value);
   if ($("#event-search").value.trim()) params.set("query", $("#event-search").value.trim());
@@ -1757,6 +1875,7 @@ async function loadPage(cursor) {
   state.total = result.total;
   state.runTotal = result.runTotal ?? result.total;
   renderEvents();
+  saveNavigation();
 }
 
 function eventKind(event) {
@@ -1818,6 +1937,26 @@ function renderEvents() {
 function renderRelations() {
   const root = $("#relations");
   root.replaceChildren();
+  for (const member of state.run.members ?? []) {
+    const group = element("details", "relation-card");
+    group.open = state.memberFilter === member.id;
+    const heading = element("summary", "relation-top", `${member.label} · ${member.instances.length} instances · ${member.id}`);
+    group.append(heading);
+    for (const instance of member.instances) {
+      const row = element("div", "inspector-section");
+      row.append(button(instance.agentId, "file-row", () => {
+        state.agentFilter = instance.agentId;
+        scheduleTimelineWindow();
+        switchView("timeline");
+        renderSummary();
+        inspectAgent(state.run.agents.find(agent => agent.id === instance.agentId));
+      }));
+      appendMetadata(row, [["Created", instance.createdAt ?? "Not recorded"], ["Replaced", instance.replacedAt ?? "Not recorded"], ["Reason", instance.reason ?? "Unknown"], ["Evidence references", instance.evidenceRefs]]);
+      for (const id of instance.evidenceIds ?? []) row.append(button("Open instance evidence ↗", "file-row", () => inspectRecord(id)));
+      group.append(row);
+    }
+    root.append(group);
+  }
   for (const relation of state.run.relations ?? []) {
     const card = element("article", "relation-card");
     const top = element("div", "relation-top");
@@ -1869,6 +2008,18 @@ function renderRelations() {
   }
 }
 
+function renderAttention() {
+  const root = $("#attention");
+  if (!root) return;
+  root.replaceChildren();
+  if (!(state.run.attention?.length)) return;
+  const group = element("details", "relation-card");
+  group.append(element("summary", "relation-top", `${state.run.attentionTotal ?? state.run.attention.length} failed or unknown records`));
+  for (const event of state.run.attention) group.append(button(`${agentLabel(event.agentId)} · ${event.label} · ${event.status}`, "file-row", () => locateRecord(event.id).catch(showError)));
+  if (state.run.attentionTotal > state.run.attention.length) group.append(element("p", "muted", `Showing ${state.run.attention.length} records. Search Events by request or operation identity for further evidence.`));
+  root.append(group);
+}
+
 function renderFiles() {
   const outcome = $("#outcome");
   outcome.replaceChildren();
@@ -1879,12 +2030,13 @@ function renderFiles() {
   );
   outcome.append(heading, element("pre", "outcome-body", pretty(state.run.outcome)));
 
+  outcome.append(rawSection("Recorded verification", state.run.verification ?? "Not recorded"), rawSection("Pending cleanup resources", state.run.pendingResources ?? "Not recorded"), rawSection("Export status", state.run.export ?? "Not recorded"));
   const files = $("#files");
   files.replaceChildren();
   for (const file of state.run.files ?? []) {
     const row = button("", "file-row", () => inspectFile(file.path));
     row.append(
-      element("span", "", file.path),
+      element("span", "", file.path + (file.availability ? ` · ${file.availability}` : "") + (file.sha256 ? ` · SHA-256 ${file.sha256}` : "")),
       element(
         "span",
         "muted",
@@ -1910,6 +2062,8 @@ function openInspector() {
 function closeInspector() {
   ++state.inspectorGeneration;
   state.selected = null;
+  state.inspection = null;
+  saveNavigation();
   $("#inspector").hidden = true;
   renderSwimlane();
   renderTrajectory();
@@ -1949,48 +2103,42 @@ function rawSection(title, value) {
   return section;
 }
 
-function extractStructuredMessages(record) {
-  const input = record?.after?.input ?? record?.before?.input;
-  if (!Array.isArray(input) || !input.length) return null;
+function requestEvidence(record) {
+  const payload = record?.after ?? record?.before;
+  if (!payload || typeof payload !== "object") return null;
+  const input = Object.hasOwn(payload, "messages") ? payload.messages : payload.input;
   const cards = [];
-  for (const item of input) {
-    if (item?.type === "function_call") {
-      cards.push({
-        role: `TOOL CALL · ${item.name ?? "fn"}`,
-        text: String(item.arguments ?? ""),
-        highlight: false,
-      });
-    } else if (item?.type === "function_call_output") {
-      cards.push({
-        role: "TOOL RESULT",
-        text: String(item.output ?? ""),
-        highlight: false,
-      });
-    } else if (item?.role) {
-      const blocks = Array.isArray(item.content) ? item.content : [];
-      const text = blocks
-        .map((b) => (typeof b?.text === "string" ? b.text : pretty(b)))
-        .join("\n");
-      let isEnvelope = false;
-      let roleLabel = String(item.role).toUpperCase();
+  for (const item of typeof input === "string" ? [{ role: "user", content: input }] : Array.isArray(input) ? input : []) {
+    if (item?.type === "function_call") cards.push({ role: `TOOL CALL · ${item.name ?? "fn"}`, text: pretty(item.arguments), highlight: false });
+    else if (item?.type === "function_call_output") cards.push({ role: "TOOL RESULT", text: pretty(item.output), highlight: false });
+    else {
+      const content = item?.content;
+      const text = typeof content === "string" ? content : Array.isArray(content)
+        ? content.map(block => typeof block?.text === "string" ? block.text : pretty(block)).join("\n") : pretty(item);
+      let role = String(item?.role ?? item?.type ?? "content block").toUpperCase();
+      let highlight = false;
       try {
-        const parsed = JSON.parse(text);
-        if (
-          parsed &&
-          typeof parsed.id === "string" &&
-          ["message", "result"].includes(parsed.kind) &&
-          typeof parsed.from === "string"
-        ) {
-          isEnvelope = true;
-          roleLabel = `COLLABORATION ${parsed.kind.toUpperCase()} · FROM ${parsed.from}`;
+        const envelope = JSON.parse(text);
+        if (envelope?.id && ["message", "result"].includes(envelope.kind) && typeof envelope.from === "string") {
+          highlight = true;
+          role = `COLLABORATION ${envelope.kind.toUpperCase()} · FROM ${envelope.from}`;
         }
-      } catch {
-        /* Ordinary text message. */
-      }
-      cards.push({ role: roleLabel, text, highlight: isEnvelope });
+      } catch { /* Ordinary text or a non-text content block. */ }
+      cards.push({ role, text, highlight });
     }
   }
-  return cards.length ? cards : null;
+  const changes = [];
+  function compare(before, after, path, depth) {
+    if (JSON.stringify(before) === JSON.stringify(after)) return;
+    if (depth < 8 && before && after && typeof before === "object" && typeof after === "object" && !Array.isArray(before) && !Array.isArray(after)) {
+      for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) compare(before[key], after[key], `${path}/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`, depth + 1);
+    } else changes.push({ path: path || "/", ...(before === undefined ? { beforeMissing: true } : { before }), ...(after === undefined ? { afterMissing: true } : { after }) });
+  }
+  if (record.before && record.after) compare(record.before, record.after, "", 0);
+  return { protocol: Object.hasOwn(payload, "messages") ? "Chat Completions" : "Responses", model: payload.model,
+    instructions: payload.instructions, input, reasoning: payload.reasoning ?? payload.reasoning_effort,
+    tools: payload.tools, tokenLimits: Object.fromEntries(["max_output_tokens", "max_completion_tokens", "max_tokens"].filter(key => Object.hasOwn(payload, key)).map(key => [key, payload[key]])),
+    messages: cards, changes };
 }
 
 function contextMatchesSection(contextMatches) {
@@ -2067,7 +2215,22 @@ function renderRecordDetail(detail) {
       nodes.push(contextMatchesSection(detail.contextMatches));
     }
 
-    const structuredMsgs = extractStructuredMessages(detail.record);
+    if (detail.truncated) nodes.push(element("p", "gap", "Record display is truncated. Open the related raw file and load further ranges."));
+    const request = requestEvidence(detail.record);
+    if (request) {
+      const fields = inspectorSection("Saved request payload");
+      appendMetadata(fields, [["Protocol", request.protocol], ["Model", request.model]]);
+      fields.append(element("p", "muted", "Saved before transmission. Delivery and upstream observations are recorded separately."));
+      nodes.push(fields);
+      for (const [name, value] of [["Instructions", request.instructions], ["Reasoning in payload", request.reasoning], ["Native tool schemas in payload", request.tools], ["Token limits in payload", request.tokenLimits], ["Saved input", request.input], ["Before → after changes", request.changes]]) {
+        nodes.push(rawSection(name, value === undefined ? "Not recorded" : value));
+      }
+      nodes.push(rawSection("Before payload", detail.record.before ?? "Not recorded"), rawSection("After payload", detail.record.after ?? "Not recorded"));
+    }
+    if (detail.record?.diagnostic || detail.record?.error?.diagnostic || detail.record?.event?.error?.diagnostic) nodes.push(rawSection("Recorded framework diagnosis", detail.record.diagnostic ?? detail.record.error?.diagnostic ?? detail.record.event.error.diagnostic));
+    if (Object.hasOwn(detail.record ?? {}, "observedTerminalStatus")) nodes.push(rawSection("Upstream terminal observation", detail.record.observedTerminalStatus));
+    if (detail.record?.protocolCheck || detail.record?.delivery) nodes.push(rawSection("Protocol check and delivery", { protocolCheck: detail.record.protocolCheck, delivery: detail.record.delivery }));
+    const structuredMsgs = request?.messages;
     if (structuredMsgs) {
       const sec = inspectorSection(`Model context (${structuredMsgs.length} items)`);
       const stack = element("div", "msg-stack");
@@ -2097,7 +2260,7 @@ function renderRecordDetail(detail) {
   $("#inspector-content").replaceChildren(...nodes);
 }
 
-async function inspectRecord(id) {
+async function inspectRecord(id, identity) {
   const generation = ++state.inspectorGeneration;
   state.selected = id;
   openInspector();
@@ -2108,9 +2271,11 @@ async function inspectRecord(id) {
     element("div", "inspect-loading", "Loading source record…"),
   );
   try {
-    const detail = await api(runPath(`/records/${encodeURIComponent(id)}`));
+    const detail = await api(runPath(`/records/${encodeURIComponent(id)}${identity ? `?${new URLSearchParams({ identity })}` : ""}`));
     if (generation !== state.inspectorGeneration) return;
     renderRecordDetail(detail);
+    state.inspection = { kind: "record", key: id, identity: detail.event.sourceIdentity };
+    saveNavigation();
   } catch (error) {
     if (generation === state.inspectorGeneration) {
       $("#inspector-content").replaceChildren(
@@ -2121,6 +2286,8 @@ async function inspectRecord(id) {
 }
 
 function inspectAgent(agent) {
+  state.inspection = { kind: "agent", key: agent.id };
+  saveNavigation();
   ++state.inspectorGeneration;
   state.lastDetail = null;
   openInspector();
@@ -2141,11 +2308,21 @@ function inspectAgent(agent) {
   $("#inspector-content").replaceChildren(
     title,
     identity,
+    rawSection("Profile configuration intent", agent.profileDefinition ?? "Not recorded"),
+    rawSection("Runtime executor and build identity", { executor: state.run.configuration?.executor ?? state.run.configuration?.backend ?? "Not recorded", coreVersion: state.run.format?.coreVersion ?? "Not recorded", worker: state.run.configuration?.worker ?? "Not recorded" }),
+    ...((agent.configurationRecords ?? []).map(observation => {
+      const section = rawSection(observation.type === "session-configuration" ? "Observed configuration" : observation.type === "startup-prompt-parameter" ? "Startup prompt parameter" : "Configuration record", observation);
+      section.append(button("Open original evidence ↗", "file-row", () => inspectRecord(observation.recordId)));
+      return section;
+    })),
+    element("p", "muted", `Showing ${(agent.configurationRecords ?? []).length} of ${agent.configurationRecordTotal ?? 0} configuration records. Request payloads retain their own evidence.`),
     rawSection("Agent summary", agent),
   );
 }
 
 async function inspectRelation(relation) {
+  state.inspection = { kind: "relation", key: relation.id };
+  saveNavigation();
   const generation = ++state.inspectorGeneration;
   state.lastDetail = null;
   openInspector();
@@ -2160,6 +2337,10 @@ async function inspectRelation(relation) {
     ["To", `${agentLabel(relation.toAgentId)} (${shortId(relation.toAgentId)})`],
     ["Time", relation.time],
     ["Relation", relation.id],
+    ["Object / version", relation.object],
+    ["Declared fact", relation.explicit ? relation.kind : undefined],
+    ["Recorded check", relation.check],
+    ["Evidence gaps", relation.gaps],
   ]);
   const ctxHolder = element("div");
   const links = inspectorSection("Source evidence");
@@ -2167,6 +2348,7 @@ async function inspectRelation(relation) {
     const label = relation.evidenceLabels?.[index] ?? `Open record ${index + 1}`;
     links.append(button(`${label} ↗`, "file-row", () => inspectRecord(id)));
   }
+  for (const path of relation.files ?? []) links.append(button(path, "file-row", () => inspectFile(path)));
   $("#inspector-content").replaceChildren(
     title,
     metadata,
@@ -2186,7 +2368,8 @@ async function inspectRelation(relation) {
   }
 }
 
-async function inspectFile(path, offset = 0, append = false) {
+async function inspectFile(path, offset = 0, append = false, identity) {
+  identity ??= append && state.inspection?.kind === "file" ? state.inspection.identity : undefined;
   const generation = ++state.inspectorGeneration;
   state.lastDetail = null;
   openInspector();
@@ -2198,10 +2381,12 @@ async function inspectFile(path, offset = 0, append = false) {
   try {
     const file = await api(
       runPath(
-        `/files?${new URLSearchParams({ path, offset: String(offset), limit: "65536" })}`,
+        `/files?${new URLSearchParams({ path, offset: String(offset), limit: "65536", ...(identity ? { identity } : {}) })}`,
       ),
     );
     if (generation !== state.inspectorGeneration) return;
+    state.inspection = { kind: "file", key: path, identity: file.identity };
+    saveNavigation();
     if (!append) {
       const title = element("div", "inspector-title");
       title.append(
@@ -2387,6 +2572,7 @@ function connectLive(cursor) {
 
 function switchView(view) {
   state.view = view;
+  saveNavigation();
   for (const item of document.querySelectorAll("[data-view]")) {
     item.setAttribute("aria-selected", String(item.dataset.view === view));
   }
@@ -2403,6 +2589,20 @@ $("#toggle-sidebar").addEventListener("click", () => {
   if (state.run && state.view === "timeline") renderTimelineArea();
 });
 
+$("#member-view")?.addEventListener("change", event => {
+  state.memberView = event.target.value;
+  state.agentFilter = "";
+  renderSummary();
+  scheduleTimelineWindow();
+});
+$("#member-filter")?.addEventListener("change", event => {
+  state.memberFilter = event.target.value;
+  state.agentFilter = "";
+  renderSummary();
+  loadPage(0).catch(showError);
+  scheduleTimelineWindow();
+  saveNavigation();
+});
 $("#run-search").addEventListener("input", renderRuns);
 $("#refresh").addEventListener("click", loadRuns);
 $("#timeline-search").addEventListener("input", (e) => {
@@ -2479,6 +2679,11 @@ $("#follow").addEventListener("click", () => {
   $("#follow").classList.toggle("active", state.follow);
   $("#follow").textContent = state.follow ? "Follow live" : "Live paused";
 });
+$("#copy-evidence-link")?.addEventListener("click", async () => {
+  saveNavigation();
+  try { await navigator.clipboard.writeText(location.href); $("#copy-evidence-link").textContent = "Copied"; }
+  catch { $("#copy-evidence-link").textContent = "Copy address from browser"; }
+});
 $("#close-inspector").addEventListener("click", closeInspector);
 $("#ins-mode-struct").addEventListener("click", () => {
   state.inspectorMode = "struct";
@@ -2549,5 +2754,7 @@ window.addEventListener("keydown", (event) => {
   }
 });
 
+window.addEventListener("popstate", restoreNavigation);
+window.addEventListener("hashchange", restoreNavigation);
 window.addEventListener("pagehide", () => state.stream?.close());
 loadRuns();

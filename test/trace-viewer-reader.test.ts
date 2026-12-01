@@ -1074,3 +1074,86 @@ test("Subagents relations expose descriptive evidenceLabels", async () => {
     "Destination Session envelope",
   ]);
 });
+
+test('explicit Harness members preserve four identities across twenty-one instances', async t => {
+  const root = await fixture(t, { runtimeId: 'members', agents: Array.from({ length: 21 }, (_, i) => ({ agentId: `a${i}` })) });
+  const members = Array.from({ length: 4 }, (_, i) => ({ id: `m${i}`, label: 'Repeated name', instances: Array.from({ length: i === 0 ? 6 : 5 }, (_, j) => ({
+    runtimeId: 'members', agentId: `a${i === 0 ? j : 6 + (i - 1) * 5 + j}`, createdAt: '2026-01-01T00:00:00Z', reason: j ? 'Harness replacement' : 'Initial spawn',
+  })) }));
+  await writeFile(join(root, 'harness-report.json'), JSON.stringify({ runtimeId: 'members', collaboration: { schemaVersion: 1, runtimeId: 'members', members } }));
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const summary = await reader.summary(id);
+  assert.equal(summary.members.length, 4);
+  assert.equal(summary.agents.length, 21);
+  assert.equal(summary.members[0].instances.length, 6);
+  assert.equal(summary.agents.find(a => a.id === 'a20').memberId, 'm3');
+  await writeFile(join(root, 'harness-report.json'), JSON.stringify({ runtimeId: 'foreign', collaboration: { schemaVersion: 1, runtimeId: 'foreign', members } }));
+  assert.equal((await reader.summary(id)).members.length, 0);
+});
+
+test('shared record identity rejects a replaced same-path record after a fresh reader', async t => {
+  const root = await fixture(t, { runtimeId: 'identity' });
+  await jsonLines(root, 'evidence.jsonl', [{ type: 'input', agentId: 'a', state: 'accepted', requestId: 'first' }]);
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const [event] = (await reader.events(id)).events;
+  await jsonLines(root, 'evidence.jsonl', [{ type: 'input', agentId: 'a', state: 'accepted', requestId: 'other' }]);
+  const fresh = await createTraceReader({ root });
+  await assert.rejects(fresh.detail(id, event.id), /not found/i);
+});
+
+test('Harness relations require matching participants, operation and object version', async t => {
+  const root = await fixture(t, { runtimeId: 'handoff', agents: [{ agentId: 'writer' }, { agentId: 'reader' }] });
+  await jsonLines(root, 'service-calls.jsonl', [{ phase: 'settled', service: 'messages', operation: 'get', operation_id: 'read-one', caller: { agentId: 'reader' }, output: { key: 'message-one', version: 'v1' } }]);
+  const collaboration = { schemaVersion: 1, runtimeId: 'handoff', members: ['writer', 'reader'].map(id => ({ id, label: id, instances: [{ runtimeId: 'handoff', agentId: id }] })), relations: [
+    { id: 'valid', kind: 'read', fromMemberId: 'writer', toMemberId: 'reader', object: { id: 'message-one', version: 'v1' }, evidenceRefs: [{ serviceId: 'messages', operation: 'get', operationId: 'read-one', agentId: 'reader' }] },
+    { id: 'wrong-version', kind: 'adopted', fromMemberId: 'writer', toMemberId: 'reader', object: { id: 'message-one', version: 'v2' }, evidenceRefs: [{ serviceId: 'messages', operation: 'get', operationId: 'read-one', agentId: 'reader' }] },
+  ] };
+  await writeFile(join(root, 'harness-report.json'), JSON.stringify({ runtimeId: 'handoff', collaboration }));
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const summary = await reader.summary(id);
+  const valid = summary.relations.find(relation => relation.object?.version === 'v1');
+  assert.equal(valid.evidenceIds.length, 1);
+  assert.equal(valid.toAgentId, 'reader');
+  assert.equal(valid.fromAgentId, undefined, 'The Reader cannot substitute a current writer for an unreferenced instance');
+  const mismatch = summary.relations.find(relation => relation.object?.version === 'v2');
+  assert.equal(mismatch.evidenceIds.length, 0);
+  assert.match(mismatch.gaps[0], /version/);
+  assert.equal((await reader.events(id, { memberId: 'writer' })).events.length, 0);
+  assert.equal((await reader.events(id, { memberId: 'reader' })).events.length, 1);
+});
+
+test('shared file source identity rejects a replacement after reopening the Reader', async t => {
+  const root = await fixture(t, { runtimeId: 'file-link' });
+  await jsonLines(root, 'evidence.jsonl', [{ type: 'input', agentId: 'a' }]);
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const original = await reader.file(id, 'evidence.jsonl');
+  await rm(join(root, 'evidence.jsonl'));
+  await jsonLines(root, 'evidence.jsonl', [{ type: 'input', agentId: 'b' }]);
+  const fresh = await createTraceReader({ root });
+  await assert.rejects(fresh.file(id, 'evidence.jsonl', { identity: original.identity }), /replaced/);
+});
+
+test('configuration intent, startup parameter and ready observations retain their own evidence', async t => {
+  const root = await fixture(t, { runtimeId: 'configuration', config: { profiles: { initial: { model: 'default', services: { messages: ['get'] } } } } });
+  await jsonLines(root, 'evidence.jsonl', [
+    { type: 'management', operation: 'profile.register', definition: { id: 'dynamic', digest: 'profile-digest', profile: { model: 'default', session: { thinkingLevel: 'high' } } } },
+    { type: 'spawn', state: 'registered', agentId: 'a', profile: 'dynamic', requestId: 'spawn-a', session: { tools: ['read'] } },
+    { type: 'startup-prompt-parameter', agentId: 'a', requestId: 'spawn-a', profileDigest: 'profile-digest', systemPromptSha256: 'prompt-hash' },
+    { type: 'session-configuration', agentId: 'a', source: 'ready', status: 'observed', workerSequence: 8, workerAt: '2026-01-01T00:00:00Z', configuration: { thinkingLevel: 'high', tools: ['read'] } },
+    { type: 'session-event', agentId: 'a', workerSequence: 9, event: { type: 'settings', operationId: 'configure-a', configuration: { thinkingLevel: 'low' } } },
+  ]);
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const { agents } = await reader.summary(id);
+  assert.equal(agents[0].profileDefinition.digest, 'profile-digest');
+  const records = agents[0].configurationRecords;
+  assert.equal(records[0].session.tools[0], 'read');
+  assert.equal(records[1].systemPromptSha256, 'prompt-hash');
+  assert.equal(records[2].workerSequence, 8);
+  assert.equal(records[3].operationId, 'configure-a');
+  assert.equal((await reader.detail(id, records[2].recordId)).record.configuration.thinkingLevel, 'high');
+});

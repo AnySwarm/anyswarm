@@ -90,3 +90,11 @@ The expected SHA-256 is `b70f92951a44462efcf31ddae036fe6643474a58970c5ee10fa3ffb
 ![Pastel Run overview with three Agent swimlanes and eight collaboration links](trace-viewer-pastel.png)
 
 The screenshot shortens the Run title and hides the event ledger. It shows the recorded timing and collaboration relationships.
+
+## Inspect and share a position
+
+The Agent inspector keeps Profile/spawn intent, startup prompt parameters and executor observations in separate recorded sections. Model request inspection exposes Responses and Chat fields, native tool schemas and before/after changes with raw-file links. The failed/unknown overview links into the full index. Files and results shows application verification, export state, present/missing artifacts and cleanup receipts independently.
+
+With explicit Harness membership, member lanes aggregate original instances. Click a member to expand its instance lanes, or select **Instances**. Collaboration retains the original UUIDs, known reasons and verified record references. The Messages Harness produces a bounded two-member example through its existing public writer/reader path.
+
+Select **Copy link** in the inspector. The URL restores the active panel, member/instance/type filters, name/ID searches, time range and selection. The receiving browser needs the same Viewer origin and evidence directory, including an SSH forward when used remotely. Replaced files or changed source identities invalidate the saved selection and show an unavailable message. Browser Back/Forward and refresh retain the evidence position.

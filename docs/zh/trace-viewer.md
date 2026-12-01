@@ -64,3 +64,13 @@ ssh -N -L 8787:127.0.0.1:8787 user@your-linux-host
 ---
 
 **下一步**：进入「动手实战」，先亲手跑通 **[搭建第一个 SDK Harness](first-harness.md)**，再构建并行调研的 **[多智能体 Swarm Harness](build-your-harness.md)**！
+
+## 核对配置、失败和可分享的证据
+
+打开 Agent 详情，可以分别查看 Profile 意图、已经记录的 spawn 覆盖、资源哈希和执行器配置观测。每条观测都能回到原记录。启动 prompt 哈希表示提交给该 Agent 的参数。单次模型请求有独立的证据，详情展示 Responses 的 instructions/input 或 Chat messages，以及 reasoning、工具 schema、实际 token 上限和 before/after 差异。大记录会标明截断，并提供原文件的分段读取入口。
+
+页头分别展示应用报告的业务结果、Runtime 状态、清理情况和最后记录的活动时间。展开失败或未知记录列表，可以跨页、跨时间范围定位原始证据。在 **Files & results** 中，应用验收、产物可用性、导出状态和待清理资源各自显示。
+
+Harness 显式提供成员映射时，**Member groups** 按逻辑成员归并实例活动。点击成员泳道可展开该成员的实例，也可切换到 **Instances**。**Collaboration** 保留原 UUID、创建和替换时间、已知原因以及证据入口。应用声明的发布、读取、采用和验收使用各自的事实标签及对象版本，缺失的关联会显示为证据缺口。
+
+在详情面板点击 **Copy link**，链接会保留 Run、页签、过滤条件、时间范围和选中的证据。刷新、前进和后退会恢复该位置。接收者需要能访问同一个 Viewer 和运行记录，来源替换或证据缺失时会提示不可用。

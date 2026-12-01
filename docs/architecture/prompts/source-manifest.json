@@ -71,7 +71,7 @@
     },
     {
       "path": "examples/messages/handoff.ts",
-      "sha256": "e9b93126461096c4b2577e27c4b59b1425c7d7b1af44406c090e107f48704ba9"
+      "sha256": "c801f084804372b6cd129836ddec199916992c1224dabfbdd10a1b85e29e7d5b"
     },
     {
       "path": "examples/notes/main.ts",
@@ -308,25 +308,25 @@
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "`Publish",
-      "line": 91,
+      "line": 122,
       "sha256": "8a7fe8d7d3f66f1d87f7433cb71cf6ebf4abc286d73f539b107ae2c908d2ed9c"
     },
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "`Receive",
-      "line": 97,
+      "line": 130,
       "sha256": "cde44c4b0ea9925676271d20960d61c567ddc218c147cdded5ecd9ab24c18291"
     },
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "`Inspect",
-      "line": 90,
+      "line": 121,
       "sha256": "e42a8b191a851a669fba935c512ac3564dfee3c59ff5b24a921b82c8b9280c4d"
     },
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "`Check",
-      "line": 96,
+      "line": 129,
       "sha256": "67f49aa87701b2da1a9fb0cacd2f31841cf82f8ef53471fd6c57cd37ea80ce9e"
     },
     {
