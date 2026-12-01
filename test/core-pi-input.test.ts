@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { mkdir, mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { registerHooks } from 'node:module';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
@@ -25,7 +26,7 @@ const { runtimeSettings } = await import('./fixtures/core-runtime-settings.js');
 const { ServiceRegistry } = await import('@luna-shi/anyswarm');
 hooks.deregister();
 
-async function setup(t, { upstreamUrl = 'http://127.0.0.1:1/v1/responses', services = new ServiceRegistry(), permissions = {}, writable = true, maxAgents = 1, upstreamHeaders = {}, runtimeHooks = undefined, readiness = undefined } = {}) {
+async function setup(t, { upstreamUrl = 'http://127.0.0.1:1/v1/responses', services = new ServiceRegistry(), permissions = {}, writable = true, maxAgents = 1, upstreamHeaders = {}, runtimeHooks = undefined, readiness = undefined, executor = undefined } = {}) {
   provider.reset();
   provider.attest = !!runtimeHooks;
   provider.readiness = readiness;
@@ -36,7 +37,7 @@ async function setup(t, { upstreamUrl = 'http://127.0.0.1:1/v1/responses', servi
       bindHost: '127.0.0.1', advertiseHost: '172.17.0.1',
       modelGateway: { host: '127.0.0.1', advertiseHost: '172.17.0.1' },
       models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: upstreamUrl, headers: upstreamHeaders } } },
-      isolation: { network: 'api' },
+      isolation: { network: 'api' }, executor,
     }),
     profiles: { worker: { prompt: 'fixed', model: 'default', image: 'test', writable, services: permissions } },
     services, maxAgents, outputDir, hooks: runtimeHooks,
@@ -58,6 +59,151 @@ test('spawn waits for a slow executor to confirm readiness on the original reque
   } });
   assert.equal(agent.status, 'idle');
   assert.equal((await runtime.close()).cleanup, 'complete');
+});
+
+test('ready configuration remains in Run evidence after closing without sending an input', async t => {
+  const observedAt = '2026-11-25T09:59:59.000Z';
+  const configuration = { thinkingLevel: 'high', tools: ['read'], compaction: { enabled: false },
+    retry: { enabled: true }, steeringMode: 'all', followUpMode: 'one-at-a-time', resources: {} };
+  const { runtime, agent, outputDir } = await setup(t, { readiness() {
+    provider.publish({ type: 'core_session_ready', version: '1.3.0', capabilities: {
+      configure: true, compact: true, abortRetry: true, clearQueue: true, state: true, stats: true, messages: true, context: true, beforeCompact: true,
+    }, observedAt, model: { provider: 'custom', id: 'configured-model' }, configuration,
+      worker_at: '2026-11-25T10:00:00.000Z', queue: { steering: ['private queued text'] } });
+    return { response: { success: true, command: 'get_state' }, records: provider.records };
+  } });
+  assert.equal((await runtime.close()).cleanup, 'complete');
+  const records = (await readFile(join(outputDir, runtime.id, 'evidence.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  const snapshot = records.find(record => record.type === 'session-configuration');
+  assert.equal(snapshot.agentId, agent.id);
+  assert.equal(snapshot.source, 'ready');
+  assert.equal(snapshot.status, 'observed');
+  assert.equal(snapshot.observedAt, observedAt);
+  assert.deepEqual(snapshot.model, { provider: 'custom', id: 'configured-model' });
+  assert.deepEqual(snapshot.configuration, configuration);
+  assert.equal(snapshot.workerSequence, 1);
+  assert.equal(snapshot.workerAt, '2026-11-25T10:00:00.000Z');
+  assert.ok(Date.parse(snapshot.at) > Date.parse(snapshot.workerAt));
+  assert.equal(JSON.stringify(records).includes('private queued text'), false);
+  assert.equal(provider.messages.some(message => message.type === 'prompt'), false);
+});
+
+test('each submitted startup prompt parameter matches its Agent and dynamic Profile', async t => {
+  const { runtime, agent, outputDir } = await setup(t, { maxAgents: 3 });
+  provider.attest = true;
+  const other = await runtime.spawn({ requestId: 'different-tools', profile: 'worker', session: { tools: ['read'] } });
+  const added = await runtime.profiles.register({ requestId: 'register', id: 'added', profile: {
+    prompt: 'Dynamically registered prompt', model: 'default', image: 'test', writable: true, services: {},
+  } });
+  const dynamic = await runtime.spawn({ requestId: 'dynamic', profile: 'added' });
+  await runtime.close();
+  const rows = (await readFile(join(outputDir, runtime.id, 'evidence.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  const parameters = rows.filter(row => row.type === 'startup-prompt-parameter');
+  assert.equal(parameters.length, 3);
+  assert.notEqual(provider.starts.get(agent.id).systemPrompt, provider.starts.get(other.id).systemPrompt);
+  for (const [id, requestId] of [[agent.id, 'spawn'], [other.id, 'different-tools'], [dynamic.id, 'dynamic']]) {
+    const record = parameters.find(row => row.agentId === id);
+    assert.equal(record.requestId, requestId);
+    assert.equal(record.systemPromptSha256, createHash('sha256').update(provider.starts.get(id).systemPrompt).digest('hex'));
+    assert.equal(record.profileDigest, rows.find(row => row.type === 'spawn' && row.state === 'registered' && row.agentId === id).profileDigest);
+  }
+  assert.equal(parameters.find(row => row.agentId === dynamic.id).profileDigest, added.digest);
+  assert.equal(provider.messages.some(message => message.type === 'prompt'), false);
+});
+
+test('ready configuration evidence survives a subsequent startup failure', async t => {
+  let failure;
+  await assert.rejects(setup(t, { readiness() {
+    provider.publish({ type: 'core_session_ready', version: '1.3.0', capabilities: {
+      configure: true, compact: true, abortRetry: true, clearQueue: true, state: true, stats: true, messages: true, context: true, beforeCompact: true,
+    }, observedAt: '2026-11-25T10:00:00.000Z', model: { provider: 'custom', id: 'model' }, configuration: { tools: [] } });
+    provider.publish({ type: 'worker_error', message: 'Controlled failure after ready' });
+    return { response: { success: true, command: 'get_state' }, records: provider.records };
+  } }), error => { failure = error; return true; });
+  const deadline = Date.now() + 2000;
+  let records;
+  do {
+    records = (await readFile(join(dirname(failure.reportPath), 'evidence.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+    if (records.some(record => record.type === 'resource-error' && record.operation === 'spawn')) break;
+    await delay(10);
+  } while (Date.now() < deadline);
+  assert.equal(records.find(record => record.type === 'session-configuration')?.status, 'observed');
+  assert.equal(records.find(record => record.type === 'session-configuration')?.agentId, failure.agentId);
+  assert.ok(records.some(record => record.type === 'resource-error' && record.operation === 'spawn' && record.agentId === failure.agentId));
+});
+
+test('configuration operations retain Worker order through unknown receipt reconciliation', async t => {
+  const { runtime, agent, outputDir } = await setup(t, { readiness() {
+    provider.publish({ type: 'core_session_ready', version: '1.3.0', capabilities: {
+      configure: true, compact: true, abortRetry: true, clearQueue: true, state: true, stats: true, messages: true, context: true, beforeCompact: true,
+    } });
+    return { response: { success: true, command: 'get_state' }, records: provider.records };
+  } });
+  provider.wrapperReplay = true;
+  provider.wait = async message => {
+    provider.publish({ type: 'core_session_event', worker_at: '2026-11-25T10:00:00.000Z',
+      event: { type: 'settings', operationId: message.id, status: 'applied', configuration: { thinkingLevel: 'low' } } });
+  };
+  const first = await runtime.session.configure(agent.id, { thinkingLevel: 'low' }, { requestId: 'first' });
+  assert.equal(first.status, 'unknown');
+  provider.responses.set(first.operationId, { response: { id: first.operationId, command: 'core_session_configure', success: true,
+    data: { status: 'applied', configuration: { thinkingLevel: 'low' } } } });
+  const reconciled = await runtime.session.configure(agent.id, { thinkingLevel: 'low' }, { requestId: 'first' });
+  assert.equal(reconciled.status, 'applied');
+  assert.equal(reconciled.operationId, first.operationId);
+  const second = await runtime.session.configure(agent.id, { thinkingLevel: 'low' }, { requestId: 'second' });
+  await runtime.session.configure(agent.id, { thinkingLevel: 'low' }, { requestId: 'first' });
+  await runtime.close();
+  const records = (await readFile(join(outputDir, runtime.id, 'evidence.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  const settings = records.filter(record => record.type === 'session-event' && record.event.type === 'settings');
+  assert.deepEqual(settings.map(record => record.event.operationId), [first.operationId, second.operationId]);
+  assert.deepEqual(settings.map(record => record.workerSequence), [2, 3]);
+  assert.ok(settings.every(record => record.workerAt === '2026-11-25T10:00:00.000Z' && Date.parse(record.at) > Date.parse(record.workerAt)));
+  assert.equal(records.find(record => record.type === 'session-configuration')?.status, 'not-provided');
+  assert.equal(provider.messages.filter(message => message.type === 'core_session_configure').length, 2);
+});
+
+test('configuration evidence distinguishes unsupported state from a successful legacy Pi startup', async t => {
+  const codex = await setup(t, { executor: 'codex' });
+  await codex.runtime.close();
+  const codexRecords = (await readFile(join(codex.outputDir, codex.runtime.id, 'evidence.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  const unsupported = codexRecords.find(record => record.type === 'session-configuration');
+  assert.equal(unsupported.status, 'unsupported');
+  assert.equal(unsupported.source, 'executor-capabilities');
+  assert.equal(unsupported.executor, 'codex');
+  assert.equal('configuration' in unsupported, false);
+  const pi = await setup(t);
+  await pi.runtime.close();
+  const piRecords = (await readFile(join(pi.outputDir, pi.runtime.id, 'evidence.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  const missing = piRecords.find(record => record.type === 'session-configuration');
+  assert.equal(missing?.status, 'not-provided');
+  assert.equal(missing.source, 'startup-handshake');
+  assert.equal(missing.executor, 'pi');
+  assert.equal(missing.version, '1.3.0');
+  assert.equal('configuration' in missing, false);
+  assert.equal('model' in missing, false);
+  assert.equal('observedAt' in missing, false);
+  assert.equal('workerSequence' in missing, false);
+});
+
+test('failed legacy Pi readiness cannot produce a missing-configuration marker', async t => {
+  let failure;
+  await assert.rejects(setup(t, { readiness() {
+    return { response: { success: false, command: 'get_state', error: 'Controlled startup rejection' }, records: [] };
+  } }), error => { failure = error; return true; });
+  const records = (await readFile(join(dirname(failure.reportPath), 'evidence.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  assert.equal(records.some(record => record.type === 'session-configuration'), false);
+});
+
+test('invalid ready attestation cannot produce a configuration observation', async t => {
+  let failure;
+  await assert.rejects(setup(t, { readiness() {
+    provider.publish({ type: 'core_session_ready', version: 'unexpected-version', capabilities: {},
+      observedAt: '2026-11-25T10:00:00.000Z', model: { provider: 'custom', id: 'model' }, configuration: { tools: [] } });
+    return { response: { success: true, command: 'get_state' }, records: provider.records };
+  } }), error => { failure = error; return true; });
+  const records = (await readFile(join(dirname(failure.reportPath), 'evidence.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  assert.equal(records.some(record => record.type === 'session-configuration'), false);
 });
 
 function bridgeCall(agentId, operation = 'list_services', payload = {}) {

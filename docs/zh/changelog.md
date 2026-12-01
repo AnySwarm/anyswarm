@@ -13,6 +13,7 @@ order: 16
 - Linux setup 和 SDK 使用选中的本机 Pi 或 Codex 构建 Worker。重复 setup 会复用或恢复自己管理的 OpenSandbox。
 - 移除 `anyswarm init`。裸命令显示帮助。两份作者教程共用 SDK 回合 helper。
 - Trace Viewer 分开展示已记录的配置与请求内容，定位失败和产物，按显式关联归并逻辑成员与实例，链接交接证据，并通过分享链接恢复导航状态。Messages 示例记录成员、发布、读取与逐字节验收证据；旧 Run 缺失的证据仍明确标为未知。
+- Run 记录新增每个 Agent 的启动提示词哈希、Pi 启动配置观测，以及配置操作 ID 和 Worker 顺序。启动配置观测需要包含此次变更的 Worker。
 
 ## v0.4.0
 

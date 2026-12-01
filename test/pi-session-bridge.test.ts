@@ -146,7 +146,7 @@ test('Guest native Pi SDK applies settings and appends structured context withou
     }
     return predicate();
   };
-  await waitFor(() => records.find(r => r.type === 'core_session_ready'));
+  const ready = await waitFor(() => records.find(r => r.type === 'core_session_ready'));
   const command = async (id: string, type: string, values = {}) => {
     child.stdin.write(JSON.stringify({ id, type, ...values }) + '\n');
     const reply = await waitFor(() => records.find(r => r.type === 'response' && r.id === id));
@@ -154,11 +154,18 @@ test('Guest native Pi SDK applies settings and appends structured context withou
     return reply.data;
   };
   const state = await command('state', 'core_session_get_state');
+  assert.deepEqual(ready.configuration, state.configuration);
+  assert.deepEqual(ready.model, state.model);
+  assert.ok(Number.isFinite(Date.parse(ready.observedAt)));
+  for (const field of ['queue', 'pendingContext', 'messages', 'toolActivity']) assert.equal(field in ready, false);
   assert.deepEqual(state.tools, ['read']);
   assert.equal(state.configuration.compaction.enabled, false);
   const updated = await command('config', 'core_session_configure', { patch: { steeringMode: 'all', retry: { enabled: false } } });
   assert.equal(updated.configuration.steeringMode, 'all');
   assert.equal(updated.configuration.retry.enabled, false);
+  await command('same-value', 'core_session_configure', { patch: { steeringMode: 'all', retry: { enabled: false } } });
+  assert.deepEqual(records.filter(record => record.type === 'core_session_event' && record.event.type === 'settings')
+    .map(record => record.event.operationId), ['config', 'same-value']);
   const context = await command('append', 'core_context', { input: { type: 'context', customType: 'control', content: 'ONLY_CONTEXT', details: { original: true }, display: false }, delivery: 'append' });
   assert.equal(context.status, 'appended');
   const messages = await command('messages', 'core_session_get_messages');
@@ -185,10 +192,12 @@ test('Guest decision deadline fences compaction and rejects a late allow', async
 
 test('manual compact reports busy before calling Pi and failed patches apply no setters', async () => {
   let changes = 0;
-  const controller = createPiSessionController({ isIdle: false, messages: [], compact() { changes++; }, setThinkingLevel() { changes++; } }, { emit() {} });
+  const events: unknown[] = [];
+  const controller = createPiSessionController({ isIdle: false, messages: [], compact() { changes++; }, setThinkingLevel() { changes++; } }, { emit: event => events.push(event) });
   assert.equal((await controller.command({ type: 'core_session_compact' })).status, 'busy');
   await assert.rejects(controller.command({ type: 'core_session_configure', patch: { thinkingLevel: 'high', retry: { maxRetries: 9 } } }));
   assert.equal(changes, 0);
+  assert.deepEqual(events, []);
 });
 
 test('Guest native SDK carries context into actual model requests and runs selected Bash/read tools', { timeout: 25000 }, async t => {

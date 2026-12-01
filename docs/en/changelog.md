@@ -13,6 +13,7 @@ All notable changes to **AnySwarm** (`@luna-shi/anyswarm`) are tracked here and 
 - Linux setup and the SDK build Workers locally from the selected installed Pi or Codex. Repeated setup reuses or restarts its managed OpenSandbox service.
 - Remove `anyswarm init`. Running `anyswarm` without arguments displays help. Both author tutorials use the shared SDK turn helper.
 - Trace Viewer separates recorded configuration and request payloads, locates failures and artifacts, groups explicit logical members and instances, links handoff evidence, and restores shareable navigation. The Messages example records member, publication, read and byte-verification evidence; older Runs keep missing evidence explicit.
+- Run evidence retains each Agent's startup prompt hash, observed Pi startup configuration, and configure operation IDs and Worker ordering. Ready configuration observations require a Worker built with this change.
 
 ## v0.4.0
 

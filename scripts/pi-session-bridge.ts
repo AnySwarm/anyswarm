@@ -134,7 +134,8 @@ if (!startupFailure) {
     } });
   });
   await session.bindExtensions({ mode: 'rpc', uiContext: unsupportedUI, onError: (failure: any) => emit({ type: 'extension_error', message: failure.message }) });
-  emit({ type: 'core_session_ready', version, capabilities: PI_SESSION_CAPABILITIES, resources: resourceHashes });
+  emit({ type: 'core_session_ready', version, capabilities: PI_SESSION_CAPABILITIES, resources: resourceHashes,
+    ...controller.configurationObservation() });
 }
 function success(command: any, data?: any) { emit({ type: 'response', id: command.id, command: command.type, success: true, ...(data === undefined ? {} : { data }) }); }
 function failure(command: any, error: any) { emit({ type: 'response', id: command.id, command: command.type, success: false, error: error.message, code: error.code ?? 'EXECUTOR_FAILED' }); }
