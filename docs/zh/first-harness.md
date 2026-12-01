@@ -9,7 +9,7 @@ order: 9
 
 ## 1. 选择 SDK 版本
 
-使用已发布的 v0.4.1 SDK 或从当前源码构建的候选包。使用候选包时，校验归档的 SHA-256 并将 `ANYSWARM_SDK_ARCHIVE` 设为它的绝对路径。可以按[源码快速上手](quickstart.md#从源码构建并安装main)自行构建。v0.4.0 用户请使用[该版本的教程](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/zh/first-harness.md)。
+使用已发布的 `@anyswarm/anyswarm@0.4.1` SDK 或从当前源码构建的候选包。使用候选包时，校验归档的 SHA-256 并将 `ANYSWARM_SDK_ARCHIVE` 设为它的绝对路径。可以按[源码快速上手](quickstart.md#从源码构建并安装main)自行构建。示例源码从安装后的包里复制。候选包和公开包即使版本号相同，也可能提供不同的 API。v0.4.0 用户请使用[该版本的教程](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/zh/first-harness.md)。
 
 ## 2. 安装并连接
 
@@ -18,7 +18,7 @@ order: 9
 ```bash
 npm init -y
 npm pkg set type=module
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm}"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm@0.4.1}"
 npm install --save-dev typescript @types/node
 ./node_modules/.bin/anyswarm setup --backend pi
 ```
@@ -37,7 +37,14 @@ read -rsp 'Model API token: ' ANYSWARM_MODEL_TOKEN && export ANYSWARM_MODEL_TOKE
 
 ### 编写并运行标准 Harness
 
-保存 [harness.ts](../../examples/first-harness/harness.ts)、[session.ts](../../examples/first-harness/session.ts)、[handoff.ts](../../examples/first-harness/handoff.ts)、[config.ts](../../examples/first-harness/config.ts) 和 [tsconfig.json](../../examples/first-harness/tsconfig.json)。`harness.ts` 默认导出一个 `Harness`，包含 `apiVersion: 1`、`id: 'first-harness'` 和 `run(context)`。
+从已安装的 SDK 复制示例源码和编译配置。
+
+```bash
+example=node_modules/@anyswarm/anyswarm/examples/first-harness
+cp "$example"/{harness.ts,session.ts,handoff.ts,config.ts,tsconfig.json} .
+```
+
+`harness.ts` 默认导出一个 `Harness`，包含 `apiVersion: 1`、`id: 'first-harness'` 和 `run(context)`。[仓库当前版本](../../examples/first-harness/harness.ts)使用新版 Service 注册 API，配套的是从该源码构建的候选包。
 
 Harness 负责两个 Profile 和 Handoff Service。发布者在 Sandbox 里读取唯一编号，将编号和问题发布到 Service。公共 `runInput` 等待发布者的排他回合。Harness 核对 Service 认证过的发布者，再将 Agent 身份和 Run 的取消信号交给 `context.askUser`。写作者用自己的权限读取同一个编号，按你的回答生成 `delivery.txt`。Harness 在 Sandbox 里核对文件，要求导出，再核对 Host 导出的字节。Session 管理提问身份、回答准入、观察和最终 Run 报告。
 
@@ -47,7 +54,7 @@ Harness 负责两个 Profile 和 Handoff Service。发布者在 Sandbox 里读�
 ./node_modules/.bin/tsc
 mkdir -p input
 node dist/session.js ./input 'Prepare a release handoff.'
-node dist/session.js --rpc ./input 'Prepare a release handoff.'
+PATH="$PWD/node_modules/.bin:$PATH" node dist/session.js --rpc ./input 'Prepare a release handoff.'
 ANYSWARM_FIRST_CHANNEL=beta-east ./node_modules/.bin/anyswarm --harness ./dist/harness.js --cwd ./input --prompt 'Prepare a release handoff.'
 ```
 
@@ -55,7 +62,7 @@ ANYSWARM_FIRST_CHANNEL=beta-east ./node_modules/.bin/anyswarm --harness ./dist/h
 
 ## 4. 排错与扩展
 
-- 在 Agent 内运行 `swarm service invoke handoff publish --help`，查看授权操作的 Schema。v0.4.0 还会显示必填字段，并在可以推导合法示例时生成调用命令。先输入数字编号，再改成 12 字符编号。收到 `SERVICE_INPUT_INVALID` 和 `request_outcome: not_executed` 时，适配器尚未执行。结果未知时，用相同请求 ID 和参数查询或重试。修正参数后用新的请求 ID。参见 [Service](services.md)。
+- 在 Agent 内运行 `swarm service invoke handoff publish --help`，查看授权操作的 Schema。候选包的 CLI 还会显示必填字段，并在可以推导合法示例时生成调用命令。先输入数字编号，再改成 12 字符编号。收到 `SERVICE_INPUT_INVALID` 和 `request_outcome: not_executed` 时，适配器尚未执行。结果未知时，用相同请求 ID 和参数查询或重试。修正参数后用新的请求 ID。参见 [Service](services.md)。
 - 在可写工作区内写文件。临时文件可放工作区的临时子目录，收集前删除。镜像可能限制 `/tmp`。大输入先提供短摘要、选定文件或行范围。已知上游实际上下文限制时，设置 `ANYSWARM_CONTEXT_WINDOW`。高级诊断可使用 Runtime Trace 查看上游报告的输入与输出 token 数。上游没提供的数据按 `unknown` 处理。
 - 运行 `anyswarm trace --root ./runs` 并选中 Runtime ID。在失败摘要取角色、阶段、错误码、Agent 和请求 ID，用 ID 查该运行目录的 `evidence.jsonl` 和 `service-calls.jsonl`。回合结束后仍需检查业务产物。遇到 pending 或 unknown 清理状态时，先查看关闭回执，再处置运行目录。
 - 候选 SDK 的 `runInput` 用于由应用保留输入权的空闲 Agent。不同 Agent 可以并行。helper 先订阅再发送，要求受理且回合成功，在结束、出错、取消或超时后释放订阅。受理或执行状态不明时，通过 `runtime.get` 检查，关闭 Runtime 或明确核对原请求后再复用 Agent。取消等待只影响 Host，Worker 可继续执行。参见 [Runtime](runtime.md) 的 `interrupt` 和 `close`。

@@ -6,6 +6,8 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { mcpService } from '../src/core/mcp-service.js';
+import { processIdentity } from '../src/core/service-process.js';
 
 async function launch(mode: string, directory: string, port: number, runDirectory = '', remoteUrl = '') {
   const child = fork(new URL('./fixtures/service-recovery-controller.js', import.meta.url), [mode, directory, runDirectory, remoteUrl], {
@@ -25,13 +27,18 @@ async function kill(child: ChildProcess) {
   const exited = once(child, 'exit'); child.kill('SIGKILL'); await exited;
 }
 
+async function availablePort() {
+  const reservation = createServer(); reservation.listen(0, '127.0.0.1'); await once(reservation, 'listening');
+  const port = reservation.address().port;
+  await new Promise<void>(resolve => reservation.close(() => resolve()));
+  return port;
+}
+
 for (const mode of ['recover', 'cleanup', 'missing-storage']) {
   test(`Service ${mode} retains original Run and storage after Controller SIGKILL`, { timeout: 15_000 }, async t => {
     const directory = await mkdtemp(join(tmpdir(), 'anyswarm-service-recovery-'));
     t.after(() => rm(directory, { recursive: true, force: true }));
-    const reservation = createServer(); reservation.listen(0, '127.0.0.1'); await once(reservation, 'listening');
-    const port = reservation.address().port;
-    await new Promise<void>(resolve => reservation.close(() => resolve()));
+    const port = await availablePort();
     const started = await launch('start', directory, port);
     t.after(() => kill(started.child));
     assert.deepEqual(started.result.health.rows, [{ text: 'survived-controller-crash' }]);
@@ -53,6 +60,44 @@ for (const mode of ['recover', 'cleanup', 'missing-storage']) {
   });
 }
 
+for (const mode of ['recover-mcp', 'cleanup-mcp']) {
+  test(`Managed MCP ${mode} closes the original subprocess after Controller SIGKILL`, { timeout: 15_000 }, async t => {
+    const directory = await mkdtemp(join(tmpdir(), 'anyswarm-mcp-recovery-'));
+    t.after(() => rm(directory, { recursive: true, force: true }));
+    const port = await availablePort();
+    const started = await launch('start-mcp', directory, port);
+    t.after(() => kill(started.child));
+    const original = started.result.mcp.resource;
+    t.after(async () => {
+      const current = await processIdentity(original.pid);
+      if (current && current.startTime === original.startTime && current.bootId === original.bootId) process.kill(original.pid, 'SIGKILL');
+    });
+    assert.equal(started.result.mcp.state, 'ready');
+    await kill(started.child);
+    assert.deepEqual(await processIdentity(original.pid), original);
+    if (mode === 'recover-mcp') {
+      const { lifecycle } = mcpService({ command: process.execPath }).create();
+      const mismatched = {
+        runtimeId: started.result.runId, serviceId: 'mcp', runDirectory: started.result.directory,
+        state: 'ready', signal: new AbortController().signal,
+        resource: { ...original, startTime: '0' }, recordStorage() {}, recordResource() {},
+      };
+      await assert.rejects(lifecycle!.restore!(mismatched), /Managed process identity changed/);
+      await assert.rejects(lifecycle!.stop(mismatched), /Managed process identity changed/);
+      assert.deepEqual(await processIdentity(original.pid), original);
+    }
+    const recovered = await launch(mode, directory, port, started.result.directory);
+    t.after(() => kill(recovered.child));
+    assert.equal(recovered.result.runId, started.result.runId);
+    assert.equal(recovered.result.mcp.instanceId, started.result.mcp.instanceId);
+    assert.deepEqual(recovered.result.mcp.resource, original);
+    assert.equal(recovered.result.mcp.state, 'blocked');
+    assert.equal(recovered.result.mcp.error.code, 'SERVICE_NOT_READY');
+    assert.deepEqual(recovered.result.mcpHealth, { status: 'disconnected' });
+    assert.equal(recovered.result.close.cleanup, 'complete');
+    assert.equal(await processIdentity(original.pid), undefined);
+  });
+}
 
 test('static HTTP write uncertainty survives Controller loss and cleanup waits for trusted convergence', { timeout: 15_000 }, async t => {
   const { createServer: createHttpServer } = await import('node:http');
@@ -67,9 +112,7 @@ test('static HTTP write uncertainty survives Controller loss and cleanup waits f
   provider.listen(0, '127.0.0.1'); await once(provider, 'listening');
   t.after(() => new Promise<void>(resolve => provider.close(() => resolve())));
   const remoteUrl = `http://127.0.0.1:${provider.address().port}`;
-  const reservation = createServer(); reservation.listen(0, '127.0.0.1'); await once(reservation, 'listening');
-  const port = reservation.address().port;
-  await new Promise<void>(resolve => reservation.close(() => resolve()));
+  const port = await availablePort();
   const started = await launch('start-remote', directory, port, '', remoteUrl);
   t.after(() => kill(started.child));
   assert.equal(started.result.remoteReply.meta.requestOutcome, 'unknown');

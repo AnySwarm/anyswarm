@@ -28,7 +28,7 @@ const reader = {
 };
 ```
 
-Pass `services` and `profiles: { reader }` to `createRuntime()`. A registration has one name, and the keys in `operations` are its operation names. Omitted `inputSchema` accepts only `{}`. An optional `outputSchema` validates the successful business value. Omitted `sideEffect` takes the conservative write default. `idempotent` and `timeoutMs` describe the operation. The Bridge dispatches each call once.
+Pass `services` and `profiles: { reader }` to `createRuntime()`. A registration has one name, and the keys in `operations` are its operation names. Each name has 1 to 128 characters, starts with a lowercase ASCII letter, and can also contain lowercase ASCII letters, digits, hyphens and underscores. Omitted `inputSchema` accepts only `{}`. An optional `outputSchema` validates the successful business value. Omitted `sideEffect` takes the conservative write default. `idempotent` and `timeoutMs` describe the operation. The Bridge dispatches each call once.
 
 `register()` captures the definition and checks static schemas. The Runtime creates the adapter and runs any preparation and readiness hooks. All authorized Agents in a Run share the same instance. Use a factory to create state for that Run, or bind an existing system explicitly. The example above shares an existing in-memory object. The [persistent Board example](https://github.com/AnySwarm/anyswarm/tree/main/examples/services/persistent-board) keeps its business library, schema and adapters separate and commits entries to SQLite.
 

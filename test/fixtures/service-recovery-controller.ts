@@ -9,11 +9,25 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   }
   return next(specifier, context);
 } });
-const { createRuntime, recoverRuntime, ServiceRegistry, httpService } = await import('@anyswarm/anyswarm');
+const { createRuntime, recoverRuntime, ServiceRegistry, httpService, mcpService } = await import('@anyswarm/anyswarm');
 hooks.deregister();
 const [mode, directory, runDirectory, remoteUrl] = process.argv.slice(2);
 let database: DatabaseSync | undefined;
 const services = new ServiceRegistry();
+if (mode.endsWith('-mcp')) {
+  services.register('mcp', mcpService({ command: process.execPath, args: ['--input-type=module', '-e', `
+    import { createInterface } from 'node:readline';
+    setInterval(() => {}, 1000);
+    for await (const line of createInterface({ input: process.stdin })) {
+      const { id, method } = JSON.parse(line);
+      if (id === undefined) continue;
+      const result = method === 'initialize'
+        ? { protocolVersion: '2025-11-25', capabilities: { tools: {} }, serverInfo: { name: 'Recovery MCP', version: '1' } }
+        : method === 'tools/list' ? { tools: [{ name: 'read', inputSchema: { type: 'object' } }] } : {};
+      process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, result }) + '\\n');
+    }
+  `] }));
+}
 services.register('board', {
   provider: 'in-process', interface: { description: 'Persistent recovery fixture', operations: { list: { description: 'Read confirmed rows' } } },
   create() { return {
@@ -59,7 +73,7 @@ const options = {
 };
 try {
   const runtime = mode.startsWith('start') ? await createRuntime(options)
-    : await recoverRuntime({ ...options, runDirectory, cleanupOnly: mode === 'cleanup' });
+    : await recoverRuntime({ ...options, runDirectory, cleanupOnly: mode.startsWith('cleanup') });
   let remoteReply;
   if (mode === 'start-remote') {
     const { transport } = await import('./core-agent-service-backend.js');
@@ -74,7 +88,9 @@ try {
   }
   const definition = runtime.services.get('board');
   const health = definition?.state === 'ready' ? await runtime.services.health('board') : undefined;
-  const result = { remoteReply, remoteDefinition: runtime.services.get('remote'), runId: runtime.id, directory: join(directory, runtime.id), state: runtime.state, definition, health,
+  const mcp = runtime.services.get('mcp');
+  const mcpHealth = mcp && await runtime.services.health('mcp');
+  const result = { remoteReply, remoteDefinition: runtime.services.get('remote'), runId: runtime.id, directory: join(directory, runtime.id), state: runtime.state, definition, health, mcp, mcpHealth,
     ...(!mode.startsWith('start') ? { close: await runtime.close({ timeoutMs: 1_000 }) } : {}) };
   process.send?.(result);
   if (mode.startsWith('start')) setInterval(() => {}, 1000);

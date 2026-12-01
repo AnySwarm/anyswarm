@@ -79,6 +79,19 @@ test('Bridge attributes denied Service attempts and records only framework facts
   assert.equal(trace.at(-1).input, undefined);
 });
 
+test('registration and Bridge share the 128-character Service and operation name limit', async t => {
+  const service = 's'.repeat(128);
+  const operation = 'o'.repeat(128);
+  const definition = name => inProcessService({ description: 'Read', operations: { [name]: { description: 'Read data' } } }, { [name]: () => 'ok' });
+  const services = new ServiceRegistry();
+  services.register(service, definition(operation));
+  const { call } = await bridgeFixture(t, services, { [service]: [operation] });
+  const reply = await call({ service_id: service, operation });
+  assert.equal(reply.result, 'ok');
+  assert.throws(() => services.register(service + 's', definition(operation)), { code: 'INVALID_CONTRACT' });
+  assert.throws(() => services.register('other', definition(operation + 'o')), { code: 'INVALID_CONTRACT' });
+});
+
 test('an ordinary authenticated REST provider projects one business error consistently', async t => {
   let executions = 0;
   const upstream = createServer((request, response) => {

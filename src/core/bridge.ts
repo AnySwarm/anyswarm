@@ -54,11 +54,10 @@ interface BridgeFailure extends Error {
 
 import { createServer } from 'node:http';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { invokeServiceReply, isJson } from './services.js';
+import { invokeServiceReply, isJson, SERVICE_IDENTIFIER } from './services.js';
 import { ERROR_CODES, AnySwarmError } from '../errors.js';
 
 const WAIT_TIMEOUT_MS = 60_000;
-const SERVICE_IDENTIFIER = /^[a-z][a-z0-9_-]{0,127}$/;
 
 function validOperationId(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= 256;

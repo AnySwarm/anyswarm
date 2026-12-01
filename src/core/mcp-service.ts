@@ -3,10 +3,10 @@ import { isAbsolute } from 'node:path';
 import { Client, StreamableHTTPClientTransport, isInputRequiredResult, type Tool, type Transport } from '@modelcontextprotocol/client';
 import { StdioClientTransport, type StdioServerParameters } from '@modelcontextprotocol/client/stdio';
 import { AnySwarmError } from '../errors.js';
-import { createServiceReplyAdapter, isJson, ServiceTransportError, setAdapterPrivateValues } from './services.js';
+import { createServiceReplyAdapter, isJson, SERVICE_IDENTIFIER, ServiceTransportError, setAdapterPrivateValues } from './services.js';
 import type { ServiceDefinition, ServiceInterface, ServiceOperation, ServiceReply } from './service-types.js';
 import type { ServiceLifecycleContext } from './service-lifecycle-types.js';
-import { processIdentity } from './service-process.js';
+import { matchProcessIdentity, processIdentity, stopManagedProcess } from './service-process.js';
 
 export interface McpHttpServiceOptions {
   url: string;
@@ -33,7 +33,7 @@ function importTools(tools: readonly Tool[]) {
   const operations: Record<string, ServiceOperation> = Object.create(null);
   for (const tool of tools) {
     const id = tool.name.toLowerCase().replaceAll(/[^a-z0-9_-]/g, '_').replace(/^([^a-z])/, 'tool_$1');
-    if (id.length > 128 || !/^[a-z][a-z0-9_-]*$/.test(id) || names.has(id)) {
+    if (!SERVICE_IDENTIFIER.test(id) || names.has(id)) {
       throw new AnySwarmError('INVALID_CONTRACT', 'MCP tool names collide or cannot be represented as Service operations');
     }
     names.set(id, tool);
@@ -96,15 +96,14 @@ function mcpEndpoint(options: McpServiceOptions) {
   };
 }
 
-async function managedProcessPresent({ resource }: ServiceLifecycleContext) {
-  if (resource === undefined) return false;
+function mcpProcessIdentity({ resource }: ServiceLifecycleContext) {
+  if (resource === undefined) return undefined;
   if (!resource || typeof resource !== 'object' || Array.isArray(resource) ||
       typeof resource.pid !== 'number' || !Number.isSafeInteger(resource.pid) || resource.pid <= 0 ||
       typeof resource.startTime !== 'string' || typeof resource.bootId !== 'string') {
     throw new AnySwarmError('OPERATION_UNKNOWN', 'MCP process identity could not be verified');
   }
-  const current = await processIdentity(resource.pid);
-  return current?.startTime === resource.startTime && current.bootId === resource.bootId;
+  return { pid: resource.pid, startTime: resource.startTime, bootId: resource.bootId };
 }
 
 export function mcpService(options: McpServiceOptions): ServiceDefinition {
@@ -126,7 +125,8 @@ export function mcpService(options: McpServiceOptions): ServiceDefinition {
         return next.definition;
       };
       async function connect(context: ServiceLifecycleContext) {
-        if (ownership === 'managed' && await managedProcessPresent(context)) {
+        const prior = ownership === 'managed' ? mcpProcessIdentity(context) : undefined;
+        if (prior && await matchProcessIdentity(prior)) {
           throw new AnySwarmError('OPERATION_UNKNOWN', 'The previous MCP subprocess still holds its connection identity');
         }
         const connection = new Client({ name: 'AnySwarm', version: '1' }, {
@@ -187,7 +187,11 @@ export function mcpService(options: McpServiceOptions): ServiceDefinition {
         ownership, implementationId,
         prepare: connect,
         async restore(context) {
-          if (ownership === 'managed') return await managedProcessPresent(context) ? 'blocked' : 'stopped';
+          if (ownership === 'managed') {
+            const prior = mcpProcessIdentity(context);
+            if (!prior) return context.state === 'starting' ? 'blocked' : 'stopped';
+            return await matchProcessIdentity(prior) ? 'disconnected' : 'stopped';
+          }
           await connect(context);
           return 'ready';
         },
@@ -209,13 +213,12 @@ export function mcpService(options: McpServiceOptions): ServiceDefinition {
         },
         async stop(context) {
           const connection = client;
+          client = undefined;
           publish = undefined;
           clearDirectory();
           await connection?.close();
-          if (ownership === 'managed' && await managedProcessPresent(context)) {
-            throw new AnySwarmError('OPERATION_UNKNOWN', 'MCP subprocess exit is unconfirmed');
-          }
-          client = undefined;
+          const prior = ownership === 'managed' ? mcpProcessIdentity(context) : undefined;
+          if (prior) await stopManagedProcess(prior, context.signal);
         },
       } };
     },

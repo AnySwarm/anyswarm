@@ -42,12 +42,12 @@ This section is generated from executable exports and checked against the source
 | [src/errors.ts](../../src/errors.ts) | `c2b15623faa55162f9e0474b9810d1c5f1eea6255520cd423b0dad155511dc65` |
 | [src/core/index.ts](../../src/core/index.ts) | `eb54b40709bd01b1276a19ebffd8f5a006b7db15d7537f4bc5655b9035f20dd0` |
 | [src/core/types.ts](../../src/core/types.ts) | `24b7e108fccd00e257f678431e97e42bfa0310648eb63c022d1117df77156d13` |
-| [src/core/services.ts](../../src/core/services.ts) | `5199292eebbbb6b5edbf2340284fd21e404d03b3e1dc108d4e919c1e10c6ada9` |
+| [src/core/services.ts](../../src/core/services.ts) | `8675e703725eae9c49159dc209780149e54b75e10f7edab152ecd8c397a08716` |
 | [src/core/service-types.ts](../../src/core/service-types.ts) | `d1d8feb5b49734e4559df6c1f8c6b6a2287dcae8970f962b0aa3f8b799d6da4e` |
-| [src/core/service-lifecycle-types.ts](../../src/core/service-lifecycle-types.ts) | `5655b1c7850163c610d591b4669aeda640781ec28e917a91d48724ef4592e89f` |
+| [src/core/service-lifecycle-types.ts](../../src/core/service-lifecycle-types.ts) | `d2eef2921b59ed7fdb6bbf91ee44802e96996bed85277c3f01193aad19767570` |
 | [src/core/service-observation-types.ts](../../src/core/service-observation-types.ts) | `a4e7e149f42bf61792f2bb4dc595b4f3fc2c964d2885dec4ea377920a45dd654` |
-| [src/core/service-process.ts](../../src/core/service-process.ts) | `8422ddf5c4d79d73e3fea94fb176a55d9e4fb807bd68b20fd250b60b0fdf3143` |
-| [src/core/mcp-service.ts](../../src/core/mcp-service.ts) | `b6280b5730ecb54b7cc9eac5adeaa3ea2ec3ac5f069cab895d6d0e19db5011e6` |
+| [src/core/service-process.ts](../../src/core/service-process.ts) | `1839b3a9c811749a1b5eaa2314776ad6e7ba92bdcfc159dde015f62535f31688` |
+| [src/core/mcp-service.ts](../../src/core/mcp-service.ts) | `5dc082e562b23859dd4117ade09cc53cac4128e9744efd351e30b955f13a74b0` |
 | [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `00680a8f0c93725c9a75301900bc9f8769bee03144f90126d75eca55dae88480` |
 | [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | `21e08e5a1bbd766bf3ee467c2a4d79aeea1e93768b3bcc41d05935e11ac06260` |
 | [src/core/backend-config.ts](../../src/core/backend-config.ts) | `be1c5c7db4876f5632f6f855af3e16e8f59c46a5a76b3f27a934508e15cbdf47` |
@@ -3635,6 +3635,7 @@ export interface RuntimeFiles {
 import type { ServiceLifecycle } from './service-lifecycle-types.js';
 import type { JsonValue, ServiceManifest, ServiceCaller, ServiceRequest, ServiceAdapter, ServiceCallMetadata, ServiceDefinition, ServiceInterface, ServiceProvider, ServiceRegistrationOptions, ServiceReply, ServiceToolMode } from './service-types.js';
 export type * from './service-types.js';
+export declare const SERVICE_IDENTIFIER: RegExp;
 export interface ServiceRegistration {
     manifest: ServiceManifest;
     adapter: ServiceAdapter;
@@ -3920,8 +3921,8 @@ export interface ServiceLifecycle {
     ready?(context: ServiceLifecycleContext): Promise<boolean>;
     health?(context: ServiceLifecycleContext): Promise<JsonValue>;
     stop(context: ServiceLifecycleContext): Promise<void>;
-    /** Must establish original resource/storage identity before opening admission. */
-    restore?(context: ServiceLifecycleContext): Promise<'ready' | 'stopped' | 'blocked'>;
+    /** A disconnected instance has verified ownership for cleanup and cannot accept calls. */
+    restore?(context: ServiceLifecycleContext): Promise<'ready' | 'stopped' | 'disconnected' | 'blocked'>;
 }
 ```
 
@@ -3974,6 +3975,8 @@ export type ProcessIdentity = {
     bootId: string;
 };
 export declare function processIdentity(pid: number): Promise<ProcessIdentity | undefined>;
+export declare function matchProcessIdentity(prior: ProcessIdentity): Promise<ProcessIdentity | undefined>;
+export declare function stopManagedProcess(prior: ProcessIdentity, signal: AbortSignal): Promise<void>;
 /** Linux same-host process ownership with argv execution and PID reuse protection. */
 export declare function managedProcessLifecycle(options: ManagedProcessOptions): ServiceLifecycle;
 ```

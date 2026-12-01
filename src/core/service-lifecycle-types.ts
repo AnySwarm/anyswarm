@@ -38,6 +38,6 @@ export interface ServiceLifecycle {
   ready?(context: ServiceLifecycleContext): Promise<boolean>;
   health?(context: ServiceLifecycleContext): Promise<JsonValue>;
   stop(context: ServiceLifecycleContext): Promise<void>;
-  /** Must establish original resource/storage identity before opening admission. */
-  restore?(context: ServiceLifecycleContext): Promise<'ready' | 'stopped' | 'blocked'>;
+  /** A disconnected instance has verified ownership for cleanup and cannot accept calls. */
+  restore?(context: ServiceLifecycleContext): Promise<'ready' | 'stopped' | 'disconnected' | 'blocked'>;
 }

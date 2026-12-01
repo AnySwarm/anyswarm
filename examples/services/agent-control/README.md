@@ -6,4 +6,38 @@ Spawn the lead with the contents of `flow.sh` in its initial files and ask the l
 
 Import `runControlDemo` from [run.ts](run.ts) and call it with your Sandbox, model and output configuration, plus the Worker image. Configure the model alias as `default`. The example starts the lead, runs the script and closes the Runtime in a finally block.
 
-Copy this directory and install the candidate package outside its checkout. Inspect the four Service calls with `anyswarm trace --root ./runs` when that is the configured output directory.
+To run the copied source, set `ANYSWARM_SDK_ARCHIVE` to the absolute path of the matching candidate archive. In the copied directory, compile the TypeScript and copy the shell script beside the emitted JavaScript.
+
+```bash
+npm init -y
+npm pkg set type=module
+npm install --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
+npm install --save-dev typescript @types/node
+./node_modules/.bin/tsc --module nodenext --target es2022 --types node --outDir dist run.ts profiles.ts
+cp flow.sh dist/flow.sh
+```
+
+With OpenSandbox configured for Pi, set `ANYSWARM_MODEL_URL` and `ANYSWARM_MODEL_ID` for your model endpoint. Set `ANYSWARM_MODEL_TOKEN` if the endpoint requires a bearer token. Launch the demo from the copied directory.
+
+```bash
+node --input-type=module <<'JS'
+import { createSandbox, resolveSandboxConnection, workerImageFor } from '@anyswarm/anyswarm';
+import { runControlDemo } from './dist/run.js';
+
+const { ANYSWARM_MODEL_URL: url, ANYSWARM_MODEL_ID: model, ANYSWARM_MODEL_TOKEN: token } = process.env;
+if (!url || !model) throw new Error('Set ANYSWARM_MODEL_URL and ANYSWARM_MODEL_ID');
+const { lifecycleBaseUrl, apiKey, advertiseHost, publicUrl, image } = resolveSandboxConnection();
+const result = await runControlDemo({
+  executor: 'pi',
+  sandbox: createSandbox({ lifecycleBaseUrl, apiKey }),
+  connection: { advertiseHost, publicUrl },
+  models: { default: { provider: 'openai', model, upstream: {
+    url, headers: token ? { authorization: `Bearer ${token}` } : {},
+  } } },
+  outputDir: './runs',
+}, image ?? workerImageFor('pi'));
+console.log(JSON.stringify(result));
+JS
+```
+
+Inspect the four Service calls with `./node_modules/.bin/anyswarm trace --root ./runs`.

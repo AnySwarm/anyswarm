@@ -33,6 +33,24 @@ export async function processIdentity(pid: number): Promise<ProcessIdentity | un
   }
 }
 
+export async function matchProcessIdentity(prior: ProcessIdentity): Promise<ProcessIdentity | undefined> {
+  const current = await processIdentity(prior.pid);
+  if (current && (current.startTime !== prior.startTime || current.bootId !== prior.bootId)) throw new Error('Managed process identity changed');
+  return current;
+}
+
+export async function stopManagedProcess(prior: ProcessIdentity, signal: AbortSignal): Promise<void> {
+  if (!await matchProcessIdentity(prior)) return;
+  signal.throwIfAborted();
+  try { process.kill(prior.pid, 'SIGTERM'); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error; }
+  const deadline = Date.now() + 5_000;
+  while (await matchProcessIdentity(prior)) {
+    if (signal.aborted || Date.now() >= deadline) throw new Error('Managed process termination is pending');
+    await new Promise(resolve => setTimeout(resolve, 25));
+  }
+}
+
 function resourceIdentity(context: ServiceLifecycleContext): ProcessIdentity | undefined {
   const resource = context.resource;
   if (!resource || typeof resource !== 'object' || Array.isArray(resource)) return undefined;
@@ -96,15 +114,7 @@ export function managedProcessLifecycle(options: ManagedProcessOptions): Service
         if (context.resource) throw new Error('Managed process identity cannot be verified');
         return;
       }
-      const current = await processIdentity(prior.pid);
-      if (!current) return;
-      if (current.startTime !== prior.startTime || current.bootId !== prior.bootId) throw new Error('Managed process identity changed');
-      process.kill(prior.pid, 'SIGTERM');
-      const deadline = Date.now() + 5_000;
-      while (await processIdentity(prior.pid)) {
-        if (context.signal.aborted || Date.now() >= deadline) throw new Error('Managed process termination is pending');
-        await new Promise(resolve => setTimeout(resolve, 25));
-      }
+      await stopManagedProcess(prior, context.signal);
       child = undefined;
     },
     async restore(context) {

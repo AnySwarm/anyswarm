@@ -28,7 +28,7 @@ const reader = {
 };
 ```
 
-调用 `createRuntime()` 时传入 `services` 和 `profiles: { reader }`。注册名只写一次，`operations` 的键是操作名。省略 `inputSchema` 时仅接受 `{}`。可选的 `outputSchema` 校验成功的业务数据。未声明 `sideEffect` 时按可能写入处理，可选的 `idempotent` 和 `timeoutMs` 描述幂等性与调用期限。Bridge 每次调用只派发一次。
+调用 `createRuntime()` 时传入 `services` 和 `profiles: { reader }`。注册名只写一次，`operations` 的键是操作名。Service 名和操作名均为 1 到 128 个字符，以小写 ASCII 字母开头，其余字符可用小写 ASCII 字母、数字、连字符和下划线。省略 `inputSchema` 时仅接受 `{}`。可选的 `outputSchema` 校验成功的业务数据。未声明 `sideEffect` 时按可能写入处理，可选的 `idempotent` 和 `timeoutMs` 描述幂等性与调用期限。Bridge 每次调用只派发一次。
 
 `register()` 保存定义并检查静态 Schema。Runtime 创建接入实例、执行准备和就绪检查。同一 Run 中获授权的 Agent 共用实例。接入包可以按 Run 创建状态，也可以明确绑定已有系统。上例复用一个内存对象。[持久 Board 示例](https://github.com/AnySwarm/anyswarm/tree/main/examples/services/persistent-board) 将业务模块、接口和接入分开，用 SQLite 提交条目。
 

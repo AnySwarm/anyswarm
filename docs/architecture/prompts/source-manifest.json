@@ -51,7 +51,7 @@
     },
     {
       "path": "src/core/bridge.ts",
-      "sha256": "92758a810f6e237f5824e5a7eecb277f6d92ad3023d38a5b42c870ca4ea50109"
+      "sha256": "11d876e48835765c380e7be044ca0680ee8df24d1e0e87b2f65bcfa8a3d2bd15"
     },
     {
       "path": "src/core/startup-prompt.ts",

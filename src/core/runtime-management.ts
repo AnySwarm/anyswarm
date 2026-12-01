@@ -640,6 +640,10 @@ export function createRuntimeManagement({
           if (state === 'blocked') {
             blocked.push(id);
             restored.definition = { ...restored.definition, state: 'blocked' };
+          } else if (state === 'disconnected') {
+            restored.definition = { ...restored.definition, state: 'blocked', error: {
+              code: 'SERVICE_NOT_READY', message: 'Original Service connection is unavailable; the owned instance can be stopped', retryable: false,
+            } };
           } else if (!cleanupOnly && stored.definition.state === 'ready' && state === 'ready') {
             restored.definition = { ...restored.definition, state: 'ready' };
             registrations.set(id, restored.registration);

@@ -8,7 +8,7 @@ export type * from './service-types.js';
 import { ERROR_CODES, AnySwarmError } from '../errors.js';
 import { HttpResponseLimitError, requestHttp } from '../protocol/http-request.js';
 
-const IDENTIFIER = /^[a-z][a-z0-9_-]*$/;
+export const SERVICE_IDENTIFIER = /^[a-z][a-z0-9_-]{0,127}$/;
 export interface ServiceRegistration {
   manifest: ServiceManifest;
   adapter: ServiceAdapter;
@@ -124,7 +124,7 @@ function freeze<T>(value: T): T {
 }
 
 function validateManifest(input: unknown, builtin = false, allowsEmpty = false): ServiceManifest {
-  if (!record(input) || !isJson(input) || typeof input.id !== 'string' || !IDENTIFIER.test(input.id) || (input.id === 'agent' && !builtin)) {
+  if (!record(input) || !isJson(input) || typeof input.id !== 'string' || !SERVICE_IDENTIFIER.test(input.id) || (input.id === 'agent' && !builtin)) {
     invalid('Service id must be a valid identifier and agent is reserved');
   }
   if (![input.title, input.purpose, input.provider_version].every(nonempty)) {
@@ -152,7 +152,7 @@ function validateManifest(input: unknown, builtin = false, allowsEmpty = false):
   const names = new Set();
   const operations = new Set();
   for (const capability of input.capabilities) {
-    if (!record(capability) || typeof capability.name !== 'string' || !IDENTIFIER.test(capability.name) || typeof capability.operation !== 'string' || !IDENTIFIER.test(capability.operation) ||
+    if (!record(capability) || typeof capability.name !== 'string' || !SERVICE_IDENTIFIER.test(capability.name) || typeof capability.operation !== 'string' || !SERVICE_IDENTIFIER.test(capability.operation) ||
         !nonempty(capability.description) || !['read', 'write'].includes(capability.side_effect as string) ||
         typeof capability.idempotent !== 'boolean' || !record(capability.help) || !nonempty(capability.help.when) ||
         !record(capability.input_schema) || !record(capability.output_schema) || !Array.isArray(capability.errors)) {
