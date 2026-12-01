@@ -73,9 +73,9 @@ Set `egressMode: 'dns+nft'` when your OpenSandbox deployment has administrator-c
 
 ## 5. Worker images and custom Providers
 
-- **`workerImageFor(executor)`** selects the slim single-executor Worker image.
-- **`DEFAULT_WORKER_IMAGE`** selects the combined Pi + Codex image.
-- Extend the official image and set `Profile.image` when a role needs extra toolchains (such as Lean 4 or custom compilers), keeping the SDK version, `anyswarm-core-v2` protocol, and executor version aligned.
+- **`workerImageFor(executor)`** selects a local Worker for that executor. An explicit version pins the expected version.
+- **`DEFAULT_WORKER_IMAGE`** uses the Runtime’s selected local executor.
+- Extend a prepared local Worker by using the reported `worker.reference` as the base image. Set `Profile.image` when a role needs extra toolchains (such as Lean 4 or custom compilers), keeping the SDK version, `anyswarm-core-v2` protocol, and executor version aligned.
 - To integrate another sandbox platform, pass `createSandbox({ provider, timeoutSeconds })` implementing the public `SandboxProvider` interface. Deployment recipes and pinned versions live in the [Deployment Guide](../../deploy/README.md).
 
 ## 6. Kubernetes deployment

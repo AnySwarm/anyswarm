@@ -73,9 +73,9 @@ const remote = createSandbox({
 
 ## 5. Worker 镜像与自定义 Provider
 
-- **`workerImageFor(executor)`**：返回与所选执行器匹配的精简单执行器镜像。
-- **`DEFAULT_WORKER_IMAGE`**：内置 Pi 与 Codex 的通用组合镜像。
-- 如果某个角色需要额外工具链（例如 Lean 4、Rust 或自定义编译器），可基于官方镜像扩展并在对应 [Agent Profile](agents.md) 中指定 `Profile.image`（注意保持 SDK 版本、Worker 协议 `anyswarm-core-v2` 与执行器版本兼容）。
+- **`workerImageFor(executor)`**：为所选执行器准备本地 Worker。显式传入版本时会校验本机版本。
+- **`DEFAULT_WORKER_IMAGE`**：按 Runtime 选中的本机执行器准备 Worker。
+- 如果某个角色需要额外工具链（例如 Lean 4、Rust 或自定义编译器），可用 setup 报告里的 `worker.reference` 作为基础镜像，再在对应 [Agent Profile](agents.md) 中指定 `Profile.image`（注意保持 SDK 版本、Worker 协议 `anyswarm-core-v2` 与执行器版本兼容）。
 - 如需接入自建沙箱平台，可通过 `createSandbox({ provider, timeoutSeconds })` 实现公开的 `SandboxProvider` 接口。具体部署清单与组件版本锁定见[部署指南](../../deploy/README.md)。
 
 ## 6. Kubernetes 部署

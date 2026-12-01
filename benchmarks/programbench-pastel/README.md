@@ -36,7 +36,11 @@ cleanroom_digest=sha256:e75597f4307bf02746598d2b7eb8ae136b9978f0c2551e04b065b14e
 docker pull "$cleanroom@$cleanroom_digest"
 docker tag "$cleanroom@$cleanroom_digest" "$cleanroom:task_cleanroom_v6"
 
-docker build -f deploy/worker/Dockerfile \
+receipt=$(mktemp)
+node dist/scripts/anyswarm.js setup --mode local --backend pi > "$receipt"
+base=$(node -e 'const fs=require("node:fs"); console.log(JSON.parse(fs.readFileSync(process.argv[1])).worker.reference)' "$receipt")
+rm "$receipt"
+printf 'FROM %s\n' "$base" | docker build -f - \
   --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
   -t anyswarm-programbench-base:local .
 docker build -t anyswarm-programbench-pastel:local benchmarks/programbench-pastel
