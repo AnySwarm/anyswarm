@@ -3831,6 +3831,24 @@
         "docs/architecture/06-observability-experiments.md"
       ],
       "role": "Installed package compilation of the public Board example"
+    },
+    {
+      "path": "src/core/service-lifecycle-types.ts",
+      "category": "Core runtime",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md",
+        "docs/architecture/24-runtime-recovery.md"
+      ],
+      "role": "Host lifecycle ownership, storage and resource identity, readiness and recovery hook contract"
+    },
+    {
+      "path": "src/core/service-process.ts",
+      "category": "Core runtime",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md",
+        "docs/architecture/24-runtime-recovery.md"
+      ],
+      "role": "Managed Linux subprocess creation, PID and boot identity verification, stop and original-instance recovery"
     }
   ]
 }
