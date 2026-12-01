@@ -17,7 +17,7 @@ async function launch(mode: string, directory: string, port: number, runDirector
     once(child, 'message').then(([value]) => value),
     once(child, 'exit').then(([code]) => { throw new Error(`Recovery controller exited ${code}: ${stderr}`); }),
   ]);
-  assert.equal(result.error, undefined, JSON.stringify(result));
+  if (result.error) { await kill(child); assert.fail(JSON.stringify(result.error)); }
   return { child, result };
 }
 async function kill(child: ChildProcess) {

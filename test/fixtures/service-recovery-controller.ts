@@ -30,7 +30,7 @@ services.register('board', {
         context.recordResource({ database: path });
       },
       async ready() { return !!database; },
-      async health() { return { rows: database!.prepare('SELECT text FROM entries').all() }; },
+      async health() { return { rows: database!.prepare('SELECT text FROM entries').all().map(row => ({ text: row.text })) }; },
       async stop() { database?.close(); database = undefined; },
       async restore(context) {
         if (!context.storage || context.storage.format !== 'sqlite-v1') return 'blocked';
