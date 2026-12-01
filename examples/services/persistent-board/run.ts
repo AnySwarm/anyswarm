@@ -35,7 +35,7 @@ const runtime = await createRuntime({
     lifecycleBaseUrl: connection.lifecycleBaseUrl, apiKey: connection.apiKey, endpointHost: connection.endpointHost,
   }),
   connection: { advertiseHost: connection.advertiseHost, publicUrl: connection.publicUrl,
-    modelGateway: { requestTimeoutMs: 90_000 } },
+    modelGateway: { maxRequests: 16, maxOutputTokens: 1_024, requestTimeoutMs: 30_000 } },
   models: { default: { provider: process.env.ANYSWARM_MODEL_PROVIDER ?? 'openai', model,
     upstream: { url: modelUrl, headers: token ? { authorization: `Bearer ${token}` } : {} } } },
   outputDir: resolve(process.env.BOARD_OUTPUT_DIR ?? './runs'),

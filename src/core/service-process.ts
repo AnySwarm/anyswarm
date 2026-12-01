@@ -20,17 +20,17 @@ export interface ManagedProcessOptions {
 export type ProcessIdentity = { pid: number; startTime: string; bootId: string };
 
 export async function processIdentity(pid: number): Promise<ProcessIdentity | undefined> {
-  try {
-    const [stat, bootId] = await Promise.all([
-      readFile(`/proc/${pid}/stat`, 'utf8'), readFile('/proc/sys/kernel/random/boot_id', 'utf8'),
-    ]);
-    const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
-    if (fields[0] === 'Z') return undefined;
-    return { pid, startTime: fields[19], bootId: bootId.trim() };
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+  const stat = await readFile(`/proc/${pid}/stat`, 'utf8').catch(error => {
+    const code = (error as NodeJS.ErrnoException).code;
+    // Linux can remove the process between opening stat and reading it.
+    if (code === 'ENOENT' || code === 'ESRCH') return undefined;
     throw error;
-  }
+  });
+  if (stat === undefined) return undefined;
+  const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+  if (fields[0] === 'Z') return undefined;
+  const bootId = await readFile('/proc/sys/kernel/random/boot_id', 'utf8');
+  return { pid, startTime: fields[19], bootId: bootId.trim() };
 }
 
 export async function matchProcessIdentity(prior: ProcessIdentity): Promise<ProcessIdentity | undefined> {

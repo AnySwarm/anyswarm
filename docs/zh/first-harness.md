@@ -13,15 +13,16 @@ order: 9
 
 ## 2. 安装并连接
 
-在空目录中把 SDK 作为普通项目依赖安装，并执行该依赖提供的 CLI。全局安装 AnySwarm 是可选的。先按[快速上手](quickstart.md#2-准备-opensandbox-与-worker)在主机安装支持的 Pi。
+在空目录中把 SDK 作为普通项目依赖安装，并执行该依赖提供的 CLI。全局安装 AnySwarm 是可选的。
 
 ```bash
 npm init -y
 npm pkg set type=module
 npm install "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm@0.4.1}"
 npm install --save-dev typescript @types/node
-./node_modules/.bin/anyswarm setup --backend pi
 ```
+
+新建本地 OpenSandbox 时，先按[快速上手](quickstart.md#2-准备-opensandbox-与-worker)安装支持的 Pi，再运行 `./node_modules/.bin/anyswarm setup --mode local --backend pi`。使用已有部署时，[配置其 endpoint、鉴权、回调和 Worker 镜像](quickstart.md#连接已有-opensandbox)，再运行 `./node_modules/.bin/anyswarm setup --mode existing` 和 `./node_modules/.bin/anyswarm doctor --smoke`。
 
 等待 `"infrastructure": "ready"` 和 `"ok": true`。受控自检会验证 Worker 启动、Service、Gateway、文件、导出和删除。示例在同一环境中用 `resolveSandboxConnection()` 读取连接。需要构建镜像时，项目实际导入的 SDK 使用自身包内材料。
 
@@ -62,7 +63,7 @@ ANYSWARM_FIRST_CHANNEL=beta-east ./node_modules/.bin/anyswarm --harness ./dist/h
 
 ## 4. 排错与扩展
 
-- 在 Agent 内运行 `swarm service invoke handoff publish --help`，查看授权操作的 Schema。候选包的 CLI 还会显示必填字段，并在可以推导合法示例时生成调用命令。先输入数字编号，再改成 12 字符编号。收到 `SERVICE_INPUT_INVALID` 和 `request_outcome: not_executed` 时，适配器尚未执行。结果未知时，用相同请求 ID 和参数查询或重试。修正参数后用新的请求 ID。参见 [Service](services.md)。
+- 在 Agent 内运行 `swarm service invoke handoff publish --help`，查看授权操作的 Schema。CLI 还会显示必填字段，并在可以推导合法示例时生成调用命令。先输入数字编号，再改成 12 字符编号。收到 `SERVICE_INPUT_INVALID` 和 `request_outcome: not_executed` 时，适配器尚未执行。结果未知时，用相同请求 ID 和参数查询或重试。修正参数后用新的请求 ID。参见 [Service](services.md)。
 - 在可写工作区内写文件。临时文件可放工作区的临时子目录，收集前删除。镜像可能限制 `/tmp`。大输入先提供短摘要、选定文件或行范围。已知上游实际上下文限制时，设置 `ANYSWARM_CONTEXT_WINDOW`。高级诊断可使用 Runtime Trace 查看上游报告的输入与输出 token 数。上游没提供的数据按 `unknown` 处理。
 - 运行 `anyswarm trace --root ./runs` 并选中 Runtime ID。在失败摘要取角色、阶段、错误码、Agent 和请求 ID，用 ID 查该运行目录的 `evidence.jsonl` 和 `service-calls.jsonl`。回合结束后仍需检查业务产物。遇到 pending 或 unknown 清理状态时，先查看关闭回执，再处置运行目录。
 - SDK 的 `runInput` 用于由应用保留输入权的空闲 Agent。不同 Agent 可以并行。helper 先订阅再发送，要求受理且回合成功，在结束、出错、取消或超时后释放订阅。受理或执行状态不明时，通过 `runtime.get` 检查，关闭 Runtime 或明确核对原请求后再复用 Agent。取消等待只影响 Host，Worker 可继续执行。参见 [Runtime](runtime.md) 的 `interrupt` 和 `close`。

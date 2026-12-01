@@ -15,7 +15,7 @@
     },
     {
       "path": "examples/services/persistent-board/run.ts",
-      "sha256": "4105def1b0676f6808604c72a67c0bef2ef3ff490ce415a58b54501fd72c920e"
+      "sha256": "f5c0612fcb021dab818a74d663aa66c82ef754bfc07a21870df6c4bac21869e4"
     },
     {
       "path": "examples/services/mcp-managed/run.ts",

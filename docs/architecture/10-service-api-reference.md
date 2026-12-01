@@ -46,7 +46,7 @@ This section is generated from executable exports and checked against the source
 | [src/core/service-types.ts](../../src/core/service-types.ts) | `d1d8feb5b49734e4559df6c1f8c6b6a2287dcae8970f962b0aa3f8b799d6da4e` |
 | [src/core/service-lifecycle-types.ts](../../src/core/service-lifecycle-types.ts) | `d2eef2921b59ed7fdb6bbf91ee44802e96996bed85277c3f01193aad19767570` |
 | [src/core/service-observation-types.ts](../../src/core/service-observation-types.ts) | `a4e7e149f42bf61792f2bb4dc595b4f3fc2c964d2885dec4ea377920a45dd654` |
-| [src/core/service-process.ts](../../src/core/service-process.ts) | `1839b3a9c811749a1b5eaa2314776ad6e7ba92bdcfc159dde015f62535f31688` |
+| [src/core/service-process.ts](../../src/core/service-process.ts) | `5df593d422f222d12c003cf075421ce4a626cf62123667bfc4cf163cc8388a66` |
 | [src/core/mcp-service.ts](../../src/core/mcp-service.ts) | `5dc082e562b23859dd4117ade09cc53cac4128e9744efd351e30b955f13a74b0` |
 | [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `00680a8f0c93725c9a75301900bc9f8769bee03144f90126d75eca55dae88480` |
 | [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | `21e08e5a1bbd766bf3ee467c2a4d79aeea1e93768b3bcc41d05935e11ac06260` |

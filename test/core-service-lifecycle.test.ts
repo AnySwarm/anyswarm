@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
-import { registerHooks } from 'node:module';
+import { promises as fs } from 'node:fs';
+import { registerHooks, syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -48,6 +49,63 @@ test('Runtime prepares one managed Service, preserves storage across stop/start,
   assert.deepEqual(entries, ['committed']);
   assert.equal((await runtime.close()).cleanup, 'complete');
   assert.equal(running, false);
+});
+
+test('Runtime close confirms a managed process that exits during a /proc stat read', {
+  skip: process.platform !== 'linux',
+}, async t => {
+  const { managedProcessLifecycle } = await import('@anyswarm/anyswarm');
+  transport.reset();
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-service-process-exit-'));
+  t.after(() => rm(outputDir, { recursive: true, force: true }));
+  const services = new ServiceRegistry();
+  services.register('process', {
+    provider: 'in-process', interface: { description: 'Managed process', operations: { read: { description: 'Read process data' } } },
+    create: () => ({
+      adapter: { invoke: () => null },
+      lifecycle: managedProcessLifecycle({
+        implementationId: 'process-exit', command: process.execPath,
+        args: ['-e', 'setInterval(() => {}, 1000)'],
+        async ready() { return true; },
+      }),
+    }),
+  });
+  const runtime = await createRuntime({
+    sandbox: {}, services, outputDir, maxAgents: 1,
+    profiles: { worker: { model: 'default', image: 'test', writable: false, services: {} } },
+  });
+  const pid = runtime.services.get('process').resource.pid;
+  const stat = `/proc/${pid}/stat`;
+  const openedStat = await fs.open(stat, 'r');
+  const readFile = fs.readFile;
+  let reads = 0;
+  let observed;
+  const timing = t.mock.method(fs, 'readFile', async (...args) => {
+    if (args[0] !== stat || ++reads === 1) return readFile(...args);
+    // Runtime has sent SIGTERM. Hold the read until Node has reaped the child.
+    for (let attempt = 0; attempt < 100; attempt++) {
+      try { process.kill(pid, 0); }
+      catch (error) {
+        if (error.code === 'ESRCH') break;
+        throw error;
+      }
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    try { return await openedStat.readFile('utf8'); }
+    catch (error) { observed = error.code; throw error; }
+  });
+  syncBuiltinESMExports();
+  try {
+    const close = await runtime.close();
+    assert.equal(observed, 'ESRCH');
+    assert.equal(close.cleanup, 'complete');
+    assert.deepEqual(close.pending, []);
+  } finally {
+    timing.mock.restore();
+    syncBuiltinESMExports();
+    await openedStat.close();
+    await runtime.close();
+  }
 });
 
 test('managed process crash preserves committed data and restart uses the original storage', async t => {

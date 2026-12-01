@@ -18,7 +18,7 @@ npm run build
 npm start
 ```
 
-Before starting, configure OpenSandbox and the Pi Worker using the [Quickstart](../../../docs/en/quickstart.md). Set `ANYSWARM_MODEL_URL` and `ANYSWARM_MODEL_ID` for a Responses endpoint, plus `ANYSWARM_MODEL_TOKEN` if it requires authentication.
+Before starting, configure OpenSandbox and the Pi Worker using the [Quickstart](../../../docs/en/quickstart.md). Set `ANYSWARM_MODEL_URL` and `ANYSWARM_MODEL_ID` for a Responses endpoint, plus `ANYSWARM_MODEL_TOKEN` if it requires authentication. The runner allows 16 model requests per Run, at most 1,024 output tokens per request and a 30-second request timeout.
 
 The Host resolves one Worker image, registers Board, and grants the publisher only `publish` and the reader only `list`. Direct and code mode use `tools: []`. CLI mode explicitly enables Bash. Run a different mode with `BOARD_TOOL_MODE=code npm start` or `BOARD_TOOL_MODE=cli npm start`.
 

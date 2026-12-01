@@ -13,15 +13,16 @@ The example uses the published `@anyswarm/anyswarm@0.4.1` SDK by default. To use
 
 ## 2. Install and connect
 
-In a fresh directory, install the SDK as a normal dependency and run its own CLI. This works without a global AnySwarm installation. Install a supported Pi on the host first as shown in [Quickstart](quickstart.md#2-prepare-opensandbox-and-the-worker).
+In a fresh directory, install the SDK as a normal dependency and run its own CLI. This works without a global AnySwarm installation.
 
 ```bash
 npm init -y
 npm pkg set type=module
 npm install "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm@0.4.1}"
 npm install --save-dev typescript @types/node
-./node_modules/.bin/anyswarm setup --backend pi
 ```
+
+To prepare a new local OpenSandbox, first [install a supported Pi](quickstart.md#2-prepare-opensandbox-and-the-worker), then run `./node_modules/.bin/anyswarm setup --mode local --backend pi`. With an existing deployment, [configure its endpoint, authentication, callback and Worker image](quickstart.md#connect-to-an-existing-opensandbox), then run `./node_modules/.bin/anyswarm setup --mode existing` and `./node_modules/.bin/anyswarm doctor --smoke`.
 
 Wait for `"infrastructure": "ready"` and `"ok": true`. The controlled smoke checks Worker startup, Service calls, Gateway traffic, files, export and deletion. The example uses `resolveSandboxConnection()` to read the connection in the same environment. Its own imported SDK prepares the local image from that package’s build materials if needed.
 
