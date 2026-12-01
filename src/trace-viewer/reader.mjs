@@ -350,6 +350,8 @@ class RunIndex {
     this.serviceProofs = new Map();
     this.instanceEvidence = new Map();
     this.serviceStarts = new Map();
+    this.stateExports = new Map();
+    this.serviceStates = [];
     this.coreAgents = new Set();
     this.inputs = new Map();
     this.agentEvents = new Map();
@@ -543,7 +545,14 @@ class RunIndex {
       this.gap("trace-gap", "Worker native event sequence has a gap", {
         evidenceId: event.id,
       });
-    if (source.path === "service-calls.jsonl") this.service(record, event);
+    if (/^service-calls(?:-recovery-\d+)?\.jsonl$/.test(source.path)) this.service(record, event);
+    if (source.path === "service-states.jsonl" && typeof record.serviceId === "string") {
+      this.stateExports.set(event.id, { ...record, evidenceId: event.id });
+      event.label = `${record.serviceId} state export`;
+      event.status = record.status;
+      event.service = searchName(record.serviceId);
+      event.time = record.exportEndedAt;
+    }
     return event;
   }
 
@@ -629,7 +638,7 @@ class RunIndex {
         label: `${record.service}.${record.operation}`,
         startedAt: record.startedAt,
         endedAt: record.endedAt,
-        status: record.error ? "failed" : "settled",
+        status: event.status,
         ...(errDetail ? { detail: errDetail } : {}),
         evidenceIds: [start.event.id, event.id],
       });
@@ -1067,7 +1076,12 @@ class RunIndex {
         });
     }
     await this.jsonl("evidence.jsonl");
-    await this.jsonl("service-calls.jsonl", "service");
+    const names = await readdir(this.path);
+    for (const name of names.filter(name => /^service-calls(?:-recovery-\d+)?\.jsonl$/.test(name)).sort()) {
+      await this.jsonl(name, "service");
+    }
+    await this.jsonl("service-states.jsonl", "service-state");
+    await this.observations(names);
     await this.models();
     const harnessReport = await readJSON(this.path, "harness-report.json");
     const environmentReport = await readJSON(
@@ -1406,6 +1420,34 @@ class RunIndex {
     }
   }
 
+  async observations(names) {
+    for (const [path, file] of this.files) if (file.kind === "service-state") this.files.delete(path);
+    const indexed = [...this.stateExports.values()];
+    for (const path of names.filter(name => /^service-state\.[a-zA-Z0-9_-]+\.json$/.test(name))) {
+      if (!indexed.some(entry => entry.path === path)) indexed.push({ path, status: "exported" });
+    }
+    this.serviceStates = [];
+    for (const entry of indexed) {
+      let snapshot = { ...entry };
+      if (entry.path) {
+        // Recorded paths use the same bounded, symlink-free read boundary as all evidence.
+        try {
+          const state = await readJSON(this.path, entry.path);
+          if (!state) snapshot.status = "missing";
+          else if (state.serviceId && (!entry.serviceId || state.serviceId === entry.serviceId) &&
+              (!entry.instanceId || entry.instanceId === state.instanceId)) {
+            snapshot = { ...state, ...entry, status: state.truncated ? "truncated" : entry.status,
+              metadata: state.metadata, state: state.state };
+            this.files.set(entry.path, { path: entry.path, kind: "service-state", serviceId: snapshot.serviceId });
+          } else snapshot.status = "invalid";
+        } catch (error) {
+          snapshot.status = missing(error) ? "missing" : "unavailable";
+        }
+      }
+      this.serviceStates.push(snapshot);
+    }
+  }
+
   summary() {
     const report = this.report;
     const gaps = [...this.gaps];
@@ -1455,6 +1497,7 @@ class RunIndex {
         configurationRecordTotal: this.configurationRecords.get(agent.id)?.length ?? 0 })),
       members: this.members,
       configuration: report.config,
+      serviceStates: this.serviceStates.map(({ state, ...metadata }) => metadata),
       ...(localWorkerSummary(report.localWorker) ? { localWorker: localWorkerSummary(report.localWorker) } : {}),
       verification: this.project?.verification ?? this.harness?.artifactVerification ?? { status: "not-recorded" },
       attentionTotal: attention.length,
@@ -1746,10 +1789,18 @@ export async function createTraceReader({ root }) {
       contextMatches.sort((a, b) =>
         String(a.startedAt).localeCompare(String(b.startedAt)),
       );
+      if (event.kind === "service" || event.kind === "service-state") {
+        for (const snapshot of current.serviceStates.filter(snapshot => snapshot.serviceId === (record.service ?? record.serviceId))) {
+          if (snapshot.path && current.files.has(snapshot.path)) files.push(current.files.get(snapshot.path));
+        }
+      }
       return {
         event,
         record,
         files,
+        ...(event.kind === "service" || event.kind === "service-state" ? {
+          serviceStates: current.serviceStates.filter(snapshot => snapshot.serviceId === (record.service ?? record.serviceId)),
+        } : {}),
         contextMatches,
         truncated: event.source.length > maxBodyBytes,
       };

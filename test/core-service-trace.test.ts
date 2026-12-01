@@ -72,3 +72,31 @@ test('HTTP adapter host credentials remain available for trace redaction through
   registerServicePrivateValues(snapshotServiceRegistry(registry), entries => values.push(...entries));
   assert.deepEqual(values, ['host-authentication-marker']);
 });
+
+test('Service exports persist a distinct observation index with provider capture facts and absent states', async () => {
+  const { exportServiceStates } = await import('../src/core/service-trace.js');
+  const { notesManifest } = await import('./fixtures/core-notes-service.js');
+  const outputDir = await mkdtemp(join(tmpdir(), 'core-service-observation-'));
+  const registrations = new Map([
+    ['notes', { manifest: notesManifest(), adapter: { invoke: () => null,
+      exportState: () => ({ entries: [{ text: 'confirmed' }] }),
+      exportStateMetadata: () => ({ capturedAt: '2026-01-01T00:00:00Z', revision: 'board-7',
+        presentation: { summary: [{ label: 'Entries', path: '/entries/length' }] } }),
+    } }],
+    ['plain', { manifest: notesManifest('plain'), adapter: { invoke: () => null } }],
+  ]);
+  const first = await exportServiceStates(registrations, outputDir, value => value);
+  assert.equal(first[0].status, 'exported');
+  assert.equal(first[1].status, 'not-provided');
+  const observation = JSON.parse(await readFile(first[0].path!, 'utf8'));
+  assert.equal(observation.metadata.capturedAt, '2026-01-01T00:00:00Z');
+  assert.equal(observation.metadata.revision, 'board-7');
+  assert.ok(Date.parse(observation.exportEndedAt) >= Date.parse(observation.exportStartedAt));
+  assert.equal(Object.hasOwn(observation, 'at'), false);
+  const second = await exportServiceStates(registrations, outputDir, value => value);
+  assert.notEqual(first[0].path, second[0].path);
+  const index = (await readFile(join(outputDir, 'service-states.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  assert.equal(index.length, 4);
+  assert.ok(index[0].path.startsWith('service-state.notes.'));
+  assert.equal(index[0].status, 'exported');
+});

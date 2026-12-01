@@ -17,6 +17,35 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createTraceReader } from "../src/trace-viewer/reader.mjs";
 
+test('Service details link recorded snapshots with capture metadata and recovery calls', async t => {
+  const { exportServiceStates } = await import('../src/core/service-trace.js');
+  const { notesManifest } = await import('./fixtures/core-notes-service.js');
+  const root = await mkdtemp(join(tmpdir(), 'service-observation-viewer-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await writeFile(join(root, 'runtime.json'), JSON.stringify({ runtimeId: 'r', config: { schemaVersion: 1 } }));
+  await exportServiceStates(new Map([['board', { manifest: notesManifest('board'), adapter: {
+    invoke() { return null; },
+    exportState() { return { entries: [{ text: 'committed finding' }] }; },
+    exportStateMetadata() { return { capturedAt: '2026-01-01T00:00:00Z', revision: 'business-1',
+      presentation: { tables: [{ title: 'Entries', path: '/entries', columns: [{ label: 'Text', path: '/text' }] }] } }; },
+  } }]]), root, value => value);
+  await writeFile(join(root, 'service-calls-recovery-2.jsonl'), JSON.stringify({ phase: 'settled', service: 'board',
+    operation: 'publish', caller: { agentId: 'a', runtimeId: 'r' }, operation_id: 'op', attemptId: 'attempt', output: { id: 'entry-1' } }) + '\n');
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const summary = await reader.summary(id);
+  assert.equal(summary.serviceStates[0].status, 'exported');
+  assert.equal(summary.serviceStates[0].metadata.revision, 'business-1');
+  const event = (await reader.events(id, { type: 'service' })).events.find(event => event.operation === 'publish');
+  assert.ok(event, 'recovery-stage calls are indexed');
+  const detail = await reader.detail(id, event.id);
+  assert.equal(detail.serviceStates[0].state.entries[0].text, 'committed finding');
+  assert.equal(detail.serviceStates[0].metadata.capturedAt, '2026-01-01T00:00:00Z');
+  assert.ok(detail.files.some(file => file.path.startsWith('service-state.board.')));
+  await rm(join(root, detail.serviceStates[0].path));
+  assert.equal((await reader.summary(id)).serviceStates[0].status, 'missing');
+});
+
 test("the offline demo links a child result to the Root request and exported note", async () => {
   const root = fileURLToPath(new URL("../../test/fixtures/trace-viewer/runs/", import.meta.url));
   const reader = await createTraceReader({ root });
