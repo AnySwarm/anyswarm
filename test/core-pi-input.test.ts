@@ -163,7 +163,7 @@ test('configuration operations retain Worker order through unknown receipt recon
   assert.equal(provider.messages.filter(message => message.type === 'core_session_configure').length, 2);
 });
 
-test('configuration evidence distinguishes an executor without state support from unobserved Pi readiness', async t => {
+test('configuration evidence distinguishes unsupported state from a successful legacy Pi startup', async t => {
   const codex = await setup(t, { executor: 'codex' });
   await codex.runtime.close();
   const codexRecords = (await readFile(join(codex.outputDir, codex.runtime.id, 'evidence.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
@@ -175,7 +175,24 @@ test('configuration evidence distinguishes an executor without state support fro
   const pi = await setup(t);
   await pi.runtime.close();
   const piRecords = (await readFile(join(pi.outputDir, pi.runtime.id, 'evidence.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
-  assert.equal(piRecords.some(record => record.type === 'session-configuration'), false);
+  const missing = piRecords.find(record => record.type === 'session-configuration');
+  assert.equal(missing?.status, 'not-provided');
+  assert.equal(missing.source, 'startup-handshake');
+  assert.equal(missing.executor, 'pi');
+  assert.equal(missing.version, '1.3.0');
+  assert.equal('configuration' in missing, false);
+  assert.equal('model' in missing, false);
+  assert.equal('observedAt' in missing, false);
+  assert.equal('workerSequence' in missing, false);
+});
+
+test('failed legacy Pi readiness cannot produce a missing-configuration marker', async t => {
+  let failure;
+  await assert.rejects(setup(t, { readiness() {
+    return { response: { success: false, command: 'get_state', error: 'Controlled startup rejection' }, records: [] };
+  } }), error => { failure = error; return true; });
+  const records = (await readFile(join(dirname(failure.reportPath), 'evidence.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  assert.equal(records.some(record => record.type === 'session-configuration'), false);
 });
 
 test('invalid ready attestation cannot produce a configuration observation', async t => {

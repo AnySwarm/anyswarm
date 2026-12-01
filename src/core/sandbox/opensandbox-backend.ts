@@ -790,6 +790,10 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
       await observeSessionReply(agent, ready.records ?? []);
       assertOpen();
       if ((options.session || profile.session || beforeCompact) && !agent.sessionReady) throw Object.assign(new Error('Worker does not attest session controls'), { code: 'OPERATION_UNSUPPORTED' });
+      if (driver.kind === 'pi' && driver.capabilities.session?.state && !agent.sessionReady) {
+        trace(agent, { type: 'session-configuration', source: 'startup-handshake', status: 'not-provided',
+          executor: driver.kind, version: driver.version });
+      }
       startPolling(agent);
       return { ...allocation, sandboxId: sandbox.sandbox_id, versions: {
         ...versions, ...(driver.adapter ? { [`${driver.kind}Version`]: startup?.backend?.version } : {}),
