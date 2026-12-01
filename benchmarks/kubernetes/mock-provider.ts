@@ -1,3 +1,4 @@
+import { PI_SESSION_PROTOCOL, PI_SERVICE_TOOLS_PROTOCOL } from '../../src/core/executor-adapter.js';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { createHash } from 'node:crypto';
@@ -107,7 +108,7 @@ export async function createMockSandboxProvider() {
         worker_instance_id: resource.events.workerInstanceId, stream_epoch: resource.events.streamEpoch,
         controller_epoch: resource.control.controllerEpoch };
       if (action === 'core/contract') { send({ result: { worker_protocol: WORKER_PROTOCOL, file_protocol: fileProtocol,
-        ...identity, executor_started: true, executor_launched: true, execution_stopped: resource.stopped } }); return; }
+        pi_session_protocol: PI_SESSION_PROTOCOL, service_tools_protocol: PI_SERVICE_TOOLS_PROTOCOL, ...identity, executor_started: true, executor_launched: true, execution_stopped: resource.stopped } }); return; }
       if (action === 'start') {
         send({ result: { contract: { version: WORKER_PROTOCOL, resources: [], file_protocol: fileProtocol }, model_catalog_resource: body.model_catalog_resource,
           project_files: { writable: body.writable, version: body.writable ? 1 : 0, ...(body.writable ? { digest: decodeFileSeed(body.files ?? {}).digest } : {}) } } });

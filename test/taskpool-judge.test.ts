@@ -137,10 +137,10 @@ test('a cached Judge request cannot bypass a later Execution fence',async t=>{
   assert.equal(f.checked.length,1);
 });
 
-test('Judge result lookup preserves the existing absent-result response',async t=>{
+test('Judge result lookup returns absent business results without a transport envelope',async t=>{
   const f=await fixture(t);
-  assert.deepEqual(await f.cli('judge','result','--check-result-id','absent-result'),{ok:true,result:null});
-  assert.deepEqual(await f.cli('judge','result','--request-key','absent-key'),{ok:true,result:null});
+  assert.deepEqual(await f.cli('judge','result','--check-result-id','absent-result'),null);
+  assert.deepEqual(await f.cli('judge','result','--request-key','absent-key'),null);
 });
 
 test('Judge result lookup rechecks Mission deadline before falling back to an explicit key',async t=>{
