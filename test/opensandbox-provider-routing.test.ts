@@ -1,3 +1,4 @@
+import { PI_SESSION_PROTOCOL, PI_SERVICE_TOOLS_PROTOCOL } from '../src/core/executor-adapter.js';
 import { WORKER_PROTOCOL } from '../src/core/worker-image.js';
 import { runtimeSettings } from './fixtures/core-runtime-settings.js';
 import assert from 'node:assert/strict';
@@ -57,7 +58,8 @@ async function endpoint(t: TestContext, id: string, version: number,
       response.writeHead(200, { 'content-type': 'text/event-stream' });
       response.end(`data: ${JSON.stringify({ type: 'stdout', text: output })}\n\ndata: {"type":"execution_complete","exit_code":0}\n\n`);
     }
-    else if (route === 'GET /worker/core/contract') json({ result: { worker_protocol: WORKER_PROTOCOL, file_protocol: 'file-tree-v1' } });
+    else if (route === 'GET /worker/core/contract') json({ result: { worker_protocol: WORKER_PROTOCOL, file_protocol: 'file-tree-v1',
+      pi_session_protocol: PI_SESSION_PROTOCOL, service_tools_protocol: PI_SERVICE_TOOLS_PROTOCOL } });
     else if (route === 'POST /worker/start' && rejectStart) json({ ok: false, code: 'FILE_SPACE_INSUFFICIENT' }, 400);
     else if (route === 'POST /worker/start') json({ result: { contract: { version: WORKER_PROTOCOL, file_protocol: 'file-tree-v1', resources: [] },
       project_files: { version: 0, writable: false } } });
