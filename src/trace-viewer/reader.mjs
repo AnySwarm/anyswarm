@@ -9,6 +9,7 @@ const maxLineBytes = 8 * 1024 * 1024;
 const maxBodyBytes = 1024 * 1024;
 const timelineLimit = 1000;
 const searchFieldLimit = 256;
+const needsAttention = (event) => /fail|error|unknown|reject|interrupt|abort/i.test(event.status);
 const lifecycleKinds = new Set(["spawn", "stop", "event", "runtime", "session-archive", "lifecycle"]);
 const searchName = (value) => typeof value === "string" ? value.slice(0, searchFieldLimit) : undefined;
 const timestamp = (value) => typeof value === "number" ? value : Date.parse(value);
@@ -1013,9 +1014,12 @@ class RunIndex {
     );
     const handoffReport = await readJSON(this.path, "handoff-report.json");
     this.harness = harnessReport ?? environmentReport ?? handoffReport;
+    this.harnessReportPath = harnessReport ? "harness-report.json" :
+      environmentReport ? "environment-report.json" : handoffReport ? "handoff-report.json" : undefined;
     if (this.harness?.runtimeId && this.harness.runtimeId !== report.runtimeId) {
       this.gap("report-identity", "Harness report belongs to another Runtime");
       this.harness = undefined;
+      this.harnessReportPath = undefined;
     }
     if (handoffReport) this.files.set("handoff-report.json", { path: "handoff-report.json", kind: "report" });
     if (harnessReport)
@@ -1040,8 +1044,6 @@ class RunIndex {
         if (!agent.profile) agent.profile = "peer";
       }
     }
-    this.rebuildRelations();
-    this.explicitCollaboration();
     for (const agent of this.agents.values()) {
       for (const kind of ["session", "artifacts"]) {
         const manifestPath = `${agent.id}/${kind}/manifest.json`;
@@ -1280,6 +1282,7 @@ class RunIndex {
         continue;
       }
       const evidenceIds = [];
+      const evidencedInstances = new Set();
       const files = [];
       const gaps = [];
       for (const reference of (Array.isArray(relation.evidenceRefs) ? relation.evidenceRefs : []).slice(0, 100)) {
@@ -1291,13 +1294,15 @@ class RunIndex {
         } else {
           const proof = this.serviceProofs.get(JSON.stringify([reference.serviceId, reference.operation, reference.operationId, reference.agentId]));
           if (proof && proof.objectId === relation.object.id && proof.version === relation.object.version &&
-              [...from.instances, ...to.instances].some(instance => instance.agentId === reference.agentId)) evidenceIds.push(proof.event.id);
-          else gaps.push("Service reference, object version or participant does not match recorded evidence");
+              [...from.instances, ...to.instances].some(instance => instance.agentId === reference.agentId)) {
+            evidenceIds.push(proof.event.id);
+            evidencedInstances.add(reference.agentId);
+          } else gaps.push("Service reference, object version or participant does not match recorded evidence");
         }
       }
       this.relations.push({ ...relation, id: `harness:${relation.id}:${createHash("sha256").update(JSON.stringify(relation)).digest("hex").slice(0, 24)}`, explicit: true,
-        fromAgentId: from.instances.find(instance => (Array.isArray(relation.evidenceRefs) ? relation.evidenceRefs : []).some(ref => ref?.agentId === instance.agentId))?.agentId,
-        toAgentId: to.instances.find(instance => (Array.isArray(relation.evidenceRefs) ? relation.evidenceRefs : []).some(ref => ref?.agentId === instance.agentId))?.agentId,
+        fromAgentId: from.instances.find(instance => evidencedInstances.has(instance.agentId))?.agentId,
+        toAgentId: to.instances.find(instance => evidencedInstances.has(instance.agentId))?.agentId,
         evidenceIds, files, gaps, evidenceLabels: evidenceIds.map(() => "Recorded Service result") });
     }
   }
@@ -1331,11 +1336,11 @@ class RunIndex {
       if (Object.hasOwn(activityCounts, item.kind)) activityCounts[item.kind]++;
     }
     const timeline = this.timeline();
-    const harnessName = this.project?.harness ?? this.harness?.harness ?? (this.harness?.collaboration
-      ? "Subagents"
-      : this.harness?.peers
-        ? "Substrate"
-        : undefined);
+    const attention = [...this.byId.values()].filter(needsAttention);
+    const harnessName = this.project?.harness ?? this.harness?.harness ?? (
+      this.harnessReportPath === "handoff-report.json" ? "Messages" :
+        this.harness?.collaboration && this.harness.collaboration.schemaVersion !== 1 ? "Subagents" :
+          this.harness?.peers ? "Substrate" : undefined);
     return {
       id: this.id,
       runtimeId: report.runtimeId,
@@ -1352,9 +1357,18 @@ class RunIndex {
       members: this.members,
       configuration: report.config,
       verification: this.project?.verification ?? this.harness?.artifactVerification ?? { status: "not-recorded" },
-      attentionTotal: [...this.byId.values()].filter(event => /failed|error|unknown|rejected/.test(event.status)).length,
-      attention: [...this.byId.values()].filter(event => /failed|error|unknown|rejected/.test(event.status)).slice(0, 100).map(event => ({ id: event.id, agentId: event.agentId, label: event.label, status: event.status, time: event.time, requestId: event.requestId, operationId: event.operationId })),
-      pendingResources: { pending: report.pending ?? [], agents: report.agents?.filter(agent => agent.cleanup && agent.cleanup !== "complete") ?? [] },
+      attentionTotal: attention.length,
+      attention: attention.slice(0, 100).map(event => ({ id: event.id, agentId: event.agentId, label: event.label, status: event.status, time: event.time, requestId: event.requestId, operationId: event.operationId })),
+      ...(Array.isArray(report.pending) || Array.isArray(report.agents ?? report.bots) ? {
+        pendingResources: {
+          ...(Array.isArray(report.pending) ? { pending: report.pending } : {}),
+          ...(Array.isArray(report.agents ?? report.bots) ? {
+            agents: (report.agents ?? report.bots)
+              .filter(agent => agent.cleanup !== "complete")
+              .map(agent => ({ ...agent, cleanup: agent.cleanup ?? "unknown" })),
+          } : {}),
+        },
+      } : {}),
       export: this.project?.export ?? { status: "not-recorded" },
       relations: this.relations,
       gaps,
@@ -1365,7 +1379,7 @@ class RunIndex {
       timelineTotal: timeline.total,
       spans: timeline.spans,
       points: timeline.points,
-      outcome: this.project?.outcome ?? (this.harness?.business?.status ? { status: this.harness.business.status, report: "handoff-report.json" } : this.harness
+      outcome: this.project?.outcome ?? (this.harness?.business?.status ? { status: this.harness.business.status, report: this.harnessReportPath } : this.harness
         ? {
             status: this.harness.businessFailure
               ? "failed"
@@ -1378,9 +1392,7 @@ class RunIndex {
                     this.harness.businessFailure,
                 ).slice(0, 1000)
               : null,
-            report: this.files.has("harness-report.json")
-              ? "harness-report.json"
-              : "environment-report.json",
+            report: this.harnessReportPath,
           }
         : { status: "unknown" }),
       cleanup: report.cleanup ?? "unknown",
@@ -1478,10 +1490,11 @@ export async function createTraceReader({ root }) {
     async timeline(id, options = {}) {
       return (await index(id)).timeline(options);
     },
-    async events(id, { cursor, limit = 1000, agentId, memberId, type, query } = {}) {
+    async events(id, { cursor, limit = 1000, agentId, memberId, type, query, attention = false } = {}) {
       const current = await index(id);
       const filter = current.eventFilter({ agentId, type, query });
-      const matches = event => filter(event) && (!memberId || current.agents.get(event.agentId)?.memberId === memberId);
+      const matches = event => filter(event) && (!attention || needsAttention(event)) &&
+        (!memberId || current.agents.get(event.agentId)?.memberId === memberId);
       const total = [...current.sources.values()].reduce((count, source) =>
         count + (source.invalid ? 0 : source.events.reduce((n, event) => n + Number(matches(event)), 0)), 0);
       if (cursor === "latest")

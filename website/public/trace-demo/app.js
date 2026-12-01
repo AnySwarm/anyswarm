@@ -189,7 +189,8 @@ function saveNavigation(replace = false) {
   if (!state.run || state.restoring || !window.history) return;
   const params = new URLSearchParams({ run: state.run.id, view: state.view, scale: state.scale, memberView: state.memberView });
   const fields = { member: state.memberFilter, agent: state.agentFilter, track: state.trackFilter, search: state.timelineSearch,
-    eventAgent: $("#agent-filter").value, type: $("#type-filter").value, query: $("#event-search").value };
+    eventAgent: $("#agent-filter").value, type: $("#type-filter").value, query: $("#event-search").value,
+    attention: $("#attention-filter").checked ? "1" : "" };
   for (const [key, value] of Object.entries(fields)) if (value) params.set(key, value);
   params.set("from", String(Math.round(state.domainStart + state.winStart)));
   params.set("to", String(Math.round(state.domainStart + state.winEnd)));
@@ -203,7 +204,7 @@ function saveNavigation(replace = false) {
   state.navigationHash = hash;
 }
 
-async function applyNavigation(params) {
+async function applyNavigation(params, generation) {
   state.memberView = params.get("memberView") === "instances" ? "instances" : "members";
   state.memberFilter = (state.run.members ?? []).some(member => member.id === params.get("member")) ? params.get("member") : "";
   state.agentFilter = params.get("agent") ?? "";
@@ -214,14 +215,18 @@ async function applyNavigation(params) {
   $("#agent-filter").value = params.get("eventAgent") ?? "";
   $("#type-filter").value = params.get("type") ?? "";
   $("#event-search").value = (params.get("query") ?? "").slice(0, 256);
+  $("#attention-filter").checked = params.get("attention") === "1";
   const from = Number(params.get("from")), to = Number(params.get("to"));
   if (params.has("from") && params.has("to") && Number.isSafeInteger(from) && Number.isSafeInteger(to) && to >= from) {
     state.winStart = Math.max(0, from - state.domainStart);
     state.winEnd = Math.max(state.winStart + 1, to - state.domainStart);
   }
   await loadTimelineWindow();
+  if (generation !== state.generation) return;
   await loadPage(0);
+  if (generation !== state.generation) return;
   if (state.timelineSearch) await loadTimelineSearch(0);
+  if (generation !== state.generation) return;
   switchView(["events", "collaboration", "artifacts"].includes(params.get("view")) ? params.get("view") : "timeline");
   renderSummary();
   const kind = params.get("selection"), key = params.get("key");
@@ -244,7 +249,7 @@ async function restoreNavigation() {
   if (!params.get("run") || state.navigationHash === location.hash) return;
   state.navigationHash = location.hash;
   try { await openRun(params.get("run"), params); }
-  catch (error) { state.restoring = false; showError(error); }
+  catch (error) { showError(error); }
 }
 
 // ============================================================================
@@ -252,6 +257,7 @@ async function restoreNavigation() {
 // ============================================================================
 async function loadRuns() {
   try {
+    $("#error").hidden = true;
     const result = await api("/api/runs");
     state.runs = result.runs ?? result;
     renderRuns();
@@ -269,7 +275,6 @@ async function loadRuns() {
       $("#empty-help").textContent =
         "No Runs found in the configured root. Add a recorded Run directory, then refresh.";
     }
-    $("#error").hidden = true;
   } catch (error) {
     showError(error);
   }
@@ -341,48 +346,59 @@ async function openRun(id, navigation) {
   clearTimeout(timelineSearchTimer);
   clearTimeout(eventSearchTimer);
   state.stream?.close();
-  const run = await api(`/api/runs/${encodeURIComponent(id)}`);
-  if (generation !== state.generation) return;
-  state.run = run;
-  state.cursor = 0;
-  state.history = [];
-  state.selected = null;
-  state.hovered = null;
-  state.agentFilter = "";
-  state.memberFilter = "";
-  state.memberView = "members";
-  state.inspection = null;
-  state.trackFilter = "all";
-  state.timelineSearch = "";
-  state.timelinePage = null;
-  state.timelineFocus = null;
-  state.searchPage = null;
-  state.searchCursor = 0;
-  state.searchHistory = [];
-  state.trajLimit = 60;
-  state.lastDetail = null;
-  mmBuiltKey = "";
-  $("#inspector").hidden = true;
-  $("#welcome").hidden = true;
-  $("#run-view").hidden = false;
-  $("#error").hidden = true;
-
-  $("#agent-filter").value = "";
-  $("#type-filter").value = "";
-  $("#event-search").value = "";
-  $("#timeline-search").value = "";
-  renderTimelineSearch();
-  rebuildTimelineModel(true);
-  renderSummary();
-  renderRuns();
-  await loadPage(0);
-  if (generation === state.generation) {
-    if (navigation) await applyNavigation(navigation);
+  const runView = $("#run-view");
+  runView.inert = true;
+  let restored = false;
+  try {
+    const run = await api(`/api/runs/${encodeURIComponent(id)}`);
     if (generation !== state.generation) return;
-    state.restoring = false;
-    if (!navigation) saveNavigation();
+    state.run = run;
+    state.cursor = 0;
+    state.history = [];
+    state.selected = null;
+    state.hovered = null;
+    state.agentFilter = "";
+    state.memberFilter = "";
+    state.memberView = "members";
+    state.inspection = null;
+    state.trackFilter = "all";
+    state.timelineSearch = "";
+    state.timelinePage = null;
+    state.timelineFocus = null;
+    state.searchPage = null;
+    state.searchCursor = 0;
+    state.searchHistory = [];
+    state.trajLimit = 60;
+    state.lastDetail = null;
+    mmBuiltKey = "";
+    $("#inspector").hidden = true;
+    $("#welcome").hidden = true;
+    $("#run-view").hidden = false;
+    $("#error").hidden = true;
+
+    $("#agent-filter").value = "";
+    $("#type-filter").value = "";
+    $("#event-search").value = "";
+    $("#attention-filter").checked = false;
+    $("#timeline-search").value = "";
+    renderTimelineSearch();
+    rebuildTimelineModel(true);
+    renderSummary();
+    renderRuns();
+    if (navigation) await applyNavigation(navigation, generation);
+    else await loadPage(0);
+    if (generation !== state.generation) return;
+    restored = true;
     connectLive(run.cursor ?? 0);
+  } catch (error) {
+    if (generation === state.generation) throw error;
+  } finally {
+    if (generation === state.generation) {
+      state.restoring = false;
+      runView.inert = false;
+    }
   }
+  if (restored && !navigation && generation === state.generation) saveNavigation();
 }
 
 // ============================================================================
@@ -1852,6 +1868,11 @@ function renderTimelineSearch() {
 // ============================================================================
 // EVENTS TAB (Server-paginated Raw Ledger)
 // ============================================================================
+function hasEventFilters() {
+  return state.memberFilter || $("#agent-filter").value || $("#type-filter").value ||
+    $("#event-search").value.trim() || $("#attention-filter").checked;
+}
+
 async function loadPage(cursor) {
   const generation = state.generation;
   const pageGeneration = ++state.pageGeneration;
@@ -1861,6 +1882,7 @@ async function loadPage(cursor) {
   if ($("#agent-filter").value) params.set("agentId", $("#agent-filter").value);
   if ($("#type-filter").value) params.set("type", $("#type-filter").value);
   if ($("#event-search").value.trim()) params.set("query", $("#event-search").value.trim());
+  if ($("#attention-filter").checked) params.set("attention", "1");
   const result = await api(runPath(`/events?${params}`));
   if (
     generation !== state.generation ||
@@ -1934,6 +1956,15 @@ function renderEvents() {
 // ============================================================================
 // COLLABORATION & FILES TABS
 // ============================================================================
+function relationParticipant(relation, side) {
+  const agentId = relation[`${side}AgentId`];
+  if (!relation.explicit) return agentId ? `${agentLabel(agentId)} (${agentId})` : "Unknown";
+  const memberId = relation[`${side}MemberId`];
+  const member = state.run.members?.find(item => item.id === memberId);
+  const label = member?.label && member.label !== memberId ? `${member.label} (${memberId})` : memberId ?? "Unknown";
+  return agentId ? `${label} · ${agentId}` : label;
+}
+
 function renderRelations() {
   const root = $("#relations");
   root.replaceChildren();
@@ -1967,9 +1998,9 @@ function renderRelations() {
         `pill-badge ${relation.kind === "spawn" ? "service" : "input"}`,
         relation.kind,
       ),
-      element("span", "", agentLabel(relation.fromAgentId)),
+      element("span", "", relation.explicit ? relationParticipant(relation, "from") : agentLabel(relation.fromAgentId)),
       element("span", "relation-arrow", "→"),
-      element("span", "", agentLabel(relation.toAgentId)),
+      element("span", "", relation.explicit ? relationParticipant(relation, "to") : agentLabel(relation.toAgentId)),
     );
     const timeWrap = element("span", "event-time", clock(relation.time));
     top.append(route, timeWrap);
@@ -2016,7 +2047,21 @@ function renderAttention() {
   const group = element("details", "relation-card");
   group.append(element("summary", "relation-top", `${state.run.attentionTotal ?? state.run.attention.length} failed or unknown records`));
   for (const event of state.run.attention) group.append(button(`${agentLabel(event.agentId)} · ${event.label} · ${event.status}`, "file-row", () => locateRecord(event.id).catch(showError)));
-  if (state.run.attentionTotal > state.run.attention.length) group.append(element("p", "muted", `Showing ${state.run.attention.length} records. Search Events by request or operation identity for further evidence.`));
+  group.append(button("View all failed or unknown records", "button", () => {
+    clearTimeout(eventSearchTimer);
+    state.memberFilter = "";
+    state.agentFilter = "";
+    $("#agent-filter").value = "";
+    $("#type-filter").value = "";
+    $("#event-search").value = "";
+    $("#attention-filter").checked = true;
+    state.history = [];
+    state.cursor = 0;
+    renderSummary();
+    scheduleTimelineWindow();
+    switchView("events");
+    loadPage(0).catch(showError);
+  }));
   root.append(group);
 }
 
@@ -2329,12 +2374,12 @@ async function inspectRelation(relation) {
   const title = element("div", "inspector-title");
   title.append(
     element("span", "pill-badge service", relation.kind),
-    element("h3", "", `${agentLabel(relation.fromAgentId)} → ${agentLabel(relation.toAgentId)}`),
+    element("h3", "", `${relation.explicit ? relationParticipant(relation, "from") : agentLabel(relation.fromAgentId)} → ${relation.explicit ? relationParticipant(relation, "to") : agentLabel(relation.toAgentId)}`),
   );
   const metadata = inspectorSection("Information handoff");
   appendMetadata(metadata, [
-    ["From", `${agentLabel(relation.fromAgentId)} (${shortId(relation.fromAgentId)})`],
-    ["To", `${agentLabel(relation.toAgentId)} (${shortId(relation.toAgentId)})`],
+    ["From", relationParticipant(relation, "from")],
+    ["To", relationParticipant(relation, "to")],
     ["Time", relation.time],
     ["Relation", relation.id],
     ["Object / version", relation.object],
@@ -2447,7 +2492,7 @@ function connectLive(cursor) {
     if (generation !== state.generation) return null;
     renderSummary();
     if (state.follow && state.timelineSearch.trim()) await loadTimelineSearch(state.searchCursor);
-    if (state.follow && ($("#event-search").value.trim() || $("#agent-filter").value || $("#type-filter").value)) {
+    if (state.follow && hasEventFilters()) {
       await loadPage(state.cursor);
     }
     return run;
@@ -2469,9 +2514,7 @@ function connectLive(cursor) {
         if (
           state.follow &&
           result.events?.length &&
-          !$("#agent-filter").value &&
-          !$("#type-filter").value &&
-          !$("#event-search").value.trim()
+          !hasEventFilters()
         ) {
           const byId = new Map(state.events.map((event) => [event.id, event]));
           for (const event of result.events) byId.set(event.id, event);
@@ -2659,7 +2702,7 @@ $("#event-search").addEventListener("input", () => {
   clearTimeout(eventSearchTimer);
   eventSearchTimer = setTimeout(() => loadPage(0).catch(showError), 150);
 });
-for (const id of ["#agent-filter", "#type-filter"]) {
+for (const id of ["#agent-filter", "#type-filter", "#attention-filter"]) {
   $(id).addEventListener("change", () => {
     state.history = [];
     state.cursor = 0;

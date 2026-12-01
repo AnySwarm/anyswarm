@@ -55,6 +55,7 @@ function pageOptions(query) {
     memberId: query.get('memberId') ?? undefined,
     type: query.get('type') ?? undefined,
     query: query.get('query') ?? undefined,
+    attention: query.get('attention') === '1',
   };
 }
 

@@ -1120,6 +1120,7 @@ test('Harness relations require matching participants, operation and object vers
   assert.equal(valid.fromAgentId, undefined, 'The Reader cannot substitute a current writer for an unreferenced instance');
   const mismatch = summary.relations.find(relation => relation.object?.version === 'v2');
   assert.equal(mismatch.evidenceIds.length, 0);
+  assert.equal(mismatch.toAgentId, undefined, 'A mismatched operation does not establish the instance');
   assert.match(mismatch.gaps[0], /version/);
   assert.equal((await reader.events(id, { memberId: 'writer' })).events.length, 0);
   assert.equal((await reader.events(id, { memberId: 'reader' })).events.length, 1);
@@ -1156,4 +1157,50 @@ test('configuration intent, startup parameter and ready observations retain thei
   assert.equal(records[2].workerSequence, 8);
   assert.equal(records[3].operationId, 'configure-a');
   assert.equal((await reader.detail(id, records[2].recordId)).record.configuration.thinkingLevel, 'high');
+});
+
+
+test("cleanup evidence preserves unknown, partial and explicitly empty resource lists", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "anyswarm-cleanup-evidence-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const reports = [
+    { runtimeId: "missing", status: "closed" },
+    { runtimeId: "empty", pending: [], agents: [] },
+    { runtimeId: "pending-only", pending: [] },
+    { runtimeId: "agents-only", agents: [{ agentId: "a" }, { agentId: "b", cleanup: "complete" }] },
+    { runtimeId: "legacy", bots: [{ botId: "old", cleanup: "pending" }] },
+  ];
+  for (const report of reports) {
+    await mkdir(join(root, report.runtimeId));
+    await writeFile(join(root, report.runtimeId, "runtime.json"), JSON.stringify(report));
+  }
+  const reader = await createTraceReader({ root });
+  assert.equal((await reader.summary("missing")).pendingResources, undefined);
+  assert.deepEqual((await reader.summary("empty")).pendingResources, { pending: [], agents: [] });
+  assert.deepEqual((await reader.summary("pending-only")).pendingResources, { pending: [] });
+  assert.deepEqual((await reader.summary("agents-only")).pendingResources, {
+    agents: [{ agentId: "a", cleanup: "unknown" }],
+  });
+  assert.deepEqual((await reader.summary("legacy")).pendingResources, {
+    agents: [{ botId: "old", cleanup: "pending" }],
+  });
+});
+
+
+test("standalone business outcomes identify the selected Harness report", async (t) => {
+  const root = await fixture(t, { runtimeId: "local-report" });
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  await writeFile(join(root, "handoff-report.json"), JSON.stringify({
+    runtimeId: "local-report", business: { status: "completed" },
+  }));
+  const handoff = await reader.summary(id);
+  assert.equal(handoff.harness, "Messages");
+  assert.deepEqual(handoff.outcome, { status: "completed", report: "handoff-report.json" });
+  await writeFile(join(root, "harness-report.json"), JSON.stringify({
+    runtimeId: "local-report", harness: "Project", business: { status: "failed" },
+  }));
+  const project = await reader.summary(id);
+  assert.equal(project.harness, "Project");
+  assert.deepEqual(project.outcome, { status: "failed", report: "harness-report.json" });
 });

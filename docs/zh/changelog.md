@@ -7,6 +7,10 @@ order: 16
 
 本页同步记录 **AnySwarm**（`@luna-shi/anyswarm`）的历次重要变更，与仓库根目录的 [`CHANGELOG.md`](../../CHANGELOG.md) 保持一致。如需快速了解当前源码的新特性，请查看 [版本与主线更新](latest.md)。
 
+## 尚未发布
+
+- Trace Viewer 分开展示已记录的配置与请求内容，定位失败和产物，按显式关联归并逻辑成员与实例，链接交接证据，并通过分享链接恢复导航状态。Messages 示例记录成员、发布、读取与逐字节验收证据；旧 Run 缺失的证据仍明确标为未知。
+
 ## v0.4.0
 
 - 项目更名为 AnySwarm，并切换 SDK 包名、宿主 CLI 和 Worker 标识。见[迁移说明](latest.md#从-v030-迁移)。

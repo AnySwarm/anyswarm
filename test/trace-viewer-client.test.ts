@@ -111,3 +111,89 @@ test('request inspection preserves Responses and Chat content, schema and exact 
   assert.equal(context.inspectRequest({ after: { input: [] } }).messages.length, 0);
   assert.equal(context.inspectRequest({ after: { input: null } }).input, null);
 });
+
+test('evidence positions restore filters and selection and ignore superseded navigation', async () => {
+  const source = await readFile(new URL('../../src/trace-viewer/public/app.js', import.meta.url), 'utf8');
+  const origin = 'http://viewer.test';
+  const location = new URL(origin);
+  const base = Date.parse('2026-01-01T00:00:00Z');
+  const nodes = new Map();
+  const opened: string[][] = [];
+  const summaries = (id: string) => ({ id, startedAt: new Date(base).toISOString(),
+    latestAt: new Date(base + 60000).toISOString(), members: [{ id: 'member' }], agents: [{ id: 'agent' }], spans: [], points: [] });
+  const olderTimeline = Promise.withResolvers<void>();
+  const olderStarted = Promise.withResolvers<void>();
+  const context: any = {
+    URLSearchParams, setTimeout, clearTimeout, location,
+    history: { pushState: (_state: unknown, _title: string, hash: string) => { location.hash = hash; },
+      replaceState: (_state: unknown, _title: string, hash: string) => { location.hash = hash; } },
+    document: { documentElement: { dataset: {} }, querySelectorAll: () => [], querySelector(selector: string) {
+      if (!nodes.has(selector)) nodes.set(selector, { value: '', addEventListener() {},
+        classList: { add() {}, remove() {}, toggle() {} } });
+      return nodes.get(selector);
+    } },
+    matchMedia: () => ({ matches: false }), localStorage: { getItem: () => null }, addEventListener() {},
+    async fetch(path: string) {
+      const { pathname } = new URL(path, origin);
+      if (pathname === '/api/runs') return Response.json({ runs: [] });
+      if (pathname === '/api/runs/missing') return Response.json({ error: 'Missing run' }, { status: 404 });
+      const id = pathname.split('/')[3];
+      return Response.json(summaries(id));
+    },
+    async timeline(id: string) {
+      if (id !== 'older') return;
+      olderStarted.resolve();
+      await olderTimeline.promise;
+    },
+    record: (...values: string[]) => { opened.push(values); },
+  };
+  context.window = context;
+  runInNewContext(source + `\nrenderRuns = renderSummary = renderTimelineSearch = connectLive = () => {};
+    loadPage = loadTimelineSearch = async () => {};
+    loadTimelineWindow = async () => timeline(state.run.id);
+    switchView = view => { state.view = view; };
+    inspectRecord = async (id, identity) => { state.inspection = { kind: 'record', key: id, identity }; record(id, identity); };
+    globalThis.navigationFixture = { state, openRun, saveNavigation, restoreNavigation };`, context);
+  await setImmediate();
+  const { state, openRun, saveNavigation, restoreNavigation } = context.navigationFixture;
+  await openRun('current');
+  Object.assign(state, { view: 'events', scale: 'duration', memberView: 'instances', memberFilter: 'member',
+    agentFilter: 'agent', trackFilter: 'model', timelineSearch: 'timeline query', winStart: 1000, winEnd: 2000,
+    inspection: { kind: 'record', key: 'later-page', identity: 'source-identity' } });
+  nodes.get('#agent-filter').value = 'agent';
+  nodes.get('#type-filter').value = 'model';
+  nodes.get('#event-search').value = 'ledger query';
+  nodes.get('#attention-filter').checked = true;
+  saveNavigation();
+  const saved = location.hash;
+  await openRun('another');
+  location.hash = saved;
+  await restoreNavigation();
+  assert.equal(state.view, 'events');
+  assert.equal(state.memberView, 'instances');
+  assert.equal(state.memberFilter, 'member');
+  assert.equal(state.agentFilter, 'agent');
+  assert.equal(state.trackFilter, 'model');
+  assert.equal(state.timelineSearch, 'timeline query');
+  assert.equal(nodes.get('#agent-filter').value, 'agent');
+  assert.equal(nodes.get('#type-filter').value, 'model');
+  assert.equal(nodes.get('#event-search').value, 'ledger query');
+  assert.equal(nodes.get('#attention-filter').checked, true);
+  assert.equal(state.winStart, 1000);
+  assert.equal(state.winEnd, 2000);
+  assert.deepEqual(opened, [['later-page', 'source-identity']]);
+  assert.equal(location.hash, saved);
+
+  const older = openRun('older', new URLSearchParams('view=artifacts&selection=record&key=stale'));
+  await olderStarted.promise;
+  await openRun('newer', new URLSearchParams('view=events&selection=record&key=current'));
+  olderTimeline.resolve();
+  await older;
+  assert.equal(state.run.id, 'newer');
+  assert.equal(state.view, 'events');
+  assert.equal(state.inspection.key, 'current');
+  assert.deepEqual(opened.map(values => values[0]), ['later-page', 'current']);
+
+  await assert.rejects(openRun('missing'), /Missing run/);
+  assert.equal(state.restoring, false);
+});
