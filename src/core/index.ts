@@ -429,8 +429,8 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     cancelAccess: (agentId, serviceId, operations) => bridge.cancelAccess(agentId, serviceId, operations),
     redact: redactor.value,
     addSecrets: redactor.add,
-    drainService: id => bridge.drainService(id),
-    hasUncertainWrites: id => bridge.hasUncertainWrites(id),
+    drainService: id => bridge?.drainService(id) ?? Promise.resolve(),
+    hasUncertainWrites: id => bridge?.hasUncertainWrites(id) ?? false,
     async exportService(registration) {
       const [result] = await exportServiceStates(new Map([[registration.manifest.id, registration]]), outputDir, redactor.value);
       return result as { path?: string; error?: ErrorInfo } | undefined;

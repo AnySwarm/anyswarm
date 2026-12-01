@@ -67,9 +67,13 @@ export async function exportServiceStates(registrations: ReadonlyMap<string, Ser
     } finally {
       clearTimeout(timer);
       if (result) {
+        try {
+          await appendFile(join(outputDir, 'service-states.jsonl'), JSON.stringify({ ...result,
+            ...(result.path ? { path: result.path.slice(outputDir.length + 1) } : {}) }) + '\n', { mode: 0o600 });
+        } catch {
+          result = { ...result, status: 'failed', error: { code: 'SERVICE_STATE_INDEX_WRITE_FAILED', message: 'Service state observation index could not be saved' } };
+        }
         results.push(result);
-        await appendFile(join(outputDir, 'service-states.jsonl'), JSON.stringify({ ...result,
-          ...(result.path ? { path: result.path.slice(outputDir.length + 1) } : {}) }) + '\n', { mode: 0o600 });
       }
     }
   }
