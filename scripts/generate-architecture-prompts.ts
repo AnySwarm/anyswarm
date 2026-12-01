@@ -33,7 +33,7 @@ const check = args[0] === '--check';
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 const sourcePaths = [
   'examples/taskpool/prompts/agent-contract.ts',
-  'examples/services/persistent-board/run.ts', 'examples/first-harness/harness.ts', 'examples/first-harness/handoff.ts', 'examples/parallel-swarm/harness.ts', 'examples/parallel-swarm/board-service.ts',
+  'examples/services/agent-control/run.ts', 'examples/services/persistent-board/run.ts', 'examples/first-harness/harness.ts', 'examples/first-harness/handoff.ts', 'examples/parallel-swarm/harness.ts', 'examples/parallel-swarm/board-service.ts',
   'test-support/taskpool-legacy/capability-profile.ts',
   'test-support/taskpool-legacy/services-bridge.ts',
   'src/cli/swarm-cli.ts', 'examples/taskpool/cli.ts',
@@ -371,7 +371,11 @@ output('17-persistent-board.md', header('Persistent Board Service example prompt
   + block('Publisher input', between(durableBoardPath, "[publisher.id, 'publish', '", "'],"))
   + block('Reader input', between(durableBoardPath, "[reader.id, 'read', '", "'],"))
   + block('Replacement input', between(durableBoardPath, "runInput(runtime, replacement.id, '", "',")));
-for (const path of [candidateFirstHarnessPath, parallelHost, durableBoardPath]) {
+const agentControl = 'examples/services/agent-control/run.ts';
+output('18-agent-control.md', header('Built-in Agent control example prompt',
+  'The Host spawns a lead with the bundled flow script and uses runInput to submit the fixed user input below.')
+  + block('Lead task', between(agentControl, "runInput(runtime, lead.id, '", "',")));
+for (const path of [candidateFirstHarnessPath, parallelHost, durableBoardPath, agentControl]) {
   for (const [index, line] of sources.get(path)!.split('\n').entries()) {
     if (line.includes('runInput(runtime,')) sendSites.push({ path, line: index + 1, expression: line.trim() });
   }

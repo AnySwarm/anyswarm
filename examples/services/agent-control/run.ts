@@ -15,7 +15,7 @@ export async function runControlDemo(
       profile: 'lead', requestId: 'lead',
       files: { 'flow.sh': { encoding: 'utf8', data: await readFile(new URL('./flow.sh', import.meta.url), 'utf8') } },
     });
-    const turn = await runInput(runtime, lead.id, 'Run bash flow.sh and report the send and stop receipts.', { requestId: 'control-demo' });
+    const turn = await runInput(runtime, lead.id, 'Run bash flow.sh and report the send and stop receipts.', { requestId: 'control-demo', timeoutMs: 120_000 });
     return { runtimeId: runtime.id, turn };
   } finally {
     await runtime.close();
