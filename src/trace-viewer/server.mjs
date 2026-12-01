@@ -52,8 +52,10 @@ function pageOptions(query) {
     cursor: query.get('cursor') ?? undefined,
     limit: numberParam(query, 'limit', 1000),
     agentId: query.get('agentId') ?? undefined,
+    memberId: query.get('memberId') ?? undefined,
     type: query.get('type') ?? undefined,
     query: query.get('query') ?? undefined,
+    attention: query.get('attention') === '1',
   };
 }
 
@@ -131,18 +133,20 @@ async function route(request, response, reader) {
   const runId = decodeURIComponent(encodedRun);
   let value;
   if (!resource) value = await reader.summary(runId);
-  else if (resource === 'records' && encodedRecord) value = await reader.detail(runId, decodeURIComponent(encodedRecord));
+  else if (resource === 'records' && encodedRecord) value = await reader.detail(runId, decodeURIComponent(encodedRecord), { identity: searchParams.get('identity') ?? undefined });
   else if (resource === 'events' && !encodedRecord) value = await reader.events(runId, pageOptions(searchParams));
   else if (resource === 'timeline' && !encodedRecord) value = await reader.timeline(runId, {
     from: timelineTime(searchParams, 'from'),
     to: timelineTime(searchParams, 'to'),
     agentId: searchParams.get('agentId') ?? undefined,
+    memberId: searchParams.get('memberId') ?? undefined,
     focus: searchParams.get('focus') ?? undefined,
   });
   else if (resource === 'files' && !encodedRecord) {
     value = await reader.file(runId, searchParams.get('path'), {
       offset: numberParam(searchParams, 'offset', Number.MAX_SAFE_INTEGER),
       limit: numberParam(searchParams, 'limit', 256 * 1024),
+      identity: searchParams.get('identity') ?? undefined,
     });
   } else if (resource === 'live' && !encodedRecord) {
     return live(request, response, reader, runId, searchParams);

@@ -12,6 +12,7 @@ order: 16
 - 新增 `anyswarm update`，原子更新托管 CLI。全局 npm 用户可通过官方安装器切换一次。项目继续独立选择 SDK 依赖。
 - Linux setup 和 SDK 使用选中的本机 Pi 或 Codex 构建 Worker。重复 setup 会复用或恢复自己管理的 OpenSandbox。
 - 移除 `anyswarm init`。裸命令显示帮助。两份作者教程共用 SDK 回合 helper。
+- Trace Viewer 分开展示已记录的配置与请求内容，定位失败和产物，按显式关联归并逻辑成员与实例，链接交接证据，并通过分享链接恢复导航状态。Messages 示例记录成员、发布、读取与逐字节验收证据；旧 Run 缺失的证据仍明确标为未知。
 
 ## v0.4.0
 

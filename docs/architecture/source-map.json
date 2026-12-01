@@ -1623,7 +1623,7 @@
         "docs/architecture/08-prompts.md",
         "docs/architecture/17-harness-reporting.md"
       ],
-      "role": "Public SDK handoff, live Service and execution observation, and verified artifact reporting"
+      "role": "Public SDK handoff, explicit member and versioned evidence production, and verified artifact reporting"
     },
     {
       "path": "examples/messages/tsconfig.handoff.json",
@@ -2673,7 +2673,7 @@
       "chapters": [
         "docs/architecture/06-observability-experiments.md"
       ],
-      "role": "Incremental Run metadata index, whole-Run activity counts, bounded timeline windows, full-Run metadata search and evidence reads"
+      "role": "Incremental Run index, member and explicit evidence validation, configuration and result projections, bounded search and source-checked reads"
     },
     {
       "path": "src/trace-viewer/public/index.html",
@@ -2689,7 +2689,7 @@
       "chapters": [
         "docs/architecture/06-observability-experiments.md"
       ],
-      "role": "Browser timeline windows, full-Run search with evidence navigation, whole-Run counters and live inspection"
+      "role": "Member and instance timeline views, structured request inspection, persistent evidence navigation, failure and result access, and live inspection"
     },
     {
       "path": "src/trace-viewer/public/style.css",

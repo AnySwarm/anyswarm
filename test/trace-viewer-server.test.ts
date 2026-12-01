@@ -88,7 +88,8 @@ test('HTTP query searches beyond the first page and locates a record outside the
   await writeFile(join(root, 'runtime.json'), JSON.stringify({ runtimeId: 'query', agents: [{ agentId: 'a' }] }));
   const at = (index) => new Date(Date.UTC(2026, 0, 1, 0, 0, index)).toISOString();
   await writeFile(join(root, 'evidence.jsonl'), Array.from({ length: 280 }, (_, index) => JSON.stringify({
-    type: 'input', agentId: 'a', state: 'accepted', requestId: index === 275 ? 'target-request' : `request-${index}`,
+    type: 'input', agentId: 'a', state: index < 260 ? (index % 2 ? 'failed' : 'unknown') : 'accepted',
+    requestId: index === 259 ? 'last-failure' : index === 275 ? 'target-request' : `request-${index}`,
     at: at(index), seq: index + 1,
   })).join('\n') + '\n');
   const viewer = await startTraceServer({ root, port: 0 });
@@ -98,6 +99,15 @@ test('HTTP query searches beyond the first page and locates a record outside the
   const initial = await (await fetch(base + '/events?limit=250')).json();
   assert.equal(initial.events.length, 250);
   assert.ok(initial.events.every((event) => event.requestId !== 'target-request'));
+  const summary = await (await fetch(base)).json();
+  assert.equal(summary.attentionTotal, 260);
+  assert.equal(summary.attention.length, 100);
+  const attention = await (await fetch(base + '/events?attention=1&limit=250')).json();
+  assert.deepEqual([attention.events.length, attention.total, attention.hasMore], [250, 260, true]);
+  const tail = await (await fetch(base + '/events?' + new URLSearchParams({ attention: '1', cursor: attention.cursor }))).json();
+  assert.deepEqual([tail.events.length, tail.total, tail.hasMore], [10, 260, false]);
+  assert.ok(tail.events.some(event => event.requestId === 'last-failure'));
+  assert.equal(new Set([...attention.events, ...tail.events].map(event => event.id)).size, 260);
   const query = new URLSearchParams({ query: 'TARGET-REQUEST', agentId: 'a', type: 'input', limit: '250' });
   const page = await (await fetch(base + '/events?' + query)).json();
   assert.equal(page.total, 1);

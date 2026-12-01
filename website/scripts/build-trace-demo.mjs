@@ -113,7 +113,7 @@ function stripVolatileFsFields(value) {
   if (Array.isArray(value)) return value.map(stripVolatileFsFields);
   const out = {};
   for (const [k, v] of Object.entries(value)) {
-    if (k === 'inode' || k === 'device' || k === 'modifiedAt') continue;
+    if (k === 'inode' || k === 'device' || k === 'modifiedAt' || k === 'sourceIdentity' || (k === 'identity' && !String(v).startsWith('sha256:'))) continue;
     out[k] = stripVolatileFsFields(v);
   }
   return out;
@@ -202,7 +202,30 @@ export async function exportDemoData({ root, sanitize = true }) {
     records: recordsByRun,
     files: filesByRun,
   });
-  return sanitize ? sanitizeValue(payload) : payload;
+  if (!sanitize) return payload;
+  const sanitized = sanitizeValue(payload);
+  for (const [runId, files] of Object.entries(payload.files)) {
+    const redactedFiles = new Set();
+    for (const [path, file] of Object.entries(files)) {
+      const copy = sanitized.files[runId][path];
+      if (file.identity && copy.text !== file.text) {
+        delete copy.identity;
+        redactedFiles.add(path);
+      }
+    }
+    for (const relation of sanitized.summaries[runId]?.relations ?? []) {
+      for (const evidence of relation.fileEvidence ?? []) {
+        if (evidence.status !== 'verified' || !redactedFiles.has(evidence.path)) continue;
+        evidence.status = 'unavailable';
+        delete evidence.identity;
+        relation.files = relation.files.filter(path => path !== evidence.path);
+        relation.gaps.push('Archived file preview was redacted: ' + evidence.path);
+      }
+      const detail = sanitized.records[runId]?.[relation.id];
+      if (detail?.relation) detail.relation = relation;
+    }
+  }
+  return sanitized;
 }
 
 const DEMO_SHIM_JS = `(() => {
@@ -295,11 +318,14 @@ const DEMO_SHIM_JS = `(() => {
     if (resource === 'events') {
       const all = data.events[runId] || [];
       const agentId = parsed.searchParams.get('agentId') || '';
+      const memberId = parsed.searchParams.get('memberId') || '';
+      const attention = parsed.searchParams.get('attention') === '1';
       const type = parsed.searchParams.get('type') || '';
       const query = (parsed.searchParams.get('query') || '').trim().toLowerCase();
       if (query.length > 256) return jsonResponse({ error: 'query must contain at most 256 characters' }, 400);
       const filtered = all.filter((ev) => {
         if (agentId && ev.agentId !== agentId) return false;
+        if (attention && !/fail|error|unknown|reject|interrupt|abort/i.test(ev.status)) return false;
         if (type) {
           if (type === 'lifecycle') {
             if (!LIFECYCLE_KINDS.has(ev.kind) && !LIFECYCLE_KINDS.has(ev.type)) return false;
@@ -308,6 +334,7 @@ const DEMO_SHIM_JS = `(() => {
           }
         }
         const agent = data.summaries[runId]?.agents?.find((item) => item.id === ev.agentId);
+        if (memberId && agent?.memberId !== memberId) return false;
         return [ev.label, ev.kind, ev.type, ev.agentId, agent?.label, agent?.profile,
           ev.requestId, ev.inputId, ev.operationId, ev.service && ev.service + '.' + (ev.operation || ''), ev.toolName, ev.model]
           .map((value) => typeof value === 'string' ? value.slice(0, 256) : '').join(' ').toLowerCase().includes(query);
@@ -379,6 +406,8 @@ const DEMO_SHIM_JS = `(() => {
       const filePath = parsed.searchParams.get('path') || '';
       const file = data.files[runId]?.[filePath];
       if (!file) return jsonResponse({ error: 'File not found' }, 404);
+      const identity = parsed.searchParams.get('identity');
+      if (identity && file.identity !== identity) return jsonResponse({ error: 'Recorded file version is unavailable' }, 409);
       const offset = Math.max(0, Number(parsed.searchParams.get('offset') || 0) || 0);
       const limit = Math.max(1, Number(parsed.searchParams.get('limit') || 65536) || 65536);
       const fullText = file.text || '';
