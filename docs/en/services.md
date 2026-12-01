@@ -51,7 +51,7 @@ Use `Profile.serviceToolMode` to override a registration's `toolMode`. If both a
 | `code` | `tool_search` and Pi's `codemode` with authorized proxies. Each proxy call goes to the Bridge. | Pi |
 | `cli` | `swarm service list`, `swarm service view <id>`, and `swarm service invoke <id> <operation>` | Pi and Codex with a usable shell |
 
-`Profile.tools` controls local backend tools. Omit it for backend defaults, pass an array to select tools, or pass `[]` to disable local tools. With Pi, direct and code Service tools still work. For CLI on Pi include `bash` or use the default local tools. For Codex explicitly select `serviceToolMode: 'cli'` and leave `tools` omitted. Sandbox file and network policy controls the other ways a process can access data.
+`Profile.tools` controls local backend tools. Omit it for backend defaults, pass an array to select tools, or pass `[]` to disable local tools. With a tool-capable Pi model, direct and code Service tools work with `tools: []`. For CLI on Pi, the effective local tools must include `bash`. Models configured with `capabilities.tools: false` cannot receive Service access in any mode. For Codex explicitly select `serviceToolMode: 'cli'` and leave `tools` omitted. Sandbox file and network policy controls the other ways a process can access data.
 
 Live grants and revocations use `runtime.access`. The Host checks current authority even while the Agent still holds an older description or script. Pi reports the access revision and the directory version it applied at a safe turn boundary. MCP additions appear for explicit grant. If a remote tool is removed, a later reappearance needs a new grant.
 

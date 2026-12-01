@@ -6,6 +6,7 @@ import type { AgentEvent, ErrorInfo, InputMode, InterruptReceipt, Profile, Spawn
 import type { SessionFork } from '../../../scripts/core-session-fork.js';
 import type { createCoreBridge } from '../bridge.js';
 import { renderStartupPrompt } from '../startup-prompt.js';
+import { effectiveProfileTools } from '../config.js';
 import { snapshotModel, type createCoreModelAccess } from '../model/model-access.js';
 import { resolveFilePolicy, type ResolvedFilePolicy } from '../file-policy.js';
 import { isSessionQuery } from '../../protocol/session-queries.js';
@@ -738,6 +739,7 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
       }
       assertOpen();
       const model = config.models[profile.model];
+      const tools = effectiveProfileTools(profile, model);
       agent.workerStartDispatched = true;
       const startupOptions = { executionId: agentId,
         ...driver.start({ model, baseUrl: credentials.baseUrl, forkSession: Boolean(forkSession) }),
@@ -746,12 +748,12 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
         signal,
         executorVersion: driver.version,
         ...(driver.kind === 'pi' ? {
-          piSession: { configuration: options.session ?? profile.session ?? {}, tools: model.capabilities?.tools === false ? [] : profile.tools,
+          piSession: { configuration: options.session ?? profile.session ?? {}, tools,
             services: { ...(profile.serviceToolMode ? { mode: profile.serviceToolMode } : {}) },
             ...(beforeCompact ? { beforeCompact: { timeoutMs: beforeCompact.timeoutMs } } : {}) },
           requirePiSessionProtocol: true, requireServiceToolsProtocol: true,
         } : {}),
-        systemPrompt: renderStartupPrompt(bridge.visibleServices(profile.services ?? {}), profile.addedSystemPrompt, driver.kind, model.capabilities?.tools === false ? [] : profile.tools, profile.serviceToolMode),
+        systemPrompt: renderStartupPrompt(bridge.visibleServices(profile.services ?? {}), profile.addedSystemPrompt, driver.kind, tools, profile.serviceToolMode),
         systemPromptPath: '/workspace/runtime/profile-prompt.txt', resources: [],
         writable: options.writable ?? profile.writable,
         files: options.files, forkSession, workspace,

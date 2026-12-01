@@ -1,5 +1,5 @@
 import type { CollectionSpec, Profile, SpawnOptions } from './types.js';
-import type { OpenSandboxBackendConfig } from './backend-config.js';
+import type { ModelConfig, OpenSandboxBackendConfig } from './backend-config.js';
 import type { ServiceRegistration } from './services.js';
 import { DEFAULT_FILE_POLICY, type FileBudget } from './file-policy.js';
 
@@ -42,6 +42,10 @@ function snapshotCollection(value: CollectionSpec | undefined) {
   if (value === undefined) return undefined;
   if (!record(value)) throw new TypeError('collect must be a CollectionSpec object');
   return snapshotCollectionSpec(value);
+}
+
+export function effectiveProfileTools(profile: Profile, model: ModelConfig): Profile['tools'] {
+  return model.capabilities?.tools === false ? [] : profile.tools;
 }
 
 export function snapshotProfiles(profiles: Readonly<Record<string, Profile>>, models: OpenSandboxBackendConfig['models'], registrations: ReadonlyMap<string, ServiceRegistration>, existing?: ReadonlyMap<string, Profile>): Map<string, Profile> {

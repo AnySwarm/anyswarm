@@ -51,7 +51,7 @@ const reader = {
 | `code` | `tool_search`、Pi 原生 `codemode` 和获授权的操作代理。每次内部调用都经过 Bridge。 | Pi |
 | `cli` | `swarm service list`、`swarm service view <id>` 和 `swarm service invoke <id> <operation>` | 有可用 shell 的 Pi 或 Codex |
 
-`Profile.tools` 选择后端的本地工具。省略时使用后端默认值，显式数组指定集合，`[]` 关闭本地工具。Pi 的 direct 和 code Service 工具仍可用。Pi 选择 CLI 模式时需保留 `bash`。Codex 需显式选 `serviceToolMode: 'cli'`，并省略 `tools`。进程对文件和网络的其他访问由 Sandbox 策略控制。
+`Profile.tools` 选择后端的本地工具。省略时使用后端默认值，显式数组指定集合，`[]` 关闭本地工具。Pi 使用支持工具的模型时，即使设置 `tools: []`，仍可使用 direct 和 code Service 工具。Pi 的 CLI 模式要求有效本地工具集中包含 `bash`。模型设置 `capabilities.tools: false` 时，所有模式的 Service 授权都会被拒绝。Codex 需显式选 `serviceToolMode: 'cli'`，并省略 `tools`。进程对文件和网络的其他访问由 Sandbox 策略控制。
 
 运行中的授权与撤权通过 `runtime.access` 更新。旧工具描述和脚本仍须经过 Host 的当前权限检查。Pi 在安全的回合边界报告应用的目录版本，同时记录授权版本。MCP 新增操作需要显式授权；移除后重新出现的同名操作也需要重新授权。
 

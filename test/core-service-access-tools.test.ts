@@ -15,10 +15,20 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
 const { createRuntime, ServiceRegistry } = await import('@anyswarm/anyswarm');
 hooks.deregister();
 
-async function setup(t, executor, profile, toolMode) {
+const modelWithoutTools = {
+  default: { provider: 'test', model: 'text-only', upstream: { url: 'http://127.0.0.1:1/v1/responses', headers: {} },
+    capabilities: { contextWindow: 16_384, maxOutputTokens: 512, tools: false, reasoning: false } },
+};
+const board = {
+  provider: 'in-process', interface: { description: 'Board', operations: {
+    list: { description: 'Read entries', effect: 'read', idempotent: true },
+  } }, create: () => ({ adapter: { invoke: () => ['committed'] } }),
+};
+
+async function setup(t, executor, profile, toolMode, models) {
   transport.reset();
   const outputDir = await mkdtemp(join(tmpdir(), 'service-access-tools-'));
-  const runtime = await createRuntime({ sandbox: {}, executor, services: new ServiceRegistry(),
+  const runtime = await createRuntime({ sandbox: {}, executor, models, services: new ServiceRegistry(),
     profiles: { worker: { model: 'default', image: 'test', writable: false, services: {}, ...profile } },
     maxAgents: 1, outputDir,
   });
@@ -27,11 +37,7 @@ async function setup(t, executor, profile, toolMode) {
     await rm(outputDir, { recursive: true, force: true });
   });
   const agent = await runtime.spawn({ profile: 'worker', requestId: 'worker' });
-  await runtime.services.register({ name: 'board', requestId: 'board', toolMode, service: {
-    provider: 'in-process', interface: { description: 'Board', operations: {
-      list: { description: 'Read entries', effect: 'read', idempotent: true },
-    } }, create: () => ({ adapter: { invoke: () => ['committed'] } }),
-  } });
+  await runtime.services.register({ name: 'board', requestId: 'board', toolMode, service: board });
   const token = transport.spawns.get(agent.id).credentials.secretEnvironment.ANYSWARM_BRIDGE_TOKEN;
   const call = async body => {
     const response = await fetch(transport.url + '/call', {
@@ -65,11 +71,46 @@ test('dynamic grants reject incompatible executor modes before changing authoriz
   }
 });
 
+test('Pi with a tool-disabled model rejects initial and dynamic Service access', async t => {
+  for (const toolMode of ['direct', 'code', 'cli']) {
+    await t.test(toolMode, async t => {
+      const { runtime, agentId, directory, call } = await setup(t, 'pi', {}, toolMode, modelWithoutTools);
+      const worker = { model: 'default', image: 'test', writable: false, services: { board: ['list'] } };
+      const message = toolMode === 'cli' ? /requires bash/ : /Model does not support Service tools/;
+      const accessBefore = runtime.access.get(agentId);
+      const directoryBefore = await directory();
+      const isContractError = error => error.code === 'INVALID_CONTRACT' && message.test(error.message);
+      await assert.rejects(runtime.access.grant({ agentId, serviceId: 'board', operations: ['list'], requestId: 'grant' }), isContractError);
+      assert.deepEqual(runtime.access.get(agentId), accessBefore);
+      assert.equal(accessBefore.version, 0);
+      assert.deepEqual(await directory(), directoryBefore);
+      assert.deepEqual(directoryBefore.result.services, []);
+      assert.equal((await call({ service_id: 'board', operation: 'list', payload: {} })).error.code, 'NOT_ALLOWED');
+
+      await assert.rejects(runtime.profiles.register({ id: 'with-board', requestId: 'profile', profile: worker }), isContractError);
+      assert.equal(runtime.profiles.get('with-board'), null);
+
+      const services = new ServiceRegistry();
+      services.register('board', board, { toolMode });
+      const outputDir = await mkdtemp(join(tmpdir(), 'service-access-static-'));
+      t.after(() => rm(outputDir, { recursive: true, force: true }));
+      await assert.rejects(async () => {
+        const incompatible = await createRuntime({
+          sandbox: {}, executor: 'pi', models: modelWithoutTools, services,
+          profiles: { worker }, maxAgents: 1, outputDir,
+        });
+        await incompatible.close();
+      }, isContractError);
+    });
+  }
+});
+
 test('supported dynamic grants and revocations update discovery and fence old calls', async t => {
   for (const [executor, profile, toolMode] of [
     ['pi', { tools: [] }, 'direct'],
     ['pi', { tools: [] }, 'code'],
     ['pi', { tools: ['bash'] }, 'cli'],
+    ['pi', {}, 'cli'],
     ['codex', {}, 'cli'],
     ['codex', { serviceToolMode: 'cli' }, 'direct'],
     ['pi', { tools: [], serviceToolMode: 'direct' }, 'cli'],

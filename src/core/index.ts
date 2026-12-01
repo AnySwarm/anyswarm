@@ -16,7 +16,7 @@ import { operationLimits, operationQueue } from './operation-queue.js';
 import { stableStringify } from '../protocol/stable-json.js';
 import { openRuntimeCallback } from './runtime-callback.js';
 import { createCoreBridge } from './bridge.js';
-import { snapshotProfiles, snapshotSpawn, validId } from './config.js';
+import { effectiveProfileTools, snapshotProfiles, snapshotSpawn, validId } from './config.js';
 import { createCoreModelAccess } from './model/model-access.js';
 import { createModelTrace } from './model/model-trace.js';
 import { createInputLedger } from './input-ledger.js';
@@ -260,12 +260,15 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
   let config: ReturnType<typeof claimOpenSandboxBackend>;
   let localWorker: LocalWorker | undefined;
   function validateProfileExecution(profile: Profile) {
-    if (profile.tools?.length && config.models[profile.model]?.capabilities?.tools === false) throw new TypeError('Model does not support configured tools');
+    const model = config.models[profile.model];
+    if (profile.tools?.length && model.capabilities?.tools === false) throw new TypeError('Model does not support configured tools');
     if (profile.session && !config.driver.capabilities.session) throw new TypeError('Executor does not support session configuration');
     if (config.driver.kind === 'codex' && profile.tools !== undefined) throw new TypeError('Codex does not support Profile.tools control');
     const modes = Object.keys(profile.services ?? {}).filter(id => profile.services![id].length).map(id => profile.serviceToolMode ?? registrations.get(id)?.toolMode ?? 'direct');
     if (config.driver.kind === 'codex' && modes.some(mode => mode !== 'cli')) throw new TypeError('Codex Service tools require explicit serviceToolMode: cli; direct/code are unsupported');
-    if (modes.includes('cli') && config.driver.kind === 'pi' && profile.tools !== undefined && !profile.tools.includes('bash')) throw new TypeError('Service CLI mode requires bash in Profile.tools');
+    const tools = recovery?.cleanupOnly ? profile.tools : effectiveProfileTools(profile, model);
+    if (modes.includes('cli') && config.driver.kind === 'pi' && tools !== undefined && !tools.includes('bash')) throw new TypeError('Service CLI mode requires bash in the effective local tools');
+    if (modes.length && !recovery?.cleanupOnly && model.capabilities?.tools === false) throw new TypeError('Model does not support Service tools');
     config.driver.assertEnvironment?.(profile.env);
     if (profile.allowContextFork && !config.driver.capabilities.contextFork) throw new TypeError('Backend does not support Profile Context Fork authority');
   }
@@ -407,7 +410,9 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     return agent && {
       profile: agent.info.profile, model: agent.profile.model, status: agent.info.status,
       unavailable: agent.fatal === true || ledgerFailed || (ledger && !ledger.healthy) || recovering,
-      ...management.bridgeAccess(agentId), parentId: agent.info.parentId, spawnProfiles: agent.profile.spawnProfiles, allowContextFork: agent.profile.allowContextFork,
+      ...management.bridgeAccess(agentId),
+      ...(config.models[agent.profile.model].capabilities?.tools === false ? { services: {} } : {}),
+      parentId: agent.info.parentId, spawnProfiles: agent.profile.spawnProfiles, allowContextFork: agent.profile.allowContextFork,
     };
   };
   let callbackOwner: { close(): Promise<void> } | undefined;
