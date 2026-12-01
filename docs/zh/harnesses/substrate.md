@@ -91,7 +91,7 @@ await Promise.all(
 
 ```bash
 export ANYSWARM_SUBSTRATE_RUN=research-01
-# 可选：覆盖默认官方 Worker 镜像（DEFAULT_WORKER_IMAGE）
+# 可选：覆盖默认本地 Worker 镜像（DEFAULT_WORKER_IMAGE）
 # export ANYSWARM_SUBSTRATE_IMAGE='your-registry.example/compatible-worker:tag'
 export ANYSWARM_SUBSTRATE_MODEL_URL='https://your-model-endpoint/v1/responses'
 export ANYSWARM_SUBSTRATE_MODEL_TOKEN='your-bearer-token'

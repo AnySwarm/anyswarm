@@ -30,7 +30,7 @@ All public values and TypeScript types are imported from the single root entry `
 | `createHarnessSession(harness, options)` / `HarnessRpcClient` | Function / Class | Drives a standard `Harness` in-process or over a JSONL child-process pipe with live events, questions, and member controls. |
 | `createPiExecutor({ version })` / `createCodexExecutor({ version })` | Function | Selects a verified built-in executor version (Pi `1.3.0` / `1.4.0`, Codex `0.172.0`); `'pi'` / `'codex'` shorthands remain supported. |
 | `createExecutorAdapter(declaration)` / `EXECUTOR_ADAPTER_PROTOCOL` | Function / Constant | Declares an image-installed external executor adapter (`anyswarm-executor-v1`). |
-| `DEFAULT_WORKER_IMAGE` / `workerImageFor(selection)` | Constant / Function | Default dual-executor Worker image, or the single-executor Worker image matching a chosen executor. |
+| `DEFAULT_WORKER_IMAGE` / `workerImageFor(selection)` | Constant / Function | Select local Worker preparation for the Runtime’s executor, or select a particular executor and optionally pin its version. |
 | `getExecutorCapabilities(selection)` | Function | Static capability lookup for a configured executor (no network side effects). |
 | `ServiceRegistry` | Class | Holds Service registrations passed into `createRuntime()`. |
 | `createInProcessAdapter(impl)` | Function | Wraps a host-process `invoke` handler (and optional `exportState`) as a `ServiceAdapter`. |
