@@ -7,7 +7,7 @@ order: 16
 
 本页同步记录 **AnySwarm**（`@anyswarm/core`）的历次重要变更，与仓库根目录的 [`CHANGELOG.md`](../../CHANGELOG.md) 保持一致。如需快速了解当前源码的新特性，请查看 [版本与主线更新](latest.md)。
 
-## 未发布
+## v0.5.0
 
 - 源码构建的 SDK 包名改为 `@anyswarm/core`。迁移时更新项目依赖和导入路径。CLI 首次跨包名升级需使用原前缀重跑官方安装器。
 - Service 支持进程内、普通 HTTP、MCP 和外部 CLI 接入。Pi 支持 direct、code、CLI 工具模式。Profile 的 `prompt` 改为 `addedSystemPrompt`，`session.tools` 移至 `tools`。Runtime 管理单实例，Trace Viewer 可查看导出状态。[Service 指南](services.md)。

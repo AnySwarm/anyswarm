@@ -7,7 +7,7 @@ order: 16
 
 All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in the repository's [`CHANGELOG.md`](../../CHANGELOG.md). For a quick highlight tour on main, see [Releases and main updates](latest.md).
 
-## Unreleased
+## v0.5.0
 
 - Source builds produce `@anyswarm/core`. Update the project dependency and imports together. The first managed CLI upgrade across the package rename uses the official installer with the existing prefix.
 - Register operation interfaces backed by in-process, HTTP, MCP or external CLI providers. Pi supports direct, code and CLI tool modes. Move Profile `prompt` to `addedSystemPrompt` and `session.tools` to `tools`. Runtime manages a single Service instance and Trace Viewer shows exported state. [Services guide](services.md).
