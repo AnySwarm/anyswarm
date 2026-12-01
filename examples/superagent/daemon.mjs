@@ -42,7 +42,7 @@ export async function startDaemon({ directory, project, files, execution }) {
     clearTimeout(timer);
   }
 
-  async function acquire(role, session, path, initial) {
+  async function acquire(role, session, path, initial, onIdentity) {
     let identity;
     try {
       return await execution.open({
@@ -51,6 +51,7 @@ export async function startDaemon({ directory, project, files, execution }) {
           identity = { ...instance, role, session };
           store.bind(session, identity);
           lifecycle.set(instance.runtimeId, identity);
+          onIdentity?.(instance.runtimeId);
         },
         onAgent(agentId) {
           store.setAgent(identity.runtimeId, agentId);
@@ -141,6 +142,12 @@ export async function startDaemon({ directory, project, files, execution }) {
           (!event.path || event.path === candidate.path)).slice(0, 32)
           .map(({ id, path, waitingForInput }) => ({ id, path, waitingForInput }))
         : [];
+      const stage = from === 'drafting' ? 'replyRouter' : 'router';
+      store.recordExecution(event.id, from, { [stage]: {
+        runtimeId: router.runtimeId,
+        agentId: router.agentId,
+        requestId: (from === 'drafting' ? 'final-' : 'route-') + event.id,
+      } });
       decision = await router.route(event, from === 'drafting' ? event.result : null, candidates);
       if (!['work', 'reply', 'wait'].includes(decision.action) || typeof decision.text !== 'string' ||
           !decision.text.trim() || decision.text.length > 6000) throw new Error('Invalid Router decision');
@@ -163,7 +170,7 @@ export async function startDaemon({ directory, project, files, execution }) {
         router = undefined;
       }
       store.move(event.id, from, error.unknown ? 'unknown' : 'failed', {
-        result: { ...event.result, stage: 'router', reason: error.code ?? error.message },
+        result: { ...store.status(event.id).result, stage: 'router', reason: error.code ?? error.message },
       });
       return;
     }
@@ -187,6 +194,7 @@ export async function startDaemon({ directory, project, files, execution }) {
     let worker = live.get(event.session);
     let instance;
     try {
+      const source = await scopedFile(root, event.path, allowed);
       if (!worker) {
         const older = [...live.entries()].find(([id]) => id !== event.session && !active.has(id));
         const workerCount = [...lifecycle.values()].filter(item => item.role === 'worker').length;
@@ -203,13 +211,15 @@ export async function startDaemon({ directory, project, files, execution }) {
           const previous = store.session(event.session)?.artifact;
           const initial = previous
             ? await readBounded(previous.path, previous.sha256)
-            : await readBounded(await scopedFile(root, event.path, allowed));
-          worker = await acquire('worker', event.session, event.path, initial);
+            : await readBounded(source);
+          worker = await acquire('worker', event.session, event.path, initial, runtimeId => {
+            store.recordExecution(event.id, 'running', { runtimeId });
+          });
           live.set(event.session, worker);
         } finally { openingWorkers--; }
       }
       instance = { runtimeId: worker.runtimeId, agentId: worker.agentId, requestId: 'work-' + event.id };
-      store.recordExecution(event.id, instance);
+      store.recordExecution(event.id, 'running', instance);
       const result = await worker.work(event);
       const path = join(directory, 'artifacts', event.id + '.md');
       if (!Buffer.isBuffer(result.bytes) || !result.bytes.length || result.bytes.length > maxFileBytes) {
@@ -228,7 +238,7 @@ export async function startDaemon({ directory, project, files, execution }) {
         await retire(worker);
       }
       store.move(event.id, 'running', error.unknown ? 'unknown' : 'failed', {
-        result: { ...instance, stage: 'worker', reason: error.code ?? error.message },
+        result: { ...store.status(event.id).result, stage: 'worker', reason: error.code ?? error.message },
       });
     }
   }

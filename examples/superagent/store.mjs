@@ -125,13 +125,13 @@ export function openStore(path, { readOnly = false } = {}) {
     setReceipt(runtimeId, receipt) {
       db.prepare('UPDATE instances SET receipt = ? WHERE id = ?').run(JSON.stringify(receipt), runtimeId);
     },
-    recordExecution(id, instance) {
-      db.prepare("UPDATE inbox SET result = ? WHERE id = ? AND status = 'running'")
-        .run(JSON.stringify(instance), id);
+    recordExecution(id, status, instance) {
+      db.prepare("UPDATE inbox SET result = json_patch(coalesce(result, '{}'), ?) WHERE id = ? AND status = ?")
+        .run(JSON.stringify(instance), id, status);
     },
     completeWork(event, result) {
       transaction(() => {
-        this.move(event.id, 'running', 'replying', { result });
+        this.move(event.id, 'running', 'replying', { result: { ...event.result, ...result } });
         if (result.artifact) db.prepare('UPDATE sessions SET last_artifact = ? WHERE id = ?')
           .run(JSON.stringify(result.artifact), event.session);
       });

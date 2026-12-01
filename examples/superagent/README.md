@@ -42,8 +42,8 @@ configured AnySwarm advertise host must be a reachable non-loopback IPv4
 address. Reserve three consecutive ports starting with the configured base.
 Restart with the same state directory, model, endpoint and port settings. A
 user service can use the command above as its ExecStart with the model
-settings in an owner-only environment file. Allow up to five minutes for a
-graceful stop; active SDK turns and Sandbox cleanup have their own deadlines.
+settings in an owner-only environment file. Give the service manager enough time to wait for active SDK turns,
+recovery and Sandbox cleanup. The stop command waits for a cleanup receipt.
 
 From another terminal, submit an event and look up the receipt:
 

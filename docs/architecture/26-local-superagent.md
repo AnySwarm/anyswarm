@@ -36,11 +36,14 @@ at once and preserves exclusive use of each session. It gives the Router a
 new event or a recorded Worker result. The Router is a dedicated read-only Pi
 Agent. It proposes work, a response or a question that waits for a follow-up
 event. Unaddressed events carry at most 32 eligible existing sessions. The
-host validates the chosen identity and file scope before recording the route.
+host records the owning Runtime and request ID before dispatching a model
+input. It validates the chosen identity and file scope before recording the route.
 The [prompt chapter](08-prompts.md#local-superagent-example) specifies the
 model input.
 
-A Worker initially receives the single allowlisted Markdown file. A live
+The Host checks the current allowlist before every Worker execution, including
+queued work after restart and retained Workers. A Worker initially receives
+the single allowlisted Markdown file. A live
 Worker Session can take later turns in the same conversation. To make room
 for queued work, the host may retire an idle Worker with a cleanup receipt.
 A later Worker for the same conversation starts from the last verified
@@ -63,7 +66,8 @@ different file at that path keeps the reply pending.
 
 Stop fences new events, stops the timer, allows in-flight turns to reach their
 bounded result and then closes the Router and retained Workers. The final
-receipt includes cleanup independently of delivery. A cleanup-pending
+receipt includes cleanup independently of delivery. The local stop request
+waits for that receipt across the SDK shutdown stages. A cleanup-pending
 instance continues to count against the allocation limit.
 
 After a crash, events previously routing, drafting a reply or running become unknown. Ready

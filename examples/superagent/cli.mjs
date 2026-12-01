@@ -89,7 +89,10 @@ async function serve(directory, [project, ...files]) {
           case 'submit': result = await daemon.submit(request.input); break;
           case 'status': result = { ...daemon.status(request.id), configuration: execution.description }; break;
           case 'acknowledge': result = daemon.acknowledge(request.id); break;
-          case 'stop': result = await stop(); break;
+          case 'stop':
+            stream.setTimeout(0);
+            result = await stop();
+            break;
           default: throw new Error('Unsupported command');
         }
         stream.end(JSON.stringify({ result }) + '\n');
@@ -143,7 +146,9 @@ function call(directory, request) {
     const stream = createConnection(join(directory, 'daemon.sock'));
     stream.on('error', reject);
     stream.on('end', () => reject(new Error('Daemon closed without a response')));
-    stream.setTimeout(250_000, () => stream.destroy(new Error('Daemon response timed out')));
+    if (request.command !== 'stop') {
+      stream.setTimeout(30_000, () => stream.destroy(new Error('Daemon response timed out')));
+    }
     stream.once('connect', () => stream.write(JSON.stringify(request) + '\n'));
     receive(stream, message => {
       if (message.error) reject(new Error(message.error)); else resolve(message.result);

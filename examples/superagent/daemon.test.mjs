@@ -196,3 +196,52 @@ test('the Router can choose an existing session for an unaddressed event', async
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('a queued follow-up cannot use a prior artifact after its path is revoked', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'swarm-revoked-'));
+  const path = 'guide.md';
+  await writeFile(join(directory, path), 'original');
+  let works = 0;
+  let count = 0;
+  const execution = {
+    async open({ role, onRuntime }) {
+      const runtimeId = role + ++count;
+      onRuntime({ runtimeId });
+      return {
+        runtimeId, agentId: runtimeId,
+        async route(event, result) {
+          return result ? { action: 'reply', text: result.summary } : { action: 'work', text: event.text };
+        },
+        async work() {
+          works++;
+          return { bytes: Buffer.from('approved edit'), summary: 'edited' };
+        },
+        async close() { return { cleanup: 'complete' }; },
+      };
+    },
+  };
+  const start = files => startDaemon({ directory, project: directory, files, execution });
+  let daemon = await start([path]);
+  async function status(id, expected) {
+    for (let i = 0; i < 100; i++) {
+      const value = daemon.status(id);
+      if (value.status === expected) return value;
+      await delay(10);
+    }
+    assert.fail(JSON.stringify(daemon.status(id)));
+  }
+  try {
+    await daemon.submit({ id: 'original', session: 'docs', path, text: 'make the original edit' });
+    await status('original', 'delivered');
+    await daemon.submit({ id: 'revoked', session: 'docs', path, text: 'make another edit', due: Date.now() + 120 });
+    await daemon.stop();
+
+    daemon = await start([]);
+    const denied = await status('revoked', 'failed');
+    assert.match(denied.result.reason, /outside the allowed Markdown scope/);
+    assert.equal(works, 1);
+  } finally {
+    await daemon.stop();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
