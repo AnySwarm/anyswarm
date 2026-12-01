@@ -17,6 +17,7 @@ export const localProviderImage = 'opensandbox/server:release-1.2.1@sha256:07f9b
 export const localExecdImage = 'opensandbox/execd:release-1.2.1@sha256:6b12d17844ac7167271488302c71934e47f76abb9ddab19ec8529bd1c1c56b23';
 export const localEgressImage = 'opensandbox/egress:release-1.2.1@sha256:84b98d3b5989a87389c977f6433f8cd3c7998d03aa15aaae41ebcb15b7eb8000';
 const profileVersion = 'anyswarm-local-linux-sdk-v3';
+const providerStartupMs = 90_000;
 const sourceRoot = fileURLToPath(new URL('../', import.meta.url));
 const root = sourceRoot.endsWith('/dist/') ? fileURLToPath(new URL('../../', import.meta.url)) : sourceRoot;
 
@@ -159,7 +160,7 @@ async function ownedProvider(config: LocalEnvironmentConfig, provider: ProviderI
 }
 
 async function waitForProvider(config: LocalEnvironmentConfig, signal?: AbortSignal) {
-  const deadline = AbortSignal.timeout(30_000);
+  const deadline = AbortSignal.timeout(providerStartupMs);
   const budget = signal ? AbortSignal.any([signal, deadline]) : deadline;
   try {
     while (!budget.aborted) {
@@ -175,7 +176,7 @@ async function waitForProvider(config: LocalEnvironmentConfig, signal?: AbortSig
     signal?.throwIfAborted();
     if (!deadline.aborted) throw error;
   }
-  throw Object.assign(new Error('OpenSandbox did not become healthy within 30 seconds'), { code: 'PROVIDER_START_TIMEOUT' });
+  throw Object.assign(new Error(`OpenSandbox did not become healthy within ${providerStartupMs / 1000} seconds`), { code: 'PROVIDER_START_TIMEOUT' });
 }
 
 async function providerHealthy(config: LocalEnvironmentConfig, authenticated: boolean): Promise<boolean> {
