@@ -18,11 +18,12 @@ export function boardService({ storagePath }: { storagePath?: string } = {}): Se
       }
       function open(context: ServiceLifecycleContext, recovering: boolean) {
         path = storagePath ? resolve(storagePath) : context.storage?.path ?? join(context.runDirectory, 'service-data', `${context.serviceId}.sqlite`);
-        if (recovering && (!context.storage || context.storage.path !== path || context.storage.format !== 'board-sqlite-1' || !existsSync(path))) {
+        const reopening = recovering || context.storage !== undefined;
+        if (reopening && (!context.storage || context.storage.path !== path || context.storage.format !== 'board-sqlite-1' || !existsSync(path))) {
           return false;
         }
         context.recordStorage({ id: path, path, format: 'board-sqlite-1' });
-        board = new Board(path);
+        board = new Board(path, { create: !reopening });
         return true;
       }
       return {
@@ -58,7 +59,9 @@ export function boardService({ storagePath }: { storagePath?: string } = {}): Se
           validate(resources) {
             if (resources && Object.keys(resources).length) throw new Error('In-process Board does not support independent CPU or memory limits');
           },
-          async prepare(context) { open(context, false); },
+          async prepare(context) {
+            if (!open(context, false)) throw new Error('Original Board storage is missing or incompatible');
+          },
           async ready() { current().list(); return true; },
           async health() { return { ready: !!board, entries: board ? board.list().length : null }; },
           async stop() { board?.close(); board = undefined; },

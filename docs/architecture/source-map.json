@@ -2283,7 +2283,8 @@
       "path": "src/core/service-trace.ts",
       "category": "observability and evidence",
       "chapters": [
-        "docs/architecture/17-harness-reporting.md"
+        "docs/architecture/17-harness-reporting.md",
+        "docs/architecture/06-observability-experiments.md"
       ],
       "role": "Full Bridge operation trace and optional Service state snapshots"
     },
@@ -3758,6 +3759,78 @@
         "docs/architecture/22-website.md"
       ],
       "role": "Static parallel author example source downloads from the SDK tree"
+    },
+    {
+      "path": "src/core/service-observation-types.ts",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Service public capture facts and declarative JSON Pointer summary and table contract"
+    },
+    {
+      "path": "examples/services/persistent-board/business.ts",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Independent SQLite Board with committed durable publish and ordered read"
+    },
+    {
+      "path": "examples/services/persistent-board/interface.ts",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Shared Board operations used by local and ordinary HTTP adapters"
+    },
+    {
+      "path": "examples/services/persistent-board/index.ts",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Per-Run Board lifecycle, authenticated caller mapping and state presentation"
+    },
+    {
+      "path": "examples/services/persistent-board/run.ts",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Installed SDK two-Agent shared Board and replacement demonstration"
+    },
+    {
+      "path": "examples/services/persistent-board/python/board.py",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Independent Python SQLite Board business implementation"
+    },
+    {
+      "path": "examples/services/persistent-board/python/server.py",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Authenticated loopback REST mapping for the Python Board"
+    },
+    {
+      "path": "examples/services/persistent-board/README.md",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Candidate package installation and local or Python Board execution guide"
+    },
+    {
+      "path": "examples/services/persistent-board/tsconfig.json",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Installed package compilation of the public Board example"
     }
   ]
 }

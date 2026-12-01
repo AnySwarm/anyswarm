@@ -2404,9 +2404,10 @@ function renderRecordDetail(detail) {
       nodes.push(rawSection("Source record", detail.record));
     }
 
-    if (detail.files?.length) {
+    const relatedFiles = (detail.files ?? []).filter(file => !detail.serviceStates?.some(snapshot => snapshot.path === file.path));
+    if (relatedFiles.length) {
       const files = inspectorSection("Related evidence");
-      for (const file of detail.files) {
+      for (const file of relatedFiles) {
         files.append(button(file.path, "file-row", () => inspectFile(file.path)));
       }
       nodes.push(files);
