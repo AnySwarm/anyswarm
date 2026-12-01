@@ -1,13 +1,15 @@
 ---
 title: 更新日志
-description: '@luna-shi/anyswarm 的版本发布记录，涵盖尚未发布的变更和历次发行版。'
+description: '@anyswarm/anyswarm 的版本发布记录，涵盖尚未发布的变更和历次发行版。'
 section: 版本与更新
 order: 16
 ---
 
-本页同步记录 **AnySwarm**（`@luna-shi/anyswarm`）的历次重要变更，与仓库根目录的 [`CHANGELOG.md`](../../CHANGELOG.md) 保持一致。如需快速了解当前源码的新特性，请查看 [版本与主线更新](latest.md)。
+本页同步记录 **AnySwarm**（`@anyswarm/anyswarm`）的历次重要变更，与仓库根目录的 [`CHANGELOG.md`](../../CHANGELOG.md) 保持一致。如需快速了解当前源码的新特性，请查看 [版本与主线更新](latest.md)。
 
-## 尚未发布
+## v0.4.1
+
+- SDK 包名切换为 `@anyswarm/anyswarm`。v0.4.0 的 CLI 可以通过官方安装器原路径迁移一次。
 
 - Service 支持进程内、普通 HTTP、MCP 和外部 CLI 接入。Pi 支持 direct、code、CLI 工具模式。Profile 的 `prompt` 改为 `addedSystemPrompt`，`session.tools` 移至 `tools`。Runtime 管理单实例，Trace Viewer 可查看导出状态。[Service 指南](services.md)。
 - 新增 `anyswarm update`，原子更新托管 CLI。全局 npm 用户可通过官方安装器切换一次。项目继续独立选择 SDK 依赖。

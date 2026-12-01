@@ -7,8 +7,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
-import { createRuntime } from '@luna-shi/anyswarm';
-import { ServiceRegistry } from '@luna-shi/anyswarm';
+import { createRuntime } from '@anyswarm/anyswarm';
+import { ServiceRegistry } from '@anyswarm/anyswarm';
 
 import { streamResponse } from './fixtures/core-controlled-upstream.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';

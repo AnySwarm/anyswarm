@@ -1,5 +1,5 @@
 import { createRuntime, createSandbox, AnySwarmError, ProjectPreflightError, observeProjectRuntime, projectConfiguration,
-  runInput, type CreateRuntimeOptions, type Harness, type SandboxConfig } from '@luna-shi/anyswarm';
+  runInput, type CreateRuntimeOptions, type Harness, type SandboxConfig } from '@anyswarm/anyswarm';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createNotes } from './notes.js';

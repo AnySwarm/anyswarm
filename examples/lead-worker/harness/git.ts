@@ -1,6 +1,6 @@
-import { serviceFromManifest } from '@luna-shi/anyswarm';
+import { serviceFromManifest } from '@anyswarm/anyswarm';
 import { randomBytes, createHash } from 'node:crypto';
-import { seedTeamRepository, httpClient } from '@luna-shi/anyswarm';
+import { seedTeamRepository, httpClient } from '@anyswarm/anyswarm';
 import { leadWorkerRoles, matchesRoles, matchesTeam } from './team.js';
 
 const e = encodeURIComponent;

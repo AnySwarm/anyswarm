@@ -1,4 +1,4 @@
-import type { Profile } from '@luna-shi/anyswarm';
+import type { Profile } from '@anyswarm/anyswarm';
 
 export function agentControlProfiles(model: string, image: string): Readonly<Record<string, Profile>> {
   return {

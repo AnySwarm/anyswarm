@@ -9,7 +9,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   }
   return next(specifier, context);
 } });
-const { createRuntime, recoverRuntime, ServiceRegistry, httpService } = await import('@luna-shi/anyswarm');
+const { createRuntime, recoverRuntime, ServiceRegistry, httpService } = await import('@anyswarm/anyswarm');
 hooks.deregister();
 const [mode, directory, runDirectory, remoteUrl] = process.argv.slice(2);
 let database: DatabaseSync | undefined;

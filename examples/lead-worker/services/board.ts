@@ -1,4 +1,4 @@
-import { serviceFromManifest } from '@luna-shi/anyswarm';
+import { serviceFromManifest } from '@anyswarm/anyswarm';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { leadWorkerRoles, matchesTeam } from '../harness/team.js';

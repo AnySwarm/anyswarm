@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { HarnessRpcClient } from '@luna-shi/anyswarm';
+import { HarnessRpcClient } from '@anyswarm/anyswarm';
 
 export function connect() {
   const harness = fileURLToPath(new URL('./project.js', import.meta.url));

@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import {access,cp} from 'node:fs/promises';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-const root=new URL('./node_modules/@luna-shi/anyswarm/',import.meta.url).pathname;
+const root=new URL('./node_modules/@anyswarm/anyswarm/',import.meta.url).pathname;
 for(const path of ['src/harnesses/endurance','src/harnesses/taskpool','src/harness/hour-window.js','examples/hour-matrix',
  'examples/subagents/hour.mjs','examples/subagents/hour-config.mjs','examples/subagents/hour-artifacts.mjs',
  'examples/subagents/communication-fixture.js','examples/subagents/communication-fixture-controller.js',
@@ -31,7 +31,7 @@ for(const name of ['drop-peer-response','judge-peer-fixture','project-install-ro
 await import('./main.mjs');
 await cp(join(root,'dist/examples/subagents'),'subagents',{recursive:true});
 await import('./subagents/main.js');
-assert.ok(import.meta.resolve('@luna-shi/anyswarm').includes('/node_modules/@luna-shi/anyswarm/'));
+assert.ok(import.meta.resolve('@anyswarm/anyswarm').includes('/node_modules/@anyswarm/anyswarm/'));
 console.log(JSON.stringify({contained:true,ordinary:true,staged:true}));
 `);
   const result=await execute(process.execPath,['containment.mjs'],{cwd:installed.directory,env:installed.env,timeout:15000});

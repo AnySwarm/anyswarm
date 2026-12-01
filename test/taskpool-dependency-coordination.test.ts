@@ -17,7 +17,7 @@ const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.j
 const { createTaskPoolAgentCoordinator } = await import('../examples/taskpool/harness/agent-coordinator.js');
 const { createTaskPoolTaskService, taskPoolResearcherProfile } = await import('../examples/taskpool/services/task/agent-service.js');
 const { makeEnvelope } = await import('../examples/taskpool/persistence/envelope.js');
-const {createRuntime}=await import('@luna-shi/anyswarm');hooks.deregister();
+const {createRuntime}=await import('@anyswarm/anyswarm');hooks.deregister();
 const execute=promisify(execFile);
 async function fixture(t, { coordinationPermissions = ['task_dependency_replace'], registeredPermissions = coordinationPermissions, profileAllows = true } = {}) {
   const root=await mkdtemp(join(tmpdir(),'taskpool-coordination-'));

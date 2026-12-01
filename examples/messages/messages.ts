@@ -1,4 +1,4 @@
-import { createHttpJsonAdapter, createInProcessAdapter, type ServiceRegistration } from '@luna-shi/anyswarm';
+import { createHttpJsonAdapter, createInProcessAdapter, type ServiceRegistration } from '@anyswarm/anyswarm';
 
 const key = { type: 'string', minLength: 1, maxLength: 64 };
 const text = { type: 'string', minLength: 1, maxLength: 2048 };

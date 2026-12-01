@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { mkdir, readFile, readdir, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createRuntime, createPiExecutor, ServiceRegistry } from '@luna-shi/anyswarm';
+import { createRuntime, createPiExecutor, ServiceRegistry } from '@anyswarm/anyswarm';
 import { runtimeSettings } from './fixtures/core-runtime-settings.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
 import { createAgentControlsUpstream } from './fixtures/core-agent-controls-upstream.js';

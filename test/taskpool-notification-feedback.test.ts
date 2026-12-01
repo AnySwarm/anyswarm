@@ -20,7 +20,7 @@ const { createTaskPoolTaskService } = await import('../examples/taskpool/service
 const { createTaskPoolPublicationServices } = await import('../examples/taskpool/services/workspace/publication-services.js');
 const { taskPoolCommands } = await import('../examples/taskpool/cli.js');
 const { makeEnvelope } = await import('../examples/taskpool/persistence/envelope.js');
-const {createRuntime}=await import('@luna-shi/anyswarm');hooks.deregister();
+const {createRuntime}=await import('@anyswarm/anyswarm');hooks.deregister();
 const { runSwarmCli } = createSwarmCli(taskPoolCommands);
 const execute=promisify(execFile);
 async function fixture(t, { feedbackAllowed = true } = {}) {

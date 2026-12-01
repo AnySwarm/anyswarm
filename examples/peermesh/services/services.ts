@@ -1,5 +1,5 @@
-import { serviceFromManifest } from '@luna-shi/anyswarm';
-import { httpClient, ServiceRegistry } from '@luna-shi/anyswarm';
+import { serviceFromManifest } from '@anyswarm/anyswarm';
+import { httpClient, ServiceRegistry } from '@anyswarm/anyswarm';
 
 const text: any = { type: 'string', minLength: 1, maxLength: 16383 };
 const object = (properties: any, required: any) => ({ type: 'object', properties, required, additionalProperties: false });

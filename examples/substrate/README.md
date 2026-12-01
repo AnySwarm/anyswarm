@@ -66,7 +66,7 @@ node ../../dist/examples/substrate/main.js ../../dist/examples/substrate/config.
 ```
 
 For an installed package, replace `../../dist/examples/substrate` with
-`node_modules/@luna-shi/anyswarm/dist/examples/substrate` from your consumer project.
+`node_modules/@anyswarm/anyswarm/dist/examples/substrate` from your consumer project.
 Keep the shipped modules in their installed location because their relative
 imports are part of the package. `--result <run-directory> --runtime-id <id>`
 reads saved reports without loading model credentials.

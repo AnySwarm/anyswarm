@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createRuntime, ServiceRegistry } from '@luna-shi/anyswarm';
+import { createRuntime, ServiceRegistry } from '@anyswarm/anyswarm';
 import { runtimeSettings } from './fixtures/core-runtime-settings.js';
 
 const configuration = {

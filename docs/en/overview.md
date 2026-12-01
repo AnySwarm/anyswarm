@@ -5,14 +5,14 @@ section: GET STARTED
 order: 0
 ---
 
-**`anyswarm`** (`@luna-shi/anyswarm`) is a local-first framework for building, isolating, and observing multi-agent systems.
+**`anyswarm`** (`@anyswarm/anyswarm`) is a local-first framework for building, isolating, and observing multi-agent systems.
 
 It cleanly separates **how your agents collaborate** from **how they are isolated and run**:
 
 - **You write the Harness** — deciding the roles, shared coordination Services, and orchestration logic.
 - **AnySwarm provides the foundation** — isolated containers (Sandboxes), the run control plane (Runtime), the trusted Host Gateway, and the built-in browser Trace Viewer.
 
-The TypeScript SDK, host `anyswarm` CLI, in-sandbox `swarm` CLI, and `anyswarm trace` all ship in one `@luna-shi/anyswarm` package.
+The TypeScript SDK, host `anyswarm` CLI, in-sandbox `swarm` CLI, and `anyswarm trace` all ship in one `@anyswarm/anyswarm` package.
 
 ## How the docs are organized
 

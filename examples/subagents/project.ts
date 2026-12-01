@@ -5,7 +5,7 @@ import {
   createInProcessAdapter, getExecutorCapabilities, type ContextInput, type ContextSendOptions,
   type HarnessJson, type Harness, type HarnessContext, type SendOptions, type ServiceManifest,
   ProjectPreflightError, observeProjectRuntime, projectConfiguration,
-} from '@luna-shi/anyswarm';
+} from '@anyswarm/anyswarm';
 
 const rootInput = {
   description: 'Send nonblank text to Root. Shapes are a string or an object containing text and an optional mode.',

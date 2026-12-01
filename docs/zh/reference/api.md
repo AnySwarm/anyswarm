@@ -1,25 +1,31 @@
 ---
 title: SDK 与 API 参考
-description: "@luna-shi/anyswarm 公开导出、createSandbox、createRuntime、Agent 生命周期、send/onEvent、runtime.files、Runtime 管理、Service 协议与错误码完整查表。"
+description: "@anyswarm/anyswarm 公开导出、createSandbox、createRuntime、Agent 生命周期、send/onEvent、runtime.files、Runtime 管理、Service 协议与错误码完整查表。"
 section: 参考手册
 order: 15
 ---
 
-本页汇总 **`@luna-shi/anyswarm`（当前源码）** 的公开运行时导出、方法契约与错误恢复规则。概念与实践请先阅读 [Runtime 与 Agent](../runtime.md) 和 [Service 与权限](../services.md)；完整 TypeScript 声明见 [类型定义与源码映射](./types.md)；宿主机与容器命令行参数见 [CLI 参考](./cli.md)。
+本页汇总 **`@anyswarm/anyswarm`（当前源码）** 的公开运行时导出、方法契约与错误恢复规则。概念与实践请先阅读 [Runtime 与 Agent](../runtime.md) 和 [Service 与权限](../services.md)；完整 TypeScript 声明见 [类型定义与源码映射](./types.md)；宿主机与容器命令行参数见 [CLI 参考](./cli.md)。
 
 ## 安装 SDK
 
-按 [快速上手](../quickstart.md) 构建当前源码安装包后，在 Node.js 22.19+ 项目中安装：
+从 v0.4.1 开始，在 Node.js 22.19+ 项目中可以从 npm 安装已发布的 SDK：
 
 ```bash
-npm install --ignore-scripts /path/to/luna-shi-anyswarm.tgz
+npm install @anyswarm/anyswarm
+```
+
+发布前可按 [快速上手](../quickstart.md) 从源码构建，或安装已校验的 GitHub 归档：
+
+```bash
+npm install --ignore-scripts /path/to/verified-anyswarm.tgz
 ```
 
 > 如需查阅旧版 `v0.2.0` 的固定接口文档，请访问 [v0.2.0 归档 API 参考](https://github.com/AnySwarm/anyswarm/blob/v0.2.0/docs/zh/reference/api.md)。请确保项目安装的 SDK、Worker 镜像与文档对应同一版本。
 
 ## 公开包入口
 
-所有公开值与 TypeScript 类型均从单一根入口 `@luna-shi/anyswarm` 导入：
+所有公开值与 TypeScript 类型均从单一根入口 `@anyswarm/anyswarm` 导入：
 
 | 导出符号 | 类型 | 职责 |
 | --- | --- | --- |
@@ -57,7 +63,7 @@ import {
   ServiceRegistry,
   createRuntime,
   createSandbox,
-} from '@luna-shi/anyswarm';
+} from '@anyswarm/anyswarm';
 
 const sandbox = createSandbox(); // 默认读取 anyswarm setup 保存的连接
 
@@ -160,7 +166,7 @@ const receipt = await runtime.files.replace(agentId, {
 
 ## 持久化恢复与 Worker 事件探测
 
-- **`recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime>`**：从 `@luna-shi/anyswarm` 根入口导出。选项继承自 `CreateRuntimeOptions`，新增 `runDirectory`、可选的 `cleanupOnly`（仅清理模式）与 `restoreService(definition): Promise<ServiceRegistration | undefined>`（重建动态 Service）。配套地，`createRuntime()` 新增 `persistence: { deploymentId, contract, retainForMs? }` 与 `operationLimits`。恢复前会严格校验原始持久化契约以及同主机、同次启动（same-host, same-boot）的独占归属。
+- **`recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime>`**：从 `@anyswarm/anyswarm` 根入口导出。选项继承自 `CreateRuntimeOptions`，新增 `runDirectory`、可选的 `cleanupOnly`（仅清理模式）与 `restoreService(definition): Promise<ServiceRegistration | undefined>`（重建动态 Service）。配套地，`createRuntime()` 新增 `persistence: { deploymentId, contract, retainForMs? }` 与 `operationLimits`。恢复前会严格校验原始持久化契约以及同主机、同次启动（same-host, same-boot）的独占归属。
 - **`runtime.probeWorkerEvent(agentId, { requestId, timeoutMs? })`**：经由常规事件接纳链路向活跃 Agent 发送探测事件，并在关联事件到达 Core 后返回 `{ requestId, elapsedMs }`。完整行为与约束见 [Runtime 持久化恢复](../runtime.md#6-持久化恢复与-kubernetes)。
 
 ## HarnessSession

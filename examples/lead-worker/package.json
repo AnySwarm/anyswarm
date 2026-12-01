@@ -12,7 +12,7 @@
     "start": "anyswarm --harness ./dist/project.js"
   },
   "dependencies": {
-    "@luna-shi/anyswarm": "^0.4.0"
+    "@anyswarm/anyswarm": "^0.4.1"
   },
   "devDependencies": {
     "@types/node": "26.6.5",

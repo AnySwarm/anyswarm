@@ -71,10 +71,10 @@ The example config defaults to four live Agents including Root, with a maximum d
 
 ## Use the packaged example with Codex
 
-Install the versioned `@luna-shi/anyswarm` tarball from GitHub Release (see [SDK & API Reference](../../docs/en/reference/api.md#install-the-sdk)). The example defaults to Pi. To use Codex from that consumer project, set `ANYSWARM_EXECUTOR=codex` (or `ANYSWARM_SUBAGENTS_EXECUTOR=codex`), `ANYSWARM_MODEL_ID`, and `ANYSWARM_MODEL_URL` in the host shell. The Worker image defaults to `DEFAULT_WORKER_IMAGE` (the Worker for the installed SDK version) and can be overridden with `ANYSWARM_WORKER_IMAGE` or `ANYSWARM_SUBAGENTS_IMAGE`. Supply any required model or lifecycle token through the host environment.
+Install the versioned `@anyswarm/anyswarm` tarball from GitHub Release (see [SDK & API Reference](../../docs/en/reference/api.md#install-the-sdk)). The example defaults to Pi. To use Codex from that consumer project, set `ANYSWARM_EXECUTOR=codex` (or `ANYSWARM_SUBAGENTS_EXECUTOR=codex`), `ANYSWARM_MODEL_ID`, and `ANYSWARM_MODEL_URL` in the host shell. The Worker image defaults to `DEFAULT_WORKER_IMAGE` (the Worker for the installed SDK version) and can be overridden with `ANYSWARM_WORKER_IMAGE` or `ANYSWARM_SUBAGENTS_IMAGE`. Supply any required model or lifecycle token through the host environment.
 
 ```sh
-example=node_modules/@luna-shi/anyswarm/dist/examples/subagents
+example=node_modules/@anyswarm/anyswarm/dist/examples/subagents
 node "$example/main.js" "$example/config.js" --interactive
 ```
 

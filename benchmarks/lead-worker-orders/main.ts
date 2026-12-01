@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { createSandbox } from '@luna-shi/anyswarm';
+import { createSandbox } from '@anyswarm/anyswarm';
 import { runLeadWorker } from '../../examples/lead-worker/harness/index.js';
 import { dynamicOrders } from './dynamic-orders.js';
 

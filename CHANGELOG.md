@@ -1,9 +1,11 @@
 # Changelog
 
-All notable changes to **AnySwarm** (`@luna-shi/anyswarm`) are documented in this file.
+All notable changes to **AnySwarm** (`@anyswarm/anyswarm`) are documented in this file.
 For a feature walkthrough of current source and the published release, see [Releases and main updates](docs/en/latest.md) ([中文版](docs/zh/latest.md)).
 
-## Unreleased
+## [0.4.1]
+
+- Publish the SDK under `@anyswarm/anyswarm` starting with this version. Existing v0.4.0 CLI installations can migrate once through the official installer.
 
 - Service registration accepts named operation definitions and in-process, mapped HTTP, MCP or external CLI adapters. Pi Agents select direct, code or CLI tools. Move Profile `prompt` to `addedSystemPrompt` and `session.tools` to `tools`. Runtime manages single Service instances, and Trace Viewer shows exported Service state.
 - Add atomic `anyswarm update` for managed CLI installations. Global npm users can switch once with the official installer. SDK projects select their own dependencies.

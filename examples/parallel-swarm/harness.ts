@@ -1,11 +1,11 @@
-import { serviceFromManifest } from '@luna-shi/anyswarm';
+import { serviceFromManifest } from '@anyswarm/anyswarm';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   createRuntime, createSandbox, resolveSandboxConnection, runInput, ServiceRegistry,
   workerImageFor, DEFAULT_WORKER_IMAGE, type Harness,
-} from '@luna-shi/anyswarm';
+} from '@anyswarm/anyswarm';
 import { FindingsBoard } from './board.js';
 import { createBoardRegistration } from './board-service.js';
 

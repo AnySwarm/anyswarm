@@ -12,7 +12,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   }
   return next(specifier, context);
 } });
-const { createRuntime, ServiceRegistry } = await import('@luna-shi/anyswarm');
+const { createRuntime, ServiceRegistry } = await import('@anyswarm/anyswarm');
 hooks.deregister();
 
 test('Runtime prepares one managed Service, preserves storage across stop/start, and releases it on close', async t => {

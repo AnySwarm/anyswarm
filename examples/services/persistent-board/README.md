@@ -5,8 +5,8 @@ Create an empty application directory outside the checkout and install the candi
 ```sh
 npm init -y
 npm pkg set type=module
-npm install /absolute/path/to/luna-shi-anyswarm-0.4.0.tgz
-cp -R node_modules/@luna-shi/anyswarm/examples/services/persistent-board/. .
+npm install /absolute/path/to/anyswarm-anyswarm-0.4.1.tgz
+cp -R node_modules/@anyswarm/anyswarm/examples/services/persistent-board/. .
 npm install --save-dev typescript @types/node
 npm pkg set scripts.build="tsc -p tsconfig.json" scripts.start="node dist/run.js"
 npm run build

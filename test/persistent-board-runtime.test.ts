@@ -13,7 +13,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   }
   return next(specifier, context);
 } });
-const { createRuntime, ServiceRegistry } = await import('@luna-shi/anyswarm');
+const { createRuntime, ServiceRegistry } = await import('@anyswarm/anyswarm');
 hooks.deregister();
 const { boardService } = await import('../examples/services/persistent-board/index.js');
 

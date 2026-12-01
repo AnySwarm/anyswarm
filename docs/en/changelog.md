@@ -1,13 +1,15 @@
 ---
 title: Changelog
-description: Release history for @luna-shi/anyswarm, including unreleased changes and published versions.
+description: Release history for @anyswarm/anyswarm, including unreleased changes and published versions.
 section: RELEASES
 order: 16
 ---
 
-All notable changes to **AnySwarm** (`@luna-shi/anyswarm`) are tracked here and in the repository's [`CHANGELOG.md`](../../CHANGELOG.md). For a quick highlight tour on main, see [Releases and main updates](latest.md).
+All notable changes to **AnySwarm** (`@anyswarm/anyswarm`) are tracked here and in the repository's [`CHANGELOG.md`](../../CHANGELOG.md). For a quick highlight tour on main, see [Releases and main updates](latest.md).
 
-## Unreleased
+## v0.4.1
+
+- The SDK package for this version is `@anyswarm/anyswarm`. Existing v0.4.0 CLI installations can migrate once through the official installer.
 
 - Register operation interfaces backed by in-process, HTTP, MCP or external CLI providers. Pi supports direct, code and CLI tool modes. Move Profile `prompt` to `addedSystemPrompt` and `session.tools` to `tools`. Runtime manages a single Service instance and Trace Viewer shows exported state. [Services guide](services.md).
 - Add atomic `anyswarm update` for managed CLI installations. Global npm users can switch once with the official installer. SDK projects select their own dependencies.

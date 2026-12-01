@@ -3,7 +3,7 @@
 The adapter uses the Host's installed `gh` executable and a Host-only credential. It sends a fixed argument vector for one repository and returns issue numbers and titles. The Agent uses the Bridge and can run without local tools.
 
 ```ts
-import { ServiceRegistry } from '@luna-shi/anyswarm';
+import { ServiceRegistry } from '@anyswarm/anyswarm';
 import { ghIssuesService } from './index.js';
 
 const services = new ServiceRegistry();

@@ -10,7 +10,7 @@ A Service gives Agents a shared business capability. The business module owns it
 ## Register and grant an operation
 
 ```ts
-import { inProcessService, ServiceRegistry } from '@luna-shi/anyswarm';
+import { inProcessService, ServiceRegistry } from '@anyswarm/anyswarm';
 
 const services = new ServiceRegistry();
 const catalog = { title: 'Release checklist', entries: ['Verify package', 'Check cleanup'] };

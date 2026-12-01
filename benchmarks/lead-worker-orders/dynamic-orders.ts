@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { DynamicDeploymentRequest, DynamicLeadWorkerOptions } from '../../examples/lead-worker/harness/dynamic.js';
-import { httpClient } from '@luna-shi/anyswarm';
+import { httpClient } from '@anyswarm/anyswarm';
 import { assertContainerImage, deployDynamicContainer, docker, isolatedContainer } from '../../examples/lead-worker/dynamic-container.js';
 
 type Variant = 'orders-a' | 'orders-b';

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { createRuntime, runInput, ServiceRegistry, type CreateRuntimeOptions } from '@luna-shi/anyswarm';
+import { createRuntime, runInput, ServiceRegistry, type CreateRuntimeOptions } from '@anyswarm/anyswarm';
 import { agentControlProfiles } from './profiles.js';
 
 export async function runControlDemo(

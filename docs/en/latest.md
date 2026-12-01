@@ -14,7 +14,11 @@ v0.4.0 is the first version under the **AnySwarm** name. It carries forward Open
 | **Worker protocol** | `anyswarm-core-v2` (supports Pi `1.3.0`/`1.4.0`, Codex `0.172.0`, and image-installed custom executors) |
 | **Start here** | [Quickstart](quickstart.md) · [Build Your First SDK Harness](first-harness.md) |
 
-The current main candidate includes the managed CLI updater, locally built Workers and explicit Harness entry points. Its version can match the historical release. Use the candidate tarball checksum to identify it. The published v0.4.0 guide below describes its own installer and execution paths.
+## v0.4.1
+
+This version adds the managed CLI updater, local Worker builds, and updated Run evidence. Check [GitHub Releases](https://github.com/AnySwarm/anyswarm/releases/latest) for the downloadable CLI archive and [npm](https://www.npmjs.com/package/@anyswarm/anyswarm) for SDK availability. For unreleased candidates, follow the [source Quickstart](quickstart.md#build-and-install-from-source-main) and identify the archive by its SHA-256.
+
+To upgrade a project SDK, install `@anyswarm/anyswarm@0.4.1` after publication, replace the imports from `@luna-shi/anyswarm`, and remove the old dependency in that project. Commit the updated dependency lock. The global CLI upgrade is a separate operation.
 
 ## Upgrade from v0.4.0 to the managed installer
 
@@ -62,7 +66,7 @@ Replace the sample address with your own. If the old container still owns that p
 
 ## Install or upgrade
 
-After v0.4.0 is published, verify its pinned archive in a fresh download directory and install it for the current user. To try the source build before publication, follow the [source Quickstart](quickstart.md#build-and-install-from-source-main).
+To pin the historical v0.4.0 release, verify its archive in a fresh download directory and install it for the current user.
 
 ```bash
 mkdir -p anyswarm-v0.4.0 && cd anyswarm-v0.4.0
@@ -74,7 +78,7 @@ export PATH="$HOME/.local/bin:$PATH"
 anyswarm --version
 ```
 
-Expect version `0.4.0`. Continue with [OpenSandbox setup and the first run](quickstart.md#2-prepare-opensandbox-and-the-worker).
+Expect version `0.4.0`. Continue with the [v0.4.0 Quickstart](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/en/quickstart.md).
 
 ## Migrate from v0.3.0
 

@@ -87,9 +87,10 @@ main() {
   prefix=$(cd "$prefix" && pwd -P)
   stage=$(mktemp -d "$prefix/lib/anyswarm/versions/release-XXXXXXXX")
   npm install --prefix "$stage" --omit=dev --prefer-offline --ignore-scripts --no-audit --no-fund "$archive"
-  entry="$stage/node_modules/@luna-shi/anyswarm/dist/scripts/anyswarm-installation.js"
+  entry="$stage/node_modules/@anyswarm/anyswarm/dist/scripts/anyswarm-installation.js"
   if [ ! -f "$entry" ]; then
-    if [ "$version" = 0.4.0 ] && [ ! -L "$prefix/lib/anyswarm/current" ]; then
+    if [ "$version" = 0.4.0 ] && [ -d "$stage/node_modules/@luna-shi/anyswarm" ] &&
+       [ ! -L "$prefix/lib/anyswarm/current" ]; then
       # Pages can publish before the first managed-install release is available.
       npm install --global --prefix "$prefix" --ignore-scripts --no-audit --no-fund "$archive"
       printf 'Installed AnySwarm 0.4.0 at %s/bin/anyswarm\n' "$prefix"

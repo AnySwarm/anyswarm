@@ -2,7 +2,7 @@ import {
   createInProcessAdapter,
   type JsonValue,
   type ServiceRegistration,
-} from '@luna-shi/anyswarm';
+} from '@anyswarm/anyswarm';
 import { FindingsBoard } from './board.js';
 
 const FINDING_SCHEMA = {

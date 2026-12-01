@@ -1,5 +1,5 @@
-import * as sdk from '@luna-shi/anyswarm';
-import type { ModelConfig, RuntimeConnectionOptions, SandboxConfig } from '@luna-shi/anyswarm';
+import * as sdk from '@anyswarm/anyswarm';
+import type { ModelConfig, RuntimeConnectionOptions, SandboxConfig } from '@anyswarm/anyswarm';
 
 const env = process.env;
 const resolved = sdk.resolveSandboxConnection();

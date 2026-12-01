@@ -1,11 +1,11 @@
-import { serviceFromManifest } from '@luna-shi/anyswarm';
+import { serviceFromManifest } from '@anyswarm/anyswarm';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { addAbortListener } from 'node:events';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { createRuntime, createSandbox, getExecutorCapabilities, runInput, ServiceRegistry } from '@luna-shi/anyswarm';
-import type { CloseReceipt, FileTree, Runtime, RuntimeEvent } from '@luna-shi/anyswarm';
+import { createRuntime, createSandbox, getExecutorCapabilities, runInput, ServiceRegistry } from '@anyswarm/anyswarm';
+import type { CloseReceipt, FileTree, Runtime, RuntimeEvent } from '@anyswarm/anyswarm';
 import { handoffConfig, type HandoffConfig } from './handoff-config.js';
 import { createMessageService } from './messages.js';
 

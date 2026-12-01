@@ -1,4 +1,4 @@
-import { createRuntime, runInput, createInputAdmission, ProjectPreflightError, runWithReport } from '@luna-shi/anyswarm';
+import { createRuntime, runInput, createInputAdmission, ProjectPreflightError, runWithReport } from '@anyswarm/anyswarm';
 import { join } from 'node:path';
 import { createSubstrateService } from '../services/substrate.js';
 

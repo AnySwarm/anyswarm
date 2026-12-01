@@ -1,5 +1,5 @@
-import { serviceFromManifest } from '@luna-shi/anyswarm';
-import { ProjectPreflightError, ServiceRegistry, createInProcessAdapter } from '@luna-shi/anyswarm';
+import { serviceFromManifest } from '@anyswarm/anyswarm';
+import { ProjectPreflightError, ServiceRegistry, createInProcessAdapter } from '@anyswarm/anyswarm';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { mkdirSync, chmodSync } from 'node:fs';

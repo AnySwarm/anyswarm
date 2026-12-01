@@ -111,7 +111,7 @@ const copy = isZh
     <div class="landing-corner" aria-label={isZh ? '快捷导航' : 'Quick links'}>
       <a class="corner-link" href={docHref(lang, 'overview')}>{copy.docsLink}</a>
       <span class="corner-sep" aria-hidden="true">/</span>
-      <a class="corner-link" href={docHref(lang, 'latest')}>v0.4.0</a>
+      <a class="corner-link" href={docHref(lang, 'latest')}>{lang === 'zh' ? '版本' : 'Releases'}</a>
       <span class="corner-sep" aria-hidden="true">/</span>
       <a class="corner-link" href={docHref(lang, 'changelog')}>{copy.changelogLink}</a>
       <span class="corner-sep" aria-hidden="true">/</span>
@@ -240,7 +240,7 @@ const copy = isZh
     <DomainStrip lang={lang} />
 
     <footer class="landing-footer" data-reveal>
-      <span class="footer-brand">AnySwarm · SDK &amp; CLI · <code>@luna-shi/anyswarm</code></span>
+      <span class="footer-brand">AnySwarm · SDK &amp; CLI · <code>@anyswarm/anyswarm</code></span>
       <div class="footer-links">
         <a href={docHref(lang, 'quickstart')}>{copy.footerQuickstart}</a>
         <a href={docHref(lang, 'first-harness')}>{copy.footerBuild}</a>

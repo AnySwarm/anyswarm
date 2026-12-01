@@ -13,7 +13,7 @@ const hooks=registerHooks({resolve(specifier,context,next) {
   if(specifier==='./sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) return {url:new URL('./fixtures/taskpool-controller-backend.js',import.meta.url).href,shortCircuit:true};
   return next(specifier,context);
 }});
-const {createRuntime}=await import('@luna-shi/anyswarm');
+const {createRuntime}=await import('@anyswarm/anyswarm');
 const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.js');
 const { createTaskPoolMissionService } = await import('../examples/taskpool/services/mission/mission-service.js');
 const { createMissionCoordination } = await import('../examples/taskpool/services/mission/mission-coordination.js');

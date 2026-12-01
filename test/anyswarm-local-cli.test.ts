@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { promisify } from 'node:util';
@@ -78,6 +78,7 @@ test('the installed CLI updates in place and preserves the entry after failed ve
   const result = await run('/bin/sh', [installer, '--archive', archive], { env: environment });
   const entry = join(prefix, 'bin', 'anyswarm');
   assert.match(result.stdout, /Archive SHA-256: [a-f0-9]{64}/);
+  assert.match(result.stdout, /\/node_modules\/@anyswarm\/anyswarm\n/);
   const pathCommand = result.stderr.split('\n').find(line => line.trim().startsWith('export PATH='));
   assert.ok(pathCommand);
   const shell = spawnSync('/bin/sh', ['-c', pathCommand + '\nprintf "%s" "$PATH"'], { env: environment, encoding: 'utf8' });
@@ -102,7 +103,7 @@ test('the installed CLI updates in place and preserves the entry after failed ve
 
   const next = join(directory, 'next');
   await mkdir(join(next, 'dist/scripts'), { recursive: true });
-  await writeFile(join(next, 'package.json'), JSON.stringify({ name: '@luna-shi/anyswarm', version: '98.0.1',
+  await writeFile(join(next, 'package.json'), JSON.stringify({ name: '@anyswarm/anyswarm', version: '98.0.1',
     bin: { anyswarm: 'dist/scripts/anyswarm.js', swarm: 'dist/scripts/swarm.js' } }));
   const script = join(next, 'dist/scripts/anyswarm.js');
   await writeFile(join(next, 'dist/scripts/swarm.js'), '#!/usr/bin/env node\n');
@@ -173,6 +174,24 @@ test('the installed CLI updates in place and preserves the entry after failed ve
   assert.equal((await run(npmEntry, ['--version'])).stdout.trim(), '98.0.1');
   assert.equal((await run(npmPrior, ['--version'])).stdout.trim(), priorVersion);
   assert.equal((await run(prior, ['--version'])).stdout.trim(), priorVersion);
+
+  const legacyPrefix = join(directory, 'legacy-npm-global');
+  const legacyPackage = '@luna-shi/anyswarm';
+  const legacyBin = join(legacyPrefix, 'lib', 'node_modules', legacyPackage, 'dist', 'scripts');
+  const legacyEntry = join(legacyPrefix, 'bin', 'anyswarm');
+  await mkdir(legacyBin, { recursive: true });
+  await mkdir(join(legacyPrefix, 'bin'));
+  for (const bin of ['anyswarm', 'swarm']) {
+    await writeFile(join(legacyBin, `${bin}.js`), '#!/bin/sh\necho 0.4.0\n', { mode: 0o700 });
+    await symlink(`../lib/node_modules/${legacyPackage}/dist/scripts/${bin}.js`, join(legacyPrefix, 'bin', bin));
+  }
+  assert.equal((await run(legacyEntry, ['--version'])).stdout.trim(), '0.4.0');
+  await run('/bin/sh', [installer, '--archive', archive], {
+    env: { ...environment, npm_config_prefix: legacyPrefix },
+  });
+  assert.equal((await run(legacyEntry, ['--version'])).stdout.trim(), priorVersion);
+  assert.match(await realpath(legacyEntry), /\/node_modules\/@anyswarm\/anyswarm\/dist\/scripts\/anyswarm\.js$/);
+  assert.equal((await run(join(legacyBin, 'anyswarm.js'), ['--version'])).stdout.trim(), '0.4.0');
 });
 
 test('the host bin and checkout entry advertise the same setup command', async () => {

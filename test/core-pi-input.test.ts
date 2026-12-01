@@ -21,10 +21,10 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   }
   return next(specifier, context);
 } });
-const { createHarnessSession, createRuntime } = await import('@luna-shi/anyswarm');
+const { createHarnessSession, createRuntime } = await import('@anyswarm/anyswarm');
 const { runtimeSettings } = await import('./fixtures/core-runtime-settings.js');
 
-const { ServiceRegistry } = await import('@luna-shi/anyswarm');
+const { ServiceRegistry } = await import('@anyswarm/anyswarm');
 hooks.deregister();
 
 async function setup(t, { upstreamUrl = 'http://127.0.0.1:1/v1/responses', services = new ServiceRegistry(), permissions = {}, writable = true, maxAgents = 1, upstreamHeaders = {}, runtimeHooks = undefined, readiness = undefined, executor = undefined } = {}) {

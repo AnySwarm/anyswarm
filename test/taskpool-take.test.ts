@@ -19,7 +19,7 @@ async function fixture(t, hooks = {}, config = {}) {
   t.after(async () => { await service?.close(); provider?.allowDeletion(); await runtime?.close({ timeoutMs: 1000 }); stores?.close(); await rm(root, { recursive: true, force: true }); });
   provider = await createLifecycleProvider(t, { fileOperation(action, input) { return { body: { result: action === 'snapshot' ? emptySnapshot(input) : replaced(input) } }; }, ...hooks }); provider.allowDeletion();
   // TaskPool imports the public SDK. Load it after installing the lifecycle fixture.
-  const { createRuntime, ServiceRegistry } = await import('@luna-shi/anyswarm');
+  const { createRuntime, ServiceRegistry } = await import('@anyswarm/anyswarm');
   const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.js');
   const { createTaskPoolTaskService, taskPoolResearcherProfile } = await import('../examples/taskpool/services/task/agent-service.js');
   const { createTaskPoolAgentCoordinator } = await import('../examples/taskpool/harness/agent-coordinator.js');

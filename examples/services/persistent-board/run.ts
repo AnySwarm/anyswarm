@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { createRuntime, createSandbox, resolveSandboxConnection, runInput, ServiceRegistry, workerImageFor,
-  type ServiceToolMode } from '@luna-shi/anyswarm';
+  type ServiceToolMode } from '@anyswarm/anyswarm';
 import { boardService, httpBoardService } from './index.js';
 
 const mode = process.env.BOARD_TOOL_MODE ?? 'direct';

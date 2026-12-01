@@ -1,8 +1,8 @@
-import { serviceFromManifest } from '@luna-shi/anyswarm';
+import { serviceFromManifest } from '@anyswarm/anyswarm';
 import { chmodSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { createInProcessAdapter, type JsonValue, type ServiceCaller, type ServiceCapability, type ServiceRegistry, type ServiceManifest, type ServiceRequest } from '@luna-shi/anyswarm';
-import { stableStringify } from '@luna-shi/anyswarm';
+import { createInProcessAdapter, type JsonValue, type ServiceCaller, type ServiceCapability, type ServiceRegistry, type ServiceManifest, type ServiceRequest } from '@anyswarm/anyswarm';
+import { stableStringify } from '@anyswarm/anyswarm';
 import { referenceHelp, validateRationale } from './paper-substrate.js';
 import { fatePins, sha256, type FateVerdict } from './fate-checker.js';
 
