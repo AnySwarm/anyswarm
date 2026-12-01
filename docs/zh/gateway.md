@@ -41,3 +41,9 @@ network: { allow: ['http://172.17.0.1:3000'] }
 ---
 
 **下一步**：学习如何设计并接入你自己的共享协作服务——**[Services 与权限](services.md)**。
+
+## 在 Host 侧检查模型失败
+
+在开始工作前订阅 Runtime 事件。`modelDiagnostic` 事件通过 `requestId` 和 `error.diagnostic` 标识失败或结果未知的模型请求。诊断可以保留已观测到的上游 HTTP 状态、安全的上游请求身份、拒绝类别和有界的 Retry-After 提示。其 facts 分别表达本地派发、上游终态观测、协议检查和下游交付。Runtime 关闭后，仍可从 Run 目录读取原请求和结果。
+
+请求观测保留自身身份。Harness 独占输入失败还可以保留对应输入请求和已接收回执。SDK、Harness completion、前台输出和 RPC 会保留框架认可的诊断。`MODEL_INTERRUPTED` 表示执行器确认的 aborted 结果。某次 Host 控制是否确认，继续核对原 stop/interrupt 回执。旧 Run 可能缺少新字段，缺失事实继续保持未知。

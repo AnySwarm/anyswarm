@@ -433,6 +433,8 @@ test('Gateway records both request bodies and complete success, rejection and in
     upstreamUrl: `http://127.0.0.1:${upstream.address().port}/v1/responses`,
     upstreamHeaders: { authorization: `Bearer ${remoteSecret}` },
   });
+  const modelDiagnostics = [];
+  runtime.onEvent(event => { if (event.type === 'modelDiagnostic') modelDiagnostics.push(event); });
   const start = provider.starts.get(agent.id);
   const agentToken = start.secretEnvironment.PI_KIMI_PROXY_API_KEY;
   const base = start.env.PI_KIMI_PROXY_BASE_URL.replace('172.17.0.1', '127.0.0.1');
@@ -445,6 +447,11 @@ test('Gateway records both request bodies and complete success, rejection and in
   const toolOutput = { type: 'function_call_output', call_id: 'call_1', output: agentToken };
   await (await call('success', [previousCall, emptyAssistant, toolOutput])).text();
   assert.equal((await call('reject', 'reject')).status, 429);
+  assert.equal(modelDiagnostics[0].requestId, 'reject');
+  assert.equal(modelDiagnostics[0].error.diagnostic.upstreamStatus, 429);
+  assert.equal(modelDiagnostics[0].error.diagnostic.inputId, undefined);
+  assert.equal((await runtime.get(agent.id)).status, 'idle');
+  assert.equal((await runtime.get(agent.id)).lastError, undefined);
   const abort = new AbortController();
   const partial = await call('interrupt', 'interrupt', abort.signal);
   const reader = partial.body.getReader();
@@ -474,6 +481,10 @@ test('Gateway records both request bodies and complete success, rejection and in
   assert.deepEqual(traces.get('success').result.usage, { inputTokens: 20, outputTokens: 2 });
   assert.match(traces.get('reject').response, /full rejection/);
   assert.equal(traces.get('reject').result.upstreamStatus, 429);
+  assert.equal(traces.get('reject').result.diagnostic.modelRequestId, 'reject');
+  const evidence = await readFile(join(outputDir, runtime.id, 'evidence.jsonl'), 'utf8');
+  assert.ok(evidence.includes('modelDiagnostic'));
+  assert.ok(!evidence.includes(remoteSecret));
   assert.match(traces.get('interrupt').response, /response.created/);
   assert.equal(traces.get('interrupt').result.reason, 'transport_interrupted');
 });
@@ -659,4 +670,47 @@ test('an uncertain Session mutation stays reconcilable after the Agent closes', 
   assert.equal(unknown.status, 'unknown');
   assert.equal((await runtime.stop(agent.id)).cleanup, 'complete');
   assert.deepEqual(await runtime.session.configure(agent.id, { thinkingLevel: 'low' }, { requestId: 'lost-configure' }), unknown);
+});
+
+test('executor failure survives Runtime, runInput and saved Run evidence without guessing a model request', async t => {
+  const { runInput } = await import('../src/harness/run-input.js');
+  const { runtime, agent, outputDir } = await setup(t, { upstreamHeaders: { authorization: 'Bearer secret-diagnostic-key' } });
+  let observed;
+  runtime.onEvent(event => { if (event.type === 'settled') observed = event; });
+  provider.wait = async message => {
+    provider.responses.set(message.id, { response: { id: message.id, command: 'prompt', success: true, data: { disposition: 'started' } }, records: [] });
+    provider.publish({ type: 'message_end', message: { role: 'assistant', stopReason: 'error',
+      errorMessage: 'Provider failed secret-diagnostic-key', content: [] } });
+    provider.publish({ type: 'agent_settled' });
+  };
+  await assert.rejects(runInput(runtime, agent.id, 'controlled', { requestId: 'input-diagnostic', timeoutMs: 2000 }), error => {
+    assert.equal(error.code, 'input_failed');
+    assert.equal(error.diagnostic.layer, 'executor');
+    assert.equal(error.diagnostic.category, 'model_failed');
+    assert.equal(error.diagnostic.inputRequestId, 'input-diagnostic');
+    assert.equal(error.diagnostic.inputId, error.inputId);
+    assert.equal(error.diagnostic.modelRequestId, undefined);
+    assert.equal(error.receipt.status, 'accepted');
+    return true;
+  });
+  assert.equal(observed.error.diagnostic.layer, 'executor');
+  assert.ok(!JSON.stringify(observed).includes('secret-diagnostic-key'));
+  assert.equal((await runtime.get(agent.id)).lastError.diagnostic.layer, 'executor');
+  await runtime.close();
+  const saved = await readFile(join(outputDir, runtime.id, 'evidence.jsonl'), 'utf8');
+  assert.ok(saved.includes('model_failed'));
+  assert.ok(!saved.includes('secret-diagnostic-key'));
+});
+
+test('executor confirmed abortion has an interruption diagnostic and retains aborted outcome', async t => {
+  const { runtime, agent } = await setup(t);
+  const settled = Promise.withResolvers();
+  runtime.onEvent(event => { if (event.type === 'settled') settled.resolve(event); });
+  provider.publish({ type: 'message_end', message: { role: 'assistant', stopReason: 'aborted', content: [] } });
+  provider.publish({ type: 'agent_settled', aborted: true });
+  const event = await settled.promise;
+  assert.equal(event.outcome, 'aborted');
+  assert.equal(event.error.code, 'MODEL_INTERRUPTED');
+  assert.deepEqual(event.error.diagnostic.facts, { interruption: 'executor_aborted' });
+  assert.equal(event.error.diagnostic.controlOperationId, undefined);
 });

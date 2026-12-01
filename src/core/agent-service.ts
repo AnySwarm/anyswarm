@@ -1,4 +1,4 @@
-import type { AgentAccess, AgentAccessPolicy, AgentAccessMutation, AgentAccessRequest, AgentInfo, AgentInitialInputResult, AgentSpawnReceipt, ConditionalInputReceipt, InputMode, InputReceipt, SendOptions, SpawnOptions, StopReceipt } from './types.js';
+import type { AgentAccess, AgentAccessPolicy, AgentAccessMutation, AgentAccessRequest, AgentInfo, ErrorInfo, AgentInitialInputResult, AgentSpawnReceipt, ConditionalInputReceipt, InputMode, InputReceipt, SendOptions, SpawnOptions, StopReceipt } from './types.js';
 import type { JsonValue } from './service-types.js';
 
 interface AgentAuthority {
@@ -94,7 +94,15 @@ const outputs: Record<string, Record<string, unknown>> = {
   ] } }, ['agent', 'initialInput']),
 };
 const jsonSnapshot = (value: unknown): JsonValue => JSON.parse(JSON.stringify(value));
-const agentStopView = ({ sessionArchive: _sessionArchive, ...receipt }: StopReceipt) => receipt;
+const agentErrorView = ({ code, message, retryable }: ErrorInfo): ErrorInfo => ({ code, message, retryable });
+const agentStopView = ({ sessionArchive: _sessionArchive, diagnostic: _diagnostic, ...receipt }: StopReceipt) => ({ ...receipt,
+  errors: receipt.errors.map(agentErrorView),
+  ...(receipt.pending ? { pending: { ...receipt.pending, ...(receipt.pending.error ? { error: agentErrorView(receipt.pending.error) } : {}) } } : {}),
+});
+const agentInfoView = (agent: AgentInfo): AgentInfo => ({ ...agent,
+  ...(agent.lastError ? { lastError: agentErrorView(agent.lastError) } : {}),
+  ...(agent.lastStop ? { lastStop: agentStopView(agent.lastStop) } : {}),
+});
 const definitions: readonly [string, string, Record<string, unknown>][] = [
   ['spawn', 'Create a direct child using its Profile defaults; initialInput reports admission, not completion.', object({ profile: id, input: { type: 'string' }, mode, fork: { type: 'boolean' } }, ['profile'])],
   ['get', 'Inspect yourself or one direct child in this Runtime.', object({ agent_id: id }, ['agent_id'])],
@@ -154,7 +162,7 @@ export function createAgentService({ runtimeId, getAgent, spawn, get, send, stop
           catch (caught) {
           const error = caught as AgentServiceFailure; request!.initialInput = { status: 'rejected', error: { code: error.code ?? 'SERVICE_UNAVAILABLE', message: error.message, retryable: error.retryable ?? false } }; }
         }
-        return { agent: request!.agent!, initialInput: request!.initialInput };
+        return { agent: agentInfoView(request!.agent!), initialInput: request!.initialInput };
       })().finally(() => { request!.work = undefined; });
       return jsonSnapshot(await request.work);
     }
@@ -173,8 +181,7 @@ export function createAgentService({ runtimeId, getAgent, spawn, get, send, stop
     if (!target || !(target.parentId === caller.agentId || (operation !== 'stop' && input.agent_id === caller.agentId))) deny('Target must be yourself or a direct child; stop requires a child');
     if (operation === 'get') {
       const snapshot = await get(input.agent_id);
-      if (snapshot.lastStop) snapshot.lastStop = agentStopView(snapshot.lastStop);
-      return jsonSnapshot(snapshot);
+      return jsonSnapshot(agentInfoView(snapshot));
     }
     if (operation === 'send') return jsonSnapshot(await send(input.agent_id, input.input!, { requestId, mode: input.mode, wakeIfIdle: input.wake_if_idle }, source));
     return jsonSnapshot(agentStopView(await stop(input.agent_id)));

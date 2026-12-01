@@ -1,3 +1,4 @@
+import { createErrorDiagnostic, errorDiagnostic } from '../core/error-diagnostics.js';
 import type { Runtime, RuntimeEvent, InputReceipt } from '../core/index.js';
 
 type SettledEvent = Extract<RuntimeEvent, { type: 'settled' }>;
@@ -34,7 +35,13 @@ export async function runInput(runtime: Runtime, agentId: string, input: string,
     let receipt: InputReceipt | undefined;
     let settled: SettledEvent | undefined;
     let unsubscribe: (() => void) | undefined;
-    const diagnostic = () => ({ inputId: receipt?.inputId, receipt, event: settled });
+    const diagnostic = () => {
+      const detail = errorDiagnostic(settled?.error);
+      return { inputId: receipt?.inputId, receipt, event: settled,
+        ...(detail ? { diagnostic: createErrorDiagnostic({ ...detail, runtimeId: runtime.id, agentId,
+          inputRequestId: requestId, ...(receipt?.inputId ? { inputId: receipt.inputId } : {}) }) } : {}),
+      };
+    };
     function finish(error?: unknown, uncertain = false) {
       if (done) return;
       done = true;
@@ -63,7 +70,11 @@ export async function runInput(runtime: Runtime, agentId: string, input: string,
         unsubscribe = runtime.onEvent((event) => {
           if (done || !submitted || !('agentId' in event) || event.agentId !== agentId) return;
           if (event.type === 'exit' || (event.type === 'error' && event.fatal)) {
-            finish(failure(event.type === 'exit' ? 'agent_exited' : 'agent_failed', { ...diagnostic(), event }), true);
+            const detail = event.type === 'error' ? errorDiagnostic(event.error) : undefined;
+            finish(failure(event.type === 'exit' ? 'agent_exited' : 'agent_failed', { ...diagnostic(), event,
+              ...(detail ? { diagnostic: createErrorDiagnostic({ ...detail, runtimeId: runtime.id, agentId,
+                inputRequestId: requestId, ...(receipt?.inputId ? { inputId: receipt.inputId } : {}) }) } : {}),
+            }), true);
           } else if (event.type === 'settled' && !settled) {
             settled = event;
             complete();

@@ -24,6 +24,7 @@ interface ModelOptions {
   callback?: RuntimeCallback;
   modelTrace?: ReturnType<typeof createModelTrace>;
   onOwned?: (owner: ModelOwner) => void;
+  onDiagnostic?: (agentId: string, error: ErrorInfo) => void;
 }
 
 interface ModelAlias {
@@ -130,7 +131,7 @@ function kimiResponsesPayload(payload: { input?: unknown; [key: string]: unknown
   return input.length === payload.input.length ? payload : { ...payload, input };
 }
 
-export async function createCoreModelAccess({ runtimeId, outputDir, config, getAgent, modelTrace, onOwned, callback }: ModelOptions) {
+export async function createCoreModelAccess({ runtimeId, outputDir, config, getAgent, modelTrace, onOwned, callback, onDiagnostic }: ModelOptions) {
   if (typeof runtimeId !== 'string' || !runtimeId || typeof outputDir !== 'string' || !outputDir ||
       typeof getAgent !== 'function' || !config?.models || !Object.keys(config.models).length) {
     throw invalid('Model access requires Runtime identity, output directory, models and Agent authority');
@@ -209,6 +210,10 @@ export async function createCoreModelAccess({ runtimeId, outputDir, config, getA
         transport, capabilities: entry.capabilities,
         upstream: { ...entry.model.upstream, model: entry.model.model }, timeBounds: gatewayConfig,
         ...(entry.model.provider === 'kimi_proxy' && entry.model.model === 'k3' ? { transformPayload: kimiResponsesPayload } : {}),
+        onDiagnostic: (error: ErrorInfo) => {
+          const agentId = error.diagnostic?.agentId;
+          if (agentId) onDiagnostic?.(agentId, error);
+        },
         beginTrace: modelTrace ? (request: Record<string, unknown>) => modelTrace.begin({
           ...request, modelAlias: alias, provider: entry.model.provider, protocol: transport?.id ?? 'responses',
         }) : undefined,

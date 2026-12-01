@@ -1,3 +1,4 @@
+import { cloneWithDiagnostics, createErrorDiagnostic } from './error-diagnostics.js';
 import { registerRuntimeAdmissionFence, registerRuntimeReceiptQuery, registerRuntimeSessionCapabilities } from './runtime-admissions.js';
 import type { BeforeCompactDecision, BeforeCompactRequest, ContextInput, ContextInputReceipt, ContextSendOptions } from './session-types.js';
 import { createSessionControls } from './session-controls.js';
@@ -76,7 +77,7 @@ export type {
   AgentAccess, AgentAccessGrant, AgentAccessMutation, AgentAccessPolicy, AgentAccessRequest,
   AgentInfo, AgentInitialInputResult, AgentListFilter, AgentSpawnReceipt, AgentStatus, CloseOptions, CloseReceipt,
   CollectionSpec, CompleteFileDigest, CompleteFileSnapshot, CompleteFileSnapshotOptions, ConditionalInputReceipt,
-  CreateRuntimeOptions, RecoverRuntimeOptions, ErrorInfo, FileEntry, FileReplaceOptions, FileReplaceReceipt, FileSnapshot, FileSnapshotOptions,
+  CreateRuntimeOptions, RecoverRuntimeOptions, ErrorInfo, ErrorDiagnostic, FileEntry, FileReplaceOptions, FileReplaceReceipt, FileSnapshot, FileSnapshotOptions,
   FileTree, InputMode, InputReceipt, InterruptOptions, InterruptReceipt, PartialFileDigest, PartialFileSnapshot,
   PendingCleanup, Profile, ProfileDefinition, ProfileRegistration, ResourceError, Runtime, RuntimeEvent, RuntimeFiles,
   RuntimeManagementChange, RuntimeManagementSnapshot, RuntimeServiceDefinition, RuntimeServiceRegistration,
@@ -374,6 +375,10 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     assertAssembling();
     modelAccess = await createCoreModelAccess({ runtimeId, outputDir, config, modelTrace, callback,
       getAgent: id => agents.get(id)?.interruption ? undefined : getAgent(id),
+      onDiagnostic: (id, error) => {
+        const agent = agents.get(id);
+        if (agent) emit(agent, { type: 'modelDiagnostic', requestId: error.diagnostic!.modelRequestId!, error });
+      },
       onOwned: owner => { modelAccess = owner; } });
     assertAssembling();
     bridge = await createCoreBridge({ runtimeId, configuration: config.bridge, getAgent, registrations, callback,
@@ -521,7 +526,7 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
           }
           function deliver(event: RuntimeEvent) {
             try {
-              const result = subscription.handler(structuredClone(event));
+              const result = subscription.handler(cloneWithDiagnostics(event));
               if (!result || typeof result.then !== 'function') return;
               subscription.active++;
               Promise.resolve(result).catch(recordFailure).finally(() => {
@@ -560,7 +565,7 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     const { info } = agent;
     const previousStatus = info.status;
     const { type, ...values } = payload;
-    const event: any = structuredClone({ ...values, type, agentId: info.id });
+    const event: any = cloneWithDiagnostics({ ...values, type, agentId: info.id });
     if (!streamProcessed && event.type === 'session' && event.event.type === 'textDelta') {
       const delta = event.event;
       agent.streamRedactors ??= new Map();
@@ -623,6 +628,8 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     const agentId = agent.info.id;
     const error = pendingError ?? agent.cleanupError;
     return { agentId, execution: agent.executionStopped ? 'stopped' : 'unknown',
+      ...(!agent.executionStopped ? { diagnostic: createErrorDiagnostic({ schemaVersion: 1, layer: 'runtime', stage: 'stop',
+        category: 'stop_unconfirmed', runtimeId, agentId, nextStep: 'inspect_stop_receipt', facts: { control: 'unconfirmed' } }) } : {}),
       cleanup: agent.info.status === 'closed' ? 'complete' : 'pending',
       ...(agent.sessionArchive ? { sessionArchive: agent.sessionArchive } : {}),
       artifacts: agent.artifacts ?? [], errors: [agent.optionalCollectionError, agent.cleanupError, pendingError].filter(Boolean),
@@ -826,7 +833,7 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
           providerId: resource.providerId, resourceKey: resource.resourceKey, sandboxId: redactor.text(resource.sandboxId),
           versions: resource.versions, ...(resource.backend ? { backend: resource.backend } : {}) });
         agentChanged(agent);
-        return structuredClone(info);
+        return cloneWithDiagnostics(info);
       });
       request.result = agent.start.catch((error: any) => {
         info.lastError = errorInfo(error, 'START_FAILED');
@@ -840,11 +847,11 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     if (result === timedOut) {
       throw problem('OPERATION_UNKNOWN', 'Agent startup receipt timed out', 'spawn', request.agent.info.id, requestId, 'pending');
     }
-    return structuredClone(result);
+    return cloneWithDiagnostics(result);
   }
 
   function agentSnapshot(agent: RuntimeAgent & { stopWork?: Promise<unknown> }) {
-    return structuredClone({ ...agent.info, ...(agent.stopWork ? { lastStop: currentStop(agent) } : {}) });
+    return cloneWithDiagnostics({ ...agent.info, ...(agent.stopWork ? { lastStop: currentStop(agent) } : {}) });
   }
 
   async function get(agentId: string) {
@@ -1087,6 +1094,10 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     const identity = { agentId, requestId: redactor.text(requestId), interruptId: request.interruptId, executionEpoch: request.executionEpoch };
     const receipt = (): InterruptReceipt => ({
       interruptId: request.interruptId, status: request.confirmed ? 'interrupted' : 'unknown',
+      diagnostic: createErrorDiagnostic({ schemaVersion: 1, layer: 'runtime', stage: 'interrupt',
+        category: request.confirmed ? 'interrupted' : 'stop_unconfirmed', runtimeId, agentId,
+        controlOperationId: request.interruptId, controlRequestId: requestId, nextStep: 'inspect_stop_receipt',
+        facts: { control: request.confirmed ? 'confirmed' : 'unconfirmed' } }),
       ...(request.discardedInputHashes ? { discardedInputHashes: [...request.discardedInputHashes] } : {}),
     });
     if (request.confirmed) return receipt();
@@ -1104,13 +1115,13 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
           agent.activityClaims.clear();
           refreshActivity(agent);
         }
-        records.record('interrupt', { ...identity, state: request.confirmed ? 'interrupted' : 'unknown' });
+        records.record('interrupt', { ...identity, state: request.confirmed ? 'interrupted' : 'unknown', diagnostic: receipt().diagnostic });
       }).catch(error => {
-        records.record('interrupt', { ...identity, state: 'unknown', error: errorInfo(error) });
+        records.record('interrupt', { ...identity, state: 'unknown', error: errorInfo(error), diagnostic: receipt().diagnostic });
       }).finally(() => { request.work = undefined; });
     }
     if (request.work && await observe(request.work, timeoutMs) === timedOut) {
-      records.record('interrupt', { ...identity, state: 'unknown', reason: 'host-wait-expired' });
+      records.record('interrupt', { ...identity, state: 'unknown', reason: 'host-wait-expired', diagnostic: receipt().diagnostic });
     }
     return receipt();
   }
@@ -1155,7 +1166,7 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     const agent = findAgent(agentId, 'stop');
     const result = await observe(beginStop(agent), timeoutMs);
     if (result === timedOut) records.record('stop', { agentId, state: 'host-wait-expired', receipt: currentStop(agent) });
-    return structuredClone(result === timedOut ? currentStop(agent) : result);
+    return cloneWithDiagnostics(result === timedOut ? currentStop(agent) : result);
   }
 
   let savingClose = false;
@@ -1175,7 +1186,7 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
 
   async function close(options?: { timeoutMs?: number }) {
     const timeoutMs = bound(options, 'close');
-    if (finalClose) return structuredClone(finalClose);
+    if (finalClose) return cloneWithDiagnostics(finalClose);
     const wasClosing = closing;
     durable(owner => owner.beginClose());
     closing = true;
@@ -1234,7 +1245,7 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     }
     if (!wasClosing) publish({ type: 'runtimeChanged' });
     const result = await observe(closeWork, timeoutMs);
-    if (result !== timedOut) return structuredClone(result);
+    if (result !== timedOut) return cloneWithDiagnostics(result);
     return closeReceipt([...agents.values()].map(currentStop), [{
       code: 'OPERATION_UNKNOWN', message: 'Runtime close is still pending', retryable: true,
     }]);

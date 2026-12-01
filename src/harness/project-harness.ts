@@ -1,3 +1,4 @@
+import { errorDiagnostic, frameworkErrorFields } from '../core/error-diagnostics.js';
 import { loadAnySwarmConfig } from '../core/sandbox/sandbox-connection.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
@@ -119,7 +120,7 @@ export async function loadProjectHarness(directory: string, specifier: string, b
 
 type Phase = 'idle' | 'starting' | 'running' | 'stopping' | 'finished';
 type StopReason = string;
-type Failure = { code: string; message: string };
+type Failure = { code: string; message: string } & ReturnType<typeof frameworkErrorFields>;
 type StartupOptions = {
   launchDirectory: string;
   configPath?: string;
@@ -143,7 +144,8 @@ type RunResult = ProjectHarnessResult & Pick<HarnessResult, 'operations' | 'ques
 
 export function failureCode(error: unknown, fallback: string) {
   const { code } = (error ?? {}) as { code?: unknown };
-  return typeof code === 'string' && /^[A-Z][A-Z0-9_]{0,79}$/.test(code) ? code : fallback;
+  return typeof code === 'string' && (/^[A-Z][A-Z0-9_]{0,79}$/.test(code) ||
+    (errorDiagnostic(error) && /^[a-z][a-z0-9_]{0,79}$/.test(code))) ? code : fallback;
 }
 
 async function loadConfiguration(directory: string, path: string | undefined): Promise<unknown> {
@@ -321,7 +323,7 @@ export function createProjectHost(definition: ProjectHarness, options: StartupOp
       const documented = isLaunchError(code) ||
         /^(PROJECT_(?:FILE_|PATH_|SOURCE_|GIT|LFS)|HARNESS_STOP_TIMEOUT|RUN_STOPPING)/.test(code);
       const message = documented && error instanceof Error ? error.message : 'Harness operation failed';
-      failure = { code, message };
+      failure = { code, message, ...frameworkErrorFields(error) };
       business = emptyResult(reason ? 'cancelled' : 'failed', reason ?? code, enteredHarness && !preflight);
     } finally {
       clearTimeout(stopTimer);

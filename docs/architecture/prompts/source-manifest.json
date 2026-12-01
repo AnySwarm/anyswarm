@@ -39,7 +39,7 @@
     },
     {
       "path": "src/core/index.ts",
-      "sha256": "babc3be12b862c89ca8e86aa14ed8185dae42630695dc61fb03a6b6fe70330e3"
+      "sha256": "b77f119481fb35482594deb93a0fab19a313a03f094c79f910494340812a72f8"
     },
     {
       "path": "src/core/bridge.ts",
@@ -51,7 +51,7 @@
     },
     {
       "path": "src/core/sandbox/opensandbox-backend.ts",
-      "sha256": "b3aa982ccdf6669a92ce3a50f596be76ca052ea305eee6950c18dc0214ea06fa"
+      "sha256": "b4aca62afda5fab5b099ac8e9cdda1e0b57954b63fd3584a644fcfdc05047038"
     },
     {
       "path": "scripts/opensandbox-agent-worker.ts",
@@ -95,7 +95,7 @@
     },
     {
       "path": "src/harness/run-input.ts",
-      "sha256": "ba9f92c690931e1344ffcbdb0dc6c3167ab526775f117c6d7afeae6b77ed2a64"
+      "sha256": "9063755031eae1f5d380138ee20be38ee06db4d261d61aaf3ef1a9bcacbbe09b"
     },
     {
       "path": "examples/substrate/harness/index.ts",

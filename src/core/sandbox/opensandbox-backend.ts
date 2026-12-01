@@ -1,3 +1,4 @@
+import { createErrorDiagnostic } from '../error-diagnostics.js';
 import type { AllocationLedger, AllocationRecord as LedgerAllocation } from '../allocation-ledger.js';
 import type { OpenSandboxManager } from './opensandbox-manager.js';
 import type { BeforeCompactDecision, BeforeCompactRequest } from '../session-types.js';
@@ -443,6 +444,16 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
     try { agent.onTrace?.(record); } catch {}
   }
 
+  function executionError(agent: BackendAgent, aborted: boolean, message: string): ErrorInfo {
+    return { code: aborted ? 'MODEL_INTERRUPTED' : 'MODEL_ERROR', message, retryable: false,
+      diagnostic: createErrorDiagnostic({ schemaVersion: 1, layer: 'executor', stage: 'execution',
+        category: aborted ? 'interrupted' : 'model_failed', runtimeId, agentId: agent.id,
+        nextStep: aborted ? 'inspect_stop_receipt' : 'inspect_request',
+        facts: aborted ? { interruption: 'executor_aborted' } : {},
+      }),
+    };
+  }
+
   function consume(agent: BackendAgent, records: WorkerRecord[]) {
     if (agent.historyLost) return;
     for (const record of records) {
@@ -526,14 +537,15 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
         const message = record.message;
         agent.output = (message.content ?? []).filter(part => part.type === 'text').map(part => part.text).join('');
         agent.error = message.stopReason === 'error' || message.stopReason === 'aborted'
-          ? { code: 'MODEL_ERROR', message: message.errorMessage ?? message.stopReason, retryable: false } : null;
+          ? executionError(agent, message.stopReason === 'aborted', message.errorMessage ?? message.stopReason) : null;
         agent.outcome = message.stopReason === 'aborted' ? 'aborted' : agent.error ? 'failed' : 'completed';
         if (agent.output) agent.onEvent({ type: 'output', text: agent.output });
       }
       if (record.type === 'agent_settled') {
         agent.nativeExecuting = false;
         const outcome = record.aborted ? 'aborted' : agent.outcome ?? 'completed';
-        agent.onEvent({ type: 'settled', outcome, output: agent.output, ...(agent.error ? { error: agent.error } : {}) });
+        const error = agent.error ?? (outcome === 'aborted' ? executionError(agent, true, 'Executor confirmed interruption') : undefined);
+        agent.onEvent({ type: 'settled', outcome, output: agent.output, ...(error ? { error } : {}) });
       }
       if (record.type === 'worker_exit') {
         agent.exited = true;

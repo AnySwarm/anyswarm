@@ -279,3 +279,23 @@ test('an uncertain interrupt cannot reach a later execution and the same request
   await runtime.stop(agent.id);
   assert.deepEqual(await runtime.interrupt(agent.id, request), second);
 });
+
+
+test('an unconfirmed interrupt retains original Host control identity through later confirmation', async t => {
+  const { runtime, agent, outputDir } = await setup(t);
+  transport.onInterrupt = async () => ({ status: 'unknown' });
+  const first = await runtime.interrupt(agent.id, { requestId: 'interrupt-diagnostic' });
+  assert.equal(first.status, 'unknown');
+  assert.equal(first.diagnostic.stage, 'interrupt');
+  assert.equal(first.diagnostic.category, 'stop_unconfirmed');
+  assert.equal(first.diagnostic.controlRequestId, 'interrupt-diagnostic');
+  assert.equal(first.diagnostic.controlOperationId, first.interruptId);
+  assert.equal(first.diagnostic.facts.control, 'unconfirmed');
+  transport.onInterrupt = async () => ({ status: 'interrupted' });
+  const confirmed = await runtime.interrupt(agent.id, { requestId: 'interrupt-diagnostic' });
+  assert.equal(confirmed.interruptId, first.interruptId);
+  assert.equal(confirmed.diagnostic.facts.control, 'confirmed');
+  await runtime.close();
+  const evidence = await readFile(join(outputDir, runtime.id, 'evidence.jsonl'), 'utf8');
+  assert.ok(evidence.includes('interrupt-diagnostic'));
+});
