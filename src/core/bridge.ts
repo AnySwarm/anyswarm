@@ -42,6 +42,7 @@ interface BridgeOptions {
   serviceTimeoutMs?: number;
   onOwned?: (owner: { close(): Promise<void> }) => void;
   recordService?: (record: ServiceInvocationRecord) => void;
+  recordRemoteWrite?: (record: ServiceInvocationRecord) => void;
   traceService?: (record: Record<string, unknown>) => void;
 }
 
@@ -76,7 +77,7 @@ function invalid(message: string): never {
   throw new AnySwarmError(ERROR_CODES.INVALID_CONTRACT, message);
 }
 
-export async function createCoreBridge({ runtimeId, configuration, getAgent, registrations, serviceTimeoutMs = 30_000, onOwned, recordService, traceService, callback }: BridgeOptions) {
+export async function createCoreBridge({ runtimeId, configuration, getAgent, registrations, serviceTimeoutMs = 30_000, onOwned, recordService, recordRemoteWrite, traceService, callback }: BridgeOptions) {
   if (typeof runtimeId !== 'string' || !runtimeId || typeof getAgent !== 'function' || !(registrations instanceof Map)) {
     invalid('Bridge requires runtime identity, Agent lookup and Service registrations');
   }
@@ -115,6 +116,7 @@ export async function createCoreBridge({ runtimeId, configuration, getAgent, reg
     let accessVersion: number | undefined;
     let remoteWrite = false;
     const recordAttempt = (record: ServiceInvocationRecord) => {
+      if (remoteWrite) recordRemoteWrite?.({ ...record, attemptId });
       if (remoteWrite && record.state === 'settled' && record.outcome === 'unknown') uncertainWrites.add(record.serviceId);
       recordService?.({ ...record, attemptId, ...(accessVersion === undefined ? {} : { accessVersion }) });
     };

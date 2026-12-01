@@ -7,8 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-async function launch(mode: string, directory: string, port: number, runDirectory = '') {
-  const child = fork(new URL('./fixtures/service-recovery-controller.js', import.meta.url), [mode, directory, runDirectory], {
+async function launch(mode: string, directory: string, port: number, runDirectory = '', remoteUrl = '') {
+  const child = fork(new URL('./fixtures/service-recovery-controller.js', import.meta.url), [mode, directory, runDirectory, remoteUrl], {
     env: { ...process.env, SERVICE_RECOVERY_PORT: String(port) }, stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
   });
   let stderr = '';
@@ -52,3 +52,40 @@ for (const mode of ['recover', 'cleanup', 'missing-storage']) {
     }
   });
 }
+
+
+test('static HTTP write uncertainty survives Controller loss and cleanup waits for trusted convergence', { timeout: 15_000 }, async t => {
+  const { createServer: createHttpServer } = await import('node:http');
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-remote-write-recovery-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  let writes = 0;
+  let pending = true;
+  const provider = createHttpServer((request, response) => {
+    if (request.url === '/write') { writes++; request.resume(); request.socket.destroy(); }
+    else { response.setHeader('content-type', 'application/json'); response.end(JSON.stringify({ pending })); }
+  });
+  provider.listen(0, '127.0.0.1'); await once(provider, 'listening');
+  t.after(() => new Promise<void>(resolve => provider.close(() => resolve())));
+  const remoteUrl = `http://127.0.0.1:${provider.address().port}`;
+  const reservation = createServer(); reservation.listen(0, '127.0.0.1'); await once(reservation, 'listening');
+  const port = reservation.address().port;
+  await new Promise<void>(resolve => reservation.close(() => resolve()));
+  const started = await launch('start-remote', directory, port, '', remoteUrl);
+  t.after(() => kill(started.child));
+  assert.equal(started.result.remoteReply.meta.requestOutcome, 'unknown');
+  assert.equal(writes, 1);
+  await kill(started.child);
+  const recovered = await launch('recover-remote', directory, port, started.result.directory, remoteUrl);
+  t.after(() => kill(recovered.child));
+  assert.equal(recovered.result.runId, started.result.runId);
+  assert.equal(recovered.result.close.cleanup, 'pending');
+  assert.ok(recovered.result.close.pending.some(entry => entry.kind === 'service' && entry.id === 'remote'));
+  assert.equal(writes, 1);
+  await kill(recovered.child);
+  pending = false;
+  const cleanup = await launch('cleanup', directory, port, started.result.directory, remoteUrl);
+  t.after(() => kill(cleanup.child));
+  assert.equal(cleanup.result.state, 'closing');
+  assert.equal(cleanup.result.close.cleanup, 'complete');
+  assert.equal(writes, 1);
+});

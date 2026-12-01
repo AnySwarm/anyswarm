@@ -9,9 +9,9 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   }
   return next(specifier, context);
 } });
-const { createRuntime, recoverRuntime, ServiceRegistry } = await import('@luna-shi/anyswarm');
+const { createRuntime, recoverRuntime, ServiceRegistry, httpService } = await import('@luna-shi/anyswarm');
 hooks.deregister();
-const [mode, directory, runDirectory] = process.argv.slice(2);
+const [mode, directory, runDirectory, remoteUrl] = process.argv.slice(2);
 let database: DatabaseSync | undefined;
 const services = new ServiceRegistry();
 services.register('board', {
@@ -41,18 +41,41 @@ services.register('board', {
     },
   }; },
 });
+if (remoteUrl) {
+  const definition = httpService({ description: 'Remote writes', operations: { publish: { description: 'Commit data', timeoutMs: 1000 } } }, {
+    url: remoteUrl, operations: { publish: () => ({ path: '/write', method: 'POST', body: {} }) },
+  });
+  services.register('remote', { ...definition, create() {
+    const provider = definition.create();
+    return { ...provider, adapter: { ...provider.adapter,
+      async confirmQuiescent() { return !(await (await fetch(remoteUrl + '/pending')).json()).pending; },
+    } };
+  } });
+}
 const options = {
-  sandbox: {}, services, profiles: { worker: { model: 'default', image: 'test', writable: true, services: {} } },
+  sandbox: {}, services, profiles: { worker: { model: 'default', image: 'test', writable: true, services: remoteUrl ? { remote: ['publish'] } : {} } },
   maxAgents: 1, outputDir: directory,
   persistence: { deploymentId: 'service-recovery', contract: 'service-recovery-v1' },
 };
 try {
-  const runtime = mode === 'start' ? await createRuntime(options)
+  const runtime = mode.startsWith('start') ? await createRuntime(options)
     : await recoverRuntime({ ...options, runDirectory, cleanupOnly: mode === 'cleanup' });
+  let remoteReply;
+  if (mode === 'start-remote') {
+    const { transport } = await import('./core-agent-service-backend.js');
+    const worker = await runtime.spawn({ profile: 'worker', requestId: 'remote-writer' });
+    const { secretEnvironment } = transport.spawns.get(worker.id).credentials;
+    const url = new URL(transport.url + '/call'); url.hostname = '127.0.0.1';
+    remoteReply = await (await fetch(url, { method: 'POST',
+      headers: { authorization: `Bearer ${secretEnvironment.ANYSWARM_BRIDGE_TOKEN}` },
+      body: JSON.stringify({ service_id: 'remote', operation: 'publish', operation_id: 'unknown-write', payload: {} }),
+    })).json();
+    await runtime.stop(worker.id, { timeoutMs: 1000 });
+  }
   const definition = runtime.services.get('board');
   const health = definition?.state === 'ready' ? await runtime.services.health('board') : undefined;
-  const result = { runId: runtime.id, directory: join(directory, runtime.id), state: runtime.state, definition, health,
-    ...(mode !== 'start' ? { close: await runtime.close({ timeoutMs: 1_000 }) } : {}) };
+  const result = { remoteReply, runId: runtime.id, directory: join(directory, runtime.id), state: runtime.state, definition, health,
+    ...(!mode.startsWith('start') ? { close: await runtime.close({ timeoutMs: 1_000 }) } : {}) };
   process.send?.(result);
-  if (mode === 'start') setInterval(() => {}, 1000);
+  if (mode.startsWith('start')) setInterval(() => {}, 1000);
 } catch (error) { process.send?.({ error: { code: error.code, message: error.message, details: error.details } }); }
