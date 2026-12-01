@@ -10,11 +10,11 @@ order: 3
 ## 1. 本机运行
 
 ```bash
-anyswarm setup --mode local
+anyswarm setup --mode local --backend pi
 anyswarm doctor --smoke
 ```
 
-setup 准备固定的 OpenSandbox 1.2.1 组件与兼容 Worker 镜像，随后保存连接。setup 复用兼容的缓存 Worker，按安装包配方构建缺失或不兼容的默认镜像，并拉取缺失的显式配置镜像。Worker 握手版本为 `anyswarm-core-v2`，旧镜像会收到明确的版本不匹配错误。
+setup 用选择的宿主 npm 执行器与实际 SDK 包准备本地 Worker，检查镜像身份与固定版本的 OpenSandbox 1.2.1 服务。受控探测通过后保存托管连接，Worker 握手仍为 `anyswarm-core-v2`。
 
 ## 2. 连接已有 OpenSandbox 服务
 
@@ -28,7 +28,7 @@ anyswarm doctor --smoke
 
 `--mode existing` 会先校验管理端 API 密钥，再保存远程连接配置（写入仅当前用户可读写的本地配置文件），不会提前启动容器。随后运行 `anyswarm doctor --smoke`，会创建一个临时沙箱并走完完整清理流程，依次验证「宿主机访问 Worker → 沙箱回连 Runtime → 文件导出 → 沙箱销毁」整条链路。
 
-在远程模式下，Worker 镜像由服务端管理员预置，运行 `anyswarm` 的控制端只需具备 Node.js 环境和网络连通性。跨不可信网络传输凭据时，请务必启用 TLS（HTTPS）或走可信私网。
+在远程模式下，Worker 镜像由服务端管理员预置，使用 `ANYSWARM_WORKER_IMAGE` 选择。运行 `anyswarm` 的控制端只需具备 Node.js 环境和网络连通性。跨不可信网络传输凭据时，请务必启用 TLS（HTTPS）或走可信私网。
 
 ## 3. 在 SDK 中配置 `createSandbox()`
 
@@ -73,9 +73,9 @@ const remote = createSandbox({
 
 ## 5. Worker 镜像与自定义 Provider
 
-- **`workerImageFor(executor)`**：返回与所选执行器匹配的精简单执行器镜像。
-- **`DEFAULT_WORKER_IMAGE`**：内置 Pi 与 Codex 的通用组合镜像。
-- 如果某个角色需要额外工具链（例如 Lean 4、Rust 或自定义编译器），可基于官方镜像扩展并在对应 [Agent Profile](agents.md) 中指定 `Profile.image`（注意保持 SDK 版本、Worker 协议 `anyswarm-core-v2` 与执行器版本兼容）。
+- **`workerImageFor(executor)`**：为所选执行器准备本地 Worker。显式传入版本时会校验本机版本。
+- **`DEFAULT_WORKER_IMAGE`**：按 Runtime 选中的本机执行器准备 Worker。
+- 如果某个角色需要额外工具链（例如 Lean 4、Rust 或自定义编译器），可用 setup 报告里的 `worker.reference` 作为基础镜像，再在对应 [Agent Profile](agents.md) 中指定 `Profile.image`（注意保持 SDK 版本、Worker 协议 `anyswarm-core-v2` 与执行器版本兼容）。
 - 如需接入自建沙箱平台，可通过 `createSandbox({ provider, timeoutSeconds })` 实现公开的 `SandboxProvider` 接口。具体部署清单与组件版本锁定见[部署指南](../../deploy/README.md)。
 
 ## 6. Kubernetes 部署

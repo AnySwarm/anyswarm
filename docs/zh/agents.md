@@ -25,7 +25,7 @@ const profiles = {
 ```
 
 > **为什么 `image` 配在 Profile 而不是 Runtime 上？**
-> 在多智能体团队里，不同角色常常需要不同的运行环境——比如普通研究员用轻量的官方镜像（`workerImageFor(executor)` 或 `DEFAULT_WORKER_IMAGE`），而负责形式化证明或特定语言编译的专家角色需要预装 Lean / Rust 工具链的镜像。把 `image` 放在 Profile 上，同一场 Run 就能混编不同环境的角色；如果团队环境相同，所有角色填同一个镜像常量即可。
+> 在多智能体团队里，不同角色常常需要不同的运行环境——比如普通研究员用本地准备的 Worker（`workerImageFor(executor)` 或 `DEFAULT_WORKER_IMAGE`），而负责形式化证明或特定语言编译的专家角色需要预装 Lean / Rust 工具链的镜像。把 `image` 放在 Profile 上，同一场 Run 就能混编不同环境的角色；如果团队环境相同，所有角色填同一个镜像常量即可。
 
 其余常用可选字段：`spawnProfiles` 与 `allowContextFork`（允许该角色通过内置 `agent` Service 派生哪些子角色以及能否分叉上下文）、`network: { allow: [...] }`（放行特定内网地址）。
 

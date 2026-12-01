@@ -88,11 +88,14 @@
     if (resource === 'events') {
       const all = data.events[runId] || [];
       const agentId = parsed.searchParams.get('agentId') || '';
+      const memberId = parsed.searchParams.get('memberId') || '';
+      const attention = parsed.searchParams.get('attention') === '1';
       const type = parsed.searchParams.get('type') || '';
       const query = (parsed.searchParams.get('query') || '').trim().toLowerCase();
       if (query.length > 256) return jsonResponse({ error: 'query must contain at most 256 characters' }, 400);
       const filtered = all.filter((ev) => {
         if (agentId && ev.agentId !== agentId) return false;
+        if (attention && !/fail|error|unknown|reject|interrupt|abort/i.test(ev.status)) return false;
         if (type) {
           if (type === 'lifecycle') {
             if (!LIFECYCLE_KINDS.has(ev.kind) && !LIFECYCLE_KINDS.has(ev.type)) return false;
@@ -101,6 +104,7 @@
           }
         }
         const agent = data.summaries[runId]?.agents?.find((item) => item.id === ev.agentId);
+        if (memberId && agent?.memberId !== memberId) return false;
         return [ev.label, ev.kind, ev.type, ev.agentId, agent?.label, agent?.profile,
           ev.requestId, ev.inputId, ev.operationId, ev.service && ev.service + '.' + (ev.operation || ''), ev.toolName, ev.model]
           .map((value) => typeof value === 'string' ? value.slice(0, 256) : '').join(' ').toLowerCase().includes(query);
@@ -172,6 +176,8 @@
       const filePath = parsed.searchParams.get('path') || '';
       const file = data.files[runId]?.[filePath];
       if (!file) return jsonResponse({ error: 'File not found' }, 404);
+      const identity = parsed.searchParams.get('identity');
+      if (identity && file.identity !== identity) return jsonResponse({ error: 'Recorded file version is unavailable' }, 409);
       const offset = Math.max(0, Number(parsed.searchParams.get('offset') || 0) || 0);
       const limit = Math.max(1, Number(parsed.searchParams.get('limit') || 65536) || 65536);
       const fullText = file.text || '';

@@ -125,6 +125,7 @@
 
           <div id="status-strip" class="status-strip"></div>
           <div id="gaps" class="gaps"></div>
+          <div id="attention"></div>
 
           <div class="view-toolbar">
             <div class="tabs" role="tablist" aria-label="Run views">
@@ -154,6 +155,8 @@
                   <button type="button" class="seg-button active" data-scale="duration">Duration</button>
                   <button type="button" class="seg-button" data-scale="sequence">Sequence</button>
                 </div>
+                <select id="member-view" aria-label="Timeline identity view" hidden><option value="members">Member groups</option><option value="instances">Instances</option></select>
+                <select id="member-filter" aria-label="Logical member" hidden></select>
                 <div id="agent-pills" class="segmented" role="group" aria-label="Filter by Agent"></div>
                 <div id="zoom-group" class="segmented" role="group" aria-label="Time zoom">
                   <button id="zoom-out" type="button" class="seg-button" title="Zoom out (S)">−</button>
@@ -247,6 +250,9 @@
                   aria-label="Search all Run event names and IDs"
                 />
               </label>
+              <label class="filter-label">
+                <input id="attention-filter" type="checkbox" /> Failed or unknown
+              </label>
               <span id="page-info" class="page-info"></span>
             </div>
             <div id="events" class="event-list"></div>
@@ -287,6 +293,7 @@
           <span class="eyebrow">EVIDENCE INSPECTOR</span>
         </div>
         <div class="inspector-header-actions">
+          <button id="copy-evidence-link" type="button" class="button">Copy link</button>
           <div class="segmented" role="group" aria-label="Inspector view mode">
             <button id="ins-mode-struct" type="button" class="seg-button active">Structured</button>
             <button id="ins-mode-raw" type="button" class="seg-button">Raw JSON</button>

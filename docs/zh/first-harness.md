@@ -9,59 +9,27 @@ order: 9
 
 ## 1. 选择 SDK 归档
 
-### v0.4.0 发行归档
-
-发布后，在新目录下载并校验固定的 v0.4.0 SDK 归档。此前发行版请查阅[对应版本的指南](latest.md#从-v030-迁移)。
-
-```bash
-mkdir -p "$HOME/anyswarm-first-harness" && cd "$HOME/anyswarm-first-harness"
-curl -fLO https://github.com/AnySwarm/anyswarm/releases/download/v0.4.0/luna-shi-anyswarm-0.4.0.tgz
-curl -fLO https://github.com/AnySwarm/anyswarm/releases/download/v0.4.0/SHA256SUMS
-sha256sum -c --ignore-missing SHA256SUMS
-export ANYSWARM_SDK_ARCHIVE="$PWD/luna-shi-anyswarm-0.4.0.tgz"
-```
-
-### 使用与本文配套的候选包
-
-从候选包提供方获取固定 tarball 和校验和。将 `ANYSWARM_SDK_ARCHIVE` 设为 tarball 的绝对路径，核对校验和，在一个空目录里执行后续步骤。开发中的候选包可能沿用上个包版本，请同时记录归档的 SHA-256。若手上是源码，参考[源码安装路径](quickstart.md)自行打包。
+使用包含本地 Worker 改动的 SDK 发行包或配套候选包。校验归档 SHA-256，将 `ANYSWARM_SDK_ARCHIVE` 设为它的绝对路径。也可以按[源码快速上手](quickstart.md#从源码构建并安装main)自行构建。已经发布的 v0.4.0 请使用[该版本的教程](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/zh/first-harness.md)。
 
 ## 2. 安装并连接
 
-全局 CLI 和项目依赖使用同一个归档。
-
-```bash
-npm install -g --prefix "$HOME/.local" --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
-export PATH="$HOME/.local/bin:$PATH"
-command -v anyswarm
-anyswarm --version
-set -o pipefail
-anyswarm setup | tee setup.json
-```
-
-等待 `"infrastructure": "ready"` 和 `"ok": true`。运行 Harness 时使用同一环境。v0.4.0 的 `setup.json` 的 `connection` 给出 Lifecycle、回调地址和 Worker 标签。示例在同一环境调用 `resolveSandboxConnection()`，读取本机私有密钥或已有服务的环境凭据。使用自定义 Worker 时，在两个命令中都保留 `ANYSWARM_WORKER_IMAGE`。使用自定义本地端口时，设置 `ANYSWARM_LIFECYCLE_URL` 并执行 `anyswarm setup --mode local`。
-
-宿主连到 Lifecycle 并启动真实 Worker。Worker 经通告地址连接 Bridge 和 Model Gateway。**宿主**访问你后面设置的实际模型上游。setup 的冒烟检查使用受控上游，通过时会报告基础设施检查和临时 Sandbox 删除结果。
-
-### 从错误的 Lifecycle 地址恢复
-
-v0.4.0 可执行以下只读预检，再用原环境重试。第一行的赋值只对当前命令生效。
-
-```bash
-ANYSWARM_LIFECYCLE_URL=http://127.0.0.1:1/v1 anyswarm doctor
-anyswarm doctor
-```
-
-第一次应在 `provider.health` 报错并指出配置入口。第二次应通过。用 `anyswarm doctor --smoke` 重跑 Worker 和回调检查。镜像和 Docker 故障见[快速上手](quickstart.md)。
-
-## 3. 搭建项目
-
-先在保存示例的目录安装固定归档，再设置模型端点、模型 ID 和凭据。上游无需凭据时可省略 token。候选包的 Pi Worker 还支持 `ANYSWARM_MODEL_PROTOCOL=chat-completions`，对应流式 `/v1/chat/completions`。
+在空目录中把 SDK 作为普通项目依赖安装，并执行该依赖提供的 CLI。全局安装 AnySwarm 是可选的。先按[快速上手](quickstart.md#2-准备-opensandbox-与-worker)在主机安装支持的 Pi。
 
 ```bash
 npm init -y
 npm pkg set type=module
 npm install --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
 npm install --save-dev typescript @types/node
+./node_modules/.bin/anyswarm setup --backend pi
+```
+
+等待 `"infrastructure": "ready"` 和 `"ok": true`。受控自检会验证 Worker 启动、Service、Gateway、文件、导出和删除。示例在同一环境中用 `resolveSandboxConnection()` 读取连接。需要构建镜像时，项目实际导入的 SDK 使用自身包内材料。
+
+## 3. 配置模型
+
+提供支持工具调用的流式 Responses 端点。Pi 也可使用流式 Chat Completions。使用匹配的 URL，并设置 `ANYSWARM_MODEL_PROTOCOL=chat-completions`。端点无需认证时可省略 Token。
+
+```bash
 export ANYSWARM_MODEL_URL='https://api.openai.com/v1/responses'
 export ANYSWARM_MODEL_ID='gpt-5-mini'
 read -rsp 'Model API token: ' ANYSWARM_MODEL_TOKEN && export ANYSWARM_MODEL_TOKEN && printf '\n'
@@ -80,7 +48,7 @@ Harness 负责两个 Profile 和 Handoff Service。发布者在 Sandbox 里读�
 mkdir -p input
 node dist/session.js ./input 'Prepare a release handoff.'
 node dist/session.js --rpc ./input 'Prepare a release handoff.'
-ANYSWARM_FIRST_CHANNEL=beta-east anyswarm --harness ./dist/harness.js --cwd ./input --prompt 'Prepare a release handoff.'
+ANYSWARM_FIRST_CHANNEL=beta-east ./node_modules/.bin/anyswarm --harness ./dist/harness.js --cwd ./input --prompt 'Prepare a release handoff.'
 ```
 
 使用独立的输入目录，避免采集示例依赖和 Run 输出。前两条命令会提示输入频道，例如 `beta-east`。单次前台命令从 `ANYSWARM_FIRST_CHANNEL` 读取频道并输出最终 JSON。JSONL 客户端也可以用 `--interaction questions` 启动显式前台并按 `questionId` 作答。成功时会看到 `outcome: "completed"`、`acceptance.status: "verified"`、`export.status: "complete"` 和 `cleanup.status: "complete"`。按验收回执找到文件，比较 `channel=` 行及 SHA‑256。完整 Host 报告位于同次 Run 的 `reportPath`。

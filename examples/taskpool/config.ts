@@ -8,10 +8,10 @@ function required(...names: string[]) {
   throw new Error(`Set ${names.join(' or ')} before running the TaskPool Harness`);
 }
 
-const { image, advertiseHost, publicUrl, endpointSource: _endpointSource, ...sandbox } = resolveSandboxConnection({}, 'TASKPOOL');
+const { image, advertiseHost, publicUrl, endpointSource: _endpointSource, executor: setupExecutor, ...sandbox } = resolveSandboxConnection({}, 'TASKPOOL');
 const upstream = required('ANYSWARM_MODEL_URL', 'ANYSWARM_TASKPOOL_MODEL_URL');
 const token = process.env.ANYSWARM_MODEL_TOKEN ?? process.env.ANYSWARM_TASKPOOL_MODEL_TOKEN;
-const executor = process.env.ANYSWARM_EXECUTOR ?? process.env.ANYSWARM_TASKPOOL_EXECUTOR ?? 'pi';
+const executor = process.env.ANYSWARM_EXECUTOR ?? process.env.ANYSWARM_TASKPOOL_EXECUTOR ?? setupExecutor ?? 'pi';
 const provider = process.env.ANYSWARM_MODEL_PROVIDER ?? process.env.ANYSWARM_TASKPOOL_MODEL_PROVIDER ?? 'openai';
 const model = process.env.ANYSWARM_MODEL_ID ?? process.env.ANYSWARM_TASKPOOL_MODEL_ID ?? (executor === 'codex' ? required('ANYSWARM_TASKPOOL_MODEL_ID', 'ANYSWARM_MODEL_ID') : 'gpt-5.4');
 

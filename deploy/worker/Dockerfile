@@ -1,28 +1,19 @@
-ARG NODE_IMAGE=node:22.19.0-bookworm-slim
+ARG NODE_IMAGE=node:22.19.0-bookworm-slim@sha256:4a4884e8a44826194dff92ba316264f392056cbe243dcc9fd3551e71cea02b90
 
-FROM ${NODE_IMAGE} AS typescript-build
-WORKDIR /build
-COPY package.json npm-shrinkwrap.json tsconfig.json ./
-RUN npm ci --include=dev --ignore-scripts --no-audit --no-fund
-COPY src ./src
-COPY scripts ./scripts
-COPY examples/taskpool/cli.ts ./examples/taskpool/cli.ts
-COPY deploy/worker/tsconfig.json ./deploy/worker/tsconfig.json
-RUN node node_modules/typescript/bin/tsc --project deploy/worker/tsconfig.json
+FROM ${NODE_IMAGE} AS local-executor
+COPY --chown=0:0 executor/ /executor/
+RUN cd /executor \
+  && sha256sum --quiet --check SHA256SUMS \
+  && mkdir -p /executor/program/node_modules \
+  && tar -xf program.tar -C /executor/program/node_modules
 
 FROM ${NODE_IMAGE}
 
-ARG PI_VERSION=1.3.0
-ARG CODEX_VERSION=0.172.0
-ARG WORKER_EXECUTOR=both
+ARG EXECUTOR_VERSION
+ARG EXECUTOR_ENTRY
+ARG WORKER_EXECUTOR
 LABEL org.opencontainers.image.source="https://github.com/AnySwarm/anyswarm" \
-      org.opencontainers.image.description="AnySwarm OpenSandbox Agent Worker (Pi + Codex + swarm CLI)" \
-      org.anyswarm.opensandbox.pi-version="${PI_VERSION}" \
-      org.anyswarm.opensandbox.codex-version="${CODEX_VERSION}" \
-      org.anyswarm.opensandbox.worker-executors="${WORKER_EXECUTOR}" \
-      org.anyswarm.opensandbox.provider="openai" \
-      org.anyswarm.opensandbox.worker-protocol="anyswarm-core-v2" \
-      org.anyswarm.opensandbox.file-protocol="file-tree-v1"
+      org.opencontainers.image.description="AnySwarm OpenSandbox Worker with the selected local executor"
 
 RUN apt-get update \
   && apt-get install --no-install-recommends --yes bash ca-certificates curl git jq python3 python-is-python3 ripgrep util-linux \
@@ -30,29 +21,30 @@ RUN apt-get update \
 
 WORKDIR /opt/anyswarm
 COPY --chown=0:0 package.json npm-shrinkwrap.json ./
-RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
-  && case "$WORKER_EXECUTOR" in pi|codex|both|none) ;; *) exit 1 ;; esac \
-  && if [ "$WORKER_EXECUTOR" = pi ] || [ "$WORKER_EXECUTOR" = both ]; then \
-    npm install --prefix /opt/anyswarm/executor --no-save --ignore-scripts --no-audit --no-fund "@earendil-works/pi-coding-agent@${PI_VERSION}" \
-    && test "$(/opt/anyswarm/executor/node_modules/.bin/pi --version)" = "$PI_VERSION"; \
-  fi \
-  && if [ "$WORKER_EXECUTOR" = codex ] || [ "$WORKER_EXECUTOR" = both ]; then \
-    npm install --global --omit=dev --ignore-scripts --no-audit --no-fund "@openai/codex@${CODEX_VERSION}" \
-    && test "$(codex --version)" = "codex-cli ${CODEX_VERSION}"; \
-  fi
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+COPY --from=local-executor --chown=0:0 /executor/program/ /opt/anyswarm/executor/
+RUN cd /opt/anyswarm/executor \
+  && mkdir -p node_modules/.bin \
+  && ln -s "/opt/anyswarm/executor/$EXECUTOR_ENTRY" "node_modules/.bin/$WORKER_EXECUTOR" \
+  && case "$WORKER_EXECUTOR" in \
+       pi) test "$(node_modules/.bin/pi --version)" = "$EXECUTOR_VERSION" ;; \
+       codex) test "$(node_modules/.bin/codex --version)" = "codex-cli $EXECUTOR_VERSION" ;; \
+       *) exit 1 ;; \
+     esac
 
 # Archive build contexts can carry the host checkout's UID and GID.
-COPY --from=typescript-build --chown=0:0 /build/dist/src /opt/anyswarm/dist/src
-COPY --from=typescript-build --chown=0:0 /build/dist/examples/taskpool/cli.js /opt/anyswarm/dist/examples/taskpool/cli.js
-COPY --from=typescript-build --chown=0:0 \
-  /build/dist/scripts/opensandbox-agent-worker.js /build/dist/scripts/sandbox-project.js \
-  /build/dist/scripts/core-work-dir.js \
-  /build/dist/scripts/pi-session-bridge.js /build/dist/scripts/pi-session-controller.js /build/dist/scripts/pi-message-identity.js \
-  /build/dist/scripts/pi-session-diagnostics.js \
-  /build/dist/scripts/rpc-submissions.js /build/dist/scripts/pi-rpc-submissions.js /build/dist/scripts/core-session-fork.js \
-  /build/dist/scripts/codex-app-server-driver.js /build/dist/scripts/worker-executor-adapter.js \
-  /build/dist/scripts/project-install.js /build/dist/scripts/project-processes.js \
-  /build/dist/scripts/swarm.js /build/dist/scripts/git-credential-peermesh.js /opt/anyswarm/dist/scripts/
+COPY --chown=0:0 dist/src /opt/anyswarm/dist/src
+COPY --chown=0:0 dist/examples/taskpool/cli.js /opt/anyswarm/dist/examples/taskpool/cli.js
+COPY --chown=0:0 \
+  dist/scripts/opensandbox-agent-worker.js dist/scripts/sandbox-project.js \
+  dist/scripts/core-work-dir.js \
+  dist/scripts/pi-session-bridge.js dist/scripts/pi-session-controller.js dist/scripts/pi-message-identity.js \
+  dist/scripts/pi-session-diagnostics.js \
+  dist/scripts/rpc-submissions.js dist/scripts/pi-rpc-submissions.js dist/scripts/core-session-fork.js \
+  dist/scripts/codex-app-server-driver.js dist/scripts/worker-executor-adapter.js \
+  dist/scripts/project-install.js dist/scripts/project-processes.js \
+  dist/scripts/swarm.js dist/scripts/git-credential-peermesh.js /opt/anyswarm/dist/scripts/
 COPY --chown=0:0 deploy/worker/pi-models.json /opt/anyswarm/pi-agent/models.json
 # Git archives may mark source directories group-writable. Protect all
 # compiled files and the parent directories checked by the worker.
@@ -69,9 +61,8 @@ RUN chmod 0755 /opt/anyswarm \
 
 ENV PATH="/opt/anyswarm/executor/node_modules/.bin:/opt/anyswarm/node_modules/.bin:${PATH}" \
     PI_CODING_AGENT_DIR="/opt/anyswarm/pi-agent" \
-    ANYSWARM_PI_VERSION="${PI_VERSION}" \
+    ANYSWARM_PI_VERSION="${EXECUTOR_VERSION}" \
     ANYSWARM_AGENT_WORKER="/opt/anyswarm/agent-worker.mjs"
 
-# The image contains the Worker, Pi and Codex CLIs, the Pi model catalog,
-# shell tools and swarm CLI. Agent credentials are supplied at runtime.
+# Agent credentials are supplied at runtime.
 ENTRYPOINT ["node", "/opt/anyswarm/dist/scripts/opensandbox-agent-worker.js"]

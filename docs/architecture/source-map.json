@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "runtime_baseline": "76aa64dee48052dcf2b861f1fa876eebcbb3b5d6",
+  "runtime_baseline": "3599641211de222a04b4433b26af9f285686eb81",
   "reviewed_date": "2026-11-28",
   "scope_roots": [
     "src",
@@ -13,7 +13,8 @@
     "examples/taskpool/services/judge",
     "test-support/taskpool-legacy",
     "benchmarks/kubernetes",
-    "examples/first-harness"
+    "examples/first-harness",
+    "examples/parallel-swarm"
   ],
   "scope_root_files": [
     "package.json",
@@ -164,7 +165,8 @@
       "category": "Backend",
       "chapters": [
         "docs/architecture/08-prompts.md",
-        "docs/architecture/16-pi-opensandbox-backend.md"
+        "docs/architecture/16-pi-opensandbox-backend.md",
+        "docs/architecture/17-harness-reporting.md"
       ],
       "role": "Guest-local Pi SDK loading, resource attestation, incremental event projection and bounded JSONL output"
     },
@@ -181,7 +183,8 @@
       "category": "Backend",
       "chapters": [
         "docs/architecture/08-prompts.md",
-        "docs/architecture/16-pi-opensandbox-backend.md"
+        "docs/architecture/16-pi-opensandbox-backend.md",
+        "docs/architecture/17-harness-reporting.md"
       ],
       "role": "Guest SDK Session settings, native input queues, retry, compaction, events and export"
     },
@@ -1405,7 +1408,8 @@
       "category": "programmable Core",
       "chapters": [
         "docs/architecture/15-core-runtime.md",
-        "docs/architecture/24-runtime-recovery.md"
+        "docs/architecture/24-runtime-recovery.md",
+        "docs/architecture/17-harness-reporting.md"
       ],
       "role": "Runtime assembly, Agent admission, input and bounded lifecycle"
     },
@@ -1460,7 +1464,8 @@
         "docs/architecture/16-pi-opensandbox-backend.md",
         "docs/architecture/15-core-runtime.md",
         "docs/architecture/08-prompts.md",
-        "docs/architecture/24-runtime-recovery.md"
+        "docs/architecture/24-runtime-recovery.md",
+        "docs/architecture/17-harness-reporting.md"
       ],
       "role": "Shared OpenSandbox lifecycle, session control, input polling and cleanup"
     },
@@ -1632,7 +1637,7 @@
         "docs/architecture/08-prompts.md",
         "docs/architecture/17-harness-reporting.md"
       ],
-      "role": "Public SDK handoff, live Service and execution observation, and verified artifact reporting"
+      "role": "Public SDK handoff, explicit member and versioned evidence production, and verified artifact reporting"
     },
     {
       "path": "examples/messages/tsconfig.handoff.json",
@@ -2682,7 +2687,7 @@
       "chapters": [
         "docs/architecture/06-observability-experiments.md"
       ],
-      "role": "Incremental Run metadata index, whole-Run activity counts, bounded timeline windows, full-Run metadata search and evidence reads"
+      "role": "Incremental Run index, member and explicit evidence validation, configuration and result projections, bounded search and source-checked reads"
     },
     {
       "path": "src/trace-viewer/public/index.html",
@@ -2698,7 +2703,7 @@
       "chapters": [
         "docs/architecture/06-observability-experiments.md"
       ],
-      "role": "Browser timeline windows, full-Run search with evidence navigation, whole-Run counters and live inspection"
+      "role": "Member and instance timeline views, structured request inspection, persistent evidence navigation, failure and result access, and live inspection"
     },
     {
       "path": "src/trace-viewer/public/style.css",
@@ -2842,30 +2847,6 @@
         "docs/architecture/08-prompts.md"
       ],
       "role": "Loopback controlled Responses server and fixed probe tool sequence"
-    },
-    {
-      "path": "scripts/local-setup-template.ts",
-      "category": "launch and composition",
-      "chapters": [
-        "docs/architecture/07-run-configuration.md"
-      ],
-      "role": "Independent Subagents project initialization, archive installation and preservation of existing files"
-    },
-    {
-      "path": "scripts/local-setup/templates/config.js",
-      "category": "launch and composition",
-      "chapters": [
-        "docs/architecture/07-run-configuration.md"
-      ],
-      "role": "Editable generated Subagents configuration"
-    },
-    {
-      "path": "scripts/local-setup/templates/environment.js",
-      "category": "launch and composition",
-      "chapters": [
-        "docs/architecture/07-run-configuration.md"
-      ],
-      "role": "Generated project environment loader"
     },
     {
       "path": "deploy/opensandbox/config.toml",
@@ -3663,36 +3644,12 @@
       "role": "Registers the first Harness handoff operations and records authorized caller evidence"
     },
     {
-      "path": "examples/first-harness/main.ts",
-      "category": "SDK example",
-      "chapters": [
-        "docs/architecture/07-run-configuration.md"
-      ],
-      "role": "Single-process release-handoff launcher with terminal question, verification and cleanup"
-    },
-    {
-      "path": "examples/first-harness/turn.ts",
-      "category": "SDK example",
-      "chapters": [
-        "docs/architecture/07-run-configuration.md"
-      ],
-      "role": "Single-process release-handoff exclusive turn implementation"
-    },
-    {
       "path": "examples/first-harness/tsconfig.json",
       "category": "SDK example",
       "chapters": [
         "docs/architecture/07-run-configuration.md"
       ],
       "role": "Compiles the example as an external TypeScript consumer"
-    },
-    {
-      "path": "website/src/pages/downloads/first-harness/v1/[file].ts",
-      "category": "website",
-      "chapters": [
-        "docs/architecture/22-website.md"
-      ],
-      "role": "Serves the versioned first Harness sources and compiler configuration"
     },
     {
       "path": "examples/first-harness/harness.ts",
@@ -3740,6 +3697,67 @@
         "docs/architecture/22-website.md"
       ],
       "role": "Versioned download of the candidate author definition and Session terminal client"
+    },
+    {
+      "path": "scripts/anyswarm-installation.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/07-run-configuration.md",
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Managed CLI verification, update and atomic activation"
+    },
+    {
+      "path": "src/core/sandbox/local-executor.ts",
+      "category": "provider deployment and instructions",
+      "chapters": [
+        "docs/architecture/07-run-configuration.md",
+        "docs/architecture/16-pi-opensandbox-backend.md"
+      ],
+      "role": "Host executable discovery and immutable npm program snapshot"
+    },
+    {
+      "path": "src/core/sandbox/local-worker.ts",
+      "category": "provider deployment and instructions",
+      "chapters": [
+        "docs/architecture/07-run-configuration.md",
+        "docs/architecture/16-pi-opensandbox-backend.md"
+      ],
+      "role": "Installed SDK Worker context, content identity, local build and cache verification"
+    },
+    {
+      "path": "examples/parallel-swarm/board.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/07-run-configuration.md"
+      ],
+      "role": "Parallel tutorial shared findings and citation state"
+    },
+    {
+      "path": "examples/parallel-swarm/board-service.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/07-run-configuration.md",
+        "docs/architecture/08-prompts.md"
+      ],
+      "role": "Authenticated board operations and discovery manifest"
+    },
+    {
+      "path": "examples/parallel-swarm/harness.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/07-run-configuration.md",
+        "docs/architecture/08-prompts.md"
+      ],
+      "role": "Parallel public SDK author example and report verification"
+    },
+    {
+      "path": "website/src/pages/downloads/parallel-swarm/v1/[file].ts",
+      "category": "website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Static parallel author example source downloads from the SDK tree"
     }
   ]
 }

@@ -14,6 +14,20 @@ v0.4.0 is the first version under the **AnySwarm** name. It carries forward Open
 | **Worker protocol** | `anyswarm-core-v2` (supports Pi `1.3.0`/`1.4.0`, Codex `0.172.0`, and image-installed custom executors) |
 | **Start here** | [Quickstart](quickstart.md) · [Build Your First SDK Harness](first-harness.md) |
 
+The current main candidate includes the managed CLI updater, locally built Workers and explicit Harness entry points. Its version can match the historical release. Use the candidate tarball checksum to identify it. The published v0.4.0 guide below describes its own installer and execution paths.
+
+## Upgrade from v0.4.0 to the managed installer
+
+When the first managed release is available, run the [official installer](quickstart.md#1-install-anyswarm) once. If npm installed your current CLI in a custom writable prefix, set `npm_config_prefix` for the installer to use that directory. The installer reports the active CLI path. Later CLI upgrades use `anyswarm update`.
+
+The managed release ignores saved v0.4.0 OpenSandbox connection files. Bring forward any custom endpoint explicitly during setup. To prepare a managed service on the previous port, with Pi selected for example, run:
+
+```sh
+anyswarm setup --mode local --endpoint http://127.0.0.1:18080 --backend pi
+```
+
+Replace the sample address with your own. If the old container still owns that port and the new CLI cannot verify ownership, finish its Runs with the old version and retire the container before preparing a managed service there. To keep an already-running service, use [existing-service mode](quickstart.md#connect-to-an-existing-opensandbox) with its endpoint and credentials. Pass your old callback URL with `--public-url` if you set a custom one.
+
 ## Features available in v0.4.0
 
 ### 1. OpenSandbox SDK 1.2.1, unified callbacks, and Kubernetes support
@@ -73,8 +87,7 @@ Expect version `0.4.0`. Continue with [OpenSandbox setup and the first run](quic
 
    Install `@luna-shi/anyswarm`, replace the old dependency and SDK imports in each project, update the npm lockfile, and use `anyswarm` in host scripts. The guest command remains `swarm`.
 3. Replace the `MURM_` environment prefix with `ANYSWARM_`. Rerun `anyswarm setup` to populate private configuration under `~/.config/anyswarm/`. If an old local service still occupies port 8080, retire it after confirming its Sandboxes are gone, or select a free port using `ANYSWARM_LIFECYCLE_URL`.
-4. For v0.4.0 use `ghcr.io/luna-shi/anyswarm-worker:0.4.0` or its matching executor-specific tag. Subsequent releases use `ghcr.io/anyswarm/anyswarm-worker`. Rebuild custom Worker images and executor adapters with the matching AnySwarm protocol. Update custom transports and proxy header allowlists to the matching `x-anyswarm-*` headers. Upgrade separately deployed TaskPool Service hosts with the Controller. The renamed Catalog description changes its manifest hash, so a mixed-version Catalog fails the readiness check. See the [Worker protocol](../architecture/16-pi-opensandbox-backend.md) and [Bridge](../architecture/04-services.md) chapters.
-5. For editable projects created with `init`, generate a fresh scaffold and port your custom files and settings. The new CLI looks for `.anyswarm/installed.json`, and the generated package uses a content-addressed archive.
+4. For v0.4.0 use `ghcr.io/luna-shi/anyswarm-worker:0.4.0` or its matching executor-specific tag. Rebuild custom Worker images and executor adapters with the matching AnySwarm protocol. Update custom transports and proxy header allowlists to the matching `x-anyswarm-*` headers. Upgrade separately deployed TaskPool Service hosts with the Controller. The renamed Catalog description changes its manifest hash, so a mixed-version Catalog fails the readiness check. See the [Worker protocol](../architecture/16-pi-opensandbox-backend.md) and [Bridge](../architecture/04-services.md) chapters.
 
 The [v0.3.0 release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.3.0) still contains its original package and checksums. Use the [versioned v0.3.0 guide](https://github.com/AnySwarm/anyswarm/blob/v0.3.0/docs/en/quickstart.md) for that release.
 

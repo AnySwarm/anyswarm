@@ -108,20 +108,12 @@ public and the release owner approves the tested revision, `LuNa-shi` pushes a
 `v<version>` tag for the matching stable package version under the
 [version-tag ruleset](https://github.com/AnySwarm/anyswarm/rules/28373821).
 
-The tag run pushes versioned Worker images to `ghcr.io/anyswarm/anyswarm-worker`
-and verifies anonymous access before publishing the tarballs. The organization
-must allow container package creation. When the first push creates the package,
-an organization owner sets the package visibility to **Public** and reruns the
-publish job if its anonymous check failed. If the package already exists, give
-the transferred repository write access in the package's Actions access
-settings. The published v0.4.0 SDK and images remain available at their original
-artifact names and registry references.
+The workflow verifies that the candidate builds its Worker locally using the packaged SDK inputs and the host Pi installation. The published archives contain these build materials. The v0.4.0 SDK and its historical images keep their original artifact names and registry references.
 
-The job uploads the verified versioned tarball, the byte-identical
+The tag job uploads the verified versioned tarball, the byte-identical
 `luna-shi-anyswarm.tgz` alias and `SHA256SUMS` to the tagged Release before
 publishing it. An older stable tag can still be published as a pinned Release.
-The job promotes the versioned Worker to `:latest` when that tag is
-GitHub's latest Release. The CI-provided GitHub token handles both publications.
+The CLI resolves the latest stable tag once and checks the corresponding versioned archive against its checksum.
 
 ## Documentation changes
 

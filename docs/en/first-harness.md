@@ -9,59 +9,27 @@ A publisher reads a reference from its workspace and asks you where to send it. 
 
 ## 1. Pick your SDK archive
 
-### v0.4.0 release archive
-
-After publication, download and verify the pinned v0.4.0 SDK archive in a new directory. For an earlier release, use its [versioned guide](latest.md#migrate-from-v030).
-
-```bash
-mkdir -p "$HOME/anyswarm-first-harness" && cd "$HOME/anyswarm-first-harness"
-curl -fLO https://github.com/AnySwarm/anyswarm/releases/download/v0.4.0/luna-shi-anyswarm-0.4.0.tgz
-curl -fLO https://github.com/AnySwarm/anyswarm/releases/download/v0.4.0/SHA256SUMS
-sha256sum -c --ignore-missing SHA256SUMS
-export ANYSWARM_SDK_ARCHIVE="$PWD/luna-shi-anyswarm-0.4.0.tgz"
-```
-
-### Source build or candidate
-
-If you are testing a candidate, obtain its exact tarball and checksum from the candidate provider. Set `ANYSWARM_SDK_ARCHIVE` to the tarball's absolute path, verify the checksum, and run the remaining steps in a new empty directory. A candidate may retain the previous manifest version during development, so record the archive SHA-256 as well as the version. For a repository build, use the [source Quickstart](quickstart.md#build-and-install-from-source-main) to generate an archive.
+Use an SDK release that contains the local Worker changes, or a candidate that implements them. Verify the archive checksum and set `ANYSWARM_SDK_ARCHIVE` to its absolute path. See [the source Quickstart](quickstart.md#build-and-install-from-source-main) to build it yourself. For the published v0.4.0 package, follow its [versioned tutorial](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/en/first-harness.md).
 
 ## 2. Install and connect
 
-Use the same archive for the global CLI and your project dependency.
-
-```bash
-npm install -g --prefix "$HOME/.local" --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
-export PATH="$HOME/.local/bin:$PATH"
-command -v anyswarm
-anyswarm --version
-set -o pipefail
-anyswarm setup | tee setup.json
-```
-
-Wait for `"infrastructure": "ready"` and `"ok": true`. Keep the same environment when running the Harness. On v0.4.0, `connection` in `setup.json` identifies the Lifecycle and callback addresses and the Worker tag. The example uses `resolveSandboxConnection()` in that same environment, including the private local key or the exported credential for an existing service. For a custom Worker, set `ANYSWARM_WORKER_IMAGE` for both commands. For a custom local port, pass `anyswarm setup --mode local` with `ANYSWARM_LIFECYCLE_URL` set.
-
-The host connects to Lifecycle and starts a real Worker. The Worker reaches the Bridge and Model Gateway at the advertised host address. The **host** connects to the actual model endpoint you set below. The setup smoke uses a controlled upstream. A passed smoke records the infrastructure checks and deletion of its temporary Sandbox.
-
-### Recover from a wrong Lifecycle address
-
-On v0.4.0, run the following read-only preflight, then retry with your original environment. The inline assignment applies to that command only.
-
-```bash
-ANYSWARM_LIFECYCLE_URL=http://127.0.0.1:1/v1 anyswarm doctor
-anyswarm doctor
-```
-
-The first preflight should fail at `provider.health` with the configuration entry to check. The second should pass. Use `anyswarm doctor --smoke` to repeat the Worker and callback checks. [Quickstart](quickstart.md#2-prepare-opensandbox-and-the-worker) covers image and Docker failures.
-
-## 3. Make it your project
-
-Install the pinned dependency in the directory where you will save the example. Set your model endpoint, model ID and credential. Omit the token for an upstream that requires none. v0.4.0 Pi Workers also support `ANYSWARM_MODEL_PROTOCOL=chat-completions` with a streaming `/v1/chat/completions` endpoint.
+In a fresh directory, install the SDK as a normal dependency and run its own CLI. This works without a global AnySwarm installation. Install a supported Pi on the host first as shown in [Quickstart](quickstart.md#2-prepare-opensandbox-and-the-worker).
 
 ```bash
 npm init -y
 npm pkg set type=module
 npm install --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
 npm install --save-dev typescript @types/node
+./node_modules/.bin/anyswarm setup --backend pi
+```
+
+Wait for `"infrastructure": "ready"` and `"ok": true`. The controlled smoke checks Worker startup, Service calls, Gateway traffic, files, export and deletion. The example uses `resolveSandboxConnection()` to read the connection in the same environment. Its own imported SDK prepares the local image from that package’s build materials if needed.
+
+## 3. Configure the model
+
+Provide a streaming Responses endpoint that supports tool calls. For Pi with a streaming Chat Completions endpoint, also set `ANYSWARM_MODEL_PROTOCOL=chat-completions` and change the URL to match. Omit the token when your endpoint does not require one.
+
+```bash
 export ANYSWARM_MODEL_URL='https://api.openai.com/v1/responses'
 export ANYSWARM_MODEL_ID='gpt-5-mini'
 read -rsp 'Model API token: ' ANYSWARM_MODEL_TOKEN && export ANYSWARM_MODEL_TOKEN && printf '\n'
@@ -80,7 +48,7 @@ The Harness owns two Profiles and the Handoff Service. The publisher reads the u
 mkdir -p input
 node dist/session.js ./input 'Prepare a release handoff.'
 node dist/session.js --rpc ./input 'Prepare a release handoff.'
-ANYSWARM_FIRST_CHANNEL=beta-east anyswarm --harness ./dist/harness.js --cwd ./input --prompt 'Prepare a release handoff.'
+ANYSWARM_FIRST_CHANNEL=beta-east ./node_modules/.bin/anyswarm --harness ./dist/harness.js --cwd ./input --prompt 'Prepare a release handoff.'
 ```
 
 Use a separate input directory so capture excludes the example's dependencies and Run output. Both clients prompt for a channel such as `beta-east`. The one-shot foreground takes its channel from `ANYSWARM_FIRST_CHANNEL` and prints a final JSON record. JSONL clients may run explicit foreground with `--interaction questions` and answer by `questionId`. A successful run has `outcome: "completed"`, `acceptance.status: "verified"`, `export.status: "complete"` and `cleanup.status: "complete"`. Read the file named by the acceptance receipt, check its `channel=` line and compare its SHA‑256. Use the same Run's `reportPath` for the complete Host report.

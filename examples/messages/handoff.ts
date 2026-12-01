@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { addAbortListener } from 'node:events';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -25,9 +25,38 @@ export async function runMessageHandoff(
   const expected = project ? undefined : randomBytes(24).toString('hex');
   type ObservedCall = Parameters<NonNullable<Parameters<typeof createMessageService>[1]>>[0];
   const calls = new Map<string, ObservedCall>();
+  type Instance = {
+    runtimeId: string;
+    agentId: string;
+    createdAt: string;
+    reason: string;
+    evidenceRefs: { type: string; requestId: string }[];
+  };
+  type EvidenceReference = { serviceId: string; operation: string; operationId: string; agentId: string }
+    | { path: string; sha256: string };
+  type Relation = {
+    id: string;
+    kind: string;
+    fromMemberId: string;
+    toMemberId: string;
+    time: string;
+    object: { id: string; version: string };
+    evidenceRefs: EvidenceReference[];
+    check?: string;
+  };
+  const members: { id: string; label: string; instances: Instance[] }[] = [];
+  const relations: Relation[] = [];
+  const version = (text: string) => createHash('sha256').update(text).digest('hex');
   const callKey = (agentId: string, operation: string, operationId: string) => JSON.stringify([agentId, operation, operationId]);
   const messages = createMessageService(config.externalMessages, call => {
-    if (call.key === key) calls.set(callKey(call.agentId, call.operation, call.operationId), call);
+    if (call.key !== key) return;
+    calls.set(callKey(call.agentId, call.operation, call.operationId), call);
+    if (!relations.some(relation => relation.id === call.operationId)) relations.push({
+      id: call.operationId, kind: call.operation === 'put' ? 'published' : 'read',
+      fromMemberId: 'writer', toMemberId: call.operation === 'put' ? 'writer' : 'reader',
+      time: new Date().toISOString(), object: { id: call.key, version: version(call.text) },
+      evidenceRefs: [{ serviceId: 'messages', operation: call.operation, operationId: call.operationId, agentId: call.agentId }],
+    });
   });
   const services = new ServiceRegistry();
   services.registerService(messages);
@@ -84,6 +113,8 @@ export async function runMessageHandoff(
     signal.throwIfAborted();
     const writer = await Promise.race([runtime.spawn({ requestId: 'writer', profile: 'writer',
       files: project?.files ?? { 'handoff-input.json': { encoding: 'utf8', data: JSON.stringify({ key, text: expected }) } } }), cancelled.promise]);
+    members.push({ id: 'writer', label: 'Writer', instances: [{ runtimeId: runtime.id, agentId: writer.id,
+      createdAt: new Date().toISOString(), reason: 'Initial spawn confirmed by Harness', evidenceRefs: [{ type: 'spawn', requestId: 'writer' }] }] });
     signal.throwIfAborted();
     project?.ready();
     writtenText = await runRole(writer.id, 'put', project
@@ -92,6 +123,8 @@ export async function runMessageHandoff(
     signal.throwIfAborted();
     const reader = await Promise.race([runtime.spawn({ requestId: 'reader', profile: 'reader', ...(project ? { files: project.files } : {}) }), cancelled.promise]);
     readerId = reader.id;
+    members.push({ id: 'reader', label: 'Reader', instances: [{ runtimeId: runtime.id, agentId: reader.id,
+      createdAt: new Date().toISOString(), reason: 'Initial spawn confirmed by Harness', evidenceRefs: [{ type: 'spawn', requestId: 'reader' }] }] });
     await runRole(reader.id, 'get', project
       ? JSON.stringify({ task: project.prompt, instruction: `Check the project context for the writer's observation. Run swarm messages get --key ${key} --request-id ${key}-get | jq -er .text > ${receivedFile} to preserve the exact Service handoff. Then finish.` })
       : `Receive ${key}: run swarm messages get --key ${key} --request-id ${key}-get | jq -er .text > ${receivedFile}, then finish.`);
@@ -132,7 +165,18 @@ export async function runMessageHandoff(
   project?.progress?.({ stage: 'finished', key, business: business.status, close: coreClose.status,
     artifactVerification: artifactVerification.status });
   closeObservation?.();
-  const report = { runtimeId: runtime.id, business, coreClose, artifactVerification,
+  if (artifactVerification.status === 'passed' && readerId && writtenText !== undefined) {
+    relations.push({ id: `${key}-verified`, kind: 'business-accepted', fromMemberId: 'writer', toMemberId: 'reader',
+      time: new Date().toISOString(), object: { id: key, version: version(writtenText) },
+      check: 'Exported bytes equal the published message plus one newline',
+      evidenceRefs: [
+        ...relations.flatMap(relation => relation.evidenceRefs),
+        { path: `${readerId}/artifacts/files/${receivedFile}`, sha256: version(`${writtenText}\n`) },
+      ],
+    });
+  }
+  const collaboration = { schemaVersion: 1, runtimeId: runtime.id, members, relations };
+  const report = { runtimeId: runtime.id, business, coreClose, artifactVerification, collaboration,
     reportSaveFailure: null as null | { code: string }, reportPath: undefined as string | undefined };
   // The standalone fixture owns its legacy report. A Session persists this evidence in project-run.json.
   if (!project) {
