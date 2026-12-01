@@ -21,7 +21,7 @@ test('the homepage and both Quickstarts install the project SDK from npm', async
   const source = await readFile(website, 'utf8').catch(() => null);
   if (!source) return t.skip('The website is outside the installed package.');
   const command = source.match(/^  npm: (['`])(.+)\1,$/m)?.[2];
-  assert.equal(command, 'npm install @anyswarm/anyswarm@0.4.1');
+  assert.equal(command, 'npm install @anyswarm/core');
   for (const locale of ['en', 'zh']) {
     const guide = await readFile(new URL(`../../docs/${locale}/quickstart.md`, import.meta.url), 'utf8');
     assert.ok(guide.split('\n').includes(command), `${locale} Quickstart`);

@@ -5,11 +5,24 @@ section: RELEASES
 order: 15
 ---
 
-## Package name on main
+## v0.5.0
 
-Source builds now produce `@anyswarm/core`. For a project moving to a verified candidate archive, install the archive, update imports to `@anyswarm/core`, and remove `@anyswarm/anyswarm` from the project's dependencies once all imports have migrated. Commit the updated lockfile. Use the installed archive's own examples. The npm install command below continues to install the published v0.4.1 SDK.
+AnySwarm v0.5.0 updates the Service API and publishes the TypeScript SDK as [@anyswarm/core on npm](https://www.npmjs.com/package/@anyswarm/core/v/0.5.0). The managed CLI is available from the [GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.5.0). See the [changelog](changelog.md#v050) for the full set of changes.
 
-When the first GitHub Release under the new package name ships, upgrade a managed v0.4.1 CLI by rerunning the official installer once with its existing prefix. The v0.4.1 updater looks for its original package name. After this transition, use `anyswarm update` again.
+```bash
+npm install @anyswarm/core
+```
+
+To migrate an existing SDK project, switch imports to `@anyswarm/core`, update the [Service and Profile calls](services.md#migrate-existing-sdk-code), then run `npm uninstall @anyswarm/anyswarm` and commit the updated lockfile. The [First SDK Harness](first-harness.md) uses example sources from the installed SDK.
+
+For the first managed CLI upgrade from v0.4.1, rerun the official installer with your existing installation prefix. For example, if you installed under `$HOME/.local`:
+
+```sh
+curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | npm_config_prefix="$HOME/.local" sh
+anyswarm --version
+```
+
+After the switch, subsequent managed CLI upgrades use `anyswarm update`.
 
 ## v0.4.1
 
@@ -17,8 +30,8 @@ AnySwarm v0.4.1 is available on GitHub and npm. It adds managed CLI updates, loc
 
 | Distribution | Links |
 | --- | --- |
-| CLI | [GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.4.1) · [SHA256SUMS](https://github.com/AnySwarm/anyswarm/releases/download/v0.4.1/SHA256SUMS) · [Quickstart](quickstart.md) |
-| TypeScript SDK | [@anyswarm/anyswarm on npm](https://www.npmjs.com/package/@anyswarm/anyswarm/v/0.4.1) · [First SDK Harness](first-harness.md) |
+| CLI | [GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.4.1) · [SHA256SUMS](https://github.com/AnySwarm/anyswarm/releases/download/v0.4.1/SHA256SUMS) · [Quickstart](https://github.com/AnySwarm/anyswarm/blob/v0.4.1/docs/en/quickstart.md) |
+| TypeScript SDK | [@anyswarm/anyswarm on npm](https://www.npmjs.com/package/@anyswarm/anyswarm/v/0.4.1) · [First SDK Harness](https://github.com/AnySwarm/anyswarm/blob/v0.4.1/docs/en/first-harness.md) |
 | Changes | [Changelog](changelog.md#v041) |
 
 To install this SDK version in a project, run:

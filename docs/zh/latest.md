@@ -5,11 +5,24 @@ section: 版本与更新
 order: 15
 ---
 
-## main 的 SDK 包名
+## v0.5.0
 
-源码构建现在生成 `@anyswarm/core`。要将项目迁移到已校验的候选包，请安装归档，将导入路径改为 `@anyswarm/core`，确认导入都已迁移后移除旧依赖 `@anyswarm/anyswarm`，并提交更新后的锁文件。示例源码请从实际安装的归档复制。下面的 npm 命令仍用于安装已发布的 v0.4.1 SDK。
+AnySwarm v0.5.0 更新了 Service API，TypeScript SDK 已发布到 npm，包名为 [@anyswarm/core](https://www.npmjs.com/package/@anyswarm/core/v/0.5.0)。托管 CLI 可从 [GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.5.0) 获取。全部变更见[更新日志](changelog.md#v050)。
 
-首次以新包名发布 GitHub Release 后，v0.4.1 的托管 CLI 需要使用原安装前缀重跑一次官方安装器。v0.4.1 的 updater 会按旧包名查找归档。迁移后继续使用 `anyswarm update`。
+```bash
+npm install @anyswarm/core
+```
+
+迁移已有 SDK 项目时，将导入路径改为 `@anyswarm/core`，更新 [Service 和 Profile 调用](services.md#更新现有-sdk-调用)，再运行 `npm uninstall @anyswarm/anyswarm` 并提交更新后的锁文件。[第一个 SDK Harness](first-harness.md) 会从已安装的 SDK 复制配套示例。
+
+托管 CLI 从 v0.4.1 首次升级时，请使用原安装前缀重跑官方安装器。例如，原安装目录为 `$HOME/.local` 时：
+
+```sh
+curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | npm_config_prefix="$HOME/.local" sh
+anyswarm --version
+```
+
+迁移完成后，后续托管 CLI 升级可使用 `anyswarm update`。
 
 ## v0.4.1
 
@@ -17,8 +30,8 @@ AnySwarm v0.4.1 已在 GitHub 和 npm 发布。本版支持托管 CLI 更新，�
 
 | 分发 | 入口 |
 | --- | --- |
-| CLI | [GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.4.1) · [SHA256SUMS](https://github.com/AnySwarm/anyswarm/releases/download/v0.4.1/SHA256SUMS) · [快速上手](quickstart.md) |
-| TypeScript SDK | [npm 上的 @anyswarm/anyswarm](https://www.npmjs.com/package/@anyswarm/anyswarm/v/0.4.1) · [第一个 SDK Harness](first-harness.md) |
+| CLI | [GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.4.1) · [SHA256SUMS](https://github.com/AnySwarm/anyswarm/releases/download/v0.4.1/SHA256SUMS) · [快速上手](https://github.com/AnySwarm/anyswarm/blob/v0.4.1/docs/zh/quickstart.md) |
+| TypeScript SDK | [npm 上的 @anyswarm/anyswarm](https://www.npmjs.com/package/@anyswarm/anyswarm/v/0.4.1) · [第一个 SDK Harness](https://github.com/AnySwarm/anyswarm/blob/v0.4.1/docs/zh/first-harness.md) |
 | 版本变更 | [更新日志](changelog.md#v041) |
 
 在项目中安装此版本的 SDK：
