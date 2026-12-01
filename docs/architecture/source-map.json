@@ -4013,6 +4013,14 @@
         "docs/architecture/23-project-harness.md"
       ],
       "role": "Standalone MCP example TypeScript compiler configuration"
+    },
+    {
+      "path": "examples/messages/package.json",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Standalone installed Messages diagnostic build and launch commands"
     }
   ]
 }

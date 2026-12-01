@@ -23,7 +23,7 @@
     },
     {
       "path": "examples/first-harness/harness.ts",
-      "sha256": "c337a8249f09e43a4f463ae4e0865bf90aeca718a9be08759e039eb710826840"
+      "sha256": "8337b1f70788497cab86f8206c1b0ea2ba1a5aa7d508dbdb81e2c63fd4672153"
     },
     {
       "path": "examples/first-harness/handoff.ts",
@@ -31,11 +31,11 @@
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
-      "sha256": "ae05c2a25da2ebd0e69d6bf5f1444b0d649647522e8558b736ea7874dcd4565f"
+      "sha256": "7492dc98962a0a732cf43bf232b1ec174906caf9e0e998beb9a6242b0067ee45"
     },
     {
       "path": "examples/parallel-swarm/board-service.ts",
-      "sha256": "e123960c473b2f56fc508210fc1dc3e302d5adc986f1263986e549b3c42403b4"
+      "sha256": "b2a1b02876520ca5c145c0377e26b0675311901d97538434fa6db15f1dc42d60"
     },
     {
       "path": "test-support/taskpool-legacy/capability-profile.ts",
@@ -95,19 +95,19 @@
     },
     {
       "path": "examples/messages/handoff.ts",
-      "sha256": "7e0bffdab6af2b7b283e55744df38a942344d9c7f1b680ae27cc258989dfca1a"
+      "sha256": "d0ce22c8568cfd091c6b29b42d32d448e5b4860a76a2c29e5dda1088d6d98b04"
     },
     {
       "path": "examples/notes/main.ts",
-      "sha256": "3ec9d2a1d83ac610167b21e985a72b4ab57afd834e021989c3b1ee4ecb50dab7"
+      "sha256": "dfb85c39823cfa44988168735010a6dbf9bc72922f2b6ce2fba4e29a9984b1dc"
     },
     {
       "path": "examples/notes/notes.ts",
-      "sha256": "e025ed131eb5ca8bf6cafe897db4e0531c47f4e4ae6cfb76186c1e910142a7f3"
+      "sha256": "66ca8f2902e3cf0492aa60c3565ef11346ffc7c647405cbc406b9ddcf61c0e2f"
     },
     {
       "path": "examples/notes/project.ts",
-      "sha256": "1df4a39ffd2a2a3bf1f442230791ac76c093045706bba9eab574737805580d98"
+      "sha256": "e74d984597dda38ac8ec2c887197e6f906df1c18eaaf54088d165a22c16e497e"
     },
     {
       "path": "examples/taskpool/project.ts",
@@ -123,11 +123,11 @@
     },
     {
       "path": "examples/substrate/harness/index.ts",
-      "sha256": "b288fc18680aef066ac1ff0fa20282ba7e62cd1c5dbc007975946b7fdcf832c7"
+      "sha256": "960bec4b157d12b55b66e85e3172b9cf5eb08b55f6bb98b59462e3f6ac42781c"
     },
     {
       "path": "examples/substrate/services/substrate.ts",
-      "sha256": "2f201fbc9d19236620abde9beacb84f527a5ae9bfd9aee4f3656ba3c8c248c1b"
+      "sha256": "3f94f6c5f94eecb89403cb6db471c99fdc423da36d24ba010ad86f4e04dac72f"
     },
     {
       "path": "examples/taskpool/harness/controller.ts",
@@ -135,7 +135,7 @@
     },
     {
       "path": "examples/taskpool/harness/harness.ts",
-      "sha256": "e51cf0d64a423dc58925aeac8815c6a799e4016af758699c0fa8ded3812f45e5"
+      "sha256": "3e26e494bd21a8b8223aac48ede30a8b5d4b724a4922c8427ccb579021592853"
     },
     {
       "path": "benchmarks/fate/fate-run.ts",
@@ -159,7 +159,7 @@
     },
     {
       "path": "examples/subagents/business.ts",
-      "sha256": "42a8c3ff03d3f7d37b86791e4b8bc3ba4af9349b746a61b6c683fb5bd6002a33"
+      "sha256": "ded359361876276ad343a0a8b2ff8ae148d2fce91328bd1689bcd6821124cb2f"
     },
     {
       "path": "examples/subagents/harness/controller.ts",
@@ -171,7 +171,7 @@
     },
     {
       "path": "examples/subagents/services/collaboration-service.ts",
-      "sha256": "03c0074801f3ee5eacc1f732729bf802f599699b58f9f7ca9023aa57cc89a543"
+      "sha256": "7f3edfea2199c17b0409096cb92452e411ec10f8271249c21a6cc6198a987b6b"
     },
     {
       "path": "test-support/subagents/communication-fixture.ts",
@@ -187,7 +187,7 @@
     },
     {
       "path": "examples/peermesh/harness/index.ts",
-      "sha256": "e114115d34b0294c9f0ae0b913e96b52845b0e66762f433268226ffd3295c5fe"
+      "sha256": "b5758571dbc43cbc5dc157d90374bcaf19d7e73fc871b26a92d65dc2fbecb4e8"
     },
     {
       "path": "examples/peermesh/harness/router.ts",
@@ -199,7 +199,7 @@
     },
     {
       "path": "examples/peermesh/harness/team.ts",
-      "sha256": "efa076b628a057f341c4c8ed6c6ebfcebef687652b1b22a3c058fff0b2066b44"
+      "sha256": "73b1e0b0cd0e664f36597454ca5851774111e2ecc705ac801b2a6552377ceeed"
     },
     {
       "path": "test/fixtures/peermesh-team-kimi.ts",
@@ -215,7 +215,7 @@
     },
     {
       "path": "examples/lead-worker/harness/index.ts",
-      "sha256": "02e3f22342d330f9f43f8936b389593c35f67fd99f77cf233b9e9a0d93ca739b"
+      "sha256": "f3e0a264a9f08ed59480e46637c1e611e3469ba5e18cdcbbfc28403f9cbc02c1"
     },
     {
       "path": "examples/lead-worker/harness/dynamic-scheduler.ts",
@@ -223,7 +223,7 @@
     },
     {
       "path": "examples/lead-worker/harness/dynamic.ts",
-      "sha256": "4f5ffdc2562f6bdaac5b4bb8f7e3088b3f49b6ca3e2006109955fa220cb0bc52"
+      "sha256": "e2d2461ecb490b88e566bb3c5433dcc8a6b60d8f455884ffdeda94ebb2fc8a4b"
     },
     {
       "path": "benchmarks/lead-worker-orders/dynamic-orders.ts",
@@ -326,37 +326,37 @@
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "const writerPrompt = ",
-      "line": 12,
+      "line": 11,
       "sha256": "80582434592fe2938ac659fbd9e4ed077920d775c6dd2be743e0d5e87c88d1a4"
     },
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "const readerPrompt = ",
-      "line": 13,
+      "line": 12,
       "sha256": "51a136d54713243403eec6e7c7471ec9e9629e5f1e466b6cb12910560662e1e8"
     },
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "`Publish",
-      "line": 123,
+      "line": 122,
       "sha256": "8a7fe8d7d3f66f1d87f7433cb71cf6ebf4abc286d73f539b107ae2c908d2ed9c"
     },
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "`Receive",
-      "line": 131,
+      "line": 130,
       "sha256": "cde44c4b0ea9925676271d20960d61c567ddc218c147cdded5ecd9ab24c18291"
     },
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "`Inspect",
-      "line": 122,
+      "line": 121,
       "sha256": "e42a8b191a851a669fba935c512ac3564dfee3c59ff5b24a921b82c8b9280c4d"
     },
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "`Check",
-      "line": 130,
+      "line": 129,
       "sha256": "67f49aa87701b2da1a9fb0cacd2f31841cf82f8ef53471fd6c57cd37ea80ce9e"
     },
     {
@@ -440,7 +440,7 @@
     {
       "path": "examples/substrate/harness/index.ts",
       "anchor": "                  const text = ",
-      "line": 103,
+      "line": 105,
       "sha256": "b3e9b0b92a6fbc3eec0a9e5903b3944b28a194009884d169e9fcc163a769f877"
     },
     {
@@ -470,7 +470,7 @@
     {
       "path": "examples/peermesh/harness/team.ts",
       "anchor": "router.kickoff(",
-      "line": 198,
+      "line": 202,
       "sha256": "44a86c7b2af129d1bc52061deff91cd39283d1e6b62f805dcb688a5e4997e936"
     },
     {
@@ -620,7 +620,7 @@
     {
       "path": "examples/lead-worker/harness/index.ts",
       "anchor": "                  const nextPath =",
-      "line": 248,
+      "line": 251,
       "sha256": "d899bf6da9a12ab775120db5f1068857fe565eb414938a7dc3d584039e096f28"
     },
     {
@@ -632,7 +632,7 @@
     {
       "path": "examples/lead-worker/harness/dynamic.ts",
       "anchor": "                model, image, writable: true, serviceToolMode: 'cli', addedSystemPrompt:",
-      "line": 250,
+      "line": 251,
       "sha256": "1554c54d99e2089de7dbf2fd4c4ffdee1f0310288d36a608b7685b1f8d294f83"
     },
     {
@@ -662,7 +662,7 @@
     {
       "path": "examples/taskpool/harness/harness.ts",
       "anchor": "export const TASKPOOL_WITHOUT_WORKSPACE_SAVE_PROMPT = '",
-      "line": 11,
+      "line": 10,
       "sha256": "598459c8887bdd36cec17afedecb8d7dff907b55cc2ca51ffb23c9efcb6fddb7"
     },
     {
@@ -716,43 +716,43 @@
     {
       "path": "examples/parallel-swarm/harness.ts",
       "anchor": "const researcherPrompt = '",
-      "line": 12,
+      "line": 11,
       "sha256": "28c5c1fe98518e01f78d6c31ddd71da1eaac9a4ac6ef52b376695b1d3238e870"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
       "anchor": "const synthesizerPrompt = '",
-      "line": 13,
+      "line": 12,
       "sha256": "f77121f6b888808184bb7d32004d3c524229552db39a1d3f605d686ef93c53aa"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
       "anchor": "const reviewInput = '",
-      "line": 14,
+      "line": 13,
       "sha256": "c512ebd0bb62d7f869ebf66fa536b627ecbf5c6249079c1cb62465a4edaf4c05"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
       "anchor": "const synthesisInput = '",
-      "line": 15,
+      "line": 14,
       "sha256": "e865a2ac842028bc239a69905c248349e0f7eef4000c69ad4e18b666cfd9d1e6"
     },
     {
       "path": "examples/parallel-swarm/board-service.ts",
       "anchor": "purpose: '",
-      "line": 27,
+      "line": 28,
       "sha256": "8913a617881e975bfa9fd68e42a4c3e6176e7270899cc0e20dcdf4b8a3ff315e"
     },
     {
       "path": "examples/parallel-swarm/board-service.ts",
       "anchor": "description: '",
-      "line": 34,
+      "line": 35,
       "sha256": "08ebca875208b37bba52997d2f12371b73a8822fe8f42d6379d7e2364c49f7f2"
     },
     {
       "path": "examples/parallel-swarm/board-service.ts",
       "anchor": "description: '",
-      "line": 54,
+      "line": 55,
       "sha256": "c761c3e2a734d9722c292d404513cea142d77c6e94ac9ddfccb78d6a3488d59a"
     },
     {
@@ -830,17 +830,17 @@
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
-      "line": 56,
+      "line": 55,
       "expression": "runInput(runtime, peer.id, context.input.prompt, { ...turn, requestId: `research-${index + 1}` })));"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
-      "line": 60,
+      "line": 59,
       "expression": "runInput(runtime, peer.id, reviewInput, { ...turn, requestId: `review-${index + 1}` })));"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
-      "line": 65,
+      "line": 64,
       "expression": "await runInput(runtime, synth.id, synthesisInput, { ...turn, requestId: 'synthesize' });"
     },
     {
