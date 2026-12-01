@@ -47,7 +47,12 @@ function importTools(tools: readonly Tool[]) {
 }
 
 class ManagedMcpTransport extends StdioClientTransport {
-  constructor(parameters: StdioServerParameters, private context: ServiceLifecycleContext) { super(parameters); }
+  private readonly context: ServiceLifecycleContext;
+
+  constructor(parameters: StdioServerParameters, context: ServiceLifecycleContext) {
+    super(parameters);
+    this.context = context;
+  }
 
   override async start() {
     await super.start();

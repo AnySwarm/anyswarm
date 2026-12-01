@@ -369,7 +369,14 @@ function inputValidation(errors: ErrorObject[] | null | undefined, input: unknow
 }
 
 export class ServiceTransportError extends Error {
-  constructor(readonly code: string, message: string, readonly details?: JsonValue) { super(message); }
+  readonly code: string;
+  readonly details?: JsonValue;
+
+  constructor(code: string, message: string, details?: JsonValue) {
+    super(message);
+    this.code = code;
+    this.details = details;
+  }
 }
 
 function validProviderReply(reply: unknown): reply is ServiceReply {

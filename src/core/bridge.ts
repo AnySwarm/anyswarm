@@ -240,8 +240,11 @@ export async function createCoreBridge({ runtimeId, configuration, getAgent, reg
       if (!instrumented && authenticated && operationId && body && typeof body.service_id === 'string' &&
           SERVICE_IDENTIFIER.test(body.service_id) && typeof body.operation === 'string' && SERVICE_IDENTIFIER.test(body.operation)) {
         accessVersion ??= authenticated.accessVersion;
-        trace ??= { runtimeId, attemptId, accessVersion, caller: { runtimeId, agentId, profile: authenticated.profile },
-          service: body.service_id, operation: body.operation, operation_id: operationId, startedAt: new Date().toISOString() };
+        if (!trace) {
+          trace = { runtimeId, attemptId, accessVersion, caller: { runtimeId, agentId, profile: authenticated.profile },
+            service: body.service_id, operation: body.operation, operation_id: operationId, startedAt: new Date().toISOString() };
+          traceService?.({ ...trace, phase: 'started' });
+        }
         recordAttempt({ runtimeId, agentId: agentId!, profile: authenticated.profile, serviceId: body.service_id,
           operation: body.operation, operationId, state: 'validation', outcome: 'not_executed',
           requestOutcome: 'not_executed', failureSource: 'bridge', error: { code, retryable: false } });
@@ -255,7 +258,7 @@ export async function createCoreBridge({ runtimeId, configuration, getAgent, reg
       if (controller) active.delete(controller);
       if (trace && serviceReply) traceService?.({ ...trace, phase: 'settled', endedAt: new Date().toISOString(),
         ...(serviceReply.ok ? { output: serviceReply.result } : { error: serviceReply.error }),
-        ...(serviceReply.meta ? { meta: serviceReply.meta } : {}), ...(serviceReply.content ? { content: serviceReply.content } : {}) });
+        ...(serviceReply.meta ? { meta: serviceReply.meta, request_outcome: serviceReply.meta.requestOutcome } : {}), ...(serviceReply.content ? { content: serviceReply.content } : {}) });
     }
   };
   const route = callback?.mount('/bridge', handle);

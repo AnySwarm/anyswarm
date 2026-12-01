@@ -1,6 +1,8 @@
 ---
 title: Services
 description: 注册共享能力、授予 Agent 操作权限并管理 Service 实例。
+section: 核心构件
+order: 7
 ---
 
 Service 提供 Agent 协作所需的共享业务能力。业务模块维护规则和状态，操作接口描述调用合同，接入包把调用映射到业务模块或外部提供方。Runtime 管理 Service 实例，宿主 Bridge 每次调用都核验 Agent 身份、权限和参数。

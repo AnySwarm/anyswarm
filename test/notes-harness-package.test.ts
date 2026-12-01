@@ -205,7 +205,7 @@ await runtime.close();
   await assert.rejects(execute(process.execPath, [compiler, '--project', 'tsconfig.json', '--pretty', 'false'], compilerOptions), error => {
     assert.equal(error.code, 1);
     assert.match(error.stdout, /InputMode/);
-    assert.match(error.stdout, /ServiceManifest/);
+    assert.match(error.stdout, /ServiceDefinition/);
     assert.match(error.stdout, /local-docker/);
     return true;
   });

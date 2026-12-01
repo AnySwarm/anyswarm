@@ -1,6 +1,8 @@
 ---
 title: Services
 description: Register shared business capabilities, grant Agent operations, and manage Service instances.
+section: CORE BUILDING BLOCKS
+order: 7
 ---
 
 A Service gives Agents a shared business capability. The business module owns its rules and state. Its operation interface describes what callers can do, and its AnySwarm adapter maps calls to the business module or an external provider. The Runtime manages the Service instance and the Host Bridge checks the Agent's identity, access and input on every call.

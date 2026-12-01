@@ -620,7 +620,15 @@ class RunIndex {
     if (record.phase === "started")
       this.serviceStarts.set(key, { event, input: record.input });
     if (record.phase !== "settled") return;
-    event.status = record.error ? (record.request_outcome === "unknown" ? "unknown" : "failed") : "settled";
+    const requestOutcome = record.meta?.requestOutcome ?? record.request_outcome;
+    const failureSource = record.meta?.failureSource;
+    const { attemptId, parentOperationId } = record;
+    const attribution = { requestOutcome, failureSource, attemptId, parentOperationId };
+    for (const [key, value] of Object.entries(attribution)) {
+      if (typeof value !== "string") delete attribution[key];
+    }
+    Object.assign(event, attribution);
+    event.status = record.error ? (requestOutcome === "unknown" ? "unknown" : "failed") : "settled";
     if (!record.error) this.serviceProofs.set(JSON.stringify([record.service, record.operation, event.operationId, event.agentId]), {
       event, objectId: record.output?.key ?? record.output?.id,
       version: typeof record.output?.text === "string" ? createHash("sha256").update(record.output.text).digest("hex") : record.output?.version,
@@ -640,6 +648,7 @@ class RunIndex {
         endedAt: record.endedAt,
         status: event.status,
         ...(errDetail ? { detail: errDetail } : {}),
+        ...attribution,
         evidenceIds: [start.event.id, event.id],
       });
       this.serviceStarts.delete(key);
