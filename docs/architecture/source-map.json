@@ -3891,6 +3891,15 @@
         "docs/architecture/15-core-runtime.md"
       ],
       "role": "Explicit Agent control grants and child Profile without grants"
+    },
+    {
+      "path": "examples/services/agent-control/run.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md",
+        "docs/architecture/08-prompts.md"
+      ],
+      "role": "Package-root SDK example composes the built-in Agent control turn in a Runtime"
     }
   ]
 }
