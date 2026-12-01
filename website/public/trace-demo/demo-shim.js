@@ -176,6 +176,8 @@
       const filePath = parsed.searchParams.get('path') || '';
       const file = data.files[runId]?.[filePath];
       if (!file) return jsonResponse({ error: 'File not found' }, 404);
+      const identity = parsed.searchParams.get('identity');
+      if (identity && file.identity !== identity) return jsonResponse({ error: 'Recorded file version is unavailable' }, 409);
       const offset = Math.max(0, Number(parsed.searchParams.get('offset') || 0) || 0);
       const limit = Math.max(1, Number(parsed.searchParams.get('limit') || 65536) || 65536);
       const fullText = file.text || '';

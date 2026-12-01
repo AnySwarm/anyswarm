@@ -123,13 +123,29 @@ test('evidence positions restore filters and selection and ignore superseded nav
     latestAt: new Date(base + 60000).toISOString(), members: [{ id: 'member' }], agents: [{ id: 'agent' }], spans: [], points: [] });
   const olderTimeline = Promise.withResolvers<void>();
   const olderStarted = Promise.withResolvers<void>();
+  const entries: { hash: string; state: any }[] = [{ hash: '', state: null }];
+  let entry = 0;
+  const listeners = new Map<string, (...args: any[]) => unknown>();
+  let copied = '';
+  const history = {
+    get state() { return entries[entry].state; },
+    pushState(value: unknown, _title: string, hash: string) {
+      entries.splice(++entry, entries.length, { hash, state: value });
+      location.hash = hash;
+    },
+    replaceState(value: unknown, _title: string, hash: string) {
+      entries[entry] = { hash, state: value };
+      location.hash = hash;
+    },
+  };
   const context: any = {
     URLSearchParams, setTimeout, clearTimeout, location,
-    history: { pushState: (_state: unknown, _title: string, hash: string) => { location.hash = hash; },
-      replaceState: (_state: unknown, _title: string, hash: string) => { location.hash = hash; } },
+    history,
+    navigator: { clipboard: { writeText: async (text: string) => { copied = text; } } },
     document: { documentElement: { dataset: {} }, querySelectorAll: () => [], querySelector(selector: string) {
-      if (!nodes.has(selector)) nodes.set(selector, { value: '', addEventListener() {},
-        classList: { add() {}, remove() {}, toggle() {} } });
+      if (!nodes.has(selector)) nodes.set(selector, { value: '', addEventListener(type: string, listener: (...args: any[]) => unknown) {
+        listeners.set(`${selector}:${type}`, listener);
+      }, classList: { add() {}, remove() {}, toggle() {} } });
       return nodes.get(selector);
     } },
     matchMedia: () => ({ matches: false }), localStorage: { getItem: () => null }, addEventListener() {},
@@ -153,7 +169,7 @@ test('evidence positions restore filters and selection and ignore superseded nav
     loadTimelineWindow = async () => timeline(state.run.id);
     switchView = view => { state.view = view; };
     inspectRecord = async (id, identity) => { state.inspection = { kind: 'record', key: id, identity }; record(id, identity); };
-    globalThis.navigationFixture = { state, openRun, saveNavigation, restoreNavigation };`, context);
+    globalThis.navigationFixture = { state, openRun, saveNavigation, restoreNavigation, navigationParameters };`, context);
   await setImmediate();
   const { state, openRun, saveNavigation, restoreNavigation } = context.navigationFixture;
   await openRun('current');
@@ -166,8 +182,19 @@ test('evidence positions restore filters and selection and ignore superseded nav
   nodes.get('#attention-filter').checked = true;
   saveNavigation();
   const saved = location.hash;
+  const savedEntry = entry;
+  assert.equal(new URLSearchParams(saved.slice(1)).has('search'), false);
+  assert.equal(new URLSearchParams(saved.slice(1)).has('query'), false);
+  assert.equal(saved.includes('timeline+query'), false);
+  assert.equal(saved.includes('ledger+query'), false);
+  assert.equal(history.state.traceNavigation.search, 'timeline query');
+  assert.equal(history.state.traceNavigation.query, 'ledger query');
+  await listeners.get('#copy-evidence-link:click')!();
+  assert.equal(copied, location.href);
+  assert.equal(copied.includes('query'), false);
   await openRun('another');
-  location.hash = saved;
+  entry = savedEntry;
+  location.hash = entries[entry].hash;
   await restoreNavigation();
   assert.equal(state.view, 'events');
   assert.equal(state.memberView, 'instances');
@@ -184,6 +211,43 @@ test('evidence positions restore filters and selection and ignore superseded nav
   assert.deepEqual(opened, [['later-page', 'source-identity']]);
   assert.equal(location.hash, saved);
 
+  // Search-only changes make distinct history entries with the same shareable URL.
+  state.timelineSearch = 'private newer timeline';
+  nodes.get('#event-search').value = 'private newer ledger';
+  saveNavigation();
+  const newerEntry = entry;
+  assert.equal(location.hash, saved);
+  entry = savedEntry;
+  location.hash = entries[entry].hash;
+  await Promise.all([restoreNavigation(), restoreNavigation()]); // popstate + hashchange
+  assert.equal(state.timelineSearch, 'timeline query');
+  assert.equal(nodes.get('#event-search').value, 'ledger query');
+  entry = newerEntry;
+  location.hash = entries[entry].hash;
+  await restoreNavigation();
+  assert.equal(state.timelineSearch, 'private newer timeline');
+  assert.equal(nodes.get('#event-search').value, 'private newer ledger');
+  await openRun('current', context.navigationFixture.navigationParameters()); // refresh
+  assert.equal(state.timelineSearch, 'private newer timeline');
+
+  // A copied URL carries no search state; unrelated entry state cannot supply it.
+  history.replaceState({ traceNavigation: { hash: '#run=another', search: 'foreign', query: 'foreign' } }, '', saved);
+  await openRun('current', context.navigationFixture.navigationParameters());
+  assert.equal(state.timelineSearch, '');
+  assert.equal(nodes.get('#event-search').value, '');
+
+  // Import old links once, scrub them before copy, then retain text only locally.
+  location.hash = saved + '&search=legacy-secret&query=legacy-event-secret';
+  await restoreNavigation();
+  assert.equal(location.hash, saved);
+  assert.equal(state.timelineSearch, 'legacy-secret');
+  assert.equal(nodes.get('#event-search').value, 'legacy-event-secret');
+  await listeners.get('#copy-evidence-link:click')!();
+  assert.equal(copied, location.href);
+  assert.equal(copied.includes('legacy'), false);
+  await openRun('current', context.navigationFixture.navigationParameters());
+  assert.equal(state.timelineSearch, 'legacy-secret');
+
   const older = openRun('older', new URLSearchParams('view=artifacts&selection=record&key=stale'));
   await olderStarted.promise;
   await openRun('newer', new URLSearchParams('view=events&selection=record&key=current'));
@@ -192,7 +256,7 @@ test('evidence positions restore filters and selection and ignore superseded nav
   assert.equal(state.run.id, 'newer');
   assert.equal(state.view, 'events');
   assert.equal(state.inspection.key, 'current');
-  assert.deepEqual(opened.map(values => values[0]), ['later-page', 'current']);
+  assert.deepEqual(opened.slice(-2).map(values => values[0]), ['later-page', 'current']);
 
   await assert.rejects(openRun('missing'), /Missing run/);
   assert.equal(state.restoring, false);

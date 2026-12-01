@@ -113,7 +113,7 @@ function stripVolatileFsFields(value) {
   if (Array.isArray(value)) return value.map(stripVolatileFsFields);
   const out = {};
   for (const [k, v] of Object.entries(value)) {
-    if (k === 'inode' || k === 'device' || k === 'modifiedAt' || k === 'sourceIdentity' || k === 'identity') continue;
+    if (k === 'inode' || k === 'device' || k === 'modifiedAt' || k === 'sourceIdentity' || (k === 'identity' && !String(v).startsWith('sha256:'))) continue;
     out[k] = stripVolatileFsFields(v);
   }
   return out;
@@ -202,7 +202,30 @@ export async function exportDemoData({ root, sanitize = true }) {
     records: recordsByRun,
     files: filesByRun,
   });
-  return sanitize ? sanitizeValue(payload) : payload;
+  if (!sanitize) return payload;
+  const sanitized = sanitizeValue(payload);
+  for (const [runId, files] of Object.entries(payload.files)) {
+    const redactedFiles = new Set();
+    for (const [path, file] of Object.entries(files)) {
+      const copy = sanitized.files[runId][path];
+      if (file.identity && copy.text !== file.text) {
+        delete copy.identity;
+        redactedFiles.add(path);
+      }
+    }
+    for (const relation of sanitized.summaries[runId]?.relations ?? []) {
+      for (const evidence of relation.fileEvidence ?? []) {
+        if (evidence.status !== 'verified' || !redactedFiles.has(evidence.path)) continue;
+        evidence.status = 'unavailable';
+        delete evidence.identity;
+        relation.files = relation.files.filter(path => path !== evidence.path);
+        relation.gaps.push('Archived file preview was redacted: ' + evidence.path);
+      }
+      const detail = sanitized.records[runId]?.[relation.id];
+      if (detail?.relation) detail.relation = relation;
+    }
+  }
+  return sanitized;
 }
 
 const DEMO_SHIM_JS = `(() => {
@@ -383,6 +406,8 @@ const DEMO_SHIM_JS = `(() => {
       const filePath = parsed.searchParams.get('path') || '';
       const file = data.files[runId]?.[filePath];
       if (!file) return jsonResponse({ error: 'File not found' }, 404);
+      const identity = parsed.searchParams.get('identity');
+      if (identity && file.identity !== identity) return jsonResponse({ error: 'Recorded file version is unavailable' }, 409);
       const offset = Math.max(0, Number(parsed.searchParams.get('offset') || 0) || 0);
       const limit = Math.max(1, Number(parsed.searchParams.get('limit') || 65536) || 65536);
       const fullText = file.text || '';

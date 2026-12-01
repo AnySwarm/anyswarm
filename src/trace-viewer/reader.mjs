@@ -9,6 +9,24 @@ const maxLineBytes = 8 * 1024 * 1024;
 const maxBodyBytes = 1024 * 1024;
 const timelineLimit = 1000;
 const searchFieldLimit = 256;
+// Startup anchors remain visible independently of the bounded recent history.
+function configurationSummary(records = []) {
+  const prompt = records.findIndex(record => record.type === "startup-prompt-parameter");
+  let ready = records.findIndex(record => record.type === "session-configuration" && record.status === "observed");
+  if (ready < 0) ready = records.findIndex(record => record.type === "session-configuration");
+  const startup = new Set([prompt, ready].filter(index => index >= 0));
+  const recent = new Set(records.map((_, index) => index).filter(index => !startup.has(index)).slice(-100));
+  return records.flatMap((record, index) => startup.has(index)
+    ? [{ ...record, startupEvidence: true }] : recent.has(index) ? [record] : []);
+}
+
+function localWorkerSummary(worker) {
+  if (!worker || typeof worker !== "object" || Array.isArray(worker)) return undefined;
+  return Object.fromEntries(["reference", "id", "protocol", "executor", "version", "executorDigest",
+    "sdkVersion", "sdkDigest", "fingerprint", "source"].filter(key => typeof worker[key] === "string")
+    .map(key => [key, worker[key]]));
+}
+
 const needsAttention = (event) => /fail|error|unknown|reject|interrupt|abort/i.test(event.status);
 const lifecycleKinds = new Set(["spawn", "stop", "event", "runtime", "session-archive", "lifecycle"]);
 const searchName = (value) => typeof value === "string" ? value.slice(0, searchFieldLimit) : undefined;
@@ -65,6 +83,46 @@ async function safeOpen(root, name) {
     throw error;
   }
 }
+
+function recordedSha256(value) {
+  return typeof value === "string" && /^[a-f0-9]{64}$/i.test(value) ? value.toLowerCase() : undefined;
+}
+
+function fileStatSignature(stat) {
+  return [stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs, stat.nlink].join(":");
+}
+
+/** Hash the complete descriptor, collecting only the returned range from those same bytes. */
+async function readVerifiedFile(handle, stat, digest, expectedSize, offset = 0, limit = 0) {
+  const total = Number(stat.size);
+  if (!Number.isSafeInteger(total) || Number.isSafeInteger(expectedSize) && total !== expectedSize) return;
+  const content = Buffer.alloc(Math.max(0, Math.min(limit, total - offset)));
+  const chunk = Buffer.alloc(Math.min(total, 64 * 1024));
+  const hash = createHash("sha256");
+  for (let position = 0; position < total;) {
+    const { bytesRead } = await handle.read(chunk, 0, Math.min(chunk.length, total - position), position);
+    if (!bytesRead) return;
+    hash.update(chunk.subarray(0, bytesRead));
+    const start = Math.max(position, offset);
+    const end = Math.min(position + bytesRead, offset + content.length);
+    if (end > start) chunk.copy(content, start - offset, start - position, end - position);
+    position += bytesRead;
+  }
+  if (hash.digest("hex") !== digest ||
+      fileStatSignature(await handle.stat({ bigint: true })) !== fileStatSignature(stat)) return;
+  return { text: content.toString("utf8"), bytesRead: content.length, total };
+}
+
+function fileSourceIdentity(path, stat) {
+  return createHash("sha256").update(JSON.stringify([path, stat.dev, stat.ino, stat.birthtimeMs, stat.mtimeMs, stat.size])).digest("hex");
+}
+
+const fileEvidenceGaps = {
+  "version-changed": "Archived file version changed",
+  missing: "Archived file is missing",
+  unavailable: "Archived file cannot be verified",
+  "record-mismatch": "File identity or version does not match recorded evidence",
+};
 
 async function readBytes(
   root,
@@ -284,6 +342,7 @@ class RunIndex {
     this.relations = [];
     this.members = [];
     this.configurationRecords = new Map();
+    this.fileVersionChecks = new Map();
     this.profileDefinitions = new Map();
     this.serviceProofs = new Map();
     this.instanceEvidence = new Map();
@@ -1089,13 +1148,13 @@ class RunIndex {
     }
     this.rebuildRelations();
     this.explicitCollaboration();
-    this.explicitRelations();
     this.files.set("runtime.json", { path: "runtime.json", kind: "report" });
     for (const file of this.files.values()) {
       if (file.kind !== "artifact") continue;
       try { const handle = await safeOpen(this.path, file.path); await handle.close(); file.availability = "available"; }
       catch (error) { if (missing(error)) file.availability = "missing"; else if (error.status) file.availability = "unavailable"; else throw error; }
     }
+    await this.explicitRelations();
   }
 
   positions() {
@@ -1266,7 +1325,29 @@ class RunIndex {
     }
   }
 
-  explicitRelations() {
+  async archivedFileStatus(file, digest) {
+    try {
+      const handle = await safeOpen(this.path, file.path);
+      try {
+        const stat = await handle.stat({ bigint: true });
+        const signature = `${digest}:${file.bytes}:${fileStatSignature(stat)}`;
+        const cached = this.fileVersionChecks.get(file.path);
+        if (cached?.signature === signature) return cached.status;
+        const result = await readVerifiedFile(handle, stat, digest, file.bytes);
+        const status = result ? "verified" : "version-changed";
+        this.fileVersionChecks.set(file.path, { signature, status });
+        return status;
+      } finally {
+        await handle.close();
+      }
+    } catch (error) {
+      if (missing(error)) return "missing";
+      if (error.status || ["EACCES", "EPERM", "ELOOP"].includes(error.code)) return "unavailable";
+      throw error;
+    }
+  }
+
+  async explicitRelations() {
     const collaboration = this.harness?.collaboration ?? this.project?.collaboration;
     if (collaboration?.schemaVersion !== 1 || collaboration.runtimeId !== this.report.runtimeId ||
         this.harness?.runtimeId && this.harness.runtimeId !== this.report.runtimeId) return;
@@ -1284,13 +1365,22 @@ class RunIndex {
       const evidenceIds = [];
       const evidencedInstances = new Set();
       const files = [];
+      const fileEvidence = [];
       const gaps = [];
       for (const reference of (Array.isArray(relation.evidenceRefs) ? relation.evidenceRefs : []).slice(0, 100)) {
         if (!reference || typeof reference !== "object") { gaps.push("Invalid evidence reference"); continue; }
         if (reference.path) {
           const file = this.files.get(reference.path);
-          if (file && reference.sha256 && file.sha256 === reference.sha256) files.push(reference.path);
-          else gaps.push("File identity or version does not match recorded evidence");
+          const sha256 = recordedSha256(reference.sha256);
+          const matchesManifest = file && sha256 && recordedSha256(file.sha256) === sha256;
+          const status = matchesManifest ? await this.archivedFileStatus(file, sha256) : "record-mismatch";
+          fileEvidence.push({ path: reference.path, sha256, status,
+            ...(status === "verified" ? { identity: `sha256:${sha256}` } : {}) });
+          if (matchesManifest && file.kind === "artifact") {
+            file.availability = status === "verified" ? "available" : status;
+          }
+          if (status === "verified") files.push(reference.path);
+          else gaps.push(`${fileEvidenceGaps[status]}: ${reference.path}`);
         } else {
           const proof = this.serviceProofs.get(JSON.stringify([reference.serviceId, reference.operation, reference.operationId, reference.agentId]));
           if (proof && proof.objectId === relation.object.id && proof.version === relation.object.version &&
@@ -1303,7 +1393,7 @@ class RunIndex {
       this.relations.push({ ...relation, id: `harness:${relation.id}:${createHash("sha256").update(JSON.stringify(relation)).digest("hex").slice(0, 24)}`, explicit: true,
         fromAgentId: from.instances.find(instance => evidencedInstances.has(instance.agentId))?.agentId,
         toAgentId: to.instances.find(instance => evidencedInstances.has(instance.agentId))?.agentId,
-        evidenceIds, files, gaps, evidenceLabels: evidenceIds.map(() => "Recorded Service result") });
+        evidenceIds, files, fileEvidence, gaps, evidenceLabels: evidenceIds.map(() => "Recorded Service result") });
     }
   }
 
@@ -1352,10 +1442,11 @@ class RunIndex {
       latestAt: this.endedAt,
       agents: [...this.agents.values()].map(agent => ({ ...agent,
         profileDefinition: this.profileDefinitions.get(agent.profile) ?? report.config?.profiles?.[agent.profile],
-        configurationRecords: (this.configurationRecords.get(agent.id) ?? []).slice(-100),
+        configurationRecords: configurationSummary(this.configurationRecords.get(agent.id)),
         configurationRecordTotal: this.configurationRecords.get(agent.id)?.length ?? 0 })),
       members: this.members,
       configuration: report.config,
+      ...(localWorkerSummary(report.localWorker) ? { localWorker: localWorkerSummary(report.localWorker) } : {}),
       verification: this.project?.verification ?? this.harness?.artifactVerification ?? { status: "not-recorded" },
       attentionTotal: attention.length,
       attention: attention.slice(0, 100).map(event => ({ id: event.id, agentId: event.agentId, label: event.label, status: event.status, time: event.time, requestId: event.requestId, operationId: event.operationId })),
@@ -1562,6 +1653,8 @@ export async function createTraceReader({ root }) {
     },
     async detail(id, eventId, { identity: expectedIdentity } = {}) {
       const current = await index(id);
+      const relation = current.relations.find((item) => item.id === eventId);
+      if (relation?.explicit) return { relation };
       const event = current.byId.get(eventId);
       if (!event) throw failure("Record was not found", 404);
       if (expectedIdentity && event.sourceIdentity !== expectedIdentity) throw failure("Shared record source changed or was replaced", 409);
@@ -1590,7 +1683,6 @@ export async function createTraceReader({ root }) {
       }
       const files = [];
       const contextMatches = [];
-      const relation = current.relations.find((item) => item.id === eventId);
       if (relation?.messageId && relation.toAgentId) {
         for (const model of current.modelDirectories.values()) {
           if (model.event.agentId !== relation.toAgentId) continue;
@@ -1680,16 +1772,42 @@ export async function createTraceReader({ root }) {
         }
         throw failure("File is outside recorded evidence", 403);
       }
-      const handle = await safeOpen(current.path, path);
-      let fileIdentity;
-      let fileSource;
+      const recorded = current.files.get(path);
+      const digest = recordedSha256(recorded?.sha256);
+      const version = digest ? `sha256:${digest}` : undefined;
+      const expectsVersion = expectedIdentity?.startsWith("sha256:");
+      if (expectsVersion && expectedIdentity !== version) throw failure("Archived file version changed", 409);
+      let handle;
       try {
-        const stat = await handle.stat();
-        fileIdentity = createHash("sha256").update(JSON.stringify([path, stat.dev, stat.ino, stat.birthtimeMs, stat.mtimeMs, stat.size])).digest("hex");
-        fileSource = { inode: stat.ino, device: stat.dev, modifiedAt: stat.mtimeMs, length: 0 };
-      } finally { await handle.close(); }
-      if (expectedIdentity && expectedIdentity !== fileIdentity) throw failure("Shared file source was replaced", 409);
-      const data = await readBytes(current.path, path, offset, limit, fileSource);
+        handle = await safeOpen(current.path, path);
+      } catch (error) {
+        if (missing(error)) throw failure("Recorded file is missing", 404);
+        throw error;
+      }
+      let fileIdentity;
+      let data;
+      try {
+        const stat = await handle.stat({ bigint: true });
+        const legacyIdentity = !version || expectedIdentity && !expectsVersion ? fileSourceIdentity(path, await handle.stat()) : undefined;
+        fileIdentity = version ?? legacyIdentity;
+        if (expectedIdentity && expectedIdentity !== fileIdentity && expectedIdentity !== legacyIdentity) {
+          throw failure("Shared file source was replaced", 409);
+        }
+        if (digest) {
+          data = await readVerifiedFile(handle, stat, digest, recorded.bytes, offset, limit);
+          if (!data) throw failure("Archived file version changed", 409);
+        } else {
+          const total = Number(stat.size);
+          const buffer = Buffer.alloc(Math.max(0, Math.min(limit, total - offset)));
+          const { bytesRead } = await handle.read(buffer, 0, buffer.length, offset);
+          if (fileStatSignature(await handle.stat({ bigint: true })) !== fileStatSignature(stat)) {
+            throw failure("File source changed while being read", 409);
+          }
+          data = { text: buffer.subarray(0, bytesRead).toString("utf8"), bytesRead, total };
+        }
+      } finally {
+        await handle.close();
+      }
       return {
         path,
         identity: fileIdentity,

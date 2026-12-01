@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import {
   link,
@@ -8,6 +9,7 @@ import {
   appendFile,
   mkdir,
   symlink,
+  utimes,
   rm,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -1092,6 +1094,76 @@ test('explicit Harness members preserve four identities across twenty-one instan
   assert.equal((await reader.summary(id)).members.length, 0);
 });
 
+test("handoff file evidence follows actual archived bytes without changing historical acceptance", async (t) => {
+  const root = await fixture(t, { runtimeId: "handoff-file", agents: [{ agentId: "a" }] });
+  const path = "a/artifacts/files/report.txt";
+  const manifestPath = join(root, "a/artifacts/manifest.json");
+  const reportPath = join(root, "handoff-report.json");
+  const archivedPath = join(root, path);
+  const original = "original bytes";
+  const changed = "oriGINAL bytes";
+  const stamp = new Date("2026-01-01T00:00:00.000Z");
+  await mkdir(join(root, "a/artifacts/files"), { recursive: true });
+  async function record(version) {
+    const sha256 = createHash("sha256").update(version).digest("hex");
+    await writeFile(manifestPath, JSON.stringify({ files: [{ path: "report.txt", bytes: version.length, sha256 }] }));
+    await writeFile(reportPath, JSON.stringify({
+      runtimeId: "handoff-file", business: { status: "completed" }, artifactVerification: { status: "passed" },
+      collaboration: {
+        schemaVersion: 1, runtimeId: "handoff-file",
+        members: [{ id: "a", instances: [{ runtimeId: "handoff-file", agentId: "a" }] }],
+        relations: [{ id: "accept", kind: "business-accepted", fromMemberId: "a", toMemberId: "a",
+          object: { id: "deliverable", version: sha256 }, evidenceRefs: [{ path, sha256 }] }],
+      },
+    }));
+  }
+  await record(original);
+  await writeFile(archivedPath, original);
+  await utimes(archivedPath, stamp, stamp);
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const initial = await reader.summary(id);
+  assert.deepEqual(initial.relations[0].files, [path]);
+  const [link] = initial.relations[0].fileEvidence;
+  assert.equal(link.status, "verified");
+  assert.match(link.identity, /^sha256:[0-9a-f]{64}$/);
+  const firstPage = await reader.file(id, path, { identity: link.identity, limit: 3 });
+  assert.equal(firstPage.text, "ori");
+  assert.equal(firstPage.truncated, true);
+
+  // Same path, inode, size and user-settable mtime. Bytes beyond the first page still matter.
+  await writeFile(archivedPath, changed);
+  await utimes(archivedPath, stamp, stamp);
+  await assert.rejects(reader.file(id, path, { identity: link.identity, limit: 3 }), /version changed/i);
+  const { relation: openedAfterChange } = await reader.detail(id, initial.relations[0].id);
+  assert.equal(openedAfterChange.fileEvidence[0].status, "version-changed");
+  assert.deepEqual(openedAfterChange.files, []);
+  const replaced = await reader.summary(id);
+  assert.equal(replaced.outcome.status, "completed");
+  assert.equal(replaced.verification.status, "passed");
+  assert.equal(replaced.relations[0].id, initial.relations[0].id);
+  assert.equal(replaced.relations[0].kind, "business-accepted");
+  assert.deepEqual(replaced.relations[0].files, []);
+  assert.equal(replaced.relations[0].fileEvidence[0].status, "version-changed");
+  assert.match(replaced.relations[0].gaps[0], /version changed/i);
+  assert.equal(replaced.files.find(item => item.path === path).availability, "version-changed");
+
+  await rm(archivedPath);
+  const { relation: openedAfterDelete } = await reader.detail(id, initial.relations[0].id);
+  assert.equal(openedAfterDelete.fileEvidence[0].status, "missing");
+  const missing = await reader.summary(id);
+  assert.deepEqual(missing.relations[0].files, []);
+  assert.equal(missing.relations[0].fileEvidence[0].status, "missing");
+  assert.match(missing.relations[0].gaps[0], /missing/i);
+  await assert.rejects(reader.file(id, path, { identity: link.identity }), { status: 404 });
+
+  await record(changed);
+  await writeFile(archivedPath, changed);
+  const current = await reader.summary(id);
+  assert.equal(current.relations[0].fileEvidence[0].status, "verified");
+  await assert.rejects(reader.file(id, path, { identity: link.identity }), /version changed/i);
+});
+
 test('shared record identity rejects a replaced same-path record after a fresh reader', async t => {
   const root = await fixture(t, { runtimeId: 'identity' });
   await jsonLines(root, 'evidence.jsonl', [{ type: 'input', agentId: 'a', state: 'accepted', requestId: 'first' }]);
@@ -1203,4 +1275,52 @@ test("standalone business outcomes identify the selected Harness report", async 
   const project = await reader.summary(id);
   assert.equal(project.harness, "Project");
   assert.deepEqual(project.outcome, { status: "failed", report: "harness-report.json" });
+});
+
+test('local Worker summary keeps only the recorded build identity fields', async t => {
+  const localWorker = { reference: 'anyswarm-local:build', id: 'sha256:image', protocol: 'anyswarm-core-v2',
+    executor: 'pi', version: '1.3.0', executorDigest: 'sha256:executor',
+    sdkVersion: '0.4.0', sdkDigest: 'sha256:sdk', fingerprint: 'build-fingerprint', source: 'cache' };
+  const root = await fixture(t, { runtimeId: 'worker-build', localWorker: { ...localWorker,
+    executorEntry: '/local/pi-entry.js', privateFile: '/private/worker.json', arbitrary: { secret: 'must-not-project' } } });
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  assert.deepEqual((await reader.summary(id)).localWorker, localWorker);
+  await writeFile(join(root, 'runtime.json'), JSON.stringify({ runtimeId: 'worker-build', config: { worker: 'historical-worker' } }));
+  const historical = await createTraceReader({ root });
+  const summary = await historical.summary(id);
+  assert.equal(summary.localWorker, undefined);
+  assert.equal(summary.configuration.worker, 'historical-worker');
+});
+
+test('startup evidence survives a long configuration history in chronological bounded output', async t => {
+  const root = await fixture(t, { runtimeId: 'long-configuration' });
+  const changes = Array.from({ length: 150 }, (_, index) => ({ type: 'session-event', agentId: 'a',
+    event: { type: 'settings', operationId: `change-${index}`, configuration: { thinkingLevel: 'low' } } }));
+  await jsonLines(root, 'evidence.jsonl', [
+    { type: 'startup-prompt-parameter', agentId: 'a', systemPromptSha256: 'startup-hash' },
+    { type: 'session-configuration', agentId: 'a', source: 'ready', status: 'observed', configuration: { thinkingLevel: 'high' } },
+    ...changes,
+    { type: 'session-configuration', agentId: 'legacy', source: 'ready' },
+    ...changes.map(record => ({ ...record, agentId: 'legacy' })),
+  ]);
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const { agents } = await reader.summary(id);
+  const records = agents[0].configurationRecords;
+  assert.equal(agents[0].configurationRecordTotal, 152);
+  assert.equal(records.length, 102);
+  assert.equal(records[0].systemPromptSha256, 'startup-hash');
+  assert.equal(records[0].startupEvidence, true);
+  assert.equal(records[1].configuration.thinkingLevel, 'high');
+  assert.equal(records[1].startupEvidence, true);
+  assert.equal(records[2].operationId, 'change-50');
+  assert.equal(records.at(-1).operationId, 'change-149');
+  assert.equal((await reader.detail(id, records[1].recordId)).record.configuration.thinkingLevel, 'high');
+  const legacy = agents.find(agent => agent.id === 'legacy').configurationRecords;
+  assert.equal(legacy.length, 101);
+  assert.equal(legacy[0].type, 'session-configuration');
+  assert.equal(legacy[0].startupEvidence, true);
+  assert.equal('configuration' in legacy[0] && legacy[0].configuration !== undefined, false);
+  assert.equal(legacy[1].operationId, 'change-50');
 });

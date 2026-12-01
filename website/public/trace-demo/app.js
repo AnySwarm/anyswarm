@@ -185,11 +185,42 @@ function agentColor(id) {
   return AGENT_COLORS[Math.max(0, index) % AGENT_COLORS.length];
 }
 
+// Search text stays in this browser's history entry, never in a shared address.
+function navigationParameters() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const legacy = params.has("search") || params.has("query");
+  const legacySearch = params.get("search") ?? "";
+  const legacyQuery = params.get("query") ?? "";
+  const stored = window.history?.state?.traceNavigation;
+  const previousHash = location.hash;
+  params.delete("search");
+  params.delete("query");
+  const hash = `#${params}`;
+  const search = legacy
+    ? legacySearch
+    : stored?.hash === previousHash ? stored.search ?? "" : "";
+  const query = legacy
+    ? legacyQuery
+    : stored?.hash === previousHash ? stored.query ?? "" : "";
+  if (legacy) {
+    window.history.replaceState({ ...window.history.state,
+      traceNavigation: { hash, search: search.slice(0, 256), query: query.slice(0, 256) } }, "", hash);
+  }
+  params.set("search", search.slice(0, 256));
+  params.set("query", query.slice(0, 256));
+  return params;
+}
+
+function navigationKey(hash, search, query) {
+  return JSON.stringify([hash, search, query]);
+}
+
 function saveNavigation(replace = false) {
+  navigationParameters(); // Scrub legacy addresses even while a Run is loading.
   if (!state.run || state.restoring || !window.history) return;
   const params = new URLSearchParams({ run: state.run.id, view: state.view, scale: state.scale, memberView: state.memberView });
-  const fields = { member: state.memberFilter, agent: state.agentFilter, track: state.trackFilter, search: state.timelineSearch,
-    eventAgent: $("#agent-filter").value, type: $("#type-filter").value, query: $("#event-search").value,
+  const fields = { member: state.memberFilter, agent: state.agentFilter, track: state.trackFilter,
+    eventAgent: $("#agent-filter").value, type: $("#type-filter").value,
     attention: $("#attention-filter").checked ? "1" : "" };
   for (const [key, value] of Object.entries(fields)) if (value) params.set(key, value);
   params.set("from", String(Math.round(state.domainStart + state.winStart)));
@@ -200,8 +231,14 @@ function saveNavigation(replace = false) {
     if (state.inspection.identity) params.set("identity", state.inspection.identity);
   }
   const hash = `#${params}`;
-  if (hash !== location.hash) window.history[replace ? "replaceState" : "pushState"](null, "", hash);
-  state.navigationHash = hash;
+  const search = state.timelineSearch.slice(0, 256);
+  const query = $("#event-search").value.slice(0, 256);
+  const stored = window.history.state?.traceNavigation;
+  if (hash !== location.hash || stored?.hash !== hash || stored.search !== search || stored.query !== query) {
+    const method = replace || (hash === location.hash && stored?.hash !== hash) ? "replaceState" : "pushState";
+    window.history[method]({ ...window.history.state, traceNavigation: { hash, search, query } }, "", hash);
+  }
+  state.navigationKey = navigationKey(hash, search, query);
 }
 
 async function applyNavigation(params, generation) {
@@ -245,9 +282,10 @@ async function applyNavigation(params, generation) {
 }
 
 async function restoreNavigation() {
-  const params = new URLSearchParams(location.hash.slice(1));
-  if (!params.get("run") || state.navigationHash === location.hash) return;
-  state.navigationHash = location.hash;
+  const params = navigationParameters();
+  const key = navigationKey(location.hash, params.get("search"), params.get("query"));
+  if (!params.get("run") || state.navigationKey === key) return;
+  state.navigationKey = key;
   try { await openRun(params.get("run"), params); }
   catch (error) { showError(error); }
 }
@@ -256,15 +294,17 @@ async function restoreNavigation() {
 // RUN LIST & LOADING
 // ============================================================================
 async function loadRuns() {
+  navigationParameters(); // Remove legacy search text before the first request.
   try {
     $("#error").hidden = true;
     const result = await api("/api/runs");
     state.runs = result.runs ?? result;
     renderRuns();
-    const requested = new URLSearchParams(location.hash.slice(1)).get("run");
+    const navigation = navigationParameters();
+    const requested = navigation.get("run");
     if (!state.run) {
       if (requested && state.runs.some((run) => run.id === requested)) {
-        await openRun(requested, new URLSearchParams(location.hash.slice(1)));
+        await openRun(requested, navigation);
       } else if (requested) {
         throw new Error("The linked Run is unavailable");
       } else if (state.runs.length === 1) {
@@ -2354,13 +2394,15 @@ function inspectAgent(agent) {
     title,
     identity,
     rawSection("Profile configuration intent", agent.profileDefinition ?? "Not recorded"),
-    rawSection("Runtime executor and build identity", { executor: state.run.configuration?.executor ?? state.run.configuration?.backend ?? "Not recorded", coreVersion: state.run.format?.coreVersion ?? "Not recorded", worker: state.run.configuration?.worker ?? "Not recorded" }),
+    rawSection("Runtime executor and build identity", { executor: state.run.configuration?.executor ?? state.run.configuration?.backend ?? "Not recorded", coreVersion: state.run.format?.coreVersion ?? "Not recorded", worker: state.run.localWorker ?? state.run.configuration?.worker ?? "Not recorded" }),
     ...((agent.configurationRecords ?? []).map(observation => {
-      const section = rawSection(observation.type === "session-configuration" ? "Observed configuration" : observation.type === "startup-prompt-parameter" ? "Startup prompt parameter" : "Configuration record", observation);
+      const section = rawSection(observation.type === "session-configuration"
+        ? observation.startupEvidence ? observation.status === "observed" ? "Startup observed configuration" : "Startup configuration evidence" : "Configuration observation"
+        : observation.type === "startup-prompt-parameter" ? "Startup prompt parameter" : "Configuration record", observation);
       section.append(button("Open original evidence ↗", "file-row", () => inspectRecord(observation.recordId)));
       return section;
     })),
-    element("p", "muted", `Showing ${(agent.configurationRecords ?? []).length} of ${agent.configurationRecordTotal ?? 0} configuration records. Request payloads retain their own evidence.`),
+    element("p", "muted", `Showing ${(agent.configurationRecords ?? []).length} of ${agent.configurationRecordTotal ?? 0} configuration records, including pinned startup evidence when recorded and up to 100 recent other records. Request payloads retain their own evidence.`),
     rawSection("Agent summary", agent),
   );
 }
@@ -2371,6 +2413,19 @@ async function inspectRelation(relation) {
   const generation = ++state.inspectorGeneration;
   state.lastDetail = null;
   openInspector();
+  if (relation.explicit) {
+    $("#inspector-content").replaceChildren(element("div", "inspect-loading", "Checking recorded handoff evidence…"));
+    try {
+      const detail = await api(runPath(`/records/${encodeURIComponent(relation.id)}`));
+      if (generation !== state.inspectorGeneration) return;
+      relation = detail.relation;
+    } catch (error) {
+      if (generation === state.inspectorGeneration) {
+        $("#inspector-content").replaceChildren(element("div", "empty-state", error.message));
+      }
+      return;
+    }
+  }
   const title = element("div", "inspector-title");
   title.append(
     element("span", "pill-badge service", relation.kind),
@@ -2393,7 +2448,15 @@ async function inspectRelation(relation) {
     const label = relation.evidenceLabels?.[index] ?? `Open record ${index + 1}`;
     links.append(button(`${label} ↗`, "file-row", () => inspectRecord(id)));
   }
-  for (const path of relation.files ?? []) links.append(button(path, "file-row", () => inspectFile(path)));
+  if (relation.fileEvidence) {
+    for (const file of relation.fileEvidence) {
+      if (file.status === "verified") {
+        links.append(button(file.path, "file-row", () => inspectFile(file.path, 0, false, file.identity)));
+      }
+    }
+  } else {
+    for (const path of relation.files ?? []) links.append(button(path, "file-row", () => inspectFile(path)));
+  }
   $("#inspector-content").replaceChildren(
     title,
     metadata,
@@ -2401,7 +2464,7 @@ async function inspectRelation(relation) {
     links,
     rawSection("Relation record", relation),
   );
-  if (relation.id) {
+  if (relation.id && !relation.explicit) {
     try {
       const detail = await api(runPath(`/records/${encodeURIComponent(relation.id)}`));
       if (generation === state.inspectorGeneration && detail.contextMatches?.length) {
