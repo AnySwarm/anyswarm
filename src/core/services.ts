@@ -469,7 +469,7 @@ export async function invokeServiceReply(registration: ServiceRegistration, {
       return fail({ code: 'NOT_ALLOWED', message: 'Service caller is unavailable' }, 'not_executed', 'bridge');
     }
     if (caught instanceof ServiceTransportError) {
-      return fail(publicError(caught), 'unknown', 'transport');
+      return fail(publicError(caught), 'unknown', caught.code === 'SERVICE_OUTPUT_INVALID' ? 'bridge' : 'transport');
     }
     const declared = capability.errors.find(item => item.code === error?.code);
     if (declared || (caught instanceof AnySwarmError && !registration.provider)) {

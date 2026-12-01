@@ -57,6 +57,11 @@ import { invokeServiceReply, isJson } from './services.js';
 import { ERROR_CODES, AnySwarmError } from '../errors.js';
 
 const WAIT_TIMEOUT_MS = 60_000;
+const SERVICE_IDENTIFIER = /^[a-z][a-z0-9_-]{0,127}$/;
+
+function validOperationId(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value.length <= 256;
+}
 
 function reply(response: ServerResponse, status: number, body: unknown) {
   if (response.destroyed) return;
@@ -152,11 +157,15 @@ export async function createCoreBridge({ runtimeId, configuration, getAgent, reg
       }
       try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { invalid('Bridge request must be JSON'); }
       if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.operation !== 'string' ||
-          typeof body.operation_id !== 'string' || !body.operation_id || body.operation_id.length > 256) invalid('Bridge request requires operation and operation_id');
+          !validOperationId(body.operation_id)) invalid('Bridge request requires operation and operation_id');
       if (body.operation === 'list_services' && body.service_id === undefined) {
-        const services = visibleServices(agent.services);
+        const current = getAgent(agentId);
+        if (closing || tokens.get(token) !== agentId || !current || current.unavailable || ['exited', 'closing', 'closed'].includes(current.status)) {
+          throw new AnySwarmError('NOT_ALLOWED', 'Bridge caller is unavailable');
+        }
+        const services = visibleServices(current.services);
         const directoryVersion = createHash('sha256').update(JSON.stringify(services)).digest('hex');
-        reply(response, 200, { ok: true, result: { services, authorizationVersion: agent.accessVersion ?? 0, directoryVersion } }); return;
+        reply(response, 200, { ok: true, result: { services, authorizationVersion: current.accessVersion ?? 0, directoryVersion } }); return;
       }
       const current = live();
       if (body.operation === 'get_service_metadata' && body.service_id === undefined) {
@@ -173,9 +182,9 @@ export async function createCoreBridge({ runtimeId, configuration, getAgent, reg
         if (!manifest) throw new AnySwarmError('NOT_ALLOWED', 'Service is unavailable to this Profile');
         reply(response, 200, { ok: true, result: manifest }); return;
       }
-      if (typeof body.service_id !== 'string' || !/^[a-z][a-z0-9_-]{0,127}$/.test(body.service_id) ||
-          !/^[a-z][a-z0-9_-]{0,127}$/.test(body.operation) ||
-          (body.parent_operation_id !== undefined && (typeof body.parent_operation_id !== 'string' || !body.parent_operation_id || body.parent_operation_id.length > 256))) {
+      if (typeof body.service_id !== 'string' || !SERVICE_IDENTIFIER.test(body.service_id) ||
+          !SERVICE_IDENTIFIER.test(body.operation) ||
+          (body.parent_operation_id !== undefined && !validOperationId(body.parent_operation_id))) {
         invalid('Bridge call requires Service and operation identifiers');
       }
       accessVersion = current.accessVersion;
@@ -223,16 +232,24 @@ export async function createCoreBridge({ runtimeId, configuration, getAgent, reg
       request.resume();
       const code = error instanceof AnySwarmError ? error.code : 'SERVICE_UNAVAILABLE';
       const authenticated = agentId && getAgent(agentId);
-      if (!instrumented && authenticated && typeof body?.operation_id === 'string' && body.operation_id.length <= 256 &&
-          typeof body.service_id === 'string' && body.service_id.length <= 128 && typeof body.operation === 'string' && body.operation.length <= 128) {
-        recordAttempt({ runtimeId, agentId: agentId!, profile: authenticated.profile, serviceId: body!.service_id,
-          operation: body!.operation, operationId: body!.operation_id, state: 'validation', outcome: 'not_executed',
-          requestOutcome: 'not_executed', failureSource: 'bridge', error: { code, retryable: false } });
-      }
-      const meta: ServiceCallMetadata | undefined = authenticated && typeof body?.operation_id === 'string' && body.operation_id.length <= 256
-        ? { operationId: body.operation_id, attemptId, requestOutcome: instrumented ? 'unknown' : 'not_executed', failureSource: 'bridge' } : undefined;
+      const operationId = authenticated && validOperationId(body?.operation_id) ? body.operation_id : undefined;
+      const meta: ServiceCallMetadata | undefined = operationId
+        ? { operationId, attemptId, requestOutcome: instrumented ? 'unknown' : 'not_executed', failureSource: 'bridge' } : undefined;
       serviceReply = { ok: false, error: { code, message: error instanceof AnySwarmError ? error.message : 'Bridge call failed',
         retryable: false, ...(isJson(error?.details) ? { details: error.details } : {}) }, ...(meta ? { meta } : {}) };
+      if (!instrumented && authenticated && operationId && body && typeof body.service_id === 'string' &&
+          SERVICE_IDENTIFIER.test(body.service_id) && typeof body.operation === 'string' && SERVICE_IDENTIFIER.test(body.operation)) {
+        accessVersion ??= authenticated.accessVersion;
+        trace ??= { runtimeId, attemptId, accessVersion, caller: { runtimeId, agentId, profile: authenticated.profile },
+          service: body.service_id, operation: body.operation, operation_id: operationId, startedAt: new Date().toISOString() };
+        recordAttempt({ runtimeId, agentId: agentId!, profile: authenticated.profile, serviceId: body.service_id,
+          operation: body.operation, operationId, state: 'validation', outcome: 'not_executed',
+          requestOutcome: 'not_executed', failureSource: 'bridge', error: { code, retryable: false } });
+      }
+      if (!trace && request.method === 'POST' && request.url === '/call') {
+        traceService?.({ runtimeId, attemptId, phase: 'rejected', requestOutcome: 'not_executed', failureSource: 'bridge',
+          error: { code, retryable: false }, endedAt: new Date().toISOString() });
+      }
       reply(response, statusFor(code), serviceReply);
     } finally {
       if (controller) active.delete(controller);

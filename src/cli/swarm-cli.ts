@@ -178,7 +178,11 @@ async function request(url: any, { method = 'GET', token = null, body = undefine
     const text = response.text;
     let parsed: Record<string, any> = {};
     try { parsed = text ? JSON.parse(text) : {}; } catch { parsed = { raw: text }; }
-    if (fullReply && (parsed.ok === true && Object.hasOwn(parsed, 'result') || parsed.ok === false && parsed.error)) return parsed;
+    if (fullReply) {
+      if (parsed && (parsed.ok === true && Object.hasOwn(parsed, 'result') ||
+          parsed.ok === false && typeof parsed.error?.code === 'string' && typeof parsed.error?.message === 'string')) return parsed;
+      throw new Error('Bridge response did not contain a Service reply');
+    }
     if (!response.ok || parsed.ok === false) {
       const error = parsed.error ?? {};
       const failure: any = new Error(error.message ?? `HTTP ${response.status}`);
@@ -287,7 +291,7 @@ export function createSwarmCli(commands?: SwarmCommands) {
           : 'Keep this ID and use any outcome check provided by the Service.';
         error.details = { ...error.details, request_id: requestId, operation, request_outcome: 'unknown',
           notice: `The outcome of request ${requestId} is unknown. ${recovery}` };
-        if (fullReply) return { ok: false, error: { code: error.code ?? 'SERVICE_UNAVAILABLE', message: 'Bridge response was not received', details: error.details } };
+        if (fullReply) return { ok: false, error: { code: error.code ?? 'SERVICE_UNAVAILABLE', message: 'A valid Bridge response was not received', retryable: false, details: error.details } };
       }
       throw error;
     }

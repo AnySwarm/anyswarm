@@ -96,6 +96,8 @@ swarm agent send <agent-id> --text 'Focus on error paths' --mode steer --wake-if
 swarm agent stop <agent-id> --request-id stop-1
 ```
 
+`swarm service invoke` writes a `ServiceReply` to stdout and exits 0 for `ok: true` or 1 for `ok: false`. Read `.result` for the business value. Use `.meta` to identify the Bridge attempt and outcome when available. Named compatibility commands keep their historical output and exit conventions.
+
 ### `swarm` exit codes
 
 | Exit code | Meaning |

@@ -37,8 +37,8 @@ const ZONES = isZh
       },
       service: {
         tag: 'SHARED SERVICES · 可定制共享区域',
-        note: '由你自由组合的宿主机共享协作能力——任务池、邮箱、Git 协作板或形式化验证器——授权 Agent 无需改写自身代码即可通过统一 CLI 调用。',
-        code: 'services.registerService({ manifest, adapter: createInProcessAdapter({ invoke }) })',
+        note: '由你自由组合的宿主机共享协作能力——任务池、邮箱、Git 协作板或形式化验证器——授权 Agent 通过原生工具、代码工具或 CLI 调用，宿主机会验证每次请求。',
+        code: 'services.register("board", boardService(), { toolMode: "direct" })',
       },
       trace: {
         tag: 'RUN TRACE VIEWER',
@@ -74,8 +74,8 @@ const ZONES = isZh
       },
       service: {
         tag: 'SHARED SERVICES · CUSTOMIZABLE',
-        note: 'Shared host-side capabilities you compose freely — task pools, mailboxes, Git boards, or formal verifiers — called by authorized agents without editing agent code.',
-        code: 'services.registerService({ manifest, adapter: createInProcessAdapter({ invoke }) })',
+        note: 'Shared host-side capabilities you compose freely — task pools, mailboxes, Git boards, or formal verifiers — available to authorized Agents through native tools, code or the CLI.',
+        code: 'services.register("board", boardService(), { toolMode: "direct" })',
       },
       trace: {
         tag: 'RUN TRACE VIEWER',
