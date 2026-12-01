@@ -6,7 +6,7 @@ import { createInterface } from 'node:readline';
 import assert from 'node:assert/strict';
 
 // Uses the shipped Guest executable and JSONL protocol with a real Pi Session.
-export async function startNativePiSession(t: any, options: { configuration?: any; upstream?: string; beforeCompact?: any } = {}) {
+export async function startNativePiSession(t: any, options: { configuration?: any; upstream?: string; beforeCompact?: any; tools?: readonly string[]; services?: any; environment?: Record<string, string> } = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'anyswarm-native-pi-session-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const agentDir = join(directory, 'agent');
@@ -17,9 +17,9 @@ export async function startNativePiSession(t: any, options: { configuration?: an
   await writeFile(join(directory, 'prompt'), 'Act on the controlled input.');
   await writeFile(join(directory, 'bridge.json'), JSON.stringify({
     args: ['--system-prompt', join(directory, 'prompt'), ...(options.upstream ? ['--provider', 'controlled', '--model', 'k3'] : [])],
-    configuration: options.configuration ?? {}, beforeCompact: options.beforeCompact }));
+    tools: options.tools, services: options.services, configuration: options.configuration ?? {}, beforeCompact: options.beforeCompact }));
   const child = spawn(process.execPath, [new URL('../../scripts/pi-session-bridge.js', import.meta.url).pathname, join(directory, 'bridge.json')], {
-    cwd: directory, env: { ...process.env, PI_CODING_AGENT_DIR: agentDir }, stdio: ['pipe', 'pipe', 'pipe'] });
+    cwd: directory, env: { ...process.env, ...options.environment, PI_CODING_AGENT_DIR: agentDir }, stdio: ['pipe', 'pipe', 'pipe'] });
   t.after(() => child.kill('SIGKILL'));
   let stderr = '';
   child.stderr.on('data', data => stderr += data);

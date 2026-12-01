@@ -39,7 +39,7 @@ async function setup(t, { upstreamUrl = 'http://127.0.0.1:1/v1/responses', servi
       models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: upstreamUrl, headers: upstreamHeaders } } },
       isolation: { network: 'api' }, executor,
     }),
-    profiles: { worker: { prompt: 'fixed', model: 'default', image: 'test', writable, services: permissions } },
+    profiles: { worker: { addedSystemPrompt: 'fixed', model: 'default', image: 'test', writable, services: permissions } },
     services, maxAgents, outputDir, hooks: runtimeHooks,
   });
   t.after(async () => { await runtime.close(); await rm(outputDir, { recursive: true, force: true }); });
@@ -93,7 +93,7 @@ test('each submitted startup prompt parameter matches its Agent and dynamic Prof
   provider.attest = true;
   const other = await runtime.spawn({ requestId: 'different-tools', profile: 'worker', session: { tools: ['read'] } });
   const added = await runtime.profiles.register({ requestId: 'register', id: 'added', profile: {
-    prompt: 'Dynamically registered prompt', model: 'default', image: 'test', writable: true, services: {},
+    addedSystemPrompt: 'Dynamically registered prompt', model: 'default', image: 'test', writable: true, services: {},
   } });
   const dynamic = await runtime.spawn({ requestId: 'dynamic', profile: 'added' });
   await runtime.close();

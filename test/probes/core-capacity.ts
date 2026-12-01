@@ -171,7 +171,7 @@ async function measure(count: number) {
       isolation: { network: 'api' },
     });
     runtime = await createRuntime({ ...backend, outputDir, services: new ServiceRegistry(), maxAgents: count,
-      profiles: { probe: { prompt: 'Complete the controlled local file task.', image, writable: true, model: 'default', services: {} } } });
+      profiles: { probe: { addedSystemPrompt: 'Complete the controlled local file task.', image, writable: true, model: 'default', services: {} } } });
     result.runtimeId = runtime.id;
     const agents = [];
     const startup = performance.now();

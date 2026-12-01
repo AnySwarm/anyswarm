@@ -11,11 +11,14 @@ export {};
 export interface Profile {
   session?: AgentSessionConfig;
   /** Optional Harness instructions added to the standard startup prompt. */
-  prompt?: string;
+  addedSystemPrompt?: string;
+  /** Local backend tools. Omitted uses backend defaults, [] disables local tools. */
+  tools?: readonly string[];
+  serviceToolMode?: 'direct' | 'code' | 'cli';
   model: string;
   image: string;
   writable: boolean;
-  services: Readonly<Record<string, readonly string[]>>;
+  services?: Readonly<Record<string, readonly string[]>>;
   spawnProfiles?: readonly string[];
   allowContextFork?: boolean;
   env?: Readonly<Record<string, string>>;

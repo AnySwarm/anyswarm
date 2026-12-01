@@ -22,7 +22,7 @@ async function setup(t) {
   transport.reset();
   const outputDir = await mkdtemp(join(tmpdir(), 'core-input-'));
   const runtime = await createRuntime({ sandbox: {}, profiles: { worker: {
-    prompt: 'fixed', model: 'default', image: 'test', writable: true, services: {},
+    addedSystemPrompt: 'fixed', model: 'default', image: 'test', writable: true, services: {},
   } }, services: new ServiceRegistry(), maxAgents: 3, outputDir });
   t.after(async () => { await runtime.close(); await rm(outputDir, { recursive: true, force: true }); });
   const agent = await runtime.spawn({ profile: 'worker', requestId: 'spawn' });

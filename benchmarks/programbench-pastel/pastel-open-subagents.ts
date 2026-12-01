@@ -84,7 +84,7 @@ export async function runOpenSubagents({ state, task, window, start, deadline, i
     const common = { image, writable: true, model: 'default' };
     runtime = await createRuntime({ ...runtimeSettings, outputDir, maxAgents: capacity, services, profiles: {
       parent: { ...common, services: { agent: ['spawn', 'get', 'send', 'stop'], candidate: ['publish'] }, spawnProfiles: ['child'] },
-      child: { ...common, prompt: childInstructions, services: {} },
+      child: { ...common, addedSystemPrompt: childInstructions, services: {} },
     } });
     state.runtimeId = runtime.id;
     parent = await runtime.spawn({ profile: 'parent', requestId: 'pastel-parent' });

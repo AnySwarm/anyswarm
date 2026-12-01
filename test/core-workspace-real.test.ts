@@ -119,7 +119,7 @@ pathlib.Path('unexported').write_text('private')`)],
       models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: provider.url, headers: {} } } },
       isolation: { network: 'api' },
     }), profiles: Object.fromEntries(['worker', 'writer', 'reader'].map(name => [name, {
-      prompt: 'Execute the fixed probe.', model: 'default', image, writable: true, services: {},
+      addedSystemPrompt: 'Execute the fixed probe.', model: 'default', image, writable: true, services: {},
       env: { WORKSPACE_PROFILE_MARKER: name },
     }])), services: new ServiceRegistry(), maxAgents: 4, outputDir });
     runtimes.push(result); return result;

@@ -285,7 +285,7 @@ export async function runFateSubstrate({
     });
     const profile: Profile = {
       image, model, writable: true,
-      ...(substrate ? { prompt: mode === 'shared' ? fateSharingPrompt : fatePrivatePrompt } : {}),
+      ...(substrate ? { addedSystemPrompt: mode === 'shared' ? fateSharingPrompt : fatePrivatePrompt } : {}),
       services: { fate: ['search_mathlib', 'check_lean', 'submit'], ...(substrate ? { substrate: ['publish', 'search', 'visit'] } : {}) },
     };
     const report = await runWithReport({

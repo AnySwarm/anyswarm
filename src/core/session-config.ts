@@ -1,7 +1,6 @@
 import type { AgentSessionConfig, AgentSessionPatch, ContextInput, ContextSendOptions } from './session-types.js';
 import { stableStringify } from '../protocol/stable-json.js';
 
-const tools = new Set(['read', 'write', 'edit', 'bash', 'grep', 'find', 'ls']);
 const levels = new Set(['off', 'minimal', 'low', 'medium', 'high', 'xhigh']);
 function object(value: unknown): asserts value is Record<string, unknown> {
   if (!value || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) throw new TypeError('Session settings require plain objects');
@@ -12,7 +11,8 @@ function keys(value: Record<string, unknown>, allowed: readonly string[]) {
 export function snapshotSessionConfig(input: AgentSessionConfig | undefined, dynamic = false): AgentSessionConfig | undefined {
   if (input === undefined) return undefined;
   object(input);
-  keys(input, dynamic ? ['thinkingLevel', 'steeringMode', 'followUpMode', 'compaction', 'retry'] : ['thinkingLevel', 'steeringMode', 'followUpMode', 'compaction', 'retry', 'tools', 'resources']);
+  if (Object.hasOwn(input, 'tools')) throw new TypeError('Profile.session.tools moved to Profile.tools; spawn session tools are unsupported');
+  keys(input, dynamic ? ['thinkingLevel', 'steeringMode', 'followUpMode', 'compaction', 'retry'] : ['thinkingLevel', 'steeringMode', 'followUpMode', 'compaction', 'retry', 'resources']);
   if (input.thinkingLevel !== undefined && !levels.has(input.thinkingLevel as string)) throw new TypeError('Invalid thinkingLevel');
   for (const key of ['steeringMode', 'followUpMode']) if (input[key] !== undefined && !['all', 'one-at-a-time'].includes(input[key] as string)) throw new TypeError('Invalid queue mode');
   for (const key of ['compaction', 'retry']) {
@@ -24,7 +24,6 @@ export function snapshotSessionConfig(input: AgentSessionConfig | undefined, dyn
       if (name === 'enabled' ? typeof item !== 'boolean' : !Number.isSafeInteger(item) || (item as number) < (name === 'maxRetries' ? 0 : 1)) throw new TypeError(`Invalid ${key}.${name}`);
     }
   }
-  if (input.tools !== undefined && (!Array.isArray(input.tools) || new Set(input.tools).size !== input.tools.length || input.tools.some(tool => !tools.has(tool) && (!(input as AgentSessionConfig).resources?.extensions?.length || typeof tool !== 'string' || !/^[A-Za-z][A-Za-z0-9_.-]{0,127}$/.test(tool))))) throw new TypeError('Invalid tools loadout');
   if (input.resources !== undefined) {
     object(input.resources); keys(input.resources, ['skills', 'extensions', 'promptTemplates', 'contextFiles']);
     for (const paths of Object.values(input.resources)) {

@@ -109,7 +109,7 @@ export async function runLocalSmoke(options: LocalSmokeOptions): Promise<LocalSm
         modelGateway: { requestTimeoutMs: 20_000, maxOutputTokens: 128, ...options.connection?.modelGateway },
       },
       models: { default: model }, filePolicy: options.filePolicy,
-      profiles: { probe: { prompt: SETUP_PROFILE_PROMPT, model: 'default', image: options.image,
+      profiles: { probe: { addedSystemPrompt: SETUP_PROFILE_PROMPT, model: 'default', image: options.image,
         writable: true, services: { 'setup-probe': ['verify'] } } },
       services, maxAgents: 1, outputDir: temporary,
     });

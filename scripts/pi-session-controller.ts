@@ -15,7 +15,7 @@ export function assertPiThinkingLevel(session: any, requested: string | undefine
 }
 
 export function createPiSessionController(session: any, options: {
-  emit(record: any): void; isStarting?(): boolean; version?: string; configuration?: any; beforeCompact?: { timeoutMs?: number };
+  emit(record: any): void; isStarting?(): boolean; version?: string; configuration?: any; beforeCompact?: { timeoutMs?: number }; toolDirectory?(): any;
 }) {
   const pending = new Map<string, ContextEntry>();
   const decisions = new Map<string, { epoch: number; finish(decision: string, reason?: string): void }>();
@@ -67,6 +67,7 @@ export function createPiSessionController(session: any, options: {
       thinkingLevels: session.getAvailableThinkingLevels?.() ?? [], active: options.isStarting?.() || !session.isIdle,
       compacting: session.isCompacting, retrying: session.isRetrying,
       tools: session.getActiveToolNames?.() ?? [], resources: options.configuration?.resources ?? {},
+      ...(options.toolDirectory ? { toolDirectory: options.toolDirectory() } : {}),
       toolActivity: [...toolActivity].map(([toolCallId, toolName]) => ({ toolCallId, toolName })),
       queue: { steering: [...session.getSteeringMessages()], followUp: [...session.getFollowUpMessages()] },
       pendingContext: [...pending.values()].map(({ inputId, delivery, status }) => ({ inputId, delivery, status })) };
