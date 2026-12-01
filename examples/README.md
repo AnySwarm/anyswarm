@@ -12,6 +12,9 @@ artifact export. Its same default definition is used by SDK, foreground and
 RPC. [HarnessSession clients](harness-session/README.md) exercise the public
 protocol with a zero-Runtime fixture.
 
+The [local SuperAgent](superagent/README.md) is a long-running SDK example
+with an event inbox, a Pi Router, concurrent conversations and file replies.
+
 ## Choose a collaboration example
 
 | Directory | Coordination | Services created by the example | Facilities you supply |

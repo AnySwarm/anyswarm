@@ -3730,6 +3730,47 @@
         "docs/architecture/22-website.md"
       ],
       "role": "Versioned download of the candidate author definition and Session terminal client"
+    },
+    {
+      "path": "examples/superagent/cli.mjs",
+      "category": "SDK example",
+      "chapters": [
+        "docs/architecture/26-local-superagent.md"
+      ],
+      "role": "Local daemon ownership, private Unix transport and user commands."
+    },
+    {
+      "path": "examples/superagent/daemon.mjs",
+      "category": "SDK example",
+      "chapters": [
+        "docs/architecture/26-local-superagent.md"
+      ],
+      "role": "Durable event scheduling, bounded session coordination, artifact and reply publication."
+    },
+    {
+      "path": "examples/superagent/store.mjs",
+      "category": "SDK example",
+      "chapters": [
+        "docs/architecture/26-local-superagent.md"
+      ],
+      "role": "Session, inbox, dispatch, Runtime instance and shutdown storage."
+    },
+    {
+      "path": "examples/superagent/pi.mjs",
+      "category": "SDK example",
+      "chapters": [
+        "docs/architecture/26-local-superagent.md",
+        "docs/architecture/08-prompts.md"
+      ],
+      "role": "Public Pi Runtime execution, model decisions, snapshots and cleanup-only recovery."
+    },
+    {
+      "path": "examples/superagent/daemon.test.mjs",
+      "category": "SDK example",
+      "chapters": [
+        "docs/architecture/26-local-superagent.md"
+      ],
+      "role": "Verification of scheduling, bounded concurrency, replay and routing through the application interface."
     }
   ]
 }

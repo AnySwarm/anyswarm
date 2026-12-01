@@ -4,7 +4,7 @@
 
 Runtime baseline: `76aa64dee48052dcf2b861f1fa876eebcbb3b5d6`; review date: 2026-11-28. Runtime, configuration and documentation-tooling files are fingerprinted from the current tree. The baseline identifies the runtime tree used for this integration review; documentation-tooling fingerprints also include changes in the reviewed documentation branch. This is not a claim that every runtime branch was executed or semantically verified.
 
-The declared inventory contains **423 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
+The declared inventory contains **428 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
 
 This is file-level coverage, not a claim of 100% branch verification. A matching hash says the referenced bytes are unchanged. It does not prove that prose is correct, tests passed, a provider launched, or collaboration succeeded. Maintain the narrative and review the whole affected flow before accepting regenerated fingerprints.
 
@@ -245,7 +245,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [src/harness/project-rpc-client.ts](../../src/harness/project-rpc-client.ts) | Typed package-root JSONL RPC client and event subscription | [23-project-harness](23-project-harness.md) | `2413ba683dcda54f8a23614b69eb04d2b59437a9a3a49e63738b592481bb8310` |
 | [src/harness/project-rpc-lines.ts](../../src/harness/project-rpc-lines.ts) | Strict UTF-8 encoding and bounded byte framing for JSON Lines | [23-project-harness](23-project-harness.md) | `cf48a22ce438da7bf7c51bd68087ec0b5cff9c938956f737b16a0c1c2e5f8b49` |
 
-### SDK example (7)
+### SDK example (12)
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
@@ -256,6 +256,11 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [examples/first-harness/session.ts](../../examples/first-harness/session.ts) | Shared terminal consumer for an in-process Session or the installed JSONL RPC entry | [07-run-configuration](07-run-configuration.md), [23-project-harness](23-project-harness.md) | `8d875cd5223923b419136eb7ba35cccc0b2dbab60b490984c58d8d2a9d998e11` |
 | [examples/first-harness/tsconfig.json](../../examples/first-harness/tsconfig.json) | Compiles the example as an external TypeScript consumer | [07-run-configuration](07-run-configuration.md) | `f999d15937de480d331250e7df20faf364a385e982c6bb7cfcdae8a88dda7f31` |
 | [examples/first-harness/turn.ts](../../examples/first-harness/turn.ts) | Single-process release-handoff exclusive turn implementation | [07-run-configuration](07-run-configuration.md) | `e8268b5730ff5899f701b982e804c3bd91efc25c6cbbaa5d614f881053d7259f` |
+| [examples/superagent/cli.mjs](../../examples/superagent/cli.mjs) | Local daemon ownership, private Unix transport and user commands. | [26-local-superagent](26-local-superagent.md) | `601fcef32335fb281ff57c6e804f7c34dd57abc2620bbf597c4578b8f713f493` |
+| [examples/superagent/daemon.mjs](../../examples/superagent/daemon.mjs) | Durable event scheduling, bounded session coordination, artifact and reply publication. | [26-local-superagent](26-local-superagent.md) | `bfc47902b5b8c3be0cbc14856ee39a64f3f0b045c306687a8a011df0d6d79a18` |
+| [examples/superagent/daemon.test.mjs](../../examples/superagent/daemon.test.mjs) | Verification of scheduling, bounded concurrency, replay and routing through the application interface. | [26-local-superagent](26-local-superagent.md) | `ad28c6aeb8bf872b0d44d595ae4aefb38fbff521862f05d492dd719df45d674e` |
+| [examples/superagent/pi.mjs](../../examples/superagent/pi.mjs) | Public Pi Runtime execution, model decisions, snapshots and cleanup-only recovery. | [26-local-superagent](26-local-superagent.md), [08-prompts](08-prompts.md) | `377a85dc840256f9e89e144fc375611d8742405624d4cb3b14df17a5d6fd3e5c` |
+| [examples/superagent/store.mjs](../../examples/superagent/store.mjs) | Session, inbox, dispatch, Runtime instance and shutdown storage. | [26-local-superagent](26-local-superagent.md) | `ea24e940526852d562d3de3146d2b1fc3f87c27c6b202ffb53ae33ca17554f03` |
 
 ### Trace Viewer (12)
 
