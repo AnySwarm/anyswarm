@@ -30,14 +30,17 @@ for (const directory of ['src', 'scripts', 'deploy', 'examples', 'benchmarks/fat
     recursive: true,
     filter: path => (!/\.[cm]?[jt]s$/.test(path) || path.includes('/lead-worker-orders/fixtures/')) &&
       !/\/(?:dist|node_modules|\.anyswarm|__pycache__)(?:\/|$)/.test(path.slice(root.length)) &&
-      !/\/examples\/[^/]+\/(?:package(?:-lock)?|tsconfig)\.json$/.test(path.slice(root.length)),
+      !/\/examples\/(?:[^/]+\/)+(?:package(?:-lock)?|tsconfig)\.json$/.test(path.slice(root.length)),
   });
 }
 
 // TypeScript emits package boundaries for separately installable examples.
 // The bundled CLI resolves those same modules inside the SDK package scope.
-for (const example of await readdir(resolve(dist, 'examples'), { withFileTypes: true })) {
-  if (example.isDirectory()) await rm(resolve(dist, 'examples', example.name, 'package.json'), { force: true });
+const bundledExamples = resolve(dist, 'examples');
+for (const path of await readdir(bundledExamples, { recursive: true, withFileTypes: true })) {
+  if (path.isFile() && path.name === 'package.json') {
+    await rm(resolve(path.parentPath, path.name), { force: true });
+  }
 }
 
 // Ship the zero-dependency Trace Viewer modules and browser assets alongside compiled src/.

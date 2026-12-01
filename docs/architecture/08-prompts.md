@@ -112,6 +112,10 @@ Hosts can replace the base Profile text, discovery input or ordinary continuatio
 
 The built-in Core Agent Service adds no child startup prompt or business result template. Its manifest help describes child admission, initialInput and pending cleanup; the Bridge exposes only permitted capabilities and the CLI renders the discovered text and schemas. Parent-supplied `input` goes unchanged through the shared Core input ledger with default steer or explicit followUp, after child identity/parentId and backend events are installed. The target Profile supplies the child's existing system prompt composition. Core does not copy the parent conversation, bindings or secretEnv, and does not automatically send child output back to a parent. See [built-in Agent control](15-core-runtime.md#built-in-agent-control).
 
+## Installed Service demo inputs
+
+Persistent Board selects regular tool guidance and disjoint publisher and reader grants. It sends the fixed finding to the publisher and the same read instruction to the original and replacement readers. Agent Control sends a fixed instruction to run its script. If the lead invokes it, the script sends one fixed child follow-up after reading the actual spawn receipt. The managed MCP example uses the regular direct-mode tool projections and sends one fixed input, with no local tool or added system prompt. Each Host uses `runInput` after spawn for its exclusive task and sends through Core `Runtime.send`. The model's actual calls and the later close receipts remain separate evidence. [Board inputs](prompts/17-persistent-board.md) · [Agent Control inputs](prompts/18-agent-control.md) · [Managed MCP input](prompts/19-managed-mcp.md)
+
 ## Public-Core PeerMesh peer
 
 `createPeerMeshHarness` installs the following complete Profile prompt before spawn. It is passed through the ordinary Core Worker/native Pi system-prompt path. It is not a turn input.

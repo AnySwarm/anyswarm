@@ -4,7 +4,7 @@
 
 Runtime baseline: `3599641211de222a04b4433b26af9f285686eb81`; review date: 2026-11-28. Runtime, configuration and documentation-tooling files are fingerprinted from the current tree. The baseline identifies the runtime tree used for this integration review; documentation-tooling fingerprints also include changes in the reviewed documentation branch. This is not a claim that every runtime branch was executed or semantically verified.
 
-The declared inventory contains **442 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
+The declared inventory contains **456 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
 
 This is file-level coverage, not a claim of 100% branch verification. A matching hash says the referenced bytes are unchanged. It does not prove that prose is correct, tests passed, a provider launched, or collaboration succeeded. Maintain the narrative and review the whole affected flow before accepting regenerated fingerprints.
 
@@ -89,7 +89,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
-| [src/core/runtime-management.ts](../../src/core/runtime-management.ts) | Run-owned Profile and Service registration, retirement, access generations and management receipts | [15-core-runtime](15-core-runtime.md), [17-harness-reporting](17-harness-reporting.md), [24-runtime-recovery](24-runtime-recovery.md) | `0bc590519f19553be9c177486dc14d533092f80a0b18d169486a078a6abb58da` |
+| [src/core/runtime-management.ts](../../src/core/runtime-management.ts) | Run-owned Profile and Service registration, retirement, access generations and management receipts | [15-core-runtime](15-core-runtime.md), [17-harness-reporting](17-harness-reporting.md), [24-runtime-recovery](24-runtime-recovery.md) | `65c79d858bd6510d3a308e486a4b1737f761bc04f4181a64b50432b1617155a0` |
 | [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | Executor startup, version, configuration checks and capability contract | [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md) | `21e08e5a1bbd766bf3ee467c2a4d79aeea1e93768b3bcc41d05935e11ac06260` |
 | [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | Shared OpenSandbox lifecycle, session control, input polling and cleanup | [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md), [15-core-runtime](15-core-runtime.md), [08-prompts](08-prompts.md), [24-runtime-recovery](24-runtime-recovery.md), [17-harness-reporting](17-harness-reporting.md) | `00680a8f0c93725c9a75301900bc9f8769bee03144f90126d75eca55dae88480` |
 | [src/core/sandbox/opensandbox-provider.ts](../../src/core/sandbox/opensandbox-provider.ts) | Public Sandbox Provider contract, authenticated OpenSandbox preflight and deployment capability guards | [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md) | `eb98901a846c1ce294621d7a173cec46787ba4bf18b4edc65afc5c867e968c37` |
@@ -103,7 +103,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [.dockerignore](../../.dockerignore) | Build context exclusions for generated outputs, dependency trees and local data. | [07-run-configuration](07-run-configuration.md) | `5592ad2f492c4d0255176e75ff5f8e8ac0460821f95d1a89b0f841f8c98aa8ac` |
-| [scripts/build.ts](../../scripts/build.ts) | Clean TypeScript compilation and staging of runtime and verification assets in dist. | [07-run-configuration](07-run-configuration.md) | `2c3686289935bb0ddc62bf40212ce8e03f74e17e3ddc537fc07df40002d4892c` |
+| [scripts/build.ts](../../scripts/build.ts) | Clean TypeScript compilation and staging of runtime and verification assets in dist. | [07-run-configuration](07-run-configuration.md), [23-project-harness](23-project-harness.md) | `e5036a3d6017553eb0ae4c1daed99cfa48f63d6302e0dae8c6b0a0e1de487ea2` |
 | [scripts/test-focused.ts](../../scripts/test-focused.ts) | Source-checkout command for building and running explicitly selected test files. | [07-run-configuration](07-run-configuration.md) | `616820c0ec48115b18b8e85d58b2cf1e005f8e10fc33839b32ffbf7d9915fc8d` |
 | [tsconfig.json](../../tsconfig.json) | Strict TypeScript and Node ESM compiler configuration for the mirrored dist tree. | [07-run-configuration](07-run-configuration.md) | `9293952ebb02503b59be51c6a001a9892ae83ddd364a5f3d97dacf154eca5ac1` |
 | [tsconfig.tests.json](../../tsconfig.tests.json) | TypeScript test emission configuration for the executable test tree. | [07-run-configuration](07-run-configuration.md) | `9927b0d021c575089dd66a4b84056140dd25b9dd24201df5913ee42d8acf8d0f` |
@@ -257,17 +257,18 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [examples/first-harness/session.ts](../../examples/first-harness/session.ts) | Shared terminal consumer for an in-process Session or the installed JSONL RPC entry | [07-run-configuration](07-run-configuration.md), [23-project-harness](23-project-harness.md) | `dacca8650879f16824697c6eaf8b3ce16d91ebe016a329a486ff3f62eb354976` |
 | [examples/first-harness/tsconfig.json](../../examples/first-harness/tsconfig.json) | Compiles the example as an external TypeScript consumer | [07-run-configuration](07-run-configuration.md) | `f999d15937de480d331250e7df20faf364a385e982c6bb7cfcdae8a88dda7f31` |
 
-### Service examples and observation (9)
+### Service examples and observation (10)
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [examples/services/persistent-board/business.ts](../../examples/services/persistent-board/business.ts) | Independent SQLite Board with committed durable publish and ordered read | [06-observability-experiments](06-observability-experiments.md) | `5ccc855b7b5475d560384a31d1287032feb493f2032132c573060039e50d0af2` |
 | [examples/services/persistent-board/index.ts](../../examples/services/persistent-board/index.ts) | Per-Run Board lifecycle, authenticated caller mapping and state presentation | [06-observability-experiments](06-observability-experiments.md) | `0453aac64e20561f5162df177211f54c55b236f4b561b0ab7c932df8945a1fd8` |
 | [examples/services/persistent-board/interface.ts](../../examples/services/persistent-board/interface.ts) | Shared Board operations used by local and ordinary HTTP adapters | [06-observability-experiments](06-observability-experiments.md) | `77bf7fa6f212f0fec2108afab494b019e9d0c58d8633de9159b7978db8a19b69` |
+| [examples/services/persistent-board/package.json](../../examples/services/persistent-board/package.json) | Standalone installed-candidate Board build and launch commands | [06-observability-experiments](06-observability-experiments.md) | `e041a71a2ff00566d684eb9afa08149317b13333eb23925126cf97dffd58f5df` |
 | [examples/services/persistent-board/python/board.py](../../examples/services/persistent-board/python/board.py) | Independent Python SQLite Board business implementation | [06-observability-experiments](06-observability-experiments.md) | `e3c8e909e311cb487e5c3022f33f81d19714da5ca4b67411b297a572ca164a4a` |
 | [examples/services/persistent-board/python/server.py](../../examples/services/persistent-board/python/server.py) | Authenticated loopback REST mapping for the Python Board | [06-observability-experiments](06-observability-experiments.md) | `30bc014840ddbc4df43d87f6c3fd242e2cd84559771dfffbb59c245a28de424f` |
-| [examples/services/persistent-board/README.md](../../examples/services/persistent-board/README.md) | Candidate package installation and local or Python Board execution guide | [06-observability-experiments](06-observability-experiments.md) | `9d6a8f07c61d6e1cb84231947bb87eec2714c2ec3e7c8721129ecac5e3b2b105` |
-| [examples/services/persistent-board/run.ts](../../examples/services/persistent-board/run.ts) | Installed SDK two-Agent shared Board and replacement demonstration | [06-observability-experiments](06-observability-experiments.md) | `0735cf2b85c8c823b2dc3a58409105bbaaff4bbc783e39f5f4d6c1dfa7ccf7d9` |
+| [examples/services/persistent-board/README.md](../../examples/services/persistent-board/README.md) | Candidate package installation and local or Python Board execution guide | [06-observability-experiments](06-observability-experiments.md) | `bc6e72f1c4b3d934b7c5459efa7175823a82e66a44781b4683f2c421240b9a42` |
+| [examples/services/persistent-board/run.ts](../../examples/services/persistent-board/run.ts) | Host grants, replacement reader and settled Service evidence verification for the installed Board | [06-observability-experiments](06-observability-experiments.md) | `4105def1b0676f6808604c72a67c0bef2ef3ff490ce415a58b54501fd72c920e` |
 | [examples/services/persistent-board/tsconfig.json](../../examples/services/persistent-board/tsconfig.json) | Installed package compilation of the public Board example | [06-observability-experiments](06-observability-experiments.md) | `1823f757cf0aa244d50d9e15676daa1c51a98b4fab7c3544bc4873b563eb5a9b` |
 | [src/core/service-observation-types.ts](../../src/core/service-observation-types.ts) | Service public capture facts and declarative JSON Pointer summary and table contract | [06-observability-experiments](06-observability-experiments.md) | `a4e7e149f42bf61792f2bb4dc595b4f3fc2c964d2885dec4ea377920a45dd654` |
 
@@ -395,7 +396,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [scripts/check-architecture.ts](../../scripts/check-architecture.ts) | Offline documentation gate and local-link/anchor verification | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `b4b4f315da809da4c074730ac8288a65178a9f42eb36a1b27188f100b5f7a39a` |
 | [scripts/generate-architecture-api.ts](../../scripts/generate-architecture-api.ts) | Offline exact API/schema/SDK extraction and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `d291a4ff70f7ff4e752ed0d56378c691cb3d034d9207e80fb5b0980e5289cc54` |
 | [scripts/generate-architecture-coverage.ts](../../scripts/generate-architecture-coverage.ts) | Explicit source inventory, file fingerprints and coverage drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `5a116e07aefe929dae25b1b8093f309abf86c4833dbf899471066268edc892d5` |
-| [scripts/generate-architecture-prompts.ts](../../scripts/generate-architecture-prompts.ts) | Offline exact prompt extraction, synthetic composition and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `33ccfea2d3f439d585f064716c5515260a2f4805c25d8ec537bd1ced85a06420` |
+| [scripts/generate-architecture-prompts.ts](../../scripts/generate-architecture-prompts.ts) | Offline exact prompt extraction, synthetic composition and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `b6d47b84b500b10ab9d0a9676e26da081c55861eef2d66d203eacc20146998ac` |
 
 ### durable storage (3)
 
@@ -405,14 +406,27 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [examples/taskpool/services/material/context-schema.ts](../../examples/taskpool/services/material/context-schema.ts) | Material/consumption/operation SQL schema | [11-storage-reference](11-storage-reference.md), [03-mission-task](03-mission-task.md), [04-services](04-services.md) | `60aad44fff8720a90b9188a79fb27b0d6280ee8006c382d657d79f52bde1ecfa` |
 | [examples/taskpool/services/task/schema.ts](../../examples/taskpool/services/task/schema.ts) | Mission/Task/Execution/dependency/notification/operation SQL schema | [11-storage-reference](11-storage-reference.md), [03-mission-task](03-mission-task.md), [04-services](04-services.md) | `2d631073a05f87667edad5fdbefbb2ce0c3bebd71d1ce385498b0513b26d1a72` |
 
-### example Services (4)
+### example Services (17)
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
-| [examples/services/agent-control/flow.sh](../../examples/services/agent-control/flow.sh) | Spawn, get, send and stop through generic protected Service CLI | [15-core-runtime](15-core-runtime.md) | `c5b28e288c24fde2e9415b6f8cc4003960f04e76ec89cd1375d192c1dda265a6` |
-| [examples/services/agent-control/profiles.ts](../../examples/services/agent-control/profiles.ts) | Explicit Agent control grants and child Profile without grants | [15-core-runtime](15-core-runtime.md) | `7b835ca00b64a1a730562cdc889567f20c93b1fa21d276a5ef4f8406f45a23c7` |
-| [examples/services/agent-control/README.md](../../examples/services/agent-control/README.md) | Public built-in Agent Service flow instructions | [15-core-runtime](15-core-runtime.md) | `1370f9b1b80b540e7126a6edaf5bd27cd3bcf0049167c0d92d1997d38f1b1580` |
-| [examples/services/agent-control/run.ts](../../examples/services/agent-control/run.ts) | Package-root SDK example composes the built-in Agent control turn in a Runtime | [15-core-runtime](15-core-runtime.md), [08-prompts](08-prompts.md) | `4dd8776960c494789d996ffc3d0121ff9c0d1280d9bdf6e85204c62dd8edcacb` |
+| [examples/services/agent-control/flow.sh](../../examples/services/agent-control/flow.sh) | Spawn, get, send and stop through generic protected Service CLI | [15-core-runtime](15-core-runtime.md) | `27494e07bfe7754c55d49f9a803e598364077dd918afe9c5922858c3af259d84` |
+| [examples/services/agent-control/main.ts](../../examples/services/agent-control/main.ts) | Pi Worker and model setup and verification of built-in Agent Service results | [15-core-runtime](15-core-runtime.md) | `b3cfb56bbe5674088a1de3dded9170c5ef8af1e02623d16f0317aaca9a2a3c3d` |
+| [examples/services/agent-control/package.json](../../examples/services/agent-control/package.json) | Standalone Agent Control compilation, flow script staging and launch | [23-project-harness](23-project-harness.md) | `7011a51f6b13d7c0cc0855e1fc8546b3b65545efa5d7ef4149e4485d43aa073c` |
+| [examples/services/agent-control/README.md](../../examples/services/agent-control/README.md) | Public built-in Agent Service flow instructions | [15-core-runtime](15-core-runtime.md) | `e2ea0ffb0d0954b41ee5fa5bbaafa57d379f4f6b5e247d7e759e192503ecdd10` |
+| [examples/services/agent-control/run.ts](../../examples/services/agent-control/run.ts) | Built-in Agent grants, fixed input, and the original Runtime close receipt | [15-core-runtime](15-core-runtime.md), [08-prompts](08-prompts.md) | `0e416c979a68e91880992b889b00097d1b9e0e9340695730c06146d0b7062639` |
+| [examples/services/agent-control/tsconfig.json](../../examples/services/agent-control/tsconfig.json) | Standalone Agent Control TypeScript compiler configuration | [23-project-harness](23-project-harness.md) | `1823f757cf0aa244d50d9e15676daa1c51a98b4fab7c3544bc4873b563eb5a9b` |
+| [examples/services/mcp-managed/controller.ts](../../examples/services/mcp-managed/controller.ts) | Child Controller entry for original Run preparation and process identity evidence | [24-runtime-recovery](24-runtime-recovery.md) | `abcb1c1a4c5fbabb2d798c2025e487d66f964ec0cca664b6f8e85111ff1f8dad` |
+| [examples/services/mcp-managed/host.ts](../../examples/services/mcp-managed/host.ts) | Named registrations, fixed recovery configuration and scoped reader grants | [15-core-runtime](15-core-runtime.md) | `51360cbd4a59d1ee1cd1a898d0d17cf3a31e07426b9a9ce0791712c852fbfa19` |
+| [examples/services/mcp-managed/lifecycle.ts](../../examples/services/mcp-managed/lifecycle.ts) | Live managed stop/start/retire and attached upstream survival checks | [15-core-runtime](15-core-runtime.md) | `07d1f23f046cb5d30ca2f8b589a3e0ac9cbb98d6ffe4b63d9ab0b7293a827ce1` |
+| [examples/services/mcp-managed/mcp-server.ts](../../examples/services/mcp-managed/mcp-server.ts) | Standalone MCP server returning structured, text and image content | [15-core-runtime](15-core-runtime.md) | `18f65278348fd54af7a20956e5d0c0c73b446fa82da5f6e9202450696026ff51` |
+| [examples/services/mcp-managed/package.json](../../examples/services/mcp-managed/package.json) | Installed MCP example compilation and execution scripts | [23-project-harness](23-project-harness.md) | `595ac75387ac28768e70da4b4adf39b8cd8610f9f8bddf60f81b762e9ba6596f` |
+| [examples/services/mcp-managed/process-server.ts](../../examples/services/mcp-managed/process-server.ts) | Real HTTP process persisting and serving the example finding | [15-core-runtime](15-core-runtime.md) | `667a9f903c47c9cb8aafc46bfd08c86f425b80b4de1ce1de92d78b3e16a97a0d` |
+| [examples/services/mcp-managed/README.md](../../examples/services/mcp-managed/README.md) | Copyable Agent, lifecycle and Controller crash execution instructions | [23-project-harness](23-project-harness.md) | `e302e66bc2bbf82276cb4c2c2cabfd49fc27996c351575f2f237cda14b9237ef` |
+| [examples/services/mcp-managed/recovery.ts](../../examples/services/mcp-managed/recovery.ts) | Controller crash and ordinary or cleanup-only recovery of original processes | [24-runtime-recovery](24-runtime-recovery.md) | `cd9a4cd415a09cdd34a9facf47b679625686cd7f22b957d0b1141cf473941057` |
+| [examples/services/mcp-managed/run.ts](../../examples/services/mcp-managed/run.ts) | Direct-mode fixed Agent input and validation of recorded Service results | [08-prompts](08-prompts.md) | `22830e7e44960f5271c99c017f65a6bbe96f443a137d7f8ed8d843b8cd7a3824` |
+| [examples/services/mcp-managed/service.ts](../../examples/services/mcp-managed/service.ts) | SDK adapters for stdio MCP and managed or attached ordinary HTTP | [15-core-runtime](15-core-runtime.md) | `25ee8ce978956e83c5203cb6c446e087f1560216ac2d4459b92064bb9f8edf5f` |
+| [examples/services/mcp-managed/tsconfig.json](../../examples/services/mcp-managed/tsconfig.json) | Standalone MCP example TypeScript compiler configuration | [23-project-harness](23-project-harness.md) | `1823f757cf0aa244d50d9e15676daa1c51a98b4fab7c3544bc4873b563eb5a9b` |
 
 ### guest execution (2)
 
@@ -501,7 +515,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [src/core/error-diagnostics.ts](../../src/core/error-diagnostics.ts) | Bounded Host error facts, framework provenance, safe projections and RPC diagnostic decoding | [15-core-runtime](15-core-runtime.md), [17-harness-reporting](17-harness-reporting.md), [23-project-harness](23-project-harness.md) | `f6ceb12c0646533a88ed5bffce9aebd666b3dabdcf80110f08b4919e8e04aa6f` |
 | [src/core/file-controls.ts](../../src/core/file-controls.ts) | Complete FileTree snapshot and single-step replacement request ownership and receipts | [15-core-runtime](15-core-runtime.md) | `4a3dc61228822924bace81e34fb0fed5d26858506a2fd5853905feddf38edd18` |
 | [src/core/files/core-file-seed.ts](../../src/core/files/core-file-seed.ts) | Shared FileTree validation, portable byte representation and canonical digest | [15-core-runtime](15-core-runtime.md), [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md) | `57f989f52db8d32881c47bf20d2cdc5154e11d968932c4e363fcbd8f755d7ed5` |
-| [src/core/index.ts](../../src/core/index.ts) | Runtime assembly, Agent admission, input and bounded lifecycle | [15-core-runtime](15-core-runtime.md), [24-runtime-recovery](24-runtime-recovery.md), [17-harness-reporting](17-harness-reporting.md) | `eb54b40709bd01b1276a19ebffd8f5a006b7db15d7537f4bc5655b9035f20dd0` |
+| [src/core/index.ts](../../src/core/index.ts) | Runtime assembly, Agent admission, input and bounded lifecycle | [15-core-runtime](15-core-runtime.md), [24-runtime-recovery](24-runtime-recovery.md), [17-harness-reporting](17-harness-reporting.md) | `99f0710ae222a666625920b872c9cca2e62b276c7b8a51b8e6d4ec6537871aab` |
 | [src/core/input-ledger.ts](../../src/core/input-ledger.ts) | Runtime/caller/operation/target/request input identity and parameter conflict ledger | [15-core-runtime](15-core-runtime.md) | `ab507f0ae5fcb1fcc4a70da9388807f6a004e46fdb0488a81984dd83674c5d8f` |
 | [src/core/mcp-service.ts](../../src/core/mcp-service.ts) | Attached MCP HTTP and managed stdio discovery, directory changes and one-shot typed tool invocation | [15-core-runtime](15-core-runtime.md), [24-runtime-recovery](24-runtime-recovery.md) | `5dc082e562b23859dd4117ade09cc53cac4128e9744efd351e30b955f13a74b0` |
 | [src/core/model/model-access.ts](../../src/core/model/model-access.ts) | Runtime-scoped model gateway lifecycle, credentials and policy | [15-core-runtime](15-core-runtime.md) | `1a732f4a149220da9b83d56291f6d6ce48ac6ecf8247e8f0c2c525ebfa69283f` |
@@ -693,7 +707,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [examples/services/github-issues/README.md](../../examples/services/github-issues/README.md) | Public SDK authoring guide for a scoped host GitHub CLI adapter | [04-services](04-services.md) | `cea532a7c0f78f5e6194bb0bc5c0a1f862627c7b3feed7e286321e02a9cd37eb` |
-| [examples/services/README.md](../../examples/services/README.md) | Optional Service examples and protocol boundaries | [04-services](04-services.md) | `b7a26214711cd4767fdec03b99c674a0caaed3ca2bd119e91fce41472d1461af` |
+| [examples/services/README.md](../../examples/services/README.md) | Optional Service examples and protocol boundaries | [04-services](04-services.md) | `363ab7e47d17bf60248f0906e00f3f0b916239d27bc170a729980a637da53807` |
 
 ### services and contracts (18)
 

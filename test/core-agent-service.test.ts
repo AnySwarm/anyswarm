@@ -178,6 +178,30 @@ test('pending stop retries retain the child and global close also retries it', a
   assert.equal((await runtime.close()).cleanup, 'complete');
 });
 
+test('the Agent Control example returns its settled turn and pending Runtime close report', async t => {
+  const { runControlDemo } = await import('../examples/services/agent-control/run.js');
+  transport.reset();
+  const outputDir = await mkdtemp(join(tmpdir(), 'agent-control-pending-'));
+  t.after(() => rm(outputDir, { recursive: true, force: true }));
+  transport.next = async inputId => {
+    const { agentId } = transport.submissions.get(inputId);
+    transport.spawns.get(agentId).onEvent({ type: 'settled', outcome: 'completed', output: 'demo finished' });
+  };
+  transport.onStop = async () => {
+    throw Object.assign(new Error('controlled cleanup failure'), { code: 'SERVICE_UNAVAILABLE' });
+  };
+
+  const result = await runControlDemo({ sandbox: {}, outputDir }, 'test');
+  assert.equal(result.turn.settled.outcome, 'completed');
+  assert.equal(result.close.cleanup, 'pending');
+  assert.ok(result.close.pending.some(pending => pending.kind === 'agent' &&
+    pending.id === result.turn.settled.agentId && pending.action === 'stop-execution'));
+  assert.ok(result.reportPath);
+  assert.equal(result.reportPath, result.close.reportPath);
+  const report = JSON.parse(await readFile(result.reportPath, 'utf8'));
+  assert.equal(report.cleanup, 'pending');
+});
+
 test('child creation finishes after parent stop but does not admit a late initial input', async t => {
   const { runtime, parent, call } = await setup(t);
   let ready; let release; const created = new Promise(resolve => { ready = resolve; });

@@ -1,0 +1,9 @@
+{
+  "name": "anyswarm-agent-control-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && cp flow.sh dist/flow.sh",
+    "start": "node dist/main.js"
+  }
+}

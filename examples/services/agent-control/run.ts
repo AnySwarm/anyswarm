@@ -1,23 +1,32 @@
 import { readFile } from 'node:fs/promises';
 import { createRuntime, runInput, ServiceRegistry, type CreateRuntimeOptions } from '@anyswarm/anyswarm';
-import { agentControlProfiles } from './profiles.js';
 
 export async function runControlDemo(
   config: Omit<CreateRuntimeOptions, 'profiles' | 'services' | 'maxAgents'>,
   image: string,
 ) {
+  // Core adds the built-in agent Service to this registry. The lead grants name its operations.
+  const services = new ServiceRegistry();
+  const base = { model: 'default', image, writable: false };
   const runtime = await createRuntime({
-    ...config, profiles: agentControlProfiles('default', image),
-    services: new ServiceRegistry(), maxAgents: 2,
+    ...config, services, maxAgents: 2,
+    profiles: {
+      lead: { ...base, tools: ['bash'], serviceToolMode: 'cli',
+        services: { agent: ['spawn', 'get', 'send', 'stop'] }, spawnProfiles: ['child'] },
+      child: { ...base, tools: [], services: {} },
+    },
   });
+  let turn;
+  let close;
   try {
     const lead = await runtime.spawn({
       profile: 'lead', requestId: 'lead',
       files: { 'flow.sh': { encoding: 'utf8', data: await readFile(new URL('./flow.sh', import.meta.url), 'utf8') } },
     });
-    const turn = await runInput(runtime, lead.id, 'Run bash flow.sh and report the send and stop receipts.', { requestId: 'control-demo', timeoutMs: 120_000 });
-    return { runtimeId: runtime.id, turn };
+    turn = await runInput(runtime, lead.id, 'Use Bash to run bash flow.sh once. Report the send and stop receipts.',
+      { requestId: 'control-demo', timeoutMs: 120_000 });
   } finally {
-    await runtime.close();
+    close = await runtime.close();
   }
+  return { runtimeId: runtime.id, turn, close, reportPath: close.reportPath };
 }

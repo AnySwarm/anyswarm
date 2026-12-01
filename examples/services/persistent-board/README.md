@@ -6,31 +6,25 @@ Two Agents share a SQLite Board. A replacement Agent reads the committed finding
 
 ## Run from an installed candidate
 
-Use Node 24 or later and Python 3. In an empty directory outside the checkout, set `CANDIDATE` to the absolute path of the SDK archive produced by `npm pack`.
+Use Node 24 or later. The HTTP variant also needs Python 3. In an empty directory outside the checkout, set `ANYSWARM_SDK_ARCHIVE` to the absolute path of the SDK archive produced by `npm pack`.
 
 ```sh
 npm init -y
-npm pkg set type=module
-npm install "$CANDIDATE"
-cp -R node_modules/@anyswarm/anyswarm/examples/services/persistent-board/. .
+npm install --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
 npm install --save-dev typescript @types/node
-npm pkg set scripts.build="tsc -p tsconfig.json" scripts.start="node dist/run.js"
+cp -R node_modules/@anyswarm/anyswarm/examples/services/persistent-board demo
+cd demo
 npm run build
+npm start
 ```
 
-Configure the Sandbox/Worker using the [Quickstart](../../../docs/en/quickstart.md). Supply `ANYSWARM_MODEL_URL` and `ANYSWARM_MODEL_ID` for an authorized Responses endpoint, plus `ANYSWARM_MODEL_TOKEN` when authentication is required. The runner allows at most 16 model requests and 1,024 output tokens per request. Running it starts Agents and uses the configured model allowance.
+Before starting, configure OpenSandbox and the Pi Worker using the [Quickstart](../../../docs/en/quickstart.md). Set `ANYSWARM_MODEL_URL` and `ANYSWARM_MODEL_ID` for a Responses endpoint, plus `ANYSWARM_MODEL_TOKEN` if it requires authentication.
 
-```sh
-BOARD_TOOL_MODE=direct npm start
-```
+The Host resolves one Worker image, registers Board, and grants the publisher only `publish` and the reader only `list`. Direct and code mode use `tools: []`. CLI mode explicitly enables Bash. Run a different mode with `BOARD_TOOL_MODE=code npm start` or `BOARD_TOOL_MODE=cli npm start`.
 
-Use `BOARD_TOOL_MODE=code` for Pi code mode. Both configurations set `tools: []`. The CLI configuration selects `['bash']` explicitly.
+The runner asks the publisher to write one finding and asks the reader to retrieve it. It stops the publisher, starts a replacement reader, and checks the recorded Service results for the same entry, text and author across all three Agents. The runner prints the close status and report path before printing the verified finding. If cleanup is pending, keep the Run directory and inspect the report.
 
-```sh
-BOARD_TOOL_MODE=cli npm start
-```
-
-The runner creates two Agents, asks the first to publish a fixed finding, asks the second to read it, stops the first, then creates a replacement and asks it to read the same finding. It prints each observed model result and the final cleanup receipt. Inspect the actual Board entries and Service call records to verify behavior. Each default local Board database lives in its Runtime Run directory under `service-data/board.sqlite`. Every successful publish commits immediately with SQLite WAL and `synchronous=FULL`. Closing or stopping the Service preserves the database. `boardService({storagePath})` explicitly selects an existing shared storage location. Recovery uses the original storage identity and blocks on missing or incompatible storage.
+The local Board database lives in the Run directory under `service-data/board.sqlite`. Every successful publish commits immediately with SQLite WAL and `synchronous=FULL`. Stop and close preserve the database. Use `boardService({ storagePath })` to bind an explicit location. Recovery uses the original storage identity and blocks on missing or incompatible storage.
 
 ## Switch to ordinary Python HTTP
 
@@ -44,7 +38,7 @@ python3 python/server.py --database "$PWD/board.sqlite" --port 8791
 Use the same `BOARD_TOKEN` in the terminal running the TypeScript application.
 
 ```sh
-BOARD_URL=http://127.0.0.1:8791 BOARD_TOOL_MODE=direct npm start
+BOARD_URL=http://127.0.0.1:8791 npm start
 ```
 
 `httpBoardService` binds the same `boardInterface` to GET/POST `/entries`. The Host adds its authenticated Agent ID to the publish request. Model-supplied arguments contain only `text`. The credential stays on the Host, and the Python server accepts only requests authenticated with that credential. Runtime close releases the attached HTTP connection while the separately started Python process continues running. Stop that process in its terminal when finished. The local Board adapter provides state export and table hints. This ordinary HTTP example provides its business operations and leaves internal state export unprovided.
@@ -63,13 +57,11 @@ Register the adapter and grant its operations explicitly.
 
 ```ts
 const services = new ServiceRegistry();
-services.register('board', boardService(), { toolMode: 'direct' });
-const member = {
-  model: 'default',
-  image: 'YOUR_PI_WORKER_IMAGE',
-  writable: false,
-  tools: [],
-  services: { board: ['publish', 'list'] },
+services.register('board', boardService());
+const base = { model: 'default', image, writable: false, tools: [] };
+const profiles = {
+  publisher: { ...base, services: { board: ['publish'] } },
+  reader: { ...base, services: { board: ['list'] } },
 };
 ```
 

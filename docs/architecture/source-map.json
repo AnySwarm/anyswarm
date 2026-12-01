@@ -2243,7 +2243,8 @@
       "role": "Clean TypeScript compilation and staging of runtime and verification assets in dist.",
       "category": "Delivery and configuration",
       "chapters": [
-        "docs/architecture/07-run-configuration.md"
+        "docs/architecture/07-run-configuration.md",
+        "docs/architecture/23-project-harness.md"
       ]
     },
     {
@@ -3798,7 +3799,7 @@
       "chapters": [
         "docs/architecture/06-observability-experiments.md"
       ],
-      "role": "Installed SDK two-Agent shared Board and replacement demonstration"
+      "role": "Host grants, replacement reader and settled Service evidence verification for the installed Board"
     },
     {
       "path": "examples/services/persistent-board/python/board.py",
@@ -3831,6 +3832,14 @@
         "docs/architecture/06-observability-experiments.md"
       ],
       "role": "Installed package compilation of the public Board example"
+    },
+    {
+      "path": "examples/services/persistent-board/package.json",
+      "category": "Service examples and observation",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md"
+      ],
+      "role": "Standalone installed-candidate Board build and launch commands"
     },
     {
       "path": "src/core/service-lifecycle-types.ts",
@@ -3885,21 +3894,125 @@
       "role": "Spawn, get, send and stop through generic protected Service CLI"
     },
     {
-      "path": "examples/services/agent-control/profiles.ts",
-      "category": "example Services",
-      "chapters": [
-        "docs/architecture/15-core-runtime.md"
-      ],
-      "role": "Explicit Agent control grants and child Profile without grants"
-    },
-    {
       "path": "examples/services/agent-control/run.ts",
       "category": "example Services",
       "chapters": [
         "docs/architecture/15-core-runtime.md",
         "docs/architecture/08-prompts.md"
       ],
-      "role": "Package-root SDK example composes the built-in Agent control turn in a Runtime"
+      "role": "Built-in Agent grants, fixed input, and the original Runtime close receipt"
+    },
+    {
+      "path": "examples/services/agent-control/main.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md"
+      ],
+      "role": "Pi Worker and model setup and verification of built-in Agent Service results"
+    },
+    {
+      "path": "examples/services/agent-control/package.json",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Standalone Agent Control compilation, flow script staging and launch"
+    },
+    {
+      "path": "examples/services/agent-control/tsconfig.json",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Standalone Agent Control TypeScript compiler configuration"
+    },
+    {
+      "path": "examples/services/mcp-managed/README.md",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Copyable Agent, lifecycle and Controller crash execution instructions"
+    },
+    {
+      "path": "examples/services/mcp-managed/controller.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/24-runtime-recovery.md"
+      ],
+      "role": "Child Controller entry for original Run preparation and process identity evidence"
+    },
+    {
+      "path": "examples/services/mcp-managed/host.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md"
+      ],
+      "role": "Named registrations, fixed recovery configuration and scoped reader grants"
+    },
+    {
+      "path": "examples/services/mcp-managed/lifecycle.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md"
+      ],
+      "role": "Live managed stop/start/retire and attached upstream survival checks"
+    },
+    {
+      "path": "examples/services/mcp-managed/mcp-server.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md"
+      ],
+      "role": "Standalone MCP server returning structured, text and image content"
+    },
+    {
+      "path": "examples/services/mcp-managed/package.json",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Installed MCP example compilation and execution scripts"
+    },
+    {
+      "path": "examples/services/mcp-managed/process-server.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md"
+      ],
+      "role": "Real HTTP process persisting and serving the example finding"
+    },
+    {
+      "path": "examples/services/mcp-managed/recovery.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/24-runtime-recovery.md"
+      ],
+      "role": "Controller crash and ordinary or cleanup-only recovery of original processes"
+    },
+    {
+      "path": "examples/services/mcp-managed/run.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/08-prompts.md"
+      ],
+      "role": "Direct-mode fixed Agent input and validation of recorded Service results"
+    },
+    {
+      "path": "examples/services/mcp-managed/service.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md"
+      ],
+      "role": "SDK adapters for stdio MCP and managed or attached ordinary HTTP"
+    },
+    {
+      "path": "examples/services/mcp-managed/tsconfig.json",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Standalone MCP example TypeScript compiler configuration"
     }
   ]
 }

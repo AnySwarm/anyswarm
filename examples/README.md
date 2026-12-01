@@ -17,10 +17,10 @@ protocol with a zero-Runtime fixture.
 | Directory | Coordination | Services created by the example | Facilities you supply |
 | --- | --- | --- | --- |
 | [subagents](subagents/README.md) | A root delegates to children and integrates their replies. | In-process collaboration Service. | OpenSandbox, Worker image and model endpoint. |
-| [taskpool](taskpool/README.md) | Agents discover and exclusively claim Tasks against a Mission Workspace. | Task/Context stores and Workspace coordination in the run directory. | Common infrastructure; optional checker/search dependencies only when explicitly configured. |
-| [peermesh](peermesh/README.md) | Peers coordinate through Board, chat and Git. | Per-run identities, repository/channel, Board process and Service adapters. | Gitea, Mattermost, pinned Board source/Python dependencies and initialized MySQL. |
-| [lead-worker](lead-worker/README.md) | A Lead assigns work and integrates Worker output. | SQLite Board, scoped Git identities and adapters; optional dynamic checker service. | Gitea; Docker checker image for dynamic mode. |
-| [substrate](substrate/README.md) | Peers publish, retrieve and cite contributions. | SQLite publication Service. | Common infrastructure. The explicit FATE benchmark also needs Lean/Mathlib/checker dependencies. |
+| [taskpool](taskpool/README.md) · [Host](taskpool/harness/harness.ts) | Agents discover and exclusively claim Tasks against a Mission Workspace. | Task/Context stores and Workspace coordination in the run directory. | Common infrastructure; optional checker/search dependencies only when explicitly configured. |
+| [peermesh](peermesh/README.md) · [Host](peermesh/harness/team.ts) | Peers coordinate through Board, chat and Git. | Per-run identities, repository/channel, Board process and Service adapters. | Gitea, Mattermost, pinned Board source/Python dependencies and initialized MySQL. |
+| [lead-worker](lead-worker/README.md) · [Host](lead-worker/harness/index.ts) | A Lead assigns work and integrates Worker output. | SQLite Board, scoped Git identities and adapters; optional dynamic checker service. | Gitea; Docker checker image for dynamic mode. |
+| [substrate](substrate/README.md) · [Host](substrate/harness/index.ts) | Peers publish, retrieve and cite contributions. | SQLite publication Service. | Common infrastructure. The explicit FATE benchmark also needs Lean/Mathlib/checker dependencies. |
 
 PeerMesh and Lead-Worker require an enforced network allowlist for native Git.
 Use an OpenSandbox deployment configured for `dns+nft`, and verify that the
@@ -48,10 +48,10 @@ For unreleased SDK changes, pack a tarball from the checkout root:
 npm ci --ignore-scripts
 pack_dir=$(mktemp -d)
 archive=$(npm pack --pack-destination "$pack_dir" --silent)
-export ANYSWARM_ARCHIVE="$pack_dir/$archive"
+export ANYSWARM_SDK_ARCHIVE="$pack_dir/$archive"
 ```
 
-In the example directory, use `npm install --no-save "$ANYSWARM_ARCHIVE"` in
+In the example directory, use `npm install --no-save "$ANYSWARM_SDK_ARCHIVE"` in
 place of `npm install`, then run the same check, build and start commands.
 
 Use the example's README for its configuration and external facilities.
@@ -68,14 +68,22 @@ See [FATE](../benchmarks/fate/README.md) and [Lead–Worker Orders](../benchmark
 
 ## Smaller SDK tutorials
 
-- [Notes](notes/README.md) demonstrates a minimal custom Service and an independently verified writer/reader host.
-- [Messages](messages/README.md) demonstrates a two-Agent handoff through an
-  in-process or existing HTTP Service, followed by independent file verification.
-- The [GitHub issues adapter](services/github-issues/README.md) demonstrates host-side invocation of a restricted
-  external CLI. It is an optional integration, not infrastructure required by
-  every example.
-- [Mathlib search](services/mathlib-search/README.md) is an optional domain Service used by the TaskPool and FATE
-  integrations. It is unrelated to the MySQL database used by PeerMesh's Board.
+| Example | Host entry | What to verify |
+| --- | --- | --- |
+| [First Harness](../docs/en/first-harness.md) | [harness.ts](first-harness/harness.ts) | Publisher and Writer handoff, answer, and exact exported bytes. |
+| [Notes](notes/README.md) | [main.ts](notes/main.ts) | Writer and reader share a custom Service and verify the result. |
+| [Messages](messages/README.md) | [handoff.ts](messages/handoff.ts) | Two-Agent handoff and file verification with an in-process or attached HTTP Service. |
+| [Persistent Board](services/persistent-board/README.md) | [run.ts](services/persistent-board/run.ts) | A replacement reader sees the original committed entry. The local adapter exports state for the Viewer. |
+| [Agent Control](services/agent-control/README.md) | [main.ts](services/agent-control/main.ts) and [run.ts](services/agent-control/run.ts) | The lead creates, reads, sends to and stops its child. The Host reports the close receipt. |
+| [Managed MCP and process](services/mcp-managed/README.md) | [host.ts](services/mcp-managed/host.ts) and [run.ts](services/mcp-managed/run.ts) | MCP results, owned and attached lifecycles, and original-process cleanup after Controller loss. |
+
+The [Service examples index](services/README.md) also links the optional
+[GitHub Issues](services/github-issues/README.md) and
+[Mathlib Search](services/mathlib-search/README.md) providers.
+
+Read the Host entry for Worker settings, the named registrations and each
+Profile’s grants. Follow the runner for Agent input, business checks and the
+close receipt. Each example's README gives its build, launch and evidence paths.
 
 ## Repository boundaries
 

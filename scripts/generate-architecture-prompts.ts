@@ -33,7 +33,9 @@ const check = args[0] === '--check';
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 const sourcePaths = [
   'examples/taskpool/prompts/agent-contract.ts',
-  'examples/services/agent-control/run.ts', 'examples/services/persistent-board/run.ts', 'examples/first-harness/harness.ts', 'examples/first-harness/handoff.ts', 'examples/parallel-swarm/harness.ts', 'examples/parallel-swarm/board-service.ts',
+  'examples/services/agent-control/run.ts', 'examples/services/agent-control/flow.sh', 'examples/services/persistent-board/run.ts',
+  'examples/services/mcp-managed/run.ts', 'examples/first-harness/harness.ts', 'examples/first-harness/handoff.ts',
+  'examples/parallel-swarm/harness.ts', 'examples/parallel-swarm/board-service.ts',
   'test-support/taskpool-legacy/capability-profile.ts',
   'test-support/taskpool-legacy/services-bridge.ts',
   'src/cli/swarm-cli.ts', 'examples/taskpool/cli.ts',
@@ -366,16 +368,21 @@ output('16-parallel-swarm.md', '# Parallel Swarm prompts\n\n'
   ].join('\n'), 'Each Profile receives guidance for the admitted operations. The shared board stores the actual authenticated caller.'));
 const durableBoardPath = 'examples/services/persistent-board/run.ts';
 output('17-persistent-board.md', header('Persistent Board Service example prompts',
-  'The standalone package example appends its shared Profile text to Pi. It sends three finite inputs through runInput and Runtime.send: publication with verification, independent reading, and reading after publisher replacement. Local tools are empty in direct/code mode; CLI selects Bash.')
-  + block('Member Profile', between(durableBoardPath, "addedSystemPrompt: '", "',"))
-  + block('Publisher input', between(durableBoardPath, "[publisher.id, 'publish', '", "'],"))
-  + block('Reader input', between(durableBoardPath, "[reader.id, 'read', '", "'],"))
-  + block('Replacement input', between(durableBoardPath, "runInput(runtime, replacement.id, '", "',")));
+  'The standalone Board example uses the regular startup prompt with distinct grants. It sends publication, independent reading, and reading after publisher replacement through runInput and Runtime.send. Direct and code select an empty local tool set. CLI selects Bash.')
+  + block('Publisher input', between(durableBoardPath, 'const publishFinding = `', '`;').replace('${finding}',
+    between(durableBoardPath, "const finding = '", "';")))
+  + block('Reader and replacement input', between(durableBoardPath, "const readFinding = '", "';")));
 const agentControl = 'examples/services/agent-control/run.ts';
 output('18-agent-control.md', header('Built-in Agent control example prompt',
   'The Host spawns a lead with the bundled flow script and uses runInput to submit the fixed user input below.')
-  + block('Lead task', between(agentControl, "runInput(runtime, lead.id, '", "',")));
-for (const path of [candidateFirstHarnessPath, parallelHost, durableBoardPath, agentControl]) {
+  + block('Lead task', between(agentControl, "runInput(runtime, lead.id, '", "',"))
+  + block('Child follow-up', between('examples/services/agent-control/flow.sh', '"input":"', '","mode":'),
+    'The bundled script sends this text through the built-in agent Service. The send receipt reports admission. The script requests stop after admission.'));
+const managedMcp = 'examples/services/mcp-managed/run.ts';
+output('19-managed-mcp.md', header('Managed MCP and process example prompt',
+  'The Host creates the reader and sends one task through runInput. The reader receives only the two granted direct Service tools and no local tools.')
+  + block('Reader task', between(managedMcp, "runInput(runtime, reader.id,\n    '", "',")));
+for (const path of [candidateFirstHarnessPath, parallelHost, durableBoardPath, agentControl, managedMcp]) {
   for (const [index, line] of sources.get(path)!.split('\n').entries()) {
     if (line.includes('runInput(runtime,')) sendSites.push({ path, line: index + 1, expression: line.trim() });
   }

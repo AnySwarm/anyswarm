@@ -7,11 +7,19 @@
     },
     {
       "path": "examples/services/agent-control/run.ts",
-      "sha256": "4dd8776960c494789d996ffc3d0121ff9c0d1280d9bdf6e85204c62dd8edcacb"
+      "sha256": "0e416c979a68e91880992b889b00097d1b9e0e9340695730c06146d0b7062639"
+    },
+    {
+      "path": "examples/services/agent-control/flow.sh",
+      "sha256": "27494e07bfe7754c55d49f9a803e598364077dd918afe9c5922858c3af259d84"
     },
     {
       "path": "examples/services/persistent-board/run.ts",
-      "sha256": "0735cf2b85c8c823b2dc3a58409105bbaaff4bbc783e39f5f4d6c1dfa7ccf7d9"
+      "sha256": "4105def1b0676f6808604c72a67c0bef2ef3ff490ce415a58b54501fd72c920e"
+    },
+    {
+      "path": "examples/services/mcp-managed/run.ts",
+      "sha256": "22830e7e44960f5271c99c017f65a6bbe96f443a137d7f8ed8d843b8cd7a3824"
     },
     {
       "path": "examples/first-harness/harness.ts",
@@ -47,7 +55,7 @@
     },
     {
       "path": "src/core/index.ts",
-      "sha256": "eb54b40709bd01b1276a19ebffd8f5a006b7db15d7537f4bc5655b9035f20dd0"
+      "sha256": "99f0710ae222a666625920b872c9cca2e62b276c7b8a51b8e6d4ec6537871aab"
     },
     {
       "path": "src/core/bridge.ts",
@@ -749,33 +757,39 @@
     },
     {
       "path": "examples/services/persistent-board/run.ts",
-      "anchor": "addedSystemPrompt: '",
-      "line": 26,
-      "sha256": "38b7e12afc191580241cba717f44e727786c794ffe1e42e4e4b8f0bfb177cc9f"
+      "anchor": "const publishFinding = `",
+      "line": 45,
+      "sha256": "14c8589476fb27941b1ae48074aa914cbe0e618529231a82d4d6e4940c63f203"
     },
     {
       "path": "examples/services/persistent-board/run.ts",
-      "anchor": "[publisher.id, 'publish', '",
-      "line": 35,
-      "sha256": "dda09e44e75463b965642da783563bb85765134ae50f33e26f67b61adc6aaa91"
+      "anchor": "const finding = '",
+      "line": 44,
+      "sha256": "34d0263c01831c0999267aefd37dd743f2109f7b55dd09b037fd384af6ec1ad0"
     },
     {
       "path": "examples/services/persistent-board/run.ts",
-      "anchor": "[reader.id, 'read', '",
-      "line": 36,
-      "sha256": "257a0f622e4c604ed5e36f669179a24bd4bf126923f18ca4a68428ac02642492"
-    },
-    {
-      "path": "examples/services/persistent-board/run.ts",
-      "anchor": "runInput(runtime, replacement.id, '",
-      "line": 43,
-      "sha256": "83c8596ace6c49a32307812cc221fb151afa35fc0a20122533f7029b6eb57fe3"
+      "anchor": "const readFinding = '",
+      "line": 46,
+      "sha256": "a113c5ae0a299bce034ad1ee8ff560d350e567205162122288bcdff21798e188"
     },
     {
       "path": "examples/services/agent-control/run.ts",
       "anchor": "runInput(runtime, lead.id, '",
-      "line": 18,
-      "sha256": "a8e83707dbe3dc070fb7c0f4b58a94da5b0f2c9a026df1ca4cb199ee3d20ca97"
+      "line": 26,
+      "sha256": "4f327aa08f3971374cc783d181a83fa934be9f014dad7a55e9c3c20dc8329fc7"
+    },
+    {
+      "path": "examples/services/agent-control/flow.sh",
+      "anchor": "\"input\":\"",
+      "line": 9,
+      "sha256": "5af5f1b40700ba06b9f67680abe03b653cd62cdd50728dd235c8e71b3e939945"
+    },
+    {
+      "path": "examples/services/mcp-managed/run.ts",
+      "anchor": "runInput(runtime, reader.id,\n    '",
+      "line": 15,
+      "sha256": "759df5c80557a9d7b2302b21641cfbb7dafc76b94edc6023bf6614ff63594e83"
     }
   ],
   "prompt_send_sites": [
@@ -831,18 +845,28 @@
     },
     {
       "path": "examples/services/persistent-board/run.ts",
-      "line": 38,
-      "expression": "const result = await runInput(runtime, agentId, input, { requestId, timeoutMs: 90000 });"
+      "line": 56,
+      "expression": "await runInput(runtime, publisherId, publishFinding,"
     },
     {
       "path": "examples/services/persistent-board/run.ts",
-      "line": 43,
-      "expression": "const result = await runInput(runtime, replacement.id, 'Read the Board. Report the durable finding left before you were created.',"
+      "line": 58,
+      "expression": "await runInput(runtime, readerId, readFinding, { requestId: 'read', timeoutMs: 120_000 });"
+    },
+    {
+      "path": "examples/services/persistent-board/run.ts",
+      "line": 64,
+      "expression": "await runInput(runtime, replacementId, readFinding, { requestId: 'read-after-replacement', timeoutMs: 120_000 });"
     },
     {
       "path": "examples/services/agent-control/run.ts",
-      "line": 18,
-      "expression": "const turn = await runInput(runtime, lead.id, 'Run bash flow.sh and report the send and stop receipts.', { requestId: 'control-demo', timeoutMs: 120_000 });"
+      "line": 26,
+      "expression": "turn = await runInput(runtime, lead.id, 'Use Bash to run bash flow.sh once. Report the send and stop receipts.',"
+    },
+    {
+      "path": "examples/services/mcp-managed/run.ts",
+      "line": 15,
+      "expression": "turn = await runInput(runtime, reader.id,"
     }
   ],
   "fixed_instruction_fields": [
@@ -988,11 +1012,15 @@
     },
     {
       "path": "docs/architecture/prompts/17-persistent-board.md",
-      "sha256": "44d0385a38d6da2d6e64eb7d9471358a2b4b661b94e4d5f304fecddcc5bfa357"
+      "sha256": "762f166e66bf3ac9e26b0ada835d740af9930980eb2e2a5da53d40d930d8aa46"
     },
     {
       "path": "docs/architecture/prompts/18-agent-control.md",
-      "sha256": "3b3558c23d19edf7b5fa065a7c582658ad625065b56426cdd82ee2ca23e51d01"
+      "sha256": "9bb1f84671139ae013491747dc2fff0cecaa06cecec597584cbd03779d018a70"
+    },
+    {
+      "path": "docs/architecture/prompts/19-managed-mcp.md",
+      "sha256": "bee0ee509c94db7f1f9b2abed70bd458453dbb985662588cb8672c099fecc43b"
     }
   ]
 }

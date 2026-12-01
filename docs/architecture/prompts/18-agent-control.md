@@ -7,8 +7,17 @@ The Host spawns a lead with the bundled flow script and uses runInput to submit 
 These are repository-owned texts and deterministic examples, not transcripts of an actual experiment. Synthetic examples use explicit fixture inputs; other blocks preserve literal repository text, including its own placeholders and fallback markers. Complete bodies are shown without truncation. The body hash excludes Markdown framing.
 ## Lead task
 
-Body SHA-256: `a8e83707dbe3dc070fb7c0f4b58a94da5b0f2c9a026df1ca4cb199ee3d20ca97`
+Body SHA-256: `4f327aa08f3971374cc783d181a83fa934be9f014dad7a55e9c3c20dc8329fc7`
 
 ````text
-Run bash flow.sh and report the send and stop receipts.
+Use Bash to run bash flow.sh once. Report the send and stop receipts.
+````
+## Child follow-up
+
+The bundled script sends this text through the built-in agent Service. The send receipt reports admission. The script requests stop after admission.
+
+Body SHA-256: `5af5f1b40700ba06b9f67680abe03b653cd62cdd50728dd235c8e71b3e939945`
+
+````text
+Acknowledge the handoff.
 ````

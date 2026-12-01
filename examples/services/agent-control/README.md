@@ -1,43 +1,23 @@
 # Built-in Agent Service
 
-Use `agentControlProfiles(model, image)` in the Host's `createRuntime` options along with an empty `new ServiceRegistry()`. Supply an installed Pi Worker image and the model alias from the Host configuration. Set `maxAgents` to at least 2. The Runtime registers `agent`; the lead's Profile grants its four calls. The child has no Service permissions.
+[The Host entry](main.ts) resolves the Pi Worker image once and calls [the runner](run.ts). The runner passes an empty Registry to Core, which adds the built-in `agent` Service. The lead Profile explicitly grants `spawn`, `get`, `send` and `stop` and allows it to spawn the child Profile. The child has no Service permissions. The lead selects CLI mode and Bash.
 
-Spawn the lead with the contents of `flow.sh` in its initial files and ask the lead to run `bash flow.sh`. The script uses the Worker-provided `swarm` and `jq`. It reads the actual child ID from the spawn reply, gets the child, accepts a follow-up input and stops it. The send receipt shows delivery state. To wait for the child's work, observe its settled event before stopping it.
+[The script](flow.sh) reads the real child ID from the spawn receipt, gets that child, sends a follow-up input and stops the child. The send receipt confirms that the input was accepted. A caller that needs to wait for the child's work should observe its settled event before stopping it.
 
-Import `runControlDemo` from [run.ts](run.ts) and call it with your Sandbox, model and output configuration, plus the Worker image. Configure the model alias as `default`. The example starts the lead, runs the script and closes the Runtime in a finally block.
+## Run from an installed candidate
 
-To run the copied source, set `ANYSWARM_SDK_ARCHIVE` to the absolute path of the matching candidate archive. In the copied directory, compile the TypeScript and copy the shell script beside the emitted JavaScript.
+Set `ANYSWARM_SDK_ARCHIVE` to the absolute path of the candidate archive. In an empty directory outside the checkout, run the following. The build puts `flow.sh` beside the compiled runner so the lead can receive it as an initial file.
 
-```bash
+```sh
 npm init -y
-npm pkg set type=module
 npm install --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
 npm install --save-dev typescript @types/node
-./node_modules/.bin/tsc --module nodenext --target es2022 --types node --outDir dist run.ts profiles.ts
-cp flow.sh dist/flow.sh
+cp -R node_modules/@anyswarm/anyswarm/examples/services/agent-control demo
+cd demo
+npm run build
+npm start
 ```
 
-With OpenSandbox configured for Pi, set `ANYSWARM_MODEL_URL` and `ANYSWARM_MODEL_ID` for your model endpoint. Set `ANYSWARM_MODEL_TOKEN` if the endpoint requires a bearer token. Launch the demo from the copied directory.
+Before starting, configure OpenSandbox and the Pi Worker using the [Quickstart](../../../docs/en/quickstart.md). Set `ANYSWARM_MODEL_URL` and `ANYSWARM_MODEL_ID` for a Responses endpoint, plus `ANYSWARM_MODEL_TOKEN` if it requires authentication.
 
-```bash
-node --input-type=module <<'JS'
-import { createSandbox, resolveSandboxConnection, workerImageFor } from '@anyswarm/anyswarm';
-import { runControlDemo } from './dist/run.js';
-
-const { ANYSWARM_MODEL_URL: url, ANYSWARM_MODEL_ID: model, ANYSWARM_MODEL_TOKEN: token } = process.env;
-if (!url || !model) throw new Error('Set ANYSWARM_MODEL_URL and ANYSWARM_MODEL_ID');
-const { lifecycleBaseUrl, apiKey, advertiseHost, publicUrl, image } = resolveSandboxConnection();
-const result = await runControlDemo({
-  executor: 'pi',
-  sandbox: createSandbox({ lifecycleBaseUrl, apiKey }),
-  connection: { advertiseHost, publicUrl },
-  models: { default: { provider: 'openai', model, upstream: {
-    url, headers: token ? { authorization: `Bearer ${token}` } : {},
-  } } },
-  outputDir: './runs',
-}, image ?? workerImageFor('pi'));
-console.log(JSON.stringify(result));
-JS
-```
-
-Inspect the four Service calls with `./node_modules/.bin/anyswarm trace --root ./runs`.
+The result includes `turn`, the original Runtime `close` receipt, and `reportPath` when available. Verify the four Service results in `service-calls.jsonl` or the Trace Viewer with `npx anyswarm trace --root ./runs`. For a completed Run, the receipt reports `close.cleanup: "complete"`. If cleanup is pending, the command exits with status 1 and prints the receipt. Keep the Run directory and inspect the linked report and pending resources.

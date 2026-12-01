@@ -8,7 +8,7 @@ Each of the five mechanism directories contains a `package.json`, `tsconfig.json
 and `project.ts`. `npm run build` emits `dist/project.js` in that directory.
 `npm run start -- --cwd <project> --prompt <text>` passes it to the installed
 CLI. An absolute `--harness` path selects the editable module from any working
-directory. Built-in aliases use the copies compiled into the installed package.
+directory. Built-in aliases use the copies compiled into the installed package. The SDK ships source directories with their standalone build scripts. The root build keeps package and TypeScript configuration out of compiled example directories at every depth so bundled imports of `@anyswarm/anyswarm` resolve inside the SDK package scope. It copies non-TypeScript runtime resources, such as the Agent Control script, beside the compiled code.
 The examples' Services and scheduling code import the package root or local
 modules. TaskPool chooses its Workspace revision after the initial capture.
 PeerMesh and Lead–Worker initialize their team repositories from a shared SDK

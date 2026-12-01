@@ -41,6 +41,8 @@ Pass `services` and `profiles: { reader }` to `createRuntime()`. A registration 
 | MCP | `mcpService({ url, token })` or `mcpService({ command, args })` | A remote Streamable HTTP server or an owned Linux stdio subprocess. The Host discovers tools, imports their schemas and connects using its own credentials. |
 | External CLI | For example `ghIssuesService({ repository, token })` | A Host adapter builds a restricted argument vector, starts a subprocess and interprets its result. See the [GitHub Issues example](https://github.com/AnySwarm/anyswarm/tree/main/examples/services/github-issues). |
 
+For a copyable Linux example, [Managed MCP and process](https://github.com/AnySwarm/anyswarm/tree/main/examples/services/mcp-managed) uses root SDK exports to run a stdio MCP server and a managed Host process. It checks the original structured result and rich content. Separate commands verify attached shutdown and clean up the recorded process after a Controller crash. [Agent Control](https://github.com/AnySwarm/anyswarm/tree/main/examples/services/agent-control) prints the lead's turn separately from the original Runtime close receipt.
+
 Use `Profile.serviceToolMode` to override a registration's `toolMode`. If both are omitted, the mode is `direct`.
 
 | Mode | Agent entry point | Backend |

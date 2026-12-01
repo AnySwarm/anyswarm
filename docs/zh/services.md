@@ -41,6 +41,8 @@ const reader = {
 | MCP | `mcpService({ url, token })` 或 `mcpService({ command, args })` | 连接远端 Streamable HTTP 服务，或在 Linux 托管 stdio 子进程。宿主负责目录发现、Schema 导入和凭证。 |
 | 外部 CLI | 例如 `ghIssuesService({ repository, token })` | 宿主接入包生成受控 argv，运行子进程并解释结果。见 [GitHub Issues 示例](https://github.com/AnySwarm/anyswarm/tree/main/examples/services/github-issues)。 |
 
+[托管 MCP 和进程示例](https://github.com/AnySwarm/anyswarm/tree/main/examples/services/mcp-managed) 可在 Linux 上从已安装的 SDK 复制运行。它用根包导出接入 stdio MCP 和本地主机进程，并检查结构化结果与富内容。独立命令会验证 attached 关闭语义，以及 Controller 崩溃后如何清理原进程。[Agent Control](https://github.com/AnySwarm/anyswarm/tree/main/examples/services/agent-control) 分别输出 Lead 回合结果和 Runtime 的原始关闭回执。
+
 `Profile.serviceToolMode` 优先于注册时的 `toolMode`。两者都省略时使用 `direct`。
 
 | 模式 | Agent 入口 | 后端 |
