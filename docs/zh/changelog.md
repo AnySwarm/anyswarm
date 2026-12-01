@@ -7,6 +7,10 @@ order: 16
 
 本页同步记录 **AnySwarm**（`@luna-shi/anyswarm`）的历次重要变更，与仓库根目录的 [`CHANGELOG.md`](../../CHANGELOG.md) 保持一致。如需快速了解当前源码的新特性，请查看 [版本与主线更新](latest.md)。
 
+## 尚未发布
+
+- Run 记录新增每个 Agent 的启动提示词哈希、Pi 启动配置观测，以及配置操作 ID 和 Worker 顺序。启动配置观测需要包含此次变更的 Worker。
+
 ## v0.4.0
 
 - 项目更名为 AnySwarm，并切换 SDK 包名、宿主 CLI 和 Worker 标识。见[迁移说明](latest.md#从-v030-迁移)。

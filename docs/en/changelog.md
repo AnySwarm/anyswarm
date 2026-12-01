@@ -7,6 +7,10 @@ order: 16
 
 All notable changes to **AnySwarm** (`@luna-shi/anyswarm`) are tracked here and in the repository's [`CHANGELOG.md`](../../CHANGELOG.md). For a quick highlight tour on main, see [Releases and main updates](latest.md).
 
+## Unreleased
+
+- Run evidence retains each Agent's startup prompt hash, observed Pi startup configuration, and configure operation IDs and Worker ordering. Ready configuration observations require a Worker built with this change.
+
 ## v0.4.0
 
 - AnySwarm has a new SDK package, host CLI and Worker namespace. See the [migration guide](latest.md#migrate-from-v030).
