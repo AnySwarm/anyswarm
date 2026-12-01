@@ -1412,3 +1412,5 @@ h3 {
 .run-search-results > p {
   margin: 0 0 10px;
 }
+.service-state-table { width: 100%; border-collapse: collapse; margin-block: 12px; font-size: 12px; }
+.service-state-table th, .service-state-table td { padding: 8px; border-bottom: 1px solid var(--border); text-align: left; overflow-wrap: anywhere; }

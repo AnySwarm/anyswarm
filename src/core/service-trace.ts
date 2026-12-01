@@ -1,5 +1,6 @@
 import { appendFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import type { ServiceRegistration } from './services.js';
 import { isJson } from './services.js';
 
@@ -26,13 +27,20 @@ export function createServiceTrace(outputDir: string, redact: (value: unknown) =
 
 /** Optional host-owned snapshots. Export failure remains observable and bounded. */
 export async function exportServiceStates(registrations: ReadonlyMap<string, ServiceRegistration>, outputDir: string, redact: (value: unknown) => unknown, timeoutMs = 30_000) {
-  const results = [];
-  for (const [serviceId, { adapter }] of registrations) {
+  const results: { serviceId: string; status: string; exportStartedAt: string; exportEndedAt: string; path?: string; error?: unknown }[] = [];
+  for (const [serviceId, registration] of registrations) {
+    const { adapter } = registration;
+    const exportStartedAt = new Date().toISOString();
+    const identity = { serviceId, ...('instanceId' in registration ? { instanceId: registration.instanceId } : {}) };
     const exportState = adapter.exportState?.bind(adapter);
-    if (typeof exportState !== 'function') continue;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let result: (typeof results)[number] | undefined;
     try {
+      if (typeof exportState !== 'function') {
+        result = { ...identity, status: 'not-provided', exportStartedAt, exportEndedAt: new Date().toISOString() };
+        continue;
+      }
       const state = await Promise.race([
         Promise.resolve().then(() => exportState({ signal: controller.signal })),
         new Promise((_, reject) => { timer = setTimeout(() => {
@@ -41,13 +49,28 @@ export async function exportServiceStates(registrations: ReadonlyMap<string, Ser
         }, timeoutMs); }),
       ]);
       if (!isJson(state)) throw Object.assign(new Error('Service state export must return JSON'), { code: 'SERVICE_OUTPUT_INVALID' });
-      const path = join(outputDir, `service-state.${serviceId}.json`);
-      await writeFile(path, JSON.stringify(redact({ serviceId, at: new Date().toISOString(), state })) + '\n', { mode: 0o600, flag: 'wx' });
-      results.push({ serviceId, path });
+      const metadata = adapter.exportStateMetadata?.(state);
+      const exportEndedAt = new Date().toISOString();
+      const serialized = JSON.stringify(redact({ ...identity, exportStartedAt, exportEndedAt, state, ...(metadata ? { metadata } : {}) })) + '\n';
+      const filename = `service-state.${serviceId}.${randomUUID()}.json`;
+      const path = join(outputDir, filename);
+      const truncated = Buffer.byteLength(serialized) > 1024 * 1024;
+      const text = truncated ? JSON.stringify(redact({ ...identity, exportStartedAt, exportEndedAt, truncated: true,
+        originalBytes: Buffer.byteLength(serialized) })) + '\n' : serialized;
+      await writeFile(path, text, { mode: 0o600, flag: 'wx' });
+      result = { ...identity, status: truncated ? 'truncated' : 'exported', exportStartedAt, exportEndedAt, path };
     } catch (caught) {
       const error = caught as Error & { code?: string };
-      results.push({ serviceId, error: redact({ code: error.code ?? 'SERVICE_UNAVAILABLE', message: error.message }) });
-    } finally { clearTimeout(timer); }
+      result = { ...identity, status: 'failed', exportStartedAt, exportEndedAt: new Date().toISOString(),
+        error: redact({ code: error.code ?? 'SERVICE_UNAVAILABLE', message: error.message }) };
+    } finally {
+      clearTimeout(timer);
+      if (result) {
+        results.push(result);
+        await appendFile(join(outputDir, 'service-states.jsonl'), JSON.stringify({ ...result,
+          ...(result.path ? { path: result.path.slice(outputDir.length + 1) } : {}) }) + '\n', { mode: 0o600 });
+      }
+    }
   }
   return results;
 }

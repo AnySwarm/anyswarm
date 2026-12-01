@@ -49,4 +49,6 @@ export interface ServiceAdapter {
   confirmQuiescent?(options: { signal: AbortSignal }): boolean | Promise<boolean>;
   /** Optional bounded host-only snapshot called during retirement or Runtime close. */
   exportState?(options: { signal: AbortSignal }): JsonValue | Promise<JsonValue>;
+  /** Optional public capture facts and declarative display hints for that exact export. */
+  exportStateMetadata?(state: JsonValue): import('./service-observation-types.js').ServiceStateMetadata;
 }

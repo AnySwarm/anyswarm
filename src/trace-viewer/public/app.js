@@ -2256,6 +2256,60 @@ function contextMatchesSection(contextMatches) {
   return section;
 }
 
+function stateValue(value, pointer) {
+  if (pointer === "") return value;
+  if (typeof pointer !== "string" || !pointer.startsWith("/")) return undefined;
+  for (const key of pointer.slice(1).split("/").map(part => part.replaceAll("~1", "/").replaceAll("~0", "~"))) {
+    if (!value || typeof value !== "object" || !Object.hasOwn(value, key)) return undefined;
+    value = value[key];
+  }
+  return value;
+}
+
+function serviceStateSections(snapshots) {
+  if (!snapshots?.length) return [rawSection("Service state", "Not provided")];
+  return snapshots.map(snapshot => {
+    const section = inspectorSection(`Service state · ${snapshot.serviceId}`);
+    appendMetadata(section, [
+      ["Instance", snapshot.instanceId ?? "Not provided"],
+      ["Export status", snapshot.status],
+      ["Export started", snapshot.exportStartedAt ?? "Not recorded"],
+      ["Export ended", snapshot.exportEndedAt ?? "Not recorded"],
+      ["Service captured at", snapshot.metadata?.capturedAt ?? "Not provided"],
+      ["Business revision", snapshot.metadata?.revision ?? "Not provided"],
+    ]);
+    section.append(element("p", "muted", "Recorded close or retirement snapshot. Its export window is separate from the selected call."));
+    if (typeof snapshot.metadata?.description === "string") section.append(element("p", "", snapshot.metadata.description));
+    const presentation = snapshot.metadata?.presentation;
+    const summaries = Array.isArray(presentation?.summary) ? presentation.summary.slice(0, 8) : [];
+    appendMetadata(section, summaries.filter(item => typeof item?.label === "string").map(item =>
+      [item.label, pretty(stateValue(snapshot.state, item.path) ?? "Not provided")]));
+    for (const table of (Array.isArray(presentation?.tables) ? presentation.tables : []).slice(0, 4)) {
+      const rows = stateValue(snapshot.state, table?.path);
+      if (!Array.isArray(rows) || !Array.isArray(table?.columns)) continue;
+      const columns = table.columns.filter(column => typeof column?.label === "string").slice(0, 10);
+      const grid = element("table", "service-state-table");
+      const header = element("tr");
+      for (const column of columns) header.append(element("th", "", column.label));
+      const head = element("thead"); head.append(header); grid.append(head);
+      const body = element("tbody");
+      for (const row of rows.slice(0, 100)) {
+        const entry = element("tr");
+        for (const column of columns) entry.append(element("td", "", pretty(stateValue(row, column.path) ?? "Not provided")));
+        body.append(entry);
+      }
+      grid.append(body);
+      if (typeof table.title === "string") section.append(element("h4", "", table.title));
+      section.append(grid);
+      if (rows.length > 100) section.append(element("p", "muted", "First 100 rows shown. Open the state file for the full export."));
+    }
+    if (snapshot.error) section.append(rawSection("Export failure", snapshot.error));
+    if (Object.hasOwn(snapshot, "state")) section.append(rawSection("Structured state", snapshot.state));
+    if (snapshot.path) section.append(button(snapshot.path, "file-row", () => inspectFile(snapshot.path)));
+    return section;
+  });
+}
+
 function renderRecordDetail(detail) {
   state.lastDetail = detail;
   const event = detail.event;
@@ -2295,6 +2349,8 @@ function renderRecordDetail(detail) {
       ["Byte offset", event.source?.offset],
     ]);
     nodes.push(metadata);
+
+    if (Object.hasOwn(detail, "serviceStates")) nodes.push(...serviceStateSections(detail.serviceStates));
 
     if (detail.contextMatches?.length) {
       nodes.push(contextMatchesSection(detail.contextMatches));
