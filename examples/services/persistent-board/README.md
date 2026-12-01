@@ -1,29 +1,20 @@
 # Persistent Board Service
 
-Create an empty application directory outside the checkout and install the candidate archive produced by `npm pack`. Node 24 and Python 3 are required for the full example.
-
-```sh
-npm init -y
-npm pkg set type=module
-npm install /absolute/path/to/anyswarm-anyswarm-0.4.1.tgz
-cp -R node_modules/@anyswarm/anyswarm/examples/services/persistent-board/. .
-npm install --save-dev typescript @types/node
-npm pkg set scripts.build="tsc -p tsconfig.json" scripts.start="node dist/run.js"
-npm run build
-```
-
-Configure the supported Sandbox connection and an authorized Responses model endpoint using `ANYSWARM_MODEL_URL`, `ANYSWARM_MODEL_ID`, and, when needed, `ANYSWARM_MODEL_TOKEN`. The sandbox connection follows the standard SDK environment resolution. The example selects Pi and bounds the model gateway to 16 requests with 1,024 output tokens each.
-
 Two Agents share a SQLite Board. A replacement Agent reads the committed findings. Runtime close exports the Board's public state for the Trace Viewer, including a count and an Entries table.
 
 `business.ts` is an independent SQLite library with publish/list operations. `interface.ts` describes the public operations. `index.ts` binds authenticated callers and supplies lifecycle and observation hooks. `python/board.py` implements the same business operations in Python. `python/server.py` exposes ordinary GET/POST `/entries` REST routes using Python's standard library.
 
 ## Run from an installed candidate
 
-Use Node 24 or later and Python 3. Copy this entire example directory outside the repository. Set `CANDIDATE` to the absolute path of the SDK archive produced by `npm pack`, then run the following commands in the copied directory.
+Use Node 24 or later and Python 3. In an empty directory outside the checkout, set `CANDIDATE` to the absolute path of the SDK archive produced by `npm pack`.
 
 ```sh
+npm init -y
+npm pkg set type=module
 npm install "$CANDIDATE"
+cp -R node_modules/@anyswarm/anyswarm/examples/services/persistent-board/. .
+npm install --save-dev typescript @types/node
+npm pkg set scripts.build="tsc -p tsconfig.json" scripts.start="node dist/run.js"
 npm run build
 ```
 

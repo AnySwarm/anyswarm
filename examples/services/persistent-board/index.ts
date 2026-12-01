@@ -75,7 +75,7 @@ export function boardService({ storagePath }: { storagePath?: string } = {}): Se
 /** Bind the same operations to the Python REST application. Credentials stay on the Host. */
 export function httpBoardService({ url, token }: { url: string; token: string }): ServiceDefinition {
   return httpService(boardInterface, {
-    url, token,
+    url, token, recoveryIdentity: 'board-rest-entries-v1',
     operations: {
       publish: (input, context) => ({ path: '/entries', method: 'POST',
         body: { text: (input as { text: string }).text, authorId: context.caller.agentId } }),
