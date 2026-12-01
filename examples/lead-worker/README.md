@@ -80,3 +80,7 @@ See the [mechanism guide](../../docs/en/harnesses/lead-worker.md),
 
 The staged text report and dynamic Orders workload have dedicated launchers,
 fixtures and verification at [Lead–Worker Orders](../../benchmarks/lead-worker-orders/README.md).
+
+## Host assembly
+
+Open [`harness/index.ts`](harness/index.ts) for Service registration, role permissions and the main scheduling and cleanup flow. [`project-config.ts`](project-config.ts) resolves the Worker image once for the selected executor and shares it across Profiles. [`services/board.ts`](services/board.ts) owns the Service adapter. Board and Gitea definitions are registered as `board` and `gitea`. Dynamic mode also registers `manage` and `team` before Runtime creation. The role Profiles choose CLI mode and declare their Board/Gitea grants.

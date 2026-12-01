@@ -1,4 +1,3 @@
-import { serviceFromManifest } from '@anyswarm/anyswarm';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { addAbortListener } from 'node:events';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -60,15 +59,15 @@ export async function runMessageHandoff(
     });
   });
   const services = new ServiceRegistry();
-  services.register(...serviceFromManifest(messages));
+  services.register('messages', messages.service, { toolMode: 'cli' });
   const capabilities = getExecutorCapabilities(config.executor ?? 'pi');
   const profile = { model: 'default', image: config.image, writable: true };
   const runtime = await createRuntime({
     sandbox: createSandbox(config.sandbox), executor: config.executor, models: config.models,
     connection: config.connection, services, maxAgents: 2, outputDir: config.outputDir,
     profiles: {
-      writer: { ...profile, addedSystemPrompt: writerPrompt, serviceToolMode: 'cli' as const, services: { messages: ['put'] } },
-      reader: { ...profile, addedSystemPrompt: readerPrompt, serviceToolMode: 'cli' as const, services: { messages: ['get'] },
+      writer: { ...profile, addedSystemPrompt: writerPrompt, services: { messages: ['put'] } },
+      reader: { ...profile, addedSystemPrompt: readerPrompt, services: { messages: ['get'] },
         collect: { paths: [receivedFile], includeGit: false, maxBytes: 4096, required: true } },
     },
   });

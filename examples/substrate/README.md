@@ -74,3 +74,7 @@ reads saved reports without loading model credentials.
 The dedicated [FATE benchmark](../../benchmarks/fate/README.md) owns its Lean
 checker, paper-oriented publication policy, scoring and pinned workload
 configuration. Ordinary projects use the SQLite Service described above.
+
+## Host assembly
+
+Open [`harness/index.ts`](harness/index.ts) for Service registration, role permissions and the main scheduling and cleanup flow. [`project-config.ts`](project-config.ts) resolves the Worker image once for the selected executor and shares it across Profiles. [`services/substrate.ts`](services/substrate.ts) owns the Service adapter. The Host explicitly registers `substrate`. `substratePeerProfile` grants `publish`, `search` and `visit` in CLI mode. The Service module exports its definition and persistence/binding handles.

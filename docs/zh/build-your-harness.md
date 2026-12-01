@@ -13,7 +13,7 @@ order: 10
 
 ## 通过 Service 共享发现
 
-`FindingsBoard` 记录发现、作者和引用。`createBoardRegistration` 提供带 schema 的 `publish` 和 `search`，从已验证的调用身份记录作者，并提供状态导出。研究 Agent 可写入和查询。汇总 Agent 可以查询看板，在自己的工作目录写报告。
+`FindingsBoard` 记录发现、作者和引用。`boardService` 提供带 schema 的 `publish` 和 `search`，从已验证的调用身份记录作者，并提供状态导出。研究 Agent 可写入和查询。汇总 Agent 可以查询看板，在自己的工作目录写报告。
 
 ## 并行运行两轮
 

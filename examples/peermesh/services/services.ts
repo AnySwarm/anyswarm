@@ -1,5 +1,5 @@
 import { serviceFromManifest } from '@anyswarm/anyswarm';
-import { httpClient, ServiceRegistry } from '@anyswarm/anyswarm';
+import { httpClient, type ServiceDefinition } from '@anyswarm/anyswarm';
 
 const text: any = { type: 'string', minLength: 1, maxLength: 16383 };
 const object = (properties: any, required: any) => ({ type: 'object', properties, required, additionalProperties: false });
@@ -38,7 +38,7 @@ export function createPeerMeshServices(configuration: any, delivery?: { merge(in
   const agents: any = new Map();
   const bindings = Object.freeze({ gitea: peer.gitea.binding, message: peer.message.binding, 'peermesh-context': peer.board.binding });
   for (const field of ['gitea', 'message']) if (new Set(peers.map((peer: any) => peer[field].token)).size !== peers.length) throw new TypeError('PeerMesh peers require separate credentials');
-  const services: any = new ServiceRegistry();
+  const definitions: Record<string, ServiceDefinition> = {};
   const repo: any = { owner: fixed(repository.owner), repo: fixed(repository.name) };
   const scope = `/api/v1/repos/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.name)}`;
   const operations: any = {
@@ -124,7 +124,7 @@ export function createPeerMeshServices(configuration: any, delivery?: { merge(in
   });
   const readOperation = (operation: string) => /read|list|grep|unfold/.test(operation);
   for (const [id, rules] of Object.entries((operations as Record<string, any>))) {
-    services.register(...serviceFromManifest({
+    definitions[id] = serviceFromManifest({
       manifest: { id, title: id, purpose: 'One run PeerMesh peer access', provider_version: 'peermesh-rest-1', contract_version: '2', endpoint: { transport: 'in-process' },
         capabilities: Object.entries((rules as Record<string, any>)).map(([operation, rule]: any) => ({ name: operation, operation, description: `Run-scoped ${operation}`, help: { when: `Use ${operation} for this run's shared data` },
           side_effect: readOperation(operation) ? 'read' : 'write', idempotent: readOperation(operation) || operation === 'pull_request_merge', input_schema: rule.schema,
@@ -157,11 +157,11 @@ export function createPeerMeshServices(configuration: any, delivery?: { merge(in
           throw failure(error?.status === 401 || error?.status === 403 ? 'NOT_ALLOWED' : 'SERVICE_UNAVAILABLE');
         }
       } },
-    }));
+    })[1];
   }
   const identities = (peer: any, agent: any) => ({ runId, ...(agent ? { runtimeId: agent.runtimeId, agentId: agent.agentId } : {}), gitea: { binding: peer.gitea.binding, accountId: peer.gitea.accountId, repository },
     message: { binding: peer.message.binding, accountId: peer.message.accountId, channelId }, board: { binding: peer.board.binding, workerId: peer.board.workerId, boardId } });
-  return Object.freeze({ services, bindings,
+  return Object.freeze({ definitions, bindings,
     bindingsFor(key: any) {
       const peer = peers.find((peer: any) => peer.key === key);
       if (!peer) throw failure('NOT_ALLOWED');

@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '@anyswarm/anyswarm';
 import { AnySwarmError } from '../../errors.js';
 import { listTools } from '../service-catalog.js';
 import { makeEnvelope } from '../../persistence/envelope.js';
@@ -41,7 +42,7 @@ export function createTaskPoolMissionService({runtime,taskService,missionWorkspa
       help:{when:'Use the configured Mission and explicit material_ids; only a host-granted coordinator may submit'},errors:[],
       input_schema:{...tool.parameters,required:(tool.parameters.required??[]).filter((field: any)=>field!=='mission_id')},output_schema:{type:tool.side_effect?'object':['object','null']},
     }))};
-  return {manifest,adapter:{async invoke({capability,input,caller,envelope,signal,assertAuthorized}: any) {
+  const registration = {manifest,adapter:{async invoke({capability,input,caller,envelope,signal,assertAuthorized}: any) {
     const operation=capability.operation,submit=operation==='mission_submit';
     if(!operations.includes(operation) || !input || typeof input!=='object' || Array.isArray(input)) throw new AnySwarmError('INVALID_CONTRACT','Unsupported Mission request');
     const allowed=submit?['material_ids']:operation==='mission_get'?['mission_id']:['mission_id','submission_id'];
@@ -76,4 +77,5 @@ export function createTaskPoolMissionService({runtime,taskService,missionWorkspa
     guard(false);
     return result;
   }},close(){closing=true;}};
+  return { ...registration, service: serviceFromManifest(registration)[1] };
 }

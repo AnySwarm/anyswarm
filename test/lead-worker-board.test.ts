@@ -10,7 +10,7 @@ async function setup(t, options = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'lead-worker-board-')); t.after(() => rm(directory, { recursive: true, force: true }));
   const board = createBoard({ path: join(directory, 'board.sqlite'), runId: 'test', dynamic: options.dynamic, verifyDelivery: options.verifyDelivery ?? (async ({ delivery }) => ({ ...delivery, verified: true })) });
   t.after(() => board.close());
-  const services = new ServiceRegistry(); board.register(services);
+  const services = new ServiceRegistry(); services.register('board', board.service);
   board.bindTeam('runtime', { lead: 'lead', helper1: 'one', helper2: 'two' });
   const registration = snapshotServiceRegistry(services).get('board');
   let serial = 0;
@@ -71,7 +71,7 @@ test('unverified or stale proof cannot complete an owner claim, and unsafe paths
 test('separate SQLite connections arbitrate the same durable claim and preserve receipts after reopening', async t => {
   const { board, call, directory } = await setup(t);
   const second = createBoard({ path: join(directory, 'board.sqlite'), runId: 'test', verifyDelivery: async () => { throw new Error('Unused'); } }); t.after(() => second.close());
-  const services = new ServiceRegistry(); second.register(services); const registration = snapshotServiceRegistry(services).get('board');
+  const services = new ServiceRegistry(); services.register('board', second.service); const registration = snapshotServiceRegistry(services).get('board');
   await call('one', 'claim', { subtask_id: 'task', expected_revision: 0 }, 'durable-claim');
   await assert.rejects(invokeService(registration, { operation: 'claim', input: { subtask_id: 'task', expected_revision: 0 }, envelope: { operation_id: 'second-connection' }, caller: { runtimeId: 'runtime', agentId: 'two', profile: 'helper2', binding: 'test:board' } }), { code: 'CONFLICT' });
   assert.equal(second.snapshot().subtasks[0].owner, 'one');

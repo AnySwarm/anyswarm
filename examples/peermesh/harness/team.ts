@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { createRuntime, createOwnedResources, httpClient, runInput, createInputAdmission, runWithReport } from '@anyswarm/anyswarm';
+import { ServiceRegistry, createRuntime, createOwnedResources, httpClient, runInput, createInputAdmission, runWithReport } from '@anyswarm/anyswarm';
 import { createPeerProfile } from './index.js';
 import { preparePeerMeshFacilities } from './provision.js';
 import { createPeerMeshDelivery } from './delivery.js';
@@ -123,7 +123,11 @@ export async function createPeerMeshTeam(options: any) {
       }
     } : undefined);
     const profiles = Object.fromEntries(facilities.peers.map((peer: any) => [`peer-${peer.key}`, createPeerProfile({ image, model, facilities: { ...facilities, peer } })]));
-    runtime = await createRuntime({ sandbox, executor, models, connection, filePolicy, services: services.services, profiles, maxAgents: peerKeys.length, outputDir }); check();
+    const registry = new ServiceRegistry();
+    registry.register('gitea', services.definitions.gitea);
+    registry.register('message', services.definitions.message);
+    registry.register('peermesh-context', services.definitions['peermesh-context']);
+    runtime = await createRuntime({ sandbox, executor, models, connection, filePolicy, services: registry, profiles, maxAgents: peerKeys.length, outputDir }); check();
     options.onRuntime?.(runtime, snapshot);
     unsubscriptions.push(runtime.onEvent((event: any) => {
       const planned = closing || [...stoppedPeers].some((key: any) => peers.get(key)?.id === event.agentId);

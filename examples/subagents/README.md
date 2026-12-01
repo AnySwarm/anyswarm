@@ -98,3 +98,7 @@ Import `createSubagentsHarness` from the local example module after building. Th
 ## Verification
 
 The [Subagents verification guide](../../test/README.md#subagents-verification) describes the regression and native OpenSandbox checks. The [ProgramBench fd experiment](https://github.com/AnySwarm/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-10-issue199-fd.md) records a real three-Agent run, including the file handoff, follow-up and independent score.
+
+## Host assembly
+
+Open [`business.ts`](business.ts) for Service registration, role permissions and the main scheduling and cleanup flow. [`config.ts`](config.ts) resolves the Worker image once for the selected executor and shares it across Profiles. [`services/collaboration-service.ts`](services/collaboration-service.ts) owns the Service adapter. The Host explicitly registers `collaboration` and the optional `user-interaction` definition before creating the Runtime. Root and child Profiles declare their collaboration grants in CLI mode.

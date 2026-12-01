@@ -150,7 +150,7 @@ export function createBoard({ path: databasePath, runId, helperCount, verifyDeli
       });
     } } };
   return Object.freeze({
-    register(services: any) { services.register(...serviceFromManifest(registration)); },
+    service: serviceFromManifest(registration)[1],
     bindTeam(runtimeId: any, team: any) {
       transaction((state: any) => {
         if (state.team || typeof runtimeId !== 'string' || !runtimeId || !matchesTeam(roles, team)) throw error('NOT_ALLOWED');

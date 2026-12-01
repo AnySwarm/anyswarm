@@ -109,12 +109,15 @@ export async function createLeadWorkerHarness(options: any) {
     if (candidate.snapshot().team || candidate.snapshot().fenced) { candidate.close(); throw fail('BOARD_ALREADY_OWNED'); }
     board = candidate;
     resources.own({ kind: 'board-data', id: boardPath, retained: true }); resources.own({ kind: 'board-connection', id: boardPath, close: () => board.close() });
-    const services: any = new ServiceRegistry(); board.register(services); git.register(services);
+    const services = new ServiceRegistry();
+    services.register('board', board.service);
+    services.register('gitea', git.service);
     if (dynamic) {
       if (typeof facilities.prepareMember !== 'function') throw fail('INVALID_DYNAMIC_GIT');
       dynamicControl = createDynamicLeadWorker({ options: dynamic, getRuntime: () => runtime, team, runId, model, image, facilities,
         board, git, resources, signal: lifetime.signal, addSecret: token => secrets.push(token), includeGit, exportLimit });
-      dynamicControl.register(services);
+      services.register('manage', dynamicControl.services.manage);
+      services.register('team', dynamicControl.services.team);
     }
     const profiles = Object.fromEntries(roles.map((role: any) => {
       const actor = facilities.actors[role];

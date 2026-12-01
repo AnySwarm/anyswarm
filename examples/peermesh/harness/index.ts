@@ -1,4 +1,4 @@
-import { createRuntime, seededCheckoutInstruction, runInput, createOwnedResources } from '@anyswarm/anyswarm';
+import { ServiceRegistry, createRuntime, seededCheckoutInstruction, runInput, createOwnedResources } from '@anyswarm/anyswarm';
 import { preparePeerMeshFacilities } from './provision.js';
 import { createPeerMeshServices } from '../services/services.js';
 
@@ -73,7 +73,11 @@ export async function createPeerMeshHarness(options: any) {
     const repository: any = new URL(facilities.repositoryUrl);
     if (repository.origin !== new URL(facilities.endpoints.gitea).origin || repository.username || repository.password || repository.search || repository.hash) throw new TypeError('Git repository must use the configured credential-free Gitea origin');
     checkStartup();
-    runtime = await createRuntime({ sandbox, executor, models, connection, services: service.services, maxAgents: 1, outputDir,
+    const registry = new ServiceRegistry();
+    registry.register('gitea', service.definitions.gitea);
+    registry.register('message', service.definitions.message);
+    registry.register('peermesh-context', service.definitions['peermesh-context']);
+    runtime = await createRuntime({ sandbox, executor, models, connection, services: registry, maxAgents: 1, outputDir,
       profiles: { peer: createPeerProfile({ image, model, facilities }) } });
     checkStartup();
     unsubscribe = runtime.onEvent((event: any) => {

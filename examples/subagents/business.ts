@@ -1,8 +1,7 @@
-import { serviceFromManifest } from '@anyswarm/anyswarm';
 import { randomUUID } from 'node:crypto';
 import { createRuntime, createSandbox, getExecutorCapabilities, runWithReport, ServiceRegistry, type CollectionSpec,
   type AgentSessionConfig, type CreateRuntimeOptions, type FileTree, type Runtime, type SandboxConfig,
-  type SendOptions, type ServiceRegistration, type SpawnOptions } from '@anyswarm/anyswarm';
+  type SendOptions, type ServiceDefinition, type SpawnOptions } from '@anyswarm/anyswarm';
 import { collaborationOperations, createCollaborationService } from './services/collaboration-service.js';
 import { createSubagentsController } from './harness/controller.js';
 import { childPrompt, rootPrompt } from './prompts/prompts.js';
@@ -38,7 +37,7 @@ type ProjectControls = {
   signal?: AbortSignal;
   childFiles?: FileTree;
   onRuntime?: (runtime: Runtime, team: ReturnType<typeof createSubagentsController>) => void;
-  userQuestions?: ServiceRegistration;
+  userQuestions?: ServiceDefinition;
   onChange?: () => void;
 };
 
@@ -54,8 +53,8 @@ export async function createSubagentsHarness(config: Config, controls: ProjectCo
   const services = new ServiceRegistry();
   let team: ReturnType<typeof createSubagentsController>;
   const { contextFork: allowContextFork } = getExecutorCapabilities(config.executor ?? 'pi');
-  services.register(...serviceFromManifest(createCollaborationService(request => team.invoke(request), () => team.exportState(), { allowContextFork })));
-  if (controls.userQuestions) services.register(...serviceFromManifest(controls.userQuestions));
+  services.register('collaboration', createCollaborationService(request => team.invoke(request), () => team.exportState(), { allowContextFork }));
+  if (controls.userQuestions) services.register('user-interaction', controls.userQuestions);
   const common = { image, writable: true, serviceToolMode: 'cli' as const, services: { collaboration: collaborationOperations,
     ...(controls.userQuestions ? { 'user-interaction': ['ask'] } : {}),
   },

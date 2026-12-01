@@ -1,4 +1,4 @@
-import { createHttpJsonAdapter, createInProcessAdapter, type ServiceRegistration } from '@anyswarm/anyswarm';
+import { createHttpJsonAdapter, createInProcessAdapter, serviceFromManifest, type ServiceRegistration, type ServiceDefinition } from '@anyswarm/anyswarm';
 
 const key = { type: 'string', minLength: 1, maxLength: 64 };
 const text = { type: 'string', minLength: 1, maxLength: 2048 };
@@ -7,7 +7,7 @@ const message = { type: 'object', properties: { key, text, author: { type: 'stri
 
 type Call = { operation: string; operationId: string; agentId: string; text: string; author: string; key: string };
 
-export function createMessageService(remote?: { url: string; token: string }, observed?: (call: Call) => void): ServiceRegistration {
+function messageRegistration(remote?: { url: string; token: string }, observed?: (call: Call) => void): ServiceRegistration {
   const manifest: ServiceRegistration['manifest'] = {
     id: 'messages', title: 'Messages', purpose: 'Pass a message to another Agent', provider_version: '1', contract_version: '2',
     endpoint: remote ? { transport: 'http-json', url: remote.url } : { transport: 'in-process' },
@@ -74,4 +74,9 @@ export function createMessageService(remote?: { url: string; token: string }, ob
     return record;
   } });
   return { manifest, adapter };
+}
+
+export function createMessageService(remote?: { url: string; token: string }, observed?: (call: Call) => void): ServiceRegistration & { service: ServiceDefinition } {
+  const registration = messageRegistration(remote, observed);
+  return { ...registration, service: serviceFromManifest(registration)[1] };
 }

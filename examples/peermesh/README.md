@@ -117,3 +117,7 @@ The four-peer Pandoc exercise is a separate ProgramBench workload. Use the
 upstream [pinned reproduction guide](https://github.com/microsoft/Agensh/blob/2dae4e14a653da48549fd9aa093f834841475d6c/REPRODUCE.md#configure-the-experiment)
 and freeze the task/image/model/budget before that benchmark. The ordinary
 example does not require a ProgramBench image or claim its published results.
+
+## Host assembly
+
+Open [`harness/team.ts`](harness/team.ts) for Service registration, role permissions and the main scheduling and cleanup flow. [`project-config.ts`](project-config.ts) resolves the Worker image once for the selected executor and shares it across Profiles. [`services/services.ts`](services/services.ts) owns the Service adapter. The Host explicitly registers `gitea`, `message` and `peermesh-context`. `createPeerProfile` in `harness/index.ts` shows the scoped CLI grants shared by equal peers. The provider module exports definitions and identity-binding handles.

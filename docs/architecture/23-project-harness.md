@@ -4,6 +4,28 @@ The installed `anyswarm --harness` command runs one project. Its task input is a
 
 ## Authoring an example
 
+The Host entry owns its `ServiceRegistry` and completes static registration before
+calling `createRuntime`. Provider modules export Service definitions and any
+business handles needed for independent verification. Adapters for retained
+manifests call `serviceFromManifest` inside their provider module. Notes exports
+its `service`, `records` and `reads`. Messages retains its manifest/adapter for
+its HTTP server and also exports the matching `service`. The Host names each
+registration explicitly and gives writer and reader distinct operation grants.
+Both examples select CLI mode because their prompts invoke shell commands.
+The generic `swarm service invoke` command returns `ServiceReply.result`, while
+the retained `swarm notes` and `swarm messages` shortcuts return business data.
+
+Subagents registers `collaboration` and optional `user-interaction` definitions
+before Runtime construction. Its Root and child Profiles share the permitted
+collaboration operations and explicit CLI mode. TaskPool's Host registers
+`task`, `workspace` and `context`, then optional `judge`, `mission` and
+`mathlib-search`. Publication Service composition and legacy manifest conversion
+stay in its provider modules. The Host chooses the researcher's grants from the
+enabled operations and coordination permissions before creating the Runtime.
+Profile configuration modules resolve one Worker image for the selected executor
+and reuse it across the Run's roles. Scheduling still validates Service results,
+exported files and the original close receipt before accepting the Run.
+
 Each of the five mechanism directories contains a `package.json`, `tsconfig.json`
 and `project.ts`. `npm run build` emits `dist/project.js` in that directory.
 `npm run start -- --cwd <project> --prompt <text>` passes it to the installed

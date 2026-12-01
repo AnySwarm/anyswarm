@@ -1,4 +1,4 @@
-import { createRuntime, runInput, createInputAdmission, ProjectPreflightError, runWithReport } from '@anyswarm/anyswarm';
+import { ServiceRegistry, createRuntime, runInput, createInputAdmission, ProjectPreflightError, runWithReport } from '@anyswarm/anyswarm';
 import { join } from 'node:path';
 import { createSubstrateService } from '../services/substrate.js';
 
@@ -30,6 +30,8 @@ export async function runSubstrate({ sandbox, executor, models, connection, file
       (maxConcurrentInputs !== undefined && (!Number.isSafeInteger(maxConcurrentInputs) || maxConcurrentInputs < 1 || maxConcurrentInputs > poolSize)) ||
       [onRuntime, beforeCycle, onReady, onCycle, onPeerStop, questionForCycle].some((hook: any) => hook !== undefined && typeof hook !== 'function')) throw new ProjectPreflightError('INVALID_RUN_CONFIGURATION', 'Substrate requires a question, image, output directory, two to 32 rounds, finite waits and an optional trusted host lifecycle functions');
   const substrate = createSubstrateService({ databasePath: join(outputDir, 'substrate.sqlite'), runId, poolSize });
+  const services = new ServiceRegistry();
+  services.register('substrate', substrate.service);
   const peers: any[] = [], events: any[] = [];
   const evidence = () => ({ peers, events, substrate: substrate.snapshot(), databasePath: join(outputDir, 'substrate.sqlite'),
     policy: { poolSize, maxRounds, workTimeoutMs, turnTimeoutMs, closeTimeoutMs, replacement: false,
@@ -58,7 +60,7 @@ export async function runSubstrate({ sandbox, executor, models, connection, file
       redact: (report: any) => ({ ...report, ...evidence() }),
       createRuntime: async () => {
         remaining();
-        runtime = await createRuntime({ sandbox, executor, models, connection, filePolicy, outputDir, services: substrate.services, maxAgents: poolSize, profiles: {
+        runtime = await createRuntime({ sandbox, executor, models, connection, filePolicy, outputDir, services, maxAgents: poolSize, profiles: {
           peer: substratePeerProfile({ image, model, ...(files === undefined ? {} : { exportLimit: 64 * 1024 ** 2 }) }),
         } });
         return runtime;

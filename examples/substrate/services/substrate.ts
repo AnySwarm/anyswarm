@@ -1,5 +1,5 @@
 import { serviceFromManifest } from '@anyswarm/anyswarm';
-import { ProjectPreflightError, ServiceRegistry, createInProcessAdapter } from '@anyswarm/anyswarm';
+import { ProjectPreflightError, createInProcessAdapter } from '@anyswarm/anyswarm';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { mkdirSync, chmodSync } from 'node:fs';
@@ -95,8 +95,8 @@ export function createSubstrateService({ databasePath, runId, poolSize = 3 }: an
       capability('visit', 'Read the exact content, author, version and references at a shared address.', object({ address }), record),
       capability('search', 'Find Agent publications in this run by matching words in their content.', object({ query: string(512), limit: { type: 'integer', minimum: 1, maximum: 8 } }), searchResult),
     ] };
-  const services: any = new ServiceRegistry(); services.register(...serviceFromManifest({ manifest, adapter }));
-  return Object.freeze({ services, manifest, adapter,
+  const service = serviceFromManifest({ manifest, adapter })[1];
+  return Object.freeze({ service, manifest, adapter,
     bindRuntime(id: any) {
       if (closed || runtimeId || typeof id !== 'string' || !id) throw error('NOT_ALLOWED', 'Substrate Runtime is already bound or invalid');
       const previous = db.prepare('SELECT runtime_id FROM substrate_runs WHERE run_id=?').get(runId);

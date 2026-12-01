@@ -13,7 +13,7 @@ Use the v0.4.1 SDK. Follow [first Harness setup](first-harness.md#2-install-and-
 
 ## Share findings through a Service
 
-`FindingsBoard` stores each finding, its author and citations. `createBoardRegistration` exposes `publish` and `search` with schemas, uses the authenticated caller as the author, and provides a state export. Researcher Profiles may post and read. The synthesizer is read-only on the board and can write in its own workspace.
+`FindingsBoard` stores each finding, its author and citations. `boardService` exposes `publish` and `search` with schemas, uses the authenticated caller as the author, and provides a state export. Researcher Profiles may post and read. The synthesizer is read-only on the board and can write in its own workspace.
 
 ## Run two parallel rounds
 

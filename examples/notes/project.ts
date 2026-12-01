@@ -1,4 +1,4 @@
-import { createRuntime, createSandbox, AnySwarmError, ProjectPreflightError, observeProjectRuntime, projectConfiguration,
+import { ServiceRegistry, createRuntime, createSandbox, AnySwarmError, ProjectPreflightError, observeProjectRuntime, projectConfiguration,
   runInput, type CreateRuntimeOptions, type Harness, type SandboxConfig } from '@anyswarm/anyswarm';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -30,6 +30,8 @@ const notesHarness = {
     try { sandbox = createSandbox(config.sandbox); }
     catch { throw new ProjectPreflightError('INVALID_RUN_CONFIGURATION', 'Invalid Notes sandbox configuration'); }
     const notes = createNotes();
+    const services = new ServiceRegistry();
+    services.register('notes', notes.service, { toolMode: 'cli' });
     const common = { image, model, writable: true };
     let observation: ReturnType<typeof observeProjectRuntime> | undefined;
     const state: { stage: string; writerId?: string; readerId?: string; handoffObserved?: boolean; artifact?: string } = { stage: 'writer' };
@@ -37,10 +39,10 @@ const notesHarness = {
       const result = await context.runWithRuntime({ closeTimeoutMs,
         async createRuntime() {
           const runtime = await createRuntime({ sandbox, executor: config.executor, models: config.models,
-            connection: config.connection, filePolicy: config.filePolicy, services: notes.services, outputDir: context.outputDir, maxAgents: 2,
+            connection: config.connection, filePolicy: config.filePolicy, services, outputDir: context.outputDir, maxAgents: 2,
             profiles: {
-              writer: { ...common, addedSystemPrompt: projectNotesWriterPrompt, serviceToolMode: 'cli' as const, services: { notes: ['put'] } },
-              reader: { ...common, addedSystemPrompt: projectNotesReaderPrompt, serviceToolMode: 'cli' as const, services: { notes: ['get'] },
+              writer: { ...common, addedSystemPrompt: projectNotesWriterPrompt, services: { notes: ['put'] } },
+              reader: { ...common, addedSystemPrompt: projectNotesReaderPrompt, services: { notes: ['get'] },
                 collect: { paths: [artifact, followup], includeGit: false, maxBytes: 64 * 1024, required: true } },
             } });
           observation = observeProjectRuntime(runtime, context, () => state);

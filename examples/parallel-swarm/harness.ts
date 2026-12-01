@@ -1,13 +1,12 @@
-import { serviceFromManifest } from '@anyswarm/anyswarm';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   createRuntime, createSandbox, resolveSandboxConnection, runInput, ServiceRegistry,
-  workerImageFor, DEFAULT_WORKER_IMAGE, type Harness,
+  workerImageFor, type Harness,
 } from '@anyswarm/anyswarm';
 import { FindingsBoard } from './board.js';
-import { createBoardRegistration } from './board-service.js';
+import { boardService } from './board-service.js';
 
 const researcherPrompt = 'Inspect the workspace. Publish concrete findings with swarm service invoke board publish. Read peer findings with swarm service invoke board search.';
 const synthesizerPrompt = 'Use swarm service invoke board search to read the findings and citations. Write a concise report.md in your workspace.';
@@ -21,14 +20,14 @@ const parallelSwarm = {
     if (!url) throw new Error('Set ANYSWARM_MODEL_URL to a streaming Responses endpoint before running.');
     const board = new FindingsBoard();
     const services = new ServiceRegistry();
-    services.register(...serviceFromManifest(createBoardRegistration(board)));
-    const connection = resolveSandboxConnection();
-    const executor = process.env.ANYSWARM_EXECUTOR;
+    services.register('board', boardService(board), { toolMode: 'cli' });
+    const { image: configuredImage, advertiseHost, publicUrl, executor: setupExecutor, endpointSource: _source, ...sandbox } = resolveSandboxConnection();
+    const executor = process.env.ANYSWARM_EXECUTOR ?? setupExecutor ?? 'pi';
     if (executor !== undefined && executor !== 'pi' && executor !== 'codex') throw new Error('Select pi or codex with ANYSWARM_EXECUTOR.');
-    const image = connection.image ?? (executor ? workerImageFor(executor) : DEFAULT_WORKER_IMAGE);
+    const image = configuredImage ?? workerImageFor(executor);
     const token = process.env.ANYSWARM_MODEL_TOKEN;
     const runtime = await createRuntime({
-      sandbox: createSandbox(), executor, services, maxAgents: 4, outputDir: context.outputDir,
+      sandbox: createSandbox(sandbox), connection: { advertiseHost, publicUrl }, executor, services, maxAgents: 4, outputDir: context.outputDir,
       models: { default: {
         provider: process.env.ANYSWARM_MODEL_PROVIDER ?? 'openai',
         model: process.env.ANYSWARM_MODEL_ID ?? 'gpt-5-mini',
@@ -36,9 +35,9 @@ const parallelSwarm = {
       } },
       profiles: {
         researcher: { addedSystemPrompt: researcherPrompt, model: 'default', image, writable: false,
-          serviceToolMode: 'cli' as const, services: { board: ['publish', 'search'] } },
+          services: { board: ['publish', 'search'] } },
         synthesizer: { addedSystemPrompt: synthesizerPrompt, model: 'default', image, writable: true,
-          serviceToolMode: 'cli' as const, services: { board: ['search'] },
+          services: { board: ['search'] },
           collect: { paths: ['report.md'], includeGit: false, maxBytes: 1_048_576, required: true } },
       },
     });

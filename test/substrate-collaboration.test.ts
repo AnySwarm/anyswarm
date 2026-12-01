@@ -21,7 +21,7 @@ test('host checkpoints verify durable search, visit, citation and reads after co
   });
   const starts = [];
   const provider = await createLifecycleProvider(t, { onStart: body => starts.push(body) }); provider.allowDeletion();
-  const { createRuntime } = await import('@anyswarm/anyswarm');
+  const { ServiceRegistry, createRuntime } = await import('@anyswarm/anyswarm');
   const { createSubstrateService } = await import('../examples/substrate/services/substrate.js');
   substrate = createSubstrateService({ databasePath: join(directory, 'substrate.sqlite'), runId: 'evidence' });
 
@@ -29,7 +29,9 @@ test('host checkpoints verify durable search, visit, citation and reads after co
     bridge: { host: '127.0.0.1', publicUrl: 'http://192.0.2.1:{port}' }, modelGateway: { host: '127.0.0.1', advertiseHost: '192.0.2.1' },
     models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: 'http://127.0.0.1:1/v1/responses', headers: {} } } },
     isolation: { network: 'api' } });
-  runtime = await createRuntime({ ...backend, outputDir: directory, maxAgents: 2, services: substrate.services,
+  const services = new ServiceRegistry();
+  services.register('substrate', substrate.service);
+  runtime = await createRuntime({ ...backend, outputDir: directory, maxAgents: 2, services,
     profiles: { peer: { image: 'fixture', model: 'default', addedSystemPrompt: 'Fixed peer', writable: true, services: { substrate: ['publish', 'search', 'visit'] } } } });
   substrate.bindRuntime(runtime.id);
   const publisher = await runtime.spawn({ requestId: 'publisher', profile: 'peer' }); substrate.bindPeer(publisher.id);

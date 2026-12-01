@@ -43,3 +43,7 @@ TaskPool deployment.
 The common `ANYSWARM_MODEL_*`, `ANYSWARM_EXECUTOR` and Sandbox environment settings take
 precedence over scoped TaskPool settings. The default Worker image is resolved
 for the executor; an explicit `ANYSWARM_TASKPOOL_IMAGE` is optional.
+
+## Host assembly
+
+Open [`harness/harness.ts`](harness/harness.ts) for Service registration, role permissions and the main scheduling and cleanup flow. [`config.ts`](config.ts) resolves the Worker image once for the selected executor and shares it across Profiles. [`services/workspace/publication-services.ts`](services/workspace/publication-services.ts) owns the Service adapter. The Host explicitly registers `task`, `workspace`, `context` and optional `judge`, `mission` and `mathlib-search`. The researcher Profile declares the operations enabled by its coordination policy in CLI mode.

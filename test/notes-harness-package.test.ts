@@ -83,8 +83,10 @@ const {createNotes}=await import('./notes.js');
 const {createCoreBridge}=await import('./node_modules/@anyswarm/anyswarm/dist/src/core/bridge.js');
 const {snapshotServiceRegistry}=await import('./node_modules/@anyswarm/anyswarm/dist/src/core/services.js');
 const notes=createNotes();
+const services=new ServiceRegistry();
+services.register('notes',notes.service);
 const agents={writer:{profile:'writer',status:'idle',services:{notes:['put']}},reader:{profile:'reader',status:'idle',services:{notes:['get']}}};
-const bridge=await createCoreBridge({runtimeId:'notes-package',configuration:{host:'127.0.0.1',publicUrl:'http://127.0.0.1:{port}'},getAgent:id=>agents[id]??null,registrations:snapshotServiceRegistry(notes.services)});
+const bridge=await createCoreBridge({runtimeId:'notes-package',configuration:{host:'127.0.0.1',publicUrl:'http://127.0.0.1:{port}'},getAgent:id=>agents[id]??null,registrations:snapshotServiceRegistry(services)});
 try {
  const run=promisify(execFile);
  const cli=async(agent,...args)=>{

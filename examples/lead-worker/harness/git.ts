@@ -108,7 +108,7 @@ export function createLeadWorkerGit(facilities: any, helperCount: any, { isReady
     return { ...delivery, ...(requireDirectionText ? { directionEvidence: { directionId: direction.seq, textSha256: createHash('sha256').update(direction.text).digest('hex') } } : {}), verified: true, accountId: actor.accountId, branch: actor.branch };
   }
   return Object.freeze({
-    register(services: any) { services.register(...serviceFromManifest(registration)); },
+    service: serviceFromManifest(registration)[1],
     bindTeam(id: string, identities: Record<string, string>) {
       if (runtimeId || typeof id !== 'string' || !id || !matchesTeam(roles, identities)) throw fail('NOT_ALLOWED');
       runtimeId = id;

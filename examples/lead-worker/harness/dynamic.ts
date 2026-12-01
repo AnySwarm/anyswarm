@@ -222,9 +222,10 @@ export function createDynamicLeadWorker({
     return current.work;
   }
 
-  function register(registry: ServiceRegistry) {
+  function definitions() {
+    const services: Record<string, ReturnType<typeof serviceFromManifest>[1]> = {};
     for (const [service, list] of [['manage', manageOperations], ['team', teamOperations]] as const) {
-      registry.register(...serviceFromManifest({
+      services[service] = serviceFromManifest({
         manifest: {
           id: service, title: `Lead-Worker ${service}`, purpose: 'Manage the current team and its scoped checking capability.',
           contract_version: '2', provider_version: '1', endpoint: { transport: 'in-process' },
@@ -273,8 +274,9 @@ export function createDynamicLeadWorker({
             case 'member_get': return member && memberKey === keyFor(caller.agentId, value.request_id) ? memberView(member) : null;
           }
         } },
-      }));
+      })[1];
     }
+    return services;
   }
 
   const agentAccessPolicy: AgentAccessPolicy = request => {
@@ -284,7 +286,7 @@ export function createDynamicLeadWorker({
   };
 
   return {
-    register, agentAccessPolicy,
+    services: definitions(), agentAccessPolicy,
     async settled(timeoutMs: number) {
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {

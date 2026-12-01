@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { completeFileTreeDigest, decodeFileTree } from '@anyswarm/anyswarm';
+import { serviceFromManifest, type ServiceRegistration, completeFileTreeDigest, decodeFileTree } from '@anyswarm/anyswarm';
 import { taskPoolCoordinationPermissions } from '../mission/coordination-permissions.js';
 import { createWorkspaceMergeService } from './workspace-merge.js';
 import { MISSION_WORKSPACE_READS } from './workspace-public-reads.js';
@@ -337,7 +337,7 @@ export function createTaskPoolPublicationServices({ runtime, taskService, contex
     workspace_check: (judgeService?.missionBudget?.queueWaitMs ?? 0) + 2 * (judgeService?.processTimeoutMs ?? 0),
     workspace_merge: workspaceMergeChecker?.timeoutMs ?? 0,
   };
-  const registrations=Object.entries((definitions as Record<string, any>)).filter(([id]: any)=>id!=='judge'||judgeService).map(([id,capabilities]: any)=>({
+  const registrations: ServiceRegistration[] = Object.entries((definitions as Record<string, any>)).filter(([id]: any)=>id!=='judge'||judgeService).map(([id,capabilities]: any)=>({
     manifest:{id,title:`TaskPool ${id}`,purpose:purposes[id],provider_version:'1',contract_version:'2',endpoint:{transport:'in-process'},capabilities:capabilities.filter(({operation}: any)=>
       (operation!=='workspace_merge'||merge) && (operation!=='workspace_apply'||workspaceCapture==='core') && (!liveWorkspaceOperations.has(operation)||captureAvailable))
       .map((cap: any) => {
@@ -348,7 +348,16 @@ export function createTaskPoolPublicationServices({ runtime, taskService, contex
       })},
     adapter:{invoke:(request: any)=>invoke(id,request)},
   }));
-  return {registrations, reconcileWorkspace:(executionId: any,options: any)=>workspace.reconcile(executionId,options), close(){closing=true;for(const row of applyRecovery.values()) clearTimeout(row.timer);applyRecovery.clear();if(merge) void merge.close({timeoutMs:0});return judgeStatus();}, judgeStatus, mergeStatus,
+  function composeTask(discovery: any) {
+    const contribution: any=registrations.find((row: any)=>row.manifest.id==='task');
+    return {manifest:{...discovery.manifest,capabilities:[...discovery.manifest.capabilities,...contribution.manifest.capabilities]},
+      adapter:{invoke:(request: any)=>definitions.task.some((row: any)=>row.operation===request.capability.operation)?contribution.adapter.invoke(request):discovery.adapter.invoke(request)}};
+  }
+  return {
+    registrations,
+    services: Object.fromEntries(registrations.map(registration => serviceFromManifest(registration))),
+    operations: Object.fromEntries(registrations.map(({ manifest }) => [manifest.id, manifest.capabilities.map(({ operation }) => operation)])),
+    reconcileWorkspace:(executionId: any,options: any)=>workspace.reconcile(executionId,options), close(){closing=true;for(const row of applyRecovery.values()) clearTimeout(row.timer);applyRecovery.clear();if(merge) void merge.close({timeoutMs:0});return judgeStatus();}, judgeStatus, mergeStatus,
     async waitForMerges({timeoutMs}: any={}) {
       if(!Number.isFinite(timeoutMs)||timeoutMs<=0) fail('INVALID_CONTRACT','Merge close wait must be positive and finite');
       let timer: any;
@@ -364,10 +373,9 @@ export function createTaskPoolPublicationServices({ runtime, taskService, contex
       finally {clearTimeout(timer);}
       return judgeStatus();
     },
-    composeTask(discovery: any) {
-      const contribution: any=registrations.find((row: any)=>row.manifest.id==='task');
-      return {manifest:{...discovery.manifest,capabilities:[...discovery.manifest.capabilities,...contribution.manifest.capabilities]},
-        adapter:{invoke:(request: any)=>definitions.task.some((row: any)=>row.operation===request.capability.operation)?contribution.adapter.invoke(request):discovery.adapter.invoke(request)}};
+    composeTask,
+    taskDefinition(discovery: any) {
+      return serviceFromManifest(composeTask(discovery))[1];
     },
   };
 }

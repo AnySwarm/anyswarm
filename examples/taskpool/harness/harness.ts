@@ -1,4 +1,3 @@
-import { serviceFromManifest } from '@anyswarm/anyswarm';
 import { taskPoolCoordinationPermissions } from '../services/mission/coordination-permissions.js';
 import { createTaskPoolMissionService } from '../services/mission/mission-service.js';
 import { createRuntime, ServiceRegistry, runWithReport } from '@anyswarm/anyswarm';
@@ -40,24 +39,28 @@ export async function runTaskPoolHarness({sandbox, executor, models, connection,
       discovery=createTaskPoolTaskService({...handoffOptions,runtime:()=>runtime,taskService,contextService,missionWorkspace,workspaceManager,missionId,workspaceId,missionDeadline:deadline,coordinationPermissions:permissions,autonomousTasks});
       publication=createTaskPoolPublicationServices({runtime:()=>runtime,taskService,contextService,missionWorkspace,missionId,workspaceId,deadline,coordinationPermissions:permissions,snapshotProject,workspaceCapture,judgeService,workspaceProjectCheck,workspaceMergeEnabled,workspaceMergeChecker,
         onFinish:()=>controller?.notify()});
-      const services: any=new ServiceRegistry();
-      services.register(...serviceFromManifest(publication.composeTask(discovery)));
-      for(const registration of publication.registrations.filter((row: any)=>row.manifest.id!=='task')) services.register(...serviceFromManifest(registration));
+      const services = new ServiceRegistry();
+      services.register('task', publication.taskDefinition(discovery));
+      services.register('context', publication.services.context);
+      services.register('workspace', publication.services.workspace);
+      if (publication.services.judge) services.register('judge', publication.services.judge);
       if(missionCoordination!==null) {
         mission=createTaskPoolMissionService({runtime:()=>runtime,taskService,missionWorkspace,missionId,workspaceId,missionCoordination,
           coordinationPermissions:permissions,deadline});
-        services.register(...serviceFromManifest(mission));
+        services.register('mission', mission.service);
       }
       const mathlib=mathlibSearch ? createTaskPoolMathlibService({provider:mathlibSearch,runtimeId:()=>runtime?.id,taskService,missionId,deadline}) : null;
-      if(mathlib) services.register(...serviceFromManifest(mathlib));
+      if (mathlib) services.register('mathlib-search', mathlib.service);
       const researcherPrompt = workspaceSaveAvailable ? prompt : [prompt, TASKPOOL_WITHOUT_WORKSPACE_SAVE_PROMPT].filter(Boolean).join('\n\n');
       const researcher=taskPoolResearcherProfile({prompt:researcherPrompt,model,image,coordinationPermissions:permissions,autonomousTasks});
-      researcher.services=Object.fromEntries([
-        ['task',[...discovery.manifest.capabilities,...publication.registrations.find((row: any)=>row.manifest.id==='task').manifest.capabilities].map((row: any)=>row.operation)],
-        ...publication.registrations.filter((row: any)=>row.manifest.id!=='task').map((row: any)=>[row.manifest.id,row.manifest.capabilities.map((cap: any)=>cap.operation)]),
-        ...(mathlib?[[mathlib.manifest.id,mathlib.manifest.capabilities.map(cap=>cap.operation)]]:[]),
-        ...(mission?[['mission',mission.manifest.capabilities.filter((cap: any)=>cap.operation!=='mission_submit'||permissions.includes('mission_submit')).map((cap: any)=>cap.operation)]]:[]),
-      ]);
+      researcher.services = {
+        task: [...discovery.manifest.capabilities.map((capability: any) => capability.operation), ...publication.operations.task],
+        workspace: publication.operations.workspace,
+        context: publication.operations.context,
+        ...(publication.operations.judge ? { judge: publication.operations.judge } : {}),
+        ...(mathlib ? { 'mathlib-search': ['mathlib_search'] } : {}),
+        ...(mission ? { mission: ['mission_get', 'mission_submission_get', ...(permissions.includes('mission_submit') ? ['mission_submit'] : [])] } : {}),
+      };
       runtime=await createRuntime({sandbox, executor, models, connection, filePolicy,profiles:{researcher},services,maxAgents:capacity,outputDir});
       try {
         controller=createTaskPoolController({...controllerOptions,autonomousTasks,completionPolicy,runtime,taskService,missionId,capacity,deadlineAt,activeDeadline:deadline,coordinationPermissions:permissions,

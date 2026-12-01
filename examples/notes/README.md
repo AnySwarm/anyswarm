@@ -73,3 +73,7 @@ With the default configuration, each fresh Runtime writes its own directory unde
 ## Change the collaboration
 
 To use a different source observation, set `fact` in `config.js` to an object with `baseline`, `source` and `finding`. Edit `createNotes` and its manifest to change the business Service and adjust Profile grants as needed. The example has no Mission, Task or Execution records. It demonstrates explicit Service handoff and continuity for one reader. Model quality and automated source review are outside its scope.
+
+## Host assembly
+
+[`project.ts`](project.ts) and [`main.ts`](main.ts) each own a Registry and explicitly register `notes`. [`notes.ts`](notes.ts) exports the Service definition and the records/read observations used for Host verification. The Host chooses CLI mode once at registration and separately grants the writer `put` and the reader `get`. [`config.ts`](config.ts) resolves one Worker image shared by both Profiles. The main loop verifies the published text, the reader files and the close receipt.

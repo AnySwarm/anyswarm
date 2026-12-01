@@ -1,3 +1,4 @@
+import { ServiceRegistry } from '@anyswarm/anyswarm';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { once } from 'node:events';
@@ -34,9 +35,13 @@ test('Kimi Board instructions describe the real schema and unwrapped CLI results
       message: { binding: 'message', accountId: 'message-peer', token: 'test-message-token' }, board: { binding: 'board', workerId: 'peer-a' } } });
   const agent = { profile: 'peer', status: 'idle', services: { 'peermesh-context': ['board_read', 'board_grep'] }, bindings: service.bindings };
   service.bindAgent({ runtimeId: 'runtime-board-cli', agentId: 'agent-a' });
+  const services = new ServiceRegistry();
+  services.register('gitea', service.definitions.gitea);
+  services.register('message', service.definitions.message);
+  services.register('peermesh-context', service.definitions['peermesh-context']);
   const bridge = await createCoreBridge({ runtimeId: 'runtime-board-cli',
     configuration: { host: '127.0.0.1', publicUrl: 'http://127.0.0.1:{port}' },
-    getAgent: id => id === 'agent-a' ? agent : null, registrations: snapshotServiceRegistry(service.services) });
+    getAgent: id => id === 'agent-a' ? agent : null, registrations: snapshotServiceRegistry(services) });
   t.after(() => bridge.close());
   const credentials = bridge.credentialsForAgent('agent-a');
   const env = { ...process.env, ...credentials.environment, ...credentials.secretEnvironment };
