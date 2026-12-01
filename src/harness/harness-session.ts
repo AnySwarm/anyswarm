@@ -1,3 +1,4 @@
+import { frameworkErrorFields } from '../core/error-diagnostics.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { createProjectHost, type HarnessInput, type HarnessJson, type HarnessInputHandler, type HarnessInputPreparation, type Harness } from './project-harness.js';
 import { projectError, resolveHarnessInput } from './project-input.js';
@@ -278,7 +279,8 @@ export function createHarnessSession(definition: Harness, options: HarnessSessio
       for (const { unsubscribe } of registrations.values()) unsubscribe();
       return { ...redactor.value(business) as typeof business,
         ...(fenceFailed ? { cleanup: { ...business.cleanup, status: 'pending' as const, pending: ['runtime-dispatch-fence-unconfirmed'] } } : {}),
-        failure: failure && { code: failure.code, message: redactor.text(failure.message) },
+        failure: failure && redactor.value({ code: failure.code, message: redactor.text(failure.message),
+          ...frameworkErrorFields(failure) }) as HarnessResult['failure'],
         questions: [...questions.values()].map(record => structuredClone(record.value)), operations: operationSummaries(),
       };
     },

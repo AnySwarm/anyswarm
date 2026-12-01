@@ -25,7 +25,7 @@ test('explicit null time policy preserves natural provider output parameters wit
   }
 });
 
-async function fixture(t, fn, { timeBounds = { requestTimeoutMs: 2000, maxOutputTokens: 20 }, executor = 'pi' } = {}) {
+async function fixture(t, fn, { timeBounds = { requestTimeoutMs: 2000, maxOutputTokens: 20 }, executor = 'pi', beginTrace = undefined, onDiagnostic = undefined, fetchImpl = undefined, transport = undefined } = {}) {
   const requests = [];
   const upstream = createServer(async (req, res) => {
     const chunks = [];
@@ -41,7 +41,7 @@ async function fixture(t, fn, { timeBounds = { requestTimeoutMs: 2000, maxOutput
     url: `http://127.0.0.1:${upstream.address().port}/v1/responses`, model,
     headers: { authorization: 'Bearer host-secret', 'x-openai-actor-authorization': 'host-actor' },
   };
-  const options = { db, upstream: upstreamOptions, timeBounds, executor,
+  const options = { db, upstream: upstreamOptions, timeBounds, executor, transport, beginTrace, onDiagnostic, ...(fetchImpl ? { fetchImpl } : {}),
     validateAgent: () => ({ phase: 'work', deadline: Date.now() + timeBounds.requestTimeoutMs }) };
   const gateway = new ResponsesBudgetGateway(options);
   const { baseUrl } = await gateway.start();
@@ -352,3 +352,131 @@ for (const scenario of [
       state: 'unknown', reason: 'upstream_http_error', settled: 0, cost: null });
   });
 }
+
+
+test('Host request diagnostics preserve upstream rejection while Guest response stays bounded', async t => {
+  const results = [];
+  const diagnostics = [];
+  const { gateway, call, requests } = await fixture(t, (_request, response) => {
+    response.writeHead(401, { 'content-type': 'application/json', 'x-request-id': 'req_denied', 'retry-after': '4' });
+    response.end('{"private":"sensitive-body"}');
+  }, { beginTrace: () => ({ write: async () => {}, finish: async result => results.push(result) }),
+    onDiagnostic: error => diagnostics.push(error) });
+  const token = gateway.issueToken({ runtimeId: 'r', agentId: 'a' });
+  const response = await call(token, 'denied');
+  assert.equal(response.status, 502);
+  assert.ok(!(await response.text()).includes('req_denied'));
+  assert.equal(requests.length, 1);
+  assert.equal(results.length, 1);
+  assert.deepEqual(results[0].diagnostic, {
+    schemaVersion: 1, layer: 'gateway', stage: 'upstream_response', category: 'upstream_rejected',
+    runtimeId: 'r', agentId: 'a', modelRequestId: 'denied', upstreamStatus: 401,
+    upstreamRequestId: 'req_denied', rejectionKind: 'non_2xx', retryAfterSeconds: 4,
+    nextStep: 'check_host_credentials',
+    facts: { dispatch: 'started', protocolCheck: 'not_performed', delivery: 'failed' },
+  });
+  assert.deepEqual(diagnostics[0].diagnostic, results[0].diagnostic);
+  assert.ok(!JSON.stringify(diagnostics).includes('sensitive-body'));
+});
+
+
+for (const status of [400, 403, 429, 503]) {
+  test(`Host exposes safe upstream ${status} without inventing request identity`, async t => {
+    const diagnostics = [];
+    const { call, gateway } = await fixture(t, (_request, response) => {
+      response.writeHead(status, { 'content-type': 'application/json', 'retry-after': 'private-value' });
+      response.end('private-upstream-body');
+    }, { onDiagnostic: error => diagnostics.push(error) });
+    const token = gateway.issueToken({ runtimeId: 'r', agentId: 'a' });
+    const response = await call(token, `rejection-${status}`);
+    await response.text();
+    const diagnostic = diagnostics[0].diagnostic;
+    assert.equal(diagnostic.upstreamStatus, status);
+    assert.equal(diagnostic.modelRequestId, `rejection-${status}`);
+    assert.equal(diagnostic.upstreamRequestId, undefined);
+    assert.equal(diagnostic.retryAfterSeconds, undefined);
+    assert.ok(!JSON.stringify(diagnostics).includes('private-'));
+  });
+}
+
+for (const [name, fetchImpl, category] of [
+  ['missing body', async () => new Response(null, { status: 200 }), 'missing_body'],
+  ['wrong format', async () => new Response('private', { headers: { 'content-type': 'application/json' } }), 'invalid_content_type'],
+  ['missing terminal', async () => new Response('data: {}\n\n', { headers: { 'content-type': 'text/event-stream' } }), 'terminal_missing'],
+]) {
+  test(`Host distinguishes ${name} and preserves unknown usage`, async t => {
+    const diagnostics = [];
+    const { call, gateway, db } = await fixture(t, undefined, { fetchImpl, onDiagnostic: error => diagnostics.push(error) });
+    const token = gateway.issueToken({ runtimeId: 'r', agentId: 'a' });
+    await (await call(token, 'format')).text();
+    assert.equal(diagnostics[0].diagnostic.category, category);
+    assert.equal(diagnostics[0].diagnostic.modelRequestId, 'format');
+    assert.equal(db.prepare('SELECT settled FROM runtime_model_attempts').get().settled, 0);
+  });
+}
+
+test('observed terminal survives downstream cancellation without settling usage', async t => {
+  const finished = Promise.withResolvers();
+  const { call, gateway, db } = await fixture(t, (_request, response) => response.write(completion()), {
+    beginTrace: () => ({ write: async () => {}, finish: async result => finished.resolve(result) }),
+  });
+  const token = gateway.issueToken({ runtimeId: 'r', agentId: 'a' });
+  const response = await call(token, 'downstream');
+  const reader = response.body.getReader();
+  await reader.read();
+  await reader.cancel();
+  const result = await finished.promise;
+  assert.equal(result.observedTerminalStatus, 'completed');
+  assert.equal(result.terminalStatus, undefined);
+  assert.equal(result.delivery, 'failed');
+  assert.equal(result.protocolCheck, 'not_performed');
+  assert.equal(result.diagnostic.facts.interruption, 'downstream_disconnect');
+  assert.equal(db.prepare('SELECT settled FROM runtime_model_attempts').get().settled, 0);
+});
+
+test('strict transport preserves terminal observation and protocol failure after an illegal tail', async t => {
+  const results = [];
+  const transport = { id: 'strict-fixture', version: '1', path: '/v1/responses',
+    validateUpstream: () => true, prepareRequest: payload => payload,
+    stream: () => ({ accept(data) { if (data === 'done') return { status: 'completed', usage: { inputTokens: 2, outputTokens: 1 } }; } }),
+  };
+  const { call, gateway, db } = await fixture(t, (_request, response) => response.end('data: done\n\ndata: illegal\n\n'), {
+    transport, beginTrace: () => ({ write: async () => {}, finish: async result => results.push(result) }),
+  });
+  const token = gateway.issueToken({ runtimeId: 'r', agentId: 'a' });
+  await call(token, 'strict').then(response => response.text()).catch(() => {});
+  for (let retry = 0; results.length === 0 && retry < 20; retry++) await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(results[0].observedTerminalStatus, 'completed');
+  assert.equal(results[0].protocolCheck, 'failed');
+  assert.equal(results[0].diagnostic.category, 'protocol_error');
+  assert.equal(results[0].diagnostic.stage, 'upstream_stream');
+  assert.equal(db.prepare('SELECT settled FROM runtime_model_attempts').get().settled, 0);
+});
+
+test('Responses terminal without usage remains observed while existing settlement stays unknown', async t => {
+  const results = [];
+  const { call, gateway, db } = await fixture(t, (_request, response) => {
+    response.end('data: ' + JSON.stringify({ type: 'response.completed', response: { model, status: 'completed' } }) + '\n\n');
+  }, { beginTrace: () => ({ write: async () => {}, finish: async result => results.push(result) }) });
+  const token = gateway.issueToken({ runtimeId: 'r', agentId: 'a' });
+  await (await call(token, 'no-usage')).text();
+  assert.equal(results[0].observedTerminalStatus, 'completed');
+  assert.equal(results[0].terminalStatus, undefined);
+  assert.equal(results[0].diagnostic.facts.upstreamTerminal, 'completed');
+  assert.equal(results[0].diagnostic.category, 'usage_unavailable');
+  assert.equal(results[0].protocolCheck, 'not_performed');
+  assert.equal(db.prepare('SELECT settled FROM runtime_model_attempts').get().settled, 0);
+});
+
+
+test('concurrent model request failures keep their own identities without input correlation', async t => {
+  const diagnostics = [];
+  const { call, gateway } = await fixture(t, (request, response) => {
+    response.writeHead(503, { 'content-type': 'application/json' });
+    response.end('{}');
+  }, { onDiagnostic: error => diagnostics.push(error) });
+  const token = gateway.issueToken({ runtimeId: 'r', agentId: 'a' });
+  await Promise.all(['first', 'second'].map(async id => (await call(token, id, { model, input: id })).text()));
+  assert.deepEqual(diagnostics.map(error => error.diagnostic.modelRequestId).sort(), ['first', 'second']);
+  assert.ok(diagnostics.every(error => error.diagnostic.inputId === undefined && error.diagnostic.controlOperationId === undefined));
+});

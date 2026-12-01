@@ -395,3 +395,27 @@ test('Core v2 CLI grants and revokes only explicitly delegated operations for a 
   assert.deepEqual(await runtime.get(child.id), child);
   assert.equal(transport.spawns.size, 3);
 });
+
+test('built-in Agent Service projects Host diagnostics out of get, stop and spawn errors', async t => {
+  const { createErrorDiagnostic } = await import('../src/core/error-diagnostics.js');
+  const { runtime, call } = await setup(t);
+  const child = (await call('spawn', { profile: 'child' }, 'diagnostic-child')).result.agent;
+  const diagnostic = createErrorDiagnostic({ schemaVersion: 1, layer: 'gateway', stage: 'upstream_response',
+    category: 'upstream_rejected', upstreamStatus: 503, upstreamRequestId: 'private-host-request',
+    nextStep: 'inspect_request', facts: { dispatch: 'started' } });
+  transport.spawns.get(child.id).onEvent({ type: 'error', fatal: false,
+    error: { code: 'MODEL_ERROR', message: 'Model request failed', retryable: false, diagnostic } });
+  assert.equal((await runtime.get(child.id)).lastError.diagnostic.upstreamRequestId, 'private-host-request');
+  assert.equal((await call('get', { agent_id: child.id })).result.lastError.diagnostic, undefined);
+  transport.onStop = async () => { throw Object.assign(new Error('Stop remains unknown'), { code: 'OPERATION_UNKNOWN', diagnostic }); };
+  const host = await runtime.stop(child.id);
+  assert.equal(host.errors[0].diagnostic.upstreamRequestId, 'private-host-request');
+  const guest = (await call('stop', { agent_id: child.id }, 'stop-diagnostic')).result;
+  assert.equal(guest.execution, 'unknown');
+  assert.ok(!JSON.stringify(guest).includes('private-host-request'));
+  transport.onStop = undefined;
+  transport.next = async () => { throw Object.assign(new Error('Input rejected'), { code: 'NOT_ALLOWED', diagnostic }); };
+  const spawned = await call('spawn', { profile: 'child', input: 'work' }, 'initial-diagnostic');
+  assert.equal(spawned.result.initialInput.status, 'rejected');
+  assert.equal(spawned.result.initialInput.error.diagnostic, undefined);
+});

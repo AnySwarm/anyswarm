@@ -1588,6 +1588,16 @@
       "role": "Trusted Core-returned flat Agent identity registration and readiness"
     },
     {
+      "path": "src/core/error-diagnostics.ts",
+      "category": "programmable Core",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md",
+        "docs/architecture/17-harness-reporting.md",
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Bounded Host error facts, framework provenance, safe projections and RPC diagnostic decoding"
+    },
+    {
       "path": "src/core/run-records.ts",
       "category": "programmable Core",
       "chapters": [
@@ -2951,7 +2961,7 @@
       "chapters": [
         "docs/architecture/23-project-harness.md"
       ],
-      "role": "Lead–Worker project resource, provider and Gitea defaults"
+      "role": "Lead\u2013Worker project resource, provider and Gitea defaults"
     },
     {
       "path": "examples/lead-worker/project.ts",
@@ -2959,7 +2969,7 @@
       "chapters": [
         "docs/architecture/23-project-harness.md"
       ],
-      "role": "Static and dynamic Lead–Worker project dispatch and final delivery receipt"
+      "role": "Static and dynamic Lead\u2013Worker project dispatch and final delivery receipt"
     },
     {
       "path": "examples/notes/project.ts",

@@ -1,3 +1,5 @@
+import type { ErrorDiagnostic, ErrorInfo } from '../types.js';
+import { createErrorDiagnostic } from '../error-diagnostics.js';
 import type { ModelCapabilities, ModelStreamTerminal, ModelTransport } from './model-transport.js';
 import { chatCompletionsTransport } from './chat-completions-transport.js';
 import { fields, integer, localSchemaReferences, object, optionalText } from './model-request-validation.js';
@@ -159,13 +161,14 @@ function timedPolicy(upstream: any, { maxOutputTokens = defaultTimedResponsesLim
   return { ...upstreamPolicy(upstream, transport), mode: 'time_bounded', maxOutputTokens: effectiveLimit, requestTimeoutMs, maxRequests };
 }
 
-function responsesStream(model: string) {
+function responsesStream(model: string, observe: (status: 'completed' | 'incomplete' | 'failed') => void) {
   return {
     accept(data: string): ModelStreamTerminal | undefined {
       let event;
       try { event = JSON.parse(data); } catch { return; }
       const status = terminalStatuses.get(event?.type);
       if (!status || event.response?.status !== status || event.response?.model !== model) return;
+      observe(status);
       const usage = event.response?.usage;
       if (integer(usage?.input_tokens) && integer(usage?.output_tokens)) {
         return { status, usage: { inputTokens: usage.input_tokens, outputTokens: usage.output_tokens } };
@@ -175,7 +178,7 @@ function responsesStream(model: string) {
 }
 
 function terminalMeter(parser: ReturnType<ModelTransport['stream']>, strict: boolean,
-  onTerminal: (terminal: ModelStreamTerminal) => void) {
+  onTerminal: (terminal: ModelStreamTerminal) => void, onCheck: (result: 'passed' | 'failed', terminalMissing?: boolean) => void) {
   let buffer = '';
   let ended = false;
   let overflow = false;
@@ -212,13 +215,15 @@ function terminalMeter(parser: ReturnType<ModelTransport['stream']>, strict: boo
         }
         callback(null, chunk);
       } catch (error) {
+        if (strict) onCheck('failed');
         callback(error as Error);
       }
     },
     flush(callback) {
-      if (strict && !ended) callback(new Error('Model stream ended without a valid terminal frame'));
-      else if (strict && (buffer + decoder.decode()).trim()) callback(new Error('Model stream has a truncated trailing frame'));
-      else callback();
+      const error = strict && !ended ? new Error('Model stream ended without a valid terminal frame')
+        : strict && (buffer + decoder.decode()).trim() ? new Error('Model stream has a truncated trailing frame') : undefined;
+      if (strict) onCheck(error ? 'failed' : 'passed', !ended);
+      callback(error);
     },
   });
 }
@@ -250,6 +255,7 @@ export class ResponsesBudgetGateway {
   declare pin: any;
   declare transformPayload: (input: any) => any;
   declare beginTrace: ReturnType<typeof createModelTrace>['begin'] | undefined;
+  declare onDiagnostic: ((error: ErrorInfo) => void) | undefined;
 
   #tokens: any = new Map<any, any>();
   #server: any;
@@ -260,7 +266,7 @@ export class ResponsesBudgetGateway {
   #executor: 'pi' | 'codex';
   #transport: ModelTransport | undefined;
   #capabilities: ModelCapabilities | undefined;
-  constructor({ db, upstream, timeBounds, executor = 'pi', transport, capabilities, validateAgent, fetchImpl = globalThis.fetch, transformPayload = (payload: unknown) => payload, beginTrace }: any = {}) {
+  constructor({ db, upstream, timeBounds, executor = 'pi', transport, capabilities, validateAgent, fetchImpl = globalThis.fetch, transformPayload = (payload: unknown) => payload, beginTrace, onDiagnostic }: any = {}) {
     if (!db?.prepare || typeof validateAgent !== 'function' || typeof fetchImpl !== 'function') {
       throw new TypeError('Database, synchronous Agent authority, and fetch are required');
     }
@@ -275,6 +281,7 @@ export class ResponsesBudgetGateway {
     this.fetch = fetchImpl;
     this.transformPayload = transformPayload;
     this.beginTrace = beginTrace;
+    this.onDiagnostic = onDiagnostic;
     this.policy = Object.freeze(timedPolicy(upstream, timeBounds, transport, capabilities));
     this.headers = new Headers(upstream.headers);
     this.headers.set('accept', 'text/event-stream');
@@ -335,7 +342,7 @@ export class ResponsesBudgetGateway {
   revokeToken(token: any) {
     const revoked = this.#tokens.delete(token);
     for (const [controller, activeToken] of this.#controllers) {
-      if (activeToken === token) controller.abort();
+      if (activeToken === token) controller.abort('credential_revoked');
     }
     return revoked;
   }
@@ -352,7 +359,7 @@ export class ResponsesBudgetGateway {
     if (this.#stopPromise) return this.#stopPromise;
     this.#closing = true;
     this.#tokens.clear();
-    for (const controller of this.#controllers.keys()) controller.abort();
+    for (const controller of this.#controllers.keys()) controller.abort('gateway_closed');
     const closed = this.#server
       ? new Promise<any>((resolve: any, rejectClose: any) => this.#server.close((error: any) => {
         if (error && error.code !== 'ERR_SERVER_NOT_RUNNING') rejectClose(error);
@@ -469,10 +476,22 @@ export class ResponsesBudgetGateway {
     let runtimeId: any, agentId: any, receipt: any, cancelWatch: any, upstreamWork: any;
     let trace: ReturnType<ReturnType<typeof createModelTrace>['begin']> | undefined;
     let upstreamStatus: number | undefined, terminalStatus: string | undefined;
+    let observedTerminalStatus: 'completed' | 'incomplete' | 'failed' | undefined;
     let usage: { inputTokens: number; outputTokens: number } | undefined;
     let failure: { name: string; code?: string; message: string } | undefined;
     const controller = new AbortController();
-    const disconnect = () => controller.abort();
+    let upstreamStreamFailed = false;
+    const disconnect = () => {
+      if (!response.writableFinished && !upstreamStreamFailed && streamFacts.protocolCheck !== 'failed') controller.abort('downstream_disconnect');
+    };
+    let stage: ErrorDiagnostic['stage'] = 'upstream_request';
+    let dispatched = false;
+    let upstreamRequestId: string | undefined;
+    let rejectionKind: 'non_2xx' | 'missing_body' | 'invalid_content_type' | undefined;
+    let retryAfterSeconds: number | undefined;
+    const streamFacts: { protocolCheck: NonNullable<ErrorDiagnostic['facts']['protocolCheck']>; terminalMissing?: boolean } = { protocolCheck: 'not_performed' };
+    let delivery: NonNullable<ErrorDiagnostic['facts']['delivery']> = 'unknown';
+    let diagnostic: ErrorDiagnostic | undefined;
     let streamConfirmed = false;
     let reason: string | null = 'transport_interrupted';
     let receiptBytes = 0;
@@ -487,33 +506,36 @@ export class ResponsesBudgetGateway {
       }
       const payload = normalizedPayload;
       this.#controllers.set(controller, token);
-      const deadlineTimer = setTimeout(() => controller.abort(), Math.max(0, admission.deadline - Date.now()));
+      const deadlineTimer = setTimeout(() => controller.abort('deadline'), Math.max(0, admission.deadline - Date.now()));
       cancelWatch = () => clearTimeout(deadlineTimer);
       response.once('close', disconnect);
       trace = this.beginTrace?.({ runtimeId, agentId, requestId, startedAt: new Date().toISOString(),
         before: body, after: payload });
+      dispatched = true;
       upstreamWork = this.fetch(this.policy.url, {
         method: 'POST', headers: this.headers, redirect: 'error', signal: controller.signal,
         body: JSON.stringify(payload),
       });
       const upstream: Response = await upstreamWork;
+      stage = 'upstream_response';
       upstreamStatus = upstream.status;
       const upstreamId = upstream.headers.get('x-request-id');
       if (upstreamId && /^[A-Za-z0-9_.:-]{1,256}$/.test(upstreamId)) {
+        upstreamRequestId = upstreamId;
         this.db.prepare(`UPDATE runtime_model_attempts SET upstream_request_id = ?
           WHERE runtime_id = ? AND agent_id = ? AND request_id = ?`).run(upstreamId, runtimeId, agentId, requestId);
       }
       const contentTypeValid = /^text\/event-stream(?:;|$)/i.test(upstream.headers.get('content-type') ?? '');
-      const rejectionKind = !upstream.ok ? 'non_2xx' : !upstream.body ? 'missing_body'
-        : !contentTypeValid ? 'invalid_content_type' : null;
+      rejectionKind = !upstream.ok ? 'non_2xx' : !upstream.body ? 'missing_body'
+        : !contentTypeValid ? 'invalid_content_type' : undefined;
       const retryAfter = upstream.headers.get('retry-after') ?? '';
       // Only bounded delta-seconds are retained; dates and arbitrary header text are discarded.
-      const retryAfterSeconds = /^\d{1,5}$/.test(retryAfter) && Number(retryAfter) <= 86400 ? Number(retryAfter) : null;
+      retryAfterSeconds = /^\d{1,5}$/.test(retryAfter) && Number(retryAfter) <= 86400 ? Number(retryAfter) : undefined;
       this.db.prepare(`UPDATE runtime_model_attempts SET upstream_status = ?, upstream_content_type_valid = ?,
         upstream_body_present = ?, upstream_rejection_kind = ?, upstream_retry_after_seconds = ?
         WHERE runtime_id = ? AND agent_id = ? AND request_id = ?`)
-        .run(upstream.status, Number(contentTypeValid), Number(Boolean(upstream.body)), rejectionKind,
-          retryAfterSeconds, runtimeId, agentId, requestId);
+        .run(upstream.status, Number(contentTypeValid), Number(Boolean(upstream.body)), rejectionKind ?? null,
+          retryAfterSeconds ?? null, runtimeId, agentId, requestId);
       if (rejectionKind) {
         reason = 'upstream_http_error';
         if (trace && upstream.body) {
@@ -522,11 +544,13 @@ export class ResponsesBudgetGateway {
         throw new GatewayError(upstream.status === 429 ? 429 : 502, 'upstream_rejected');
       }
       response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
-      const parser = this.#transport ? this.#transport.stream(this.policy.model) : responsesStream(this.policy.model);
+      stage = 'upstream_stream';
+      const parser = this.#transport ? this.#transport.stream(this.policy.model) : responsesStream(this.policy.model, status => { observedTerminalStatus = status; });
       const meter = terminalMeter(parser, Boolean(this.#transport), terminal => {
         terminalStatus = terminal.status;
+        observedTerminalStatus = terminal.status;
         usage = terminal.usage;
-      });
+      }, (result, terminalMissing) => { streamFacts.protocolCheck = result; streamFacts.terminalMissing = terminalMissing; });
       const capture = new Transform({
         transform(chunk: any, encoding: any, callback: any) {
           receiptBytes += chunk.length;
@@ -536,7 +560,10 @@ export class ResponsesBudgetGateway {
           else callback(null, chunk);
         },
       });
-      await pipeline(Readable.fromWeb(upstream.body as import('node:stream/web').ReadableStream<Uint8Array>), capture, meter, response, { signal: controller.signal });
+      const source = Readable.fromWeb(upstream.body as import('node:stream/web').ReadableStream<Uint8Array>);
+      source.once('error', () => { upstreamStreamFailed = true; });
+      await pipeline(source, capture, meter, response, { signal: controller.signal });
+      delivery = 'complete';
       streamConfirmed = terminalStatus !== undefined;
       reason = streamConfirmed
         ? (stableId && !receiptChunks.length ? 'receipt_too_large' : usage ? null : 'usage_unavailable')
@@ -550,9 +577,29 @@ export class ResponsesBudgetGateway {
       }
     } catch (error: any) {
       failure = { name: error.name, code: error.code, message: error.message };
+      delivery = 'failed';
       throw error;
     } finally {
       cancelWatch?.();
+      const interruption = ['deadline', 'downstream_disconnect', 'credential_revoked', 'gateway_closed'].includes(controller.signal.reason)
+        ? controller.signal.reason as NonNullable<ErrorDiagnostic['facts']['interruption']> : undefined;
+      if (runtimeId && !receipt && (failure || !streamConfirmed || terminalStatus === 'failed')) {
+        let category: ErrorDiagnostic['category'];
+        if (interruption) category = 'interrupted';
+        else if (rejectionKind) category = rejectionKind === 'non_2xx' ? 'upstream_rejected' : rejectionKind;
+        else if (streamFacts.terminalMissing) category = 'terminal_missing';
+        else if (streamFacts.protocolCheck === 'failed') category = 'protocol_error';
+        else if (failure) category = 'transport_failed';
+        else category = observedTerminalStatus === 'failed' ? 'model_failed' : observedTerminalStatus ? 'usage_unavailable' : 'terminal_missing';
+        diagnostic = createErrorDiagnostic({ schemaVersion: 1, layer: 'gateway',
+          stage: interruption === 'downstream_disconnect' ? 'downstream_delivery' : stage, category,
+          runtimeId, agentId, modelRequestId: requestId, upstreamStatus, upstreamRequestId, rejectionKind, retryAfterSeconds,
+          nextStep: upstreamStatus === 401 ? 'check_host_credentials' : upstreamStatus === 403 ? 'check_host_permissions' : 'inspect_request',
+          facts: { dispatch: dispatched ? 'started' : 'not_dispatched',
+            ...(observedTerminalStatus ? { upstreamTerminal: observedTerminalStatus } : {}),
+            protocolCheck: streamFacts.protocolCheck, delivery, ...(interruption ? { interruption } : {}) },
+        });
+      }
       controller.abort();
       response.removeListener('close', disconnect);
       this.#controllers.delete(controller);
@@ -564,7 +611,13 @@ export class ResponsesBudgetGateway {
         WHERE runtime_id = ? AND agent_id = ? AND request_id = ? AND state = 'pending'`)
         .run(streamConfirmed ? 'completed' : 'unknown', reason, runtimeId, agentId, requestId);
       await (trace as ReturnType<ReturnType<typeof createModelTrace>['begin']> | undefined)?.finish({ endedAt: new Date().toISOString(), upstreamStatus, usage: streamConfirmed ? usage : undefined, reason, terminalStatus: streamConfirmed ? terminalStatus : undefined,
-        state: failure || terminalStatus === 'failed' ? 'failed' : terminalStatus ?? 'unknown', error: failure });
+        state: failure || terminalStatus === 'failed' ? 'failed' : terminalStatus ?? 'unknown', error: failure,
+        observedTerminalStatus, protocolCheck: streamFacts.protocolCheck, delivery, diagnostic });
+      if (diagnostic && (failure || !streamConfirmed || terminalStatus === 'failed')) {
+        const message = diagnostic.upstreamStatus === 401 ? 'Model upstream rejected Host credentials'
+          : diagnostic.upstreamStatus === 403 ? 'Model upstream denied access' : 'Model request did not complete successfully';
+        try { this.onDiagnostic?.({ code: 'MODEL_REQUEST_FAILED', message, retryable: false, diagnostic }); } catch {}
+      }
     }
   }
 }

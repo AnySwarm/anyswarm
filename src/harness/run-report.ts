@@ -1,3 +1,4 @@
+import { frameworkErrorFields } from '../core/error-diagnostics.js';
 import { randomUUID } from 'node:crypto';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -6,7 +7,7 @@ export function describe(error: any) {
   for (const key of ['code', 'operation', 'runtimeId', 'agentId', 'requestId', 'inputId', 'cleanup', 'reportPath', 'details', 'event', 'receipt']) {
     if (error?.[key] !== undefined) result[key] = error[key];
   }
-  return result;
+  return { ...result, ...frameworkErrorFields(error) };
 }
 
 /** Harness owns input ordering, business deadlines and external Services.

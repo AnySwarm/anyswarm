@@ -19,7 +19,7 @@ function brief(value: string) {
 }
 
 function briefFailure(failure: HarnessResult['failure']) {
-  return failure && { code: failure.code, message: brief(failure.message) };
+  return failure && { ...failure, message: brief(failure.message) };
 }
 
 function resultSummary(result: HarnessResult): HarnessResult {

@@ -1,3 +1,4 @@
+import { frameworkErrorFields, parseErrorDiagnostic } from '../core/error-diagnostics.js';
 import { randomUUID } from 'node:crypto';
 import type { ContextInput, ContextInputReceipt, ContextSendOptions } from '../core/session-types.js';
 import type { ConditionalInputReceipt, SendOptions } from '../core/types.js';
@@ -191,7 +192,11 @@ export class HarnessRpcClient implements HarnessSession {
         this.#pending.delete(record.id);
         pending.release();
         if (record.type === 'reply') pending.resolve(record.result);
-        else pending.reject(projectError(record.code, 'Harness RPC request failed'));
+        else {
+          const diagnostic = parseErrorDiagnostic(record.diagnostic);
+          const fields = diagnostic ? frameworkErrorFields({ ...record, diagnostic }) : {};
+          pending.reject(Object.assign(projectError(record.code, 'Harness RPC request failed'), fields));
+        }
         break;
       }
       case 'event': {

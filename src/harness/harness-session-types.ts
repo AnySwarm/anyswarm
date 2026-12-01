@@ -1,4 +1,4 @@
-import type { Runtime, InputReceipt, ConditionalInputReceipt, InterruptReceipt, StopReceipt, SendOptions } from '../core/types.js';
+import type { Runtime, InputReceipt, ConditionalInputReceipt, InterruptReceipt, StopReceipt, SendOptions, ErrorDiagnostic } from '../core/types.js';
 import type { AgentSessionPatch, AgentSessionState, AgentSessionStats, AgentSessionMessages, ContextInput, ContextSendOptions, ContextInputReceipt, SessionControlReceipt } from '../core/session-types.js';
 import type { HarnessInput, HarnessJson, Harness } from './project-harness.js';
 
@@ -105,7 +105,8 @@ export type HarnessResult = Awaited<ReturnType<Harness['run']>> & {
   runId: string;
   harness: Readonly<{ id: string; apiVersion: 1 }>;
   stopReason: string | null;
-  failure: Readonly<{ code: string; message: string }> | null;
+  failure: Readonly<{ code: string; message: string; diagnostic?: ErrorDiagnostic; runtimeId?: string; agentId?: string;
+    requestId?: string; inputId?: string; receipt?: { inputId: string; status: 'accepted' | 'unknown'; disposition?: 'started' | 'queued' | 'handled' } }> | null;
   reportSaveFailure: Readonly<{ code: string; message: string }> | null;
   questions?: readonly HarnessQuestion[];
   operations?: readonly Readonly<{ requestId: string; operation: string; status: 'pending' | 'unknown' | 'confirmed' | 'failed' }>[];

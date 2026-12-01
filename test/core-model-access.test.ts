@@ -46,7 +46,8 @@ async function fixture(t, { reply, requestTimeoutMs = 2000, maxOutputTokens = 64
     models: models ?? { default: { provider, model, protocol, capabilities,
       upstream: { url: upstreamUrl, headers: { authorization: 'Bearer upstream-private' } } } },
   };
-  access = await createCoreModelAccess({ runtimeId: 'runtime-a', outputDir, config,
+  const diagnostics = [];
+  access = await createCoreModelAccess({ onDiagnostic: (agentId, error) => diagnostics.push({ agentId, error }), runtimeId: 'runtime-a', outputDir, config,
     getAgent: agentId => agents.get(agentId) ?? null });
   const credentials = access.credentialsForAgent('agent-a', 'default');
   const call = async (requestId = 'request-a', body = { model, input: 'Return a small result.' }) => {
@@ -56,7 +57,7 @@ async function fixture(t, { reply, requestTimeoutMs = 2000, maxOutputTokens = 64
     });
     return { status: response.status, body: await response.text() };
   };
-  return { access, agents, requests, credentials, call, outputDir, config };
+  return { access, agents, requests, credentials, call, outputDir, config, diagnostics };
 }
 
 test('Chat Completions uses its own route, model limits, split terminal frames and usage receipts', async t => {
@@ -216,6 +217,7 @@ test('revoking a live Agent aborts its model stream and prevents replacement cre
   f.access.revokeAgent('agent-a');
   assert.equal((await call).status, 502);
   await upstreamClosed.promise;
+  assert.equal(f.diagnostics[0].error.diagnostic.facts.interruption, 'credential_revoked');
   assert.equal((await f.call('revoked')).status, 401);
   assert.throws(() => f.access.credentialsForAgent('agent-a', 'default'), { code: 'NOT_ALLOWED' });
   assert.equal(f.requests.length, 1);
@@ -229,6 +231,8 @@ test('the configured request deadline bounds a held upstream and retains an unkn
   await dispatched.promise;
   assert.equal((await call).status, 502);
   assert.ok(Date.now() - startedAt < 1200);
+  assert.equal(f.diagnostics[0].error.diagnostic.facts.interruption, 'deadline');
+  assert.equal(f.diagnostics[0].error.diagnostic.modelRequestId, 'request-a');
   assert.equal((await f.call()).status, 409);
   assert.equal(f.requests.length, 1);
 });
@@ -271,6 +275,7 @@ test('close aborts live model requests, revokes credentials and is idempotent', 
   assert.equal(f.access.close(), closing);
   await closing;
   await call;
+  assert.equal(f.diagnostics[0].error.diagnostic.facts.interruption, 'gateway_closed');
   assert.throws(() => f.access.credentialsForAgent('agent-a', 'default'), { code: 'NOT_ALLOWED' });
 });
 

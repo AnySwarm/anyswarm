@@ -1,3 +1,4 @@
+import { frameworkErrorFields } from '../core/error-diagnostics.js';
 import type { AgentSessionPatch, ContextInput, ContextSendOptions } from '../core/session-types.js';
 import type { SendOptions } from '../core/types.js';
 import type { Readable } from 'node:stream';
@@ -168,7 +169,8 @@ export async function runProjectRpc(
     const runId = getHarnessRunId(session);
     return runId === null ? {} : { runId };
   };
-  const errorRecord = (code: string, id?: string) => ({ type: 'error', ...(id ? { id } : {}), ...location(), code });
+  const errorRecord = (code: string, id?: string, error?: unknown) => ({ type: 'error', ...(id ? { id } : {}),
+    ...location(), code, ...frameworkErrorFields(error) });
   const reply = (id: string, result: unknown) => ({ type: 'reply', id, ...location(), result });
   const send = (record: unknown, replaceableState = false) => {
     // The CLI writer handles pipe failures. A replaced state can share the
@@ -223,7 +225,7 @@ export async function runProjectRpc(
         const receipt = { fingerprint, timer: setTimeout(() => finish(errorRecord('RPC_TIMEOUT', request.id)), 30_000) };
         queryReceipts.set(request.id, receipt);
         void Promise.resolve(work).then(
-          value => finish(reply(request.id, value)), error => finish(errorRecord(failureCode(error, 'INVALID_REQUEST'), request.id)),
+          value => finish(reply(request.id, value)), error => finish(errorRecord(failureCode(error, 'INVALID_REQUEST'), request.id, error)),
         );
         return;
       }
@@ -239,10 +241,10 @@ export async function runProjectRpc(
             setImmediate(() => send(record));
           } else send(record);
         },
-        error => send(errorRecord(failureCode(error, 'INVALID_REQUEST'), request.id)),
+        error => send(errorRecord(failureCode(error, 'INVALID_REQUEST'), request.id, error)),
       );
     } catch (error) {
-      send(errorRecord(failureCode(error, 'INVALID_REQUEST'), id));
+      send(errorRecord(failureCode(error, 'INVALID_REQUEST'), id, error));
     }
   }
 

@@ -120,10 +120,41 @@ export interface SpawnOptions {
   collect?: CollectionSpec;
 }
 
+/** Bounded framework facts for Host callers. Each identity names its own operation scope. */
+export interface ErrorDiagnostic {
+  readonly schemaVersion: 1;
+  readonly layer: 'gateway' | 'executor' | 'runtime';
+  readonly stage: 'upstream_request' | 'upstream_response' | 'upstream_stream' | 'downstream_delivery' | 'execution' | 'interrupt' | 'stop' | 'input_wait';
+  readonly category: 'upstream_rejected' | 'missing_body' | 'invalid_content_type' | 'protocol_error' | 'terminal_missing' |
+    'usage_unavailable' | 'transport_failed' | 'delivery_failed' | 'model_failed' | 'interrupted' | 'stop_unconfirmed' | 'input_wait_failed';
+  readonly runtimeId?: string;
+  readonly agentId?: string;
+  readonly modelRequestId?: string;
+  readonly inputId?: string;
+  readonly inputRequestId?: string;
+  readonly controlOperationId?: string;
+  readonly controlRequestId?: string;
+  readonly upstreamStatus?: number;
+  readonly upstreamRequestId?: string;
+  readonly rejectionKind?: 'non_2xx' | 'missing_body' | 'invalid_content_type';
+  readonly retryAfterSeconds?: number;
+  readonly nextStep: 'check_host_credentials' | 'check_host_permissions' | 'inspect_request' | 'inspect_stop_receipt';
+  readonly facts: Readonly<{
+    control?: 'requested' | 'confirmed' | 'unconfirmed';
+    dispatch?: 'started' | 'not_dispatched' | 'unknown';
+    upstreamTerminal?: 'completed' | 'incomplete' | 'failed';
+    protocolCheck?: 'passed' | 'failed' | 'not_performed';
+    delivery?: 'complete' | 'failed' | 'unknown';
+    interruption?: 'deadline' | 'downstream_disconnect' | 'credential_revoked' | 'gateway_closed' | 'executor_aborted' | 'unknown';
+  }>;
+}
+
 export interface ErrorInfo {
   code: string;
   message: string;
   retryable: boolean;
+  /** Host-only framework diagnostic. Guest-facing Services project their existing error contract. */
+  diagnostic?: ErrorDiagnostic;
 }
 
 export interface ResourceError extends Error {
@@ -171,6 +202,7 @@ export type InputReceipt =
 export type ConditionalInputReceipt = InputReceipt | { inputId: string; status: 'not-accepted'; reason: 'idle' };
 
 export interface InterruptReceipt {
+  diagnostic?: ErrorDiagnostic;
   interruptId: string;
   status: 'interrupted' | 'unknown';
   discardedInputHashes?: readonly string[];
@@ -186,6 +218,7 @@ export interface AgentSpawnReceipt {
 
 export type AgentEvent = { agentId: string } & (
   | { type: 'workerProbe'; requestId: string }
+  | { type: 'modelDiagnostic'; requestId: string; error: ErrorInfo }
   | SessionEvent
   | { type: 'output'; text: string }
   | { type: 'settled'; outcome: 'completed' | 'failed' | 'aborted'; output?: string; error?: ErrorInfo }
@@ -230,6 +263,7 @@ export interface PendingCleanup {
 }
 
 export interface StopReceipt {
+  diagnostic?: ErrorDiagnostic;
   agentId: string;
   execution: 'stopped' | 'unknown';
   cleanup: 'complete' | 'pending';

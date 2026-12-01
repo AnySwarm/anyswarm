@@ -41,3 +41,9 @@ To inject member-scoped application credentials (such as a per-Agent Gitea token
 ---
 
 **Next:** learn how to build and connect your own shared Services in **[Services & Permissions](services.md)**.
+
+## Inspect model failures from the Host
+
+Subscribe to Runtime events before starting work. A `modelDiagnostic` event identifies a failed or unknown model request through `requestId` and `error.diagnostic`. The diagnostic can contain the observed upstream HTTP status, a safe upstream request identity, rejection kind and a bounded Retry-After hint. Its facts distinguish local dispatch, an observed upstream terminal, protocol checks and downstream delivery. The original request and result remain in the Run directory after Runtime closes.
+
+A request observation carries its own identity. An exclusive Harness input failure can additionally identify its input request and accepted receipt. SDK, Harness completion, foreground output and RPC retain recognized framework diagnostics. `MODEL_INTERRUPTED` identifies an executor-confirmed aborted outcome. Inspect the original stop/interrupt receipt for confirmation of a particular Host control. Old Run records can have fewer fields, and missing facts remain unknown.

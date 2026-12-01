@@ -14,6 +14,7 @@ All notable changes to **AnySwarm** (`@luna-shi/anyswarm`) are tracked here and 
 - Remove `anyswarm init`. Running `anyswarm` without arguments displays help. Both author tutorials use the shared SDK turn helper.
 - Trace Viewer separates recorded configuration and request payloads, locates failures and artifacts, groups explicit logical members and instances, links handoff evidence, and restores shareable navigation. The Messages example records member, publication, read and byte-verification evidence; older Runs keep missing evidence explicit.
 - Run evidence retains each Agent's startup prompt hash, observed Pi startup configuration, and configure operation IDs and Worker ordering. Ready configuration observations require a Worker built with this change.
+- SDK, Harness, CLI, RPC and Run evidence retain Host model and turn diagnostics, including known upstream status and request identity, and independent stop, protocol and delivery observations.
 
 ## v0.4.0
 

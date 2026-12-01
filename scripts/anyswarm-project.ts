@@ -1,3 +1,4 @@
+import { frameworkErrorFields } from '../src/core/error-diagnostics.js';
 import { captureHarnessSnapshot, createHarnessSession, failureCode, getHarnessExitCode, loadProjectHarness, stopHarnessTransport } from '../src/harness/project-harness.js';
 import { resolveHarnessInput } from '../src/harness/project-input.js';
 import { runProjectRpc } from '../src/harness/project-rpc.js';
@@ -140,7 +141,7 @@ export async function runProjectCommand(command: ProjectCommand, launchDirectory
   } catch (error) {
     if (!startup.signal.aborted) {
       const code = failureCode(error, 'HARNESS_COMMAND_FAILED');
-      await write({ type: 'error', code, ...(error instanceof Error ? { message: error.message } : {}) });
+      await write({ type: 'error', code, ...(error instanceof Error ? { message: error.message } : {}), ...frameworkErrorFields(error) });
     }
     return signalCode ?? (outputFailed ? 1 : 2);
   } finally {

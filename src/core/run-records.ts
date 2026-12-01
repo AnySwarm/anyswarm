@@ -1,3 +1,4 @@
+import { errorDiagnostic, isErrorDiagnostic, redactErrorDiagnostic } from './error-diagnostics.js';
 import type { Profile, ErrorInfo } from './types.js';
 import type { ResolvedOpenSandboxBackendConfig } from './sandbox/opensandbox-backend.js';
 import type { ServiceRegistration } from './services.js';
@@ -56,6 +57,7 @@ export function createRedactor(values: readonly unknown[] = []) {
 
   function value(data: unknown): unknown {
     if (Array.isArray(data)) return data.map(value);
+    if (isErrorDiagnostic(data)) return redactErrorDiagnostic(data, text);
     if (data && typeof data === 'object') return Object.fromEntries(Object.entries(data).map(([key, item]) =>
       [text(key), credentialField.test(key) ? redactMarker : value(item)]));
     return text(data);
@@ -109,11 +111,13 @@ export function createRedactor(values: readonly unknown[] = []) {
   }
 
   function error(caught: unknown, fallback = 'SERVICE_UNAVAILABLE'): ErrorInfo {
-    const value = caught as { code?: unknown; message?: unknown; retryable?: unknown } | null | undefined;
+    const failure = caught as { code?: unknown; message?: unknown; retryable?: unknown } | null | undefined;
+    const diagnostic = errorDiagnostic(caught);
     return {
-      code: text(typeof value?.code === 'string' ? value.code : fallback),
-      message: text(typeof value?.message === 'string' ? value.message : 'Operation failed'),
-      retryable: value?.retryable === true,
+      code: text(typeof failure?.code === 'string' ? failure.code : fallback),
+      message: text(typeof failure?.message === 'string' ? failure.message : 'Operation failed'),
+      retryable: failure?.retryable === true,
+      ...(diagnostic ? { diagnostic: redactErrorDiagnostic(diagnostic, text) } : {}),
     };
   }
 

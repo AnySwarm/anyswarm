@@ -40,11 +40,11 @@ This section is generated from executable exports and checked against the source
 | [test-support/taskpool-legacy/services-bridge.ts](../../test-support/taskpool-legacy/services-bridge.ts) | `7bb38b8ef1d8930a89accbf2cdd72695c4c27f5754ab3b85ee43d3f44ada5ebd` |
 | [examples/services/mathlib-search/service.json](../../examples/services/mathlib-search/service.json) | `caecf2c6344e0f2777b7135a3c6a7fccb3f93d618d11430480b800551038bfae` |
 | [src/errors.ts](../../src/errors.ts) | `c2b15623faa55162f9e0474b9810d1c5f1eea6255520cd423b0dad155511dc65` |
-| [src/core/index.ts](../../src/core/index.ts) | `cabbf2276d8912c7a48e2ec19e17fac7ebc59f14af0abea16c219e830495409f` |
-| [src/core/types.ts](../../src/core/types.ts) | `c96368f6914c4776ba5b6c619ba0d5869d2277ade5da8e691fe4b5bceb57ed75` |
+| [src/core/index.ts](../../src/core/index.ts) | `cafafef617b3492187197785f3bff0167edad5190205dc210e8b93be22dcf596` |
+| [src/core/types.ts](../../src/core/types.ts) | `f2a4d421ca7ef2a98e6ce0fa99a4a5587b9ed36cde787f35ca9790bfaa0f26e0` |
 | [src/core/services.ts](../../src/core/services.ts) | `e500ab6a13a880e71e93d315b757b5235f0c958e40d9fa72ad63fea5e1cca29f` |
 | [src/core/service-types.ts](../../src/core/service-types.ts) | `e602451c72d58182266255ac9b0e856541f23b7221a931b7beaaffe486909e37` |
-| [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `23ead73bbbd1fea45372bc929c48a224cd73f1f439505780769b0677276e3072` |
+| [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `76f5f0eebc640a16604c1afebe9f2b9f7385cf5ed4c316b277eaa58311b5372c` |
 | [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | `bc30bd923a997b294c723f334758444612a2328c4352004eb7e89764b40d81af` |
 | [src/core/backend-config.ts](../../src/core/backend-config.ts) | `be1c5c7db4876f5632f6f855af3e16e8f59c46a5a76b3f27a934508e15cbdf47` |
 | [src/core/sandbox/opensandbox-provider.ts](../../src/core/sandbox/opensandbox-provider.ts) | `eb98901a846c1ce294621d7a173cec46787ba4bf18b4edc65afc5c867e968c37` |
@@ -3128,7 +3128,7 @@ export type { SandboxPreparation, SandboxProvider } from './sandbox/opensandbox-
 export type { SandboxManager } from './sandbox/opensandbox-backend.js';
 export type { HttpJsonAdapterOptions, ServiceRegistration } from './services.js';
 export type { JsonValue, ServiceAdapter, ServiceCaller, ServiceCapability, ServiceManifest, ServiceRequest } from './service-types.js';
-export type { AgentAccess, AgentAccessGrant, AgentAccessMutation, AgentAccessPolicy, AgentAccessRequest, AgentInfo, AgentInitialInputResult, AgentListFilter, AgentSpawnReceipt, AgentStatus, CloseOptions, CloseReceipt, CollectionSpec, CompleteFileDigest, CompleteFileSnapshot, CompleteFileSnapshotOptions, ConditionalInputReceipt, CreateRuntimeOptions, RecoverRuntimeOptions, ErrorInfo, FileEntry, FileReplaceOptions, FileReplaceReceipt, FileSnapshot, FileSnapshotOptions, FileTree, InputMode, InputReceipt, InterruptOptions, InterruptReceipt, PartialFileDigest, PartialFileSnapshot, PendingCleanup, Profile, ProfileDefinition, ProfileRegistration, ResourceError, Runtime, RuntimeEvent, RuntimeFiles, RuntimeManagementChange, RuntimeManagementSnapshot, RuntimeServiceDefinition, RuntimeServiceRegistration, RuntimeState, SendOptions, ServiceRetirement, SpawnOptions, StopOptions, StopReceipt, WorkspaceOptions, } from './types.js';
+export type { AgentAccess, AgentAccessGrant, AgentAccessMutation, AgentAccessPolicy, AgentAccessRequest, AgentInfo, AgentInitialInputResult, AgentListFilter, AgentSpawnReceipt, AgentStatus, CloseOptions, CloseReceipt, CollectionSpec, CompleteFileDigest, CompleteFileSnapshot, CompleteFileSnapshotOptions, ConditionalInputReceipt, CreateRuntimeOptions, RecoverRuntimeOptions, ErrorInfo, ErrorDiagnostic, FileEntry, FileReplaceOptions, FileReplaceReceipt, FileSnapshot, FileSnapshotOptions, FileTree, InputMode, InputReceipt, InterruptOptions, InterruptReceipt, PartialFileDigest, PartialFileSnapshot, PendingCleanup, Profile, ProfileDefinition, ProfileRegistration, ResourceError, Runtime, RuntimeEvent, RuntimeFiles, RuntimeManagementChange, RuntimeManagementSnapshot, RuntimeServiceDefinition, RuntimeServiceRegistration, RuntimeState, SendOptions, ServiceRetirement, SpawnOptions, StopOptions, StopReceipt, WorkspaceOptions, } from './types.js';
 export declare function createRuntime(options: CreateRuntimeOptions): Promise<Runtime>;
 export declare function recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime>;
 ```
@@ -3264,10 +3264,39 @@ export interface SpawnOptions {
     workspace?: WorkspaceOptions;
     collect?: CollectionSpec;
 }
+/** Bounded framework facts for Host callers. Each identity names its own operation scope. */
+export interface ErrorDiagnostic {
+    readonly schemaVersion: 1;
+    readonly layer: 'gateway' | 'executor' | 'runtime';
+    readonly stage: 'upstream_request' | 'upstream_response' | 'upstream_stream' | 'downstream_delivery' | 'execution' | 'interrupt' | 'stop' | 'input_wait';
+    readonly category: 'upstream_rejected' | 'missing_body' | 'invalid_content_type' | 'protocol_error' | 'terminal_missing' | 'usage_unavailable' | 'transport_failed' | 'delivery_failed' | 'model_failed' | 'interrupted' | 'stop_unconfirmed' | 'input_wait_failed';
+    readonly runtimeId?: string;
+    readonly agentId?: string;
+    readonly modelRequestId?: string;
+    readonly inputId?: string;
+    readonly inputRequestId?: string;
+    readonly controlOperationId?: string;
+    readonly controlRequestId?: string;
+    readonly upstreamStatus?: number;
+    readonly upstreamRequestId?: string;
+    readonly rejectionKind?: 'non_2xx' | 'missing_body' | 'invalid_content_type';
+    readonly retryAfterSeconds?: number;
+    readonly nextStep: 'check_host_credentials' | 'check_host_permissions' | 'inspect_request' | 'inspect_stop_receipt';
+    readonly facts: Readonly<{
+        control?: 'requested' | 'confirmed' | 'unconfirmed';
+        dispatch?: 'started' | 'not_dispatched' | 'unknown';
+        upstreamTerminal?: 'completed' | 'incomplete' | 'failed';
+        protocolCheck?: 'passed' | 'failed' | 'not_performed';
+        delivery?: 'complete' | 'failed' | 'unknown';
+        interruption?: 'deadline' | 'downstream_disconnect' | 'credential_revoked' | 'gateway_closed' | 'executor_aborted' | 'unknown';
+    }>;
+}
 export interface ErrorInfo {
     code: string;
     message: string;
     retryable: boolean;
+    /** Host-only framework diagnostic. Guest-facing Services project their existing error contract. */
+    diagnostic?: ErrorDiagnostic;
 }
 export interface ResourceError extends Error {
     code: string;
@@ -3315,6 +3344,7 @@ export type ConditionalInputReceipt = InputReceipt | {
     reason: 'idle';
 };
 export interface InterruptReceipt {
+    diagnostic?: ErrorDiagnostic;
     interruptId: string;
     status: 'interrupted' | 'unknown';
     discardedInputHashes?: readonly string[];
@@ -3333,6 +3363,10 @@ export type AgentEvent = {
 } & ({
     type: 'workerProbe';
     requestId: string;
+} | {
+    type: 'modelDiagnostic';
+    requestId: string;
+    error: ErrorInfo;
 } | SessionEvent | {
     type: 'output';
     text: string;
@@ -3393,6 +3427,7 @@ export interface PendingCleanup {
     };
 }
 export interface StopReceipt {
+    diagnostic?: ErrorDiagnostic;
     agentId: string;
     execution: 'stopped' | 'unknown';
     cleanup: 'complete' | 'pending';
