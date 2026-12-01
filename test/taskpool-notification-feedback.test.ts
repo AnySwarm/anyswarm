@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { registerHooks } from 'node:module';
@@ -30,8 +31,8 @@ async function fixture(t, { feedbackAllowed = true } = {}) {
   const policy={deadlineAt:Date.now()+60000,beforeGet:null};
   const discovery=createTaskPoolTaskService({runtime:()=>runtime,taskService:stores.tasks,contextService:stores.context,missionWorkspace:stores.workspace,workspaceManager:stores.manager,missionId:stores.missionId,workspaceId:stores.workspaceId,missionDeadline:()=>Date.now()+60000});
   const publication=createTaskPoolPublicationServices({runtime:()=>({...runtime,async get(id){const result=await runtime.get(id);await policy.beforeGet?.();return result;}}),taskService:stores.tasks,contextService:stores.context,missionWorkspace:stores.workspace,missionId:stores.missionId,workspaceId:stores.workspaceId,deadline:()=>policy.deadlineAt});
-  const services=new ServiceRegistry();services.registerService(publication.composeTask(discovery));
-  for(const row of publication.registrations.filter(row=>row.manifest.id!=='task')) services.registerService(row);
+  const services=new ServiceRegistry();services.register(...serviceFromManifest(publication.composeTask(discovery)));
+  for(const row of publication.registrations.filter(row=>row.manifest.id!=='task')) services.register(...serviceFromManifest(row));
   const allowed=Object.fromEntries(publication.registrations.map(row=>[row.manifest.id,row.manifest.capabilities.map(cap=>cap.operation)]));
   allowed.task.push(...discovery.manifest.capabilities.map(cap=>cap.operation));
   if(!feedbackAllowed) allowed.task=allowed.task.filter(operation=>operation!=='task_feedback');

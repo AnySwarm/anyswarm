@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import { runtimeSettings } from './fixtures/core-runtime-settings.js';
 import assert from 'node:assert/strict';
 import { execFile, fork } from 'node:child_process';
@@ -12,7 +13,7 @@ import { createRuntime } from '@luna-shi/anyswarm';
 import { ServiceRegistry } from '@luna-shi/anyswarm';
 
 import { createMessageService } from '../examples/messages/messages.js';
-import { createGhIssuesService } from '../examples/services/github-issues/index.js';
+import { ghIssuesService } from '../examples/services/github-issues/index.js';
 import { runInput } from '../src/harness/run-input.js';
 import { streamResponse } from './fixtures/core-controlled-upstream.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
@@ -64,7 +65,10 @@ async function openHarness(t, label, registrations, profiles, commands) {
   await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
   t.after(() => { upstream.close(); upstream.closeAllConnections(); });
   const services = new ServiceRegistry();
-  for (const registration of registrations) services.registerService(registration);
+  for (const registration of registrations) {
+    if (registration.manifest) services.register(...serviceFromManifest(registration));
+    else services.register('github', registration);
+  }
   for (const profile of Object.values(profiles)) Object.assign(profile, { image, model: 'default', writable: true });
   const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
   const runtime = await createRuntime({ profiles, services, outputDir, maxAgents: Object.keys(profiles).length,
@@ -165,7 +169,7 @@ test('real Agent CLI authorizes a fixed read-only gh command on the application 
 }, async t => {
   const token = process.env.ANYSWARM_ISSUE_236_GH_TOKEN ?? (await execute('gh', ['auth', 'token'], { timeout: 5000 })).stdout.trim();
   const repository = process.env.ANYSWARM_ISSUE_236_GH_REPO ?? 'AnySwarm/anyswarm';
-  const registration = createGhIssuesService({ repository, token });
+  const registration = ghIssuesService({ repository, token });
   const query = { repository, limit: 5 };
   const commands = {
     DENIED: [failure(call('github', 'list_issues', query, 'gh-cli-denied'), '.code == "NOT_ALLOWED"'),

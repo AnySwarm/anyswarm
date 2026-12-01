@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -36,7 +37,10 @@ test('parent discovers built-in control and creates exactly one child with no in
   assert.equal(childStartup.options.secretEnv, undefined); assert.equal(childStartup.options.bindings, undefined);
   assert.equal(childStartup.options.writable, undefined); assert.equal(childStartup.profile.writable, true);
   assert.equal(childStartup.profile.image, 'test');
-  assert.deepEqual(await call('spawn', { profile: 'child' }), first);
+  const repeat = await call('spawn', { profile: 'child' });
+  assert.deepEqual(repeat.result, first.result);
+  assert.equal(repeat.meta.operationId, first.meta.operationId);
+  assert.notEqual(repeat.meta.attemptId, first.meta.attemptId);
   assert.equal(transport.spawns.size, 2); assert.equal(transport.submissions.size, 0);
   assert.equal((await call('get', { agent_id: first.result.agent.id })).result.id, first.result.agent.id);
   assert.equal((await call('stop', { agent_id: first.result.agent.id })).result.cleanup, 'complete');
@@ -72,7 +76,7 @@ test('concurrent spawn preserves initial input identity, relationships and unkno
   };
   const payload = { profile: 'child', input: 'fixed' };
   const [first, duplicate] = await Promise.all([call('spawn', payload), call('spawn', { ...payload, mode: 'steer' })]);
-  assert.deepEqual(first, duplicate); assert.equal(first.result.initialInput.status, 'unknown');
+  assert.deepEqual(first.result, duplicate.result); assert.equal(first.result.initialInput.status, 'unknown');
   assert.equal(transport.spawns.size, 2); assert.equal(transport.submissions.size, 1);
   assert.equal((await events[0].agent).parentId, parent.id);
   transport.submissions.get(first.result.initialInput.inputId).receipt = { status: 'accepted', disposition: 'started' };
@@ -104,7 +108,7 @@ test('initial rejection retains child identity and never resubmits the rejected 
   assert.equal(first.ok, true); assert.equal(first.result.initialInput.status, 'rejected');
   assert.equal(first.result.initialInput.error.code, 'NOT_ALLOWED');
   assert.equal((await runtime.get(first.result.agent.id)).parentId !== undefined, true);
-  assert.deepEqual(await call('spawn', { profile: 'child', input: 'fixed' }), first);
+  assert.deepEqual((await call('spawn', { profile: 'child', input: 'fixed' })).result, first.result);
   assert.equal(transport.submissions.size, 1);
   assert.equal((await call('stop', { agent_id: first.result.agent.id })).result.cleanup, 'complete');
 });
@@ -219,7 +223,7 @@ test('a read-only control grant does not authorize spawn, send or stop', async t
 
 test('the public registry cannot override the reserved built-in identity', () => {
   const services = new ServiceRegistry();
-  assert.throws(() => services.registerService({ manifest: { id: 'agent' }, adapter: { invoke() {} } }), { code: 'INVALID_CONTRACT' });
+  assert.throws(() => services.register(...serviceFromManifest({ manifest: { id: 'agent' }, adapter: { invoke() {} } })), { code: 'INVALID_CONTRACT' });
 });
 
 test('child Profile collection returns actual saved artifact paths through stop and get', async t => {
@@ -388,7 +392,7 @@ test('Core v2 CLI grants and revokes only explicitly delegated operations for a 
   await writeFile(path, JSON.stringify(payload));
   const grant = JSON.parse(await cli(parent.id, 'agent', 'grant', '--input', path, '--request-id', 'grant'));
   assert.equal(grant.version, 1);
-  assert.equal(JSON.parse(await cli(child.id, 'service', 'invoke', 'orders', 'check')), true);
+  assert.equal(JSON.parse(await cli(child.id, 'service', 'invoke', 'orders', 'check')).result, true);
   const revoke = JSON.parse(await cli(parent.id, 'agent', 'revoke', '--input', path, '--request-id', 'revoke'));
   assert.equal(revoke.version, 2);
   await assert.rejects(cli(child.id, 'service', 'invoke', 'orders', 'check'));

@@ -1,188 +1,89 @@
 ---
-title: Services & Permissions
-description: Why AnySwarm uses host Services instead of local tools for coordination, how to wrap your own classes or external HTTP backends, and how static and dynamic permissions work.
-section: CORE BUILDING BLOCKS
-order: 7
+title: Services
+description: Register shared business capabilities, grant Agent operations, and manage Service instances.
 ---
 
-In `anyswarm`, **Services** are how isolated Sandboxes share state and coordinate. Whether you want a shared findings board, a task pool, a Git collaboration server, or an external verifier, you expose it as a Service and let authorized Agents call it through the `swarm` CLI.
+A Service gives Agents a shared business capability. The business module owns its rules and state. Its operation interface describes what callers can do, and its AnySwarm adapter maps calls to the business module or an external provider. The Runtime manages the Service instance and the Host Bridge checks the Agent's identity, access and input on every call.
 
-## 1. Why use Services instead of local Agent tools?
-
-An Agent's built-in local tools (`read`, `write`, `edit`, `bash`) are ideal for working inside its own sandbox, but they break down for multi-agent coordination:
-
-- **Sandboxes cannot share state safely**: each container has an isolated filesystem, and injecting shared DB credentials into containers would break isolation.
-- **Preventing identity spoofing**: if an Agent passes its own name in tool arguments, a confused or injected model can impersonate a teammate.
-- **Built-in audit trail**: every Service call flows through [Host Gateway](gateway.md), which checks identity, permissions, and schemas while logging every call to `service-calls.jsonl` for [Trace Viewer](trace-viewer.md).
-
-In short: **local tools are for solo sandbox work; host Services are for team coordination.**
-
-## 2. In-process Services (write your own class, then register a thin adapter)
-
-Avoid stuffing application logic directly inside giant inline adapter blocks. Write a normal TypeScript class for your domain state first, then connect it to `anyswarm` with a thin registration wrapper.
-
-### Step 1: Write your domain class normally
+## Register and grant an operation
 
 ```ts
-// board.ts — plain TypeScript business logic with zero framework coupling
-export interface Finding {
-  id: number;
-  authorId: string;
-  topic: string;
-  summary: string;
-}
+import { inProcessService, ServiceRegistry } from '@luna-shi/anyswarm';
 
-export class FindingsBoard {
-  private entries: Finding[] = [];
-
-  publish(authorId: string, topic: string, summary: string): Finding {
-    const entry = { id: this.entries.length + 1, authorId, topic, summary };
-    this.entries.push(entry);
-    return entry;
-  }
-
-  search(query: string): Finding[] {
-    const q = query.trim().toLowerCase();
-    return q
-      ? this.entries.filter((e) => `${e.topic} ${e.summary}`.toLowerCase().includes(q))
-      : [...this.entries];
-  }
-
-  // Optional: exported automatically on runtime.close()
-  exportState() {
-    return { total: this.entries.length, entries: this.entries };
-  }
-}
-```
-
-### Step 2: Register a thin Manifest + Adapter wrapper
-
-```ts
-import { ServiceRegistry, createInProcessAdapter, type JsonValue } from '@luna-shi/anyswarm';
-import { FindingsBoard } from './board.js';
-
-const board = new FindingsBoard();
 const services = new ServiceRegistry();
+const catalog = { title: 'Release checklist', entries: ['Verify package', 'Check cleanup'] };
 
-services.registerService({
-  manifest: {
-    contract_version: '2', // Required protocol constant
-    id: 'board', // Unique Service ID ('agent' is reserved)
-    title: 'Shared Findings Board',
-    purpose: 'Publish and search verified research findings across the team.',
-    provider_version: '1.0.0',
-    endpoint: { transport: 'in-process' },
-    capabilities: [
-      {
-        name: 'publish',
-        operation: 'publish',
-        description: 'Publish a verified finding.',
-        side_effect: 'write',
-        idempotent: false,
-        help: { when: 'Sharing a verified discovery with teammates' },
-        errors: [],
-        input_schema: { /* topic & summary schema — see API Reference or Swarm tutorial */ },
-        output_schema: { /* finding object schema */ },
-      },
-      {
-        name: 'search',
-        operation: 'search',
-        description: 'Search findings published by the team.',
-        side_effect: 'read',
-        idempotent: true,
-        help: { when: 'Checking what peers already discovered' },
-        errors: [],
-        input_schema: { /* optional query schema */ },
-        output_schema: { /* entries array schema */ },
-      },
-    ],
-  },
-  adapter: createInProcessAdapter({
-    invoke({ capability, input, caller, assertAuthorized }): JsonValue {
-      if (capability.operation === 'publish') {
-        // Re-check caller authorization right before mutating shared state
-        assertAuthorized();
-        const { topic, summary } = input as { topic: string; summary: string };
-        return board.publish(caller.agentId, topic, summary);
-      }
-      const { query = '' } = input as { query?: string };
-      return { entries: board.search(query) };
-    },
-    exportState: () => board.exportState(),
-  }),
-});
+services.register('checklist', inProcessService({
+  description: 'Read the release checklist',
+  operations: { read: { description: 'Read all checklist entries', sideEffect: 'read' } },
+}, { read: () => catalog }), { toolMode: 'direct' });
+
+const reader = {
+  model: 'default', image: 'your-worker-image', writable: false,
+  tools: [],
+  services: { checklist: ['read'] },
+  addedSystemPrompt: 'Read the checklist before reporting release readiness.',
+};
 ```
 
-> Always identify the caller via host-injected `caller.agentId` (or `caller.binding`), never via a name supplied inside `input`. For full manifest fields, see [SDK & API Reference](reference/api.md) or the complete [Swarm tutorial](build-your-harness.md).
+Pass `services` and `profiles: { reader }` to `createRuntime()`. A registration has one name, and the keys in `operations` are its operation names. Omitted `inputSchema` accepts only `{}`. An optional `outputSchema` validates the successful business value. Omitted `sideEffect` takes the conservative write default. `idempotent` and `timeoutMs` describe the operation. The Bridge dispatches each call once.
 
-## 3. Connecting external HTTP Services (Python, Go, existing backends)
+`register()` captures the definition and checks static schemas. The Runtime creates the adapter and runs any preparation and readiness hooks. All authorized Agents in a Run share the same instance. Use a factory to create state for that Run, or bind an existing system explicitly. The example above shares an existing in-memory object. The [persistent Board example](https://github.com/AnySwarm/anyswarm/tree/main/examples/services/persistent-board) keeps its business library, schema and adapters separate and commits entries to SQLite.
 
-Already have business logic in Python, Go, or a standalone service? You don't need to rewrite it in TypeScript:
+## Choose the provider and the Agent tool mode
 
-1. **Expose simple HTTP `POST` routes on your backend**:
-   - One route per operation (defaults to `/v2/<operation>`, or set a custom `path` on each capability).
-   - Host Gateway posts `{ "input": {...}, "envelope": {...}, "caller": { "agentId": "...", "profile": "...", "binding": ... } }` with `Authorization: Bearer <token>` and `Idempotency-Key`.
-   - Verify the bearer token, run your own logic using the trusted `caller`, and respond with `{ "ok": true, "result": <json> }`.
-2. **Mount it on the host in a few lines**:
+| Provider | Registration | Where it runs |
+| --- | --- | --- |
+| In-process | `inProcessService(interface, handlers)` | Inside the Host process. The Host owns execution and its resource limits. |
+| HTTP | `httpService(interface, { url, operations, mapResponse, token })` | A separately running API. The Host maps method, path, headers and JSON in each operation, and supplies the authentic caller from the Bridge context. See the Python Board example. |
+| MCP | `mcpService({ url, token })` or `mcpService({ command, args })` | A remote Streamable HTTP server or an owned Linux stdio subprocess. The Host discovers tools, imports their schemas and connects using its own credentials. |
+| External CLI | For example `ghIssuesService({ repository, token })` | A Host adapter builds a restricted argument vector, starts a subprocess and interprets its result. See the [GitHub Issues example](https://github.com/AnySwarm/anyswarm/tree/main/examples/services/github-issues). |
 
-```ts
-import { createHttpJsonAdapter } from '@luna-shi/anyswarm';
+Use `Profile.serviceToolMode` to override a registration's `toolMode`. If both are omitted, the mode is `direct`.
 
-services.registerService({
-  manifest: {
-    contract_version: '2',
-    id: 'math-judge',
-    title: 'Lean Verifier',
-    purpose: 'Verify candidate proofs and update formal status.',
-    provider_version: '1.0.0',
-    endpoint: { transport: 'http-json', url: 'http://127.0.0.1:9000' },
-    capabilities: [/* declared operations and schemas */],
-  },
-  adapter: createHttpJsonAdapter({ token: process.env.JUDGE_SERVICE_TOKEN }),
-});
-```
+| Mode | Agent entry point | Backend |
+| --- | --- | --- |
+| `direct` | One named native tool per authorized operation | Pi |
+| `code` | `tool_search` and Pi's `codemode` with authorized proxies. Each proxy call goes to the Bridge. | Pi |
+| `cli` | `swarm service list`, `swarm service view <id>`, and `swarm service invoke <id> <operation>` | Pi and Codex with a usable shell |
 
-> Your application continues to own starting and stopping external HTTP services; `anyswarm` only forwards authenticated calls and records audit logs.
+`Profile.tools` controls local backend tools. Omit it for backend defaults, pass an array to select tools, or pass `[]` to disable local tools. With Pi, direct and code Service tools still work. For CLI on Pi include `bash` or use the default local tools. For Codex explicitly select `serviceToolMode: 'cli'` and leave `tools` omitted. Sandbox file and network policy controls the other ways a process can access data.
 
-## 4. Static vs. dynamic Services and permissions
+Live grants and revocations use `runtime.access`. The Host checks current authority even while the Agent still holds an older description or script. Pi reports the access revision and the directory version it applied at a safe turn boundary. MCP additions appear for explicit grant. If a remote tool is removed, a later reappearance needs a new grant.
 
-`anyswarm` supports two complementary ways to manage Services and Agent access:
+## Default Services and Agent control
 
-### Pre-registered Services + role allowlists (most common)
+**Core registers only `agent` by default.** A new user `ServiceRegistry` is empty. `createRuntime()` assembles the built-in `agent` entry. Board, TaskPool's task/context/judge/catalog, and other domain Services are provided by their Harness or application.
 
-- Register Services into `ServiceRegistry` before calling `createRuntime()`.
-- Declare least-privilege operations per role in `Profile.services`:
-  - `researcher`: `services: { board: ['publish', 'search'] }`
-  - `synthesizer`: `services: { board: ['search'] }` (read-only)
+**Registration and authorization are separate.** An Agent with `services: {}` or no `services` receives no Service operation grants. To manage direct children, grant `services: { agent: ['spawn', 'get', 'send', 'stop'] }` and set `spawnProfiles` to the allowed child Profiles. For example use `tools: []` and `serviceToolMode: 'direct'` or `'code'` on Pi, or use the CLI Profile in the [agent-control example](https://github.com/AnySwarm/anyswarm/tree/main/examples/services/agent-control).
 
-### Dynamic Services and live permission updates
+| Operation | Model-side parameters and defaults | Target and further permission | Result |
+| --- | --- | --- | --- |
+| `spawn` | Required `profile`. Optional text `input`, `mode` (`steer` by default, also `followUp`), `fork` (false by default). | Creates a direct child from `spawnProfiles`. Forking also requires `allowContextFork` and backend support. | Agent identity plus `initialInput`, which is null, an input receipt, or an explicit rejection. |
+| `get` | Required `agent_id`. | Self or a direct child. | Current Agent status and public result information. |
+| `send` | Required `agent_id` and text `input`. `mode` defaults to `steer`, also accepts `followUp`. `wake_if_idle` defaults to true. | Self or a direct child. | Input receipt with `accepted` (started/queued/handled), `not-accepted` (idle), or `unknown`. |
+| `stop` | Required `agent_id`. | Direct child. | Stop receipt with execution, cleanup, artifacts and public errors. |
+| `access_get` | Required `agent_id`. | Host `agentAccessPolicy` must permit the query. | Current operation grants and access version. |
+| `grant` / `revoke` | Required `agent_id`, `service_id`, and a nonempty, unique `operations` array. | The Host `agentAccessPolicy` must allow every operation. Self-mutation is denied. | Updated grants and access version. |
 
-When your system needs to add tools or change permissions mid-run:
+Run the bundled [`flow.sh`](https://github.com/AnySwarm/anyswarm/blob/main/examples/services/agent-control/flow.sh) in a lead Agent using the sample Profile. It takes the child ID from the spawn response, queries that child, sends text and stops it.
 
-- **From your Harness host code**:
-  - `runtime.services.register(...)` / `retire(...)` — attach a new Service or drain and retire an existing one.
-  - `runtime.access.get(agentId)` — inspect what operations a live Agent can call.
-  - `runtime.access.grant(...)` / `revoke(...)` — grant (optionally with a new `binding`) or revoke operations on a live Agent without restarting its container.
-- **Delegated to a trusted Agent (built-in `agent` Service)**:
-  - Every Runtime automatically includes a reserved `agent` Service with child lifecycle operations (`spawn`, `get`, `send`, `stop`) and permission operations (`access_get`, `grant`, `revoke`).
-  - All seven operations start denied by default. To let a lead Agent grant or revoke peer permissions, allow the operations in `Profile.services.agent` and supply a synchronous `agentAccessPolicy` guard in `createRuntime()`.
+`agent.send` delegates text delivery to the same Runtime machinery as Host `runtime.send()`. The Host API also supports structured context and trusted delivery controls. Input acceptance confirms delivery or queue admission. Observe the child's execution and business result separately. For `spawn` and `send`, the built-in operation identity lets an authorized caller reconcile identical input using the original ID. Changing the parameters under that ID returns `CONFLICT`. The CLI takes the logical ID from `--request-id`. Target scope or policy failures return `NOT_ALLOWED`; input schema rejection occurs before dispatch.
 
-## 5. Calling Services from inside a Sandbox
+## Interpret replies and inspect evidence
 
-Regardless of whether a Service runs in-process or over HTTP, Agents use the same `swarm` CLI:
+`swarm service invoke`, Pi native tools and Pi code proxies expose `ServiceReply`. Inspect `ok`. Read `result` on success or `error.code`, `message`, optional `details` and `retryable` on failure. A provider can add serializable text, image or other content blocks. The generic CLI exits 0 on success and 1 when the reply has `ok: false`. Existing named commands such as `swarm agent get` preserve their older result view.
 
-```bash
-# Lists only the Services and operations this Agent is authorized to call
-swarm service list
-swarm service view board --json
+Bridge `meta.operationId` correlates a logical operation; `attemptId` identifies one dispatch. `requestOutcome` is `not_executed` for a pre-dispatch rejection, `returned` for a usable provider reply (including a business failure), or `unknown` when the execution result cannot be established. `failureSource` identifies Service, Bridge or transport. When no Bridge response arrives, record the logical ID and use any check the Service provides. Treat replay and idempotency as properties of the specific Service. The Trace Viewer uses the corresponding dispatch record.
 
-# Invoke an authorized operation
-swarm board publish --topic cache --summary 'Race condition under concurrent LRU eviction' --request-id note-1
-swarm board search --query 'cache' --request-id search-1
-```
+An MCP tool's `structuredContent` becomes the result. If a successful tool declares an output schema, it must supply valid structured content. Its original content blocks remain available. `isError` becomes `MCP_TOOL_ERROR` with public structured details. Interactive MCP continuation has an explicit unsupported result.
 
-Because `swarm service list` shows only permitted operations, Agents never waste tokens guessing forbidden tools. Inside a sandbox, Agents can also run `swarm service invoke <service> <operation> --help` to inspect input types, required fields, and schema-derived example calls; see [Build Your First SDK Harness](first-harness.md#4-diagnose-and-extend) for safe recovery from `SERVICE_INPUT_INVALID`.
+## Manage and observe an instance
 
----
+Use `runtime.services.get/list` to inspect readiness, ownership and available management state. A lifecycle-enabled Service supports Host `start`, `stop`, `restart` and `retire` as permitted, using a request ID. `health` calls a provider health hook when available. The Host owns managed resources. An attached lifecycle releases local connections and leaves the external server running. An ordinary HTTP mapping provides calls to an existing API. It has no implicit authority to stop or restart that API.
 
-**Next:** explore the interactive zoomable swimlane right in the docs in **[Trace Viewer](trace-viewer.md)**.
+Close and retire fence new calls and drain in-flight work. The optional `exportState` hook supplies public observation JSON for [Trace Viewer](trace-viewer.md). Optional metadata can give a capture timestamp, business revision, field descriptions, summary values and table columns. The state export is separate from business durability. The Service owns its original database and successful commit. [Runtime recovery](runtime.md) explains the retained Run and storage requirements.
+
+## Migrate existing SDK code
+
+Replace `registerService({ manifest, adapter })` with `register(name, definition)`. Integrations that still use a legacy hosted manifest can adapt it with `services.register(...serviceFromManifest({ manifest, adapter }))`. Move `Profile.session.tools` to `Profile.tools` and `Profile.prompt` to `Profile.addedSystemPrompt`. Read `.result` from a successful generic CLI reply and use stderr for local usage errors. Existing Trace files remain readable.

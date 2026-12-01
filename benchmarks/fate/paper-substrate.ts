@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '@luna-shi/anyswarm';
 import { createHash } from 'node:crypto';
 import { chmodSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -201,7 +202,7 @@ export function createPaperSubstrate({ databasePath, runId, mode, services, auth
       }
       return projection(requireMessage(scope, address));
     }
-    services.registerService({
+    services.register(...serviceFromManifest({
       manifest: paperSubstrateManifest(mode),
       adapter: createInProcessAdapter({ invoke(request) {
         const { caller, input, capability, envelope } = request;
@@ -260,7 +261,7 @@ export function createPaperSubstrate({ databasePath, runId, mode, services, auth
         if (rejection) throw rejection;
         return response;
       } }),
-    });
+    }));
     return Object.freeze({
       bindRuntime(id: string) {
         if (closed || runtimeId || typeof id !== 'string' || !id) throw new Rejection('NOT_ALLOWED', 'Runtime identity is already bound or invalid');

@@ -1432,6 +1432,7 @@ class RunIndex {
       if (entry.path) {
         // Recorded paths use the same bounded, symlink-free read boundary as all evidence.
         try {
+          if (typeof entry.path !== "string" || !/^service-state\.[a-zA-Z0-9_.-]+\.json$/.test(entry.path)) throw failure("Invalid Service state file reference");
           const state = await readJSON(this.path, entry.path);
           if (!state) snapshot.status = "missing";
           else if (state.serviceId && (!entry.serviceId || state.serviceId === entry.serviceId) &&

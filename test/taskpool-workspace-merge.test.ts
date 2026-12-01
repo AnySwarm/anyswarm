@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { registerHooks } from 'node:module';
@@ -33,8 +34,8 @@ async function fixture(t,options={}) {
       return await options.check?.(plan) ?? {verdict:'PASS',check_mode:'lean-project',checked_paths:['input.txt','a.txt','b.txt']};
     }}};
   const publication=createTaskPoolPublicationServices(publicationOptions);
-  const services=new ServiceRegistry();services.registerService(publication.composeTask(discovery));
-  for(const row of publication.registrations.filter(row=>row.manifest.id!=='task')) services.registerService(row);
+  const services=new ServiceRegistry();services.register(...serviceFromManifest(publication.composeTask(discovery)));
+  for(const row of publication.registrations.filter(row=>row.manifest.id!=='task')) services.register(...serviceFromManifest(row));
   const allowed=Object.fromEntries(publication.registrations.map(row=>[row.manifest.id,row.manifest.capabilities.map(cap=>cap.operation)]));
   allowed.task.push(...discovery.manifest.capabilities.map(cap=>cap.operation));
   runtime=await createRuntime({sandbox: {},profiles:{researcher:{addedSystemPrompt:'Merge fixed public inputs',model:'default',image:'fixture',writable:false,services:allowed}},services,maxAgents:2,outputDir:root});
@@ -249,7 +250,7 @@ for(const authority of ['Execution fence','Bridge revoke','TaskPool close']) tes
   const publication=createTaskPoolPublicationServices(f.publicationOptions);
   t.after(async()=>{publication.close();await publication.waitForMerges({timeoutMs:1000});});
   const registry=new ServiceRegistry();
-  registry.registerService(publication.registrations.find(row=>row.manifest.id==='workspace'));
+  registry.register(...serviceFromManifest(publication.registrations.find(row=>row.manifest.id==='workspace')));
   const registered=snapshotServiceRegistry(registry).get('workspace');
   const held=Promise.withResolvers(),locked=Promise.withResolvers(),entered=Promise.withResolvers();
   const lock=f.workspace.repository.locked(f.workspace.workspacePath(f.workspaceId),async()=>{locked.resolve();await held.promise;});

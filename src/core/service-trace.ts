@@ -50,6 +50,7 @@ export async function exportServiceStates(registrations: ReadonlyMap<string, Ser
       ]);
       if (!isJson(state)) throw Object.assign(new Error('Service state export must return JSON'), { code: 'SERVICE_OUTPUT_INVALID' });
       const metadata = adapter.exportStateMetadata?.(state);
+      if (metadata && !isJson(metadata)) throw Object.assign(new Error('Service state metadata must be JSON'), { code: 'SERVICE_OUTPUT_INVALID' });
       const exportEndedAt = new Date().toISOString();
       const serialized = JSON.stringify(redact({ ...identity, exportStartedAt, exportEndedAt, state, ...(metadata ? { metadata } : {}) })) + '\n';
       const filename = `service-state.${serviceId}.${randomUUID()}.json`;

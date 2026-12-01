@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '@luna-shi/anyswarm';
 import { createInProcessAdapter, ServiceRegistry } from '@luna-shi/anyswarm';
 
 const textField: any = { type: 'string', minLength: 1, maxLength: 2048 };
@@ -38,6 +39,6 @@ export function createNotes() {
     records.set(input.key, current);
     return current;
   } });
-  services.registerService({ manifest: notesManifest, adapter });
+  services.register(...serviceFromManifest({ manifest: notesManifest, adapter }));
   return { services, records, reads };
 }

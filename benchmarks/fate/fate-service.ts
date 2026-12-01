@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '@luna-shi/anyswarm';
 import { chmodSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { createInProcessAdapter, type JsonValue, type ServiceCaller, type ServiceCapability, type ServiceRegistry, type ServiceManifest, type ServiceRequest } from '@luna-shi/anyswarm';
@@ -171,7 +172,7 @@ export function createFateTaskService(options: TaskOptions) {
   try {
     chmodSync(options.path, 0o600);
     db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; CREATE TABLE fate_candidates (agent_id TEXT PRIMARY KEY, candidate TEXT NOT NULL);');
-    options.services.registerService({
+    options.services.register(...serviceFromManifest({
       manifest: fateServiceManifest(options.verifiedCompletion),
       adapter: createInProcessAdapter({ invoke(request) {
         const { caller, envelope, capability, input } = request;
@@ -213,7 +214,7 @@ export function createFateTaskService(options: TaskOptions) {
         }
         return result;
       } }),
-    });
+    }));
     return Object.freeze({
       resourceExists,
       completionStatus(agentId: string) {

@@ -16,7 +16,7 @@ const firstHarness = {
     const reference = randomBytes(6).toString('hex');
     const handoff = createHandoff();
     const services = new ServiceRegistry();
-    services.registerService(handoff.registration);
+    services.register('handoff', handoff.service, { toolMode: 'cli' });
     const runtime = await createRuntime({
       sandbox: createSandbox(config.sandbox), connection: config.connection, executor: config.executor, models: config.models,
       services, maxAgents: 2, outputDir: context.outputDir,

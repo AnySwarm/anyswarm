@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
@@ -447,7 +448,7 @@ test('fatal revocation cancels only its own pending Service and preserves unknow
   let ready;
   const entered = new Promise(resolve => { ready = resolve; });
   const services = new ServiceRegistry();
-  services.registerService({ manifest: {
+  services.register(...serviceFromManifest({ manifest: {
     id: 'notes', title: 'Notes', purpose: 'Store a fixed note', provider_version: '1', contract_version: '2',
     endpoint: { transport: 'in-process' }, capabilities: [{
       name: 'put', operation: 'put', description: 'Store a note', side_effect: 'write', idempotent: true,
@@ -457,7 +458,7 @@ test('fatal revocation cancels only its own pending Service and preserves unknow
   }, adapter: { invoke: ({ caller, signal }) => new Promise(resolve => {
     pending.set(caller.agentId, { signal, resolve });
     if (pending.size === 2) ready();
-  }) } });
+  }) } }));
   const { runtime, agent } = await setup(t, { services, permissions: { notes: ['put'] }, maxAgents: 2 });
   const other = await runtime.spawn({ profile: 'worker', requestId: 'other' });
   const firstWrite = bridgeCall(agent.id, 'put', { service_id: 'notes', payload: {} });

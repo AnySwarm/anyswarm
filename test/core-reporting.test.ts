@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import { runtimeSettings } from './fixtures/core-runtime-settings.js';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
@@ -21,7 +22,7 @@ async function fixture(t, hooks, { registrations = [], grants = {}, sandbox = {}
   t.after(() => rm(outputDir, { recursive: true, force: true }));
   function makeOptions(directory = outputDir) {
     const services = new ServiceRegistry();
-    for (const registration of registrations) services.registerService(registration);
+    for (const registration of registrations) services.register(...serviceFromManifest(registration));
     return {
       ...runtimeSettings({
         sandbox: { lifecycleBaseUrl: provider.url, apiKey: provider.apiKey, egressMode: 'dns+nft', resourceLimits: { cpu: '1', memory: '1Gi' }, ...sandbox },

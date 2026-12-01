@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ServiceRegistry, createInProcessAdapter, snapshotServiceRegistry } from '../src/core/services.js';
@@ -20,26 +21,27 @@ function registration() {
 
 test('Environment can register a v2 custom Service and rejects duplicate identity', () => {
   const services = new ServiceRegistry();
-  services.registerService(registration());
-  assert.throws(() => services.registerService(registration()), { code: 'CONFLICT' });
+  services.register(...serviceFromManifest(registration()));
+  assert.throws(() => services.register(...serviceFromManifest(registration())), { code: 'CONFLICT' });
 });
 
 test('reserved Agent Service identity and incomplete manifests fail before registration', () => {
   const services = new ServiceRegistry();
   const entry = registration();
+  assert.throws(() => services.registerService(entry), { code: 'INVALID_CONTRACT', message: /Use ServiceRegistry.register/ });
   entry.manifest.id = 'agent';
-  assert.throws(() => services.registerService(entry), { code: 'INVALID_CONTRACT' });
+  assert.throws(() => services.register(...serviceFromManifest(entry)), { code: 'INVALID_CONTRACT' });
   entry.manifest.id = 'notes';
   entry.manifest.contract_version = '1';
-  assert.throws(() => services.registerService(entry), error => {
+  assert.throws(() => services.register(...serviceFromManifest(entry)), error => {
     assert.equal(error.code, 'INVALID_CONTRACT');
     assert.match(error.message, /contract_version must be "2"; received "1"/);
     return true;
   });
   delete entry.manifest.contract_version;
-  assert.throws(() => services.registerService(entry), { code: 'INVALID_CONTRACT', message: 'Service contract_version must be "2"; received missing' });
+  assert.throws(() => services.register(...serviceFromManifest(entry)), { code: 'INVALID_CONTRACT', message: 'Service contract_version must be "2"; received missing' });
   entry.manifest.contract_version = 2;
-  assert.throws(() => services.registerService(entry), { code: 'INVALID_CONTRACT', message: 'Service contract_version must be "2"; received 2' });
+  assert.throws(() => services.register(...serviceFromManifest(entry)), { code: 'INVALID_CONTRACT', message: 'Service contract_version must be "2"; received 2' });
 });
 
 test('in-process adapter retains its implementation context and result', async () => {
@@ -53,7 +55,7 @@ test('Runtime registry snapshot freezes adapter entrypoints while retaining Serv
   const entry = registration();
   const state = { note: 'initial' };
   entry.adapter = { state, invoke() { return this.state.note; } };
-  services.registerService(entry);
+  services.register(...serviceFromManifest(entry));
   const snapshot = snapshotServiceRegistry(services);
   entry.manifest.capabilities[0].operation = 'mutated';
   entry.adapter.invoke = () => 'replacement-must-not-run';
@@ -62,6 +64,6 @@ test('Runtime registry snapshot freezes adapter entrypoints while retaining Serv
   assert.equal(await snapshot.get('notes').adapter.invoke({}), 'published');
   const late = registration();
   late.manifest.id = 'late';
-  services.registerService(late);
+  services.register(...serviceFromManifest(late));
   assert.equal(snapshot.has('late'), false);
 });

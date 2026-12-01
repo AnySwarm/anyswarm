@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '@luna-shi/anyswarm';
 import { createHash } from 'node:crypto';
 import {
   type AgentAccessPolicy, type FileTree, type Profile, type Runtime, ServiceRegistry,
@@ -190,7 +191,7 @@ export function createDynamicLeadWorker({
     } else {
       admit();
       if (known().services.get(manifest.id) || ['agent', 'manage', 'team'].includes(manifest.id)) throw fail('CONFLICT');
-      new ServiceRegistry().registerService({ manifest, adapter: { invoke: () => null } });
+      new ServiceRegistry().register(...serviceFromManifest({ manifest, adapter: { invoke: () => null } }));
       deployment = { id: manifest.id, fingerprint };
       deploymentKey = key;
     }
@@ -223,7 +224,7 @@ export function createDynamicLeadWorker({
 
   function register(registry: ServiceRegistry) {
     for (const [service, list] of [['manage', manageOperations], ['team', teamOperations]] as const) {
-      registry.registerService({
+      registry.register(...serviceFromManifest({
         manifest: {
           id: service, title: `Lead-Worker ${service}`, purpose: 'Manage the current team and its scoped checking capability.',
           contract_version: '2', provider_version: '1', endpoint: { transport: 'in-process' },
@@ -272,7 +273,7 @@ export function createDynamicLeadWorker({
             case 'member_get': return member && memberKey === keyFor(caller.agentId, value.request_id) ? memberView(member) : null;
           }
         } },
-      });
+      }));
     }
   }
 

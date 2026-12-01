@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '@luna-shi/anyswarm';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -20,7 +21,7 @@ const parallelSwarm = {
     if (!url) throw new Error('Set ANYSWARM_MODEL_URL to a streaming Responses endpoint before running.');
     const board = new FindingsBoard();
     const services = new ServiceRegistry();
-    services.registerService(createBoardRegistration(board));
+    services.register(...serviceFromManifest(createBoardRegistration(board)));
     const connection = resolveSandboxConnection();
     const executor = process.env.ANYSWARM_EXECUTOR;
     if (executor !== undefined && executor !== 'pi' && executor !== 'codex') throw new Error('Select pi or codex with ANYSWARM_EXECUTOR.');

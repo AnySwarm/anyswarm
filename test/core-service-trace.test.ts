@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mkdtemp, readFile, stat } from 'node:fs/promises';
@@ -53,10 +54,10 @@ test('optional Service state hooks survive public adapter registration and expos
   const { notesManifest } = await import('./fixtures/core-notes-service.js');
   const outputDir = await mkdtemp(join(tmpdir(), 'core-service-state-'));
   const services = new ServiceRegistry();
-  services.registerService({ manifest: notesManifest(), adapter: createInProcessAdapter({ invoke() { return null; },
-    exportState() { return { messages: [{ text: 'stored' }] }; } }) });
-  services.registerService({ manifest: notesManifest('waiting'), adapter: { invoke() { return null; },
-    exportState({ signal }) { signal.addEventListener('abort', () => {}); return new Promise(() => {}); } } });
+  services.register(...serviceFromManifest({ manifest: notesManifest(), adapter: createInProcessAdapter({ invoke() { return null; },
+    exportState() { return { messages: [{ text: 'stored' }] }; } }) }));
+  services.register(...serviceFromManifest({ manifest: notesManifest('waiting'), adapter: { invoke() { return null; },
+    exportState({ signal }) { signal.addEventListener('abort', () => {}); return new Promise(() => {}); } } }));
   const results = await exportServiceStates(snapshotServiceRegistry(services), outputDir, value => value, 10);
   assert.deepEqual(JSON.parse(await readFile(results[0].path, 'utf8')).state, { messages: [{ text: 'stored' }] });
   assert.equal(results[1].error.code, 'SERVICE_TIMEOUT');
@@ -67,7 +68,7 @@ test('HTTP adapter host credentials remain available for trace redaction through
   const { notesManifest } = await import('./fixtures/core-notes-service.js');
   const registry = new ServiceRegistry();
   const manifest = notesManifest(); manifest.endpoint = { transport: 'http-json', url: 'https://example.invalid' };
-  registry.registerService({ manifest, adapter: createHttpJsonAdapter({ token: 'host-authentication-marker' }) });
+  registry.register(...serviceFromManifest({ manifest, adapter: createHttpJsonAdapter({ token: 'host-authentication-marker' }) }));
   const values = [];
   registerServicePrivateValues(snapshotServiceRegistry(registry), entries => values.push(...entries));
   assert.deepEqual(values, ['host-authentication-marker']);

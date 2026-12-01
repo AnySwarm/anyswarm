@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '@luna-shi/anyswarm';
 import { taskPoolCoordinationPermissions } from '../services/mission/coordination-permissions.js';
 import { createTaskPoolMissionService } from '../services/mission/mission-service.js';
 import { createRuntime, ServiceRegistry, runWithReport } from '@luna-shi/anyswarm';
@@ -40,15 +41,15 @@ export async function runTaskPoolHarness({sandbox, executor, models, connection,
       publication=createTaskPoolPublicationServices({runtime:()=>runtime,taskService,contextService,missionWorkspace,missionId,workspaceId,deadline,coordinationPermissions:permissions,snapshotProject,workspaceCapture,judgeService,workspaceProjectCheck,workspaceMergeEnabled,workspaceMergeChecker,
         onFinish:()=>controller?.notify()});
       const services: any=new ServiceRegistry();
-      services.registerService(publication.composeTask(discovery));
-      for(const registration of publication.registrations.filter((row: any)=>row.manifest.id!=='task')) services.registerService(registration);
+      services.register(...serviceFromManifest(publication.composeTask(discovery)));
+      for(const registration of publication.registrations.filter((row: any)=>row.manifest.id!=='task')) services.register(...serviceFromManifest(registration));
       if(missionCoordination!==null) {
         mission=createTaskPoolMissionService({runtime:()=>runtime,taskService,missionWorkspace,missionId,workspaceId,missionCoordination,
           coordinationPermissions:permissions,deadline});
-        services.registerService(mission);
+        services.register(...serviceFromManifest(mission));
       }
       const mathlib=mathlibSearch ? createTaskPoolMathlibService({provider:mathlibSearch,runtimeId:()=>runtime?.id,taskService,missionId,deadline}) : null;
-      if(mathlib) services.registerService(mathlib);
+      if(mathlib) services.register(...serviceFromManifest(mathlib));
       const researcherPrompt = workspaceSaveAvailable ? prompt : [prompt, TASKPOOL_WITHOUT_WORKSPACE_SAVE_PROMPT].filter(Boolean).join('\n\n');
       const researcher=taskPoolResearcherProfile({prompt:researcherPrompt,model,image,coordinationPermissions:permissions,autonomousTasks});
       researcher.services=Object.fromEntries([

@@ -1,3 +1,4 @@
+import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
@@ -30,7 +31,7 @@ async function fixture(t, options = {}) {
   const restartPublication = () => {
     publication = createTaskPoolPublicationServices({ runtime, taskService:stores.tasks, contextService:stores.context, missionId:stores.missionId, missionWorkspace:stores.workspace, workspaceId:stores.workspaceId, deadline:()=>Date.now()+60000, ...options });
     const registry = new ServiceRegistry();
-    for (const registration of publication.registrations) registry.registerService(registration);
+    for (const registration of publication.registrations) registry.register(...serviceFromManifest(registration));
     registrations = snapshotServiceRegistry(registry);
     return publication;
   };
