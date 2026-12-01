@@ -66,9 +66,9 @@ jobs:
           package_dir="$RUNNER_TEMP/anyswarm-release"
           archive="$package_dir/luna-shi-anyswarm-$VERSION.tgz"
           mkdir "$package_dir"
-          packed=$(npm pack --loglevel=error --pack-destination "$package_dir")
-          mv "$package_dir/$packed" "$archive"
-          npm publish "$archive" --registry=https://registry.npmjs.org --access public --dry-run
+          npm pack --loglevel=error --pack-destination "$package_dir"
+          mv "$package_dir/anyswarm-anyswarm-$VERSION.tgz" "$archive"
+          npm publish "$archive" --registry=https://registry.npmjs.org --access public --dry-run --loglevel=error
           (
             cd "$RUNNER_TEMP"
             npm_config_prefix="$RUNNER_TEMP/anyswarm-cli" sh "$GITHUB_WORKSPACE/website/public/install.sh" --archive "$archive"

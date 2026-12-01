@@ -36,7 +36,7 @@ To use a source build, pack it once from the checkout root:
 ```sh
 npm ci --ignore-scripts
 pack_dir=$(mktemp -d)
-archive=$(npm pack --pack-destination "$pack_dir" --loglevel=error)
+archive=$(npm pack --pack-destination "$pack_dir" --silent)
 export ANYSWARM_ARCHIVE="$pack_dir/$archive"
 ```
 

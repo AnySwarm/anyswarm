@@ -33,7 +33,7 @@ This example requires Node.js 22.19 or newer, an authenticated OpenSandbox servi
 ```sh
 repo=/absolute/path/to/anyswarm
 example_dir=$(mktemp -d)
-archive=$(npm pack "$repo" --pack-destination "$example_dir" --loglevel=error)
+archive=$(npm pack "$repo" --pack-destination "$example_dir" --silent)
 cd "$example_dir"
 npm init -y
 npm pkg set type=module
