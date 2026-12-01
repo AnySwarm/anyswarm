@@ -29,7 +29,7 @@ for (const via of ['sdk', 'rpc', 'export-failure', 'default-task', 'editable']) 
     assert.ok(image && configPath);
     const installed = process.env.ANYSWARM_TEST_PACKAGE_ARCHIVE ? await installNativeNotesExample() : undefined;
     if (installed) t.after(installed.close);
-    const installedRoot = installed && join(installed.directory, 'node_modules', '@luna-shi', 'anyswarm');
+    const installedRoot = installed && join(installed.directory, 'node_modules', '@anyswarm', 'anyswarm');
     const sdk = installed ? createRequire(join(installed.directory, 'native-consumer.mjs'))('@anyswarm/anyswarm') as typeof sourceSdk : sourceSdk;
     const subagents = installedRoot ? (await import(pathToFileURL(join(installedRoot, 'dist/examples/subagents/project.js')).href)).default as typeof sourceSubagents : sourceSubagents;
     let runCli = installed ? join(installed.directory, 'node_modules', '.bin', 'anyswarm') : cli;

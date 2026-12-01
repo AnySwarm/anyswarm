@@ -53,7 +53,7 @@ export default {sandbox:{},image:'unused',outputDir:${JSON.stringify(outputDir)}
 
 test('external installed archive resolves and typechecks public exports and runs its Environment outside checkout', { timeout: 210_000 }, async t => {
   const installed = await installNotesExample(); t.after(() => installed.close());
-  const packagedDocs = join(installed.directory, 'node_modules', '@luna-shi', 'anyswarm', 'docs');
+  const packagedDocs = join(installed.directory, 'node_modules', '@anyswarm', 'anyswarm', 'docs');
   const docsEntries = await readdir(packagedDocs);
   assert.ok(docsEntries.includes('INDEX.md'));
   assert.ok(!docsEntries.includes('experiments'));
