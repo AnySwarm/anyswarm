@@ -177,7 +177,8 @@ test('Runtime report joins a rejected Service write to its trusted caller and ef
   assert.equal(writes.length, 1);
   assert.equal(writes[0].caller.agentId, agent.id);
   const close = await runtime.close();
-  assert.equal(close.cleanup, 'complete');
+  // An invalid remote write result provides no evidence that side effects have stopped.
+  assert.equal(close.cleanup, 'pending');
   const raw = await readFile(close.evidence.path, 'utf8');
   const report = await readFile(close.reportPath, 'utf8');
   for (const marker of [privateMarker, serviceToken, 'omitted-service-input', 'invalid-adapter-output', 'forged']) {

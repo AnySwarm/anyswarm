@@ -1,7 +1,7 @@
 import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtemp, readFile, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServiceTrace } from '../src/core/service-trace.js';
@@ -100,4 +100,21 @@ test('Service exports persist a distinct observation index with provider capture
   assert.equal(index.length, 4);
   assert.ok(index[0].path.startsWith('service-state.notes.'));
   assert.equal(index[0].status, 'exported');
+});
+
+
+test('Service observation index failures remain bounded results without blocking cleanup', async t => {
+  const { exportServiceStates } = await import('../src/core/service-trace.js');
+  const { notesManifest } = await import('./fixtures/core-notes-service.js');
+  const outputDir = await mkdtemp(join(tmpdir(), 'core-service-index-failure-'));
+  t.after(() => rm(outputDir, { recursive: true, force: true }));
+  await mkdir(join(outputDir, 'service-states.jsonl'));
+  const registrations = new Map([['notes', { manifest: notesManifest(), adapter: {
+    invoke: () => null, exportState: () => ({ entries: [] }),
+  } }]]);
+  const [result] = await exportServiceStates(registrations, outputDir, value => value);
+  assert.equal(result.status, 'failed');
+  assert.deepEqual(result.error, { code: 'SERVICE_STATE_INDEX_WRITE_FAILED',
+    message: 'Service state observation index could not be saved' });
+  assert.deepEqual(JSON.parse(await readFile(result.path!, 'utf8')).state, { entries: [] });
 });

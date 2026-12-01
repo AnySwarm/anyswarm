@@ -1,4 +1,5 @@
 import { fileProtocol } from '../../src/core/files/core-file-seed.js';
+import { PI_SESSION_PROTOCOL, PI_SERVICE_TOOLS_PROTOCOL } from '../../src/core/executor-adapter.js';
 import { WORKER_PROTOCOL } from '../../src/core/worker-image.js';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
@@ -70,7 +71,8 @@ export async function createLifecycleProvider(t, { fileOperation, onStart, onCol
       response.writeHead(200, { 'content-type': 'text/event-stream' });
       return response.end(`data: ${JSON.stringify({ type: 'stdout', text: output })}\n\ndata: {"type":"execution_complete","exit_code":0}\n\n`);
     }
-    if (path === '/worker/core/contract') return send({ result: { worker_protocol: WORKER_PROTOCOL, file_protocol: fileProtocol } });
+    if (path === '/worker/core/contract') return send({ result: { worker_protocol: WORKER_PROTOCOL, file_protocol: fileProtocol,
+      pi_session_protocol: PI_SESSION_PROTOCOL, service_tools_protocol: PI_SERVICE_TOOLS_PROTOCOL } });
     if (path === '/worker/start') {
       const version = body.writable || body.files !== undefined ? 1 : 0;
       const result = { contract: { version: WORKER_PROTOCOL, resources: [], file_protocol: fileProtocol },
