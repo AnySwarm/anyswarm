@@ -67,8 +67,8 @@ export async function runMessageHandoff(
     sandbox: createSandbox(config.sandbox), executor: config.executor, models: config.models,
     connection: config.connection, services, maxAgents: 2, outputDir: config.outputDir,
     profiles: {
-      writer: { ...profile, addedSystemPrompt: writerPrompt, services: { messages: ['put'] } },
-      reader: { ...profile, addedSystemPrompt: readerPrompt, services: { messages: ['get'] },
+      writer: { ...profile, addedSystemPrompt: writerPrompt, serviceToolMode: 'cli' as const, services: { messages: ['put'] } },
+      reader: { ...profile, addedSystemPrompt: readerPrompt, serviceToolMode: 'cli' as const, services: { messages: ['get'] },
         collect: { paths: [receivedFile], includeGit: false, maxBytes: 4096, required: true } },
     },
   });

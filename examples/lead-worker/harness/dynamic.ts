@@ -247,7 +247,7 @@ export function createDynamicLeadWorker({
               const serviceId = value.check_service_id;
               if (serviceId !== undefined && !owned(serviceId, caller.agentId)) throw fail('NOT_ALLOWED');
               const profile: Profile = {
-                model, image, writable: true, addedSystemPrompt: `${project ? [projectDynamicWorkerPrompt, seededCheckoutInstruction].join('\n\n') : dynamicWorkerPrompt}\n\n${value.prompt}`,
+                model, image, writable: true, serviceToolMode: 'cli', addedSystemPrompt: `${project ? [projectDynamicWorkerPrompt, seededCheckoutInstruction].join('\n\n') : dynamicWorkerPrompt}\n\n${value.prompt}`,
                 network: { allow: [new URL(facilities.repositoryUrl).origin] },
                 env: { ...(facilities.initialCommit ? { RUN_INITIAL_COMMIT: facilities.initialCommit } : {}), RUN_REPOSITORY: facilities.repositoryUrl, RUN_OWNER: facilities.repository.owner,
                   RUN_REPO: facilities.repository.name, GIT_TERMINAL_PROMPT: '0' },

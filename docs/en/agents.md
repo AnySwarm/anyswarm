@@ -14,7 +14,7 @@ Declare your roles in `createRuntime({ profiles })`:
 ```ts
 const profiles = {
   researcher: {
-    prompt: 'Investigate performance bottlenecks in the codebase and publish verified findings to the board.',
+    addedSystemPrompt: 'Investigate performance bottlenecks in the codebase and publish verified findings to the board.',
     model: 'default', // Alias from runtime.models
     image: DEFAULT_WORKER_IMAGE, // Container image for this role
     writable: false, // Whether /workspace/project starts writable
@@ -30,6 +30,22 @@ const profiles = {
 Other optional fields include `spawnProfiles` and `allowContextFork` (for delegating child Agents via the built-in `agent` Service) and `network: { allow: [...] }` (to permit specific internal IPv4 endpoints).
 
 A Profile always needs `image`. `resolveSandboxConnection()` resolves connection settings and can return no image; use `connection.image ?? workerImageFor(executor)` when constructing the Profile. A missing image reports `profiles.<name>.image` and the helper to use, before any Sandbox allocation.
+
+### Local tools and Service tools
+
+`tools` belongs to the Profile. Omission uses the backend's supported local defaults, an explicit array replaces the defaults, and `tools: []` disables local tools. Pi defaults to `read`, `bash`, `edit` and `write`. Host-selected extensions can register custom local tools that the Profile explicitly selects. Unknown or unloaded names fail startup.
+
+Service permissions belong to `services`. Omission and `{}` grant no operations, including the automatically registered `agent` Service. Service tools are added after authorization and survive `tools: []`. Choose `serviceToolMode: 'direct'`, `'code'` or `'cli'`. A Profile override takes precedence over a registration's `toolMode`, followed by the SDK default `direct`. Pi supports all three. CLI requires an enabled Bash tool. Codex requires explicit CLI mode and rejects direct/code or explicit local tool selection.
+
+`addedSystemPrompt` appends role instructions after the backend's base prompt, tool instructions and AnySwarm context. Existing `prompt` and `session.tools` configuration receives an explicit migration error. Session controls such as thinking, retry and compaction remain in `session`. Profile changes apply to new Agents. Change existing Agents' Service grants through Runtime access management. The Host checks every call immediately; Pi refreshes declarations at the next run boundary without automatically waking the Agent. Inspect `runtime.session.getState(agent.id)` for the effective tools and the applied directory version.
+
+```ts
+const reader = {
+  model: 'default', image: DEFAULT_WORKER_IMAGE, writable: false,
+  tools: [], services: { board: ['list'] }, serviceToolMode: 'direct',
+  addedSystemPrompt: 'Read the shared Board through its Service tool.',
+};
+```
 
 ## 2. Persistent session lifecycle and capacity slots
 
@@ -102,13 +118,13 @@ const result = await runtime.interrupt(researcher.id, {
 
 Explicit thinking levels must be supported by the selected model. Configure custom levels with the [model capability mapping](runtime.md#custom-reasoning-models); unsupported startup or dynamic values are rejected instead of clamped.
 
-Add `session` to a Profile or an individual `runtime.spawn()` call to configure thinking level, compaction and retry behavior, queue modes, allowed tools, and explicit sandbox resources. Nested fields passed at spawn override the Profile's defaults while omitted fields inherit them. Call `runtime.session.getState(agent.id)` to inspect the executor's active settings.
+Add `session` to a Profile or an individual `runtime.spawn()` call to configure thinking level, compaction and retry behavior, queue modes and explicit sandbox resources. Select local tools through `Profile.tools`. Nested fields passed at spawn override the Profile's defaults while omitted fields inherit them. Call `runtime.session.getState(agent.id)` to inspect the executor's active settings.
 
 ```ts
 const agent = await runtime.spawn({
   profile: 'researcher',
   requestId: 'researcher-session',
-  session: { thinkingLevel: 'low', tools: ['read', 'bash'], retry: { enabled: true } },
+  session: { thinkingLevel: 'low', retry: { enabled: true } },
 });
 
 // Update session settings while the Agent is alive

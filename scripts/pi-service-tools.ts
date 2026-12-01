@@ -1,6 +1,6 @@
 import { randomUUID, createHash } from 'node:crypto';
 
-type Mode = 'direct' | 'code' | 'cli';
+import type { ServiceToolMode as Mode } from '../src/core/service-types.js';
 type Directory = { services: any[]; authorizationVersion?: number; directoryVersion?: string };
 const emptyInput = { type: 'object', properties: {}, additionalProperties: false };
 
@@ -9,7 +9,7 @@ export async function createPiServiceTools(options: {
   url: string; token: string; mode?: Mode; localTools: readonly string[];
   emit(record: any): void;
 }) {
-  const endpoint = new URL('/call', options.url);
+  const endpoint = new URL(options.url.replace(/\/$/, '') + '/call');
   let directory: Directory;
   let pi: any;
   const registered = new Map<string, any>();
@@ -48,8 +48,16 @@ export async function createPiServiceTools(options: {
           exposure: mode(service) === 'code' ? 'codemode' : 'direct',
           annotations: { readOnlyHint: operation.side_effect === 'read', idempotentHint: operation.idempotent === true },
           async execute(toolCallId: string, input: any, signal?: AbortSignal) {
-            const reply = await call({ service_id: service.id, operation: operation.operation, payload: input,
-              operation_id: randomUUID(), parent_operation_id: toolCallId }, signal);
+            const operationId = randomUUID();
+            let reply;
+            try {
+              reply = await call({ service_id: service.id, operation: operation.operation, payload: input,
+                operation_id: operationId, parent_operation_id: toolCallId }, signal);
+            } catch {
+              reply = { ok: false, error: { code: 'SERVICE_UNAVAILABLE', message: 'Bridge response was not received',
+                details: { request_id: operationId, operation: operation.operation, request_outcome: 'unknown',
+                  notice: `The outcome of request ${operationId} is unknown. Keep this ID and use any outcome check provided by the Service.` } } };
+            }
             return { content: reply.content?.length ? reply.content : [{ type: 'text', text: JSON.stringify(reply) }],
               structuredContent: reply, isError: reply.ok !== true };
           },

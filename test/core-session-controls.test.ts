@@ -28,11 +28,11 @@ test('invalid session settings reject before allocating an Agent', async t => {
   assert.equal(transport.listeners.size, 0);
 });
 
-async function setup(t, session = {}) {
+async function setup(t, session = {}, tools?: readonly string[]) {
   transport.reset();
   const outputDir = await mkdtemp(join(tmpdir(), 'core-session-'));
   const runtime = await createRuntime({ sandbox: {}, profiles: { worker: {
-    model: 'default', image: 'test', writable: true, services: {}, session,
+    model: 'default', image: 'test', writable: true, services: {}, session, tools,
   } }, services: new ServiceRegistry(), maxAgents: 3, outputDir });
   t.after(async () => { await runtime.close(); await rm(outputDir, { recursive: true, force: true }); });
   const agent = await runtime.spawn({ profile: 'worker', requestId: 'initial', session: { retry: { enabled: false } } });
@@ -40,8 +40,9 @@ async function setup(t, session = {}) {
 }
 
 test('Profile session settings merge per Agent and mutable settings reach the executor exactly once', async t => {
-  const { runtime, agent } = await setup(t, { retry: { enabled: true, maxRetries: 4 }, tools: ['read'] });
-  assert.deepEqual(transport.spawned[0].options.session, { retry: { enabled: false, maxRetries: 4 }, tools: ['read'] });
+  const { runtime, agent } = await setup(t, { retry: { enabled: true, maxRetries: 4 } }, ['read']);
+  assert.deepEqual(transport.spawned[0].options.session, { retry: { enabled: false, maxRetries: 4 } });
+  assert.deepEqual(runtime.profiles.get('worker').profile.tools, ['read']);
   const other = await runtime.spawn({ profile: 'worker', requestId: 'other' });
   assert.equal(transport.spawned[1].options.session.retry.enabled, true);
   const first = await runtime.session.configure(agent.id, { thinkingLevel: 'low' }, { requestId: 'settings' });

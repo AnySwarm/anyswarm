@@ -39,8 +39,8 @@ const notesHarness = {
           const runtime = await createRuntime({ sandbox, executor: config.executor, models: config.models,
             connection: config.connection, filePolicy: config.filePolicy, services: notes.services, outputDir: context.outputDir, maxAgents: 2,
             profiles: {
-              writer: { ...common, addedSystemPrompt: projectNotesWriterPrompt, services: { notes: ['put'] } },
-              reader: { ...common, addedSystemPrompt: projectNotesReaderPrompt, services: { notes: ['get'] },
+              writer: { ...common, addedSystemPrompt: projectNotesWriterPrompt, serviceToolMode: 'cli' as const, services: { notes: ['put'] } },
+              reader: { ...common, addedSystemPrompt: projectNotesReaderPrompt, serviceToolMode: 'cli' as const, services: { notes: ['get'] },
                 collect: { paths: [artifact, followup], includeGit: false, maxBytes: 64 * 1024, required: true } },
             } });
           observation = observeProjectRuntime(runtime, context, () => state);

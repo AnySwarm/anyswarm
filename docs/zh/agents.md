@@ -14,7 +14,7 @@ order: 5
 ```ts
 const profiles = {
   researcher: {
-    prompt: '独立分析代码库中的性能瓶颈，并把经过验证的结论发布到共享黑板。',
+    addedSystemPrompt: '独立分析代码库中的性能瓶颈，并把经过验证的结论发布到共享黑板。',
     model: 'default', // 引用 runtime.models 中的别名
     image: DEFAULT_WORKER_IMAGE, // 该角色使用的容器镜像
     writable: false, // 限制是否允许修改 /workspace/project
@@ -32,6 +32,22 @@ const profiles = {
 Profile 必须填写 `image`。`resolveSandboxConnection()` 解析的是连接配置，返回值中可能没有镜像；构造 Profile 时可使用 `connection.image ?? workerImageFor(executor)`。缺少镜像时，错误会在分配 Sandbox 前指出 `profiles.<name>.image` 及可用的 helper。
 
 显式指定的推理档位必须受到所选模型支持。自定义档位请配置[模型能力映射](runtime.md#自定义推理模型)；不支持的启动或动态档位会被拒绝，不再静默降档。
+
+### 本地工具与 Service 工具
+
+`tools` 属于 Profile。省略时采用后端支持的默认本地工具，显式数组替换默认集合，`tools: []` 关闭本地工具。Pi 默认提供 `read`、`bash`、`edit`、`write`。Host 显式加载的扩展可以注册自定义本地工具，再由 Profile 选择。未知或未加载的名称会使启动失败。
+
+`services` 选择 Service 权限。省略和 `{}` 都不授予操作，包括自动注册的 `agent` Service。授权生成的工具独立加入有效工具集，`tools: []` 仍可使用它们。`serviceToolMode` 可选 `direct`、`code`、`cli`，优先于注册项的 `toolMode`，最终默认值为 `direct`。Pi 支持三种模式，CLI 要求启用 Bash。Codex 要求显式选择 CLI，遇到 direct/code 或显式本地工具选择时拒绝配置。
+
+`addedSystemPrompt` 把角色指令追加到后端基础 prompt、工具说明和 AnySwarm 上下文之后。旧 `prompt`、`session.tools` 会返回明确迁移提示。思考、重试、压缩等会话设置继续放在 `session`。新 Profile 定义作用于新 Agent，已有 Agent 的 Service 权限通过 Runtime access 管理更新。Host 每次调用检查最新权限，Pi 在下一轮运行边界刷新工具声明，权限变更不会自动唤醒 Agent。通过 `runtime.session.getState(agent.id)` 查看有效工具与已应用目录版本。
+
+```ts
+const reader = {
+  model: 'default', image: DEFAULT_WORKER_IMAGE, writable: false,
+  tools: [], services: { board: ['list'] }, serviceToolMode: 'direct',
+  addedSystemPrompt: '通过 Service 工具读取共享 Board。',
+};
+```
 
 ## 2. 启动与持久化会话生命周期
 
@@ -102,13 +118,13 @@ const result = await runtime.interrupt(researcher.id, {
 
 ## 6. 会话控制与结构化上下文
 
-你可以在 Profile 中或单次 `runtime.spawn()` 时通过 `session` 字段定制执行器会话参数——包括思考深度（`thinkingLevel`）、自动压缩（`compaction`）、失败重试（`retry`）、排队模式、可用工具白名单以及容器内附加资源。`spawn()` 传入的嵌套字段会覆盖 Profile 中的同名项，未填字段自动继承；调用 `runtime.session.getState(agent.id)` 可查询执行器实际生效的配置。
+你可以在 Profile 中或单次 `runtime.spawn()` 时通过 `session` 字段定制执行器会话参数——包括思考深度（`thinkingLevel`）、自动压缩（`compaction`）、失败重试（`retry`）、排队模式以及容器内附加资源。本地工具通过 `Profile.tools` 选择。`spawn()` 传入的嵌套字段会覆盖 Profile 中的同名项，未填字段自动继承；调用 `runtime.session.getState(agent.id)` 可查询执行器实际生效的配置。
 
 ```ts
 const agent = await runtime.spawn({
   profile: 'researcher',
   requestId: 'researcher-session',
-  session: { thinkingLevel: 'low', tools: ['read', 'bash'], retry: { enabled: true } },
+  session: { thinkingLevel: 'low', retry: { enabled: true } },
 });
 
 // 运行中调整会话配置

@@ -25,11 +25,12 @@ test('public Bash CLI discovers permitted operations, renders manifest help and 
   assert.match(help, /maxLength/);
   assert.match(help, /idempotent/);
   const written = JSON.parse((await cli('notes', 'put', '--key', 'one', '--text', 'fixed', '--request-id', 'cli-write')).stdout);
-  assert.deepEqual(written, { key: 'one', text: 'fixed', author: 'agent-one' });
+  assert.equal(written.ok, true);
+  assert.deepEqual(written.result, { key: 'one', text: 'fixed', author: 'agent-one' });
   agent.services.notes = ['get'];
   const manifests = JSON.parse((await cli('service', 'list')).stdout).services;
   assert.deepEqual(manifests, bridge.visibleServices(agent.services));
-  const system = renderStartupPrompt(manifests, '  ');
+  const system = renderStartupPrompt(manifests, '  ', 'pi', undefined, 'cli');
   assert.equal(system.match(/<services>/g)?.length, 1);
   assert.match(system, /swarm service invoke notes get/);
   assert.doesNotMatch(system, /swarm service invoke notes put|<added_system_prompt>/);
@@ -49,7 +50,7 @@ test('registered operations in a known command group can run exactly as advertis
     return { key: input.key, text: 'fixed', author: caller.agentId };
   } }, { manifest });
   agent.services = { task: ['other_read', 'custom_read'] };
-  const system = renderStartupPrompt(bridge.visibleServices(agent.services));
+  const system = renderStartupPrompt(bridge.visibleServices(agent.services), undefined, 'pi', undefined, 'cli');
   const advertised = system.match(/`swarm (service invoke task custom_read)`/)?.[1].split(' ');
   assert.deepEqual(advertised, ['service', 'invoke', 'task', 'custom_read']);
   const env = { ...process.env, ...credentials.environment, ...credentials.secretEnvironment };
@@ -57,7 +58,7 @@ test('registered operations in a known command group can run exactly as advertis
   const operationHelp = (await cli(...advertised, '--help')).stdout;
   assert.match(operationHelp, /Input schema/);
   assert.doesNotMatch(operationHelp, /A different operation/);
-  assert.deepEqual(JSON.parse((await cli(...advertised, '--key', 'one')).stdout), { key: 'one', text: 'fixed', author: 'agent-one' });
+  assert.deepEqual(JSON.parse((await cli(...advertised, '--key', 'one')).stdout).result, { key: 'one', text: 'fixed', author: 'agent-one' });
   const offline = { ...env, ANYSWARM_BRIDGE_TOKEN: '', ANYSWARM_BRIDGE_URL: 'http://127.0.0.1:1' };
   const { stdout } = await execute(process.execPath, ['dist/scripts/swarm.js', 'task', '--help'], { env: offline, timeout: 1000 });
   assert.match(stdout, /Usage: swarm task/);
@@ -71,12 +72,12 @@ for (const [id, operation] of [['service', 'get'], ['material', 'get'], ['missio
       return { key: input.key, text: 'fixed', author: 'agent-one' };
     } }, { manifest });
     agent.services = { [id]: [operation] };
-    const system = renderStartupPrompt(bridge.visibleServices(agent.services));
+    const system = renderStartupPrompt(bridge.visibleServices(agent.services), undefined, 'pi', undefined, 'cli');
     const advertised = system.match(/`swarm (service invoke [^`]+)`/)?.[1].split(' ');
     assert.deepEqual(advertised, ['service', 'invoke', id, operation]);
     const env = { ...process.env, ...credentials.environment, ...credentials.secretEnvironment };
     const cli = (...args) => execute(process.execPath, ['dist/scripts/swarm.js', ...args], { env, timeout: 5000 });
     assert.match((await cli(...advertised, '--help')).stdout, /Input schema/);
-    assert.deepEqual(JSON.parse((await cli(...advertised, '--key', 'one')).stdout), { key: 'one', text: 'fixed', author: 'agent-one' });
+    assert.deepEqual(JSON.parse((await cli(...advertised, '--key', 'one')).stdout).result, { key: 'one', text: 'fixed', author: 'agent-one' });
   });
 }
