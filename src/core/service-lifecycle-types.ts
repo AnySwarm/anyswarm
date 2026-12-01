@@ -1,4 +1,4 @@
-import type { JsonValue, ServiceManifest } from './service-types.js';
+import type { JsonValue, ServiceInterface, ServiceManifest } from './service-types.js';
 
 export interface ServiceStorage {
   readonly id: string;
@@ -30,6 +30,8 @@ export interface ServiceLifecycle {
   readonly storage?: ServiceStorage;
   readonly resources?: ServiceResources;
   validate?(resources: ServiceResources | undefined): void;
+  discover?(context: ServiceLifecycleContext): Promise<ServiceInterface>;
+  watchDirectory?(publish: (definition: ServiceInterface) => void): () => void;
   prepare(context: ServiceLifecycleContext): Promise<void>;
   ready?(context: ServiceLifecycleContext): Promise<boolean>;
   health?(context: ServiceLifecycleContext): Promise<JsonValue>;

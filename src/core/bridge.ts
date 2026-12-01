@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { RuntimeCallback } from './runtime-callback.js';
 import type { AgentInfo } from './types.js';
-import type { ServiceInvocationRecord, ServiceRegistration } from './services.js';
+import type { ServiceCallMetadata, ServiceInvocationRecord, ServiceRegistration, ServiceReply } from './services.js';
 
 interface BridgeAgent {
   status: AgentInfo['status'];
@@ -19,9 +19,9 @@ function allows(grants: BridgeAgent['services'] | undefined, service: string, op
 }
 
 export function permittedServiceManifests(registrations: ReadonlyMap<string, ServiceRegistration>, grants: BridgeAgent['services']) {
-  return [...registrations.values()].flatMap(({ manifest }) => {
+  return [...registrations.values()].flatMap(({ manifest, toolMode }) => {
     const capabilities = manifest.capabilities.filter(capability => allows(grants, manifest.id, capability.operation));
-    return capabilities.length ? [{ ...manifest, capabilities }] : [];
+    return capabilities.length ? [{ ...manifest, capabilities, ...(toolMode ? { toolMode } : {}) }] : [];
   });
 }
 
@@ -29,6 +29,7 @@ interface BridgeBody {
   operation: string;
   operation_id: string;
   service_id: string;
+  parent_operation_id?: string;
   payload?: unknown;
 }
 
@@ -51,8 +52,8 @@ interface BridgeFailure extends Error {
 }
 
 import { createServer } from 'node:http';
-import { randomBytes, randomUUID } from 'node:crypto';
-import { invokeService } from './services.js';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { invokeServiceReply, isJson } from './services.js';
 import { ERROR_CODES, AnySwarmError } from '../errors.js';
 
 const WAIT_TIMEOUT_MS = 60_000;
@@ -61,6 +62,14 @@ function reply(response: ServerResponse, status: number, body: unknown) {
   if (response.destroyed) return;
   response.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
   response.end(JSON.stringify(body));
+}
+
+function statusFor(code: string): number {
+  if (code === 'NOT_ALLOWED') return 403;
+  if (code === 'NOT_FOUND') return 404;
+  if (code === 'SERVICE_TIMEOUT') return 504;
+  if (['INVALID_CONTRACT', 'SERVICE_INPUT_INVALID'].includes(code)) return 400;
+  return code === 'CONFLICT' ? 409 : 503;
 }
 
 function invalid(message: string): never {
@@ -113,8 +122,7 @@ export async function createCoreBridge({ runtimeId, configuration, getAgent, reg
     let controller: AbortController | undefined;
     let instrumented = false;
     let trace;
-    let traceOutput;
-    let traceError;
+    let serviceReply: ServiceReply | undefined;
     const authorization = request.headers.authorization;
     const token = typeof authorization === 'string' && authorization.startsWith('Bearer ') ? authorization.slice(7) : null;
     const agentId = tokens.get(token);
@@ -145,10 +153,12 @@ export async function createCoreBridge({ runtimeId, configuration, getAgent, reg
       try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { invalid('Bridge request must be JSON'); }
       if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.operation !== 'string' ||
           typeof body.operation_id !== 'string' || !body.operation_id || body.operation_id.length > 256) invalid('Bridge request requires operation and operation_id');
-      const current = live();
       if (body.operation === 'list_services' && body.service_id === undefined) {
-        reply(response, 200, { ok: true, result: { services: visibleServices(current.services) } }); return;
+        const services = visibleServices(agent.services);
+        const directoryVersion = createHash('sha256').update(JSON.stringify(services)).digest('hex');
+        reply(response, 200, { ok: true, result: { services, authorizationVersion: agent.accessVersion ?? 0, directoryVersion } }); return;
       }
+      const current = live();
       if (body.operation === 'get_service_metadata' && body.service_id === undefined) {
         const service = (body.payload as { service?: string } | null | undefined)?.service;
         const manifest = visibleServices(current.services).find(item => item.id === service);
@@ -163,16 +173,24 @@ export async function createCoreBridge({ runtimeId, configuration, getAgent, reg
         if (!manifest) throw new AnySwarmError('NOT_ALLOWED', 'Service is unavailable to this Profile');
         reply(response, 200, { ok: true, result: manifest }); return;
       }
+      if (typeof body.service_id !== 'string' || !/^[a-z][a-z0-9_-]{0,127}$/.test(body.service_id) ||
+          !/^[a-z][a-z0-9_-]{0,127}$/.test(body.operation) ||
+          (body.parent_operation_id !== undefined && (typeof body.parent_operation_id !== 'string' || !body.parent_operation_id || body.parent_operation_id.length > 256))) {
+        invalid('Bridge call requires Service and operation identifiers');
+      }
       accessVersion = current.accessVersion;
       const generation = current.accessGeneration?.(body.service_id, body.operation);
-      trace = { runtimeId, attemptId, ...(accessVersion === undefined ? {} : { accessVersion }), caller: { runtimeId, agentId, profile: current.profile,
+      const registration = registrations.get(body.service_id);
+      trace = { runtimeId, attemptId, ...(accessVersion === undefined ? {} : { accessVersion }),
+        ...(registration?.instanceId ? { instanceId: registration.instanceId } : {}),
+        ...(body.parent_operation_id ? { parentOperationId: body.parent_operation_id } : {}), caller: { runtimeId, agentId, profile: current.profile,
         ...(Object.hasOwn(current.bindings ?? {}, body.service_id) ? { binding: current.bindings![body.service_id] } : {}) },
         service: body.service_id, operation: body.operation, operation_id: body.operation_id,
         input: Object.hasOwn(body, 'payload') ? body.payload : {}, startedAt: new Date().toISOString() };
       traceService?.({ ...trace, phase: 'started' });
-      const registration = registrations.get(body.service_id);
-      if (!registration || !allows(current.services, body.service_id, body.operation)) throw new AnySwarmError('NOT_ALLOWED', 'Profile does not authorize this Service operation');
-      remoteWrite = registration.manifest.endpoint.transport === 'http-json' &&
+      if (!allows(current.services, body.service_id, body.operation)) throw new AnySwarmError('NOT_ALLOWED', 'Profile does not authorize this Service operation');
+      if (!registration) throw new AnySwarmError('NOT_ALLOWED', 'Service is unavailable');
+      remoteWrite = (registration.manifest.endpoint.transport === 'http-json' || registration.provider === 'mcp') &&
         registration.manifest.capabilities.some(item => item.operation === body!.operation && item.side_effect === 'write');
       const binding = Object.hasOwn(current.bindings ?? {}, body.service_id) && typeof current.bindings![body.service_id] === 'string'
         ? current.bindings![body.service_id] : undefined;
@@ -187,7 +205,7 @@ export async function createCoreBridge({ runtimeId, configuration, getAgent, reg
       controller = new AbortController();
       active.set(controller, { agentId: caller.agentId, serviceId: body.service_id, operation: body.operation });
       instrumented = true;
-      const invocation = invokeService(registration, { operation: body.operation, input: Object.hasOwn(body, 'payload') ? body.payload : {},
+      const invocation = invokeServiceReply(registration, { attemptId, operation: body.operation, input: Object.hasOwn(body, 'payload') ? body.payload : {},
         envelope: { operation_id: body.operation_id }, caller, signal: controller.signal, recordService: recordAttempt,
         trackCompletion: completion => trackCompletion(registration.manifest.id, completion),
         assertAuthorized: () => {
@@ -198,30 +216,29 @@ export async function createCoreBridge({ runtimeId, configuration, getAgent, reg
           }
         } }, serviceTimeoutMs);
       trackCompletion(registration.manifest.id, invocation.then(() => {}, () => {}));
-      const result = await invocation;
-      traceOutput = result;
-      reply(response, 200, { ok: true, result });
+      serviceReply = await invocation;
+      reply(response, serviceReply.ok ? 200 : statusFor(serviceReply.error.code), serviceReply);
     } catch (caught) {
-      const error = caught as BridgeFailure;
-      traceError = { code: error.code ?? 'SERVICE_UNAVAILABLE', message: error.message,
-        details: error.details ?? {}, retryable: error.retryable ?? false };
+      const error = caught as BridgeFailure | undefined;
       request.resume();
-      const code = error.code ?? 'SERVICE_UNAVAILABLE';
+      const code = error instanceof AnySwarmError ? error.code : 'SERVICE_UNAVAILABLE';
       const authenticated = agentId && getAgent(agentId);
       if (!instrumented && authenticated && typeof body?.operation_id === 'string' && body.operation_id.length <= 256 &&
           typeof body.service_id === 'string' && body.service_id.length <= 128 && typeof body.operation === 'string' && body.operation.length <= 128) {
         recordAttempt({ runtimeId, agentId: agentId!, profile: authenticated.profile, serviceId: body!.service_id,
           operation: body!.operation, operationId: body!.operation_id, state: 'validation', outcome: 'not_executed',
-          error: { code: ['NOT_ALLOWED', 'NOT_FOUND', 'INVALID_CONTRACT'].includes(code) ? code : 'SERVICE_UNAVAILABLE', retryable: false } });
+          requestOutcome: 'not_executed', failureSource: 'bridge', error: { code, retryable: false } });
       }
-      const status = code === 'NOT_ALLOWED' ? 403 : code === 'NOT_FOUND' ? 404 : code === 'SERVICE_TIMEOUT' ? 504 :
-        ['INVALID_CONTRACT', 'SERVICE_INPUT_INVALID'].includes(code) ? 400 : code === 'CONFLICT' ? 409 : 503;
-      reply(response, status, { ok: false, error: { code, message: error.message, retryable: error.retryable ?? false,
-        details: { ...error.details, ...(body?.operation_id ? { operation_id: body.operation_id, operation: body.operation, service_id: body.service_id } : {}) } } });
+      const meta: ServiceCallMetadata | undefined = authenticated && typeof body?.operation_id === 'string' && body.operation_id.length <= 256
+        ? { operationId: body.operation_id, attemptId, requestOutcome: instrumented ? 'unknown' : 'not_executed', failureSource: 'bridge' } : undefined;
+      serviceReply = { ok: false, error: { code, message: error instanceof AnySwarmError ? error.message : 'Bridge call failed',
+        retryable: false, ...(isJson(error?.details) ? { details: error.details } : {}) }, ...(meta ? { meta } : {}) };
+      reply(response, statusFor(code), serviceReply);
     } finally {
       if (controller) active.delete(controller);
-      if (trace) traceService?.({ ...trace, phase: 'settled', endedAt: new Date().toISOString(),
-        ...(traceError ? { error: traceError } : { output: traceOutput }) });
+      if (trace && serviceReply) traceService?.({ ...trace, phase: 'settled', endedAt: new Date().toISOString(),
+        ...(serviceReply.ok ? { output: serviceReply.result } : { error: serviceReply.error }),
+        ...(serviceReply.meta ? { meta: serviceReply.meta } : {}), ...(serviceReply.content ? { content: serviceReply.content } : {}) });
     }
   };
   const route = callback?.mount('/bridge', handle);

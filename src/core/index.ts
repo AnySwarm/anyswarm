@@ -70,15 +70,19 @@ export { createCodexExecutor, createExecutorAdapter, createPiExecutor, getExecut
 export { EXECUTOR_ADAPTER_PROTOCOL } from './executor-adapter.js';
 export type { BuiltinExecutorSelection, ExecutorAdapter, ExecutorSelection } from './executor-adapter.js';
 export { DEFAULT_WORKER_IMAGE, workerImageFor } from './worker-image.js';
-export { ServiceRegistry, createInProcessAdapter, createHttpJsonAdapter } from './services.js';
+export { ServiceRegistry, inProcessService, httpService, createInProcessAdapter, createHttpJsonAdapter, createServiceReplyAdapter } from './services.js';
+export type { ServiceStateMetadata, ServiceStatePresentation } from './service-observation-types.js';
+export type { ServiceLifecycle, ServiceLifecycleContext, ServiceStorage, ServiceResources } from './service-lifecycle-types.js';
 export type { ExecutorCapabilities, ExecutorKind, ModelConfig, RuntimeConnectionOptions, Sandbox, SandboxConfig, SandboxProviderConfig, SteeringMode } from './backend-config.js';
 export type { ModelCapabilities, ModelProtocol, ModelStreamTerminal, ModelThinkingLevel, ModelThinkingLevelMap, ModelTransport } from './model/model-transport.js';
 export type { FileBudget, FilePolicy } from './file-policy.js';
 export type { OperationLimits } from './operation-queue.js';
 export type { SandboxPreparation, SandboxProvider } from './sandbox/opensandbox-provider.js';
 export type { SandboxManager } from './sandbox/opensandbox-backend.js';
-export type { HttpJsonAdapterOptions, ServiceRegistration } from './services.js';
-export type { JsonValue, ServiceAdapter, ServiceCaller, ServiceCapability, ServiceManifest, ServiceRequest } from './service-types.js';
+export type { HttpJsonAdapterOptions, HttpServiceOptions, HttpServiceRequest, ServiceHandler, ServiceRegistration } from './services.js';
+export type { JsonValue, ServiceAdapter, ServiceCaller, ServiceCapability, ServiceManifest, ServiceRequest, ServiceInterface,
+  ServiceOperation, ServiceDefinition, ServiceRegistrationOptions, ServiceReply, ServiceCallMetadata, ServiceContent, ServicePublicError,
+  ServiceProvider, ServiceToolMode } from './service-types.js';
 export type {
   AgentAccess, AgentAccessGrant, AgentAccessMutation, AgentAccessPolicy, AgentAccessRequest,
   AgentInfo, AgentInitialInputResult, AgentListFilter, AgentSpawnReceipt, AgentStatus, CloseOptions, CloseReceipt,
