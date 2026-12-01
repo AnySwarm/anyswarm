@@ -1,4 +1,53 @@
+import type { ServiceStateMetadata } from './service-observation-types.js';
+import type { ServiceLifecycle } from './service-lifecycle-types.js';
+
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
+
+export type ServiceToolMode = 'direct' | 'code' | 'cli';
+
+export interface ServiceOperation {
+  description: string;
+  inputSchema?: Record<string, unknown>;
+  outputSchema?: Record<string, unknown>;
+  sideEffect?: 'read' | 'write';
+  idempotent?: boolean;
+  timeoutMs?: number;
+  usage?: string;
+}
+
+export interface ServiceInterface {
+  description: string;
+  operations: Readonly<Record<string, ServiceOperation>>;
+}
+
+export type ServiceProvider = 'in-process' | 'http' | 'mcp' | 'cli';
+
+/** create allocates local adapter state only. Lifecycle hooks own resource acquisition. */
+export interface ServiceDefinition {
+  interface?: ServiceInterface;
+  provider: ServiceProvider;
+  endpoint?: ServiceManifest['endpoint'];
+  /** A provider which discovers its operations during Runtime preparation. */
+  discoversOperations?: boolean;
+  create(): { adapter: ServiceAdapter; lifecycle?: ServiceLifecycle };
+}
+
+export interface ServiceRegistrationOptions {
+  toolMode?: ServiceToolMode;
+}
+
+export type ServiceContent = { type: string; [field: string]: JsonValue };
+export type ServicePublicError = { code: string; message: string; details?: JsonValue; retryable?: boolean };
+export interface ServiceCallMetadata {
+  operationId: string;
+  attemptId: string;
+  requestOutcome: 'not_executed' | 'returned' | 'unknown';
+  failureSource?: 'service' | 'bridge' | 'transport';
+}
+export type ServiceReply<T = JsonValue> = (
+  | { ok: true; result: T; content?: readonly ServiceContent[] }
+  | { ok: false; error: ServicePublicError; content?: readonly ServiceContent[] }
+) & { meta?: ServiceCallMetadata };
 
 export interface ServiceManifest {
   id: string;
@@ -6,6 +55,7 @@ export interface ServiceManifest {
   purpose: string;
   provider_version: string;
   contract_version: '2';
+  toolMode?: ServiceToolMode;
   endpoint: { transport: 'in-process' } | { transport: 'http-json'; url: string };
   capabilities: readonly ServiceCapability[];
 }
@@ -45,8 +95,11 @@ export interface ServiceRequest {
 
 export interface ServiceAdapter {
   invoke(request: ServiceRequest): JsonValue | Promise<JsonValue>;
+  /** Explicit envelope variant for providers. The ordinary invoke method returns a business value. */
+  invokeReply?(request: ServiceRequest): ServiceReply | Promise<ServiceReply>;
   /** Host confirmation that an uncertain HTTP write cannot continue to change remote state. */
   confirmQuiescent?(options: { signal: AbortSignal }): boolean | Promise<boolean>;
   /** Optional bounded host-only snapshot called during retirement or Runtime close. */
   exportState?(options: { signal: AbortSignal }): JsonValue | Promise<JsonValue>;
+  exportStateMetadata?(state: JsonValue): ServiceStateMetadata;
 }
