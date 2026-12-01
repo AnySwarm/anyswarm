@@ -15,6 +15,7 @@ export interface ServiceLifecycleContext {
   readonly runtimeId: string;
   readonly serviceId: string;
   readonly runDirectory: string;
+  readonly state: string;
   readonly signal: AbortSignal;
   readonly resource?: JsonValue;
   readonly storage?: ServiceStorage;

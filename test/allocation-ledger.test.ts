@@ -207,3 +207,14 @@ test('another host, changed configuration and a final closed run cannot acquire 
   assert.equal(AllocationLedger.inspect(options.directory).state, 'closed');
   assert.throws(() => AllocationLedger.open(options), { code: 'NOT_ALLOWED' });
 });
+
+test('a recognized configuration rename permits cleanup-only acquisition while preserving the original fingerprint', async t => {
+  const { ledger, options } = await fixture(t);
+  ledger.close();
+  assert.throws(() => AllocationLedger.open({ ...options, configFingerprint: 'renamed-config' }), { code: 'CONFLICT' });
+  const cleanup = AllocationLedger.open({ ...options, configFingerprint: 'renamed-config', cleanupConfigFingerprint: options.configFingerprint });
+  t.after(() => cleanup.close());
+  assert.equal(cleanup.run.state, 'closing');
+  assert.equal(cleanup.run.configFingerprint, options.configFingerprint);
+  assert.throws(() => cleanup.reserveIntent(intent), { code: 'NOT_ALLOWED' });
+});

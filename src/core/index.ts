@@ -327,16 +327,23 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
         const { upstream, protocol, ...rest } = value;
         return [alias, { ...rest, url: upstream.url, protocol: typeof protocol === 'object' ? [protocol.id, protocol.version] : protocol }];
       }));
-      const configFingerprint = fingerprint({ contract, connectionFingerprint, callback: config.callback, limits, retainForMs,
+      const fingerprintInput = { contract, connectionFingerprint, callback: config.callback, limits, retainForMs,
         ...(options.hooks?.beforeCompact ? { beforeCompactTimeoutMs: options.hooks.beforeCompact.timeoutMs ?? 10_000 } : {}),
         models: modelConfig, modelGateway: config.modelGateway, executor: [config.driver.kind, config.driver.version],
         profiles: Object.fromEntries(profiles), services: [...registrations.values()].map(registration => registration.manifest).sort((a, b) => a.id.localeCompare(b.id)),
-        files: config.filePolicy, requests: config.sandbox.resourceRequests, limitsSandbox: config.sandbox.resourceLimits });
+        files: config.filePolicy, requests: config.sandbox.resourceRequests, limitsSandbox: config.sandbox.resourceLimits };
+      const configFingerprint = fingerprint(fingerprintInput);
+      const legacyProfiles = Object.fromEntries([...profiles].map(([id, profile]) => {
+        const { tools, addedSystemPrompt, ...rest } = profile;
+        return [id, { ...rest, ...(addedSystemPrompt === undefined ? {} : { prompt: addedSystemPrompt }),
+          ...(tools === undefined ? {} : { session: { ...rest.session, tools } }) }];
+      }));
       if (localWorker && !recovery) {
         await mkdir(outputDir, { recursive: true, mode: 0o700 });
         await writeRecord(join(outputDir, 'local-worker.json'), localWorker);
       }
-      ledger = AllocationLedger.open({ directory: outputDir, runtimeId, configFingerprint, maxAgents: options.maxAgents });
+      ledger = AllocationLedger.open({ directory: outputDir, runtimeId, configFingerprint,
+        ...(recovery?.cleanupOnly ? { cleanupConfigFingerprint: fingerprint({ ...fingerprintInput, profiles: legacyProfiles }) } : {}), maxAgents: options.maxAgents });
     }
   } catch (error: any) {
     const code = error.allocationLedger || ['LOCAL_EXECUTOR_UNAVAILABLE', 'LOCAL_WORKER_UNAVAILABLE'].includes(error.code)

@@ -7,7 +7,7 @@ import type {
   RuntimeServiceDefinition, RuntimeServiceRegistration, ServiceRetirement,
 } from './types.js';
 import type { ServiceRegistration } from './services.js';
-import { buildServiceRegistration, replaceServiceInterface, registerServicePrivateValues, snapshotServiceRegistration } from './services.js';
+import { buildServiceRegistration, isJson, replaceServiceInterface, registerServicePrivateValues, snapshotServiceRegistration } from './services.js';
 import { validId } from './config.js';
 
 function problem(code: string, message: string) {
@@ -30,6 +30,7 @@ interface RegisteredService {
   work?: Promise<void>;
   action?: string;
   unwatch?: () => void;
+  recoveryBlocked?: boolean;
   exported?: ExportResult;
   retirement?: { requestId: string; caller: string };
 }
@@ -73,15 +74,19 @@ export function createRuntimeManagement({
   const serviceRequests = new Map<string, { digest: string; adapter: ServiceRegistration['adapter']; result: RuntimeServiceDefinition }>();
   const services = new Map<string, RegisteredService>();
   const unresolvedServices = new Map<string, RuntimeServiceDefinition>();
+  const unresolvedDynamic = new Map<string, boolean>();
   const lifecycleRequests = new Map<string, { instanceId?: string; result?: RuntimeServiceDefinition }>();
   const access = new Map<string, AccessState>();
   const accessRequests = new Map<string, { fingerprint: string; access: AgentAccess }>();
-  for (const [id, registration] of registrations) {
+  for (const [id, initialRegistration] of registrations) {
+    const registration = { ...initialRegistration, instanceId: `${runtimeId}:${id}` };
+    registrations.set(id, registration);
     const lifecycle = registration.lifecycle;
     lifecycle?.validate?.(lifecycle.resources);
     if (lifecycle?.resources && !lifecycle.validate) throw problem('INVALID_CONTRACT', 'Service resource configuration requires an enforcing backend');
     services.set(id, { registration, definition: { id, manifest: registration.manifest,
-      state: lifecycle ? 'registered' : 'ready', sequence,
+      state: lifecycle ? 'registered' : 'ready', instanceId: registration.instanceId, sequence,
+      ...(!lifecycle && (registration.provider === 'http' || registration.manifest.endpoint.transport === 'http-json') ? { ownership: 'attached' as const } : {}),
       ...(lifecycle ? { ownership: lifecycle.ownership, implementationId: lifecycle.implementationId,
         storage: lifecycle.storage, resources: lifecycle.resources } : {}),
     }, dynamic: false });
@@ -89,7 +94,7 @@ export function createRuntimeManagement({
   }
 
   function lifecycleContext(service: RegisteredService, signal: AbortSignal): ServiceLifecycleContext {
-    return { runtimeId, serviceId: service.definition.id, runDirectory, signal,
+    return { runtimeId, serviceId: service.definition.id, runDirectory, signal, state: service.definition.state,
       resource: service.definition.resource, storage: service.definition.storage,
       recordStorage(storage) {
         if (signal.aborted) throw problem('OPERATION_UNKNOWN', 'Service management deadline elapsed');
@@ -135,6 +140,39 @@ export function createRuntimeManagement({
     return serviceGet(service.definition.id)!;
   }
 
+  function watchDirectory(service: RegisteredService) {
+    const serviceId = service.definition.id;
+    service.unwatch = service.registration.lifecycle?.watchDirectory?.(definition => {
+          if (service.definition.state !== 'ready') return;
+          try {
+            const next = replaceServiceInterface(service.registration, definition);
+            const operationNames = new Set(next.manifest.capabilities.map(capability => capability.operation));
+            for (const [agentId, state] of access) {
+              const prior = state.services[serviceId] ?? [];
+              const removed = prior.filter(operation => !operationNames.has(operation));
+              if (!removed.length) continue;
+              state.services = { ...state.services, [serviceId]: prior.filter(operation => operationNames.has(operation)) };
+              state.version++;
+              for (const operation of removed) {
+                const key = generationKey(serviceId, operation);
+                state.generations.set(key, (state.generations.get(key) ?? 0) + 1);
+              }
+              cancelAccess(agentId, serviceId, new Set(removed));
+            }
+            service.registration = next;
+            service.definition = { ...service.definition, manifest: service.registration.manifest, sequence: ++sequence };
+            registrations.set(serviceId, service.registration);
+            commit?.();
+            changed({ operation: 'service.start', sequence, caller: 'host', requestId: 'directory-change', definition: service.definition });
+          } catch (error) {
+            registrations.delete(serviceId);
+            lifecycleChange(service, 'service.start', 'blocked', 'directory-change', {
+              code: 'INVALID_CONTRACT', message: String(redact((error as Error).message)), retryable: false,
+            });
+          }
+        });
+  }
+
   async function startService(input: ServiceRetirement) {
     const { service, timeoutMs } = managementInput(input);
     const key = JSON.stringify(['start', input.serviceId, input.requestId]);
@@ -169,35 +207,7 @@ export function createRuntimeManagement({
         lifecycleRequests.set(key, { instanceId: service.definition.instanceId, result: serviceGet(input.serviceId)! });
         commit?.();
         registrations.set(input.serviceId, service.registration);
-        service.unwatch = lifecycle.watchDirectory?.(definition => {
-          if (service.definition.state !== 'ready') return;
-          try {
-            const next = replaceServiceInterface(service.registration, definition);
-            const operationNames = new Set(next.manifest.capabilities.map(capability => capability.operation));
-            for (const [agentId, state] of access) {
-              const prior = state.services[input.serviceId] ?? [];
-              const removed = prior.filter(operation => !operationNames.has(operation));
-              if (!removed.length) continue;
-              state.services = { ...state.services, [input.serviceId]: prior.filter(operation => operationNames.has(operation)) };
-              state.version++;
-              for (const operation of removed) {
-                const key = generationKey(input.serviceId, operation);
-                state.generations.set(key, (state.generations.get(key) ?? 0) + 1);
-              }
-              cancelAccess(agentId, input.serviceId, new Set(removed));
-            }
-            service.registration = next;
-            service.definition = { ...service.definition, manifest: service.registration.manifest, sequence: ++sequence };
-            registrations.set(input.serviceId, service.registration);
-            commit?.();
-            changed({ operation: 'service.start', sequence, caller: 'host', requestId: 'directory-change', definition: service.definition });
-          } catch (error) {
-            registrations.delete(input.serviceId);
-            lifecycleChange(service, 'service.start', 'blocked', 'directory-change', {
-              code: 'INVALID_CONTRACT', message: String(redact((error as Error).message)), retryable: false,
-            });
-          }
-        });
+        watchDirectory(service);
       } catch (error) {
         lifecycleChange(service, 'service.start', 'blocked', input.requestId,
           { code: (error as {code?:string}).code ?? 'SERVICE_START_FAILED', message: String(redact((error as Error).message)), retryable: true });
@@ -218,6 +228,7 @@ export function createRuntimeManagement({
       return waitForWork(service, timeoutMs);
     }
     if (service.definition.state === 'retired') throw problem('NOT_ALLOWED', 'Service is retired');
+    if (service.recoveryBlocked) throw problem('RECOVERY_BLOCKED', 'Original Service identity must be reconciled before stop');
     lifecycleRequests.set(key, { instanceId: service.definition.instanceId });
     registrations.delete(input.serviceId);
     service.unwatch?.();
@@ -230,7 +241,6 @@ export function createRuntimeManagement({
         if (hasUncertainWrites(input.serviceId) && !await confirmRemoteDrain(service.registration)) {
           throw problem('OPERATION_UNKNOWN', 'Service write convergence is unconfirmed');
         }
-        service.exported = await exportService(service.registration);
         await service.registration.lifecycle!.stop(lifecycleContext(service, new AbortController().signal));
         lifecycleChange(service, 'service.stop', 'stopped', input.requestId);
         lifecycleRequests.set(key, { instanceId: service.definition.instanceId, result: serviceGet(input.serviceId)! });
@@ -253,7 +263,22 @@ export function createRuntimeManagement({
     const service = services.get(id);
     if (!service) throw problem('NOT_FOUND', 'Service is not registered');
     if (!service.registration.lifecycle?.health) throw problem('NOT_ALLOWED', 'Service does not provide a health probe');
-    return service.registration.lifecycle.health(lifecycleContext(service, AbortSignal.timeout(30_000)));
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const health = await Promise.race([
+        service.registration.lifecycle.health(lifecycleContext(service, controller.signal)),
+        new Promise<never>((_, reject) => { timer = setTimeout(() => {
+          controller.abort();
+          reject(problem('OPERATION_UNKNOWN', 'Service health probe timed out'));
+        }, 30_000); }),
+      ]);
+      if (!isJson(health)) throw problem('INVALID_CONTRACT', 'Service health must return serializable public data');
+      service.definition = { ...service.definition, health: structuredClone(health), sequence: ++sequence };
+      commit?.();
+      changed({ operation: 'service.health', sequence, caller: 'host', requestId: randomUUID(), definition: service.definition });
+      return structuredClone(health);
+    } finally { clearTimeout(timer); }
   }
 
   async function prepareAll() {
@@ -340,9 +365,9 @@ export function createRuntimeManagement({
     if (isClosing()) throw problem('NOT_ALLOWED', 'Runtime is closing');
     if (actorId !== undefined && !isAgentLive(actorId)) throw problem('NOT_ALLOWED', 'Registration caller is unavailable');
     if (services.has(id)) throw problem('CONFLICT', 'Service ID is already registered');
-    const snapshot = snapshotServiceRegistration(registration);
+    const snapshot = { ...snapshotServiceRegistration(registration), instanceId: `${runtimeId}:${id}:${randomUUID()}` };
     const definition: RuntimeServiceDefinition = {
-      id, manifest: snapshot.manifest, deploymentRef, implementationId: snapshot.lifecycle?.implementationId ?? implementationId,
+      id, manifest: snapshot.manifest, instanceId: snapshot.instanceId, deploymentRef, implementationId: snapshot.lifecycle?.implementationId ?? implementationId,
       ownership: snapshot.lifecycle?.ownership ?? ownership, storage: snapshot.lifecycle?.storage, resources: snapshot.lifecycle?.resources,
       state: snapshot.lifecycle ? 'registered' : 'ready', sequence: ++sequence, ...(actorId ? { actorId } : {}),
     };
@@ -387,6 +412,10 @@ export function createRuntimeManagement({
       updateRetirement(service, 'retiring');
     }
     if (service.definition.state === 'retiring') {
+      if (service.recoveryBlocked) {
+        updateRetirement(service, 'retiring', { code: 'RECOVERY_BLOCKED', message: 'Original Service identity is unconfirmed', retryable: true });
+        return serviceGet(serviceId)!;
+      }
       service.work ??= (async () => {
         await drainService(serviceId);
         if (hasUncertainWrites(serviceId) && !await confirmRemoteDrain(service.registration)) {
@@ -532,8 +561,8 @@ export function createRuntimeManagement({
     return { sequence,
       profiles: [...definitions].map(([id, definition]) => [id, { ...definition, profile: profiles.get(id)! }] as const),
       profileRequests: [...requests], lifecycleRequests: [...lifecycleRequests],
-      services: [...[...services].map(([id, { definition, dynamic, retirement, exported }]) => [id, { definition, dynamic, retirement, exported }] as const),
-        ...[...unresolvedServices].map(([id, definition]) => [id, { definition, dynamic: true, retirement: undefined, exported: undefined }] as const)],
+      services: [...[...services].map(([id, { definition, dynamic, retirement, exported, recoveryBlocked }]) => [id, { definition, dynamic, retirement, exported, recoveryBlocked }] as const),
+        ...[...unresolvedServices].map(([id, definition]) => [id, { definition, dynamic: unresolvedDynamic.get(id) ?? true, retirement: undefined, exported: undefined }] as const)],
       serviceRequests: [...serviceRequests].map(([key, { digest, result }]) => [key, { digest, result }] as const),
       access: [...access].map(([id, state]) => [id, { ...state, generations: [...state.generations] }] as const),
       accessRequests: [...accessRequests],
@@ -552,11 +581,12 @@ export function createRuntimeManagement({
       const identityMatches = !stored.definition.implementationId || (lifecycle
         ? lifecycle.implementationId === stored.definition.implementationId && (!lifecycle.storage || digest(lifecycle.storage) === digest(stored.definition.storage ?? null))
         : !['managed', 'attached'].includes(stored.definition.ownership ?? ''));
-      if (!registration || !identityMatches || digest(registration.manifest) !== digest(stored.definition.manifest)) {
+      if (!registration || !identityMatches || (!registration.directoryPending && digest(registration.manifest) !== digest(stored.definition.manifest))) {
         if (stored.definition.state !== 'retired') blocked.push(id);
         registrations.delete(id);
         services.delete(id);
         unresolvedServices.set(id, { ...stored.definition, state: stored.definition.state === 'retired' ? 'retired' : 'blocked' });
+        unresolvedDynamic.set(id, stored.dynamic);
         continue;
       }
       const snapshot = stored.dynamic ? snapshotServiceRegistration(registration) : registration;
@@ -568,21 +598,28 @@ export function createRuntimeManagement({
       if (lifecycle && stored.definition.state !== 'retired') {
         try {
           const state = await lifecycle.restore?.(lifecycleContext(restored, AbortSignal.timeout(30_000))) ?? 'blocked';
+          if (state === 'ready' && lifecycle.discover) {
+            restored.registration = replaceServiceInterface(restored.registration, await lifecycle.discover(lifecycleContext(restored, AbortSignal.timeout(30_000))));
+            if (digest(restored.registration.manifest) !== digest(stored.definition.manifest)) throw problem('RECOVERY_BLOCKED', 'Recovered Service interface differs from original');
+          }
+          restored.recoveryBlocked = state === 'blocked';
           if (state === 'blocked') {
             blocked.push(id);
             restored.definition = { ...restored.definition, state: 'blocked' };
           } else if (!cleanupOnly && stored.definition.state === 'ready' && state === 'ready') {
             restored.definition = { ...restored.definition, state: 'ready' };
             registrations.set(id, restored.registration);
+            watchDirectory(restored);
           } else if (!cleanupOnly && stored.definition.state === 'ready' && state === 'stopped') {
             // Restart is explicit. A recovered stopped instance remains unavailable until the Host starts it.
             restored.definition = { ...restored.definition, state: 'stopped' };
           }
         } catch {
+          restored.recoveryBlocked = true;
           restored.definition = { ...restored.definition, state: 'blocked' };
           blocked.push(id);
         }
-      } else if (stored.definition.state === 'ready' && !isClosing()) registrations.set(id, restored.registration);
+      } else if (stored.definition.state === 'ready' && !cleanupOnly) registrations.set(id, restored.registration);
     }
     for (const [id, { profile, ...definition }] of state.profiles) {
       profiles.set(id, profile);
