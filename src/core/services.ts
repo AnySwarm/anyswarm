@@ -388,6 +388,14 @@ function validProviderReply(reply: unknown): reply is ServiceReply {
     (reply.error.retryable === undefined || typeof reply.error.retryable === 'boolean');
 }
 
+function containsPrivateAdapterValue(adapter: ServiceAdapter, value: unknown) {
+  const secrets = adapterPrivateValues.get(adapter);
+  if (!secrets?.length) return false;
+  const json = JSON.stringify(value);
+  return secrets.some(secret => secret.length > 0 &&
+    [secret, encodeURIComponent(secret.toWellFormed())].some(form => json.includes(JSON.stringify(form).slice(1, -1))));
+}
+
 function publicError(error: ServicePublicError): ServicePublicError {
   return { code: error.code, message: error.message, ...(error.details === undefined ? {} : { details: error.details }),
     ...(error.retryable === undefined ? {} : { retryable: error.retryable }) };
@@ -409,6 +417,12 @@ export async function invokeServiceReply(registration: ServiceRegistration, {
   });
   function fail(error: ServicePublicError, requestOutcome: ServiceCallMetadata['requestOutcome'],
     failureSource: NonNullable<ServiceCallMetadata['failureSource']>, content?: NonNullable<ServiceReply['content']>): ServiceReply {
+    if (containsPrivateAdapterValue(adapter, { error, content })) {
+      error = { code: 'SERVICE_OUTPUT_INVALID', message: 'Service reply contained protected Host data' };
+      content = undefined;
+      requestOutcome = 'unknown';
+      failureSource = 'bridge';
+    }
     const meta = { operationId, attemptId, requestOutcome, failureSource };
     const visible = failureSource === 'service' && requestOutcome === 'returned' ? error : {
       ...error, retryable: error.retryable ?? false,
@@ -462,6 +476,9 @@ export async function invokeServiceReply(registration: ServiceRegistration, {
       return fail({ code: 'SERVICE_OUTPUT_INVALID', message: 'Service reply violates the provider contract' }, 'unknown', 'bridge');
     }
     if (!response.ok) return fail(publicError(response.error), 'returned', 'service', response.content);
+    if (containsPrivateAdapterValue(adapter, { result: response.result, content: response.content })) {
+      return fail({ code: 'SERVICE_OUTPUT_INVALID', message: 'Service reply contained protected Host data' }, 'unknown', 'bridge');
+    }
     if (!rules.output(response.result)) {
       return fail({ code: 'SERVICE_OUTPUT_INVALID', message: 'Service output violates its schema', details: {
         validation: inputValidation(rules.output.errors, response.result, capability.output_schema),

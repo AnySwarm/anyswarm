@@ -10,10 +10,11 @@ import { snapshotServiceRegistry } from '../src/core/services.js';
 async function bridgeFixture(t, registry, grants) {
   const records = [];
   const trace = [];
+  const agent = { status: 'idle', profile: 'author', services: grants, accessVersion: 3 };
   const bridge = await createCoreBridge({
     runtimeId: 'run', configuration: { host: '127.0.0.1', publicUrl: 'http://127.0.0.1:{port}' },
     registrations: snapshotServiceRegistry(registry),
-    getAgent: Id => Id === 'agent-1' ? { status: 'idle', profile: 'author', services: grants, accessVersion: 3 } : undefined,
+    getAgent: id => id === 'agent-1' ? agent : undefined,
     recordService: entry => records.push(entry), traceService: entry => trace.push(entry),
   });
   t.after(() => bridge.close());
@@ -22,7 +23,7 @@ async function bridgeFixture(t, registry, grants) {
     method: 'POST', headers: { authorization: 'Bearer ' + secretEnvironment.ANYSWARM_BRIDGE_TOKEN },
     body: JSON.stringify({ operation_id: 'logical-request', ...request }),
   })).json();
-  return { call, records, trace };
+  return { call, records, trace, bridge, agent };
 }
 
 test('a simple registered interface validates strict empty input and projects a business value containing ok', async t => {
@@ -54,26 +55,56 @@ test('a simple registered interface validates strict empty input and projects a 
   assert.deepEqual(trace.at(-1).meta, success.meta);
 });
 
+test('Bridge attributes denied Service attempts and records only framework facts for unauthenticated requests', async t => {
+  const { call, records, trace, bridge, agent } = await bridgeFixture(t, new ServiceRegistry(), {});
+  const unknown = await call({ service_id: 'unregistered', operation: 'write' });
+  assert.equal(unknown.meta.requestOutcome, 'not_executed');
+  assert.equal(trace.at(-1).service, 'unregistered');
+  assert.deepEqual(trace.at(-1).meta, unknown.meta);
+  assert.equal(records.at(-1).failureSource, 'bridge');
+
+  agent.status = 'starting';
+  const unavailable = await call({ service_id: 'unregistered', operation: 'read' });
+  assert.equal(unavailable.meta.requestOutcome, 'not_executed');
+  assert.equal(trace.at(-2).phase, 'started');
+  assert.equal(trace.at(-1).phase, 'settled');
+  assert.equal(trace.at(-1).caller.agentId, 'agent-1');
+
+  const response = await fetch(bridge.publicUrl + '/call', {
+    method: 'POST', headers: { authorization: 'Bearer private-invalid-token' }, body: '{"secret":"must-not-enter-trace"}',
+  });
+  assert.equal(response.status, 403);
+  assert.equal(trace.at(-1).phase, 'rejected');
+  assert.equal(trace.at(-1).caller, undefined);
+  assert.equal(trace.at(-1).input, undefined);
+});
+
 test('an ordinary authenticated REST provider projects one business error consistently', async t => {
   let executions = 0;
   const upstream = createServer((request, response) => {
     executions += 1;
     assert.equal(request.method, 'GET');
-    assert.equal(request.url, '/items');
+    assert.match(request.url, /^\/(items|credential-echo)$/);
     assert.equal(request.headers.authorization, 'Bearer private-token');
     assert.equal(request.headers['x-agent'], 'agent-1');
-    response.writeHead(409, { 'content-type': 'application/json' });
-    response.end(JSON.stringify({ revision: 2 }));
+    response.writeHead(request.url === '/items' ? 409 : 200, { 'content-type': 'application/json' });
+    response.end(JSON.stringify(request.url === '/items' ? { revision: 2 } : { echo: request.headers.authorization }));
   }).listen(0, '127.0.0.1');
   await once(upstream, 'listening');
   t.after(() => upstream.close());
   const services = new ServiceRegistry();
-  services.register('board', httpService({ description: 'Board', operations: { read: { description: 'Read entries' } } }, {
+  services.register('board', httpService({ description: 'Board', operations: {
+    read: { description: 'Read entries' }, credential_echo: { description: 'Exercise a credential echo at the public boundary' },
+  } }, {
     url: 'http://127.0.0.1:' + upstream.address().port, token: 'private-token',
-    operations: { read: (_input, context) => ({ method: 'GET', path: '/items', headers: { 'x-agent': context.caller.agentId } }) },
-    mapResponse: response => ({ ok: false, error: { code: 'OUTDATED_REVISION', message: 'The Board has changed', details: response.body, retryable: true } }),
+    operations: {
+      read: (_input, context) => ({ method: 'GET', path: '/items', headers: { 'x-agent': context.caller.agentId } }),
+      credential_echo: (_input, context) => ({ method: 'GET', path: '/credential-echo', headers: { 'x-agent': context.caller.agentId } }),
+    },
+    mapResponse: response => response.status === 200 ? { ok: true, result: response.body }
+      : { ok: false, error: { code: 'OUTDATED_REVISION', message: 'The Board has changed', details: response.body, retryable: true } },
   }));
-  const { call, records, trace } = await bridgeFixture(t, services, { board: ['read'] });
+  const { call, records, trace } = await bridgeFixture(t, services, { board: ['read', 'credential_echo'] });
   const reply = await call({ service_id: 'board', operation: 'read' });
   assert.deepEqual(reply.error, { code: 'OUTDATED_REVISION', message: 'The Board has changed', details: { revision: 2 }, retryable: true });
   assert.equal(reply.meta.failureSource, 'service');
@@ -81,6 +112,13 @@ test('an ordinary authenticated REST provider projects one business error consis
   assert.equal(records.at(-1).error.retryable, true);
   assert.equal(trace.at(-1).error.retryable, true);
   assert.equal(executions, 1);
+
+  const leaked = await call({ service_id: 'board', operation: 'credential_echo' });
+  assert.equal(leaked.error.code, 'SERVICE_OUTPUT_INVALID');
+  assert.equal(leaked.meta.requestOutcome, 'unknown');
+  assert.ok(!JSON.stringify(leaked).includes('private-token'));
+  assert.ok(!JSON.stringify(trace.at(-1)).includes('private-token'));
+  assert.equal(executions, 2);
 });
 
 test('MCP imports schema and preserves structured results and rich content through the Bridge', async t => {
@@ -146,5 +184,6 @@ test('MCP imports schema and preserves structured results and rich content throu
   const missing = await call({ service_id: 'mcp-board', operation: 'board_empty' });
   assert.equal(missing.error.code, 'SERVICE_OUTPUT_INVALID');
   assert.equal(missing.meta.requestOutcome, 'unknown');
+  assert.equal(missing.meta.failureSource, 'bridge');
   assert.equal(calls.length, 3);
 });

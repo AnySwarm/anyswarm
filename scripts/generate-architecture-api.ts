@@ -31,12 +31,13 @@ const sourcePaths = [
   'examples/taskpool/deploy/service-hosts/service-registry.ts', 'test-support/taskpool-legacy/capability-profile.ts', 'test-support/taskpool-legacy/services-bridge.ts',
   'examples/services/mathlib-search/service.json', 'src/errors.ts',
   'src/core/index.ts', 'src/core/types.ts', 'src/core/services.ts', 'src/core/service-types.ts',
+  'src/core/service-lifecycle-types.ts', 'src/core/service-observation-types.ts', 'src/core/service-process.ts', 'src/core/mcp-service.ts',
   'src/core/sandbox/opensandbox-backend.ts', 'src/core/sandbox/executor-driver.ts', 'src/core/backend-config.ts',
   'src/core/sandbox/opensandbox-provider.ts', 'src/core/sandbox/sandbox-connection.ts',
 ];
 const sourceRows = await Promise.all(sourcePaths.map(async (path: any) => `| [${path}](../../${path}) | \`${hash(await readFile(resolve(root, path)))}\` |`));
 let api = '## Generated API inventory\n\nThis section is generated from executable exports and checked against the source hashes below. It contains declarations; call-time behavior and known differences are explained in [Services](04-services.md), [Mission and Task](03-mission-task.md), and [Workspace](05-workspace-continuity.md).\n\n| Source | SHA-256 |\n|---|---|\n' + sourceRows.join('\n') + '\n';
-api += '\n### Exact built-in command operation surface\n\nAgents use native Bash to invoke typed swarm commands. Registry declarations below describe authorized domain operations; no additional Pi tool registration is installed. Optional Services extend the Registry.\n\n';
+api += '\n### TaskPool command operation surface\n\nTaskPool Profiles invoke these domain operations with the protected swarm CLI. This inventory describes TaskPool declarations. Core automatically registers the separate agent Service; it requires explicit grants and participates in the Profile tool modes. See [Default Services](../en/services.md#default-services-and-agent-control).\n\n';
 const profile = buildCapabilityProfile({ role: 'bound', registry });
 api += '| Capability identity | Service | Operation |\n|---|---|---|\n';
 for (const cap of profile.capabilities) api += `| \`${cap.id}\` | \`${cap.service_id}\` | \`${cap.operation}\` |\n`;

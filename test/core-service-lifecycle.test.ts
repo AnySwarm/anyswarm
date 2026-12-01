@@ -162,3 +162,72 @@ test('closing an attached process disconnects the client and leaves the upstream
   assert.equal(connected, false);
   assert.doesNotThrow(() => process.kill(upstream.pid, 0));
 });
+
+test('managed MCP stdio updates the live directory and requires a new grant for a reintroduced tool', async t => {
+  const { mcpService } = await import('../src/core/mcp-service.js');
+  const { setTimeout: pause } = await import('node:timers/promises');
+  transport.reset();
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-mcp-stdio-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const services = new ServiceRegistry();
+  services.register('mcp', mcpService({
+    command: process.execPath,
+    args: ['--input-type=module', '-e', `
+      import { createInterface } from 'node:readline';
+      let existing = true;
+      const send = fields => process.stdout.write(JSON.stringify({jsonrpc: '2.0', ...fields}) + '\\n');
+      for await (const line of createInterface({ input: process.stdin })) {
+        const { id, method, params } = JSON.parse(line);
+        if (id === undefined) continue;
+        if (method === 'initialize') {
+          send({id, result: { protocolVersion: '2025-11-25', capabilities: { tools: { listChanged: true } },
+            serverInfo: { name: 'Test Board', version: '1' } } });
+        } else if (method === 'tools/list') {
+          const operations = existing ? ['Toggle', 'Board.Read'] : ['Toggle', 'Board.New'];
+          send({id, result: { tools: operations.map(name => ({ name, inputSchema: { type: 'object', properties: {}, additionalProperties: false } })) }});
+        } else if (method === 'tools/call') {
+          send({id, result: { content: [{ type: 'text', text: params.name }], structuredContent: { operation: params.name } }});
+          if (params.name === 'Toggle') {
+            existing = !existing;
+            send({method: 'notifications/tools/list_changed'});
+          }
+        } else {
+          send({id, result: {}});
+        }
+      }
+    `],
+  }));
+  const runtime = await createRuntime({ sandbox: {}, services, profiles: {
+    worker: { model: 'default', image: 'test', writable: false, services: { mcp: ['board_read', 'toggle'] } },
+  }, maxAgents: 1, outputDir: directory });
+  t.after(() => runtime.close());
+  const pid = runtime.services.get('mcp').resource.pid;
+  assert.ok(Number.isSafeInteger(pid) && pid > 0);
+  assert.deepEqual(await runtime.services.health('mcp'), { status: 'ready' });
+  const agent = await runtime.spawn({ profile: 'worker', requestId: 'mcp-worker' });
+  const { secretEnvironment } = transport.spawns.get(agent.id).credentials;
+  let sequence = 0;
+  const call = async operation => (await fetch(transport.url + '/call', {
+    method: 'POST', headers: { authorization: 'Bearer ' + secretEnvironment.ANYSWARM_BRIDGE_TOKEN },
+    body: JSON.stringify({ service_id: 'mcp', operation, operation_id: 'mcp-' + ++sequence, payload: {} }),
+  })).json();
+  const waitForOperation = async expected => {
+    for (let attempt = 0; attempt < 120; attempt++) {
+      if (runtime.services.get('mcp').manifest.capabilities.some(capability => capability.operation === expected)) return;
+      await pause(25);
+    }
+    assert.fail('MCP directory never published ' + expected);
+  };
+  assert.deepEqual((await call('board_read')).result, { operation: 'Board.Read' });
+  assert.equal((await call('toggle')).ok, true);
+  await waitForOperation('board_new');
+  assert.equal((await call('board_read')).meta.requestOutcome, 'not_executed');
+  assert.equal((await call('board_new')).meta.requestOutcome, 'not_executed');
+  assert.equal((await call('toggle')).ok, true);
+  await waitForOperation('board_read');
+  assert.equal((await call('board_read')).meta.requestOutcome, 'not_executed');
+  await runtime.access.grant({ agentId: agent.id, serviceId: 'mcp', operations: ['board_read'], requestId: 'mcp-regrant' });
+  assert.deepEqual((await call('board_read')).result, { operation: 'Board.Read' });
+  assert.equal((await runtime.close()).cleanup, 'complete');
+  assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+});

@@ -109,7 +109,6 @@ async function managedProcessPresent({ resource }: ServiceLifecycleContext) {
 
 export function mcpService(options: McpServiceOptions): ServiceDefinition {
   const { endpoint, implementationId, ownership, secrets, transport } = mcpEndpoint(options);
-  const token = 'url' in options ? options.token : undefined;
   return {
     provider: 'mcp', endpoint, discoversOperations: true,
     create() {
@@ -172,17 +171,16 @@ export function mcpService(options: McpServiceOptions): ServiceDefinition {
         if (!isJson(outcome) || Buffer.byteLength(JSON.stringify(outcome)) > MAX_RESULT_BYTES) {
           throw new ServiceTransportError('SERVICE_OUTPUT_INVALID', 'MCP tool reply could not be represented within the Service result limit');
         }
-        const safe = token ? JSON.parse(JSON.stringify(outcome).replaceAll(JSON.stringify(token).slice(1, -1), '[redacted]')) as typeof outcome : outcome;
-        const content = safe.content as NonNullable<ServiceReply['content']>;
-        if (safe.isError) {
-          const text = safe.content.find(block => block.type === 'text');
+        const content = outcome.content as NonNullable<ServiceReply['content']>;
+        if (outcome.isError) {
+          const text = outcome.content.find(block => block.type === 'text');
           return { ok: false, error: { code: 'MCP_TOOL_ERROR', message: text?.text.trim().slice(0, 1000) || 'MCP tool returned an error',
-            ...(isJson(safe.structuredContent) ? { details: safe.structuredContent } : {}) }, content };
+            ...(isJson(outcome.structuredContent) ? { details: outcome.structuredContent } : {}) }, content };
         }
-        if (outputSchema && safe.structuredContent === undefined) {
+        if (outputSchema && outcome.structuredContent === undefined) {
           throw new ServiceTransportError('SERVICE_OUTPUT_INVALID', 'MCP tool omitted required structured output');
         }
-        return { ok: true, result: isJson(safe.structuredContent) ? safe.structuredContent : null, content };
+        return { ok: true, result: isJson(outcome.structuredContent) ? outcome.structuredContent : null, content };
       });
       if (secrets.length) setAdapterPrivateValues(adapter, secrets);
       return { adapter, lifecycle: {

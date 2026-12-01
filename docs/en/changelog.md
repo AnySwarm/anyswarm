@@ -9,6 +9,7 @@ All notable changes to **AnySwarm** (`@luna-shi/anyswarm`) are tracked here and 
 
 ## Unreleased
 
+- Register operation interfaces backed by in-process, HTTP, MCP or external CLI providers. Pi supports direct, code and CLI tool modes. Move Profile `prompt` to `addedSystemPrompt` and `session.tools` to `tools`. Runtime manages a single Service instance and Trace Viewer shows exported state. [Services guide](services.md).
 - Add atomic `anyswarm update` for managed CLI installations. Global npm users can switch once with the official installer. SDK projects select their own dependencies.
 - Linux setup and the SDK build Workers locally from the selected installed Pi or Codex. Repeated setup reuses or restarts its managed OpenSandbox service.
 - Remove `anyswarm init`. Running `anyswarm` without arguments displays help. Both author tutorials use the shared SDK turn helper.

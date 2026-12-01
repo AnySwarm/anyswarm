@@ -2962,7 +2962,7 @@
       "chapters": [
         "docs/architecture/23-project-harness.md"
       ],
-      "role": "Lead\u2013Worker project resource, provider and Gitea defaults"
+      "role": "Lead–Worker project resource, provider and Gitea defaults"
     },
     {
       "path": "examples/lead-worker/project.ts",
@@ -2970,7 +2970,7 @@
       "chapters": [
         "docs/architecture/23-project-harness.md"
       ],
-      "role": "Static and dynamic Lead\u2013Worker project dispatch and final delivery receipt"
+      "role": "Static and dynamic Lead–Worker project dispatch and final delivery receipt"
     },
     {
       "path": "examples/notes/project.ts",
@@ -3849,6 +3849,48 @@
         "docs/architecture/24-runtime-recovery.md"
       ],
       "role": "Managed Linux subprocess creation, PID and boot identity verification, stop and original-instance recovery"
+    },
+    {
+      "path": "src/core/mcp-service.ts",
+      "category": "programmable Core",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md",
+        "docs/architecture/24-runtime-recovery.md"
+      ],
+      "role": "Attached MCP HTTP and managed stdio discovery, directory changes and one-shot typed tool invocation"
+    },
+    {
+      "path": "scripts/pi-service-tools.ts",
+      "category": "Worker and executor",
+      "chapters": [
+        "docs/architecture/08-prompts.md",
+        "docs/architecture/16-pi-opensandbox-backend.md"
+      ],
+      "role": "Pi projects direct and code Service operations and refreshes at safe boundaries"
+    },
+    {
+      "path": "examples/services/agent-control/README.md",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md"
+      ],
+      "role": "Public built-in Agent Service flow instructions"
+    },
+    {
+      "path": "examples/services/agent-control/flow.sh",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md"
+      ],
+      "role": "Spawn, get, send and stop through generic protected Service CLI"
+    },
+    {
+      "path": "examples/services/agent-control/profiles.ts",
+      "category": "example Services",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md"
+      ],
+      "role": "Explicit Agent control grants and child Profile without grants"
     }
   ]
 }
