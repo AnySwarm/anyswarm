@@ -38,15 +38,15 @@ your Gitea deployment.
 
 ## Run a project
 
-Use Node.js 22.19 or newer on Linux. Set `ANYSWARM_ARCHIVE` to the absolute path of
-the SDK tarball built from this revision. The published v0.2.0 archive predates
-the project author API used here. See [SDK preparation](../README.md#run-an-example-from-its-directory)
-for the pack command, Sandbox setup and model configuration.
+Use Node.js 22.19 or newer on Linux. The example installs its SDK dependency
+from npm. See [SDK preparation](../README.md#run-an-example-from-its-directory)
+for Sandbox setup, model configuration and how to use an SDK tarball from a
+source build.
 
 From this example directory:
 
 ```sh
-npm install --no-save "$ANYSWARM_ARCHIVE"
+npm install
 npm run check
 npm run build
 npm run start -- --cwd /absolute/path/to/project \

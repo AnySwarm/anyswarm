@@ -9,7 +9,7 @@ order: 16
 
 ## v0.4.1
 
-- SDK 包名切换为 `@anyswarm/anyswarm`。v0.4.0 的 CLI 可以通过官方安装器原路径迁移一次。
+- SDK 已发布到 npm，包名和版本为 [`@anyswarm/anyswarm@0.4.1`](https://www.npmjs.com/package/@anyswarm/anyswarm/v/0.4.1)。v0.4.0 的 CLI 可以通过官方安装器原路径迁移一次。
 
 - 新增 `anyswarm update`，原子更新托管 CLI。全局 npm 用户可通过官方安装器切换一次。项目继续独立选择 SDK 依赖。
 - Linux setup 和 SDK 使用选中的本机 Pi 或 Codex 构建 Worker。重复 setup 会复用或恢复自己管理的 OpenSandbox。

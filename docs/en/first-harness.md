@@ -1,6 +1,6 @@
 ---
 title: Build your first SDK Harness
-description: Install a fixed AnySwarm archive and run a two-Agent handoff with a terminal reply, byte verification, and cleanup.
+description: Install the AnySwarm SDK from npm and run a two-Agent handoff with a terminal reply, byte verification, and cleanup.
 section: TUTORIALS
 order: 9
 ---
@@ -9,7 +9,7 @@ A publisher reads a reference from its workspace and asks you where to send it. 
 
 ## 1. Pick your SDK version
 
-Use the published v0.4.1 SDK or a candidate built from current source. For a candidate, verify the archive checksum and set `ANYSWARM_SDK_ARCHIVE` to its absolute path. See [the source Quickstart](quickstart.md#build-and-install-from-source-main) to build it yourself. For v0.4.0, follow its [versioned tutorial](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/en/first-harness.md).
+The example uses v0.4.1 from npm. To use a [source build](quickstart.md#build-and-install-from-source-main), pass the verified tarball’s absolute path to `npm install`. For v0.4.0, follow its [versioned tutorial](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/en/first-harness.md).
 
 ## 2. Install and connect
 
@@ -18,7 +18,7 @@ In a fresh directory, install the SDK as a normal dependency and run its own CLI
 ```bash
 npm init -y
 npm pkg set type=module
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm}"
+npm install @anyswarm/anyswarm@0.4.1
 npm install --save-dev typescript @types/node
 ./node_modules/.bin/anyswarm setup --backend pi
 ```
@@ -55,7 +55,7 @@ Use a separate input directory so capture excludes the example's dependencies an
 
 ## 4. Diagnose and extend
 
-- Inside an Agent, `swarm service invoke handoff publish --help` shows the authorized schema. With the candidate CLI it also lists required fields and shows example calls when a valid example can be derived. Try a number for the reference and then correct it to the 12-character reference. `SERVICE_INPUT_INVALID` and `request_outcome: not_executed` mean the adapter did not run. For an unknown outcome, query or retry with the same request ID and payload. Use a new request ID when you correct the payload. See [Services](services.md).
+- Inside an Agent, `swarm service invoke handoff publish --help` shows the authorized schema. The CLI also lists required fields and shows example calls when a valid example can be derived. Try a number for the reference and then correct it to the 12-character reference. `SERVICE_INPUT_INVALID` and `request_outcome: not_executed` mean the adapter did not run. For an unknown outcome, query or retry with the same request ID and payload. Use a new request ID when you correct the payload. See [Services](services.md).
 - Keep writes in the writable Agent workspace. For temporary files there, make a temporary subdirectory and remove it before collection. An image can restrict `/tmp`. For a large input pass a short summary and selected files or ranges. Set `ANYSWARM_CONTEXT_WINDOW` when you know the upstream's actual per-request limit. The Runtime trace can show provider-reported input and output tokens. Treat missing usage as unknown.
 - Use `anyswarm trace --root ./runs` and select the runtime ID. The failure summary gives the role, phase, error code, and available Agent and request IDs. Search `evidence.jsonl` and `service-calls.jsonl` in that run directory for those IDs. A closed or settled Agent does not attest business success. If cleanup is pending or unknown, inspect the close report before discarding the run directory.
 - Call the SDK’s `runInput` only on idle Agents whose input your application reserves. Distinct Agents can run in parallel. The helper subscribes before sending, requires accepted admission and a successful settlement, and disposes its waiter on completion, error, abort or timeout. If admission or execution was uncertain, inspect `runtime.get` and close the Runtime or explicitly reconcile the request before reusing that Agent. A cancelled wait does not cancel Worker execution. See [Runtime](runtime.md) for `interrupt` and `close`.

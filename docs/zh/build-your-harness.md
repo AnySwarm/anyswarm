@@ -9,7 +9,7 @@ order: 10
 
 ## 安装示例
 
-使用包含本示例的候选包或发行包。按[第一个 Harness 的安装步骤](first-harness.md#2-安装并连接)安装项目 SDK、准备本地 Worker 和配置流式 Responses 端点。下载 [board.ts](../../examples/parallel-swarm/board.ts)、[board-service.ts](../../examples/parallel-swarm/board-service.ts)、[harness.ts](../../examples/parallel-swarm/harness.ts) 和共用的 [tsconfig.json](../../examples/first-harness/tsconfig.json)。
+使用 v0.4.1 SDK。按[第一个 Harness 的安装步骤](first-harness.md#2-安装并连接)安装项目 SDK、准备本地 Worker 和配置流式 Responses 端点。下载 [board.ts](../../examples/parallel-swarm/board.ts)、[board-service.ts](../../examples/parallel-swarm/board-service.ts)、[harness.ts](../../examples/parallel-swarm/harness.ts) 和共用的 [tsconfig.json](../../examples/first-harness/tsconfig.json)。
 
 ## 通过 Service 共享发现
 
