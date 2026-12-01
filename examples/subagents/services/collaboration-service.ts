@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { serviceFromManifest, createInProcessAdapter, type HarnessContext, type ServiceManifest, type ServiceRequest, type JsonValue } from '@anyswarm/anyswarm';
+import { serviceFromManifest, createInProcessAdapter, type HarnessContext, type ServiceManifest, type ServiceRequest, type JsonValue } from '@anyswarm/core';
 
 const object = (properties: Record<string, unknown>, required: string[] = []) => ({
   type: 'object', properties, required, additionalProperties: false,

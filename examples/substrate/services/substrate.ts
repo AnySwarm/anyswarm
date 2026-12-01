@@ -1,5 +1,5 @@
-import { serviceFromManifest } from '@anyswarm/anyswarm';
-import { ProjectPreflightError, createInProcessAdapter } from '@anyswarm/anyswarm';
+import { serviceFromManifest } from '@anyswarm/core';
+import { ProjectPreflightError, createInProcessAdapter } from '@anyswarm/core';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { mkdirSync, chmodSync } from 'node:fs';

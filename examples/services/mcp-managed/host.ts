@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { createSandbox, resolveSandboxConnection, ServiceRegistry, workerImageFor,
-  type CreateRuntimeOptions } from '@anyswarm/anyswarm';
+  type CreateRuntimeOptions } from '@anyswarm/core';
 import { findingsMcpService, findingsProcessService } from './service.js';
 
 export function hostOptions(directory: string, processUrl: string, withAgent = false): CreateRuntimeOptions {

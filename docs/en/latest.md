@@ -5,6 +5,12 @@ section: RELEASES
 order: 15
 ---
 
+## Package name on main
+
+Source builds now produce `@anyswarm/core`. For a project moving to a verified candidate archive, install the archive, update imports to `@anyswarm/core`, and remove `@anyswarm/anyswarm` from the project's dependencies once all imports have migrated. Commit the updated lockfile. Use the installed archive's own examples. The npm install command below continues to install the published v0.4.1 SDK.
+
+When the first GitHub Release under the new package name ships, upgrade a managed v0.4.1 CLI by rerunning the official installer once with its existing prefix. The v0.4.1 updater looks for its original package name. After this transition, use `anyswarm update` again.
+
 ## v0.4.1
 
 AnySwarm v0.4.1 is available on GitHub and npm. It adds managed CLI updates, local Worker builds from supported Pi or Codex installations, and richer Run diagnostics.

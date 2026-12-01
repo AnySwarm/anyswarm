@@ -21,7 +21,7 @@ test('host checkpoints verify durable search, visit, citation and reads after co
   });
   const starts = [];
   const provider = await createLifecycleProvider(t, { onStart: body => starts.push(body) }); provider.allowDeletion();
-  const { ServiceRegistry, createRuntime } = await import('@anyswarm/anyswarm');
+  const { ServiceRegistry, createRuntime } = await import('@anyswarm/core');
   const { createSubstrateService } = await import('../examples/substrate/services/substrate.js');
   substrate = createSubstrateService({ databasePath: join(directory, 'substrate.sqlite'), runId: 'evidence' });
 

@@ -1,6 +1,6 @@
-import { serviceFromManifest } from '@anyswarm/anyswarm';
+import { serviceFromManifest } from '@anyswarm/core';
 import { randomBytes, createHash } from 'node:crypto';
-import { seedTeamRepository, httpClient } from '@anyswarm/anyswarm';
+import { seedTeamRepository, httpClient } from '@anyswarm/core';
 import { leadWorkerRoles, matchesRoles, matchesTeam } from './team.js';
 
 const e = encodeURIComponent;

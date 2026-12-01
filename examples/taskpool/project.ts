@@ -2,7 +2,7 @@ import {
   createSandbox, type CreateRuntimeOptions, type SandboxConfig, decodeFileTree,
   type HarnessJson, type Harness, checkGitProject, ProjectPreflightError, observeProjectRuntime,
   projectConfiguration,
-} from '@anyswarm/anyswarm';
+} from '@anyswarm/core';
 import { join } from 'node:path';
 import { ContextService } from './services/material/context-service.js';
 import { makeEnvelope } from './persistence/envelope.js';

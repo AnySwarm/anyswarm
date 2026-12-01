@@ -1,5 +1,5 @@
 {
-  "name": "@anyswarm/anyswarm",
+  "name": "@anyswarm/core",
   "version": "0.4.1",
   "publishConfig": {
     "access": "public"

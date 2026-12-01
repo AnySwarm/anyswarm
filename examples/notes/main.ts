@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ServiceRegistry, createRuntime, createSandbox, readHarnessResult, runInput, runWithReport } from '@anyswarm/anyswarm';
+import { ServiceRegistry, createRuntime, createSandbox, readHarnessResult, runInput, runWithReport } from '@anyswarm/core';
 import { createNotes } from './notes.js';
 
 const key = 'core-service-boundary';

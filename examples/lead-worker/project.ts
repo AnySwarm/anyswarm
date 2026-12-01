@@ -1,7 +1,7 @@
 import {
   createSandbox, type CreateRuntimeOptions, type SandboxConfig, type Harness,
   ProjectPreflightError, checkGitProject, observeProjectRuntime, projectConfiguration,
-} from '@anyswarm/anyswarm';
+} from '@anyswarm/core';
 import { runLeadWorker } from './harness/index.js';
 import { deployDynamicContainer } from './dynamic-container.js';
 import { leadWorkerConfig } from './project-config.js';

@@ -12,7 +12,9 @@ repository sources.
 npm init -y
 npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm@0.4.1}"
 npm install --save-dev typescript @types/node
-cp -R node_modules/@anyswarm/anyswarm/examples/taskpool demo
+sdk=node_modules/@anyswarm/core
+[ -d "$sdk" ] || sdk=node_modules/@anyswarm/anyswarm
+cp -R "$sdk"/examples/taskpool demo
 cd demo
 npm run check
 npm run build

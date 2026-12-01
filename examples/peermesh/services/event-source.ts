@@ -1,4 +1,4 @@
-import { httpClient } from '@anyswarm/anyswarm';
+import { httpClient } from '@anyswarm/core';
 const fail = (code: any) => Object.assign(new Error(code), { code });
 const e = encodeURIComponent;
 

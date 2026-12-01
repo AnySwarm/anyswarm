@@ -1,4 +1,4 @@
-import { ServiceRegistry } from '@anyswarm/anyswarm';
+import { ServiceRegistry } from '@anyswarm/core';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createServer } from 'node:http';

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { stableStringify } from '../persistence/envelope.js';
-import { snapshotFileTree } from '@anyswarm/anyswarm';
+import { snapshotFileTree } from '@anyswarm/core';
 import { AnySwarmError } from '../errors.js';
 
 const deny = (message: any) => { throw new AnySwarmError('NOT_ALLOWED', message); };

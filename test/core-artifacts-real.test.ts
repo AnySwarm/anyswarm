@@ -7,9 +7,9 @@ import { join, isAbsolute } from 'node:path';
 import { promisify } from 'node:util';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { createRuntime } from '@anyswarm/anyswarm';
+import { createRuntime } from '@anyswarm/core';
 
-import { ServiceRegistry } from '@anyswarm/anyswarm';
+import { ServiceRegistry } from '@anyswarm/core';
 import { createArtifactsUpstream } from './fixtures/core-artifacts-upstream.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
 import { cleanupRuntimes } from './fixtures/core-runtime-cleanup.js';

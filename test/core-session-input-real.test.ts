@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
-import * as sourceSdk from '@anyswarm/anyswarm';
+import * as sourceSdk from '@anyswarm/core';
 import { preparePackageArchive } from './fixtures/notes-installed-package.js';
 import { streamResponse } from '../scripts/local-setup-upstream.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
@@ -118,7 +118,7 @@ test('native Session inputs, isolated configuration, resources, retry and queue 
     await execute('npm', ['install', '--offline', '--ignore-scripts', '--omit=dev', '--no-audit', '--no-fund', archive],
       { cwd: installationDirectory, env, timeout: 120000, maxBuffer: 4 * 1024 ** 2 });
     const require = createRequire(join(installationDirectory, 'consumer.cjs'));
-    sdk = require('@anyswarm/anyswarm') as typeof sourceSdk;
+    sdk = require('@anyswarm/core') as typeof sourceSdk;
     installedPackage = { sha256: createHash('sha256').update(await readFile(archive)).digest('hex'), rootOnly: true };
   }
   const { createRuntime, createSandbox, createPiExecutor, ServiceRegistry } = sdk;

@@ -41,7 +41,9 @@ read -rsp 'Model API token: ' ANYSWARM_MODEL_TOKEN && export ANYSWARM_MODEL_TOKE
 Copy the source files and compiler configuration from the SDK you installed.
 
 ```bash
-example=node_modules/@anyswarm/anyswarm/examples/first-harness
+sdk=node_modules/@anyswarm/core
+[ -d "$sdk" ] || sdk=node_modules/@anyswarm/anyswarm
+example="$sdk"/examples/first-harness
 cp "$example"/{harness.ts,session.ts,handoff.ts,config.ts,tsconfig.json} .
 ```
 

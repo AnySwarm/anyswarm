@@ -28,7 +28,7 @@ flowchart TD
 | Service adapter | The named operation's implementation and domain state, in process or behind a configured external endpoint. | Agent resource lifecycle unless explicitly delegated by a Harness. |
 | Model gateway | Host-owned model routing, credentials, access policy and traces. | Service manifests or task completion. |
 
-The public package entry is `@anyswarm/anyswarm`. It supplies Sandbox and Runtime assembly, Service author interfaces and public types. The [Core chapter](15-core-runtime.md) describes each contract.
+The public package entry is `@anyswarm/core`. It supplies Sandbox and Runtime assembly, Service author interfaces and public types. The [Core chapter](15-core-runtime.md) describes each contract.
 
 ## Repository layout and application ownership
 
@@ -94,6 +94,6 @@ The [known boundaries](09-known-boundaries.md) belong to the current contract. T
 
 ## Project identifiers and upgrades
 
-AnySwarm ships one package, `@anyswarm/anyswarm`. The host invokes `anyswarm`, and the Agent invokes `swarm` in its Sandbox. The Controller and Worker share `ANYSWARM_*` variables and `x-anyswarm-*` headers. The Worker advertises `anyswarm-core-v2` and installs its programs under `/opt/anyswarm`. Runtime startup and recovery attest the Worker protocol before using its control and event interfaces. An incompatible Worker fails the protocol check; a failed startup retains ownership until allocation cleanup is confirmed.
+AnySwarm ships one package, `@anyswarm/core`. The host invokes `anyswarm`, and the Agent invokes `swarm` in its Sandbox. The Controller and Worker share `ANYSWARM_*` variables and `x-anyswarm-*` headers. The Worker advertises `anyswarm-core-v2` and installs its programs under `/opt/anyswarm`. Runtime startup and recovery attest the Worker protocol before using its control and event interfaces. An incompatible Worker fails the protocol check; a failed startup retains ownership until allocation cleanup is confirmed.
 
 Setup writes private connection settings under `~/.config/anyswarm/` and local Lifecycle keys under `~/.cache/anyswarm/opensandbox/`. Editable projects use `.anyswarm/`; default foreground run output is under the `anyswarm/runs` path of the user state directory. Existing release settings and editable projects require migration. Keep the previous host and Worker available for any in-progress recovery, and use an explicit trace root to inspect older saved reports. See the [upgrade steps](../en/latest.md#migrate-from-v030).

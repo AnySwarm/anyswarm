@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { seedTeamRepository, httpClient } from '@anyswarm/anyswarm';
+import { seedTeamRepository, httpClient } from '@anyswarm/core';
 
 export const initialFile = 'INITIAL\n';
 export const initialIssue = 'Apply the fixed acceptance change on your private branch; preserve the second-turn private checkpoint.';

@@ -75,7 +75,7 @@ if (args.length === 1 && args[0] === '--version') {
       console.log(JSON.stringify(report, null, 2));
       process.exitCode = signalCode ?? (report.ok ? 0 : 1);
     } catch {
-      console.error(JSON.stringify({ ok: false, error: 'The requested AnySwarm command could not start. Rebuild or reinstall @anyswarm/anyswarm.' }));
+      console.error(JSON.stringify({ ok: false, error: 'The requested AnySwarm command could not start. Rebuild or reinstall @anyswarm/core.' }));
       process.exitCode = signalCode ?? 1;
     } finally {
       process.off('SIGINT', interrupt);

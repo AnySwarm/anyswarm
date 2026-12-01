@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const execute = promisify(execFile);
-const packageName = '@anyswarm/anyswarm';
-const legacyPackageName = '@luna-shi/anyswarm';
+const packageName = '@anyswarm/core';
+const previousPackageNames = ['@anyswarm/anyswarm', '@luna-shi/anyswarm'];
 const packageRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const releaseRoot = 'https://github.com/AnySwarm/anyswarm/releases/download';
 const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -116,7 +116,7 @@ async function activate(prefix: string, stage: string, source: string, sha256: s
         const target = binTarget(prefix, bin);
         const previous = await inspectLink(path);
         if (previous === target) continue;
-        const npmTargets = [packageName, legacyPackageName].map(name =>
+        const npmTargets = [packageName, ...previousPackageNames].map(name =>
           join(prefix, 'lib', 'node_modules', name, 'dist', 'scripts', `${bin}.js`));
         if (previous && !npmTargets.includes(resolve(dirname(path), previous))) {
           throw new Error(`The link at ${path} belongs to another installation.`);

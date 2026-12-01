@@ -9,7 +9,7 @@ function readPackageVersion(): string {
   for (const relative of ['../../package.json', '../../../package.json']) {
     try {
       const parsed = JSON.parse(readFileSync(new URL(relative, import.meta.url), 'utf8')) as { name?: string; version?: string };
-      if (parsed.name === '@anyswarm/anyswarm' && typeof parsed.version === 'string' && parsed.version) {
+      if (parsed.name === '@anyswarm/core' && typeof parsed.version === 'string' && parsed.version) {
         return parsed.version;
       }
     } catch {

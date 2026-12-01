@@ -12,7 +12,7 @@ Use Linux with Node 24 or later. Set `ANYSWARM_SDK_ARCHIVE` to the absolute path
 npm init -y
 npm install --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
 npm install --save-dev typescript @types/node
-cp -R node_modules/@anyswarm/anyswarm/examples/services/mcp-managed demo
+cp -R node_modules/@anyswarm/core/examples/services/mcp-managed demo
 cd demo
 npm run build
 ```

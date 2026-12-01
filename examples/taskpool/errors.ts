@@ -1,4 +1,4 @@
-import { AnySwarmError } from '@anyswarm/anyswarm';
+import { AnySwarmError } from '@anyswarm/core';
 export { AnySwarmError };
 
 export const ERROR_CODES = Object.freeze({

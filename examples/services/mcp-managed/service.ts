@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { httpService, managedProcessLifecycle, mcpService, type ServiceDefinition } from '@anyswarm/anyswarm';
+import { httpService, managedProcessLifecycle, mcpService, type ServiceDefinition } from '@anyswarm/core';
 
 export function findingsMcpService() {
   return mcpService({ command: process.execPath, args: [fileURLToPath(new URL('./mcp-server.js', import.meta.url))] });

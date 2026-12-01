@@ -115,18 +115,25 @@ The tag job uploads the verified versioned tarball, the byte-identical
 publishing it. An older stable tag can still be published as a pinned Release.
 The CLI resolves the latest stable tag once and checks the corresponding versioned archive against its checksum.
 
-For the v0.4.1 npm scope transition, deploy Pages after merging the release
-preparation PR. Compare the public installer bytes with the verified source
-before pushing the tag. GitHub Latest may still be v0.4.0 at that point, and
-the new installer must still be able to install it.
+For the first release built as `@anyswarm/core`, deploy the updated website
+installer before publishing the tag. Compare the public installer bytes with
+the reviewed source and verify that the installer still accepts the published
+v0.4.1 archive. A managed v0.4.1 CLI needs to rerun the installer once with
+its existing prefix to cross the package-name change.
 
-After the verified v0.4.1 tag is available on GitHub, download
-`luna-shi-anyswarm-0.4.1.tgz` and `SHA256SUMS` and verify the digest.
-An npm member of the `anyswarm` organization signs in and publishes that
-same tarball with `npm publish ./luna-shi-anyswarm-0.4.1.tgz --access public --registry=https://registry.npmjs.org`.
-Confirm that npm resolves `@anyswarm/anyswarm@0.4.1` in a fresh project.
-Verify the public installer, v0.4.0 migration, and the managed CLI's
-up-to-date result against the actual stable GitHub release.
+Download the approved tag's versioned archive and `SHA256SUMS`. Verify the
+digest and the package name and version in the archive. An npm member of the
+`anyswarm` organization publishes those verified bytes from the release directory:
+
+```sh
+npm publish "./luna-shi-anyswarm-$VERSION.tgz" --access public --registry=https://registry.npmjs.org
+```
+
+Set `VERSION` to the approved stable tag version without the leading `v`.
+Confirm the registry resolves `@anyswarm/core@$VERSION` and install it
+in a fresh project. Update the website and guides' npm install command when
+the new package resolves publicly. The existing v0.4.1 archive was published
+as `@anyswarm/anyswarm@0.4.1`.
 
 ## Documentation changes
 

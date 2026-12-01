@@ -148,7 +148,7 @@ test('pending choice, text and confirm questions keep their budgets across a lar
   const choiceId = '选'.repeat(6_000);
   const maxText = '答'.repeat(5_460) + 'ab';
   const listed = Array.from({ length: 25 }, (_, index) => ({ id: 'agent-' + index, status: 'idle' }));
-  const runtime = { list: async () => listed, onEvent: () => () => {} } as unknown as import('@anyswarm/anyswarm').Runtime;
+  const runtime = { list: async () => listed, onEvent: () => () => {} } as unknown as import('@anyswarm/core').Runtime;
   const session = createHarnessSession({ apiVersion: 1, id: 'budget', questions: true, async run(context) {
     context.registerAgentControls({
       runtime, capabilities: { configure: { supported: true, fields: ['setting-' + 's'.repeat(4_650)] } },
@@ -392,7 +392,7 @@ test('a trusted source cancelled during target refresh is never published as pen
   const allowedModes = ['followUp'];
   let dispatched = 0;
   const agent = { id: 'agent', status: 'idle' };
-  const runtime = { list: async () => [agent], onEvent: () => () => {} } as unknown as import('@anyswarm/anyswarm').Runtime;
+  const runtime = { list: async () => [agent], onEvent: () => () => {} } as unknown as import('@anyswarm/core').Runtime;
   const session = createHarnessSession({ id: 'source-cancellation', apiVersion: 1, questions: true, async run(context) {
     context.registerAgentControls({
       runtime,

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createRuntime, createSandbox, getExecutorCapabilities, runWithReport, ServiceRegistry, type CollectionSpec,
   type AgentSessionConfig, type CreateRuntimeOptions, type FileTree, type Runtime, type SandboxConfig,
-  type SendOptions, type ServiceDefinition, type SpawnOptions } from '@anyswarm/anyswarm';
+  type SendOptions, type ServiceDefinition, type SpawnOptions } from '@anyswarm/core';
 import { collaborationOperations, createCollaborationService } from './services/collaboration-service.js';
 import { createSubagentsController } from './harness/controller.js';
 import { childPrompt, rootPrompt } from './prompts/prompts.js';

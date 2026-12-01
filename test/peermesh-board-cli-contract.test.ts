@@ -1,4 +1,4 @@
-import { ServiceRegistry } from '@anyswarm/anyswarm';
+import { ServiceRegistry } from '@anyswarm/core';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { once } from 'node:events';

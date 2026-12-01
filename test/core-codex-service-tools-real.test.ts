@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createRuntime, inProcessService, runInput, ServiceRegistry } from '@anyswarm/anyswarm';
+import { createRuntime, inProcessService, runInput, ServiceRegistry } from '@anyswarm/core';
 import { runtimeSettings } from './fixtures/core-runtime-settings.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
 import { createServiceToolsUpstream, serviceToolCompletion } from './fixtures/pi-service-upstream.js';

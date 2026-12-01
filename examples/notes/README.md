@@ -12,7 +12,7 @@ The writer and reader use the same captured project to publish and use a task ob
 After installing the built tarball, configure the model route, compatible Worker image and other runtime resources described below. A JavaScript config can also be supplied with `--config`. The common command saves its outputs outside the input directory by default.
 
 
-The host imports only from `@anyswarm/anyswarm` for Runtime, Sandbox and Service author APIs. See the [Runtime guide](../../docs/en/runtime.md) for configuration and resource ownership.
+The host imports only from `@anyswarm/core` for Runtime, Sandbox and Service author APIs. See the [Runtime guide](../../docs/en/runtime.md) for configuration and resource ownership.
 
 Install a release using [Quickstart](../../docs/en/quickstart.md), or build a checkout tarball. Install checkout dependencies with `npm ci --ignore-scripts` first. TypeScript sources compile with `npm run build` into `dist/`; `npm pack` builds JavaScript and declarations before archiving.
 
@@ -38,7 +38,7 @@ cd "$example_dir"
 npm init -y
 npm pkg set type=module
 npm install --omit=dev --ignore-scripts "./$archive"
-example=node_modules/@anyswarm/anyswarm/dist/examples/notes
+example=node_modules/@anyswarm/core/dist/examples/notes
 ```
 
 Set `ANYSWARM_NOTES_IMAGE` to your compatible worker image ID and `ANYSWARM_NOTES_MODEL_URL` to the trusted Responses endpoint, including the exact `/v1/responses` path. Set `ANYSWARM_NOTES_MODEL_TOKEN` if the endpoint requires a bearer token. Configure `ANYSWARM_NOTES_ADVERTISE_HOST` to the host's guest-reachable IPv4 address if it differs from `172.17.0.1`. The sample `config.js` also reads optional lifecycle host, endpoint host and token variables. Model and lifecycle secrets stay on the host.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createSandbox, resolveSandboxConnection, workerImageFor } from '@anyswarm/anyswarm';
+import { createSandbox, resolveSandboxConnection, workerImageFor } from '@anyswarm/core';
 import { runControlDemo } from './run.js';
 
 const executor = 'pi';

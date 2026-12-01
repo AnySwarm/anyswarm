@@ -18,7 +18,7 @@ import {
   DEFAULT_WORKER_IMAGE,
   ServiceRegistry,
   createRuntime,
-} from '@anyswarm/anyswarm';
+} from '@anyswarm/core';
 
 const runtime = await createRuntime({
   sandbox, // Immutable config from createSandbox()
@@ -194,7 +194,7 @@ Durable mode requires three invariants: **a stable callback URL reachable from e
 After the previous host process exits, reconnect to the surviving Workers with `recoverRuntime()`:
 
 ```ts
-import { recoverRuntime } from '@anyswarm/anyswarm';
+import { recoverRuntime } from '@anyswarm/core';
 
 const runtime = await recoverRuntime({
   ...options,

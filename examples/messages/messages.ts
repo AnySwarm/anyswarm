@@ -1,4 +1,4 @@
-import { createHttpJsonAdapter, createInProcessAdapter, serviceFromManifest, type ServiceRegistration, type ServiceDefinition } from '@anyswarm/anyswarm';
+import { createHttpJsonAdapter, createInProcessAdapter, serviceFromManifest, type ServiceRegistration, type ServiceDefinition } from '@anyswarm/core';
 
 const key = { type: 'string', minLength: 1, maxLength: 64 };
 const text = { type: 'string', minLength: 1, maxLength: 2048 };

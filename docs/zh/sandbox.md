@@ -33,7 +33,7 @@ anyswarm doctor --smoke
 ## 3. 在 SDK 中配置 `createSandbox()`
 
 ```ts
-import { createSandbox } from '@anyswarm/anyswarm';
+import { createSandbox } from '@anyswarm/core';
 
 // 直接复用 anyswarm setup 保存的连接配置（推荐）
 const sandbox = createSandbox();

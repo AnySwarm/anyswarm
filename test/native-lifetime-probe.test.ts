@@ -26,8 +26,8 @@ test('native lifetime gateway limits start production Core without allocating or
   const { mkdtemp, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
-  const { createRuntime } = await import('@anyswarm/anyswarm');
-  const { ServiceRegistry } = await import('@anyswarm/anyswarm');
+  const { createRuntime } = await import('@anyswarm/core');
+  const { ServiceRegistry } = await import('@anyswarm/core');
 
   const root = await mkdtemp(join(tmpdir(), 'lifetime-config-'));
   let runtime;

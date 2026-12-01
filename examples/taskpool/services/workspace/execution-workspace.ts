@@ -5,7 +5,7 @@ import { ERROR_CODES, AnySwarmError } from '../../errors.js';
 import { assertNewExecutionWork } from '../task/execution-budget.js';
 import { publishWorkspace } from './workspace-publication.js';
 import { isWorkspaceGitPath } from './workspace-repository.js';
-import type { CompleteFileDigest, FileTree } from '@anyswarm/anyswarm';
+import type { CompleteFileDigest, FileTree } from '@anyswarm/core';
 
 const hash = (value: any) => createHash('sha256').update(value).digest('hex');
 const json = (value: any) => JSON.stringify(value);

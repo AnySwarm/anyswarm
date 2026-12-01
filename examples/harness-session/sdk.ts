@@ -1,4 +1,4 @@
-import { createHarnessSession } from '@anyswarm/anyswarm';
+import { createHarnessSession } from '@anyswarm/core';
 import harness from './project.js';
 import { consume, inputArguments } from './consume.js';
 

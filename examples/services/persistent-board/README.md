@@ -12,7 +12,7 @@ Use Node 24 or later. The HTTP variant also needs Python 3. In an empty director
 npm init -y
 npm install --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
 npm install --save-dev typescript @types/node
-cp -R node_modules/@anyswarm/anyswarm/examples/services/persistent-board demo
+cp -R node_modules/@anyswarm/core/examples/services/persistent-board demo
 cd demo
 npm run build
 npm start

@@ -12,7 +12,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   }
   return next(specifier, context);
 } });
-const { createRuntime, createHttpJsonAdapter, ServiceRegistry } = await import('@anyswarm/anyswarm');
+const { createRuntime, createHttpJsonAdapter, ServiceRegistry } = await import('@anyswarm/core');
 hooks.deregister();
 
 const initial = { addedSystemPrompt: 'Initial Worker', model: 'default', image: 'test', writable: true, services: {} };
@@ -244,7 +244,7 @@ test('an unknown HTTP write keeps retirement and close pending until trusted con
 });
 
 test('closing a static attached HTTP Service stays pending until uncertain writes converge', async t => {
-  const { httpService } = await import('@anyswarm/anyswarm');
+  const { httpService } = await import('@anyswarm/core');
   const { createServer } = await import('node:http');
   const { once } = await import('node:events');
   let remotePending = false;

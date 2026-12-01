@@ -1,4 +1,4 @@
-import { createSandbox } from '@anyswarm/anyswarm';
+import { createSandbox } from '@anyswarm/core';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { peerMeshConfig } from './project-config.js';

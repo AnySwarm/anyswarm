@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
-import { createRuntime, createSandbox, ServiceRegistry } from '@anyswarm/anyswarm';
+import { createRuntime, createSandbox, ServiceRegistry } from '@anyswarm/core';
 import { createCoreModelAccess, snapshotModel } from '../src/core/model/model-access.js';
 import { selectExecutorDriver } from '../src/core/sandbox/executor-driver.js';
 import { streamResponse } from '../scripts/local-setup-upstream.js';

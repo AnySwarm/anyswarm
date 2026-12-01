@@ -1,4 +1,4 @@
-import { ServiceRegistry, createRuntime, runInput, createInputAdmission, ProjectPreflightError, runWithReport } from '@anyswarm/anyswarm';
+import { ServiceRegistry, createRuntime, runInput, createInputAdmission, ProjectPreflightError, runWithReport } from '@anyswarm/core';
 import { join } from 'node:path';
 import { createSubstrateService } from '../services/substrate.js';
 

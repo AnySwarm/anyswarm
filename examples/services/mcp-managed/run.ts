@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { createRuntime, runInput } from '@anyswarm/anyswarm';
+import { createRuntime, runInput } from '@anyswarm/core';
 import { hostOptions } from './host.js';
 
 const directory = resolve(process.env.DEMO_STORAGE_DIR ?? './runs');

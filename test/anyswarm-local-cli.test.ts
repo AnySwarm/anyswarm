@@ -21,7 +21,7 @@ test('the homepage and both Quickstarts install the project SDK from npm', async
   const source = await readFile(website, 'utf8').catch(() => null);
   if (!source) return t.skip('The website is outside the installed package.');
   const command = source.match(/^  npm: (['`])(.+)\1,$/m)?.[2];
-  assert.equal(command, 'npm install @anyswarm/anyswarm');
+  assert.equal(command, 'npm install @anyswarm/anyswarm@0.4.1');
   for (const locale of ['en', 'zh']) {
     const guide = await readFile(new URL(`../../docs/${locale}/quickstart.md`, import.meta.url), 'utf8');
     assert.ok(guide.split('\n').includes(command), `${locale} Quickstart`);
@@ -90,7 +90,7 @@ test('the installed CLI updates in place and preserves the entry after failed ve
   const result = await run('/bin/sh', [installer, '--archive', archive], { env: environment });
   const entry = join(prefix, 'bin', 'anyswarm');
   assert.match(result.stdout, /Archive SHA-256: [a-f0-9]{64}/);
-  assert.match(result.stdout, /\/node_modules\/@anyswarm\/anyswarm\n/);
+  assert.match(result.stdout, /\/node_modules\/@anyswarm\/core\n/);
   const pathCommand = result.stderr.split('\n').find(line => line.trim().startsWith('export PATH='));
   assert.ok(pathCommand);
   const shell = spawnSync('/bin/sh', ['-c', pathCommand + '\nprintf "%s" "$PATH"'], { env: environment, encoding: 'utf8' });
@@ -115,7 +115,7 @@ test('the installed CLI updates in place and preserves the entry after failed ve
 
   const next = join(directory, 'next');
   await mkdir(join(next, 'dist/scripts'), { recursive: true });
-  await writeFile(join(next, 'package.json'), JSON.stringify({ name: '@anyswarm/anyswarm', version: '98.0.1',
+  await writeFile(join(next, 'package.json'), JSON.stringify({ name: '@anyswarm/core', version: '98.0.1',
     bin: { anyswarm: 'dist/scripts/anyswarm.js', swarm: 'dist/scripts/swarm.js' } }));
   const script = join(next, 'dist/scripts/anyswarm.js');
   await writeFile(join(next, 'dist/scripts/swarm.js'), '#!/usr/bin/env node\n');
@@ -202,7 +202,7 @@ test('the installed CLI updates in place and preserves the entry after failed ve
     env: { ...environment, npm_config_prefix: legacyPrefix },
   });
   assert.equal((await run(legacyEntry, ['--version'])).stdout.trim(), priorVersion);
-  assert.match(await realpath(legacyEntry), /\/node_modules\/@anyswarm\/anyswarm\/dist\/scripts\/anyswarm\.js$/);
+  assert.match(await realpath(legacyEntry), /\/node_modules\/@anyswarm\/core\/dist\/scripts\/anyswarm\.js$/);
   assert.equal((await run(join(legacyBin, 'anyswarm.js'), ['--version'])).stdout.trim(), '0.4.0');
 });
 

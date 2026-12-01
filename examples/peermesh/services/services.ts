@@ -1,5 +1,5 @@
-import { serviceFromManifest } from '@anyswarm/anyswarm';
-import { httpClient, type ServiceDefinition } from '@anyswarm/anyswarm';
+import { serviceFromManifest } from '@anyswarm/core';
+import { httpClient, type ServiceDefinition } from '@anyswarm/core';
 
 const text: any = { type: 'string', minLength: 1, maxLength: 16383 };
 const object = (properties: any, required: any) => ({ type: 'object', properties, required, additionalProperties: false });

@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { createRuntime, recoverRuntime } from '@anyswarm/anyswarm';
+import { createRuntime, recoverRuntime } from '@anyswarm/core';
 import { hostOptions } from './host.js';
 
 const [mode, directory, runDirectory] = process.argv.slice(2);

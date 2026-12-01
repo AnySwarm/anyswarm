@@ -7,8 +7,8 @@ import { once } from 'node:events';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { test } from 'node:test';
-import { createRuntime } from '@anyswarm/anyswarm';
-import { ServiceRegistry } from '@anyswarm/anyswarm';
+import { createRuntime } from '@anyswarm/core';
+import { ServiceRegistry } from '@anyswarm/core';
 
 import { createIsolationUpstream } from './fixtures/core-isolation-upstream.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';

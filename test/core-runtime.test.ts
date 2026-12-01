@@ -8,9 +8,9 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { createRuntime } from '@anyswarm/anyswarm';
+import { createRuntime } from '@anyswarm/core';
 
-import { ServiceRegistry } from '@anyswarm/anyswarm';
+import { ServiceRegistry } from '@anyswarm/core';
 
 function options(outputDir, model = 'k3', sandbox = {}) {
   return {

@@ -35,7 +35,7 @@ Running `anyswarm setup` prepares the common runtime deployment. PeerMesh and Le
 
 The five mechanisms and their collaboration Services live in `examples/subagents`, `examples/taskpool`, `examples/peermesh`, `examples/substrate`, and `examples/lead-worker`. The shared CLI host only handles module loading, project capture, session lifecycle, and RPC framing; a built-in name is simply a convenience loader for the bundled example entry.
 
-Every example can be copied into a standalone directory, installed against `@anyswarm/anyswarm`, and built independently using only public package exports. See the [example index](../../../examples/README.md#run-an-example-from-its-directory) for setup commands and external facilities.
+Every example can be copied into a standalone directory, installed against `@anyswarm/core`, and built independently using only public package exports. See the [example index](../../../examples/README.md#run-an-example-from-its-directory) for setup commands and external facilities.
 
 ## Five collaboration patterns at a glance
 

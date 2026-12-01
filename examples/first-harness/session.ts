@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline/promises';
-import { createHarnessSession, HarnessRpcClient } from '@anyswarm/anyswarm';
+import { createHarnessSession, HarnessRpcClient } from '@anyswarm/core';
 import firstHarness from './harness.js';
 
 const rpc = process.argv[2] === '--rpc';

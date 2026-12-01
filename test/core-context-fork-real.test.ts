@@ -16,9 +16,9 @@ test('Core Context Fork inherits a live native Session with isolated credentials
   skip: process.env.ANYSWARM_CORE_FORK_REAL_TEST !== '1' && 'Real OpenSandbox Context Fork probe requires opt-in',
   timeout: 180000,
 }, async t => {
-  const { createRuntime } = await import('@anyswarm/anyswarm');
+  const { createRuntime } = await import('@anyswarm/core');
 
-  const { ServiceRegistry } = await import('@anyswarm/anyswarm');
+  const { ServiceRegistry } = await import('@anyswarm/core');
   const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
   assert.ok(image);
   const requests = [];

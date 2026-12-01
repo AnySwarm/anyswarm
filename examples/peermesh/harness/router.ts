@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { InputReceipt } from '@anyswarm/anyswarm';
+import type { InputReceipt } from '@anyswarm/core';
 
 const failure = (code: any) => Object.assign(new Error(code), { code });
 const finite = (value: any) => Number.isSafeInteger(value) && value > 0 && value <= 2147483647;

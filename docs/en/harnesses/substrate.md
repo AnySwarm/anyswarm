@@ -87,7 +87,7 @@ When each peer finishes its rounds, `substrate.retirePeer(peer.agentId)` rejects
 
 ## 3. Running Substrate & inspecting reuse
 
-Use a built checkout or `@anyswarm/anyswarm` installation with a compatible Pi Worker image, running OpenSandbox provider, and configured Responses endpoint. See the [example README](https://github.com/AnySwarm/anyswarm/blob/main/examples/substrate/README.md) for environment options.
+Use a built checkout or `@anyswarm/core` installation with a compatible Pi Worker image, running OpenSandbox provider, and configured Responses endpoint. See the [example README](https://github.com/AnySwarm/anyswarm/blob/main/examples/substrate/README.md) for environment options.
 
 ```bash
 export ANYSWARM_SUBSTRATE_RUN=research-01

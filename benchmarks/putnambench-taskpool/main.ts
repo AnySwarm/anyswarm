@@ -50,7 +50,7 @@ if (operation === 'preflight') {
     artifactLock: checks.evidence.artifact_lock_sha256, project: seed.project.verdict, final: seed.final.verdict }) + '\n');
 } else {
   const { runPutnamTaskPool } = await import('./run.ts');
-  const { createSandbox } = await import('@anyswarm/anyswarm');
+  const { createSandbox } = await import('@anyswarm/core');
   const { assertShippedModelPair } = await import('../../dist/src/core/model/model-catalog.js');
   await assertShippedModelPair({ provider: problem.provider, model: problem.model });
   const environmentPrefix = 'PI_' + problem.provider.toUpperCase();

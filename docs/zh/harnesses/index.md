@@ -35,7 +35,7 @@ anyswarm --harness subagents --prompt "修复解析器并补充测试"
 
 五种模式的协作逻辑与专用 Services 分别位于各自的 `examples/<名称>/` 目录中；公共宿主只负责加载模块、采集项目文件、驱动会话以及处理 CLI/RPC 协议，内置别名只是直接加载包内预置入口的便捷方式。
 
-这五个示例都可以单独复制到其他目录，安装 `@anyswarm/anyswarm` SDK 后独立构建并启动。具体命令与外部设施说明见 [示例索引](../../../examples/README.md#run-an-example-from-its-directory)。
+这五个示例都可以单独复制到其他目录，安装 `@anyswarm/core` SDK 后独立构建并启动。具体命令与外部设施说明见 [示例索引](../../../examples/README.md#run-an-example-from-its-directory)。
 
 ## 五种协作模式一眼看懂
 

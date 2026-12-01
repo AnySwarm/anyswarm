@@ -1,4 +1,4 @@
-import { createServiceReplyAdapter, type ServiceDefinition, type ServiceInterface } from '@anyswarm/anyswarm';
+import { createServiceReplyAdapter, type ServiceDefinition, type ServiceInterface } from '@anyswarm/core';
 
 const record = {
   type: 'object', properties: {

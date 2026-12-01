@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { ServiceRegistry, createRuntime, createOwnedResources, httpClient, runInput, createInputAdmission, runWithReport } from '@anyswarm/anyswarm';
+import { ServiceRegistry, createRuntime, createOwnedResources, httpClient, runInput, createInputAdmission, runWithReport } from '@anyswarm/core';
 import { createPeerProfile } from './index.js';
 import { preparePeerMeshFacilities } from './provision.js';
 import { createPeerMeshDelivery } from './delivery.js';

@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { isFateBenchmark } from './fate-checker.js';
 
 export async function runFateExample(config: any, signal: AbortSignal) {
-  const { createSandbox } = await import('@anyswarm/anyswarm');
+  const { createSandbox } = await import('@anyswarm/core');
   const selected = config.models[config.model ?? 'default'];
   const supportedModel = (selected?.provider === 'kimi_proxy' && selected.model === 'k3') ||
     (selected?.provider === 'gpt_proxy' && selected.model === 'gpt-6.1-sol');
