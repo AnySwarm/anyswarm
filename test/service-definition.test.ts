@@ -81,3 +81,69 @@ test('an ordinary authenticated REST provider projects one business error consis
   assert.equal(trace.at(-1).error.retryable, true);
   assert.equal(executions, 1);
 });
+
+test('MCP imports schema and preserves structured results and rich content through the Bridge', async t => {
+  const calls = [];
+  const requests = [];
+  const server = createServer(async (request, response) => {
+    if (request.method !== 'POST') { response.writeHead(405).end(); return; }
+    assert.equal(request.headers.authorization, 'Bearer mcp-credential');
+    const body = [];
+    for await (const chunk of request) body.push(chunk);
+    const message = JSON.parse(Buffer.concat(body));
+    requests.push(message.method);
+    if (!Object.hasOwn(message, 'id')) { response.writeHead(202).end(); return; }
+    const results = {
+      initialize: { protocolVersion: '2025-11-25', capabilities: { tools: {} }, serverInfo: { name: 'Board', version: '1' } },
+      'tools/list': { tools: [
+        { name: 'Board.Read', description: 'Read entries over MCP', inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+          outputSchema: { type: 'object', required: ['entries'], properties: { entries: { type: 'array', items: { type: 'string' } } } } },
+        { name: 'Board.Reject', description: 'Return an error', inputSchema: { type: 'object', properties: {} } },
+        { name: 'Board.Empty', description: 'Omit required output', inputSchema: { type: 'object', properties: {} },
+          outputSchema: { type: 'object' } },
+      ] },
+    };
+    if (message.method === 'tools/call') {
+      calls.push(message.params);
+      results['tools/call'] = message.params.name === 'Board.Read'
+        ? { content: [{ type: 'text', text: 'one item' }, { type: 'image', mimeType: 'image/png', data: 'AA==' }], structuredContent: { entries: ['hello'] } }
+        : message.params.name === 'Board.Reject'
+          ? { isError: true, content: [{ type: 'text', text: 'Needs an approved public entry' }], structuredContent: { requirement: 'approved' } }
+          : { content: [{ type: 'text', text: 'Missing structured data' }] };
+    }
+    const result = results[message.method];
+    response.setHeader('content-type', 'application/json');
+    response.end(JSON.stringify({ jsonrpc: '2.0', id: message.id, ...(result ? { result } : { error: { code: -32601, message: 'Method not found' } }) }));
+  }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)); });
+
+  const { mcpService } = await import('../src/core/index.js');
+  const { buildServiceRegistration, replaceServiceInterface } = await import('../src/core/services.js');
+  let registration = buildServiceRegistration('mcp-board', mcpService({ url: 'http://127.0.0.1:' + server.address().port + '/mcp', token: 'mcp-credential' }));
+  assert.deepEqual(requests, []);
+  const context = { runtimeId: 'run', serviceId: 'mcp-board', signal: new AbortController().signal, recordResource() {} };
+  await registration.lifecycle.prepare(context);
+  t.after(() => registration.lifecycle.stop(context));
+  registration = replaceServiceInterface(registration, await registration.lifecycle.discover(context));
+  const registry = new ServiceRegistry();
+  registry.registerService(registration);
+  const { call } = await bridgeFixture(t, registry, { 'mcp-board': ['board_read', 'board_reject', 'board_empty'] });
+
+  const invalid = await call({ service_id: 'mcp-board', operation: 'board_read', payload: { author: 'imposter' } });
+  assert.equal(invalid.meta.requestOutcome, 'not_executed');
+  assert.equal(calls.length, 0);
+  const result = await call({ service_id: 'mcp-board', operation: 'board_read' });
+  assert.deepEqual(result.result, { entries: ['hello'] });
+  assert.equal(result.content[1].type, 'image');
+  assert.equal(calls[0]._meta['anyswarm.github.io/caller'].agentId, 'agent-1');
+  const failure = await call({ service_id: 'mcp-board', operation: 'board_reject' });
+  assert.deepEqual(failure.error.details, { requirement: 'approved' });
+  assert.equal(failure.error.code, 'MCP_TOOL_ERROR');
+  assert.equal(failure.meta.failureSource, 'service');
+  assert.equal(failure.meta.requestOutcome, 'returned');
+  const missing = await call({ service_id: 'mcp-board', operation: 'board_empty' });
+  assert.equal(missing.error.code, 'SERVICE_OUTPUT_INVALID');
+  assert.equal(missing.meta.requestOutcome, 'unknown');
+  assert.equal(calls.length, 3);
+});

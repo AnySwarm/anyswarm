@@ -380,8 +380,12 @@ export async function invokeServiceReply(registration: ServiceRegistration, {
   function fail(error: ServicePublicError, requestOutcome: ServiceCallMetadata['requestOutcome'],
     failureSource: NonNullable<ServiceCallMetadata['failureSource']>, content?: NonNullable<ServiceReply['content']>): ServiceReply {
     const meta = { operationId, attemptId, requestOutcome, failureSource };
-    emit('settled', requestOutcome, meta, error);
-    return { ok: false, error, ...(content ? { content } : {}), meta };
+    const visible = failureSource === 'service' && requestOutcome === 'returned' ? error : {
+      ...error, retryable: error.retryable ?? false,
+      details: { ...identity, request_outcome: requestOutcome, ...(isJson(error.details) && record(error.details) ? error.details : {}) },
+    };
+    emit(requestOutcome === 'not_executed' ? 'validation' : 'settled', requestOutcome, meta, visible);
+    return { ok: false, error: visible, ...(content ? { content } : {}), meta };
   }
   emit('validation', 'pending');
   if (!capability) return fail({ code: 'NOT_FOUND', message: 'Service operation is not registered' }, 'not_executed', 'bridge');
@@ -409,11 +413,10 @@ export async function invokeServiceReply(registration: ServiceRegistration, {
       }, capability.timeout_ms ?? getAdapterMetadata(adapter)?.timeoutMs ?? timeoutMs);
       controller.signal.addEventListener('abort', () => reject(new ServiceTransportError('SERVICE_UNAVAILABLE', 'Service invocation was aborted')), { once: true });
     });
+    emit('invocation', 'pending');
     const invocation = Promise.resolve().then(async () => {
       controller.signal.throwIfAborted();
-      assertAuthorized?.();
       invoked = true;
-      emit('invocation', 'pending');
       const request: ServiceRequest = {
         manifest, capability, input: structuredClone(input), envelope: Object.freeze({ operation_id: operationId }), caller: Object.freeze({ ...caller }),
         signal: controller.signal, assertAuthorized: () => {
