@@ -4,7 +4,7 @@ import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, re
 import { execFile as nodeExecFile, execFileSync, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { dirname, join } from 'node:path';
-import { commitGitTree, importGitTree, initializeGitRepository, isGitTreePath } from '@luna-shi/anyswarm';
+import { commitGitTree, importGitTree, initializeGitRepository, isGitTreePath } from '@anyswarm/anyswarm';
 import { ERROR_CODES, AnySwarmError } from '../../errors.js';
 
 export { isGitTreePath as isWorkspaceGitPath };

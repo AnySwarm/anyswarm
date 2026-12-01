@@ -115,6 +115,19 @@ The tag job uploads the verified versioned tarball, the byte-identical
 publishing it. An older stable tag can still be published as a pinned Release.
 The CLI resolves the latest stable tag once and checks the corresponding versioned archive against its checksum.
 
+For the v0.4.1 npm scope transition, deploy Pages after merging the release
+preparation PR. Compare the public installer bytes with the verified source
+before pushing the tag. GitHub Latest may still be v0.4.0 at that point, and
+the new installer must still be able to install it.
+
+After the verified v0.4.1 tag is available on GitHub, download
+`luna-shi-anyswarm-0.4.1.tgz` and `SHA256SUMS` and verify the digest.
+An npm member of the `anyswarm` organization signs in and publishes that
+same tarball with `npm publish ./luna-shi-anyswarm-0.4.1.tgz --access public --registry=https://registry.npmjs.org`.
+Confirm that npm resolves `@anyswarm/anyswarm@0.4.1` in a fresh project.
+Verify the public installer, v0.4.0 migration, and the managed CLI's
+up-to-date result against the actual stable GitHub release.
+
 ## Documentation changes
 
 The website renders `docs/en/` and `docs/zh/` directly. Write relative Markdown file links so a guide works in GitHub; the site's Markdown transform converts them to routes at build time. Update both locales, navigation and any affected example README when changing a public entry point.

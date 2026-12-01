@@ -10,12 +10,12 @@ ten-second timeout. It returns only issue numbers and titles.
 
 ## Register and grant the capability
 
-Copy `index.ts` into your TypeScript application, install `@luna-shi/anyswarm`, and
+Copy `index.ts` into your TypeScript application, install `@anyswarm/anyswarm`, and
 install `gh` on the application host. Supply a host token with read access to
 the selected repository.
 
 ```ts
-import { ServiceRegistry } from '@luna-shi/anyswarm';
+import { ServiceRegistry } from '@anyswarm/anyswarm';
 import { createGhIssuesService } from './index.js';
 
 const services = new ServiceRegistry();

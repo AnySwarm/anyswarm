@@ -280,7 +280,7 @@ test('close aborts live model requests, revokes credentials and is idempotent', 
 });
 
 test('a public transport uses the scoped gateway and shared ledger', async t => {
-  /** @type {import('@luna-shi/anyswarm').ModelTransport} */
+  /** @type {import('@anyswarm/anyswarm').ModelTransport} */
   const protocol = {
     id: 'external-transport', version: '1', clientProtocol: 'responses', path: '/v1/responses',
     validateUpstream: url => url.pathname === '/v1/responses',

@@ -5,9 +5,9 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { test } from 'node:test';
-import { createRuntime } from '@luna-shi/anyswarm';
+import { createRuntime } from '@anyswarm/anyswarm';
 
-import { ServiceRegistry } from '@luna-shi/anyswarm';
+import { ServiceRegistry } from '@anyswarm/anyswarm';
 import { createFilesUpstream, seededFiles, preparedFiles } from './fixtures/core-files-upstream.js';
 import { cleanupRuntimes } from './fixtures/core-runtime-cleanup.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';

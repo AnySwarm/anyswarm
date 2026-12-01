@@ -1,4 +1,4 @@
-import { resolveSandboxConnection } from '@luna-shi/anyswarm';
+import { resolveSandboxConnection } from '@anyswarm/anyswarm';
 function required(name: string) {
   const value = process.env[name];
   if (!value) throw new Error(`Set ${name}`);

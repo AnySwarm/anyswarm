@@ -10,7 +10,7 @@ test('offline archive ships the declared PeerMesh foreground entries and omits d
 }, async t => {
   const installed = await installNotesExample();
   t.after(() => installed.close());
-  const root = join(installed.directory, 'node_modules/@luna-shi/anyswarm');
+  const root = join(installed.directory, 'node_modules/@anyswarm/anyswarm');
   const metadata = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
   assert.deepEqual(Object.keys(metadata.exports), ['.']);
 
@@ -59,7 +59,7 @@ test('offline archive ships the declared PeerMesh foreground entries and omits d
   };
   const imported = await execute(process.execPath, ['--input-type=module', '-e', `
     import assert from 'node:assert/strict';
-    import { createSandbox } from '@luna-shi/anyswarm';
+    import { createSandbox } from '@anyswarm/anyswarm';
     import config from ${JSON.stringify(config.href)};
     assert.equal(typeof createSandbox, 'function');
     assert.equal(config.mode, 'peermesh');

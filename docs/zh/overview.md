@@ -5,14 +5,14 @@ section: 快速开始
 order: 0
 ---
 
-**`anyswarm`**（`@luna-shi/anyswarm`）是一个本地优先的多智能体框架，用来构建、隔离运行并回放多智能体协作系统。
+**`anyswarm`**（`@anyswarm/anyswarm`）是一个本地优先的多智能体框架，用来构建、隔离运行并回放多智能体协作系统。
 
 它把**多智能体协作规则**与**底层隔离运行**拆成两层：
 
 - **你编写 Harness**——定义团队角色、共享协作服务（Services）以及协作流转规则。
 - **AnySwarm 提供运行底座**——负责每个 Agent 的隔离容器（Sandbox）、运行控制面（Runtime）、宿主机鉴权网关（Host Gateway），以及内置浏览器轨迹查看器（Trace Viewer）。
 
-TypeScript SDK、宿主机 `anyswarm` CLI、容器内 `swarm` CLI 与 `anyswarm trace` 全部打包在同一个 `@luna-shi/anyswarm` 安装包中。
+TypeScript SDK、宿主机 `anyswarm` CLI、容器内 `swarm` CLI 与 `anyswarm trace` 全部打包在同一个 `@anyswarm/anyswarm` 安装包中。
 
 ## 文档结构一览
 

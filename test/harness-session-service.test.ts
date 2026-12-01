@@ -15,7 +15,7 @@ const hook = registerHooks({ resolve(specifier, context, next) {
   }
   return next(specifier, context);
 } });
-const { createRuntime } = await import('@luna-shi/anyswarm');
+const { createRuntime } = await import('@anyswarm/anyswarm');
 hook.deregister();
 
 test('an authenticated Service question binds its real caller and ends when authority is revoked', { timeout: 5000 }, async t => {

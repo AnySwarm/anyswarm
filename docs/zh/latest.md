@@ -14,7 +14,11 @@ v0.4.0 是首个采用 **AnySwarm** 名称的版本，延续 OpenSandbox 部署�
 | **Worker 协议** | `anyswarm-core-v2`（默认支持 Pi `1.3.0`/`1.4.0`、Codex `0.172.0` 与镜像内自定义执行器） |
 | **完整入门** | [快速上手](quickstart.md) · [搭建第一个 SDK Harness](first-harness.md) |
 
-当前主线候选包含托管 CLI 更新、本地 Worker 构建和显式 Harness 入口。候选版本号可能与历史发行版相同，以候选压缩包的 SHA-256 为准。下文 v0.4.0 说明只对应该发行版的安装和执行方式。
+## v0.4.1
+
+本版新增托管 CLI 更新、本地 Worker 构建和运行证据。通过 [GitHub Releases](https://github.com/AnySwarm/anyswarm/releases/latest) 查看 CLI 安装包，通过 [npm](https://www.npmjs.com/package/@anyswarm/anyswarm) 查看 SDK 是否已发布。发布前可按[快速上手](quickstart.md)构建候选包，并用 SHA-256 确认包的身份。
+
+升级项目 SDK 时，待 npm 发布后安装 `@anyswarm/anyswarm@0.4.1`，替换原先从 `@luna-shi/anyswarm` 导入的路径，移除该项目的旧依赖并提交更新后的锁文件。全局 CLI 独立升级。
 
 ## 从 v0.4.0 升级到托管安装
 
@@ -62,7 +66,7 @@ anyswarm setup --mode local --endpoint http://127.0.0.1:18080 --backend pi
 
 ## 安装或升级到 v0.4.0
 
-v0.4.0 发布后，在空目录下载并校验固定归档，再安装到当前用户目录。发布前可按[源码安装说明](quickstart.md)自行打包。
+如需固定使用历史版本 v0.4.0，在空目录下载并校验归档，再安装到当前用户目录。
 
 ```bash
 mkdir -p anyswarm-v0.4.0 && cd anyswarm-v0.4.0
@@ -74,7 +78,7 @@ export PATH="$HOME/.local/bin:$PATH"
 anyswarm --version
 ```
 
-预期版本为 `0.4.0`。接下来按[快速上手](quickstart.md#2-准备-opensandbox-与-worker)准备 OpenSandbox 并运行首例。
+预期版本为 `0.4.0`。接下来按 [v0.4.0 的快速上手](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/zh/quickstart.md)准备 OpenSandbox 并运行首例。
 
 ## 从 v0.3.0 迁移
 

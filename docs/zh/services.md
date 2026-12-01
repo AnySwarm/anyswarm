@@ -62,7 +62,7 @@ export class FindingsBoard {
 注册时只需要两部分：**Manifest**（向 Agent 声明有哪些操作及参数格式）和 **Adapter**（把操作名分发到你的类方法）：
 
 ```ts
-import { ServiceRegistry, createInProcessAdapter, type JsonValue } from '@luna-shi/anyswarm';
+import { ServiceRegistry, createInProcessAdapter, type JsonValue } from '@anyswarm/anyswarm';
 import { FindingsBoard } from './board.js';
 
 const board = new FindingsBoard();
@@ -130,7 +130,7 @@ services.registerService({
 2. **在宿主机用几行代码挂进 `ServiceRegistry`**：
 
 ```ts
-import { createHttpJsonAdapter } from '@luna-shi/anyswarm';
+import { createHttpJsonAdapter } from '@anyswarm/anyswarm';
 
 services.registerService({
   manifest: {

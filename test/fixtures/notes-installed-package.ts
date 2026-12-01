@@ -122,7 +122,7 @@ export async function stageInstalledTestFixtures(packageRoot: string) {
 // Explicit developer workloads use the candidate SDK installation and the
 // checkout's compiled runner and fixtures. They are not part of the archive.
 export async function stageInstalledBenchmark(directory: string, name: 'fate' | 'lead-worker-orders') {
-  const root = join(directory, 'node_modules/@luna-shi/anyswarm');
+  const root = join(directory, 'node_modules/@anyswarm/anyswarm');
   const target = join(root, 'dist/benchmarks', name);
   await cp(join(repository, 'dist/benchmarks', name), target, { recursive: true, force: false, errorOnExist: true });
   return target;

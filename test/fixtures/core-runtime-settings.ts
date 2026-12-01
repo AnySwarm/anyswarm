@@ -1,4 +1,4 @@
-import type { CreateRuntimeOptions, SandboxConfig } from '@luna-shi/anyswarm';
+import type { CreateRuntimeOptions, SandboxConfig } from '@anyswarm/anyswarm';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -13,7 +13,7 @@ export function runtimeSettings({ sandbox, isolation, bridge, modelGateway, mode
   models: Settings['models'];
   executor?: Settings['executor'];
 }): Settings {
-  const { createSandbox } = require('@luna-shi/anyswarm') as typeof import('@luna-shi/anyswarm');
+  const { createSandbox } = require('@anyswarm/anyswarm') as typeof import('@anyswarm/anyswarm');
   const address = bridge?.publicUrl;
   const isDynamic = address?.includes('{port}');
   const advertiseHost = isDynamic ? new URL(address!.replace('{port}', '1')).hostname : modelGateway?.advertiseHost;

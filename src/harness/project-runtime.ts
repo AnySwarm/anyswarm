@@ -1,5 +1,5 @@
 import { reconcileRuntimeReceipt } from '../core/runtime-admissions.js';
-import type { Runtime } from '@luna-shi/anyswarm';
+import type { Runtime } from '@anyswarm/anyswarm';
 import { ProjectPreflightError } from './project-input.js';
 import type { HarnessAgentRegistration } from './harness-session-types.js';
 import type { HarnessJson, ProjectHarnessContext, ProjectHarnessResult } from './project-harness.js';

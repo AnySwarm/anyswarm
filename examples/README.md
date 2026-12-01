@@ -1,7 +1,7 @@
 # Examples and Service integrations
 
 The five collaboration examples demonstrate different policies built on the
-public `@luna-shi/anyswarm` Runtime, Sandbox and Service APIs. Choose one mechanism,
+public `@anyswarm/anyswarm` Runtime, Sandbox and Service APIs. Choose one mechanism,
 prepare its listed dependencies, and give it a **project directory and prompt**.
 A Task/Mission database, Board, chat service or Git workflow belongs to the
 example that uses it.
@@ -30,8 +30,8 @@ Workers can reach the configured Git origin under its platform policy. See the
 ## Run an example from its directory
 
 Prepare a matching Worker, OpenSandbox connection and model route using
-[Quickstart](../docs/en/quickstart.md). The v0.4.0 release provides the Harness author API used by these examples. To
-use a source build, pack it once from the checkout root:
+[Quickstart](../docs/en/quickstart.md). Use SDK v0.4.1 or a matching candidate.
+To use a source build, pack it once from the checkout root:
 
 ```sh
 npm ci --ignore-scripts

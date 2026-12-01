@@ -1,6 +1,6 @@
 import { createPeerMeshHarness } from './index.js';
 import { preparePeerMeshFacilities } from './provision.js';
-import { httpClient } from '@luna-shi/anyswarm';
+import { httpClient } from '@anyswarm/anyswarm';
 import { createPeerMeshRouter } from './router.js';
 import { createPeerMeshEventSubscription } from '../services/event-source.js';
 

@@ -1,4 +1,4 @@
-import { createRuntime, seededCheckoutInstruction, runInput, createOwnedResources } from '@luna-shi/anyswarm';
+import { createRuntime, seededCheckoutInstruction, runInput, createOwnedResources } from '@anyswarm/anyswarm';
 import { preparePeerMeshFacilities } from './provision.js';
 import { createPeerMeshServices } from '../services/services.js';
 

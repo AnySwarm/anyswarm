@@ -7,9 +7,9 @@ order: 9
 
 发布 Agent 从工作区读取发布编号，然后询问发布渠道。你在终端选择渠道，交付 Agent 通过 Service 领取编号并生成交付文件。先准备[快速上手中的 Linux 依赖](quickstart.md#前置要求)。Node.js 需为 22.19 或更高版本并带 npm。模型端点需支持流式响应与工具调用。
 
-## 1. 选择 SDK 归档
+## 1. 选择 SDK 版本
 
-使用包含本地 Worker 改动的 SDK 发行包或配套候选包。校验归档 SHA-256，将 `ANYSWARM_SDK_ARCHIVE` 设为它的绝对路径。也可以按[源码快速上手](quickstart.md#从源码构建并安装main)自行构建。已经发布的 v0.4.0 请使用[该版本的教程](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/zh/first-harness.md)。
+使用已发布的 v0.4.1 SDK 或从当前源码构建的候选包。使用候选包时，校验归档的 SHA-256 并将 `ANYSWARM_SDK_ARCHIVE` 设为它的绝对路径。可以按[源码快速上手](quickstart.md#从源码构建并安装main)自行构建。v0.4.0 用户请使用[该版本的教程](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/zh/first-harness.md)。
 
 ## 2. 安装并连接
 
@@ -18,7 +18,7 @@ order: 9
 ```bash
 npm init -y
 npm pkg set type=module
-npm install --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/anyswarm}"
 npm install --save-dev typescript @types/node
 ./node_modules/.bin/anyswarm setup --backend pi
 ```

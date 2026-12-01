@@ -1,4 +1,4 @@
-import type { ServiceRegistration } from '@luna-shi/anyswarm';
+import type { ServiceRegistration } from '@anyswarm/anyswarm';
 import { AnySwarmError } from '../../errors.js';
 import { assertNewExecutionWork } from '../task/execution-budget.js';
 import { mathlibSearchCapability } from './search-contract.js';
