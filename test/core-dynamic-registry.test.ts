@@ -242,3 +242,44 @@ test('an unknown HTTP write keeps retirement and close pending until trusted con
   assert.equal((await runtime.close()).cleanup, 'complete');
   assert.equal(exported, 1);
 });
+
+test('closing a static attached HTTP Service stays pending until uncertain writes converge', async t => {
+  const { httpService } = await import('@luna-shi/anyswarm');
+  const { createServer } = await import('node:http');
+  const { once } = await import('node:events');
+  let remotePending = false;
+  let writes = 0;
+  const upstream = createServer((request, response) => {
+    remotePending = true;
+    writes++;
+    request.resume();
+    request.on('end', () => response.destroy());
+  });
+  upstream.listen(0, '127.0.0.1'); await once(upstream, 'listening');
+  t.after(() => new Promise<void>(resolve => upstream.close(() => resolve())));
+  const definition = httpService({ description: 'Remote board', operations: { publish: { description: 'Write', sideEffect: 'write' } } }, {
+    url: `http://127.0.0.1:${upstream.address().port}`,
+    operations: { publish: () => ({ method: 'POST', path: '/entries', body: {} }) },
+  });
+  const services = new ServiceRegistry();
+  services.register('remote', { ...definition, create() {
+    const registration = definition.create();
+    return { ...registration, adapter: { ...registration.adapter, confirmQuiescent: () => !remotePending } };
+  } });
+  transport.reset();
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-static-http-close-'));
+  const runtime = await createRuntime({ sandbox: {}, services,
+    profiles: { worker: { ...initial, services: { remote: ['publish'] } } }, maxAgents: 1, outputDir,
+  });
+  t.after(async () => { remotePending = false; await runtime.close(); await rm(outputDir, { recursive: true, force: true }); });
+  const worker = await runtime.spawn({ profile: 'worker', requestId: 'worker' });
+  const reply = await call(worker.id, 'publish', {}, 'remote');
+  assert.equal(reply.meta.requestOutcome, 'unknown');
+  assert.equal(writes, 1);
+  const pending = await runtime.close();
+  assert.equal(pending.cleanup, 'pending');
+  assert.ok(pending.pending.some(entry => entry.kind === 'service' && entry.id === 'remote'));
+  remotePending = false;
+  assert.equal((await runtime.close()).cleanup, 'complete');
+  assert.equal(writes, 1);
+});

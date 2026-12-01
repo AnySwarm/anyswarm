@@ -498,6 +498,7 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     assertAssembling();
     bridge = await createCoreBridge({ runtimeId, configuration: config.bridge, getAgent, registrations, callback,
       traceService: entry => serviceTrace.record(entry),
+      recordRemoteWrite: entry => management.recordRemoteWrite(entry),
       recordService: entry => records.record('service', { ...entry,
         serviceId: redactor.text(entry.serviceId), operation: redactor.text(entry.operation),
         operationId: redactor.text(entry.operationId),

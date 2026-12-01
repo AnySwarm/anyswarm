@@ -6,7 +6,7 @@ import type {
   AgentAccess, AgentAccessGrant, AgentAccessMutation, ErrorInfo, PendingCleanup, Profile, ProfileDefinition, ProfileRegistration, RuntimeManagementChange,
   RuntimeServiceDefinition, RuntimeServiceRegistration, ServiceRetirement,
 } from './types.js';
-import type { ServiceRegistration } from './services.js';
+import type { ServiceInvocationRecord, ServiceRegistration } from './services.js';
 import { buildServiceRegistration, isJson, replaceServiceInterface, registerServicePrivateValues, snapshotServiceRegistration } from './services.js';
 import { validId } from './config.js';
 
@@ -94,6 +94,7 @@ export function createRuntimeManagement({
   const services = new Map<string, RegisteredService>();
   const unresolvedServices = new Map<string, RuntimeServiceDefinition>();
   const unresolvedDynamic = new Map<string, boolean>();
+  const remoteWrites = new Map<string, { serviceId: string; operation: string; operationId: string; state: 'dispatched' | 'unknown' }>();
   const lifecycleRequests = new Map<string, { instanceId?: string; result?: RuntimeServiceDefinition }>();
   const access = new Map<string, AccessState>();
   const accessRequests = new Map<string, { fingerprint: string; access: AgentAccess }>();
@@ -109,6 +110,23 @@ export function createRuntimeManagement({
         storage: lifecycle.storage, resources: lifecycle.resources } : {}),
     }, dynamic: false });
     if (lifecycle) registrations.delete(id);
+  }
+
+  function recordRemoteWrite(record: ServiceInvocationRecord) {
+    if (!record.attemptId) throw problem('INVALID_CONTRACT', 'Remote write requires an attempt identity');
+    if (record.state === 'invocation' && record.outcome === 'pending') {
+      remoteWrites.set(record.attemptId, { serviceId: record.serviceId, operation: record.operation, operationId: record.operationId, state: 'dispatched' });
+      commit?.();
+    } else if (record.requestOutcome === 'unknown') {
+      const pending = remoteWrites.get(record.attemptId);
+      if (pending) { remoteWrites.set(record.attemptId, { ...pending, state: 'unknown' }); commit?.(); }
+    } else if (record.requestOutcome === 'returned' || record.requestOutcome === 'not_executed') {
+      if (remoteWrites.delete(record.attemptId)) commit?.();
+    }
+  }
+
+  function uncertainService(id: string) {
+    return hasUncertainWrites(id) || [...remoteWrites.values()].some(write => write.serviceId === id);
   }
 
   function lifecycleContext(service: RegisteredService, signal: AbortSignal): ServiceLifecycleContext {
@@ -256,7 +274,7 @@ export function createRuntimeManagement({
     service.work = (async () => {
       try {
         await drainService(input.serviceId);
-        if (hasUncertainWrites(input.serviceId) && !await confirmRemoteDrain(service.registration)) {
+        if (uncertainService(input.serviceId) && !await confirmRemoteDrain(service.registration)) {
           throw problem('OPERATION_UNKNOWN', 'Service write convergence is unconfirmed');
         }
         await service.registration.lifecycle!.stop(lifecycleContext(service, new AbortController().signal));
@@ -435,7 +453,7 @@ export function createRuntimeManagement({
       }
       service.work ??= (async () => {
         await drainService(serviceId);
-        if (hasUncertainWrites(serviceId) && !await confirmRemoteDrain(service.registration)) {
+        if (uncertainService(serviceId) && !await confirmRemoteDrain(service.registration)) {
           updateRetirement(service, 'retiring', {
             code: 'OPERATION_UNKNOWN', message: 'Remote Service write convergence is unconfirmed', retryable: true,
           });
@@ -478,7 +496,7 @@ export function createRuntimeManagement({
   }
 
   function ownedRetirements() {
-    return [...services.values()].filter(service => service.dynamic || service.registration.lifecycle !== undefined || service.retirement !== undefined);
+    return [...services.values()].filter(service => service.dynamic || service.registration.lifecycle !== undefined || service.retirement !== undefined || uncertainService(service.definition.id));
   }
 
   async function retireAll(timeoutMs: number) {
@@ -575,7 +593,7 @@ export function createRuntimeManagement({
   }
 
   function checkpoint() {
-    return { sequence,
+    return { sequence, remoteWrites: [...remoteWrites],
       profiles: [...definitions].map(([id, definition]) => [id, { ...definition, profile: profiles.get(id)! }] as const),
       profileRequests: [...requests], lifecycleRequests: [...lifecycleRequests],
       services: [...[...services].map(([id, { definition, dynamic, retirement, exported, recoveryBlocked }]) => [id, { definition, dynamic, retirement, exported, recoveryBlocked }] as const),
@@ -590,6 +608,7 @@ export function createRuntimeManagement({
     resolveService: (definition: RuntimeServiceDefinition) => Promise<ServiceRegistration | undefined>, cleanupOnly = false) {
     const blocked: string[] = [];
     sequence = state.sequence;
+    for (const [attemptId, write] of state.remoteWrites ?? []) remoteWrites.set(attemptId, { ...write, state: 'unknown' });
     for (const [key, entry] of state.lifecycleRequests ?? []) lifecycleRequests.set(key, entry);
     const restoredAdapters = new Map<string, ServiceRegistration>();
     for (const [id, stored] of state.services) {
@@ -663,7 +682,7 @@ export function createRuntimeManagement({
     access: Object.freeze({ get: accessGet,
       grant: (input: AgentAccessGrant) => mutateAccess('grant', input), revoke: (input: AgentAccessMutation) => mutateAccess('revoke', input) }),
     mutateAccess, initAccess, bridgeAccess, checkpoint, restore,
-    prepareAll, retireAll, pendingServices, knowsService: (id: string) => services.has(id),
+    recordRemoteWrite, prepareAll, retireAll, pendingServices, knowsService: (id: string) => services.has(id),
     retiredExports: () => ownedRetirements().flatMap(({ definition, exported }) => exported ? [{ serviceId: definition.id, ...exported }] : []),
     profileDigest: (id: string) => definitions.get(id)?.digest,
     snapshot: () => ({ sequence, profiles: profileList(), services: serviceList(), access: [...access.keys()].map(id => accessGet(id)!) }),
