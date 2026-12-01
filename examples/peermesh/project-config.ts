@@ -10,11 +10,11 @@ function required(name: string) {
 }
 
 export function peerMeshConfig(durationMs = Number(setting('DURATION_MS') ?? 120_000)) {
-  const { advertiseHost, publicUrl, image, endpointSource: _source, ...sandbox } = resolveSandboxConnection({}, 'PEERMESH');
+  const { advertiseHost, publicUrl, image, endpointSource: _source, executor: setupExecutor, ...sandbox } = resolveSandboxConnection({}, 'PEERMESH');
   // A scoped endpoint alone historically selected Kimi K3. Keep that route's
   // model identity unless the caller explicitly selects labels or a common URL.
   const legacyModelDefaults = !process.env.ANYSWARM_MODEL_URL;
-  const executor = process.env.ANYSWARM_EXECUTOR ?? setting('EXECUTOR') ?? 'pi';
+  const executor = process.env.ANYSWARM_EXECUTOR ?? setting('EXECUTOR') ?? setupExecutor ?? 'pi';
   const provider = process.env.ANYSWARM_MODEL_PROVIDER ?? setting('MODEL_PROVIDER') ?? (legacyModelDefaults ? 'kimi_proxy' : 'openai');
   const model = process.env.ANYSWARM_MODEL_ID ?? setting('MODEL_ID') ?? (executor === 'codex' ? required('MODEL_ID') : legacyModelDefaults ? 'k3' : 'gpt-5.4');
   const peerCount = Number(setting('PEERS') ?? '2');

@@ -3,6 +3,12 @@
 All notable changes to **AnySwarm** (`@luna-shi/anyswarm`) are documented in this file.
 For a feature walkthrough of current source and the published release, see [Releases and main updates](docs/en/latest.md) ([中文版](docs/zh/latest.md)).
 
+## Unreleased
+
+- Add atomic `anyswarm update` for managed CLI installations. Global npm users can switch once with the official installer. SDK projects select their own dependencies.
+- Linux setup and the SDK prepare immutable local Worker images from the selected installed Pi or Codex and the SDK's own packaged build inputs. Setup reuses or restarts its managed OpenSandbox service.
+- Remove `anyswarm init`. Running `anyswarm` without arguments displays help. The first and parallel Harness tutorials use the public `runInput` helper.
+
 ## [0.4.0]
 
 - Rename the project to AnySwarm. The SDK package is `@luna-shi/anyswarm`, the host CLI is `anyswarm`, and the Worker and Controller must upgrade together. See the [migration guide](docs/en/latest.md#migrate-from-v030).

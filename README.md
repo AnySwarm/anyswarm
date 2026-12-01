@@ -43,7 +43,7 @@ AnySwarm separates **how Agents collaborate** from **how Agents are isolated and
 
 ## Quick start
 
-Use Node.js 22.19+ and Git on Linux, with Docker Engine for local OpenSandbox. The [Quickstart](docs/en/quickstart.md) covers prerequisites and connecting to an existing service. After the first AnySwarm release is published, install the CLI using the command below. You can also [build from source](docs/en/quickstart.md#build-and-install-from-source-main).
+Use Node.js 22.19+ and Git on Linux, with Docker Engine and a supported npm-installed Pi or Codex for local OpenSandbox. The [Quickstart](docs/en/quickstart.md) covers prerequisites and connecting to an existing service. For the published v0.4.0 package, use its [pinned Quickstart](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/en/quickstart.md). The flow below uses an install containing the current local Worker and update support. You can also [build from source](docs/en/quickstart.md#build-and-install-from-source-main).
 
 ```sh
 # 1. Install the released CLI
@@ -52,7 +52,7 @@ curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
 anyswarm --version
 
 # 2. Prepare OpenSandbox and save its connection
-anyswarm setup
+anyswarm setup --backend pi
 
 # 3. Point AnySwarm at any streaming OpenAI Responses-compatible endpoint
 export ANYSWARM_MODEL_URL="https://api.openai.com/v1/responses"
@@ -69,7 +69,7 @@ anyswarm --harness subagents --prompt 'Read README.md and report its heading.' -
 anyswarm trace --root ./runs --port 8787
 ```
 
-The built-in project Harnesses default to the versioned Worker image for the selected executor. Override it with `ANYSWARM_WORKER_IMAGE` when using a custom image. Use `--harness` to select any built-in (`subagents`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes`, `messages`), a local ESM module, or an installed package. In `--mode rpc`, tasks arrive over JSONL with live `status` and `stop` control.
+The installed SDK builds the local Worker using its bundled materials and the selected host executor. `anyswarm update` updates the managed global CLI independently of project SDK dependencies. Override it with `ANYSWARM_WORKER_IMAGE` when using a custom image. Use `--harness` to select any built-in (`subagents`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes`, `messages`), a local ESM module, or an installed package. In `--mode rpc`, tasks arrive over JSONL with live `status` and `stop` control.
 
 ## Build with the TypeScript SDK
 

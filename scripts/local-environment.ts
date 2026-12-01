@@ -1,12 +1,14 @@
 import { execFile, spawn } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { access, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { access, lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createConnection, isIP } from 'node:net';
 import { homedir, platform } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { SandboxApiException } from '@alibaba-group/opensandbox';
+import { localDockerSocket } from '../src/core/sandbox/local-worker.js';
 import { OpenSandboxSdk } from '../src/core/sandbox/opensandbox-sdk.js';
 import { localApiKeyPath, loopbackLifecycle, resolveSandboxConnection, resolveSandboxConnectionWithSources } from '../src/core/sandbox/sandbox-connection.js';
 
@@ -15,6 +17,7 @@ export const localProviderImage = 'opensandbox/server:release-1.2.1@sha256:07f9b
 export const localExecdImage = 'opensandbox/execd:release-1.2.1@sha256:6b12d17844ac7167271488302c71934e47f76abb9ddab19ec8529bd1c1c56b23';
 export const localEgressImage = 'opensandbox/egress:release-1.2.1@sha256:84b98d3b5989a87389c977f6433f8cd3c7998d03aa15aaae41ebcb15b7eb8000';
 const profileVersion = 'anyswarm-local-linux-sdk-v3';
+const providerStartupMs = 90_000;
 const sourceRoot = fileURLToPath(new URL('../', import.meta.url));
 const root = sourceRoot.endsWith('/dist/') ? fileURLToPath(new URL('../../', import.meta.url)) : sourceRoot;
 
@@ -28,6 +31,7 @@ export interface LocalEnvironmentConfig {
   advertiseHost?: string;
   apiKey?: string;
   image?: string;
+  providerId?: string;
 }
 
 export interface DiagnosticCheck {
@@ -62,7 +66,7 @@ function check(id: string, ok: boolean, detail: string, remedy?: string): Diagno
 
 export async function resolveLocalEnvironment(partial: Partial<LocalEnvironmentConfig> = {}, scope?: string) {
   const environment = resolveSandboxConnectionWithSources(partial, scope);
-  return { ...environment, mode: environment.endpointSource === 'default' ? 'local' as const : 'existing' as const };
+  return { ...environment, mode: environment.management ?? (environment.endpointSource === 'default' ? 'local' as const : 'existing' as const) };
 }
 
 export function resolveSubagentsEnvironment(config: Partial<LocalEnvironmentConfig> = {}) {
@@ -95,11 +99,7 @@ async function dockerInstallRemedy(): Promise<string> {
 }
 
 export async function resolveLocalDocker() {
-  const context = JSON.parse(await run('docker', ['context', 'inspect']))[0];
-  const host = process.env.DOCKER_CONTEXT ? context?.Endpoints?.docker?.Host :
-    process.env.DOCKER_HOST ?? context?.Endpoints?.docker?.Host;
-  const socket = typeof host === 'string' && host.startsWith('unix://') ? await realpath(host.slice(7)) : undefined;
-  if (!socket) throw new Error('Local setup needs a Unix Docker socket. Use --mode existing for an OpenSandbox running on another host.');
+  const socket = await localDockerSocket();
   const info = JSON.parse(await run('docker', ['info', '--format', '{{json .}}']));
   if (info.OSType !== 'linux') throw new Error('Local setup needs a Linux Docker Engine.');
   const bridge = JSON.parse(await run('docker', ['network', 'inspect', 'bridge']).catch(() => '[]'))[0];
@@ -132,37 +132,84 @@ function lifecycleUrl(config: LocalEnvironmentConfig) {
   return loopbackLifecycle(config.lifecycleBaseUrl);
 }
 
-async function inspectProvider(config: LocalEnvironmentConfig): Promise<ProviderInfo | undefined> {
+async function inspectProvider(config: LocalEnvironmentConfig, signal?: AbortSignal): Promise<ProviderInfo | undefined> {
   const url = lifecycleUrl(config);
   if (!url) return;
-  const rows: ProviderInfo[] = JSON.parse(await run('docker', ['inspect', `anyswarm-opensandbox-${url.port || 80}`]).catch(() => '[]'));
-  return rows.find(row => row.State.Running && row.Config.Labels?.['org.anyswarm.setup.profile'] === profileVersion);
+  const rows: ProviderInfo[] = JSON.parse(await run('docker', ['container', 'inspect', `anyswarm-opensandbox-${url.port || 80}`], signal)
+    .catch(error => {
+      if (/No such container|No such object/i.test(String(error.stderr))) return '[]';
+      throw error;
+    }));
+  return rows[0];
+}
+
+async function ownedProvider(config: LocalEnvironmentConfig, provider: ProviderInfo) {
+  const labels = provider.Config.Labels;
+  const token = labels?.['org.anyswarm.setup.owner'];
+  if (!token || !/^[a-f0-9-]{36}$/.test(token) || labels?.['org.anyswarm.setup.profile'] !== profileVersion ||
+      (config.providerId && config.providerId !== provider.Id)) return false;
+  const state = join(homedir(), '.cache/anyswarm/opensandbox', token);
+  if (labels['org.anyswarm.setup.state'] !== state || provider.Config.Image !== localProviderImage ||
+      provider.HostConfig?.NetworkMode !== 'host' ||
+      !provider.HostConfig.Binds?.includes(`${join(state, 'config.toml')}:/config/config.toml:ro`) ||
+      !provider.HostConfig.Binds.includes(`${join(state, 'data')}:/root/.opensandbox`)) return false;
+  const privatePath = (path: string, directory: boolean) => lstat(path)
+    .then(file => (directory ? file.isDirectory() : file.isFile()) && file.uid === process.getuid?.() && (file.mode & 0o077) === 0)
+    .catch(() => false);
+  return await privatePath(state, true) && await privatePath(join(state, 'config.toml'), false);
+}
+
+async function waitForProvider(config: LocalEnvironmentConfig, signal?: AbortSignal) {
+  const deadline = AbortSignal.timeout(providerStartupMs);
+  const budget = signal ? AbortSignal.any([signal, deadline]) : deadline;
+  try {
+    while (!budget.aborted) {
+      const provider = await inspectProvider(config, budget);
+      if (provider?.State.Running && await ownedProvider(config, provider)) {
+        const health = await authenticatedHealth(config, budget);
+        if (health === 'ready') return provider;
+        if (health === 'denied') throw Object.assign(new Error('The managed OpenSandbox rejected the configured key'), { code: 'PROVIDER_AUTHENTICATION' });
+      }
+      await delay(500, undefined, { signal: budget });
+    }
+  } catch (error) {
+    signal?.throwIfAborted();
+    if (!deadline.aborted) throw error;
+  }
+  throw Object.assign(new Error(`OpenSandbox did not become healthy within ${providerStartupMs / 1000} seconds`), { code: 'PROVIDER_START_TIMEOUT' });
 }
 
 async function providerHealthy(config: LocalEnvironmentConfig, authenticated: boolean): Promise<boolean> {
+  if (authenticated) return await authenticatedHealth(config) === 'ready';
   try {
     const url = new URL(config.lifecycleBaseUrl);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hash || url.search) return false;
     url.pathname = `${url.pathname.replace(/\/$/, '')}/sandboxes`;
     url.search = 'page=1&pageSize=1';
-    if (!authenticated) {
-      const response = await fetch(url, { signal: AbortSignal.timeout(5000), redirect: 'error' });
-      await response.body?.cancel();
-      return response.status === 401 || response.status === 403;
-    }
+    const response = await fetch(url, { signal: AbortSignal.timeout(5000), redirect: 'error' });
+    await response.body?.cancel();
+    return response.status === 401 || response.status === 403;
+  } catch {
+    return false;
+  }
+}
+
+async function authenticatedHealth(config: LocalEnvironmentConfig, budget?: AbortSignal) {
+  try {
     const sdk = new OpenSandboxSdk({
       lifecycleBaseUrl: config.lifecycleBaseUrl, apiKey: config.apiKey, useServerProxy: config.useServerProxy ?? false,
-      fetchImpl: (input, init) => fetch(input, { ...init, redirect: 'error',
-        signal: AbortSignal.any([...(init?.signal ? [init.signal] : []), AbortSignal.timeout(5000)]) }),
+      fetchImpl: (input, init) => fetch(input, { ...init, redirect: 'error', signal: AbortSignal.any([
+        ...(init?.signal ? [init.signal] : []), ...(budget ? [budget] : []), AbortSignal.timeout(5000),
+      ]) }),
     });
     try {
       const result = await sdk.sandboxes.listSandboxes({ page: 1, pageSize: 1 });
-      return Array.isArray(result.items);
+      return Array.isArray(result.items) ? 'ready' : 'unreachable';
     } finally {
       await sdk.close();
     }
-  } catch {
-    return false;
+  } catch (error) {
+    return error instanceof SandboxApiException && (error.statusCode === 401 || error.statusCode === 403) ? 'denied' : 'unreachable';
   }
 }
 
@@ -245,23 +292,41 @@ async function ensureLocalProviderLocked(config: LocalEnvironmentConfig, { signa
   if (!url) throw Object.assign(new Error('Local loopback OpenSandbox /v1 URL required'), { code: 'PROVIDER_CONFIGURATION_INVALID' });
   signal?.throwIfAborted();
   const socket = (await resolveLocalDocker()).socket;
-  const existing = await inspectProvider(config);
+  const existing = await inspectProvider(config, signal);
+  if (existing && !await ownedProvider(config, existing)) {
+    throw Object.assign(new Error('A different container owns the local service name'), { code: 'PROVIDER_NAME_IN_USE' });
+  }
   if (!existing && await localPortInUse(url)) {
     throw Object.assign(new Error('The local OpenSandbox port is already occupied'), { code: 'PROVIDER_PORT_IN_USE' });
   }
   if (!config.apiKey) {
     const filename = localApiKeyPath(url);
+    if (existing) throw Object.assign(new Error('The key for the managed provider is missing'), { code: 'PROVIDER_AUTHENTICATION' });
     try { await writeFile(filename, randomBytes(32).toString('hex'), { mode: 0o600, flag: 'wx' }); }
     catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error; }
     config = { ...config, apiKey: resolveSandboxConnection({ lifecycleBaseUrl: config.lifecycleBaseUrl }).apiKey };
   }
   if (!config.apiKey) throw new Error('Could not load the owner-only OpenSandbox lifecycle key.');
-  if (existing && await providerHealthy(config, true)) {
+  if (existing) {
+    if (!existing.State.Running) {
+      if (await localPortInUse(url)) {
+        throw Object.assign(new Error('The local OpenSandbox port is already occupied'), { code: 'PROVIDER_PORT_IN_USE' });
+      }
+      await run('docker', ['start', existing.Id], signal).catch(() => {
+        signal?.throwIfAborted();
+        throw Object.assign(new Error('Could not start the existing managed provider'), { code: 'PROVIDER_RESTART_FAILED' });
+      });
+    } else {
+      const health = await authenticatedHealth(config, signal);
+      if (health !== 'ready') throw Object.assign(new Error('The running managed provider did not accept the Lifecycle connection'), {
+        code: health === 'denied' ? 'PROVIDER_AUTHENTICATION' : 'PROVIDER_UNHEALTHY',
+      });
+    }
+    const active = existing.State.Running ? existing : await waitForProvider(config, signal);
     await prepareProviderImage(localExecdImage, 'PROVIDER_EXECD_PULL_FAILED', signal);
     await prepareProviderImage(localEgressImage, 'PROVIDER_EGRESS_PULL_FAILED', signal);
-    return reuse(existing);
+    return reuse(active);
   }
-  if (existing) throw Object.assign(new Error('The pinned OpenSandbox provider exists but its lifecycle API is unavailable or unauthorized'), { code: 'PROVIDER_UNHEALTHY' });
   const token = randomUUID();
   const stateDir = join(homedir(), '.cache/anyswarm/opensandbox', token);
   const name = `anyswarm-opensandbox-${url.port || 80}`;
@@ -327,20 +392,13 @@ async function ensureLocalProviderLocked(config: LocalEnvironmentConfig, { signa
       if (current?.Config.Labels?.['org.anyswarm.setup.owner'] === token) { id = current.Id; created = true; }
       else if (current?.Config.Labels?.['org.anyswarm.setup.profile'] !== profileVersion) throw Object.assign(new Error('OpenSandbox startup failed or its service name is already occupied'), { code: 'PROVIDER_START_FAILED' });
     }
-    for (let attempt = 0; attempt < 60; attempt++) {
-      signal?.throwIfAborted();
-      const provider = await inspectProvider(config);
-      if (provider && await providerHealthy(config, true)) {
-        if (created) {
-          providerReady = true;
-          return { ...handle, config: { ...config, egressMode: 'dns+nft' }, created: true, id, images: await imageIds(provider) };
-        }
-        await rm(stateDir, { recursive: true, force: true });
-        return reuse(provider);
-      }
-      await delay(500, undefined, { signal });
+    const provider = await waitForProvider({ ...config, providerId: id || undefined }, signal);
+    if (created) {
+      providerReady = true;
+      return { ...handle, config: { ...config, egressMode: 'dns+nft' }, created: true, id, images: await imageIds(provider) };
     }
-    throw Object.assign(new Error('OpenSandbox did not become healthy within 30 seconds'), { code: 'PROVIDER_START_TIMEOUT' });
+    await rm(stateDir, { recursive: true, force: true });
+    return reuse(provider);
   } catch (error) {
     const cleanup = await handle.cleanup();
     throw Object.assign(new Error(signal?.aborted ? 'OpenSandbox preparation interrupted' : 'OpenSandbox preparation failed'), { code: signal?.aborted ? 'INTERRUPTED' : (error as { code?: string }).code ?? 'PROVIDER_START_FAILED', cleanup });

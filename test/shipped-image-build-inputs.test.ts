@@ -34,13 +34,13 @@ test('shipped image contexts contain every COPY input and install their locked d
     for (const line of dockerfile.split('\n').filter(line => line.startsWith('COPY ') && !line.includes('--from='))) {
       const inputs = line.split(/\s+/).slice(1, -1).filter(part => !part.startsWith('--'));
       for (const input of inputs) {
+        if (recipe === 'deploy/worker/Dockerfile' && input === 'executor/') continue;
         assert.ok(files.some(path => path === input || path.startsWith(`${input}/`)), `${recipe} COPY input is absent from the archive: ${input}`);
       }
     }
   }
   for (const resource of [
     'deploy/opensandbox/config.toml', 'examples/taskpool/deploy/service-hosts/compose.yaml', 'dist/deploy/worker/pi-models.json',
-    'scripts/local-setup/templates/config.js', 'scripts/local-setup/templates/environment.js',
     'examples/services/mathlib-search/service.json', 'examples/services/mathlib-search/SKILL.md',
     'examples/services/mathlib-search/references/loogle.md', 'dist/examples/services/mathlib-search/service.js',
   ]) {
