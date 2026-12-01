@@ -261,6 +261,16 @@ function publicationSnapshot({ executionId, fencingVersion }, content) {
     files: { 'result.txt': bytes.toString('base64') }, manifest, content_hash: digest(stableStringify(manifest)) };
 }
 
+function assertPublicationReplay(replay, original, operationId) {
+  assert.equal(replay.status, 200);
+  assert.equal(replay.body.ok, true);
+  assert.deepEqual(replay.body.result, original.body.result);
+  assert.equal(replay.body.meta.operationId, operationId);
+  assert.equal(original.body.meta.operationId, operationId);
+  assert.equal(replay.body.meta.requestOutcome, 'returned');
+  assert.notEqual(replay.body.meta.attemptId, original.body.meta.attemptId);
+}
+
 test('real Bridge joins concurrent flat save requests and rejects changed replay before a second capture', { timeout: 25_000 }, async t => {
   const entered = Promise.withResolvers(), release = Promise.withResolvers();
   let captures = 0;
@@ -286,10 +296,11 @@ test('real Bridge joins concurrent flat save requests and rejects changed replay
       await Promise.allSettled([first, duplicate]);
     }
     const [saved, joined] = await Promise.all([first, duplicate]);
-    assert.equal(saved.status, 200); assert.deepEqual(joined, saved);
+    assert.equal(saved.status, 200);
+    assertPublicationReplay(joined, saved, 'same-save');
     assert.equal(captures, 1);
     assert.equal((await workspace.listRevisions({ workspaceId })).length, 2);
-    assert.deepEqual(await call('workspace_save', 'same-save'), saved);
+    assertPublicationReplay(await call('workspace_save', 'same-save'), saved, 'same-save');
     const conflict = await call('workspace_save', 'same-save', { resolved: true });
     assert.equal(conflict.status, 409); assert.equal(conflict.body.error.code, 'CONFLICT');
     assert.equal(captures, 1);
@@ -312,7 +323,7 @@ test('real Bridge status and diff replays preserve one observation while new ide
         assert.equal(observed.body.result.changes.find(row => row.path === 'result.txt').after.bytes, Buffer.byteLength(content));
       }
       content += 'Changed after the observation\n';
-      assert.deepEqual(await call(operation, `${operation}:first`), observed);
+      assertPublicationReplay(await call(operation, `${operation}:first`), observed, `${operation}:first`);
       assert.equal(captures, before + 1);
       const later = await call(operation, `${operation}:later`);
       assert.equal(later.status, 200);

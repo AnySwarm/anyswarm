@@ -19,7 +19,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | node_modules/ and externally supplied service bundles | External dependency/provider implementations; versions and integration boundaries are documented, internal code and private context are not vendored. |
 | docs/ and .codex/ | Development governance and generated reference artifacts; reviewed by documentation/link checks, not part of research-Agent runtime except explicitly listed provider documents. |
 | third_party/agensh | Pinned external PeerMesh source. The public-Core Harness documents the native board protocol and schema provenance at its local integration boundary. |
-| dist/ | Generated output from TypeScript and accompanying runtime assets. The inventory fingerprints the source inputs. |
+| dist/ and examples/**/__pycache__/ | Generated build output and Python bytecode caches. The inventory fingerprints the source inputs. |
 | website/node_modules/, website/.astro/ and website/dist/ | External npm dependencies, generated Astro metadata and compiled static site output. The inventory tracks site inputs. |
 
 ## File-by-file ownership
@@ -103,7 +103,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [.dockerignore](../../.dockerignore) | Build context exclusions for generated outputs, dependency trees and local data. | [07-run-configuration](07-run-configuration.md) | `5592ad2f492c4d0255176e75ff5f8e8ac0460821f95d1a89b0f841f8c98aa8ac` |
-| [scripts/build.ts](../../scripts/build.ts) | Clean TypeScript compilation and staging of runtime and verification assets in dist. | [07-run-configuration](07-run-configuration.md) | `982d73cd066abe4f8d008d4925870624d4c8066e58ee03c919cb4ab6d17cc625` |
+| [scripts/build.ts](../../scripts/build.ts) | Clean TypeScript compilation and staging of runtime and verification assets in dist. | [07-run-configuration](07-run-configuration.md) | `2c3686289935bb0ddc62bf40212ce8e03f74e17e3ddc537fc07df40002d4892c` |
 | [scripts/test-focused.ts](../../scripts/test-focused.ts) | Source-checkout command for building and running explicitly selected test files. | [07-run-configuration](07-run-configuration.md) | `616820c0ec48115b18b8e85d58b2cf1e005f8e10fc33839b32ffbf7d9915fc8d` |
 | [tsconfig.json](../../tsconfig.json) | Strict TypeScript and Node ESM compiler configuration for the mirrored dist tree. | [07-run-configuration](07-run-configuration.md) | `9293952ebb02503b59be51c6a001a9892ae83ddd364a5f3d97dacf154eca5ac1` |
 | [tsconfig.tests.json](../../tsconfig.tests.json) | TypeScript test emission configuration for the executable test tree. | [07-run-configuration](07-run-configuration.md) | `9927b0d021c575089dd66a4b84056140dd25b9dd24201df5913ee42d8acf8d0f` |
@@ -394,7 +394,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 |---|---|---|---|
 | [scripts/check-architecture.ts](../../scripts/check-architecture.ts) | Offline documentation gate and local-link/anchor verification | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `b4b4f315da809da4c074730ac8288a65178a9f42eb36a1b27188f100b5f7a39a` |
 | [scripts/generate-architecture-api.ts](../../scripts/generate-architecture-api.ts) | Offline exact API/schema/SDK extraction and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `d291a4ff70f7ff4e752ed0d56378c691cb3d034d9207e80fb5b0980e5289cc54` |
-| [scripts/generate-architecture-coverage.ts](../../scripts/generate-architecture-coverage.ts) | Explicit source inventory, file fingerprints and coverage drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `c40ec87ff1f759bfc50d827f63b36180d5bc9c763732bbf3f2ce411ca7efe47b` |
+| [scripts/generate-architecture-coverage.ts](../../scripts/generate-architecture-coverage.ts) | Explicit source inventory, file fingerprints and coverage drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `5a116e07aefe929dae25b1b8093f309abf86c4833dbf899471066268edc892d5` |
 | [scripts/generate-architecture-prompts.ts](../../scripts/generate-architecture-prompts.ts) | Offline exact prompt extraction, synthetic composition and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `33ccfea2d3f439d585f064716c5515260a2f4805c25d8ec537bd1ced85a06420` |
 
 ### durable storage (3)
@@ -665,7 +665,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 |---|---|---|---|
 | [examples/taskpool/cli.ts](../../examples/taskpool/cli.ts) | Shared mapping between registered Service operations and model-visible CLI commands | [04-services](04-services.md), [08-prompts](08-prompts.md) | `a3ed54b4987ad86854516341dd9b6182c21394e3b42627f74020bbc02bdbc751` |
 | [scripts/swarm.ts](../../scripts/swarm.ts) | Executable swarm CLI entry point and exit-code boundary | [04-services](04-services.md), [07-run-configuration](07-run-configuration.md) | `03aec1ed89050412b89409bbe27fca3cd3f85aca1b461c20c026c6965e6a234e` |
-| [src/cli/swarm-cli.ts](../../src/cli/swarm-cli.ts) | Non-interactive Bash CLI parser, local discovery help and HTTP JSON invocation | [04-services](04-services.md), [07-run-configuration](07-run-configuration.md), [08-prompts](08-prompts.md), [15-core-runtime](15-core-runtime.md) | `baf12752d234e7082941c834eacb6056c62d20472ba3e6e8ea83030119898288` |
+| [src/cli/swarm-cli.ts](../../src/cli/swarm-cli.ts) | Non-interactive Bash CLI parser, local discovery help and HTTP JSON invocation | [04-services](04-services.md), [07-run-configuration](07-run-configuration.md), [08-prompts](08-prompts.md), [15-core-runtime](15-core-runtime.md) | `46a5a2786e43f813a2b2366b18c0103d4b4bd983336807d0162baaed3a05374d` |
 | [src/protocol/http-request.ts](../../src/protocol/http-request.ts) | Direct HTTP(S) transport with caller cancellation across headers and body for CLI, extension and service peers | [04-services](04-services.md), [07-run-configuration](07-run-configuration.md), [08-prompts](08-prompts.md) | `c0a7698e83da360a1c7b4d74abb168d6a454997a240788049cd45d6af33c6d95` |
 
 ### service deployment (15)

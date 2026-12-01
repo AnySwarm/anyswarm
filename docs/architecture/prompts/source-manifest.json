@@ -39,7 +39,7 @@
     },
     {
       "path": "src/cli/swarm-cli.ts",
-      "sha256": "baf12752d234e7082941c834eacb6056c62d20472ba3e6e8ea83030119898288"
+      "sha256": "46a5a2786e43f813a2b2366b18c0103d4b4bd983336807d0162baaed3a05374d"
     },
     {
       "path": "examples/taskpool/cli.ts",

@@ -29,7 +29,7 @@ for (const directory of ['src', 'scripts', 'deploy', 'examples', 'benchmarks/fat
   await cp(source, resolve(dist, directory), {
     recursive: true,
     filter: path => (!/\.[cm]?[jt]s$/.test(path) || path.includes('/lead-worker-orders/fixtures/')) &&
-      !/\/(?:dist|node_modules|\.anyswarm)(?:\/|$)/.test(path.slice(root.length)) &&
+      !/\/(?:dist|node_modules|\.anyswarm|__pycache__)(?:\/|$)/.test(path.slice(root.length)) &&
       !/\/examples\/[^/]+\/(?:package(?:-lock)?|tsconfig)\.json$/.test(path.slice(root.length)),
   });
 }

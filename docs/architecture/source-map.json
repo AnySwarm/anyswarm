@@ -59,8 +59,8 @@
       "reason": "Pinned external PeerMesh source. The public-Core Harness documents the native board protocol and schema provenance at its local integration boundary."
     },
     {
-      "path": "dist/",
-      "reason": "Generated output from TypeScript and accompanying runtime assets. The inventory fingerprints the source inputs."
+      "path": "dist/ and examples/**/__pycache__/",
+      "reason": "Generated build output and Python bytecode caches. The inventory fingerprints the source inputs."
     },
     {
       "path": "website/node_modules/, website/.astro/ and website/dist/",

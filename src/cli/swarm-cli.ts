@@ -166,7 +166,7 @@ function safeEndpoint(value: any) {
   } catch { return '[invalid endpoint]'; }
 }
 
-async function request(url: any, { method = 'GET', token = null, body = undefined, timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS, fullReply = false }: any = {}) {
+async function request(url: any, { method = 'GET', token = null, body = undefined, timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS, fullReply = false, legacyServiceIdentity }: any = {}) {
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > MAX_REQUEST_TIMEOUT_MS) throw new Error(`timeout-ms must be between 1 and ${MAX_REQUEST_TIMEOUT_MS}`);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new Error('CLI request timed out')), timeoutMs);
@@ -189,11 +189,16 @@ async function request(url: any, { method = 'GET', token = null, body = undefine
       failure.code = error.code ?? `HTTP_${response.status}`;
       failure.status = response.status;
       failure.details = error.details;
+      if (legacyServiceIdentity && parsed.meta?.requestOutcome === 'returned' &&
+          (error.details === undefined || (error.details && typeof error.details === 'object' && !Array.isArray(error.details)))) {
+        failure.details = { ...error.details, ...legacyServiceIdentity };
+      }
       if (typeof error.retryable === 'boolean') failure.retryable = error.retryable;
       if (error.request_id !== undefined) failure.request_id = error.request_id;
       throw failure;
     }
-    return Object.hasOwn(parsed, 'result') ? parsed.result : parsed;
+    if (legacyServiceIdentity && parsed.ok === true && parsed.result === null) return { ok: true, result: null };
+    return parsed.result ?? parsed;
   } catch (error: any) {
     if (error?.name === 'AbortError' || controller.signal.aborted) {
       const timeoutError: any = new Error(`service request timed out after ${timeoutMs}ms`);
@@ -284,6 +289,7 @@ export function createSwarmCli(commands?: SwarmCommands) {
     try { return await request(`${process.env.ANYSWARM_BRIDGE_URL!.replace(/\/$/, '')}/call`, {
       method: 'POST', token, fullReply, timeoutMs: options['timeout-ms'] === undefined && capabilityTimeoutMs !== undefined ? capabilityTimeoutMs + 1000 : operationTimeoutMs(operation, options['timeout-ms']),
       body: { operation, service_id: serviceId, operation_id: requestId, payload },
+      legacyServiceIdentity: !fullReply && serviceId !== undefined ? { service_id: serviceId, operation, operation_id: requestId } : undefined,
     }); } catch (error: any) {
       if (requestId && (error.code === 'SERVICE_TIMEOUT' || !error.code || /^(ECONN|EPIPE|ENET|EHOST|EAI_)/.test(error.code))) {
         const recovery = serviceId === 'agent' && ['spawn', 'send', 'stop'].includes(operation)
