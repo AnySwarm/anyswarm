@@ -20,7 +20,7 @@ node ../../dist/scripts/anyswarm.js --harness messages \
   --prompt 'Inspect this project and explain how to verify it'
 ```
 
-With the current candidate package installed, the same entry is:
+The installed CLI also exposes this entry:
 
 ```sh
 cd my-project

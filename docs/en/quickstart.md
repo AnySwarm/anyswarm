@@ -5,11 +5,11 @@ section: GET STARTED
 order: 1
 ---
 
-To write an application with an installed SDK archive, follow [Build your first SDK Harness](first-harness.md).
+To build an application with the TypeScript SDK, follow [Build your first SDK Harness](first-harness.md).
 
 AnySwarm ships its CLI and TypeScript SDK in one package and runs Agents inside [OpenSandbox](sandbox.md) containers. You can run OpenSandbox locally with Docker Engine or connect to an existing OpenSandbox service.
 
-This guide covers the managed installer and local Worker in the current implementation. For the published v0.4.0 package, use the [v0.4.0 Quickstart](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/en/quickstart.md).
+This guide covers the stable release, starting with v0.4.1. If you already use v0.4.0, see [how to upgrade](latest.md#upgrade-from-v040-to-the-managed-installer).
 
 ## Prerequisites
 
@@ -42,6 +42,16 @@ curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
 ```
 
 This command installs the latest GitHub Release and reports the version, CLI path, package root, and archive source. Apply the printed PATH command if needed, then run `anyswarm --version`. For the pinned v0.4.0 download and checksum, see the [release guide](latest.md#install-or-upgrade).
+
+### Install the TypeScript SDK in a project
+
+Run this command in your Node.js project directory.
+
+```bash
+npm install @anyswarm/anyswarm
+```
+
+For project-local setup and a runnable example, follow the [first SDK Harness tutorial](first-harness.md).
 
 ### Build and install from source (`main`)
 

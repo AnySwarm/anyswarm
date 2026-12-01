@@ -43,7 +43,7 @@ AnySwarm separates **how Agents collaborate** from **how Agents are isolated and
 
 ## Quick start
 
-Use Node.js 22.19+ and Git on Linux, with Docker Engine and a supported npm-installed Pi or Codex for local OpenSandbox. The [Quickstart](docs/en/quickstart.md) covers prerequisites and connecting to an existing service. For the published v0.4.0 package, use its [pinned Quickstart](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/en/quickstart.md). The flow below uses an install containing the current local Worker and update support. You can also [build from source](docs/en/quickstart.md#build-and-install-from-source-main).
+Use Node.js 22.19+ and Git on Linux, with Docker Engine and a supported npm-installed Pi or Codex for local OpenSandbox. The [Quickstart](docs/en/quickstart.md) covers prerequisites and connecting to an existing service. The steps below install the current stable CLI. For v0.4.0, see the [upgrade guide](docs/en/latest.md#upgrade-from-v040-to-the-managed-installer).
 
 ```sh
 # 1. Install the released CLI
@@ -69,11 +69,11 @@ anyswarm --harness subagents --prompt 'Read README.md and report its heading.' -
 anyswarm trace --root ./runs --port 8787
 ```
 
-The installed SDK builds the local Worker using its bundled materials and the selected host executor. `anyswarm update` updates the managed global CLI independently of project SDK dependencies. Override it with `ANYSWARM_WORKER_IMAGE` when using a custom image. Use `--harness` to select any built-in (`subagents`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes`, `messages`), a local ESM module, or an installed package. In `--mode rpc`, tasks arrive over JSONL with live `status` and `stop` control.
+The installed SDK builds the local Worker using its bundled materials and the selected host executor. `anyswarm update` updates the managed global CLI independently of project SDK dependencies. Set `ANYSWARM_WORKER_IMAGE` when using a custom Worker image. Use `--harness` to select any built-in (`subagents`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes`, `messages`), a local ESM module, or an installed package. In `--mode rpc`, tasks arrive over JSONL with live `status` and `stop` control.
 
 ## Build with the TypeScript SDK
 
-Install the SDK from npm once the [v0.4.1 release](docs/en/latest.md) is available:
+Install the [SDK from npm](https://www.npmjs.com/package/@anyswarm/anyswarm) in your Node.js project.
 
 ```sh
 npm install @anyswarm/anyswarm

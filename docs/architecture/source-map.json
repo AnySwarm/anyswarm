@@ -3147,7 +3147,7 @@
       "chapters": [
         "docs/architecture/22-website.md"
       ],
-      "role": "Bilingual hero one-line install bar (CURL / NPM) with copy feedback"
+      "role": "Bilingual CLI and npm SDK install commands with guide links and copy feedback"
     },
     {
       "path": "website/src/components/ConceptsDiagram.astro",
