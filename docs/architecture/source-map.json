@@ -164,7 +164,8 @@
       "category": "Backend",
       "chapters": [
         "docs/architecture/08-prompts.md",
-        "docs/architecture/16-pi-opensandbox-backend.md"
+        "docs/architecture/16-pi-opensandbox-backend.md",
+        "docs/architecture/17-harness-reporting.md"
       ],
       "role": "Guest-local Pi SDK loading, resource attestation, incremental event projection and bounded JSONL output"
     },
@@ -181,7 +182,8 @@
       "category": "Backend",
       "chapters": [
         "docs/architecture/08-prompts.md",
-        "docs/architecture/16-pi-opensandbox-backend.md"
+        "docs/architecture/16-pi-opensandbox-backend.md",
+        "docs/architecture/17-harness-reporting.md"
       ],
       "role": "Guest SDK Session settings, native input queues, retry, compaction, events and export"
     },
@@ -1405,7 +1407,8 @@
       "category": "programmable Core",
       "chapters": [
         "docs/architecture/15-core-runtime.md",
-        "docs/architecture/24-runtime-recovery.md"
+        "docs/architecture/24-runtime-recovery.md",
+        "docs/architecture/17-harness-reporting.md"
       ],
       "role": "Runtime assembly, Agent admission, input and bounded lifecycle"
     },
@@ -1460,7 +1463,8 @@
         "docs/architecture/16-pi-opensandbox-backend.md",
         "docs/architecture/15-core-runtime.md",
         "docs/architecture/08-prompts.md",
-        "docs/architecture/24-runtime-recovery.md"
+        "docs/architecture/24-runtime-recovery.md",
+        "docs/architecture/17-harness-reporting.md"
       ],
       "role": "Shared OpenSandbox lifecycle, session control, input polling and cleanup"
     },

@@ -26,6 +26,22 @@ The append writer uses a bounded queue of 4,096 rows or 8 MiB alongside a batch 
 
 Core scrubs the known upstream header, sandbox, Worker, Bridge, model and explicit `secretEnv` credential values from Agent output/errors and public diagnostic snapshots. The ledger stores Profile environment keys and a prompt digest. It projects Service results to their observation fields and excludes their bodies and bindings. The scrubber matches configured literal values and bearer/basic credential portions. Transformed secrets, newly discovered secrets and bytes written into private artifacts require separate inspection.
 
+## Startup and configuration evidence
+
+Three existing evidence paths preserve the distinct startup and configuration observations. Each row uses the normal Runtime identity, Agent identity, `seq`, Host `at`, credential redaction and bounded append writer. Runtime close drains the writer and exposes incomplete evidence through its existing receipt.
+
+| Evidence row | Producer and recorded fields | How to read it |
+| --- | --- | --- |
+| `startup-prompt-parameter` | Immediately before Manager `startAgent`, the backend hashes the actual argument object's `systemPrompt` as `systemPromptSha256`. Runtime adds the original spawn `requestId` and `profileDigest`. | The per-Agent submitted startup parameter is available even when no model request occurs. Read readiness and resource records for startup confirmation, and an individual request trace for model-visible context. |
+| `session-configuration` | A version/capability-checked ready event supplies `source: 'ready'`, executor/version, `workerSequence`, optional `workerAt`, and `status: 'observed'`. Its `observedAt`, `model` and `configuration` come from the native configuration observation. | The known configuration fields reflect that observation time. Profile and spawn rows retain the application's requested settings separately. |
+| `session-event` with `event.type: 'settings'` | A successful Guest configure emits its original native `event.operationId` and applied `event.configuration`. The backend retains `workerSequence` and optional `workerAt` on this existing row. | Join `event.operationId` to `session-control.receipt.operationId`. Two same-value changes with different IDs remain distinct operations. |
+
+The ready configuration projection permits the present `thinkingLevel`, `compaction`, `retry`, `steeringMode`, `followUpMode`, `tools` and `resources` fields. It excludes the live state query's queued messages, pending context, tool activity and statistics. `observedAt` records the Guest configuration read, `workerAt` records publication when the Worker provides it, and `at` records Host receipt. Delayed polling preserves these independent times and the original Worker sequence. Worker prefix deduplication prevents receipt reconciliation from adding another settings application event.
+
+The backend saves configuration only after validating ready version and capabilities and finding an object-valued configuration, a valid observation time and a model identity. Older ready events missing those observation fields produce `status: 'not-provided'` with their ready identity and Worker ordering. Executors declaring no Session state capability produce `source: 'executor-capabilities', status: 'unsupported'` at the startup call boundary. A legacy Pi startup with no ready event has no configuration observation. Existing Runs can omit every new field. Readers retain recorded Profile, spawn, resource and request information and expose missing observation data explicitly. A later spawn failure retains an already saved ready observation alongside the ordinary startup error and cleanup records.
+
+Configuration history has its own operation and observation identities. Gateway request files retain the payload prepared for that particular request before upstream fetch. Only an explicit producer association can connect a native configuration operation to a request. Request results supply any separately observed transmission, upstream response and delivery facts.
+
 ## Native Trace and Bridge attempts
 
 Public [Runtime observation](15-core-runtime.md#live-runtime-observation) delivers live Agent events and state invalidations. Run records retain internal Worker ordering, model traffic, tool and Bridge details for the Viewer and offline inspection. The internal sequence and gap markers do not determine which input an execution consumed.

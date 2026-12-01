@@ -181,7 +181,7 @@ interface BackendSpawnOptions {
 import type { CreateRuntimeOptions } from '../types.js';
 import type { ExecutorCapabilities, OpenSandboxBackendConfig, Sandbox, SandboxConfig, SandboxProviderConfig } from '../backend-config.js';
 import { selectExecutorDriver, type ExecutorDriver } from './executor-driver.js';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { isIP } from 'node:net';
 import { lookup } from 'node:dns/promises';
@@ -464,6 +464,15 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
           agent.sessionReady = true;
           agent.loadedResources = Array.isArray(record.resources) ? record.resources : [];
           trace(agent, { type: 'session-resources', executor: driver.kind, version: record.version, resources: agent.loadedResources });
+          const observed = record.configuration && typeof record.configuration === 'object' && !Array.isArray(record.configuration) &&
+            typeof record.observedAt === 'string' && Number.isFinite(Date.parse(record.observedAt)) &&
+            record.model && typeof record.model.provider === 'string' && typeof record.model.id === 'string';
+          trace(agent, { type: 'session-configuration', source: 'ready', status: observed ? 'observed' : 'not-provided',
+            executor: driver.kind, version: record.version, workerSequence: sequence,
+            ...(record.worker_at ? { workerAt: record.worker_at } : {}),
+            ...(observed ? { observedAt: record.observedAt, model: { provider: record.model.provider, id: record.model.id },
+              configuration: Object.fromEntries(['thinkingLevel', 'compaction', 'retry', 'steeringMode', 'followUpMode', 'tools', 'resources']
+                .filter(key => Object.hasOwn(record.configuration, key)).map(key => [key, record.configuration[key]])) } : {}) });
         }
       }
       if (record.type === 'core_before_compact') {
@@ -504,7 +513,8 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
         const { worker_sequence, worker_at, ...native } = record;
         const event = record.type === 'core_session_event' ? record.event : native;
         agent.onEvent({ type: 'session', event });
-        trace(agent, { type: 'session-event', event });
+        trace(agent, { type: 'session-event', event, workerSequence: worker_sequence,
+          ...(worker_at ? { workerAt: worker_at } : {}) });
         if (record.type === 'core_before_compact_result' && (record.decision === 'stop' || ['timeout', 'failed', 'cancelled'].includes(record.status))) {
           agent.onEvent({ type: 'session', event: { type: 'policyStop', reason: record.reason ?? record.status, compactionId: record.compactionId } });
         }
@@ -714,7 +724,7 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
       assertOpen();
       const model = config.models[profile.model];
       agent.workerStartDispatched = true;
-      const startup = await manager.startAgent({ executionId: agentId,
+      const startupOptions = { executionId: agentId,
         ...driver.start({ model, baseUrl: credentials.baseUrl, forkSession: Boolean(forkSession) }),
         filePolicy: config.filePolicy,
         controllerSpoolDirectory: outputDir,
@@ -743,7 +753,11 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
           ledger.starting(agentId);
         },
         modelCatalogResource: credentials.catalogResource,
-        ...(credentials.catalogContent !== undefined ? { modelCatalogContent: credentials.catalogContent } : {}) });
+        ...(credentials.catalogContent !== undefined ? { modelCatalogContent: credentials.catalogContent } : {}) };
+      trace(agent, { type: 'startup-prompt-parameter', systemPromptSha256: createHash('sha256').update(startupOptions.systemPrompt).digest('hex') });
+      if (!driver.capabilities.session?.state) trace(agent, { type: 'session-configuration', source: 'executor-capabilities',
+        status: 'unsupported', executor: driver.kind, version: driver.version });
+      const startup = await manager.startAgent(startupOptions);
       if (driver.adapter) {
         const receipt = startup?.backend;
         if (!receipt || !('protocol' in receipt) || receipt.kind !== driver.kind || receipt.version !== driver.version ||

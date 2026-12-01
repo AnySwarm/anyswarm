@@ -58,10 +58,12 @@ export function createPiSessionController(session: any, options: {
       resources: options.configuration?.resources ?? {}, ...('compaction' in settings ? { compaction: { ...session.settingsManager.getCompactionSettings(session.model), enabled: session.autoCompactionEnabled } } : {}),
       ...(settings.retry ? { retry: { ...session.settingsManager.getRetrySettings(), enabled: session.autoRetryEnabled } } : {}) };
   }
-  function state() {
+  function configurationObservation() {
     return { observedAt: new Date().toISOString(), executor: { kind: 'pi', version: options.version ?? 'unknown' },
-      capabilities: PI_SESSION_CAPABILITIES, configuration: configuration(),
-      model: { provider: session.model?.provider ?? '', id: session.model?.id ?? '' },
+      configuration: configuration(), model: { provider: session.model?.provider ?? '', id: session.model?.id ?? '' } };
+  }
+  function state() {
+    return { ...configurationObservation(), capabilities: PI_SESSION_CAPABILITIES,
       thinkingLevels: session.getAvailableThinkingLevels?.() ?? [], active: options.isStarting?.() || !session.isIdle,
       compacting: session.isCompacting, retrying: session.isRetrying,
       tools: session.getActiveToolNames?.() ?? [], resources: options.configuration?.resources ?? {},
@@ -69,7 +71,7 @@ export function createPiSessionController(session: any, options: {
       queue: { steering: [...session.getSteeringMessages()], followUp: [...session.getFollowUpMessages()] },
       pendingContext: [...pending.values()].map(({ inputId, delivery, status }) => ({ inputId, delivery, status })) };
   }
-  function configure(patch: any) {
+  function configure(patch: any, operationId: string) {
     if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw error('Session patch must be an object');
     const fields = ['thinkingLevel', 'compaction', 'retry', 'steeringMode', 'followUpMode'];
     if (Object.keys(patch).some(key => !fields.includes(key))) throw error('Unsupported dynamic session field');
@@ -89,7 +91,7 @@ export function createPiSessionController(session: any, options: {
     if (patch.steeringMode) session.setSteeringMode(patch.steeringMode);
     if (patch.followUpMode) session.setFollowUpMode(patch.followUpMode);
     const result = { status: 'applied', configuration: configuration() };
-    emit({ type: 'core_session_event', event: { type: 'settings', ...result } });
+    emit({ type: 'core_session_event', event: { type: 'settings', operationId, ...result } });
     return result;
   }
   async function beforePrompt() {
@@ -103,6 +105,7 @@ export function createPiSessionController(session: any, options: {
       }
   }
   return {
+    configurationObservation,
     get fenced() { return fenced; },
     beforePrompt,
     async interrupt(nextEpoch?: number) {
@@ -202,7 +205,7 @@ export function createPiSessionController(session: any, options: {
       }
       if (fenced) throw error('Session is fenced', 'NOT_ALLOWED');
       if (command.executionEpoch !== undefined && command.executionEpoch !== epoch) throw error('Stale session operation', 'NOT_ALLOWED');
-      if (type === 'core_session_configure') return configure(command.patch);
+      if (type === 'core_session_configure') return configure(command.patch, command.id);
       if (type === 'core_session_compact') {
         if (options.isStarting?.() || !session.isIdle || session.isCompacting || session.isRetrying) return { status: 'busy', reason: 'active-execution' };
         return { status: 'completed', result: await session.compact(command.customInstructions) };

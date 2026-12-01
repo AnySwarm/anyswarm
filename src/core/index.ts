@@ -802,7 +802,8 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
           beforeCompact: workerCompactionHook(agent),
           signal: agent.controller.signal, onEvent: (event: any) => emit(agent, event),
           onTrace: ({ type, ...record }: Readonly<Record<string, unknown>>) => records.record(String(type),
-            redactor.value({ ...record, agentId: info.id }) as Record<string, unknown>),
+            redactor.value({ ...record, agentId: info.id,
+              ...(type === 'startup-prompt-parameter' ? { requestId, profileDigest: management.profileDigest(info.profile) } : {}) }) as Record<string, unknown>),
           recordAllocation: allocation => {
             durable(owner => {
               if (allocation.rejection) owner.rejectCreation(info.id, 'Original Lifecycle definitively rejected creation');
