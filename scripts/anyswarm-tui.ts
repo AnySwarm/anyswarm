@@ -312,8 +312,9 @@ class Foreground {
     if (!result || run.resultShown) return;
     run.resultShown = true;
     run.exitCode = getHarnessExitCode(run.model.session) ?? (result.outcome === 'completed' && result.cleanup.status === 'complete' ? 0 : 1);
-    for (const text of reportLines(result)) this.notice(text);
-    if (!run.observer) this.cleanupLine = 'Run ' + result.outcome + ' · Cleanup ' + result.cleanup.status;
+    const lines = reportLines(result);
+    for (const text of lines) this.notice(text);
+    if (!run.observer) this.cleanupLine = lines.join('\n');
   }
 
   private watch(run: RunView) {

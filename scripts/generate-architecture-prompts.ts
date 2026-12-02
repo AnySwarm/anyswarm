@@ -43,6 +43,7 @@ const sourcePaths = [
   'scripts/local-setup-smoke.ts', 'scripts/local-setup-upstream.ts',
   'examples/messages/handoff.ts',
   'examples/notes/main.ts', 'examples/notes/notes.ts', 'examples/notes/project.ts', 'examples/taskpool/project.ts', 'src/harness/project-git.ts', 'src/harness/run-input.ts', 'examples/substrate/harness/index.ts', 'examples/substrate/services/substrate.ts',
+  'examples/code/prompts.ts',
   'examples/taskpool/harness/controller.ts', 'examples/taskpool/harness/harness.ts',
   'benchmarks/fate/fate-run.ts', 'benchmarks/fate/fate-service.ts', 'benchmarks/fate/paper-substrate.ts',
   'benchmarks/putnambench-taskpool/run.ts',
@@ -173,6 +174,17 @@ output('10-local-setup-probe.md', header('Complete local setup probe texts',
   + block('Controlled final text', SETUP_RESULT));
 
 const notesPath = 'examples/notes/main.ts';
+const codePrompts = 'examples/code/prompts.ts';
+output('26-code.md', header('Code application prompts',
+  'The installed Code Harness stages a role prompt for Root and each editor. The initial task and later input strings go to Root via runInput. The tasks array in the authenticated delegate request supplies the editor inputs for that turn. Starting with the second task, both receive the previous turn envelope. The host sends the verification question only for a suggested command and an interactive owner client.')
+  + block('Code Root Profile prompt', between(codePrompts, 'export const codeRootPrompt = `', '`;'))
+  + block('Code editor Profile prompt', between(codePrompts, 'export const codeEditorPrompt = `', '`;'))
+  + block('CLI Service hint', between(codePrompts, 'export const codeCliHint = `', '`;'),
+    'Appended to the role prompt when Service tools use the CLI, including Codex.')
+  + block('Later Root and editor input', between(codePrompts, 'task: string) => `', '`;'),
+    'The host builds summary from the last recorded outcome, reason, affected paths and verification evidence, with limits on paths, command and output. The user task or delegate assignment supplies task.')
+  + block('Verification confirmation', 'Run ' + between(codePrompts, '=> `Run ', '`;'),
+    'The interpolation is the suggested argv from the pre-edit local package.json or Makefile, joined for display.'));
 const notesKey = between(notesPath, "const key = '", "';\n");
 const notesInput = evaluate(between(notesPath, 'const inputText = Object.freeze(', ');\n'), { key: notesKey });
 output('07-notes-harness.md', header('Installed Notes Harness prompts',

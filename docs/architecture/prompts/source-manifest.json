@@ -55,7 +55,7 @@
     },
     {
       "path": "src/core/index.ts",
-      "sha256": "2a676d7239799c22c89c1121ef0499be522fa080fca63fd2307a5819699fdc3e"
+      "sha256": "cd83ddce2c0b6cf4fc212299470107093db9d7c9f882e80080a579531af02c97"
     },
     {
       "path": "src/core/bridge.ts",
@@ -128,6 +128,10 @@
     {
       "path": "examples/substrate/services/substrate.ts",
       "sha256": "8da1e9473827602757a21277450af9b0fd071f707f150cb05bf9fcd38016ab19"
+    },
+    {
+      "path": "examples/code/prompts.ts",
+      "sha256": "2f117e7586eaa29a58822cfd1105765dc385503159a9c95f0dddc6563b6d0ba8"
     },
     {
       "path": "examples/taskpool/harness/controller.ts",
@@ -292,6 +296,36 @@
       "anchor": "notice: `",
       "line": 59,
       "sha256": "a0ad713b7c2459d905f9bcd3dfe6b37ef582a5191cb68da52020401d068d16ea"
+    },
+    {
+      "path": "examples/code/prompts.ts",
+      "anchor": "export const codeRootPrompt = `",
+      "line": 1,
+      "sha256": "407b9120ee86d06a1c2c43545303dc7139dcbb516299bb856f70aad3795ebd43"
+    },
+    {
+      "path": "examples/code/prompts.ts",
+      "anchor": "export const codeEditorPrompt = `",
+      "line": 6,
+      "sha256": "f442197164ecb25473a5d73479c0e9d746b9605d28735a91d653e52bc2914cce"
+    },
+    {
+      "path": "examples/code/prompts.ts",
+      "anchor": "export const codeCliHint = `",
+      "line": 8,
+      "sha256": "ec305594d1a9c500150c42fb80b390bcd8e06572f0daa06b5cee5cfe560a3a12"
+    },
+    {
+      "path": "examples/code/prompts.ts",
+      "anchor": "task: string) => `",
+      "line": 12,
+      "sha256": "72074158fc87cd18a6c5893c587cbceed47eafa87b21c1f6d25936d0cc2e2681"
+    },
+    {
+      "path": "examples/code/prompts.ts",
+      "anchor": "=> `Run ",
+      "line": 10,
+      "sha256": "951076df185438126417608bb0f950ac8729aa9682f17ead9919e35d40b0c1b5"
     },
     {
       "path": "examples/notes/main.ts",
@@ -969,6 +1003,10 @@
     {
       "path": "docs/architecture/prompts/10-local-setup-probe.md",
       "sha256": "20d5b1f7c9e7aa0c4022ff204547b502c66874709936379de3cae79f0f5897a3"
+    },
+    {
+      "path": "docs/architecture/prompts/26-code.md",
+      "sha256": "ce1332e21416537b98ef47038fd0d4690ec7b8c23545279aa303a4ee7a2cff4d"
     },
     {
       "path": "docs/architecture/prompts/07-notes-harness.md",

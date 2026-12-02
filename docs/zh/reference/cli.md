@@ -35,6 +35,8 @@ order: 16
 
 在终端运行 `anys` 后输入 `/use <harness> [prompt]`。安装包含相应应用时，可用 `/code`、`/super` 或 `/autoresearch` 快捷进入。也可以选可信的本地文件（如 `/use ./harness.ts`）或当前目录下安装的包。`anys -u ./harness.ts "任务"` 会直接选择 Harness 并提交首轮输入。用 `--config ./config.ts` 指定可信配置，或在界面里通过 `/config`、`/doctor` 排查启动问题。
 
+在项目目录运行 `anys -u code [任务]` 可以启动编码团队。Code 会话运行时，`/diff` 在对话中显示最近一轮的文件、补丁预览和保存位置。`/agents` 可查看成员，`@<编辑器> <消息>` 可引导运行中的成员，`/stop <编辑器>` 可停止该成员。用 `/y` 或 `/n` 回应内联确认，用 `/reply <ID> <答复>` 回答问题。[Code 快速上手](../../../examples/code/README.md)
+
 顶栏显示 Run 阶段、Agent 计数和工作目录或业务摘要，中间滚动显示消息和活动。输入框固定在底部，边框标出当前 Harness 和已选定的 Agent。改变终端尺寸时，文本重新换行，未提交的内容会保留。Enter 提交，Alt+Enter 换行，Tab 补全命令。
 
 | 输入 | 行为 |
