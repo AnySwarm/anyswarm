@@ -165,16 +165,16 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
-| [examples/autoresearch/config.ts](../../examples/autoresearch/config.ts) | Typed custom evaluator configuration, Kimi identity and default shared budgets | [28-autoresearch](28-autoresearch.md) | `e8a8cf62733c90887ac6b70c6dc5171496b6c5d4fb7f3489022787e85277887d` |
+| [examples/autoresearch/config.ts](../../examples/autoresearch/config.ts) | Typed custom evaluator configuration, Kimi identity and default shared budgets | [28-autoresearch](28-autoresearch.md) | `a4ea74dacbaee15fc369b030abf460b208d934989de94c2adec113ff50f9685f` |
 | [examples/autoresearch/demo.ts](../../examples/autoresearch/demo.ts) | Prepared FrontierCS-2 demo and public train / private final adapter | [28-autoresearch](28-autoresearch.md) | `ab03b1049541490f34eac9d9d3125a477cbe41e205e7baff9ca030d798d6aa60` |
 | [examples/autoresearch/eject.json](../../examples/autoresearch/eject.json) | AutoResearch source export inventory | [28-autoresearch](28-autoresearch.md) | `cf6bf21846ed53c1d13abce7ef8ae6423f941822f53b9c9cd5402d87efc5f67a` |
 | [examples/autoresearch/frontiercs2.ts](../../examples/autoresearch/frontiercs2.ts) | Pinned official workflow overlay, authorization, payload serialization and final verification | [28-autoresearch](28-autoresearch.md) | `96b8eb67c8de6424a61246d3936bc47bf3bf525da0aa026865d811c023bd8f55` |
-| [examples/autoresearch/prepare.ts](../../examples/autoresearch/prepare.ts) | FrontierCS-2 environment probes, reference run, image preparation and prepared manifest | [28-autoresearch](28-autoresearch.md) | `a0b797659c4fdbb0ca03b34b69aa128646cc7f7df295290ae06bd870f2b0b1ed` |
+| [examples/autoresearch/prepare.ts](../../examples/autoresearch/prepare.ts) | FrontierCS-2 environment probes, reference run, image preparation and prepared manifest | [28-autoresearch](28-autoresearch.md) | `c709acbb3be290f1184c99701e98dc56be18f56b108d00e0474ae2142aff3408` |
 | [examples/autoresearch/process.ts](../../examples/autoresearch/process.ts) | Bounded subprocess and CLI output handling for official evaluator operations | [28-autoresearch](28-autoresearch.md) | `3a011427c2a6bab0adde2300ef0b6193dfb4c1a6000df848b2d163d45edb74ce` |
-| [examples/autoresearch/project.ts](../../examples/autoresearch/project.ts) | Flat research team lifecycle, Runtime composition, budget and reporting | [28-autoresearch](28-autoresearch.md) | `35417e274e948b569cb6715c1717e330adcf447c50345c64de4b217cbe074e08` |
-| [examples/autoresearch/README.md](../../examples/autoresearch/README.md) | AutoResearch quickstart and evaluator contract | [28-autoresearch](28-autoresearch.md) | `df2363b411312da9c22d3b434b6adf477acea0e3d9cc4ca77aeaa65366052b4b` |
+| [examples/autoresearch/project.ts](../../examples/autoresearch/project.ts) | Flat research team lifecycle, Runtime composition, budget and reporting | [28-autoresearch](28-autoresearch.md) | `7d34929d3952a6e7f4df5a29ec6167ddafbd92f812132632ffa8e9fb985fd6f6` |
+| [examples/autoresearch/README.md](../../examples/autoresearch/README.md) | AutoResearch quickstart and evaluator contract | [28-autoresearch](28-autoresearch.md) | `f9ed1add24cf9d757c250a4662a00fe95f74c2bc7b2ad8b5b9fa04a7a09869b7` |
 | [examples/autoresearch/REQUIREMENTS.zh.md](../../examples/autoresearch/REQUIREMENTS.zh.md) | AutoResearch acceptance requirements | [28-autoresearch](28-autoresearch.md) | `cef94df563f62e7cc7f1116dd1b15c752d8041546c054f628ab3026eefbe40af` |
-| [examples/autoresearch/research-service.ts](../../examples/autoresearch/research-service.ts) | Run-scoped research Board, peer messages and immutable candidate evaluation | [28-autoresearch](28-autoresearch.md) | `00ef92268b07c0edac598bb5c74dfa98ffa2d77b866a8410331d68ba018434cd` |
+| [examples/autoresearch/research-service.ts](../../examples/autoresearch/research-service.ts) | Run-scoped research Board, peer messages and immutable candidate evaluation | [28-autoresearch](28-autoresearch.md) | `effb7cdc8db303af40886471a32bbff35ee346edc15821b6cf1df7bcec50f329` |
 
 ### Harness composition (3)
 
@@ -302,7 +302,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [src/trace-viewer/public/licenses/inter.txt](../../src/trace-viewer/public/licenses/inter.txt) | License for the bundled inter font | [06-observability-experiments](06-observability-experiments.md) | `3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345` |
 | [src/trace-viewer/public/licenses/space-grotesk.txt](../../src/trace-viewer/public/licenses/space-grotesk.txt) | License for the bundled space-grotesk font | [06-observability-experiments](06-observability-experiments.md) | `18a4de52385f6b988782639d5d0cc1326e5a8c2de9a7f01d7b20d9aedcc60943` |
 | [src/trace-viewer/public/style.css](../../src/trace-viewer/public/style.css) | Responsive layout, timeline layers and anyswarm color themes | [06-observability-experiments](06-observability-experiments.md) | `6c6ecc290b3a70d73da256b13af868b1cfd50cd144b50018fdad7c9ebf5d077f` |
-| [src/trace-viewer/reader.mjs](../../src/trace-viewer/reader.mjs) | Incremental Run index, member and explicit evidence validation, configuration and result projections, bounded search and source-checked reads | [06-observability-experiments](06-observability-experiments.md), [28-autoresearch](28-autoresearch.md) | `b8b9c97aef7478ad8a89dea940aa369fc8a778dc9abca87218237cbddef0eebf` |
+| [src/trace-viewer/reader.mjs](../../src/trace-viewer/reader.mjs) | Incremental Run index, member and explicit evidence validation, configuration and result projections, bounded search and source-checked reads | [06-observability-experiments](06-observability-experiments.md), [28-autoresearch](28-autoresearch.md) | `6531d92a4253df6478b9bca9131ff016d10570c28ea4a117e49514ed71db0055` |
 | [src/trace-viewer/server.mjs](../../src/trace-viewer/server.mjs) | Read-only loopback HTTP routes, filtered event pagination, bounded timeline lookup and resumable live observations | [06-observability-experiments](06-observability-experiments.md) | `7365213b32b0f3226321ab6fee3131e4d4ba7d61db430aa818bf47748f50d6ac` |
 
 ### Worker and executor (1)
@@ -412,7 +412,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [scripts/check-architecture.ts](../../scripts/check-architecture.ts) | Offline documentation gate and local-link/anchor verification | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `b4b4f315da809da4c074730ac8288a65178a9f42eb36a1b27188f100b5f7a39a` |
 | [scripts/generate-architecture-api.ts](../../scripts/generate-architecture-api.ts) | Offline exact API/schema/SDK extraction and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `d291a4ff70f7ff4e752ed0d56378c691cb3d034d9207e80fb5b0980e5289cc54` |
 | [scripts/generate-architecture-coverage.ts](../../scripts/generate-architecture-coverage.ts) | Explicit source inventory, file fingerprints and coverage drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `5a116e07aefe929dae25b1b8093f309abf86c4833dbf899471066268edc892d5` |
-| [scripts/generate-architecture-prompts.ts](../../scripts/generate-architecture-prompts.ts) | Offline exact prompt extraction, synthetic composition and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `3af9a514f2b56bc601c5001b6d7aa14d55295fc371cc5560d33233ab56e14fb8` |
+| [scripts/generate-architecture-prompts.ts](../../scripts/generate-architecture-prompts.ts) | Offline exact prompt extraction, synthetic composition and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `92089b16bb894228c39b99bc97f0f3781a318bd695112ec92fe0cbdb897815dc` |
 
 ### durable storage (3)
 

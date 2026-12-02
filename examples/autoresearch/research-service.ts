@@ -46,6 +46,8 @@ interface ResearchEvent {
   detail?: string;
   candidate?: string;
   basedOn?: string;
+  sha256?: string;
+  basedOnSha256?: string;
   score?: number | null;
   officialJob?: string | number;
   label?: string;
@@ -187,11 +189,13 @@ export function createResearch(options: {
       assertAuthorized();
       admit();
       const { kind, summary, candidate } = input as { kind: 'finding' | 'review'; summary: string; candidate?: string };
-      if (candidate !== undefined && !candidates.has(candidate)) throw new Error('Candidate does not exist');
-      if (kind === 'review' && (!candidate || candidates.get(candidate)!.agentId === caller.agentId || !readEntirePatch(caller.agentId, candidate))) {
+      const reviewed = candidate === undefined ? undefined : candidates.get(candidate);
+      if (candidate !== undefined && !reviewed) throw new Error('Candidate does not exist');
+      if (kind === 'review' && (!reviewed || reviewed.agentId === caller.agentId || !readEntirePatch(caller.agentId, reviewed.id))) {
         throw new Error('Read the other peer’s candidate before reviewing it');
       }
-      event(`peer.${kind}`, { agentId: caller.agentId, detail: summary, ...(candidate ? { candidate } : {}) });
+      event(`peer.${kind}`, { agentId: caller.agentId, detail: summary,
+        ...(reviewed ? { candidate: reviewed.id, sha256: reviewed.sha256 } : {}) });
       return { published: true };
     },
     message: (input, { caller, assertAuthorized }) => {
@@ -214,11 +218,12 @@ export function createResearch(options: {
       if (offset > received) throw new Error('Read the patch in order, starting at offset 0');
       const start = offset;
       const end = Math.min(bytes.length, start + patchChunk);
+      const sha256 = candidates.get(candidate)!.sha256;
       if (end > received) {
         progress.set(candidate, end);
-        if (end === bytes.length) event('peer.read-patch', { agentId: caller.agentId, candidate, to: caller.agentId });
+        if (end === bytes.length) event('peer.read-patch', { agentId: caller.agentId, candidate, sha256, to: caller.agentId });
       }
-      return { candidate, sha256: candidates.get(candidate)!.sha256, data: bytes.subarray(start, end).toString('base64'), nextOffset: end < bytes.length ? end : null };
+      return { candidate, sha256, data: bytes.subarray(start, end).toString('base64'), nextOffset: end < bytes.length ? end : null };
     },
     submit: async (input, { caller, envelope, assertAuthorized }) => {
       assertAuthorized();
@@ -251,8 +256,8 @@ export function createResearch(options: {
       }
       patches.set(id, bytes);
       candidates.set(id, candidate);
-      event(basedOn ? 'candidate.built-on' : 'candidate.queued', { agentId: caller.agentId, candidate: id, detail: summary,
-        ...(basedOn ? { basedOn } : {}) });
+      event(basedOn ? 'candidate.built-on' : 'candidate.queued', { agentId: caller.agentId, candidate: id, sha256, detail: summary,
+        ...(basedOn ? { basedOn, basedOnSha256: candidates.get(basedOn)!.sha256 } : {}) });
       queue = queue.then(() => evaluate(candidate, bytes));
       return { candidate: id, status: candidate.state, duplicate: false, sha256 };
     },

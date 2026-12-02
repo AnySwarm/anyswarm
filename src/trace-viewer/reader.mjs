@@ -498,7 +498,7 @@ class RunIndex {
         agent.label = searchName(record.label) ?? agent.label;
       this.researchPoints.push({
         id: event.id, agentId, kind, label: event.label, time: event.time,
-        detail: [record.candidate, record.detail, typeof record.score === "number" ? String(record.score) : undefined]
+        detail: [record.candidate, record.sha256, record.basedOn, record.basedOnSha256, record.detail, typeof record.score === "number" ? String(record.score) : undefined]
           .filter(value => typeof value === "string").join(" · ").slice(0, 540),
         status: record.operation === "train.unknown" ? "failed" : "recorded", evidenceIds: [event.id],
       });

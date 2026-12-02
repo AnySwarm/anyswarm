@@ -27,6 +27,33 @@ export function resourcePlan(budget: ResearchBudget) {
 }
 
 export interface Check { name: string; ok: boolean; detail: string }
+
+export async function checkKimiRoute(signal: AbortSignal): Promise<Check[]> {
+  let model: ReturnType<typeof kimiModel>;
+  try {
+    model = kimiModel();
+  } catch (error) {
+    return [{ name: 'kimi-k3-config', ok: false, detail: (error as Error).message }];
+  }
+
+  const config = { name: 'kimi-k3-config', ok: true, detail: 'Configured provider, model ID and fixed Responses URL.' };
+  const name = 'kimi-k3-route';
+  try {
+    const response = await fetch(model.upstream.url, {
+      method: 'HEAD', headers: model.upstream.headers, redirect: 'manual',
+      signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+    });
+    const ok = response.ok || response.status === 405;
+    const detail = ok ? `Endpoint responded to HEAD (HTTP ${response.status}).`
+      : [401, 403].includes(response.status) ? `HEAD denied (HTTP ${response.status}). Check the proxy's access policy and token.`
+      : `Unexpected response to HEAD (HTTP ${response.status}). Check the configured Responses route.`;
+    return [config, { name, ok, detail }];
+  } catch {
+    signal.throwIfAborted();
+    return [config, { name, ok: false, detail: 'Could not reach the Responses route within 5 seconds. Check the endpoint and connectivity.' }];
+  }
+}
+
 interface Prepared {
   version: 2;
   revision: string;
@@ -179,11 +206,7 @@ export async function prepareFrontier({ signal, progress, home = frontierHome() 
   check('resources', Math.min(availableParallelism(), Number(cpu)) >= resources.cpu &&
       Math.min(freemem(), Number(memory)) >= resources.memoryGiB * GiB && diskGiB >= resources.diskGiB && disk.ffree >= 25_000,
     `Plan: ${resources.cpu} CPUs, ${resources.memoryGiB} GiB RAM, ${resources.diskGiB} GiB disk and 25000 free inodes for the four-worker demo. Available disk: ${Math.floor(diskGiB)} GiB, ${disk.ffree} inodes.`);
-  try {
-    const model = kimiModel();
-    const url = new URL(model.upstream.url);
-    check('kimi-k3', ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password, 'Kimi K3 configuration, without an inference request.');
-  } catch (error) { check('kimi-k3', false, (error as Error).message); }
+  checks.push(...await checkKimiRoute(signal));
   try {
     const { sandbox, image } = defaultResearchConnection();
     const url = sandbox.lifecycleBaseUrl.replace(/\/$/, '') + '/sandboxes?page=1&pageSize=1';
@@ -200,7 +223,7 @@ export async function prepareFrontier({ signal, progress, home = frontierHome() 
     check('worker-image', !!worker && worker.code === 0,
       worker && worker.code === 0 ? worker.stdout.trim() : 'Select the prepared AnySwarm Worker image for this Docker daemon.');
   } catch (error) { check('opensandbox', false, `Check the existing endpoint with anys doctor. ${(error as Error).name}`); }
-  const report = { ok: false, benchmark: frontierRevision, pumpkin: pumpkinPin, budget, resources, checks, home };
+  const report = { ok: false, benchmark: frontierRevision, pumpkin: pumpkinPin, budget, resources, checks, home, modelInference: 'not-attempted' as const };
   if (checks.some(row => !row.ok)) return report;
   signal.throwIfAborted();
   const state = paths(home, dockerContext);

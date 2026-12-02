@@ -7,11 +7,11 @@
     },
     {
       "path": "examples/autoresearch/project.ts",
-      "sha256": "35417e274e948b569cb6715c1717e330adcf447c50345c64de4b217cbe074e08"
+      "sha256": "7d34929d3952a6e7f4df5a29ec6167ddafbd92f812132632ffa8e9fb985fd6f6"
     },
     {
       "path": "examples/autoresearch/config.ts",
-      "sha256": "e8a8cf62733c90887ac6b70c6dc5171496b6c5d4fb7f3489022787e85277887d"
+      "sha256": "a4ea74dacbaee15fc369b030abf460b208d934989de94c2adec113ff50f9685f"
     },
     {
       "path": "examples/services/agent-control/run.ts",
@@ -304,20 +304,26 @@
     {
       "path": "examples/autoresearch/project.ts",
       "anchor": "? `",
-      "line": 275,
+      "line": 318,
       "sha256": "d6dd74e7a80cd89685befe2a715c6fa092fedde92ee4d4365376576ee8dce32e"
     },
     {
       "path": "examples/autoresearch/project.ts",
       "anchor": ": '",
-      "line": 276,
+      "line": 319,
       "sha256": "bf91b7aaaf231d0ba9c6e805bd6bc2adf6bedb8db2e39acd94baba14b25f4ae6"
+    },
+    {
+      "path": "examples/autoresearch/project.ts",
+      "anchor": "return `",
+      "line": 30,
+      "sha256": "adb341b2f26bf63f341fc67f54ea94d6137fe5af09777bfc5211c8f3d261d191"
     },
     {
       "path": "examples/autoresearch/config.ts",
       "anchor": "export const demoGoal = '",
       "line": 39,
-      "sha256": "4918dc43b6dad3646a7eb21dfdf0f1c6e23fb4513b99671cd89939b4145d2f4f"
+      "sha256": "7d89f3c7b930c66cdbf0d103d9d1537fe8562cbddfdfc39241657c3786f5771a"
     },
     {
       "path": "scripts/pi-service-tools.ts",
@@ -984,7 +990,7 @@
   "generated_bodies": [
     {
       "path": "docs/architecture/prompts/22-autoresearch.md",
-      "sha256": "6634924d7854d5f9f283da62e4cd02927a79eefc540dd80f8beb4b0c4b7ec4ec"
+      "sha256": "a4f73778553daa56703356d6c1ac9c7e9ae502d23f0f1b5b910cb5006cb3f56f"
     },
     {
       "path": "docs/architecture/prompts/02-task-loop-and-tools.md",

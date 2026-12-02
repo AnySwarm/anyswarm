@@ -36,7 +36,7 @@ export function frontierBudget(saved: ResearchBudget = demoBudget): ResearchBudg
   const { workers, workMs, maxEvaluations } = saved;
   return checkBudget({ workers, workMs, maxEvaluations }, 4);
 }
-export const demoGoal = 'Solve the official FrontierCS-2 binary_fuse_filter task described in README.md. The 8-bit and 16-bit population routines in include/binaryfusefilter.h are stubs. Work towards a first correct candidate promptly, then explore memory, construction or lookup performance. Change only include/, coordinate directly and review peers’ patches against the official public train feedback.';
+export const demoGoal = 'Solve the official FrontierCS-2 binary_fuse_filter task described in README.md. The 8-bit and 16-bit population routines in include/binaryfusefilter.h are stubs. Implement both routines and send a complete first patch to public train promptly. If a local C compiler is unavailable, use train for compile and correctness feedback. Then explore memory, construction or lookup performance. Change only include/, coordinate directly and review peers’ patches against the official public train feedback.';
 export const demoCloseTimeoutMs = 365_000;
 
 export function frontierHome() {
@@ -60,14 +60,20 @@ export function defaultResearchConnection() {
 
 export function kimiModel(): ModelConfig {
   const url = process.env.ANYSWARM_MODEL_URL;
-  if (!url) throw new ProjectPreflightError('AUTORESEARCH_MODEL_REQUIRED', 'Set ANYSWARM_MODEL_URL and ANYSWARM_MODEL_TOKEN for the Kimi K3 route.');
+  if (!url) throw new ProjectPreflightError('AUTORESEARCH_MODEL_REQUIRED', 'Set ANYSWARM_MODEL_URL for the Kimi K3 route and ANYSWARM_MODEL_TOKEN if required by your proxy.');
   const provider = process.env.ANYSWARM_MODEL_PROVIDER ?? 'kimi_proxy';
   const model = process.env.ANYSWARM_MODEL_ID ?? 'k3';
   if (provider !== 'kimi_proxy' || model !== 'k3') {
     throw new ProjectPreflightError('AUTORESEARCH_K3_REQUIRED', 'Select the kimi_proxy/k3 model for the FrontierCS-2 demo.');
   }
+  const endpoint = URL.canParse(url) ? new URL(url) : undefined;
+  if (!endpoint || !['http:', 'https:'].includes(endpoint.protocol) || endpoint.username || endpoint.password ||
+      endpoint.search || endpoint.hash || !endpoint.pathname.endsWith('/v1/responses')) {
+    throw new ProjectPreflightError('AUTORESEARCH_MODEL_URL_INVALID',
+      'Set ANYSWARM_MODEL_URL to a fixed HTTP(S) /v1/responses endpoint without credentials, query or fragment.');
+  }
   const token = process.env.ANYSWARM_MODEL_TOKEN;
-  return { provider, model, upstream: { url, headers: token ? { authorization: `Bearer ${token}` } : {} } };
+  return { provider, model, upstream: { url: endpoint.href, headers: token ? { authorization: `Bearer ${token}` } : {} } };
 }
 
 export function checkBudget(budget: ResearchBudget, minimum = 1): ResearchBudget {

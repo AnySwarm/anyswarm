@@ -187,7 +187,13 @@ test('AutoResearch owner controls one peer without cancelling the team’s accep
     });
     return response.json();
   }
-  assert.equal((await submit('submit-first')).result?.candidate, 'candidate-1');
+  const submission = (await submit('submit-first')).result;
+  assert.equal(submission?.candidate, 'candidate-1');
+  const reviewNotices = () => [...transport.submissions.values()].filter(row => row.input?.startsWith('A peer submitted '));
+  await until(() => reviewNotices().length === 1);
+  assert.equal(reviewNotices()[0].agentId, second);
+  assert.equal(reviewNotices()[0].mode, 'steer');
+  assert.match(reviewNotices()[0].input, new RegExp(submission.sha256));
   await until(() => trained.length === 1);
   patch = 'queued candidate';
   assert.equal((await submit('submit-second')).result?.candidate, 'candidate-2');
@@ -206,4 +212,5 @@ test('AutoResearch owner controls one peer without cancelling the team’s accep
   assert.deepEqual(trained, ['first candidate', 'queued candidate']);
   assert.equal(turns(first), 1);
   assert.deepEqual(result.result.final, { patch: 'queued candidate' });
+  assert.equal(reviewNotices().length, 1);
 });

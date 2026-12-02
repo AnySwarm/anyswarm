@@ -24,6 +24,17 @@ Decode the result data from base64 and concatenate it in order until nextOffset 
   swarm service invoke research publish --kind review --candidate candidate-1 --summary 'what you checked and learned'
 A revised submission can reference that candidate using --stdin with JSON fields summary and basedOn. Use only public train feedback. Publish specific findings including failed approaches. Finish each turn once you have useful progress to report.`;
 
+type ReviewCandidate = { candidate: string; sha256: string };
+
+function reviewNotice({ candidate, sha256 }: ReviewCandidate) {
+  return `A peer submitted ${candidate} (SHA-256 ${sha256}). Take a short review pass now, then resume your own direction.
+Read and inspect the actual patch:
+  swarm service invoke research read_patch --candidate ${candidate} --offset 0 | python3 -c 'import base64,json,sys; p=json.load(sys.stdin)["result"]; print(base64.b64decode(p["data"]).decode("utf-8", "replace")); print("nextOffset:",p["nextOffset"])'
+If nextOffset is a number, repeat with that offset until it is null. Then record an observation about the implementation, with a concrete risk, check or improvement:
+  swarm service invoke research publish --kind review --candidate ${candidate} --summary 'your observation'
+To submit an improvement based on this patch, set basedOn to ${candidate} in the submit JSON.`;
+}
+
 function configuration(value: unknown): ResearchConfiguration {
   const config = value as ResearchConfiguration | undefined;
   if (!config || !config.goal?.trim() || !['max', 'min'].includes(config.direction) ||
@@ -59,11 +70,16 @@ export const slashActions = {
   },
 };
 
-type PeerWork = { controller: AbortController; interrupt?: Promise<InterruptReceipt> };
+type PeerWork = {
+  controller: AbortController;
+  interrupt?: Promise<InterruptReceipt>;
+  review?: ReviewCandidate;
+  reviewOfferedInTurn?: boolean;
+};
 
 const streamedEvents = new Set([
   'peer.ready', 'peer.claim', 'peer.steer', 'peer.interrupt', 'peer.stop', 'peer.turn-ended', 'team.ready',
-  'candidate.queued', 'candidate.built-on', 'candidate.best', 'train.returned', 'train.unknown', 'final.selected', 'final.returned',
+  'peer.review-notice', 'peer.read-patch', 'peer.review', 'candidate.queued', 'candidate.built-on', 'candidate.best', 'train.returned', 'train.unknown', 'final.selected', 'final.returned',
 ]);
 
 async function modelUsage(directory: string, peers: { agentId: string; label: string }[]) {
@@ -133,6 +149,22 @@ export default {
     const members = new Map<string, PeerWork>();
     let observation: ReturnType<typeof observeProjectRuntime> | undefined;
     let deadline: ReturnType<typeof setTimeout> | undefined;
+    const native = getExecutorCapabilities(config.executor);
+    function offerReview(author: string, candidate: ReviewCandidate) {
+      if (signal.aborted) return;
+      for (const [agentId, peer] of members) {
+        if (agentId === author || peer.review || peer.reviewOfferedInTurn || peer.controller.signal.aborted) continue;
+        peer.review = candidate;
+        if (!native.activeSteer || peer.interrupt) continue;
+        void runtime.send(agentId, reviewNotice(candidate), {
+          mode: 'steer', wakeIfIdle: false, requestId: `review-${candidate.candidate}`,
+        }).then(receipt => {
+          if (receipt.status === 'accepted' && !signal.aborted && !peer.controller.signal.aborted) {
+            research.event('peer.review-notice', { agentId, ...candidate });
+          }
+        }).catch(() => { /* The next regular turn can carry the notice. */ });
+      }
+    }
     const research = createResearch({
       outputDir: context.outputDir, direction: config.direction, maxEvaluations: budget.maxEvaluations, targetScore: config.targetScore,
       get deadlineAt() { return deadlineAt; }, signal, trainSignal: context.signal, evaluator: config.evaluator, evaluationTimeoutMs: config.evaluationTimeoutMs ?? 190_000,
@@ -146,8 +178,19 @@ export default {
       traceEvent: event => {
         if (!runtime) return;
         try { appendResearchEvent(runtime, context.outputDir, event); } catch { journalError = true; }
+        if (event.agentId && event.candidate && event.sha256) {
+          if (event.operation === 'candidate.queued' || event.operation === 'candidate.built-on') {
+            offerReview(event.agentId, { candidate: event.candidate, sha256: event.sha256 });
+          }
+          const peer = members.get(event.agentId);
+          const reviewed = event.operation === 'peer.review' ? event.candidate : event.basedOn;
+          if (peer?.review && peer.review.candidate === reviewed) {
+            peer.review = undefined;
+            peer.reviewOfferedInTurn = true;
+          }
+        }
         if (streamedEvents.has(event.operation)) {
-          const summary = [event.candidate, event.score == null ? undefined : 'score ' + event.score, event.detail]
+          const summary = [event.candidate, event.sha256?.slice(0, 12), event.score == null ? undefined : 'score ' + event.score, event.detail]
             .filter(Boolean).join(' · ');
           context.emit({ kind: event.operation, ...(event.agentId ? { agentId: research.peerLabel(event.agentId) ?? event.agentId } : {}),
             ...(summary ? { summary: summary.slice(0, 280) } : {}) });
@@ -183,7 +226,6 @@ export default {
         executor: config.executor, models: { research: config.model }, services: registry, maxAgents: budget.workers,
         outputDir: context.outputDir, profiles: Object.fromEntries(peerLabels.map(label => [label, profile])),
       });
-      const native = getExecutorCapabilities(config.executor);
       function member(agentId: string) {
         signal.throwIfAborted();
         const peer = members.get(agentId);
@@ -270,15 +312,19 @@ export default {
             }
             const remaining = deadlineAt - Date.now();
             if (remaining <= 0) break;
-            if (turn > 0 && research.state().budget.evaluations >= budget.maxEvaluations) break;
+            const review = member.reviewOfferedInTurn ? undefined : member.review;
+            if (turn > 0 && !review && research.state().budget.evaluations >= budget.maxEvaluations) break;
             const prompt = turn === 0
               ? `You are ${label}. Team objective: ${config.goal}\n${context.input.prompt}\nRead the project task statement and the board, claim an open direction and work toward a first testable patch promptly.`
               : 'Check updates, review or build on promising peers’ work, and propose the next evidence-backed improvement.';
             const interrupting = new Error('Peer interrupt pending before dispatch.');
             try {
-              await runInput(runtime, peer.id, prompt, {
+              await runInput(runtime, peer.id, review ? `${prompt}\n\n${reviewNotice(review)}` : prompt, {
                 requestId: `${label}-turn-${++turn}`, timeoutMs: remaining, signal: peerSignal,
-                beforeSend() { if (member.interrupt) throw interrupting; },
+                beforeSend() {
+                  if (member.interrupt) throw interrupting;
+                  if (review) member.reviewOfferedInTurn = true;
+                },
               });
             } catch (error) {
               if (!member.interrupt || (error !== interrupting && (error as { code?: string }).code !== 'input_aborted')) throw error;

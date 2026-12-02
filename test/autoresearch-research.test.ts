@@ -14,10 +14,10 @@ test('research peers exchange immutable candidates and spend one shared evaluati
   const peerPatch = Buffer.from('revised candidate');
   const patches: Record<string, Buffer> = { one: ownerPatch, two: ownerPatch };
   const evaluated: Buffer[] = [];
-  const operations: string[] = [];
+  const events: Parameters<NonNullable<Parameters<typeof createResearch>[0]['traceEvent']>>[0][] = [];
   const research = createResearch({
     outputDir, direction: 'max', maxEvaluations: 2, deadlineAt: Date.now() + 8000, evaluationTimeoutMs: 1000,
-    signal: new AbortController().signal, traceEvent: event => operations.push(event.operation), statusChanged: () => {},
+    signal: new AbortController().signal, traceEvent: event => events.push(event), statusChanged: () => {},
     readPatch: async agentId => Buffer.from(patches[agentId]!),
     evaluator: {
       async train(candidate, _, admitted) {
@@ -70,7 +70,19 @@ test('research peers exchange immutable candidates and spend one shared evaluati
   assert.deepEqual(evaluated, [ownerPatch, peerPatch]);
   assert.equal(research.best()?.id, 'candidate-2');
   assert.deepEqual(await readFile(research.best()!.path), peerPatch);
-  assert.ok(operations.includes('peer.review') && operations.includes('candidate.built-on'));
+  const read = events.find(event => event.operation === 'peer.read-patch');
+  const review = events.find(event => event.operation === 'peer.review');
+  assert.ok(read && review);
+  assert.ok(read.seq < review.seq);
+  for (const event of [read, review]) {
+    assert.equal(event.agentId, 'two');
+    assert.equal(event.candidate, first.candidate);
+    assert.equal(event.sha256, first.sha256);
+  }
+  const builtOn = events.find(event => event.operation === 'candidate.built-on');
+  assert.equal(builtOn?.basedOn, first.candidate);
+  assert.equal(builtOn?.basedOnSha256, first.sha256);
+  assert.equal(builtOn?.sha256, next.result.sha256);
 });
 
 test('trusted evaluator deadlines settle even when the callback ignores cancellation', async () => {
