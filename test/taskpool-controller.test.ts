@@ -809,3 +809,12 @@ test('owner interrupt holds TaskPool continuation and owner stop cancels its Tas
   assert.equal(f.tasks.getTask(f.task.task_id).state, 'CANCELED');
   assert.equal(f.controller.snapshot().agents.length, 1);
 });
+
+test('owner stop reports pending Harness effects while TaskPool domain finalization fails', async t => {
+  const f = await fixture(t, { afterStopped: async () => { throw new Error('workspace finalization unavailable'); } });
+  const execution = f.take();
+  const receipt = await f.controller.ownerStop(f.agent.agentId);
+  assert.equal(receipt.core.execution, 'stopped');
+  assert.equal(receipt.harnessEffects.status, 'pending');
+  assert.equal(f.tasks.getExecution(execution.execution_id).state, 'RUNNING');
+});

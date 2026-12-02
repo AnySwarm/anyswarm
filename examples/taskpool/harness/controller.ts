@@ -453,7 +453,7 @@ export function createTaskPoolController({runtime,taskService,missionId,capacity
       ownerStoppedSlots.add(row.slot);
       await stop(row, 'user-stop');
       return { core: row.lastStop ?? { agentId, execution: 'unknown', cleanup: 'pending' },
-        harnessEffects: { status: row.lastStop?.execution === 'stopped' ? 'complete' : 'unknown', slotRefillDisabled: true } };
+        harnessEffects: { status: row.released ? 'complete' : row.lastStop?.execution === 'stopped' ? 'pending' : 'unknown', slotRefillDisabled: true } };
     },
     ownerSend(agentId: string, input: string, requestId: string, mode = 'steer') {
       const row = agents.get(agentId);
