@@ -85,7 +85,7 @@ Before the macOS local smoke, a disposable container from the prepared Worker im
 
 ### CLI entry and authored projects
 
-The two installed host names `anyswarm` and `anys` share an entry. With no arguments they open the application selector on a suitable interactive terminal. Help and version exit without inspecting project files. A noninteractive launch reports supported explicit foreground or RPC options and exits promptly. A project that exports a Harness can use `anys run ./harness.ts --config ./config.ts --cwd ./input --prompt '<task>'`. Previously generated project hosts can still execute their own JavaScript entry explicitly. See the [Swarm Cockpit chapter](25-foreground-tui.md) for configuration repair and terminal restoration.
+The two installed host names `anyswarm` and `anys` share an entry. With no arguments they open the streaming composer on a suitable interactive terminal. Help and version exit without inspecting project files. A noninteractive launch reports supported explicit foreground or RPC options and exits promptly. A project that exports a Harness can use `anys run ./harness.ts --config ./config.ts --cwd ./input --prompt '<task>'`. Previously generated project hosts can still execute their own JavaScript entry explicitly. See the [streaming terminal chapter](25-foreground-tui.md) for configuration repair and terminal restoration.
 
 ## Entry points
 

@@ -89,13 +89,13 @@ function moduleSpecifier(directory: string, specifier: string) {
   return specifier;
 }
 
-export async function loadProjectHarness(directory: string, specifier: string, builtins: Readonly<Record<string, string>> = {},
+export async function loadProjectHarnessModule(directory: string, specifier: string, builtins: Readonly<Record<string, string>> = {},
   options: { onSourceError?: (error: unknown) => void } = {}) {
   installSourceLoader();
   const builtin = Object.hasOwn(builtins, specifier) ? builtins[specifier] : undefined;
   const target = builtin ?? moduleSpecifier(directory, specifier);
   const parentURL = pathToFileURL(join(directory, '.anyswarm-harness-resolver.mjs')).href;
-  let module: { default?: Partial<ProjectHarness> };
+  let module: { default?: Partial<ProjectHarness> } & Record<string, unknown>;
   try {
     // Anchor package lookup at the launching project, keeping Node's ESM import conditions.
     const hook = target.startsWith('file:') ? null : registerHooks({
@@ -109,7 +109,8 @@ export async function loadProjectHarness(directory: string, specifier: string, b
     } finally {
       hook?.deregister();
     }
-  } catch {
+  } catch (error) {
+    options.onSourceError?.(error);
     throw projectError('HARNESS_MODULE_LOAD_FAILED', `Could not load Harness ${JSON.stringify(specifier)}`);
   }
   const definition = module.default;
@@ -120,12 +121,16 @@ export async function loadProjectHarness(directory: string, specifier: string, b
   }
   if (options.onSourceError) {
     const harness = definition as ProjectHarness;
-    return { ...harness, async run(context: HarnessContext) {
+    return { module, definition: { ...harness, async run(context: HarnessContext) {
       try { return await harness.run(context); }
       catch (error) { options.onSourceError!(error); throw error; }
-    } };
+    } } };
   }
-  return definition as ProjectHarness;
+  return { module, definition: definition as Harness };
+}
+
+export async function loadProjectHarness(...args: Parameters<typeof loadProjectHarnessModule>) {
+  return (await loadProjectHarnessModule(...args)).definition;
 }
 
 type Phase = 'idle' | 'starting' | 'running' | 'stopping' | 'finished';

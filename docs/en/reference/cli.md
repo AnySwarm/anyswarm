@@ -7,7 +7,7 @@ order: 16
 
 `@anyswarm/core` ships the synonymous host commands **`anyswarm`** and **`anys`**, plus **`swarm`** inside Worker containers for Service calls over the Bridge. Host aliases share installation, update, help and version behavior.
 
-The alias, Cockpit, `run` and `eject` below are available in the [current source build](../quickstart.md#build-and-install-from-source-main). See the [v0.5.0 CLI reference](https://github.com/AnySwarm/anyswarm/blob/v0.5.0/docs/en/reference/cli.md) for the published package.
+The streaming terminal, generic loader, `run` and `eject` below are available in the [current source build](../quickstart.md#build-and-install-from-source-main). See the [v0.5.0 CLI reference](https://github.com/AnySwarm/anyswarm/blob/v0.5.0/docs/en/reference/cli.md) for the published package.
 
 ## Host CLI (`anyswarm`)
 
@@ -15,8 +15,11 @@ The alias, Cockpit, `run` and `eject` below are available in the [current source
 
 | Command | Purpose |
 | --- | --- |
-| `anyswarm` / `anys` | Opens Code / AutoResearch / Personal selection and the Swarm Cockpit in an interactive terminal |
-| `anys code` / `anys autoresearch` / `anys super` | Selects the installed application |
+| `anyswarm` / `anys` | Opens the streaming composer in an interactive terminal |
+| `anys -u <harness> [prompt]` | Selects a built-in, installed package, or local Harness |
+| `anys -u <harness> --headless [prompt]` | Streams Session activity and the final result as JSONL |
+| `anys -u <harness> --rpc` | Opens the stdio HarnessSession RPC protocol |
+| `anys -u <harness> --cmd "/action [args]"` | Runs a module's standalone Slash Action |
 | `anys run ./harness.ts [arguments]` | Runs trusted TypeScript source with multi-file imports and SDK dependencies |
 | `anys eject <code\|autoresearch\|super\|example> --dir <target>` | Exports editable TypeScript sources and binds their SDK provenance |
 | `anyswarm --version` | Prints the installed `@anyswarm/core` version |
@@ -28,19 +31,26 @@ The alias, Cockpit, `run` and `eject` below are available in the [current source
 | `anyswarm recover --run-dir <dir> --config <module>` | Performs cleanup-only recovery on a durable Run under same-host, same-boot ownership and prints the receipt |
 | `anyswarm trace [--root] <runs-dir> [--port 8787] [--open]` | Starts the built-in browser [Trace Viewer](../trace-viewer.md) on `127.0.0.1` |
 
-### Swarm Cockpit
+### Streaming terminal
 
-Run `anys` in a terminal and select an application. If its application module is absent in the installed candidate, the selector reports that integration is pending. F6 opens configuration, setup and doctor. Select an existing backend for setup, or choose a trusted TypeScript configuration. Initial prompt submission starts a Run. Code can continue taking inputs through its interactive Harness, AutoResearch can run a finite task with `--prompt`, and Personal supplies its application-owned background observer.
+Run `anys` and type `/use <harness> [prompt]`. Use `/code`, `/super` or `/autoresearch` when the corresponding application is bundled. You can also select a trusted local file such as `/use ./harness.ts`, or a package installed in your invocation directory. `anys -u ./harness.ts "task"` selects and submits the first prompt together. `--config ./config.ts` selects trusted configuration, and `/config` and `/doctor` help diagnose startup.
 
-F1 shows Run/input details, F2 members and their output, F3 results/cleanup, F4 questions and F11 live Service state. F6 selects a member, F7 opens its supported controls, F5 submits business input and F8 explicitly stops the Run. F9 reconciles unknown operations using their original request identity. F12 starts the local Trace Viewer after confirming its records directory and displays its URL. Small terminals switch between the same views. The editor supports Chinese text and bracketed paste, Enter submits, Alt+Enter adds a newline and Escape retains the draft.
+The status rows show the Run's phase, Agent counts and workspace or Harness summary above the scrolling messages. The input area stays at the bottom, with the current Harness and selected Agent in its border. Resizing the terminal rewraps the text and keeps your draft. Press Enter to submit, Alt+Enter for a newline, and Tab for command completion.
 
-A member control targets its stable Agent ID, including dynamic descendants. `interrupt` reports actual execution interruption, `send` with steering follows the executor's delivery semantics, and `stop` also informs the Harness scheduler. Unsupported operations show their reason. Service summaries and tables are data-only views of public JSON, polled every two seconds. Failed reads show their reason and last collection time while member controls remain available.
+| In the composer | What it does |
+| --- | --- |
+| `/use <harness> [prompt]` | Switches modes. Confirm with `/y` to stop and clean up active foreground work before switching. |
+| `/agents`, `/target <agent\|main>` | Lists members and their controls. Use the arrow keys and Enter to choose a target or target one directly. |
+| `@agent message`, `/to agent message` | Steers that member. Use `/to agent --follow-up message` to queue a follow-up. |
+| `/stop [agent]`, Ctrl+C | Stops one member or the whole Run. Ctrl+C interrupts the selected Agent turn or dismisses a pending selection. |
+| `/y`, `/n`, `/reply [id] <answer>` | Answers inline decisions. Use `/approve <id>` or `/reject <id>` when multiple confirms are pending. |
+| `/status` | Shows the Run and artifact paths. |
+| `/trace [records-directory]` | Opens the local Trace Viewer and prints its URL. Use a directory to switch the Viewer to those records. The default foreground output root includes successive Runs. |
+| `/quit` | Exits after foreground cleanup. In background observation, this disconnects the terminal and the background Session continues. You can also submit `q`. |
 
-Ctrl+C stops an owned foreground Run and waits for cleanup. `q` asks before stopping active foreground work. For a Personal application exposing its background observer hook, `q` and Ctrl+C disconnect observation while the app keeps its background process. F8 explicitly stops observed work. The Result view displays business outcome and cleanup separately.
+When stdin or stdout is redirected, `-u` automatically selects headless JSONL output. Bare non-TTY invocation prints usage guidance. Explicit `--harness H --mode foreground` and `--mode rpc` retain their transport formats. `anys run <harness> [prompt]` selects the same terminal when interactive. Plain TypeScript scripts can still receive ordinary argv. In a pipe, a local task Harness launched without arguments or with the legacy `--prompt` flag prints a single foreground JSON result. In an ejected project, `npm install` and `npm run start` use the matching project-local CLI.
 
-Non-TTY calls that select the TUI exit 2 with explicit foreground/RPC guidance. Use `--help` for side-effect-free help. Open a trusted custom Harness with `anys run ./harness.ts --mode tui` or `anys --harness ./harness.ts --mode tui`. Both accept `--config ./config.ts`. SDK imports perform no terminal I/O.
-
-If switching Harnesses fails, use F6 to select a working Harness before pressing F5 to start. A task Harness run as `anys run ./harness.ts` prints its JSON result to stdout and diagnostics to stderr. Use an explicit `--prompt` if a task Harness prompts on the Node stdin stream while loading. For a plain TypeScript script, prompts appear on stdout before it receives input. In an ejected project, run `npm install` and `npm run start` to use the matching project-local CLI.
+A Harness can suggest slash names through `inputDescriptor.commands`. Unmatched slash input in an active terminal Session goes to its input handler as text. To provide a command before any Session exists, export `slashActions`, for example `export const slashActions = { prepare: ({ args }) => ({ prepared: args }) }`. Invoke it in the composer or with `anys -u H --cmd '/prepare example'`. See the [application module contract](../../architecture/25-foreground-tui.md).
 
 ### Running Harnesses (`anyswarm --harness`)
 
@@ -64,13 +74,13 @@ anyswarm --harness subagents --mode rpc --output-dir ./runs
 
 - **Built-in Harness names**: `subagents`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes`, `messages`.
 - **Module resolution**: pass a built-in name, an explicit `.ts` / `.mts` or ESM path, or an installed npm package name (resolved from the invocation directory).
-- **RPC protocol (`--mode rpc`)**: emits JSONL frames on `stdout` and diagnostics on `stderr`. Wait for `ready`, then send a `run` request containing `cwd` and `prompt`.
+- **RPC protocol (`--rpc` or `--mode rpc`)**: emits JSONL frames on `stdout` and diagnostics on `stderr`. Wait for `ready`, then send a `run` request containing `cwd` and `prompt`.
 
 ### Session options and controls
 
 - **Lifetime (`--lifetime task|interactive`)**: defaults to single-task `task` mode. Harnesses that support ongoing sessions (such as Subagents) accept `interactive`, keeping the session alive until a configured deadline or explicit `stop`.
 - **User questions (`--interaction none|questions`)**: defaults to `none`. Set `questions` when the client can answer authorized mid-Run questions from Agents.
-- **Control channel**: foreground invocations with `--prompt` start immediately; when `interactive` or `questions` is enabled, subsequent commands flow over JSONL. `--mode rpc` waits for a `run` command before starting.
+- **Control channel**: foreground invocations with `--prompt` start immediately; when `interactive` or `questions` is enabled, subsequent commands flow over JSONL. `--rpc` or `--mode rpc` waits for a `run` command before starting.
 - **Supported operations**: `describe` (discover capabilities), `status` (read snapshot), `answer` (respond by `questionId`), and `stop` (close the Run); native member queries and controls include `agent.getState`, `agent.getStats`, `agent.getMessages`, plus `agent.configure`, `agent.compact`, `agent.abortRetry`, `agent.clearQueue`, `agent.send`, `agent.interrupt`, and `agent.stop` (each Harness and executor decides which operations are permitted). The final result records report-save status and cleanup facts separately.
 
 ## Unified environment variables

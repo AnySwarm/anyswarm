@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { test } from 'node:test';
 import { installNativeNotesExample } from './fixtures/notes-installed-package.js';
 
-test('the candidate CLI opens a selector and handles continuous input in a real Linux terminal', {
+test('the candidate CLI streams questions, Agent controls and continuous input in a real Linux terminal', {
   skip: process.platform !== 'linux', timeout: 45_000,
 }, async t => {
   const directory = await mkdtemp(join(tmpdir(), 'anys-pty-'));
@@ -53,7 +53,19 @@ test('a failed Harness switch blocks prompt submission until a working Harness i
   t.diagnostic(stdout.trim());
 });
 
-for (const action of ['quit', 'interrupt', 'stop']) test('Personal observation ' + action + ' uses the shared terminal with independent background ownership', {
+test('the terminal Trace Viewer follows the default Run root and explicit directory changes', {
+  skip: process.platform !== 'linux', timeout: 45_000,
+}, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anys-trace-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const { cli } = await candidate(t);
+  const wrapper = await executable(directory, cli);
+  const { stdout } = await promisify(execFile)('python3', [fileURLToPath(new URL('./fixtures/anyswarm-tui-trace.py', import.meta.url)),
+    wrapper, directory], { timeout: 40_000, maxBuffer: 1024 * 1024 });
+  t.diagnostic(stdout.trim());
+});
+
+for (const action of ['quit', 'switch', 'stop']) test('Personal observation ' + action + ' uses the shared terminal with independent background ownership', {
   skip: process.platform !== 'linux', timeout: 45_000,
 }, async t => {
   const { cp, mkdir, readFile, symlink } = await import('node:fs/promises');
@@ -82,7 +94,7 @@ export default { apiVersion:1, id:'personal-observer-fixture', lifetimes:['inter
 export async function observe({cwd}) {
   const session = createHarnessSession({ apiVersion:1, id:'background-proxy', lifetimes:['interactive'], async run(context) {
     context.markRunning();
-    context.updateStatus({business:{marker:'BACKGROUND_OBSERVER_READY'}});
+    context.updateStatus({business:{summary:'BACKGROUND_OBSERVER_READY'}});
     await new Promise(resolve => context.signal.addEventListener('abort', resolve, {once:true}));
     process.kill(Number(process.env.TUI_BACKGROUND_PID), 'SIGTERM');
     await writeFile(process.env.TUI_STOPPED, 'stopped');
@@ -109,7 +121,7 @@ export async function observe({cwd}) {
   t.diagnostic(stdout.trim());
 });
 
-test('the packaged public Board example shows two live commits and table rows in a Linux terminal', {
+test('the packaged public Board example streams two live commits in a Linux terminal', {
   skip: process.platform !== 'linux', timeout: 45_000,
 }, async t => {
   const { cp, readFile } = await import('node:fs/promises');

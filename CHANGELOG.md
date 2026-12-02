@@ -6,7 +6,7 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 ## Unreleased
 
 - Native macOS setup with Docker Desktop uses the selected Pi or Codex installation and supports exact version pins.
-- The installed `anys` alias opens the same Swarm Cockpit as `anyswarm`, with per-member controls and live Service views. `anys run` loads TypeScript sources, and `anys eject example` exports an editable Harness bound to its SDK candidate.
+- The installed `anys` alias opens the same streaming composer as `anyswarm`, with generic Harness selection, inline decisions and per-member controls. `anys run` loads TypeScript sources, and `anys eject example` exports an editable Harness bound to its SDK candidate.
 - Install the CLI from the homepage with global npm or the shell installer. The public package locks runtime dependencies separately from the development tools used in the checkout.
 
 ## [0.5.0]

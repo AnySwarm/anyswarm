@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 import sys
 import time
-from anyswarm_terminal import Terminal, F5, F8, ENTER, DOWN, INTERRUPT
+from anyswarm_terminal import Terminal
 
 cli, base, pid, heartbeat, disconnected, stopped, action = sys.argv[1:]
 base = Path(base)
@@ -11,23 +11,50 @@ env = {**os.environ, 'TERM': 'xterm-256color', 'XDG_CONFIG_HOME': str(base/'conf
        'TUI_BACKGROUND_PID': pid, 'TUI_DISCONNECTED': disconnected, 'TUI_STOPPED': stopped}
 workspace = base / 'workspace'
 workspace.mkdir()
-with Terminal([cli, 'super', '--output-dir', str(base/'runs')], workspace, env) as term:
-    term.wait('Ready.')
-    term.key(F5)
-    term.wait('Initial prompt')
-    term.paste('Observe the independently running Personal fixture')
-    term.key(ENTER)
+(workspace / 'foreground.ts').write_text("""
+export default { apiVersion: 1, id: 'foreground', async run(context) {
+  context.emit({kind:'foreground', summary:'FOREGROUND_AFTER_DETACH'});
+  return {outcome:'completed',reason:'done',artifacts:[],cleanup:{status:'complete'}};
+} };
+""")
+(workspace / 'foreground-hold.ts').write_text("""
+import { writeFile } from 'node:fs/promises';
+export default { apiVersion: 1, id: 'foreground-hold', async run(context) {
+  context.markRunning();
+  context.emit({kind:'foreground', summary:'FOREGROUND_BEFORE_ATTACH'});
+  await new Promise(resolve => context.signal.addEventListener('abort', resolve, {once:true}));
+  await writeFile(new URL('./foreground-clean', import.meta.url), 'clean');
+  return {outcome:'cancelled',reason:'switched',artifacts:[],cleanup:{status:'complete'}};
+} };
+""")
+with Terminal([cli, '--output-dir', str(base/'runs')], workspace, env, rows=26, columns=100) as term:
+    term.wait('Choose a Harness with /use')
+    if action == 'switch':
+        term.submit('/use ./foreground-hold.ts first task')
+        term.wait('FOREGROUND_BEFORE_ATTACH')
+        term.submit('/super')
+        term.wait('/y to stop or /n to stay.')
+        term.submit('/y')
+    else:
+        term.submit('/super')
     term.wait('BACKGROUND_OBSERVER_READY')
+    if b'Attached to background Session.' not in term.output:
+        term.wait('Attached to background Session.')
     if action == 'stop':
-        term.key(F8)
-        term.wait('Stop the whole Run?')
-        term.key(DOWN)
-        term.key(ENTER)
-        term.wait('Run finished.')
-        term.key(INTERRUPT)
+        term.submit('/stop')
+        term.wait('Cleanup complete')
+        if b'Run stop accepted' not in term.output:
+            term.wait('Run stop accepted')
+        term.submit('/quit')
+        term.finish(0)
+    elif action == 'switch':
+        assert (workspace / 'foreground-clean').read_text() == 'clean'
+        term.submit('/use ./foreground.ts next task')
+        term.wait('FOREGROUND_AFTER_DETACH')
+        term.submit('/quit')
         term.finish(0)
     else:
-        term.key(b'q' if action == 'quit' else INTERRUPT)
+        term.submit('q')
         term.finish(0)
 assert Path(disconnected).read_text() == 'disconnected'
 if action == 'stop':

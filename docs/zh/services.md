@@ -88,7 +88,7 @@ MCP 的 `structuredContent` 成为业务结果。声明输出 Schema 的成功�
 
 关闭或退役时封闭业务入口并收束在途工作。可选的 `exportState` 提供 [Trace Viewer](trace-viewer.md) 可查看的公开 JSON。接入包可以附加真实采集时点、业务版本、字段说明、摘要和表格配置。状态导出用于观测，业务持久化由 Service 自己提交。[Runtime 恢复](runtime.md) 说明原 Run 和存储身份要求。
 
-要在 Run 进行中展示业务状态，实现 `ServiceAdapter.readState({ signal })`，返回 `{ state, capturedAt, revision?, presentation? }`。明确选择可公开字段，为 I/O 传入 signal，并提供 ISO 格式的采集时点。摘要项和表格列使用 JSON Pointer 指定取值位置。省略展示提示时，Cockpit 显示 JSON。
+要在 Run 进行中展示业务状态，实现 `ServiceAdapter.readState({ signal })`，返回 `{ state, capturedAt, revision?, presentation? }`。明确选择可公开字段，为 I/O 传入 signal，并提供 ISO 格式的采集时点。摘要项和表格列使用 JSON Pointer 指定取值位置。展示提示可供读取实时状态的 SDK 或 RPC 客户端使用。
 
 Runtime 的拥有者调用 `runtime.services.listState()` 和 `runtime.services.readState(name)`。HarnessSession 客户端调用 `session.services.list()` 和 `session.services.read(runtimeId, name)`。单次读取限时一秒，上限 64 KiB。失败回执区分不支持、不可用、超时和错误，并在可用时附上上一次采集时间。这个读取入口只向宿主开放。[Persistent Board 示例](../../examples/services/persistent-board/README.md#watch-a-live-board) 展示了通过公开 SDK 开发的 Service 和 Harness。
 

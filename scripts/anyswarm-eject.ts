@@ -9,7 +9,6 @@ import { promisify } from 'node:util';
 
 const execute = promisify(execFile);
 const packageRoot = fileURLToPath(new URL('../..', import.meta.url));
-const applications: Readonly<Record<string, string>> = { example: 'authoring', code: 'code', autoresearch: 'autoresearch', super: 'super' };
 const forbidden = /(?:^|\/)(?:\.env(?:\..*)?|node_modules|dist|runs?|experiments|\.git|\.anyswarm(?:-sdk)?)(?:\/|$)|\.(?:db|sqlite|sqlite3|log|ndjson|pem|key)$/i;
 const reserved = new Set(['package.json', 'anyswarm-source.json']);
 const packageSpecifier = /^(?:@[a-z0-9_.-]+\/)?[a-z0-9_.-]+$/;
@@ -32,8 +31,8 @@ async function installationSource() {
 
 /** Export an application's explicit source allowlist and its installed SDK identity. */
 export async function ejectSourceCommand(command: { application: string; directory: string }, cwd: string) {
-  const application = applications[command.application];
-  if (!application) throw new TypeError('Expected code, autoresearch, super or example');
+  if (!/^[a-z0-9][a-z0-9_.-]*$/i.test(command.application)) throw new TypeError('Expected a bundled application name');
+  const application = command.application === 'example' ? 'authoring' : command.application;
   const sourceRoot = join(packageRoot, 'examples', application);
   const manifest = await readFile(join(sourceRoot, 'eject.json'), 'utf8').then(JSON.parse).catch(error => {
     if (error.code === 'ENOENT') throw new Error(`The ${command.application} application has no source export in this package. Install a package containing its application manifest.`);
