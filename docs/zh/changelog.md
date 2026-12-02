@@ -9,6 +9,7 @@ order: 16
 
 ## 未发布
 
+- Personal 可后台接收 GitHub 请求，由 Router 带领 Agent 处理，在流式终端按工作批准 Draft PR。
 - 安装后的 `anys` 与 `anyswarm` 打开同一个流式终端，支持通用 Harness 加载、内联决策和成员控制。`anys run` 直接加载 TypeScript 源码，`anys eject example` 导出可修改的 Harness 与对应 SDK 候选包。[CLI 参考](reference/cli.md)。
 - 官网提供全局 npm 和安装脚本两种 CLI 安装入口，SDK 通过单独的开发者指南安装。公开包的依赖锁只记录运行依赖。[快速上手](quickstart.md#1-安装-anyswarm)。
 

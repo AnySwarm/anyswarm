@@ -66,6 +66,23 @@ Durable state can outlive a Session, but runtime recovery still has to validate 
 
 The SQL below is the complete exported create-schema text, including checks, keys and indexes. It is schema text, not an export of a user database. The `tasks` interpolation is expanded. Constructors initialize the current schema on new databases. Shared `operations` declarations intentionally appear in several owners because the services can share a SQLite connection.
 
+### Personal inbox, work and delivery
+
+Source: [examples/super/inbox.ts](../../examples/super/inbox.ts); source SHA-256: `c63f66506c2825b66dfbdb2c477d7cd6277b2a245b80468c2513c1cd745cfec8`.
+
+```sql
+PRAGMA journal_mode = WAL;
+    PRAGMA synchronous = FULL;
+    CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, thread INTEGER UNIQUE NOT NULL, pull INTEGER UNIQUE, data TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS events (
+      seq INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL, job TEXT NOT NULL, hash TEXT NOT NULL,
+      input TEXT NOT NULL, state TEXT NOT NULL, delivery TEXT, problem TEXT
+    );
+    CREATE INDEX IF NOT EXISTS events_queue ON events (job, state, seq);
+    CREATE TABLE IF NOT EXISTS conflicts (id TEXT PRIMARY KEY, detected TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, data TEXT NOT NULL);
+```
+
 ### Core Runtime allocation ownership
 
 Source: [src/core/allocation-ledger.ts](../../src/core/allocation-ledger.ts); source SHA-256: `02d3189a3e8706937dfd561be47510a172d20dfccfb454997a1ba55078266297`.

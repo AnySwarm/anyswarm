@@ -3,6 +3,8 @@ import type { HarnessSession } from '../src/harness/project-harness.js';
 
 export interface ApplicationObservation {
   session: HarnessSession;
+  /** Local records owned by the observed application. */
+  traceRoot?: string;
   /** Disconnects the observer while the application retains background ownership. */
   close(): void | Promise<void>;
 }

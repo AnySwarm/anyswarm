@@ -165,7 +165,7 @@ function eventRecord(event: HarnessEvent) {
 }
 
 export async function runProjectRpc(
-  session: HarnessSession, input: Readable, write: Writer, launchDirectory: string, initialInput?: HarnessInput,
+  session: HarnessSession, input: Readable, write: Writer, launchDirectory: string, initialInput?: HarnessInput, options: { detachOnDisconnect?: boolean } = {},
 ) {
   const done = Promise.withResolvers<number>();
   const queryReceipts = new Map<string, QueryReceipt>();
@@ -187,7 +187,7 @@ export async function runProjectRpc(
 
   function watchCompletion() {
     const completion = session.completion;
-    if (!completion || watchingCompletion) return;
+    if (!completion || watchingCompletion || options.detachOnDisconnect) return;
     watchingCompletion = true;
     void completion.then(async result => {
       closed = true;
@@ -260,6 +260,11 @@ export async function runProjectRpc(
   }
   signal.addEventListener('abort', stopTransport, { once: true });
   const unsubscribe = session.onEvent(event => {
+    if (event.type === 'result' && options.detachOnDisconnect) {
+      void write({ type: 'result', runId: event.result.runId, result: event.result })
+        .then(() => done.resolve(getHarnessExitCode(session) ?? 1), done.reject);
+      return;
+    }
     const record = eventRecord(event);
     if (record) send(record, event.type === 'state');
   });
@@ -268,15 +273,24 @@ export async function runProjectRpc(
     const descriptor = await session.describe();
     const status = captureHarnessSnapshot(session);
     send({ type: 'ready', version: 'v1', harness: status.harness, status, descriptor });
+    if (options.detachOnDisconnect && status.phase === 'finished' && session.completion) {
+      const result = await session.completion;
+      await write({ type: 'result', runId: result.runId, result });
+      return getHarnessExitCode(session) ?? 1;
+    }
     if (signal.aborted) stopTransport();
     else if (initialInput) onLine(JSON.stringify({ id: 'foreground-start', operation: 'run', input: initialInput }));
+    const disconnect = (reason: string) => {
+      if (options.detachOnDisconnect) done.resolve(0);
+      else stopHarnessTransport(session, reason);
+    };
     detach = readRpcLines(input, MAX_COMMAND_BYTES, {
       line: onLine,
       invalid: () => send(errorRecord('INVALID_REQUEST')),
-      end: () => stopHarnessTransport(session, 'input-ended'),
-      error: () => stopHarnessTransport(session, 'input-failed'),
+      end: () => disconnect('input-ended'),
+      error: () => disconnect('input-failed'),
     });
-    if (input.readableEnded) stopHarnessTransport(session, 'input-ended');
+    if (input.readableEnded || input.destroyed) disconnect('input-ended');
     return await done.promise;
   } finally {
     closed = true;
