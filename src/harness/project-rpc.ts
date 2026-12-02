@@ -1,7 +1,6 @@
 import { frameworkErrorFields } from '../core/error-diagnostics.js';
 import type { AgentSessionPatch, ContextInput, ContextSendOptions } from '../core/session-types.js';
 import type { SendOptions } from '../core/types.js';
-import type { Readable } from 'node:stream';
 import { createHash } from 'node:crypto';
 import { stableStringify } from '../protocol/stable-json.js';
 import { MAX_COMMAND_BYTES } from './foreground-commands.js';
@@ -10,10 +9,11 @@ import {
   type HarnessInput, type HarnessJson,
 } from './project-harness.js';
 import { projectError, resolveHarnessInput } from './project-input.js';
-import { readRpcLines } from './project-rpc-lines.js';
+import { readRpcLines, type RpcReadable } from './project-rpc-lines.js';
 import type { HarnessEvent, HarnessSession } from './harness-session-types.js';
 
 type Writer = (record: unknown, replaceableState?: boolean) => Promise<void>;
+type RpcServerInput = RpcReadable & { readonly destroyed: boolean; pause(): unknown };
 type ParametersObject = Record<string, unknown>;
 type RpcRequest = { id: string; operation: string; input?: HarnessJson; requestId?: string };
 type QueryReceipt = { fingerprint: string; timer: NodeJS.Timeout };
@@ -165,7 +165,7 @@ function eventRecord(event: HarnessEvent) {
 }
 
 export async function runProjectRpc(
-  session: HarnessSession, input: Readable, write: Writer, launchDirectory: string, initialInput?: HarnessInput, options: { detachOnDisconnect?: boolean } = {},
+  session: HarnessSession, input: RpcServerInput, write: Writer, launchDirectory: string, initialInput?: HarnessInput, options: { detachOnDisconnect?: boolean } = {},
 ) {
   const done = Promise.withResolvers<number>();
   const queryReceipts = new Map<string, QueryReceipt>();
