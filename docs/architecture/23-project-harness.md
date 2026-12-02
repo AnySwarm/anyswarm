@@ -79,7 +79,31 @@ The Host writes `project-run.json` atomically with private permissions. The repo
 
 The Session subscribes once per registered Runtime before spawn. Agent, Runtime and management changes trigger a membership refresh. Other Runtime events publish in arrival order and can update the live message view without reading membership. Business state refreshes through domain callbacks, including Board, Task, and batch changes. The Harness can extend the registration with explicit control handlers, field and delivery allowances, and a synchronous dispatch fence. Before each operation, the Session refreshes membership and checks the target, current executor capability and Agent state. Failure to refresh the selected target rejects the dispatch. The default query handlers use the actual Runtime Session. Declared configure and abortRetry can use default dispatch. Scheduler-sensitive operations require the Harness policy handler. Descriptions and dispatch use the attestation held by the backend for that Agent. A running Worker without Session attestation exposes its existing text path where the Harness allows it and reports native Session operations as unsupported. Control is narrowed to the Harness's admitted fields and input semantics. Read-only state, statistics and messages use the live Runtime session query. Closed native state is reported as unavailable while the Run view can keep the last observed Agent and cleanup evidence.
 
-Subagents exposes Root text, structured context, configure, manual compact, retry cancellation, interrupt and clear queue. Root dispatch reserves a window for compact and rejects new work while it is reserved. An interrupt cancels an old Root wait, increments its dispatch boundary and keeps Root paused for automatic result delivery. Native queue dispositions identify the ordinary inputs discarded by interrupt or clear queue. The controller restores the corresponding child results from composite queued inputs and retains prior appended context. A new explicit Root text input or waking context resumes dispatch. Child work already accepted continues. PeerMesh exposes a member stop that fences its router and stops its event source before calling native stop. Whole Run stop invokes the owning Harness's existing close path.
+Subagents exposes owner text steering, interrupt and stop for every member of
+the active tree. Root also supports structured context, configure, manual compact,
+retry cancellation and clear queue. Root dispatch rejects new work while compact
+reserves its dispatch window. An interrupt cancels the target's wait and fences
+old dispatches and automatic mailbox delivery. Native queue dispositions identify
+discarded input hashes. The controller restores their original messages without
+reinstating unrelated deliveries. Explicit accepted input resumes the still-live
+target. A stop keeps that target fenced. Each confirmed intervention, or accepted
+steer, schedules a notice for the direct parent through the collaboration mailbox.
+An active parent can receive it during its turn. An idle parent's next admitted
+input carries pending notices. Accepted work for unrelated members continues.
+
+Each built-in applies its own scheduling policy before calling Core. TaskPool
+holds the target Worker's native and scheduled continuations while preserving
+the active Execution lease during interruption. A confirmed stop releases the
+Task and the slot through TaskPool finalization. A failure after the native stop
+leaves Harness effects pending until the Task and slot have closed. PeerMesh
+limits an in-flight router dispatch to conditional steering, cancels the target
+router wait on interruption, and fences its deadline and event source on stop.
+Explicit input can resume an interrupted peer. Notes and Messages fence the
+selected member at handoffs and cancel only its active input, so a late turn
+cannot advance its old stage. [Substrate](19-substrate-harness.md) and
+[Lead–Worker](20-lead-worker-harness.md) handle their own round or stage guards
+and preserve surviving peers, Workers and Board ownership. Whole Run stop invokes
+the owning Harness's cleanup path.
 
 The Session projects lifecycle, capabilities, Agent identities, business state, questions and bounded output. Business sources refresh independently of Agent state. Message deltas use message identity, and terminal content replaces that message’s live view. Individual business and Agent previews default to 32 KiB, and the output view retains up to eight messages and 64 KiB in total. The overall snapshot defaults to 256 KiB and includes UTF-8 encoding and JSON structure. It keeps every pending question, then includes terminal evidence and any display fields that fit. The nested result omits the duplicate question list. Get the complete terminal details from the saved report.
 

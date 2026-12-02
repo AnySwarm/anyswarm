@@ -7,6 +7,8 @@ order: 16
 
 `@anyswarm/core` 提供同义宿主入口 **`anyswarm`** 和 **`anys`**，安装、更新、帮助与版本行为一致。Worker 容器中的 **`swarm`** 用于通过 Bridge 调用 Service。
 
+下文的 `anys` 别名、Cockpit、`run` 和 `eject` 需要[当前源码构建的版本](../quickstart.md#从源码构建并安装main)。使用公开包时请参阅 [v0.5.0 CLI 参考](https://github.com/AnySwarm/anyswarm/blob/v0.5.0/docs/zh/reference/cli.md)。
+
 ## 宿主机 CLI（`anyswarm`）
 
 ### 子命令一览

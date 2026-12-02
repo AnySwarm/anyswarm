@@ -34,6 +34,8 @@ for (const executor of ['pi', 'codex'] as const) test(`installed RPC steers, int
   const releaseSibling = Promise.withResolvers<void>();
   const resumed = Promise.withResolvers<void>();
   const finishHeld = Promise.withResolvers<void>();
+  const parentObserved = Promise.withResolvers<void>();
+  const parentNotices = new Set<string>();
   let requestCount = 0;
   let upstreamFailure: unknown;
   let correctionCount = 0;
@@ -79,6 +81,10 @@ for (const executor of ['pi', 'codex'] as const) test(`installed RPC steers, int
         await releaseSibling.promise;
         item = text('sibling', 'SIBLING_COMPLETED');
       } else if (users.includes('NATIVE_PARENT')) {
+        for (const operation of ['steer', 'interrupt', 'stop']) {
+          if (users.includes(`user-${operation}: the Run owner`)) parentNotices.add(operation);
+        }
+        if (users.includes('NATIVE_PARENT_OBSERVE')) parentObserved.resolve();
         item = called('spawn-deep') ? text('parent', 'PARENT_READY') : delegate('deep', 'NATIVE_DEEP_INITIAL');
       } else if (!called('spawn-parent')) {
         item = delegate('parent', 'NATIVE_PARENT');
@@ -118,10 +124,11 @@ for (const executor of ['pi', 'codex'] as const) test(`installed RPC steers, int
   const exited = once(child, 'close');
   const session = new sdk.HarnessRpcClient(child, { timeoutMs: 12000 });
   const seen = [];
-  await session.ready;
-  const unsubscribe = session.onEvent(event => seen.push(event));
+  let unsubscribe: (() => void) | undefined;
   let runtimeId: string | undefined;
   try {
+    await session.ready;
+    unsubscribe = session.onEvent(event => seen.push(event));
     await session.start({ cwd, prompt: 'NATIVE_ROOT' }, { requestId: 'root-start' });
     const wait = async (label, condition, limit = 18_000) => {
       const end = Date.now() + limit;
@@ -145,6 +152,7 @@ for (const executor of ['pi', 'codex'] as const) test(`installed RPC steers, int
     };
     const member = async path => (await team()).find(item => item.path === path)?.agentId;
     const deep = await wait('nested Agent', () => member('/root/parent/deep'), 30000);
+    const parent = await wait('parent Agent', () => member('/root/parent'));
     const sibling = await wait('sibling Agent', () => member('/root/sibling'), 30000);
     await wait('nested and sibling native model requests', async () =>
       await Promise.race([Promise.all([deepStarted.promise, siblingStarted.promise]).then(() => true), delay(100, false)]));
@@ -172,16 +180,21 @@ for (const executor of ['pi', 'codex'] as const) test(`installed RPC steers, int
     await wait('unrelated sibling result', () => seen.find(row => row.type === 'event' && row.event?.event?.type === 'settled' &&
       row.event.event.agentId === sibling && row.event.event.output === 'SIBLING_COMPLETED'));
     assert.equal(correctionCount, 1);
+    await wait('parent idle', async () => (await session.getState()).agents.some(row => row.id === parent && row.status === 'idle'));
+    const parentInput = await session.agents.send(parent, 'NATIVE_PARENT_OBSERVE', { requestId: 'parent-observe', mode: 'steer' });
+    assert.equal(unpack(parentInput).status, 'accepted');
+    await wait('native parent receives notices', async () => await Promise.race([parentObserved.promise.then(() => true), delay(100, false)]));
+    assert.deepEqual([...parentNotices].sort(), ['interrupt', 'steer', 'stop']);
     await session.stop({ requestId: 'owner-stop-run' });
     assert.equal((await session.completion).cleanup.status, 'complete');
     await exited;
     assert.deepEqual(await ownedContainers(runtimeId), []);
     await writeFile(join(evidence, 'acceptance.json'), JSON.stringify({
       package: installed.metadata, image, executor, version, runtimeId, requestCount,
-      steeringConsumed: true, sameAgentResumed: true, siblingCompleted: true, cleanup: 'complete',
+      steeringConsumed: true, sameAgentResumed: true, parentNotices: [...parentNotices].sort(), siblingCompleted: true, cleanup: 'complete',
     }) + '\n', { mode: 0o600 });
   } finally {
-    unsubscribe();
+    unsubscribe?.();
     beginSteer.resolve();
     releaseSibling.resolve();
     finishHeld.resolve();

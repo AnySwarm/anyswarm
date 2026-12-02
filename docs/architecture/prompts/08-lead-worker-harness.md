@@ -126,7 +126,7 @@ Body SHA-256: `d899bf6da9a12ab775120db5f1068857fe565eb414938a7dc3d584039e096f28`
 
 The ordinary project path sends the original user prompt in goal. The Orders fixture uses its frozen task specification and selected public JSONL data. Later inputs contain committed Board sequence numbers, member and task identities, and the current revision. Each ready recipient receives an exclusive followUp in its original Session.
 
-Body SHA-256: `03cd6cfc940618705fcfe04f34241366944ff13a5bad31e38bda7856cb9f4bae`
+Body SHA-256: `05bea6514fffc5b38b824afda8aa889e35b4525024ee5956feb34cf17799e6b1`
 
 ````text
 , goal });
@@ -148,13 +148,15 @@ Body SHA-256: `03cd6cfc940618705fcfe04f34241366944ff13a5bad31e38bda7856cb9f4bae`
             }
           } else if (event.type === 'member_ready') {
             queue(lead, { kind: 'member-ready', id: event.seq, agentId: event.actor });
+          } else if (event.type === 'user_control' && event.actor !== lead) {
+            queue(lead, { kind: 'user-intervention', id: event.seq, agentId: event.actor });
           } else if (event.actor !== lead && ['note', 'landed', 'complete'].includes(event.type)) {
             queue(lead, { kind: event.type === 'note' ? 'feedback' : 'delivery', id: event.seq,
               taskId: event.subtaskId ?? event.subtask_id, agentId: event.actor });
           }
         }
         for (const [agentId, notices] of pending) {
-          if (!state.members[agentId]?.ready || active.has(agentId)) continue;
+          if (!state.members[agentId]?.ready || active.has(agentId) || !canDispatch(agentId)) continue;
           pending.delete(agentId);
           const updates = [...notices.values()].filter(notice => notice.kind !== 'task' ||
             state.subtasks.some((row: any) => row.id === notice.id && row.state === 'ready'));

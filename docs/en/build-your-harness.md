@@ -9,7 +9,7 @@ This guide uses the same installed SDK and public Harness interface as the [firs
 
 ## Install the example
 
-Follow [first Harness setup](first-harness.md#2-install-and-connect) in an empty directory to install the published SDK or a verified candidate archive, prepare the Worker and configure a streaming Responses endpoint. Copy the TypeScript sources from that installed SDK.
+Follow [first Harness setup](first-harness.md#2-install-and-connect) in an empty directory to install the verified source archive, prepare the Worker and configure a streaming Responses endpoint. Copy the TypeScript sources from that installed SDK.
 
 ```bash
 sdk=node_modules/@anyswarm/core

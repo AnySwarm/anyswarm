@@ -9,7 +9,7 @@ order: 9
 
 ## 1. 选择 SDK 版本
 
-本示例默认使用 `@anyswarm/core@0.5.0`。要使用[源码构建的版本](quickstart.md#从源码构建并安装main)，先校验 SHA-256，再将 `ANYSWARM_SDK_ARCHIVE` 设为归档的绝对路径。请从已安装的 SDK 复制相应的示例源码。候选包与公开包即使版本号相同，也可能提供不同的 API。v0.4.0 用户请使用[该版本的教程](https://github.com/AnySwarm/anyswarm/blob/v0.4.0/docs/zh/first-harness.md)。
+本教程使用[当前源码构建的版本](quickstart.md#从源码构建并安装main)提供的 `anys run`。先校验归档的 SHA-256，再将 `ANYSWARM_SDK_ARCHIVE` 设为它的绝对路径，并从该安装包复制示例源码。使用已发布的 v0.5.0 时，请按[对应版本的教程](https://github.com/AnySwarm/anyswarm/blob/v0.5.0/docs/zh/first-harness.md)操作。
 
 ## 2. 安装并连接
 
@@ -17,7 +17,7 @@ order: 9
 
 ```bash
 npm init -y
-npm install "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
+npm install "${ANYSWARM_SDK_ARCHIVE:?请设置已校验 SDK 归档的绝对路径}"
 ```
 
 新建本地 OpenSandbox 时，先按[快速上手](quickstart.md#2-准备-opensandbox-与-worker)安装支持的 Pi，再运行 `./node_modules/.bin/anyswarm setup --mode local --backend pi`。使用已有部署时，[配置其 endpoint、鉴权、回调和 Worker 镜像](quickstart.md#连接已有-opensandbox)，再运行 `./node_modules/.bin/anyswarm setup --mode existing` 和 `./node_modules/.bin/anyswarm doctor --smoke`。

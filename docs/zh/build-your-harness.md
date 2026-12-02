@@ -9,7 +9,7 @@ order: 10
 
 ## 安装示例
 
-在空目录中按[第一个 Harness 的安装步骤](first-harness.md#2-安装并连接)安装公开 SDK 或已校验的候选归档，准备 Worker 并配置流式 Responses 端点。从该安装包复制配套 TypeScript 源码。
+在空目录中按[第一个 Harness 的安装步骤](first-harness.md#2-安装并连接)安装已校验的源码构建归档，准备 Worker 并配置流式 Responses 端点。从该安装包复制配套 TypeScript 源码。
 
 ```bash
 sdk=node_modules/@anyswarm/core

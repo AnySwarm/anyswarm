@@ -95,7 +95,7 @@
     },
     {
       "path": "examples/messages/handoff.ts",
-      "sha256": "a40f266f9c3e7911b3c8044634cc709b8ce2e8b23decd15e2f9001ecf79c6024"
+      "sha256": "dbaa39ac58e6e39a7589e73e43e5f5ff724dccf0c2d9c6eb45ceaebb80a83562"
     },
     {
       "path": "examples/notes/main.ts",
@@ -107,7 +107,7 @@
     },
     {
       "path": "examples/notes/project.ts",
-      "sha256": "98907ebe8910b4264e7df2c5bce7ccf4a36f41a4d7954917056371cd058a133b"
+      "sha256": "ff90191ba141993857293bc0cc944d2e791ad2fe8e282549c8ab2af5f8584477"
     },
     {
       "path": "examples/taskpool/project.ts",
@@ -123,7 +123,7 @@
     },
     {
       "path": "examples/substrate/harness/index.ts",
-      "sha256": "605a2915da29a3dc663878d10267211598ccd58208ab444dc857924a9c8dec36"
+      "sha256": "a111745bf0bd60de06d1b6aec8a7a40bce1a10203e3e3389ab08b597c5ee9009"
     },
     {
       "path": "examples/substrate/services/substrate.ts",
@@ -131,7 +131,7 @@
     },
     {
       "path": "examples/taskpool/harness/controller.ts",
-      "sha256": "c100b7e85fb16bd497ba8e8b400b0aad291f9cad1d6ae74208e9a9060992e3b7"
+      "sha256": "9e06284846df981f043387cbde7b7b3878e5472be851e1e1dfde27aebb3f8214"
     },
     {
       "path": "examples/taskpool/harness/harness.ts",
@@ -163,11 +163,11 @@
     },
     {
       "path": "examples/subagents/harness/controller.ts",
-      "sha256": "11da2c6c9a1a59f44d6ed6c124bfea996feef3848fab75f9459ec61a2742fd0a"
+      "sha256": "7f9f38f583e8b733e2dfae2f85f3a1e6de907c45898d7d466407285145608d37"
     },
     {
       "path": "examples/subagents/prompts/prompts.ts",
-      "sha256": "76fdca19d7bf342d53a0bd57f98c939e39913d3df3316c9aab6c6bcf5f7d4bb4"
+      "sha256": "8c0169c335273040b8c3cbdfe98a7ad8c51dfa527cd4db3f16b6c0641a4ad53f"
     },
     {
       "path": "examples/subagents/services/collaboration-service.ts",
@@ -191,7 +191,7 @@
     },
     {
       "path": "examples/peermesh/harness/router.ts",
-      "sha256": "e7b86e2d67b7d73c0dcf379f56db08432d6d6b4b448d27986bf98f5bb7d9b8f1"
+      "sha256": "533ae4e2ae6776b6f0302ada3bddc836c10524b2f5f1a7ad75243efb22cee293"
     },
     {
       "path": "examples/peermesh/harness/routed.ts",
@@ -199,7 +199,7 @@
     },
     {
       "path": "examples/peermesh/harness/team.ts",
-      "sha256": "e7536646fc4a9da3fc115f5be4d8ec93396a20285ead2665c90973df7b9c4074"
+      "sha256": "ad837eddfa34ce0a1e71b7455320c7e0936b618eb7781d1b7e704943e38e2f7d"
     },
     {
       "path": "test/fixtures/peermesh-team-kimi.ts",
@@ -215,11 +215,11 @@
     },
     {
       "path": "examples/lead-worker/harness/index.ts",
-      "sha256": "98c2783fcd5e171afa58bf0160c59a0992a7088c7ebb3fba36bdaba472adac63"
+      "sha256": "9d786f1be42ab8209cf9adccc65e26babcd248d59560a36aa5211261e89f1699"
     },
     {
       "path": "examples/lead-worker/harness/dynamic-scheduler.ts",
-      "sha256": "90ce41a07abf02618c83760ae21fe2996ee9cec68167b957270b9e9ce08dec5f"
+      "sha256": "e2dad64e4af862826e85f28b6dca66871a7edf760c46ac2abd265c5edc6a9e77"
     },
     {
       "path": "examples/lead-worker/harness/dynamic.ts",
@@ -338,25 +338,25 @@
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "`Publish",
-      "line": 122,
+      "line": 126,
       "sha256": "8a7fe8d7d3f66f1d87f7433cb71cf6ebf4abc286d73f539b107ae2c908d2ed9c"
     },
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "`Receive",
-      "line": 130,
+      "line": 134,
       "sha256": "cde44c4b0ea9925676271d20960d61c567ddc218c147cdded5ecd9ab24c18291"
     },
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "`Inspect",
-      "line": 121,
+      "line": 125,
       "sha256": "e42a8b191a851a669fba935c512ac3564dfee3c59ff5b24a921b82c8b9280c4d"
     },
     {
       "path": "examples/messages/handoff.ts",
       "anchor": "`Check",
-      "line": 129,
+      "line": 133,
       "sha256": "67f49aa87701b2da1a9fb0cacd2f31841cf82f8ef53471fd6c57cd37ea80ce9e"
     },
     {
@@ -440,7 +440,7 @@
     {
       "path": "examples/substrate/harness/index.ts",
       "anchor": "                  const text = ",
-      "line": 105,
+      "line": 151,
       "sha256": "b3e9b0b92a6fbc3eec0a9e5903b3944b28a194009884d169e9fcc163a769f877"
     },
     {
@@ -470,7 +470,7 @@
     {
       "path": "examples/peermesh/harness/team.ts",
       "anchor": "router.kickoff(",
-      "line": 212,
+      "line": 213,
       "sha256": "44a86c7b2af129d1bc52061deff91cd39283d1e6b62f805dcb688a5e4997e936"
     },
     {
@@ -620,14 +620,14 @@
     {
       "path": "examples/lead-worker/harness/index.ts",
       "anchor": "                  const nextPath =",
-      "line": 251,
+      "line": 306,
       "sha256": "d899bf6da9a12ab775120db5f1068857fe565eb414938a7dc3d584039e096f28"
     },
     {
       "path": "examples/lead-worker/harness/dynamic-scheduler.ts",
       "anchor": "    send(lead, { type: 'dynamic-goal'",
-      "line": 49,
-      "sha256": "03cd6cfc940618705fcfe04f34241366944ff13a5bad31e38bda7856cb9f4bae"
+      "line": 50,
+      "sha256": "05bea6514fffc5b38b824afda8aa889e35b4525024ee5956feb34cf17799e6b1"
     },
     {
       "path": "examples/lead-worker/harness/dynamic.ts",
@@ -795,17 +795,17 @@
   "prompt_send_sites": [
     {
       "path": "examples/subagents/harness/controller.ts",
-      "line": 188,
+      "line": 193,
       "expression": "receipt = await runtime.send(member.id!, body, {"
     },
     {
       "path": "examples/subagents/harness/controller.ts",
-      "line": 294,
+      "line": 299,
       "expression": "receipt = await runtime.send(member.id!, body, { source: from, wakeIfIdle: true, ...options, requestId });"
     },
     {
       "path": "examples/subagents/harness/controller.ts",
-      "line": 423,
+      "line": 430,
       "expression": "const receipt = await runtime.send(root.id, input, options);"
     },
     {
@@ -980,7 +980,7 @@
     },
     {
       "path": "docs/architecture/prompts/08-subagents-harness.md",
-      "sha256": "7df49d25a9ffafc10abcb3952a4883622dae4e12c155e4bf5a8ac8386b865962"
+      "sha256": "f3006eb52488aae9154f6388347219157b11b6005eadaefc85d99044c075b913"
     },
     {
       "path": "docs/architecture/prompts/01-core-startup.md",
@@ -996,7 +996,7 @@
     },
     {
       "path": "docs/architecture/prompts/08-lead-worker-harness.md",
-      "sha256": "7cc1b3fe1af84eef9adab45c8643e738a98566335b0b395f403578685b779aec"
+      "sha256": "609855e0adfe77f6a6e0c791b55a95bfc7b9e460407b79aab5f570b805a38352"
     },
     {
       "path": "docs/architecture/prompts/08-taskpool-harness.md",
