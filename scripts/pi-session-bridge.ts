@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import { assertPiThinkingLevel, createPiSessionController, PI_SESSION_CAPABILITIES } from './pi-session-controller.js';
 import { createPiServiceTools } from './pi-service-tools.js';
+import { executorVersion } from '../src/core/executor-adapter.js';
 import { PI_SESSION_OUTPUT_LIMIT as maximumOutputBytes } from './pi-session-diagnostics.js';
 
 // This module is a Guest executable. Core never imports the Pi runtime.
@@ -16,7 +17,10 @@ async function loadPi() {
   const sdk: any = await import(entry);
   const packagePath = new URL('../package.json', entry);
   const metadata = JSON.parse(await readFile(packagePath, 'utf8'));
-  if (!['1.3.0', '1.4.0'].includes(metadata.version)) throw new Error('Unsupported Pi SDK bridge version');
+  if (!executorVersion(metadata.version) || ['SettingsManager', 'DefaultResourceLoader', 'ModelRuntime', 'SessionManager',
+    'createAgentSession', 'createCodemodeExtension', 'createToolSearchExtension'].some(name => typeof sdk[name] !== 'function')) {
+    throw new Error('The installed Pi package does not expose the required Session Bridge API');
+  }
   return { sdk, version: metadata.version };
 }
 const options = JSON.parse(await readFile(process.argv[2], 'utf8'));

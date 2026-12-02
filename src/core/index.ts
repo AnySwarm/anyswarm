@@ -26,7 +26,7 @@ import { createRedactor, createRunRecords, runtimeConfiguration } from './run-re
 import { createRuntimeManagement } from './runtime-management.js';
 import { claimOpenSandboxBackend, openOpenSandboxBackend } from './sandbox/opensandbox-backend.js';
 import { isOfficialWorkerImage, localWorkerSelector } from './worker-image.js';
-import { selectExecutorDriver } from './sandbox/executor-driver.js';
+import { legacyDurableExecutorVersion, selectExecutorDriver } from './sandbox/executor-driver.js';
 import { findExecutorEntry, executorFailure } from './sandbox/local-executor.js';
 import { prepareLocalWorker, workerFailure, type LocalWorker } from './sandbox/local-worker.js';
 import { loopbackLifecycle, resolveSandboxConnectionWithSources } from './sandbox/sandbox-connection.js';
@@ -227,14 +227,14 @@ function planRuntimeWorker(
   const configuredEntry = options.localWorker?.backendPath
     ? resolve(options.localWorker.backendPath) : localExecutor?.kind === kind ? localExecutor.entry : undefined;
   const requiredVersions = new Set(selectors.flatMap(selector => selector.version ? [selector.version] : []));
-  if (typeof options.executor === 'object') requiredVersions.add(config.driver.version);
+  if (config.driver.version !== undefined) requiredVersions.add(config.driver.version);
   if (requiredVersions.size > 1) throw executorFailure('All local Worker selectors must match the selected installation version.');
   const [requiredVersion] = requiredVersions;
   const progress = options.localWorker?.onProgress;
   return { kind: kind as LocalWorker["executor"], prepare: async () => {
     const entry = configuredEntry ?? await findExecutorEntry(kind);
     if (!entry) throw executorFailure(`No local ${kind} executable was found. Install it with npm and run the CLI from this SDK package with setup --backend ${kind}.`);
-    return prepareLocalWorker({ kind, entry }, { progress, requiredVersion });
+    return prepareLocalWorker({ kind, entry }, { progress, requiredVersion: requiredVersion ?? (configuredEntry === localExecutor?.entry ? localExecutor?.version : undefined) });
   } };
 }
 
@@ -334,7 +334,7 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
       }));
       const fingerprintInput = { contract, connectionFingerprint, callback: config.callback, limits, retainForMs,
         ...(options.hooks?.beforeCompact ? { beforeCompactTimeoutMs: options.hooks.beforeCompact.timeoutMs ?? 10_000 } : {}),
-        models: modelConfig, modelGateway: config.modelGateway, executor: [config.driver.kind, config.driver.version],
+        models: modelConfig, modelGateway: config.modelGateway, executor: [config.driver.kind, config.driver.version ?? legacyDurableExecutorVersion(config.driver.kind)],
         profiles: Object.fromEntries(profiles), services: [...registrations.values()].map(registration => registration.manifest).sort((a, b) => a.id.localeCompare(b.id)),
         files: config.filePolicy, requests: config.sandbox.resourceRequests, limitsSandbox: config.sandbox.resourceLimits };
       const configFingerprint = fingerprint(fingerprintInput);

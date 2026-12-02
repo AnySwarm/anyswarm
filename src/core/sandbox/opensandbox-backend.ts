@@ -62,6 +62,7 @@ interface BackendAgent {
   started?: boolean;
   executionEpoch?: number;
   sessionReady?: boolean;
+  executorVersion?: string;
   loadedResources?: readonly unknown[];
   activeMessageId?: string;
   sessionCommands?: Map<string, { fingerprint: string; command: string }>;
@@ -183,7 +184,8 @@ interface BackendSpawnOptions {
 
 import type { CreateRuntimeOptions } from '../types.js';
 import type { ExecutorCapabilities, OpenSandboxBackendConfig, Sandbox, SandboxConfig, SandboxProviderConfig } from '../backend-config.js';
-import { selectExecutorDriver, type ExecutorDriver } from './executor-driver.js';
+import { legacyDurableExecutorVersion, selectExecutorDriver, type ExecutorDriver } from './executor-driver.js';
+import { executorVersion } from '../executor-adapter.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { isIP } from 'node:net';
@@ -474,7 +476,7 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
         trace(agent, { type: 'service-tool-directory', ...Object.fromEntries(['status', 'authorizationVersion', 'appliedDirectoryVersion', 'services'].map(key => [key, record[key]])) });
       }
       if (record.type === 'core_session_ready') {
-        if (!isDeepStrictEqual(record.capabilities, driver.capabilities.session) || record.version !== driver.version) {
+        if (!isDeepStrictEqual(record.capabilities, driver.capabilities.session) || record.version !== agent.executorVersion) {
           agent.onEvent({ type: 'error', error: { code: 'EXECUTOR_CAPABILITY_MISMATCH', message: 'Guest session bridge does not match selected capabilities', retryable: false }, fatal: true });
         } else {
           agent.sessionReady = true;
@@ -616,7 +618,7 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
     for (const record of unseen) {
       if (record.type === 'agent_start') nativeExecuting = true;
       if (record.type === 'agent_settled' || record.type === 'worker_exit') nativeExecuting = false;
-      if (record.type === 'core_session_ready' && record.version === driver.version &&
+      if (record.type === 'core_session_ready' && record.version === agent.executorVersion &&
           isDeepStrictEqual(record.capabilities, driver.capabilities.session)) {
         sessionResources = Array.isArray(record.resources) ? record.resources : [];
       }
@@ -749,20 +751,22 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
       await provider.prepareSandbox({ sandboxId: sandbox.sandbox_id, agent: identity, bridgeUrl: bridge.publicUrl,
         modelUrl: credentials.baseUrl, additionalEndpoints: profile.network?.allow ?? [], workspace, assertOpen });
       const versions = await manager.agentVersions({ executionId: agentId, executor: driver.kind, externalExecutor: Boolean(driver.adapter) });
-      const actualVersion = versions[`${driver.kind}Version`];
-      if (!driver.adapter && actualVersion !== driver.version) {
-        throw invalid(`Worker has ${driver.kind} ${actualVersion ?? 'unknown'}; selected ${driver.version} within ${driver.compatibleVersions.join(', ')}`);
+      const actualVersion = driver.adapter?.version ?? versions[`${driver.kind}Version`];
+      if (!executorVersion(actualVersion) || (driver.version !== undefined && actualVersion !== driver.version)) {
+        throw invalid(`Worker has ${driver.kind} ${actualVersion ?? 'unknown'}; expected ${driver.version ?? 'an exact executor version'}`);
       }
+      agent.executorVersion = actualVersion;
+      ledger?.checkpoint(agentId, { privateState: { executorVersion: actualVersion } });
       assertOpen();
       const model = config.models[profile.model];
       const tools = effectiveProfileTools(profile, model);
       agent.workerStartDispatched = true;
       const startupOptions = { executionId: agentId,
-        ...driver.start({ model, baseUrl: credentials.baseUrl, forkSession: Boolean(forkSession) }),
+        ...driver.start({ model, baseUrl: credentials.baseUrl, forkSession: Boolean(forkSession), version: actualVersion }),
         filePolicy: config.filePolicy,
         controllerSpoolDirectory: outputDir,
         signal,
-        executorVersion: driver.version,
+        executorVersion: actualVersion,
         ...(driver.kind === 'pi' ? {
           piSession: { configuration: options.session ?? profile.session ?? {}, tools,
             services: { ...(profile.serviceToolMode ? { mode: profile.serviceToolMode } : {}) },
@@ -790,7 +794,7 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
         ...(credentials.catalogContent !== undefined ? { modelCatalogContent: credentials.catalogContent } : {}) };
       trace(agent, { type: 'startup-prompt-parameter', systemPromptSha256: createHash('sha256').update(startupOptions.systemPrompt).digest('hex') });
       if (!driver.capabilities.session?.state) trace(agent, { type: 'session-configuration', source: 'executor-capabilities',
-        status: 'unsupported', executor: driver.kind, version: driver.version });
+        status: 'unsupported', executor: driver.kind, version: actualVersion });
       const startup = await manager.startAgent(startupOptions);
       if (driver.adapter) {
         const receipt = startup?.backend;
@@ -826,7 +830,7 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
       if ((options.session || profile.session || beforeCompact) && !agent.sessionReady) throw Object.assign(new Error('Worker does not attest session controls'), { code: 'OPERATION_UNSUPPORTED' });
       if (driver.kind === 'pi' && driver.capabilities.session?.state && !agent.sessionReady) {
         trace(agent, { type: 'session-configuration', source: 'startup-handshake', status: 'not-provided',
-          executor: driver.kind, version: driver.version });
+          executor: driver.kind, version: actualVersion });
       }
       startPolling(agent);
       return { ...allocation, sandboxId: sandbox.sandbox_id, versions: {
@@ -845,6 +849,7 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
       agents.set(agent.id, agent);
       const identity = { runtimeId, agentId: record.agentId, resourceKey: record.resourceKey, generation: record.executionGeneration };
       const stored = record.privateState ?? {};
+      agent.executorVersion = executorVersion(stored.executorVersion) ? stored.executorVersion : driver.version ?? legacyDurableExecutorVersion(driver.kind);
       const workerIdentity = stored.workerIdentity as { workerInstanceId: string; streamEpoch: string; controllerEpoch: number } | undefined;
       const reconnect = async () => {
         let row = ledger.get(record.resourceKey);

@@ -97,24 +97,17 @@ anyswarm --version
 
 ## 2. 准备 OpenSandbox 与 Worker
 
-在 Controller 宿主机上选择受支持的 npm 版 Pi 或 Codex。例如在 Linux 上：
+使用已经安装的 Pi 或 Codex。Linux 使用 npm 安装的发行包。macOS 也支持 Codex 独立可执行文件，前提是同一发行版提供 Linux npm 包。如果还没有 Pi，可运行 `npm install --global @earendil-works/pi-coding-agent`，然后选择已安装的 backend。
 
 ```bash
-npm install --global @earendil-works/pi-coding-agent@1.3.0
 pi --version
 anyswarm setup --backend pi
-```
-
-macOS 上可以并行安装已验证的 Pi 版本，不覆盖现有的 Pi，再显式选中它：
-
-```bash
-pi_prefix="$HOME/.local/share/anyswarm/backends/pi-1.3.0"
-npm install --global --prefix "$pi_prefix" @earendil-works/pi-coding-agent@1.3.0
-anyswarm setup --backend pi --backend-path "$pi_prefix/bin/pi"
 anyswarm doctor --smoke
 ```
 
-AnySwarm 根据这份 Mac 安装确定确切版本，再在 Docker 中准备相同版本的 Linux 依赖，不会把 Mac npm 依赖树复制到 Worker。支持 Pi 1.3.0、1.4.0 及 npm `@openai/codex` 0.172.0。用 `--backend codex` 选择 Codex，或加 `--backend-path /absolute/path/to/bin/pi` 指定某份 npm 安装。没有已保存选择且检测到两种安装时，可在终端选择。自动化中明确传 `--backend`。
+裸 `setup` 会复用上次保存的可执行文件路径。换一份安装时，用 `--backend pi --backend-path /absolute/path/to/bin/pi` 或相应的 Codex 选项。要固定已安装版本，加 `--backend-version 1.7.0` 并替换为你要使用的版本号。固定版本保存后，如果可执行文件报告其他版本，检查会明确失败。重新显式选择 backend 并省略版本参数，可恢复跟随该安装的升级。
+
+macOS 在原生架构的 Docker 容器内准备同一发行版的 Linux 包。配置保存前会核对 Worker 版本、执行器启动和受控协议 smoke。没有保存的选择时，如果发现两种 backend，交互终端会提示选择。自动化调用可用 `--backend` 明确指定。
 
 首次本地 setup 默认使用 `127.0.0.1:8080`，用选择的本机程序和实际 SDK 包构建 Worker，并拉取固定版本的 OpenSandbox 1.2.1 上游组件。自检经受控模型验证 Worker、Bridge、Gateway、文件、导出和 Sandbox 删除，之后保存托管连接。成功结果为 `"ok": true` 和 `"infrastructure": "ready"`。重复 setup 会恢复已经停止的托管服务并重新自检。测试时可用 `ANYSWARM_CONFIG_DIR=/path/to/private-directory` 和单独的空闲端口。
 

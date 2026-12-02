@@ -302,8 +302,8 @@ async function startAgent(input: any) {
   } else if (executorKind === 'codex') {
     const version = spawnSync('setpriv', [...unprivileged, 'codex', '--version'],
       { cwd, env: agentEnvironment, timeout: 5_000, encoding: 'utf8' });
-    executorVersion = input.executor_version ?? '0.172.0';
-    if (version.status !== 0 || version.stdout.trim() !== `codex-cli ${executorVersion}`) {
+    executorVersion = input.executor_version ?? input.codex.version;
+    if (typeof executorVersion !== 'string' || version.status !== 0 || version.stdout.trim() !== `codex-cli ${executorVersion}`) {
       throw startupContractError('Codex CLI version differs from the Runtime selection');
     }
     const configuration = [

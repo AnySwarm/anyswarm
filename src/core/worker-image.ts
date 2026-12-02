@@ -27,14 +27,14 @@ export const DEFAULT_WORKER_IMAGE = 'anyswarm-worker-local:default';
 export function workerImageFor(executor: ExecutorSelection | string = 'pi'): string {
   const driver = selectExecutorDriver(executor);
   return driver.adapter?.image ?? `anyswarm-worker-local:${driver.kind}${
-    typeof executor === 'object' && 'version' in executor ? `-${driver.version}` : ''
+    driver.version === undefined ? '' : `-${driver.version}`
   }`;
 }
 
 export function localWorkerSelector(image: string) {
   if (image === DEFAULT_WORKER_IMAGE) return {};
   if (typeof image !== 'string') return;
-  const match = /^anyswarm-worker-local:(pi|codex)(?:-(\d+\.\d+\.\d+))?$/.exec(image);
+  const match = /^anyswarm-worker-local:(pi|codex)(?:-(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?))?$/.exec(image);
   if (match) return { kind: match[1] as 'pi' | 'codex', version: match[2] };
 }
 

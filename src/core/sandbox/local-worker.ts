@@ -90,6 +90,7 @@ export async function prepareLocalWorker(selection: LocalExecutorSelection,
   { signal = AbortSignal.timeout(900_000), build = true, progress, requiredVersion }: {
     signal?: AbortSignal; build?: boolean; requiredVersion?: string; progress?: (message: string) => void;
   } = {}): Promise<LocalWorker> {
+  if (requiredVersion !== undefined) selection = { ...selection, version: requiredVersion };
   const darwin = process.platform === 'darwin';
   if (!darwin && process.platform !== 'linux') throw workerFailure('Local Worker preparation requires Linux or macOS with a local Docker engine.');
   await localDockerSocket(signal).catch(error => {
@@ -122,9 +123,6 @@ export async function prepareLocalWorker(selection: LocalExecutorSelection,
       if (error.code !== 'LOCAL_EXECUTOR_UNAVAILABLE') throw error;
       throw executorFailure(`SDK ${PACKAGE_VERSION}: ${error.message}`);
     });
-    if (requiredVersion !== undefined && requiredVersion !== executor.version) {
-      throw executorFailure(`This Runtime requests ${executor.kind} ${requiredVersion}, but the selected executable at ${executor.entry} is ${executor.version}.`);
-    }
     const fingerprint = createHash('sha256')
       .update(JSON.stringify([sdkDigest, executor.kind, executor.version, executor.digest, platform])).digest('hex');
     const reference = 'anyswarm-worker-local:' + fingerprint;

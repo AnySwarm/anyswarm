@@ -1,17 +1,17 @@
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { constants, createReadStream } from 'node:fs';
-import { access, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { access, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
 import type { ExecutorKind } from '../backend-config.js';
-import { selectExecutorDriver } from './executor-driver.js';
+import { executorVersion } from '../executor-adapter.js';
 
 const execute = promisify(execFile);
 const packageNames = { pi: '@earendil-works/pi-coding-agent', codex: '@openai/codex' } as const;
 
-export type LocalExecutorSelection = { kind: ExecutorKind; entry: string };
+export type LocalExecutorSelection = { kind: ExecutorKind; entry: string; version?: string };
 type Package = {
   name?: string;
   version?: string;
@@ -53,16 +53,13 @@ async function locatePackage(selection: LocalExecutorSelection, signal: AbortSig
   while (directory !== dirname(directory) && !directory.endsWith(sep + 'node_modules' + sep + name)) {
     directory = dirname(directory);
   }
-  if (!directory.endsWith(sep + 'node_modules' + sep + name)) throw notSupported();
+  const npm = directory.endsWith(sep + 'node_modules' + sep + name);
+  if (!npm && !(process.platform === 'darwin' && kind === 'codex' && basename(executable) === 'codex')) throw notSupported();
   const moduleRoot = dirname(dirname(directory));
-  const metadata = await readPackage(directory).catch(() => { throw notSupported(); });
-  const entry = metadata.bin?.[kind];
-  if (metadata.name !== name || !entry || !below(directory, executable) || resolve(directory, entry) !== executable) {
-    throw notSupported();
-  }
-  const compatible = selectExecutorDriver(kind).compatibleVersions;
-  if (!metadata.version || !compatible.includes(metadata.version)) {
-    throw executorFailure(`Selected ${kind} at ${selection.entry} reports package version ${metadata.version ?? 'unknown'}. This SDK supports ${compatible.join(', ')}.`);
+  const metadata = npm ? await readPackage(directory).catch(() => { throw notSupported(); }) : undefined;
+  if (metadata) {
+    const entry = metadata.bin?.[kind];
+    if (metadata.name !== name || !entry || !below(directory, executable) || resolve(directory, entry) !== executable) throw notSupported();
   }
   const home = await mkdtemp(join(tmpdir(), 'anyswarm-executor-probe-'));
   try {
@@ -73,9 +70,15 @@ async function locatePackage(selection: LocalExecutorSelection, signal: AbortSig
       signal.throwIfAborted();
       throw executorFailure(`Could not run ${kind} --version at ${selection.entry}. Check the installation and its dependencies.`);
     });
-    const expected = kind === 'pi' ? metadata.version : `codex-cli ${metadata.version}`;
-    if (stdout.trim() !== expected) throw executorFailure(`The executable at ${selection.entry} does not match its ${kind} package version ${metadata.version}.`);
-    return { directory, moduleRoot, metadata, version: metadata.version, executable };
+    const reported = stdout.trim();
+    const version = kind === 'pi' ? reported : /^codex-cli (.+)$/.exec(reported)?.[1];
+    if (!executorVersion(version) || (metadata && version !== metadata.version)) {
+      throw executorFailure(`Could not verify the exact version of the selected ${kind} at ${selection.entry}.`);
+    }
+    if (selection.version !== undefined && selection.version !== version) {
+      throw executorFailure(`The selected ${kind} at ${selection.entry} is ${version}, but ${selection.version} was requested.`);
+    }
+    return { directory, moduleRoot, metadata, version, executable };
   } finally {
     await rm(home, { recursive: true, force: true });
   }
@@ -103,21 +106,28 @@ const privateFiles = new Set(['.npmrc', '.ssh', '.git', '.env', 'auth.json']);
 
 export async function snapshotLinuxExecutor(selection: LocalExecutorSelection, destination: string,
   { image, platform, signal }: { image: string; platform: string; signal: AbortSignal }) {
-  const { version, metadata } = await locatePackage(selection, signal);
+  const { version } = await locatePackage(selection, signal);
   const name = packageNames[selection.kind];
   const container = `anyswarm-executor-${randomUUID()}`;
+  const cache = join(homedir(), '.cache', 'anyswarm', 'executor-npm', platform.replace('/', '-'));
   await mkdir(destination, { recursive: true });
+  await mkdir(cache, { recursive: true, mode: 0o700 });
+  const cacheInfo = await lstat(cache);
+  if (!cacheInfo.isDirectory() || cacheInfo.uid !== process.getuid?.() || (cacheInfo.mode & 0o077) !== 0) {
+    throw executorFailure('The local executor npm cache must be an owner-only directory.');
+  }
   try {
     await execute('docker', ['run', '--rm', '--name', container, '--platform', platform,
-      '--mount', `type=bind,source=${await realpath(destination)},target=/out`, '--entrypoint', 'sh', image, '-eu', '-c', `
+      '--mount', `type=bind,source=${await realpath(destination)},target=/out`,
+      '--mount', `type=bind,source=${await realpath(cache)},target=/npm-cache`, '--entrypoint', 'sh', image, '-eu', '-c', `
         cd /tmp
         npm install --prefix /tmp/executor --save-exact --omit=dev --ignore-scripts --no-bin-links \\
-          --no-audit --no-fund --fetch-retries=1 --fetch-timeout=30000 --registry=https://registry.npmjs.org/ "$1"
-        test "$(node -p 'require(process.argv[1]).version' "/tmp/executor/node_modules/$2/package.json")" = "$3"
+          --cache /npm-cache --no-audit --no-fund --fetch-retries=1 --fetch-timeout=120000 --registry=https://registry.npmjs.org/ "$1"
+        node -e 'const pkg = require(process.argv[1]); const entry = pkg.bin[process.argv[3]]; if (pkg.version !== process.argv[2] || typeof entry !== "string") process.exit(1); process.stdout.write(entry);' "/tmp/executor/node_modules/$2/package.json" "$3" "$4" > /out/entry
         tar --create --file=/out/program.tar --directory=/tmp/executor/node_modules --format=gnu \\
           --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=u=rwX,go=rX --hard-dereference \\
           --exclude=.package-lock.json .
-      `, 'prepare-executor', `${name}@${version}`, name, version], { signal, timeout: 180_000, maxBuffer: 1024 * 1024 });
+      `, 'prepare-executor', `${name}@${version}`, name, version, selection.kind], { signal, timeout: 600_000, killSignal: 'SIGKILL', maxBuffer: 1024 * 1024 });
   } catch {
     signal.throwIfAborted();
     throw executorFailure(`Could not prepare ${name}@${version} for ${platform}. Check registry access from Docker and availability of the exact Linux package.`);
@@ -130,12 +140,15 @@ export async function snapshotLinuxExecutor(selection: LocalExecutorSelection, d
   for await (const chunk of createReadStream(join(destination, 'program.tar'), { signal })) hash.update(chunk);
   const digest = hash.digest('hex');
   await writeFile(join(destination, 'SHA256SUMS'), `${digest}  program.tar\n`);
-  return { ...selection, version, digest, guestEntry: `node_modules/${name}/${metadata.bin![selection.kind]}` };
+  const entry = await readFile(join(destination, 'entry'), 'utf8');
+  if (!entry || isAbsolute(entry) || entry.split('/').includes('..')) throw executorFailure('Linux executor package has an invalid executable entry.');
+  return { ...selection, version, digest, guestEntry: `node_modules/${name}/${entry}` };
 }
 
 export async function snapshotLocalExecutor(selection: LocalExecutorSelection, destination: string, signal: AbortSignal) {
   const installation = await locatePackage(selection, signal);
   const { directory, moduleRoot, metadata, executable, version } = installation;
+  if (!metadata) throw executorFailure('This platform requires an npm installation of the selected executor.');
   const packages = new Set<string>();
   const files: string[] = [];
   await mkdir(destination, { recursive: true });

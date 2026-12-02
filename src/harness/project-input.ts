@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { constants, type BigIntStats } from 'node:fs';
 import { lstat, mkdtemp, open, opendir, realpath, rm, type FileHandle } from 'node:fs/promises';
@@ -78,6 +78,50 @@ function sameFile(a: BigIntStats, b: BigIntStats) {
 
 function sourceChanged(path: string) {
   return projectError('PROJECT_SOURCE_CHANGED', `Project source changed while capturing ${JSON.stringify(path)}`);
+}
+
+async function* directoryNames(directory: FileHandle, label: string, signal: AbortSignal) {
+  if (!darwin) {
+    // Node returns byte names for this option, which the opendir types omit.
+    const listing = await opendir(`/proc/self/fd/${directory.fd}/.`, { encoding: 'buffer' as BufferEncoding });
+    for await (const entry of listing) yield entry.name;
+    return;
+  }
+  // Perl chdir on a filehandle uses fchdir. The helper opens "." relative to
+  // that descriptor, so concurrent path changes cannot redirect enumeration.
+  const listing = spawn('/usr/bin/perl', ['-e', String.raw`
+    open(my $anchor, "<&=3") or exit 1;
+    chdir($anchor) or exit 1;
+    opendir(my $directory, ".") or exit 1;
+    while (defined(my $name = readdir($directory))) {
+      print $name, "\0" unless $name eq "." || $name eq "..";
+    }
+    closedir($directory) or exit 1;
+  `], { stdio: ['ignore', 'pipe', 'ignore', directory.fd], env: { PATH: '/usr/bin:/bin' }, signal });
+  const exit = new Promise<number | null>(resolveExit => {
+    listing.once('error', () => resolveExit(null));
+    listing.once('close', resolveExit);
+  });
+  try {
+    let partial = Buffer.alloc(0);
+    for await (const chunk of listing.stdout!) {
+      signal.throwIfAborted();
+      const data = partial.length ? Buffer.concat([partial, chunk]) : chunk;
+      let offset = 0;
+      for (let end = data.indexOf(0); end !== -1; end = data.indexOf(0, offset)) {
+        yield data.subarray(offset, end);
+        offset = end + 1;
+      }
+      partial = data.subarray(offset);
+      if (partial.length > maxPathBytes) throw sourceChanged(label);
+    }
+    const status = await exit;
+    signal.throwIfAborted();
+    if (status !== 0 || partial.length) throw sourceChanged(label);
+  } finally {
+    if (listing.exitCode === null && listing.signalCode === null) listing.kill();
+    await exit;
+  }
 }
 
 async function gitFiles(cwd: string, signal: AbortSignal, maxEntries: number) {
@@ -269,15 +313,9 @@ async function readProject(cwd: string, outputDir: string, spool: string, signal
   }
 
   async function walk(directory: FileHandle, prefix = '') {
-    // Node returns byte names for this option, which the opendir types omit.
-    const listing = await opendir(await accessPath(directory, '.', prefix || '.'), { encoding: 'buffer' as BufferEncoding });
-    if (darwin) {
-      try { await accessPath(directory, '.', prefix || '.'); }
-      catch (error) { await listing.close(); throw error; }
-    }
-    for await (const entry of listing) {
+    for await (const entry of directoryNames(directory, prefix || '.', signal)) {
       signal.throwIfAborted();
-      const name = decodePath(entry.name);
+      const name = decodePath(entry);
       const path = prefix + name;
       if (++enumerated > budget.maxEntries) {
         throw projectError('PROJECT_FILE_LIMIT', `Project exceeds the directory enumeration limit at ${JSON.stringify(path)}`);

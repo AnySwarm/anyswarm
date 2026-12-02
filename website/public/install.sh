@@ -119,7 +119,22 @@ main() {
     # Keep existing managed prefixes with a short link into .bin usable after rollback.
     ln -s anyswarm "$host_bins/anys"
   fi
-  node "$entry" "$prefix" "$stage" "$source" "$digest" "$version"
+  # The published v0.5.0 activator shipped with a GNU flock invocation.
+  # Supply the equivalent persistent lock only for that verified archive.
+  if [ "$(uname -s)" = Darwin ] && [ "$digest" = 566fa05a3190486a65fb680d566275b1873537f94c9e6d697629383847a45fc9 ]; then
+    mkdir "$download/bin"
+    cat > "$download/bin/flock" <<'SH'
+#!/bin/sh
+set -eu
+[ "$#" -ge 5 ] && [ "$1" = --exclusive ] && [ "$2" = --timeout ] && [ "$3" = 15 ] || exit 2
+shift 3
+exec /usr/bin/lockf -k -t 15 "$@"
+SH
+    chmod 0700 "$download/bin/flock"
+    PATH="$download/bin:$PATH" node "$entry" "$prefix" "$stage" "$source" "$digest" "$version"
+  else
+    node "$entry" "$prefix" "$stage" "$source" "$digest" "$version"
+  fi
   stage=
 }
 

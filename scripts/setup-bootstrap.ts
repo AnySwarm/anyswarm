@@ -142,6 +142,7 @@ try {
           ...(command.endpoint ? ['--endpoint', command.endpoint] : []),
           ...(command.publicUrl ? ['--public-url', command.publicUrl] : []),
           ...(command.backend ? ['--backend', command.backend] : []),
+          ...(command.backendVersion ? ['--backend-version', command.backendVersion] : []),
           ...(command.backendPath ? ['--backend-path', resolve(command.backendPath)] : []),
           ...(command.configPath ? ['--config', resolve(command.configPath)] : []),
         ];

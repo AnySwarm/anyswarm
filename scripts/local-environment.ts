@@ -136,7 +136,7 @@ export async function checkLocalDocker() {
 }
 
 export async function discoverMacCallback(image: string, signal?: AbortSignal) {
-  const output = await run('docker', ['run', '--rm', '--entrypoint', 'getent', image, 'ahostsv4', 'host.docker.internal'], signal).catch(() => '');
+  const output = await run('docker', ['run', '--rm', '--platform', `linux/${nativeArchitecture}`, '--entrypoint', 'getent', image, 'ahostsv4', 'host.docker.internal'], signal).catch(() => '');
   signal?.throwIfAborted();
   const addresses = [...new Set(output.split('\n').map(line => line.split(/\s+/, 1)[0])
     .filter(value => isIP(value) === 4 && value !== '0.0.0.0' && !value.startsWith('127.')))];

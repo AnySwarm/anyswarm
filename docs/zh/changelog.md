@@ -9,6 +9,7 @@ order: 16
 
 ## 未发布
 
+- 支持 macOS 原生 setup 和 Docker Desktop，可接入用户选定的 Pi 或 Codex 安装并固定确切版本。
 - 安装后的 `anys` 与 `anyswarm` 打开同一个 Swarm Cockpit。界面提供成员控制与 Service 实时状态。`anys run` 直接加载 TypeScript 源码，`anys eject example` 导出可修改的 Harness 与对应 SDK 候选包。[CLI 参考](reference/cli.md)。
 - 官网提供全局 npm 和安装脚本两种 CLI 安装入口，SDK 通过单独的开发者指南安装。公开包的依赖锁只记录运行依赖。[快速上手](quickstart.md#1-安装-anyswarm)。
 

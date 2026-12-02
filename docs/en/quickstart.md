@@ -97,24 +97,17 @@ To update a project's SDK, use its package manager in the project directory.
 
 ## 2. Prepare OpenSandbox and the Worker
 
-Choose a supported npm installation of Pi or Codex on the Controller. For example, on Linux:
+Use the Pi or Codex installation you already have. On Linux, use a supported npm package layout. On macOS, setup also accepts the standalone Codex executable when the same release is available for Linux from npm. If you need Pi, install it with `npm install --global @earendil-works/pi-coding-agent`. Then select an installed backend.
 
 ```bash
-npm install --global @earendil-works/pi-coding-agent@1.3.0
 pi --version
 anyswarm setup --backend pi
-```
-
-On macOS, you can keep an existing Pi installation untouched by installing the tested version beside it and selecting it explicitly:
-
-```bash
-pi_prefix="$HOME/.local/share/anyswarm/backends/pi-1.3.0"
-npm install --global --prefix "$pi_prefix" @earendil-works/pi-coding-agent@1.3.0
-anyswarm setup --backend pi --backend-path "$pi_prefix/bin/pi"
 anyswarm doctor --smoke
 ```
 
-AnySwarm uses the selected Mac installation to identify the exact version, then prepares matching Linux dependencies in Docker. It does not copy the Mac npm tree into the Worker. Setup accepts Pi 1.3.0 or 1.4.0 and Codex 0.172.0 from the `@openai/codex` npm distribution. Use `--backend codex` to select Codex, or `--backend-path /absolute/path/to/bin/pi` to select a specific npm executable. Without a saved selection, an interactive terminal can choose between two detected installs. Use `--backend` for automation when both are installed.
+Bare setup reuses the saved executable path. To choose a different installation, supply `--backend pi --backend-path /absolute/path/to/bin/pi` or the corresponding Codex options. To require an installed version, add `--backend-version 1.7.0` (substitute the version you intend to use). A saved version pin rejects an executable that later reports a different version. Repeat explicit backend selection without a pin to follow upgrades to that installation.
+
+On macOS, setup prepares the same release's Linux package inside a native Docker container. It verifies the Worker version and runs the executor startup and controlled protocol smoke before saving the connection. Without a saved selection, an interactive terminal prompts when both backends are installed. Use `--backend` in automation when both are present.
 
 For a new local configuration, setup defaults to `127.0.0.1:8080`, builds a Worker from the selected installation and SDK package, and pulls the pinned upstream OpenSandbox 1.2.1 components. It saves the managed connection after a controlled smoke verifies Worker, Bridge, Gateway, files, export and deletion. Expect `"ok": true` and `"infrastructure": "ready"`. Repeating setup restores a stopped managed service and reruns the smoke. Test with `ANYSWARM_CONFIG_DIR=/path/to/private-directory` and a free loopback port if needed.
 

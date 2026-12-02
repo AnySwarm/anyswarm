@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util';
 
 export const setupUsage = [
-  'Usage: anyswarm setup [--mode existing|local] [--endpoint <url>] [--public-url <url>] [--backend pi|codex] [--backend-path <executable>] [--config <module>]',
+  'Usage: anyswarm setup [--mode existing|local] [--endpoint <url>] [--public-url <url>] [--backend pi|codex] [--backend-path <executable>] [--backend-version <version>] [--config <module>]',
   'Without --mode, reuse a saved managed local service or a configured connection. With no connection, prepare local OpenSandbox.',
   'Existing mode saves the authenticated connection. Run anyswarm doctor --smoke to verify Worker and Runtime callbacks.',
 ].join('\n');
@@ -30,7 +30,7 @@ export const anyswarmUsage = [
 ].join('\n');
 
 export type LocalCommand =
-  | { command: 'setup'; mode?: 'existing' | 'local'; endpoint?: string; publicUrl?: string; configPath?: string; backend?: 'pi' | 'codex'; backendPath?: string }
+  | { command: 'setup'; mode?: 'existing' | 'local'; endpoint?: string; publicUrl?: string; configPath?: string; backend?: 'pi' | 'codex'; backendPath?: string; backendVersion?: string }
   | { command: 'doctor'; configPath?: string; smoke: boolean };
 
 export type ProjectCommand = {
@@ -89,15 +89,16 @@ export function parseAnySwarmCommand(args: string[]): AnySwarmCommand | { help: 
     if (command === 'setup') {
       const { values } = parseArgs({ args: options, options: {
         mode: { type: 'string' }, endpoint: { type: 'string' }, 'public-url': { type: 'string' }, config: { type: 'string' },
-        backend: { type: 'string' }, 'backend-path': { type: 'string' },
+        backend: { type: 'string' }, 'backend-path': { type: 'string' }, 'backend-version': { type: 'string' },
       } });
       const { backend, mode } = values;
       if (values.config !== '' && values.endpoint !== '' && values['public-url'] !== '' &&
           (mode === undefined || mode === 'existing' || mode === 'local') &&
           (backend === undefined || backend === 'pi' || backend === 'codex') &&
-          (values['backend-path'] === undefined || (backend && values['backend-path']))) {
+          (values['backend-path'] === undefined || (backend && values['backend-path'])) &&
+          (values['backend-version'] === undefined || (backend && values['backend-version']))) {
         return { command, mode, endpoint: values.endpoint, publicUrl: values['public-url'], configPath: values.config,
-          backend, backendPath: values['backend-path'] };
+          backend, backendPath: values['backend-path'], backendVersion: values['backend-version'] };
       }
     }
     if (command === 'update') {

@@ -9,9 +9,8 @@ type Model = ModelConfig;
 export interface ExecutorDriver {
   readonly kind: string;
   readonly name: string;
-  readonly version: string;
+  readonly version?: string;
   readonly capabilities: ExecutorCapabilities;
-  readonly compatibleVersions: readonly string[];
   readonly adapter?: ExecutorAdapter;
   readonly defaultMaxOutputTokens?: null;
   assertEnvironment?(environment: Readonly<Record<string, string>> | undefined): void;
@@ -20,7 +19,7 @@ export interface ExecutorDriver {
     environment: Record<string, string>;
     secretEnvironment: Record<string, string>;
   };
-  start(options: { model: Model; baseUrl: string; forkSession: boolean }):
+  start(options: { model: Model; baseUrl: string; forkSession: boolean; version: string }):
     | { command: 'pi'; args: string[] }
     | { command: 'codex'; args: string[]; codex: { model: string; baseUrl: string; version: string } }
     | { command: string; args: []; externalExecutor: ExecutorAdapter };
@@ -36,8 +35,6 @@ const sharedCapabilities = {
 const pi: ExecutorDriver = {
   kind: 'pi',
   name: 'Pi',
-  version: '1.3.0',
-  compatibleVersions: Object.freeze(['1.3.0', '1.4.0']),
   capabilities: Object.freeze({ ...sharedCapabilities, contextFork: true,
     session: Object.freeze({ configure: true, compact: true, abortRetry: true, clearQueue: true,
       state: true, stats: true, messages: true, context: true, beforeCompact: true }),
@@ -56,12 +53,9 @@ const pi: ExecutorDriver = {
   },
 };
 
-const codexVersion = '0.172.0';
 const codex: ExecutorDriver = {
   kind: 'codex',
   name: 'Codex',
-  version: codexVersion,
-  compatibleVersions: Object.freeze([codexVersion]),
   defaultMaxOutputTokens: null,
   capabilities: Object.freeze({ ...sharedCapabilities, contextFork: false, steeringModes: Object.freeze(['all'] as const) }),
   assertEnvironment(environment) {
@@ -72,30 +66,33 @@ const codex: ExecutorDriver = {
   credentials(_model, _baseUrl, token) {
     return { environment: {}, secretEnvironment: { OPENAI_API_KEY: token } };
   },
-  start({ model, baseUrl }) {
-    return { command: 'codex', args: [], codex: { model: model.model, baseUrl, version: codexVersion } };
+  start({ model, baseUrl, version }) {
+    return { command: 'codex', args: [], codex: { model: model.model, baseUrl, version } };
   },
 };
 
 const drivers = { pi: Object.freeze(pi), codex: Object.freeze(codex) } satisfies Record<ExecutorKind, ExecutorDriver>;
 
+/** Historical defaults are only used to read existing durable Runs. */
+export function legacyDurableExecutorVersion(kind: string) {
+  return kind === 'pi' ? '1.3.0' : kind === 'codex' ? '0.172.0' : undefined;
+}
+
 function invalid(message: string): never {
   throw Object.assign(new Error(message), { code: 'INVALID_CONTRACT' });
 }
 
-export function createPiExecutor({ version = pi.version }: { version?: string } = {}): BuiltinExecutorSelection {
+export function createPiExecutor({ version }: { version?: string } = {}): BuiltinExecutorSelection {
   return builtinSelection('pi', version);
 }
 
-export function createCodexExecutor({ version = codex.version }: { version?: string } = {}): BuiltinExecutorSelection {
+export function createCodexExecutor({ version }: { version?: string } = {}): BuiltinExecutorSelection {
   return builtinSelection('codex', version);
 }
 
-function builtinSelection(kind: ExecutorKind, version: string) {
-  if (!drivers[kind].compatibleVersions.includes(version)) {
-    invalid(`${kind} version ${JSON.stringify(version)} is incompatible; supported versions are ${drivers[kind].compatibleVersions.join(', ')}`);
-  }
-  return Object.freeze({ kind, version });
+function builtinSelection(kind: ExecutorKind, version?: string) {
+  if (version !== undefined && !executorVersion(version)) invalid(`${kind} requires an exact executor version`);
+  return Object.freeze({ kind, ...(version === undefined ? {} : { version }) });
 }
 
 export function createExecutorAdapter(input: ExecutorAdapter): ExecutorAdapter {
@@ -118,7 +115,7 @@ export function selectExecutorDriver(executor: unknown = 'pi'): Readonly<Executo
     const input = executor as BuiltinExecutorSelection | ExecutorAdapter;
     if (typeof input.kind === 'string' && Object.hasOwn(drivers, input.kind)) {
       const driver = drivers[input.kind as ExecutorKind];
-      return Object.freeze({ ...driver, ...builtinSelection(input.kind as ExecutorKind, input.version ?? driver.version) });
+      return Object.freeze({ ...driver, ...builtinSelection(input.kind as ExecutorKind, input.version) });
     }
     const adapter = createExecutorAdapter(input as ExecutorAdapter);
     return Object.freeze<ExecutorDriver>({
