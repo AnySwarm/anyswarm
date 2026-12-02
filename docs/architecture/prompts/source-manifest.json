@@ -55,7 +55,7 @@
     },
     {
       "path": "src/core/index.ts",
-      "sha256": "e0f61c5bc8454b551ef5a3dc4cf30aac0d4065b36219174c5bb72ed953639b05"
+      "sha256": "a0023d17d725ab66af4ec66d6bcef0e5ce4e2a7889fc9407d47bbc5b3cf5daa4"
     },
     {
       "path": "src/core/bridge.ts",
@@ -67,7 +67,7 @@
     },
     {
       "path": "src/core/sandbox/opensandbox-backend.ts",
-      "sha256": "92283f3918a446d6755d068bb934db2faf98e12a1c44ec278416ad6f529236f0"
+      "sha256": "a7aa96e86f1d193929123872432d23454882a014839cd95f23d2a19a3c5cf634"
     },
     {
       "path": "scripts/opensandbox-agent-worker.ts",
@@ -79,7 +79,7 @@
     },
     {
       "path": "scripts/pi-session-bridge.ts",
-      "sha256": "a56a4bdf343ba8a9c978fb4d4c7a806e3848df6fb9527fa500ff1ceb1dc80ea0"
+      "sha256": "6f1bde95b66c2e8cf695cbaeceab9dbf815388de7eadb1da29e0908e7e962cf7"
     },
     {
       "path": "scripts/pi-service-tools.ts",

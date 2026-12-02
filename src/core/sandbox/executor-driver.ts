@@ -73,8 +73,8 @@ const codex: ExecutorDriver = {
 
 const drivers = { pi: Object.freeze(pi), codex: Object.freeze(codex) } satisfies Record<ExecutorKind, ExecutorDriver>;
 
-/** Historical defaults are only used to read existing durable Runs. */
-export function legacyDurableExecutorVersion(kind: string) {
+/** Preserve the contract for explicitly prepared deployments without a version pin. */
+export function legacyImageExecutorVersion(kind: string) {
   return kind === 'pi' ? '1.3.0' : kind === 'codex' ? '0.172.0' : undefined;
 }
 

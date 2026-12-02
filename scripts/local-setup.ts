@@ -120,8 +120,23 @@ async function chooseBackend(
   if (saved && (!preferred || preferred === saved.kind) && !explicit) return saved;
   if (preferred) {
     const kind = preferred as LocalExecutorSelection['kind'];
+    if (version !== undefined) {
+      const matches = async (entry: string) => {
+        try {
+          await checkLocalExecutor({ kind, entry, version }, signal);
+          return true;
+        } catch (error) {
+          signal.throwIfAborted();
+          if ((error as { code?: string }).code !== 'LOCAL_EXECUTOR_UNAVAILABLE') throw error;
+          return false;
+        }
+      };
+      if (saved?.kind === kind && await matches(saved.entry)) return { kind, entry: saved.entry, version };
+      const entry = await findExecutorEntry(kind, matches) ?? await findExecutorEntry(kind);
+      return entry ? { kind, entry, version } : undefined;
+    }
     const entry = await findExecutorEntry(kind);
-    return entry ? { kind, entry, version } : undefined;
+    return entry ? { kind, entry } : undefined;
   }
 
   const installed = (await Promise.all((['pi', 'codex'] as const).map(async kind => {
@@ -234,6 +249,12 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
       report.mode = mode;
       checks.push({ id: 'config.executor', ok: false, detail: 'Installation selection requires --mode local with a local Docker engine.',
         remedy: 'For an existing deployment, use its prepared Worker image.' });
+      return report;
+    }
+    if (command.command === 'setup' && environment.image && (command.backendPath || command.backendVersion)) {
+      report.mode = mode;
+      checks.push({ id: 'config.executor', ok: false, detail: 'An installation path or version pin requires a locally built Worker.',
+        remedy: 'Remove the configured Worker image to select an installation, or pin the version in the project executor configuration.' });
       return report;
     }
     if (smoke && mode === 'existing' && !environment.image && !driver.adapter) {

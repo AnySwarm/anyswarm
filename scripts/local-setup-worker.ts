@@ -66,7 +66,7 @@ async function inspectWorker(reference: string, driver: ReturnType<typeof select
         detail: protocolMatches ? `The image declares ${protocol} and ${fileProtocol}.` : `The image does not declare the required Worker protocol ${protocol} and ${fileProtocol}.`,
         ...(protocolMatches ? {} : { remedy }) },
       { id: `worker-${executor}`, ok: versionMatches,
-        detail: versionMatches ? `The image declares ${executor} ${version}.` :
+        detail: versionMatches ? `The image declares ${executor} ${actualVersion}.` :
           `Image declares ${executor} ${actualVersion ?? 'unavailable'}; expected ${version ?? 'an exact version'}.`,
         ...(versionMatches ? {} : { remedy }) },
     ],

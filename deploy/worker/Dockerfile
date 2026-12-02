@@ -61,7 +61,11 @@ RUN chmod 0755 /opt/anyswarm \
   && ln -s /opt/anyswarm/dist/scripts/swarm.js /usr/local/bin/swarm \
   && ln -s /opt/anyswarm/dist/scripts/opensandbox-agent-worker.js /opt/anyswarm/agent-worker.mjs \
   && ln -s /opt/anyswarm/dist/scripts/sandbox-project.js /opt/anyswarm/sandbox-project.mjs \
-  && mkdir -p /workspace /opt/anyswarm/pi-agent
+  && mkdir -p /workspace /opt/anyswarm/pi-agent \
+  && case "$WORKER_EXECUTOR" in \
+       pi) node /opt/anyswarm/dist/scripts/pi-session-bridge.js --check-sdk ;; \
+       codex) /opt/anyswarm/executor/node_modules/.bin/codex app-server --help >/dev/null ;; \
+     esac
 
 ENV PATH="/opt/anyswarm/executor/node_modules/.bin:/opt/anyswarm/node_modules/.bin:${PATH}" \
     PI_CODING_AGENT_DIR="/opt/anyswarm/pi-agent" \

@@ -184,7 +184,7 @@ interface BackendSpawnOptions {
 
 import type { CreateRuntimeOptions } from '../types.js';
 import type { ExecutorCapabilities, OpenSandboxBackendConfig, Sandbox, SandboxConfig, SandboxProviderConfig } from '../backend-config.js';
-import { legacyDurableExecutorVersion, selectExecutorDriver, type ExecutorDriver } from './executor-driver.js';
+import { legacyImageExecutorVersion, selectExecutorDriver, type ExecutorDriver } from './executor-driver.js';
 import { executorVersion } from '../executor-adapter.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -357,6 +357,7 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
   runtimeId, outputDir, bridge, modelAccess, registerPrivateValues = () => {}, durability, providers = [config.provider ?? createApiOpenSandboxProvider(config)],
 }: BackendOptions) {
   const { driver } = config;
+  const expectedExecutorVersion = driver.version ?? legacyImageExecutorVersion(driver.kind);
   const ledger = durability?.ledger;
   const controllerEpoch = ledger?.run.controllerEpoch;
   const agents = new Map<string, BackendAgent>();
@@ -752,8 +753,8 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
         modelUrl: credentials.baseUrl, additionalEndpoints: profile.network?.allow ?? [], workspace, assertOpen });
       const versions = await manager.agentVersions({ executionId: agentId, executor: driver.kind, externalExecutor: Boolean(driver.adapter) });
       const actualVersion = driver.adapter?.version ?? versions[`${driver.kind}Version`];
-      if (!executorVersion(actualVersion) || (driver.version !== undefined && actualVersion !== driver.version)) {
-        throw invalid(`Worker has ${driver.kind} ${actualVersion ?? 'unknown'}; expected ${driver.version ?? 'an exact executor version'}`);
+      if (!executorVersion(actualVersion) || actualVersion !== expectedExecutorVersion) {
+        throw invalid(`Worker has ${driver.kind} ${actualVersion ?? 'unknown'}; expected ${expectedExecutorVersion}`);
       }
       agent.executorVersion = actualVersion;
       ledger?.checkpoint(agentId, { privateState: { executorVersion: actualVersion } });
@@ -849,7 +850,10 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
       agents.set(agent.id, agent);
       const identity = { runtimeId, agentId: record.agentId, resourceKey: record.resourceKey, generation: record.executionGeneration };
       const stored = record.privateState ?? {};
-      agent.executorVersion = executorVersion(stored.executorVersion) ? stored.executorVersion : driver.version ?? legacyDurableExecutorVersion(driver.kind);
+      agent.executorVersion = expectedExecutorVersion;
+      if (stored.executorVersion !== undefined && stored.executorVersion !== expectedExecutorVersion) {
+        throw invalid('Recovered Worker version differs from the Runtime selection');
+      }
       const workerIdentity = stored.workerIdentity as { workerInstanceId: string; streamEpoch: string; controllerEpoch: number } | undefined;
       const reconnect = async () => {
         let row = ledger.get(record.resourceKey);

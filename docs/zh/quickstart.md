@@ -91,7 +91,7 @@ anyswarm --version
 ### 更新 CLI
 
 - 全局 npm 安装。用同一套 Node.js 和 npm prefix 运行 `npm install -g @anyswarm/core@latest`。
-- 安装脚本。运行 `anyswarm update`，校验 GitHub Release 归档并验证新 CLI 可用后再切换。更新失败时，原 CLI 仍可用。
+- 安装脚本。运行 `anyswarm update`，校验 GitHub Release 归档并验证新 CLI 可用后再切换。更新失败时，原 CLI 仍可用。macOS 上由脚本管理的 v0.5.0 首次升级时，请用原安装前缀重新运行当前官网安装脚本。
 
 更新项目 SDK 时，在项目目录内使用该项目的包管理器。
 

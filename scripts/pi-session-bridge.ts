@@ -17,14 +17,18 @@ async function loadPi() {
   const sdk: any = await import(entry);
   const packagePath = new URL('../package.json', entry);
   const metadata = JSON.parse(await readFile(packagePath, 'utf8'));
-  if (!executorVersion(metadata.version) || ['SettingsManager', 'DefaultResourceLoader', 'ModelRuntime', 'SessionManager',
-    'createAgentSession', 'createCodemodeExtension', 'createToolSearchExtension'].some(name => typeof sdk[name] !== 'function')) {
+  if (!executorVersion(metadata.version) || [
+    sdk.SettingsManager?.inMemory, sdk.DefaultResourceLoader, sdk.ModelRuntime?.create,
+    sdk.SessionManager?.create, sdk.SessionManager?.open,
+    sdk.createAgentSession, sdk.createCodemodeExtension, sdk.createToolSearchExtension,
+  ].some(required => typeof required !== 'function')) {
     throw new Error('The installed Pi package does not expose the required Session Bridge API');
   }
   return { sdk, version: metadata.version };
 }
-const options = JSON.parse(await readFile(process.argv[2], 'utf8'));
 const { sdk, version } = await loadPi();
+if (process.argv[2] === '--check-sdk') process.exit(0);
+const options = JSON.parse(await readFile(process.argv[2], 'utf8'));
 const args: string[] = options.args ?? [];
 const argument = (name: string) => { const index = args.indexOf(name); return index < 0 ? undefined : args[index + 1]; };
 const cwd = process.cwd();

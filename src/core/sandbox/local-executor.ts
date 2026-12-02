@@ -26,11 +26,11 @@ export function executorFailure(message: string) {
   return Object.assign(new Error(message), { code: 'LOCAL_EXECUTOR_UNAVAILABLE' });
 }
 
-export async function findExecutorEntry(kind: ExecutorKind) {
+export async function findExecutorEntry(kind: ExecutorKind, accepts?: (entry: string) => Promise<boolean>) {
   for (const base of (process.env.PATH ?? '').split(':')) {
     if (!isAbsolute(base)) continue;
     const entry = join(base, kind);
-    if (await access(entry, constants.X_OK).then(() => true, () => false)) return entry;
+    if (await access(entry, constants.X_OK).then(() => true, () => false) && (!accepts || await accepts(entry))) return entry;
   }
 }
 
