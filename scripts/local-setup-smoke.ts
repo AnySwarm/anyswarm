@@ -111,7 +111,8 @@ export async function runLocalSmoke(options: LocalSmokeOptions): Promise<LocalSm
       },
       models: { default: model }, filePolicy: options.filePolicy,
       profiles: { probe: { addedSystemPrompt: SETUP_PROFILE_PROMPT, model: 'default', image: options.image,
-        writable: true, services: { 'setup-probe': ['verify'] } } },
+        writable: true, services: { 'setup-probe': ['verify'] },
+        ...(driver.kind === 'codex' ? { serviceToolMode: 'cli' as const } : {}) } },
       services, maxAgents: 1, outputDir: temporary,
     });
     receipt.runtimeId = runtime.id;

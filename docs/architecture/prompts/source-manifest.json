@@ -87,7 +87,7 @@
     },
     {
       "path": "scripts/local-setup-smoke.ts",
-      "sha256": "faa610271aeda6ba6c6a9083177798ae8f7df95bca79b0cc2796da2d6619547f"
+      "sha256": "f528f4810e6ac881eca2c6bda2ecf5a7f7b95a4fe8620bf58ee39e1580a669fd"
     },
     {
       "path": "scripts/local-setup-upstream.ts",

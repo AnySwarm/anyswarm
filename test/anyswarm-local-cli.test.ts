@@ -507,26 +507,31 @@ test('doctor smoke preserves the rejected startup operation and its private evid
   await once(lifecycle, 'listening');
   t.after(() => lifecycle.close());
   const { port } = lifecycle.address() as { port: number };
-  await promisify(execFile)(process.execPath, [cli, 'doctor', '--smoke'], {
-    env: {
-      HOME: directory, TMPDIR: directory, ANYSWARM_LIFECYCLE_URL: `http://127.0.0.1:${port}/v1`,
-      ANYSWARM_LIFECYCLE_TOKEN: 'test-lifecycle-key', ANYSWARM_ADVERTISE_HOST: '172.17.0.1', ANYSWARM_WORKER_IMAGE: 'test-worker:local',
-    },
-    timeout: 15_000,
-  }).then(() => assert.fail('the smoke probe unexpectedly succeeded'), async error => {
-    const { stdout, stderr, code } = error as { stdout: string; stderr: string; code: number };
-    assert.equal(code, 1);
-    assert.ok(rejected);
-    const { smoke } = JSON.parse(stdout);
-    const failure = smoke.checks.find(check => check.status === 'failed');
-    assert.equal(failure.id, 'host-worker');
-    assert.equal(failure.operation, 'spawn');
-    assert.equal(failure.message, 'OpenSandbox create failed with HTTP 403');
-    assert.equal(smoke.cleanup, 'complete');
-    const evidence = await readFile(join(smoke.outputDir, 'evidence.jsonl'), 'utf8');
-    assert.match(evidence, /OpenSandbox create failed with HTTP 403/);
-    assert.doesNotMatch(stdout + stderr + evidence, /private-provider-response|test-lifecycle-key/);
-  });
+  for (const executor of ['pi', 'codex']) {
+    await t.test(executor, async () => {
+      rejected = false;
+      await promisify(execFile)(process.execPath, [cli, 'doctor', '--smoke'], {
+        env: {
+          HOME: directory, TMPDIR: directory, ANYSWARM_EXECUTOR: executor, ANYSWARM_LIFECYCLE_URL: `http://127.0.0.1:${port}/v1`,
+          ANYSWARM_LIFECYCLE_TOKEN: 'test-lifecycle-key', ANYSWARM_ADVERTISE_HOST: '172.17.0.1', ANYSWARM_WORKER_IMAGE: 'test-worker:local',
+        },
+        timeout: 15_000,
+      }).then(() => assert.fail('the smoke probe unexpectedly succeeded'), async error => {
+        const { stdout, stderr, code } = error as { stdout: string; stderr: string; code: number };
+        assert.equal(code, 1);
+        assert.ok(rejected);
+        const { smoke } = JSON.parse(stdout);
+        const failure = smoke.checks.find(check => check.status === 'failed');
+        assert.equal(failure.id, 'host-worker');
+        assert.equal(failure.operation, 'spawn');
+        assert.equal(failure.message, 'OpenSandbox create failed with HTTP 403');
+        assert.equal(smoke.cleanup, 'complete');
+        const evidence = await readFile(join(smoke.outputDir, 'evidence.jsonl'), 'utf8');
+        assert.match(evidence, /OpenSandbox create failed with HTTP 403/);
+        assert.doesNotMatch(stdout + stderr + evidence, /private-provider-response|test-lifecycle-key/);
+      });
+    });
+  }
 });
 
 test('configured doctor preserves shell values while loading an adjacent environment', async t => {
