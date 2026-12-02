@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { ownerInterventionText } from '../prompts/prompts.js';
 import {
   type RuntimeEvent, type ConditionalInputReceipt, type Runtime, type SpawnOptions, type JsonValue,
   type ContextInput, type ContextSendOptions, type SendOptions,
@@ -458,11 +459,11 @@ export function createSubagentsController(
     return member;
   }
 
-  function reportIntervention(member: Member, operation: string, requestId: string) {
+  function reportIntervention(member: Member, operation: 'steer' | 'interrupt' | 'stop', requestId: string) {
     if (!member.parent || !accepting) return;
     const recipient = member.parent;
     const message: Message = { id: 'owner:' + requestId, kind: operation === 'steer' ? 'message' : 'result', from: member.path,
-      text: `user-${operation}: the Run owner ${operation === 'stop' ? 'stopped' : operation === 'steer' ? 'steered' : 'interrupted'} this member`,
+      text: ownerInterventionText(operation),
       ...(operation === 'steer' ? {} : { outcome: 'failed' as const }), eventSeq: ++eventSequence, state: 'pending' };
     void track(serial(recipient, async () => { reserveMessage(recipient, message); await offer(recipient, message); }))
       .catch(error => { if (deliveryFailures.length < mailboxLimit) deliveryFailures.push({ id: message.id, reason: error.code ?? 'SERVICE_UNAVAILABLE' }); });

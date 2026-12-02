@@ -146,6 +146,18 @@ The ordinary Harness stages the [complete Root and Child Profile instructions](p
 
 The optional Pastel example driver uses the repository-owned [initial task and HSL follow-up](prompts/08-subagents-harness.md). The task asks Root to choose and coordinate its own team, make an early buildable delivery with tests, incorporate early concrete contributions and verify the stated formats with representative reference probes. The HSL input asks Root to notify affected members and is sent after the first observed active Root model request. The ordinary runner uses the task supplied by its caller.
 
+Owner controls also send repository-owned notifications to the affected member's direct parent. The three exact texts, generated from the same `ownerInterventionText` helper used by the controller, are:
+
+```text
+user-steer: the Run owner steered this member
+user-interrupt: the Run owner interrupted this member
+user-stop: the Run owner stopped this member
+```
+
+`reportIntervention` creates a notice only while the team accepts work and the member has a parent. Steer notifications follow confirmed input admission; interrupt and stop notifications follow confirmed native effects, including reconciliation of an originally unknown receipt. The message ID is `owner:` plus the original public control request ID; `from` is the affected member's absolute path and `eventSeq` is the next controller event sequence. Steer uses kind `message`; interrupt and stop use kind `result` with outcome `failed`. The parent relationship comes from the controller's member tree. No user text is interpolated into these fixed notices.
+
+The controller serializes mailbox admission for that parent, reserves the notice and calls `offer`. A waiting parent can consume the notice through its collaboration wait response. Otherwise `offer` sends the JSON message envelope, excluding internal delivery `state`, through `runtime.send(parentId, body, {requestId: message.id, source: message.from, mode: 'steer', wakeIfIdle: false})`. Held or stopped parents retain pending notices, as does a paused or controlled Root. Unknown native admission keeps the original message identity for reconciliation; failed delivery is recorded in the bounded controller diagnostics. These notifications do not restart an idle parent. [Complete generated texts](prompts/08-subagents-harness.md)
+
 The following inputs belong to the separate communication fixture.
 
 The [Subagents prompts](prompts/08-subagents-harness.md) contain the complete default parent/child Profile text and every four-to-eight-Agent parent prompt/default goal variant. The host-frozen `childCount` selects `parentPromptFor` and, if no goal is supplied, `initialGoalFor`; count 2 preserves the original texts verbatim. The host stages those role prompts without composing a shared conversation. It sends configured `goal` and up to four `supplements` through the controller with fresh `user-N` identities and explicit `followUp`. The parent creates child input and followup text through native Bash Agent Service calls, subject to Profile and direct-child authorization; those future model-authored strings are not repository templates.
