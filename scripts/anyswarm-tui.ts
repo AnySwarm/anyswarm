@@ -181,8 +181,6 @@ class Foreground {
       clearInterval(this.deadlineRefresh);
       this.model?.close();
       this.services?.close();
-      await this.observation?.close();
-      await this.trace?.close();
       try { if (this.terminalStarted) this.tui.stop({ preserveScreen: true }); }
       catch { restorationError = true; }
       try { this.terminal.stop(); }
@@ -202,6 +200,15 @@ class Foreground {
       if (restorationError && !process.stderr.destroyed) {
         originalErr.call(process.stderr, 'anyswarm: terminal restoration could not be confirmed.\n');
       }
+      let disconnectTimer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const disconnected = await Promise.race([
+          Promise.allSettled([Promise.resolve().then(() => this.observation?.close()), Promise.resolve().then(() => this.trace?.close())])
+            .then(results => results.every(result => result.status === 'fulfilled')),
+          new Promise<boolean>(resolve => { disconnectTimer = setTimeout(() => resolve(false), 1000); }),
+        ]);
+        if (!disconnected && !process.stderr.destroyed) originalErr.call(process.stderr, 'anyswarm: observer disconnect could not be confirmed.\n');
+      } finally { clearTimeout(disconnectTimer); }
       if (this.setupWork) {
         let timer: ReturnType<typeof setTimeout> | undefined;
         try {
