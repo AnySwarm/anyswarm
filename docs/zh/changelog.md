@@ -7,6 +7,10 @@ order: 16
 
 本页同步记录 **AnySwarm**（`@anyswarm/core`）的历次重要变更，与仓库根目录的 [`CHANGELOG.md`](../../CHANGELOG.md) 保持一致。当前安装命令见[发行版本](latest.md)。
 
+## 未发布
+
+- 安装后的 `anys` 与 `anyswarm` 打开同一个 Swarm Cockpit。界面提供成员控制与 Service 实时状态。`anys run` 直接加载 TypeScript 源码，`anys eject example` 导出可修改的 Harness 与对应 SDK 候选包。[CLI 参考](reference/cli.md)。
+
 ## v0.5.0
 
 - SDK 已发布到 npm，包名和版本为 [`@anyswarm/core@0.5.0`](https://www.npmjs.com/package/@anyswarm/core/v/0.5.0)。迁移时更新项目依赖和导入路径。CLI 首次跨包名升级需使用原前缀重跑官方安装器。

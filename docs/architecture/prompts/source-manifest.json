@@ -55,7 +55,7 @@
     },
     {
       "path": "src/core/index.ts",
-      "sha256": "c91793c42aacd3e1f0286484f6539af2d676febe8331e99d6e07c81af418dfc5"
+      "sha256": "2a676d7239799c22c89c1121ef0499be522fa080fca63fd2307a5819699fdc3e"
     },
     {
       "path": "src/core/bridge.ts",
@@ -111,7 +111,7 @@
     },
     {
       "path": "examples/taskpool/project.ts",
-      "sha256": "aed9a3283bb94fd232a9470610608985fa8242bea477e4b47878d32d7511755e"
+      "sha256": "d68377303c02955305fee12e3edf863f3791dd493ea1e3d5f690ffeef43b9abf"
     },
     {
       "path": "src/harness/project-git.ts",
@@ -131,7 +131,7 @@
     },
     {
       "path": "examples/taskpool/harness/controller.ts",
-      "sha256": "8706f2f2a2fa419bdac18b547441973607ab0d69f72bc7d4d298dddb7298ce6a"
+      "sha256": "c100b7e85fb16bd497ba8e8b400b0aad291f9cad1d6ae74208e9a9060992e3b7"
     },
     {
       "path": "examples/taskpool/harness/harness.ts",
@@ -159,11 +159,11 @@
     },
     {
       "path": "examples/subagents/business.ts",
-      "sha256": "3538b55fc7af547399f44ddebc9ec1dc0a60e9b35f583821f655e90d60bd4541"
+      "sha256": "f7a7e3f6ae9d282648b0a425f0d23950f7076ceb4bf535598e221b0e6104053b"
     },
     {
       "path": "examples/subagents/harness/controller.ts",
-      "sha256": "648dc364e1829aab7ec9455f782a4c36d9e19dd52afa65fb5ee2e3ac0db438f0"
+      "sha256": "11da2c6c9a1a59f44d6ed6c124bfea996feef3848fab75f9459ec61a2742fd0a"
     },
     {
       "path": "examples/subagents/prompts/prompts.ts",
@@ -171,7 +171,7 @@
     },
     {
       "path": "examples/subagents/services/collaboration-service.ts",
-      "sha256": "acfa272903a7b779cc3129cc653cc9885aa351aec2d4c3dce755b63d294b5588"
+      "sha256": "69c92c1593399ef08977682ec59f4fc8ff76d9fd8b8e34b3ca8a215da405d88c"
     },
     {
       "path": "test-support/subagents/communication-fixture.ts",
@@ -191,7 +191,7 @@
     },
     {
       "path": "examples/peermesh/harness/router.ts",
-      "sha256": "3838b4fb00f654d2ba35e301710f711333d9a7e64e180f709a448fd842a79ce6"
+      "sha256": "e7b86e2d67b7d73c0dcf379f56db08432d6d6b4b448d27986bf98f5bb7d9b8f1"
     },
     {
       "path": "examples/peermesh/harness/routed.ts",
@@ -199,7 +199,7 @@
     },
     {
       "path": "examples/peermesh/harness/team.ts",
-      "sha256": "242cdbec6e8630dd7068f3a6bbea7ad8699212dc4419686c7598547725a53e16"
+      "sha256": "e7536646fc4a9da3fc115f5be4d8ec93396a20285ead2665c90973df7b9c4074"
     },
     {
       "path": "test/fixtures/peermesh-team-kimi.ts",
@@ -470,7 +470,7 @@
     {
       "path": "examples/peermesh/harness/team.ts",
       "anchor": "router.kickoff(",
-      "line": 202,
+      "line": 212,
       "sha256": "44a86c7b2af129d1bc52061deff91cd39283d1e6b62f805dcb688a5e4997e936"
     },
     {
@@ -795,17 +795,17 @@
   "prompt_send_sites": [
     {
       "path": "examples/subagents/harness/controller.ts",
-      "line": 182,
+      "line": 188,
       "expression": "receipt = await runtime.send(member.id!, body, {"
     },
     {
       "path": "examples/subagents/harness/controller.ts",
-      "line": 285,
+      "line": 294,
       "expression": "receipt = await runtime.send(member.id!, body, { source: from, wakeIfIdle: true, ...options, requestId });"
     },
     {
       "path": "examples/subagents/harness/controller.ts",
-      "line": 413,
+      "line": 423,
       "expression": "const receipt = await runtime.send(root.id, input, options);"
     },
     {
@@ -815,7 +815,7 @@
     },
     {
       "path": "examples/taskpool/harness/controller.ts",
-      "line": 194,
+      "line": 196,
       "expression": "const receipt=await runtime.send(row.agentId,text,{requestId:operationId,mode});"
     },
     {

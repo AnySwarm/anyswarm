@@ -8,7 +8,9 @@ import { promisify } from 'node:util';
 const execute = promisify(execFile);
 const packageRoot = fileURLToPath(new URL('../..', import.meta.url));
 const applications: Readonly<Record<string, string>> = { example: 'authoring', code: 'code', autoresearch: 'autoresearch', super: 'super' };
-const forbidden = /(?:^|\/)(?:\.env(?:\..*)?|node_modules|dist|runs?|experiments|\.git|\.anyswarm)(?:\/|$)|\.(?:db|sqlite|sqlite3|log|ndjson|pem|key)$/i;
+const forbidden = /(?:^|\/)(?:\.env(?:\..*)?|node_modules|dist|runs?|experiments|\.git|\.anyswarm(?:-sdk)?)(?:\/|$)|\.(?:db|sqlite|sqlite3|log|ndjson|pem|key)$/i;
+const reserved = new Set(['package.json', 'anyswarm-source.json']);
+const packageSpecifier = /^(?:@[a-z0-9_.-]+\/)?[a-z0-9_.-]+$/;
 
 async function digestFiles(directory: string, files: readonly { path: string }[]) {
   const hash = createHash('sha256');
@@ -35,8 +37,16 @@ export async function ejectSourceCommand(command: { application: string; directo
     if (error.code === 'ENOENT') throw new Error(`The ${command.application} application has no source export in this package. Install a package containing its application manifest.`);
     throw error;
   });
-  if (manifest.apiVersion !== 1 || typeof manifest.entry !== 'string' || !Array.isArray(manifest.files) || !manifest.files.includes(manifest.entry)) {
+  if (manifest.apiVersion !== 1 || typeof manifest.entry !== 'string' ||
+      !/^(?:[\w.-]+\/)*[\w.-]+\.(?:ts|mts)$/.test(manifest.entry) ||
+      !Array.isArray(manifest.files) || !manifest.files.includes(manifest.entry)) {
     throw new TypeError('Application source manifest requires apiVersion 1, an entry, and an explicit files list containing the entry');
+  }
+  const dependencies: unknown = manifest.dependencies ?? {};
+  if (!dependencies || typeof dependencies !== 'object' || Array.isArray(dependencies) ||
+      Object.entries(dependencies).some(([name, version]) =>
+        name === '@anyswarm/core' || !packageSpecifier.test(name) || typeof version !== 'string' || !version.trim())) {
+    throw new TypeError('Application source dependencies must be package specs. The SDK source is supplied by eject.');
   }
   const target = resolve(cwd, command.directory);
   const targetInfo = await lstat(target).catch(error => { if (error.code === 'ENOENT') return null; throw error; });
@@ -45,7 +55,7 @@ export async function ejectSourceCommand(command: { application: string; directo
   const staging = await mkdtemp(join(dirname(target), `.${basename(target)}-eject-`));
   try {
     for (const file of manifest.files) {
-      if (typeof file !== 'string' || !file || isAbsolute(file) || file.includes('\\') || file.split('/').some(part => part === '..' || part === '.' || !part) || forbidden.test(file)) {
+      if (typeof file !== 'string' || !file || isAbsolute(file) || file.includes('\\') || file.split('/').some(part => part === '..' || part === '.' || !part) || reserved.has(file) || forbidden.test(file)) {
         throw new TypeError('Application source manifest contains an unsafe or private path');
       }
       const source = join(sourceRoot, file);
@@ -80,7 +90,7 @@ export async function ejectSourceCommand(command: { application: string; directo
         contentSha256: await digestFiles(packageRoot, packedPackage.files), archiveSha256, files: packedPackage.files.map((file: { path: string }) => file.path) } };
     await writeFile(join(staging, 'anyswarm-source.json'), JSON.stringify(provenance, null, 2) + '\n');
     await writeFile(join(staging, 'package.json'), JSON.stringify({ name: `anyswarm-${command.application}-source`, private: true,
-      scripts: { start: `anys run ./${manifest.entry}` }, dependencies: { '@anyswarm/core': 'file:./.anyswarm-sdk/core.tgz' },
+      scripts: { start: `anys run ./${manifest.entry}` }, dependencies: { ...dependencies, '@anyswarm/core': 'file:./.anyswarm-sdk/core.tgz' },
     }, null, 2) + '\n');
     if (targetInfo) await rmdir(target);
     await rename(staging, target);

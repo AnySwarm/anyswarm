@@ -1,5 +1,7 @@
 # 项目 Harness 的共同入口
 
+[#334](https://github.com/AnySwarm/anyswarm/issues/334) 以 [45775d7 设计修订](https://github.com/AnySwarm/anyswarm/tree/45775d7312e62a791ab8a097c5e7715dc3c9d548/docs/designs/core-harness) 为基线，替代 #280 的冲突条款。已批准的入口使用同义的 `anys` 和 `anyswarm`，交互终端进入三应用选择和 Swarm Cockpit。Run 拥有者可以控制任意已登记成员，动作以 Agent ID 和 requestId 标识，Harness 负责同步任务与生命周期。Service 显式提供独立的只读实时状态。作者以 TypeScript 源码和配置为入口，发行包继续使用构建产物，显式 JS/MJS 入口保持兼容。三应用用同一个源码导出机制，业务代码及导出清单分别由应用工单交付。安装包、PTY、成员控制、状态变化和导出后的修改验证按 #334 验收。
+
 本页记录随 [#257](https://github.com/AnySwarm/anyswarm/issues/257) 实施 PR 一起评审的共同入口合同；当前实现见 [Project Harness](../../architecture/23-project-harness.md)，验收状态由原 Issue/PR 跟踪。Core 文件、事件和停止合同以 [#255](https://github.com/AnySwarm/anyswarm/issues/255) 的最终实现版本为准。仓库的 [Architecture](../../architecture/INDEX.md) 说明已实现的行为。
 
 ## #281 作者合同与可恢复的交互
@@ -21,7 +23,7 @@ type HarnessInput = { cwd: string; prompt: string };
 
 普通命令从启动目录解析相对 `--cwd`、模块路径和包名。省略 `--cwd` 时使用启动目录。解析得到的绝对项目路径和 prompt 原文构成此次任务。模型、Sandbox、Service、并发、期限和输出位置由运行配置提供。
 
-第一版模块默认导出包含 `apiVersion: 1`、`id` 和 `run(context)` 的对象。加载器先解析内置名、显式本地 ESM 文件或从启动目录解析的已安装包入口，并校验模块形状和版本。模块使用自身的 `import.meta.url` 解析附带资源，导入时保持无运行分配、无终端 I/O。CLI 与模块使用 Node 的已构建 JavaScript 运行。
+模块默认导出包含 `apiVersion: 1`、`id` 和 `run(context)` 的对象。加载器先解析内置名、显式本地 TypeScript 或 ESM 文件，或从启动目录解析已安装包入口，再校验模块形状和版本。模块使用自身的 `import.meta.url` 解析附带资源，导入时保持无运行分配、无终端 I/O。安装后的 CLI 运行编译产物，显式作者入口支持本地多文件 TypeScript。
 
 应用层宿主为 `run` 提供任务、固定初始树及其摘要、运行配置、Run ID、输出目录、AbortSignal 和状态及事件上报函数。Harness 选择用户任务的接收者和文件版本，创建 Runtime 与协作设施，并返回业务、产物和资源回执。Host 保存公共结果和报告。二者通过 AbortSignal 请求停止，资源由创建它的一方收尾。
 

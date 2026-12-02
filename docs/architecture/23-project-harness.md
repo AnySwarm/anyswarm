@@ -123,7 +123,7 @@ For the ordinary TaskPool entry, Workspace reads and publication accept the same
 
 ## Compatible launch surfaces
 
-Previously generated Subagents hosts are still directly runnable through their own entry point. The installed CLI exposes setup and doctor and prints help when invoked without arguments. The previous explicit Notes and Messages fixtures exercise the fixed observation and undeclared random string scripts. The explicit PeerMesh JSON fixture and prior Lead–Worker staged or Orders paths retain their benchmark roles. FATE preparation, single run, matrix and rescoring use explicit flags. Each uses its own fixtures rather than the ordinary project command.
+Previously generated Subagents hosts are still directly runnable through their own entry point. The installed aliases open the [Swarm Cockpit](25-foreground-tui.md) with no arguments in an interactive terminal. Setup and doctor remain explicit commands. The previous explicit Notes and Messages fixtures exercise the fixed observation and undeclared random string scripts. The explicit PeerMesh JSON fixture and prior Lead–Worker staged or Orders paths retain their benchmark roles. FATE preparation, single run, matrix and rescoring use explicit flags. Each uses its own fixtures rather than the ordinary project command.
 
 [Prompt composition and exact texts](08-prompts.md) · [Workspace handoff](05-workspace-continuity.md) · [Report semantics](17-harness-reporting.md)
 
@@ -172,7 +172,7 @@ Explicit Git-tracked files at those paths keep the tracked-file capture behavior
 
 `anys eject <code|autoresearch|super|example> --dir <target>` selects a packaged
 application's `examples/<id>/eject.json`; `example` selects `examples/authoring`.
-The version-1 manifest names its entry and an explicit file list. The engine
+The version-1 manifest names its TypeScript entry, an explicit file list and optional additional npm dependencies. The engine
 rejects absolute/traversal paths, private/runtime/build directories, secret-file
 extensions and symlinks. It copies only regular listed files into a temporary
 sibling directory, creates the SDK archive and generated package/provenance
