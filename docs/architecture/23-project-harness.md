@@ -191,8 +191,13 @@ With no arguments, a Harness supporting task lifetime receives a default prompt.
 An interactive-only Harness opens the TUI, which requires stdin and stdout to be
 terminals. Authors can pass `--mode tui`, `--prompt`, `--cwd`,
 `--config ./config.ts`, lifetime, output and RPC options. Explicit RPC and
-foreground prompts send top-level source and configuration logs to stderr.
-Foreground results and RPC records retain their existing stdout protocol.
+foreground invocations send top-level source and configuration logs to stderr.
+With no arguments, the loader holds writes to stdout during entry evaluation until
+it can inspect the default export. It sends those writes to stderr for the implicit
+foreground Harness or a failed import. For a plain script or an interactive-only
+Harness, it replays the writes to stdout. A script that exits directly during
+import flushes its pending writes to stdout. Foreground results and RPC records
+retain their existing stdout protocol.
 Source entry, configuration import and Harness exceptions retain original source
 locations on stderr for the author command's foreground and RPC paths.
 In an ordinary non-Git author directory, generated
@@ -213,13 +218,18 @@ The exported package depends on `file:./.anyswarm-sdk/core.tgz`. That archive is
 repacked from the actual invoking SDK with lifecycle scripts disabled. The
 provenance file records the SDK name/version, npm installation source/integrity
 when available, source build commit/dirty status, archive SHA-256, package file
-inventory and content SHA-256. Build provenance is generated into the package by
+inventory and content SHA-256. Format version 2 stores the inventory and digest
+under `sdk.content`. The current command also reads version 1 exports from the
+previous candidate. New exports omit the old fields so an older CLI rejects them
+before loading source. Build provenance is generated into the package by
 `scripts/build.ts`; it remains unknown when Git revision information was
-unavailable. Before executing an exported entry, `anys run` checks the effective
-SDK's inventory against the recorded content digest. A same-version replacement
-fails with instructions to install the exported local SDK archive or invoke the
-matching candidate CLI. Source code can be edited independently of this SDK
-identity. No credentials or Run records are selected by the source allowlist.
+unavailable. Before importing the entry, `anys run` hashes the recorded inventory
+from its own executable package and from the SDK resolved in the author project,
+when present. Each must match the recorded digest. A mismatch exits 1, reports
+the error on stderr and points to `npm install` and `npm run start` from the
+export directory. The generated start script uses the locally bound CLI.
+Source code can be edited independently of this SDK identity. No credentials
+or Run records are selected by the source allowlist.
 
 The lightweight exported Harness contains its own lifecycle, configuration and
 business module. Its changed greeting is observable after editing `business.ts`.

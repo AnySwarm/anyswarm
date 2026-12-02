@@ -178,7 +178,7 @@ test('the installed CLI updates in place and preserves the entry after failed ve
   const next = join(directory, 'next');
   await mkdir(join(next, 'dist/scripts'), { recursive: true });
   await writeFile(join(next, 'package.json'), JSON.stringify({ name: '@anyswarm/core', version: '98.0.1',
-    bin: { anyswarm: 'dist/scripts/anyswarm.js', anys: 'dist/scripts/anyswarm.js', swarm: 'dist/scripts/swarm.js' } }));
+    bin: { anyswarm: 'dist/scripts/anyswarm.js', swarm: 'dist/scripts/swarm.js' } }));
   const script = join(next, 'dist/scripts/anyswarm.js');
   await writeFile(join(next, 'dist/scripts/swarm.js'), '#!/usr/bin/env node\n');
   await writeFile(script, '#!/usr/bin/env node\nconsole.log("98.0.0");\n');
@@ -267,6 +267,51 @@ test('the installed CLI updates in place and preserves the entry after failed ve
   assert.equal((await run(legacyEntry, ['--version'])).stdout.trim(), priorVersion);
   assert.match(await realpath(legacyEntry), /\/node_modules\/@anyswarm\/core\/dist\/scripts\/anyswarm\.js$/);
   assert.equal((await run(join(legacyBin, 'anyswarm.js'), ['--version'])).stdout.trim(), '0.4.0');
+});
+
+const rollbackArchive = process.env.ANYSWARM_TEST_ROLLBACK_ARCHIVE;
+test('both managed rollback paths retain the aliases on the published v0.5.0 archive', {
+  skip: !rollbackArchive && 'Requires the published v0.5.0 GitHub archive',
+  timeout: 90_000,
+}, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-published-rollback-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const { archive } = await preparePackageArchive(directory);
+  const digest = '566fa05a3190486a65fb680d566275b1873537f94c9e6d697629383847a45fc9';
+  assert.equal(createHash('sha256').update(await readFile(rollbackArchive!)).digest('hex'), digest);
+  const run = promisify(execFile);
+  for (const route of ['update', 'installer']) {
+    await t.test(route, async () => {
+      const prefix = join(directory, route);
+      const env = { ...process.env, npm_config_prefix: prefix };
+      const entry = join(prefix, 'bin/anyswarm');
+      const alias = join(prefix, 'bin/anys');
+      const install = (path: string) => run('/bin/sh', [installer, '--archive', path], { cwd: directory, env });
+      await install(archive);
+      const original = await realpath(entry);
+      assert.equal(await realpath(alias), original);
+      // Exercise prefixes whose short link still uses the previous managed layout.
+      await rm(alias);
+      await symlink('../lib/anyswarm/current/node_modules/.bin/anys', alias);
+      if (route === 'update') {
+        const { stdout } = await run(alias, ['update', '--archive', rollbackArchive!, '--sha256', digest], { cwd: directory, env });
+        const report = JSON.parse(stdout);
+        assert.equal(report.result, 'updated');
+        assert.equal(report.sha256, digest);
+      } else {
+        await install(rollbackArchive!);
+      }
+      const active = await realpath(entry);
+      assert.notEqual(active, original);
+      assert.equal(await realpath(alias), active);
+      for (const bin of [entry, alias]) {
+        assert.equal((await run(bin, ['--version'], { cwd: directory, env })).stdout.trim(), '0.5.0');
+        assert.match((await run(bin, ['--help'], { cwd: directory, env })).stdout, /Usage: anyswarm/);
+      }
+      const activation = JSON.parse(await readFile(join(prefix, 'lib/anyswarm/current/install.json'), 'utf8'));
+      assert.equal(activation.sha256, digest);
+    });
+  }
 });
 
 test('the host bin and checkout entry advertise the same setup command', async () => {

@@ -228,12 +228,13 @@ class Foreground {
   }
 
   private async load(specifier = this.specifier) {
+    this.definition = undefined;
+    this.specifier = specifier;
     try {
       const application = findApplication(specifier);
       const launcher = new LauncherConfiguration(application?.id ?? specifier, specifier, this.launchDirectory,
         this.launcher?.workspace ?? this.command.cwd, this.command.configPath, this.launcher?.selectedChoice());
       this.launcher = launcher;
-      this.specifier = specifier;
       await launcher.refresh();
       if (application && !application.available) throw new Error(application.title + ' is not included in this SDK build. Use F6 for setup/doctor or select a trusted Harness.');
       const definition = await loadProjectHarness(this.launchDirectory, specifier, builtins);
@@ -244,12 +245,10 @@ class Foreground {
       if (!lifetimes.includes(lifetime)) throw new Error('This Harness does not support the requested lifetime.');
 
       this.shutdown.signal.throwIfAborted();
+      this.addSecrets(launcher.configuration);
       this.lifetime = lifetime;
       this.definition = definition;
-      this.specifier = specifier;
-      this.launcher = launcher;
       this.exitCode = undefined;
-      this.addSecrets(launcher.configuration);
       if (!this.shutdown.signal.aborted) this.notice(launcher.error ?? 'Ready. F5 edits the initial prompt.');
     } catch (error) {
       if (!this.shutdown.signal.aborted) {
@@ -426,6 +425,7 @@ class Foreground {
   }
 
   private configurationMenu() {
+    if (this.starting || this.configurationBusy) { this.notice('Wait for the current launch or configuration check.'); return; }
     const launcher = this.launcher;
     const switchHarness = {
       title: 'Select application or Harness', perform: () => this.menu('Harness', [
@@ -483,6 +483,8 @@ class Foreground {
   private inputMenu() {
     const model = this.model;
     if (!model) {
+      if (this.starting || this.configurationBusy) { this.notice('Wait for the current launch or configuration check.'); return; }
+      if (!this.definition) { this.notice('Select a working Harness in F6 before starting.'); return; }
       this.edit('initial', 'Initial prompt', prompt => this.start(prompt));
       return;
     }
@@ -778,7 +780,8 @@ class Foreground {
     const state = model?.state;
     return [
       'Workspace  ' + (launcher?.workspace ?? this.command.cwd ?? this.launchDirectory),
-      'Harness    ' + (this.definition?.id ?? (this.specifier || 'Choose Code / AutoResearch / Personal')) + ' · ' + this.lifetime,
+      'Harness    ' + (this.definition ? this.definition.id + ' · ' + this.lifetime :
+        this.specifier || 'Choose Code / AutoResearch / Personal'),
       'Config     ' + (launcher?.source ?? 'loading') + (launcher?.path ? ' · ' + launcher.path : ''),
       ...(!model && launcher?.preference ? ['Saved      ' + launcher.preference.harness + ' · ' + launcher.preference.configPath] : []),
       ...(!model && launcher?.preferenceError ? [launcher.preferenceError] : []),

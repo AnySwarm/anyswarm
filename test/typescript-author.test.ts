@@ -66,7 +66,8 @@ test('eject exports editable complete TypeScript and binds its dependency to the
   const manifest = JSON.parse(await readFile(join(result.directory, 'package.json'), 'utf8'));
   assert.equal(manifest.dependencies['@anyswarm/core'], 'file:./.anyswarm-sdk/core.tgz');
   const provenance = JSON.parse(await readFile(result.provenancePath, 'utf8'));
-  assert.match(provenance.sdk.contentSha256, /^[a-f0-9]{64}$/);
+  assert.equal(provenance.schema, 2);
+  assert.match(provenance.sdk.content.sha256, /^[a-f0-9]{64}$/);
   assert.match(provenance.sdk.archiveSha256, /^[a-f0-9]{64}$/);
   assert.equal(provenance.application, 'example');
   const first = await execute(process.execPath, ['--enable-source-maps', runner, result.entryPath], { cwd: result.directory });
@@ -75,6 +76,12 @@ test('eject exports editable complete TypeScript and binds its dependency to the
   await writeFile(business, (await readFile(business, 'utf8')).replace('Hello from your TypeScript Harness', 'Edited outside the repository'));
   const second = await execute(process.execPath, ['--enable-source-maps', runner, result.entryPath], { cwd: result.directory });
   assert.equal(JSON.parse(second.stdout).result.result.message, 'Edited outside the repository');
+  const { content, ...sdk } = provenance.sdk;
+  await writeFile(result.provenancePath, JSON.stringify({
+    ...provenance, schema: 1, sdk: { ...sdk, contentSha256: content.sha256, files: content.files },
+  }));
+  const versionOne = await execute(process.execPath, [runner, result.entryPath], { cwd: result.directory });
+  assert.equal(JSON.parse(versionOne.stdout).result.result.message, 'Edited outside the repository');
   await assert.rejects(ejectSourceCommand({ application: 'example', directory: result.directory }, directory), /empty/);
   assert.match(await readFile(business, 'utf8'), /Edited outside the repository/);
   const replacement = join(result.directory, 'node_modules/@anyswarm/core');
@@ -112,6 +119,30 @@ export default harness;
   assert.deepEqual(await exited, [0, null]);
   assert.match(diagnostics, /harness imported/);
   assert.match(diagnostics, /config imported/);
+});
+
+test('default source foreground keeps startup and Run diagnostics off stdout while plain scripts retain their output', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anys-ts-foreground-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await writeFile(join(directory, 'harness.ts'), `
+console.log('module diagnostic');
+export default { apiVersion: 1, id: 'default-foreground', async run(context) {
+  console.log('run diagnostic');
+  context.markRunning();
+  return { outcome: 'completed', reason: 'done', artifacts: [], cleanup: { status: 'complete' } };
+} };
+`);
+  await writeFile(join(directory, 'script.ts'), "console.log('plain script output');\n");
+  const cli = resolve(import.meta.dirname, '../scripts/anyswarm.js');
+  const result = await execute(process.execPath, [cli, 'run', './harness.ts'], { cwd: directory });
+  assert.equal(JSON.parse(result.stdout).result.outcome, 'completed');
+  assert.match(result.stderr, /module diagnostic/);
+  assert.match(result.stderr, /run diagnostic/);
+  const plain = await execute(process.execPath, [cli, 'run', './script.ts'], { cwd: directory });
+  assert.equal(plain.stdout, 'plain script output\n');
+  await writeFile(join(directory, 'script.ts'), "console.log('plain script with direct exit');\nprocess.exit(0);\n");
+  const earlyExit = await execute(process.execPath, [cli, 'run', './script.ts'], { cwd: directory });
+  assert.equal(earlyExit.stdout, 'plain script with direct exit\n');
 });
 
 test('cleanup recovery and the repository foreground runner load TypeScript configuration imports', async t => {

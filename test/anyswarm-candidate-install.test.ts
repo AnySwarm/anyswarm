@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile, realpath, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
-import { execute, installNativeNotesExample } from './fixtures/notes-installed-package.js';
+import { execute, installNativeNotesExample, installNotesExample } from './fixtures/notes-installed-package.js';
 
 test('the frozen installed CLI runs an editable and SDK-bound TypeScript export outside the checkout', {
   skip: !process.env.ANYSWARM_TEST_PACKAGE_ARCHIVE && 'Requires the final candidate archive and its SHA-256',
@@ -49,11 +49,43 @@ test('the frozen installed CLI runs an editable and SDK-bound TypeScript export 
   const first = await run();
   assert.equal(first.outcome, 'completed');
   assert.equal(first.result.message, 'Hello, author test');
+  const harness = join(target, 'harness.ts');
+  await writeFile(harness, `console.log('packaged Harness startup');\n${await readFile(harness, 'utf8')}`);
+  const implicit = await execute(authorCli, ['run', './harness.ts'], { cwd: target, env, timeout: 15_000 });
+  assert.equal(JSON.parse(implicit.stdout).result.outcome, 'completed');
+  assert.match(implicit.stderr, /packaged Harness startup/);
   const business = join(target, 'business.ts');
   await writeFile(business, (await readFile(business, 'utf8')).replace('Hello,', 'Edited,'));
   const edited = await run();
   assert.equal(edited.result.message, 'Edited, author test');
   assert.equal(edited.cleanup.status, 'complete');
+
+  const hostProvenance = join(cwd, 'node_modules/@anyswarm/core/dist/scripts/build-provenance.json');
+  const unchangedHostProvenance = await readFile(hostProvenance, 'utf8');
+  await writeFile(hostProvenance, unchangedHostProvenance + '\n');
+  try {
+    await assert.rejects(execute(cli, ['run', './harness.ts'], { cwd: target, env, timeout: 15_000 }), error => {
+      assert.equal(error.stdout, '');
+      assert.match(error.stderr, /requires its recorded SDK candidate/);
+      assert.doesNotMatch(error.stderr, /packaged Harness startup/);
+      return true;
+    });
+  } finally {
+    await writeFile(hostProvenance, unchangedHostProvenance);
+  }
+  const previousArchive = process.env.ANYSWARM_TEST_PREVIOUS_SOURCE_ARCHIVE;
+  if (previousArchive) {
+    const previous = await installNotesExample({ archive: previousArchive,
+      expectedSha256: '42cf0df66db886a48ce1d0fff0a8338d73ff5cb2c80dedb30cdbda1b3d3b5570' });
+    t.after(previous.close);
+    assert.equal(previous.metadata.version, metadata.version);
+    await assert.rejects(execute(join(previous.directory, 'node_modules/.bin/anys'), ['run', './harness.ts'],
+      { cwd: target, env, timeout: 15_000 }), error => {
+      assert.equal(error.stdout, '');
+      assert.match(error.stderr, /SDK provenance|recorded SDK candidate/);
+      return true;
+    });
+  }
   assert.ok(!Object.hasOwn(JSON.parse(await readFile(join(target, 'package.json'), 'utf8')), 'type'));
   await assert.rejects(execute(cli, ['eject', 'example', '--dir', target], { cwd, env }), /empty/);
   t.diagnostic(`source=${provenance.source.commit} candidate=${metadata.sha256} exported-sdk=${provenance.sdk.archiveSha256}`);

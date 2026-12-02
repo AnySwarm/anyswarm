@@ -85,9 +85,10 @@ export async function ejectSourceCommand(command: { application: string; directo
     await rename(archive, join(sdkDirectory, 'core.tgz'));
     const sdk = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8'));
     const source = await readFile(join(packageRoot, 'dist/scripts/build-provenance.json'), 'utf8').then(JSON.parse).catch(() => null);
-    const provenance = { schema: 1, application: command.application, source,
+    const provenance = { schema: 2, application: command.application, source,
       sdk: { name: sdk.name, version: sdk.version, ...await installationSource(),
-        contentSha256: await digestFiles(packageRoot, packedPackage.files), archiveSha256, files: packedPackage.files.map((file: { path: string }) => file.path) } };
+        archiveSha256, content: { sha256: await digestFiles(packageRoot, packedPackage.files),
+          files: packedPackage.files.map((file: { path: string }) => file.path) } } };
     await writeFile(join(staging, 'anyswarm-source.json'), JSON.stringify(provenance, null, 2) + '\n');
     await writeFile(join(staging, 'package.json'), JSON.stringify({ name: `anyswarm-${command.application}-source`, private: true,
       scripts: { start: `anys run ./${manifest.entry}` }, dependencies: { ...dependencies, '@anyswarm/core': 'file:./.anyswarm-sdk/core.tgz' },
@@ -100,8 +101,8 @@ export async function ejectSourceCommand(command: { application: string; directo
   }
 }
 
-/** Refuse a same-version SDK replacement when running a bound source export. */
-export async function verifyExportedSdk(entry: string, sdkRoot: string) {
+/** Verify the executing host and the SDK resolved from a bound source export. */
+export async function verifyExportedSdk(entry: string, sdkRoot?: string) {
   let directory = dirname(entry);
   for (;;) {
     const manifest = await readFile(join(directory, 'anyswarm-source.json'), 'utf8').then(JSON.parse).catch(error => {
@@ -109,13 +110,19 @@ export async function verifyExportedSdk(entry: string, sdkRoot: string) {
       throw error;
     });
     if (manifest) {
-      const files = manifest.sdk?.files;
-      if (!Array.isArray(files) || files.some(file => typeof file !== 'string' || isAbsolute(file) || file.split('/').includes('..'))) {
+      const content = manifest.schema === 1 ? { sha256: manifest.sdk?.contentSha256, files: manifest.sdk?.files } :
+        manifest.schema === 2 ? manifest.sdk?.content : undefined;
+      const files = content?.files;
+      if (typeof content?.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(content.sha256) ||
+          !Array.isArray(files) || !files.length || files.some(file => typeof file !== 'string' || !file || isAbsolute(file) ||
+            file.includes('\\') || file.split('/').some(part => !part || part === '.' || part === '..'))) {
         throw new Error('Invalid exported SDK provenance');
       }
-      const actual = await digestFiles(sdkRoot, files.map(path => ({ path }))).catch(() => undefined);
-      if (actual !== manifest.sdk.contentSha256) {
-        throw new Error('The source export requires its recorded SDK candidate. Run npm install in the exported directory to install .anyswarm-sdk/core.tgz, or invoke the matching candidate CLI.');
+      for (const root of new Set([resolve(packageRoot), sdkRoot ?? resolve(packageRoot)])) {
+        const actual = await digestFiles(root, files.map(path => ({ path }))).catch(() => undefined);
+        if (actual !== content.sha256) {
+          throw new Error('The source export requires its recorded SDK candidate. Run npm install in the exported directory and start it with npm run start.');
+        }
       }
       return;
     }

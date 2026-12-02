@@ -40,6 +40,8 @@ Ctrl+C stops an owned foreground Run and waits for cleanup. `q` asks before stop
 
 Non-TTY calls that select the TUI exit 2 with explicit foreground/RPC guidance. Use `--help` for side-effect-free help. Open a trusted custom Harness with `anys run ./harness.ts --mode tui` or `anys --harness ./harness.ts --mode tui`. Both accept `--config ./config.ts`. SDK imports perform no terminal I/O.
 
+If switching Harnesses fails, use F6 to select a working Harness before pressing F5 to start. A task Harness run as `anys run ./harness.ts` prints its JSON result to stdout and diagnostics to stderr. In an ejected project, run `npm install` and `npm run start` to use the matching project-local CLI.
+
 ### Running Harnesses (`anyswarm --harness`)
 
 ```bash
