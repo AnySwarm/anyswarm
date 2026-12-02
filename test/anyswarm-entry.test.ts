@@ -42,6 +42,9 @@ test('the generic host resolves a project package and a TS file and keeps stream
         console.log('action diagnostic');
         return { args, cwd, configuration };
       },
+      check() {
+        return { kind: 'action-report', exitCode: 2, result: { ok: false, missing: ['test prerequisite'] } };
+      },
       begin({args, cwd}) {
         return { kind: 'start-run', cwd, prompt: args, configuration: { concurrency: 3 } };
       },
@@ -82,6 +85,11 @@ test('the generic host resolves a project package and a TS file and keeps stream
     assert.deepEqual(JSON.parse(stdout), { args: 'scenario other', cwd: directory, configuration: { concurrency: 2 } });
     assert.match(stderr, /action diagnostic/);
   }
+  await assert.rejects(invoke(['-u', '@team/example', '--cmd', '/check']), (error: { code: number; stdout: string }) => {
+    assert.equal(error.code, 2);
+    assert.deepEqual(JSON.parse(error.stdout), { ok: false, missing: ['test prerequisite'] });
+    return true;
+  });
   const started = await invoke(['-u', '@team/example', '--cmd', '/begin trace the action', '--output-dir', output]);
   assert.match(started.stderr, /Live Trace URL http:\/\/127\.0\.0\.1:/);
   assert.match(started.stderr, /Replay with anys trace --root/);

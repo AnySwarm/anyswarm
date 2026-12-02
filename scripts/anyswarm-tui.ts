@@ -10,7 +10,7 @@ import { resolveHarnessInput } from '../src/harness/project-input.js';
 import { isLocalHarness, type TuiCommand } from './anyswarm-arguments.js';
 import { applicationAliases as aliases, preferredTerminalLifetime, type ApplicationObservation } from './anyswarm-applications.js';
 import { builtins } from './anyswarm-harnesses.js';
-import { actionRun, configuredStopTimeout, harnessLifetime, interactiveTerminal, loadHarness, requestedTraceRoot, splitInput, type ActionRun } from './anyswarm-launch.js';
+import { actionReport, actionRun, configuredStopTimeout, harnessLifetime, interactiveTerminal, loadHarness, requestedTraceRoot, splitInput, type ActionRun } from './anyswarm-launch.js';
 import { LauncherConfiguration, terminalObject } from './anyswarm-tui-config.js';
 import { formatSessionError, TerminalSession } from './anyswarm-tui-session.js';
 import { AnySwarmTerminal, terminalText } from './anyswarm-tui-terminal.js';
@@ -365,7 +365,7 @@ class Foreground {
       launchDirectory: this.launchDirectory, configuration, outputRoot: this.command.outputRoot,
       lifetime: harnessLifetime(loaded.definition, this.command.lifetime, preferredTerminalLifetime(this.specifier)),
       clientCapabilities: { questions: this.command.interaction !== 'none' },
-      stopTimeoutMs: configuredStopTimeout(configuration),
+      stopTimeoutMs: configuredStopTimeout(configuration) ?? 35_000,
     });
     const run = this.bind(session);
     this.notice('[you] ' + prompt);
@@ -724,8 +724,10 @@ class Foreground {
           await this.start(launch.prompt, launch);
           return;
         }
-        if (result !== undefined) this.notice('[' + name + '] ' +
-          (typeof result === 'string' ? result : JSON.stringify(this.redactor.value(result))));
+        const report = actionReport(result);
+        const output = report ? report.result : result;
+        if (output !== undefined) this.notice('[' + name + '] ' +
+          (typeof output === 'string' ? output : JSON.stringify(this.redactor.value(output))));
         if (!this.run && this.loaded?.observe && !this.closing) {
           await launcher.refresh();
           this.addSecrets(launcher.configuration);

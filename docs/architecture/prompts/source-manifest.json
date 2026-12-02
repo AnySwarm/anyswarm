@@ -7,7 +7,7 @@
     },
     {
       "path": "examples/autoresearch/project.ts",
-      "sha256": "394767c071451f65ea9552ddacc7f5517cd4397a4a70106726b474387647f785"
+      "sha256": "35417e274e948b569cb6715c1717e330adcf447c50345c64de4b217cbe074e08"
     },
     {
       "path": "examples/autoresearch/config.ts",
@@ -304,13 +304,13 @@
     {
       "path": "examples/autoresearch/project.ts",
       "anchor": "? `",
-      "line": 274,
+      "line": 275,
       "sha256": "d6dd74e7a80cd89685befe2a715c6fa092fedde92ee4d4365376576ee8dce32e"
     },
     {
       "path": "examples/autoresearch/project.ts",
       "anchor": ": '",
-      "line": 275,
+      "line": 276,
       "sha256": "bf91b7aaaf231d0ba9c6e805bd6bc2adf6bedb8db2e39acd94baba14b25f4ae6"
     },
     {

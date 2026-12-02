@@ -48,7 +48,8 @@ export function resolveWorkspace({ cwd, configuration }: { cwd: string; configur
 export const slashActions = {
   async prepare({ args, signal, progress = console.error }: { args: string; signal: AbortSignal; progress?: (message: string) => void }) {
     if (args && args !== 'frontiercs2') throw new Error('Usage: /prepare [frontiercs2]');
-    return prepareFrontier({ signal, progress });
+    const result = await prepareFrontier({ signal, progress });
+    return result.ok ? result : { kind: 'action-report' as const, exitCode: 2, result };
   },
   async demo({ args, signal }: { args: string; signal: AbortSignal }) {
     if (args !== 'frontiercs2') throw new Error('Usage: /demo frontiercs2');

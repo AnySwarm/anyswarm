@@ -27,9 +27,18 @@ export function actionRun(value: unknown): ActionRun | undefined {
   return run;
 }
 
+export function actionReport(value: unknown): { exitCode: number; result: unknown } | undefined {
+  if (!value || typeof value !== 'object' || !('kind' in value) || value.kind !== 'action-report') return;
+  if (!('result' in value) || !('exitCode' in value) || typeof value.exitCode !== 'number' ||
+      !Number.isSafeInteger(value.exitCode) || value.exitCode < 0 || value.exitCode > 125) {
+    throw new Error('An action report must supply a result and an exit code from 0 to 125.');
+  }
+  return { exitCode: value.exitCode, result: value.result };
+}
+
 export function configuredStopTimeout(configuration: Record<string, unknown> | undefined) {
   const ms = configuration?.closeTimeoutMs ?? configuration?.cleanupTimeoutMs;
-  return typeof ms === 'number' && Number.isSafeInteger(ms) && ms > 0 ? Math.min(2_147_483_647, ms + 5000) : 35_000;
+  return typeof ms === 'number' && Number.isSafeInteger(ms) && ms > 0 ? Math.min(2_147_483_647, ms + 5000) : undefined;
 }
 
 export function requestedTraceRoot(value: unknown, runId: string | null) {

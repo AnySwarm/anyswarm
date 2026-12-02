@@ -7,7 +7,7 @@ import type { HarnessCommand, ProjectCommand } from './anyswarm-arguments.js';
 
 import { findApplication } from './anyswarm-applications.js';
 import { builtins } from './anyswarm-harnesses.js';
-import { actionRun, configuredStopTimeout, harnessLifetime, loadHarness, requestedTraceRoot, splitInput, type ActionRun } from './anyswarm-launch.js';
+import { actionReport, actionRun, configuredStopTimeout, harnessLifetime, loadHarness, requestedTraceRoot, splitInput, type ActionRun } from './anyswarm-launch.js';
 import { LauncherConfiguration } from './anyswarm-tui-config.js';
 
 const MAX_QUEUED_OUTPUT_BYTES = 1_048_576;
@@ -227,9 +227,12 @@ export async function runHarnessAction(command: Extract<HarnessCommand, { mode: 
     const run = actionRun(result);
     if (run) start = { run: { ...run, configuration: run.configuration ?? launcher.configuration }, loaded };
     else if (result !== undefined) {
+      const report = actionReport(result);
+      const output = report ? report.result : result;
       await new Promise<void>((done, reject) => {
-        stdout.call(process.stdout, JSON.stringify(result) + '\n', undefined, error => error ? reject(error) : done());
+        stdout.call(process.stdout, JSON.stringify(output) + '\n', undefined, error => error ? reject(error) : done());
       });
+      exitCode ||= report?.exitCode ?? 0;
     }
     if (!start) return exitCode;
   } catch (error) {
