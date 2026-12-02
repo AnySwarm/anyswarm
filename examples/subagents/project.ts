@@ -4,7 +4,7 @@ import { createUserQuestionsService } from './services/collaboration-service.js'
 import {
   getExecutorCapabilities, type ContextInput, type ContextSendOptions,
   type HarnessJson, type Harness, type SendOptions,
-  ProjectPreflightError, observeProjectRuntime, projectConfiguration,
+  ProjectPreflightError, observeProjectRuntime, projectConfiguration, type HarnessAgentRegistration, type ExecutorCapabilities,
 } from '@anyswarm/core';
 
 const rootInput = {
@@ -26,6 +26,49 @@ function parseInput(payload: HarnessJson) {
   throw Object.assign(new TypeError('Expected nonblank Root text and an optional send mode'), { code: 'INVALID_HARNESS_INPUT' });
 }
 
+
+export function subagentsAgentControls(team: ReturnType<typeof import('./harness/controller.js').createSubagentsController>,
+  native: ExecutorCapabilities, reconcile: (agentId: string, operation: string, requestId: string) => Promise<unknown> = async () => ({ status: 'unknown' })):
+  Omit<HarnessAgentRegistration, 'runtime'> {
+  return {
+    fence: team.beginClose,
+    reconcile: (operation, agentId, { operationId }, payload) => {
+      const text = operation === 'send' && typeof (payload as { input: unknown }).input === 'string';
+      const nativeOperation = operation === 'send' && !text ? 'context' : operation;
+      const lookup = () => reconcile(agentId, nativeOperation, operationId);
+      if (operation === 'stop' || (operation === 'interrupt' && agentId !== team.rootId())) {
+        return team.reconcileOwnerControl(operation, agentId, operationId, lookup);
+      }
+      if (operation === 'interrupt' || operation === 'clearQueue') return team.reconcileRootControl(operation, operationId, lookup);
+      if (text) return agentId === team.rootId() ? team.reconcileRootInput(operationId, lookup)
+        : team.reconcileMemberInput(agentId, operationId, lookup);
+      return lookup();
+    },
+    capabilities: agentId => ({
+      ...(agentId === team.rootId() ? {
+        configure: { supported: true, fields: configureFields },
+        compact: { supported: true, ...(team.rootBusy() ? { available: false, reason: 'OPERATION_BUSY' } : {}) },
+        abortRetry: { supported: true }, clearQueue: { supported: true },
+      } : {}),
+      send: { supported: native.activeSteer || native.followUp, text: true, context: agentId === team.rootId(),
+        modes: modes.filter(mode => mode === 'steer' ? native.activeSteer : native.followUp), deliveries },
+      interrupt: { supported: native.queuedInputCancellation },
+      stop: { supported: true },
+    }),
+    handlers: {
+      compact: (_agentId, payload, request) => team.compactRoot({ ...(payload as { customInstructions?: string }), requestId: request.operationId }),
+      clearQueue: (_agentId, _payload, request) => team.rootQueueControl('clearQueue', request.operationId),
+      interrupt: (agentId, _payload, request) => agentId === team.rootId()
+        ? team.rootQueueControl('interrupt', request.operationId) : team.ownerControl('interrupt', agentId, request.operationId),
+      stop: (agentId, payload, request) => team.ownerControl('stop', agentId, request.operationId, (payload as { reason?: string }).reason),
+      send(agentId, payload, request) {
+        const { input, options } = payload as { input: string | ContextInput; options: Omit<SendOptions, 'requestId'> | ContextSendOptions };
+        return typeof input === 'string' ? team.sendMember(agentId, input, request.operationId, options as SendOptions, request.signal)
+          : team.sendRootContext(input, { ...options, requestId: request.operationId } as ContextSendOptions, request.signal);
+      },
+    },
+  };
+}
 
 const subagents = {
   id: 'subagents',
@@ -67,38 +110,9 @@ const subagents = {
         onChange: () => { void observation?.refresh(); },
         userQuestions: context.clientCapabilities.questions ? createUserQuestionsService(context) : undefined,
         onRuntime: (runtime, team) => {
-          const native = getExecutorCapabilities(config.executor ?? 'pi');
-          observation = observeProjectRuntime(runtime, context, team.exportState, {
-            fence: team.beginClose,
-            reconcile: (operation, agentId, { operationId }, payload) => {
-              const text = operation === 'send' && typeof (payload as { input: unknown }).input === 'string';
-              const nativeOperation = operation === 'send' && !text ? 'context' : operation;
-              const lookup = () => observation!.reconcile(agentId, nativeOperation, operationId);
-              if (operation === 'interrupt' || operation === 'clearQueue') return team.reconcileRootControl(operation, operationId, lookup);
-              return text ? team.reconcileRootInput(operationId, lookup) : lookup();
-            },
-            capabilities: agentId => {
-              if (agentId !== team.rootId()) return {};
-              return {
-                configure: { supported: true, fields: configureFields },
-                compact: { supported: true, ...(team.rootBusy() ? { available: false, reason: 'OPERATION_BUSY' } : {}) },
-                abortRetry: { supported: true },
-                clearQueue: { supported: true },
-                send: { supported: true, text: true, context: true, modes, deliveries },
-                interrupt: { supported: native.queuedInputCancellation },
-              };
-            },
-            handlers: {
-              compact: (_agentId, payload, request) => team.compactRoot({ ...(payload as { customInstructions?: string }), requestId: request.operationId }),
-              clearQueue: (_agentId, _payload, request) => team.rootQueueControl('clearQueue', request.operationId),
-              interrupt: (_agentId, _payload, request) => team.rootQueueControl('interrupt', request.operationId),
-              send(_agentId, payload, request) {
-                const { input, options } = payload as { input: string | ContextInput; options: Omit<SendOptions, 'requestId'> | ContextSendOptions };
-                return typeof input === 'string' ? team.submitUser(input, request, options as SendOptions, request.signal)
-                  : team.sendRootContext(input, { ...options, requestId: request.operationId } as ContextSendOptions, request.signal);
-              },
-            },
-          });
+          observation = observeProjectRuntime(runtime, context, team.exportState,
+            subagentsAgentControls(team, getExecutorCapabilities(config.executor ?? 'pi'),
+              (agentId, operation, requestId) => observation!.reconcile(agentId, operation, requestId)));
         },
         onReady: harness => {
           context.registerInput((input, { operationId, signal, binding }) => {

@@ -792,3 +792,20 @@ test('ordinary notification rejects ownership withdrawn during final Core lookup
   assert.equal(input.reason, 'task-binding-changed');
   assert.equal(f.tasks.listUnprocessedNotifications(f.task.task_id, execution.execution_id)[0].recipient_delivery, null);
 });
+
+test('owner interrupt holds TaskPool continuation and owner stop cancels its Task without slot refill', async t => {
+  const f = await fixture(t);
+  transport.onInterrupt = () => ({ status: 'interrupted', discardedInputHashes: [] });
+  const execution = f.take();
+  const interrupted = await f.controller.ownerInterrupt(f.agent.agentId, 'owner-interrupt');
+  assert.equal(interrupted.core.status, 'interrupted');
+  await f.controller.flush();
+  await f.controller.tick();
+  assert.equal(f.controller.snapshot().inputs.length, 1);
+  assert.equal(f.tasks.getExecution(execution.execution_id).state, 'RUNNING');
+  const stopped = await f.controller.ownerStop(f.agent.agentId);
+  assert.equal(stopped.core.execution, 'stopped');
+  await f.controller.tick();
+  assert.equal(f.tasks.getTask(f.task.task_id).state, 'CANCELED');
+  assert.equal(f.controller.snapshot().agents.length, 1);
+});

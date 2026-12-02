@@ -284,3 +284,14 @@ test('a pending peer source stop is retried before Core cleanup while its siblin
   assert.equal(f.harness.snapshot().peers[1].stopped, undefined);
   transport.onStop = undefined;
 });
+
+test('owner interruption holds only the selected peer router and siblings keep working', async t => {
+  const f = await setup(t);
+  const receipt = await f.harness.interruptPeer('a', 'owner-interrupt');
+  assert.equal(receipt.harnessEffects.routerStopped, true);
+  assert.equal(f.harness.snapshot().peers[0].router.accepting, false);
+  assert.equal(f.harness.snapshot().peers[1].router.accepting, true);
+  transport.next = id => settle(id, 'sibling-completed');
+  const sibling = f.harness.kickoff('b', 'sibling work');
+  assert.equal((await f.harness.wait('b', sibling.batchId)).settled.output, 'sibling-completed');
+});

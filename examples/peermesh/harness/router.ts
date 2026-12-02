@@ -133,7 +133,7 @@ export function createPeerMeshRouter({ mapping, runInput, readContext, steerInpu
           const uncertain = row.state === 'submitted' && !['input_failed', 'input_aborted', 'input_handled_without_model_run', 'wait_requires_idle_agent'].includes(error.code);
           Object.assign(row, { state: uncertain ? 'uncertain' : 'failed', code: error.code ?? 'ROUTER_BATCH_FAILED',
             ...(error.inputId ? { inputId: error.inputId } : {}), ...(error.receipt ? { receipt: clone(error.receipt) } : {}), ...(error.event ? { event: clone(error.event), ...(error.event.type === 'settled' ? { settled: clone(error.event) } : {}) } : {}) });
-          fence(row.code);
+          if (accepting) fence(row.code);
         } finally {
           steerOpen = false;
           await steering;

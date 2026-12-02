@@ -1,6 +1,6 @@
 import {
   createSandbox, type CreateRuntimeOptions, type SandboxConfig, type HarnessJson, type Harness,
-  ProjectPreflightError, checkGitProject, observeProjectRuntime, projectConfiguration,
+  ProjectPreflightError, checkGitProject, observeProjectRuntime, projectConfiguration, getExecutorCapabilities,
 } from '@anyswarm/core';
 import { addAbortListener } from 'node:events';
 import { peerBatchReceipt, runPeerMeshTeam, type createPeerMeshTeam } from './harness/team.js';
@@ -54,9 +54,10 @@ const peerMesh = {
         onRuntime: (runtime: Parameters<typeof observeProjectRuntime>[0], snapshot: () => unknown) => {
           observation = observeProjectRuntime(runtime, context, snapshot, {
             fence: () => team?.halt(),
-            async reconcile(operation, agentId) {
+            async reconcile(operation, agentId, request) {
               const peer = team?.currentPeers().peers.find((entry: { agentId: string }) => entry.agentId === agentId);
-              if (operation !== 'stop' || !peer) return { status: 'unknown' };
+              if (!peer) return { status: 'unknown' };
+              if (operation !== 'stop') return observation!.reconcile(agentId, operation, request.operationId);
               try {
                 const core = await team!.stopPeer(peer.key);
                 return { core, harnessEffects: { status: core.cleanup === 'complete' ? 'complete' : 'pending',
@@ -68,9 +69,23 @@ const peerMesh = {
             },
             capabilities: agentId => {
               const peer = team?.currentPeers().peers.find((entry: { agentId: string }) => entry.agentId === agentId);
-              return { stop: { supported: true, available: !!peer && !peer.stopped, reason: peer?.stopped ? 'peer-closed' : undefined } };
+              const native = getExecutorCapabilities(config.executor ?? 'pi');
+              const available = !!peer && !peer.stopped;
+              return { stop: { supported: true, available, reason: peer?.stopped ? 'peer-closed' : undefined },
+                send: { supported: native.activeSteer, available, text: true, modes: ['steer'] },
+                interrupt: { supported: native.queuedInputCancellation, available } };
             },
             handlers: {
+              async send(agentId, payload, request) {
+                const peer = team?.currentPeers().peers.find((entry: { agentId: string }) => entry.agentId === agentId);
+                if (!peer) throw Object.assign(new Error('Unknown peer Agent'), { code: 'UNKNOWN_RECIPIENT' });
+                return team!.sendOwnerInput(peer.key, (payload as { input: string }).input, request.operationId);
+              },
+              async interrupt(agentId, _payload, request) {
+                const peer = team?.currentPeers().peers.find((entry: { agentId: string }) => entry.agentId === agentId);
+                if (!peer) throw Object.assign(new Error('Unknown peer Agent'), { code: 'UNKNOWN_RECIPIENT' });
+                return team!.interruptPeer(peer.key, request.operationId);
+              },
               async stop(agentId, _payload, { signal }) {
                 signal.throwIfAborted();
                 const peer = team?.currentPeers().peers.find((entry: { agentId: string }) => entry.agentId === agentId);

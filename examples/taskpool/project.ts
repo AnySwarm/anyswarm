@@ -1,7 +1,7 @@
 import {
   createSandbox, type CreateRuntimeOptions, type SandboxConfig, decodeFileTree,
   type HarnessJson, type Harness, checkGitProject, ProjectPreflightError, observeProjectRuntime,
-  projectConfiguration,
+  projectConfiguration, getExecutorCapabilities,
 } from '@anyswarm/core';
 import { join } from 'node:path';
 import { ContextService } from './services/material/context-service.js';
@@ -109,7 +109,23 @@ const taskpool = {
               })),
             };
           };
-          observation = observeProjectRuntime(runtime, context, state, { fence: () => controller.halt() });
+          const native = getExecutorCapabilities(executor ?? 'pi');
+          observation = observeProjectRuntime(runtime, context, state, {
+            fence: () => controller.halt(),
+            capabilities: {
+              send: { supported: native.activeSteer, text: true, modes: ['steer'] },
+              interrupt: { supported: native.queuedInputCancellation }, stop: { supported: true },
+            },
+            handlers: {
+              send: (agentId, payload, request) => controller.ownerSend(agentId, (payload as { input: string }).input, request.operationId),
+              interrupt: (agentId, _payload, request) => controller.ownerInterrupt(agentId, request.operationId),
+              stop: agentId => controller.ownerStop(agentId),
+            },
+            reconcile: (operation, agentId, request) => operation === 'stop'
+              ? controller.ownerStop(agentId) : operation === 'send'
+                ? controller.reconcileOwnerSend(agentId, request.operationId, () => observation!.reconcile(agentId, operation, request.operationId))
+                : observation!.reconcile(agentId, operation, request.operationId),
+          });
           const refresh = () => { void observation?.refresh(); };
           unsubscribe.push(taskService.subscribeTaskEvents(refresh), taskService.subscribeExecutionState(refresh));
           const refreshWorkspace = setInterval(refresh, 1000);
