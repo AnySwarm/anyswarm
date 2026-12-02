@@ -44,7 +44,8 @@ The status rows show the Run's phase, Agent counts and workspace or Harness summ
 | `@agent message`, `/to agent message` | Steers that member. Use `/to agent --follow-up message` to queue a follow-up. |
 | `/stop [agent]`, Ctrl+C | Stops one member or the whole Run. Ctrl+C interrupts the selected Agent turn or dismisses a pending selection. |
 | `/y`, `/n`, `/reply [id] <answer>` | Answers inline decisions. Use `/approve <id>` or `/reject <id>` when multiple confirms are pending. |
-| `/status`, `/trace` | Shows Run and artifact paths, or opens the local Trace Viewer and prints its URL. |
+| `/status` | Shows the Run and artifact paths. |
+| `/trace [records-directory]` | Opens the local Trace Viewer and prints its URL. Use a directory to switch the Viewer to those records. The default foreground output root includes successive Runs. |
 | `/quit` | Exits after foreground cleanup. In background observation, this disconnects the terminal and the background Session continues. You can also submit `q`. |
 
 When stdin or stdout is redirected, `-u` automatically selects headless JSONL output. Bare non-TTY invocation prints usage guidance. Explicit `--harness H --mode foreground` and `--mode rpc` retain their transport formats. `anys run <harness> [prompt]` selects the same terminal when interactive. Plain TypeScript scripts can still receive ordinary argv. In a pipe, a local task Harness launched without arguments or with the legacy `--prompt` flag prints a single foreground JSON result. In an ejected project, `npm install` and `npm run start` use the matching project-local CLI.

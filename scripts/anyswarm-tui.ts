@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, realpath } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { Editor, CURSOR_MARKER, CombinedAutocompleteProvider, ScrollView, TuiAltScreen, matchesKey, truncateToWidth, wrapTextWithAnsi } from '@earendil-works/pi-tui';
@@ -92,7 +92,7 @@ class Foreground {
   private target?: string;
   private selection?: { ids: string[]; index: number };
   private switchRequest?: { run: RunView; specifier: string; prompt: string };
-  private trace?: { url: string; close(): void | Promise<void> };
+  private trace?: { root: string; url: string; close(): Promise<void> };
   private traceStarting = false;
   private exitCode = 0;
   private cleanupLine?: string;
@@ -418,22 +418,28 @@ class Foreground {
   }
 
   private async openTrace(path: string) {
-    if (this.trace) { this.notice('Trace Viewer ' + this.trace.url); return; }
     if (this.traceStarting) return;
     this.traceStarting = true;
     try {
-      const report = this.run?.model.result?.reportPath;
-      const root = resolve(this.launchDirectory, path || this.command.outputRoot || (report ? dirname(report)
-        : resolve(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'anyswarm', 'runs')));
-      if (!path) await mkdir(root, { recursive: true, mode: 0o700 });
+      const run = this.run;
+      const report = run?.model.result?.reportPath;
+      // Owned reports live under <output-root>/<run-id>/project-run.json.
+      const reportRoot = report && (run?.observer ? dirname(report) : dirname(dirname(report)));
+      const directory = resolve(this.launchDirectory, path || this.command.outputRoot || reportRoot ||
+        resolve(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'anyswarm', 'runs'));
+      if (!path) await mkdir(directory, { recursive: true, mode: 0o700 });
+      const root = await realpath(directory);
+      if (this.trace?.root === root) { this.notice('Trace Viewer ' + this.trace.url); return; }
       const modulePath = '../src/trace-viewer/server.mjs';
       const { startTraceServer } = await import(modulePath) as {
-        startTraceServer(options: { root: string; port: number }): Promise<{ url: string; close(): void | Promise<void> }>;
+        startTraceServer(options: { root: string; port: number }): Promise<{ url: string; close(): Promise<void> }>;
       };
       const viewer = await startTraceServer({ root, port: 0 });
       if (this.closing) { await viewer.close(); return; }
-      this.trace = viewer;
+      const previous = this.trace;
+      this.trace = { ...viewer, root };
       this.notice('Trace Viewer ' + viewer.url);
+      if (previous) await this.bounded(previous.close(), 1000, 'Previous Trace Viewer close timed out.');
     } finally { this.traceStarting = false; }
   }
 
