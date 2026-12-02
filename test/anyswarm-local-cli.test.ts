@@ -142,7 +142,8 @@ printf '%s\\n' '${JSON.stringify([{ Endpoints: { docker: { Host: endpoint } } }]
   assert.equal(result.status, 1, result.stderr);
   const diagnostic = JSON.parse(result.stdout).checks.find((item: { id: string }) => item.id === 'host.docker-engine');
   assert.equal(diagnostic?.ok, false);
-  assert.match(diagnostic.remedy, /Docker Desktop or OrbStack/);
+  assert.match(diagnostic.remedy, /Install Docker Desktop for Mac.*open it.*wait for the engine to start/);
+  assert.match(diagnostic.remedy, /If you already use another local Linux engine such as OrbStack, start that instead/);
   assert.match(diagnostic.remedy, /docker context show.*docker info/s);
 });
 

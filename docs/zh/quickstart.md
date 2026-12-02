@@ -35,7 +35,9 @@ sudo systemctl enable --now docker.service
 
 ### macOS 上的 Docker
 
-不强制安装 Docker Desktop。在 Mac 本机运行 OpenSandbox，`docker` CLI 后面需要一个能运行 Linux 容器的引擎；只安装客户端（例如 `brew install docker`）并不会启动引擎。可安装并启动 [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) 或 [OrbStack](https://orbstack.dev/download)，再检查当前 context：
+**运行本地 setup 之前：** 安装 [Docker Desktop for Mac](https://docs.docker.com/desktop/setup/install/mac-install/)，打开 Docker，等待引擎启动。如果你已有 [OrbStack](https://orbstack.dev/download) 等本地 Linux 容器引擎，启动现有引擎即可。只装 `docker` 客户端（例如 `brew install docker`）不够。npm 会安装 AnySwarm 的 npm 依赖，但 npm 命令和 `anyswarm setup` 都不会替你安装或启动 Docker Desktop。
+
+在准备运行 AnySwarm 的终端里确认当前 context 能访问已启动的引擎：
 
 ```bash
 docker context ls
@@ -49,7 +51,7 @@ docker info --format '{{.OSType}}/{{.Architecture}}'
 
 ### 安装公开发行版
 
-任选一种方式安装 AnySwarm CLI。两种方式都需要 Node.js 22.19 或更高版本以及 npm。
+任选一种方式安装 AnySwarm CLI。两种方式都需要 Node.js 22.19 或更高版本以及 npm。macOS 和 Linux 使用同一条 npm 安装命令。npm 会安装包的依赖，这一步不需要启动 Docker。
 
 ```bash
 npm install -g @anyswarm/core

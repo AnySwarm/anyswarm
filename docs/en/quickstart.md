@@ -35,7 +35,9 @@ If the Docker socket denies access, an administrator can run `sudo usermod -aG d
 
 ### Docker on macOS
 
-Docker Desktop is not required. Local OpenSandbox on a Mac needs a Linux container engine behind the `docker` CLI; installing the CLI alone (for example, `brew install docker`) does not start an engine. Install and start an engine such as [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) or [OrbStack](https://orbstack.dev/download). Use the engine's local context:
+**Before running local setup:** install [Docker Desktop for Mac](https://docs.docker.com/desktop/setup/install/mac-install/), open Docker, and wait for the engine to start. If you already use another local Linux container engine such as [OrbStack](https://orbstack.dev/download), start it instead. The `docker` CLI alone (for example, `brew install docker`) is not enough. AnySwarm installs its npm dependencies, but neither the npm command nor `anyswarm setup` installs or starts Docker Desktop for you.
+
+Check that the running engine is selected in the terminal where you will run AnySwarm:
 
 ```bash
 docker context ls
@@ -49,7 +51,7 @@ If the wrong context is selected, run `docker context use <local-context>` and c
 
 ### Install a published release
 
-Choose one way to install the AnySwarm CLI. Both require Node.js 22.19+ and npm.
+Choose one way to install the AnySwarm CLI. Both require Node.js 22.19+ and npm. The npm command is the same on macOS and Linux; npm installs the package dependencies, and a running Docker engine is not required for this step.
 
 ```bash
 npm install -g @anyswarm/core
