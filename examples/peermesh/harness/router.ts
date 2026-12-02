@@ -33,7 +33,7 @@ export function createPeerMeshRouter({ mapping, runInput, readContext, steerInpu
     if (row === active) activeContext?.abort();
   }
   function stop(reason: any = 'ROUTER_STOPPING') {
-    accepting = false; steerOpen = false; clearTimeout(nudgeTimer);
+    accepting = false; steerOpen = false; clearTimeout(nudgeTimer); clearTimeout(timer);
     for (const row of queue.splice(0)) cancelUnsubmitted(row, reason);
     if (active?.state === 'context') cancelUnsubmitted(active, reason);
     notify();

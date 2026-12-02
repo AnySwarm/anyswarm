@@ -25,6 +25,8 @@ type Member = {
   id?: string;
   inbox: Message[];
   submitted: Map<string, Message>;
+  offers: Map<string, { message: Message; discarded?: boolean }>;
+  deliveries: Map<string, { hash: string; messages: Message[]; inputId?: string; status: string }>;
   executionRevision: number;
   wait?: Wait;
   lastOutcome?: 'completed' | 'failed' | 'interrupted';
@@ -35,6 +37,7 @@ type Member = {
   ownerInterrupted?: boolean;
   ownerStopped?: boolean;
 };
+type QueueScope = { deliveries: Set<string>; submitted: Set<string> };
 type Operation = {
   id: string;
   fingerprint: string;
@@ -49,7 +52,8 @@ type Operation = {
   ownerNotified?: boolean;
 };
 function createMember(path: string, parent?: Member): Member {
-  return { path, parent, inbox: [], submitted: new Map(), executionRevision: 0, pendingDispatches: 0, ownerEpoch: 0 };
+  return { path, parent, inbox: [], submitted: new Map(), offers: new Map(), deliveries: new Map(),
+    executionRevision: 0, pendingDispatches: 0, ownerEpoch: 0 };
 }
 
 const namePattern = /^[a-z0-9_]{1,48}$/;
@@ -94,11 +98,11 @@ export function createSubagentsController(
   let rootEpoch = 0;
   let rootPaused = false;
   let rootControl: 'compact' | 'interrupt' | 'clearQueue' | undefined;
-  const rootOffers = new Map<string, { message: Message; discarded?: boolean }>();
+  const rootOffers = root.offers;
   const reconciledRootControls = new Map<string, unknown>();
   const rootControlQueries = new Map<string, Promise<unknown>>();
-  const pendingRootControls = new Map<string, { deliveries: Set<string>; submitted: Set<string> }>();
-  const rootDeliveries = new Map<string, { hash: string; messages: Message[]; inputId?: string; status: string }>();
+  const pendingRootControls = new Map<string, QueueScope>();
+  const rootDeliveries = root.deliveries;
 
   function open() {
     if (!accepting) fail('NOT_ALLOWED', 'The team is closing');
@@ -181,15 +185,15 @@ export function createSubagentsController(
     const { state: _state, ...payload } = message;
     const body = JSON.stringify(payload);
     const hash = createHash('sha256').update(body).digest('hex');
-    const activeOffer = member === root ? { message, discarded: false } : undefined;
-    if (activeOffer) rootOffers.set(hash, activeOffer);
+    const activeOffer = { message, discarded: false };
+    member.offers.set(hash, activeOffer);
     let receipt: ConditionalInputReceipt;
     try {
       receipt = await runtime.send(member.id!, body, {
         requestId: message.id, source: message.from, mode: 'steer', wakeIfIdle: false,
       });
     } finally {
-      if (activeOffer) rootOffers.delete(hash);
+      member.offers.delete(hash);
     }
     if (activeOffer?.discarded) return;
     if (receipt.status === 'accepted') {
@@ -284,24 +288,24 @@ export function createSubagentsController(
       const body = messages.length || from !== 'user'
         ? JSON.stringify({ kind: from === 'user' ? 'user' : 'new-task', from, text, messages: messages.map(({ state: _state, ...message }) => message) })
         : text;
-      const rootDelivery: { hash: string; messages: Message[]; inputId?: string; status: string } | undefined = member === root ? rootDeliveries.get(requestId) ?? {
+      const delivery = member.deliveries.get(requestId) ?? {
         hash: createHash('sha256').update(body).digest('hex'), messages, status: 'dispatching',
-      } : undefined;
-      if (rootDelivery && !rootDeliveries.has(requestId)) rootDeliveries.set(requestId, rootDelivery);
+      };
+      if (!member.deliveries.has(requestId)) member.deliveries.set(requestId, delivery);
       let receipt: ConditionalInputReceipt;
       try {
         guard();
         receipt = await runtime.send(member.id!, body, { source: from, wakeIfIdle: true, ...options, requestId });
       } catch (error) {
-        rootDeliveries.delete(requestId);
+        member.deliveries.delete(requestId);
         for (const message of messages) message.state = 'pending';
         releaseWait(member);
         throw error;
       }
-      if (rootDelivery && rootDeliveries.get(requestId) === rootDelivery) {
-        rootDelivery.inputId = receipt.inputId;
-        rootDelivery.status = receipt.status === 'accepted' ? receipt.disposition : receipt.status;
-        if (receipt.status !== 'unknown' && rootDelivery.status !== 'queued') rootDeliveries.delete(requestId);
+      if (member.deliveries.get(requestId) === delivery) {
+        delivery.inputId = receipt.inputId;
+        delivery.status = receipt.status === 'accepted' ? receipt.disposition : receipt.status;
+        if (receipt.status !== 'unknown' && delivery.status !== 'queued') member.deliveries.delete(requestId);
       }
       // A concurrent interrupt or clear already settled this input from the native queue.
       if (entry.memberEpoch !== member.ownerEpoch || (member === root && entry.rootEpoch !== rootEpoch)) return receipt;
@@ -338,14 +342,14 @@ export function createSubagentsController(
     });
   }
 
-  function restoreRootQueue(hashes: readonly string[], scope?: { deliveries: Set<string>; submitted: Set<string> }) {
+  function restoreMemberQueue(member: Member, hashes: readonly string[], scope?: QueueScope) {
     const discarded = new Set(hashes);
     const inputs: { requestId: string; inputId?: string }[] = [];
     const inbox: string[] = [];
     const restore = (message: Message) => {
       message.state = 'pending';
-      if (!root.inbox.some(item => item.id === message.id)) {
-        try { reserveMessage(root, message); }
+      if (!member.inbox.some(item => item.id === message.id)) {
+        try { reserveMessage(member, message); }
         catch {
           deliveryFailures.push({ id: message.id, reason: 'MAILBOX_FULL_AFTER_CONTROL' });
           return;
@@ -353,18 +357,18 @@ export function createSubagentsController(
       }
       inbox.push(message.id);
     };
-    for (const [hash, message] of root.submitted) {
+    for (const [hash, message] of member.submitted) {
       if (scope && !scope.submitted.has(hash)) continue;
       if (discarded.has(hash)) restore(message);
-      root.submitted.delete(hash);
+      member.submitted.delete(hash);
     }
-    for (const [hash, offer] of rootOffers) {
+    for (const [hash, offer] of member.offers) {
       if (discarded.has(hash) && (!scope || scope.submitted.has(hash))) {
         offer.discarded = true;
         restore(offer.message);
       }
     }
-    for (const [requestId, delivery] of rootDeliveries) {
+    for (const [requestId, delivery] of member.deliveries) {
       if (scope && !scope.deliveries.has(requestId)) continue;
       if (discarded.has(delivery.hash)) {
         inputs.push({ requestId, ...(delivery.inputId ? { inputId: delivery.inputId } : {}) });
@@ -372,9 +376,9 @@ export function createSubagentsController(
       } else if (delivery.status === 'unknown' || delivery.status === 'dispatching') {
         continue;
       } else {
-        for (const message of delivery.messages) removeMemberMessage(root, message);
+        for (const message of delivery.messages) removeMemberMessage(member, message);
       }
-      rootDeliveries.delete(requestId);
+      member.deliveries.delete(requestId);
     }
     return { discardedUserInputs: inputs, restoredInbox: inbox };
   }
@@ -386,7 +390,7 @@ export function createSubagentsController(
     const confirmed = operation === 'interrupt' ? core.status === 'interrupted' : ['completed', 'noop'].includes(core.status);
     const scope = pendingRootControls.get(requestId);
     if (!confirmed || !scope) return { core, harnessEffects: { status: 'unknown', ...paused } };
-    const result = { core, harnessEffects: { status: 'complete', ...restoreRootQueue(core.discardedInputHashes ?? [], scope), ...paused } };
+    const result = { core, harnessEffects: { status: 'complete', ...restoreMemberQueue(root, core.discardedInputHashes ?? [], scope), ...paused } };
     pendingRootControls.delete(requestId);
     reconciledRootControls.set(requestId, result);
     return result;
@@ -395,6 +399,7 @@ export function createSubagentsController(
   async function rootQueueControl(operation: 'interrupt' | 'clearQueue', requestId: string) {
     open();
     if (!root.id) fail('RUN_NOT_READY', 'Root is not available yet');
+    if (root.ownerStopped) fail('SESSION_UNAVAILABLE', 'The owner stopped Root');
     if (rootControl) fail('OPERATION_BUSY', 'Root already has a reserved control');
     rootControl = operation;
     rootEpoch++;
@@ -418,6 +423,7 @@ export function createSubagentsController(
       open();
       signal.throwIfAborted();
       if (!root.id) fail('RUN_NOT_READY', 'Root is not available yet');
+      if (root.ownerStopped) fail('SESSION_UNAVAILABLE', 'The owner stopped Root');
       if (epoch !== rootEpoch) fail('RUN_INPUT_CANCELLED', 'The Root input predates its control barrier');
       if (rootControl) fail('OPERATION_BUSY', 'Root dispatch is reserved for control');
       const receipt = await runtime.send(root.id, input, options);
@@ -436,6 +442,7 @@ export function createSubagentsController(
   async function compactRoot(options: Parameters<Runtime['session']['compact']>[1]) {
     open();
     if (!root.id) fail('RUN_NOT_READY', 'Root is not available yet');
+    if (root.ownerStopped) fail('SESSION_UNAVAILABLE', 'The owner stopped Root');
     if (rootControl || root.pendingDispatches) fail('OPERATION_BUSY', 'Root dispatch is in progress');
     rootControl = 'compact';
     try { return await runtime.session.compact(root.id, options); }
@@ -443,6 +450,7 @@ export function createSubagentsController(
   }
 
   const ownerControls = new Map<string, { operation: string; agentId: string; reason?: string; result: Promise<unknown>; reconciling?: Promise<unknown> }>();
+  const ownerControlScopes = new Map<string, QueueScope>();
 
   function ownerMember(agentId: string) {
     const member = byId.get(agentId);
@@ -465,15 +473,9 @@ export function createSubagentsController(
     if (!confirmed) return { core, harnessEffects: { status: 'unknown', target: member.path } };
     if (operation === 'interrupt') {
       member.lastOutcome = 'interrupted';
-      for (const hash of core.discardedInputHashes ?? []) {
-        const message = member.submitted.get(hash);
-        if (message) {
-          message.state = 'pending';
-          if (!member.inbox.includes(message)) reserveMessage(member, message);
-        }
-      }
-      member.submitted.clear();
+      restoreMemberQueue(member, core.discardedInputHashes ?? [], ownerControlScopes.get(requestId));
     }
+    ownerControlScopes.delete(requestId);
     member.wait?.({ reason: 'cancelled' });
     reportIntervention(member, operation, requestId);
     onChange?.();
@@ -491,6 +493,8 @@ export function createSubagentsController(
     if (ownerControls.size >= operationLimit) fail('NOT_ALLOWED', 'The owner control limit has been reached');
     const member = ownerMember(agentId);
     if (member.ownerStopped) fail('SESSION_UNAVAILABLE', 'The owner stopped this member');
+    ownerControlScopes.set(requestId, { deliveries: new Set(member.deliveries.keys()),
+      submitted: new Set([...member.submitted.keys(), ...member.offers.keys()]) });
     member.ownerEpoch++;
     member.ownerInterrupted = true;
     if (operation === 'stop') member.ownerStopped = true;

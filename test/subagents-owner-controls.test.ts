@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -40,7 +41,7 @@ function executorBoundary() {
       return { agentId, execution: 'stopped', cleanup: 'complete', artifacts: [], errors: [], pending: [] };
     },
   };
-  return { runtime, inputs, controls, agents };
+  return { runtime, inputs, controls, agents, emit(event: unknown) { for (const listener of listeners) listener(event); } };
 }
 
 for (const executor of ['pi', 'codex'] as const) for (const transport of ['sdk', 'rpc'] as const) test(`owner controls reach a deep ${executor} member through ${transport}`, async t => {
@@ -129,4 +130,34 @@ test('uncertain member stop reconciles the original cleanup and sends one parent
     assert.equal(stops, 2);
     assert.equal(boundary.inputs.filter(row => row.agentId === 'root' && row.input.includes('user-stop')).length, 1);
   } finally { team.beginClose(); team.dispose(); }
+});
+
+test('child interruption retains a discarded grandchild result whose native send receipt arrives late', async () => {
+  const boundary = executorBoundary();
+  const team = createSubagentsController(boundary.runtime, { maxDepth: 3 });
+  team.attachRoot('root');
+  const spawn = async (caller: string, name: string) => team.invoke({ caller: { runtimeId: boundary.runtime.id, agentId: caller },
+    capability: { operation: 'spawn_agent' }, envelope: { operation_id: 'spawn-' + name },
+    input: { task_name: name, message: 'work', fork_turns: 'none' }, signal: new AbortController().signal, assertAuthorized() {} } as any) as Promise<any>;
+  const child = await spawn('root', 'child');
+  const grandchild = await spawn(child.agentId, 'deep');
+  const offered = Promise.withResolvers<string>();
+  const released = Promise.withResolvers<void>();
+  const send = boundary.runtime.send;
+  boundary.runtime.send = async (agentId, input, options) => {
+    if (agentId === child.agentId && input.includes('RETAIN_GRANDCHILD_RESULT')) { offered.resolve(input); await released.promise; }
+    return send(agentId, input, options);
+  };
+  try {
+    boundary.emit({ type: 'settled', agentId: grandchild.agentId, outcome: 'completed', output: 'RETAIN_GRANDCHILD_RESULT' });
+    const queued = await offered.promise;
+    boundary.runtime.interrupt = async (_agentId, { requestId }) => ({ status: 'interrupted', interruptId: requestId,
+      discardedInputHashes: [createHash('sha256').update(queued).digest('hex')] });
+    await team.ownerControl('interrupt', child.agentId, 'interrupt-child');
+    released.resolve();
+    await team.drain();
+    await team.sendMember(child.agentId, 'resume', 'resume-child', {}, new AbortController().signal);
+    const resumed = boundary.inputs.find(row => row.options.requestId === 'resume-child');
+    assert.equal(JSON.parse(resumed.input).messages.filter(message => message.text === 'RETAIN_GRANDCHILD_RESULT').length, 1);
+  } finally { released.resolve(); team.beginClose(); team.dispose(); }
 });

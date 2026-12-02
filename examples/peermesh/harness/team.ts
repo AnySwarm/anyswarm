@@ -182,7 +182,8 @@ export async function createPeerMeshTeam(options: any) {
       },
       sendOwnerInput(key: string, input: string, requestId: string) {
         if (closing || !peers.has(key) || stoppedPeers.has(key)) throw fail('UNKNOWN_RECIPIENT');
-        return runtime.send(peers.get(key).id, input, { requestId, mode: 'steer', source: 'user', wakeIfIdle: false });
+        return runtime.send(peers.get(key).id, input, { requestId, mode: 'steer', source: 'user',
+          wakeIfIdle: !routers.get(key).snapshot().accepting });
       },
       async stopPeer(key: any, { timeoutMs = 60_000 }: any = {}) {
         if (closing || !peers.has(key)) throw fail('UNKNOWN_RECIPIENT');
