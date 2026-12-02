@@ -37,12 +37,14 @@ with Terminal([cli, '--output-dir', str(base/'runs')], workspace, env, rows=26, 
         term.submit('/y')
     else:
         term.submit('/super')
-    term.wait('Attached to background Session.')
     term.wait('BACKGROUND_OBSERVER_READY')
+    if b'Attached to background Session.' not in term.output:
+        term.wait('Attached to background Session.')
     if action == 'stop':
         term.submit('/stop')
-        term.wait('Run stop accepted')
         term.wait('Cleanup complete')
+        if b'Run stop accepted' not in term.output:
+            term.wait('Run stop accepted')
         term.submit('/quit')
         term.finish(0)
     elif action == 'switch':
