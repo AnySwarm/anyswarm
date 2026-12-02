@@ -33,6 +33,18 @@ For an existing OpenSandbox service, install only `git curl ca-certificates` and
 
 If the Docker socket denies access, an administrator can run `sudo usermod -aG docker alice`, replacing `alice` with the account that runs AnySwarm. Sign in again as that account and run `id` and `docker info`. The [`docker` group grants root-equivalent access](https://docs.docker.com/engine/install/linux-postinstall/).
 
+### Docker on macOS
+
+Docker Desktop is not required. Local OpenSandbox on a Mac needs a Linux container engine behind the `docker` CLI; installing the CLI alone (for example, `brew install docker`) does not start an engine. Install and start an engine such as [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) or [OrbStack](https://orbstack.dev/download). Use the engine's local context:
+
+```bash
+docker context ls
+docker context show
+docker info --format '{{.OSType}}/{{.Architecture}}'
+```
+
+If the wrong context is selected, run `docker context use <local-context>` and check whether `DOCKER_CONTEXT` or `DOCKER_HOST` overrides it. The expected daemon is Linux ARM64 on Apple Silicon, or Linux x86-64 on Intel. A successful `docker info` only confirms the engine connection. The published v0.5.0 local setup still requires a Linux Controller; follow [#339](https://github.com/AnySwarm/anyswarm/issues/339) for native macOS setup and verified engine combinations.
+
 ## 1. Install AnySwarm
 
 ### Install a published release

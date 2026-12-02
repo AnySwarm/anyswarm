@@ -33,6 +33,18 @@ sudo systemctl enable --now docker.service
 
 若访问 Docker socket 被拒绝，管理员可执行 `sudo usermod -aG docker alice`，将 `alice` 换为运行 AnySwarm 的账号。使用该账号重新登录，执行 `id` 和 `docker info`。[`docker` 用户组具有等同于 root 的权限](https://docs.docker.com/engine/install/linux-postinstall/)。
 
+### macOS 上的 Docker
+
+不强制安装 Docker Desktop。在 Mac 本机运行 OpenSandbox，`docker` CLI 后面需要一个能运行 Linux 容器的引擎；只安装客户端（例如 `brew install docker`）并不会启动引擎。可安装并启动 [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) 或 [OrbStack](https://orbstack.dev/download)，再检查当前 context：
+
+```bash
+docker context ls
+docker context show
+docker info --format '{{.OSType}}/{{.Architecture}}'
+```
+
+若 context 不正确，执行 `docker context use <本地-context>`，并检查 `DOCKER_CONTEXT` 或 `DOCKER_HOST` 是否覆盖了该选择。Apple Silicon 对应 Linux ARM64，Intel 对应 Linux x86-64。`docker info` 成功只证明连通了引擎。已发布的 v0.5.0 本机 setup 仍要求 Linux Controller；macOS 原生 setup 和已验证的引擎组合请跟踪 [#339](https://github.com/AnySwarm/anyswarm/issues/339)。
+
 ## 1. 安装 AnySwarm
 
 ### 安装公开发行版

@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { stdin, stderr } from 'node:process';
 import { createInterface } from 'node:readline/promises';
 import {
-  checkLinuxHost, checkLocalDocker, checkLocalProvider, ensureLocalProvider, localExecdImage, localEgressImage, localProviderImage, resolveLocalEnvironment,
+  checkSetupHost, checkLocalDocker, checkLocalProvider, ensureLocalProvider, localExecdImage, localEgressImage, localProviderImage, resolveLocalEnvironment,
   type DiagnosticCheck,
 } from './local-environment.js';
 import { runLocalSmoke } from './local-setup-smoke.js';
@@ -298,7 +298,13 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
       resolveWith: 'resolveSandboxConnection',
     };
     stage = 'host';
-    checks.push(...checkLinuxHost());
+    const darwin = process.platform === 'darwin';
+    if (darwin && mode === 'local') {
+      const { diagnostic } = await timed('host', checkLocalDocker);
+      checks.push(diagnostic);
+      if (!diagnostic.ok) return report;
+    }
+    checks.push(...checkSetupHost({ requiresLinux: !darwin || mode === 'local' || smoke }));
     if (checks.some(check => !check.ok)) return report;
     let advertiseHost = environment.advertiseHost;
     if (mode === 'local' && smoke) {

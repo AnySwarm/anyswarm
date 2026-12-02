@@ -43,7 +43,7 @@ AnySwarm separates **how Agents collaborate** from **how Agents are isolated and
 
 ## Quick start
 
-Use Node.js 22.19+ and Git on Linux, with Docker Engine and a supported npm-installed Pi or Codex for local OpenSandbox. The [Quickstart](docs/en/quickstart.md) covers prerequisites and connecting to an existing service. The steps below install the current stable CLI.
+Use Node.js 22.19+ and Git on Linux, with Docker Engine and a supported npm-installed Pi or Codex for local OpenSandbox. The [Quickstart](docs/en/quickstart.md) covers prerequisites and connecting to an existing service. On macOS, [Docker Desktop is not the only engine option](docs/en/quickstart.md#docker-on-macos); native local setup is tracked in [#339](https://github.com/AnySwarm/anyswarm/issues/339). The steps below install the current stable CLI.
 
 ```sh
 # 1. Install the released CLI

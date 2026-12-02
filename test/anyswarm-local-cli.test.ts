@@ -124,6 +124,28 @@ test('the homepage install command reports 404 without executing the response', 
   assert.deepEqual(await readdir(directory), []);
 });
 
+test('macOS doctor explains how to start a Docker engine when the CLI has no daemon', {
+  skip: process.platform !== 'darwin',
+}, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-darwin-docker-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const endpoint = 'unix://' + join(directory, 'missing.sock');
+  await writeFile(join(directory, 'docker'), `#!/bin/sh
+[ "$*" = 'context inspect' ] || exit 2
+printf '%s\\n' '${JSON.stringify([{ Endpoints: { docker: { Host: endpoint } } }])}'
+`, { mode: 0o700 });
+  const result = spawnSync(process.execPath, [cli, 'doctor'], {
+    cwd: directory, encoding: 'utf8', timeout: 5_000,
+    env: { ...process.env, ANYSWARM_LIFECYCLE_URL: '', ANYSWARM_CONFIG_DIR: directory,
+      DOCKER_CONTEXT: 'default', PATH: directory + ':' + process.env.PATH },
+  });
+  assert.equal(result.status, 1, result.stderr);
+  const diagnostic = JSON.parse(result.stdout).checks.find((item: { id: string }) => item.id === 'host.docker-engine');
+  assert.equal(diagnostic?.ok, false);
+  assert.match(diagnostic.remedy, /Docker Desktop or OrbStack/);
+  assert.match(diagnostic.remedy, /docker context show.*docker info/s);
+});
+
 test('the public installer rejects an old Node before calling npm', async t => {
   if (!await readFile(installer).catch(() => false)) return t.skip('The website is outside the installed package.');
   const directory = await mkdtemp(join(tmpdir(), 'anyswarm-install-node-'));

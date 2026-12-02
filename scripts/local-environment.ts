@@ -73,10 +73,14 @@ export function resolveSubagentsEnvironment(config: Partial<LocalEnvironmentConf
   return resolveLocalEnvironment(config, 'SUBAGENTS');
 }
 
-export function checkLinuxHost(): DiagnosticCheck[] {
+export function checkSetupHost({ requiresLinux = true }: { requiresLinux?: boolean } = {}): DiagnosticCheck[] {
   const [major, minor] = process.versions.node.split('.').map(Number);
+  const os = platform();
   return [
-    check('host.linux', platform() === 'linux', `Host operating system ${platform()}`, 'Run this command on Linux.'),
+    requiresLinux
+      ? check('host.linux', os === 'linux', `Host operating system ${os}`,
+        os === 'darwin' ? 'macOS managed Worker preparation and smoke are not yet available in this build.' : 'Run this command on Linux.')
+      : check('host.platform', os === 'linux' || os === 'darwin', `Host operating system ${os}`, 'Run this command on Linux or macOS.'),
     check('host.node', major > 22 || major === 22 && minor >= 19, `Node.js ${process.versions.node}`, 'Install Node.js 22.19 or newer.'),
   ];
 }
@@ -114,8 +118,10 @@ export async function checkLocalDocker() {
   } catch (error) {
     const missing = (error as NodeJS.ErrnoException).code === 'ENOENT' &&
       (error as NodeJS.ErrnoException).syscall === 'spawn docker';
-    const remedy = missing ? await dockerInstallRemedy() :
-      'Run docker context show and docker info. Start the selected engine or use an authorized local Docker context. For a socket permission error, ask the host administrator to grant access and sign in again after any group change. Then rerun the same anyswarm setup command.';
+    const remedy = platform() === 'darwin'
+      ? 'Install and start a local Linux container engine, such as Docker Desktop or OrbStack. Installing the Docker CLI alone does not start an engine. Run docker context show and docker info. If needed, run docker context ls and docker context use <local-context>. Also check any DOCKER_CONTEXT or DOCKER_HOST override.'
+      : missing ? await dockerInstallRemedy() :
+        'Run docker context show and docker info. Start the selected engine or use an authorized local Docker context. For a socket permission error, ask the host administrator to grant access and sign in again after any group change. Then rerun the same anyswarm setup command.';
     return { diagnostic: check('host.docker-engine', false, 'Could not access a Linux Docker Engine through the selected local Unix Docker context.', remedy) };
   }
 }
