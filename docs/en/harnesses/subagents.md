@@ -162,10 +162,10 @@ export ANYSWARM_MODEL_TOKEN='your-bearer-token'
 # Optional: override the default prebuilt Worker image
 # export ANYSWARM_WORKER_IMAGE='your-registry.example/compatible-worker:tag'
 
-node dist/examples/subagents/main.js dist/examples/subagents/config.js \
+anys run ./examples/subagents/main.ts ./examples/subagents/config.ts \
   'Split this task into two independent checks and summarize the results.'
 
-node dist/examples/subagents/main.js dist/examples/subagents/config.js --interactive
+anys run ./examples/subagents/main.ts ./examples/subagents/config.ts --interactive
 ```
 
 Or embed `createSubagentsHarness` in Node.js:

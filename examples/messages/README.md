@@ -116,7 +116,7 @@ The external Service remains running after the Harness closes.
 
 [`project.ts`](project.ts) consumes the user's directory and prompt.
 [`handoff.ts`](handoff.ts) is a separate fixed-payload diagnostic, invoked from
-the checkout root with `node dist/examples/messages/handoff.js`. It seeds a
+the checkout root with `anys run ./examples/messages/handoff.ts`. It seeds a
 value in the writer's files, then compares the reader's exported `received.txt`
 byte for byte. Its report goes under `handoff-runs/` unless `ANYSWARM_SDK_OUTPUT`
 overrides it. The common project runner has its own input and report handling.

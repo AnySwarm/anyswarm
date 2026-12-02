@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cp, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, rmdir, writeFile } from 'node:fs/promises';
-import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
@@ -66,6 +66,10 @@ export async function ejectSourceCommand(command: { application: string; directo
       cwd: packageRoot, timeout: 60_000, maxBuffer: 4 * 1024 * 1024,
     });
     const packedPackage = JSON.parse(packed.stdout)[0];
+    if (packedPackage.files.some((file: { path: string }) => file.path !== '.env.example' &&
+        /(?:^|\/)(?:\.env(?:\..*)?|runs|experiments|[^/]+-runs)(?:\/|$)|\.(?:db|sqlite|sqlite3|pem|key|ndjson|jsonl)$/i.test(file.path))) {
+      throw new Error('The installed SDK package contains private or runtime files and cannot be exported');
+    }
     const archive = join(sdkDirectory, packedPackage.filename);
     const archiveSha256 = createHash('sha256').update(await readFile(archive)).digest('hex');
     await rename(archive, join(sdkDirectory, 'core.tgz'));
@@ -73,7 +77,7 @@ export async function ejectSourceCommand(command: { application: string; directo
     const source = await readFile(join(packageRoot, 'dist/scripts/build-provenance.json'), 'utf8').then(JSON.parse).catch(() => null);
     const provenance = { schema: 1, application: command.application, source,
       sdk: { name: sdk.name, version: sdk.version, ...await installationSource(),
-        contentSha256: await digestFiles(packageRoot, packedPackage.files), archiveSha256 } };
+        contentSha256: await digestFiles(packageRoot, packedPackage.files), archiveSha256, files: packedPackage.files.map((file: { path: string }) => file.path) } };
     await writeFile(join(staging, 'anyswarm-source.json'), JSON.stringify(provenance, null, 2) + '\n');
     await writeFile(join(staging, 'package.json'), JSON.stringify({ name: `anyswarm-${command.application}-source`, private: true,
       scripts: { start: `anys run ./${manifest.entry}` }, dependencies: { '@anyswarm/core': 'file:./.anyswarm-sdk/core.tgz' },
@@ -83,5 +87,30 @@ export async function ejectSourceCommand(command: { application: string; directo
     return { directory: target, entryPath: join(target, manifest.entry), provenancePath: join(target, 'anyswarm-source.json') };
   } finally {
     await rm(staging, { recursive: true, force: true });
+  }
+}
+
+/** Refuse a same-version SDK replacement when running a bound source export. */
+export async function verifyExportedSdk(entry: string, sdkRoot: string) {
+  let directory = dirname(entry);
+  for (;;) {
+    const manifest = await readFile(join(directory, 'anyswarm-source.json'), 'utf8').then(JSON.parse).catch(error => {
+      if (error.code === 'ENOENT') return undefined;
+      throw error;
+    });
+    if (manifest) {
+      const files = manifest.sdk?.files;
+      if (!Array.isArray(files) || files.some(file => typeof file !== 'string' || isAbsolute(file) || file.split('/').includes('..'))) {
+        throw new Error('Invalid exported SDK provenance');
+      }
+      const actual = await digestFiles(sdkRoot, files.map(path => ({ path }))).catch(() => undefined);
+      if (actual !== manifest.sdk.contentSha256) {
+        throw new Error('The source export requires its recorded SDK candidate. Run npm install in the exported directory to install .anyswarm-sdk/core.tgz, or invoke the matching candidate CLI.');
+      }
+      return;
+    }
+    const parent = dirname(directory);
+    if (parent === directory) return;
+    directory = parent;
   }
 }

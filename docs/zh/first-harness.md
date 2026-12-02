@@ -17,9 +17,7 @@ order: 9
 
 ```bash
 npm init -y
-npm pkg set type=module
 npm install "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
-npm install --save-dev typescript @types/node
 ```
 
 新建本地 OpenSandbox 时，先按[快速上手](quickstart.md#2-准备-opensandbox-与-worker)安装支持的 Pi，再运行 `./node_modules/.bin/anyswarm setup --mode local --backend pi`。使用已有部署时，[配置其 endpoint、鉴权、回调和 Worker 镜像](quickstart.md#连接已有-opensandbox)，再运行 `./node_modules/.bin/anyswarm setup --mode existing` 和 `./node_modules/.bin/anyswarm doctor --smoke`。
@@ -38,26 +36,25 @@ read -rsp 'Model API token: ' ANYSWARM_MODEL_TOKEN && export ANYSWARM_MODEL_TOKE
 
 ### 编写并运行标准 Harness
 
-从已安装的 SDK 复制示例源码和编译配置。
+从已安装的 SDK 复制 TypeScript 源码，安装后的 CLI 可以直接运行。
 
 ```bash
 sdk=node_modules/@anyswarm/core
 example="$sdk"/examples/first-harness
-cp "$example"/{harness.ts,session.ts,handoff.ts,config.ts,tsconfig.json} .
+cp "$example"/{harness.ts,session.ts,handoff.ts,config.ts} .
 ```
 
 `harness.ts` 默认导出一个 `Harness`，包含 `apiVersion: 1`、`id: 'first-harness'` 和 `run(context)`。[仓库当前版本](../../examples/first-harness/harness.ts)使用新版 Service 注册 API，配套的是从该源码构建的候选包。
 
 Harness 负责两个 Profile 和 Handoff Service。发布者在 Sandbox 里读取唯一编号，将编号和问题发布到 Service。公共 `runInput` 等待发布者的排他回合。Harness 核对 Service 认证过的发布者，再将 Agent 身份和 Run 的取消信号交给 `context.askUser`。写作者用自己的权限读取同一个编号，按你的回答生成 `delivery.txt`。Harness 在 Sandbox 里核对文件，要求导出，再核对 Host 导出的字节。Session 管理提问身份、回答准入、观察和最终 Run 报告。
 
-`session.ts` 读取终端答案，调用 `respond`。编译后，通过 SDK、RPC 和显式前台运行同一份定义。
+`session.ts` 读取终端答案，调用 `respond`。用 `anys run` 直接通过 SDK、RPC 和显式前台运行同一份 TypeScript 定义。
 
 ```bash
-./node_modules/.bin/tsc
 mkdir -p input
-node dist/session.js ./input 'Prepare a release handoff.'
-PATH="$PWD/node_modules/.bin:$PATH" node dist/session.js --rpc ./input 'Prepare a release handoff.'
-ANYSWARM_FIRST_CHANNEL=beta-east ./node_modules/.bin/anyswarm --harness ./dist/harness.js --cwd ./input --prompt 'Prepare a release handoff.'
+./node_modules/.bin/anys run ./session.ts ./input 'Prepare a release handoff.'
+PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/anys run ./session.ts --rpc ./input 'Prepare a release handoff.'
+ANYSWARM_FIRST_CHANNEL=beta-east ./node_modules/.bin/anys run ./harness.ts --cwd ./input --prompt 'Prepare a release handoff.'
 ```
 
 使用独立的输入目录，避免采集示例依赖和 Run 输出。前两条命令会提示输入频道，例如 `beta-east`。单次前台命令从 `ANYSWARM_FIRST_CHANNEL` 读取频道并输出最终 JSON。JSONL 客户端也可以用 `--interaction questions` 启动显式前台并按 `questionId` 作答。成功时会看到 `outcome: "completed"`、`acceptance.status: "verified"`、`export.status: "complete"` 和 `cleanup.status: "complete"`。按验收回执找到文件，比较 `channel=` 行及 SHA‑256。完整 Host 报告位于同次 Run 的 `reportPath`。

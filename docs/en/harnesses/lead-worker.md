@@ -113,7 +113,7 @@ From a built checkout, prepare OpenSandbox, a compatible Pi Worker image, a Gite
 
 ```bash
 # Set run ID, immutable worker image, OpenSandbox URL, Gitea admin credentials, and model URL
-node dist/benchmarks/lead-worker-orders/main.js dist/benchmarks/lead-worker-orders/config.js
+anys run ./benchmarks/lead-worker-orders/main.ts ./benchmarks/lead-worker-orders/config.ts
 ```
 
 On close, the host fences new Board writes and calls `runtime.close()`. It closes the Board connection and revokes owned Gitea credentials only after Core confirms stopped execution and complete cleanup. Unknown execution, required export failures or Board evidence failures leave dependencies pending for reconciliation. The shared repository, Board database, commits and PRs remain for review. Inspect `harness-report.json` for business failure, delivered and unfinished work, uncertain inputs, cleanup and report-save outcomes.

@@ -179,7 +179,7 @@ const messages = await runtime.session.getMessages(agent.id, { limit: 50, maxByt
 ### 订阅会话事件与完整示例
 
 - **会话事件流**：在发任务前订阅 `runtime.onEvent()`，会话级事件以 `{ type: 'session', agentId, event }` 推送。流式回复中的 `messageStart`、`textDelta` 和 `messageEnd` 共享同一个 `messageId`（可按消息与内容块增量拼接，收到 `messageEnd` 后用完整消息替换）；`toolActivity` 列出当前正在执行的工具调用。会话总用量与当前上下文用量分开统计（分叉继承的历史可能计入会话总量），未配置单价时费用为 `null`。
-- **可运行示例**：仓库自带的 `examples/agent-session.ts` 完整演示了 3 次自动压缩上限策略、`append`/`nextTurn` 上下文注入以及状态与消息查询。编译后可通过 `node dist/examples/agent-session.js /absolute/config.mjs worker '你的任务'` 运行（配置模块默认导出完整的 `CreateRuntimeOptions`，工作时限 120 秒、清理时限 30 秒）。
+- **可运行示例**：仓库自带的 `examples/agent-session.ts` 完整演示了 3 次自动压缩上限策略、`append`/`nextTurn` 上下文注入以及状态与消息查询。可通过 `anys run ./examples/agent-session.ts /absolute/config.ts worker '你的任务'` 运行（配置模块默认导出完整的 `CreateRuntimeOptions`，工作时限 120 秒、清理时限 30 秒）。
 
 ---
 
