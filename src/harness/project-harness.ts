@@ -1,3 +1,4 @@
+import { installSourceLoader } from './typescript-loader.js';
 import { errorDiagnostic, frameworkErrorFields } from '../core/error-diagnostics.js';
 import { loadAnySwarmConfig } from '../core/sandbox/sandbox-connection.js';
 import { createHash, randomUUID } from 'node:crypto';
@@ -76,8 +77,8 @@ export type ProjectHarnessResult = Awaited<ReturnType<Harness['run']>>;
 
 function moduleSpecifier(directory: string, specifier: string) {
   if (isAbsolute(specifier) || specifier.startsWith('./') || specifier.startsWith('../')) {
-    if (!['.mjs', '.js'].includes(extname(specifier))) {
-      throw projectError('INVALID_HARNESS_MODULE', 'Local Harness modules must be built .mjs or .js files');
+    if (!['.mjs', '.js', '.ts', '.mts'].includes(extname(specifier))) {
+      throw projectError('INVALID_HARNESS_MODULE', 'Local Harness modules must be .ts, .mts, .mjs or .js files');
     }
     return pathToFileURL(resolve(directory, specifier)).href;
   }
@@ -89,6 +90,7 @@ function moduleSpecifier(directory: string, specifier: string) {
 }
 
 export async function loadProjectHarness(directory: string, specifier: string, builtins: Readonly<Record<string, string>> = {}) {
+  installSourceLoader();
   const builtin = Object.hasOwn(builtins, specifier) ? builtins[specifier] : undefined;
   const target = builtin ?? moduleSpecifier(directory, specifier);
   const parentURL = pathToFileURL(join(directory, '.anyswarm-harness-resolver.mjs')).href;
