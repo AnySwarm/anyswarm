@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { GitHub, GitHubApiError } from '../examples/super/github.js';
 import { openInbox, type Inbound } from '../examples/super/inbox.js';
+import { outbox } from '../examples/super/outbox.js';
 
 const request: Inbound = { id: 'github:24', thread: 12, kind: 'issue', author: 'owner', text: 'Update the deployment guide' };
 
@@ -163,6 +165,151 @@ test('a lost reply receipt is reconciled after restart without another GitHub wr
   }
 });
 
+test('feedback during downtime is recovered once after a lost Draft PR creation receipt', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'anys-super-'));
+  let inbox = openInbox(dir);
+  const repo = 'owner/repo';
+  const base = 'a'.repeat(40);
+  const commit = 'b'.repeat(40);
+  const settings = { repository: repo, account: 'owner', users: ['owner'], paths: ['README.md'], publish: true,
+    pollMs: 2000, since: '2026-01-01T00:00:00Z' };
+  const signal = AbortSignal.timeout(5000);
+  const github = new GitHub(repo, 'fixture-token');
+  const comment = (id: number, thread: number, kind: 'pull' | 'issues', seconds: string, login: string, body: string) => ({
+    id, issue_url: `https://api.github.com/repos/${repo}/issues/${thread}`,
+    html_url: `https://github.com/${repo}/${kind}/${thread}#issuecomment-${id}`,
+    body, user: { login, type: 'User' }, created_at: `2026-01-01T00:00:${seconds}Z`, updated_at: `2026-01-01T00:00:${seconds}Z`,
+  });
+  const feedback = comment(89, 50, 'pull', '10', 'owner', 'Add the Linux example');
+  const forbidden = comment(90, 50, 'pull', '11', 'stranger', '/super Change the guide');
+  const unrelated = comment(91, 51, 'pull', '20', 'owner', '/super Unlinked PR');
+  let pullBody: string | undefined;
+  let pullReads = 0;
+  const writes: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (input: URL, init?: RequestInit) => {
+    const path = input.pathname.replace('/repos/' + repo, '');
+    if (init?.method === 'POST') {
+      writes.push(path);
+      if (path === '/git/refs') return Response.json({ object: { sha: base } });
+      if (path === '/graphql') return Response.json({ data: { createCommitOnBranch: { commit: { oid: commit } } } });
+      if (path === '/pulls') {
+        assert.equal(pullBody, undefined, 'must not create a second GitHub PR');
+        pullBody = JSON.parse(String(init.body)).body;
+        throw new Error('connection lost after GitHub created the PR');
+      }
+      if (path === '/issues/12/comments') return Response.json(comment(102, 12, 'issues', '25', 'owner', 'receipt'));
+    }
+    if (path === '') return Response.json({ full_name: repo, default_branch: 'main' });
+    if (path === '/git/ref/heads/main') return Response.json({ object: { sha: base } });
+    if (path.startsWith('/git/ref/heads/anyswarm')) return Response.json({ object: { sha: commit } });
+    if (path === '/pulls') return Response.json([{ number: 50, html_url: `https://github.com/${repo}/pull/50`, body: pullBody }]);
+    if (path === '/issues/comments') {
+      const since = input.searchParams.get('since')!;
+      return Response.json([feedback, forbidden, unrelated].filter(row => Date.parse(row.updated_at) >= Date.parse(since)));
+    }
+    if (path === '/issues/50/comments') {
+      return ++pullReads === 1 ? new Response(null, { status: 503 }) : Response.json([feedback, forbidden]);
+    }
+    if (path === '/issues/12/comments') return Response.json([]);
+    assert.fail('Unexpected GitHub request: ' + path);
+  });
+  try {
+    const work = inbox.accept(request).job;
+    inbox.prepare(inbox.claim()!, { text: 'Updated', result: 'completed', publish: 'queued', reply: 'queued',
+      artifact: { base, files: { 'README.md': 'new' }, patch: 'guide.patch', sha256: 'digest', checks: [] } });
+    await outbox(inbox, github, 'owner', true).deliver(inbox.pending()[0]!, signal);
+    assert.equal(inbox.status().events[0]?.publish, 'unknown');
+    inbox.close();
+    inbox = openInbox(dir);
+    inbox.recover();
+    await github.poll(settings, inbox, signal);
+    assert.equal(inbox.topic(50, 'pull'), undefined);
+    assert.equal(inbox.get('githubCursor'), unrelated.updated_at);
+    await outbox(inbox, github, 'owner', true).deliver(inbox.pending()[0]!, signal);
+    assert.equal(inbox.topic(50, 'pull')?.id, work);
+    inbox.close();
+    inbox = openInbox(dir);
+    await assert.rejects(github.poll(settings, inbox, signal), /HTTP 503/);
+    await github.poll(settings, inbox, signal);
+    await github.poll(settings, inbox, signal);
+    const replayed = inbox.claim();
+    assert.equal(replayed?.job.id, work);
+    assert.equal(replayed?.input.id, 'github:89');
+    assert.equal(replayed?.input.text, 'Add the Linux example');
+    assert.equal(inbox.status().events.length, 2, 'only the original request and authorized feedback');
+    assert.equal(pullReads, 2, 'retry the failed PR read once and then clear it');
+    assert.deepEqual(writes, ['/git/refs', '/graphql', '/pulls', '/issues/12/comments']);
+  } finally {
+    inbox.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+for (const lost of ['branch', 'commit'] as const) {
+  test(`a lost ${lost} receipt is reconciled without repeating any GitHub write`, async t => {
+    const dir = await mkdtemp(join(tmpdir(), 'anys-super-'));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const ref = { object: { sha: 'fixture-ref' } };
+    const actions: string[] = [];
+    const write = (step: string) => {
+      assert.equal(actions.includes(step), false, `repeated ${step} write`);
+      actions.push(step);
+      if (step === lost) throw new Error('lost mutation receipt');
+      return ref;
+    };
+    const platform = {
+      repository: 'owner/repo',
+      async writeBranch() { return write('branch'); }, async writeCommit() { return write('commit'); },
+      async writePull() { write('pull'); return { number: 50, html_url: 'https://github.com/owner/repo/pull/50', body: '' }; },
+      async findReply() { return undefined; },
+      async writeReply() { write('reply'); return 'https://github.com/owner/repo/issues/12#issuecomment-1'; },
+      async reconcile(step) { assert.equal(step, lost); actions.push('read:' + step); return ref; },
+    } satisfies Parameters<typeof outbox>[1];
+    const signal = AbortSignal.timeout(3000);
+    let inbox = openInbox(dir);
+    try {
+      inbox.accept(request);
+      inbox.prepare(inbox.claim()!, { text: 'Updated', result: 'completed', publish: 'queued', reply: 'queued',
+        artifact: { base: ref.object.sha, files: { 'README.md': 'new' }, patch: 'guide.patch', sha256: 'digest', checks: [] } });
+      await outbox(inbox, platform, 'owner', true).deliver(inbox.pending()[0]!, signal);
+      assert.equal(inbox.status().events[0]?.publish, 'unknown');
+      inbox.close();
+      inbox = openInbox(dir);
+      await outbox(inbox, platform, 'owner', true).deliver(inbox.pending()[0]!, signal);
+      assert.equal(inbox.status().events[0]?.publish, 'confirmed');
+      assert.equal(inbox.status().events[0]?.reply, 'confirmed');
+      assert.deepEqual(actions.filter(action => !action.startsWith('read:')), ['branch', 'commit', 'pull', 'reply']);
+    } finally { inbox.close(); }
+  });
+}
+
+test('a read-only GitHub credential keeps the patch and clearly reports the missing reply permission', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'anys-super-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const platform = {
+    repository: 'owner/repo',
+    async findReply() { return undefined; },
+    async writeReply() { throw new GitHubApiError(403, 'Issues: write', true); },
+    async reconcile() { assert.fail('unexpected reconcile'); },
+    async writeBranch() { assert.fail('publication was not approved'); },
+    async writeCommit() { assert.fail('publication was not approved'); },
+    async writePull() { assert.fail('publication was not approved'); },
+  } satisfies Parameters<typeof outbox>[1];
+  const inbox = openInbox(dir);
+  try {
+    inbox.accept(request);
+    inbox.prepare(inbox.claim()!, { text: 'Updated', result: 'completed', publish: 'queued', reply: 'queued',
+      artifact: { base: 'base', files: { 'README.md': 'new' }, patch: 'guide.patch', sha256: 'digest', checks: [] } });
+    await outbox(inbox, platform, 'owner', false).deliver(inbox.pending()[0]!, AbortSignal.timeout(3000));
+    const status = inbox.status();
+    assert.equal(status.jobs[0]?.artifact?.patch, 'guide.patch');
+    assert.equal(status.events[0]?.problem, 'github_reply_permission_required');
+    assert.equal(status.events[0]?.reply, 'queued');
+    assert.equal(status.events[0]?.publish, 'approval');
+    assert.equal(status.jobs[0]?.pull, undefined);
+  } finally { inbox.close(); }
+});
+
 test('authorizing a saved patch resumes publication while keeping its prior reply receipt', async () => {
   const { outbox } = await import('../examples/super/outbox.js');
   const dir = await mkdtemp(join(tmpdir(), 'anys-super-'));
@@ -246,6 +393,71 @@ test('the owner can approve a single patch and reject another while automatic pu
     inbox.close();
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test('Personal setup reports only verified reads and explains the configured Codex incompatibility', async t => {
+  const { personalActions } = await import('../examples/super/actions.js');
+  const { default: definition } = await import('../examples/super/project.js');
+  const dir = await mkdtemp(join(tmpdir(), 'anys-super-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  for (const [key, value] of Object.entries({ ANYSWARM_SUPER_STATE_DIR: dir, ANYSWARM_SUPER_GITHUB_TOKEN: 'fixture-token',
+    ANYSWARM_EXECUTOR: 'codex', ANYSWARM_MODEL_URL: 'https://model.example/v1/responses', ANYSWARM_MODEL_ID: 'fixture-model' })) {
+    const before = process.env[key];
+    process.env[key] = value;
+    t.after(() => { if (before === undefined) delete process.env[key]; else process.env[key] = before; });
+  }
+  const base = 'a'.repeat(40);
+  t.mock.method(globalThis, 'fetch', async (input: URL, init?: RequestInit) => {
+    assert.equal(init?.method, 'GET', 'setup must not write to GitHub or call the model');
+    const path = input.pathname.replace('/repos/owner/repo', '');
+    if (path === '/user') return Response.json({ login: 'owner' });
+    if (path === '') return Response.json({ full_name: 'owner/repo', default_branch: 'main', permissions: { push: false } });
+    if (path === '/issues/comments') return Response.json([]);
+    if (path === '/git/ref/heads/main') return Response.json({ object: { sha: base } });
+    if (path === '/git/commits/' + base) return Response.json({ tree: { sha: 'tree' } });
+    if (path === '/git/trees/tree') return Response.json({ tree: [{ type: 'blob', path: 'README.md', mode: '100644', sha: 'blob' }] });
+    if (path === '/git/blobs/blob') return Response.json({ encoding: 'base64', content: 'Cg==', size: 1 });
+    assert.fail('Unexpected setup request: ' + path);
+  });
+  const result = await personalActions(definition).setup({ cwd: dir, signal: AbortSignal.timeout(5000), args: '--repo owner/repo' });
+  assert.equal(typeof result, 'object');
+  const report = result as unknown as Record<string, unknown>;
+  assert.equal(report.configured, true);
+  assert.equal(report.account, 'owner');
+  assert.equal(report.repository, 'owner/repo');
+  assert.deepEqual(report.github, { repositoryRead: 'verified', commentRead: 'verified', contentRead: 'verified',
+    replyWrite: 'unverified', publicationWrite: 'repository-push-denied' });
+  assert.match(JSON.stringify(report.backend), /requires Pi/);
+  assert.doesNotMatch(JSON.stringify(report.backend), /Set ANYSWARM_MODEL_URL/);
+  assert.match(JSON.stringify(report.backend), /unverified/);
+});
+
+test('Personal reports the GitHub identity mismatch stage without exposing credential values', async t => {
+  const { createHarnessSession } = await import('@anyswarm/core');
+  const { default: definition } = await import('../examples/super/project.js');
+  const dir = await mkdtemp(join(tmpdir(), 'anys-super-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  for (const [key, value] of Object.entries({ ANYSWARM_SUPER_STATE_DIR: dir, ANYSWARM_SUPER_GITHUB_TOKEN: 'private-fixture-token' })) {
+    const before = process.env[key];
+    process.env[key] = value;
+    t.after(() => { if (before === undefined) delete process.env[key]; else process.env[key] = before; });
+  }
+  await writeFile(join(dir, 'settings.json'), JSON.stringify({ repository: 'owner/repo', account: 'owner', users: ['owner'],
+    paths: ['README.md'], publish: false, pollMs: 2000, since: '2026-01-01T00:00:00Z' }), { mode: 0o600 });
+  t.mock.method(globalThis, 'fetch', async (input: URL) => {
+    if (input.pathname === '/user') return Response.json({ login: 'other-account' });
+    if (input.pathname === '/repos/owner/repo') return Response.json({ full_name: 'owner/repo' });
+    if (input.pathname === '/repos/owner/repo/issues/comments') return Response.json([]);
+    assert.fail('Unexpected startup request: ' + input.pathname);
+  });
+  const session = createHarnessSession(definition, { launchDirectory: dir, outputRoot: join(dir, 'reports') });
+  await session.start({ cwd: dir, prompt: 'start source' }, { requestId: 'start' });
+  const result = await session.completion!;
+  assert.equal(result.reason, 'PERSONAL_GITHUB_ACCOUNT_MISMATCH');
+  const diagnostic = (result.result as Record<string, unknown>).startupFailure;
+  assert.match(JSON.stringify(diagnostic), /github-identity/);
+  assert.match(JSON.stringify(diagnostic), /credential for the configured account/);
+  assert.doesNotMatch(JSON.stringify(result), /private-fixture-token/);
 });
 
 test('Personal ownership excludes another process and is released by the OS after process death', {

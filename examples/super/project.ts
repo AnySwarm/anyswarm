@@ -4,8 +4,9 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { observeProjectRuntime, type Harness, type JsonValue, type Runtime } from '@anyswarm/core';
 import { githubProject } from './artifact.js';
 import { coordinate } from './coordinator.js';
+import { backendDiagnostic, PersonalConfigurationError, type PersonalStartupFailure } from './config.js';
 import { memberBackend, personalRuntime } from './execution.js';
-import { GitHub, githubToken } from './github.js';
+import { GitHub, GitHubApiError, githubToken } from './github.js';
 import { openInbox } from './inbox.js';
 import { loadSettings, lockPersonalState, privateDirectory, stateDirectory } from './location.js';
 import { personalActions } from './actions.js';
@@ -15,6 +16,19 @@ import { outbox } from './outbox.js';
 const json = (value: unknown): JsonValue => JSON.parse(JSON.stringify(value));
 
 export { observe } from './daemon.js';
+
+function diagnoseFailure(phase: PersonalStartupFailure['phase'], error: unknown) {
+  if (error instanceof PersonalConfigurationError || phase === 'backend-configuration') return backendDiagnostic(error);
+  if (phase === 'github-identity') {
+    if (error instanceof GitHubApiError && [401, 403, 404].includes(error.status)) {
+      return { code: 'PERSONAL_GITHUB_READ_DENIED', hint: 'Check the GitHub credential and its repository and comment read permissions with /setup.' };
+    }
+    return { code: 'PERSONAL_GITHUB_UNAVAILABLE', hint: 'Check connectivity to api.github.com and rerun /setup.' };
+  }
+  if (phase === 'runtime-initialization') return { code: 'PERSONAL_RUNTIME_INIT_FAILED',
+    hint: 'Run anys doctor --smoke. Check the OpenSandbox endpoint and whether the configured callback port is available.' };
+  return { code: 'PERSONAL_PROCESSING_FAILED', hint: 'Check /jobs for work and cleanup receipts, then restart Personal with /start.' };
+}
 
 const personal: Harness = {
   apiVersion: 1, id: 'super', lifetimes: ['task', 'interactive'], input: true, questions: true,
@@ -31,6 +45,8 @@ const personal: Harness = {
     catch (error) { releaseLock?.(); throw error; }
     let runtime: Runtime | undefined;
     let source: Record<string, unknown> = { state: 'connecting' };
+    let phase: PersonalStartupFailure['phase'] = 'github-identity';
+    let startupFailure: PersonalStartupFailure | undefined;
     let receipts: unknown;
     let observation: ReturnType<typeof observeProjectRuntime> | undefined;
     let orchestrator: ReturnType<typeof coordinate> | undefined;
@@ -39,18 +55,21 @@ const personal: Harness = {
     const pendingCleanup = new Set(inbox.get<string[]>('pendingCleanup') ?? []);
     const status = () => json({ repository: settings.repository, account: settings.account, source,
       runtime: runtime?.id, members: [...members].map(([agentId, workId]) => ({ agentId, workId })),
-      cleanup: inbox.get('cleanup'), pendingCleanup: pendingCleanup.size, ...inbox.status(16) });
+      cleanup: inbox.get('cleanup'), pendingCleanup: pendingCleanup.size, startupFailure, ...inbox.status(16) });
     let outcome: 'failed' | 'cancelled' = 'failed';
     let reason = 'PERSONAL_START_FAILED';
     try {
       const github = new GitHub(settings.repository, githubToken());
       const health = await github.inspect(context.signal);
       if (health.account.toLowerCase() !== settings.account.toLowerCase()) {
-        throw new Error('GitHub is authenticated as a different account. Run anys super setup with the intended credential.');
+        throw new PersonalConfigurationError('PERSONAL_GITHUB_ACCOUNT_MISMATCH',
+          'GitHub is authenticated as a different account. Use the credential for the configured account or run /setup in a new state directory.');
       }
+      phase = 'backend-configuration';
       const root = join(directory, 'runs');
       mkdirSync(root, { recursive: true, mode: 0o700 });
       const backend = personalRuntime(root, status);
+      phase = 'runtime-initialization';
       const previous = inbox.get<{ directory: string; cleanup: string }>('runtime');
       if (previous?.cleanup === 'pending') pendingCleanup.add(previous.directory);
       for (const runDirectory of pendingCleanup) {
@@ -136,7 +155,9 @@ const personal: Harness = {
         request.signal.throwIfAborted();
         return json(admitMessage(thread, text, request.requestId));
       });
+      inbox.put('startupFailure', null);
       context.markRunning();
+      phase = 'processing';
       refresh();
       while (!context.signal.aborted) {
         try {
@@ -167,9 +188,17 @@ const personal: Harness = {
       }
       outcome = 'cancelled';
       reason = 'personal_stopped';
-    } catch {
+    } catch (error) {
       if (context.signal.aborted) { outcome = 'cancelled'; reason = 'personal_stopped'; }
-      else context.emit({ kind: 'personal-failure', code: reason });
+      else {
+        const diagnostic = { phase, ...diagnoseFailure(phase, error), launchId: process.env.ANYSWARM_PERSONAL_LAUNCH };
+        startupFailure = diagnostic;
+        reason = diagnostic.code;
+        source = { state: 'error', code: reason };
+        inbox.put('startupFailure', diagnostic);
+        context.emit({ kind: 'personal-failure', summary: diagnostic.hint, code: reason });
+        if (daemon) console.error(JSON.stringify({ event: 'personal_failure', ...diagnostic }));
+      }
     } finally {
       decisions?.close();
       await orchestrator?.close();

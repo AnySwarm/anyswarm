@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { defaults, type PersonalSettings } from './config.js';
+import { defaults, PersonalConfigurationError, type PersonalSettings } from './config.js';
 import { digest, type Delivery, type Entry, type Inbox } from './inbox.js';
 
 const ownerName = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/;
@@ -15,12 +15,13 @@ export function githubToken() {
   const configured = process.env.ANYSWARM_SUPER_GITHUB_TOKEN || process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
   if (configured) return configured;
   try {
-    return execFileSync('gh', ['auth', 'token', '--hostname', 'github.com'], {
+    const token = execFileSync('gh', ['auth', 'token', '--hostname', 'github.com'], {
       encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 3000,
     }).trim();
-  } catch {
-    throw new Error('Set ANYSWARM_SUPER_GITHUB_TOKEN or run gh auth login --hostname github.com.');
-  }
+    if (token) return token;
+  } catch { /* Refuse an unavailable gh credential below. */ }
+  throw new PersonalConfigurationError('PERSONAL_GITHUB_CREDENTIAL_MISSING',
+    'Set ANYSWARM_SUPER_GITHUB_TOKEN or run gh auth login --hostname github.com.');
 }
 export class GitHubApiError extends Error {
   constructor(readonly status: number, readonly permission: string | null, readonly permissionDenied = false) {
@@ -38,6 +39,7 @@ const encode = encodeURIComponent;
 export class GitHub {
   readonly #base: string;
   readonly #owner: string;
+  #lastPullRead = 0;
   constructor(readonly repository: string, private readonly token: string) {
     if (!repositoryName.test(repository)) throw new Error('Use an owner/repository GitHub name.');
     this.#base = '/repos/' + repository;
@@ -92,11 +94,7 @@ export class GitHub {
     if (!ownerName.test(account.login)) throw new Error('GitHub did not return a usable account.');
     return { account: account.login, repo };
   }
-  async poll(settings: PersonalSettings, inbox: Inbox, signal: AbortSignal) {
-    const mark = inbox.get<string>('githubCursor') ?? settings.since;
-    const overlap = new Date(Date.parse(mark) - 2000).toISOString();
-    const comments = await this.list<Comment>(this.#base + '/issues/comments?per_page=100&sort=updated&direction=asc&since=' + encode(overlap), signal);
-    let cursor = mark;
+  private admitComments(comments: readonly Comment[], settings: PersonalSettings, inbox: Inbox, pull?: number) {
     for (const comment of comments) {
       if (Date.parse(comment.created_at) < Date.parse(settings.since) || !comment.user ||
           !settings.users.includes(comment.user.login.toLowerCase()) || comment.user.type !== 'User' ||
@@ -106,14 +104,34 @@ export class GitHub {
       const thread = Number(match[2]);
       const kind = new URL(comment.html_url).pathname.includes('/pull/') ? 'pull' : 'issue';
       const existing = inbox.topic(thread, kind);
+      if (pull !== undefined && (kind !== 'pull' || thread !== pull)) continue;
+      if (pull === undefined && kind === 'pull' && existing?.readPullFeedback) continue;
       if (!existing && (kind === 'pull' || !routePrefix.test(comment.body))) continue;
       const text = comment.body.replace(routePrefix, '').trim();
       if (!text || Buffer.byteLength(text) > 16_384) continue;
       const admission = inbox.accept({ id: 'github:' + comment.id, thread, kind, author: comment.user.login, text });
       if (admission.state === 'capacity') throw new Error('Personal inbox is full; pending work must finish before advancing the source cursor.');
     }
+  }
+  async poll(settings: PersonalSettings, inbox: Inbox, signal: AbortSignal) {
+    let readError: unknown;
+    for (const pull of inbox.unreadPulls(this.#lastPullRead)) {
+      signal.throwIfAborted();
+      this.#lastPullRead = pull;
+      try {
+        const comments = await this.list<Comment>(this.#base + `/issues/${pull}/comments?per_page=100&since=` + encode(settings.since), signal);
+        this.admitComments(comments, settings, inbox, pull);
+        inbox.finishPullRead(pull);
+      } catch (error) { readError ??= error; }
+    }
+    const mark = inbox.get<string>('githubCursor') ?? settings.since;
+    const overlap = new Date(Date.parse(mark) - 2000).toISOString();
+    const comments = await this.list<Comment>(this.#base + '/issues/comments?per_page=100&sort=updated&direction=asc&since=' + encode(overlap), signal);
+    this.admitComments(comments, settings, inbox);
+    let cursor = mark;
     for (const comment of comments) if (comment.updated_at > cursor) cursor = comment.updated_at;
     inbox.put('githubCursor', cursor);
+    if (readError) throw readError;
     return new Date().toISOString();
   }
   async issue(number: number, signal: AbortSignal) {

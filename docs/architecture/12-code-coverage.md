@@ -233,21 +233,21 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
-| [examples/super/actions.ts](../../examples/super/actions.ts) | Standalone Slash Actions and background process admission | [27-personal](27-personal.md) | `55facb27b85849cd4b2c13402393ae96827213eaf91750a5e015c955885b1a5c` |
+| [examples/super/actions.ts](../../examples/super/actions.ts) | Standalone Slash Actions and background process admission | [27-personal](27-personal.md) | `4f4dd9236aa14f6763b55d6eabfc7b1773b441ab5866fe9348ac60a7ca6eab2a` |
 | [examples/super/artifact.ts](../../examples/super/artifact.ts) | Validates project blobs and writes verified cumulative patches | [27-personal](27-personal.md) | `44dd2e94c6be57e1a75388fbee9476caab10f63893fecffbdb6250f124257652` |
-| [examples/super/config.ts](../../examples/super/config.ts) | Personal backend selection and runtime limits | [27-personal](27-personal.md) | `913c51fb1478827f935b06b283db560c24be19dd98d1d305dae182bfbb412c69` |
+| [examples/super/config.ts](../../examples/super/config.ts) | Personal backend selection and runtime limits | [27-personal](27-personal.md) | `796331b7146ce9c4704dc2c64a70f0b6524dae78650e3dd406c00013e6595432` |
 | [examples/super/coordinator.ts](../../examples/super/coordinator.ts) | Routes user turns and applies the Router’s scoped member decisions | [27-personal](27-personal.md) | `82912fa5c33ca5531a56869c45c14aeb69cf3084da9f66fcde2225d465e72a62` |
 | [examples/super/daemon.ts](../../examples/super/daemon.ts) | Private RPC observer transport, daemon lifecycle and disconnect semantics | [27-personal](27-personal.md) | `64c57976ca7acd58fa9be048382847e7c2679ee25788df66d6a61623d2f614c1` |
 | [examples/super/decisions.ts](../../examples/super/decisions.ts) | Durable owner decisions projected into inline Session cards | [27-personal](27-personal.md) | `c0d911fb051989ae0a5b24d54a838eedcb0e4914138fa659b1b9599e7c013b8f` |
 | [examples/super/eject.json](../../examples/super/eject.json) | TypeScript export manifest | [27-personal](27-personal.md) | `01e9bf7ccbb1d98f2133fb0cafbdd11386ceaad90fea4d419219cf1dc3b6a8ab` |
 | [examples/super/execution.ts](../../examples/super/execution.ts) | Shared Runtime profiles, member lifecycle and live status | [27-personal](27-personal.md) | `0be4e436e2f53dc943e826ab9ae75832a8bf9c736ffd1e2bcf27a79d0d26a668` |
-| [examples/super/github.ts](../../examples/super/github.ts) | GitHub polling, repository reads, writes and reconciliation | [27-personal](27-personal.md) | `bb2cd4599f0568ac44629a7d78ccbaa278ed5093d12bb9fff10bb62f6c8086df` |
-| [examples/super/inbox.ts](../../examples/super/inbox.ts) | SQLite receipt, work, payload and delivery state | [27-personal](27-personal.md) | `c63f66506c2825b66dfbdb2c477d7cd6277b2a245b80468c2513c1cd745cfec8` |
+| [examples/super/github.ts](../../examples/super/github.ts) | GitHub polling, repository reads, writes and reconciliation | [27-personal](27-personal.md) | `a48a18fd13da546630c2f641b2ed65dd353ff9a483e344fe28e99f609bbc83e6` |
+| [examples/super/inbox.ts](../../examples/super/inbox.ts) | SQLite receipt, work, payload and delivery state | [27-personal](27-personal.md) | `501f767c001a5d981aa000c26c2eaf1f9ed30a960ba98114b788ad11f7945f65` |
 | [examples/super/location.ts](../../examples/super/location.ts) | Private state paths, settings and SQLite ownership lock | [27-personal](27-personal.md) | `d2ddce184fb73a809e43282b1f198db07e37db0eb1ff33e3ee91f38fac82f293` |
 | [examples/super/outbox.ts](../../examples/super/outbox.ts) | Checkpointed publication and conversation delivery | [27-personal](27-personal.md) | `bd1db91206e4179ea86846d3371615dd425f5528ac8d32b715e4fa708bd83dcf` |
-| [examples/super/project.ts](../../examples/super/project.ts) | Personal Harness, background observation and owner controls | [27-personal](27-personal.md) | `da34ea9ecf8470a03003943c1c085838bc07cfe491fb7c8b96aaf20a965d8c37` |
+| [examples/super/project.ts](../../examples/super/project.ts) | Personal Harness, background observation and owner controls | [27-personal](27-personal.md) | `7699b0271f97a85b1a6bc3e30e607af2a5e0d8d84fda6afb9426c7c216aad2f8` |
 | [examples/super/prompts.ts](../../examples/super/prompts.ts) | Router, Worker and Reviewer prompts | [27-personal](27-personal.md), [08-prompts](08-prompts.md) | `94ac770c1123aa86a261e9430d259dedef7eaaeb7ad8e2fa00f55a8bede08598` |
-| [examples/super/README.md](../../examples/super/README.md) | Personal setup, Slash Action and TypeScript export guide | [27-personal](27-personal.md) | `84797a6c90814f3f49e1dca85fbe27eb6b389bea02f02a2f7589f07b0d9ea7dd` |
+| [examples/super/README.md](../../examples/super/README.md) | Personal setup, Slash Action and TypeScript export guide | [27-personal](27-personal.md) | `97fe1c6e130605a21ddfacd09a2d83c92252d128f7c42fa2cdc3aca062e8ad8c` |
 
 ### Pi and sandbox execution (3)
 

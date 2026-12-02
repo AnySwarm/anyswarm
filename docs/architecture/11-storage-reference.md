@@ -68,7 +68,7 @@ The SQL below is the complete exported create-schema text, including checks, key
 
 ### Personal inbox, work and delivery
 
-Source: [examples/super/inbox.ts](../../examples/super/inbox.ts); source SHA-256: `c63f66506c2825b66dfbdb2c477d7cd6277b2a245b80468c2513c1cd745cfec8`.
+Source: [examples/super/inbox.ts](../../examples/super/inbox.ts); source SHA-256: `501f767c001a5d981aa000c26c2eaf1f9ed30a960ba98114b788ad11f7945f65`.
 
 ```sql
 PRAGMA journal_mode = WAL;

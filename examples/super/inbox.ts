@@ -39,7 +39,7 @@ export type Delivery = {
   reply: 'queued' | 'sending' | 'confirmed' | 'unknown';
 };
 type State = 'queued' | 'working' | 'prepared' | 'unknown' | 'delivered' | 'failed' | 'stopped';
-type Job = { id: string; thread: number; last?: Artifact; branch?: string; pull?: number; commit?: string; question?: string };
+type Job = { id: string; thread: number; last?: Artifact; branch?: string; pull?: number; readPullFeedback?: boolean; commit?: string; question?: string };
 type PriorTurn = { request: string; response?: string; result?: Delivery['result'] };
 export type Entry = { job: Job; input: Inbound; state: State; delivery?: Delivery; problem?: string; history?: PriorTurn[] };
 type Row = { seq: number; job: string; input: string; state: State; delivery: string | null; problem: string | null };
@@ -165,7 +165,20 @@ export function openInbox(directory: string, readOnly = false) {
       });
     },
     recover() {
-      db.prepare("UPDATE events SET state = 'queued', problem = 'rebuilding_after_restart' WHERE state = 'working'").run();
+      transaction(() => {
+        db.prepare("UPDATE events SET state = 'queued', problem = 'rebuilding_after_restart' WHERE state = 'working'").run();
+        if (!this.get('githubPullReadVersion')) {
+          db.prepare("UPDATE jobs SET data = json_set(data, '$.readPullFeedback', json('true')) WHERE pull IS NOT NULL").run();
+          this.put('githubPullReadVersion', 1);
+        }
+      });
+    },
+    unreadPulls(after: number) {
+      return (db.prepare(`SELECT pull FROM jobs WHERE json_extract(data, '$.readPullFeedback') = 1
+        ORDER BY pull <= ?, pull LIMIT 4`).all(after) as { pull: number }[]).map(({ pull }) => pull);
+    },
+    finishPullRead(pull: number) {
+      db.prepare("UPDATE jobs SET data = json_remove(data, '$.readPullFeedback') WHERE pull = ?").run(pull);
     },
     prepare(entry: Entry, delivery: Delivery) {
       return transaction(() => {
@@ -226,6 +239,7 @@ export function openInbox(directory: string, readOnly = false) {
         if (delivery.branchConfirmed || delivery.pull || delivery.commit) {
           const value = lookup(entry.job.id)!;
           if (delivery.branchConfirmed) value.branch = delivery.branch ?? value.branch;
+          if (delivery.pull && delivery.pull !== value.pull) value.readPullFeedback = true;
           value.pull = delivery.pull ?? value.pull;
           value.commit = delivery.commit ?? value.commit;
           saveJob(value);

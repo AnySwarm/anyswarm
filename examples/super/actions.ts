@@ -6,7 +6,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { Harness } from '@anyswarm/core';
-import { defaults, runtimeOptions } from './config.js';
+import { defaults, inspectBackendConfiguration, type PersonalStartupFailure } from './config.js';
 import { observe, serve } from './daemon.js';
 import { GitHub, githubToken, safePath } from './github.js';
 import { openInbox } from './inbox.js';
@@ -71,14 +71,14 @@ async function setup(args: string, cwd: string, directory: string, shutdown: Abo
       renameSync(temporary, file);
     } finally { if (existsSync(temporary)) unlinkSync(temporary); }
   } finally { release(); }
-  let backend = 'configured';
-  try { runtimeOptions(join(directory, 'runs')); }
-  catch { backend = 'set ANYSWARM_MODEL_URL and ANYSWARM_MODEL_ID using the existing AnySwarm backend settings'; }
+  const backend = inspectBackendConfiguration(join(directory, 'runs'));
   return { configured: true, source: 'GitHub', account, repository: repo.full_name, users, paths, publish, backend,
     connection: 'repository and comment read verified',
+    github: { repositoryRead: 'verified', commentRead: 'verified', contentRead: 'verified', replyWrite: 'unverified',
+      publicationWrite: repo.permissions?.push === false ? 'repository-push-denied' : 'unverified' },
     requiredPermissions: publish ? 'Issues and Pull requests: read/write; Contents: read/write'
       : 'Issues and Pull requests: read/write; Contents: read',
-    verification: 'Start Personal and add /super <request> to an authorized GitHub Issue. The first reply verifies write access.' };
+    verification: 'After the backend configuration is valid, /start initializes the Runtime. A real work item verifies Worker, model and reply connectivity. An approved publication verifies PR write access.' };
 }
 
 function directoryFor(cwd: string) {
@@ -87,27 +87,37 @@ function directoryFor(cwd: string) {
   return directory;
 }
 
+function lastStartupFailure(directory: string) {
+  const inbox = existsSync(join(directory, 'personal.sqlite')) ? openInbox(directory, true) : undefined;
+  try { return inbox?.get<PersonalStartupFailure | null>('startupFailure') ?? undefined; }
+  finally { inbox?.close(); }
+}
+
 async function start(cwd: string, directory: string, signal: AbortSignal) {
   const settings = loadSettings(directory);
   const previous = await probe(cwd, signal);
   if (previous) { previous.close(); return { state: 'already_running', repository: settings.repository }; }
   signal.throwIfAborted();
-  runtimeOptions(join(directory, 'runs'));
+  const backend = inspectBackendConfiguration(join(directory, 'runs'));
+  if (backend.configuration === 'invalid') throw new Error(backend.hint);
   githubToken();
+  const launchId = randomUUID();
   const log = openSync(join(directory, 'daemon.log'), constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW, 0o600);
   let failure = false;
+  let exited = false;
   try {
     const cli = fileURLToPath(new URL('../../scripts/anyswarm.js', import.meta.resolve('@anyswarm/core')));
     const project = fileURLToPath(new URL('./project.js', import.meta.url));
     const entry = existsSync(project) ? project : fileURLToPath(new URL('./project.ts', import.meta.url));
     const child = spawn(process.execPath, [cli, '-u', entry, '--cmd', '/serve'], {
       cwd, detached: true, stdio: ['ignore', log, log],
-      env: { ...process.env, ANYSWARM_PERSONAL_DAEMON: '1', ANYSWARM_SUPER_STATE_DIR: directory },
+      env: { ...process.env, ANYSWARM_PERSONAL_DAEMON: '1', ANYSWARM_SUPER_STATE_DIR: directory, ANYSWARM_PERSONAL_LAUNCH: launchId },
     });
     child.on('error', () => { failure = true; });
+    child.on('exit', () => { exited = true; });
     child.unref();
   } finally { closeSync(log); }
-  for (let attempt = 0; !failure && attempt < 80; attempt++) {
+  for (let attempt = 0; !failure && !exited && attempt < 80; attempt++) {
     signal.throwIfAborted();
     const client = await probe(cwd, signal);
     if (client) {
@@ -119,6 +129,9 @@ async function start(cwd: string, directory: string, signal: AbortSignal) {
     }
     await pause(250, undefined, { signal });
   }
+  const diagnostic = lastStartupFailure(directory);
+  if (diagnostic?.launchId === launchId) throw new Error(`${diagnostic.phase}: ${diagnostic.hint}`);
+  if (failure) throw new Error('Personal could not launch its background process. Check the Node installation and /logs.');
   throw new Error('Personal did not become ready. Use /jobs and /logs for diagnostics.');
 }
 
@@ -133,7 +146,8 @@ async function jobs({ args, cwd, signal }: ActionContext) {
       const status = inbox?.status(64, args || undefined);
       if (args && !status?.jobs.length) throw new Error('No Personal work found for that work ID or Issue.');
       return { state: state?.phase ?? 'stopped', settings, runId: state?.runId,
-        live: args ? undefined : state?.business, ...status, cleanup: inbox?.get('cleanup'), log: join(directory, 'daemon.log') };
+        live: args ? undefined : state?.business, ...status, cleanup: inbox?.get('cleanup'),
+        startupFailure: inbox?.get('startupFailure') ?? undefined, log: join(directory, 'daemon.log') };
     } finally { inbox?.close(); }
   } finally { client?.close(); }
 }
@@ -168,7 +182,10 @@ export function personalActions(definition: Harness) {
       return start(cwd, directoryFor(cwd), signal);
     },
     jobs,
-    logs: ({ cwd }: ActionContext) => ({ log: join(directoryFor(cwd), 'daemon.log') }),
+    logs: ({ cwd }: ActionContext) => {
+      const directory = directoryFor(cwd);
+      return { log: join(directory, 'daemon.log'), startupFailure: lastStartupFailure(directory) };
+    },
     ...Object.fromEntries(commands.map(command => [command, (context: ActionContext) => send(command, context)])),
     ...(process.env.ANYSWARM_PERSONAL_DAEMON === '1' && { serve: ({ cwd, signal }: ActionContext) =>
       serve(definition, directoryFor(cwd), cwd, signal) }),
