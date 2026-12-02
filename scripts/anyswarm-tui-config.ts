@@ -122,7 +122,7 @@ export class LauncherConfiguration {
       }
       const value = this.path ? await loadAnySwarmConfig(this.path)
         : builtin(this.specifier) ? await builtinConfiguration(this.specifier) : undefined;
-      if (value === undefined && !this.path && !this.isBuiltin) return;
+      if (value === undefined && !this.path) return;
       if (value === null || Array.isArray(value) || typeof value !== 'object' ||
           ['cwd', 'prompt', 'input', 'workload'].some(field => Object.hasOwn(value, field))) {
         this.error = 'The configuration must export an object without cwd, prompt, input or workload fields.';
