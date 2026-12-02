@@ -1,7 +1,10 @@
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { createRequire } from 'node:module';
-import { writeSync } from 'node:fs';
+import { createRequire, registerHooks } from 'node:module';
+import { closeSync, createReadStream, mkdtempSync, openSync, readSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { pipeline } from 'node:stream/promises';
+import { init, parse } from 'es-module-lexer';
 import { verifyExportedSdk } from './anyswarm-eject.js';
 import type { Harness } from '../src/harness/project-harness.js';
 import { installSourceLoader } from '../src/harness/typescript-loader.js';
@@ -10,6 +13,7 @@ import { parseAnySwarmCommand } from './anyswarm-arguments.js';
 const [, , entry, ...args] = process.argv;
 if (!entry) throw new TypeError('A TypeScript or JavaScript entry file is required');
 const filename = resolve(entry);
+const entryUrl = pathToFileURL(filename).href;
 process.argv = [process.execPath, filename, ...args];
 installSourceLoader();
 
@@ -32,29 +36,61 @@ async function importWithDiagnostics<T>(load: () => Promise<T>, useStderr = true
 }
 
 async function importImplicitSource(load: () => Promise<SourceModule>) {
+  await init;
   const stdout = process.stdout.write;
-  const pending: Buffer[] = [];
-  // A script may exit from its top level without returning a module namespace.
-  const flushOnExit = () => {
-    for (const chunk of pending) writeSync(process.stdout.fd, chunk);
-  };
-  process.once('exit', flushOnExit);
+  let pending: number | undefined;
+  const hook = registerHooks({ load(url, context, nextLoad) {
+    const loaded = nextLoad(url, context);
+    if (url === entryUrl && loaded.format === 'module' && loaded.source !== undefined) {
+      try {
+        const code = typeof loaded.source === 'string' ? loaded.source : new TextDecoder().decode(loaded.source);
+        const hasDefault = parse(code)[1].some(entry => 'name' in entry && entry.name === 'default' && !entry.typeOnly);
+        if (!hasDefault) process.stdout.write = stdout;
+      } catch { /* Let Node diagnose the source if the lexer cannot classify it. */ }
+    }
+    return loaded;
+  } });
   type WriteCallback = (error?: Error | null) => void;
   process.stdout.write = (chunk: string | Uint8Array, encoding?: BufferEncoding | WriteCallback, callback?: WriteCallback) => {
-    pending.push(typeof chunk === 'string' ? Buffer.from(chunk, typeof encoding === 'string' ? encoding : undefined) : Buffer.from(chunk));
+    if (pending === undefined) {
+      const directory = mkdtempSync(join(tmpdir(), 'anys-source-output-'));
+      const path = join(directory, 'stdout');
+      try {
+        pending = openSync(path, 'wx+', 0o600);
+        unlinkSync(path);
+      } finally { rmdirSync(directory); }
+    }
+    writeFileSync(pending, chunk, typeof encoding === 'string' ? encoding : undefined);
     const done = typeof encoding === 'function' ? encoding : callback;
     if (done) process.nextTick(done);
     return true;
   };
+  // A script may exit from its top level without returning a module namespace.
+  const flushOnExit = () => {
+    if (pending === undefined) return;
+    const chunk = Buffer.alloc(64 * 1024);
+    let position = 0;
+    for (let size = readSync(pending, chunk, 0, chunk.length, position); size > 0;
+      size = readSync(pending, chunk, 0, chunk.length, position)) {
+      writeFileSync(process.stdout.fd, chunk.subarray(0, size));
+      position += size;
+    }
+  };
+  process.once('exit', flushOnExit);
   let destination: NodeJS.WriteStream = process.stderr;
   try {
     const source = await load();
     if (!isHarness(source) || isInteractiveOnly(source.default)) destination = process.stdout;
     return source;
   } finally {
+    hook.deregister();
     process.stdout.write = stdout;
     process.off('exit', flushOnExit);
-    for (const chunk of pending) destination.write(chunk);
+    if (pending !== undefined) {
+      try {
+        await pipeline(createReadStream('', { fd: pending, start: 0, autoClose: false }), destination, { end: false });
+      } finally { closeSync(pending); }
+    }
   }
 }
 
@@ -63,7 +99,7 @@ try {
   try { sdkEntry = createRequire(pathToFileURL(filename)).resolve('@anyswarm/core'); }
   catch { /* With no project SDK, source imports fall back to the CLI package. */ }
   await verifyExportedSdk(filename, sdkEntry ? resolve(dirname(sdkEntry), '../../..') : undefined);
-  const load = (): Promise<SourceModule> => import(pathToFileURL(filename).href);
+  const load = (): Promise<SourceModule> => import(entryUrl);
   const source = await (args.length ? importWithDiagnostics(load, outputsRecords) : importImplicitSource(load));
   if (isHarness(source)) {
     const command = parseAnySwarmCommand(['--harness', filename,

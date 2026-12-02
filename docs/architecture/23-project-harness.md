@@ -192,12 +192,15 @@ An interactive-only Harness opens the TUI, which requires stdin and stdout to be
 terminals. Authors can pass `--mode tui`, `--prompt`, `--cwd`,
 `--config ./config.ts`, lifetime, output and RPC options. Explicit RPC and
 foreground invocations send top-level source and configuration logs to stderr.
-With no arguments, the loader holds writes to stdout during entry evaluation until
-it can inspect the default export. It sends those writes to stderr for the implicit
-foreground Harness or a failed import. For a plain script or an interactive-only
-Harness, it replays the writes to stdout. A script that exits directly during
-import flushes its pending writes to stdout. Foreground results and RPC records
-retain their existing stdout protocol.
+With no arguments, the loader inspects the effective ES module source before
+evaluation. A module without a default export streams stdout immediately, so it
+can prompt for input while evaluating. When the entry could export a Harness,
+the first stdout write opens a private temporary file and unlinks its path.
+After evaluating the entry, the loader replays the file to stderr for an implicit
+foreground Harness or a failed import, or to stdout for a plain script or an
+interactive-only Harness. It closes the file after replay. A script that exits
+directly during import flushes its pending writes to stdout. Foreground results
+and RPC records retain their existing stdout protocol.
 Source entry, configuration import and Harness exceptions retain original source
 locations on stderr for the author command's foreground and RPC paths.
 In an ordinary non-Git author directory, generated

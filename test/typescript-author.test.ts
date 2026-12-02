@@ -140,9 +140,32 @@ export default { apiVersion: 1, id: 'default-foreground', async run(context) {
   assert.match(result.stderr, /run diagnostic/);
   const plain = await execute(process.execPath, [cli, 'run', './script.ts'], { cwd: directory });
   assert.equal(plain.stdout, 'plain script output\n');
-  await writeFile(join(directory, 'script.ts'), "console.log('plain script with direct exit');\nprocess.exit(0);\n");
+  await writeFile(join(directory, 'script.ts'), "export default 'plain value';\nconsole.log('plain script with direct exit');\nprocess.exit(0);\n");
   const earlyExit = await execute(process.execPath, [cli, 'run', './script.ts'], { cwd: directory });
   assert.equal(earlyExit.stdout, 'plain script with direct exit\n');
+});
+
+test('a plain source program can prompt on stdout before its top-level input completes', { timeout: 10_000 }, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anys-ts-prompt-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await writeFile(join(directory, 'prompt.mjs'), `import { once } from 'node:events';
+export const name = 'script';
+console.log('ready for input');
+const [reply] = await once(process.stdin, 'data');
+console.log(reply.toString().trim());
+`);
+  const cli = resolve(import.meta.dirname, '../scripts/anyswarm.js');
+  const child = spawn(process.execPath, [cli, 'run', './prompt.mjs'], { cwd: directory });
+  t.after(() => { child.kill(); });
+  const exited = once(child, 'close');
+  const ready = once(child.stdout, 'data');
+  let output = '';
+  child.stdout.setEncoding('utf8').on('data', chunk => { output += chunk; });
+  await ready;
+  assert.equal(output, 'ready for input\n');
+  child.stdin.end('received\n');
+  assert.deepEqual(await exited, [0, null]);
+  assert.equal(output, 'ready for input\nreceived\n');
 });
 
 test('cleanup recovery and the repository foreground runner load TypeScript configuration imports', async t => {
