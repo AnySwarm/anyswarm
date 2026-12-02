@@ -5,7 +5,7 @@ section: REFERENCE
 order: 16
 ---
 
-`@anyswarm/core` ships two binaries: **`anyswarm`** (run on the trusted Linux host) and **`swarm`** (preinstalled inside Worker containers so Agents can call Services over the Bridge).
+`@anyswarm/core` ships the synonymous host commands **`anyswarm`** and **`anys`**, plus **`swarm`** inside Worker containers for Service calls over the Bridge. Host aliases share installation, update, help and version behavior.
 
 ## Host CLI (`anyswarm`)
 
@@ -13,17 +13,30 @@ order: 16
 
 | Command | Purpose |
 | --- | --- |
-| `anyswarm` | Prints help and exits successfully in a terminal or pipeline |
+| `anyswarm` / `anys` | Opens Code / AutoResearch / Personal selection and the Swarm Cockpit in an interactive terminal |
+| `anys code` / `anys autoresearch` / `anys super` | Selects the installed application |
+| `anys run ./harness.ts [arguments]` | Runs trusted TypeScript source with multi-file imports and SDK dependencies |
+| `anys eject <code\|autoresearch\|super\|example> --dir <target>` | Exports editable TypeScript sources and binds their SDK provenance |
 | `anyswarm --version` | Prints the installed `@anyswarm/core` version |
 | `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--backend pi\|codex] [--backend-path <executable>] [--config <module>]` | Starts a managed local OpenSandbox with auto-generated credentials (`--mode local`), or validates and saves an existing service (`--mode existing`); local mode also prepares and probes the selected Worker image |
 | `anyswarm doctor [--config <module>] [--smoke]` | Read-only configuration and Lifecycle auth diagnostics; pass `--smoke` for a live Pi/Codex Worker end-to-end probe |
 | `anyswarm update` | Verifies, stages and activates the latest stable CLI in a managed installation. Global npm users can switch once with the official installer |
-| `anyswarm --harness <module> --prompt <text> [options]` | Runs a built-in, local ESM, or package Harness in foreground against a project directory |
+| `anyswarm --harness <module> --prompt <text> [options]` | Runs a built-in, local TypeScript/ESM, or package Harness in foreground against a project directory |
 | `anyswarm --harness <module> --mode rpc [options]` | Runs a Harness over JSONL `stdin`/`stdout` with `ready`, `run`, `status`, `stop`, and member controls |
 | `anyswarm recover --run-dir <dir> --config <module>` | Performs cleanup-only recovery on a durable Run under same-host, same-boot ownership and prints the receipt |
 | `anyswarm trace [--root] <runs-dir> [--port 8787] [--open]` | Starts the built-in browser [Trace Viewer](../trace-viewer.md) on `127.0.0.1` |
 
-The former scaffold command has been removed. A customized host can still be run directly with `node main.js config.js 'Your task'`. Use `node main.js config.js --interactive` for its existing terminal mode, or `anyswarm --harness ./project.js --config ./config.js --cwd ./input --prompt 'Your task'` for a project that exports a Harness. The full TUI is tracked in [#280](https://github.com/AnySwarm/anyswarm/issues/280).
+### Swarm Cockpit
+
+Run `anys` in a terminal and select an application. If its application module is absent in the installed candidate, the selector reports that integration is pending. F6 opens configuration, setup and doctor. Select an existing backend for setup, or choose a trusted TypeScript configuration. Initial prompt submission starts a Run. Code can continue taking inputs through its interactive Harness, AutoResearch can run a finite task with `--prompt`, and Personal supplies its application-owned background observer.
+
+F1 shows Run/input details, F2 members and their output, F3 results/cleanup, F4 questions and F11 live Service state. F6 selects a member, F7 opens its supported controls, F5 submits business input and F8 explicitly stops the Run. F9 reconciles unknown operations using their original request identity. F12 starts the local Trace Viewer after confirming its records directory and displays its URL. Small terminals switch between the same views. The editor supports Chinese text and bracketed paste, Enter submits, Alt+Enter adds a newline and Escape retains the draft.
+
+A member control targets its stable Agent ID, including dynamic descendants. `interrupt` reports actual execution interruption, `send` with steering follows the executor's delivery semantics, and `stop` also informs the Harness scheduler. Unsupported operations show their reason. Service summaries and tables are data-only views of public JSON, polled every two seconds. Failed reads show their reason and last collection time while member controls remain available.
+
+Ctrl+C stops an owned foreground Run and waits for cleanup. `q` asks before stopping active foreground work. For a Personal application exposing its background observer hook, `q` and Ctrl+C disconnect observation while the app keeps its background process. F8 explicitly stops observed work. The Result view displays business outcome and cleanup separately.
+
+Non-TTY calls that select the TUI exit 2 with explicit foreground/RPC guidance. Use `--help` for side-effect-free help. A trusted custom Harness can be opened with `anys --harness ./harness.ts --mode tui [--config ./config.ts]`. SDK imports perform no terminal I/O.
 
 ### Running Harnesses (`anyswarm --harness`)
 
@@ -34,19 +47,19 @@ anyswarm --harness subagents --prompt "Fix the parser and add regression tests"
 # Explicit target directory, custom config module, and output root
 anyswarm --harness taskpool \
   --cwd ./my-project \
-  --config ./taskpool.config.mjs \
+  --config ./taskpool.config.ts \
   --output-dir ./runs \
   --prompt "Resolve all failing unit tests"
 
-# Local custom ESM Harness module
-anyswarm --harness ./review-harness.mjs --prompt "Audit error handling"
+# Local custom TypeScript Harness module
+anyswarm --harness ./review-harness.ts --prompt "Audit error handling"
 
 # JSONL RPC mode (send {"id":"1","operation":"run","input":{"cwd":"...","prompt":"..."}} after ready)
 anyswarm --harness subagents --mode rpc --output-dir ./runs
 ```
 
 - **Built-in Harness names**: `subagents`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes`, `messages`.
-- **Module resolution**: pass a built-in name, an explicit `.mjs` / ESM `.js` path, or an installed npm package name (resolved from the invocation directory).
+- **Module resolution**: pass a built-in name, an explicit `.ts` / `.mts` or ESM path, or an installed npm package name (resolved from the invocation directory).
 - **RPC protocol (`--mode rpc`)**: emits JSONL frames on `stdout` and diagnostics on `stderr`. Wait for `ready`, then send a `run` request containing `cwd` and `prompt`.
 
 ### Session options and controls

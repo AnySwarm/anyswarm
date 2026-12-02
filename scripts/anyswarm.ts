@@ -34,6 +34,39 @@ if (args.length === 1 && args[0] === '--version') {
     process.exitCode = 2;
   }
   if (command && 'help' in command) console.log(command.help);
+  if (command && 'command' in command && command.command === 'tui') {
+    if (!process.stdin.isTTY || !process.stdout.isTTY || process.env.TERM === 'dumb') {
+      console.error('The TUI needs an interactive terminal on stdin and stdout. Use anys --harness H --prompt "..." for foreground or --mode rpc for JSONL.');
+      process.exitCode = 2;
+    } else {
+      let code = 2;
+      try {
+        const { runAnySwarmTui } = await import('./anyswarm-tui.js');
+        code = await runAnySwarmTui(command, process.cwd());
+      } catch {
+        console.error('Could not load the TUI. Reinstall @anyswarm/core or use explicit foreground or RPC mode.');
+      }
+      process.exit(code);
+    }
+  }
+  if (command && 'command' in command && command.command === 'run') {
+    try {
+      const { runSourceCommand } = await import('./anyswarm-author.js');
+      process.exitCode = await runSourceCommand(command, process.cwd());
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : 'Could not run the TypeScript Harness.');
+      process.exitCode = 1;
+    }
+  }
+  if (command && 'command' in command && command.command === 'eject') {
+    try {
+      const { ejectSourceCommand } = await import('./anyswarm-author.js');
+      console.log(JSON.stringify(await ejectSourceCommand(command, process.cwd())));
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : 'Could not export the application.');
+      process.exitCode = 1;
+    }
+  }
   if (command && 'command' in command && command.command === 'harness') {
     const { runProjectCommand } = await import('./anyswarm-project.js');
     process.exit(await runProjectCommand(command, process.cwd()));
@@ -58,7 +91,7 @@ if (args.length === 1 && args[0] === '--version') {
     // Pending cleanup can still own open sockets and renewable resources. The
     // one-shot command hands those back to the durable record on process exit.
     process.stdout.write(JSON.stringify(report, null, 2) + '\n', () => process.exit(exitCode));
-  } else if (command && 'command' in command) {
+  } else if (command && 'command' in command && (command.command === 'setup' || command.command === 'doctor' || command.command === 'update')) {
     const controller = new AbortController();
     let signalCode: number | undefined;
     const interrupt = (signal: NodeJS.Signals) => {

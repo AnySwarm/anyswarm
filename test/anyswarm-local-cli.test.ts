@@ -97,6 +97,9 @@ test('the installed CLI updates in place and preserves the entry after failed ve
   assert.equal(shell.status, 0, shell.stderr);
   assert.equal(shell.stdout, join(prefix, 'bin') + ':' + environment.PATH);
 
+  const alias = join(prefix, 'bin', 'anys');
+  assert.equal(await realpath(alias), await realpath(entry));
+  assert.equal((await run(alias, ['--version'], { env: environment })).stdout, (await run(entry, ['--version'], { env: environment })).stdout);
   const prior = await realpath(entry);
   const priorVersion = (await run(entry, ['--version'], { env: environment })).stdout.trim();
   const tryUpdate = async (path: string, digest: string, detail: RegExp) => {
@@ -116,7 +119,7 @@ test('the installed CLI updates in place and preserves the entry after failed ve
   const next = join(directory, 'next');
   await mkdir(join(next, 'dist/scripts'), { recursive: true });
   await writeFile(join(next, 'package.json'), JSON.stringify({ name: '@anyswarm/core', version: '98.0.1',
-    bin: { anyswarm: 'dist/scripts/anyswarm.js', swarm: 'dist/scripts/swarm.js' } }));
+    bin: { anyswarm: 'dist/scripts/anyswarm.js', anys: 'dist/scripts/anyswarm.js', swarm: 'dist/scripts/swarm.js' } }));
   const script = join(next, 'dist/scripts/anyswarm.js');
   await writeFile(join(next, 'dist/scripts/swarm.js'), '#!/usr/bin/env node\n');
   await writeFile(script, '#!/usr/bin/env node\nconsole.log("98.0.0");\n');
@@ -139,6 +142,7 @@ test('the installed CLI updates in place and preserves the entry after failed ve
   });
   const report = JSON.parse(stdout);
   assert.equal(report.result, 'updated');
+  assert.equal(await realpath(alias), await realpath(entry));
   assert.equal(report.after, '98.0.1');
   assert.equal(report.path, entry);
   assert.notEqual(await realpath(entry), prior);
@@ -209,6 +213,7 @@ test('the installed CLI updates in place and preserves the entry after failed ve
 test('the host bin and checkout entry advertise the same setup command', async () => {
   const manifest = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
   assert.equal(manifest.bin.anyswarm, 'dist/scripts/anyswarm.js');
+  assert.equal(manifest.bin.anys, 'dist/scripts/anyswarm.js');
   assert.equal(manifest.bin.swarm, 'dist/scripts/swarm.js');
   const result = execFileSync(process.execPath, [cli, 'setup', '--help'], { encoding: 'utf8' });
   assert.equal(result.trim().split('\n')[0], 'Usage: anyswarm setup [--mode existing|local] [--endpoint <url>] [--public-url <url>] [--backend pi|codex] [--backend-path <executable>] [--config <module>]');
@@ -226,7 +231,7 @@ test('setup rejects project options at both entry points', () => {
   }
 });
 
-test('bare anyswarm shows help without executing or writing a project', async t => {
+test('bare anyswarm rejects noninteractive input without executing or writing a project', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'anyswarm-help-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const expected = execFileSync(process.execPath, [cli, '--help'], { encoding: 'utf8' });
@@ -234,8 +239,9 @@ test('bare anyswarm shows help without executing or writing a project', async t 
   assert.doesNotMatch(expected, /anyswarm init/);
 
   const empty = spawnSync(process.execPath, [cli], { cwd: directory, encoding: 'utf8' });
-  assert.equal(empty.status, 0, empty.stderr);
-  assert.equal(empty.stdout, expected);
+  assert.equal(empty.status, 2, empty.stderr);
+  assert.equal(empty.stdout, '');
+  assert.match(empty.stderr, /needs an interactive terminal/);
   assert.deepEqual(await readdir(directory), []);
 
   const sideEffect = "require('node:fs').writeFileSync('executed', 'yes');";
@@ -244,8 +250,9 @@ test('bare anyswarm shows help without executing or writing a project', async t 
   await mkdir(join(directory, '.anyswarm'));
   await writeFile(join(directory, '.anyswarm/installed.json'), '{}');
   const project = spawnSync(process.execPath, [cli], { cwd: directory, encoding: 'utf8' });
-  assert.equal(project.status, 0, project.stderr);
-  assert.equal(project.stdout, expected);
+  assert.equal(project.status, 2, project.stderr);
+  assert.equal(project.stdout, '');
+  assert.match(project.stderr, /needs an interactive terminal/);
   const init = spawnSync(process.execPath, [cli, 'init', '--template', 'subagents', '--dir', 'new'], {
     cwd: directory, encoding: 'utf8',
   });

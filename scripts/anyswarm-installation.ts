@@ -13,7 +13,7 @@ const previousPackageNames = ['@anyswarm/anyswarm', '@luna-shi/anyswarm'];
 const packageRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const releaseRoot = 'https://github.com/AnySwarm/anyswarm/releases/download';
 const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-const bins = ['anyswarm', 'swarm'] as const;
+const bins = ['anyswarm', 'anys', 'swarm'] as const;
 const installDirectory = (prefix: string) => join(prefix, 'lib', 'anyswarm');
 const installedPackage = (stage: string) => join(stage, 'node_modules', packageName);
 const installBin = (prefix: string, name: typeof bins[number]) => join(prefix, 'bin', name);
@@ -99,7 +99,7 @@ async function activate(prefix: string, stage: string, source: string, sha256: s
   await mkdir(join(prefix, 'bin'), { recursive: true });
   for (const bin of bins) {
     const path = join(stage, 'node_modules', '.bin', bin);
-    if (await realpath(path) !== join(root, 'dist', 'scripts', `${bin}.js`)) {
+    if (await realpath(path) !== join(root, 'dist', 'scripts', `${bin === 'anys' ? 'anyswarm' : bin}.js`)) {
       throw new Error(`The staged ${bin} entry does not belong to the package.`);
     }
     await access(path, constants.X_OK);
@@ -117,7 +117,7 @@ async function activate(prefix: string, stage: string, source: string, sha256: s
         const previous = await inspectLink(path);
         if (previous === target) continue;
         const npmTargets = [packageName, ...previousPackageNames].map(name =>
-          join(prefix, 'lib', 'node_modules', name, 'dist', 'scripts', `${bin}.js`));
+          join(prefix, 'lib', 'node_modules', name, 'dist', 'scripts', `${bin === 'anys' ? 'anyswarm' : bin}.js`));
         if (previous && !npmTargets.includes(resolve(dirname(path), previous))) {
           throw new Error(`The link at ${path} belongs to another installation.`);
         }
