@@ -40,7 +40,7 @@ Ctrl+C 停止当前终端拥有的前台 Run 并等待收尾，运行中按 `q` 
 
 非 TTY 调用需要 TUI 时退出 2 并提示 foreground/RPC 用法。`--help` 提供无副作用的帮助。可以用 `anys run ./harness.ts --mode tui` 或 `anys --harness ./harness.ts --mode tui` 打开可信的自定义 Harness。两种写法都支持 `--config ./config.ts`。导入 SDK 不触发终端 I/O。
 
-切换 Harness 失败后，先用 F6 选中可用的 Harness，再按 F5 启动。用 `anys run ./harness.ts` 运行任务型 Harness 时，JSON 结果写到 stdout，诊断写到 stderr。在导出项目中，执行 `npm install` 和 `npm run start` 即可使用与导出 SDK 绑定的本地 CLI。
+切换 Harness 失败后，先用 F6 选中可用的 Harness，再按 F5 启动。用 `anys run ./harness.ts` 运行任务型 Harness 时，JSON 结果写到 stdout，诊断写到 stderr。如果任务型 Harness 在加载时通过 Node 的 stdin 流交互，请显式传入 `--prompt`。普通 TypeScript 脚本会在收到输入前先在 stdout 显示提示。在导出项目中，执行 `npm install` 和 `npm run start` 即可使用与导出 SDK 绑定的本地 CLI。
 
 ### 运行 Harness（`anyswarm --harness`）
 

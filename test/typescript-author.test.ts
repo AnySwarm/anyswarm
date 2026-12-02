@@ -146,15 +146,16 @@ export default { apiVersion: 1, id: 'default-foreground', async run(context) {
 });
 
 for (const [filename, exports] of [['prompt.ts', 'export const name: string = "script";'],
+  ['prompt-default.ts', 'export default { name: "ordinary script" };'],
   ['prompt.mjs', 'export default "plain value";']]) {
   test(`${filename} can prompt on stdout before its top-level input completes`, { timeout: 10_000 }, async t => {
     const directory = await mkdtemp(join(tmpdir(), 'anys-source-prompt-'));
     t.after(() => rm(directory, { recursive: true, force: true }));
     await writeFile(join(directory, filename), `import { once } from 'node:events';
-${exports}
 console.log('ready for input');
 const [reply] = await once(process.stdin, 'data');
 console.log(reply.toString().trim());
+${exports}
 `);
     const cli = resolve(import.meta.dirname, '../scripts/anyswarm.js');
     const child = spawn(process.execPath, [cli, 'run', filename], { cwd: directory });

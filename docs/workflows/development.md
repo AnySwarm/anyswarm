@@ -102,6 +102,11 @@ deploys the merged site separately.
 
 ## Release verification
 
+For a local candidate, record the clean source commit, Node and npm versions, the
+`npm ci` and `npm run pack:release` commands, and the archive SHA-256. Use those
+same tool versions when reproducing a candidate. The release pack script uses
+`umask 022` for archive permissions regardless of the caller's shell mask.
+
 Run the [Release workflow](../../.github/workflows/release.yml) manually to verify a
 candidate and download the two tarball filenames and their SHA-256 checksums from
 the workflow artifact. The verifier installs the exact tarball through the website installer and installs it by package name through a local registry outside the checkout. It runs local setup, the README Quickstart with a controlled model, and the first SDK Harness through the SDK, JSONL RPC and foreground CLI. The README test checks actual file-tool bytes, CLI and installed Viewer agreement, and Sandbox deletion. Manual runs can verify a candidate with the same version as an existing release. Tag runs also perform the public npm publication dry-run, which requires an unused version. After the source repository is

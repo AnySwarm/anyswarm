@@ -197,11 +197,17 @@ before evaluation. A TypeScript module without a default export and a legacy
 JavaScript entry stream stdout immediately, so they can prompt while evaluating.
 When a TypeScript entry could export a Harness,
 the first stdout write opens a private temporary file and unlinks its path.
-After evaluating the entry, the loader replays the file to stderr for an implicit
-foreground Harness or a failed import, or to stdout for a plain script or an
-interactive-only Harness. It closes the file after replay. A script that exits
-directly during import flushes its pending writes to stdout. Foreground results
-and RPC records retain their existing stdout protocol.
+If the module starts reading the Node stdin stream during import, the loader starts
+replaying to stdout immediately, before the input arrives. Replay retains write
+order, waits for output writes, and then restores live stdout. If that interactive
+import produced stdout and exports a task Harness, the implicit foreground command
+exits 1 and requests an explicit `--prompt` before it admits a Run.
+For other imports, replay starts when evaluation returns or fails. The loader uses
+stderr for an implicit foreground Harness or a failed import, and stdout for a
+plain script or an interactive-only Harness. It restores the output writer,
+removes its stdin listeners and closes the temporary file. A script that exits
+directly during import flushes pending writes to stdout. Foreground results and RPC
+records retain their existing stdout protocol.
 Source entry, configuration import and Harness exceptions retain original source
 locations on stderr for the author command's foreground and RPC paths.
 In an ordinary non-Git author directory, generated
@@ -227,11 +233,16 @@ under `sdk.content`. The current command also reads version 1 exports from the
 previous candidate. New exports omit the old fields so an older CLI rejects them
 before loading source. Build provenance is generated into the package by
 `scripts/build.ts`; it remains unknown when Git revision information was
-unavailable. Before importing the entry, `anys run` hashes the recorded inventory
-from its own executable package and from the SDK resolved in the author project,
-when present. Each must match the recorded digest. A mismatch exits 1, reports
-the error on stderr and points to `npm install` and `npm run start` from the
-export directory. The generated start script uses the locally bound CLI.
+unavailable. Before evaluating the entry, `anys run` hashes the recorded inventory
+of its own executable package. It resolves `@anyswarm/core` from the author entry
+with Node's ESM conditions and the same CLI fallback used for imports. It checks
+that the resolved file belongs to the inventory and that all listed package files
+match the recorded digest. The same resolution guard stays active while the source
+runs, including for nested and dynamic imports. It caches successful content
+checks per package directory for the lifetime of the command. A mismatch before
+entry evaluation exits 1, reports the error on stderr and points to `npm install`
+and `npm run start` from the export directory. The generated start script uses
+the locally bound CLI.
 Source code can be edited independently of this SDK identity. No credentials
 or Run records are selected by the source allowlist.
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFile, realpath, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 import { execute, installNativeNotesExample, installNotesExample } from './fixtures/notes-installed-package.js';
@@ -88,5 +88,41 @@ test('the frozen installed CLI runs an editable and SDK-bound TypeScript export 
   }
   assert.ok(!Object.hasOwn(JSON.parse(await readFile(join(target, 'package.json'), 'utf8')), 'type'));
   await assert.rejects(execute(cli, ['eject', 'example', '--dir', target], { cwd, env }), /empty/);
+
+  // The invoked host remains the real candidate. Only the SDK reached by ESM changes.
+  const importOnlyTarget = join(cwd, 'import-only');
+  await execute(cli, ['eject', 'example', '--dir', importOnlyTarget], { cwd, env });
+  const importOnlySdk = join(importOnlyTarget, 'node_modules/@anyswarm/core');
+  await mkdir(importOnlySdk, { recursive: true });
+  await writeFile(join(importOnlySdk, 'package.json'), JSON.stringify({
+    name: '@anyswarm/core', version: metadata.version, exports: { '.': { import: './index.mjs' } },
+  }));
+  await writeFile(join(importOnlySdk, 'index.mjs'), "console.error('replacement SDK evaluated'); export const value = 42;");
+  const importOnlyHarness = join(importOnlyTarget, 'harness.ts');
+  await writeFile(importOnlyHarness, `import { value } from '@anyswarm/core';
+console.error('exported Harness evaluated');
+export default { apiVersion: 1, id: 'import-only-test', async run(context) {
+  context.markRunning();
+  return { outcome: 'completed', reason: 'done', result: value, artifacts: [], cleanup: { status: 'complete' } };
+} };
+`);
+  await assert.rejects(execute(cli, ['run', './harness.ts'], { cwd: importOnlyTarget, env, timeout: 15_000 }), error => {
+    assert.equal(error.code, 1);
+    assert.equal(error.stdout, '');
+    assert.match(error.stderr, /requires its recorded SDK candidate/);
+    assert.doesNotMatch(error.stderr, /evaluated/);
+    return true;
+  });
+  const nested = join(target, 'nested');
+  await mkdir(join(nested, 'node_modules/@anyswarm'), { recursive: true });
+  await cp(importOnlySdk, join(nested, 'node_modules/@anyswarm/core'), { recursive: true });
+  await writeFile(join(nested, 'module.ts'), "export { value } from '@anyswarm/core';");
+  await writeFile(join(target, 'harness.ts'), "await import('./nested/module.js');");
+  await assert.rejects(execute(authorCli, ['run', './harness.ts'], { cwd: target, env, timeout: 15_000 }), error => {
+    assert.equal(error.code, 1);
+    assert.match(error.stderr, /requires its recorded SDK candidate/);
+    assert.doesNotMatch(error.stderr, /replacement SDK evaluated/);
+    return true;
+  });
   t.diagnostic(`source=${provenance.source.commit} candidate=${metadata.sha256} exported-sdk=${provenance.sdk.archiveSha256}`);
 });

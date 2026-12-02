@@ -9,6 +9,9 @@ if (!destination || (options.length && options.join(' ') !== '--skip-build')) {
   throw new Error('Usage: npm run pack:release -- <output-directory> [--skip-build]');
 }
 
+// npm records file modes in the archive, so pack with the distribution's umask.
+process.umask(0o022);
+
 const run = promisify(execFile);
 const repository = resolve(import.meta.dirname, '..');
 const output = resolve(destination);

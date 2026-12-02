@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { copyFile, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, matchesGlob, resolve } from 'node:path';
@@ -8,6 +9,20 @@ import { promisify } from 'node:util';
 import { preparePackageArchive } from './fixtures/notes-installed-package.js';
 
 const execute = promisify(execFile);
+
+test('packing the same compiled tree under different umasks produces the same release archive', {
+  skip: process.platform !== 'linux', timeout: 60_000,
+}, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-release-modes-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const digests = [];
+  for (const mask of ['022', '077']) {
+    const { stdout } = await execute('sh', ['-c', 'umask "$1"; exec npm run --silent pack:release -- "$2" --skip-build',
+      'pack', mask, join(directory, mask)], { cwd: resolve(import.meta.dirname, '../..'), timeout: 25_000 });
+    digests.push(createHash('sha256').update(await readFile(stdout.trim())).digest('hex'));
+  }
+  assert.equal(digests[0], digests[1]);
+});
 
 test('shipped image contexts contain every COPY input and install their locked dependencies offline', { timeout: 60_000 }, async t => {
   const directory = await mkdtemp(join(tmpdir(), 'anyswarm-image-build-inputs-'));

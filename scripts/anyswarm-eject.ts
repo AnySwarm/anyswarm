@@ -1,7 +1,9 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { cp, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, rmdir, writeFile } from 'node:fs/promises';
-import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
+import { findPackageJSON } from 'node:module';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
@@ -12,11 +14,11 @@ const forbidden = /(?:^|\/)(?:\.env(?:\..*)?|node_modules|dist|runs?|experiments
 const reserved = new Set(['package.json', 'anyswarm-source.json']);
 const packageSpecifier = /^(?:@[a-z0-9_.-]+\/)?[a-z0-9_.-]+$/;
 
-async function digestFiles(directory: string, files: readonly { path: string }[]) {
+function digestFiles(directory: string, files: readonly string[]) {
   const hash = createHash('sha256');
-  for (const file of [...files].sort((left, right) => left.path.localeCompare(right.path, 'en'))) {
-    const data = await readFile(join(directory, file.path));
-    hash.update(file.path).update('\0').update(String(data.length)).update('\0').update(data);
+  for (const file of [...files].sort((left, right) => left.localeCompare(right, 'en'))) {
+    const data = readFileSync(join(directory, file));
+    hash.update(file).update('\0').update(String(data.length)).update('\0').update(data);
   }
   return hash.digest('hex');
 }
@@ -85,10 +87,10 @@ export async function ejectSourceCommand(command: { application: string; directo
     await rename(archive, join(sdkDirectory, 'core.tgz'));
     const sdk = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8'));
     const source = await readFile(join(packageRoot, 'dist/scripts/build-provenance.json'), 'utf8').then(JSON.parse).catch(() => null);
+    const files: string[] = packedPackage.files.map((file: { path: string }) => file.path);
     const provenance = { schema: 2, application: command.application, source,
       sdk: { name: sdk.name, version: sdk.version, ...await installationSource(),
-        archiveSha256, content: { sha256: await digestFiles(packageRoot, packedPackage.files),
-          files: packedPackage.files.map((file: { path: string }) => file.path) } } };
+        archiveSha256, content: { sha256: digestFiles(packageRoot, files), files } } };
     await writeFile(join(staging, 'anyswarm-source.json'), JSON.stringify(provenance, null, 2) + '\n');
     await writeFile(join(staging, 'package.json'), JSON.stringify({ name: `anyswarm-${command.application}-source`, private: true,
       scripts: { start: `anys run ./${manifest.entry}` }, dependencies: { ...dependencies, '@anyswarm/core': 'file:./.anyswarm-sdk/core.tgz' },
@@ -101,8 +103,8 @@ export async function ejectSourceCommand(command: { application: string; directo
   }
 }
 
-/** Verify the executing host and the SDK resolved from a bound source export. */
-export async function verifyExportedSdk(entry: string, sdkRoot?: string) {
+/** Verify the executing host and return a guard for SDK resolutions inside a source export. */
+export async function verifyExportedSdk(entry: string) {
   let directory = dirname(entry);
   for (;;) {
     const manifest = await readFile(join(directory, 'anyswarm-source.json'), 'utf8').then(JSON.parse).catch(error => {
@@ -118,13 +120,24 @@ export async function verifyExportedSdk(entry: string, sdkRoot?: string) {
             file.includes('\\') || file.split('/').some(part => !part || part === '.' || part === '..'))) {
         throw new Error('Invalid exported SDK provenance');
       }
-      for (const root of new Set([resolve(packageRoot), sdkRoot ?? resolve(packageRoot)])) {
-        const actual = await digestFiles(root, files.map(path => ({ path }))).catch(() => undefined);
-        if (actual !== content.sha256) {
-          throw new Error('The source export requires its recorded SDK candidate. Run npm install in the exported directory and start it with npm run start.');
-        }
-      }
-      return;
+      const mismatch = () => new Error('The source export requires its recorded SDK candidate. Run npm install in the exported directory and start it with npm run start.');
+      const checked = new Set<string>();
+      const verifyRoot = (root: string) => {
+        if (checked.has(root)) return;
+        let digest: string;
+        try { digest = digestFiles(root, files); } catch { throw mismatch(); }
+        if (digest !== content.sha256) throw mismatch();
+        checked.add(root);
+      };
+      verifyRoot(resolve(packageRoot));
+      return (url: string) => {
+        let manifestPath: string | undefined;
+        try { if (url.startsWith('file:')) manifestPath = findPackageJSON(url); } catch { throw mismatch(); }
+        if (!manifestPath) throw mismatch();
+        const root = dirname(manifestPath);
+        if (!files.includes(relative(root, fileURLToPath(url)).split(sep).join('/'))) throw mismatch();
+        verifyRoot(root);
+      };
     }
     const parent = dirname(directory);
     if (parent === directory) return;

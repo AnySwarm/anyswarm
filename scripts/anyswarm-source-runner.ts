@@ -1,9 +1,8 @@
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { createRequire, registerHooks } from 'node:module';
-import { closeSync, createReadStream, mkdtempSync, openSync, readSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { closeSync, mkdtempSync, openSync, readSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { pipeline } from 'node:stream/promises';
 import { verifyExportedSdk } from './anyswarm-eject.js';
 import type { Harness } from '../src/harness/project-harness.js';
 import { installSourceLoader } from '../src/harness/typescript-loader.js';
@@ -39,19 +38,30 @@ async function importImplicitSource(load: () => Promise<SourceModule>) {
   await init;
   const stdout = process.stdout.write;
   let pending: number | undefined;
+  let position = 0;
+  let streaming = false;
+  let interactiveOutput = false;
+  let inputReplay: Promise<void> | undefined;
   const hook = registerHooks({ load(url, context, nextLoad) {
     const loaded = nextLoad(url, context);
     if (url === entryUrl && loaded.format === 'module' && loaded.source !== undefined) {
       try {
         const code = typeof loaded.source === 'string' ? loaded.source : new TextDecoder().decode(loaded.source);
         const hasDefault = parse(code)[1].some(entry => 'name' in entry && entry.name === 'default' && !entry.typeOnly);
-        if (!hasDefault) process.stdout.write = stdout;
+        if (!hasDefault) {
+          streaming = true;
+          process.stdout.write = stdout;
+        }
       } catch { /* Let Node diagnose the source if the lexer cannot classify it. */ }
     }
     return loaded;
   } });
   type WriteCallback = (error?: Error | null) => void;
   process.stdout.write = (chunk: string | Uint8Array, encoding?: BufferEncoding | WriteCallback, callback?: WriteCallback) => {
+    if (streaming && pending === undefined) {
+      interactiveOutput = true;
+      return Reflect.apply(stdout, process.stdout, [chunk, encoding, callback]) as boolean;
+    }
     if (pending === undefined) {
       const directory = mkdtempSync(join(tmpdir(), 'anys-source-output-'));
       const path = join(directory, 'stdout');
@@ -65,11 +75,40 @@ async function importImplicitSource(load: () => Promise<SourceModule>) {
     if (done) process.nextTick(done);
     return true;
   };
+  async function replay(destination: NodeJS.WriteStream) {
+    const fd = pending;
+    const write = destination === process.stdout ? stdout : destination.write;
+    try {
+      if (fd === undefined) return;
+      const chunk = Buffer.alloc(64 * 1024);
+      for (;;) {
+        const size = readSync(fd, chunk, 0, chunk.length, position);
+        if (!size) break;
+        position += size;
+        await new Promise<void>((done, reject) =>
+          write.call(destination, chunk.subarray(0, size), undefined, error => error ? reject(error) : done()));
+      }
+    } finally {
+      pending = undefined;
+      if (fd !== undefined) closeSync(fd);
+    }
+  }
+  const streamForInput = () => {
+    if (streaming) return;
+    streaming = true;
+    interactiveOutput = pending !== undefined;
+    inputReplay = replay(process.stdout);
+    void inputReplay.catch(() => {});
+  };
+  const stdin = process.stdin;
+  const watchInput = (event: string | symbol) => {
+    if (event === 'data' || event === 'readable' || event === 'keypress') streamForInput();
+  };
+  stdin.on('newListener', watchInput).on('resume', streamForInput);
   // A script may exit from its top level without returning a module namespace.
   const flushOnExit = () => {
     if (pending === undefined) return;
     const chunk = Buffer.alloc(64 * 1024);
-    let position = 0;
     for (let size = readSync(pending, chunk, 0, chunk.length, position); size > 0;
       size = readSync(pending, chunk, 0, chunk.length, position)) {
       writeFileSync(process.stdout.fd, chunk.subarray(0, size));
@@ -81,24 +120,35 @@ async function importImplicitSource(load: () => Promise<SourceModule>) {
   try {
     const source = await load();
     if (!isHarness(source) || isInteractiveOnly(source.default)) destination = process.stdout;
+    else if (interactiveOutput) {
+      throw new Error('Use an explicit --prompt for a task Harness that writes to stdout while reading stdin during import.');
+    }
     return source;
   } finally {
     hook.deregister();
-    process.stdout.write = stdout;
-    process.off('exit', flushOnExit);
-    if (pending !== undefined) {
-      try {
-        await pipeline(createReadStream('', { fd: pending, start: 0, autoClose: false }), destination, { end: false });
-      } finally { closeSync(pending); }
+    stdin.off('newListener', watchInput).off('resume', streamForInput);
+    try { await (inputReplay ?? replay(destination)); }
+    finally {
+      process.stdout.write = stdout;
+      process.off('exit', flushOnExit);
     }
   }
 }
 
 try {
-  let sdkEntry: string | undefined;
-  try { sdkEntry = createRequire(pathToFileURL(filename)).resolve('@anyswarm/core'); }
-  catch { /* With no project SDK, source imports fall back to the CLI package. */ }
-  await verifyExportedSdk(filename, sdkEntry ? resolve(dirname(sdkEntry), '../../..') : undefined);
+  const verifySdk = await verifyExportedSdk(filename);
+  if (verifySdk) {
+    const sdk = '@anyswarm/core';
+    let checkingEntry = true;
+    registerHooks({ resolve(specifier, context, nextResolve) {
+      if (specifier !== sdk) return nextResolve(specifier, context);
+      const resolved = nextResolve(specifier, checkingEntry ? { ...context, parentURL: entryUrl } : context);
+      verifySdk(resolved.url);
+      return resolved;
+    } });
+    // Use Node's ESM conditions with the same parent and fallback as the entry.
+    try { import.meta.resolve(sdk); } finally { checkingEntry = false; }
+  }
   const load = (): Promise<SourceModule> => import(entryUrl);
   const implicitTypeScript = args.length === 0 && /\.(?:ts|mts)$/.test(filename);
   const source = await (implicitTypeScript ? importImplicitSource(load) : importWithDiagnostics(load, outputsRecords));
