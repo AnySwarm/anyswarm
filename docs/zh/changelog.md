@@ -5,7 +5,7 @@ section: 版本与更新
 order: 16
 ---
 
-本页同步记录 **AnySwarm**（`@anyswarm/core`）的历次重要变更，与仓库根目录的 [`CHANGELOG.md`](../../CHANGELOG.md) 保持一致。如需快速了解当前源码的新特性，请查看 [版本与主线更新](latest.md)。
+本页同步记录 **AnySwarm**（`@anyswarm/core`）的历次重要变更，与仓库根目录的 [`CHANGELOG.md`](../../CHANGELOG.md) 保持一致。当前安装命令见[发行版本](latest.md)。
 
 ## v0.5.0
 
@@ -25,7 +25,7 @@ order: 16
 
 ## v0.4.0
 
-- 项目更名为 AnySwarm，并切换 SDK 包名、宿主 CLI 和 Worker 标识。见[迁移说明](latest.md#从-v030-迁移)。
+- 项目更名为 AnySwarm，并切换 SDK 包名、宿主 CLI 和 Worker 标识。见[迁移说明](https://github.com/AnySwarm/anyswarm/blob/v0.5.0/docs/zh/latest.md#从-v030-迁移)。
 
 - 自定义 Pi 模型可将 AnySwarm 推理档位映射到供应商的取值。启动和会话配置会拒绝显式指定的不受支持的档位。
 

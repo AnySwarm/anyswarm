@@ -9,7 +9,7 @@ To build an application with the TypeScript SDK, follow [Build your first SDK Ha
 
 AnySwarm ships its CLI and TypeScript SDK in one package and runs Agents inside [OpenSandbox](sandbox.md) containers. You can run OpenSandbox locally with Docker Engine or connect to an existing OpenSandbox service.
 
-This guide covers the stable release, starting with v0.4.1. If you already use v0.4.0, see [how to upgrade](latest.md#upgrade-from-v040-to-the-managed-installer).
+This guide covers [v0.5.0](latest.md#v050), the first supported release of `@anyswarm/core`.
 
 ## Prerequisites
 
@@ -41,7 +41,7 @@ If the Docker socket denies access, an administrator can run `sudo usermod -aG d
 curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
 ```
 
-This command installs the latest GitHub Release and reports the version, CLI path, package root, and archive source. Apply the printed PATH command if needed, then run `anyswarm --version`. For the pinned v0.4.0 download and checksum, see the [release guide](latest.md#install-or-upgrade).
+This command installs the latest GitHub Release and reports the version, CLI path, package root, and archive source. Apply the printed PATH command if needed, then run `anyswarm --version`.
 
 ### Install the TypeScript SDK in a project
 
@@ -51,7 +51,7 @@ Run this command in your Node.js project directory.
 npm install @anyswarm/core
 ```
 
-Import the SDK from `@anyswarm/core`. For existing projects, see the [SDK migration steps](latest.md#v050).
+Import the SDK from `@anyswarm/core`. The [release page](latest.md#v050) shows how to pin this version.
 
 For project-local setup and a runnable example, follow the [first SDK Harness tutorial](first-harness.md).
 
@@ -73,7 +73,7 @@ The candidate can share its package version with the release. Record the source 
 
 ### Update a managed CLI
 
-`anyswarm update` resolves the latest stable release, checks its archive checksum and runs the staged CLI to verify its version before switching the active entry. A failed update leaves the prior CLI available. For the first upgrade from v0.4.1, rerun the [official installer with your existing prefix](latest.md#v050). Global npm installs and releases that predate `update` can also switch to managed installation with the official installer. See [upgrading from v0.4.0](latest.md#upgrade-from-v040-to-the-managed-installer) for the CLI and custom OpenSandbox endpoint steps. For other install scopes, the CLI reports the original package path and the applicable command. The command updates CLI software only. Projects keep their own SDK and lockfile, and setup or the consuming SDK prepares new execution materials as needed.
+`anyswarm update` resolves the latest stable release, checks its archive checksum and runs the staged CLI to verify its version before switching the active entry. A failed update leaves the prior CLI available. For other install scopes, the CLI reports the original package path and the applicable command. The command updates CLI software only. Projects keep their own SDK and lockfile, and setup or the consuming SDK prepares new execution materials as needed.
 
 ## 2. Prepare OpenSandbox and the Worker
 

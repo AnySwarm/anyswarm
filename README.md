@@ -22,7 +22,7 @@
 <p>
   <a href="https://anyswarm.github.io/anyswarm/">Website</a> ·
   <a href="docs/en/quickstart.md">Quickstart</a> ·
-  <a href="docs/en/latest.md">Releases and main updates</a> ·
+  <a href="docs/en/latest.md">Releases</a> ·
   <a href="docs/en/changelog.md">Changelog</a> ·
   <a href="docs/en/build-your-harness.md">Build a Swarm Harness</a> ·
   <a href="docs/zh/overview.md">中文文档</a>
@@ -43,7 +43,7 @@ AnySwarm separates **how Agents collaborate** from **how Agents are isolated and
 
 ## Quick start
 
-Use Node.js 22.19+ and Git on Linux, with Docker Engine and a supported npm-installed Pi or Codex for local OpenSandbox. The [Quickstart](docs/en/quickstart.md) covers prerequisites and connecting to an existing service. The steps below install the current stable CLI. For v0.4.0, see the [upgrade guide](docs/en/latest.md#upgrade-from-v040-to-the-managed-installer).
+Use Node.js 22.19+ and Git on Linux, with Docker Engine and a supported npm-installed Pi or Codex for local OpenSandbox. The [Quickstart](docs/en/quickstart.md) covers prerequisites and connecting to an existing service. The steps below install the current stable CLI.
 
 ```sh
 # 1. Install the released CLI
@@ -79,7 +79,7 @@ Install the TypeScript SDK in your Node.js project.
 npm install @anyswarm/core
 ```
 
-Import Runtime, Service and Sandbox Provider APIs from `@anyswarm/core`. See the [v0.5.0 migration guide](docs/en/latest.md#v050) if you have an older SDK or CLI. The [SDK reference](docs/en/reference/api.md#install-the-sdk) also covers verified source archives. The [First Harness tutorial](docs/en/first-harness.md) copies examples from the installed SDK. For projects pinned to v0.4.1, see the [archived SDK instructions](docs/en/latest.md#v041).
+[v0.5.0](docs/en/latest.md#v050) is the first supported release of `@anyswarm/core`. Import Runtime, Service and Sandbox Provider APIs from this package. The [SDK reference](docs/en/reference/api.md#install-the-sdk) also covers verified source archives. The [First Harness tutorial](docs/en/first-harness.md) copies examples from the installed SDK.
 
 - Core building blocks & Swarm tutorial: [Sandboxes](docs/en/sandbox.md) · [Runtime](docs/en/runtime.md) · [Agents](docs/en/agents.md) · [Host Gateway](docs/en/gateway.md) · [Services](docs/en/services.md) · [Build a Swarm Harness](docs/en/build-your-harness.md)
 - Minimal runnable two-Agent script: [`examples/messages/handoff.ts`](examples/messages/handoff.ts)
@@ -117,7 +117,7 @@ When started inside an SSH session, `anyswarm trace` prints the matching `ssh -N
 
 ## Releases & documentation
 
-- **Releases and main updates**: [What's New](docs/en/latest.md) · [版本与主线更新 (中文)](docs/zh/latest.md) · [GitHub Releases](https://github.com/AnySwarm/anyswarm/releases)
+- **Releases**: [Current release](docs/en/latest.md) · [发行版本 (中文)](docs/zh/latest.md) · [GitHub Releases](https://github.com/AnySwarm/anyswarm/releases)
 - **Changelog**: [CHANGELOG.md](CHANGELOG.md) · [Website Changelog](docs/en/changelog.md) · [更新日志 (中文)](docs/zh/changelog.md)
 - **Architecture & research**: [Architecture Manual](docs/architecture/INDEX.md) · [Research Context](docs/PROJECT.md) · [ProgramBench Pastel](benchmarks/programbench-pastel/README.md) · [PutnamBench TaskPool](benchmarks/putnambench-taskpool/README.md)
 

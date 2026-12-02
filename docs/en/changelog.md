@@ -5,7 +5,7 @@ section: RELEASES
 order: 16
 ---
 
-All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in the repository's [`CHANGELOG.md`](../../CHANGELOG.md). For a quick highlight tour on main, see [Releases and main updates](latest.md).
+All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in the repository's [`CHANGELOG.md`](../../CHANGELOG.md). For the current install commands, see [Releases](latest.md).
 
 ## v0.5.0
 
@@ -25,7 +25,7 @@ All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in t
 
 ## v0.4.0
 
-- AnySwarm has a new SDK package, host CLI and Worker namespace. See the [migration guide](latest.md#migrate-from-v030).
+- AnySwarm has a new SDK package, host CLI and Worker namespace. See the [migration guide](https://github.com/AnySwarm/anyswarm/blob/v0.5.0/docs/en/latest.md#migrate-from-v030).
 
 - Custom Pi models can map AnySwarm thinking levels to provider values. Startup and session configuration reject explicit unsupported levels.
 
