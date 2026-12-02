@@ -36,7 +36,7 @@ F1 查看 Run 和当前输入，F2 查看成员及输出，F3 查看结果和清
 
 Ctrl+C 停止当前终端拥有的前台 Run 并等待收尾，运行中按 `q` 会先确认。Personal 提供后台观察 hook 时，`q` 和 Ctrl+C 断开观察，应用继续拥有后台进程。F8 明确停止所观察的工作。结果页分别显示业务结果与资源清理状态。
 
-非 TTY 调用需要 TUI 时退出 2 并提示 foreground/RPC 用法。`--help` 提供无副作用的帮助。自定义入口可用 `anys --harness ./harness.ts --mode tui [--config ./config.ts]`。导入 SDK 不触发终端 I/O。
+非 TTY 调用需要 TUI 时退出 2 并提示 foreground/RPC 用法。`--help` 提供无副作用的帮助。可以用 `anys run ./harness.ts --mode tui` 或 `anys --harness ./harness.ts --mode tui` 打开可信的自定义 Harness。两种写法都支持 `--config ./config.ts`。导入 SDK 不触发终端 I/O。
 
 ### 运行 Harness（`anyswarm --harness`）
 

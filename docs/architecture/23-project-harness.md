@@ -161,12 +161,16 @@ so explicit foreground/RPC can load source modules as well.
 
 An entry without a default Harness executes as a normal TypeScript program with
 its original argv. A default Harness with `apiVersion: 1` and `run` is dispatched
-through the same foreground/RPC host used by explicit `--harness`. With no
-arguments it receives a finite default prompt. Authors can pass `--prompt`,
-`--cwd`, `--config ./config.ts`, lifetime, output and RPC options. Source entry,
-configuration import and Harness exceptions retain original source locations on
-stderr for this author command. Foreground results and RPC records retain their
-existing stdout protocol. In an ordinary non-Git author directory, generated
+through the same TUI, foreground or RPC host used by explicit `--harness`.
+With no arguments, a Harness supporting task lifetime receives a default prompt.
+An interactive-only Harness opens the TUI, which requires stdin and stdout to be
+terminals. Authors can pass `--mode tui`, `--prompt`, `--cwd`,
+`--config ./config.ts`, lifetime, output and RPC options. Explicit RPC and
+foreground prompts send top-level source and configuration logs to stderr.
+Foreground results and RPC records retain their existing stdout protocol.
+Source entry, configuration import and Harness exceptions retain original source
+locations on stderr for the author command's foreground and RPC paths.
+In an ordinary non-Git author directory, generated
 `node_modules` and `.anyswarm-sdk` trees are excluded from initial capture.
 Explicit Git-tracked files at those paths keep the tracked-file capture behavior.
 

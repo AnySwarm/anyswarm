@@ -35,19 +35,14 @@ if (args.length === 1 && args[0] === '--version') {
   }
   if (command && 'help' in command) console.log(command.help);
   if (command && 'command' in command && command.command === 'tui') {
-    if (!process.stdin.isTTY || !process.stdout.isTTY || process.env.TERM === 'dumb') {
-      console.error('The TUI needs an interactive terminal on stdin and stdout. Use anys --harness H --prompt "..." for foreground or --mode rpc for JSONL.');
-      process.exitCode = 2;
-    } else {
-      let code = 2;
-      try {
-        const { runAnySwarmTui } = await import('./anyswarm-tui.js');
-        code = await runAnySwarmTui(command, process.cwd());
-      } catch {
-        console.error('Could not load the TUI. Reinstall @anyswarm/core or use explicit foreground or RPC mode.');
-      }
-      process.exit(code);
+    let code = 2;
+    try {
+      const { runAnySwarmTui } = await import('./anyswarm-tui.js');
+      code = await runAnySwarmTui(command, process.cwd());
+    } catch {
+      console.error('Could not load the TUI. Reinstall @anyswarm/core or use explicit foreground or RPC mode.');
     }
+    process.exit(code);
   }
   if (command && 'command' in command && command.command === 'run') {
     try {

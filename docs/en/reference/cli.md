@@ -36,7 +36,7 @@ A member control targets its stable Agent ID, including dynamic descendants. `in
 
 Ctrl+C stops an owned foreground Run and waits for cleanup. `q` asks before stopping active foreground work. For a Personal application exposing its background observer hook, `q` and Ctrl+C disconnect observation while the app keeps its background process. F8 explicitly stops observed work. The Result view displays business outcome and cleanup separately.
 
-Non-TTY calls that select the TUI exit 2 with explicit foreground/RPC guidance. Use `--help` for side-effect-free help. A trusted custom Harness can be opened with `anys --harness ./harness.ts --mode tui [--config ./config.ts]`. SDK imports perform no terminal I/O.
+Non-TTY calls that select the TUI exit 2 with explicit foreground/RPC guidance. Use `--help` for side-effect-free help. Open a trusted custom Harness with `anys run ./harness.ts --mode tui` or `anys --harness ./harness.ts --mode tui`. Both accept `--config ./config.ts`. SDK imports perform no terminal I/O.
 
 ### Running Harnesses (`anyswarm --harness`)
 

@@ -938,5 +938,9 @@ class Foreground {
 }
 
 export async function runAnySwarmTui(command: TuiCommand, launchDirectory: string) {
+  if (!process.stdin.isTTY || !process.stdout.isTTY || process.env.TERM === 'dumb') {
+    console.error('The TUI needs an interactive terminal on stdin and stdout. Use anys --harness H --prompt "..." for foreground or --mode rpc for JSONL.');
+    return 2;
+  }
   return new Foreground(command, launchDirectory).open();
 }

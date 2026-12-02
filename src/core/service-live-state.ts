@@ -73,7 +73,13 @@ function presentationIsValid(value: unknown): value is ServiceStatePresentation 
 }
 
 function capture(sample: ServiceLiveState, redact: (value: unknown) => unknown): ServiceLiveState {
-  const plain = copyJson(sample);
+  if (!record(sample)) throw new Error('Service state must provide a capture record');
+  const capturedAt = data(sample, 'capturedAt');
+  const revision = Object.hasOwn(sample, 'revision') ? data(sample, 'revision') : undefined;
+  const presentation = Object.hasOwn(sample, 'presentation') ? data(sample, 'presentation') : undefined;
+  const plain = copyJson({ state: data(sample, 'state'), capturedAt,
+    ...(revision === undefined ? {} : { revision }),
+    ...(presentation === undefined ? {} : { presentation }) });
   if (!record(plain) || !Object.hasOwn(plain, 'state') || typeof plain.capturedAt !== 'string' ||
       !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?(?:Z|[+-]\d\d:\d\d)$/.test(plain.capturedAt) ||
       !Number.isFinite(Date.parse(plain.capturedAt)) ||

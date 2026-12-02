@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import test from 'node:test';
+import { HarnessRpcClient } from '../src/core/index.js';
 
 const execute = promisify(execFile);
 const runner = resolve(import.meta.dirname, '../scripts/anyswarm-source-runner.js');
@@ -83,6 +85,33 @@ test('eject exports editable complete TypeScript and binds its dependency to the
     assert.match(error.stderr, /requires its recorded SDK candidate/);
     return true;
   });
+});
+
+test('source RPC keeps module diagnostics off the JSONL transport', { timeout: 15_000 }, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anys-ts-rpc-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await writeFile(join(directory, 'config.ts'), "console.log('config imported');\nexport default { answer: 42 };\n");
+  await writeFile(join(directory, 'harness.ts'), `import type { Harness } from '@anyswarm/core';
+console.log('harness imported');
+const harness: Harness = { apiVersion: 1, id: 'rpc-author', async run(context) {
+  context.markRunning();
+  return { outcome: 'completed', reason: 'done', result: context.configuration, artifacts: [], cleanup: { status: 'complete' } };
+} };
+export default harness;
+`);
+  const child = spawn(process.execPath, [runner, './harness.ts', '--mode', 'rpc', '--config', './config.ts'], { cwd: directory });
+  t.after(() => { child.kill(); });
+  let diagnostics = '';
+  child.stderr.setEncoding('utf8').on('data', chunk => { diagnostics += chunk; });
+  const exited = once(child, 'close');
+  const session = new HarnessRpcClient(child, { timeoutMs: 5_000 });
+  await session.ready;
+  await session.start({ cwd: directory, prompt: 'Use source configuration' }, { requestId: 'source-rpc' });
+  assert.deepEqual((await session.completion)?.result, { answer: 42 });
+  child.stdin.end();
+  assert.deepEqual(await exited, [0, null]);
+  assert.match(diagnostics, /harness imported/);
+  assert.match(diagnostics, /config imported/);
 });
 
 test('ordinary source runs omit installed dependencies while Git-tracked source paths retain their capture semantics', async t => {
