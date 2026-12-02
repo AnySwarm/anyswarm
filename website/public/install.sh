@@ -69,8 +69,11 @@ main() {
     curl -fsSL --max-time 120 "$source" > "$archive"
     curl -fsSL --max-time 30 "$release_url/SHA256SUMS" > "$download/SHA256SUMS"
     digest=$(awk -v file="$filename" '$2 == file { print $1 }' "$download/SHA256SUMS")
+    case "$digest" in
+      *[!0-9a-f]*) digest= ;;
+    esac
     if [ "${#digest}" -ne 64 ]; then
-      printf '%s\n' 'GitHub Release is missing the package checksum.' >&2
+      printf '%s\n' 'GitHub Release is missing a valid package checksum.' >&2
       exit 1
     fi
   else
@@ -78,10 +81,19 @@ main() {
     download=$(mktemp -d)
     archive="$download/candidate.tgz"
     cp -- "$source" "$archive"
-    digest=$(sha256sum "$archive")
-    digest=${digest%% *}
+    digest=
   fi
-  printf '%s  %s\n' "$digest" "$archive" | sha256sum --check --status
+  actual=$(node -e '
+    const hash = require("node:crypto").createHash("sha256");
+    const input = require("node:fs").createReadStream(process.argv[1]);
+    input.on("data", chunk => hash.update(chunk));
+    input.on("end", () => console.log(hash.digest("hex")));
+  ' "$archive")
+  if [ -n "$digest" ] && [ "$actual" != "$digest" ]; then
+    printf '%s\n' 'The archive SHA-256 does not match the release checksum.' >&2
+    exit 1
+  fi
+  digest=$actual
 
   mkdir -p -- "$prefix/lib/anyswarm/versions"
   prefix=$(cd "$prefix" && pwd -P)
