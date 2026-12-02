@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { JsonValue } from './service-types.js';
 import type { ServiceLifecycleContext } from './service-lifecycle-types.js';
+import { createServiceStateReader } from './service-live-state.js';
 import { createHash } from 'node:crypto';
 import type {
   AgentAccess, AgentAccessGrant, AgentAccessMutation, ErrorInfo, PendingCleanup, Profile, ProfileDefinition, ProfileRegistration, RuntimeManagementChange,
@@ -86,6 +87,7 @@ export function createRuntimeManagement({
 
   const serviceRequests = new Map<string, { digest: string; adapter: ServiceRegistration['adapter']; result: RuntimeServiceDefinition }>();
   const services = new Map<string, RegisteredService>();
+  const stateReader = createServiceStateReader(redact);
   const unresolvedServices = new Map<string, RuntimeServiceDefinition>();
   const unresolvedDynamic = new Map<string, boolean>();
   const remoteWrites = new Map<string, { serviceId: string; operation: string; operationId: string; state: 'dispatched' | 'unknown' }>();
@@ -196,6 +198,7 @@ export function createRuntimeManagement({
             changed({ operation: 'service.start', sequence, caller: 'host', requestId: 'directory-change', definition: service.definition });
           } catch (error) {
             registrations.delete(serviceId);
+            if (service.definition.instanceId) stateReader.cancel(service.definition.instanceId);
             lifecycleChange(service, 'service.start', 'blocked', 'directory-change', {
               code: 'INVALID_CONTRACT', message: String(redact((error as Error).message)), retryable: false,
             });
@@ -218,6 +221,7 @@ export function createRuntimeManagement({
     const lifecycle = service.registration.lifecycle!;
     lifecycleRequests.set(key, {});
     service.action = 'start';
+    if (service.definition.instanceId) stateReader.reset(service.definition.instanceId);
     service.registration = { ...service.registration, instanceId: `${runtimeId}:${input.serviceId}:${randomUUID()}` };
     service.definition = { ...service.definition, instanceId: service.registration.instanceId };
     lifecycleChange(service, 'service.start', 'starting', input.requestId);
@@ -261,6 +265,7 @@ export function createRuntimeManagement({
     if (service.recoveryBlocked) throw problem('RECOVERY_BLOCKED', 'Original Service identity must be reconciled before stop');
     lifecycleRequests.set(key, { instanceId: service.definition.instanceId });
     registrations.delete(input.serviceId);
+    if (service.definition.instanceId) stateReader.cancel(service.definition.instanceId);
     service.unwatch?.();
     service.unwatch = undefined;
     service.action = 'stop';
@@ -368,6 +373,20 @@ export function createRuntimeManagement({
     return [...new Set([...services.keys(), ...unresolvedServices.keys()])].map(id => serviceGet(id)!);
   }
 
+  function listServiceState() {
+    return [...services].map(([name, service]) => ({ name, supported: !!service.registration.adapter.readState }));
+  }
+
+  function readServiceState(name: string) {
+    const service = services.get(name);
+    const instanceId = service?.definition.instanceId;
+    return stateReader.read(service && instanceId ? {
+      instanceId,
+      readState: service.registration.adapter.readState,
+      ready: () => !isClosing() && service.definition.state === 'ready' && service.definition.instanceId === instanceId && registrations.has(name),
+    } : undefined);
+  }
+
   async function registerService(parameters: RuntimeServiceRegistration) {
     const input = parameters && 'name' in parameters ? {
       requestId: parameters.requestId, actorId: parameters.actorId,
@@ -436,6 +455,7 @@ export function createRuntimeManagement({
       if (service.work) await waitForWork(service, timeoutMs);
       if (service.work) return serviceGet(serviceId)!;
       registrations.delete(serviceId);
+      if (service.definition.instanceId) stateReader.cancel(service.definition.instanceId);
       service.unwatch?.();
       service.unwatch = undefined;
       service.retirement = { requestId, caller };
@@ -684,12 +704,14 @@ export function createRuntimeManagement({
   return {
     profiles: Object.freeze({ register: (input: ProfileRegistration) => registerProfile(input), get: profileGet, list: profileList }),
     services: Object.freeze({ register: (input: RuntimeServiceRegistration) => registerService(input), get: serviceGet, list: serviceList,
+      listState: listServiceState, readState: readServiceState,
       start: startService, stop: stopService, restart: restartService, health: serviceHealth,
       retire: (input: ServiceRetirement) => retireService(input) }),
     access: Object.freeze({ get: accessGet,
       grant: (input: AgentAccessGrant) => mutateAccess('grant', input), revoke: (input: AgentAccessMutation) => mutateAccess('revoke', input) }),
     mutateAccess, initAccess, bridgeAccess, checkpoint, restore,
     recordRemoteWrite, prepareAll, retireAll, pendingServices, knowsService: (id: string) => services.has(id),
+    cancelServiceStateReads: () => stateReader.cancel(),
     retiredExports: () => ownedRetirements().flatMap(({ definition, exported }) => exported ? [{ serviceId: definition.id, ...exported }] : []),
     profileDigest: (id: string) => definitions.get(id)?.digest,
     snapshot: () => ({ sequence, profiles: profileList(), services: serviceList(), access: [...access.keys()].map(id => accessGet(id)!) }),

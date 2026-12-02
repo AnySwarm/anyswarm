@@ -14,7 +14,7 @@ import { projectRuntimeEvidence } from './project-runtime.js';
 import { HarnessEventStream } from './harness-event-stream.js';
 import type { HarnessAgentRegistration, HarnessAgents, HarnessAnswer, HarnessAnswerReceipt, HarnessDescriptor, HarnessDispatchRequest, HarnessEvent,
   HarnessInputDescriptor, HarnessInputReceipt, HarnessOperation, HarnessQuestion, HarnessQuestionRequest, HarnessQuestionSource,
-  HarnessRequest, HarnessResult, HarnessSession, HarnessSessionOptions, HarnessStartReceipt, HarnessState, HarnessStopReceipt } from './harness-session-types.js';
+  HarnessRequest, HarnessResult, HarnessServices, HarnessSession, HarnessSessionOptions, HarnessStartReceipt, HarnessState, HarnessStopReceipt } from './harness-session-types.js';
 
 interface OperationRecord {
   operation: string;
@@ -564,8 +564,23 @@ export function createHarnessSession(definition: Harness, options: HarnessSessio
     interrupt: (agentId, request) => control('interrupt', agentId, null, request) as ReturnType<HarnessAgents['interrupt']>,
     stop: (agentId, options) => control('stop', agentId, { reason: options.reason }, options) as ReturnType<HarnessAgents['stop']>,
   };
+  const services: HarnessServices = {
+    async list() {
+      if (stopping || finalizing) return [];
+      return [...registrations.keys()].flatMap(({ runtime }) =>
+        (runtime.services?.listState?.() ?? []).map(source => ({ runtimeId: runtime.id, ...source })));
+    },
+    async read(runtimeId, name) {
+      const owner = [...registrations.keys()].find(({ runtime }) => runtime.id === runtimeId);
+      if (owner && !stopping && !finalizing && owner.runtime.services?.readState) {
+        const state = await owner.runtime.services.readState(name);
+        if (!stopping && !finalizing && registrations.has(owner)) return state;
+      }
+      return { status: 'unavailable', reason: 'Runtime does not provide live Service state for this Run' };
+    },
+  };
   const session: HarnessSession = {
-    agents,
+    agents, services,
     async describe() { for (const registration of registrations.keys()) await refreshTargets(registration); return structuredClone(descriptor()); },
     async getState() { return snapshot(); },
     onEvent(handler, subscribeOptions) {

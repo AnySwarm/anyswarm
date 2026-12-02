@@ -1,4 +1,6 @@
-/** Data-only display hints evaluated against an exported JSON state using JSON Pointer. */
+import type { JsonValue } from './service-types.js';
+
+/** Data-only display hints evaluated against a JSON state using JSON Pointer. */
 export interface ServiceStatePresentation {
   summary?: readonly { label: string; path: string }[];
   tables?: readonly {
@@ -15,3 +17,23 @@ export interface ServiceStateMetadata {
   description?: string;
   presentation?: ServiceStatePresentation;
 }
+
+/** Explicit public projection produced by a running Service. */
+export interface ServiceLiveState {
+  readonly state: JsonValue;
+  readonly capturedAt: string;
+  readonly revision?: string;
+  readonly presentation?: ServiceStatePresentation;
+}
+
+export interface ServiceStateSource {
+  readonly name: string;
+  readonly supported: boolean;
+}
+
+export type ServiceStateRead = (ServiceLiveState & { readonly status: 'available' }) | {
+  readonly status: 'unsupported' | 'timeout' | 'error' | 'unavailable';
+  readonly reason: string;
+  /** Last successful capture by this Service instance, when available. */
+  readonly capturedAt?: string;
+};

@@ -1,4 +1,4 @@
-import type { ServiceStateMetadata } from './service-observation-types.js';
+import type { ServiceLiveState, ServiceStateMetadata } from './service-observation-types.js';
 import type { ServiceLifecycle } from './service-lifecycle-types.js';
 
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
@@ -102,6 +102,8 @@ export interface ServiceAdapter {
   invokeReply?(request: ServiceRequest): ServiceReply | Promise<ServiceReply>;
   /** Host confirmation that an uncertain HTTP write cannot continue to change remote state. */
   confirmQuiescent?(options: { signal: AbortSignal }): boolean | Promise<boolean>;
+  /** Optional host-only read of an explicitly public, bounded projection while ready. */
+  readState?(options: { signal: AbortSignal }): ServiceLiveState | Promise<ServiceLiveState>;
   /** Optional bounded host-only snapshot called during retirement or Runtime close. */
   exportState?(options: { signal: AbortSignal }): JsonValue | Promise<JsonValue>;
   /** Optional public capture facts and declarative display hints for that exact export. */

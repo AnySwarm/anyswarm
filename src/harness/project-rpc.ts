@@ -18,7 +18,7 @@ type ParametersObject = Record<string, unknown>;
 type RpcRequest = { id: string; operation: string; input?: HarnessJson; requestId?: string };
 type QueryReceipt = { fingerprint: string; timer: NodeJS.Timeout };
 
-const queryOperations = new Set(['status', 'describe', 'agent.getState', 'agent.getStats', 'agent.getMessages']);
+const queryOperations = new Set(['status', 'describe', 'agent.getState', 'agent.getStats', 'agent.getMessages', 'service.list', 'service.read']);
 const mutationOperations = new Set([
   'run', 'input', 'answer', 'stop', 'agent.configure', 'agent.compact',
   'agent.abortRetry', 'agent.clearQueue', 'agent.send', 'agent.interrupt', 'agent.stop',
@@ -78,6 +78,13 @@ function dispatch(session: HarnessSession, request: RpcRequest, launchDirectory:
       optional(input, []);
       if (input !== undefined) throw projectError('INVALID_REQUEST', 'Describe takes no input');
       return session.describe();
+    case 'service.list':
+      if (input !== undefined) throw projectError('INVALID_REQUEST', 'Service list takes no input');
+      return session.services.list();
+    case 'service.read': {
+      const { runtimeId, name } = named(input, ['runtimeId', 'name']);
+      return session.services.read(requiredString(runtimeId), requiredString(name));
+    }
     case 'answer': {
       const { questionId, answer } = named(input, ['questionId', 'answer']);
       if (typeof answer !== 'string' && typeof answer !== 'boolean') throw projectError('INVALID_REQUEST', 'Invalid answer');

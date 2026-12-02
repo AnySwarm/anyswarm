@@ -45,7 +45,7 @@ export type {
   HarnessAnswerReceipt, HarnessCapability, HarnessDescriptor, HarnessEvent, HarnessInputDescriptor,
   HarnessInputReceipt, HarnessLifetime, HarnessOperation, HarnessPhase, HarnessQuestion, HarnessQuestionKind,
   HarnessQuestionRequest, HarnessQuestionSource, HarnessRequest, HarnessDispatchRequest, HarnessResult, HarnessSession,
-  HarnessSessionOptions, HarnessStartReceipt, HarnessState, HarnessStopReceipt, HarnessSubscriptionOptions,
+  HarnessServices, HarnessSessionOptions, HarnessStartReceipt, HarnessState, HarnessStopReceipt, HarnessSubscriptionOptions,
 } from '../harness/harness-session-types.js';
 export { ProjectPreflightError } from '../harness/project-input.js';
 export { HarnessRpcClient } from '../harness/project-rpc-client.js';
@@ -73,7 +73,7 @@ export { DEFAULT_WORKER_IMAGE, workerImageFor } from './worker-image.js';
 export { ServiceRegistry, serviceFromManifest, inProcessService, httpService, createInProcessAdapter, createHttpJsonAdapter, createServiceReplyAdapter } from './services.js';
 export { mcpService } from './mcp-service.js';
 export type { McpServiceOptions, McpHttpServiceOptions, McpStdioServiceOptions } from './mcp-service.js';
-export type { ServiceStateMetadata, ServiceStatePresentation } from './service-observation-types.js';
+export type { ServiceLiveState, ServiceStateMetadata, ServiceStatePresentation, ServiceStateRead, ServiceStateSource } from './service-observation-types.js';
 export { managedProcessLifecycle } from './service-process.js';
 export type { ManagedProcessOptions } from './service-process.js';
 export type { ServiceLifecycle, ServiceLifecycleContext, ServiceStorage, ServiceResources } from './service-lifecycle-types.js';
@@ -1318,6 +1318,7 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
     const wasClosing = closing;
     durable(owner => owner.beginClose());
     closing = true;
+    management.cancelServiceStateReads();
     if (!closeWork) {
       for (const agent of agents.values()) revoke(agent.info.id);
       closeWork = Promise.resolve().then(async () => {

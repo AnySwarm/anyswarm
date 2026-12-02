@@ -35,6 +35,16 @@ export function boardService({ storagePath }: { storagePath?: string } = {}): Se
             }
             return current().list() as unknown as JsonValue;
           },
+          readState() {
+            const state = current().observation();
+            return { state, capturedAt: new Date().toISOString(), revision: String(state.entries[0]?.id ?? 0),
+              presentation: {
+                summary: [{ label: 'Committed entries', path: '/count' }],
+                tables: [{ title: 'Recent entries', path: '/entries', columns: [
+                  { label: 'ID', path: '/id' }, { label: 'Committed at', path: '/createdAt' },
+                ] }],
+              } };
+          },
           exportState() {
             const entries = current().list();
             return { entries: entries as unknown as JsonValue, count: entries.length, capturedAt: new Date().toISOString(),
