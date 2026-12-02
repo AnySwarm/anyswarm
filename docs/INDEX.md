@@ -14,7 +14,7 @@ Start with the user guides to run a Harness or build your own. The English and C
 | Build a parallel Swarm step by step | [Build a Swarm Harness](en/build-your-harness.md) | [实战：构建 Swarm Harness](zh/build-your-harness.md) |
 | Compare the five collaboration patterns | [Choose a Harness](en/harnesses/index.md) | [选择 Harness](zh/harnesses/index.md) |
 | Look up SDK exports, CLI flags & types | [API](en/reference/api.md) · [CLI](en/reference/cli.md) · [Types](en/reference/types.md) | [API](zh/reference/api.md) · [CLI](zh/reference/cli.md) · [类型](zh/reference/types.md) |
-| Track the latest release & changelog | [Releases and main updates](en/latest.md) · [Changelog](en/changelog.md) | [最新版本](zh/latest.md) · [更新日志](zh/changelog.md) |
+| Track the latest release & changelog | [Releases](en/latest.md) · [Changelog](en/changelog.md) | [最新版本](zh/latest.md) · [更新日志](zh/changelog.md) |
 
 ## Understand or change the implementation
 
@@ -23,6 +23,7 @@ Start with the user guides to run a Harness or build your own. The English and C
 | Reference | Purpose |
 | --- | --- |
 | [Development](workflows/development.md) | Build, validate and contribute changes. |
+| [Release updates and documentation versions](workflows/release-and-docs-versioning.md) | Publish the next release and plan versioned guides. |
 | [Coding Agent instructions](../AGENTS.md) | Project-specific work rules, permissions and documentation requirements. |
 | [Engineering record conventions](../AGENTS.md#engineering-record-conventions) | Issue scope, evidence and triage conventions. |
 | [Trace Viewer](operations/trace-viewer.md) | Inspect saved and active Run records. |

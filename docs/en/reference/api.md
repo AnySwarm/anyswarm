@@ -15,7 +15,7 @@ Use Node.js 22.19 or later in your project.
 npm install @anyswarm/core
 ```
 
-For a verified [source build](../quickstart.md#build-and-install-from-source-main), install its archive with the command below. The [release guide](../latest.md#v050) explains how to migrate an existing SDK project.
+For a verified [source build](../quickstart.md#build-and-install-from-source-main), install its archive with the command below. The [release page](../latest.md#v050) shows how to pin the released SDK.
 
 ```bash
 npm install --ignore-scripts /path/to/verified-anyswarm.tgz

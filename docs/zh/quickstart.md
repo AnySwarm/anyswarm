@@ -9,7 +9,7 @@ order: 1
 
 `anyswarm` 将 CLI 与 TypeScript SDK 打包在同一个安装包中，并在 [OpenSandbox](sandbox.md) 隔离沙箱中运行 Agent。你可以在 Linux 本机通过 Docker 一键启动 OpenSandbox，也可以接入团队已有的服务。
 
-本指南适用于 v0.4.1 起的稳定发行版。已经安装 v0.4.0 的用户可参阅[升级说明](latest.md#从-v040-升级到托管安装)。
+本指南适用于 `@anyswarm/core` 的首个正式版本 [v0.5.0](latest.md#v050)。
 
 ## 前置要求
 
@@ -41,7 +41,7 @@ sudo systemctl enable --now docker.service
 curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
 ```
 
-该命令安装最新 GitHub Release，输出版本、CLI 路径、实际包根和安装来源。若安装器打印了 PATH 命令，请在当前 shell 执行。运行 `anyswarm --version` 确认可用。需要固定 v0.4.0 下载和校验时，请参阅[版本页](latest.md#安装或升级到-v040)。
+该命令安装最新 GitHub Release，输出版本、CLI 路径、实际包根和安装来源。若安装器打印了 PATH 命令，请在当前 shell 执行。运行 `anyswarm --version` 确认可用。
 
 ### 在项目中安装 TypeScript SDK
 
@@ -51,7 +51,7 @@ curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
 npm install @anyswarm/core
 ```
 
-SDK 的导入路径为 `@anyswarm/core`。已有项目请参照 [SDK 迁移步骤](latest.md#v050)。
+SDK 的导入路径为 `@anyswarm/core`。[发行版本页](latest.md#v050)提供固定版本的安装命令。
 
 项目级环境配置和可运行示例见[第一个 SDK Harness 教程](first-harness.md)。
 
@@ -73,7 +73,7 @@ anyswarm --version
 
 ### 更新托管 CLI
 
-`anyswarm update` 定位最新稳定发行版，校验发行包并运行待切换的 CLI 核对版本，再切换实际入口。失败时原 CLI 仍可用。从 v0.4.1 首次升级时，需[使用原前缀重新运行官方安装器](latest.md#v050)。全局 npm 安装和没有 `update` 的旧版本也可通过官方安装器切换到托管安装。CLI 和自定义 OpenSandbox 地址的操作见[从 v0.4.0 升级](latest.md#从-v040-升级到托管安装)。CLI 更新与执行环境准备独立，项目保留自身的 SDK 版本和锁文件。需要新 Worker 时由 setup 或实际运行的 SDK 准备。其他安装范围会显示实际路径和适用的更新命令。
+`anyswarm update` 定位最新稳定发行版，校验发行包并运行待切换的 CLI 核对版本，再切换实际入口。失败时原 CLI 仍可用。CLI 更新与执行环境准备独立，项目保留自身的 SDK 版本和锁文件。需要新 Worker 时由 setup 或实际运行的 SDK 准备。其他安装范围会显示实际路径和适用的更新命令。
 
 ## 2. 准备 OpenSandbox 与 Worker
 

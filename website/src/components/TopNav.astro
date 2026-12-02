@@ -11,6 +11,7 @@ interface Props {
 const { showMobileMenu = false, lang = 'en', switchHref } = Astro.props;
 const t = UI[lang];
 const otherLang: Lang = lang === 'zh' ? 'en' : 'zh';
+const docsVersion = 'v0.5.0';
 ---
 
 <header class="top-nav">
@@ -32,9 +33,9 @@ const otherLang: Lang = lang === 'zh' ? 'en' : 'zh';
       <a
         class="nav-version-pill"
         href={docHref(lang, 'latest')}
-        title={lang === 'zh' ? '查看发行版与主线更新' : 'See releases and main updates'}
+        title={lang === 'zh' ? '查看当前发行版' : 'View the current release'}
       >
-        {lang === 'zh' ? '版本' : 'Releases'}
+        {docsVersion}
       </a>
     </div>
 

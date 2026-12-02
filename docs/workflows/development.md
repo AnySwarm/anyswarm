@@ -115,11 +115,7 @@ The tag job uploads the verified versioned tarball, the byte-identical
 publishing it. An older stable tag can still be published as a pinned Release.
 The CLI resolves the latest stable tag once and checks the corresponding versioned archive against its checksum.
 
-For the first release built as `@anyswarm/core`, deploy the updated website
-installer before publishing the tag. Compare the public installer bytes with
-the reviewed source and verify that the installer still accepts the published
-v0.4.1 archive. A managed v0.4.1 CLI needs to rerun the installer once with
-its existing prefix to cross the package-name change.
+v0.5.0 is the first supported release of `@anyswarm/core`. Check installation and managed CLI updates from supported releases.
 
 Download the approved tag's versioned archive and `SHA256SUMS`. Verify the
 digest and the package name and version in the archive. An npm member of the
@@ -131,9 +127,11 @@ npm publish "./luna-shi-anyswarm-$VERSION.tgz" --access public --registry=https:
 
 Set `VERSION` to the approved stable tag version without the leading `v`.
 Confirm the registry resolves `@anyswarm/core@$VERSION` and install it
-in a fresh project. Update the website and guides' npm install command when
-the new package resolves publicly. The historical v0.4.1 GitHub
-archive retains its original package name, `@anyswarm/anyswarm`.
+in a fresh project. Compare the npm archive SHA-256 with the GitHub asset.
+After both distributions are public, update the bilingual release page and
+the documented version in `website/src/components/TopNav.astro`.
+See [Release updates and documentation versions](release-and-docs-versioning.md)
+for retry handling, Trusted Publishing and the proposed website version selector.
 
 ## Documentation changes
 

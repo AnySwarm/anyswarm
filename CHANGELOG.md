@@ -1,7 +1,7 @@
 # Changelog
 
 All notable changes to **AnySwarm** (`@anyswarm/core`) are documented in this file.
-For a feature walkthrough of current source and the published release, see [Releases and main updates](docs/en/latest.md) ([中文版](docs/zh/latest.md)).
+For the current install commands, see [Releases](docs/en/latest.md) ([中文版](docs/zh/latest.md)).
 
 ## [0.5.0]
 
@@ -21,7 +21,7 @@ For a feature walkthrough of current source and the published release, see [Rele
 
 ## [0.4.0]
 
-- Rename the project to AnySwarm. The SDK package is `@luna-shi/anyswarm`, the host CLI is `anyswarm`, and the Worker and Controller must upgrade together. See the [migration guide](docs/en/latest.md#migrate-from-v030).
+- Rename the project to AnySwarm. The SDK package is `@luna-shi/anyswarm`, the host CLI is `anyswarm`, and the Worker and Controller must upgrade together. See the [migration guide](https://github.com/AnySwarm/anyswarm/blob/v0.5.0/docs/en/latest.md#migrate-from-v030).
 
 - Custom Pi model configurations can map AnySwarm thinking levels to provider values. Explicit unsupported levels fail at startup or during configuration.
 

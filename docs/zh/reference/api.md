@@ -15,7 +15,7 @@ order: 15
 npm install @anyswarm/core
 ```
 
-要安装经校验的[源码构建归档](../quickstart.md#从源码构建并安装main)，使用下面的命令。已有 SDK 项目的迁移步骤见[版本页](../latest.md#v050)。
+要安装经校验的[源码构建归档](../quickstart.md#从源码构建并安装main)，使用下面的命令。[发行版本页](../latest.md#v050)提供固定版本的安装命令。
 
 ```bash
 npm install --ignore-scripts /path/to/verified-anyswarm.tgz
