@@ -2,7 +2,9 @@
 import json
 import os
 from pathlib import Path
+import re
 import sys
+import urllib.request
 from anyswarm_terminal import Terminal
 
 cli, base, harness = sys.argv[1:]
@@ -16,6 +18,12 @@ with Terminal([cli, '--harness', harness, '--mode', 'tui', '--prompt', 'Watch th
     for count, finding in [(1, 'First independently committed finding'), (2, 'Second independently committed finding')]:
         term.submit(finding)
         term.wait('Committed entries ' + str(count))
+    term.submit('/trace')
+    term.wait('Trace Viewer http://127.0.0.1:')
+    urls = re.findall(rb'http://127\.0\.0\.1:\d+', term.output)
+    assert urls
+    with urllib.request.urlopen(urls[-1].decode() + '/api/runs', timeout=3) as response:
+        assert json.load(response)['runs'], 'Trace Viewer should discover the live Board Runtime'
     term.submit('/stop')
     term.wait('Cleanup complete')
     term.submit('/quit')

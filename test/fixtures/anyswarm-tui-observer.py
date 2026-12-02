@@ -17,9 +17,26 @@ export default { apiVersion: 1, id: 'foreground', async run(context) {
   return {outcome:'completed',reason:'done',artifacts:[],cleanup:{status:'complete'}};
 } };
 """)
+(workspace / 'foreground-hold.ts').write_text("""
+import { writeFile } from 'node:fs/promises';
+export default { apiVersion: 1, id: 'foreground-hold', async run(context) {
+  context.markRunning();
+  context.emit({kind:'foreground', summary:'FOREGROUND_BEFORE_ATTACH'});
+  await new Promise(resolve => context.signal.addEventListener('abort', resolve, {once:true}));
+  await writeFile(new URL('./foreground-clean', import.meta.url), 'clean');
+  return {outcome:'cancelled',reason:'switched',artifacts:[],cleanup:{status:'complete'}};
+} };
+""")
 with Terminal([cli, '--output-dir', str(base/'runs')], workspace, env, rows=26, columns=100) as term:
     term.wait('Choose a Harness with /use')
-    term.submit('/super')
+    if action == 'switch':
+        term.submit('/use ./foreground-hold.ts first task')
+        term.wait('FOREGROUND_BEFORE_ATTACH')
+        term.submit('/super')
+        term.wait('/y to stop or /n to stay.')
+        term.submit('/y')
+    else:
+        term.submit('/super')
     term.wait('Attached to background Session.')
     term.wait('BACKGROUND_OBSERVER_READY')
     if action == 'stop':
@@ -29,6 +46,7 @@ with Terminal([cli, '--output-dir', str(base/'runs')], workspace, env, rows=26, 
         term.submit('/quit')
         term.finish(0)
     elif action == 'switch':
+        assert (workspace / 'foreground-clean').read_text() == 'clean'
         term.submit('/use ./foreground.ts next task')
         term.wait('FOREGROUND_AFTER_DETACH')
         term.submit('/quit')
