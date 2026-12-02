@@ -1,5 +1,5 @@
 import { execFile, spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -9,7 +9,7 @@ if (!destination || (options.length && options.join(' ') !== '--skip-build')) {
   throw new Error('Usage: npm run pack:release -- <output-directory> [--skip-build]');
 }
 
-// npm records file modes in the archive, so pack with the distribution's umask.
+// Keep the build and staging umask independent of the caller.
 process.umask(0o022);
 
 const run = promisify(execFile);
@@ -53,6 +53,13 @@ try {
   );
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   await writeFile(lockPath, JSON.stringify(lock, null, 2) + '\n');
+  // npm records existing file modes, which can also depend on the checkout umask.
+  for (const entry of await readdir(staged, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const path = join(entry.parentPath, entry.name);
+    const { mode } = await stat(path);
+    await chmod(path, mode & 0o111 ? 0o755 : 0o644);
+  }
   await mkdir(output, { recursive: true });
   console.log(join(output, await pack(staged, output)));
 } finally {

@@ -102,9 +102,17 @@ async function importImplicitSource(load: () => Promise<SourceModule>) {
     void inputReplay.catch(() => {});
   };
   const stdin = process.stdin;
+  const read = stdin.read;
+  const ownRead = Object.getOwnPropertyDescriptor(stdin, 'read');
+  function readForInput(this: typeof stdin, size?: number) {
+    // Readable also calls read(0) internally to prepare its buffer.
+    if (size !== 0) streamForInput();
+    return read.call(this, size);
+  }
   const watchInput = (event: string | symbol) => {
     if (event === 'data' || event === 'readable' || event === 'keypress') streamForInput();
   };
+  stdin.read = readForInput;
   stdin.on('newListener', watchInput).on('resume', streamForInput);
   // Explicit exit cannot wait on queued pipe writes. Keep stdout's normal
   // backpressure and leave any queued replay writes in their original order.
@@ -131,6 +139,10 @@ async function importImplicitSource(load: () => Promise<SourceModule>) {
   } finally {
     hook.deregister();
     stdin.off('newListener', watchInput).off('resume', streamForInput);
+    if (stdin.read === readForInput) {
+      if (ownRead) Object.defineProperty(stdin, 'read', ownRead);
+      else Reflect.deleteProperty(stdin, 'read');
+    }
     try { await (inputReplay ?? replay(destination)); }
     finally {
       process.stdout.write = stdout;

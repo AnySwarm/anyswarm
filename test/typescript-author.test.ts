@@ -145,15 +145,19 @@ export default { apiVersion: 1, id: 'default-foreground', async run(context) {
   assert.equal(earlyExit.stdout, 'plain script with direct exit\n');
 });
 
-for (const [filename, exports] of [['prompt.ts', 'export const name: string = "script";'],
+for (const [filename, exports, readInput = "const [reply] = await once(process.stdin, 'data');"] of [
+  ['prompt.ts', 'export const name: string = "script";'],
   ['prompt-default.ts', 'export default { name: "ordinary script" };'],
+  ['prompt-read.ts', 'export default { name: "ordinary script" };', `
+let reply;
+while ((reply = process.stdin.read()) === null) await new Promise(resolve => setTimeout(resolve, 10));`],
   ['prompt.mjs', 'export default "plain value";']]) {
   test(`${filename} can prompt on stdout before its top-level input completes`, { timeout: 10_000 }, async t => {
     const directory = await mkdtemp(join(tmpdir(), 'anys-source-prompt-'));
     t.after(() => rm(directory, { recursive: true, force: true }));
     await writeFile(join(directory, filename), `import { once } from 'node:events';
 console.log('ready for input');
-const [reply] = await once(process.stdin, 'data');
+${readInput}
 console.log(reply.toString().trim());
 ${exports}
 `);

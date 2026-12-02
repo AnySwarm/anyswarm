@@ -197,15 +197,18 @@ before evaluation. A TypeScript module without a default export and a legacy
 JavaScript entry stream stdout immediately, so they can prompt while evaluating.
 When a TypeScript entry could export a Harness,
 the first stdout write opens a private temporary file and unlinks its path.
-If the module starts reading the Node stdin stream during import, the loader starts
-replaying to stdout immediately, before the input arrives. Replay retains write
+The loader starts replaying to stdout before input arrives when the module adds
+a stdin `data`, `readable`, or `keypress` listener, resumes the stream, or calls
+`stdin.read()` during import. The stream's internal `read(0)` probes leave
+buffering in place. Replay retains write
 order, waits for output writes, and then restores live stdout. If that interactive
 import produced stdout and exports a task Harness, the implicit foreground command
 exits 1 and requests an explicit `--prompt` before it admits a Run.
 For other imports, replay starts when evaluation returns or fails. The loader uses
 stderr for an implicit foreground Harness or a failed import, and stdout for a
 plain script or an interactive-only Harness. It restores the output writer,
-removes its stdin listeners and closes the temporary file. A script that exits
+removes its stdin listeners, restores its temporary `stdin.read` override and
+closes the temporary file. A script that exits
 directly during import writes pending output to stdout up to the stream's
 backpressure limit, or leaves an active replay's queued writes in order.
 Foreground results and RPC records retain their existing stdout protocol.

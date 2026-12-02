@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, matchesGlob, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -10,15 +10,25 @@ import { preparePackageArchive } from './fixtures/notes-installed-package.js';
 
 const execute = promisify(execFile);
 
-test('packing the same compiled tree under different umasks produces the same release archive', {
+test('release archive bytes are independent of checkout and packaging umasks', {
   skip: process.platform !== 'linux', timeout: 60_000,
 }, async t => {
   const directory = await mkdtemp(join(tmpdir(), 'anyswarm-release-modes-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
+  const checkout = resolve(import.meta.dirname, '../..');
+  const { stdout: filename } = await execute('npm', ['pack', '--silent', '--ignore-scripts', '--pack-destination', directory], {
+    cwd: checkout, timeout: 25_000,
+  });
+  await execute('sh', ['-c', 'umask 077; exec tar --no-same-permissions -xzf "$1" -C "$2"',
+    'unpack', join(directory, filename.trim()), directory], { timeout: 10_000 });
+  const restricted = join(directory, 'package');
+  assert.equal((await stat(join(restricted, 'scripts/pack-release.ts'))).mode & 0o777, 0o600);
+  assert.equal((await stat(join(restricted, 'dist/scripts/anyswarm.js'))).mode & 0o777, 0o700);
+
   const digests = [];
-  for (const mask of ['022', '077']) {
+  for (const [mask, cwd] of [['022', checkout], ['077', restricted]]) {
     const { stdout } = await execute('sh', ['-c', 'umask "$1"; exec npm run --silent pack:release -- "$2" --skip-build',
-      'pack', mask, join(directory, mask)], { cwd: resolve(import.meta.dirname, '../..'), timeout: 25_000 });
+      'pack', mask, join(directory, mask)], { cwd, timeout: 25_000 });
     digests.push(createHash('sha256').update(await readFile(stdout.trim())).digest('hex'));
   }
   assert.equal(digests[0], digests[1]);

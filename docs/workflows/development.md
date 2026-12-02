@@ -104,8 +104,9 @@ deploys the merged site separately.
 
 For a local candidate, record the clean source commit, Node and npm versions, the
 `npm ci` and `npm run pack:release` commands, and the archive SHA-256. Use those
-same tool versions when reproducing a candidate. The release pack script uses
-`umask 022` for archive permissions regardless of the caller's shell mask.
+same tool versions when reproducing a candidate. The release pack script builds
+and stages with `umask 022` and normalizes staged regular-file modes to `0755` for
+executables and `0644` for other files, including files from restrictive checkouts.
 
 Run the [Release workflow](../../.github/workflows/release.yml) manually to verify a
 candidate and download the two tarball filenames and their SHA-256 checksums from
