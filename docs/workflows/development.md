@@ -80,7 +80,7 @@ cache and install the packed Core in a temporary consumer before running tests.
   export npm_config_cache="$package_dir/npm-cache"
   npm ci --no-audit --no-fund
   npm run typecheck
-  npm pack --loglevel=error --pack-destination "$package_dir"
+  npm run pack:release -- "$package_dir"
   npm install --prefix "$package_dir/consumer" --prefer-offline --omit=dev --ignore-scripts --no-audit --no-fund "$package_dir"/*.tgz
   tar -xzf "$package_dir"/*.tgz -C "$package_dir" package/examples/harness-session/package.json
   npm install --prefix "$package_dir/package/examples/harness-session" --prefer-offline --no-save --ignore-scripts --no-audit --no-fund "$package_dir"/*.tgz
@@ -90,8 +90,9 @@ cache and install the packed Core in a temporary consumer before running tests.
 
 `npm ci` can fetch the locked tarballs without caching the registry metadata that
 an offline installation of the packed Core needs. The temporary consumer seeds
-that metadata in the same cache used by the tests. The package tests still
-install offline.
+that metadata in the same cache used by the tests. Archive-based tests then
+install offline. The by-name install test serves the candidate through a local
+registry and can fetch public dependency metadata from npm.
 
 For **Website CI**,
 run `npm ci` inside `website/`, then

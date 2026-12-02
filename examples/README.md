@@ -56,9 +56,9 @@ archive path before running the commands above.
 ```sh
 npm ci --ignore-scripts
 pack_dir=$(mktemp -d)
-archive=$(npm pack --pack-destination "$pack_dir" --silent)
-sha256sum "$pack_dir/$archive"
-export ANYSWARM_SDK_ARCHIVE="$pack_dir/$archive"
+archive=$(npm run --silent pack:release -- "$pack_dir")
+sha256sum "$archive"
+export ANYSWARM_SDK_ARCHIVE="$archive"
 ```
 
 When editing an existing example directly in this checkout, install this

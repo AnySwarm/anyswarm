@@ -16,15 +16,73 @@ const cli = fileURLToPath(new URL('../scripts/anyswarm.js', import.meta.url));
 const setup = fileURLToPath(new URL('../../scripts/setup', import.meta.url));
 const installer = fileURLToPath(new URL('../../website/public/install.sh', import.meta.url));
 
-test('the homepage and both Quickstarts install the project SDK from npm', async t => {
+test('the homepage install command and both Quickstarts install the CLI globally with npm', async t => {
   const website = new URL('../../website/src/components/InstallBar.astro', import.meta.url);
   const source = await readFile(website, 'utf8').catch(() => null);
   if (!source) return t.skip('The website is outside the installed package.');
   const command = source.match(/^  npm: (['`])(.+)\1,$/m)?.[2];
-  assert.equal(command, 'npm install @anyswarm/core');
+  assert.equal(command, 'npm install -g @anyswarm/core');
+  assert.match(source, /docHref\(lang, 'reference\/api'\)/);
   for (const locale of ['en', 'zh']) {
     const guide = await readFile(new URL(`../../docs/${locale}/quickstart.md`, import.meta.url), 'utf8');
     assert.ok(guide.split('\n').includes(command), `${locale} Quickstart`);
+  }
+});
+
+test('the release package installs by name as a global CLI and a project SDK without pulling in the Pi coding agent', { timeout: 120_000 }, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-npm-install-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const { archive } = await preparePackageArchive(directory);
+  const run = promisify(execFile);
+  const manifest = JSON.parse((await run('tar', ['-xOf', archive, 'package/package.json'])).stdout);
+  const bytes = await readFile(archive);
+  const integrity = 'sha512-' + createHash('sha512').update(bytes).digest('base64');
+  const server = createServer((request, response) => {
+    if (decodeURIComponent(request.url ?? '') === '/@anyswarm/core') {
+      response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        name: manifest.name, 'dist-tags': { latest: manifest.version },
+        versions: { [manifest.version]: {
+          ...manifest, _hasShrinkwrap: true, dist: { tarball: registry + '/core.tgz', integrity },
+        } },
+      }));
+    } else if (request.url === '/core.tgz') {
+      response.writeHead(200).end(bytes);
+    } else {
+      response.writeHead(307, { Location: 'https://registry.npmjs.org' + request.url }).end();
+    }
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const registry = 'http://127.0.0.1:' + (server.address() as { port: number }).port;
+  const project = join(directory, 'project');
+  await mkdir(project);
+  await writeFile(join(project, 'package.json'), '{"private":true,"type":"module"}\n');
+  const prefix = join(directory, 'global');
+  const env = { ...process.env, npm_config_offline: 'false', PATH: join(prefix, 'bin') + ':' + process.env.PATH };
+  const install = async (args: string[]) => {
+    const { stderr } = await run('npm', ['install', ...args, '@anyswarm/core', '--registry', registry], { cwd: project, env });
+    assert.doesNotMatch(stderr, /npm warn (deprecated|install-scripts)/i);
+  };
+  await install([]);
+  await install(['-g', '--prefix', prefix]);
+  const lock = JSON.parse(await readFile(join(project, 'package-lock.json'), 'utf8'));
+  assert.equal(Object.keys(lock.packages).some(path => path.endsWith('/@earendil-works/pi-coding-agent')), false);
+  for (const cli of ['anys', 'anyswarm']) {
+    assert.equal(await realpath(join(project, 'node_modules/.bin', cli)),
+      await realpath(join(project, 'node_modules/@anyswarm/core/dist/scripts/anyswarm.js')));
+    assert.equal(await realpath(join(prefix, 'bin', cli)),
+      await realpath(join(prefix, 'lib/node_modules/@anyswarm/core/dist/scripts/anyswarm.js')));
+    const { stdout: local } = await run('npm', ['exec', '--', cli, '--version'], { cwd: project, env });
+    const { stdout: global } = await run(cli, ['--version'], { cwd: directory, env });
+    assert.equal(local.trim(), manifest.version);
+    assert.equal(global.trim(), manifest.version);
+  }
+  await run(process.execPath, ['--input-type=module', '-e',
+    "import {createSandbox} from '@anyswarm/core'; if (typeof createSandbox !== 'function') process.exit(1)"], { cwd: project, env });
+  if (process.env.ANYSWARM_TEST_NPM_AUDIT === '1') {
+    const { stdout } = await run('npm', ['audit', '--omit=dev', '--registry', 'https://registry.npmjs.org'], { cwd: project, env });
+    t.diagnostic(stdout.trim());
   }
 });
 
@@ -178,7 +236,7 @@ test('the installed CLI updates in place and preserves the entry after failed ve
   assert.equal(refused.result, 'preserved');
   assert.equal(refused.source, 'npm global');
   assert.equal(refused.path, npmEntry);
-  assert.ok(refused.detail.includes(`install.sh | npm_config_prefix='${npmPrefix}' sh`));
+  assert.ok(refused.detail.includes(`npm install -g --prefix '${npmPrefix}' @anyswarm/core@latest`));
 
   await run('/bin/sh', [installer, '--archive', archive], {
     env: { ...environment, npm_config_prefix: npmPrefix },

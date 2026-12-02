@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, matchesGlob, resolve } from 'node:path';
 import { test } from 'node:test';
 import { promisify } from 'node:util';
 import { preparePackageArchive } from './fixtures/notes-installed-package.js';
@@ -35,7 +35,7 @@ test('shipped image contexts contain every COPY input and install their locked d
       const inputs = line.split(/\s+/).slice(1, -1).filter(part => !part.startsWith('--'));
       for (const input of inputs) {
         if (recipe === 'deploy/worker/Dockerfile' && input === 'executor/') continue;
-        assert.ok(files.some(path => path === input || path.startsWith(`${input}/`)), `${recipe} COPY input is absent from the archive: ${input}`);
+        assert.ok(files.some(path => matchesGlob(path, input) || path.startsWith(`${input}/`)), `${recipe} COPY input is absent from the archive: ${input}`);
       }
     }
   }
@@ -46,8 +46,15 @@ test('shipped image contexts contain every COPY input and install their locked d
   ]) {
     assert.ok(files.includes(resource), `runtime or deployment resource is absent from the archive: ${resource}`);
   }
-  const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
-  assert.equal(manifest.devDependencies['@earendil-works/pi-coding-agent'], '1.3.0');
+  const build = join(directory, 'service-build');
+  await mkdir(build);
+  await copyFile(join(root, 'package.development.json'), join(build, 'package.json'));
+  await copyFile(join(root, 'npm-shrinkwrap.development.json'), join(build, 'npm-shrinkwrap.json'));
+  await execute('npm', ['ci', '--offline', '--include=dev', '--ignore-scripts', '--no-audit', '--no-fund'], {
+    cwd: build, timeout: 30_000, maxBuffer: 4 * 1024 ** 2,
+  });
+  const pi = JSON.parse(await readFile(join(build, 'node_modules/@earendil-works/pi-coding-agent/package.json'), 'utf8'));
+  assert.equal(pi.version, '1.3.0');
   await execute('npm', ['ci', '--offline', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], {
     cwd: root, timeout: 30_000, maxBuffer: 4 * 1024 ** 2,
   });

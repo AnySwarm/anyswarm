@@ -1,7 +1,9 @@
 FROM node:22.19.0-bookworm-slim AS typescript-build
 WORKDIR /build
-COPY package.json npm-shrinkwrap.json tsconfig.json ./
-RUN npm ci --include=dev --ignore-scripts --no-audit --no-fund
+COPY package*.json npm-shrinkwrap*.json tsconfig.json ./
+RUN if [ -f package.development.json ]; then \
+      cp package.development.json package.json && cp npm-shrinkwrap.development.json npm-shrinkwrap.json; \
+    fi && npm ci --include=dev --ignore-scripts --no-audit --no-fund
 COPY src ./src
 COPY scripts ./scripts
 COPY examples/taskpool ./examples/taskpool

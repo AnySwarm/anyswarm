@@ -222,7 +222,7 @@ export async function updateAnySwarm(
     if (npmPrefix) return {
       ok: false, before, after: before, path: invocation, packageRoot, source: 'npm global',
       result: 'preserved', environment: 'separate',
-      detail: `Once a managed release is available, run the official installer for this npm prefix, then use anyswarm update. \`curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | npm_config_prefix=${quoted(npmPrefix)} sh\``,
+      detail: `This CLI was installed with npm. Update it with \`npm install -g --prefix ${quoted(npmPrefix)} ${packageName}@latest\`.`,
     };
     return {
       ok: false, before, path: invocation, packageRoot, source: 'other',

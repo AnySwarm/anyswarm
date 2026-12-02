@@ -475,7 +475,15 @@
         "docs/architecture/07-run-configuration.md",
         "docs/architecture/15-core-runtime.md"
       ],
-      "role": "Shipped exact dependency resolution for public package and image builds"
+      "role": "Checkout dependency resolution and input to the production and service-build release locks"
+    },
+    {
+      "path": "scripts/pack-release.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/07-run-configuration.md"
+      ],
+      "role": "Stage the npm allowlist and publish a production-only shrinkwrap while preserving service build inputs"
     },
     {
       "path": "package.json",
@@ -3154,7 +3162,7 @@
       "chapters": [
         "docs/architecture/22-website.md"
       ],
-      "role": "Bilingual CLI and npm SDK install commands with guide links and copy feedback"
+      "role": "Bilingual global npm and shell CLI install commands with a separate SDK guide and copy feedback"
     },
     {
       "path": "website/src/components/ConceptsDiagram.astro",
