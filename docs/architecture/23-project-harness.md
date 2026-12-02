@@ -192,9 +192,10 @@ An interactive-only Harness opens the TUI, which requires stdin and stdout to be
 terminals. Authors can pass `--mode tui`, `--prompt`, `--cwd`,
 `--config ./config.ts`, lifetime, output and RPC options. Explicit RPC and
 foreground invocations send top-level source and configuration logs to stderr.
-With no arguments, the loader inspects the effective ES module source before
-evaluation. A module without a default export streams stdout immediately, so it
-can prompt for input while evaluating. When the entry could export a Harness,
+With no arguments, the loader inspects the effective TypeScript module source
+before evaluation. A TypeScript module without a default export and a legacy
+JavaScript entry stream stdout immediately, so they can prompt while evaluating.
+When a TypeScript entry could export a Harness,
 the first stdout write opens a private temporary file and unlinks its path.
 After evaluating the entry, the loader replays the file to stderr for an implicit
 foreground Harness or a failed import, or to stdout for a plain script or an

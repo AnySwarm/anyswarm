@@ -4,7 +4,6 @@ import { createRequire, registerHooks } from 'node:module';
 import { closeSync, createReadStream, mkdtempSync, openSync, readSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { pipeline } from 'node:stream/promises';
-import { init, parse } from 'es-module-lexer';
 import { verifyExportedSdk } from './anyswarm-eject.js';
 import type { Harness } from '../src/harness/project-harness.js';
 import { installSourceLoader } from '../src/harness/typescript-loader.js';
@@ -36,6 +35,7 @@ async function importWithDiagnostics<T>(load: () => Promise<T>, useStderr = true
 }
 
 async function importImplicitSource(load: () => Promise<SourceModule>) {
+  const { init, parse } = await import('es-module-lexer');
   await init;
   const stdout = process.stdout.write;
   let pending: number | undefined;
@@ -100,7 +100,8 @@ try {
   catch { /* With no project SDK, source imports fall back to the CLI package. */ }
   await verifyExportedSdk(filename, sdkEntry ? resolve(dirname(sdkEntry), '../../..') : undefined);
   const load = (): Promise<SourceModule> => import(entryUrl);
-  const source = await (args.length ? importWithDiagnostics(load, outputsRecords) : importImplicitSource(load));
+  const implicitTypeScript = args.length === 0 && /\.(?:ts|mts)$/.test(filename);
+  const source = await (implicitTypeScript ? importImplicitSource(load) : importWithDiagnostics(load, outputsRecords));
   if (isHarness(source)) {
     const command = parseAnySwarmCommand(['--harness', filename,
       ...(args.length || isInteractiveOnly(source.default) ? args : ['--prompt', 'Run this Harness.'])]);
