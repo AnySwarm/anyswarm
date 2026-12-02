@@ -26,6 +26,7 @@ Start with the user guides to run a Harness or build your own. The English and C
 | [Release updates and documentation versions](workflows/release-and-docs-versioning.md) | Publish the next release and plan versioned guides. |
 | [Coding Agent instructions](../AGENTS.md) | Project-specific work rules, permissions and documentation requirements. |
 | [Engineering record conventions](../AGENTS.md#engineering-record-conventions) | Issue scope, evidence and triage conventions. |
+| [AutoResearch](architecture/28-autoresearch.md) | Prepare the FrontierCS-2 demo, watch peer research and inspect official evaluation records. |
 | [Trace Viewer](operations/trace-viewer.md) | Inspect saved and active Run records. |
 | [Website implementation](architecture/22-website.md) | Content loading, links, bilingual build and deployment. |
 | [Research context](PROJECT.md) · [Experiment workflow](workflows/experiment.md) | Research questions, resources and evidence standards. |

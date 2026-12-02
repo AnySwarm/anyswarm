@@ -340,6 +340,7 @@ class RunIndex {
     this.gaps = [];
     this.gapKeys = new Set();
     this.spans = [];
+    this.researchPoints = [];
     this.inputObservations = [];
     this.sessionToolResults = [];
     this.relations = [];
@@ -491,6 +492,16 @@ class RunIndex {
         ...(record.type === "session-resources" ? { executor: record.executor, version: record.version, resources: record.resources } : {}),
         ...(record.type === "session-event" ? { operationId: record.event.operationId, configuration: record.event.configuration } : {}) });
       this.configurationRecords.set(agentId, observations);
+    }
+    if (kind === "research") {
+      if (agent && record.operation === "peer.ready" && typeof record.label === "string")
+        agent.label = searchName(record.label) ?? agent.label;
+      this.researchPoints.push({
+        id: event.id, agentId, kind, label: event.label, time: event.time,
+        detail: [record.candidate, record.detail, typeof record.score === "number" ? String(record.score) : undefined]
+          .filter(value => typeof value === "string").join(" · ").slice(0, 540),
+        status: record.operation === "train.unknown" ? "failed" : "recorded", evidenceIds: [event.id],
+      });
     }
     if (record.type === "spawn" && agent) {
       this.coreAgents.add(agentId);
@@ -1085,6 +1096,7 @@ class RunIndex {
         });
     }
     await this.jsonl("evidence.jsonl");
+    await this.jsonl("research-events.jsonl", "research");
     const names = await readdir(this.path);
     for (const name of names.filter(name => /^service-calls(?:-recovery-\d+)?\.jsonl$/.test(name)).sort()) {
       await this.jsonl(name, "service");
@@ -1232,6 +1244,7 @@ class RunIndex {
       ...this.spans,
       ...openSpans,
       ...this.inputObservations,
+      ...this.researchPoints,
       ...(!this.hasNative ? this.sessionToolResults : []),
     ];
   }

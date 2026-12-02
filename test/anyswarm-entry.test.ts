@@ -37,13 +37,21 @@ test('the generic host resolves a project package and a TS file and keeps stream
   await writeFile(join(pkg, 'package.json'), JSON.stringify({ exports: { import: './harness.mjs' } }));
   const fixture = `
     console.log('module diagnostic');
-    export const slashActions = { prepare({args, cwd, configuration}) {
-      console.log('action diagnostic');
-      return { args, cwd, configuration };
-    } };
+    export const slashActions = {
+      prepare({args, cwd, configuration}) {
+        console.log('action diagnostic');
+        return { args, cwd, configuration };
+      },
+      begin({args, cwd}) {
+        return { kind: 'start-run', cwd, prompt: args, configuration: { concurrency: 3 } };
+      },
+    };
+    export const resolveWorkspace = ({cwd, configuration}) => configuration?.workspace ?? cwd;
     export default { apiVersion: 1, id: 'example-plugin', async run(context) {
       context.markRunning();
       context.emit({kind:'progress', summary:'plugin active'});
+      if (context.input.prompt === 'trace the action') context.emit({kind:'trace.request', runDirectory:context.outputDir});
+      if (context.input.prompt === 'where') return {outcome:'completed',reason:'done',result:context.input.cwd,artifacts:[],cleanup:{status:'complete'}};
       return { outcome:'completed',reason:'done',result:{prompt:context.input.prompt, config:context.configuration ?? null},
         artifacts:[],cleanup:{status:'complete'} };
     } };
@@ -73,6 +81,19 @@ test('the generic host resolves a project package and a TS file and keeps stream
     const { stdout, stderr } = await invoke([...selection, '--config', './config.ts', '--cmd', '/prepare scenario other']);
     assert.deepEqual(JSON.parse(stdout), { args: 'scenario other', cwd: directory, configuration: { concurrency: 2 } });
     assert.match(stderr, /action diagnostic/);
+  }
+  const started = await invoke(['-u', '@team/example', '--cmd', '/begin trace the action', '--output-dir', output]);
+  assert.match(started.stderr, /Live Trace URL http:\/\/127\.0\.0\.1:/);
+  assert.match(started.stderr, /Replay with anys trace --root/);
+  const startedEvents = started.stdout.trim().split('\n').map(line => JSON.parse(line));
+  assert.equal(startedEvents.filter(frame => frame.type === 'result').length, 1);
+  assert.deepEqual(startedEvents.at(-1).result.result, { prompt: 'trace the action', config: { concurrency: 3 } });
+  const workspace = join(directory, 'target');
+  await mkdir(workspace);
+  await writeFile(join(directory, 'workspace.ts'), 'export default { workspace: ' + JSON.stringify(workspace) + ' };');
+  for (const [extra, expected] of [[[], workspace], [['--cwd', directory], directory]] as const) {
+    const run = await invoke(['-u', '@team/example', '--headless', '--config', './workspace.ts', '--output-dir', output, ...extra, 'where']);
+    assert.equal(JSON.parse(run.stdout.trim().split('\n').at(-1)!).result.result, expected);
   }
   await assert.rejects(invoke(['-u', '@team/example', '--cmd', '/missing']), error => {
     assert.match((error as { stderr: string }).stderr, /no standalone/);

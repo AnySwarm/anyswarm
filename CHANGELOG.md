@@ -5,6 +5,7 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## Unreleased
 
+- AutoResearch runs four equal Kimi K3 peers on the official FrontierCS-2 demo and shows their research, candidates and train feedback in the terminal stream and in live Trace. The same Harness supports custom trusted evaluators and source export.
 - The installed `anys` alias opens the same streaming composer as `anyswarm`, with generic Harness selection, inline decisions and per-member controls. `anys run` loads TypeScript sources, and `anys eject example` exports an editable Harness bound to its SDK candidate.
 - Install the CLI from the homepage with global npm or the shell installer. The public package locks runtime dependencies separately from the development tools used in the checkout.
 

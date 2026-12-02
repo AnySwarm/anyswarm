@@ -1,5 +1,5 @@
 import { loadProjectHarnessModule, type Harness, type HarnessLifetime } from '../src/harness/project-harness.js';
-import { resolve } from 'node:path';
+import { basename, isAbsolute, resolve } from 'node:path';
 import type { HarnessCommand } from './anyswarm-arguments.js';
 import { findApplication, type ApplicationObservation } from './anyswarm-applications.js';
 import { builtins } from './anyswarm-harnesses.js';
@@ -9,7 +9,36 @@ export type LaunchContext = {
   configuration?: unknown;
   signal: AbortSignal;
   outputRoot?: string;
+  progress?: (message: string) => void;
 };
+export type ActionRun = {
+  kind: 'start-run';
+  cwd: string;
+  prompt: string;
+  configuration?: Record<string, unknown>;
+};
+
+export function actionRun(value: unknown): ActionRun | undefined {
+  if (!value || typeof value !== 'object' || !('kind' in value) || value.kind !== 'start-run') return;
+  const run = value as ActionRun;
+  if (typeof run.cwd !== 'string' || !run.cwd || typeof run.prompt !== 'string' || !run.prompt.trim()) {
+    throw new Error('A standalone action must supply a workspace and prompt to start a Run.');
+  }
+  return run;
+}
+
+export function configuredStopTimeout(configuration: Record<string, unknown> | undefined) {
+  const ms = configuration?.closeTimeoutMs ?? configuration?.cleanupTimeoutMs;
+  return typeof ms === 'number' && Number.isSafeInteger(ms) && ms > 0 ? Math.min(2_147_483_647, ms + 5000) : 35_000;
+}
+
+export function requestedTraceRoot(value: unknown, runId: string | null) {
+  if (!runId || !value || typeof value !== 'object' || !('kind' in value) || value.kind !== 'trace.request' ||
+      !('runDirectory' in value) || typeof value.runDirectory !== 'string' || !isAbsolute(value.runDirectory) ||
+      basename(value.runDirectory) !== runId) return;
+  return value.runDirectory;
+}
+
 type SlashAction = (options: LaunchContext & { args: string }) => unknown | Promise<unknown>;
 
 export async function loadHarness(launchDirectory: string, specifier: string,
@@ -29,7 +58,10 @@ export async function loadHarness(launchDirectory: string, specifier: string,
       actions.set(name, handler as SlashAction);
     }
   }
-  return { definition, observe, actions };
+  const workspace = typeof module.resolveWorkspace === 'function'
+    ? module.resolveWorkspace as (options: Pick<LaunchContext, 'cwd' | 'configuration'>) => string
+    : undefined;
+  return { definition, observe, actions, workspace };
 }
 
 export function harnessLifetime(harness: Harness, requested?: HarnessLifetime, preferred?: HarnessLifetime): HarnessLifetime {

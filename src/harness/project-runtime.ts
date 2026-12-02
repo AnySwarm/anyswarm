@@ -28,6 +28,7 @@ export function observeProjectRuntime(runtime: Runtime, context: ProjectHarnessC
   }
 
   async function refresh() {
+    if (!business) return;
     pending = true;
     if (refreshing || closed) return;
     refreshing = true;
@@ -35,7 +36,7 @@ export function observeProjectRuntime(runtime: Runtime, context: ProjectHarnessC
       while (pending && !closed) {
         pending = false;
         try {
-          const detail = await read(business?.() ?? null);
+          const detail = await read(business());
           if (!closed && !signal.aborted) context.updateStatus({
             business: json({ runtimeId: runtime.id, runtimeState: runtime.state, detail }),
           });

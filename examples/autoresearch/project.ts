@@ -1,0 +1,350 @@
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { createRuntime, createSandbox, getExecutorCapabilities, observeProjectRuntime, ProjectPreflightError, runInput, ServiceRegistry,
+  type CloseReceipt, type Harness, type Profile, type HarnessContext, type HarnessJson, type InterruptReceipt, type JsonValue, type Runtime } from '@anyswarm/core';
+import { checkBudget, demoGoal, type ResearchConfiguration } from './config.js';
+import { frontierDemo } from './demo.js';
+import { prepareFrontier } from './prepare.js';
+import { appendResearchEvent, candidatePath, createResearch, researchOperations, withDeadline } from './research-service.js';
+
+const instructions = `You are one of several equal research peers exploring the same goal. Choose your own concrete direction and coordinate directly with peers.
+Use the following CLI directly in your private project. The host already provides this Service.
+  swarm service invoke research board
+  swarm service invoke research claim --direction 'specific hypothesis'
+  swarm service invoke research publish --kind finding --summary 'observed result and evidence'
+  swarm service invoke research message --peer '<agentId from board>' --summary 'question or evidence'
+For patches, use a Git baseline before edits. If none exists, run: git init -q && git add . && git -c user.name=Peer -c user.email=peer@local commit -qm starter
+Get a small complete candidate ready early so peers can review it while train runs. Run local checks and submit changes against the ORIGINAL starter:
+  git diff HEAD > ${candidatePath}
+  swarm service invoke research submit --summary 'change and local checks'
+Read the board again after submitting or in the middle of a long task. When another candidate is available, fetch all its read_patch segments and review or improve it:
+  swarm service invoke research read_patch --candidate candidate-1 --offset 0
+Decode the result data from base64 and concatenate it in order until nextOffset is null. Inspect or test that candidate and record a concrete observation with:
+  swarm service invoke research publish --kind review --candidate candidate-1 --summary 'what you checked and learned'
+A revised submission can reference that candidate using --stdin with JSON fields summary and basedOn. Use only public train feedback. Publish specific findings including failed approaches. Finish each turn once you have useful progress to report.`;
+
+function configuration(value: unknown): ResearchConfiguration {
+  const config = value as ResearchConfiguration | undefined;
+  if (!config || !config.goal?.trim() || !['max', 'min'].includes(config.direction) ||
+      !config.evaluator || typeof config.evaluator.train !== 'function' || typeof config.evaluator.final !== 'function' ||
+      !config.executor || !config.image || !config.model || !config.sandbox || !config.connection ||
+      (config.targetScore !== undefined && !Number.isFinite(config.targetScore))) {
+    throw new ProjectPreflightError('AUTORESEARCH_CONFIG_REQUIRED', 'Use anys -u autoresearch --config ./research.ts with a goal, trusted evaluator and runtime settings, or run /demo frontiercs2.');
+  }
+  for (const ms of [config.evaluationTimeoutMs, config.closeTimeoutMs]) {
+    if (ms !== undefined && (!Number.isSafeInteger(ms) || ms < 1 || ms > 2_147_483_647)) {
+      throw new ProjectPreflightError('AUTORESEARCH_CONFIG_INVALID', 'Evaluator timeouts must be positive millisecond values.');
+    }
+  }
+  return { ...config, budget: checkBudget(config.budget) };
+}
+
+export function resolveWorkspace({ cwd, configuration }: { cwd: string; configuration?: unknown }) {
+  const target = (configuration as ResearchConfiguration | undefined)?.targetPath;
+  return typeof target === 'string' && target.trim() ? resolve(cwd, target) : cwd;
+}
+
+export const slashActions = {
+  async prepare({ args, signal, progress = console.error }: { args: string; signal: AbortSignal; progress?: (message: string) => void }) {
+    if (args && args !== 'frontiercs2') throw new Error('Usage: /prepare [frontiercs2]');
+    return prepareFrontier({ signal, progress });
+  },
+  async demo({ args, signal }: { args: string; signal: AbortSignal }) {
+    if (args !== 'frontiercs2') throw new Error('Usage: /demo frontiercs2');
+    const { configuration, starter } = await frontierDemo();
+    signal.throwIfAborted();
+    return { kind: 'start-run' as const, cwd: starter, prompt: demoGoal, configuration };
+  },
+};
+
+type PeerWork = { controller: AbortController; interrupt?: Promise<InterruptReceipt> };
+
+const streamedEvents = new Set([
+  'peer.ready', 'peer.claim', 'peer.steer', 'peer.interrupt', 'peer.stop', 'peer.turn-ended', 'team.ready',
+  'candidate.queued', 'candidate.built-on', 'candidate.best', 'train.returned', 'train.unknown', 'final.selected', 'final.returned',
+]);
+
+async function modelUsage(directory: string, peers: { agentId: string; label: string }[]) {
+  const trace = join(directory, 'model-trace');
+  const attempts = await readdir(trace).catch(() => []);
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let attemptsWithUsage = 0;
+  const intervals: { agentId: string; start: number; end: number }[] = [];
+  const summarized = new Map(peers.map(peer => [peer.agentId, { ...peer, dispatched: 0, succeeded: 0 }]));
+  for (const id of attempts) {
+    const attempt = (file: string) => readFile(join(trace, id, file), 'utf8').then(text => JSON.parse(text)).catch(() => null);
+    const [request, result] = await Promise.all([attempt('request.json'), attempt('result.json')]);
+    const peer = summarized.get(request?.agentId);
+    if (!peer) continue;
+    peer.dispatched++;
+    if (Number.isSafeInteger(result?.usage?.inputTokens) && Number.isSafeInteger(result?.usage?.outputTokens)) {
+      attemptsWithUsage++;
+      inputTokens += result.usage.inputTokens;
+      outputTokens += result.usage.outputTokens;
+    }
+    if (result?.state !== 'completed' || result?.upstreamStatus !== 200) continue;
+    peer.succeeded++;
+    const start = Date.parse(request.startedAt);
+    const end = Date.parse(result.endedAt);
+    if (start < end) intervals.push({ agentId: peer.agentId, start, end });
+  }
+  const current = new Map<string, number>();
+  let peakConcurrentPeers = 0;
+  for (const point of intervals.flatMap(({ agentId, start, end }) =>
+    [{ agentId, at: start, delta: 1 }, { agentId, at: end, delta: -1 }]).sort((a, b) => a.at - b.at || a.delta - b.delta)) {
+    const next = (current.get(point.agentId) ?? 0) + point.delta;
+    if (next) current.set(point.agentId, next);
+    else current.delete(point.agentId);
+    peakConcurrentPeers = Math.max(peakConcurrentPeers, current.size);
+  }
+  return {
+    dispatched: attempts.length, attemptsWithUsage, attemptsWithoutUsage: attempts.length - attemptsWithUsage,
+    inputTokens: attemptsWithUsage ? inputTokens : null, outputTokens: attemptsWithUsage ? outputTokens : null,
+    peers: [...summarized.values()], peakConcurrentPeers,
+  };
+}
+
+const encode = (value: unknown) => JSON.parse(JSON.stringify(value)) as HarnessJson;
+
+export default {
+  apiVersion: 1,
+  id: 'autoresearch',
+  async run(context: HarnessContext) {
+    const config = configuration(context.configuration);
+    const { budget } = config;
+    if (config.requiredFiles?.some(path => !Object.hasOwn(context.initial.files, path))) {
+      throw new ProjectPreflightError('AUTORESEARCH_STARTER_INCOMPLETE', 'Project capture missed required starter files. Verify the prepared Git checkout and retry.');
+    }
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, context.signal]);
+    const cleanupJudge = () => config.evaluator.close
+      ? withDeadline(AbortSignal.timeout(35_000), () => config.evaluator.close!()).catch(() => 'pending' as const)
+      : Promise.resolve('complete' as const);
+    const registry = new ServiceRegistry();
+    let deadlineAt = 0;
+    let runtime: Runtime;
+    const peerLabels = Array.from({ length: budget.workers }, (_, index) => `peer-${index + 1}`);
+    const profile: Profile = { model: 'research', image: config.image, writable: true, services: { research: researchOperations }, addedSystemPrompt: instructions, ...(config.restrictNetwork ? { network: { allow: [] } } : {}) };
+    let journalError = false;
+    let status = 'starting';
+    const members = new Map<string, PeerWork>();
+    let observation: ReturnType<typeof observeProjectRuntime> | undefined;
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    const research = createResearch({
+      outputDir: context.outputDir, direction: config.direction, maxEvaluations: budget.maxEvaluations, targetScore: config.targetScore,
+      get deadlineAt() { return deadlineAt; }, signal, trainSignal: context.signal, evaluator: config.evaluator, evaluationTimeoutMs: config.evaluationTimeoutMs ?? 190_000,
+      stopWork: reason => controller.abort(reason),
+      statusChanged: () => {
+        const { best, budget: shared } = research.state();
+        const summary = status + ' · train ' + shared.evaluations + '/' + shared.maxEvaluations +
+          (best ? ' · best ' + best.score : '');
+        context.updateStatus({ business: { summary } });
+      },
+      traceEvent: event => {
+        if (!runtime) return;
+        try { appendResearchEvent(runtime, context.outputDir, event); } catch { journalError = true; }
+        if (streamedEvents.has(event.operation)) {
+          const summary = [event.candidate, event.score == null ? undefined : 'score ' + event.score, event.detail]
+            .filter(Boolean).join(' · ');
+          context.emit({ kind: event.operation, ...(event.agentId ? { agentId: research.peerLabel(event.agentId) ?? event.agentId } : {}),
+            ...(summary ? { summary: summary.slice(0, 280) } : {}) });
+        }
+      },
+      async readPatch(agentId, requestId) {
+        const result = await runtime.files.snapshot(agentId, { requestId, paths: [candidatePath], maxBytes: 1024 * 1024 });
+        const file = result.files[candidatePath];
+        if (!file) throw new Error(`Save a patch to ${candidatePath} before submitting`);
+        return Buffer.from(file.data, file.encoding);
+      },
+    });
+    registry.register('research', research.service, { toolMode: 'cli' });
+    let close: CloseReceipt | undefined;
+    let final: JsonValue | null = null;
+    let judgeCleanup: 'complete' | 'pending' = 'complete';
+    let error: string | null = null;
+    let searchEnd = 'workers-settled';
+    let selected: ReturnType<typeof research.selection>;
+    try {
+      if (config.evaluator.start) {
+        const startSignal = AbortSignal.any([context.signal, AbortSignal.timeout(360_000)]);
+        await withDeadline(startSignal, () => config.evaluator.start!(context.outputDir, startSignal));
+      }
+      deadlineAt = Date.now() + budget.workMs;
+      deadline = setTimeout(() => controller.abort('work-deadline'), budget.workMs);
+      runtime = await createRuntime({
+        sandbox: createSandbox(config.sandbox), connection: { ...config.connection, modelGateway: {
+          ...config.connection.modelGateway,
+          requestTimeoutMs: config.connection.modelGateway?.requestTimeoutMs ?? Math.min(budget.workMs, 180_000),
+          maxRequests: budget.maxModelRequests,
+        } },
+        executor: config.executor, models: { research: config.model }, services: registry, maxAgents: budget.workers,
+        outputDir: context.outputDir, profiles: Object.fromEntries(peerLabels.map(label => [label, profile])),
+      });
+      const native = getExecutorCapabilities(config.executor);
+      function member(agentId: string) {
+        signal.throwIfAborted();
+        const peer = members.get(agentId);
+        if (!peer || peer.controller.signal.aborted) {
+          throw Object.assign(new Error('Research peer is stopped.'), { code: 'PEER_STOPPED' });
+        }
+        return peer;
+      }
+      observation = observeProjectRuntime(runtime, context, undefined, {
+        capabilities(agentId) {
+          const peer = members.get(agentId);
+          const available = !!peer && !peer.controller.signal.aborted;
+          return {
+            send: { supported: native.activeSteer, available: available && !peer?.interrupt, text: true, modes: ['steer'] },
+            interrupt: { supported: native.queuedInputCancellation, available: available && !peer?.interrupt },
+            stop: { supported: true, available },
+          };
+        },
+        handlers: {
+          async send(agentId, payload, request) {
+            const peer = member(agentId);
+            request.signal.throwIfAborted();
+            if (peer.interrupt) throw new Error('Research peer has a pending interrupt.');
+            const receipt = await runtime.send(agentId, (payload as { input: string }).input, {
+              mode: 'steer', wakeIfIdle: false, requestId: request.operationId,
+            });
+            if (receipt.status === 'accepted') research.event('peer.steer', { agentId });
+            return receipt;
+          },
+          async interrupt(agentId, _payload, request) {
+            const peer = member(agentId);
+            request.signal.throwIfAborted();
+            if (peer.interrupt) throw new Error('Research peer has a pending interrupt.');
+            const pending = runtime.interrupt(agentId, { requestId: request.operationId });
+            peer.interrupt = pending;
+            research.event('peer.interrupt', { agentId });
+            return await pending;
+          },
+          async stop(agentId, _payload, request) {
+            const peer = member(agentId);
+            request.signal.throwIfAborted();
+            peer.controller.abort('peer-stopped');
+            research.event('peer.stop', { agentId });
+            const core = await runtime.stop(agentId, { timeoutMs: 55_000 });
+            return { core, harnessEffects: { status: core.cleanup === 'complete' ? 'complete' : 'pending', scheduled: false } };
+          },
+        },
+        async reconcile(operation, agentId, request) {
+          if (operation !== 'stop') return observation!.reconcile(agentId, operation, request.operationId);
+          const core = (await runtime.get(agentId)).lastStop;
+          return core ? { core, harnessEffects: { status: core.cleanup === 'complete' ? 'complete' : 'pending', scheduled: false } }
+            : { status: 'unknown', requestId: request.requestId };
+        },
+      });
+      context.emit({ kind: 'trace.request', runDirectory: context.outputDir });
+      status = 'spawning peers';
+      research.event('run.start');
+      const setup = await Promise.allSettled(peerLabels.map(async label => {
+        signal.throwIfAborted();
+        const peer = await runtime.spawn({ requestId: `spawn-${label}`, profile: label, files: context.initial.files });
+        const member: PeerWork = { controller: new AbortController() };
+        members.set(peer.id, member);
+        research.addPeer(peer.id, label);
+        return { peer, label, member };
+      }));
+      const peers = setup.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
+      if (peers.length !== budget.workers) {
+        const failed = setup.find(result => result.status === 'rejected');
+        throw new Error(`Only ${peers.length} of ${budget.workers} research peers started${failed?.status === 'rejected' ? `: ${String(failed.reason).slice(0, 240)}` : ''}`);
+      }
+      signal.throwIfAborted();
+      status = 'researching';
+      context.markRunning();
+      research.event('team.ready');
+      await Promise.all(peers.map(async ({ peer, label, member }) => {
+        const peerSignal = AbortSignal.any([signal, member.controller.signal]);
+        let turn = 0;
+        try {
+          while (!peerSignal.aborted && !research.stopReason()) {
+            if (member.interrupt) {
+              const receipt = await withDeadline(peerSignal, () => member.interrupt!);
+              if (receipt.status !== 'interrupted') break;
+              member.interrupt = undefined;
+            }
+            const remaining = deadlineAt - Date.now();
+            if (remaining <= 0) break;
+            if (turn > 0 && research.state().budget.evaluations >= budget.maxEvaluations) break;
+            const prompt = turn === 0
+              ? `You are ${label}. Team objective: ${config.goal}\n${context.input.prompt}\nRead the project task statement and the board, claim an open direction and work toward a first testable patch promptly.`
+              : 'Check updates, review or build on promising peers’ work, and propose the next evidence-backed improvement.';
+            const interrupting = new Error('Peer interrupt pending before dispatch.');
+            try {
+              await runInput(runtime, peer.id, prompt, {
+                requestId: `${label}-turn-${++turn}`, timeoutMs: remaining, signal: peerSignal,
+                beforeSend() { if (member.interrupt) throw interrupting; },
+              });
+            } catch (error) {
+              if (!member.interrupt || (error !== interrupting && (error as { code?: string }).code !== 'input_aborted')) throw error;
+            }
+            if (!peerSignal.aborted && !research.stopReason()) await delay(750, undefined, { signal: peerSignal });
+          }
+        } catch (error) {
+          if (!peerSignal.aborted) research.event('peer.turn-ended', { agentId: peer.id, detail: (error as Error).message.slice(0, 250) });
+        }
+      }));
+      searchEnd = research.stopReason() ?? (context.signal.aborted ? 'stopped' : controller.signal.aborted ? 'deadline' :
+        research.state().budget.evaluations >= budget.maxEvaluations ? 'evaluation-budget' : 'workers-settled');
+      // The host owns the judge independently of the Runtime. Stop native work
+      // while the last admitted train call settles under its own deadline.
+      [close] = await Promise.all([
+        runtime.close({ timeoutMs: 55_000 }).catch(() => undefined),
+        research.drained(),
+      ]);
+      searchEnd = research.stopReason() ?? searchEnd;
+      research.close();
+      if (searchEnd === 'train-outcome-unknown') {
+        throw new Error('A train result is unknown. Inspect its candidate and official job before starting another evaluation.');
+      }
+      selected = research.selection();
+      if (selected && !context.signal.aborted) {
+        status = 'final evaluation';
+        research.event('final.selected', { agentId: selected.agentId, candidate: selected.id });
+        const finalSignal = AbortSignal.any([context.signal, AbortSignal.timeout(config.closeTimeoutMs ?? 240_000)]);
+        final = await withDeadline(finalSignal, () => config.evaluator.final(research.patch(selected!), finalSignal));
+        research.event('final.returned', { agentId: selected.agentId, candidate: selected.id });
+      }
+    } catch (failure) {
+      error = (failure as Error).message?.slice(0, 500) ?? 'Research failed';
+    } finally {
+      clearTimeout(deadline);
+      controller.abort('closing');
+      research.close();
+      if (runtime! && !close) {
+        status = 'cleaning up';
+        research.event('run.cleaning');
+        close = await runtime.close({ timeoutMs: 55_000 }).catch(() => undefined);
+      }
+      observation?.close();
+      judgeCleanup = await cleanupJudge();
+    }
+    const best = research.best();
+    const peers = research.state().peers;
+    const traceDirectory = runtime! ? join(context.outputDir, runtime.id) : null;
+    const runtimeReport = close?.reportPath ? await readFile(close.reportPath, 'utf8').then(text => JSON.parse(text)).catch(() => null) : null;
+    const result = {
+      runtimeId: runtime!?.id ?? null, budget, searchEnd,
+      model: { provider: config.model.provider, id: config.model.model, usage: traceDirectory ? await modelUsage(traceDirectory, peers) : null, trace: runtimeReport?.modelTrace ?? null, cost: 'unknown' },
+      peers,
+      candidates: research.candidates(), best: best ?? null, selected: selected ?? null, final, journalError, error,
+      record: join(context.outputDir, 'research-result.json'), judge: config.evaluator.evidence?.() ?? null,
+      traceDirectory,
+      cleanup: { runtime: close?.cleanup ?? 'pending', judge: judgeCleanup },
+    };
+    await mkdir(context.outputDir, { recursive: true, mode: 0o700 });
+    await writeFile(result.record, JSON.stringify(result, null, 2) + '\n', { mode: 0o600 });
+    return {
+      outcome: context.signal.aborted ? 'cancelled' : error || !best || final === null || journalError ? 'failed' : 'completed',
+      reason: error ? 'research-error' : !best ? 'no-valid-candidate' : journalError ? 'trace-write-failed' : searchEnd,
+      result: encode(result),
+      acceptance: encode({ status: best && final !== null && !error ? 'verified' : 'unverified', final }),
+      artifacts: [...(selected ? [{ path: selected.path, sha256: selected.sha256 }] : []), { path: result.record } as HarnessJson],
+      cleanup: { status: close?.cleanup === 'complete' && judgeCleanup === 'complete' ? 'complete' : 'pending', ...(close?.pending.length ? { pending: encode(close.pending) } : {}) },
+    };
+  },
+} satisfies Harness;

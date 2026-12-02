@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { createResearch, researchOperations, withDeadline } from '../examples/autoresearch/research-service.js';
+import { createCoreBridge } from '../src/core/bridge.js';
+import { ServiceRegistry, snapshotServiceRegistry } from '../src/core/services.js';
+
+test('research peers exchange immutable candidates and spend one shared evaluation quota', async t => {
+  const outputDir = await mkdtemp(join(tmpdir(), 'anyswarm-research-'));
+  t.after(() => rm(outputDir, { recursive: true, force: true }));
+  const ownerPatch = Buffer.alloc(28_001, 'a');
+  const peerPatch = Buffer.from('revised candidate');
+  const patches: Record<string, Buffer> = { one: ownerPatch, two: ownerPatch };
+  const evaluated: Buffer[] = [];
+  const operations: string[] = [];
+  const research = createResearch({
+    outputDir, direction: 'max', maxEvaluations: 2, deadlineAt: Date.now() + 8000, evaluationTimeoutMs: 1000,
+    signal: new AbortController().signal, traceEvent: event => operations.push(event.operation), statusChanged: () => {},
+    readPatch: async agentId => Buffer.from(patches[agentId]!),
+    evaluator: {
+      async train(candidate, _, admitted) {
+        evaluated.push(candidate);
+        admitted(evaluated.length);
+        return { valid: true, score: evaluated.length, feedback: { public: true } };
+      },
+      async final() { throw new Error('Final evaluation is owned by the Harness'); },
+    },
+  });
+  research.addPeer('one', 'peer-1');
+  research.addPeer('two', 'peer-2');
+  const services = new ServiceRegistry();
+  services.register('research', research.service, { toolMode: 'cli' });
+  const bridge = await createCoreBridge({
+    runtimeId: 'research', configuration: { host: '127.0.0.1', publicUrl: 'http://127.0.0.1:{port}' },
+    registrations: snapshotServiceRegistry(services),
+    getAgent: agentId => ['one', 'two'].includes(agentId) ? {
+      status: 'idle', profile: 'peer', services: { research: researchOperations }, accessVersion: 1,
+    } : undefined,
+    recordService() {},
+  });
+  t.after(() => bridge.close());
+  const tokens = new Map(['one', 'two'].map(agentId =>
+    [agentId, bridge.credentialsForAgent(agentId).secretEnvironment.ANYSWARM_BRIDGE_TOKEN]));
+  let sequence = 0;
+  async function call(agentId: string, operation: string, payload = {}) {
+    const response = await fetch(bridge.publicUrl + '/call', {
+      method: 'POST', headers: { authorization: 'Bearer ' + tokens.get(agentId) },
+      body: JSON.stringify({ operation_id: 'call-' + ++sequence, service_id: 'research', operation, payload }),
+    });
+    return response.json();
+  }
+  const { result: first } = await call('one', 'submit', { summary: 'Initial patch' });
+  assert.equal(first.candidate, 'candidate-1');
+  assert.equal((await call('two', 'submit', { summary: 'Same patch' })).result.duplicate, true);
+  assert.equal((await call('two', 'read_patch', { candidate: first.candidate, offset: 25_000 })).ok, false);
+  assert.equal((await call('two', 'publish', { kind: 'review', summary: 'Review', candidate: first.candidate })).ok, false);
+  const head = (await call('two', 'read_patch', { candidate: first.candidate, offset: 0 })).result;
+  const rest = (await call('two', 'read_patch', { candidate: first.candidate, offset: head.nextOffset })).result;
+  assert.equal(rest.nextOffset, null);
+  assert.deepEqual(Buffer.concat([Buffer.from(head.data, 'base64'), Buffer.from(rest.data, 'base64')]), ownerPatch);
+  assert.equal((await call('two', 'publish', { kind: 'review', summary: 'Review', candidate: first.candidate })).ok, true);
+  patches.two = peerPatch;
+  const next = await call('two', 'submit', { summary: 'Revision', basedOn: first.candidate });
+  assert.equal(next.result.candidate, 'candidate-2');
+  patches.two = Buffer.from('out of quota');
+  assert.equal((await call('two', 'submit', { summary: 'No remaining evaluations' })).ok, false);
+  await research.drained();
+  assert.deepEqual(evaluated, [ownerPatch, peerPatch]);
+  assert.equal(research.best()?.id, 'candidate-2');
+  assert.deepEqual(await readFile(research.best()!.path), peerPatch);
+  assert.ok(operations.includes('peer.review') && operations.includes('candidate.built-on'));
+});
+
+test('trusted evaluator deadlines settle even when the callback ignores cancellation', async () => {
+  const controller = new AbortController();
+  const work = withDeadline(controller.signal, () => new Promise(() => {}));
+  controller.abort('deadline');
+  await assert.rejects(work, /deadline/);
+});

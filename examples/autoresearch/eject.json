@@ -1,0 +1,15 @@
+{
+  "apiVersion": 1,
+  "entry": "project.ts",
+  "files": [
+    "README.md",
+    "REQUIREMENTS.zh.md",
+    "project.ts",
+    "config.ts",
+    "research-service.ts",
+    "demo.ts",
+    "prepare.ts",
+    "frontiercs2.ts",
+    "process.ts"
+  ]
+}
