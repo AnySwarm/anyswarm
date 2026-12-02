@@ -45,8 +45,8 @@ const leadWorker = {
         ...config, sandbox, runId: context.runId.replaceAll('-', '').slice(0, 24), outputDir: context.outputDir,
         signal: context.signal, projectFiles: context.initial.files, initialDigest: context.initial.digest,
         dynamic: deploy ? { goal: context.input.prompt, projectFiles: context.initial.files, deploy } : undefined,
-        onRuntime: (runtime: Parameters<typeof observeProjectRuntime>[0], snapshot: () => unknown, subscribeBoard: (listener: () => void) => () => void) => {
-          observation = observeProjectRuntime(runtime, context, snapshot);
+        onRuntime: (runtime: Parameters<typeof observeProjectRuntime>[0], snapshot: () => unknown, subscribeBoard: (listener: () => void) => () => void, controls: Parameters<typeof observeProjectRuntime>[3]) => {
+          observation = observeProjectRuntime(runtime, context, snapshot, controls);
           unsubscribeBoard = subscribeBoard(() => { void observation?.refresh(); });
         },
         beforeInitialDispatch: () => context.markRunning(),

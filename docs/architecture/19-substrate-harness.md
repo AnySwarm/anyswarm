@@ -128,4 +128,31 @@ The ordinary Harness report and Core receipts remain independently addressable. 
 
 ## Public project Session
 
-The project registers its Runtime and observation before dispatch, then marks the Session running through the mechanism's ready callback. Each round publishes active member and round progress, and the final result carries observed findings and cleanup receipts. The project uses its existing rounds and deadline and has no guided input or per-member mutations. Whole-Run stop invokes normal resource closure.
+The project registers its Runtime and observation before dispatch, then marks the Session running through the mechanism's ready callback. Each round publishes active member and round progress, and the final result carries observed findings and cleanup receipts. The project uses its existing rounds and deadline and has no guided business-input channel. Run-owner member controls are registered separately as described below. Whole-Run stop invokes normal resource closure.
+
+## Run-owner member controls
+
+The project Harness registers text steer, interrupt and stop for every peer with
+`observeProjectRuntime`. The executor's advertised steering and cancellation
+capabilities determine availability. Session/RPC retains the original member
+identity and request ID and passes its stable native operation identity to Core.
+Text steer is sent directly through the Runtime; its accepted receipt retains
+native delivery timing. It does not grant the scheduler a new round.
+
+Before interrupting a peer, the Harness marks that peer held. Its active
+`runInput` can then settle aborted without failing its siblings. The peer waits
+at a member-specific gate instead of admitting the next scheduled cycle or
+correction. Its Session and published content remain available. Steer can still
+reach that Session, while the original scheduled work stays held until the owner
+stops the member or the Run ends. The work deadline and global stop still bound
+this wait. An interrupted operation is never described as freezing every guest
+process.
+
+A member stop sets a permanent scheduler fence, aborts only that peer's trusted
+host-cycle waits, releases its hold gate, retires its publication authorization,
+and calls Core stop. Races after a scheduler readiness check are caught again at
+`runInput.beforeSend`. Other peers finish their own serial rounds. The report
+retains each peer's intervention, turns and stop receipt. A Run changed by owner
+intervention reports `SUBSTRATE_USER_INTERVENTION` rather than claiming that its
+original round plan completed. Cleanup remains a separate result. Project
+observation publishes the affected identity, operation and original Core receipt.

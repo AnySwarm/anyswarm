@@ -1,19 +1,20 @@
 import type { createBoard } from '../services/board.js';
 
 type Notice = {
-  kind: 'task' | 'member-ready' | 'feedback' | 'delivery' | 'incomplete';
+  kind: 'task' | 'member-ready' | 'feedback' | 'delivery' | 'incomplete' | 'user-intervention';
   id: string | number;
   taskId?: string;
   revision?: number;
   agentId?: string;
 };
 
-export async function runDynamicSchedule({ board, team, goal, signal, dispatch }: {
+export async function runDynamicSchedule({ board, team, goal, signal, dispatch, canDispatch = () => true }: {
   board: ReturnType<typeof createBoard>;
   team: Record<string, string>;
   goal: string;
   signal: AbortSignal;
   dispatch(role: string, requestId: string, message: unknown, signal: AbortSignal): Promise<unknown>;
+  canDispatch?(agentId: string): boolean;
 }) {
   const pending = new Map<string, Map<string, Notice>>();
   const active = new Set<string>();
@@ -65,13 +66,15 @@ export async function runDynamicSchedule({ board, team, goal, signal, dispatch }
             }
           } else if (event.type === 'member_ready') {
             queue(lead, { kind: 'member-ready', id: event.seq, agentId: event.actor });
+          } else if (event.type === 'user_control' && event.actor !== lead) {
+            queue(lead, { kind: 'user-intervention', id: event.seq, agentId: event.actor });
           } else if (event.actor !== lead && ['note', 'landed', 'complete'].includes(event.type)) {
             queue(lead, { kind: event.type === 'note' ? 'feedback' : 'delivery', id: event.seq,
               taskId: event.subtaskId ?? event.subtask_id, agentId: event.actor });
           }
         }
         for (const [agentId, notices] of pending) {
-          if (!state.members[agentId]?.ready || active.has(agentId)) continue;
+          if (!state.members[agentId]?.ready || active.has(agentId) || !canDispatch(agentId)) continue;
           pending.delete(agentId);
           const updates = [...notices.values()].filter(notice => notice.kind !== 'task' ||
             state.subtasks.some((row: any) => row.id === notice.id && row.state === 'ready'));

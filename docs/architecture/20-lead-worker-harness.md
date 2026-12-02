@@ -44,7 +44,7 @@ Role prompts and all fixed continuation instructions are reproduced in [the gene
 
 ## Failure, shutdown and evidence
 
-Any failed/aborted settled round, fatal error or unexpected exit aborts the lifetime signal. Input unknown, timeout, handled/queued disposition or send failure also ends this first workflow. The original request ID, input ID/receipt when available and error code remain in the input ledger. A synchronous in-memory Board fence prevents new claims and mutations before SQLite persistence is attempted. Fence-write failures are caught and retained as host-owned pending evidence; they cannot replace the original input failure or prevent the Core close attempt. For an active exclusive input, the controller lets its helper finish terminal-event/late-receipt ordering before cancelling the team; an idle Agent failure cancels immediately. Startup rechecks the lifetime signal after the final spawn before binding the team. Owners and verified partial deliveries persist. No retry receives a fresh ID and no second helper takes over the uncertain task. Concurrent helper waits are aborted and all are awaited through bounded `Promise.allSettled` rather than allowing business work to continue after the first rejection.
+An unrequested failed/aborted settled round, fatal error or unexpected exit aborts the lifetime signal. The targeted Run-owner controls described below retain their member-specific scheduling fence. Input unknown, timeout, handled/queued disposition or send failure also ends this first workflow. The original request ID, input ID/receipt when available and error code remain in the input ledger. A synchronous in-memory Board fence prevents new claims and mutations before SQLite persistence is attempted. Fence-write failures are caught and retained as host-owned pending evidence; they cannot replace the original input failure or prevent the Core close attempt. For an active exclusive input, the controller lets its helper finish terminal-event/late-receipt ordering before cancelling the team; an idle Agent failure cancels immediately. Startup rechecks the lifetime signal after the final spawn before binding the team. Owners and verified partial deliveries persist. No retry receives a fresh ID and no second helper takes over the uncertain task. Concurrent helper waits are aborted and all are awaited through bounded `Promise.allSettled` rather than allowing business work to continue after the first rejection.
 
 The fixed Harness indexes up to 256 Runtime events and the dynamic Harness indexes up to 2,048. Core retains native Session telemetry in its evidence without adding those events to the Harness index. The fixed Harness fences at its index limit. Both paths still fence on fatal Runtime errors, unsuccessful settlement or unexpected exit. Shutdown stops controller admission, aborts waits and fences Board writes before public `runtime.close` closes Core admission. Core's close receipt is authoritative for each Agent's execution, export and resource cleanup. An input of unknown delivery and execution still unknown after close have distinct receipts. The Board's failure records are updated from those actual stop receipts. SQLite read/write failure during reconciliation returns the actual Core receipt plus an explicit pending Board-evidence entry and keeps dependencies owned. A later close retries the queued original failure record. A deterministic independent SQLite write lock exercises this path, then unlocks and reconciles through the same public close handle. Unknown execution or required-export-pending retains the Board connection and owned Git credentials for reconciliation. Complete Core cleanup permits closing the Board and revoking or disabling owned account resources. Shared database, commits and PRs are retained.
 
@@ -131,3 +131,36 @@ The project adapter registers the appropriate Runtime and observes workflow stat
 The static and dynamic project entry uses `observeProjectRuntime` for public `HarnessSession` state. Agent state transitions are one refresh source; Board commits are another. After Runtime creation, `onRuntime(runtime, snapshot, subscribeBoard)` gives the entry a read-only snapshot function and the existing Board subscription. The entry subscribes before initial dispatch. Each committed Board transaction queues its listener after SQLite commit, which requests a serialized observation refresh even if every Agent remains in the same execution state. The snapshot function reads the current Board from SQLite, rather than a cached business projection, and the resulting Session state event includes the fresh Board alongside the Agent vector. Multiple pending refresh requests may coalesce; this is current-state observation, not one state event per Board transaction.
 
 A failed or rolled-back transaction does not notify observers. Session stop cancels pending observation reads through the run signal. The entry releases its Board subscription and closes observation in `finally`; Board close also clears its listeners. No observation timer is installed. The public Session regression holds a Lead execution open, writes through the actual Board CLI/Bridge, and requires a fresh state event with the same complete Agent status vector without calling `getState()`.
+
+## Run-owner member controls
+
+The project Harness registers text steer, interrupt and stop for every current
+Runtime member, including dynamically admitted members. Its callbacks run on the
+public Session/RPC owner path. Agent Service grants continue to govern Agent-origin
+calls independently. Native request identities come from Session dispatch, so a
+repeated user request queries its original operation.
+
+A targeted interrupt installs a per-member scheduler hold before the native
+call. The active dispatch records the original aborted/unknown input facts and
+waits at that member's gate. It does not trigger the global workflow failure
+fence used for unrequested executor errors. Siblings continue their active work.
+Direct steer remains available to the held member, while automatic original
+work stays held. The owner can stop the member or end the Run; the configured
+work deadline also bounds the hold. A targeted stop installs a permanent dispatch
+fence and releases that member's gate before calling Core stop.
+
+The Board stores `userInterventions` and a `user_control` history entry. An
+unfinished claimed subtask retains its owner and revision and gains intervention
+metadata. A stopped member's later write is rejected with `MEMBER_STOPPED` at
+both admission and transaction commit, including a verification that began
+before the stop. Other members can continue Board writes. The Board's global
+`fenced` flag remains reserved for whole-workflow failure and close. If SQLite
+cannot persist the member record, native control still proceeds and the Harness
+retains `pendingMemberControls`; close retries those writes and reports pending
+cleanup while evidence remains unconfirmed.
+
+The dynamic scheduler skips held/stopped members and turns a new Board
+`user_control` entry into a `user-intervention` notice for the lead. It retains
+pending notices and claimed tasks without dispatching replacement original work.
+Static workflow result checks still require their original delivery proofs, so
+stopped work cannot silently count as a successful complete team delivery.
