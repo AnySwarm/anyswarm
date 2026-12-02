@@ -67,7 +67,7 @@
     },
     {
       "path": "src/core/sandbox/opensandbox-backend.ts",
-      "sha256": "ca06344bbd22a64fda6623893520d4adc60e76dd1661111e5038026cb7be25f3"
+      "sha256": "fffdb8477e76d9866e64146b0c5abfb0b0fd77eb39a27888acb0db3f962acb77"
     },
     {
       "path": "scripts/opensandbox-agent-worker.ts",

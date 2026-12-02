@@ -181,7 +181,8 @@ surrounding package's CommonJS interpretation for these source files. A relative
 package resolution runs first. A missing `@anyswarm/core` dependency falls back to
 the invoking CLI's public SDK entry. No hook is installed merely by importing the
 SDK. The trusted Harness and configuration loading paths enable these same hooks,
-so explicit foreground/RPC can load source modules as well.
+so explicit foreground/RPC and the legacy repository foreground runner can
+load TypeScript configuration modules as well.
 
 An entry without a default Harness executes as a normal TypeScript program with
 its original argv. A default Harness with `apiVersion: 1` and `run` is dispatched

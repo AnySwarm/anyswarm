@@ -114,6 +114,25 @@ export default harness;
   assert.match(diagnostics, /config imported/);
 });
 
+test('cleanup recovery and the repository foreground runner load TypeScript configuration imports', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anys-ts-entry-config-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await writeFile(join(directory, 'codes.ts'), 'export enum Failure { Expected = "CONFIG_REACHED" }\n');
+  await writeFile(join(directory, 'config.ts'), `import { Failure } from './codes.js';
+throw Object.assign(new Error('fixture rejects before opening resources'), { code: Failure.Expected });
+`);
+  const command = (entry: string, args: string[]) => execute(process.execPath,
+    [resolve(import.meta.dirname, '../scripts', entry), ...args, '--config', './config.ts'], { cwd: directory });
+  await assert.rejects(command('anyswarm.js', ['recover', '--run-dir', './missing']), error => {
+    assert.deepEqual(JSON.parse(error.stdout), { cleanup: 'pending', error: 'CONFIG_REACHED' });
+    return error.code === 1;
+  });
+  await assert.rejects(command('run-harness.js', []), error => {
+    assert.match(error.stderr, /"code":"CONFIG_REACHED"/);
+    return error.code === 1;
+  });
+});
+
 test('ordinary source runs omit installed dependencies while Git-tracked source paths retain their capture semantics', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'anys-author-capture-'));
   t.after(() => rm(directory, { recursive: true, force: true }));

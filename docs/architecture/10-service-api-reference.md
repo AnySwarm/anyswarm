@@ -48,7 +48,7 @@ This section is generated from executable exports and checked against the source
 | [src/core/service-observation-types.ts](../../src/core/service-observation-types.ts) | `150ea4a963166f7de86d0158f19e032f9518109fc2ad97cdfd6131ad1c429dc5` |
 | [src/core/service-process.ts](../../src/core/service-process.ts) | `5df593d422f222d12c003cf075421ce4a626cf62123667bfc4cf163cc8388a66` |
 | [src/core/mcp-service.ts](../../src/core/mcp-service.ts) | `5dc082e562b23859dd4117ade09cc53cac4128e9744efd351e30b955f13a74b0` |
-| [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `ca06344bbd22a64fda6623893520d4adc60e76dd1661111e5038026cb7be25f3` |
+| [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `fffdb8477e76d9866e64146b0c5abfb0b0fd77eb39a27888acb0db3f962acb77` |
 | [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | `21e08e5a1bbd766bf3ee467c2a4d79aeea1e93768b3bcc41d05935e11ac06260` |
 | [src/core/backend-config.ts](../../src/core/backend-config.ts) | `be1c5c7db4876f5632f6f855af3e16e8f59c46a5a76b3f27a934508e15cbdf47` |
 | [src/core/sandbox/opensandbox-provider.ts](../../src/core/sandbox/opensandbox-provider.ts) | `eb98901a846c1ce294621d7a173cec46787ba4bf18b4edc65afc5c867e968c37` |
@@ -4105,6 +4105,7 @@ interface BackendAgent {
     decisions?: Set<string>;
     workerStartDispatched?: boolean;
     polling?: Promise<void>;
+    eventRead?: Promise<boolean>;
     submissions?: Map<string, InputSubmission>;
     executionStopped?: boolean;
     lease?: {

@@ -33,7 +33,7 @@ test('offline archive ships the declared PeerMesh foreground entries and omits d
     timeout: 10_000
   });
 
-  assert.match(help.stdout, /--config <host-module.mjs>/);
+  assert.match(help.stdout, /--config <host-module\.ts>/);
   assert.match(help.stdout, /status, kickoff, input, wait or stop/);
 
   for (const entry of ['run-environment', 'read-environment-result']) {

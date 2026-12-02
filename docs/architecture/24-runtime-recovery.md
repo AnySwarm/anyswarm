@@ -24,6 +24,13 @@ Close commits the Run's closing intent before performing cleanup. Reopening a cl
 
 Call `recoverRuntime({ ...originalOptions, runDirectory, cleanupOnly?, restoreService? })`. Recovery checks the existing Run header, configuration, exclusive writer and original resource ownership before reopening listeners and reconnecting Workers. Each acquisition durably advances the Controller epoch. Existing trace files remain intact through recovery-specific trace filenames.
 
+`anyswarm recover --run-dir <directory> --config <module>` resolves the trusted
+configuration file by real path and loads it with the [author source loader](23-project-harness.md#typescript-author-entry-and-source-export).
+Its default export is the original Runtime options or a zero-argument factory
+that supplies them. The command adds the provided Run directory and cleanup-only
+mode, calls `close`, reports the cleanup receipt as JSON, and leaves unresolved
+resources in the durable record for a later attempt.
+
 The Worker contract advertises a unique instance ID, event-stream epoch, current Controller epoch, supported file/event/control protocols and whether executor startup was admitted. Reconnection checks the exact stored Worker and stream identity. Legacy Workers can still support ordinary live operation but provide no durable recovery contract. Unknown or unsupported startup state permits cleanup only.
 
 Before takeover the Controller persists its proposed epoch and expected previous epoch. The authenticated Worker drains admitted controls, fences new controls while draining, atomically persists the new epoch and takeover receipt, and then acknowledges. A repeated takeover identity returns its original receipt. This preserves reconciliation when an acknowledgement is lost and the next Controller also crashes. Commands with an old epoch fail. Worker management authentication remains separate from Agent and model credentials and retains any ingress route authorization.

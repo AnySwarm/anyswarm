@@ -127,7 +127,7 @@ swarm agent stop <agent-id> --request-id stop-1
 在已构建的 `anyswarm` 源码仓库中开发或运行 `taskpool`/`peermesh` 评测夹具时，还可以使用以下两个开发者脚本（通过 `stdin` JSON 行支持 `status`、`kickoff`、`input`、`wait`、`stop`）：
 
 ```bash
-node dist/scripts/run-harness.js --config <host-config.mjs>
+node dist/scripts/run-harness.js --config <host-config.ts>
 node dist/scripts/read-harness-result.js --run-directory <dir> --runtime-id <id>
 ```
 
@@ -136,7 +136,7 @@ node dist/scripts/read-harness-result.js --run-directory <dir> --runtime-id <id>
 ## `anyswarm recover`（持久化恢复清理）
 
 ```bash
-anyswarm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.mjs
+anyswarm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.ts
 ```
 
 配置模块应默认导出原始 Runtime options 对象，或返回该对象的零参数异步工厂。该命令仅以清理模式恢复控制权、调用 `close()` 并打印清理回执；只有确认清理完成时才会以退出码 `0` 结束。执行恢复要求满足同主机、同次启动（same-host, same-boot）的独占写入归属且持久化配置匹配；账本会继续跟踪未完成清理的资源，直至对账确认执行已停止且资源已删除。必需导出失败时，在回执中的 `expiresAt` 前重试。详见 [Runtime 持久化恢复](../runtime.md#6-持久化恢复与-kubernetes)。

@@ -71,6 +71,8 @@ if (args.length === 1 && args[0] === '--version') {
     let report: unknown;
     try {
       const { recoverRuntime } = await import('../src/core/index.js');
+      const { installSourceLoader } = await import('../src/harness/typescript-loader.js');
+      installSourceLoader();
       const module = await import(pathToFileURL(await realpath(resolve(command.configPath))).href);
       const config = typeof module.default === 'function' ? await module.default() : module.default;
       const runtime = await recoverRuntime({ ...config, runDirectory: command.directory, cleanupOnly: true });

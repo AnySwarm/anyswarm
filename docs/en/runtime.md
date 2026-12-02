@@ -208,7 +208,7 @@ const runtime = await recoverRuntime({
 - **Cleanup-only recovery (CLI)**: To reclaim cleanup authority and finish archiving/deleting sandboxes without resuming work, set `cleanupOnly: true` or run:
 
 ```bash
-anyswarm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.mjs
+anyswarm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.ts
 ```
 
 The config module's default export can be the original `options` object or a zero-argument async factory returning it. `anyswarm recover` runs cleanup-only recovery, calls `close()`, prints the receipt, and exits `0` only when cleanup is complete (otherwise `1`, keeping pending items recorded). When a required export fails, the sandbox is retained until `expiresAt` — fix the issue and retry before expiry (check for `retain-at-risk` if the backend could not confirm the requested retention window).

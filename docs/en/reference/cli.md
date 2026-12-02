@@ -127,7 +127,7 @@ swarm agent stop <agent-id> --request-id stop-1
 When working directly inside a built `anyswarm` source checkout, two additional developer scripts drive configured `taskpool` or `peermesh` fixtures over JSON-line `stdin` (`status`, `kickoff`, `input`, `wait`, `stop`) and inspect saved reports offline:
 
 ```bash
-node dist/scripts/run-harness.js --config <host-config.mjs>
+node dist/scripts/run-harness.js --config <host-config.ts>
 node dist/scripts/read-harness-result.js --run-directory <dir> --runtime-id <id>
 ```
 
@@ -136,7 +136,7 @@ node dist/scripts/read-harness-result.js --run-directory <dir> --runtime-id <id>
 ## `anyswarm recover` (durable cleanup recovery)
 
 ```bash
-anyswarm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.mjs
+anyswarm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.ts
 ```
 
 The config module default-exports either the original Runtime options object or a zero-argument async factory returning it. This command performs cleanup-only recovery, calls `close()`, prints the receipt, and exits `0` only when cleanup completes. Recovery requires same-host, same-boot exclusive writer ownership and matching durable persistence settings; unresolved resources remain tracked in the ledger until reconciliation confirms stop and deletion. Retry failed required exports before the reported `expiresAt`. See [Runtime durable recovery](../runtime.md#6-durable-recovery-and-kubernetes).
