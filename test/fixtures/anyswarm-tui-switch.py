@@ -1,50 +1,63 @@
-"""Drive a failed Harness change and recovery in a real Linux terminal."""
+"""Drive failed selection and owned cleanup before switching in a real PTY."""
+import json
 import os
 from pathlib import Path
 import sys
-from anyswarm_terminal import Terminal, F5, F6, ENTER, INTERRUPT
+from anyswarm_terminal import Terminal
 
-cli = sys.argv[1]
-base = Path(sys.argv[2])
+cli, example_directory = sys.argv[1:]
+base = Path(example_directory)
 env = {**os.environ, 'TERM': 'xterm-256color', 'XDG_CONFIG_HOME': str(base / 'config')}
-for name in ('old', 'new'):
-    (base / f'{name}.ts').write_text(f"""
-import {{ writeFile }} from 'node:fs/promises';
-export default {{ apiVersion: 1, id: '{name}-harness', async run(context) {{
-  context.markRunning();
-  await writeFile(new URL('./{name}-ran', import.meta.url), 'ran');
-  return {{ outcome: 'completed', reason: 'done', artifacts: [], cleanup: {{ status: 'complete' }} }};
-}} }};
+(base / 'old.ts').write_text("""
+import { writeFile } from 'node:fs/promises';
+export default { apiVersion: 1, id: 'old', async run(context) {
+  await writeFile(new URL('./old-ran', import.meta.url), 'ran');
+  return { outcome: 'completed', reason: 'done', artifacts: [], cleanup: { status: 'complete' } };
+} };
 """)
-
-def choose(term, specifier):
-    term.key(F6)
-    term.wait('Configuration')
-    term.menu(4)
-    term.wait('AutoResearch')
-    term.menu(10)
-    term.wait('Harness module or package')
-    term.paste(specifier)
-    term.key(ENTER)
-
-with Terminal([cli, '--harness', './old.ts', '--output-dir', str(base / 'runs')], base, env, rows=42, columns=120) as term:
-    term.wait('Ready.')
-    choose(term, './missing.ts')
+(base / 'owned.ts').write_text("""
+import { writeFile } from 'node:fs/promises';
+export default { apiVersion: 1, id: 'owned', async run(context) {
+  context.markRunning();
+  context.emit({kind:'owned', summary:'OWNED_RUNNING'});
+  await new Promise(resolve => context.signal.addEventListener('abort', resolve, {once:true}));
+  await new Promise(resolve => setTimeout(resolve, 50));
+  await writeFile(new URL('./owned-clean', import.meta.url), 'clean');
+  return { outcome: 'cancelled', reason: 'stopped', artifacts: [], cleanup: { status: 'complete' } };
+} };
+""")
+(base / 'new.ts').write_text("""
+import { readFile } from 'node:fs/promises';
+export default { apiVersion: 1, id: 'new', async run(context) {
+  await readFile(new URL('./owned-clean', import.meta.url));
+  return { outcome: 'completed', reason: 'clean-switch', result: context.input.prompt, artifacts: [], cleanup: { status: 'complete' } };
+} };
+""")
+with Terminal([cli, 'run', './old.ts', '--output-dir', str(base / 'runs')], base, env, rows=28, columns=100) as term:
+    term.wait('ready. Enter a prompt')
+    term.submit('/use ./missing.ts')
     term.wait('Could not load Harness "./missing.ts"')
-    term.key(F5)
-    term.paste('must never run the previous Harness')
-    term.key(ENTER)
-    blocked = term.wait_any(('Select a working Harness in F6', 'Run finished.'))
-    assert not (base / 'old-ran').exists(), 'The previous Harness ran after the switch failed'
-    assert blocked == b'Select a working Harness in F6'
-    choose(term, './new.ts')
-    term.wait('Ready.')
-    term.key(F5)
-    term.paste('run only the selected Harness')
-    term.key(ENTER)
-    term.wait('Run finished.')
-    term.key(INTERRUPT)
+    term.submit('must never run the previous Harness')
+    term.wait('Select a working Harness with /use.')
+    assert not (base / 'old-ran').exists()
+
+    term.submit('/use ./owned.ts initial input')
+    term.wait('OWNED_RUNNING')
+    term.submit('/use ./new.ts task after cleanup')
+    term.wait('/y to stop or /n to stay.')
+    term.submit('/n')
+    term.wait('Harness switch cancelled.')
+    assert not (base / 'owned-clean').exists()
+    term.submit('/use ./new.ts task after cleanup')
+    term.wait('/y to stop or /n to stay.')
+    term.submit('/y')
+    term.wait('clean-switch')
+    term.submit('/quit')
     term.finish(0)
-assert (base / 'new-ran').exists()
+
+reports = [json.loads(path.read_text()) for path in (base/'runs').rglob('project-run.json')]
+assert len(reports) == 2
+assert next(report for report in reports if report['harness']['id'] == 'new')['result'] == 'task after cleanup'
+assert (base / 'owned-clean').exists()
 assert not (base / 'old-ran').exists()
-print('Failed Harness selection blocked launch, and a valid replacement ran')
+print('Failed selection fenced launch and confirmed foreground switching waited for cleanup')

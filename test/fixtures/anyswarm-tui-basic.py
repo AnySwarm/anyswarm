@@ -1,57 +1,130 @@
-"""Real Linux PTY checks against the installed candidate or compiled CLI."""
+"""Exercise the streaming composer through a real Linux PTY."""
 import json
 import os
 from pathlib import Path
+import re
 import sys
-from anyswarm_terminal import Terminal, F5, F8, ENTER, INTERRUPT, DOWN
+import urllib.request
+from anyswarm_terminal import Terminal, ENTER, INTERRUPT, DOWN
 
-cli = sys.argv[1]
-base = Path(sys.argv[2])
+cli, example_directory = sys.argv[1:]
+base = Path(example_directory)
 env = {**os.environ, 'TERM': 'xterm-256color', 'XDG_CONFIG_HOME': str(base / 'config')}
 with Terminal([cli], base, env, rows=18, columns=60) as term:
-    term.wait('Choose an application')
-    term.wait('Code')
-    term.wait('AutoResearch')
-    term.wait('Personal')
+    term.wait('Choose a Harness with /use')
+    term.submit('/help')
+    term.wait('/autoresearch')
     term.key(INTERRUPT)
     term.finish(0)
 
 fixture = base / 'fixture.mjs'
-fixture.write_text('''
-export default { apiVersion: 1, id: 'terminal-fixture', input: true, lifetimes: ['interactive'],
- inputDescriptor: { description:'Next task', schema:{type:'string'} },
+fixture.write_text("""
+export const slashActions = { ping: ({args}) => 'ACTION_' + args };
+export default { apiVersion: 1, id: 'terminal-fixture', input: true, questions: true, lifetimes: ['interactive'],
+ inputDescriptor: { description:'Next task', schema:{type:'string'}, commands:['/echo'] },
  async run(context) {
-   const inputs = [];
-   const changed = () => context.updateStatus({ business:{ inputs, marker:'PTY_RUNNING' } });
-   context.registerInput(value => { inputs.push(value); changed(); return {status:'queued'}; });
-   context.markRunning(); changed();
-   await new Promise(resolve => context.signal.addEventListener('abort', resolve, {once:true}));
-   return {outcome:'cancelled',reason:'stopped',result:{inputs},artifacts:[],cleanup:{status:'complete'}};
+   const inputs = [], controls = [];
+   const members = [
+     {id:'/root', profile:'lead', status:'running'},
+     {id:'/root/worker-1', profile:'editor', status:'running'},
+     {id:'/root/worker-2', profile:'editor', status:'idle'},
+   ];
+   const unregister = context.registerAgentControls({
+     runtime: { list: async () => members, onEvent: () => () => {} },
+     capabilities: {
+       send: { supported:true, text:true, modes:['steer','followUp'] },
+       stop: { supported:true }, interrupt: { supported:true },
+     },
+     handlers: Object.fromEntries(['send','stop','interrupt'].map(operation => [operation, (id, payload) => {
+       controls.push({operation, id, payload});
+       context.emit({kind:'control', agentId:id, summary:operation + '_DONE'});
+       return {status:'accepted'};
+     }])),
+   });
+   const finish = Promise.withResolvers();
+   context.registerInput(value => {
+     if (value === '/finish') { finish.resolve(); return {status:'accepted'}; }
+     inputs.push(value);
+     context.emit({kind:'input', summary:'INPUT_' + inputs.length});
+     return {status:'queued'};
+   });
+   context.markRunning();
+   context.updateStatus({business:{summary:'PTY_RUNNING'}});
+   context.emit({kind:'agent', event:{type:'session', agentId:'/root', event:{type:'textDelta', messageId:'m', delta:'STREAM_LIVE'}}});
+   const source = { id:'work', signal:context.signal, agentId:'/root' };
+   const ask = (id, kind, text, options) => context.askUser({ requestId:id, questionId:id, kind, text, options, agentId:'/root' }, source);
+   const answers = [
+     await ask('go','confirm','May I run the checks?'),
+     await ask('no','confirm','May I repeat the checks?'),
+     await ask('pick','choice','Which lane?', [{id:'left',label:'Left lane'}, {id:'right',label:'Right lane'}]),
+     await ask('note','text','Describe the change.'),
+   ];
+   context.emit({kind:'decision', summary:'ANSWERS_DONE'});
+   await finish.promise;
+   unregister();
+   return {outcome:'completed',reason:'fixture-finished',result:{prompt:context.input.prompt, inputs, answers, controls},artifacts:[],cleanup:{status:'complete'}};
  }
 };
-''')
-with Terminal([cli, '--harness', str(fixture), '--lifetime', 'interactive', '--output-dir', str(base/'runs')], base, env) as term:
-    term.wait('Ready.')
-    term.key(F5)
-    term.wait('Initial prompt')
-    term.paste('第一轮 👩‍💻')
-    term.key(ENTER)
+""")
+with Terminal([cli, '-u', str(fixture), '--output-dir', str(base/'runs')], base, env, rows=32, columns=100) as term:
+    term.wait('ready. Enter a prompt')
+    term.submit('/ping demo')
+    term.wait('ACTION_demo')
+    term.submit('第一轮 👩‍💻')
     term.wait('PTY_RUNNING')
-    for message in ['第二轮', '第三轮']:
-        term.key(F5)
-        term.wait('Next task')
-        term.paste(message)
-        term.key(ENTER)
-        term.wait(message)
-    term.key(F8)
-    term.wait('Stop the whole Run?')
-    term.key(DOWN)
-    term.key(ENTER)
-    term.wait('Run finished.')
+    term.wait('STREAM_LIVE')
+    term.wait('Decision #go')
+    term.wait('May I run the checks?')
+    term.submit('/approve wrong-id')
+    term.wait('No pending confirmation with that ID.')
+    term.submit('/y')
+    term.wait('May I repeat the checks?')
+    term.submit('/n')
+    term.wait('Left lane')
+    term.submit('/reply left')
+    term.wait('Describe the change.')
+    term.submit('/reply note 改好了')
+    term.wait('ANSWERS_DONE')
+    for number, message in enumerate(['第二轮', '第三轮', '/echo raw arguments'], 1):
+        term.submit(message)
+        term.wait('INPUT_' + str(number))
+    term.submit('/agents')
+    term.wait('worker-2')
+    term.key(DOWN + ENTER)
+    term.wait('Target @worker-1')
+    term.submit('locked target')
+    term.wait('send_DONE')
     term.key(INTERRUPT)
-    term.finish(1)
+    term.wait('interrupt_DONE')
+    term.submit('/target main')
+    term.wait('Target main')
+    term.submit('@worker-2 directly steered')
+    term.wait('send_DONE')
+    term.submit('/to worker-2 --follow-up after that')
+    term.wait('send_DONE')
+    term.submit('/stop worker-1')
+    term.wait('stop_DONE')
+    term.submit('/trace')
+    term.wait('Trace Viewer http://127.0.0.1:')
+    urls = re.findall(rb'http://127\.0\.0\.1:\d+', term.output)
+    assert urls
+    with urllib.request.urlopen(urls[-1].decode(), timeout=3) as page:
+        assert page.status == 200
+    term.submit('/finish')
+    term.wait('Cleanup complete')
+    term.submit('/quit')
+    term.finish(0)
 reports = list((base/'runs').rglob('project-run.json'))
-assert reports, 'terminal Run must save a report'
+assert len(reports) == 1, reports
 report = json.loads(reports[0].read_text())
-assert report['result']['inputs'] == ['第二轮', '第三轮'], report
-print('PTY selector, Unicode paste, continuous input, cleanup and terminal restoration passed')
+result = report['result']
+assert result['prompt'] == '第一轮 👩‍💻', result
+assert result['inputs'] == ['第二轮', '第三轮', '/echo raw arguments'], result
+assert result['answers'] == [True, False, 'left', '改好了'], result
+assert [(entry['operation'], entry['id']) for entry in result['controls']] == [
+    ('send', '/root/worker-1'), ('interrupt', '/root/worker-1'),
+    ('send', '/root/worker-2'), ('send', '/root/worker-2'), ('stop', '/root/worker-1'),
+], result
+assert [entry['payload']['options']['mode'] for entry in result['controls'] if entry['operation'] == 'send'] == ['steer', 'steer', 'followUp'], result
+assert report['cleanup']['status'] == 'complete'
+print('PTY stream, Unicode paste, four inline decisions, targeted controls, Trace HTTP, cleanup and terminal restoration passed')

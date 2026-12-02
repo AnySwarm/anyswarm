@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 import sys
 import time
-from anyswarm_terminal import Terminal, F5, F8, ENTER, DOWN, INTERRUPT
+from anyswarm_terminal import Terminal
 
 cli, base, pid, heartbeat, disconnected, stopped, action = sys.argv[1:]
 base = Path(base)
@@ -11,23 +11,30 @@ env = {**os.environ, 'TERM': 'xterm-256color', 'XDG_CONFIG_HOME': str(base/'conf
        'TUI_BACKGROUND_PID': pid, 'TUI_DISCONNECTED': disconnected, 'TUI_STOPPED': stopped}
 workspace = base / 'workspace'
 workspace.mkdir()
-with Terminal([cli, 'super', '--output-dir', str(base/'runs')], workspace, env) as term:
-    term.wait('Ready.')
-    term.key(F5)
-    term.wait('Initial prompt')
-    term.paste('Observe the independently running Personal fixture')
-    term.key(ENTER)
+(workspace / 'foreground.ts').write_text("""
+export default { apiVersion: 1, id: 'foreground', async run(context) {
+  context.emit({kind:'foreground', summary:'FOREGROUND_AFTER_DETACH'});
+  return {outcome:'completed',reason:'done',artifacts:[],cleanup:{status:'complete'}};
+} };
+""")
+with Terminal([cli, '--output-dir', str(base/'runs')], workspace, env, rows=26, columns=100) as term:
+    term.wait('Choose a Harness with /use')
+    term.submit('/super')
+    term.wait('Attached to background Session.')
     term.wait('BACKGROUND_OBSERVER_READY')
     if action == 'stop':
-        term.key(F8)
-        term.wait('Stop the whole Run?')
-        term.key(DOWN)
-        term.key(ENTER)
-        term.wait('Run finished.')
-        term.key(INTERRUPT)
+        term.submit('/stop')
+        term.wait('Run stop accepted')
+        term.wait('Cleanup complete')
+        term.submit('/quit')
+        term.finish(0)
+    elif action == 'switch':
+        term.submit('/use ./foreground.ts next task')
+        term.wait('FOREGROUND_AFTER_DETACH')
+        term.submit('/quit')
         term.finish(0)
     else:
-        term.key(b'q' if action == 'quit' else INTERRUPT)
+        term.submit('q')
         term.finish(0)
 assert Path(disconnected).read_text() == 'disconnected'
 if action == 'stop':

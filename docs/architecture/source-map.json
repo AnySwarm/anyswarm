@@ -4063,7 +4063,7 @@
         "docs/architecture/25-foreground-tui.md",
         "docs/architecture/23-project-harness.md"
       ],
-      "role": "Application module selection, default lifetimes and Personal observer connection"
+      "role": "Bundled aliases, application module locations and terminal lifetime defaults"
     },
     {
       "path": "scripts/anyswarm-author.ts",
@@ -4102,6 +4102,15 @@
       "role": "Installed Harness and application module resolution"
     },
     {
+      "path": "scripts/anyswarm-launch.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/25-foreground-tui.md"
+      ],
+      "role": "Shared Harness module loading, Slash Actions and transport selection"
+    },
+    {
       "path": "scripts/anyswarm-tui-config.ts",
       "category": "launch and composition",
       "chapters": [
@@ -4110,20 +4119,12 @@
       "role": "Trusted launcher configuration selection, diagnostics and owner-only preferences"
     },
     {
-      "path": "scripts/anyswarm-tui-services.ts",
-      "category": "launch and composition",
-      "chapters": [
-        "docs/architecture/25-foreground-tui.md"
-      ],
-      "role": "Bounded live Service polling, JSON Pointer presentation and stale sample display"
-    },
-    {
       "path": "scripts/anyswarm-tui-session.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/25-foreground-tui.md"
       ],
-      "role": "Cockpit observation, stable control identities and pending-operation reconciliation"
+      "role": "Bounded Session stream observation, stable control identities and receipt reconciliation"
     },
     {
       "path": "scripts/anyswarm-tui-terminal.ts",
@@ -4140,7 +4141,7 @@
         "docs/architecture/25-foreground-tui.md",
         "docs/architecture/23-project-harness.md"
       ],
-      "role": "Cockpit application selection, rendering and foreground or observer lifecycle"
+      "role": "Streaming terminal, inline questions, Agent controls and foreground or observer lifecycle"
     },
     {
       "path": "examples/services/persistent-board/live.ts",

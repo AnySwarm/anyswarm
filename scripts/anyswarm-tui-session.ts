@@ -92,6 +92,7 @@ export class TerminalSession {
 
   private subscribe() {
     this.unsubscribe = this.session.onEvent(event => {
+      if (this.closed) return;
       try { this.consume(event); }
       catch (error) { this.subscriptionFailed(error); }
       this.update();
@@ -118,6 +119,10 @@ export class TerminalSession {
     switch (event.type) {
       case 'snapshot':
       case 'state':
+        if (this.state?.phase !== event.state.phase) {
+          this.revision++;
+          this.rememberActivity('', 'Run', { phase: event.state.phase });
+        }
         this.state = event.state;
         this.truncated ||= event.state.snapshotTruncated === true;
         if (event.type === 'snapshot') {
@@ -193,20 +198,24 @@ export class TerminalSession {
   private observe(raw: unknown) {
     const item = terminalObject(raw);
     const event = item.kind === 'agent' ? terminalObject(item.event) : item;
-    const agentId = typeof event.agentId === 'string' ? event.agentId : '';
+    const author = event.agentId ?? event.agent ?? event.role;
+    const agentId = typeof author === 'string' ? author : '';
     const eventName = String(event.type ?? item.kind ?? 'event');
     if (event.type === 'subscriberGap') this.runtimeObservationLost = true;
     if (event.type === 'error' &&
         /worker event history has a gap/i.test(String(terminalObject(event.error).message))) this.workerHistoryLost = true;
     if (event.type !== 'session') {
-      if (!['output', 'workerProbe'].includes(eventName)) this.rememberActivity(agentId, eventName, event);
+      if (!['output', 'workerProbe'].includes(eventName)) this.rememberActivity(agentId, eventName, typeof raw === 'string' ? { text: raw } : event);
       return;
     }
     const session = terminalObject(event.event);
     const name = String(session.type ?? 'event');
     if (typeof session.messageId === 'string') {
       const message = this.message(agentId, session.messageId);
-      if (name === 'messageStart' && typeof session.role === 'string') message.role = session.role;
+      if (name === 'messageStart') {
+        if (typeof session.role === 'string') message.role = session.role;
+        message.hidden = session.display === false;
+      }
       if (name === 'messageEnd') this.finishMessage(message, session.message);
       if (name === 'textDelta' && !message.complete && typeof session.delta === 'string') {
         const index = Number.isSafeInteger(session.blockIndex) ? Number(session.blockIndex) : 0;
