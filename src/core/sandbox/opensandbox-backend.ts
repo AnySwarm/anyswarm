@@ -69,6 +69,7 @@ interface BackendAgent {
   decisions?: Set<string>;
   workerStartDispatched?: boolean;
   polling?: Promise<void>;
+  eventRead?: Promise<boolean>;
   submissions?: Map<string, InputSubmission>;
   executionStopped?: boolean;
   lease?: { expiresAt: string | null; dueAt: number; work?: Promise<void> };
@@ -589,7 +590,20 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
     agent.polling = agent.eventPoll.run(signal => readWorkerEvents(agent, signal));
   }
 
-  async function readEventPage(agent: BackendAgent, waitMs: number, signal?: AbortSignal) {
+  function readEventPage(agent: BackendAgent, waitMs: number, signal?: AbortSignal): Promise<boolean> {
+    // A command reply and the background poll share one authenticated event
+    // reader. Choose the cursor after its predecessor has committed its page.
+    const previous = agent.eventRead;
+    const work = (previous ?? Promise.resolve()).catch(() => undefined).then(() => {
+      if (signal?.aborted) return false;
+      return readEventPageNow(agent, waitMs, signal);
+    });
+    agent.eventRead = work;
+    void work.finally(() => { if (agent.eventRead === work) agent.eventRead = undefined; }).catch(() => {});
+    return work;
+  }
+
+  async function readEventPageNow(agent: BackendAgent, waitMs: number, signal?: AbortSignal) {
     const identity = agent.workerIdentity!;
     eventReads++;
     const page = await (agent.manager as OpenSandboxManager).readWorkerEvents(agent.id, {
@@ -617,6 +631,8 @@ export async function openOpenSandboxBackend(config: ResolvedOpenSandboxBackendC
     if (!agent.workerIdentity) { consume(agent, records); return; }
     const sequence = records.at(-1)?.worker_sequence ?? 0;
     for (let page = 0; page < 32 && agent.cursor < sequence; page++) {
+      await agent.eventRead;
+      if (agent.cursor >= sequence) break;
       if (!await readEventPage(agent, 0)) break;
     }
     if (agent.cursor < sequence) throw Object.assign(new Error('Session reply event continuity was not confirmed'), { code: 'OPERATION_UNKNOWN' });
