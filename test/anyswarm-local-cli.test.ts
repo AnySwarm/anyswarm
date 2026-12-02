@@ -143,8 +143,9 @@ test('the installed CLI updates in place and preserves the entry after failed ve
   const { archive } = await preparePackageArchive(directory);
   const run = promisify(execFile);
   const prefix = join(directory, "team's tools");
+  const { stdout: npmCache } = await run('npm', ['config', 'get', 'cache']);
   const environment = { ...process.env, HOME: directory, npm_config_prefix: prefix,
-    npm_config_offline: 'true' };
+    npm_config_cache: npmCache.trim(), npm_config_offline: 'true' };
   const result = await run('/bin/sh', [installer, '--archive', archive], { env: environment });
   const entry = join(prefix, 'bin', 'anyswarm');
   assert.match(result.stdout, /Archive SHA-256: [a-f0-9]{64}/);
