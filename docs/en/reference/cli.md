@@ -35,7 +35,7 @@ The streaming terminal, generic loader, `run` and `eject` below are available in
 
 Run `anys` and type `/use <harness> [prompt]`. Use `/code`, `/super` or `/autoresearch` when the corresponding application is bundled. You can also select a trusted local file such as `/use ./harness.ts`, or a package installed in your invocation directory. `anys -u ./harness.ts "task"` selects and submits the first prompt together. `--config ./config.ts` selects trusted configuration, and `/config` and `/doctor` help diagnose startup.
 
-The status rows show the Run's phase, Agent counts and workspace or Harness summary. The composer stays open as messages and activity arrive. Press Enter to submit, Alt+Enter for a newline, and Tab for command completion.
+The status rows show the Run's phase, Agent counts and workspace or Harness summary above the scrolling messages. The input area stays at the bottom, with the current Harness and selected Agent in its border. Resizing the terminal rewraps the text and keeps your draft. Press Enter to submit, Alt+Enter for a newline, and Tab for command completion.
 
 | In the composer | What it does |
 | --- | --- |

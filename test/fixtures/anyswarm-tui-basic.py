@@ -10,6 +10,22 @@ from anyswarm_terminal import Terminal, ENTER, INTERRUPT, DOWN
 cli, example_directory = sys.argv[1:]
 base = Path(example_directory)
 env = {**os.environ, 'TERM': 'xterm-256color', 'XDG_CONFIG_HOME': str(base / 'config')}
+
+
+def resize_and_read_screen(term, rows, columns):
+    term.mark = len(term.output)
+    term.resize(rows, columns)
+    term.wait(b'\x1b[2J')
+    start = term.mark
+    end = b'\x1b[?2026l'
+    term.wait(end)
+    frame = bytes(term.output[start:term.mark - len(end)]).decode()
+    screen = [''] * rows
+    for row, line in re.findall(r'\x1b\[(\d+);1H\x1b\[2K([^\r\n]*?)(?=\x1b\[\d+;\d+H|$)', frame):
+        screen[int(row) - 1] = re.sub(r'\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]', '', line).rstrip()
+    return screen
+
+
 with Terminal([cli], base, env, rows=18, columns=60) as term:
     term.wait('Choose a Harness with /use')
     term.submit('/help')
@@ -81,7 +97,20 @@ with Terminal([cli, '-u', str(fixture), '--output-dir', str(base/'runs')], base,
     term.wait('May I run the checks?')
     term.submit('/approve wrong-id')
     term.wait('No pending confirmation with that ID.')
-    term.submit('/y')
+    draft = '/approve go Keep the current command examples and verify the Linux package.'
+    term.paste(draft)
+    for rows, columns in [(12, 52), (7, 40), (32, 100)]:
+        screen = resize_and_read_screen(term, rows, columns)
+        assert 'waiting' in screen[0], screen
+        boundary = next((index for index, line in enumerate(screen) if '] >' in line and '─' in line), -1)
+        assert boundary > 1, screen
+        draft_lines = [line.strip() for line in screen[boundary + 1:] if line.strip(' ─')]
+        assert ' '.join(draft_lines) == draft, screen
+        assert len(draft_lines) == (2 if columns < 80 else 1), screen
+        if rows >= 12:
+            assert screen[2] == '─' * columns, screen
+            assert any('May I run the checks?' in line for line in screen[3:boundary]), screen
+    term.key(ENTER)
     term.wait('May I repeat the checks?')
     term.submit('/n')
     term.wait('May I make another change?')
@@ -134,4 +163,4 @@ assert [(entry['operation'], entry['id']) for entry in result['controls']] == [
 ], result
 assert [entry['payload']['options']['mode'] for entry in result['controls'] if entry['operation'] == 'send'] == ['steer', 'steer', 'followUp'], result
 assert report['cleanup']['status'] == 'complete'
-print('PTY stream, Unicode paste, inline decisions, targeted controls, Trace HTTP, cleanup and terminal restoration passed')
+print('PTY stream, live resize with a pending decision and unsent draft, Unicode paste, targeted controls, Trace HTTP, cleanup and terminal restoration passed')

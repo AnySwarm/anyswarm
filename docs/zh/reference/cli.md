@@ -35,7 +35,7 @@ order: 16
 
 在终端运行 `anys` 后输入 `/use <harness> [prompt]`。安装包含相应应用时，可用 `/code`、`/super` 或 `/autoresearch` 快捷进入。也可以选可信的本地文件（如 `/use ./harness.ts`）或当前目录下安装的包。`anys -u ./harness.ts "任务"` 会直接选择 Harness 并提交首轮输入。用 `--config ./config.ts` 指定可信配置，或在界面里通过 `/config`、`/doctor` 排查启动问题。
 
-两行顶栏显示 Run 阶段、Agent 计数和工作目录或业务摘要。消息和活动持续更新，输入框保持可用。Enter 提交，Alt+Enter 换行，Tab 补全命令。
+顶栏显示 Run 阶段、Agent 计数和工作目录或业务摘要，中间滚动显示消息和活动。输入框固定在底部，边框标出当前 Harness 和已选定的 Agent。改变终端尺寸时，文本重新换行，未提交的内容会保留。Enter 提交，Alt+Enter 换行，Tab 补全命令。
 
 | 输入 | 行为 |
 | --- | --- |

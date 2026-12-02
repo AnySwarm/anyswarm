@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, realpath } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
-import { Editor, CURSOR_MARKER, CombinedAutocompleteProvider, ScrollView, TuiAltScreen, matchesKey, truncateToWidth, wrapTextWithAnsi } from '@earendil-works/pi-tui';
+import { Editor, CURSOR_MARKER, CombinedAutocompleteProvider, ScrollView, TuiAltScreen, matchesKey, truncateToWidth, visibleWidth, wrapTextWithAnsi } from '@earendil-works/pi-tui';
 import { createRedactor } from '../src/core/run-records.js';
 import { createHarnessSession, getHarnessExitCode, type HarnessAnswer, type HarnessJson, type HarnessOperation,
   type HarnessResult, type HarnessSession } from '../src/harness/project-harness.js';
@@ -24,6 +24,8 @@ const commands = {
   attach: 'Reconnect a background observer', retry: 'Retry an unknown receipt', help: 'Show commands',
 };
 const pass = (value: string) => value;
+const bold = (value: string) => '\x1b[1m' + value + '\x1b[0m';
+const dim = (value: string) => '\x1b[2m' + value + '\x1b[0m';
 const inputByteLimit = 262_144;
 type Loaded = Awaited<ReturnType<typeof loadHarness>>;
 type RunView = {
@@ -69,6 +71,16 @@ class ForegroundScreen extends TuiAltScreen {
   }
 }
 
+class Composer extends Editor {
+  label = '';
+
+  protected override renderTopBorder(width: number, hiddenLineCount: number) {
+    const label = '[' + truncateToWidth(this.label, width - 4, '…') + '] >';
+    const remaining = width - visibleWidth(label);
+    return bold(label) + (remaining > 0 ? ' ' + super.renderTopBorder(remaining - 1, hiddenLineCount) : '');
+  }
+}
+
 class Foreground {
   private readonly done = Promise.withResolvers<number>();
   private readonly shutdown = new AbortController();
@@ -76,9 +88,9 @@ class Foreground {
     .filter(([key]) => /(?:TOKEN|PASSWORD|SECRET|API_KEY)$/i.test(key)).map(([, value]) => value));
   private readonly terminal = new AnySwarmTerminal(() => this.notice('Paste exceeds 256 KiB and was discarded.'));
   private readonly tui = new ForegroundScreen(this.terminal, () => this.requestExit(1));
-  private readonly editor = new Editor(this.tui, {
-    borderColor: pass, selectList: { selectedPrefix: pass, selectedText: pass, description: pass, scrollInfo: pass, noMatch: pass },
-  });
+  private readonly editor = new Composer(this.tui, {
+    borderColor: dim, selectList: { selectedPrefix: pass, selectedText: pass, description: pass, scrollInfo: pass, noMatch: pass },
+  }, { paddingX: 1 });
   private readonly stream = new ScrollView({ invalidate() {}, render: () => [] }, { follow: 'end' });
   private readonly entries: { order: number; text: string }[] = [];
   private terminalStarted = false;
@@ -786,8 +798,8 @@ class Foreground {
   }
 
   private render(width: number) {
-    const rows = Math.min(this.terminal.rows, 200);
-    if (width < 8 || rows < 5) return ['anys'];
+    const rows = this.terminal.rows;
+    if (width < 8 || rows < 5) return [truncateToWidth('anys', width, '')];
     const model = this.run?.model;
     const state = model?.state;
     const pending = this.questions();
@@ -803,14 +815,16 @@ class Foreground {
     const routes = Object.keys(terminalObject(this.launcher?.configuration?.models));
     const fit = (line: string) => truncateToWidth(this.clean(line).replace(/\s*\n\s*/g, ' '), width, '');
     const header = [
-      fit('anys · ' + mode + (this.run?.observer ? ' [attached]' : this.loaded?.observe ? ' [detached]' : '') +
-        ' · ' + phase + ' · Agents ' + agents.length + [...counts].map(([status, count]) => ' · ' + count + ' ' + status).join('')),
-      fit((this.trace ? 'Trace ' + this.trace.url : '/trace') + ' · ' +
-        (typeof summary === 'string' && summary ? summary : workspace + (routes.length ? ' · model ' + routes.join('/') : ''))),
+      bold(fit('anys · ' + phase + ' · ' + mode + (this.run?.observer ? ' [attached]' : this.loaded?.observe ? ' [detached]' : '') +
+        ' · Agents ' + agents.length + [...counts].map(([status, count]) => ' · ' + count + ' ' + status).join(''))),
     ];
-    const prompt = fit('[' + (this.specifier ? mode : 'anys') + (this.target ? ' @' + agentName(this.target) : '') + '] >');
-    const maxEditorRows = Math.max(1, Math.min(Math.ceil(rows / 3), rows - 4));
-    const input = this.editor.render(width);
+    if (rows >= 7) header.push(dim(fit((this.trace ? 'Trace ' + this.trace.url : '/trace') + ' · ' +
+      (typeof summary === 'string' && summary ? summary : workspace + (routes.length ? ' · model ' + routes.join('/') : '')))));
+    if (rows >= 9) header.push(dim('─'.repeat(width)));
+    this.editor.label = this.clean((this.specifier ? mode : 'anys') + (this.target ? ' @' + agentName(this.target) : ''))
+      .replace(/\s*\n\s*/g, ' ');
+    const maxEditorRows = Math.min(Math.ceil(rows / 3), rows - header.length - 2);
+    const [promptRule, ...input] = this.editor.render(width);
     const cursorLine = input.findIndex(line => line.includes(CURSOR_MARKER));
     const editorStart = Math.max(0, Math.min(input.length - maxEditorRows, cursorLine < 0 ? 0 : cursorLine - maxEditorRows + 1));
     const editor = input.slice(editorStart, editorStart + maxEditorRows);
@@ -840,7 +854,7 @@ class Foreground {
     const height = Math.max(0, room - overlay.length);
     this.stream.updateLayout(lines.length, height, () => this.redraw());
     const body = lines.slice(this.stream.scrollTop, this.stream.scrollTop + height);
-    return [...header, ...body, ...Array<string>(height - body.length).fill(''), ...overlay, prompt, ...editor];
+    return [...header, ...body, ...Array<string>(height - body.length).fill(''), ...overlay, promptRule, ...editor];
   }
 }
 
