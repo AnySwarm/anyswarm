@@ -318,6 +318,9 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
       localWorker = await plan.prepare();
       config = Object.freeze({ ...config, driver: selectExecutorDriver({ kind: localWorker.executor, version: localWorker.version }) });
       for (const [id, profile] of profiles) profiles.set(id, freezeProfileWorker(profile, config, localWorker));
+    } else if (config.driver.version === undefined) {
+      const version = legacyImageExecutorVersion(config.driver.kind);
+      if (version !== undefined) config = Object.freeze({ ...config, driver: selectExecutorDriver({ kind: config.driver.kind, version }) });
     }
     if (options.persistence) {
       const { deploymentId, contract, retainForMs: duration = 900_000 } = options.persistence;

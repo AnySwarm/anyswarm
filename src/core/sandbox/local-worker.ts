@@ -157,7 +157,7 @@ export async function prepareLocalWorker(selection: LocalExecutorSelection,
       context,
     ];
     try {
-      await execute('docker', args, { signal, timeout: 900_000, maxBuffer: 16 * 1024 * 1024 });
+      await execute('docker', args, { signal, timeout: 900_000, killSignal: 'SIGKILL', maxBuffer: 16 * 1024 * 1024 });
     } catch (error) {
       signal.throwIfAborted();
       const cause = String((error as { stderr?: string }).stderr ?? '');

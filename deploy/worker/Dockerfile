@@ -9,6 +9,9 @@ RUN cd /executor \
 
 FROM ${NODE_IMAGE}
 
+ARG EXECUTOR_VERSION
+ARG EXECUTOR_ENTRY
+ARG WORKER_EXECUTOR
 LABEL org.opencontainers.image.source="https://github.com/AnySwarm/anyswarm" \
       org.opencontainers.image.description="AnySwarm OpenSandbox Worker with the selected local executor"
 
@@ -24,9 +27,6 @@ WORKDIR /opt/anyswarm
 COPY --chown=0:0 package.json npm-shrinkwrap.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
-ARG EXECUTOR_VERSION
-ARG EXECUTOR_ENTRY
-ARG WORKER_EXECUTOR
 COPY --from=local-executor --chown=0:0 /executor/program/ /opt/anyswarm/executor/
 RUN cd /opt/anyswarm/executor \
   && mkdir -p node_modules/.bin \

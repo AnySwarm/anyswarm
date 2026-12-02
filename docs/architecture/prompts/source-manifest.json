@@ -55,7 +55,7 @@
     },
     {
       "path": "src/core/index.ts",
-      "sha256": "a0023d17d725ab66af4ec66d6bcef0e5ce4e2a7889fc9407d47bbc5b3cf5daa4"
+      "sha256": "e4a956e30e80ba7367c5fabd76fe8cee768cba8cea4d3e5444e5cab75aaa84df"
     },
     {
       "path": "src/core/bridge.ts",
