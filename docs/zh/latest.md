@@ -26,21 +26,22 @@ anyswarm --version
 
 ## v0.4.1
 
-AnySwarm v0.4.1 已在 GitHub 和 npm 发布。本版支持托管 CLI 更新，使用本机受支持的 Pi 或 Codex 构建 Worker，并补充了 Run 诊断信息。
+AnySwarm v0.4.1 新增托管 CLI 更新，使用本机受支持的 Pi 或 Codex 构建 Worker，并补充了 Run 诊断信息。
 
 | 分发 | 入口 |
 | --- | --- |
 | CLI | [GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.4.1) · [SHA256SUMS](https://github.com/AnySwarm/anyswarm/releases/download/v0.4.1/SHA256SUMS) · [快速上手](https://github.com/AnySwarm/anyswarm/blob/v0.4.1/docs/zh/quickstart.md) |
-| TypeScript SDK | [npm 上的 @anyswarm/anyswarm](https://www.npmjs.com/package/@anyswarm/anyswarm/v/0.4.1) · [第一个 SDK Harness](https://github.com/AnySwarm/anyswarm/blob/v0.4.1/docs/zh/first-harness.md) |
+| TypeScript SDK | [SDK 归档](https://github.com/AnySwarm/anyswarm/releases/download/v0.4.1/luna-shi-anyswarm-0.4.1.tgz) · [第一个 SDK Harness](https://github.com/AnySwarm/anyswarm/blob/v0.4.1/docs/zh/first-harness.md) |
 | 版本变更 | [更新日志](changelog.md#v041) |
 
-在项目中安装此版本的 SDK：
+要复现 v0.4.1 项目，使用上方链接将 SDK 归档和 `SHA256SUMS` 下载到同一目录。在下载目录执行 `sha256sum -c --ignore-missing SHA256SUMS`，确认带版本号的归档通过校验，再到项目目录安装。
 
 ```bash
-npm install @anyswarm/anyswarm@0.4.1
+export ANYSWARM_SDK_ARCHIVE=/absolute/path/to/luna-shi-anyswarm-0.4.1.tgz
+npm install --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
 ```
 
-已有 v0.4.0 项目升级时，将导入路径从 `@luna-shi/anyswarm` 改为 `@anyswarm/anyswarm`，在项目内运行 `npm uninstall @luna-shi/anyswarm`，并提交更新后的锁文件。全局 CLI 独立升级。
+按上方 v0.4.1 的 First SDK Harness 教程操作时，请保留 `ANYSWARM_SDK_ARCHIVE`。归档沿用原导入路径 `@anyswarm/anyswarm`。升级已有项目时，请参照 [v0.5.0 迁移步骤](#v050)。
 
 ## 从 v0.4.0 升级到托管安装
 

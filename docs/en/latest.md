@@ -26,21 +26,22 @@ After the switch, subsequent managed CLI upgrades use `anyswarm update`.
 
 ## v0.4.1
 
-AnySwarm v0.4.1 is available on GitHub and npm. It adds managed CLI updates, local Worker builds from supported Pi or Codex installations, and richer Run diagnostics.
+AnySwarm v0.4.1 added managed CLI updates, local Worker builds from supported Pi or Codex installations, and richer Run diagnostics.
 
 | Distribution | Links |
 | --- | --- |
 | CLI | [GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.4.1) · [SHA256SUMS](https://github.com/AnySwarm/anyswarm/releases/download/v0.4.1/SHA256SUMS) · [Quickstart](https://github.com/AnySwarm/anyswarm/blob/v0.4.1/docs/en/quickstart.md) |
-| TypeScript SDK | [@anyswarm/anyswarm on npm](https://www.npmjs.com/package/@anyswarm/anyswarm/v/0.4.1) · [First SDK Harness](https://github.com/AnySwarm/anyswarm/blob/v0.4.1/docs/en/first-harness.md) |
+| TypeScript SDK | [SDK archive](https://github.com/AnySwarm/anyswarm/releases/download/v0.4.1/luna-shi-anyswarm-0.4.1.tgz) · [First SDK Harness](https://github.com/AnySwarm/anyswarm/blob/v0.4.1/docs/en/first-harness.md) |
 | Changes | [Changelog](changelog.md#v041) |
 
-To install this SDK version in a project, run:
+To reproduce a v0.4.1 project, download the SDK archive and `SHA256SUMS` from the links above into the same directory. In that directory, run `sha256sum -c --ignore-missing SHA256SUMS` and check that the versioned archive reports `OK`. Install it from the project directory.
 
 ```bash
-npm install @anyswarm/anyswarm@0.4.1
+export ANYSWARM_SDK_ARCHIVE=/absolute/path/to/luna-shi-anyswarm-0.4.1.tgz
+npm install --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
 ```
 
-When moving an existing project from v0.4.0, update its imports from `@luna-shi/anyswarm` to `@anyswarm/anyswarm`, run `npm uninstall @luna-shi/anyswarm` in that project, and commit the updated dependency lock. Update the global CLI separately.
+Keep `ANYSWARM_SDK_ARCHIVE` set while following the linked v0.4.1 First SDK Harness tutorial. The archive uses the original import path `@anyswarm/anyswarm`. To move an existing project to the current SDK, follow the [v0.5.0 migration](#v050).
 
 ## Upgrade from v0.4.0 to the managed installer
 

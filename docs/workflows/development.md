@@ -132,8 +132,8 @@ npm publish "./luna-shi-anyswarm-$VERSION.tgz" --access public --registry=https:
 Set `VERSION` to the approved stable tag version without the leading `v`.
 Confirm the registry resolves `@anyswarm/core@$VERSION` and install it
 in a fresh project. Update the website and guides' npm install command when
-the new package resolves publicly. The existing v0.4.1 archive was published
-as `@anyswarm/anyswarm@0.4.1`.
+the new package resolves publicly. The historical v0.4.1 GitHub
+archive retains its original package name, `@anyswarm/anyswarm`.
 
 ## Documentation changes
 

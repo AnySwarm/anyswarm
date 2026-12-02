@@ -10,7 +10,7 @@ For a feature walkthrough of current source and the published release, see [Rele
 
 ## [0.4.1]
 
-- The SDK is available on npm as [`@anyswarm/anyswarm@0.4.1`](https://www.npmjs.com/package/@anyswarm/anyswarm/v/0.4.1). Existing v0.4.0 CLI installations can migrate once through the official installer.
+- The [GitHub release archive](https://github.com/AnySwarm/anyswarm/releases/tag/v0.4.1) contains the v0.4.1 SDK under its original name, `@anyswarm/anyswarm`. Existing v0.4.0 CLI installations can migrate once through the official installer.
 
 - Add atomic `anyswarm update` for managed CLI installations. Global npm users can switch once with the official installer. SDK projects select their own dependencies.
 - Linux setup and the SDK prepare immutable local Worker images from the selected installed Pi or Codex and the SDK's own packaged build inputs. Setup reuses or restarts its managed OpenSandbox service.
