@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
-import { constants } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { constants, createReadStream } from 'node:fs';
 import { access, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -99,6 +100,38 @@ async function resolveDependency(directory: string, moduleRoot: string, name: st
 }
 
 const privateFiles = new Set(['.npmrc', '.ssh', '.git', '.env', 'auth.json']);
+
+export async function snapshotLinuxExecutor(selection: LocalExecutorSelection, destination: string,
+  { image, platform, signal }: { image: string; platform: string; signal: AbortSignal }) {
+  const { version, metadata } = await locatePackage(selection, signal);
+  const name = packageNames[selection.kind];
+  const container = `anyswarm-executor-${randomUUID()}`;
+  await mkdir(destination, { recursive: true });
+  try {
+    await execute('docker', ['run', '--rm', '--name', container, '--platform', platform,
+      '--mount', `type=bind,source=${await realpath(destination)},target=/out`, '--entrypoint', 'sh', image, '-eu', '-c', `
+        cd /tmp
+        npm install --prefix /tmp/executor --save-exact --omit=dev --ignore-scripts --no-bin-links \\
+          --no-audit --no-fund --fetch-retries=1 --fetch-timeout=30000 --registry=https://registry.npmjs.org/ "$1"
+        test "$(node -p 'require(process.argv[1]).version' "/tmp/executor/node_modules/$2/package.json")" = "$3"
+        tar --create --file=/out/program.tar --directory=/tmp/executor/node_modules --format=gnu \\
+          --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=u=rwX,go=rX --hard-dereference \\
+          --exclude=.package-lock.json .
+      `, 'prepare-executor', `${name}@${version}`, name, version], { signal, timeout: 180_000, maxBuffer: 1024 * 1024 });
+  } catch {
+    signal.throwIfAborted();
+    throw executorFailure(`Could not prepare ${name}@${version} for ${platform}. Check registry access from Docker and availability of the exact Linux package.`);
+  } finally {
+    await execute('docker', ['rm', '-f', container], { timeout: 10_000 }).catch(() => {});
+  }
+  // Recheck the selected executable after Linux material generation, as on Linux.
+  if (await checkLocalExecutor(selection, signal) !== version) throw executorFailure('The selected installation changed during preparation.');
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(join(destination, 'program.tar'), { signal })) hash.update(chunk);
+  const digest = hash.digest('hex');
+  await writeFile(join(destination, 'SHA256SUMS'), `${digest}  program.tar\n`);
+  return { ...selection, version, digest, guestEntry: `node_modules/${name}/${metadata.bin![selection.kind]}` };
+}
 
 export async function snapshotLocalExecutor(selection: LocalExecutorSelection, destination: string, signal: AbortSignal) {
   const installation = await locatePackage(selection, signal);

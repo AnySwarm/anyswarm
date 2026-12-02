@@ -3873,7 +3873,15 @@
         "docs/architecture/15-core-runtime.md",
         "docs/architecture/24-runtime-recovery.md"
       ],
-      "role": "Managed Linux subprocess creation, PID and boot identity verification, stop and original-instance recovery"
+      "role": "Managed subprocess creation, PID and boot identity verification, stop and original-instance recovery"
+    },
+    {
+      "path": "src/core/host-identity.ts",
+      "category": "Core runtime",
+      "chapters": [
+        "docs/architecture/24-runtime-recovery.md"
+      ],
+      "role": "Darwin kernel boot-session identity shared by the allocation ledger and subprocess fencing"
     },
     {
       "path": "src/core/mcp-service.ts",

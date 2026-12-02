@@ -8,7 +8,7 @@ import { promisify } from 'node:util';
 import { PACKAGE_VERSION, WORKER_PROTOCOL } from '../worker-image.js';
 import { fileProtocol } from '../files/core-file-seed.js';
 import type { ExecutorKind } from '../backend-config.js';
-import { snapshotLocalExecutor, executorFailure, type LocalExecutorSelection } from './local-executor.js';
+import { snapshotLinuxExecutor, snapshotLocalExecutor, executorFailure, type LocalExecutorSelection } from './local-executor.js';
 
 const execute = promisify(execFile);
 const sdkRoot = fileURLToPath(new URL('../../../..', import.meta.url));
@@ -73,14 +73,15 @@ async function stageSdk(context: string, signal: AbortSignal) {
   return hash.digest('hex');
 }
 
-async function inspect(reference: string, expected: Record<string, string>, signal: AbortSignal) {
+async function inspect(reference: string, expected: Record<string, string>, signal: AbortSignal, platform?: string) {
   const result = await execute('docker', ['image', 'inspect', reference], { signal, timeout: 10_000 }).catch(error => {
     signal.throwIfAborted();
     if (/No such image|not found/i.test(String(error.stderr))) return undefined;
     throw workerFailure('Docker could not inspect a local Worker. Check access to the local Docker engine.');
   });
   if (!result) return;
-  const [image] = JSON.parse(result.stdout) as { Id: string; Config?: { Labels?: Record<string, string> } }[];
+  const [image] = JSON.parse(result.stdout) as { Id: string; Os: string; Architecture: string; Config?: { Labels?: Record<string, string> } }[];
+  if (platform && `${image?.Os}/${image?.Architecture}` !== platform) return;
   const labels = image?.Config?.Labels;
   if (imageId.test(image?.Id) && Object.entries(expected).every(([key, value]) => labels?.[label + key] === value)) return image.Id;
 }
@@ -89,7 +90,8 @@ export async function prepareLocalWorker(selection: LocalExecutorSelection,
   { signal = AbortSignal.timeout(900_000), build = true, progress, requiredVersion }: {
     signal?: AbortSignal; build?: boolean; requiredVersion?: string; progress?: (message: string) => void;
   } = {}): Promise<LocalWorker> {
-  if (process.platform !== 'linux') throw workerFailure('Local Worker preparation requires Linux and a same-host Docker engine.');
+  const darwin = process.platform === 'darwin';
+  if (!darwin && process.platform !== 'linux') throw workerFailure('Local Worker preparation requires Linux or macOS with a local Docker engine.');
   await localDockerSocket(signal).catch(error => {
     signal.throwIfAborted();
     if (error.code === 'LOCAL_WORKER_UNAVAILABLE') throw error;
@@ -97,23 +99,31 @@ export async function prepareLocalWorker(selection: LocalExecutorSelection,
   });
   const context = await mkdtemp(join(tmpdir(), 'anyswarm-worker-'));
   try {
+    const reportedPlatform = await execute('docker', ['info', '--format', '{{.OSType}}/{{.Architecture}}'], { signal, timeout: 10_000 })
+      .then(({ stdout }) => stdout.trim()).catch(() => {
+        signal.throwIfAborted();
+        throw workerFailure('Docker is unavailable. Check access to the local Linux Docker engine.');
+      });
+    const architecture = process.arch === 'x64' ? 'amd64' : process.arch;
+    if (!['arm64', 'amd64'].includes(architecture) || ![`linux/${architecture}`,
+      `linux/${architecture === 'amd64' ? 'x86_64' : 'aarch64'}`, `linux/${process.arch}`].includes(reportedPlatform)) {
+      throw workerFailure(`Docker platform ${reportedPlatform} does not match the native host architecture ${process.arch}.`);
+    }
+    const platform = darwin ? `linux/${architecture}` : reportedPlatform;
+    const sdkDigest = await stageSdk(context, signal);
+    const dockerfile = join(context, 'deploy/worker/Dockerfile');
+    const nodeImage = /^ARG NODE_IMAGE=(\S+@sha256:[a-f0-9]{64})$/m.exec(await readFile(dockerfile, 'utf8'))?.[1];
+    if (darwin && !nodeImage) throw workerFailure('Linux executor preparation requires a pinned Worker Node image.');
     progress?.(`Checking the selected ${selection.kind} installation at ${selection.entry}`);
-    const executor = await snapshotLocalExecutor(selection, join(context, 'executor'), signal).catch(error => {
+    const destination = join(context, 'executor');
+    const executor = await (darwin ? snapshotLinuxExecutor(selection, destination, { image: nodeImage!, platform, signal })
+      : snapshotLocalExecutor(selection, destination, signal)).catch(error => {
       signal.throwIfAborted();
       if (error.code !== 'LOCAL_EXECUTOR_UNAVAILABLE') throw error;
       throw executorFailure(`SDK ${PACKAGE_VERSION}: ${error.message}`);
     });
     if (requiredVersion !== undefined && requiredVersion !== executor.version) {
       throw executorFailure(`This Runtime requests ${executor.kind} ${requiredVersion}, but the selected executable at ${executor.entry} is ${executor.version}.`);
-    }
-    const sdkDigest = await stageSdk(context, signal);
-    const platform = await execute('docker', ['info', '--format', '{{.OSType}}/{{.Architecture}}'], { signal, timeout: 10_000 })
-      .then(({ stdout }) => stdout.trim()).catch(() => {
-        signal.throwIfAborted();
-        throw workerFailure('Docker is unavailable. Check access to the same-host Linux Docker engine.');
-      });
-    if (!platform.startsWith('linux/') || ![process.arch, process.arch === 'x64' ? 'x86_64' : 'aarch64'].includes(platform.slice(6))) {
-      throw workerFailure(`Docker platform ${platform} does not match the Linux host executor architecture ${process.arch}.`);
     }
     const fingerprint = createHash('sha256')
       .update(JSON.stringify([sdkDigest, executor.kind, executor.version, executor.digest, platform])).digest('hex');
@@ -132,7 +142,7 @@ export async function prepareLocalWorker(selection: LocalExecutorSelection,
       executorEntry: executor.entry, executorDigest: executor.digest,
       sdkVersion: PACKAGE_VERSION, sdkDigest, fingerprint,
     };
-    const cached = await inspect(reference, verifiedLabels, signal);
+    const cached = await inspect(reference, verifiedLabels, signal, darwin ? platform : undefined);
     if (cached) {
       progress?.(`Reusing Worker ${reference} (${cached})`);
       return { ...identity, id: cached, source: 'cache' };
@@ -142,7 +152,7 @@ export async function prepareLocalWorker(selection: LocalExecutorSelection,
     progress?.(`Building Worker ${reference} for SDK ${PACKAGE_VERSION} and ${executor.kind} ${executor.version}`);
     const resultFile = join(context, '.image-id');
     const args = [
-      'build', '--file', join(context, 'deploy/worker/Dockerfile'), '--tag', reference, '--iidfile', resultFile,
+      'build', ...(darwin ? ['--platform', platform] : []), '--file', dockerfile, '--tag', reference, '--iidfile', resultFile,
       '--build-arg', `WORKER_EXECUTOR=${executor.kind}`, '--build-arg', `EXECUTOR_VERSION=${executor.version}`,
       '--build-arg', `EXECUTOR_ENTRY=${executor.guestEntry}`,
       ...Object.entries(verifiedLabels).flatMap(([key, value]) => ['--label', `${label}${key}=${value}`]),
@@ -157,7 +167,7 @@ export async function prepareLocalWorker(selection: LocalExecutorSelection,
       throw workerFailure(`Docker could not build ${reference}.${diagnostic ? ` ${diagnostic.slice(0, 500)}` : ''} Check build dependencies, Docker access and free disk space, then retry.`);
     }
     const built = (await readFile(resultFile, 'utf8')).trim();
-    if (!imageId.test(built) || !await inspect(built, verifiedLabels, signal)) {
+    if (!imageId.test(built) || !await inspect(built, verifiedLabels, signal, darwin ? platform : undefined)) {
       throw workerFailure('Docker built a Worker whose identity does not match the SDK and executor materials.');
     }
     return { ...identity, id: built, source: 'build' };

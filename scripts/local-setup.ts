@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { stdin, stderr } from 'node:process';
 import { createInterface } from 'node:readline/promises';
 import {
-  checkSetupHost, checkLocalDocker, checkLocalProvider, ensureLocalProvider, localExecdImage, localEgressImage, localProviderImage, resolveLocalEnvironment,
+  checkSetupHost, checkLocalDocker, checkLocalProvider, discoverMacCallback, ensureLocalProvider, localExecdImage, localEgressImage, localProviderImage, resolveLocalEnvironment,
   type DiagnosticCheck,
 } from './local-environment.js';
 import { runLocalSmoke } from './local-setup-smoke.js';
@@ -230,7 +230,7 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     const smoke = install ? mode === 'local' : command.smoke;
     if (command.command === 'setup' && command.backend && mode !== 'local') {
       report.mode = mode;
-      checks.push({ id: 'config.executor', ok: false, detail: 'Installation selection requires --mode local on the same Linux host.',
+      checks.push({ id: 'config.executor', ok: false, detail: 'Installation selection requires --mode local with a local Docker engine.',
         remedy: 'For an existing deployment, use its prepared Worker image.' });
       return report;
     }
@@ -299,15 +299,10 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     };
     stage = 'host';
     const darwin = process.platform === 'darwin';
-    if (darwin && mode === 'local') {
-      const { diagnostic } = await timed('host', checkLocalDocker);
-      checks.push(diagnostic);
-      if (!diagnostic.ok) return report;
-    }
-    checks.push(...checkSetupHost({ requiresLinux: !darwin || mode === 'local' || smoke }));
+    checks.push(...checkSetupHost({ requiresLinux: !darwin }));
     if (checks.some(check => !check.ok)) return report;
     let advertiseHost = environment.advertiseHost;
-    if (mode === 'local' && smoke) {
+    if (mode === 'local' && (smoke || darwin)) {
       const docker = await timed('host', checkLocalDocker);
       checks.push(docker.diagnostic);
       if (!docker.docker) return report;
@@ -351,6 +346,12 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     report.infrastructure = 'preflight-passed';
     if (smoke) {
       stage = 'smoke';
+      if (darwin && mode === 'local' && publicUrl === undefined &&
+          (environment.sources.advertiseHost === undefined || environment.sources.advertiseHost === 'saved')) {
+        advertiseHost = await discoverMacCallback(image, signal);
+        report.connection.advertiseHost = advertiseHost;
+        report.connection.sources.advertiseHost = 'docker-network';
+      }
       report.smoke = await timed('smoke', () => runLocalSmoke({
         ...active, image, sandbox: config?.sandbox, connection: {
           ...config?.connection, publicUrl: environment.publicUrl,
@@ -385,7 +386,10 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     };
     let [detail, remedy] = failure[stage];
     const code = (error as { code?: string })?.code;
-    if (stage === 'provider' && ['PROVIDER_EXECD_PULL_FAILED', 'PROVIDER_SERVER_PULL_FAILED', 'PROVIDER_EGRESS_PULL_FAILED'].includes(code ?? '')) {
+    if (code === 'DOCKER_CALLBACK_UNAVAILABLE') {
+      detail = 'The Docker container could not resolve a unique Mac callback IPv4 address.';
+      remedy = 'Check host.docker.internal from the selected local engine, or configure a Runtime publicUrl reachable from the Sandbox.';
+    } else if (stage === 'provider' && ['PROVIDER_EXECD_PULL_FAILED', 'PROVIDER_SERVER_PULL_FAILED', 'PROVIDER_EGRESS_PULL_FAILED'].includes(code ?? '')) {
       const execd = code === 'PROVIDER_EXECD_PULL_FAILED';
       const egress = code === 'PROVIDER_EGRESS_PULL_FAILED';
       detail = `Docker could not pull the pinned OpenSandbox ${execd ? 'Execd' : egress ? 'egress' : 'server'} image.`;

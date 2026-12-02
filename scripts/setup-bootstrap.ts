@@ -93,6 +93,35 @@ async function lockedSetup(startedAt: number, options: string[]) {
     { ...process.env, ANYSWARM_SETUP_BOOTSTRAP: JSON.stringify(bootstrap) }, true);
 }
 
+async function macCheckoutSetup(startedAt: number, options: string[]) {
+  signal.throwIfAborted();
+  const lock = spawn('/usr/bin/lockf', ['-kn', '-t', '180', root, process.execPath, '-e',
+    'console.log("locked"); process.stdin.resume()'], { stdio: ['pipe', 'pipe', 'inherit'] });
+  lock.stdin.on('error', () => {});
+  const cancel = () => lock.kill('SIGTERM');
+  signal.addEventListener('abort', cancel, { once: true });
+  try {
+    const acquired = await new Promise<boolean>((ready, reject) => {
+      lock.once('error', reject);
+      lock.once('exit', code => {
+        if (code === 75) ready(false);
+        else reject(new Error('Could not lock the checkout.'));
+      });
+      lock.stdout.once('data', () => ready(true));
+    });
+    signal.removeEventListener('abort', cancel);
+    signal.throwIfAborted();
+    if (!acquired) {
+      failure('checkout-lock', 'Another setup still holds the checkout lock.', 'Wait for the other invocation and rerun setup.');
+      return 1;
+    }
+    return await lockedSetup(startedAt, options);
+  } finally {
+    signal.removeEventListener('abort', cancel);
+    lock.stdin.end();
+  }
+}
+
 const args = process.argv.slice(2);
 const lockInvocation = args[0] === '--under-checkout-lock';
 try {
@@ -104,17 +133,22 @@ try {
     if ('help' in command) {
       console.log(command.help);
     } else {
-      if (process.platform !== 'linux') {
-        failure('host.linux', 'Setup requires Linux.', 'Run this command on Linux.');
+      if (process.platform !== 'linux' && process.platform !== 'darwin') {
+        failure('host.platform', 'Setup requires Linux or macOS.', 'Run this command on Linux or macOS.');
         process.exitCode = 1;
       } else if (command.command === 'setup') {
         const options = [
           ...(command.mode ? ['--mode', command.mode] : []),
+          ...(command.endpoint ? ['--endpoint', command.endpoint] : []),
+          ...(command.publicUrl ? ['--public-url', command.publicUrl] : []),
+          ...(command.backend ? ['--backend', command.backend] : []),
+          ...(command.backendPath ? ['--backend-path', resolve(command.backendPath)] : []),
           ...(command.configPath ? ['--config', resolve(command.configPath)] : []),
         ];
-        process.exitCode = await child('flock', ['--no-fork', '--exclusive', '--timeout', '180', '--conflict-exit-code', '73',
-          root, process.execPath, '--disable-warning=ExperimentalWarning', script, '--under-checkout-lock',
-          String(startedAt), ...options], process.env, true);
+        process.exitCode = process.platform === 'darwin' ? await macCheckoutSetup(startedAt, options)
+          : await child('flock', ['--no-fork', '--exclusive', '--timeout', '180', '--conflict-exit-code', '73',
+            root, process.execPath, '--disable-warning=ExperimentalWarning', script, '--under-checkout-lock',
+            String(startedAt), ...options], process.env, true);
         if (process.exitCode === 73) {
           failure('checkout-lock', 'Another setup still holds the checkout lock.', 'Wait for the other invocation and rerun setup.');
           process.exitCode = 1;
@@ -130,7 +164,7 @@ try {
     console.error(setupUsage);
     process.exitCode = 2;
   } else {
-    failure('bootstrap', 'The checkout could not be prepared.', 'Check Node.js, npm, flock and permissions on this checkout.');
+    failure('bootstrap', 'The checkout could not be prepared.', 'Check Node.js, npm, platform lock tools and permissions on this checkout.');
     process.exitCode = 1;
   }
 }

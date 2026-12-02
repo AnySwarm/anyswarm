@@ -80,11 +80,11 @@ function mcpEndpoint(options: McpServiceOptions) {
       } }),
     };
   }
-  if (process.platform !== 'linux' || !isAbsolute(options.command) ||
+  if (!['linux', 'darwin'].includes(process.platform) || !isAbsolute(options.command) ||
       (options.args !== undefined && (!Array.isArray(options.args) || options.args.some(argument => typeof argument !== 'string'))) ||
       (options.cwd !== undefined && !isAbsolute(options.cwd)) ||
       (options.env !== undefined && Object.values(options.env).some(value => typeof value !== 'string'))) {
-    throw new AnySwarmError('INVALID_CONTRACT', 'Managed MCP stdio requires Linux, an absolute executable and typed argv/environment');
+    throw new AnySwarmError('INVALID_CONTRACT', 'Managed MCP stdio requires Linux or macOS, an absolute executable and typed argv/environment');
   }
   const parameters = { command: options.command, args: [...options.args ?? []], cwd: options.cwd,
     env: Object.fromEntries(Object.entries(options.env ?? {}).sort(([a], [b]) => a.localeCompare(b))) };

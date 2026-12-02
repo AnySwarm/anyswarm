@@ -46,8 +46,8 @@ This section is generated from executable exports and checked against the source
 | [src/core/service-types.ts](../../src/core/service-types.ts) | `f30edaca5a6fe5d40b3ba90f49210af32aca3b773f74ff005fa0823556d21e93` |
 | [src/core/service-lifecycle-types.ts](../../src/core/service-lifecycle-types.ts) | `d2eef2921b59ed7fdb6bbf91ee44802e96996bed85277c3f01193aad19767570` |
 | [src/core/service-observation-types.ts](../../src/core/service-observation-types.ts) | `150ea4a963166f7de86d0158f19e032f9518109fc2ad97cdfd6131ad1c429dc5` |
-| [src/core/service-process.ts](../../src/core/service-process.ts) | `5df593d422f222d12c003cf075421ce4a626cf62123667bfc4cf163cc8388a66` |
-| [src/core/mcp-service.ts](../../src/core/mcp-service.ts) | `5dc082e562b23859dd4117ade09cc53cac4128e9744efd351e30b955f13a74b0` |
+| [src/core/service-process.ts](../../src/core/service-process.ts) | `80ce634ac724c9bcff9ecd9b719266f70d8daeece3e3db92f557c67c94b91684` |
+| [src/core/mcp-service.ts](../../src/core/mcp-service.ts) | `ea2cd9865f6252413ea52ee787d357c485470eb2328aaaee029986ed9d01a485` |
 | [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `fffdb8477e76d9866e64146b0c5abfb0b0fd77eb39a27888acb0db3f962acb77` |
 | [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | `21e08e5a1bbd766bf3ee467c2a4d79aeea1e93768b3bcc41d05935e11ac06260` |
 | [src/core/backend-config.ts](../../src/core/backend-config.ts) | `be1c5c7db4876f5632f6f855af3e16e8f59c46a5a76b3f27a934508e15cbdf47` |
@@ -4004,7 +4004,7 @@ export type ProcessIdentity = {
 export declare function processIdentity(pid: number): Promise<ProcessIdentity | undefined>;
 export declare function matchProcessIdentity(prior: ProcessIdentity): Promise<ProcessIdentity | undefined>;
 export declare function stopManagedProcess(prior: ProcessIdentity, signal: AbortSignal): Promise<void>;
-/** Linux same-host process ownership with argv execution and PID reuse protection. */
+/** Same-host process ownership with argv execution and PID reuse protection. */
 export declare function managedProcessLifecycle(options: ManagedProcessOptions): ServiceLifecycle;
 ```
 

@@ -15,6 +15,7 @@ import { preparePackageArchive } from './fixtures/notes-installed-package.js';
 const cli = fileURLToPath(new URL('../scripts/anyswarm.js', import.meta.url));
 const setup = fileURLToPath(new URL('../../scripts/setup', import.meta.url));
 const installer = fileURLToPath(new URL('../../website/public/install.sh', import.meta.url));
+const nativeDockerInfo = JSON.stringify({ OSType: 'linux', Architecture: process.arch === 'x64' ? 'x86_64' : 'aarch64', SecurityOptions: [] });
 
 test('the homepage install command and both Quickstarts install the CLI globally with npm', async t => {
   const website = new URL('../../website/src/components/InstallBar.astro', import.meta.url);
@@ -566,7 +567,7 @@ test('local setup preserves a port conflict without sending it a lifecycle key',
   await writeFile(join(directory, 'docker'), `#!/bin/sh
 case "$1" in
   context) printf '[{"Endpoints":{"docker":{"Host":"unix:///dev/null"}}}]';;
-  info) printf '{"OSType":"linux","SecurityOptions":[]}';;
+  info) printf '%s' '${nativeDockerInfo}';;
   network) printf '[]';;
   container) echo 'No such container' >&2; exit 1;;
   image)
@@ -607,7 +608,7 @@ test('local setup names the OpenSandbox dependency that Docker cannot pull', asy
   await writeFile(join(directory, 'docker'), `#!/bin/sh
 case "$1" in
   context) printf '[{"Endpoints":{"docker":{"Host":"unix:///dev/null"}}}]';;
-  info) printf '{"OSType":"linux","SecurityOptions":[]}';;
+  info) printf '%s' '${nativeDockerInfo}';;
   network) printf '[]';;
   container) echo 'No such container' >&2; exit 1;;
   image)
@@ -650,7 +651,7 @@ test('local setup diagnoses explicitly selected Worker pulls and skips official 
 printf '%s\\n' "$1" >> "$TEST_DOCKER_COMMANDS"
 case "$1" in
   context) printf '[{"Endpoints":{"docker":{"Host":"unix:///dev/null"}}}]';;
-  info) printf '{"OSType":"linux","SecurityOptions":[]}';;
+  info) printf '%s' '${nativeDockerInfo}';;
   network) printf '[]';;
   container) printf '[{"Id":"provider","Image":"server","State":{"Running":true},"Config":{"Labels":{"org.anyswarm.setup.profile":"anyswarm-local-linux-sdk-v3"}}}]';;
   image)

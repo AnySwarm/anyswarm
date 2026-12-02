@@ -45,7 +45,9 @@ docker context show
 docker info --format '{{.OSType}}/{{.Architecture}}'
 ```
 
-若 context 不正确，执行 `docker context use <本地-context>`，并检查 `DOCKER_CONTEXT` 或 `DOCKER_HOST` 是否覆盖了该选择。Apple Silicon 对应 Linux ARM64，Intel 对应 Linux x86-64。`docker info` 成功只证明连通了引擎。已发布的 v0.5.0 本机 setup 仍要求 Linux Controller；macOS 原生 setup 和已验证的引擎组合请跟踪 [#339](https://github.com/AnySwarm/anyswarm/issues/339)。
+若 context 不正确，执行 `docker context use <本地-context>`，并检查 `DOCKER_CONTEXT` 或 `DOCKER_HOST` 是否覆盖了该选择。Apple Silicon 对应 Linux ARM64，Intel 对应 Linux x86-64；setup 不会切换到模拟执行。若单独安装的 Docker 客户端提示找不到 `docker-credential-desktop`，在 Docker Desktop 设置中把 CLI 工具加入 PATH，或将 `/Applications/Docker.app/Contents/Resources/bin` 加入 PATH。运行 TypeScript 作者命令请用 Node.js 24 LTS；Node.js 26 已移除这些命令使用的 transform 模式。
+
+已发布的 v0.5.0 本机 setup 仍要求 Linux Controller。若要尝试 macOS 原生 setup，请按下文从源码构建并安装候选包，然后选择兼容的 backend。[#339](https://github.com/AnySwarm/anyswarm/issues/339) 已验证 Apple Silicon、Docker Desktop、npm Pi 1.3.0 和受控模型的组合；Intel、其他引擎和其他 backend 版本还没有在 macOS 上验收。
 
 ## 1. 安装 AnySwarm
 
@@ -95,7 +97,7 @@ anyswarm --version
 
 ## 2. 准备 OpenSandbox 与 Worker
 
-在 Linux 主机安装受支持的 npm 版 Pi 或 Codex。例如：
+在 Controller 宿主机上选择受支持的 npm 版 Pi 或 Codex。例如在 Linux 上：
 
 ```bash
 npm install --global @earendil-works/pi-coding-agent@1.3.0
@@ -103,7 +105,16 @@ pi --version
 anyswarm setup --backend pi
 ```
 
-支持 Pi 1.3.0、1.4.0 及 npm `@openai/codex` 0.172.0。用 `--backend codex` 选择 Codex，或加 `--backend-path /absolute/path/to/bin/pi` 指定某份 npm 安装。没有已保存选择且检测到两种安装时，可在终端选择。自动化中明确传 `--backend`。
+macOS 上可以并行安装已验证的 Pi 版本，不覆盖现有的 Pi，再显式选中它：
+
+```bash
+pi_prefix="$HOME/.local/share/anyswarm/backends/pi-1.3.0"
+npm install --global --prefix "$pi_prefix" @earendil-works/pi-coding-agent@1.3.0
+anyswarm setup --backend pi --backend-path "$pi_prefix/bin/pi"
+anyswarm doctor --smoke
+```
+
+AnySwarm 根据这份 Mac 安装确定确切版本，再在 Docker 中准备相同版本的 Linux 依赖，不会把 Mac npm 依赖树复制到 Worker。支持 Pi 1.3.0、1.4.0 及 npm `@openai/codex` 0.172.0。用 `--backend codex` 选择 Codex，或加 `--backend-path /absolute/path/to/bin/pi` 指定某份 npm 安装。没有已保存选择且检测到两种安装时，可在终端选择。自动化中明确传 `--backend`。
 
 首次本地 setup 默认使用 `127.0.0.1:8080`，用选择的本机程序和实际 SDK 包构建 Worker，并拉取固定版本的 OpenSandbox 1.2.1 上游组件。自检经受控模型验证 Worker、Bridge、Gateway、文件、导出和 Sandbox 删除，之后保存托管连接。成功结果为 `"ok": true` 和 `"infrastructure": "ready"`。重复 setup 会恢复已经停止的托管服务并重新自检。测试时可用 `ANYSWARM_CONFIG_DIR=/path/to/private-directory` 和单独的空闲端口。
 

@@ -45,7 +45,9 @@ docker context show
 docker info --format '{{.OSType}}/{{.Architecture}}'
 ```
 
-If the wrong context is selected, run `docker context use <local-context>` and check whether `DOCKER_CONTEXT` or `DOCKER_HOST` overrides it. The expected daemon is Linux ARM64 on Apple Silicon, or Linux x86-64 on Intel. A successful `docker info` only confirms the engine connection. The published v0.5.0 local setup still requires a Linux Controller; follow [#339](https://github.com/AnySwarm/anyswarm/issues/339) for native macOS setup and verified engine combinations.
+If the wrong context is selected, run `docker context use <local-context>` and check whether `DOCKER_CONTEXT` or `DOCKER_HOST` overrides it. The expected daemon is Linux ARM64 on Apple Silicon, or Linux x86-64 on Intel; setup does not use emulation. If a separately installed Docker client reports `docker-credential-desktop` not found, put Docker Desktop's CLI tools on PATH in its settings, or add `/Applications/Docker.app/Contents/Resources/bin` to PATH. Use Node.js 24 LTS for TypeScript author commands; Node.js 26 removed the transform mode they currently use.
+
+The published v0.5.0 local setup still requires a Linux Controller. To try native macOS setup, build and install the current source candidate below and select a supported backend. The verified combination for [#339](https://github.com/AnySwarm/anyswarm/issues/339) is Apple Silicon, Docker Desktop, and npm Pi 1.3.0 with a controlled model. Intel, other engines and other backend versions have not been verified on macOS.
 
 ## 1. Install AnySwarm
 
@@ -95,7 +97,7 @@ To update a project's SDK, use its package manager in the project directory.
 
 ## 2. Prepare OpenSandbox and the Worker
 
-Choose a supported Linux npm installation of Pi or Codex. For example:
+Choose a supported npm installation of Pi or Codex on the Controller. For example, on Linux:
 
 ```bash
 npm install --global @earendil-works/pi-coding-agent@1.3.0
@@ -103,7 +105,16 @@ pi --version
 anyswarm setup --backend pi
 ```
 
-Setup accepts Pi 1.3.0 or 1.4.0 and Codex 0.172.0 from the `@openai/codex` npm distribution. Use `--backend codex` to select Codex, or `--backend-path /absolute/path/to/bin/pi` to select a specific npm executable. Without a saved selection, an interactive terminal can choose between two detected installs. Use `--backend` for automation when both are installed.
+On macOS, you can keep an existing Pi installation untouched by installing the tested version beside it and selecting it explicitly:
+
+```bash
+pi_prefix="$HOME/.local/share/anyswarm/backends/pi-1.3.0"
+npm install --global --prefix "$pi_prefix" @earendil-works/pi-coding-agent@1.3.0
+anyswarm setup --backend pi --backend-path "$pi_prefix/bin/pi"
+anyswarm doctor --smoke
+```
+
+AnySwarm uses the selected Mac installation to identify the exact version, then prepares matching Linux dependencies in Docker. It does not copy the Mac npm tree into the Worker. Setup accepts Pi 1.3.0 or 1.4.0 and Codex 0.172.0 from the `@openai/codex` npm distribution. Use `--backend codex` to select Codex, or `--backend-path /absolute/path/to/bin/pi` to select a specific npm executable. Without a saved selection, an interactive terminal can choose between two detected installs. Use `--backend` for automation when both are installed.
 
 For a new local configuration, setup defaults to `127.0.0.1:8080`, builds a Worker from the selected installation and SDK package, and pulls the pinned upstream OpenSandbox 1.2.1 components. It saves the managed connection after a controlled smoke verifies Worker, Bridge, Gateway, files, export and deletion. Expect `"ok": true` and `"infrastructure": "ready"`. Repeating setup restores a stopped managed service and reruns the smoke. Test with `ANYSWARM_CONFIG_DIR=/path/to/private-directory` and a free loopback port if needed.
 

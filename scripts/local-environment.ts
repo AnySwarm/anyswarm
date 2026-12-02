@@ -16,7 +16,9 @@ const execute = promisify(execFile);
 export const localProviderImage = 'opensandbox/server:release-1.2.1@sha256:07f9b39adb8cadf68357dd1b86367068210e960fc4cb50e11b75176387557ea7';
 export const localExecdImage = 'opensandbox/execd:release-1.2.1@sha256:6b12d17844ac7167271488302c71934e47f76abb9ddab19ec8529bd1c1c56b23';
 export const localEgressImage = 'opensandbox/egress:release-1.2.1@sha256:84b98d3b5989a87389c977f6433f8cd3c7998d03aa15aaae41ebcb15b7eb8000';
-const profileVersion = 'anyswarm-local-linux-sdk-v3';
+const darwin = platform() === 'darwin';
+const nativeArchitecture = process.arch === 'x64' ? 'amd64' : process.arch;
+const profileVersion = darwin ? 'anyswarm-local-darwin-sdk-v1' : 'anyswarm-local-linux-sdk-v3';
 const providerStartupMs = 90_000;
 const sourceRoot = fileURLToPath(new URL('../', import.meta.url));
 const root = sourceRoot.endsWith('/dist/') ? fileURLToPath(new URL('../../', import.meta.url)) : sourceRoot;
@@ -106,7 +108,10 @@ export async function resolveLocalDocker() {
   const socket = await localDockerSocket();
   const info = JSON.parse(await run('docker', ['info', '--format', '{{json .}}']));
   if (info.OSType !== 'linux') throw new Error('Local setup needs a Linux Docker Engine.');
-  const bridge = JSON.parse(await run('docker', ['network', 'inspect', 'bridge']).catch(() => '[]'))[0];
+  if (darwin && ![nativeArchitecture, ...(nativeArchitecture === 'arm64' ? ['aarch64'] : ['x86_64'])].includes(info.Architecture)) {
+    throw Object.assign(new Error('The Docker daemon does not match the native Mac architecture.'), { code: 'DOCKER_ARCHITECTURE' });
+  }
+  const bridge = darwin ? undefined : JSON.parse(await run('docker', ['network', 'inspect', 'bridge']).catch(() => '[]'))[0];
   const advertiseHost: string | undefined = bridge?.IPAM?.Config?.find((entry: { Gateway?: string }) => isIP(entry.Gateway ?? '') === 4)?.Gateway;
   return { socket, advertiseHost, rootless: info.SecurityOptions?.some((value: string) => value.includes('rootless')) === true };
 }
@@ -116,6 +121,10 @@ export async function checkLocalDocker() {
     const docker = await resolveLocalDocker();
     return { docker, diagnostic: check('host.docker-engine', true, `Linux Docker Engine (${docker.rootless ? 'rootless' : 'rootful'})`) };
   } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'DOCKER_ARCHITECTURE') {
+      return { diagnostic: check('host.docker-engine', false, 'The Docker daemon does not match the native Mac architecture.',
+        'Select a native local Docker engine for this Mac and run docker info. AnySwarm does not fall back to emulation.') };
+    }
     const missing = (error as NodeJS.ErrnoException).code === 'ENOENT' &&
       (error as NodeJS.ErrnoException).syscall === 'spawn docker';
     const remedy = platform() === 'darwin'
@@ -126,12 +135,21 @@ export async function checkLocalDocker() {
   }
 }
 
+export async function discoverMacCallback(image: string, signal?: AbortSignal) {
+  const output = await run('docker', ['run', '--rm', '--entrypoint', 'getent', image, 'ahostsv4', 'host.docker.internal'], signal).catch(() => '');
+  signal?.throwIfAborted();
+  const addresses = [...new Set(output.split('\n').map(line => line.split(/\s+/, 1)[0])
+    .filter(value => isIP(value) === 4 && value !== '0.0.0.0' && !value.startsWith('127.')))];
+  if (addresses.length !== 1) throw Object.assign(new Error('Could not resolve the native Mac callback in Docker'), { code: 'DOCKER_CALLBACK_UNAVAILABLE' });
+  return addresses[0];
+}
+
 interface ProviderInfo {
   Id: string;
   Image: string;
   Config: { Image: string; Cmd?: string[]; Env?: string[]; Labels?: Record<string, string> };
   State: { Running: boolean };
-  HostConfig: { NetworkMode: string; Binds?: string[] };
+  HostConfig: { NetworkMode: string; Binds?: string[]; PortBindings?: Record<string, { HostIp: string; HostPort: string }[]> };
 }
 
 function lifecycleUrl(config: LocalEnvironmentConfig) {
@@ -155,8 +173,15 @@ async function ownedProvider(config: LocalEnvironmentConfig, provider: ProviderI
   if (!token || !/^[a-f0-9-]{36}$/.test(token) || labels?.['org.anyswarm.setup.profile'] !== profileVersion ||
       (config.providerId && config.providerId !== provider.Id)) return false;
   const state = join(homedir(), '.cache/anyswarm/opensandbox', token);
-  if (labels['org.anyswarm.setup.state'] !== state || provider.Config.Image !== localProviderImage ||
-      provider.HostConfig?.NetworkMode !== 'host' ||
+  const port = String(lifecycleUrl(config)?.port || 80);
+  const ports = provider.HostConfig?.PortBindings;
+  const publication = ports?.[`${port}/tcp`];
+  const networkMatches = darwin
+    ? provider.HostConfig?.NetworkMode === 'bridge' && Object.keys(ports ?? {}).length === 1 &&
+      publication?.length === 1 && publication[0].HostIp === '127.0.0.1' && publication[0].HostPort === port &&
+      provider.HostConfig.Binds?.includes('/var/run/docker.sock:/var/run/docker.sock')
+    : provider.HostConfig?.NetworkMode === 'host';
+  if (labels['org.anyswarm.setup.state'] !== state || provider.Config.Image !== localProviderImage || !networkMatches ||
       !provider.HostConfig.Binds?.includes(`${join(state, 'config.toml')}:/config/config.toml:ro`) ||
       !provider.HostConfig.Binds.includes(`${join(state, 'data')}:/root/.opensandbox`)) return false;
   const privatePath = (path: string, directory: boolean) => lstat(path)
@@ -236,7 +261,8 @@ async function withProviderLock<T>(config: LocalEnvironmentConfig, action: () =>
   signal?.throwIfAborted();
   const directory = join(homedir(), '.cache/anyswarm/opensandbox');
   await mkdir(directory, { recursive: true, mode: 0o700 });
-  const child = spawn('flock', ['--exclusive', '--timeout', '180', join(directory, `port-${url.port || 80}.lock`),
+  const flags = darwin ? ['-k', '-t', '180'] : ['--exclusive', '--timeout', '180'];
+  const child = spawn(darwin ? '/usr/bin/lockf' : 'flock', [...flags, join(directory, `port-${url.port || 80}.lock`),
     process.execPath, '-e', 'console.log("locked"); process.stdin.resume()'],
   { stdio: ['pipe', 'pipe', 'pipe'] });
   child.stdin.on('error', () => {});
@@ -280,12 +306,13 @@ function localPortInUse(url: URL) {
 
 async function prepareProviderImage(image: string, code: string, signal?: AbortSignal) {
   try {
-    await run('docker', ['image', 'inspect', image], signal);
+    const architecture = await run('docker', ['image', 'inspect', ...(darwin ? ['--format', '{{.Os}}/{{.Architecture}}'] : []), image], signal);
+    if (darwin && architecture !== `linux/${nativeArchitecture}`) throw new Error('Pinned image is not installed for the native architecture.');
   } catch {
     signal?.throwIfAborted();
     console.error(`anyswarm setup: pulling ${image}`);
     try {
-      await run('docker', ['pull', image], signal);
+      await run('docker', ['pull', ...(darwin ? ['--platform', `linux/${nativeArchitecture}`] : []), image], signal);
     } catch {
       signal?.throwIfAborted();
       throw Object.assign(new Error('Docker could not pull the pinned OpenSandbox image'), { code });
@@ -297,7 +324,9 @@ async function ensureLocalProviderLocked(config: LocalEnvironmentConfig, { signa
   const url = lifecycleUrl(config);
   if (!url) throw Object.assign(new Error('Local loopback OpenSandbox /v1 URL required'), { code: 'PROVIDER_CONFIGURATION_INVALID' });
   signal?.throwIfAborted();
-  const socket = (await resolveLocalDocker()).socket;
+  const docker = await resolveLocalDocker();
+  const socket = darwin ? '/var/run/docker.sock' : docker.socket;
+  const activeConfig = (): LocalEnvironmentConfig => ({ ...config, egressMode: 'dns+nft', ...(darwin ? { useServerProxy: true } : {}) });
   const existing = await inspectProvider(config, signal);
   if (existing && !await ownedProvider(config, existing)) {
     throw Object.assign(new Error('A different container owns the local service name'), { code: 'PROVIDER_NAME_IN_USE' });
@@ -336,8 +365,10 @@ async function ensureLocalProviderLocked(config: LocalEnvironmentConfig, { signa
   const token = randomUUID();
   const stateDir = join(homedir(), '.cache/anyswarm/opensandbox', token);
   const name = `anyswarm-opensandbox-${url.port || 80}`;
+  const port = Number(url.port || 80);
   const recipe = (await readFile(join(root, 'deploy/opensandbox/config.toml'), 'utf8')).replace('port = 8080',
-    `port = ${Number(url.port || 80)}\napi_key = ${JSON.stringify(config.apiKey)}`);
+    `port = ${port}\napi_key = ${JSON.stringify(config.apiKey)}`).replace('host = "127.0.0.1"',
+    darwin ? 'host = "0.0.0.0"' : 'host = "127.0.0.1"');
   try {
     await mkdir(join(stateDir, 'data'), { recursive: true, mode: 0o700 });
     await writeFile(join(stateDir, 'config.toml'), recipe, { mode: 0o600, flag: 'wx' });
@@ -390,7 +421,8 @@ async function ensureLocalProviderLocked(config: LocalEnvironmentConfig, { signa
     await prepareProviderImage(localEgressImage, 'PROVIDER_EGRESS_PULL_FAILED', signal);
     await prepareProviderImage(localProviderImage, 'PROVIDER_SERVER_PULL_FAILED', signal);
     try {
-      id = await run('docker', ['run', '-d', '--name', name, '--network', 'host', '--restart', 'unless-stopped', '--label', `org.anyswarm.setup.profile=${profileVersion}`, '--label', `org.anyswarm.setup.owner=${token}`, '--label', `org.anyswarm.setup.state=${stateDir}`, '-v', `${socket}:/var/run/docker.sock`, '-v', `${join(stateDir, 'config.toml')}:/config/config.toml:ro`, '-v', `${join(stateDir, 'data')}:/root/.opensandbox`, localProviderImage, '--config', '/config/config.toml'], signal);
+      const network = darwin ? ['--platform', `linux/${nativeArchitecture}`, '--network', 'bridge', '--publish', `127.0.0.1:${port}:${port}`] : ['--network', 'host'];
+      id = await run('docker', ['run', '-d', '--name', name, ...network, '--restart', 'unless-stopped', '--label', `org.anyswarm.setup.profile=${profileVersion}`, '--label', `org.anyswarm.setup.owner=${token}`, '--label', `org.anyswarm.setup.state=${stateDir}`, '-v', `${socket}:/var/run/docker.sock`, '-v', `${join(stateDir, 'config.toml')}:/config/config.toml:ro`, '-v', `${join(stateDir, 'data')}:/root/.opensandbox`, localProviderImage, '--config', '/config/config.toml'], signal);
       created = true;
     } catch {
       // Docker atomically reserves the name, allowing simultaneous setup calls to converge.
@@ -401,7 +433,7 @@ async function ensureLocalProviderLocked(config: LocalEnvironmentConfig, { signa
     const provider = await waitForProvider({ ...config, providerId: id || undefined }, signal);
     if (created) {
       providerReady = true;
-      return { ...handle, config: { ...config, egressMode: 'dns+nft' }, created: true, id, images: await imageIds(provider) };
+      return { ...handle, config: activeConfig(), created: true, id, images: await imageIds(provider) };
     }
     await rm(stateDir, { recursive: true, force: true });
     return reuse(provider);
@@ -413,7 +445,7 @@ async function ensureLocalProviderLocked(config: LocalEnvironmentConfig, { signa
   async function reuse(provider: ProviderInfo): Promise<LocalProviderHandle> {
     const path = provider.Config.Labels?.['org.anyswarm.setup.state'];
     if (provider.Config.Labels?.['org.anyswarm.setup.profile'] === profileVersion && path?.startsWith(join(homedir(), '.cache/anyswarm/opensandbox/'))) await writeFile(join(path, 'adopted'), '', { mode: 0o600 });
-    return { config: { ...config, egressMode: 'dns+nft' }, id: provider.Id, images: await imageIds(provider), created: false, retain: async () => {
+    return { config: activeConfig(), id: provider.Id, images: await imageIds(provider), created: false, retain: async () => {
       const current = await inspectProvider(config);
       if (current?.Id !== provider.Id) throw new Error('Provider identity changed');
     }, cleanup: async () => ({ status: 'complete', id: provider.Id, retained: true }) };

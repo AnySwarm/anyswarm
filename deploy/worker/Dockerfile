@@ -15,9 +15,13 @@ ARG WORKER_EXECUTOR
 LABEL org.opencontainers.image.source="https://github.com/AnySwarm/anyswarm" \
       org.opencontainers.image.description="AnySwarm OpenSandbox Worker with the selected local executor"
 
-RUN apt-get update \
-  && apt-get install --no-install-recommends --yes bash ca-certificates curl git jq python3 python-is-python3 ripgrep util-linux \
-  && rm -rf /var/lib/apt/lists/*
+# The slim base has Node's bundled CA roots but not the OS CA bundle yet.
+RUN node -e 'console.log(require("node:tls").rootCertificates.join("\n"))' > /tmp/apt-bootstrap-ca.pem \
+  && sed -i 's@http://deb.debian.org/@https://deb.debian.org/@g' /etc/apt/sources.list.d/debian.sources \
+  && apt-get -o Acquire::https::CaInfo=/tmp/apt-bootstrap-ca.pem -o Acquire::https::Timeout=30 update \
+  && apt-get -o Acquire::https::CaInfo=/tmp/apt-bootstrap-ca.pem -o Acquire::https::Timeout=30 \
+    install --no-install-recommends --yes bash ca-certificates curl git jq python3 python-is-python3 ripgrep util-linux \
+  && rm -rf /var/lib/apt/lists/* /tmp/apt-bootstrap-ca.pem
 
 WORKDIR /opt/anyswarm
 COPY --chown=0:0 package.json npm-shrinkwrap.json ./
