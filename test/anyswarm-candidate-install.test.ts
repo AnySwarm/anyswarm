@@ -20,8 +20,8 @@ test('the frozen installed CLI runs an editable and SDK-bound TypeScript export 
     assert.equal(version.stdout.trim(), metadata.version);
     assert.equal(version.stderr, '');
     const help = await execute(name, ['--help'], { cwd, env });
-    assert.match(help.stdout, /Swarm Cockpit/);
-    assert.match(help.stdout, /eject <code\|autoresearch\|super\|example>/);
+    assert.match(help.stdout, /streaming TUI/);
+    assert.match(help.stdout, /eject <application>/);
     assert.equal(help.stderr, '');
   }
   await assert.rejects(execute(cli, [], { cwd, env, timeout: 3000 }), error => {

@@ -1,0 +1,67 @@
+import { loadProjectHarnessModule, type Harness, type HarnessLifetime } from '../src/harness/project-harness.js';
+import { resolve } from 'node:path';
+import type { HarnessCommand } from './anyswarm-arguments.js';
+import { findApplication, type ApplicationObservation } from './anyswarm-applications.js';
+import { builtins } from './anyswarm-harnesses.js';
+
+export type LaunchContext = {
+  cwd: string;
+  configuration?: unknown;
+  signal: AbortSignal;
+  outputRoot?: string;
+};
+type SlashAction = (options: LaunchContext & { args: string }) => unknown | Promise<unknown>;
+
+export async function loadHarness(launchDirectory: string, specifier: string,
+  options?: Parameters<typeof loadProjectHarnessModule>[3]) {
+  const application = findApplication(specifier);
+  if (application && !application.available) throw new Error(application.title + ' is not included in this SDK build.');
+  const { module, definition } = await loadProjectHarnessModule(launchDirectory, specifier, builtins, options);
+  const observe = typeof module.observe === 'function'
+    ? module.observe as (options: LaunchContext) => Promise<ApplicationObservation | undefined>
+    : undefined;
+  const actions = new Map<string, SlashAction>();
+  if (module.slashActions && typeof module.slashActions === 'object') {
+    for (const [name, handler] of Object.entries(module.slashActions)) {
+      if (!/^[a-z][\w-]*$/.test(name) || typeof handler !== 'function') {
+        throw new Error('Harness slashActions must map command names to functions.');
+      }
+      actions.set(name, handler as SlashAction);
+    }
+  }
+  return { definition, observe, actions };
+}
+
+export function harnessLifetime(harness: Harness, requested?: HarnessLifetime, preferred?: HarnessLifetime): HarnessLifetime {
+  const supported = harness.lifetimes ?? ['task'];
+  const lifetime = requested ?? (preferred && supported.includes(preferred) ? preferred : supported[0]);
+  if (!supported.includes(lifetime)) throw new Error('This Harness does not support the requested lifetime.');
+  return lifetime;
+}
+
+export function splitInput(text: string): [string, string] {
+  const end = text.search(/\s/);
+  return end < 0 ? [text, ''] : [text.slice(0, end), text.slice(end).trimStart()];
+}
+
+export function interactiveTerminal() {
+  return process.stdin.isTTY && process.stdout.isTTY && process.env.TERM !== 'dumb';
+}
+
+export async function runHarnessSelection(command: HarnessCommand, launchDirectory: string,
+  options?: Parameters<typeof loadProjectHarnessModule>[3]) {
+  if (command.mode === 'action') {
+    const { runHarnessAction } = await import('./anyswarm-project.js');
+    return runHarnessAction(command, launchDirectory, options);
+  }
+  const mode = command.mode === 'auto' ? (interactiveTerminal() ? 'tui' : 'headless') : command.mode;
+  if (mode === 'tui') {
+    const { runAnySwarmTui } = await import('./anyswarm-tui.js');
+    return runAnySwarmTui({ ...command, command: 'tui' }, launchDirectory);
+  }
+  const { runProjectCommand } = await import('./anyswarm-project.js');
+  const project = { ...command, command: 'harness' as const, defaults: true };
+  if (mode === 'rpc') return runProjectCommand({ ...project, mode }, launchDirectory, options);
+  return runProjectCommand({ ...project, mode, cwd: command.cwd && resolve(launchDirectory, command.cwd),
+    prompt: command.prompt ?? 'Run this Harness.' }, launchDirectory, options);
+}

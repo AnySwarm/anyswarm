@@ -21,8 +21,8 @@ import { createHarnessSession } from '@anyswarm/core';
 const value: number = Result.Answer;
 console.log(JSON.stringify({value, sdk: typeof createHarnessSession, args: process.argv.slice(2)}));
 `);
-  const result = await execute(process.execPath, ['--enable-source-maps', runner, join(directory, 'harness.ts'), '用户输入'], { cwd: directory });
-  assert.deepEqual(JSON.parse(result.stdout), { value: 42, sdk: 'function', args: ['用户输入'] });
+  const result = await execute(process.execPath, ['--enable-source-maps', runner, join(directory, 'harness.ts'), '--rpc', '用户输入'], { cwd: directory });
+  assert.deepEqual(JSON.parse(result.stdout), { value: 42, sdk: 'function', args: ['--rpc', '用户输入'] });
   assert.deepEqual(JSON.parse(await readFile(join(directory, 'package.json'), 'utf8')), { type: 'commonjs' });
 });
 

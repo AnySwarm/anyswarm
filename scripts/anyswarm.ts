@@ -4,6 +4,7 @@ import { readFile, realpath } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseAnySwarmCommand } from './anyswarm-arguments.js';
+import { builtins } from './anyswarm-harnesses.js';
 
 const args = process.argv.slice(2);
 if (args.length === 1 && args[0] === '--version') {
@@ -28,7 +29,7 @@ if (args.length === 1 && args[0] === '--version') {
 } else {
   let command;
   try {
-    command = parseAnySwarmCommand(args);
+    command = parseAnySwarmCommand(args, builtins);
   } catch (error) {
     console.error((error as Error).message);
     process.exitCode = 2;
@@ -43,6 +44,16 @@ if (args.length === 1 && args[0] === '--version') {
       console.error('Could not load the TUI. Reinstall @anyswarm/core or use explicit foreground or RPC mode.');
     }
     process.exit(code);
+  }
+  if (command && 'command' in command && command.command === 'use') {
+    try {
+      const { runHarnessSelection } = await import('./anyswarm-launch.js');
+      const code = await runHarnessSelection(command, process.cwd());
+      process.stdout.write('', () => process.exit(code));
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : 'Could not launch the requested Harness.');
+      process.exitCode = 1;
+    }
   }
   if (command && 'command' in command && command.command === 'run') {
     try {

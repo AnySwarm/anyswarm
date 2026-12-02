@@ -1,31 +1,30 @@
 import { randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
-import { lstat, mkdir, open, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, open, rename, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, extname, isAbsolute, join, resolve } from 'node:path';
 import { loadAnySwarmConfig } from '../src/core/sandbox/sandbox-connection.js';
 import { selectExecutorDriver } from '../src/core/sandbox/executor-driver.js';
-import { modelClientProtocol } from '../src/core/model/model-transport.js';
 import { builtinConfiguration, builtins } from './anyswarm-harnesses.js';
 import { runLocalCommand } from './local-setup.js';
 
 type Builtin = keyof typeof builtins;
-type Budget = { key: string; fallback?: number; max: number };
+type Budget = { key: string; max: number };
 const timerMax = 2_147_483_647;
 const runtimeBudgets = [
-  { key: 'workTimeoutMs', fallback: 120_000, max: timerMax },
-  { key: 'closeTimeoutMs', fallback: 30_000, max: timerMax },
+  { key: 'workTimeoutMs', max: timerMax },
+  { key: 'closeTimeoutMs', max: timerMax },
 ];
 const budgets: Record<string, readonly Budget[]> = {
-  subagents: [...runtimeBudgets, { key: 'questionTimeoutMs', fallback: 60_000, max: 120_000 }],
+  subagents: [...runtimeBudgets, { key: 'questionTimeoutMs', max: 120_000 }],
   taskpool: runtimeBudgets,
-  peermesh: [{ key: 'durationMs', fallback: 120_000, max: 86_400_000 }],
-  substrate: [...runtimeBudgets, { key: 'turnTimeoutMs', fallback: 30_000, max: timerMax }],
-  'lead-worker': [runtimeBudgets[0], { key: 'closeTimeoutMs', fallback: 30_000, max: 60_000 },
-    { key: 'turnTimeoutMs', fallback: 30_000, max: timerMax }],
-  notes: [{ key: 'turnTimeoutMs', fallback: 30_000, max: timerMax }, runtimeBudgets[1]],
-  messages: [{ key: 'workTimeoutMs', fallback: 60_000, max: timerMax },
-    { key: 'cleanupTimeoutMs', fallback: 30_000, max: timerMax }],
+  peermesh: [{ key: 'durationMs', max: 86_400_000 }],
+  substrate: [...runtimeBudgets, { key: 'turnTimeoutMs', max: timerMax }],
+  'lead-worker': [runtimeBudgets[0], { key: 'closeTimeoutMs', max: 60_000 },
+    { key: 'turnTimeoutMs', max: timerMax }],
+  notes: [{ key: 'turnTimeoutMs', max: timerMax }, runtimeBudgets[1]],
+  messages: [{ key: 'workTimeoutMs', max: timerMax },
+    { key: 'cleanupTimeoutMs', max: timerMax }],
 };
 
 function builtin(name: string): name is Builtin {
@@ -65,15 +64,13 @@ async function readPreference(path: string): Promise<Preference | undefined> {
 }
 
 export class LauncherConfiguration {
-  workspace: string;
+  readonly workspace: string;
   readonly preferencePath = preferencesPath();
-  readonly budgetOverrides = new Map<string, number>();
   readonly isBuiltin: boolean;
   source = 'environment';
   path?: string;
   preference?: Preference;
   preferenceError?: string;
-  legacyCandidate?: string;
   error?: string;
   configuration?: Record<string, unknown>;
   diagnostics?: Awaited<ReturnType<typeof runLocalCommand>>;
@@ -87,13 +84,6 @@ export class LauncherConfiguration {
 
   selectedChoice() { return this.choice; }
 
-  async setWorkspace(path: string) {
-    const directory = resolve(this.launchDirectory, path.trim() || '.');
-    if (!await stat(directory).then(file => file.isDirectory(), () => false)) throw new Error('Choose an existing directory.');
-    this.workspace = directory;
-    await this.refresh();
-  }
-
   async refresh() {
     this.diagnostics = undefined;
     this.preference = undefined;
@@ -105,12 +95,6 @@ export class LauncherConfiguration {
     const remembered = this.preference?.harness === this.harness ? this.preference : undefined;
     this.path = this.choice ? this.choice.path : remembered?.configPath;
     this.source = this.choice?.source ?? (remembered ? 'remembered' : this.isBuiltin ? 'environment' : 'Harness defaults');
-    this.legacyCandidate = undefined;
-    if (this.specifier === 'subagents') {
-      const project = join(this.workspace, 'config.js');
-      if (await stat(join(this.workspace, '.anyswarm', 'installed.json')).then(file => file.isFile(), () => false) &&
-          await stat(project).then(file => file.isFile(), () => false)) this.legacyCandidate = project;
-    }
     if (!this.choice && this.preferenceError) {
       this.error = this.preferenceError;
       return;
@@ -128,8 +112,8 @@ export class LauncherConfiguration {
         this.error = 'The configuration must export an object without cwd, prompt, input or workload fields.';
         return;
       }
-      this.configuration = { ...value, ...Object.fromEntries(this.budgetOverrides) };
-      if (this.isBuiltin) this.validateRuntime();
+      this.configuration = { ...value };
+      if (Object.hasOwn(budgets, this.specifier)) this.validateRuntime();
     } catch (error) {
       const requirements = /^Set ([A-Z0-9_]+(?: or [A-Z0-9_]+)*) /.exec(error instanceof Error ? error.message : '');
       this.error = !this.path && requirements ? 'Set ' + requirements[1] : this.path
@@ -141,20 +125,21 @@ export class LauncherConfiguration {
   private validateRuntime() {
     const config = this.configuration!;
     if (!config.sandbox || !config.models || typeof config.image !== 'string' || !config.image) {
-      this.error = 'This Harness requires sandbox, models and a Worker image. Use F6 to select a trusted configuration or run setup.';
+      this.error = 'This Harness requires sandbox, models and a Worker image. Use /config to select a trusted configuration or run setup.';
       return;
     }
     try { selectExecutorDriver(config.executor as Parameters<typeof selectExecutorDriver>[0]); }
     catch { this.error = 'The selected executor is not configured. Run anys setup --backend pi or --backend codex.'; }
-    const invalid = this.budgetFields().find(({ value, max }) => value !== undefined &&
-      (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1 || value > max));
+    const invalid = budgets[this.specifier].find(({ key, max }) => {
+      const value = config[key];
+      return value !== undefined && (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1 || value > max);
+    });
     if (invalid && !this.error) this.error = invalid.key + ' must be between 1 and ' + invalid.max + ' ms.';
   }
 
   select(path: string) {
     this.choice = path.trim() ? { path: resolve(this.launchDirectory, path.trim()), source: 'selected for this launch' } :
       { source: this.isBuiltin ? 'environment (selected)' : 'Harness defaults (selected)' };
-    this.budgetOverrides.clear();
     return this.refresh();
   }
 
@@ -179,53 +164,11 @@ export class LauncherConfiguration {
     await this.refresh();
   }
 
-  budgetFields() {
-    if (!builtin(this.specifier)) return [];
-    return (budgets[this.specifier] ?? runtimeBudgets).map(field => ({ ...field, value: this.configuration?.[field.key] ?? field.fallback }));
-  }
-
-  setBudget(field: Budget, value: string) {
-    if (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > field.max) {
-      throw new Error('Enter a value between 1 and ' + field.max + ' ms.');
-    }
-    this.budgetOverrides.set(field.key, Number(value));
-    return this.refresh();
-  }
-
   async diagnose(prepare: boolean, signal: AbortSignal, progress: (message: string) => void, backend?: 'pi' | 'codex') {
     if (this.path && !this.configuration) throw new Error('Fix the selected configuration before using setup or doctor.');
     const command = prepare ? { command: 'setup' as const, configPath: this.path, backend } : { command: 'doctor' as const, smoke: false, configPath: this.path };
     const report = await runLocalCommand(command, signal, progress);
     if (prepare && report.ok && !this.path) await this.refresh();
     this.diagnostics = report;
-  }
-
-  details() {
-    const configuration = this.configuration ?? {};
-    const sandbox = terminalObject(configuration.sandbox);
-    let endpoint = 'unknown';
-    const configuredEndpoint = sandbox.lifecycleBaseUrl ?? sandbox.endpoint;
-    if (typeof configuredEndpoint === 'string') {
-      try { endpoint = new URL(configuredEndpoint).origin; } catch { /* The configuration check reports the invalid endpoint. */ }
-    }
-    const executor = configuration.executor;
-    let driver = 'unknown';
-    if (this.isBuiltin) {
-      try {
-        const selected = selectExecutorDriver(executor as Parameters<typeof selectExecutorDriver>[0]);
-        driver = selected.kind + ' ' + selected.version;
-      } catch { /* The configuration check reports the invalid executor. */ }
-    }
-    return {
-      executor: driver, worker: configuration.image ?? 'unknown', sandbox: endpoint,
-      models: Object.entries(terminalObject(configuration.models)).map(([alias, route]) => {
-        const model = terminalObject(route);
-        return { alias, provider: model.provider, model: model.model,
-          protocol: modelClientProtocol(model.protocol as Parameters<typeof modelClientProtocol>[0]) };
-      }),
-      modelUpstreamVerification: 'not-verified',
-      capacity: configuration.capacity ?? configuration.maxAgents ?? configuration.peerCount ?? configuration.helperCount ?? configuration.poolSize ?? 'unknown',
-      budgetsMs: Object.fromEntries(this.budgetFields().map(field => [field.key, field.value ?? 'unknown'])),
-    };
   }
 }

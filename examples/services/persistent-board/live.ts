@@ -33,9 +33,14 @@ const harness: Harness = {
           writer = board;
           context.registerInput(input => {
             if (typeof input !== 'string') throw new TypeError('Enter a text finding');
-            return { id: board.publish('run-owner', input).id };
+            const { id } = board.publish('run-owner', input);
+            const summary = 'Committed entries ' + board.observation().count;
+            context.updateStatus({ business: { summary } });
+            context.emit({ kind: 'board.commit', summary: summary + ' · entry ' + id });
+            return { id };
           });
           context.markRunning();
+          context.updateStatus({ business: { summary: 'Committed entries ' + board.observation().count } });
           await new Promise<void>(resolve => {
             if (context.signal.aborted) resolve();
             else context.signal.addEventListener('abort', () => resolve(), { once: true });

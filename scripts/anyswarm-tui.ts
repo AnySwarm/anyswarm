@@ -1,68 +1,68 @@
 import { randomUUID } from 'node:crypto';
-import { constants } from 'node:fs';
-import { open } from 'node:fs/promises';
-import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { mkdir, realpath } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { Ajv } from 'ajv';
-import { Editor, ScrollView, SelectList, TuiAltScreen, matchesKey, truncateToWidth, wrapTextWithAnsi,
-  type KeyId, type SelectItem } from '@earendil-works/pi-tui';
+import { basename, dirname, join, resolve } from 'node:path';
+import { Editor, CURSOR_MARKER, CombinedAutocompleteProvider, ScrollView, TuiAltScreen, matchesKey, truncateToWidth, visibleWidth, wrapTextWithAnsi } from '@earendil-works/pi-tui';
 import { createRedactor } from '../src/core/run-records.js';
-import type { AgentSessionPatch, ContextDelivery, ContextInput } from '../src/core/session-types.js';
-import { createHarnessSession, getHarnessExitCode, loadProjectHarness, type Harness, type HarnessAnswer, type HarnessJson,
-  type HarnessLifetime, type HarnessOperation, type HarnessQuestion } from '../src/harness/project-harness.js';
+import { createHarnessSession, getHarnessExitCode, type HarnessAnswer, type HarnessJson, type HarnessOperation,
+  type HarnessResult, type HarnessSession } from '../src/harness/project-harness.js';
 import { resolveHarnessInput } from '../src/harness/project-input.js';
-import type { TuiCommand } from './anyswarm-arguments.js';
-import { applicationDescriptors, findApplication, observeApplication, type ApplicationObservation } from './anyswarm-applications.js';
-import { TerminalServices } from './anyswarm-tui-services.js';
+import { isLocalHarness, type TuiCommand } from './anyswarm-arguments.js';
+import { applicationAliases as aliases, preferredTerminalLifetime, type ApplicationObservation } from './anyswarm-applications.js';
 import { builtins } from './anyswarm-harnesses.js';
+import { harnessLifetime, interactiveTerminal, loadHarness, splitInput } from './anyswarm-launch.js';
 import { LauncherConfiguration, terminalObject } from './anyswarm-tui-config.js';
 import { formatSessionError, TerminalSession } from './anyswarm-tui-session.js';
 import { AnySwarmTerminal, terminalText } from './anyswarm-tui-terminal.js';
 
-type Page = 'Run' | 'Agents' | 'Result' | 'Questions' | 'Services';
-type Action = { title: string; detail?: string; perform: () => void | Promise<void> };
-type Modal = { type: 'menu'; title: string; list: SelectList }
-  | { type: 'editor'; key: string; title: string; editor: Editor; limit: number; submit: (text: string) => void | Promise<void> };
-type Target = { id: string; title: string; available: boolean };
-const pages: readonly Page[] = ['Run', 'Agents', 'Result', 'Questions', 'Services'];
+const commands = {
+  use: 'Select a Harness', status: 'Show Run, Agents and artifacts', trace: 'Open the local Trace Viewer',
+  agents: 'List Agents and select a target', to: 'Send text to an Agent', target: 'Select a default Agent or main',
+  stop: 'Stop an Agent or the Run', interrupt: 'Interrupt an Agent turn', approve: 'Answer yes', y: 'Answer yes',
+  reject: 'Answer no', n: 'Answer no', reply: 'Answer a pending question', quit: 'Exit',
+  config: 'Select a trusted configuration', doctor: 'Check the local setup', 'setup-host': 'Run platform setup with pi or codex',
+  attach: 'Reconnect a background observer', retry: 'Retry an unknown receipt', help: 'Show commands',
+};
+const pass = (value: string) => value;
+const bold = (value: string) => '\x1b[1m' + value + '\x1b[0m';
+const dim = (value: string) => '\x1b[2m' + value + '\x1b[0m';
 const inputByteLimit = 262_144;
-const pass = (text: string) => text;
-const theme = { selectedPrefix: pass, selectedText: pass, description: pass, scrollInfo: pass, noMatch: pass };
-const consumed = { consume: true };
-const agentOperations: HarnessOperation[] = [
-  'getState', 'getStats', 'getMessages', 'send', 'configure', 'compact', 'abortRetry', 'clearQueue', 'interrupt', 'stop',
-];
-const actions = {
-  getState: 'Read Session state', getStats: 'Read Session and context usage', getMessages: 'Read Session messages (including hidden context)',
-  send: 'Send to Agent', configure: 'Configure Agent Session', compact: 'Compact context', abortRetry: 'Abort retry',
-  clearQueue: 'Clear Agent queue', interrupt: 'Interrupt Agent', stop: 'Stop Agent',
-} satisfies Record<HarnessOperation, string>;
-const schemaValidator = new Ajv({ strict: false, ownProperties: true });
+type Loaded = Awaited<ReturnType<typeof loadHarness>>;
+type RunView = {
+  model: TerminalSession;
+  observer?: ApplicationObservation;
+  stopId: string;
+  disconnecting?: Promise<void>;
+  stopReason?: string;
+  stopping?: Promise<HarnessResult | undefined>;
+  exitCode?: number;
+  resultShown?: boolean;
+};
 
-function routeTargets(entries: unknown, key: string, title: (record: Record<string, unknown>) => string,
-  available: (record: Record<string, unknown>) => boolean): Target[] {
-  if (!Array.isArray(entries)) return [];
-  return entries.slice(0, 100).flatMap(item => {
-    const record = terminalObject(item);
-    return typeof record[key] === 'string' ? [{ id: record[key], title: title(record), available: available(record) }] : [];
-  });
+function agentName(id: string) {
+  const name = id.split('/').filter(Boolean).at(-1) ?? id;
+  return /^[a-f0-9]{8}(?:-[a-f0-9]+){4}$/i.test(name) ? name.slice(0, 8) : name;
 }
 
-async function readReport(path: string) {
-  if (!isAbsolute(path)) throw new Error('Report path is unavailable.');
-  const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-  try {
-    const stat = await handle.stat();
-    if (!stat.isFile()) throw new Error('The report is unavailable.');
-    const bytes = Buffer.alloc(64 * 1024);
-    const { bytesRead } = await handle.read(bytes, 0, bytes.length, 0);
-    return bytes.subarray(0, bytesRead).toString('utf8') + (bytesRead < stat.size ? '\n[Report preview truncated]' : '');
-  } finally { await handle.close(); }
+function reportLines(result: HarnessResult) {
+  const artifacts = result.artifacts.flatMap(item => {
+    if (typeof item === 'string') return [item];
+    const { path, destination, name } = terminalObject(item);
+    return typeof path === 'string' ? [path] : typeof destination === 'string' ? [destination] :
+      typeof name === 'string' ? [name] : [];
+  });
+  return [
+    'Run ' + result.outcome + ' · ' + result.reason + ' · Cleanup ' + result.cleanup.status,
+    ...(result.failure ? [result.failure.code + ' ' + result.failure.message] : []),
+    ...(result.reportSaveFailure ? [result.reportSaveFailure.code + ' ' + result.reportSaveFailure.message] : []),
+    ...artifacts.slice(0, 8).map(path => 'Artifact ' + path),
+    ...(result.reportPath ? ['Report ' + result.reportPath] : []),
+  ];
 }
 
 class ForegroundScreen extends TuiAltScreen {
   constructor(terminal: AnySwarmTerminal, private readonly renderFailed: () => void) {
-    super(terminal, process.env.TERM !== 'dumb', undefined, { mouse: false, copyOnSelect: false });
+    super(terminal, true, undefined, { mouse: false, copyOnSelect: false });
   }
 
   protected override doRender() {
@@ -71,194 +71,153 @@ class ForegroundScreen extends TuiAltScreen {
   }
 }
 
-class Foreground {
-  readonly done = Promise.withResolvers<number>();
-  readonly terminal: AnySwarmTerminal;
-  readonly tui: TuiAltScreen;
-  readonly redactor = createRedactor(Object.entries(process.env)
-    .filter(([key]) => /(?:TOKEN|PASSWORD|SECRET|API_KEY)$/i.test(key)).map(([, value]) => value));
-  private readonly shutdown = new AbortController();
-  private readonly requestStop = { requestId: randomUUID(), reason: 'user-stop' };
-  private readonly drafts = new Map<string, string>();
-  private readonly scrollers = new Map(pages.map(page => [
-    page, new ScrollView({ invalidate() {}, render: () => [] }, { follow: page === 'Agents' ? 'end' : 'none' }),
-  ]));
-  private readonly queryScroller = new ScrollView({ invalidate() {}, render: () => [] }, { follow: 'none' });
-  private readonly activityCounts = new Map<Page, number>();
-  private readonly launchDirectory: string;
-  private specifier: string;
-  private launcher?: LauncherConfiguration;
-  private definition?: Harness;
-  private lifetime: HarnessLifetime = 'task';
-  private terminalStarted = false;
-  private exitCode?: number;
-  private exitAfterStop?: number;
-  private stopping = false;
-  private starting = false;
-  private configurationBusy = true;
-  private model?: TerminalSession;
-  private services?: TerminalServices;
-  private observation?: ApplicationObservation;
-  private trace?: { url: string; close(): void | Promise<void> };
-  private latestStatus = 'Loading Harness configuration';
-  private log = '';
-  private logStream = this.redactor.stream();
-  private showLog = false;
-  private modal?: Modal;
-  private page: Page = 'Run';
-  private agentId?: string;
-  private agentObservation?: string;
-  private questionId?: string;
-  private expandedActivity = false;
-  private deadlineRefresh?: ReturnType<typeof setInterval>;
-  private setupWork?: Promise<void>;
+class Composer extends Editor {
+  label = '';
 
-  constructor(private readonly command: TuiCommand, launchDirectory: string) {
-    this.launchDirectory = launchDirectory;
-    this.specifier = command.harness ?? '';
-    this.terminal = new AnySwarmTerminal(() => this.notice('Paste exceeds 256 KiB and was discarded.'));
-    this.tui = new ForegroundScreen(this.terminal, () => this.requestExit(this.model ? 1 : 2, 'terminal-render-failed'));
-    if (command.prompt) this.drafts.set('initial', terminalText(command.prompt));
+  protected override renderTopBorder(width: number, hiddenLineCount: number) {
+    const label = '[' + truncateToWidth(this.label, width - 4, '…') + '] >';
+    const remaining = width - visibleWidth(label);
+    return bold(label) + (remaining > 0 ? ' ' + super.renderTopBorder(remaining - 1, hiddenLineCount) : '');
+  }
+}
+
+class Foreground {
+  private readonly done = Promise.withResolvers<number>();
+  private readonly shutdown = new AbortController();
+  private readonly redactor = createRedactor(Object.entries(process.env)
+    .filter(([key]) => /(?:TOKEN|PASSWORD|SECRET|API_KEY)$/i.test(key)).map(([, value]) => value));
+  private readonly terminal = new AnySwarmTerminal(() => this.notice('Paste exceeds 256 KiB and was discarded.'));
+  private readonly tui = new ForegroundScreen(this.terminal, () => this.requestExit(1));
+  private readonly editor = new Composer(this.tui, {
+    borderColor: dim, selectList: { selectedPrefix: pass, selectedText: pass, description: pass, scrollInfo: pass, noMatch: pass },
+  }, { paddingX: 1 });
+  private readonly stream = new ScrollView({ invalidate() {}, render: () => [] }, { follow: 'end' });
+  private readonly entries: { order: number; text: string }[] = [];
+  private terminalStarted = false;
+  private closing = false;
+  private work?: Promise<void>;
+  private setupRunning = false;
+  private launcher?: LauncherConfiguration;
+  private loaded?: Loaded;
+  private specifier = '';
+  private run?: RunView;
+  private target?: string;
+  private selection?: { ids: string[]; index: number };
+  private switchRequest?: { run: RunView; specifier: string; prompt: string };
+  private trace?: { root: string; url: string; close(): Promise<void> };
+  private traceStarting = false;
+  private exitCode = 0;
+  private cleanupLine?: string;
+
+  constructor(private readonly command: TuiCommand, private readonly launchDirectory: string) {
+    this.editor.onSubmit = text => {
+      this.editor.setText('');
+      this.invoke(() => this.submit(text.trim()));
+    };
   }
 
   async open() {
     const originalOut = process.stdout.write;
     const originalErr = process.stderr.write;
-    const recover = (code: number, reason: string) => this.requestExit(code, reason);
-    const signal = (name: NodeJS.Signals) => recover(name === 'SIGINT' ? 130 : name === 'SIGTERM' ? 143 : 1, name);
-    const ended = () => recover(1, 'terminal-disconnected');
-    process.on('SIGINT', signal);
-    process.on('SIGTERM', signal);
-    process.on('SIGHUP', signal);
+    const signal = (name: NodeJS.Signals) => this.requestExit(name === 'SIGINT' ? 130 : name === 'SIGTERM' ? 143 : 1);
+    const ended = () => this.requestExit(1);
+    process.on('SIGINT', signal).on('SIGTERM', signal).on('SIGHUP', signal);
     process.stdin.on('end', ended).on('error', ended).on('close', ended);
     process.stdout.on('error', ended).on('close', ended);
     process.stderr.on('error', ended);
     let restorationError = false;
     try {
-      this.tui.setLayoutRoot({
-        invalidate() {},
-        render: width => {
-          try { return this.render(width); }
-          catch {
-            recover(this.model ? 1 : 2, 'terminal-render-failed');
-            return ['Terminal render failed.'];
-          }
-        },
-      });
+      this.tui.setFocus(this.editor);
+      this.tui.setLayoutRoot({ invalidate() {}, render: width => this.render(width) });
       this.tui.addInputListener(data => {
-        try { this.handle(data); }
-        catch (error) { this.notice(formatSessionError(error)); }
-        return consumed;
+        this.invoke(() => this.handle(data));
+        return { consume: true };
       });
-      // Establish raw mode before pi-tui writes any alternate-screen sequence.
       this.terminal.enableRawMode();
       this.terminalStarted = true;
       this.tui.start();
-      const divert: typeof process.stdout.write = (chunk: string | Uint8Array, encoding?: BufferEncoding | ((e?: Error | null) => void), callback?: (e?: Error | null) => void) => {
-        if (!this.configurationBusy && (this.model || this.launcher)) {
-          const bytes = typeof chunk === 'string' ? Buffer.from(chunk, typeof encoding === 'string' ? encoding : 'utf8') : chunk;
-          for (let offset = 0; offset < bytes.byteLength; offset += 8192) {
-            this.log = (this.log + this.logStream.write(bytes.subarray(offset, offset + 8192))).slice(-16_384);
-          }
-          if (this.showLog) this.redraw();
-        }
+      const divert: typeof process.stdout.write = (_chunk: string | Uint8Array,
+        encoding?: BufferEncoding | ((error?: Error | null) => void), callback?: (error?: Error | null) => void) => {
         const completed = typeof encoding === 'function' ? encoding : callback;
         if (completed) queueMicrotask(completed);
         return true;
       };
       process.stdout.write = divert;
       process.stderr.write = divert;
-      this.deadlineRefresh = setInterval(() => this.redraw(), 1000);
-      this.deadlineRefresh.unref();
-      if (this.specifier) void this.load();
-      else { this.configurationBusy = false; this.applicationMenu(); }
+      this.completeCommands();
+      if (this.command.harness) this.invoke(() => this.exclusive(() => this.select(this.command.harness!, this.command.prompt ?? '')));
+      else this.notice('Choose a Harness with /use <name or path>. Try /help for commands.');
       return await this.done.promise;
     } catch {
-      originalErr.call(process.stderr, 'The TUI could not enable terminal mode. Use anyswarm --harness H --prompt "..." for foreground or --mode rpc for JSONL.\n');
+      originalErr.call(process.stderr, 'The TUI could not enable terminal mode. Use --headless or --rpc.\n');
       return 2;
     } finally {
       this.shutdown.abort();
-      clearInterval(this.deadlineRefresh);
-      this.model?.close();
-      this.services?.close();
+      try { this.run?.model.close(); }
+      catch (error) { this.cleanupLine ??= formatSessionError(error); }
       try { if (this.terminalStarted) this.tui.stop({ preserveScreen: true }); }
       catch { restorationError = true; }
       try { this.terminal.stop(); }
       catch { restorationError = true; }
       if (this.terminalStarted) {
-        let timer: ReturnType<typeof setTimeout> | undefined;
         try {
           if (restorationError) this.terminal.restoreDisplay();
-          await Promise.race([this.terminal.drained(), new Promise<never>((_, reject) => {
-            timer = setTimeout(() => reject(new Error('Terminal restoration could not be confirmed')), 1000);
-          })]);
+          await this.bounded(this.terminal.drained(), 1000, 'Terminal restoration timed out.');
         } catch { restorationError = true; }
-        finally { clearTimeout(timer); }
       }
       process.stdout.write = originalOut;
       process.stderr.write = originalErr;
       if (restorationError && !process.stderr.destroyed) {
         originalErr.call(process.stderr, 'anyswarm: terminal restoration could not be confirmed.\n');
       }
-      let disconnectTimer: ReturnType<typeof setTimeout> | undefined;
-      try {
-        const disconnected = await Promise.race([
-          Promise.allSettled([Promise.resolve().then(() => this.observation?.close()), Promise.resolve().then(() => this.trace?.close())])
-            .then(results => results.every(result => result.status === 'fulfilled')),
-          new Promise<boolean>(resolve => { disconnectTimer = setTimeout(() => resolve(false), 1000); }),
-        ]);
-        if (!disconnected && !process.stderr.destroyed) originalErr.call(process.stderr, 'anyswarm: observer disconnect could not be confirmed.\n');
-      } finally { clearTimeout(disconnectTimer); }
-      if (this.setupWork) {
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        try {
-          await Promise.race([this.setupWork, new Promise<void>(resolve => {
-            timer = setTimeout(resolve, 45_000);
-          })]);
-        } catch { /* The setup command owns reporting and cleanup. */ }
-        finally { clearTimeout(timer); }
+      const cleanupLine = this.cleanupLine;
+      if (cleanupLine && !process.stdout.destroyed) {
+        await this.bounded(new Promise<void>((done, reject) => originalOut.call(process.stdout,
+          this.clean(cleanupLine) + '\n', undefined, error => error ? reject(error) : done())), 1000, 'Terminal output timed out.').catch(() => {});
       }
-      process.off('SIGINT', signal);
-      process.off('SIGTERM', signal);
-      process.off('SIGHUP', signal);
+      try {
+        await this.bounded(Promise.resolve().then(() => this.trace?.close()), 1000, 'Trace Viewer close timed out.');
+      } catch (error) {
+        if (!process.stderr.destroyed) originalErr.call(process.stderr, this.clean(formatSessionError(error)) + '\n');
+      }
+      process.off('SIGINT', signal).off('SIGTERM', signal).off('SIGHUP', signal);
       process.stdin.off('end', ended).off('error', ended).off('close', ended);
       process.stdout.off('error', ended).off('close', ended);
       process.stderr.off('error', ended);
     }
   }
 
-  private async load(specifier = this.specifier) {
-    this.definition = undefined;
-    this.specifier = specifier;
+  private async bounded<T>(work: Promise<T>, ms: number, message: string) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const application = findApplication(specifier);
-      const launcher = new LauncherConfiguration(application?.id ?? specifier, specifier, this.launchDirectory,
-        this.launcher?.workspace ?? this.command.cwd, this.command.configPath, this.launcher?.selectedChoice());
-      this.launcher = launcher;
-      await launcher.refresh();
-      if (application && !application.available) throw new Error(application.title + ' is not included in this SDK build. Use F6 for setup/doctor or select a trusted Harness.');
-      const definition = await loadProjectHarness(this.launchDirectory, specifier, builtins);
-      this.shutdown.signal.throwIfAborted();
-      const lifetimes = definition.lifetimes ?? ['task'];
-      const lifetime = this.command.lifetime ?? application?.lifetime ?? (specifier === 'subagents' && lifetimes.includes('interactive')
-        ? 'interactive' : lifetimes.includes('task') ? 'task' : lifetimes[0]);
-      if (!lifetimes.includes(lifetime)) throw new Error('This Harness does not support the requested lifetime.');
+      return await Promise.race([work, new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), ms);
+      })]);
+    } finally { clearTimeout(timer); }
+  }
 
-      this.shutdown.signal.throwIfAborted();
-      this.addSecrets(launcher.configuration);
-      this.lifetime = lifetime;
-      this.definition = definition;
-      this.exitCode = undefined;
-      if (!this.shutdown.signal.aborted) this.notice(launcher.error ?? 'Ready. F5 edits the initial prompt.');
-    } catch (error) {
-      if (!this.shutdown.signal.aborted) {
-        this.exitCode = 2;
-        this.notice(formatSessionError(error));
-      }
-    } finally {
-      this.configurationBusy = false;
+  private invoke(action: () => void | Promise<void>) {
+    try { void Promise.resolve(action()).catch(error => this.notice(formatSessionError(error))); }
+    catch (error) { this.notice(formatSessionError(error)); }
+  }
+
+  private exclusive(action: () => Promise<void>) {
+    if (this.work) throw new Error('Wait for the current Harness operation.');
+    this.work = Promise.resolve().then(action).finally(() => {
+      this.work = undefined;
+      this.completeCommands();
       this.redraw();
-    }
+    });
+    return this.work;
+  }
+
+  private redraw() { if (this.terminalStarted && !this.closing) this.tui.requestRender(); }
+  private clean(text: string) { return terminalText(this.redactor.text(text)); }
+
+  private notice(text: string) {
+    this.entries.push({ order: (this.run?.model.revision ?? 0) + 0.5, text: this.clean(text).slice(0, 8192) });
+    if (this.entries.length > 100) this.entries.shift();
+    this.redraw();
   }
 
   private addSecrets(configuration: unknown) {
@@ -268,681 +227,640 @@ class Foreground {
     this.redactor.add([sandbox.apiKey, sandbox.execdToken, connection.apiKey, connection.token,
       ...Object.values(terminalObject(config.models)).flatMap(value =>
         Object.values(terminalObject(terminalObject(terminalObject(value).upstream).headers)))]);
-    this.logStream = this.redactor.stream();
   }
 
-  private redraw() { if (this.terminalStarted && !this.shutdown.signal.aborted) this.tui.requestRender(); }
-  private notice(message: string) { this.latestStatus = message; this.redraw(); }
-  private clean(text: string) { return terminalText(this.redactor.text(text)); }
-
-  private format(value: unknown) {
-    const text = typeof value === 'string' ? this.redactor.text(value) : JSON.stringify(this.redactor.value(value), null, 2) ?? 'unknown';
-    return terminalText(text.slice(0, 20_000)) + (text.length > 20_000 ? '\n[Preview truncated]' : '');
+  private completeCommands() {
+    const names = new Set([...Object.keys(commands), ...aliases, ...(this.loaded?.actions.keys() ?? [])]);
+    for (const name of this.inputCommands()) names.add(name);
+    this.editor.setAutocompleteProvider(new CombinedAutocompleteProvider([...names].map(name => ({
+      name, description: Object.hasOwn(commands, name) ? commands[name as keyof typeof commands] : undefined,
+      ...(name === 'use' ? { getArgumentCompletions: (prefix: string) => Object.keys(builtins)
+        .filter(id => id.startsWith(prefix)).map(id => ({ value: id, label: id })) } : {}),
+    })), this.launcher?.workspace ?? this.launchDirectory));
   }
 
-  private formatReceipt(value: unknown) {
-    const receipt = terminalObject(value);
-    const nested = terminalObject(receipt.result ?? receipt.core);
-    const effects = terminalObject(receipt.harnessEffects);
-    return [receipt.status ?? nested.status, nested.disposition ?? nested.state ?? receipt.disposition,
-      receipt.reason ?? nested.reason, nested.inputId ?? receipt.inputId ?? receipt.questionId,
-      effects.routerStopped === true ? 'router stopped' : undefined,
-      effects.sourceStopped === true ? 'source stopped' : effects.sourceStopped === false ? 'source stop pending' : undefined,
-    ].filter(value => typeof value === 'string').join(' · ')
-      || this.format(value).replace(/\n\s*/g, ' ');
+  private launchContext(launcher: LauncherConfiguration) {
+    return { cwd: launcher.workspace, configuration: launcher.configuration, signal: this.shutdown.signal,
+      outputRoot: this.command.outputRoot && resolve(this.launchDirectory, this.command.outputRoot) };
   }
 
-  private requestExit(code: number, reason: string) {
-    if (this.shutdown.signal.aborted) return;
-    if (this.observation) { this.shutdown.abort(); this.done.resolve(code); return; }
-    if (this.model && (this.starting || this.model.session.completion) && !this.model.result) {
-      this.exitAfterStop ??= code;
-      this.stop(reason);
-    } else {
-      this.shutdown.abort();
-      this.done.resolve(code);
+  private async select(specifier: string, prompt: string) {
+    const previous = this.run;
+    if (previous) {
+      if (previous.observer) await this.disconnectRun(previous);
+      else if (this.running(previous)) {
+        const result = await this.stop(previous, 'switch-harness');
+        if (result?.cleanup.status !== 'complete') throw new Error('Cleanup is unconfirmed. See /status and /trace before switching.');
+      }
+      if (!previous.observer && previous.model.result?.cleanup.status === 'pending') {
+        throw new Error('Cleanup is unconfirmed. See /status and /trace before switching.');
+      }
+      this.releaseRun(previous);
     }
+    this.loaded = undefined;
+    this.specifier = specifier;
+    this.exitCode = 2;
+    const launcher = new LauncherConfiguration(specifier, specifier, this.launchDirectory,
+      this.launcher?.workspace ?? this.command.cwd, this.command.configPath, this.launcher?.selectedChoice());
+    this.launcher = launcher;
+    const loaded = await loadHarness(this.launchDirectory, specifier);
+    this.shutdown.signal.throwIfAborted();
+    this.loaded = loaded;
+    await launcher.refresh();
+    this.addSecrets(launcher.configuration);
+    this.shutdown.signal.throwIfAborted();
+    harnessLifetime(loaded.definition, this.command.lifetime, preferredTerminalLifetime(this.specifier));
+    this.exitCode = 0;
+    this.notice(launcher.error ?? this.modeLabel() + ' ready. Enter a prompt or use /help.');
+    if (loaded.observe) {
+      if (launcher.error && launcher.path) throw new Error(launcher.error);
+      if (await this.attach(loaded, launcher)) {
+        if (prompt) await this.sendInput(prompt);
+      } else {
+        this.notice('No background Session is available. Use /help to see the Harness commands.');
+        if (prompt) this.editor.setText(prompt);
+      }
+    } else if (prompt && launcher.error) this.editor.setText(prompt);
+    else if (prompt) await this.start(prompt);
   }
 
-  private stop(reason = this.requestStop.reason) {
-    if (!this.model || this.stopping || this.model.result) return;
-    this.stopping = true;
-    this.notice('Stopping Run. Waiting for Harness cleanup.');
-    void this.model.session.stop({ ...this.requestStop, reason }).catch(error => this.notice(formatSessionError(error)));
+  private modeLabel() {
+    return '/' + (isLocalHarness(this.specifier) ? this.loaded?.definition.id ?? basename(this.specifier) : this.specifier);
+  }
+
+  private bind(session: HarnessSession, observer?: ApplicationObservation) {
+    let run: RunView | undefined;
+    let inputCommands: readonly string[] | undefined;
+    const model = new TerminalSession(session, () => {
+      if (!run || run !== this.run) return;
+      const current = run.model.state?.capabilities.input.commands;
+      if (JSON.stringify(current) !== JSON.stringify(inputCommands)) {
+        inputCommands = current;
+        this.completeCommands();
+      }
+      this.showResult(run);
+      this.redraw();
+    });
+    run = { model, observer, stopId: randomUUID() };
+    this.run = run;
+    this.showResult(run);
+    return run;
+  }
+
+  private showResult(run: RunView) {
+    const result = run.model.result;
+    if (!result || run.resultShown) return;
+    run.resultShown = true;
+    run.exitCode = getHarnessExitCode(run.model.session) ?? (result.outcome === 'completed' && result.cleanup.status === 'complete' ? 0 : 1);
+    for (const text of reportLines(result)) this.notice(text);
+    if (!run.observer) this.cleanupLine = 'Run ' + result.outcome + ' · Cleanup ' + result.cleanup.status;
+  }
+
+  private watch(run: RunView) {
+    void run.model.session.completion?.then(result => {
+      run.model.result = result;
+      if (run === this.run) this.showResult(run);
+    }, error => { if (run === this.run) this.notice(formatSessionError(error)); });
+  }
+
+  private async attach(loaded: Loaded, launcher: LauncherConfiguration) {
+    if (!loaded.observe) return false;
+    const observer = await loaded.observe(this.launchContext(launcher));
+    if (!observer) return false;
+    try {
+      this.shutdown.signal.throwIfAborted();
+      this.watch(this.bind(observer.session, observer));
+    } catch (error) {
+      await this.disconnect(observer);
+      throw error;
+    }
+    this.notice('Attached to background Session.');
+    return true;
   }
 
   private async start(prompt: string) {
-    const launcher = this.launcher;
-    const definition = this.definition;
-    if (this.starting || this.model || !launcher || !definition || this.configurationBusy) return;
+    const { launcher, loaded } = this;
+    if (!launcher || !loaded) throw new Error('Select a working Harness with /use.');
     if (launcher.error) throw new Error(launcher.error);
+    if (loaded.observe) throw new Error('Attach the background Session with /attach or use its startup commands.');
+    this.shutdown.signal.throwIfAborted();
     const input = resolveHarnessInput({ cwd: launcher.workspace, prompt }, this.launchDirectory);
-    this.starting = true;
+    if (this.run) this.releaseRun(this.run);
+    const closeMs = launcher.configuration?.closeTimeoutMs ?? launcher.configuration?.cleanupTimeoutMs;
+    const session = createHarnessSession(loaded.definition, {
+      launchDirectory: this.launchDirectory, configuration: launcher.configuration, outputRoot: this.command.outputRoot,
+      lifetime: harnessLifetime(loaded.definition, this.command.lifetime, preferredTerminalLifetime(this.specifier)),
+      clientCapabilities: { questions: this.command.interaction !== 'none' },
+      stopTimeoutMs: typeof closeMs === 'number' && Number.isSafeInteger(closeMs) && closeMs > 0
+        ? Math.min(2_147_483_647, closeMs + 5000) : 35_000,
+    });
+    const run = this.bind(session);
+    this.notice('[you] ' + prompt);
     try {
-      const closeMs = launcher.configuration?.closeTimeoutMs ?? launcher.configuration?.cleanupTimeoutMs;
-      const observation = await observeApplication(this.specifier, { cwd: launcher.workspace, configuration: launcher.configuration, signal: this.shutdown.signal });
-      if (this.shutdown.signal.aborted) { await observation?.close(); this.shutdown.signal.throwIfAborted(); }
-      this.observation = observation;
-      const session = observation?.session ?? createHarnessSession(definition, {
-        launchDirectory: this.launchDirectory, configuration: launcher.configuration, outputRoot: this.command.outputRoot,
-        lifetime: this.lifetime, clientCapabilities: { questions: this.command.interaction !== 'none' },
-        stopTimeoutMs: typeof closeMs === 'number' && Number.isSafeInteger(closeMs) && closeMs > 0
-          ? Math.min(2_147_483_647, closeMs + 5_000) : 35_000,
-      });
-      this.model = new TerminalSession(session, () => this.redraw());
-      this.services = new TerminalServices(session, () => this.redraw());
-      if (!observation) await session.start(input, { requestId: randomUUID() });
-      this.notice('Run admitted. The Harness is preparing the project.');
-      this.drafts.delete('initial');
-      if (session.completion) void session.completion.then(result => {
-        this.model!.result = result;
-        this.exitCode = getHarnessExitCode(session) ?? 1;
-        this.switchPage('Result');
-        this.notice(result.failure ? result.failure.code + ' ' + result.failure.message : 'Run finished. Ctrl+C or q exits.');
-        if (this.exitAfterStop !== undefined) this.requestExit(this.exitAfterStop, 'signal-stop-confirmed');
-      }, error => {
-        this.exitCode = 1;
-          this.notice(formatSessionError(error));
-        this.shutdown.abort();
-        this.done.resolve(this.exitAfterStop ?? 1);
-      });
+      await session.start(input, { requestId: randomUUID() });
+      this.watch(run);
     } catch (error) {
-      this.model?.close();
-      this.services?.close();
-      await this.observation?.close();
-      this.observation = undefined;
-      this.model = undefined;
+      this.releaseRun(run);
       this.exitCode = 2;
-      if (this.exitAfterStop !== undefined) this.requestExit(this.exitAfterStop, 'start-failed');
       throw error;
-    } finally { this.starting = false; }
-  }
-
-  private switchPage(page: Page) {
-    this.closeModal();
-    this.page = page;
-    this.redraw();
-  }
-
-  private closeModal() {
-    if (this.modal?.type === 'editor') {
-      const { key, editor } = this.modal;
-      const text = editor.getExpandedText();
-      if (text) this.drafts.set(key, text);
-      else this.drafts.delete(key);
     }
-    this.modal = undefined;
   }
 
-  private menu(title: string, items: Action[]) {
-    this.closeModal();
-    if (!items.length) { this.notice('No targets or operations are currently available.'); return; }
-    const list = new SelectList(items.map((item, index): SelectItem => ({
-      value: String(index), label: this.clean(item.title), description: item.detail && this.clean(item.detail),
-    })), Math.max(2, Math.min(9, this.terminal.rows - 9)), theme,
-    { minPrimaryColumnWidth: 28, maxPrimaryColumnWidth: 48 });
-    list.onSelect = item => {
-      this.closeModal();
-      this.invoke(items[Number(item.value)].perform);
-    };
-    this.modal = { type: 'menu', title, list };
-    this.redraw();
+  private releaseRun(run: RunView) {
+    const lines = this.streamLines().slice(-30);
+    run.model.close();
+    this.run = undefined;
+    this.cleanupLine = undefined;
+    this.switchRequest = undefined;
+    this.target = undefined;
+    this.selection = undefined;
+    this.entries.splice(0, this.entries.length, ...lines.map(text => ({ order: 0, text })));
   }
 
-  private edit(key: string, title: string, submit: (text: string) => void | Promise<void>, options: { value?: string; limit?: number } = {}) {
-    this.closeModal();
-    if (!this.drafts.has(key) && this.drafts.size >= 160) throw new Error('Draft limit reached.');
-    const editor = new Editor(this.tui, { borderColor: pass, selectList: theme }, { paddingX: 1 });
-    editor.focused = true;
-    editor.disableSubmit = true;
-    editor.setText(this.drafts.get(key) ?? options.value ?? '');
-    this.modal = { type: 'editor', title, key, editor, limit: options.limit ?? inputByteLimit, submit };
-    this.redraw();
+  private running(run = this.run) {
+    return !!run && !run.model.result && run.model.state?.phase !== 'finished';
   }
 
-  private invoke(action: () => void | Promise<void>) {
-    try { void Promise.resolve(action()).catch(error => this.notice(formatSessionError(error))); }
-    catch (error) { this.notice(formatSessionError(error)); }
+  private disconnect(observer: ApplicationObservation) {
+    return this.bounded(Promise.resolve().then(() => observer.close()), 1000, 'Observer disconnect could not be confirmed.');
   }
 
-  private configure(action: () => Promise<void>, report = true) {
-    if (this.configurationBusy) { this.notice('A configuration check is already running.'); return; }
-    this.configurationBusy = true;
-    const running = action().then(() => {
-      this.addSecrets(this.launcher?.configuration);
-      if (report) this.notice(this.launcher?.error ?? 'Configuration checked.');
-    }).finally(() => { this.configurationBusy = false; this.redraw(); });
-    this.redraw();
-    return running;
+  private disconnectRun(run: RunView) {
+    run.disconnecting ??= this.disconnect(run.observer!).catch(error => {
+      run.disconnecting = undefined;
+      throw error;
+    });
+    return run.disconnecting;
   }
 
-  private applicationMenu() {
-    const applications: Action[] = applicationDescriptors().map(application => ({
-      title: application.title, detail: application.available ? application.id : 'Application pending integration',
-      perform: () => this.configure(() => this.load(application.id), false),
-    }));
-    this.menu('Choose an application', [...applications, { title: 'Configuration / custom Harness', detail: 'Setup, doctor and existing Harnesses', perform: () => this.configurationMenu() }]);
+  private stop(run: RunView, reason: string) {
+    if (run.stopping) return run.stopping;
+    this.notice('Stopping Run. Waiting for Harness cleanup.');
+    const session = run.model.session;
+    run.stopping = (async () => {
+      run.stopReason ??= reason;
+      const receipt = await session.stop({ requestId: run.stopId, reason: run.stopReason });
+      if (receipt.status !== 'accepted') throw new Error('Run stop was not accepted.');
+      if (run.observer) {
+        this.notice('Run stop accepted by the background Session.');
+        return;
+      }
+      if (!session.completion) throw new Error('Run completion is unavailable.');
+      return session.completion;
+    })().finally(() => { run.stopping = undefined; });
+    return run.stopping;
   }
 
-  private configurationMenu() {
-    if (this.starting || this.configurationBusy) { this.notice('Wait for the current launch or configuration check.'); return; }
-    const launcher = this.launcher;
-    const switchHarness = {
-      title: 'Select application or Harness', perform: () => this.menu('Harness', [
-        ...applicationDescriptors().map(application => ({ title: application.title, perform: () => this.configure(() => this.load(application.id), false) })),
-        ...Object.keys(builtins).filter(name => !findApplication(name)).map(name => ({ title: name, perform: () => this.configure(() => this.load(name), false) })),
-        { title: 'Use a trusted module or installed package', perform: () =>
-          this.edit('harness', 'Harness module or package', value => {
-            if (!value.trim()) throw new Error('Enter a Harness specifier.');
-            this.drafts.delete('harness');
-            return this.configure(() => this.load(value.trim()), false);
-          }, { limit: 4096 }) },
-      ]),
-    };
-    if (!launcher) { this.launcher = new LauncherConfiguration('subagents', 'subagents', this.launchDirectory, this.command.cwd, this.command.configPath); this.configurationMenu(); return; }
-    this.menu('Configuration', [
-      { title: 'Select trusted configuration path', detail: 'Blank uses environment or Harness defaults',
-        perform: () => this.edit('config', 'Trusted .ts or ESM path (relative to launch directory)', path =>
-          this.configure(() => launcher.select(path)), { value: launcher.path, limit: 4096 }) },
-      ...(launcher.legacyCandidate ? [{ title: 'Select legacy config.js', detail: launcher.legacyCandidate,
-        perform: () => this.configure(() => launcher.select(launcher.legacyCandidate!)) }] : []),
-      { title: 'Retry configuration', perform: () => this.configure(() => launcher.refresh()) },
-      { title: 'Remember current configuration for this Harness', perform: () => this.configure(() => launcher.remember()) },
-      { title: 'Forget saved launch preference', perform: () => this.configure(() => launcher.forget()) },
-      ...(launcher.isBuiltin ? [
-        { title: 'Doctor', detail: 'Read-only infrastructure checks', perform: () => this.configure(() =>
-          launcher.diagnose(false, this.shutdown.signal, message => this.notice(message))) },
-        { title: 'Setup', detail: 'Prepare environment using an existing backend', perform: () => this.menu('Select your existing backend', (['pi', 'codex'] as const).map(backend => ({ title: backend, perform: () => this.confirm('Prepare environment with anys setup --backend ' + backend + '?', () => {
-          const running = this.configure(() => launcher.diagnose(true, this.shutdown.signal, message => this.notice(message), backend));
-          this.setupWork = running;
-          return running;
-        }) }))) },
-      ] : []),
-      switchHarness,
-      { title: 'Select workspace directory', perform: () => this.edit('workspace', 'Workspace directory', value =>
-        this.configure(() => launcher.setWorkspace(value)), { value: launcher.workspace, limit: 4096 }) },
-      ...launcher.budgetFields().map(field => ({ title: 'Set ' + field.key + ' (ms)', detail: String(field.value ?? 'unknown'),
-        perform: () => this.edit('budget:' + field.key, 'Set ' + field.key + ' (ms)', value =>
-          this.configure(() => launcher.setBudget(field, value)), { value: field.value === undefined ? '' : String(field.value), limit: 32 }) })),
-    ]);
+  private requestExit(code?: number) {
+    if (this.closing) return;
+    this.closing = true;
+    this.shutdown.abort();
+    void (async () => {
+      const run = this.run;
+      try {
+        if (run?.observer) await this.disconnectRun(run);
+        else if (run && this.running(run)) await this.stop(run, 'terminal-exit');
+      } catch (error) {
+        this.cleanupLine = formatSessionError(error);
+        code ??= 1;
+      }
+      if (this.work) await this.bounded(this.work.catch(() => {}), this.setupRunning ? 45_000 : 1000, 'Harness preparation is still stopping.').catch(() => {});
+      this.done.resolve(code ?? (run?.observer ? 0 : run?.exitCode ?? this.exitCode));
+    })();
   }
 
-  private confirm(title: string, perform: Action['perform']) {
-    this.menu(title, [{ title: 'Cancel', perform() {} }, { title: 'Confirm', perform }]);
-  }
-
-  private async sendRun(key: string, payload: HarnessJson) {
-    const model = this.model!;
-    const submitted = this.drafts.get(key);
-    if (model.operations.get(key)?.status !== 'pending') this.notice('Submitting input…');
-    const receipt = await model.mutate(key, payload, request => model.session.input(payload, request));
-    if (terminalObject(receipt).status === 'accepted' && this.drafts.get(key) === submitted) this.drafts.delete(key);
-    this.notice(receipt ? this.formatReceipt(receipt) : 'Input already pending.');
-  }
-
-  private inputMenu() {
-    const model = this.model;
-    if (!model) {
-      if (this.starting || this.configurationBusy) { this.notice('Wait for the current launch or configuration check.'); return; }
-      if (!this.definition) { this.notice('Select a working Harness in F6 before starting.'); return; }
-      this.edit('initial', 'Initial prompt', prompt => this.start(prompt));
-      return;
-    }
-    const capability = model.state?.capabilities.input;
-    if (!capability?.supported || !capability.available || this.stopping || model.result || model.subscribing) {
-      this.notice(capability?.reason ?? 'Run input is unavailable.');
-      return;
-    }
-    const detail = terminalObject(terminalObject(model.state?.business).detail);
-    if (this.specifier === 'subagents') {
-      this.rootInput('steer');
-      return;
-    }
-    if (this.specifier === 'taskpool' || this.specifier === 'peermesh') {
-      const task = this.specifier === 'taskpool';
-      const targets = task
-        ? routeTargets(detail.tasks, 'taskId', item => String(item.taskId) + ' · ' + String(item.state), item => item.state === 'RUNNING')
-        : routeTargets(detail.peers, 'key', item => String(item.key), item => item.stopped !== true && !item.unavailable);
-      const title = task ? 'Task feedback for the active Execution' : 'Next directed user batch';
-      this.menu(title, targets.map(target => ({ title: target.title, detail: target.available ? undefined : 'Unavailable',
-        perform: () => {
-          if (!target.available) { this.notice('The target is unavailable.'); return; }
-          const key = (task ? 'task:' : 'peer:') + target.id;
-          this.edit(key, title + ' · ' + target.id, input => this.sendRun(key, task ? { taskId: target.id, input } : { recipient: target.id, input }));
-        } })));
-      return;
-    }
-    this.customInput(capability.schema, capability.description ?? 'Harness input');
-  }
-
-  private rootInput(mode: 'steer' | 'followUp') {
-    const key = 'run:root';
-    const model = this.model;
-    if (!model?.state?.capabilities.input.available || model.result || model.subscribing || this.stopping) return;
-    if (model.operations.get(key)?.status === 'pending') { this.notice('Submitting input…'); return; }
-    this.edit(key, 'Run input to Root (' + mode + ')', text => this.sendRun(key, { text, mode }));
-  }
-
-  private customInput(schema: HarnessJson | undefined, title: string) {
-    const description = terminalObject(schema);
-    const verify = schema === undefined ? undefined : schemaValidator.compile(schema as object);
-    const dispatch = (value: HarnessJson) => {
-      if (verify && !verify(value)) throw new Error('Input does not match the Harness schema: ' + schemaValidator.errorsText(verify.errors));
-      return this.sendRun('run:custom', value);
-    };
-    if (description.type === 'string') {
-      this.edit('run:custom', title, value => dispatch(value));
-      return;
-    }
-    const properties = Object.entries(terminalObject(description.properties));
-    if (description.type === 'object' && properties.length > 0 && properties.length <= 8 &&
-        properties.every(([, value]) => terminalObject(value).type === 'string') && Array.isArray(description.required) &&
-        properties.every(([field]) => (description.required as unknown[]).includes(field))) {
-      const visit = (index: number, data: Record<string, string>) => {
-        const [field, property] = properties[index];
-        const label = terminalObject(property).description;
-        this.edit('input-field:' + field, field + (typeof label === 'string' ? ' · ' + label : ''), value => {
-          const next = { ...data, [field]: value };
-          if (index < properties.length - 1) visit(index + 1, next);
-          else return dispatch(next);
-        });
+  private async openTrace(path: string) {
+    if (this.traceStarting) return;
+    this.traceStarting = true;
+    try {
+      const run = this.run;
+      const report = run?.model.result?.reportPath;
+      // Owned reports live under <output-root>/<run-id>/project-run.json.
+      const reportRoot = report && (run?.observer ? dirname(report) : dirname(dirname(report)));
+      const directory = resolve(this.launchDirectory, path || this.command.outputRoot || reportRoot ||
+        resolve(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'anyswarm', 'runs'));
+      if (!path) await mkdir(directory, { recursive: true, mode: 0o700 });
+      const root = await realpath(directory);
+      if (this.trace?.root === root) { this.notice('Trace Viewer ' + this.trace.url); return; }
+      const modulePath = '../src/trace-viewer/server.mjs';
+      const { startTraceServer } = await import(modulePath) as {
+        startTraceServer(options: { root: string; port: number }): Promise<{ url: string; close(): Promise<void> }>;
       };
-      visit(0, {});
-      return;
-    }
-    this.edit('run:custom', title + ' (JSON payload; schema in Run view)', text => dispatch(JSON.parse(text) as HarnessJson));
+      const viewer = await startTraceServer({ root, port: 0 });
+      if (this.closing) { await viewer.close(); return; }
+      const previous = this.trace;
+      this.trace = { ...viewer, root };
+      this.notice('Trace Viewer ' + viewer.url);
+      if (previous) await this.bounded(previous.close(), 1000, 'Previous Trace Viewer close timed out.');
+    } finally { this.traceStarting = false; }
   }
 
-  private agentList() {
-    const state = this.model?.state;
-    const agents = new Map<string, string>();
+  private agents() {
+    const state = this.run?.model.state;
+    const agents = new Map<string, { profile: string; status: string }>();
+    for (const id of Object.keys(state?.capabilities.agents ?? {})) agents.set(id, { profile: '', status: 'unknown' });
     for (const raw of Array.isArray(state?.agents) ? state.agents : []) {
       const item = terminalObject(raw);
       const id = item.id ?? item.agentId;
-      if (typeof id === 'string') agents.set(id, [item.profile, item.status].filter(Boolean).join(' · '));
+      if (typeof id === 'string') agents.set(id, { profile: typeof item.profile === 'string' ? item.profile : '',
+        status: typeof item.status === 'string' ? item.status : 'unknown' });
     }
-    for (const id of Object.keys(state?.capabilities.agents ?? {})) if (!agents.has(id)) agents.set(id, '');
-    if (!this.agentId && agents.size) this.agentId = agents.keys().next().value;
     return agents;
   }
 
-  private chooseAgent() {
-    this.menu('Select Agent', [...this.agentList()].map(([id, detail]) => ({
-      title: id, detail, perform: () => { this.agentId = id; this.agentObservation = undefined; this.switchPage('Agents'); },
-    })));
+  private agentId(name: string) {
+    const agents = this.agents();
+    if (agents.has(name)) return name;
+    const matches = [...agents].filter(([id, agent]) => agentName(id) === name || id.startsWith(name) || agent.profile === name);
+    if (matches.length === 1) return matches[0][0];
+    throw new Error(matches.length ? 'Ambiguous Agent name. Use its full ID from /agents.' : 'Unknown Agent. Use /agents.');
   }
 
-  private agentMenu() {
-    const model = this.model;
-    const agentId = this.agentId;
-    if (!model || !agentId) { this.notice('Select an Agent first.'); return; }
-    const capabilities = model.state?.capabilities.agents[agentId] ?? {};
+  private agentLine(id: string, roster = this.agents()) {
+    const agent = roster.get(id);
+    const capabilities = this.run?.model.state?.capabilities.agents[id];
+    const available = (['send', 'interrupt', 'stop'] as const).filter(name => capabilities?.[name]?.available);
+    const short = agentName(id);
+    return [short === id ? id : short + ' (' + id + ')', agent?.profile, agent?.status,
+      available.length ? available.join('/') : 'no controls'].filter(Boolean).join(' · ');
+  }
+
+  private agentControl(id: string, operation: Extract<HarnessOperation, 'send' | 'interrupt' | 'stop'>,
+    text = '', followUp = false) {
+    const model = this.requireModel();
+    const capability = model.state?.capabilities.agents[id]?.[operation];
+    if (!capability?.supported || !capability.available) throw new Error(capability?.reason ?? 'Agent operation unavailable.');
+    const key = 'agent:' + id + ':' + operation;
     const agents = model.session.agents;
-    const perform = (operation: HarnessOperation) => {
-      const capability = model.state?.capabilities.agents[agentId]?.[operation];
-      if (!capability?.supported || !capability.available || model.subscribing || this.stopping) {
-        this.notice(capability?.reason ?? 'OPERATION_UNAVAILABLE');
-        return;
-      }
-      const key = 'agent:' + agentId + ':' + operation;
-      const dispatch = async (payload: unknown, send: Parameters<TerminalSession['mutate']>[2]) => {
-        const result = await model.mutate(key, payload, send);
-        this.notice(result ? this.formatReceipt(result) : 'Operation already pending.');
-      };
-      const read = (query: () => Promise<unknown>) => {
-        this.agentObservation = key;
-        this.queryScroller.scrollToStart();
-        return model.read(key, query);
-      };
-      switch (operation) {
-        case 'getState': return read(() => agents.getState(agentId));
-        case 'getStats': return read(() => agents.getStats(agentId));
-        case 'getMessages': return read(() => agents.getMessages(agentId, { limit: 32, maxBytes: 64 * 1024 }));
-        case 'send': {
-          const choices: Action[] = [];
-          for (const value of capability.text ? capability.modes ?? [] : []) {
-            if (value !== 'steer' && value !== 'followUp') continue;
-            choices.push({ title: 'Agent text · ' + value, perform: () => this.edit(key + ':' + value, 'Agent text · ' + agentId + ' · ' + value, text =>
-              dispatch({ text, mode: value }, request => agents.send(agentId, text, { ...request, mode: value }))) });
-          }
-          for (const value of capability.context ? capability.deliveries ?? [] : []) {
-            if (!['append', 'nextTurn', 'steer', 'followUp'].includes(value)) continue;
-            const delivery = value as ContextDelivery;
-            for (const display of [true, false]) choices.push({
-              title: 'Context · ' + value + (display ? ' · visible' : ' · hidden'),
-              perform: () => this.edit(key + ':context:' + value + ':' + display, 'Structured context · ' + agentId + ' · ' + value, content => {
-                const input: ContextInput = { type: 'context', customType: 'anyswarm:user-context', content, display };
-                return dispatch({ input, delivery }, request => agents.send(agentId, input, { ...request, delivery }));
-              }),
-            });
-          }
-          return this.menu('Send to ' + agentId, choices);
-        }
-        case 'configure': {
-          const patches: Record<string, Record<string, AgentSessionPatch>> = {
-            thinkingLevel: Object.fromEntries((['off', 'minimal', 'low', 'medium', 'high', 'xhigh'] as const).map(thinkingLevel =>
-              [thinkingLevel, { thinkingLevel }])),
-            'compaction.enabled': { on: { compaction: { enabled: true } }, off: { compaction: { enabled: false } } },
-            'retry.enabled': { on: { retry: { enabled: true } }, off: { retry: { enabled: false } } },
-            steeringMode: { all: { steeringMode: 'all' }, 'one-at-a-time': { steeringMode: 'one-at-a-time' } },
-            followUpMode: { all: { followUpMode: 'all' }, 'one-at-a-time': { followUpMode: 'one-at-a-time' } },
-          };
-          return this.menu('Configure ' + agentId, (capability.fields ?? []).filter(field => Object.hasOwn(patches, field))
-            .map(field => ({ title: field, perform: () => this.menu(field, Object.entries(patches[field]).map(([title, patch]) =>
-              ({ title, perform: () => dispatch(patch, request => agents.configure(agentId, patch, request)) }))) })));
-        }
-        case 'compact': return this.edit(key, 'Compact ' + agentId + ' · Optional instructions', value =>
-          this.confirm('Compact Agent context?', () => dispatch(value, request => agents.compact(agentId,
-            { ...request, ...(value ? { customInstructions: value } : {}) }))));
-        default: return this.confirm(actions[operation] + ' · ' + agentId + '?', () =>
-          dispatch(null, request => agents[operation](agentId, request)));
-      }
-    };
-    this.menu('Agent controls · ' + agentId, agentOperations.map(operation => ({
-      title: actions[operation], detail: capabilities[operation]?.available ? undefined :
-        capabilities[operation]?.reason ?? 'Unsupported',
-      perform: () => perform(operation),
-    })));
+    if (operation === 'send') {
+      if (!text) throw new Error('Enter a message for the Agent.');
+      const mode = followUp || (capability.modes?.includes('followUp') && !capability.modes.includes('steer')) ? 'followUp' : 'steer';
+      if (capability.text === false || (capability.modes && !capability.modes.includes(mode))) throw new Error('Agent does not support ' + mode + ' text.');
+      this.notice('[you → @' + agentName(id) + '] ' + text);
+      return this.mutate(model, key, { text, mode }, request => agents.send(id, text, { ...request, mode }));
+    }
+    return this.mutate(model, key, null, request => agents[operation](id, request));
   }
 
-  private questionMenu() {
-    this.menu('Select question', [...(this.model?.questions.values() ?? [])].map(question => ({
-      title: '[' + question.status + '] ' + question.text, detail: question.agentId,
-      perform: () => { this.questionId = question.questionId; this.switchPage('Questions'); this.answer(question); },
-    })));
+  private requireModel() {
+    const model = this.run?.model;
+    if (!model || this.run?.stopping || this.run?.disconnecting) throw new Error('No active Session.');
+    if (model.subscribing) throw new Error('Wait for the Session snapshot.');
+    return model;
   }
 
-  private answer(question: HarnessQuestion) {
-    const model = this.model!;
-    const key = 'question:' + question.questionId;
-    if (question.status !== 'pending' || model.subscribing) { this.notice('This question is no longer actionable.'); return; }
-    const respond = async (answer: HarnessAnswer) => {
-      const current = model.questions.get(question.questionId);
-      if (!current || current.status !== 'pending' || Date.parse(current.deadline) <= Date.now()) {
-        throw new Error('The question was cancelled, expired or already answered.');
-      }
-      if (typeof answer === 'string' && current.maxAnswerBytes !== undefined &&
-          Buffer.byteLength(JSON.stringify(answer)) > current.maxAnswerBytes) {
-        throw new Error('Answer exceeds the question’s JSON byte limit.');
-      }
-      const receipt = await model.mutate(key, answer, request => model.session.respond(question.questionId, answer, request));
-      if (terminalObject(receipt).status === 'answered') this.drafts.delete(key);
-      this.notice(receipt ? this.formatReceipt(receipt) : 'Answer already pending.');
-    };
-    if (question.kind === 'confirm') return this.menu(question.text, [
-      { title: 'Yes', perform: () => respond(true) }, { title: 'No', perform: () => respond(false) },
-    ]);
-    if (question.kind === 'choice') return this.menu(question.text, (question.options ?? []).map(option =>
-      ({ title: option.label, detail: option.id, perform: () => respond(option.id) })));
-    this.edit(key, question.text + ' · ' + (question.maxAnswerBytes ?? 'unknown') + ' JSON bytes', respond);
+  private async mutate(model: TerminalSession, key: string, payload: unknown, send: Parameters<TerminalSession['mutate']>[2]) {
+    const result = await model.mutate(key, payload, send);
+    if (model !== this.run?.model) return;
+    const receipt = terminalObject(result);
+    const core = terminalObject(receipt.core ?? receipt.result);
+    const details = [receipt.status ?? core.status, core.disposition ?? receipt.disposition, receipt.reason ?? core.reason,
+      core.cleanup === 'pending' ? 'cleanup pending' : undefined].filter(value => typeof value === 'string').join(' · ');
+    this.notice(key + ' · ' + (details || (result === undefined ? 'already pending' : 'received')));
+    if (model.operations.get(key)?.status === 'unknown') this.notice('Receipt unknown. Use /retry to reconcile.');
   }
 
-  private handle(data: string) {
-    if (this.shutdown.signal.aborted) return;
-    const key = (value: KeyId) => matchesKey(data, value);
-    if (key('ctrl+c')) {
-      if (this.observation) this.requestExit(0, 'observer-exit');
-      else if (this.model && !this.model.result) this.stop();
-      else this.requestExit(this.exitCode ?? 0, 'terminal-exit');
-      return;
+  private async sendInput(text: string, slash = false) {
+    const model = this.run?.model;
+    if (!model || this.run?.stopping || this.run?.disconnecting || model.result) throw new Error('No active Session.');
+    const capability = model.state?.capabilities.input ?? (await model.session.describe()).input;
+    if (model !== this.run?.model || this.run?.stopping || this.run?.disconnecting || this.closing) throw new Error('Session changed before input was submitted.');
+    if (!capability.available) throw new Error(capability.reason ?? 'Harness input is unavailable.');
+    let payload: HarnessJson = text;
+    const schema = terminalObject(capability.schema);
+    if (!slash && (schema.type === 'object' || schema.type === 'array' || schema.type === 'number' ||
+        schema.type === 'integer' || schema.type === 'boolean' || schema.type === 'null')) {
+      try { payload = JSON.parse(text) as HarnessJson; }
+      catch { throw new Error((capability.description ?? 'Harness input') + ' · Enter a JSON ' + schema.type + '.'); }
     }
-    const tab = (['f1', 'f2', 'f3', 'f4'] as const).findIndex(key);
-    if (tab >= 0) { this.switchPage(pages[tab]); return; }
-    if (key('f5')) { this.inputMenu(); return; }
-    if (key('f6')) {
-      if (!this.model) this.configurationMenu();
-      else if (this.page === 'Questions') this.questionMenu();
-      else if (this.page === 'Agents') this.chooseAgent();
-      return;
-    }
-    if (key('f7')) {
-      if (this.page === 'Agents') this.agentMenu();
-      else if (this.page === 'Run' && this.specifier === 'subagents' && this.model?.state?.capabilities.input.available) {
-        this.rootInput('followUp');
-      } else if (this.page === 'Result' && this.model?.result?.reportPath) {
-        const path = this.model.result.reportPath;
-        this.invoke(() => this.model!.read('report', () => readReport(path)));
-      }
-      return;
-    }
-    if (key('f8')) {
-      if (this.model && !this.model.result) this.confirm('Stop the whole Run?', () => this.stop());
-      return;
-    }
-    if (key('f9')) {
-      this.menu('Reconcile unknown operation', [...(this.model?.operations ?? [])].filter(([, entry]) => entry.status === 'unknown')
-        .map(([id, entry]) => ({ title: id, detail: entry.request.requestId,
-          perform: async () => { const result = await this.model!.retry(id); this.notice(this.formatReceipt(result)); } })));
-      return;
-    }
-    if (key('f12')) { this.traceMenu(); return; }
-    if (key('f11')) { this.switchPage('Services'); return; }
-    if (key('r') && this.page === 'Services' && !this.modal) { void this.services?.refresh(); return; }
-    if (key('f10')) { this.showLog = !this.showLog; this.redraw(); return; }
-    if (key('escape')) {
-      if (this.modal) this.closeModal();
-      else if (this.page === 'Agents' && this.agentObservation) {
-        this.agentObservation = undefined;
-        this.scrollers.get('Agents')!.scrollToEnd();
-      }
-      else this.showLog = false;
-      this.redraw();
-      return;
-    }
-    if (key('pageUp') || key('pageDown')) {
-      const scroll = this.pageScroller();
-      scroll.scrollBy((key('pageUp') ? -1 : 1) * Math.max(1, scroll.viewportHeight - 2));
-      return;
-    }
-    if (this.modal?.type === 'menu') {
-      this.modal.list.handleInput(data);
-      this.redraw();
-      return;
-    }
-    if (this.modal?.type === 'editor') {
-      const { editor, limit, submit } = this.modal;
-      if (key('enter')) {
-        const value = editor.getExpandedText();
-        if (Buffer.byteLength(value) > limit) { this.notice('Draft exceeds ' + limit + ' UTF-8 bytes.'); return; }
-        this.closeModal();
-        this.invoke(() => submit(value));
-      } else if (key('alt+enter') || key('ctrl+j')) {
-        editor.insertTextAtCursor('\n');
-      } else {
-        const previous = editor.getExpandedText();
-        editor.handleInput(data);
-        if (Buffer.byteLength(editor.getExpandedText()) > limit) {
-          editor.setText(previous);
-          this.notice('Draft limit is ' + limit + ' UTF-8 bytes. Input was discarded.');
-        }
-      }
-      this.redraw();
-      return;
-    }
-    if (key('q')) {
-      if (this.observation || !this.model || this.model.result) this.requestExit(this.exitCode ?? 0, 'terminal-exit');
-      else this.confirm('Stop the whole Run and exit?', () => this.requestExit(1, 'terminal-exit'));
-    } else if (key('end')) {
-      this.pageScroller().scrollToEnd();
-    } else if (key('enter')) {
-      if (this.page === 'Run') this.inputMenu();
-      if (this.page === 'Agents') this.chooseAgent();
-      if (this.page === 'Questions') this.questionMenu();
-    } else if (key('t') && this.page === 'Agents') {
-      this.expandedActivity = !this.expandedActivity;
-      this.redraw();
-    }
-  }
-
-  private overview() {
-    const launcher = this.launcher;
-    const model = this.model;
-    const state = model?.state;
-    return [
-      'Workspace  ' + (launcher?.workspace ?? this.command.cwd ?? this.launchDirectory),
-      'Harness    ' + (this.definition ? this.definition.id + ' · ' + this.lifetime :
-        this.specifier || 'Choose Code / AutoResearch / Personal'),
-      'Config     ' + (launcher?.source ?? 'loading') + (launcher?.path ? ' · ' + launcher.path : ''),
-      ...(!model && launcher?.preference ? ['Saved      ' + launcher.preference.harness + ' · ' + launcher.preference.configPath] : []),
-      ...(!model && launcher?.preferenceError ? [launcher.preferenceError] : []),
-      ...(!model && launcher?.legacyCandidate ? ['Legacy project configuration available in F6. Editable host: node ./main.js ./config.js --interactive'] : []),
-      ...(model ? [
-        'Run        ' + (state?.runId ?? model.result?.runId ?? 'admitting') + ' · ' + (state?.phase ?? 'starting'),
-        'Deadline   ' + this.deadline(terminalObject(terminalObject(state?.business).detail).deadlineAt ??
-          terminalObject(terminalObject(terminalObject(state?.business).detail).project).deadlineAt),
-        'Agents     ' + this.agentList().size,
-        ...[...model.operations].slice(-12).map(([key, entry]) =>
-          key + ' · ' + entry.status + ' · ' + this.formatReceipt(entry.receipt)),
-        state?.capabilities.input.description ?? '',
-        ...(this.specifier !== 'subagents' && state?.capabilities.input.schema ? [this.format(state.capabilities.input.schema)] : []),
-        this.format(state?.business),
-      ] : [
-        ...(launcher?.error ? [launcher.error] : []),
-        'Initial prompt  ' + (this.drafts.get('initial') ?? '(F5 or Enter to edit)'),
-        this.format(launcher?.details()),
-        ...((launcher?.diagnostics?.checks ?? []).map(check =>
-          (check.ok ? 'PASS ' : 'FAIL ') + check.id + ' · ' + check.detail + (check.remedy ? ' · ' + check.remedy : ''))),
-      ]),
-    ];
-  }
-
-  private deadline(value: unknown) {
-    const time = typeof value === 'number' ? value : typeof value === 'string' ? Date.parse(value) : NaN;
-    if (!Number.isFinite(time) || Math.abs(time) > 8.64e15) return 'unknown';
-    return new Date(time).toISOString() + ' · ' + Math.max(0, Math.ceil((time - Date.now()) / 1000)) + ' s remaining';
-  }
-
-  private agentDetails() {
-    const model = this.model;
-    if (!model) return ['No Run yet.'];
-    const agents = this.agentList();
-    const id = this.agentId;
-    if (this.agentObservation) {
-      const value = model.observations.get(this.agentObservation);
-      return [this.agentObservation.split(':').at(-1) + ' · ' + id + ' · Esc returns to activity',
-        value?.pending ? 'Reading…' : value?.error ?? this.format(value?.result)];
-    }
-    const activity = [...model.activity.values()].filter(event => event.agentId === id || !event.agentId)
-      .sort((left, right) => left.order - right.order).slice(-25).map(event => ({ order: event.order,
-        lines: [event.event + ' ' + String(terminalObject(event.detail).toolName ?? '') +
-          (this.expandedActivity ? '\n' + this.format(event.detail) : '')] }));
-    const messages = [...model.messages.values()].filter(message => message.agentId === id && !message.hidden && message.blocks.size > 0)
-      .map(message => ({ order: message.order, lines: [message.role + ' · ' + message.id + (message.complete ? '' : ' · streaming'),
-        [...message.blocks].sort(([a], [b]) => a - b).map(([, text]) => text).join('') + (message.truncated ? ' […]' : '')] }));
-    return [
-      'Selected Agent  ' + (id ?? 'none') + ' · F6 select · F7 controls · t expand tools',
-      ...[...agents].slice(0, 65).map(([agent, state]) => (agent === id ? '› ' : '  ') + agent + ' ' + state),
-      this.format(model.state?.business),
-      ...[...messages, ...activity].sort((left, right) => left.order - right.order).flatMap(entry => entry.lines),
-    ];
-  }
-
-  private traceMenu() {
-    if (this.trace) { this.notice('Trace Viewer  ' + this.trace.url); return; }
-    const report = this.model?.result?.reportPath;
-    const root = report ? dirname(report) : this.command.outputRoot
-      ? resolve(this.launchDirectory, this.command.outputRoot)
-      : resolve(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'anyswarm', 'runs');
-    this.edit('trace-root', 'Trace records directory', async value => {
-      const modulePath = '../src/trace-viewer/server.mjs';
-      const { startTraceServer } = await import(modulePath) as {
-        startTraceServer(options: { root: string; port: number }): Promise<{ url: string; close(): void | Promise<void> }>;
-      };
-      const trace = await startTraceServer({ root: resolve(this.launchDirectory, value), port: 0 });
-      if (this.shutdown.signal.aborted) { await trace.close(); return; }
-      this.trace = trace;
-      this.notice('Trace Viewer  ' + trace.url);
-    }, { value: root, limit: 4096 });
+    this.notice('[you] ' + text);
+    await this.mutate(model, 'input', payload, request => model.session.input(payload, request));
   }
 
   private questions() {
-    const questions = [...(this.model?.questions.values() ?? [])];
-    return ['F6 or Enter selects a question.',
-      ...questions.map(question => (this.questionId === question.questionId ? '› ' : '') + '[' + question.status + '] ' +
-        question.kind + ' · ' + question.text + '\n' + 'Source ' + (question.agentId ?? question.sourceId) +
-        ' · ' + question.questionId + ' · ' + this.deadline(question.deadline) +
-        (question.businessRef ? '\n' + this.format(question.businessRef) : '') + (question.reason ? '\n' + question.reason : ''))];
+    return [...(this.run?.model.questions.values() ?? [])].filter(question =>
+      question.status === 'pending' && Date.parse(question.deadline) > Date.now());
   }
 
-  private results() {
-    const result = this.model?.result;
-    if (!result) return ['No final result yet.'];
-    const report = this.model!.observations.get('report');
-    const pending = result.cleanup.pending ?? terminalObject(result.cleanup.receipt).pending;
-    const retained = Array.isArray(pending) ? pending.map(terminalObject).flatMap(resource => {
-      const status = terminalObject(resource.retention).status;
-      return status === 'retained' || status === 'retain-at-risk' ?
-        [status + ' · ' + String(resource.id) + ' · ' + String(resource.action)] : [];
-    }) : [];
-    return [
-      'Outcome     ' + result.outcome + ' · ' + result.reason,
-      'Cleanup     ' + result.cleanup.status,
-      'Report save ' + (result.reportSaveFailure ? this.format(result.reportSaveFailure) : result.reportPath ? 'saved' : 'unknown'),
-      ...(result.reportPath ? ['Report path ' + result.reportPath + ' · F7 reads preview'] : []),
-      'Acceptance  ' + this.format(result.acceptance ?? 'unknown'),
-      'Export      ' + this.format(terminalObject(result.export).status ?? 'unknown'),
-      'Retained    ' + (retained.length ? retained.join(', ') :
-        this.format(result.cleanup.retained ?? 'unknown')),
-      ...(result.failure ? ['Failure     ' + this.format(result.failure)] : []),
-      ...(result.cleanup.status === 'pending' ? ['Cleanup is unconfirmed. Use the report to locate resources and their original owner.'] : []),
-      'Pending     ' + this.format(pending ?? 'unknown'),
-      'Export details ' + this.format(result.export ?? 'unknown'),
-      'Unconfirmed operations  ' + this.format(result.operations?.filter(entry => entry.status === 'pending' || entry.status === 'unknown') ?? []),
-      'Artifacts   ' + this.format(result.artifacts),
-      ...(report ? ['Report preview', report.pending ? 'Reading…' : report.error ?? this.format(report.result)] : []),
-    ];
+  private inputCommands() {
+    const names = this.run?.model.state?.capabilities.input.commands ?? this.loaded?.definition.inputDescriptor?.commands;
+    return Array.isArray(names) ? names.filter((name): name is string => typeof name === 'string' && /^\/?[a-z][\w-]*$/.test(name))
+      .map(name => name.replace(/^\//, '')) : [];
   }
 
-  private pageScroller() {
-    return this.page === 'Agents' && this.agentObservation ? this.queryScroller : this.scrollers.get(this.page)!;
+  private answer(command: string, args: string) {
+    const pending = this.questions();
+    const [first, rest] = splitInput(args);
+    const confirm = command !== 'reply';
+    const id = first.replace(/^#/, '');
+    const requested = (confirm || rest) ? pending.find(question => question.questionId === id) : undefined;
+    const namedApproval = command === 'approve' || command === 'reject';
+    if (!requested && namedApproval && (!pending.length || first) &&
+        (this.loaded?.actions.has(command) || this.inputCommands().includes(command))) return;
+    const singleRejectionReason = command === 'reject' && pending.length === 1 && !first.startsWith('#');
+    if (!requested && confirm && first && !singleRejectionReason) throw new Error('No pending confirmation with that ID.');
+    const question = requested ?? (pending.length === 1 ? pending[0] : undefined);
+    if (!question) {
+      if (pending.length > 1) throw new Error('Choose a question by ID from the decision cards.');
+      throw new Error('No pending question.');
+    }
+    const reply = requested ? rest : args;
+    if (confirm && question.kind !== 'confirm') throw new Error('Use /reply with an option ID or text.');
+    if (!confirm && question.kind === 'confirm') throw new Error('Use /y or /n for confirmation.');
+    if (!confirm && (!reply || (question.kind === 'choice' && !question.options?.some(option => option.id === reply)))) {
+      throw new Error('Enter an answer or use an option ID from the decision card.');
+    }
+    const answer: HarnessAnswer = confirm ? command === 'y' || command === 'approve' : reply;
+    if (typeof answer === 'string' && question.maxAnswerBytes !== undefined &&
+        Buffer.byteLength(JSON.stringify(answer)) > question.maxAnswerBytes) throw new Error('Answer exceeds the question JSON byte limit.');
+    const model = this.requireModel();
+    if (confirm && reply) this.notice('[you · ' + question.questionId + '] ' + reply);
+    return this.mutate(model, 'question:' + question.questionId, answer, request => model.session.respond(question.questionId, answer, request));
+  }
+
+  private async submit(text: string) {
+    if (!text || this.closing) return;
+    if (Buffer.byteLength(text) > inputByteLimit) throw new Error('Input exceeds 256 KiB.');
+    this.stream.scrollToEnd();
+    this.selection = undefined;
+    const [token, args] = splitInput(text);
+    if (this.switchRequest && ['/y', '/n'].includes(text)) {
+      const request = this.switchRequest;
+      this.switchRequest = undefined;
+      if (token === '/y' && request.run === this.run) await this.exclusive(() => this.select(request.specifier, request.prompt));
+      else this.notice('Harness switch cancelled.');
+      return;
+    }
+    if (token.startsWith('@')) return this.agentControl(this.agentId(token.slice(1)), 'send', args);
+    if (!token.startsWith('/')) {
+      if (text === 'q' && this.run?.observer) this.requestExit();
+      else if (this.target) await this.agentControl(this.target, 'send', text);
+      else if (this.running()) await this.sendInput(text);
+      else if (this.run?.observer || this.run?.model.result?.cleanup.status === 'pending') {
+        throw new Error('The previous Session needs attention. Use /status or /use.');
+      } else await this.exclusive(() => this.start(text));
+      return;
+    }
+
+    const name = token.slice(1);
+    if (name === 'use' || aliases.some(alias => alias === name)) {
+      const [specifier, prompt] = name === 'use' ? splitInput(args) : [name, args];
+      if (!specifier) throw new Error('Usage: /use <Harness> [initial prompt]');
+      if (this.work) throw new Error('Wait for the current Harness operation.');
+      const run = this.run;
+      if (run && !run.observer && this.running(run)) {
+        this.switchRequest = { run, specifier, prompt };
+        this.notice('Stop the foreground Run and switch to /' + specifier + '? /y to stop or /n to stay.');
+      } else await this.exclusive(() => this.select(specifier, prompt));
+      return;
+    }
+
+    switch (name) {
+      case 'quit': this.requestExit(); return;
+      case 'help': {
+        const extra = [...new Set([...(this.loaded?.actions.keys() ?? []), ...this.inputCommands()])];
+        this.notice(Object.keys(commands).map(command => '/' + command).join(' · ') +
+          '\nModes ' + aliases.map(alias => '/' + alias).join(' · ') + ' · @agent <message>' +
+          (extra.length ? '\nHarness commands ' + extra.map(name => '/' + name).join(' · ') : ''));
+        return;
+      }
+      case 'status': {
+        const model = this.run?.model;
+        const roster = this.agents();
+        this.notice('Run ' + (model?.state?.runId ?? 'none') + ' · ' + (model?.state?.phase ?? 'ready') +
+          '\n' + [...roster.keys()].map(id => this.agentLine(id, roster)).join('\n') +
+          this.questions().map(question => '\nDecision #' + question.questionId + ' · ' + question.text +
+            (question.options?.length ? '\n' + question.options.map(option => option.id + ' · ' + option.label).join(' / ') : '')).join('') +
+          (model?.result ? '\n' + reportLines(model.result).join('\n') : ''));
+        return;
+      }
+      case 'trace': return this.openTrace(args);
+      case 'agents': {
+        const ids = [...this.agents().keys()];
+        if (!ids.length) { this.notice('No Agents in the Session.'); return; }
+        this.selection = { ids, index: Math.max(0, ids.indexOf(this.target ?? '')) };
+        this.redraw();
+        return;
+      }
+      case 'target':
+        this.target = args === 'main' ? undefined : this.agentId(args);
+        this.notice('Target ' + (this.target ? '@' + agentName(this.target) : 'main'));
+        return;
+      case 'to': {
+        const [target, message] = splitInput(args);
+        const followUp = message.startsWith('--follow-up ');
+        return this.agentControl(this.agentId(target.replace(/^@/, '')), 'send', followUp ? message.slice(12).trimStart() : message, followUp);
+      }
+      case 'stop':
+        if (args) return this.agentControl(this.agentId(args.replace(/^@/, '')), 'stop');
+        if (!this.run || !this.running()) throw new Error('No active Run.');
+        await this.stop(this.run, 'user-stop');
+        return;
+      case 'interrupt':
+        if (!args) return this.interrupt();
+        return this.agentControl(this.agentId(args.replace(/^@/, '')), 'interrupt');
+      case 'config':
+        return this.exclusive(async () => {
+          if (!this.launcher || this.running()) throw new Error('Select a Harness or stop the current Run before configuring.');
+          if (args === '--remember') await this.launcher.remember();
+          else if (args === '--forget') await this.launcher.forget();
+          else if (args) await this.launcher.select(args === '--default' ? '' : args);
+          this.addSecrets(this.launcher.configuration);
+          this.notice(this.launcher.error ?? 'Configuration ' + this.launcher.source +
+            (this.launcher.path ? ' · ' + this.launcher.path : '') + '\n/config <path> · /config --default · /config --remember · /config --forget');
+        });
+      case 'doctor':
+      case 'setup-host':
+        return this.exclusive(async () => {
+          this.setupRunning = name === 'setup-host';
+          try { await this.diagnose(name, args); }
+          finally { this.setupRunning = false; }
+        });
+      case 'attach':
+        return this.exclusive(async () => {
+          if (this.run || !this.loaded || !this.launcher || !await this.attach(this.loaded, this.launcher)) {
+            throw new Error('No new background Session can be attached.');
+          }
+        });
+      case 'retry': {
+        const model = this.requireModel();
+        const unknown = [...model.operations].filter(([, operation]) => operation.status === 'unknown');
+        const key = args || (unknown.length === 1 ? unknown[0][0] : undefined);
+        if (!key || !unknown.some(([id]) => id === key)) {
+          throw new Error(unknown.length ? 'Usage: /retry <operation>\n' + unknown.map(([id]) => id).join('\n') : 'No unknown receipts.');
+        }
+        await model.retry(key);
+        this.notice(key + ' · ' + model.operations.get(key)?.status);
+        return;
+      }
+      case 'y': case 'n': case 'approve': case 'reject': case 'reply': {
+        const receipt = this.answer(name, args);
+        if (receipt) return receipt;
+        break;
+      }
+    }
+    const action = this.loaded?.actions.get(name);
+    if (action && this.launcher) {
+      return this.exclusive(async () => {
+        const launcher = this.launcher!;
+        if (launcher.error && launcher.path) throw new Error(launcher.error);
+        const result = await action({ ...this.launchContext(launcher), args });
+        if (result !== undefined) this.notice('[' + name + '] ' +
+          (typeof result === 'string' ? result : JSON.stringify(this.redactor.value(result))));
+        if (!this.run && this.loaded?.observe && !this.closing) {
+          await launcher.refresh();
+          this.addSecrets(launcher.configuration);
+          await this.attach(this.loaded, launcher);
+        }
+      });
+    }
+    if (!this.running()) throw new Error('Unknown command ' + token + '. Try /help.');
+    return this.sendInput(text, true);
+  }
+
+  private async diagnose(command: string, backend: string) {
+    const preparing = command === 'setup-host';
+    if (preparing && backend !== 'pi' && backend !== 'codex') throw new Error('Usage: /setup-host <pi|codex>');
+    if (preparing && this.running()) throw new Error('Stop the current Run before running setup.');
+    const launcher = this.launcher ?? new LauncherConfiguration('', '', this.launchDirectory, this.command.cwd, this.command.configPath);
+    if (!this.launcher) await launcher.refresh();
+    await launcher.diagnose(preparing, this.shutdown.signal, text => this.notice(text),
+      backend === 'pi' || backend === 'codex' ? backend : undefined);
+    const report = launcher.diagnostics;
+    for (const check of report?.checks ?? []) {
+      this.notice((check.ok ? 'PASS ' : 'FAIL ') + check.id + ' · ' + check.detail + (check.remedy ? ' · ' + check.remedy : ''));
+    }
+    if (preparing) this.addSecrets(launcher.configuration);
+  }
+
+  private interrupt() {
+    if (!this.running()) { this.requestExit(); return; }
+    const state = this.run?.model.state;
+    const roster = this.agents();
+    const candidates = Object.entries(state?.capabilities.agents ?? {})
+      .filter(([, actions]) => actions.interrupt?.available).map(([id]) => id);
+    const roots = candidates.filter(id => agentName(id) === 'root' || roster.get(id)?.profile === 'root');
+    const id = this.target ?? (roots.length === 1 ? roots[0] : undefined) ??
+      (candidates.length === 1 ? candidates[0] : undefined);
+    if (!id) throw new Error('Select an Agent to interrupt with /agents, or stop the Run with /stop.');
+    return this.agentControl(id, 'interrupt');
+  }
+
+  private handle(data: string) {
+    if (this.closing) return;
+    if (matchesKey(data, 'ctrl+c') || matchesKey(data, 'escape')) {
+      if (this.switchRequest || this.selection) {
+        this.switchRequest = undefined;
+        this.selection = undefined;
+        this.redraw();
+        return;
+      }
+      if (matchesKey(data, 'ctrl+c')) return this.interrupt();
+    }
+    const selection = this.selection;
+    if (selection) {
+      if (matchesKey(data, 'up') || matchesKey(data, 'down')) {
+        selection.index = (selection.index + (matchesKey(data, 'up') ? -1 : 1) + selection.ids.length) % selection.ids.length;
+        this.redraw();
+        return;
+      }
+      if (matchesKey(data, 'enter')) {
+        this.selection = undefined;
+        this.target = this.agentId(selection.ids[selection.index]);
+        this.notice('Target @' + agentName(this.target));
+        return;
+      }
+      this.selection = undefined;
+    }
+    if (matchesKey(data, 'pageUp') || matchesKey(data, 'pageDown')) {
+      this.stream.scrollBy(this.stream.viewportHeight * (matchesKey(data, 'pageUp') ? -1 : 1));
+      return;
+    }
+    if (matchesKey(data, 'ctrl+end')) { this.stream.scrollToEnd(); return; }
+    this.editor.handleInput(data);
+    this.redraw();
+  }
+
+  private streamLines() {
+    const model = this.run?.model;
+    const entries = [...this.entries];
+    for (const message of model?.messages.values() ?? []) {
+      if (message.hidden || ['toolResult', 'tool', 'system', 'developer'].includes(message.role)) continue;
+      const text = [...message.blocks.entries()].sort(([a], [b]) => a - b).map(([, value]) => value).join('');
+      if (text) entries.push({ order: message.order, text: '[' + (agentName(message.agentId) || message.role) + '] ' +
+        text.slice(-8192) + (message.truncated ? ' […]' : '') });
+    }
+    for (const activity of model?.activity.values() ?? []) {
+      entries.push({ order: activity.order, text: '[' + (agentName(activity.agentId) || 'harness') + '] ' + activity.event +
+        (activity.summary ? ' · ' + activity.summary : '') });
+    }
+    return entries.sort((a, b) => a.order - b.order).map(entry => entry.text);
   }
 
   private render(width: number) {
-    const rows = Math.min(this.terminal.rows, 200);
-    if (width < 8 || rows < 4) return ['anyswarm'];
-    const model = this.model;
-    const warnings = [
-      ...(model?.subscribing ? ['Observation stale · re-subscribing'] : []),
-      ...(model?.observationLost && !model.subscribing ? ['Observation resumed from a bounded snapshot'] : []),
-      ...(model?.runtimeObservationLost ? ['Runtime observation has a gap'] : []),
-      ...(model?.workerHistoryLost ? ['Worker history has a gap'] : []),
-      ...(model?.truncated ? ['History preview truncated · use Agent queries'] : []),
+    const rows = this.terminal.rows;
+    if (width < 8 || rows < 5) return [truncateToWidth('anys', width, '')];
+    const model = this.run?.model;
+    const state = model?.state;
+    const pending = this.questions();
+    const roster = this.agents();
+    const agents = [...roster.values()].filter(agent => !['closed', 'closing', 'exited', 'stopped'].includes(agent.status));
+    const counts = new Map<string, number>();
+    for (const agent of agents) counts.set(agent.status, (counts.get(agent.status) ?? 0) + 1);
+    const phase = model?.result ? 'finished' : pending.length ? 'waiting' : state?.phase ??
+      (this.run ? 'starting' : 'ready');
+    const mode = this.specifier ? this.modeLabel() : 'select a Harness';
+    const summary = terminalObject(state?.business).summary;
+    const workspace = this.launcher?.workspace ?? resolve(this.launchDirectory, this.command.cwd ?? '.');
+    const routes = Object.keys(terminalObject(this.launcher?.configuration?.models));
+    const fit = (line: string) => truncateToWidth(this.clean(line).replace(/\s*\n\s*/g, ' '), width, '');
+    const header = [
+      bold(fit('anys · ' + phase + ' · ' + mode + (this.run?.observer ? ' [attached]' : this.loaded?.observe ? ' [detached]' : '') +
+        ' · Agents ' + agents.length + [...counts].map(([status, count]) => ' · ' + count + ' ' + status).join(''))),
     ];
-    const header = ['anyswarm  ' + (model?.state?.phase ?? 'Launch'),
-      pages.map((page, index) => 'F' + (page === 'Services' ? 11 : index + 1) + ' ' + (this.page === page ? '[' + page + ']' : page)).join('  ')];
-    const modal = this.modal;
-    const footer = [this.latestStatus.split('\n', 1)[0],
-      modal?.type === 'editor' ? 'Enter submit · Alt+Enter newline · Esc keep draft' :
-        model ? 'F5 input · F6 select · F7 actions · F8 stop · F9 retry · F12 Trace' :
-          'F5 prompt · F6 configuration · Ctrl+C quit · PgUp/PgDn'];
-    const body = this.showLog ? ['Diagnostics · F10 closes', this.log || 'No captured diagnostics'] : this.page === 'Run' ? this.overview() : this.page === 'Agents' ? this.agentDetails() :
-      this.page === 'Questions' ? this.questions() : this.page === 'Services' ? this.services?.render() ?? ['Start a Run to observe Services.'] : this.results();
-    const overlay = modal ? [this.clean(modal.title.replace(/\s+/g, ' ')).slice(0, 512), ...(modal.type === 'editor' ?
-      modal.editor.render(width) : modal.list.render(width))] : [];
-    const overlayRows = Math.min(rows - 4, overlay.length);
-    const statusLines = warnings.length ? [warnings.join(' · ')] : [];
-    const bodyRows = Math.max(0, rows - header.length - footer.length - overlayRows - statusLines.length);
-    const text = body.filter(Boolean).join('\n');
-    const bounded = text.length <= 100_000 ? text : this.page === 'Agents'
-      ? text.slice(0, 2000) + '\n[Earlier history truncated]\n' + text.slice(-98_000) : text.slice(0, 100_000);
-    const wrapped = wrapTextWithAnsi(this.clean(bounded), Math.max(1, width - 1));
-    const scroller = this.pageScroller();
-    scroller.updateLayout(wrapped.length, bodyRows, () => this.redraw());
-    if (this.page === 'Agents' && scroller.isFollowingEnd) {
-      this.activityCounts.set(this.page, model?.revision ?? 0);
-    } else if (this.page === 'Agents' && !this.agentObservation && (this.activityCounts.get(this.page) ?? 0) < (model?.revision ?? 0)) {
-      statusLines[0] = 'New Agent activity · End follows latest';
-    }
-    const start = scroller.scrollTop;
-    const sanitized = (lines: string[]) => lines.map(line => truncateToWidth(this.clean(line), width, ''));
-    return [...sanitized(header), ...wrapped.slice(start, start + bodyRows), ...sanitized(statusLines),
-      ...overlay.slice(0, overlayRows), ...sanitized(footer)].slice(0, rows);
+    if (rows >= 7) header.push(dim(fit((this.trace ? 'Trace ' + this.trace.url : '/trace') + ' · ' +
+      (typeof summary === 'string' && summary ? summary : workspace + (routes.length ? ' · model ' + routes.join('/') : '')))));
+    if (rows >= 9) header.push(dim('─'.repeat(width)));
+    this.editor.label = this.clean((this.specifier ? mode : 'anys') + (this.target ? ' @' + agentName(this.target) : ''))
+      .replace(/\s*\n\s*/g, ' ');
+    const maxEditorRows = Math.min(Math.ceil(rows / 3), rows - header.length - 2);
+    const [promptRule, ...input] = this.editor.render(width);
+    const cursorLine = input.findIndex(line => line.includes(CURSOR_MARKER));
+    const editorStart = Math.max(0, Math.min(input.length - maxEditorRows, cursorLine < 0 ? 0 : cursorLine - maxEditorRows + 1));
+    const editor = input.slice(editorStart, editorStart + maxEditorRows);
+    const room = rows - header.length - 1 - editor.length;
+    const cards = pending.flatMap(question => {
+      const choices = question.options?.map(option => option.id + ' · ' + option.label).join(' / ');
+      const help = question.kind === 'confirm' ? '/y or /n' : '/reply ' + question.questionId + ' <' +
+        (question.kind === 'choice' ? 'option' : 'answer') + '>';
+      return wrapTextWithAnsi(this.clean('◆ Decision #' + question.questionId + ' · ' +
+        (question.agentId ?? question.sourceId) + '\n' + question.text + (choices ? '\n' + choices : '') +
+        '\n' + help).slice(0, 4096), width);
+    });
+    const selection = this.selection;
+    const selected = selection ? ['Agents · ↑/↓ select · Enter targets · Esc closes',
+      ...selection.ids.slice(Math.max(0, selection.index - 2), selection.index + 3).map(id =>
+        (id === selection.ids[selection.index] ? '› ' : '  ') + this.agentLine(id, roster))] : [];
+    const switchHint = this.switchRequest ? ['Confirm switch with /y or /n'] : [];
+    const overlay = [...switchHint, ...(selected.length ? selected : cards)].slice(0, Math.max(0, room - 1)).map(line => {
+      const visible = fit(line);
+      return visible.startsWith('◆') ? '\x1b[1;33m' + visible + '\x1b[0m' : visible;
+    });
+    const warnings = model?.subscribing ? ['Session snapshot pending'] :
+      model?.observationLost || model?.runtimeObservationLost || model?.workerHistoryLost || model?.truncated
+        ? ['Stream history may be incomplete · /trace'] : [];
+    const text = this.clean([...this.streamLines(), ...warnings].join('\n').slice(-100_000));
+    const lines = text ? wrapTextWithAnsi(text, width) : [];
+    const height = Math.max(0, room - overlay.length);
+    this.stream.updateLayout(lines.length, height, () => this.redraw());
+    const body = lines.slice(this.stream.scrollTop, this.stream.scrollTop + height);
+    return [...header, ...body, ...Array<string>(height - body.length).fill(''), ...overlay, promptRule, ...editor];
   }
 }
 
 export async function runAnySwarmTui(command: TuiCommand, launchDirectory: string) {
-  if (!process.stdin.isTTY || !process.stdout.isTTY || process.env.TERM === 'dumb') {
-    console.error('The TUI needs an interactive terminal on stdin and stdout. Use anys --harness H --prompt "..." for foreground or --mode rpc for JSONL.');
+  if (!interactiveTerminal()) {
+    console.error('The TUI needs an interactive terminal on stdin and stdout. Use anys -u H --headless or --rpc.');
     return 2;
   }
   return new Foreground(command, launchDirectory).open();

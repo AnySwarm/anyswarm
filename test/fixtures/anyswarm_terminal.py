@@ -126,6 +126,10 @@ class Terminal:
     def paste(self, text):
         self.key(b"\x1b[200~" + text.encode() + b"\x1b[201~")
 
+    def submit(self, text):
+        self.paste(text)
+        self.key(ENTER)
+
     def menu(self, index):
         self.key(DOWN * index + ENTER)
 

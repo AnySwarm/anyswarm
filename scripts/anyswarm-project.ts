@@ -1,10 +1,14 @@
+import { resolve } from 'node:path';
 import { frameworkErrorFields } from '../src/core/error-diagnostics.js';
 import { captureHarnessSnapshot, createHarnessSession, failureCode, getHarnessExitCode, loadProjectHarness, stopHarnessTransport } from '../src/harness/project-harness.js';
 import { resolveHarnessInput } from '../src/harness/project-input.js';
 import { runProjectRpc } from '../src/harness/project-rpc.js';
-import type { ProjectCommand } from './anyswarm-arguments.js';
+import type { HarnessCommand, ProjectCommand } from './anyswarm-arguments.js';
 
+import { findApplication } from './anyswarm-applications.js';
 import { builtins } from './anyswarm-harnesses.js';
+import { harnessLifetime, loadHarness, splitInput } from './anyswarm-launch.js';
+import { LauncherConfiguration } from './anyswarm-tui-config.js';
 
 const MAX_QUEUED_OUTPUT_BYTES = 1_048_576;
 const MAX_OUTPUT_RECORD_BYTES = 8 * 1024 * 1024;
@@ -106,29 +110,45 @@ export async function runProjectCommand(command: ProjectCommand, launchDirectory
   // Only the host's captured transport can write protocol output.
   process.stdout.write = process.stderr.write.bind(process.stderr);
   try {
-    const config = { launchDirectory, configPath: command.configPath, outputRoot: command.outputRoot,
-      lifetime: command.lifetime, clientCapabilities: { questions: command.interaction === 'questions' } };
     const stopped = Promise.withResolvers<never>();
     const abortStartup = () => stopped.reject(startup.signal.reason);
     startup.signal.addEventListener('abort', abortStartup, { once: true });
-    let definition;
+    const prepare = async () => {
+      const definition = command.defaults
+        ? (await loadHarness(launchDirectory, command.harness, options)).definition
+        : await loadProjectHarness(launchDirectory, command.harness, builtins, options);
+      const config = { launchDirectory, configPath: command.configPath, outputRoot: command.outputRoot,
+        lifetime: command.lifetime, clientCapabilities: { questions: command.mode !== 'headless' && command.interaction === 'questions' } };
+      if (!command.defaults) return createHarnessSession(definition, config);
+      const launcher = new LauncherConfiguration(command.harness, command.harness, launchDirectory,
+        'cwd' in command ? command.cwd : undefined, command.configPath);
+      await launcher.refresh();
+      if (launcher.error) throw new Error(launcher.error);
+      const lifetime = harnessLifetime(definition, command.lifetime, findApplication(command.harness)?.lifetime);
+      return createHarnessSession(definition, { ...config, configPath: undefined, configuration: launcher.configuration, lifetime });
+    };
     try {
-      definition = await Promise.race([loadProjectHarness(launchDirectory, command.harness, builtins, options), stopped.promise]);
+      session = await Promise.race([prepare(), stopped.promise]);
       startup.signal.throwIfAborted();
     } finally {
       startup.signal.removeEventListener('abort', abortStartup);
     }
-    session = createHarnessSession(definition, config);
-    const input = command.mode === 'foreground'
+    const input = command.mode !== 'rpc'
       ? resolveHarnessInput({ cwd: command.cwd, prompt: command.prompt }, launchDirectory)
       : undefined;
-    if (command.mode === 'rpc' || command.lifetime === 'interactive' || config.clientCapabilities.questions) {
+    if (command.mode === 'rpc' || (command.mode === 'foreground' && (command.lifetime === 'interactive' || command.interaction === 'questions'))) {
       const code = await runProjectRpc(session, process.stdin, write, launchDirectory, input);
       await lastWrite;
       return signalCode ?? (outputFailed ? 1 : code);
     }
-    await session.start(input!, { requestId: 'foreground-start' });
-    const result = await session.completion!;
+    const unsubscribe = command.mode === 'headless' ? session.onEvent(event => {
+      if (event.type !== 'result') void write(event, event.type === 'state');
+    }, { onError: pipeFailed }) : undefined;
+    let result;
+    try {
+      await session.start(input!, { requestId: 'foreground-start' });
+      result = await session.completion!;
+    } finally { unsubscribe?.(); }
     await write({ type: 'result', runId: result.runId, result });
     return signalCode ?? (outputFailed ? 1 : getHarnessExitCode(session));
   } catch (error) {
@@ -143,5 +163,43 @@ export async function runProjectCommand(command: ProjectCommand, launchDirectory
     process.off('SIGTERM', signal);
     process.stdout.off('error', pipeFailed);
     process.stderr.off('error', ignoreDiagnosticError);
+  }
+}
+
+
+export async function runHarnessAction(command: Extract<HarnessCommand, { mode: 'action' }>, launchDirectory: string,
+  options?: Parameters<typeof loadHarness>[2]) {
+  const controller = new AbortController();
+  let exitCode = 0;
+  const cancel = (signal: 'SIGINT' | 'SIGTERM') => {
+    exitCode ||= signal === 'SIGINT' ? 130 : 143;
+    controller.abort();
+  };
+  const stdout = process.stdout.write;
+  process.stdout.write = process.stderr.write.bind(process.stderr);
+  process.on('SIGINT', cancel).on('SIGTERM', cancel);
+  try {
+    const loaded = await loadHarness(launchDirectory, command.harness, options);
+    const [name, args] = splitInput(command.slash.slice(1));
+    const handler = loaded.actions.get(name);
+    if (!handler) throw new Error('Harness has no standalone /' + name + ' action.');
+    const launcher = new LauncherConfiguration(command.harness, command.harness, launchDirectory, command.cwd, command.configPath);
+    await launcher.refresh();
+    if (launcher.error && launcher.path) throw new Error(launcher.error);
+    controller.signal.throwIfAborted();
+    const result = await handler({ cwd: launcher.workspace, configuration: launcher.configuration,
+      signal: controller.signal, outputRoot: command.outputRoot && resolve(launchDirectory, command.outputRoot), args });
+    if (result !== undefined) {
+      await new Promise<void>((done, reject) => {
+        stdout.call(process.stdout, JSON.stringify(result) + '\n', undefined, error => error ? reject(error) : done());
+      });
+    }
+    return exitCode;
+  } catch (error) {
+    if (!exitCode) console.error(error instanceof Error ? error.message : 'Harness action failed.');
+    return exitCode || 1;
+  } finally {
+    process.stdout.write = stdout;
+    process.off('SIGINT', cancel).off('SIGTERM', cancel);
   }
 }
