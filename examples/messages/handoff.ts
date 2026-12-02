@@ -16,7 +16,7 @@ export async function runMessageHandoff(
   config: HandoffConfig,
   abort: AbortSignal,
   onEvent: (event: RuntimeEvent) => void = () => {},
-  project?: { files: FileTree; prompt: string; artifact: string; ready(): void; observe(runtime: Runtime): () => void; progress?(state: unknown): void },
+  project?: { files: FileTree; prompt: string; artifact: string; ready(): void; observe(runtime: Runtime): () => void; progress?(state: unknown): void; inputSignal?(agentId: string): AbortSignal; assertMember?(agentId: string): void },
 ) {
   abort.throwIfAborted();
   const signal = AbortSignal.any([abort, AbortSignal.timeout(config.workTimeoutMs)]);
@@ -89,9 +89,12 @@ export async function runMessageHandoff(
     submissions.push(submission);
     project?.progress?.({ stage: operation, key, agentId, operationId, requestId });
     try {
-      const turn = await runInput(runtime, agentId, input, { requestId, signal, timeoutMs: config.workTimeoutMs });
+      const local = project?.inputSignal?.(agentId);
+      const turn = await runInput(runtime, agentId, input, { requestId, signal: local ? AbortSignal.any([signal, local]) : signal,
+        timeoutMs: config.workTimeoutMs, beforeSend: () => project?.assertMember?.(agentId) });
       submission.inputId = turn.inputId;
     } catch (error) {
+      project?.assertMember?.(agentId);
       const turn = error as { code?: string; inputId?: string };
       submission.inputId = turn.inputId;
       if (turn.code === 'agent_exited' || turn.code === 'agent_failed') throw failure('HANDOFF_EXECUTION_UNCONFIRMED');
@@ -101,6 +104,7 @@ export async function runMessageHandoff(
       throw error;
     }
     signal.throwIfAborted();
+    project?.assertMember?.(agentId);
     const call = calls.get(callKey(agentId, operation, operationId));
     if (!call || (operation === 'put' ? call.author !== agentId : call.text !== writtenText)) throw failure('HANDOFF_SERVICE_UNCONFIRMED');
     return call.text;
