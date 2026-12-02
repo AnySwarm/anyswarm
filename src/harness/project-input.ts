@@ -154,7 +154,8 @@ async function readProject(cwd: string, outputDir: string, spool: string, signal
   const entries: SpoolFile[] = [];
   const budget = policy.initial;
   const buffer = Buffer.alloc(MAX_COLLECTION_CHUNK_BYTES);
-  const skip = (path: string) => isGitPath(path) ||
+  const skip = (path: string, tracked = false) => isGitPath(path) ||
+    (!tracked && /^(?:node_modules|\.anyswarm-sdk)(?:\/|$)/.test(path)) ||
     (excluded !== null && (path === excluded || path.startsWith(excluded + '/')));
   let bytes = 0;
   let count = 0;
@@ -281,7 +282,7 @@ async function readProject(cwd: string, outputDir: string, spool: string, signal
     if (paths) {
       if (paths.size > budget.maxEntries) throw projectError('PROJECT_FILE_LIMIT', 'Project exceeds its Git enumeration limit');
       for (const [path, { tracked, gitlink }] of paths) {
-        if (skip(path)) continue;
+        if (skip(path, tracked)) continue;
         if (path.endsWith('/')) {
           throw projectError('PROJECT_GITLINK_UNSUPPORTED', `Nested repository is in the project scope: ${JSON.stringify(path)}`);
         }

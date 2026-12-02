@@ -1,3 +1,4 @@
+import { installSourceLoader } from '../../harness/typescript-loader.js';
 import { constants, closeSync, fstatSync, openSync, readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { lstat, mkdir, rename, rm, writeFile } from 'node:fs/promises';
@@ -209,6 +210,7 @@ export async function saveSandboxConnection(input: ConnectionInput & { lifecycle
 }
 
 export async function loadAnySwarmConfig(filename: string): Promise<unknown> {
+  installSourceLoader();
   const configPath = resolve(filename);
   try { process.loadEnvFile(join(dirname(configPath), '.env')); }
   catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
