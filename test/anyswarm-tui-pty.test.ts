@@ -110,7 +110,9 @@ test('the packaged public Board example shows two live commits and table rows in
   const config = process.env.ANYSWARM_HARNESS_SESSION_SANDBOX_CONFIG
     ? JSON.parse(await readFile(process.env.ANYSWARM_HARNESS_SESSION_SANDBOX_CONFIG, 'utf8')) : undefined;
   const env = { ...process.env, OPEN_SANDBOX_ENDPOINT: config?.endpoint ?? config?.lifecycleBaseUrl ?? 'http://127.0.0.1:1/v1',
-    OPEN_SANDBOX_API_KEY: config?.apiKey ?? 'no-Agent-allocation', ANYSWARM_ADVERTISE_HOST: config?.advertiseHost ?? '127.0.0.1' };
+    OPEN_SANDBOX_API_KEY: config?.apiKey ?? 'no-Agent-allocation', ANYSWARM_ADVERTISE_HOST: config?.advertiseHost ?? '127.0.0.1',
+    // The Board Harness never spawns an Agent. An explicit image avoids provisioning one for this probe.
+    ANYSWARM_WORKER_IMAGE: process.env.ANYSWARM_CORE_TEST_IMAGE ?? 'anyswarm-service-test:unused' };
   const { stdout } = await promisify(execFile)('python3', [fileURLToPath(new URL('./fixtures/anyswarm-tui-board.py', import.meta.url)), wrapper, directory, join(example, 'live.ts')], {
     env, timeout: 35_000, maxBuffer: 1024 * 1024,
   });

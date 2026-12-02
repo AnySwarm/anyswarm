@@ -53,7 +53,7 @@ Open the completed Run, expand **Service states**, and inspect the Board export.
 
 ## Watch a live Board
 
-Copy this example from the installed SDK as shown above. With OpenSandbox configured, open the example in a regular terminal and run:
+Copy this example from the installed SDK as shown above. Configure OpenSandbox and select an installed Worker with setup or `ANYSWARM_WORKER_IMAGE`. Open the example in a regular terminal and run:
 
 ```sh
 anys --harness ./live.ts --mode tui --prompt 'Watch the persistent Board'
