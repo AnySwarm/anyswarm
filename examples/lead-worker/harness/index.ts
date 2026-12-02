@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { createRuntime, ServiceRegistry, createOwnedResources, seededCheckoutInstruction, runInput, runWithReport } from '@anyswarm/core';
+import { createRuntime, getExecutorCapabilities, ServiceRegistry, createOwnedResources, seededCheckoutInstruction, runInput, runWithReport } from '@anyswarm/core';
 import { createBoard, boardPermissions, projectBoardPermissions } from '../services/board.js';
 import { leadWorkerRoles } from './team.js';
 import { createDynamicLeadWorker, dynamicServices, type DynamicLeadWorkerOptions } from './dynamic.js';
@@ -33,13 +33,57 @@ export async function createLeadWorkerHarness(options: any) {
   let dynamicControl: ReturnType<typeof createDynamicLeadWorker> | undefined;
   let runtime: any; let board: any; let git: any; let unsubscribe: any; let closing = false; let closeWork: any; let complete: any; let workflowUsed = false; let boardFenceFailure: any;
   const pendingFences: any = new Map(); const activeInputs: any = new Set();
+  const pendingMemberControls = new Map<string, { kind: 'interrupt' | 'stop'; requestId: string }>();
+  function recordMemberControl(agentId: string, control: { kind: 'interrupt' | 'stop'; requestId: string }) {
+    try { board.interveneMember({ agentId, ...control }); pendingMemberControls.delete(agentId); }
+    catch { pendingMemberControls.set(agentId, control); }
+  }
+  const userControls = new Map<string, { kind: 'interrupt' | 'stop'; requestId: string }>();
+  const heldMembers = new Map<string, ReturnType<typeof Promise.withResolvers<void>>>();
+  async function waitForMember(agentId: string, signal: AbortSignal) {
+    if (userControls.get(agentId)?.kind !== 'interrupt') return;
+    let waiting = heldMembers.get(agentId);
+    if (!waiting) heldMembers.set(agentId, waiting = Promise.withResolvers<void>());
+    const abort = () => waiting!.reject(fail('WORKFLOW_STOPPED'));
+    signal.addEventListener('abort', abort, { once: true });
+    try { signal.throwIfAborted(); await waiting.promise; }
+    finally { signal.removeEventListener('abort', abort); }
+  }
+  const memberControls = {
+    capabilities: {
+      send: { supported: getExecutorCapabilities(executor ?? 'pi').activeSteer, text: true, modes: ['steer'] },
+      interrupt: { supported: getExecutorCapabilities(executor ?? 'pi').queuedInputCancellation },
+      stop: { supported: true },
+    },
+    handlers: {
+      send(agentId: string, payload: any, request: any) {
+        const { input, options } = payload;
+        return runtime.send(agentId, input, { ...options, requestId: request.operationId });
+      },
+      async interrupt(agentId: string, _payload: any, request: any) {
+        const control = { kind: 'interrupt' as const, requestId: request.requestId };
+        userControls.set(agentId, control);
+        recordMemberControl(agentId, control);
+        const core = await runtime.interrupt(agentId, { requestId: request.operationId });
+        return { core, harnessEffects: { held: true, rescheduled: false, boardRecorded: !pendingMemberControls.has(agentId) } };
+      },
+      async stop(agentId: string, payload: any, request: any) {
+        const control = { kind: 'stop' as const, requestId: request.requestId };
+        userControls.set(agentId, control);
+        recordMemberControl(agentId, control);
+        heldMembers.get(agentId)?.resolve();
+        const core = await runtime.stop(agentId, { requestId: request.operationId, reason: payload?.reason });
+        return { core, harnessEffects: { stopped: true, rescheduled: false, boardRecorded: !pendingMemberControls.has(agentId) } };
+      },
+    },
+  };
   const team: any = {}; const inputs: any[] = []; const events: any[] = [];
   const stages: any[] = []; const rejections: any[] = []; let stageActive = false; let preparedStages: any;
   const redact = (value: any) => { let body = JSON.stringify(value); for (const secret of [...secrets].sort((a: any, b: any) => b.length - a.length)) body = body.split(JSON.stringify(secret).slice(1, -1)).join('[redacted]'); return JSON.parse(body); };
   const snapshot = () => {
     let publicBoard: any; let boardReadFailure: any;
     try { publicBoard = board?.snapshot(); } catch { boardReadFailure = { code: 'BOARD_READ_FAILED' }; }
-    return { runId, runtimeId: runtime?.id, initialCommit, initialDigest: options.initialDigest, boardPath, team: { ...team }, stages: structuredClone(stages), rejections: structuredClone(rejections), preparation: structuredClone(preparedStages ?? null), git: git?.identities(), board: publicBoard, ...(boardReadFailure ? { boardReadFailure } : {}), inputs: structuredClone(inputs), events: structuredClone(events),
+    return { userControls: Object.fromEntries(userControls), pendingMemberControls: Object.fromEntries(pendingMemberControls), runId, runtimeId: runtime?.id, initialCommit, initialDigest: options.initialDigest, boardPath, team: { ...team }, stages: structuredClone(stages), rejections: structuredClone(rejections), preparation: structuredClone(preparedStages ?? null), git: git?.identities(), board: publicBoard, ...(boardReadFailure ? { boardReadFailure } : {}), inputs: structuredClone(inputs), events: structuredClone(events),
       delivered: publicBoard?.subtasks.filter((row: any) => row.delivery?.verified) ?? [], unfinished: publicBoard?.subtasks.filter((row: any) => row.state !== 'complete') ?? [], inputUnknown: inputs.filter((row: any) => row.uncertain).map((row: any) => ({ agentId: row.agentId, requestId: row.requestId, inputId: row.inputId, code: row.code })), resources: resources.snapshot(),
       ...(boardFenceFailure ? { boardFenceFailure, pendingBoardFailures: [...pendingFences.values()] } : {}), ...(dynamicControl ? { dynamic: dynamicControl.snapshot() } : {}),
       limitations: ['Local SQLite Board and exclusive turn controller', dynamic ? 'One dynamic member and no claim reclamation' : 'Fixed preconfigured team; no replacement or claim reclamation', 'Upstream scale and performance not verified'] };
@@ -67,7 +111,8 @@ export async function createLeadWorkerHarness(options: any) {
         for (const [agentId, failure] of pendingFences) failures.set(agentId, failure);
         for (const [agentId, failure] of failures) recordFence({ agentId, code: failure.code, execution: core.agents?.find((row: any) => row.agentId === agentId)?.execution === 'stopped' ? 'stopped' : 'unknown' });
         if (boardFenceFailure) recordFence();
-        if (boardReadFailed || boardFenceFailure || pendingFences.size) return { ...core, cleanup: 'pending', harness: { cleanup: 'pending', pending: [{ kind: 'board-evidence', id: boardPath, action: 'persist-failure', error: { code: 'BOARD_FENCE_FAILED' } }], resources: resources.snapshot() } };
+        for (const [agentId, control] of pendingMemberControls) recordMemberControl(agentId, control);
+        if (boardReadFailed || boardFenceFailure || pendingFences.size || pendingMemberControls.size) return { ...core, cleanup: 'pending', harness: { cleanup: 'pending', pending: [{ kind: 'board-evidence', id: boardPath, action: 'persist-failure', error: { code: 'BOARD_FENCE_FAILED' } }], resources: resources.snapshot() } };
         if (core.cleanup !== 'complete' || core.agents.some((row: any) => row.execution !== 'stopped' || row.cleanup !== 'complete')) return { ...core, harness: { cleanup: 'pending', pending: resources.snapshot().filter((row: any) => !['closed', 'retained'].includes(row.state)) } };
         if (dynamicControl && !await dynamicControl.settled(timeoutMs)) {
           return { ...core, cleanup: 'pending', harness: { cleanup: 'pending', resources: resources.snapshot(),
@@ -80,14 +125,23 @@ export async function createLeadWorkerHarness(options: any) {
   }
   const dispatch = async (role: any, requestId: any, payload: any, workSignal: any, deadlineAtMs?: number) => {
     if (workSignal.aborted || closing) throw fail('WORKFLOW_STOPPED');
+    await waitForMember(team[role], workSignal);
+    if (userControls.get(team[role])?.kind === 'stop') return { status: 'user-stopped' };
     const timeoutMs = deadlineAtMs === undefined ? turnTimeoutMs : Math.ceil(deadlineAtMs - performance.now());
     if (timeoutMs < 1) throw fail('WORKFLOW_STOPPED');
     const row: any = { role, agentId: team[role], requestId, source: payload.type,
       ...(dynamic && payload.type === 'board-updates' ? { boardRevision: payload.revision, updates: structuredClone(payload.updates) } : {}) };
     inputs.push(row); activeInputs.add(team[role]);
     try {
-      const result = await runInput(runtime, team[role], JSON.stringify(payload), { requestId, timeoutMs, signal: workSignal }); Object.assign(row, { inputId: result.inputId, receipt: result.receipt, state: 'completed', settled: { agentId: result.settled.agentId, outcome: result.settled.outcome } }); return result;
+      const result = await runInput(runtime, team[role], JSON.stringify(payload), { requestId, timeoutMs, signal: workSignal,
+        beforeSend() { if (userControls.has(team[role])) throw fail('MEMBER_HELD'); },
+      }); Object.assign(row, { inputId: result.inputId, receipt: result.receipt, state: 'completed', settled: { agentId: result.settled.agentId, outcome: result.settled.outcome } }); return result;
     } catch (error: any) { Object.assign(row, { inputId: error.inputId, receipt: error.receipt, state: 'failed', code: error.code ?? 'INPUT_FAILED', uncertain: !['input_failed', 'input_aborted'].includes(error.code) });
+      if (userControls.has(team[role])) {
+        row.state = userControls.get(team[role])!.kind === 'stop' ? 'user-stopped' : 'user-interrupted';
+        await waitForMember(team[role], workSignal);
+        return { status: row.state };
+      }
       if (dynamic && error.code === 'input_unknown') {
         const recorded = runtime.send(team[role], JSON.stringify(payload), { requestId, mode: 'followUp' });
         try { row.reconciledReceipt = await recorded; } catch { /* preserve original uncertainty */ }
@@ -131,10 +185,11 @@ export async function createLeadWorkerHarness(options: any) {
     }));
     runtime = await createRuntime({ sandbox, executor, models, connection, filePolicy, services, profiles, maxAgents: roles.length + (dynamic ? 1 : 0), outputDir, ...(dynamicControl ? { agentAccessPolicy: dynamicControl.agentAccessPolicy } : {}) });
     if (startup.aborted) throw fail('HARNESS_START_ABORTED');
-    options.onRuntime?.(runtime, snapshot, board.subscribe);
+    options.onRuntime?.(runtime, snapshot, board.subscribe, memberControls);
     unsubscribe = runtime.onEvent((event: any) => {
       if (event.type === 'session') return;
       if (events.length < (dynamic ? 2048 : 256)) events.push({ agentId: event.agentId, seq: events.length + 1, type: event.type, ...(event.outcome ? { outcome: event.outcome } : {}) });
+      if (userControls.has(event.agentId) && (event.type === 'settled' && event.outcome === 'aborted' || event.type === 'exit')) return;
       if (!dynamic && events.length >= 256 || event.type === 'error' && event.fatal || event.type === 'settled' && event.outcome !== 'completed' || event.type === 'exit' && !event.expected) {
         if (!closing) { recordFence({ agentId: event.agentId, code: 'AGENT_FAILED' });
           // The exclusive helper owns terminal-event/late-receipt ordering.
@@ -157,7 +212,7 @@ export async function createLeadWorkerHarness(options: any) {
         const workSignal = AbortSignal.any([lifetime.signal, AbortSignal.timeout(workTimeoutMs), ...(signal ? [signal] : [])]);
         try {
           workSignal.throwIfAborted();
-          const submitted = await runDynamicSchedule({ board, team, goal: dynamic.goal, signal: workSignal, dispatch: dispatchWork });
+          const submitted = await runDynamicSchedule({ board, team, goal: dynamic.goal, signal: workSignal, dispatch: dispatchWork, canDispatch: agentId => !userControls.has(agentId) });
           if (!dynamic.verifyFinal) return { submitted, harness: snapshot() };
           const verdict = await dynamic.verifyFinal({ repositoryUrl: facilities.repositoryUrl, token: facilities.actors.lead.token,
             commit: submitted.delivery.commit, sha256: submitted.delivery.sha256, signal: workSignal, resources });

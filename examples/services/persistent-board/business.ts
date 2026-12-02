@@ -58,6 +58,16 @@ export class Board {
     return rows.map(row => ({ id: Number(row.id), authorId: String(row.authorId), text: String(row.text), createdAt: String(row.createdAt) }));
   }
 
+  observation() {
+    const recent = this.database.prepare(
+      'SELECT id, created_at AS createdAt, (SELECT COUNT(*) FROM entries) AS count FROM entries ORDER BY id DESC LIMIT 20',
+    ).all();
+    return {
+      count: Number(recent[0]?.count ?? 0),
+      entries: recent.map(row => ({ id: Number(row.id), createdAt: String(row.createdAt) })),
+    };
+  }
+
   close(): void {
     this.database.close();
   }

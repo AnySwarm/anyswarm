@@ -174,6 +174,17 @@ export async function createPeerMeshTeam(options: any) {
       halt: () => stop(fail('HARNESS_STOP_REQUESTED')),
       currentPeers: () => ({ closing, peers: peerStates() }),
       hasPeer: (key: string) => peers.has(key),
+      async interruptPeer(key: string, requestId: string) {
+        if (closing || !peers.has(key) || stoppedPeers.has(key)) throw fail('UNKNOWN_RECIPIENT');
+        routers.get(key).stop('USER_INTERRUPT');
+        const core = await runtime.interrupt(peers.get(key).id, { requestId });
+        return { core, harnessEffects: { status: core.status === 'interrupted' ? 'complete' : 'unknown', routerStopped: true } };
+      },
+      sendOwnerInput(key: string, input: string, requestId: string) {
+        if (closing || !peers.has(key) || stoppedPeers.has(key)) throw fail('UNKNOWN_RECIPIENT');
+        return runtime.send(peers.get(key).id, input, { requestId, mode: 'steer', source: 'user',
+          wakeIfIdle: !routers.get(key).snapshot().accepting });
+      },
       async stopPeer(key: any, { timeoutMs = 60_000 }: any = {}) {
         if (closing || !peers.has(key)) throw fail('UNKNOWN_RECIPIENT');
         if (!finite(timeoutMs)) throw new TypeError('Peer stop requires a finite wait');

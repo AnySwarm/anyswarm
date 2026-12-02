@@ -56,6 +56,7 @@ export function createTaskPoolController({runtime,taskService,missionId,capacity
   let chain=Promise.resolve(),timer: any,deadlineTimer: any,started=false,closing=false,completion: any=null,generation=0;
   const complete=Promise.withResolvers();
   const stopWork = new Map<string, Promise<void>>();
+  const ownerStoppedSlots = new Set<number>();
   const agentTimers = new Map<string, ReturnType<typeof setTimeout>>();
   const workDeadline=()=>Math.min(deadlineAt,activeDeadline());
   const remaining=()=>Math.max(0,workDeadline()-Date.now());
@@ -125,7 +126,7 @@ export function createTaskPoolController({runtime,taskService,missionId,capacity
       await afterStopped(execution.execution_id,{closedConfirmed:true});
       const fresh=taskService.getExecution(execution.execution_id);
       if(fresh.finish && fresh.state==='CLOSING') taskService.finalizeExecutionFinish(fresh.execution_id,{fencingVersion:fresh.fencing_version});
-      else if(['CREATED','RUNNING'].includes(fresh.state)) taskService.dispatch('stop_execution',{terminal_state:'FAILED',terminal_reason:row.stopReason??'taskpool-ended'},executionEnvelope(fresh,`taskpool:stop:${row.agentId}`));
+      else if(['CREATED','RUNNING'].includes(fresh.state)) taskService.dispatch('stop_execution',{terminal_state:row.ownerStopped?'CANCELLED':'FAILED',terminal_reason:row.stopReason??'taskpool-ended'},executionEnvelope(fresh,`taskpool:stop:${row.agentId}`));
     }
     if(receipt.cleanup==='complete' && owner && taskService.getAgent(row.agentId).state!=='CLOSED') taskService.finalizeAgentClose(row.agentId);
     row.released=receipt.cleanup==='complete';
@@ -140,7 +141,7 @@ export function createTaskPoolController({runtime,taskService,missionId,capacity
     agentTimers.delete(row.agentId);
     if (!row.stopReason) { record(reason, row); row.stopReason = reason; }
     void (async () => {
-      try { taskService.requestAgentStop(row.agentId, reason, { terminalState: 'FAILED' }); }
+      try { taskService.requestAgentStop(row.agentId, reason, { terminalState: row.ownerStopped ? 'CANCELLED' : 'FAILED' }); }
       catch (error) { row.intentError = info(error); }
       try {
         const receipt = await runtime.stop(row.agentId, { timeoutMs: stopTimeoutMs });
@@ -156,9 +157,10 @@ export function createTaskPoolController({runtime,taskService,missionId,capacity
     return pending.promise;
   }
   async function submit(row: any,text: any,{source,requestId,operationId=requestId,mode='followUp',taskId,executionId,fence,notificationId}: any={}) {
-    const input: any={agentId:row.agentId,source,requestId,...(operationId!==requestId?{operationId}:{}),mode,taskId:taskId??null,executionId:executionId??null,fence:fence??null,status:'not_submitted'};
+    const ownerEpoch = row.ownerEpoch ?? 0;
+    const input: any={agentId:row.agentId,source,requestId,ownerEpoch,...(operationId!==requestId?{operationId}:{}),mode,taskId:taskId??null,executionId:executionId??null,fence:fence??null,status:'not_submitted'};
     inputs.push(input);
-    if(closing || remaining()<=0 || row.uncertain || row.stopReason) {input.reason='controller-closed-or-input-unknown';return input;}
+    if(closing || remaining()<=0 || row.uncertain || row.stopReason || (row.ownerInterrupted && source !== 'user')) {input.reason='controller-closed-or-input-unknown';return input;}
     const live=await runtime.get(row.agentId);
 
     if(taskId) {
@@ -168,7 +170,7 @@ export function createTaskPoolController({runtime,taskService,missionId,capacity
         input.reason='task-binding-changed';record('input-not-delivered',row,{source,requestId,reason:input.reason});return input;
       }
     }
-    if(closing || remaining()<=0 || row.stopReason || !['idle','running'].includes(live.status)) {input.reason='agent-unavailable';return input;}
+    if(closing || remaining()<=0 || row.stopReason || (row.ownerEpoch ?? 0) !== ownerEpoch || !['idle','running'].includes(live.status)) {input.reason='agent-unavailable';return input;}
     if (taskService.isMissionStopped(missionId)) {
       input.reason = 'mission-stopped';
       record('input-not-delivered', row, { source, requestId, reason: input.reason });
@@ -282,7 +284,7 @@ export function createTaskPoolController({runtime,taskService,missionId,capacity
     const ready=tasks.filter((task: any)=>task.state==='OPEN').length;
     const awaitingDiscovery: any[]=[]; let spawned=0;
     for(let index=0;index<capacity;index++) {
-      if([...agents.values()].some((row: any)=>row.slot===index && !row.released)) continue;
+      if(ownerStoppedSlots.has(index) || [...agents.values()].some((row: any)=>row.slot===index && !row.released)) continue;
       if (!canRefill()) return;
       if(!refillWhenNoReadyTask && spawned>=ready) {record('refill-awaits-ready-task',null);break;}
       const serial=++generation,now=Date.now(),hard=Math.min(workDeadline(),now+hardBudgetMs),selection=Math.min(hard,now+selectionMs);
@@ -328,13 +330,14 @@ export function createTaskPoolController({runtime,taskService,missionId,capacity
       armAgent(row);
       if(row.stopReason) {await stop(row,row.stopReason);continue;}
       if(expired(owner,execution)) {await stop(row,'domain-deadline');continue;}
-      if(at-row.lastActivityAt>=stallMs) {await stop(row,'stall-budget');continue;}
+      if(!row.ownerInterrupted && at-row.lastActivityAt>=stallMs) {await stop(row,'stall-budget');continue;}
       if(owner?.state==='ACTIVE' && execution?.state==='RUNNING') {
         try {
           taskService.dispatch('heartbeat',{},executionEnvelope(execution,`taskpool:heartbeat:${randomUUID()}`));
           armAgent(row);
         }
         catch(error: any) {row.failure=info(error);await stop(row,'lease-failed');continue;}
+        if (row.ownerInterrupted) continue;
         try {await handoffWarning(row);}
         catch {
           if(!row.handoffWarningPendingRecorded) {
@@ -349,6 +352,7 @@ export function createTaskPoolController({runtime,taskService,missionId,capacity
   }
   async function event(event: any) {
     const row=agents.get(event.agentId);if(!row || closing) return;
+    if (row.ownerInterrupted && !row.stopReason) { record('owner-intervention-holds-continuation', row); return; }
     if(event.type==='exit'||(event.type==='error'&&event.fatal)) {record('fatal-or-exit',row);await stop(row,'worker-failed');await refill();return;}
     const binding=current(row);
     if(expired(binding.owner,binding.execution)) {await stop(row,'domain-deadline');await refill();return;}
@@ -431,7 +435,55 @@ export function createTaskPoolController({runtime,taskService,missionId,capacity
     tick:()=>enqueue(reconcile),
     notify(){checkDomain();if(!closing) void enqueue(reconcile).catch(()=>{});},
     captureFeedback,
+    async ownerInterrupt(agentId: string, requestId: string) {
+      const row = agents.get(agentId);
+      if (!row || row.stopReason || closing) throw new AnySwarmError('NOT_ALLOWED', 'TaskPool member is unavailable');
+      row.ownerEpoch = (row.ownerEpoch ?? 0) + 1;
+      row.ownerInterrupted = true;
+      record('user-interrupt', row, { requestId });
+      const core = await runtime.interrupt(agentId, { requestId });
+      return { core, harnessEffects: { status: core.status === 'interrupted' ? 'complete' : 'unknown', continuationHeld: true } };
+    },
+    async ownerStop(agentId: string) {
+      const row = agents.get(agentId);
+      if (!row || closing) throw new AnySwarmError('NOT_ALLOWED', 'TaskPool member is unavailable');
+      row.ownerEpoch = (row.ownerEpoch ?? 0) + 1;
+      row.ownerStopped = true;
+      row.ownerInterrupted = true;
+      ownerStoppedSlots.add(row.slot);
+      await stop(row, 'user-stop');
+      return { core: row.lastStop ?? { agentId, execution: 'unknown', cleanup: 'pending' },
+        harnessEffects: { status: row.released ? 'complete' : row.lastStop?.execution === 'stopped' ? 'pending' : 'unknown', slotRefillDisabled: true } };
+    },
+    ownerSend(agentId: string, input: string, requestId: string, mode = 'steer') {
+      const row = agents.get(agentId);
+      if (!row || row.stopReason || closing) throw new AnySwarmError('NOT_ALLOWED', 'TaskPool member is unavailable');
+      return enqueue(async () => {
+        const epoch = row.ownerEpoch ?? 0;
+        const { owner, execution } = current(row);
+        const receipt = await submit(row, input, { source: 'user', requestId, mode,
+          ...(owner?.state === 'ACTIVE' && execution?.state === 'RUNNING' ? {
+            taskId: execution.task_id, executionId: execution.execution_id, fence: execution.fencing_version,
+          } : {}) });
+        if (receipt.status === 'accepted' && epoch === (row.ownerEpoch ?? 0)) { row.ownerInterrupted = false; row.lastActivityAt = Date.now(); }
+        if (!receipt.receipt) throw new AnySwarmError('NOT_ALLOWED', receipt.reason ?? 'TaskPool member rejected the owner input');
+        return { core: receipt.receipt, harnessEffects: { status: receipt.status === 'unknown' ? 'unknown' : 'complete', continuationHeld: !!row.ownerInterrupted } };
+      });
+    },
     feedback,
+    async reconcileOwnerSend(agentId: string, requestId: string, query: () => Promise<any>) {
+      const original = inputs.find(input => input.agentId === agentId && input.requestId === requestId);
+      if (!original) return { status: 'unknown', requestId };
+      const core = original.status === 'unknown' ? await query() : original.receipt;
+      if (!core) return { status: 'unknown', requestId };
+      const row = agents.get(agentId);
+      if (core.status !== 'unknown') {
+        Object.assign(original, { status: core.status, receipt: core });
+        row.uncertain = inputs.some(input => input.agentId === agentId && input.status === 'unknown');
+        if (core.status === 'accepted' && original.ownerEpoch === (row.ownerEpoch ?? 0)) row.ownerInterrupted = false;
+      }
+      return { core, harnessEffects: { status: core.status === 'unknown' ? 'unknown' : 'complete', continuationHeld: !!row.ownerInterrupted } };
+    },
     async reconcileFeedback(requestId: string, query: (agentId: string, requestId: string) => Promise<any>) {
       const previous = feedbackRequests.get(requestId);
       if (!previous) return { status: 'unknown', requestId };

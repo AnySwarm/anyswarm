@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "runtime_baseline": "3599641211de222a04b4433b26af9f285686eb81",
-  "reviewed_date": "2026-11-28",
+  "runtime_baseline": "45775d7312e62a791ab8a097c5e7715dc3c9d548",
+  "reviewed_date": "2026-12-01",
   "scope_roots": [
     "src",
     "scripts",
@@ -116,7 +116,8 @@
       "path": "src/harness/harness-session.ts",
       "category": "Project Harness",
       "chapters": [
-        "docs/architecture/23-project-harness.md"
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/25-foreground-tui.md"
       ],
       "role": "Shared project Session admission, request replay, question lifecycle, events and stop barriers"
     },
@@ -474,7 +475,15 @@
         "docs/architecture/07-run-configuration.md",
         "docs/architecture/15-core-runtime.md"
       ],
-      "role": "Shipped exact dependency resolution for public package and image builds"
+      "role": "Checkout dependency resolution and input to the production and service-build release locks"
+    },
+    {
+      "path": "scripts/pack-release.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/07-run-configuration.md"
+      ],
+      "role": "Stage the npm allowlist and publish a production-only shrinkwrap while preserving service build inputs"
     },
     {
       "path": "package.json",
@@ -482,7 +491,8 @@
       "chapters": [
         "docs/architecture/00-overview.md",
         "docs/architecture/07-run-configuration.md",
-        "docs/architecture/15-core-runtime.md"
+        "docs/architecture/15-core-runtime.md",
+        "docs/architecture/25-foreground-tui.md"
       ],
       "role": "Node support, dependency requirements and executable package scripts"
     },
@@ -2064,7 +2074,8 @@
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/17-harness-reporting.md",
-        "docs/architecture/23-project-harness.md"
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/25-foreground-tui.md"
       ],
       "role": "Installed project command, stream ownership, signal handling and protocol flush"
     },
@@ -2792,7 +2803,8 @@
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/07-run-configuration.md",
-        "docs/architecture/24-runtime-recovery.md"
+        "docs/architecture/24-runtime-recovery.md",
+        "docs/architecture/25-foreground-tui.md"
       ],
       "role": "Host CLI dispatch, current-project interactive entry, signal handling and exit status"
     },
@@ -2800,7 +2812,8 @@
       "path": "scripts/anyswarm-arguments.ts",
       "category": "launch and composition",
       "chapters": [
-        "docs/architecture/07-run-configuration.md"
+        "docs/architecture/07-run-configuration.md",
+        "docs/architecture/25-foreground-tui.md"
       ],
       "role": "Shared host command syntax and setup wrapper arguments"
     },
@@ -3149,7 +3162,7 @@
       "chapters": [
         "docs/architecture/22-website.md"
       ],
-      "role": "Bilingual CLI and npm SDK install commands with guide links and copy feedback"
+      "role": "Bilingual global npm and shell CLI install commands with a separate SDK guide and copy feedback"
     },
     {
       "path": "website/src/components/ConceptsDiagram.astro",
@@ -3705,7 +3718,8 @@
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/07-run-configuration.md",
-        "docs/architecture/22-website.md"
+        "docs/architecture/22-website.md",
+        "docs/architecture/25-foreground-tui.md"
       ],
       "role": "Managed CLI verification, update and atomic activation"
     },
@@ -3765,7 +3779,8 @@
       "path": "src/core/service-observation-types.ts",
       "category": "Service examples and observation",
       "chapters": [
-        "docs/architecture/06-observability-experiments.md"
+        "docs/architecture/06-observability-experiments.md",
+        "docs/architecture/25-foreground-tui.md"
       ],
       "role": "Service public capture facts and declarative JSON Pointer summary and table contract"
     },
@@ -3789,7 +3804,8 @@
       "path": "examples/services/persistent-board/index.ts",
       "category": "Service examples and observation",
       "chapters": [
-        "docs/architecture/06-observability-experiments.md"
+        "docs/architecture/06-observability-experiments.md",
+        "docs/architecture/25-foreground-tui.md"
       ],
       "role": "Per-Run Board lifecycle, authenticated caller mapping and state presentation"
     },
@@ -4021,6 +4037,156 @@
         "docs/architecture/23-project-harness.md"
       ],
       "role": "Standalone installed Messages diagnostic build and launch commands"
+    },
+    {
+      "path": "src/core/service-live-state.ts",
+      "category": "Core",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md",
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Bounded explicit live Service samples, lifecycle fencing and failure receipts"
+    },
+    {
+      "path": "src/harness/typescript-loader.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/07-run-configuration.md"
+      ],
+      "role": "Installed Node hooks for trusted TypeScript entries and configuration modules"
+    },
+    {
+      "path": "scripts/anyswarm-applications.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/25-foreground-tui.md",
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Application module selection, default lifetimes and Personal observer connection"
+    },
+    {
+      "path": "scripts/anyswarm-author.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/07-run-configuration.md"
+      ],
+      "role": "Source CLI child launch, signal forwarding and eject dispatch"
+    },
+    {
+      "path": "scripts/anyswarm-source-runner.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/07-run-configuration.md"
+      ],
+      "role": "TypeScript source execution, project Harness detection and source diagnostics"
+    },
+    {
+      "path": "scripts/anyswarm-eject.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/07-run-configuration.md"
+      ],
+      "role": "Source allowlist, exact SDK dependency and atomic export activation"
+    },
+    {
+      "path": "scripts/anyswarm-harnesses.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/25-foreground-tui.md"
+      ],
+      "role": "Installed Harness and application module resolution"
+    },
+    {
+      "path": "scripts/anyswarm-tui-config.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/25-foreground-tui.md"
+      ],
+      "role": "Trusted launcher configuration selection, diagnostics and owner-only preferences"
+    },
+    {
+      "path": "scripts/anyswarm-tui-services.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/25-foreground-tui.md"
+      ],
+      "role": "Bounded live Service polling, JSON Pointer presentation and stale sample display"
+    },
+    {
+      "path": "scripts/anyswarm-tui-session.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/25-foreground-tui.md"
+      ],
+      "role": "Cockpit observation, stable control identities and pending-operation reconciliation"
+    },
+    {
+      "path": "scripts/anyswarm-tui-terminal.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/25-foreground-tui.md"
+      ],
+      "role": "Raw terminal mode, Unicode input, bracketed paste and restoration"
+    },
+    {
+      "path": "scripts/anyswarm-tui.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/25-foreground-tui.md",
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Cockpit application selection, rendering and foreground or observer lifecycle"
+    },
+    {
+      "path": "examples/services/persistent-board/live.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/15-core-runtime.md",
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/25-foreground-tui.md"
+      ],
+      "role": "Package-root live Board Harness with committed SQLite inputs and bounded observation"
+    },
+    {
+      "path": "examples/authoring/business.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/07-run-configuration.md"
+      ],
+      "role": "Editable business result for the TypeScript source export example"
+    },
+    {
+      "path": "examples/authoring/config.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/07-run-configuration.md"
+      ],
+      "role": "Nonsecret runnable config for the TypeScript source export example"
+    },
+    {
+      "path": "examples/authoring/harness.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/07-run-configuration.md"
+      ],
+      "role": "Multi-file TypeScript Harness used by the example eject flow"
+    },
+    {
+      "path": "examples/authoring/eject.json",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/07-run-configuration.md"
+      ],
+      "role": "Public source export allowlist for the lightweight example"
     }
   ]
 }

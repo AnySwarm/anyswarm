@@ -13,7 +13,7 @@ const previousPackageNames = ['@anyswarm/anyswarm', '@luna-shi/anyswarm'];
 const packageRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const releaseRoot = 'https://github.com/AnySwarm/anyswarm/releases/download';
 const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-const bins = ['anyswarm', 'swarm'] as const;
+const bins = ['anyswarm', 'anys', 'swarm'] as const;
 const installDirectory = (prefix: string) => join(prefix, 'lib', 'anyswarm');
 const installedPackage = (stage: string) => join(stage, 'node_modules', packageName);
 const installBin = (prefix: string, name: typeof bins[number]) => join(prefix, 'bin', name);
@@ -91,19 +91,19 @@ async function activate(prefix: string, stage: string, source: string, sha256: s
   const root = installedPackage(stage);
   const { name, version } = await manifest(root);
   if (name !== packageName || !stableVersion.test(version)) throw new Error('The archive does not contain a stable AnySwarm distribution.');
-  const { stdout } = await execute(join(stage, 'node_modules', '.bin', 'anyswarm'), ['--version'], {
-    signal, timeout: 10_000, env: { ...process.env, NODE_OPTIONS: '' },
-  });
-  if (stdout.trim() !== version) throw new Error('The staged CLI did not report the package version.');
-  await writeFile(join(stage, 'install.json'), JSON.stringify({ schema: 1, prefix, version, source, sha256 } satisfies Installation), { mode: 0o600 });
-  await mkdir(join(prefix, 'bin'), { recursive: true });
-  for (const bin of bins) {
+  for (const bin of ['anyswarm', 'swarm']) {
     const path = join(stage, 'node_modules', '.bin', bin);
     if (await realpath(path) !== join(root, 'dist', 'scripts', `${bin}.js`)) {
       throw new Error(`The staged ${bin} entry does not belong to the package.`);
     }
     await access(path, constants.X_OK);
   }
+  const { stdout } = await execute(join(stage, 'node_modules', '.bin', 'anyswarm'), ['--version'], {
+    signal, timeout: 10_000, env: { ...process.env, NODE_OPTIONS: '' },
+  });
+  if (stdout.trim() !== version) throw new Error('The staged CLI did not report the package version.');
+  await writeFile(join(stage, 'install.json'), JSON.stringify({ schema: 1, prefix, version, source, sha256 } satisfies Installation), { mode: 0o600 });
+  await mkdir(join(prefix, 'bin'), { recursive: true });
   return lockActivation(prefix, async () => {
     const changed: { path: string; previous?: string }[] = [];
     try {
@@ -113,12 +113,15 @@ async function activate(prefix: string, stage: string, source: string, sha256: s
       }
       for (const bin of bins) {
         const path = installBin(prefix, bin);
-        const target = binTarget(prefix, bin);
+        const host = bin === 'anys' ? 'anyswarm' : bin;
+        const target = binTarget(prefix, host);
         const previous = await inspectLink(path);
         if (previous === target) continue;
         const npmTargets = [packageName, ...previousPackageNames].map(name =>
-          join(prefix, 'lib', 'node_modules', name, 'dist', 'scripts', `${bin}.js`));
-        if (previous && !npmTargets.includes(resolve(dirname(path), previous))) {
+          join(prefix, 'lib', 'node_modules', name, 'dist', 'scripts', `${host}.js`));
+        const legacyAlias = bin === 'anys' && previous === binTarget(prefix, 'anys') && oldCurrent &&
+          dirname(resolve(installDirectory(prefix), oldCurrent)) === join(installDirectory(prefix), 'versions');
+        if (previous && !legacyAlias && !npmTargets.includes(resolve(dirname(path), previous))) {
           throw new Error(`The link at ${path} belongs to another installation.`);
         }
         await replaceLink(path, target);
@@ -222,7 +225,7 @@ export async function updateAnySwarm(
     if (npmPrefix) return {
       ok: false, before, after: before, path: invocation, packageRoot, source: 'npm global',
       result: 'preserved', environment: 'separate',
-      detail: `Once a managed release is available, run the official installer for this npm prefix, then use anyswarm update. \`curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | npm_config_prefix=${quoted(npmPrefix)} sh\``,
+      detail: `This CLI was installed with npm. Update it with \`npm install -g --prefix ${quoted(npmPrefix)} ${packageName}@latest\`.`,
     };
     return {
       ok: false, before, path: invocation, packageRoot, source: 'other',

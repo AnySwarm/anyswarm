@@ -7,6 +7,11 @@ order: 16
 
 All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in the repository's [`CHANGELOG.md`](../../CHANGELOG.md). For the current install commands, see [Releases](latest.md).
 
+## Unreleased
+
+- The installed `anys` alias opens the same Swarm Cockpit as `anyswarm`. The Cockpit adds per-member controls and live Service views. `anys run` loads TypeScript sources and `anys eject example` exports an editable Harness with its SDK candidate. [CLI reference](reference/cli.md).
+- The homepage offers global npm and shell installation for the CLI and links to SDK installation separately. The public package lock excludes checkout-only dependencies. [Quickstart](quickstart.md#1-install-anyswarm).
+
 ## v0.5.0
 
 - The SDK is available on npm as [`@anyswarm/core@0.5.0`](https://www.npmjs.com/package/@anyswarm/core/v/0.5.0). Update the project dependency and imports together. The first managed CLI upgrade across the package rename uses the official installer with the existing prefix.

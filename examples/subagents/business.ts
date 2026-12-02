@@ -53,7 +53,9 @@ export async function createSubagentsHarness(config: Config, controls: ProjectCo
   const services = new ServiceRegistry();
   let team: ReturnType<typeof createSubagentsController>;
   const { contextFork: allowContextFork } = getExecutorCapabilities(config.executor ?? 'pi');
-  services.register('collaboration', createCollaborationService(request => team.invoke(request), () => team.exportState(), { allowContextFork }));
+  services.register('collaboration', createCollaborationService(request => team.invoke(request), () => team.exportState(), {
+    allowContextFork, readState: () => team.readLiveState(),
+  }));
   if (controls.userQuestions) services.register('user-interaction', controls.userQuestions);
   const common = { image, writable: true, serviceToolMode: 'cli' as const, services: { collaboration: collaborationOperations,
     ...(controls.userQuestions ? { 'user-interaction': ['ask'] } : {}),

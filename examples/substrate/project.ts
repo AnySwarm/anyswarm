@@ -35,13 +35,17 @@ const substrate = {
       const result = await runSubstrate({
         sandbox: sandboxHandle, executor: configuration.executor, connection, filePolicy: configuration.filePolicy, models, image, model, poolSize, maxRounds, workTimeoutMs, turnTimeoutMs, closeTimeoutMs,
         runId: context.runId, outputDir: context.outputDir, question: context.input.prompt, files: context.initial.files,
-        onRuntime: (runtime: Parameters<typeof observeProjectRuntime>[0]) => { observation = observeProjectRuntime(runtime, context, () => business); },
+        onRuntime: (runtime: Parameters<typeof observeProjectRuntime>[0], controls: Parameters<typeof observeProjectRuntime>[3]) => {
+          observation = observeProjectRuntime(runtime, context, () => business, controls);
+        },
         onReady: ({ peerIds, snapshot }: { peerIds: string[]; snapshot: unknown }) => {
           progress({ stage: 'running', peerIds, publication: snapshot });
           context.markRunning();
         },
         onCycle: ({ agentId, round, attempt, snapshot }: { agentId: string; round: number; attempt: number; snapshot: unknown }) =>
           progress({ stage: 'cycle', agentId, round, attempt, publication: snapshot }),
+        onControl: (event: { agentId: string; kind: string; receipt: unknown; snapshot: unknown }) =>
+          progress({ stage: 'owner-intervention', ...event }),
         onPeerStop: ({ agentId, receipt, snapshot }: { agentId: string; receipt: unknown; snapshot: unknown }) =>
           progress({ stage: 'peer-stopped', agentId, receipt, publication: snapshot }),
       }, context.signal, context.runWithRuntime);

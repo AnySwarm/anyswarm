@@ -208,7 +208,7 @@ const runtime = await recoverRuntime({
 - **纯清理恢复（CLI）**：如果只需要把中断遗留的沙箱归档并清理干净，可传入 `cleanupOnly: true` 或直接运行：
 
 ```bash
-anyswarm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.mjs
+anyswarm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.ts
 ```
 
 配置模块的默认导出可以是原始 `options` 对象或返回该对象的无参异步函数。`anyswarm recover` 只接管清理权限、调用 `close()` 并打印回执（全部清理完成退出码为 `0`，仍有未清理项则为 `1`，未清理资源继续留在待处理清单中）。如果必选产物导出失败，沙箱会暂留至 `expiresAt`，请在到期前排查重试；若输出标记 `retain-at-risk`，说明底层服务未能确认预期的保留时长。

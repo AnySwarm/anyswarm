@@ -217,3 +217,64 @@ test('Host Session reads release every large reply and stop at a Worker history 
   assert.equal(provider.occupied(), false);
   await backend.close();
 });
+
+test('Session confirmation shares the single Worker event reader with a suspended background poll', { timeout: 10_000 }, async t => {
+  const { createWorkerEventStream } = await import('../src/core/worker-event-stream.js');
+  const stream = createWorkerEventStream();
+  const capabilities = getExecutorCapabilities('pi').session;
+  const ready = stream.publish({ type: 'core_session_ready', version: '1.3.0', capabilities });
+  const polling = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  let reading = false;
+  let suspended = false;
+  let overlaps = 0;
+  const originalControl = OpenSandboxManager.prototype.workerControl;
+  const originalRead = OpenSandboxManager.prototype.readWorkerEvents;
+  OpenSandboxManager.prototype.workerControl = () => ({ eventProtocol: 'anyswarm-events-v1',
+    workerInstanceId: stream.workerInstanceId, streamEpoch: stream.streamEpoch }) as any;
+  OpenSandboxManager.prototype.readWorkerEvents = async (_id, input) => {
+    if (reading) { overlaps++; throw Object.assign(new Error('Worker already has an active event read'), { code: 'NOT_ALLOWED' }); }
+    reading = true;
+    try {
+      if (input.waitMs && input.afterSequence >= stream.read(input).lastSequence) {
+        if (suspended) return await stream.poll(input, input.signal);
+        suspended = true;
+        polling.resolve();
+        await Promise.race([release.promise, new Promise<void>(resolve => {
+          if (input.signal?.aborted) resolve();
+          else input.signal?.addEventListener('abort', () => resolve(), { once: true });
+        })]);
+      }
+      return stream.read(input);
+    } finally { reading = false; }
+  };
+  t.after(() => { OpenSandboxManager.prototype.workerControl = originalControl; OpenSandboxManager.prototype.readWorkerEvents = originalRead; stream.close(); });
+  const provider = await endpoint(t, 'session-poll-race', 1, async message => {
+    if (message.type === 'core_session_configure') {
+      const event = stream.publish({ type: 'core_session_event', event: { type: 'settings', status: 'applied' } });
+      setTimeout(() => release.resolve(), 25);
+      return { records: [event], response: { command: message.type, id: message.id, success: true, data: { status: 'applied' } } };
+    }
+    return { records: [ready], response: { command: message.type, id: message.id, success: true } };
+  });
+  const publicUrl = 'http://172.17.0.1:9000';
+  const settings = runtimeSettings({ sandbox: { lifecycleBaseUrl: `${provider.origin}/v1`, apiKey: provider.apiKey },
+    models: { default: { provider: 'kimi_proxy', model: 'k3', upstream: { url: `${provider.origin}/v1/responses`, headers: {} } } }, isolation: { network: 'api' } });
+  const backend = await openOpenSandboxBackend(claimOpenSandboxBackend(settings.sandbox, settings), {
+    runtimeId: 'session-poll-race', outputDir: '', providers: [provider],
+    bridge: { publicUrl, visibleServices: () => [], credentialsForAgent: () => ({ environment: {}, secretEnvironment: {} }) },
+    modelAccess: { credentialsForAgent: () => ({ baseUrl: publicUrl, environment: {}, secretEnvironment: {} }) },
+  });
+  t.after(async () => { release.resolve(); await backend.close(); });
+  await backend.spawn({ agentId: 'reader', onEvent() {}, recordAllocation() {},
+    profile: { model: 'default', image: 'test-image', writable: false, services: {} } });
+  try {
+    await polling.promise;
+    assert.deepEqual(await backend.sessionCommand('reader', 'core_session_configure', { id: 'settings', patch: { steeringMode: 'all' } }, false), { status: 'applied' });
+    assert.equal(overlaps, 0);
+  } finally {
+    release.resolve();
+    await backend.stopExecution('reader');
+    await backend.destroy('reader');
+  }
+});

@@ -47,8 +47,7 @@ Use Node.js 22.19+ and Git on Linux, with Docker Engine and a supported npm-inst
 
 ```sh
 # 1. Install the released CLI
-curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
-# Apply the installer’s PATH command if needed.
+npm install -g @anyswarm/core
 anyswarm --version
 
 # 2. Prepare OpenSandbox and save its connection
@@ -69,7 +68,9 @@ anyswarm --harness subagents --prompt 'Read README.md and report its heading.' -
 anyswarm trace --root ./runs --port 8787
 ```
 
-The installed SDK builds the local Worker using its bundled materials and the selected host executor. `anyswarm update` updates the managed global CLI independently of project SDK dependencies. Set `ANYSWARM_WORKER_IMAGE` when using a custom Worker image. Use `--harness` to select any built-in (`subagents`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes`, `messages`), a local ESM module, or an installed package. In `--mode rpc`, tasks arrive over JSONL with live `status` and `stop` control.
+The [shell installer](docs/en/quickstart.md#1-install-anyswarm) also installs the CLI and enables `anyswarm update`. For an npm global install, update with `npm install -g @anyswarm/core@latest`.
+
+The installed SDK builds the local Worker using its bundled materials and the selected host executor. Set `ANYSWARM_WORKER_IMAGE` when using a custom Worker image. Use `--harness` to select any built-in (`subagents`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes`, `messages`), a local ESM module, or an installed package. In `--mode rpc`, tasks arrive over JSONL with live `status` and `stop` control.
 
 ## Build with the TypeScript SDK
 

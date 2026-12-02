@@ -1,6 +1,7 @@
 import type { Runtime, InputReceipt, ConditionalInputReceipt, InterruptReceipt, StopReceipt, SendOptions, ErrorDiagnostic } from '../core/types.js';
 import type { AgentSessionPatch, AgentSessionState, AgentSessionStats, AgentSessionMessages, ContextInput, ContextSendOptions, ContextInputReceipt, SessionControlReceipt } from '../core/session-types.js';
 import type { HarnessInput, HarnessJson, Harness } from './project-harness.js';
+import type { ServiceStateRead, ServiceStateSource } from '../core/service-observation-types.js';
 
 export type HarnessLifetime = 'task' | 'interactive';
 export type HarnessRequest = Readonly<{ requestId: string }>;
@@ -141,6 +142,10 @@ export interface HarnessAgents {
   interrupt(agentId: string, request: HarnessRequest): Promise<HarnessAgentReceipt<InterruptReceipt>>;
   stop(agentId: string, options: HarnessRequest & { reason?: string }): Promise<HarnessAgentReceipt<StopReceipt>>;
 }
+export interface HarnessServices {
+  list(): Promise<readonly (ServiceStateSource & { readonly runtimeId: string })[]>;
+  read(runtimeId: string, name: string): Promise<ServiceStateRead>;
+}
 export interface HarnessSession {
   describe(): Promise<HarnessDescriptor>;
   start(input: HarnessInput, request: HarnessRequest): Promise<HarnessStartReceipt>;
@@ -149,6 +154,7 @@ export interface HarnessSession {
   getState(): Promise<HarnessState>;
   onEvent(handler: (event: HarnessEvent) => void, options?: HarnessSubscriptionOptions): () => void;
   readonly agents: HarnessAgents;
+  readonly services: HarnessServices;
   stop(request: HarnessRequest & { reason?: string }): Promise<HarnessStopReceipt>;
   readonly completion: Promise<HarnessResult> | undefined;
 }

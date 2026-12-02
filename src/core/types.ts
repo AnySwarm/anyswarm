@@ -4,6 +4,7 @@ import type { ExecutorSelection } from './executor-adapter.js';
 import type { FilePolicy } from './file-policy.js';
 import type { ServiceRegistration, ServiceRegistry } from './services.js';
 import type { ServiceStorage, ServiceResources } from './service-lifecycle-types.js';
+import type { ServiceStateRead, ServiceStateSource } from './service-observation-types.js';
 import type { JsonValue, ServiceDefinition, ServiceToolMode, ServiceManifest } from './service-types.js';
 
 import type { AgentSessionConfig, ContextInput, ContextInputReceipt, ContextSendOptions, RuntimeHooks, RuntimeSession, SessionEvent } from './session-types.js';
@@ -424,6 +425,8 @@ export interface Runtime {
     register(input: RuntimeServiceRegistration): Promise<RuntimeServiceDefinition>;
     get(id: string): RuntimeServiceDefinition | null;
     list(): readonly RuntimeServiceDefinition[];
+    listState(): readonly ServiceStateSource[];
+    readState(serviceId: string): Promise<ServiceStateRead>;
     start(input: ServiceRetirement): Promise<RuntimeServiceDefinition>;
     stop(input: ServiceRetirement): Promise<RuntimeServiceDefinition>;
     restart(input: ServiceRetirement): Promise<RuntimeServiceDefinition>;

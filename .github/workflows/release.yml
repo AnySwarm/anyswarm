@@ -66,14 +66,24 @@ jobs:
           package_dir="$RUNNER_TEMP/anyswarm-release"
           archive="$package_dir/luna-shi-anyswarm-$VERSION.tgz"
           mkdir "$package_dir"
-          npm pack --loglevel=error --pack-destination "$package_dir"
+          npm run pack:release -- "$package_dir"
           mv "$package_dir/anyswarm-core-$VERSION.tgz" "$archive"
-          npm publish "$archive" --registry=https://registry.npmjs.org --access public --dry-run --loglevel=error
           (
             cd "$RUNNER_TEMP"
             npm_config_prefix="$RUNNER_TEMP/anyswarm-cli" sh "$GITHUB_WORKSPACE/website/public/install.sh" --archive "$archive"
           )
           npm install --prefix "$RUNNER_TEMP/consumer" --prefer-offline --omit=dev --ignore-scripts --no-audit --no-fund "$archive"
+          ANYSWARM_TEST_PACKAGE_ARCHIVE="$archive" \
+            ANYSWARM_TEST_PACKAGE_SHA256="$(sha256sum "$archive" | cut -d ' ' -f 1)" \
+            ANYSWARM_TEST_NPM_AUDIT=1 \
+            node --test --test-name-pattern='release package installs by name' dist/test/anyswarm-local-cli.test.js
+      - name: Check npm publication of the new release version
+        if: github.event_name == 'push'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          archive="$RUNNER_TEMP/anyswarm-release/luna-shi-anyswarm-$VERSION.tgz"
+          npm publish "$archive" --registry=https://registry.npmjs.org --access public --dry-run --loglevel=error
       - name: Compile the first SDK Harness against the installed candidate
         shell: bash
         run: |

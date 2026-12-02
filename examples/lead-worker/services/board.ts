@@ -68,6 +68,7 @@ export function createBoard({ path: databasePath, runId, helperCount, verifyDeli
     const profile = dynamic ? member?.profile : state.team && roles.find((name: any) => state.team[name] === caller.agentId);
     const role: 'lead' | 'helper' = (dynamic ? member?.role : profile) === 'lead' ? 'lead' : 'helper';
     if (!profile || dynamic && !member.ready || state.runtimeId !== caller.runtimeId || caller.profile !== profile || caller.binding !== `${runId}:board` || !permissions[role].includes(operation)) throw error('NOT_ALLOWED');
+    if (state.userInterventions?.[caller.agentId]?.kind === 'stop' && !['read', 'list_subtasks'].includes(operation)) throw error('MEMBER_STOPPED');
     if ((memoryFenced || state.fenced) && !['read', 'list_subtasks'].includes(operation)) throw error('BOARD_FENCED');
     return role;
   }
@@ -85,7 +86,7 @@ export function createBoard({ path: databasePath, runId, helperCount, verifyDeli
   }
   const registration: any = { manifest: { id: 'board', title: 'Lead-Worker Board', purpose: 'Durable direction, exclusive ownership and verified delivery', provider_version: 'lead-worker-board-1', contract_version: '2', endpoint: { transport: 'in-process' },
     capabilities: Object.entries(capabilities as Record<string, any>).map(([operation, input_schema]: any) => ({ name: operation, operation, description: `Public Board ${operation}`, help: { when: 'Read direction before claiming or completing work; never reclaim an owner' }, side_effect: ['read', 'list_subtasks'].includes(operation) ? 'read' : 'write', idempotent: true, input_schema,
-      output_schema: { type: 'object', additionalProperties: true }, errors: ['NOT_ALLOWED', 'CONFLICT', 'NOT_FOUND', 'BOARD_FENCED', 'BOARD_LIMIT', 'FEEDBACK_NOT_READ', 'DIRECTION_NOT_READ', 'DELIVERY_INVALID'].map((code: any) => ({ code, retryable: false })) })) },
+      output_schema: { type: 'object', additionalProperties: true }, errors: ['NOT_ALLOWED', 'CONFLICT', 'NOT_FOUND', 'BOARD_FENCED', 'BOARD_LIMIT', 'FEEDBACK_NOT_READ', 'DIRECTION_NOT_READ', 'DELIVERY_INVALID', 'MEMBER_STOPPED'].map((code: any) => ({ code, retryable: false })) })) },
     adapter: { async invoke({ capability, input, envelope, caller, signal, assertAuthorized }: any) {
       const operation = capability.operation; const state = load(); const role = authorize(state, caller, operation);
       if (signal?.aborted) throw error('BOARD_FENCED');
@@ -178,6 +179,18 @@ export function createBoard({ path: databasePath, runId, helperCount, verifyDeli
         member.ready = true;
         state.team[member.profile] = agentId;
         event(state, 'member_ready', agentId, { profile: member.profile, requestId: member.requestId });
+      });
+    },
+    interveneMember({ agentId, kind, requestId }: { agentId: string; kind: 'interrupt' | 'stop'; requestId: string }) {
+      transaction((state: any) => {
+        if (!state.team || !Object.values(state.team).includes(agentId)) throw error('NOT_ALLOWED');
+        state.userInterventions ??= {};
+        const previous = state.userInterventions[agentId];
+        if (previous?.kind === 'stop') return;
+        const intervention = { kind, requestId };
+        state.userInterventions[agentId] = intervention;
+        for (const task of state.subtasks) if (task.owner === agentId && task.state !== 'complete') task.intervention = intervention;
+        event(state, 'user_control', agentId, intervention);
       });
     },
     subscribe(listener: () => void) { listeners.add(listener); return () => listeners.delete(listener); },

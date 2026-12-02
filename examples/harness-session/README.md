@@ -12,15 +12,12 @@ outside the checkout. Copy the example from that SDK.
 ```sh
 npm init -y
 npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
-npm install --save-dev typescript @types/node
 sdk=node_modules/@anyswarm/core
 cp -R "$sdk"/examples/harness-session demo
 cd demo
-npm run check
-npm run build
-npm run sdk -- /absolute/path/to/project 'Run the direct SDK example'
-npm run rpc -- /absolute/path/to/project 'Run the RPC example'
-npm start -- /absolute/path/to/project 'Ask me the two business questions'
+../node_modules/.bin/anys run ./sdk.ts /absolute/path/to/project 'Run the direct SDK example'
+../node_modules/.bin/anys run ./rpc.ts /absolute/path/to/project 'Run the RPC example'
+../node_modules/.bin/anys run ./terminal.ts /absolute/path/to/project 'Ask me the two business questions'
 ```
 
 The SDK and RPC programs answer both questions and send a subsequent input

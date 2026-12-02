@@ -48,6 +48,7 @@ type Pending = {
 export class HarnessRpcClient implements HarnessSession {
   readonly ready: Promise<HarnessRpcReady>;
   readonly agents: HarnessSession['agents'];
+  readonly services: HarnessSession['services'];
   readonly #ready = Promise.withResolvers<HarnessRpcReady>();
   readonly #result = Promise.withResolvers<HarnessResult>();
   readonly #pending = new Map<string, Pending>();
@@ -116,6 +117,10 @@ export class HarnessRpcClient implements HarnessSession {
       send: send.bind(this) as HarnessSession['agents']['send'],
       interrupt: (agentId, { requestId, ...options }) => this.#call('agent.interrupt', { agentId, options }, requestId),
       stop: (agentId, { requestId, ...options }) => this.#call('agent.stop', { agentId, options }, requestId),
+    });
+    this.services = Object.freeze<HarnessSession['services']>({
+      list: () => this.#call('service.list'),
+      read: (runtimeId, name) => this.#call('service.read', { runtimeId, name }),
     });
   }
 

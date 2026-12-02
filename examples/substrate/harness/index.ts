@@ -1,4 +1,4 @@
-import { ServiceRegistry, createRuntime, runInput, createInputAdmission, ProjectPreflightError, runWithReport } from '@anyswarm/core';
+import { ServiceRegistry, createRuntime, getExecutorCapabilities, runInput, createInputAdmission, ProjectPreflightError, runWithReport } from '@anyswarm/core';
 import { join } from 'node:path';
 import { createSubstrateService } from '../services/substrate.js';
 
@@ -23,16 +23,58 @@ export function substratePeerProfile({ image, model = 'default', exportLimit = 2
 
 /** Fixed no-Task pool. Harness owns content and drivers; Core owns all Agents. */
 export async function runSubstrate({ sandbox, executor, models, connection, filePolicy, runId, image, outputDir, question, model = 'default', poolSize = 3, maxRounds = 2,
-  workTimeoutMs = 120_000, turnTimeoutMs = 30_000, closeTimeoutMs = 30_000, files, onRuntime, beforeCycle, onReady, onCycle, onPeerStop, questionForCycle, maxConcurrentInputs }: any, signal: any, run = runWithReport) {
+  workTimeoutMs = 120_000, turnTimeoutMs = 30_000, closeTimeoutMs = 30_000, files, onRuntime, beforeCycle, onReady, onCycle, onPeerStop, onControl, questionForCycle, maxConcurrentInputs }: any, signal: any, run = runWithReport) {
   if (typeof outputDir !== 'string' || !outputDir || typeof question !== 'string' || !question.trim() || Buffer.byteLength(question) > 8192 ||
       typeof image !== 'string' || !image || !Number.isSafeInteger(maxRounds) || maxRounds < 2 || maxRounds > 32 ||
       ![workTimeoutMs, turnTimeoutMs, closeTimeoutMs].every(finite) || (signal !== undefined && !(signal instanceof AbortSignal)) ||
       (maxConcurrentInputs !== undefined && (!Number.isSafeInteger(maxConcurrentInputs) || maxConcurrentInputs < 1 || maxConcurrentInputs > poolSize)) ||
-      [onRuntime, beforeCycle, onReady, onCycle, onPeerStop, questionForCycle].some((hook: any) => hook !== undefined && typeof hook !== 'function')) throw new ProjectPreflightError('INVALID_RUN_CONFIGURATION', 'Substrate requires a question, image, output directory, two to 32 rounds, finite waits and an optional trusted host lifecycle functions');
+      [onRuntime, beforeCycle, onReady, onCycle, onPeerStop, onControl, questionForCycle].some((hook: any) => hook !== undefined && typeof hook !== 'function')) throw new ProjectPreflightError('INVALID_RUN_CONFIGURATION', 'Substrate requires a question, image, output directory, two to 32 rounds, finite waits and an optional trusted host lifecycle functions');
   const substrate = createSubstrateService({ databasePath: join(outputDir, 'substrate.sqlite'), runId, poolSize });
   const services = new ServiceRegistry();
   services.register('substrate', substrate.service);
   const peers: any[] = [], events: any[] = [];
+  const memberSignals = new Map<string, AbortController>();
+  const heldMembers = new Map<string, ReturnType<typeof Promise.withResolvers<void>>>();
+  async function memberReady(peer: any) {
+    if (peer.held && !peer.stopped) {
+      let waiting = heldMembers.get(peer.agentId);
+      if (!waiting) heldMembers.set(peer.agentId, waiting = Promise.withResolvers<void>());
+      await waitFor(waiting.promise, workSignal);
+    }
+    return !peer.stopped;
+  }
+  const memberControls = {
+    capabilities: {
+      send: { supported: getExecutorCapabilities(executor ?? 'pi').activeSteer, text: true, modes: ['steer'] },
+      interrupt: { supported: getExecutorCapabilities(executor ?? 'pi').queuedInputCancellation },
+      stop: { supported: true },
+    },
+    handlers: {
+      send(agentId: string, payload: any, request: any) {
+        const { input, options } = payload;
+        return runtime.send(agentId, input, { ...options, requestId: request.operationId });
+      },
+      async interrupt(agentId: string, _payload: any, request: any) {
+        const peer = peers.find(peer => peer.agentId === agentId);
+        peer.held = true;
+        peer.interventions.push({ kind: 'interrupt', requestId: request.requestId });
+        const core = await runtime.interrupt(agentId, { requestId: request.operationId });
+        onControl?.({ agentId, kind: 'interrupt', receipt: core, snapshot: substrate.snapshot() });
+        return { core, harnessEffects: { held: true, rescheduled: false } };
+      },
+      async stop(agentId: string, payload: any, request: any) {
+        const peer = peers.find(peer => peer.agentId === agentId);
+        peer.stopped = true;
+        memberSignals.get(agentId)?.abort();
+        peer.interventions.push({ kind: 'stop', requestId: request.requestId });
+        heldMembers.get(agentId)?.resolve();
+        substrate.retirePeer(agentId);
+        const core = await runtime.stop(agentId, { requestId: request.operationId, reason: payload?.reason });
+        onControl?.({ agentId, kind: 'stop', receipt: core, snapshot: substrate.snapshot() });
+        return { core, harnessEffects: { stopped: true, rescheduled: false } };
+      },
+    },
+  };
   const evidence = () => ({ peers, events, substrate: substrate.snapshot(), databasePath: join(outputDir, 'substrate.sqlite'),
     policy: { poolSize, maxRounds, workTimeoutMs, turnTimeoutMs, closeTimeoutMs, replacement: false,
       ranking: 'token occurrences descending, incoming references descending, stable address ascending', maxSearchResults: 8 } });
@@ -69,27 +111,31 @@ export async function runSubstrate({ sandbox, executor, models, connection, file
         substrate.bindRuntime(core.id);
         const unsubscribe = core.onEvent((event: any) => events.push({ agentId: event.agentId, seq: events.length + 1, type: event.type, ...(event.outcome ? { outcome: event.outcome } : {}) }));
         try {
-          onRuntime?.(core);
+          onRuntime?.(core, memberControls);
           for (let index = 0; index < poolSize; index++) {
             remaining();
             const agent = await waitFor(core.spawn({ requestId: `peer:${index}`, profile: 'peer', files: files ?? {
               'question.txt': { data: question, encoding: 'utf8' },
             } }), workSignal);
             remaining(); substrate.bindPeer(agent.id);
-            peers.push({ index, agentId: agent.id, turns: [], failure: null, stop: null });
+            memberSignals.set(agent.id, new AbortController());
+            peers.push({ index, agentId: agent.id, turns: [], failure: null, stop: null, held: false, stopped: false, interventions: [] });
           }
           if (onReady) await waitFor(Promise.resolve().then(() => onReady({ runtime:core, peerIds:peers.map((peer: any)=>peer.agentId), snapshot:substrate.snapshot() })),workSignal);
           remaining();
           await Promise.all(peers.map(async (peer: any) => {
+            const peerSignal = AbortSignal.any([workSignal, memberSignals.get(peer.agentId)!.signal]);
             try {
               for (let round = 0; round < maxRounds; round++) {
+                if (!await memberReady(peer)) break;
                 if (beforeCycle) {
                   remaining();
-                  await waitFor(Promise.resolve().then(() => beforeCycle({ peerIndex: peer.index, agentId: peer.agentId, round, signal: workSignal })), workSignal);
+                  await waitFor(Promise.resolve().then(() => beforeCycle({ peerIndex: peer.index, agentId: peer.agentId, round, signal: peerSignal })), peerSignal);
                   remaining();
+                  if (!await memberReady(peer)) break;
                 }
                 const cycleQuestion = questionForCycle ? await waitFor(Promise.resolve().then(() =>
-                  questionForCycle({ peerIndex: peer.index, agentId: peer.agentId, round, signal: workSignal })), workSignal) : question;
+                  questionForCycle({ peerIndex: peer.index, agentId: peer.agentId, round, signal: peerSignal })), peerSignal) : question;
                 if (typeof cycleQuestion !== 'string' || !cycleQuestion.trim() || Buffer.byteLength(cycleQuestion) > 8192) throw fail('SUBSTRATE_QUESTION_INVALID');
                 const requestId = `${peer.agentId}:cycle:${round}`;
                 const turn: any = { requestId, round, attempts: [] }; peer.turns.push(turn);
@@ -109,14 +155,22 @@ export async function runSubstrate({ sandbox, executor, models, connection, file
                     const left = Math.floor(turnDeadline - performance.now());
                     if(left < 1) throw fail('SUBSTRATE_CORRECTION_WINDOW_CLOSED');
                     return runInput(core, peer.agentId, text,
-                      { requestId: currentRequestId, timeoutMs: Math.min(left, remaining()), signal: workSignal });
+                      { requestId: currentRequestId, timeoutMs: Math.min(left, remaining()), signal: peerSignal,
+                        beforeSend() { if (peer.held || peer.stopped) throw fail('SUBSTRATE_MEMBER_HELD'); } });
                   };
-                  const receipt = await (admission ? admission.run(sendInput) : sendInput());
+                  let receipt;
+                  try { receipt = await (admission ? admission.run(sendInput) : sendInput()); }
+                  catch (error) {
+                    if (!peer.held && !peer.stopped) throw error;
+                    turn.outcome = peer.stopped ? 'user-stopped' : 'user-interrupted';
+                    await memberReady(peer);
+                    break;
+                  }
                   const observed: any = { requestId: currentRequestId, inputId: receipt.inputId,
                     outcome: receipt.settled.outcome, attempt };
                   turn.attempts.push(observed); Object.assign(turn, { inputId: observed.inputId, outcome: observed.outcome });
                   const decision = onCycle ? await waitFor(Promise.resolve().then(() => onCycle({ peerIndex: peer.index,
-                    agentId: peer.agentId, round, attempt, requestId: currentRequestId, result: receipt, beforeSnapshot, snapshot: substrate.snapshot(), signal: workSignal, deadlineAtMs: turnDeadline })), workSignal) : undefined;
+                    agentId: peer.agentId, round, attempt, requestId: currentRequestId, result: receipt, beforeSnapshot, snapshot: substrate.snapshot(), signal: peerSignal, deadlineAtMs: turnDeadline })), peerSignal) : undefined;
                   if (decision?.correction === undefined) break;
                   if (typeof decision.correction !== 'string' || !decision.correction.trim() || Buffer.byteLength(decision.correction) > 4096 ||
                       !finite(decision.timeoutMs)) throw fail('SUBSTRATE_CORRECTION_INVALID');
@@ -126,8 +180,9 @@ export async function runSubstrate({ sandbox, executor, models, connection, file
                   attempt++;
                 }
               }
+              await memberReady(peer);
             } catch (error: any) {
-              peer.failure = { code: error.code ?? 'PEER_WORK_FAILED', ...(error.requestId ? { requestId: error.requestId } : {}),
+              if (!peer.stopped) peer.failure = { code: error.code ?? 'PEER_WORK_FAILED', ...(error.requestId ? { requestId: error.requestId } : {}),
                 ...(error.inputId ? { inputId: error.inputId } : {}), ...(error.receipt ? { receipt: error.receipt } : {}) };
             } finally {
               substrate.retirePeer(peer.agentId);
@@ -141,6 +196,7 @@ export async function runSubstrate({ sandbox, executor, models, connection, file
           }));
           if (workSignal.aborted || Date.now() >= deadlineAt) throw fail('SUBSTRATE_WORK_ABORTED');
           if (peers.some((peer: any) => peer.failure)) throw fail('SUBSTRATE_PEERS_FAILED');
+          if (peers.some((peer: any) => peer.interventions.length)) throw fail('SUBSTRATE_USER_INTERVENTION');
           return { peerIds: peers.map((peer: any) => peer.agentId), completedRounds: peers.map((peer: any) => peer.turns.length) };
         } finally { workClosed = true; clearTimeout(timer); unsubscribe(); }
       },

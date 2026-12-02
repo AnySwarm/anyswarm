@@ -80,7 +80,7 @@ cache and install the packed Core in a temporary consumer before running tests.
   export npm_config_cache="$package_dir/npm-cache"
   npm ci --no-audit --no-fund
   npm run typecheck
-  npm pack --loglevel=error --pack-destination "$package_dir"
+  npm run pack:release -- "$package_dir"
   npm install --prefix "$package_dir/consumer" --prefer-offline --omit=dev --ignore-scripts --no-audit --no-fund "$package_dir"/*.tgz
   tar -xzf "$package_dir"/*.tgz -C "$package_dir" package/examples/harness-session/package.json
   npm install --prefix "$package_dir/package/examples/harness-session" --prefer-offline --no-save --ignore-scripts --no-audit --no-fund "$package_dir"/*.tgz
@@ -90,8 +90,9 @@ cache and install the packed Core in a temporary consumer before running tests.
 
 `npm ci` can fetch the locked tarballs without caching the registry metadata that
 an offline installation of the packed Core needs. The temporary consumer seeds
-that metadata in the same cache used by the tests. The package tests still
-install offline.
+that metadata in the same cache used by the tests. Archive-based tests then
+install offline. The by-name install test serves the candidate through a local
+registry and can fetch public dependency metadata from npm.
 
 For **Website CI**,
 run `npm ci` inside `website/`, then
@@ -101,9 +102,15 @@ deploys the merged site separately.
 
 ## Release verification
 
+For a local candidate, record the clean source commit, Node and npm versions, the
+`npm ci` and `npm run pack:release` commands, and the archive SHA-256. Use those
+same tool versions when reproducing a candidate. The release pack script builds
+and stages with `umask 022` and normalizes staged regular-file modes to `0755` for
+executables and `0644` for other files, including files from restrictive checkouts.
+
 Run the [Release workflow](../../.github/workflows/release.yml) manually to verify a
 candidate and download the two tarball filenames and their SHA-256 checksums from
-the workflow artifact. The verifier installs the exact tarball through the website installer outside the checkout. It runs local setup, the README Quickstart with a controlled model, and the first SDK Harness through the SDK, JSONL RPC and foreground CLI. The README test checks actual file-tool bytes, CLI and installed Viewer agreement, and Sandbox deletion. Manual runs only verify. After the source repository is
+the workflow artifact. The verifier installs the exact tarball through the website installer and installs it by package name through a local registry outside the checkout. It runs local setup, the README Quickstart with a controlled model, and the first SDK Harness through the SDK, JSONL RPC and foreground CLI. The README test checks actual file-tool bytes, CLI and installed Viewer agreement, and Sandbox deletion. Manual runs can verify a candidate with the same version as an existing release. Tag runs also perform the public npm publication dry-run, which requires an unused version. After the source repository is
 public and the release owner approves the tested revision, `LuNa-shi` pushes a
 `v<version>` tag for the matching stable package version under the
 [version-tag ruleset](https://github.com/AnySwarm/anyswarm/rules/28373821).

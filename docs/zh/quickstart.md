@@ -37,33 +37,34 @@ sudo systemctl enable --now docker.service
 
 ### 安装公开发行版
 
+任选一种方式安装 AnySwarm CLI。两种方式都需要 Node.js 22.19 或更高版本以及 npm。
+
+```bash
+npm install -g @anyswarm/core
+anyswarm --version
+```
+
+`-g` 将命令装到 npm 的全局目录。若终端找不到命令，请确认 `$(npm prefix -g)/bin` 在 PATH 中，并且当前终端使用的是安装 CLI 时的 Node.js。
+
+也可以使用安装脚本，从 GitHub Release 安装托管版 CLI。
+
 ```bash
 curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
 ```
 
-该命令安装最新 GitHub Release，输出版本、CLI 路径、实际包根和安装来源。若安装器打印了 PATH 命令，请在当前 shell 执行。运行 `anyswarm --version` 确认可用。
+脚本输出版本、CLI 路径和已校验的归档来源。若脚本打印了 PATH 命令，请在当前终端执行。随后运行 `anyswarm --version` 确认可用。
 
-### 在项目中安装 TypeScript SDK
-
-在你的 Node.js 项目目录运行以下命令。
-
-```bash
-npm install @anyswarm/core
-```
-
-SDK 的导入路径为 `@anyswarm/core`。[发行版本页](latest.md#v050)提供固定版本的安装命令。
-
-项目级环境配置和可运行示例见[第一个 SDK Harness 教程](first-harness.md)。
+如果你要用 TypeScript 编写 Harness，请按[安装 SDK](reference/api.md#安装-sdk)把它加到项目依赖里。
 
 ### 从源码构建并安装（`main`）
 
-在仓库根目录执行以下命令。流程分为三步：`npm ci` 安装依赖、`npm pack` 自动编译并打成发布压缩包、官方安装器将 CLI 安装到 `$HOME/.local`：
+在仓库根目录执行以下命令。`npm run pack:release` 构建发行包，安装脚本将 CLI 装到 `$HOME/.local`。
 
 ```bash
 git clone https://github.com/AnySwarm/anyswarm.git && cd anyswarm
 npm ci --no-audit --no-fund
 pack_dir=$(mktemp -d)
-npm pack --pack-destination "$pack_dir"
+npm run pack:release -- "$pack_dir"
 npm_config_prefix="$HOME/.local" sh website/public/install.sh --archive "$pack_dir"/*.tgz
 export PATH="$HOME/.local/bin:$PATH"
 anyswarm --version
@@ -71,9 +72,12 @@ anyswarm --version
 
 候选包可能和发行版显示同一个版本号。请记录提交号和 tarball 的 SHA-256。如果要在[独立示例项目](../../examples/README.md)中使用同一份 SDK，请保留生成的候选版 tarball。
 
-### 更新托管 CLI
+### 更新 CLI
 
-`anyswarm update` 定位最新稳定发行版，校验发行包并运行待切换的 CLI 核对版本，再切换实际入口。失败时原 CLI 仍可用。CLI 更新与执行环境准备独立，项目保留自身的 SDK 版本和锁文件。需要新 Worker 时由 setup 或实际运行的 SDK 准备。其他安装范围会显示实际路径和适用的更新命令。
+- 全局 npm 安装。用同一套 Node.js 和 npm prefix 运行 `npm install -g @anyswarm/core@latest`。
+- 安装脚本。运行 `anyswarm update`，校验 GitHub Release 归档并验证新 CLI 可用后再切换。更新失败时，原 CLI 仍可用。
+
+更新项目 SDK 时，在项目目录内使用该项目的包管理器。
 
 ## 2. 准备 OpenSandbox 与 Worker
 

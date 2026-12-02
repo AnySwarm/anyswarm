@@ -40,19 +40,19 @@ This section is generated from executable exports and checked against the source
 | [test-support/taskpool-legacy/services-bridge.ts](../../test-support/taskpool-legacy/services-bridge.ts) | `7bb38b8ef1d8930a89accbf2cdd72695c4c27f5754ab3b85ee43d3f44ada5ebd` |
 | [examples/services/mathlib-search/service.json](../../examples/services/mathlib-search/service.json) | `caecf2c6344e0f2777b7135a3c6a7fccb3f93d618d11430480b800551038bfae` |
 | [src/errors.ts](../../src/errors.ts) | `c2b15623faa55162f9e0474b9810d1c5f1eea6255520cd423b0dad155511dc65` |
-| [src/core/index.ts](../../src/core/index.ts) | `c91793c42aacd3e1f0286484f6539af2d676febe8331e99d6e07c81af418dfc5` |
-| [src/core/types.ts](../../src/core/types.ts) | `24b7e108fccd00e257f678431e97e42bfa0310648eb63c022d1117df77156d13` |
-| [src/core/services.ts](../../src/core/services.ts) | `8675e703725eae9c49159dc209780149e54b75e10f7edab152ecd8c397a08716` |
-| [src/core/service-types.ts](../../src/core/service-types.ts) | `d1d8feb5b49734e4559df6c1f8c6b6a2287dcae8970f962b0aa3f8b799d6da4e` |
+| [src/core/index.ts](../../src/core/index.ts) | `2a676d7239799c22c89c1121ef0499be522fa080fca63fd2307a5819699fdc3e` |
+| [src/core/types.ts](../../src/core/types.ts) | `9245229cd72d6408cb0fe801b8e0181603d5afcb27c50fb689a2e8e404d446d5` |
+| [src/core/services.ts](../../src/core/services.ts) | `5accc123c4c681a3c4d7aadad616e44e83725b52aead10250b172b127f784b1e` |
+| [src/core/service-types.ts](../../src/core/service-types.ts) | `f30edaca5a6fe5d40b3ba90f49210af32aca3b773f74ff005fa0823556d21e93` |
 | [src/core/service-lifecycle-types.ts](../../src/core/service-lifecycle-types.ts) | `d2eef2921b59ed7fdb6bbf91ee44802e96996bed85277c3f01193aad19767570` |
-| [src/core/service-observation-types.ts](../../src/core/service-observation-types.ts) | `a4e7e149f42bf61792f2bb4dc595b4f3fc2c964d2885dec4ea377920a45dd654` |
+| [src/core/service-observation-types.ts](../../src/core/service-observation-types.ts) | `150ea4a963166f7de86d0158f19e032f9518109fc2ad97cdfd6131ad1c429dc5` |
 | [src/core/service-process.ts](../../src/core/service-process.ts) | `5df593d422f222d12c003cf075421ce4a626cf62123667bfc4cf163cc8388a66` |
 | [src/core/mcp-service.ts](../../src/core/mcp-service.ts) | `5dc082e562b23859dd4117ade09cc53cac4128e9744efd351e30b955f13a74b0` |
-| [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `ca06344bbd22a64fda6623893520d4adc60e76dd1661111e5038026cb7be25f3` |
+| [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `fffdb8477e76d9866e64146b0c5abfb0b0fd77eb39a27888acb0db3f962acb77` |
 | [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | `21e08e5a1bbd766bf3ee467c2a4d79aeea1e93768b3bcc41d05935e11ac06260` |
 | [src/core/backend-config.ts](../../src/core/backend-config.ts) | `be1c5c7db4876f5632f6f855af3e16e8f59c46a5a76b3f27a934508e15cbdf47` |
 | [src/core/sandbox/opensandbox-provider.ts](../../src/core/sandbox/opensandbox-provider.ts) | `eb98901a846c1ce294621d7a173cec46787ba4bf18b4edc65afc5c867e968c37` |
-| [src/core/sandbox/sandbox-connection.ts](../../src/core/sandbox/sandbox-connection.ts) | `7c6ce874b1a6effc978bf8e9726a86c89019d05a90120635abfdd261e7f8632d` |
+| [src/core/sandbox/sandbox-connection.ts](../../src/core/sandbox/sandbox-connection.ts) | `02519b6a48aa97a844b99e2fac9c475ee131be25ce7064298d122f71f7742937` |
 
 ### TaskPool command operation surface
 
@@ -3100,7 +3100,7 @@ import type { CreateRuntimeOptions, RecoverRuntimeOptions, Runtime } from './typ
 export type * from './session-types.js';
 export { createHarnessSession } from '../harness/project-harness.js';
 export type { Harness, HarnessContext, HarnessInput, HarnessInputHandler, HarnessInputPreparation, HarnessJson, HarnessStatusInfo, ProjectHarness, ProjectHarnessContext, ProjectHarnessResult, } from '../harness/project-harness.js';
-export type { HarnessAgentHandler, HarnessAgentReceipt, HarnessAgentRegistration, HarnessAgents, HarnessAnswer, HarnessAnswerReceipt, HarnessCapability, HarnessDescriptor, HarnessEvent, HarnessInputDescriptor, HarnessInputReceipt, HarnessLifetime, HarnessOperation, HarnessPhase, HarnessQuestion, HarnessQuestionKind, HarnessQuestionRequest, HarnessQuestionSource, HarnessRequest, HarnessDispatchRequest, HarnessResult, HarnessSession, HarnessSessionOptions, HarnessStartReceipt, HarnessState, HarnessStopReceipt, HarnessSubscriptionOptions, } from '../harness/harness-session-types.js';
+export type { HarnessAgentHandler, HarnessAgentReceipt, HarnessAgentRegistration, HarnessAgents, HarnessAnswer, HarnessAnswerReceipt, HarnessCapability, HarnessDescriptor, HarnessEvent, HarnessInputDescriptor, HarnessInputReceipt, HarnessLifetime, HarnessOperation, HarnessPhase, HarnessQuestion, HarnessQuestionKind, HarnessQuestionRequest, HarnessQuestionSource, HarnessRequest, HarnessDispatchRequest, HarnessResult, HarnessSession, HarnessServices, HarnessSessionOptions, HarnessStartReceipt, HarnessState, HarnessStopReceipt, HarnessSubscriptionOptions, } from '../harness/harness-session-types.js';
 export { ProjectPreflightError } from '../harness/project-input.js';
 export { HarnessRpcClient } from '../harness/project-rpc-client.js';
 export type { HarnessRpcClientOptions, HarnessRpcReady, HarnessRpcTransport } from '../harness/project-rpc-client.js';
@@ -3126,7 +3126,7 @@ export { DEFAULT_WORKER_IMAGE, workerImageFor } from './worker-image.js';
 export { ServiceRegistry, serviceFromManifest, inProcessService, httpService, createInProcessAdapter, createHttpJsonAdapter, createServiceReplyAdapter } from './services.js';
 export { mcpService } from './mcp-service.js';
 export type { McpServiceOptions, McpHttpServiceOptions, McpStdioServiceOptions } from './mcp-service.js';
-export type { ServiceStateMetadata, ServiceStatePresentation } from './service-observation-types.js';
+export type { ServiceLiveState, ServiceStateMetadata, ServiceStatePresentation, ServiceStateRead, ServiceStateSource } from './service-observation-types.js';
 export { managedProcessLifecycle } from './service-process.js';
 export type { ManagedProcessOptions } from './service-process.js';
 export type { ServiceLifecycle, ServiceLifecycleContext, ServiceStorage, ServiceResources } from './service-lifecycle-types.js';
@@ -3152,6 +3152,7 @@ import type { ExecutorSelection } from './executor-adapter.js';
 import type { FilePolicy } from './file-policy.js';
 import type { ServiceRegistration, ServiceRegistry } from './services.js';
 import type { ServiceStorage, ServiceResources } from './service-lifecycle-types.js';
+import type { ServiceStateRead, ServiceStateSource } from './service-observation-types.js';
 import type { JsonValue, ServiceDefinition, ServiceToolMode, ServiceManifest } from './service-types.js';
 import type { AgentSessionConfig, ContextInput, ContextInputReceipt, ContextSendOptions, RuntimeHooks, RuntimeSession, SessionEvent } from './session-types.js';
 export {};
@@ -3611,6 +3612,8 @@ export interface Runtime {
         register(input: RuntimeServiceRegistration): Promise<RuntimeServiceDefinition>;
         get(id: string): RuntimeServiceDefinition | null;
         list(): readonly RuntimeServiceDefinition[];
+        listState(): readonly ServiceStateSource[];
+        readState(serviceId: string): Promise<ServiceStateRead>;
         start(input: ServiceRetirement): Promise<RuntimeServiceDefinition>;
         stop(input: ServiceRetirement): Promise<RuntimeServiceDefinition>;
         restart(input: ServiceRetirement): Promise<RuntimeServiceDefinition>;
@@ -3711,7 +3714,7 @@ export declare function invokeServiceReply(registration: ServiceRegistration, { 
 /** Business result helper for the in-process compatibility paths. Bridge uses the full reply. */
 export declare function invokeService(registration: ServiceRegistration, invocation: ServiceInvocation, timeoutMs?: number): Promise<JsonValue>;
 export type ServiceHandler = (input: JsonValue, context: ServiceRequest) => JsonValue | Promise<JsonValue>;
-export declare function inProcessService(definition: ServiceInterface, handlers: Readonly<Record<string, ServiceHandler>>): ServiceDefinition;
+export declare function inProcessService(definition: ServiceInterface, handlers: Readonly<Record<string, ServiceHandler>>, observation?: Pick<ServiceAdapter, 'readState'>): ServiceDefinition;
 /** Bind an explicit provider-reply handler without inspecting arbitrary business values. */
 export declare function createServiceReplyAdapter(invokeReply: NonNullable<ServiceAdapter['invokeReply']>): ServiceAdapter;
 export declare function setAdapterPrivateValues(adapter: ServiceAdapter, values: readonly string[]): void;
@@ -3746,7 +3749,7 @@ export declare function createHttpJsonAdapter({ token, timeoutMs, fetchImpl }?: 
 #### dist/src/core/service-types.d.ts
 
 ```ts
-import type { ServiceStateMetadata } from './service-observation-types.js';
+import type { ServiceLiveState, ServiceStateMetadata } from './service-observation-types.js';
 import type { ServiceLifecycle } from './service-lifecycle-types.js';
 export type JsonValue = null | boolean | number | string | JsonValue[] | {
     [key: string]: JsonValue;
@@ -3873,6 +3876,10 @@ export interface ServiceAdapter {
     confirmQuiescent?(options: {
         signal: AbortSignal;
     }): boolean | Promise<boolean>;
+    /** Optional host-only read of an explicitly public, bounded projection while ready. */
+    readState?(options: {
+        signal: AbortSignal;
+    }): ServiceLiveState | Promise<ServiceLiveState>;
     /** Optional bounded host-only snapshot called during retirement or Runtime close. */
     exportState?(options: {
         signal: AbortSignal;
@@ -3929,7 +3936,8 @@ export interface ServiceLifecycle {
 #### dist/src/core/service-observation-types.d.ts
 
 ```ts
-/** Data-only display hints evaluated against an exported JSON state using JSON Pointer. */
+import type { JsonValue } from './service-types.js';
+/** Data-only display hints evaluated against a JSON state using JSON Pointer. */
 export interface ServiceStatePresentation {
     summary?: readonly {
         label: string;
@@ -3951,6 +3959,25 @@ export interface ServiceStateMetadata {
     description?: string;
     presentation?: ServiceStatePresentation;
 }
+/** Explicit public projection produced by a running Service. */
+export interface ServiceLiveState {
+    readonly state: JsonValue;
+    readonly capturedAt: string;
+    readonly revision?: string;
+    readonly presentation?: ServiceStatePresentation;
+}
+export interface ServiceStateSource {
+    readonly name: string;
+    readonly supported: boolean;
+}
+export type ServiceStateRead = (ServiceLiveState & {
+    readonly status: 'available';
+}) | {
+    readonly status: 'unsupported' | 'timeout' | 'error' | 'unavailable';
+    readonly reason: string;
+    /** Last successful capture by this Service instance, when available. */
+    readonly capturedAt?: string;
+};
 ```
 
 #### dist/src/core/service-process.d.ts
@@ -4078,6 +4105,7 @@ interface BackendAgent {
     decisions?: Set<string>;
     workerStartDispatched?: boolean;
     polling?: Promise<void>;
+    eventRead?: Promise<boolean>;
     submissions?: Map<string, InputSubmission>;
     executionStopped?: boolean;
     lease?: {

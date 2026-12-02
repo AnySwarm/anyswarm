@@ -4,15 +4,7 @@ import { resolveHarnessInput } from '../src/harness/project-input.js';
 import { runProjectRpc } from '../src/harness/project-rpc.js';
 import type { ProjectCommand } from './anyswarm-arguments.js';
 
-const builtins = {
-  'lead-worker': new URL('../examples/lead-worker/project.js', import.meta.url).href,
-  peermesh: new URL('../examples/peermesh/project.js', import.meta.url).href,
-  notes: new URL('../examples/notes/project.js', import.meta.url).href,
-  messages: new URL('../examples/messages/project.js', import.meta.url).href,
-  taskpool: new URL('../examples/taskpool/project.js', import.meta.url).href,
-  substrate: new URL('../examples/substrate/project.js', import.meta.url).href,
-  subagents: new URL('../examples/subagents/project.js', import.meta.url).href,
-};
+import { builtins } from './anyswarm-harnesses.js';
 
 const MAX_QUEUED_OUTPUT_BYTES = 1_048_576;
 const MAX_OUTPUT_RECORD_BYTES = 8 * 1024 * 1024;
@@ -25,7 +17,8 @@ interface OutputFrame {
   flushed: PromiseWithResolvers<void>;
 }
 
-export async function runProjectCommand(command: ProjectCommand, launchDirectory: string) {
+export async function runProjectCommand(command: ProjectCommand, launchDirectory: string,
+  options: { onSourceError?: (error: unknown) => void } = {}) {
   const stdout = process.stdout.write;
   const transport = stdout.bind(process.stdout);
   const startup = new AbortController();
@@ -120,7 +113,7 @@ export async function runProjectCommand(command: ProjectCommand, launchDirectory
     startup.signal.addEventListener('abort', abortStartup, { once: true });
     let definition;
     try {
-      definition = await Promise.race([loadProjectHarness(launchDirectory, command.harness, builtins), stopped.promise]);
+      definition = await Promise.race([loadProjectHarness(launchDirectory, command.harness, builtins, options), stopped.promise]);
       startup.signal.throwIfAborted();
     } finally {
       startup.signal.removeEventListener('abort', abortStartup);

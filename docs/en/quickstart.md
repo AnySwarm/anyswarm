@@ -37,33 +37,34 @@ If the Docker socket denies access, an administrator can run `sudo usermod -aG d
 
 ### Install a published release
 
+Choose one way to install the AnySwarm CLI. Both require Node.js 22.19+ and npm.
+
+```bash
+npm install -g @anyswarm/core
+anyswarm --version
+```
+
+The `-g` flag installs the command into npm's global bin directory. If your shell cannot find it, check that `$(npm prefix -g)/bin` is on your PATH and that your shell is using the Node.js installation you used to install the CLI.
+
+You can also install a managed copy of the CLI from GitHub Releases.
+
 ```bash
 curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
 ```
 
-This command installs the latest GitHub Release and reports the version, CLI path, package root, and archive source. Apply the printed PATH command if needed, then run `anyswarm --version`.
+The script reports the version, CLI path, and verified archive source. Apply the printed PATH command if needed, then run `anyswarm --version`.
 
-### Install the TypeScript SDK in a project
-
-Run this command in your Node.js project directory.
-
-```bash
-npm install @anyswarm/core
-```
-
-Import the SDK from `@anyswarm/core`. The [release page](latest.md#v050) shows how to pin this version.
-
-For project-local setup and a runnable example, follow the [first SDK Harness tutorial](first-harness.md).
+If you are writing a Harness in TypeScript, follow [Install the SDK](reference/api.md#install-the-sdk) to add it as a project dependency.
 
 ### Build and install from source (`main`)
 
-Run these commands from the repository root. `npm ci` installs dependencies, `npm pack` compiles and packages the tarball, and the official installer stages the CLI under `$HOME/.local`:
+Run these commands from the repository root. `npm run pack:release` builds the distribution archive. The installer stages the CLI under `$HOME/.local`.
 
 ```bash
 git clone https://github.com/AnySwarm/anyswarm.git && cd anyswarm
 npm ci --no-audit --no-fund
 pack_dir=$(mktemp -d)
-npm pack --pack-destination "$pack_dir"
+npm run pack:release -- "$pack_dir"
 npm_config_prefix="$HOME/.local" sh website/public/install.sh --archive "$pack_dir"/*.tgz
 export PATH="$HOME/.local/bin:$PATH"
 anyswarm --version
@@ -71,9 +72,12 @@ anyswarm --version
 
 The candidate can share its package version with the release. Record the source commit and the tarball SHA-256 to identify it. Keep the candidate tarball if you want to install the same SDK in an [independent example project](../../examples/README.md).
 
-### Update a managed CLI
+### Update the CLI
 
-`anyswarm update` resolves the latest stable release, checks its archive checksum and runs the staged CLI to verify its version before switching the active entry. A failed update leaves the prior CLI available. For other install scopes, the CLI reports the original package path and the applicable command. The command updates CLI software only. Projects keep their own SDK and lockfile, and setup or the consuming SDK prepares new execution materials as needed.
+- Global npm install. Run `npm install -g @anyswarm/core@latest` with the same Node.js installation and npm prefix.
+- Shell installer. Run `anyswarm update` to check the GitHub Release checksum and validate the new CLI before switching. A failed update leaves the prior CLI available.
+
+To update a project's SDK, use its package manager in the project directory.
 
 ## 2. Prepare OpenSandbox and the Worker
 

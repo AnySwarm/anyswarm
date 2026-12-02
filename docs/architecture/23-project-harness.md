@@ -79,11 +79,39 @@ The Host writes `project-run.json` atomically with private permissions. The repo
 
 The Session subscribes once per registered Runtime before spawn. Agent, Runtime and management changes trigger a membership refresh. Other Runtime events publish in arrival order and can update the live message view without reading membership. Business state refreshes through domain callbacks, including Board, Task, and batch changes. The Harness can extend the registration with explicit control handlers, field and delivery allowances, and a synchronous dispatch fence. Before each operation, the Session refreshes membership and checks the target, current executor capability and Agent state. Failure to refresh the selected target rejects the dispatch. The default query handlers use the actual Runtime Session. Declared configure and abortRetry can use default dispatch. Scheduler-sensitive operations require the Harness policy handler. Descriptions and dispatch use the attestation held by the backend for that Agent. A running Worker without Session attestation exposes its existing text path where the Harness allows it and reports native Session operations as unsupported. Control is narrowed to the Harness's admitted fields and input semantics. Read-only state, statistics and messages use the live Runtime session query. Closed native state is reported as unavailable while the Run view can keep the last observed Agent and cleanup evidence.
 
-Subagents exposes Root text, structured context, configure, manual compact, retry cancellation, interrupt and clear queue. Root dispatch reserves a window for compact and rejects new work while it is reserved. An interrupt cancels an old Root wait, increments its dispatch boundary and keeps Root paused for automatic result delivery. Native queue dispositions identify the ordinary inputs discarded by interrupt or clear queue. The controller restores the corresponding child results from composite queued inputs and retains prior appended context. A new explicit Root text input or waking context resumes dispatch. Child work already accepted continues. PeerMesh exposes a member stop that fences its router and stops its event source before calling native stop. Whole Run stop invokes the owning Harness's existing close path.
+Subagents exposes owner text steering, interrupt and stop for every member of
+the active tree. Root also supports structured context, configure, manual compact,
+retry cancellation and clear queue. Root dispatch rejects new work while compact
+reserves its dispatch window. An interrupt cancels the target's wait and fences
+old dispatches and automatic mailbox delivery. Native queue dispositions identify
+discarded input hashes. The controller restores their original messages without
+reinstating unrelated deliveries. Explicit accepted input resumes the still-live
+target. A stop keeps that target fenced. Each confirmed intervention, or accepted
+steer, schedules a notice for the direct parent through the collaboration mailbox.
+An active parent can receive it during its turn. An idle parent's next admitted
+input carries pending notices. Accepted work for unrelated members continues.
+
+Each built-in applies its own scheduling policy before calling Core. TaskPool
+holds the target Worker's native and scheduled continuations while preserving
+the active Execution lease during interruption. A confirmed stop releases the
+Task and the slot through TaskPool finalization. A failure after the native stop
+leaves Harness effects pending until the Task and slot have closed. PeerMesh
+limits an in-flight router dispatch to conditional steering, cancels the target
+router wait on interruption, and fences its deadline and event source on stop.
+Explicit input can resume an interrupted peer. Notes and Messages fence the
+selected member at handoffs and cancel only its active input, so a late turn
+cannot advance its old stage. [Substrate](19-substrate-harness.md) and
+[Lead–Worker](20-lead-worker-harness.md) handle their own round or stage guards
+and preserve surviving peers, Workers and Board ownership. Whole Run stop invokes
+the owning Harness's cleanup path.
 
 The Session projects lifecycle, capabilities, Agent identities, business state, questions and bounded output. Business sources refresh independently of Agent state. Message deltas use message identity, and terminal content replaces that message’s live view. Individual business and Agent previews default to 32 KiB, and the output view retains up to eight messages and 64 KiB in total. The overall snapshot defaults to 256 KiB and includes UTF-8 encoding and JSON structure. It keeps every pending question, then includes terminal evidence and any display fields that fit. The nested result omits the duplicate question list. Get the complete terminal details from the saved report.
 
 `onEvent(handler, { initialSnapshot: true, onError })` emits the current snapshot before later events. SDK and RPC subscribers each have one callback in flight and up to 128 queued events totaling at most 1 MiB. Both surfaces allow 64 subscriptions. Overflow detaches the affected subscription and reports `OBSERVATION_OVERFLOW` through `onError` outside the event queue. The caller can subscribe again with a fresh snapshot. Sync throws and rejected callback promises remain isolated. Unsubscribing releases queued events and cancels an outstanding RPC snapshot request. An already running async callback can finish on its own.
+
+### Service observation from the host
+
+Register an owned Runtime through `context.registerAgentControls({ runtime, ... })` or `observeProjectRuntime` to include its Services in `session.services.list()`. Each descriptor includes the Runtime ID so two Runtimes may register the same Service name. `session.services.read(runtimeId, name)` resolves that exact owned Runtime and delegates to the Runtime's bounded [live Service read](15-core-runtime.md#live-service-state). The Session checks ownership again after the read and withholds samples on unregister, Run stop or finalization. A Client receives the same descriptors and receipts through JSONL `service.list` and `service.read`. These are queries and can run while input, questions and member controls proceed. Service samples do not enter the ordinary status/event snapshot and are never persisted by this read path.
 
 ## Questions
 
@@ -119,7 +147,7 @@ For the ordinary TaskPool entry, Workspace reads and publication accept the same
 
 ## Compatible launch surfaces
 
-Previously generated Subagents hosts are still directly runnable through their own entry point. The installed CLI exposes setup and doctor and prints help when invoked without arguments. The previous explicit Notes and Messages fixtures exercise the fixed observation and undeclared random string scripts. The explicit PeerMesh JSON fixture and prior Lead–Worker staged or Orders paths retain their benchmark roles. FATE preparation, single run, matrix and rescoring use explicit flags. Each uses its own fixtures rather than the ordinary project command.
+Previously generated Subagents hosts are still directly runnable through their own entry point. The installed aliases open the [Swarm Cockpit](25-foreground-tui.md) with no arguments in an interactive terminal. Setup and doctor remain explicit commands. The previous explicit Notes and Messages fixtures exercise the fixed observation and undeclared random string scripts. The explicit PeerMesh JSON fixture and prior Lead–Worker staged or Orders paths retain their benchmark roles. FATE preparation, single run, matrix and rescoring use explicit flags. Each uses its own fixtures rather than the ordinary project command.
 
 [Prompt composition and exact texts](08-prompts.md) · [Workspace handoff](05-workspace-continuity.md) · [Report semantics](17-harness-reporting.md)
 
@@ -138,3 +166,91 @@ registerInput 的第四个可选参数是原操作的核对处理器。共享层
 When an owned Runtime reports a framework failure, the exclusive runInput error can retain a recognized diagnostic and its original input receipt. When a wait ends without a recognized executor diagnostic, runInput creates a runtime/input_wait/input_wait_failed diagnostic using only its own Runtime, Agent, input request and known input identities. An accepted receipt remains accepted after a Host timeout or wait cancellation; an unknown admission remains unknown. The original input_timeout, wait_aborted, input_unknown or input_aborted code distinguishes these cases. Empty diagnostic facts make no claim about execution, upstream receipt, interruption confirmation or delivery. Only recognized receipt status, input identity and accepted disposition cross the Host boundary; arbitrary receipt properties are excluded. A direct exception through the Host keeps the framework code, scoped Runtime/Agent/input identities and recognized receipt in failure. The message is a fixed explanation selected from the framework diagnostic. HarnessSession applies its configured redactor before saving project-run.json and publishing completion. The 256 KiB public result retains the bounded failure facts when it truncates large optional business content. The shared runWithRuntime report path also retains recognized facts in businessFailure and keeps its close evidence independently.
 
 RPC query or mutation rejection carries the same recognized framework fields beside the existing type, request id, Run id and code. The client decodes only schema-version-1 fields with bounded values. A legacy error frame containing only code produces the existing generic RPC error. Foreground command errors use the same projector, while a completed foreground Run prints the shared public result. Ordinary author exceptions still use the existing generic Host error message and omit stack, arbitrary details and unrecognized diagnostic objects. Registered Runtime observations also forward request-scoped modelDiagnostic events to the existing Harness event stream. These events retain their model request identity without changing the Harness business result.
+
+## TypeScript author entry and source export
+
+`anyswarm run ./harness.ts` and `anys run ./harness.ts` start a child Node process
+with source maps enabled and forward the remaining arguments and standard streams.
+The parent forwards SIGINT and SIGTERM and returns the child's exit code. The
+child installs synchronous module hooks before loading the trusted author entry.
+These hooks transform `.ts` and `.mts` to ESM with inline source maps using Node's
+`stripTypeScriptTypes` transform mode, including enum syntax. They override the
+surrounding package's CommonJS interpretation for these source files. A relative
+`.js` or `.mjs` import first resolves normally, then falls back to the corresponding
+`.ts` or `.mts` source when the JavaScript file is missing. Ordinary installed
+package resolution runs first. A missing `@anyswarm/core` dependency falls back to
+the invoking CLI's public SDK entry. No hook is installed merely by importing the
+SDK. The trusted Harness and configuration loading paths enable these same hooks,
+so explicit foreground/RPC and the legacy repository foreground runner can
+load TypeScript configuration modules as well.
+
+An entry without a default Harness executes as a normal TypeScript program with
+its original argv. A default Harness with `apiVersion: 1` and `run` is dispatched
+through the same TUI, foreground or RPC host used by explicit `--harness`.
+With no arguments, a Harness supporting task lifetime receives a default prompt.
+An interactive-only Harness opens the TUI, which requires stdin and stdout to be
+terminals. Authors can pass `--mode tui`, `--prompt`, `--cwd`,
+`--config ./config.ts`, lifetime, output and RPC options. Explicit RPC and
+foreground invocations send top-level source and configuration logs to stderr.
+With no arguments, the loader inspects the effective TypeScript module source
+before evaluation. A TypeScript module without a default export and a legacy
+JavaScript entry stream stdout immediately, so they can prompt while evaluating.
+When a TypeScript entry could export a Harness,
+the first stdout write opens a private temporary file and unlinks its path.
+The loader starts replaying to stdout before input arrives when the module adds
+a stdin `data`, `readable`, or `keypress` listener, resumes the stream, or calls
+`stdin.read()` during import. The stream's internal `read(0)` probes leave
+buffering in place. Replay retains write
+order, waits for output writes, and then restores live stdout. If that interactive
+import produced stdout and exports a task Harness, the implicit foreground command
+exits 1 and requests an explicit `--prompt` before it admits a Run.
+For other imports, replay starts when evaluation returns or fails. The loader uses
+stderr for an implicit foreground Harness or a failed import, and stdout for a
+plain script or an interactive-only Harness. It restores the output writer,
+removes its stdin listeners, restores its temporary `stdin.read` override and
+closes the temporary file. A script that exits
+directly during import writes pending output to stdout up to the stream's
+backpressure limit, or leaves an active replay's queued writes in order.
+Foreground results and RPC records retain their existing stdout protocol.
+Source entry, configuration import and Harness exceptions retain original source
+locations on stderr for the author command's foreground and RPC paths.
+In an ordinary non-Git author directory, generated
+`node_modules` and `.anyswarm-sdk` trees are excluded from initial capture.
+Explicit Git-tracked files at those paths keep the tracked-file capture behavior.
+
+`anys eject <code|autoresearch|super|example> --dir <target>` selects a packaged
+application's `examples/<id>/eject.json`; `example` selects `examples/authoring`.
+The version-1 manifest names its TypeScript entry, an explicit file list and optional additional npm dependencies. The engine
+rejects absolute/traversal paths, private/runtime/build directories, secret-file
+extensions and symlinks. It copies only regular listed files into a temporary
+sibling directory, creates the SDK archive and generated package/provenance
+files, and renames the complete export into place. A nonempty target fails before
+writes. Failures remove the temporary export. Applications without a source
+manifest return a reason identifying the missing application source.
+
+The exported package depends on `file:./.anyswarm-sdk/core.tgz`. That archive is
+repacked from the actual invoking SDK with lifecycle scripts disabled. The
+provenance file records the SDK name/version, npm installation source/integrity
+when available, source build commit/dirty status, archive SHA-256, package file
+inventory and content SHA-256. Format version 2 stores the inventory and digest
+under `sdk.content`. The current command also reads version 1 exports from the
+previous candidate. New exports omit the old fields so an older CLI rejects them
+before loading source. Build provenance is generated into the package by
+`scripts/build.ts`; it remains unknown when Git revision information was
+unavailable. Before evaluating the entry, `anys run` hashes the recorded inventory
+of its own executable package. It resolves `@anyswarm/core` from the author entry
+with Node's ESM conditions and the same CLI fallback used for imports. It checks
+that the resolved file belongs to the inventory and that all listed package files
+match the recorded digest. The same resolution guard stays active while the source
+runs, including for nested and dynamic imports. It caches successful content
+checks per package directory for the lifetime of the command. A mismatch before
+entry evaluation exits 1, reports the error on stderr and points to `npm install`
+and `npm run start` from the export directory. The generated start script uses
+the locally bound CLI.
+Source code can be edited independently of this SDK identity. No credentials
+or Run records are selected by the source allowlist.
+
+The lightweight exported Harness contains its own lifecycle, configuration and
+business module. Its changed greeting is observable after editing `business.ts`.
+It uses no model or Runtime resources. Application Issues own their complete
+prompts, Services and source manifests for the same engine.

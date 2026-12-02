@@ -10,29 +10,33 @@ const isZh = lang === 'zh';
 
 const COMMANDS = {
   curl: `curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh`,
-  npm: 'npm install @anyswarm/core',
+  npm: 'npm install -g @anyswarm/core',
 };
 
 const copy = isZh
   ? {
-      ariaLabel: '安装 AnySwarm',
+      ariaLabel: '安装 AnySwarm CLI',
       copyLabel: '[ 复制 ]',
       copiedLabel: '[ 已复制 ✓ ]',
       errorLabel: '[ 复制失败 ]',
-      cliNote: '安装后运行 anyswarm setup 准备 OpenSandbox 和本地 Worker。',
-      cliLink: '查看快速上手 →',
-      sdkNote: '在你的 Node.js 项目目录运行此命令。',
-      sdkLink: '搭建第一个 SDK Harness →',
+      npmTab: '全局 npm',
+      scriptTab: '安装脚本',
+      npmNote: '将 CLI 安装到 npm 全局目录。安装后运行',
+      scriptNote: '从 GitHub Release 安装 CLI。以后可运行',
+      quickstartLink: '快速上手',
+      sdkLink: '安装 TypeScript SDK',
     }
   : {
-      ariaLabel: 'Install AnySwarm',
+      ariaLabel: 'Install AnySwarm CLI',
       copyLabel: '[ COPY ]',
       copiedLabel: '[ COPIED ✓ ]',
       errorLabel: '[ FAILED ]',
-      cliNote: 'After installation, run anyswarm setup to prepare OpenSandbox and the local Worker.',
-      cliLink: 'Follow the Quickstart →',
-      sdkNote: 'Run this command in your Node.js project directory.',
-      sdkLink: 'Build your first SDK Harness →',
+      npmTab: 'Global npm',
+      scriptTab: 'Shell installer',
+      npmNote: 'Install the CLI globally with npm. Verify it with',
+      scriptNote: 'Install the CLI from GitHub Releases. Update it with',
+      quickstartLink: 'Quickstart',
+      sdkLink: 'Install the TypeScript SDK',
     };
 ---
 
@@ -44,18 +48,18 @@ const copy = isZh
         class="install-tab active"
         role="tab"
         aria-selected="true"
-        data-install-tab="curl"
+        data-install-tab="npm"
       >
-        CLI
+        {copy.npmTab}
       </button>
       <button
         type="button"
         class="install-tab"
         role="tab"
         aria-selected="false"
-        data-install-tab="npm"
+        data-install-tab="curl"
       >
-        SDK · NPM
+        {copy.scriptTab}
       </button>
     </div>
 
@@ -63,7 +67,7 @@ const copy = isZh
       <div class="install-cmd-scroll">
         <code class="install-cmd">
           <span class="install-prompt" aria-hidden="true">$</span>
-          <span data-install-cmd>{COMMANDS.curl}</span>
+          <span data-install-cmd>{COMMANDS.npm}</span>
         </code>
       </div>
       <button
@@ -78,11 +82,15 @@ const copy = isZh
       </button>
     </div>
   </div>
-  <p class="install-note" data-install-note="curl">
-    {copy.cliNote} <a href={docHref(lang, 'quickstart')}>{copy.cliLink}</a>
+  <p class="install-note" data-install-note="npm">
+    {copy.npmNote} <code>anyswarm --version</code>
   </p>
-  <p class="install-note" data-install-note="npm" hidden>
-    {copy.sdkNote} <a href={docHref(lang, 'first-harness')}>{copy.sdkLink}</a>
+  <p class="install-note" data-install-note="curl" hidden>
+    {copy.scriptNote} <code>anyswarm update</code>
+  </p>
+  <p class="install-note">
+    <a href={docHref(lang, 'quickstart')}>{copy.quickstartLink}</a>
+    · <a href={docHref(lang, 'reference/api') + (isZh ? '#安装-sdk' : '#install-the-sdk')}>{copy.sdkLink}</a>
   </p>
 </div>
 
@@ -96,7 +104,7 @@ const copy = isZh
       const cmdEl = root.querySelector('[data-install-cmd]');
       const copyBtn = root.querySelector('[data-install-copy]');
       const notes = root.querySelectorAll('[data-install-note]');
-      let currentKey = 'curl';
+      let currentKey = 'npm';
 
       function select(key) {
         if (!COMMANDS[key]) return;
@@ -118,7 +126,7 @@ const copy = isZh
 
       tabs.forEach((tab) => {
         tab.addEventListener('click', () => {
-          select(tab.getAttribute('data-install-tab') || 'curl');
+          select(tab.getAttribute('data-install-tab'));
         });
       });
 

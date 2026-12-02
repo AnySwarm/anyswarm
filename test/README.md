@@ -12,6 +12,20 @@ The [Subagents example](../examples/subagents/README.md) accepts an arbitrary ta
 
 The fixed communication CLI and four-stage text-adoption adapter live in `test-support/subagents/`. The former verifies exact child output provenance from two original children by default. The latter takes three existing child IDs and verifies cumulative results across four host-driven stages. `subagents-harness.test.ts`, `subagents-controller.test.ts` and `subagents-stages.test.ts` cover those fixture contracts. Set `ANYSWARM_SUBAGENTS_REAL_TEST=1` to exercise the installed communication fixture on the same native backend. See the [implementation manual](../docs/architecture/17-harness-reporting.md#optional-four-group-text-adoption-seam) for the fixture input and evidence contracts.
 
+`subagents-owner-controls-real.test.ts` runs the installed JSONL CLI against a
+real nested team and a scripted local Responses endpoint. Run once per backend
+with its pinned version and immutable Worker image built from the same source
+revision as the package. The probe checks steer delivery, interruption, explicit
+resume, stop, duplicate request identity, sibling progress and Sandbox cleanup.
+
+```sh
+ANYSWARM_TEST_PACKAGE_ARCHIVE="$archive" ANYSWARM_TEST_PACKAGE_SHA256="$sha256" \
+  ANYSWARM_HARNESS_SESSION_SANDBOX_CONFIG="$connection_config" \
+  ANYSWARM_OWNER_CONTROLS_NATIVE="$backend" ANYSWARM_OWNER_CONTROLS_EXECUTOR_VERSION="$backend_version" \
+  ANYSWARM_CORE_TEST_IMAGE="$image_id" \
+  node --test --test-concurrency=1 dist/test/subagents-owner-controls-real.test.js
+```
+
 ## Codex/OpenSandbox verification
 
 Build the Worker from the candidate revision and use its immutable Docker image ID. The opt-in checks run the pinned native Codex CLI against scripted local Responses. They exercise installed Notes across three inputs, installed Subagents with two overlapping Agents and verified Service handoff, and required file export failure with a stopped Sandbox and later cleanup retry.

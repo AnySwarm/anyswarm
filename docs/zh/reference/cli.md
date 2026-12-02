@@ -5,7 +5,9 @@ section: 参考手册
 order: 16
 ---
 
-`@anyswarm/core` 包含两个可执行命令：**`anyswarm`**（运行在可信 Linux 宿主机上）与 **`swarm`**（预装在 Worker 容器内，供 Agent 经 Service Bridge 调用共享服务）。
+`@anyswarm/core` 提供同义宿主入口 **`anyswarm`** 和 **`anys`**，安装、更新、帮助与版本行为一致。Worker 容器中的 **`swarm`** 用于通过 Bridge 调用 Service。
+
+下文的 `anys` 别名、Cockpit、`run` 和 `eject` 需要[当前源码构建的版本](../quickstart.md#从源码构建并安装main)。使用公开包时请参阅 [v0.5.0 CLI 参考](https://github.com/AnySwarm/anyswarm/blob/v0.5.0/docs/zh/reference/cli.md)。
 
 ## 宿主机 CLI（`anyswarm`）
 
@@ -13,17 +15,32 @@ order: 16
 
 | 命令 | 用途 |
 | --- | --- |
-| `anyswarm` | 在终端或非交互模式下打印帮助并成功退出 |
+| `anyswarm` / `anys` | 在交互终端打开应用选择和 Swarm Cockpit |
+| `anys code` / `anys autoresearch` / `anys super` | 选择已安装应用 |
+| `anys run ./harness.ts [arguments]` | 直接运行多文件 TypeScript 与公开 SDK 依赖 |
+| `anys eject <code\|autoresearch\|super\|example> --dir <target>` | 导出完整 TypeScript 作者源码并绑定 SDK 来源 |
 | `anyswarm --version` | 输出当前安装的 `@anyswarm/core` 版本 |
 | `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--backend pi\|codex] [--backend-path <executable>] [--config <module>]` | 本地启动托管 OpenSandbox 并自动生成密钥（`--mode local`），或验证并保存已有 OpenSandbox 连接（`--mode existing`）；`local` 模式同时准备并探测所选 Worker 镜像 |
 | `anyswarm doctor [--config <module>] [--smoke]` | 只读诊断配置与 Lifecycle 鉴权；加 `--smoke` 拉起真实 Pi/Codex Worker 运行端到端冒烟验证 |
-| `anyswarm update` | 校验、暂存并启用托管安装的最新稳定 CLI。全局 npm 用户可通过官方安装器切换一次 |
-| `anyswarm --harness <module> --prompt <text> [options]` | 在前台对项目目录运行内置、本地 ESM 或 npm 包 Harness |
+| `anyswarm update` | 校验、暂存并启用托管安装的最新稳定 CLI。全局 npm 安装会显示适用于当前 prefix 的更新命令 |
+| `anyswarm --harness <module> --prompt <text> [options]` | 在前台对项目目录运行内置、本地 TypeScript/ESM 或 npm 包 Harness |
 | `anyswarm --harness <module> --mode rpc [options]` | 通过 JSONL `stdin`/`stdout` 以 RPC 模式运行 Harness，支持 `ready`、`run`、`status`、`stop` 与成员控制 |
 | `anyswarm recover --run-dir <dir> --config <module>` | 在同主机、同次启动归属下对持久化 Run 执行仅清理恢复并输出最终回执 |
 | `anyswarm trace [--root] <runs-dir> [--port 8787] [--open]` | 在 `127.0.0.1` 启动内置浏览器 [Trace Viewer](../trace-viewer.md) |
 
-脚手架命令已移除。已有自定义 host 可用 `node main.js config.js '任务内容'` 显式执行，或用 `node main.js config.js --interactive` 使用原有终端入口。已经导出 Harness 的项目可用 `anyswarm --harness ./project.js --config ./config.js --cwd ./input --prompt '任务内容'`。正式 TUI 由 [#280](https://github.com/AnySwarm/anyswarm/issues/280) 跟踪。
+### Swarm Cockpit
+
+在交互终端运行 `anys`，选择 Code、AutoResearch 或 Personal。候选包缺少相应应用模块时，界面明确显示等待集成。F6 打开配置、setup 与 doctor，可选已有 Pi/Codex backend 或可信 TypeScript 配置。提交初始输入后才创建 Run。Code 通过应用的交互 Harness 持续接受输入，AutoResearch 可用 `--prompt` 执行有限任务，Personal 应用提供后台观察连接。
+
+F1 查看 Run 和当前输入，F2 查看成员及输出，F3 查看结果和清理，F4 查看问题，F11 查看实时 Service。F6 选择成员，F7 打开其支持的操作，F5 提交业务输入，F8 明确停止 Run，F9 按原请求身份核对未知回执。F12 确认记录目录后启动本机 Trace Viewer 并显示 URL。窄屏通过相同快捷键切换视图。编辑器支持中文和括号粘贴，Enter 提交，Alt+Enter 换行，Escape 保留草稿。
+
+成员控制绑定稳定 Agent ID，覆盖动态深层成员。`interrupt` 显示真实执行中断结果，steer 遵循执行器的实际输入投递语义，`stop` 同时通知 Harness 调度器。不支持的操作显示原因。Service 的 summary/table 只读取公开 JSON，默认每两秒刷新。失败时显示原因与最后采集时间，成员控制仍可使用。
+
+Ctrl+C 停止当前终端拥有的前台 Run 并等待收尾，运行中按 `q` 会先确认。Personal 提供后台观察 hook 时，`q` 和 Ctrl+C 断开观察，应用继续拥有后台进程。F8 明确停止所观察的工作。结果页分别显示业务结果与资源清理状态。
+
+非 TTY 调用需要 TUI 时退出 2 并提示 foreground/RPC 用法。`--help` 提供无副作用的帮助。可以用 `anys run ./harness.ts --mode tui` 或 `anys --harness ./harness.ts --mode tui` 打开可信的自定义 Harness。两种写法都支持 `--config ./config.ts`。导入 SDK 不触发终端 I/O。
+
+切换 Harness 失败后，先用 F6 选中可用的 Harness，再按 F5 启动。用 `anys run ./harness.ts` 运行任务型 Harness 时，JSON 结果写到 stdout，诊断写到 stderr。如果任务型 Harness 在加载时通过 Node 的 stdin 流交互，请显式传入 `--prompt`。普通 TypeScript 脚本会在收到输入前先在 stdout 显示提示。在导出项目中，执行 `npm install` 和 `npm run start` 即可使用与导出 SDK 绑定的本地 CLI。
 
 ### 运行 Harness（`anyswarm --harness`）
 
@@ -34,19 +51,19 @@ anyswarm --harness subagents --prompt "修复解析器并补充测试"
 # 显式指定目标目录、配置模块与输出根目录
 anyswarm --harness taskpool \
   --cwd ./my-project \
-  --config ./taskpool.config.mjs \
+  --config ./taskpool.config.ts \
   --output-dir ./runs \
   --prompt "修复所有失败的单元测试"
 
-# 运行你自定义打包的本地 ESM Harness 模块
-anyswarm --harness ./review-harness.mjs --prompt "审计错误处理分支"
+# 运行你自定义打包的本地 TypeScript/ESM Harness 模块
+anyswarm --harness ./review-harness.ts --prompt "审计错误处理分支"
 
 # JSONL RPC 模式（收到 ready 后发送 {"id":"1","operation":"run","input":{"cwd":"...","prompt":"..."}}）
 anyswarm --harness subagents --mode rpc --output-dir ./runs
 ```
 
 - **内置 Harness 名称**：`subagents`、`taskpool`、`peermesh`、`substrate`、`lead-worker`、`notes`、`messages`。
-- **模块解析规则**：可传内置名称、显式 `.mjs`/ESM `.js` 路径，或当前启动目录已安装的 npm 包名。
+- **模块解析规则**：可传内置名称、显式 `.ts`/`.mts` 或 ESM 路径，或当前启动目录已安装的 npm 包名。
 - **RPC 协议（`--mode rpc`）**：`stdout` 输出 JSONL 协议帧，`stderr` 输出诊断信息。收到 `ready` 后发送包含 `cwd` 与 `prompt` 的 `run` 请求启动任务。
 
 ### 会话选项与控制命令
@@ -112,7 +129,7 @@ swarm agent stop <agent-id> --request-id stop-1
 在已构建的 `anyswarm` 源码仓库中开发或运行 `taskpool`/`peermesh` 评测夹具时，还可以使用以下两个开发者脚本（通过 `stdin` JSON 行支持 `status`、`kickoff`、`input`、`wait`、`stop`）：
 
 ```bash
-node dist/scripts/run-harness.js --config <host-config.mjs>
+node dist/scripts/run-harness.js --config <host-config.ts>
 node dist/scripts/read-harness-result.js --run-directory <dir> --runtime-id <id>
 ```
 
@@ -121,7 +138,7 @@ node dist/scripts/read-harness-result.js --run-directory <dir> --runtime-id <id>
 ## `anyswarm recover`（持久化恢复清理）
 
 ```bash
-anyswarm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.mjs
+anyswarm recover --run-dir /private/runs/original-runtime-id --config /private/recovery.ts
 ```
 
 配置模块应默认导出原始 Runtime options 对象，或返回该对象的零参数异步工厂。该命令仅以清理模式恢复控制权、调用 `close()` 并打印清理回执；只有确认清理完成时才会以退出码 `0` 结束。执行恢复要求满足同主机、同次启动（same-host, same-boot）的独占写入归属且持久化配置匹配；账本会继续跟踪未完成清理的资源，直至对账确认执行已停止且资源已删除。必需导出失败时，在回执中的 `expiresAt` 前重试。详见 [Runtime 持久化恢复](../runtime.md#6-持久化恢复与-kubernetes)。

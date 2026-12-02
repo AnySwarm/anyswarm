@@ -50,9 +50,21 @@ export const collaborationOperations = capabilities.map(([operation]) => operati
 export function createCollaborationService(
   invoke: (request: ServiceRequest) => Promise<JsonValue>,
   exportState: () => JsonValue,
-  { allowContextFork = true } = {},
+  { allowContextFork = true, readState }: { allowContextFork?: boolean; readState?: () => JsonValue } = {},
 ) {
-  return serviceFromManifest({ manifest: allowContextFork ? manifest : freshChildManifest, adapter: createInProcessAdapter({ invoke, exportState }) })[1];
+  return serviceFromManifest({ manifest: allowContextFork ? manifest : freshChildManifest, adapter: createInProcessAdapter({
+    invoke, exportState,
+    ...(readState ? { readState: () => ({
+      state: readState(), capturedAt: new Date().toISOString(),
+      presentation: {
+        summary: [{ label: 'Members', path: '/memberCount' }, { label: 'Operations', path: '/operationCount' }],
+        tables: [{ title: 'Team members', path: '/members', columns: [
+          { label: 'Member', path: '/path' }, { label: 'Parent', path: '/parent' },
+          { label: 'Last outcome', path: '/lastOutcome' }, { label: 'Waiting', path: '/waiting' },
+        ] }],
+      },
+    }) } : {}),
+  }) })[1];
 }
 
 const questionManifest: ServiceManifest = {

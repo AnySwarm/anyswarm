@@ -9,16 +9,15 @@ This guide uses the same installed SDK and public Harness interface as the [firs
 
 ## Install the example
 
-Follow [first Harness setup](first-harness.md#2-install-and-connect) in an empty directory to install the published SDK or a verified candidate archive, prepare the Worker and configure a streaming Responses endpoint. Copy the sources and compiler configuration from that installed SDK.
+Follow [first Harness setup](first-harness.md#2-install-and-connect) in an empty directory to install the verified source archive, prepare the Worker and configure a streaming Responses endpoint. Copy the TypeScript sources from that installed SDK.
 
 ```bash
 sdk=node_modules/@anyswarm/core
 example="$sdk"/examples
 cp "$example"/parallel-swarm/{board.ts,board-service.ts,harness.ts} .
-cp "$example"/first-harness/tsconfig.json .
 ```
 
-Use a separate directory for this Harness if you already copied First Harness sources elsewhere. Keep the installed SDK, its copied examples and compiler configuration together. To edit current repository sources, install their matching [source archive](../../examples/README.md#run-an-example-from-its-directory) before copying them.
+Use a separate directory for this Harness if you already copied First Harness sources elsewhere. Keep the installed SDK and its copied TypeScript examples together. To edit current repository sources, install their matching [source archive](../../examples/README.md#run-an-example-from-its-directory) before copying them.
 
 ## Share findings through a Service
 
@@ -33,10 +32,9 @@ The scheduler must reserve each Agent’s input for the duration of its turn. In
 ## Run it and inspect the report
 
 ```bash
-./node_modules/.bin/tsc
 mkdir -p input
 printf 'export const cache = new Map<string, string>();\n' > input/cache.ts
-./node_modules/.bin/anyswarm --harness ./dist/harness.js --cwd ./input \
+./node_modules/.bin/anys run ./harness.ts --cwd ./input \
   --prompt 'Review cache.ts for resource risks and publish concrete findings.' --output-dir ./runs
 ./node_modules/.bin/anyswarm trace --root ./runs
 ```

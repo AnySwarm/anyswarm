@@ -290,13 +290,14 @@ function captureLifecycle(lifecycle: ServiceLifecycle): ServiceLifecycle {
 
 function captureRegistration({ adapter, lifecycle, ...registration }: ServiceRegistration): Readonly<ServiceRegistration> {
   if (!adapter || typeof adapter.invoke !== 'function') invalid('Service adapter requires invoke(request)');
-  for (const hook of ['invokeReply', 'exportStateMetadata'] as const) {
+  for (const hook of ['invokeReply', 'readState', 'exportStateMetadata'] as const) {
     if (adapter[hook] !== undefined && typeof adapter[hook] !== 'function') invalid(`Service ${hook} must be a function`);
   }
   if (adapter.exportState !== undefined && typeof adapter.exportState !== 'function') invalid('Service exportState must be a function');
   if (adapter.confirmQuiescent !== undefined && typeof adapter.confirmQuiescent !== 'function') invalid('Service confirmQuiescent must be a function');
   const captured = Object.freeze({ invoke: adapter.invoke.bind(adapter),
     ...(adapter.invokeReply ? { invokeReply: adapter.invokeReply.bind(adapter) } : {}),
+    ...(adapter.readState ? { readState: adapter.readState.bind(adapter) } : {}),
     ...(adapter.exportStateMetadata ? { exportStateMetadata: adapter.exportStateMetadata.bind(adapter) } : {}),
     ...(adapter.exportState ? { exportState: adapter.exportState.bind(adapter) } : {}),
     ...(adapter.confirmQuiescent ? { confirmQuiescent: adapter.confirmQuiescent.bind(adapter) } : {}) });
@@ -526,15 +527,19 @@ export async function invokeService(registration: ServiceRegistration, invocatio
 
 export type ServiceHandler = (input: JsonValue, context: ServiceRequest) => JsonValue | Promise<JsonValue>;
 
-export function inProcessService(definition: ServiceInterface, handlers: Readonly<Record<string, ServiceHandler>>): ServiceDefinition {
+export function inProcessService(definition: ServiceInterface, handlers: Readonly<Record<string, ServiceHandler>>,
+  observation?: Pick<ServiceAdapter, 'readState'>): ServiceDefinition {
   if (!record(handlers) || !record(definition?.operations) ||
       Object.keys(handlers).length !== Object.keys(definition.operations).length ||
       Object.keys(definition.operations).some(operation => !Object.hasOwn(handlers, operation) || typeof handlers[operation] !== 'function')) {
     invalid('In-process Service requires exactly one handler for each operation');
   }
   const snapshot = Object.freeze({ ...handlers });
+  const readState = observation?.readState;
+  if (readState !== undefined && typeof readState !== 'function') invalid('Service readState must be a function');
   return { interface: definition, provider: 'in-process', create: () => ({
-    adapter: { invoke: request => snapshot[request.capability.operation](request.input, request) },
+    adapter: { invoke: request => snapshot[request.capability.operation](request.input, request),
+      ...(readState ? { readState: readState.bind(observation) } : {}) },
   }) };
 }
 

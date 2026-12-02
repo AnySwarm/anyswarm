@@ -315,3 +315,16 @@ test('a steer with unknown receipt reuses its request identity and never becomes
   await router.wait(first.batchId);
   assert.equal(runs, 1);
 });
+
+test('a user-stopped router cannot fence sibling work when its original deadline expires', async () => {
+  const { createPeerMeshRouter } = await import('../examples/peermesh/harness/router.js');
+  const failures: string[] = [];
+  const router = createPeerMeshRouter({ mapping: { agentId: 'selected', workerId: 'selected' },
+    runInput: async () => { throw new Error('No input expected'); }, readContext: async () => 'context',
+    workTimeoutMs: 20, onFence: code => failures.push(code) });
+  try {
+    router.stop('USER_INTERRUPT');
+    await new Promise(resolve => setTimeout(resolve, 40));
+    assert.deepEqual(failures, []);
+  } finally { await router.finishClose({}); }
+});

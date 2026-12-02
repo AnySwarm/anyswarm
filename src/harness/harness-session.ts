@@ -14,7 +14,7 @@ import { projectRuntimeEvidence } from './project-runtime.js';
 import { HarnessEventStream } from './harness-event-stream.js';
 import type { HarnessAgentRegistration, HarnessAgents, HarnessAnswer, HarnessAnswerReceipt, HarnessDescriptor, HarnessDispatchRequest, HarnessEvent,
   HarnessInputDescriptor, HarnessInputReceipt, HarnessOperation, HarnessQuestion, HarnessQuestionRequest, HarnessQuestionSource,
-  HarnessRequest, HarnessResult, HarnessSession, HarnessSessionOptions, HarnessStartReceipt, HarnessState, HarnessStopReceipt } from './harness-session-types.js';
+  HarnessRequest, HarnessResult, HarnessServices, HarnessSession, HarnessSessionOptions, HarnessStartReceipt, HarnessState, HarnessStopReceipt } from './harness-session-types.js';
 
 interface OperationRecord {
   operation: string;
@@ -192,12 +192,30 @@ export function createHarnessSession(definition: Harness, options: HarnessSessio
     const event = runtimeObject.event;
     if (!event || typeof event !== 'object' || Array.isArray(event) || !('messageId' in event) || typeof event.messageId !== 'string') return;
     const eventObject = event as { readonly [key: string]: HarnessJson };
-    const key = String(runtimeObject.agentId ?? '') + ':' + eventObject.messageId;
-    const previous = output.get(key) as { text?: string } | undefined;
-    if (eventObject.type === 'textDelta' && typeof eventObject.delta === 'string') {
-      output.set(key, { agentId: runtimeObject.agentId ?? null, messageId: eventObject.messageId, text: ((previous?.text ?? '') + eventObject.delta).slice(-16_384), truncated: (previous?.text?.length ?? 0) + eventObject.delta.length > 16_384, complete: false });
+    const agentId = runtimeObject.agentId ?? null;
+    const messageId = eventObject.messageId;
+    const key = JSON.stringify([agentId, messageId]);
+    const previous = output.get(key) as { blocks?: readonly (readonly [number, string])[]; complete?: boolean; truncated?: boolean } | undefined;
+    if (eventObject.type === 'textDelta' && typeof eventObject.delta === 'string' && !previous?.complete) {
+      const index = Number.isSafeInteger(eventObject.blockIndex) ? Number(eventObject.blockIndex) : 0;
+      const blocks = new Map(previous?.blocks);
+      blocks.set(index, (blocks.get(index) ?? '') + eventObject.delta);
+      let truncated = previous?.truncated ?? false;
+      if (blocks.size > 64) { blocks.delete(blocks.keys().next().value!); truncated = true; }
+      const ordered = [...blocks].sort(([left], [right]) => left - right);
+      let available = 16_384;
+      for (let position = ordered.length - 1; position >= 0; position--) {
+        const block = ordered[position];
+        if (block[1].length > available) {
+          block[1] = available ? block[1].slice(-available) : '';
+          truncated = true;
+        }
+        available -= block[1].length;
+      }
+      output.set(key, { agentId, messageId, text: ordered.map(([, text]) => text).join(''),
+        blocks: ordered, truncated, complete: false });
     } else if (eventObject.type === 'messageEnd') {
-      output.set(key, { agentId: runtimeObject.agentId ?? null, messageId: eventObject.messageId, message: boundedView(eventObject.message ?? null, 16_384), complete: true });
+      output.set(key, { agentId, messageId, message: boundedView(eventObject.message ?? null, 16_384), complete: true });
     }
     while (output.size > 8 || Buffer.byteLength(JSON.stringify([...output.values()])) > Math.floor(limits.snapshotBytes / 4)) output.delete(output.keys().next().value!);
   }
@@ -564,8 +582,23 @@ export function createHarnessSession(definition: Harness, options: HarnessSessio
     interrupt: (agentId, request) => control('interrupt', agentId, null, request) as ReturnType<HarnessAgents['interrupt']>,
     stop: (agentId, options) => control('stop', agentId, { reason: options.reason }, options) as ReturnType<HarnessAgents['stop']>,
   };
+  const services: HarnessServices = {
+    async list() {
+      if (stopping || finalizing) return [];
+      return [...registrations.keys()].flatMap(({ runtime }) =>
+        (runtime.services?.listState?.() ?? []).map(source => ({ runtimeId: runtime.id, ...source })));
+    },
+    async read(runtimeId, name) {
+      const owner = [...registrations.keys()].find(({ runtime }) => runtime.id === runtimeId);
+      if (owner && !stopping && !finalizing && owner.runtime.services?.readState) {
+        const state = await owner.runtime.services.readState(name);
+        if (!stopping && !finalizing && registrations.has(owner)) return state;
+      }
+      return { status: 'unavailable', reason: 'Runtime does not provide live Service state for this Run' };
+    },
+  };
   const session: HarnessSession = {
-    agents,
+    agents, services,
     async describe() { for (const registration of registrations.keys()) await refreshTargets(registration); return structuredClone(descriptor()); },
     async getState() { return snapshot(); },
     onEvent(handler, subscribeOptions) {

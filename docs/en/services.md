@@ -88,6 +88,10 @@ Use `runtime.services.get/list` to inspect readiness, ownership and available ma
 
 Close and retire fence new calls and drain in-flight work. The optional `exportState` hook supplies public observation JSON for [Trace Viewer](trace-viewer.md). Optional metadata can give a capture timestamp, business revision, field descriptions, summary values and table columns. The state export is separate from business durability. The Service owns its original database and successful commit. [Runtime recovery](runtime.md) explains the retained Run and storage requirements.
 
+To display business state during a Run, implement `ServiceAdapter.readState({ signal })`. Its return value is `{ state, capturedAt, revision?, presentation? }`. Select public fields explicitly and use the signal for any I/O. Supply an ISO capture timestamp and use JSON Pointer paths for summary fields and table columns. The cockpit displays JSON if the Service omits presentation hints.
+
+The Runtime owner can call `runtime.services.listState()` and `runtime.services.readState(name)`. A HarnessSession client uses `session.services.list()` and `session.services.read(runtimeId, name)`. Reads are limited to one second and 64 KiB each. A read can return `unsupported`, `unavailable`, `timeout`, or `error`, with the previous capture time when available. The adapter hook is host-only. See the [Persistent Board example](../../examples/services/persistent-board/README.md#watch-a-live-board) for a package-root Service adapter and Harness.
+
 ## Migrate existing SDK code
 
 Replace `registerService({ manifest, adapter })` with `register(name, definition)`. Integrations that still use a legacy hosted manifest can adapt it with `services.register(...serviceFromManifest({ manifest, adapter }))`. Move `Profile.session.tools` to `Profile.tools` and `Profile.prompt` to `Profile.addedSystemPrompt`. Read `.result` from a successful generic CLI reply and use stderr for local usage errors. Existing Trace files remain readable.

@@ -102,6 +102,11 @@ main() {
     printf '%s\n' 'This archive predates the managed installer. Use its versioned installation guide.' >&2
     exit 1
   fi
+  host_bins="$stage/node_modules/.bin"
+  if [ -x "$host_bins/anyswarm" ] && [ ! -e "$host_bins/anys" ] && [ ! -L "$host_bins/anys" ]; then
+    # Keep existing managed prefixes with a short link into .bin usable after rollback.
+    ln -s anyswarm "$host_bins/anys"
+  fi
   node "$entry" "$prefix" "$stage" "$source" "$digest" "$version"
   stage=
 }

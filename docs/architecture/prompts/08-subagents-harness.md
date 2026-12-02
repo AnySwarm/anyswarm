@@ -23,6 +23,27 @@ Complete your assignment and send the first usable finding, test or patch to you
 
 Address a member by absolute path or a child by name. Reuse the original request ID to reconcile an unknown write. Child outcomes go to their direct parent. Share small patches or findings through messages, or use a configured shared workspace for files.
 ````
+## Owner steer notification
+
+Body SHA-256: `17d551f711aeb34706425bbaebcdc65c406f04dc750ef7c669c3e45abcb49664`
+
+````text
+user-steer: the Run owner steered this member
+````
+## Owner interrupt notification
+
+Body SHA-256: `b08dfbdac6f9f00c63b3384a5b83c7b4827a4c3a3c5323cf36ca863fd22172d3`
+
+````text
+user-interrupt: the Run owner interrupted this member
+````
+## Owner stop notification
+
+Body SHA-256: `851cfa88b687d89689852ecffba4dc00833d920caaa40baa2daa126011215930`
+
+````text
+user-stop: the Run owner stopped this member
+````
 ## Pastel example initial task
 
 Body SHA-256: `93df93d8fbfc49d05d5b7b0b0451dc2af8fe7e6328014ad5b865fadb10d4b27b`

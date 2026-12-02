@@ -39,18 +39,15 @@ number.
 ```sh
 npm init -y
 npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
-npm install --save-dev typescript @types/node
 sdk=node_modules/@anyswarm/core
 cp -R "$sdk"/examples/subagents demo
 cd demo
-npm run check
-npm run build
-npm run start -- --cwd /absolute/path/to/project --prompt 'Implement and verify the requested change'
+../node_modules/.bin/anys run ./project.ts --cwd /absolute/path/to/project --prompt 'Implement and verify the requested change'
 ```
 
 For another collaboration mechanism, replace `subagents` in the copy command
 with `taskpool`, `peermesh`, `lead-worker` or `substrate`. The copied project
-resolves the SDK and compiler from its parent installation.
+resolves the SDK from its parent installation. The CLI loads TS directly, including multi-file imports and TS configuration.
 
 For current repository sources, build the matching SDK archive from that
 checkout's root first. Record its commit and SHA-256, and set the absolute
@@ -59,26 +56,41 @@ archive path before running the commands above.
 ```sh
 npm ci --ignore-scripts
 pack_dir=$(mktemp -d)
-archive=$(npm pack --pack-destination "$pack_dir" --silent)
-sha256sum "$pack_dir/$archive"
-export ANYSWARM_SDK_ARCHIVE="$pack_dir/$archive"
+archive=$(npm run --silent pack:release -- "$pack_dir")
+sha256sum "$archive"
+export ANYSWARM_SDK_ARCHIVE="$archive"
 ```
 
 When editing an existing example directly in this checkout, install this
 archive with `npm install --no-save "$ANYSWARM_SDK_ARCHIVE"` in that example's
-directory before its check and build commands.
+directory before running its TypeScript entry.
 
 Use the example's README for its configuration and external facilities.
-Run `anyswarm --harness /absolute/path/to/example/dist/project.js --prompt '…'` from
+Run `anys run /absolute/path/to/example/project.ts --prompt '…'` from
 the input project to use the same editable example from elsewhere. The
 CLI also includes each example's built-in name as a convenience. The host
 captures the initial directory and writes outputs outside it by default.
-Use `--config` for trusted JavaScript run configuration.
+Use `--config ./config.ts` for trusted TypeScript run configuration.
 
 The model, executor and Sandbox environment variables are documented in
 [Quickstart](../docs/en/quickstart.md). Existing scoped variables remain
 fallbacks. Separate benchmarks take explicit configuration and fixtures.
 See [FATE](../benchmarks/fate/README.md) and [Lead–Worker Orders](../benchmarks/lead-worker-orders/README.md).
+
+## Export an editable Harness
+
+```sh
+anys eject example --dir ./my-harness
+cd my-harness
+anys run ./harness.ts
+```
+
+Edit `business.ts` and run it again to see your own result. Export includes the
+complete source and an SDK archive dependency bound to that package's contents.
+Run `npm install` to install that local archive when moving the export to another
+machine. `anyswarm-source.json` records source revision, SDK source, content and
+archive digests. Application teams register the same source manifest for
+`anys eject code`, `anys eject autoresearch` and `anys eject super`.
 
 ## Smaller SDK tutorials
 
@@ -98,7 +110,7 @@ The [Service examples index](services/README.md) also links the optional
 
 Read the Host entry for Worker settings, the named registrations and each
 Profile’s grants. Follow the runner for Agent input, business checks and the
-close receipt. Each example's README gives its build, launch and evidence paths.
+close receipt. Each example's README gives its launch and evidence paths.
 
 ## Repository boundaries
 

@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as sourceSdk from '@anyswarm/core';
 import type { Runtime } from '@anyswarm/core';
 import sourceSubagents from '../examples/subagents/project.js';
-import { execute, installNativeNotesExample } from './fixtures/notes-installed-package.js';
+import { installNativeNotesExample } from './fixtures/notes-installed-package.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
 import { createHarnessSessionUpstream } from './fixtures/harness-session-upstream.js';
 
@@ -32,7 +32,7 @@ for (const via of ['sdk', 'rpc', 'export-failure', 'default-task', 'editable']) 
     const installedRoot = installed && join(installed.directory, 'node_modules', '@anyswarm', 'core');
     const sdk = installed ? createRequire(join(installed.directory, 'native-consumer.mjs'))('@anyswarm/core') as typeof sourceSdk : sourceSdk;
     const subagents = installedRoot ? (await import(pathToFileURL(join(installedRoot, 'dist/examples/subagents/project.js')).href)).default as typeof sourceSubagents : sourceSubagents;
-    let runCli = installed ? join(installed.directory, 'node_modules', '.bin', 'anyswarm') : cli;
+    const runCli = installed ? join(installed.directory, 'node_modules', '.bin', 'anys') : cli;
     const settings = JSON.parse(await readFile(configPath, 'utf8'));
     const endpoint = process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? settings.endpoint ?? settings.lifecycleBaseUrl;
     assert.ok(endpoint && settings.apiKey && settings.advertiseHost);
@@ -87,21 +87,17 @@ for (const via of ['sdk', 'rpc', 'export-failure', 'default-task', 'editable']) 
         let definition = 'subagents';
         if (edits) {
           const editor = join(installed!.directory, 'editable-template');
-          const init = await execute(process.execPath, [runCli, 'init', '--template', 'subagents', '--dir', editor], {
-            cwd: installed!.directory, env: installed!.env, timeout: 60_000,
-          });
-          assert.equal(JSON.parse(init.stdout).ok, true);
+          await cp(join(installedRoot!, 'examples/subagents'), editor, { recursive: true });
           async function edit(filename: string, before: string, after: string) {
             const file = join(editor, filename);
             const text = await readFile(file, 'utf8');
             assert.ok(text.includes(before), `editable template includes ${filename}`);
             await writeFile(file, text.replace(before, after));
           }
-          await edit('prompts/prompts.js', 'You are Root.', `You are Root. ${edits.prompt}`);
-          await edit('harness/controller.js', 'submitUser(text, request, options = {}, signal, epoch = rootEpoch) {',
-            `submitUser(text, request, options = {}, signal, epoch = rootEpoch) {\n            text += " ${edits.controller}";`);
-          definition = join(editor, 'project.js');
-          runCli = join(editor, 'node_modules', '.bin', 'anyswarm');
+          await edit('prompts/prompts.ts', 'You are Root.', `You are Root. ${edits.prompt}`);
+          const submitUser = "submitUser(text: string, request: string | { operationId: string }, options: Omit<SendOptions, 'requestId'> = {}, signal?: AbortSignal, epoch = rootEpoch) {";
+          await edit('harness/controller.ts', submitUser, `${submitUser}\n            text += " ${edits.controller}";`);
+          definition = join(editor, 'project.ts');
         }
         const modulePath = join(temporary, 'candidate-config.mjs');
         await writeFile(modulePath, 'export default JSON.parse(process.env.HARNESS_NATIVE_TEST_CONFIG);\n', { mode: 0o600 });
@@ -201,6 +197,16 @@ for (const via of ['sdk', 'rpc', 'export-failure', 'default-task', 'editable']) 
       }
       return;
     }
+    assert.ok((await session.services.list()).some(service => service.runtimeId === runtimeId &&
+      service.name === 'collaboration' && service.supported));
+    const collaborationState = async () => {
+      const snapshot = await session.services.read(runtimeId, 'collaboration');
+      assert.equal(snapshot.status, 'available');
+      assert.equal(snapshot.presentation.tables[0].path, '/members');
+      return snapshot.state;
+    };
+    const initialCollaboration = await collaborationState();
+    assert.equal(initialCollaboration.memberCount, 1);
     const manifest = JSON.parse(await readFile(join(outputRoot, start.runId, 'initial-files.json'), 'utf8'));
     assert.deepEqual(manifest, [{ path: 'seed.txt', mode: 420, bytes: Buffer.byteLength(seed),
       sha256: createHash('sha256').update(seed).digest('hex') }]);
@@ -216,10 +222,14 @@ for (const via of ['sdk', 'rpc', 'export-failure', 'default-task', 'editable']) 
 
     await send('SESSION_INTERRUPT', 'hold-root');
     await wait('Root wait Agent Service', async () => (await detail())?.members.some(member => member.agentId === root && member.waiting));
+    const delegated = await collaborationState();
+    assert.ok(delegated.memberCount > initialCollaboration.memberCount);
+    assert.ok(delegated.members.some(member => member.agentId === root && member.waiting));
     assert.equal(agentReceipt(await session.agents.send(root, context('DISCARD_ON_INTERRUPT'), { requestId: 'pending-before-interrupt', delivery: 'nextTurn' })).disposition, 'pending-next-turn');
     const interrupt = await session.agents.interrupt(root, { requestId: 'interrupt-root' });
     assert.equal(agentReceipt(interrupt).status, 'interrupted');
     assert.equal(interrupt.harnessEffects.paused, true);
+    assert.ok((await collaborationState()).members.some(member => member.agentId === root && !member.waiting));
     upstream.releaseChild();
     await completed('LATE_CHILD_RESULT');
     await wait('late child result buffered', async () => (await detail())?.members.some(member => member.agentId === root && member.pending.some(message => message.state === 'pending')));

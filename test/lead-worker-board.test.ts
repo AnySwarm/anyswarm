@@ -105,3 +105,19 @@ test('a late member can be assigned work during preparation and claim only after
   assert.equal(snapshot.members.checker.ready, true);
   assert.deepEqual(snapshot.subtasks[0], original);
 });
+
+test('a member stop preserves its claim and fences only its writes while sibling Board work continues', async t => {
+  const { board, call } = await setup(t);
+  await call('one', 'claim', { subtask_id: 'task', expected_revision: 0 });
+  board.interveneMember({ agentId: 'one', kind: 'stop', requestId: 'owner-stop' });
+  const stopped = board.snapshot();
+  assert.equal(stopped.fenced, false);
+  assert.equal(stopped.subtasks[0].owner, 'one');
+  assert.equal(stopped.subtasks[0].revision, 1);
+  assert.deepEqual(stopped.subtasks[0].intervention, { kind: 'stop', requestId: 'owner-stop' });
+  await assert.rejects(call('one', 'update_subtask', { subtask_id: 'task', expected_revision: 1, text: 'late native tool' }), { code: 'MEMBER_STOPPED' });
+  await assert.rejects(call('two', 'claim', { subtask_id: 'task', expected_revision: 1 }), { code: 'CONFLICT' });
+  await call('two', 'note', { text: 'Sibling remains active' });
+  await call('lead', 'read');
+  assert.equal(board.snapshot().notes.at(-1).actor, 'two');
+});
