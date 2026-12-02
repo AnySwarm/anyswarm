@@ -113,7 +113,7 @@ export ANYSWARM_PEERMESH_MODEL_URL='https://your-model-endpoint/v1/responses'
 export ANYSWARM_PEERMESH_PEERS=4
 # 以及 Gitea、Mattermost 与 Board MySQL DSN 等宿主环境变量
 
-node dist/scripts/run-harness.js --config dist/examples/peermesh/config.js
+anys run ./scripts/run-harness.ts --config ./examples/peermesh/config.ts
 ```
 
 输出 `ready` 后，可通过 `stdin` 逐行发送 JSON 命令查看状态、向指定成员追加输入或提前停止：
@@ -128,7 +128,7 @@ node dist/scripts/run-harness.js --config dist/examples/peermesh/config.js
 
 ```bash
 runtime_id=RUNTIME_ID_FROM_RESULT
-node dist/scripts/read-harness-result.js \
+anys run ./scripts/read-harness-result.ts \
   --run-directory "./peermesh-runs/$runtime_id" \
   --runtime-id "$runtime_id"
 ```

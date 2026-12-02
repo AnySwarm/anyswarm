@@ -52,12 +52,12 @@ The example defaults to a local OpenSandbox lifecycle URL of `http://127.0.0.1:8
 From `examples/subagents/`, run one task.
 
 ```sh
-node --env-file=.env ../../dist/examples/subagents/main.js \
-  ../../dist/examples/subagents/config.js \
+../../node_modules/.bin/anys run ./main.ts \
+  ./config.ts \
   'Suggest two checks to make before merging a pull request.'
 ```
 
-The entry waits for Root's reply, closes the team, and writes the task result and cleanup receipts to `subagents-runs/<runtimeId>/harness-report.json`. Edit `config.ts` or `main.ts` here and rebuild from the checkout root to try changes.
+The entry waits for Root's reply, closes the team, and writes the task result and cleanup receipts to `subagents-runs/<runtimeId>/harness-report.json`. Edit `config.ts` or `main.ts` here and run the TS entry again to try changes.
 
 ## Fixed or interactive host entry
 
@@ -79,8 +79,8 @@ Install the published SDK or a matching source archive as described above. The e
 
 ```sh
 sdk=node_modules/@anyswarm/core
-example="$sdk"/dist/examples/subagents
-node "$example/main.js" "$example/config.js" --interactive
+example="$sdk"/examples/subagents
+node_modules/.bin/anys run "$example/main.ts" "$example/config.ts" --interactive
 ```
 
 The configured `doctor --smoke` path covers Pi projects. The installed Codex example runs through the same local OpenSandbox provider and its own executor. [Codex startup and capabilities](../../docs/architecture/16-pi-opensandbox-backend.md#codex-app-server)

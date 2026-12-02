@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -40,6 +40,14 @@ export default harness;
   const record = JSON.parse(result.stdout.trim());
   assert.equal(record.result.outcome, 'completed');
   assert.deepEqual(record.result.result, { answer: 42 });
+  await writeFile(join(directory, 'run-error.ts'), `export default { apiVersion: 1, id: 'source-error', async run() {
+throw new Error('run-source-position');
+} };`);
+  await assert.rejects(execute(process.execPath, ['--enable-source-maps', runner, join(directory, 'run-error.ts')], { cwd: directory }), error => {
+    assert.match(error.stderr, /run-error\.ts:2:/);
+    assert.match(error.stderr, /run-source-position/);
+    return true;
+  });
   await writeFile(join(directory, 'broken.ts'), 'const value: number = 42;\nthrow new Error("source-position");\n');
   await assert.rejects(execute(process.execPath, ['--enable-source-maps', runner, join(directory, 'broken.ts')], { cwd: directory }), error => {
     assert.match(error.stderr, /broken\.ts:2:/);
@@ -67,4 +75,33 @@ test('eject exports editable complete TypeScript and binds its dependency to the
   assert.equal(JSON.parse(second.stdout).result.result.message, 'Edited outside the repository');
   await assert.rejects(ejectSourceCommand({ application: 'example', directory: result.directory }, directory), /empty/);
   assert.match(await readFile(business, 'utf8'), /Edited outside the repository/);
+  const replacement = join(result.directory, 'node_modules/@anyswarm/core');
+  await mkdir(replacement, { recursive: true });
+  await writeFile(join(replacement, 'package.json'), JSON.stringify({ name: '@anyswarm/core', version: '0.5.0', exports: './index.js' }));
+  await writeFile(join(replacement, 'index.js'), 'module.exports = {};');
+  await assert.rejects(execute(process.execPath, [runner, result.entryPath], { cwd: result.directory }), error => {
+    assert.match(error.stderr, /requires its recorded SDK candidate/);
+    return true;
+  });
+});
+
+test('ordinary source runs omit installed dependencies while Git-tracked source paths retain their capture semantics', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anys-author-capture-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await mkdir(join(directory, 'node_modules', 'large-package'), { recursive: true });
+  await writeFile(join(directory, 'node_modules', 'large-package', 'large.bin'), Buffer.alloc(3 * 1024 * 1024));
+  await mkdir(join(directory, '.anyswarm-sdk'));
+  await writeFile(join(directory, '.anyswarm-sdk', 'core.tgz'), 'tracked-sdk-source');
+  await writeFile(join(directory, 'harness.ts'), `export default { apiVersion: 1, id: 'capture-author', async run(context) {
+context.markRunning(); return { outcome: 'completed', reason: 'done', artifacts: [], cleanup: { status: 'complete' } }; } };`);
+  const first = await execute(process.execPath, [runner, join(directory, 'harness.ts')], { cwd: directory });
+  let report = JSON.parse(first.stdout).result;
+  let manifest = JSON.parse(await readFile(report.initial.manifestPath, 'utf8'));
+  assert.deepEqual(manifest.map(file => file.path), ['harness.ts']);
+  await execute('git', ['init', '--quiet'], { cwd: directory });
+  await execute('git', ['add', 'harness.ts', '.anyswarm-sdk/core.tgz'], { cwd: directory });
+  const second = await execute(process.execPath, [runner, join(directory, 'harness.ts')], { cwd: directory });
+  report = JSON.parse(second.stdout).result;
+  manifest = JSON.parse(await readFile(report.initial.manifestPath, 'utf8'));
+  assert.deepEqual(manifest.map(file => file.path), ['.anyswarm-sdk/core.tgz', 'harness.ts']);
 });

@@ -25,7 +25,8 @@ interface OutputFrame {
   flushed: PromiseWithResolvers<void>;
 }
 
-export async function runProjectCommand(command: ProjectCommand, launchDirectory: string) {
+export async function runProjectCommand(command: ProjectCommand, launchDirectory: string,
+  options: { onSourceError?: (error: unknown) => void } = {}) {
   const stdout = process.stdout.write;
   const transport = stdout.bind(process.stdout);
   const startup = new AbortController();
@@ -120,7 +121,7 @@ export async function runProjectCommand(command: ProjectCommand, launchDirectory
     startup.signal.addEventListener('abort', abortStartup, { once: true });
     let definition;
     try {
-      definition = await Promise.race([loadProjectHarness(launchDirectory, command.harness, builtins), stopped.promise]);
+      definition = await Promise.race([loadProjectHarness(launchDirectory, command.harness, builtins, options), stopped.promise]);
       startup.signal.throwIfAborted();
     } finally {
       startup.signal.removeEventListener('abort', abortStartup);

@@ -138,3 +138,57 @@ registerInput 的第四个可选参数是原操作的核对处理器。共享层
 When an owned Runtime reports a framework failure, the exclusive runInput error can retain a recognized diagnostic and its original input receipt. When a wait ends without a recognized executor diagnostic, runInput creates a runtime/input_wait/input_wait_failed diagnostic using only its own Runtime, Agent, input request and known input identities. An accepted receipt remains accepted after a Host timeout or wait cancellation; an unknown admission remains unknown. The original input_timeout, wait_aborted, input_unknown or input_aborted code distinguishes these cases. Empty diagnostic facts make no claim about execution, upstream receipt, interruption confirmation or delivery. Only recognized receipt status, input identity and accepted disposition cross the Host boundary; arbitrary receipt properties are excluded. A direct exception through the Host keeps the framework code, scoped Runtime/Agent/input identities and recognized receipt in failure. The message is a fixed explanation selected from the framework diagnostic. HarnessSession applies its configured redactor before saving project-run.json and publishing completion. The 256 KiB public result retains the bounded failure facts when it truncates large optional business content. The shared runWithRuntime report path also retains recognized facts in businessFailure and keeps its close evidence independently.
 
 RPC query or mutation rejection carries the same recognized framework fields beside the existing type, request id, Run id and code. The client decodes only schema-version-1 fields with bounded values. A legacy error frame containing only code produces the existing generic RPC error. Foreground command errors use the same projector, while a completed foreground Run prints the shared public result. Ordinary author exceptions still use the existing generic Host error message and omit stack, arbitrary details and unrecognized diagnostic objects. Registered Runtime observations also forward request-scoped modelDiagnostic events to the existing Harness event stream. These events retain their model request identity without changing the Harness business result.
+
+## TypeScript author entry and source export
+
+`anyswarm run ./harness.ts` and `anys run ./harness.ts` start a child Node process
+with source maps enabled and forward the remaining arguments and standard streams.
+The parent forwards SIGINT and SIGTERM and returns the child's exit code. The
+child installs synchronous module hooks before loading the trusted author entry.
+These hooks transform `.ts` and `.mts` to ESM with inline source maps using Node's
+`stripTypeScriptTypes` transform mode, including enum syntax. They override the
+surrounding package's CommonJS interpretation for these source files. A relative
+`.js` or `.mjs` import first resolves normally, then falls back to the corresponding
+`.ts` or `.mts` source when the JavaScript file is missing. Ordinary installed
+package resolution runs first. A missing `@anyswarm/core` dependency falls back to
+the invoking CLI's public SDK entry. No hook is installed merely by importing the
+SDK. The trusted Harness and configuration loading paths enable these same hooks,
+so explicit foreground/RPC can load source modules as well.
+
+An entry without a default Harness executes as a normal TypeScript program with
+its original argv. A default Harness with `apiVersion: 1` and `run` is dispatched
+through the same foreground/RPC host used by explicit `--harness`. With no
+arguments it receives a finite default prompt. Authors can pass `--prompt`,
+`--cwd`, `--config ./config.ts`, lifetime, output and RPC options. Source entry,
+configuration import and Harness exceptions retain original source locations on
+stderr for this author command. Foreground results and RPC records retain their
+existing stdout protocol. In an ordinary non-Git author directory, generated
+`node_modules` and `.anyswarm-sdk` trees are excluded from initial capture.
+Explicit Git-tracked files at those paths keep the tracked-file capture behavior.
+
+`anys eject <code|autoresearch|super|example> --dir <target>` selects a packaged
+application's `examples/<id>/eject.json`; `example` selects `examples/authoring`.
+The version-1 manifest names its entry and an explicit file list. The engine
+rejects absolute/traversal paths, private/runtime/build directories, secret-file
+extensions and symlinks. It copies only regular listed files into a temporary
+sibling directory, creates the SDK archive and generated package/provenance
+files, and renames the complete export into place. A nonempty target fails before
+writes. Failures remove the temporary export. Applications without a source
+manifest return a reason identifying the missing application source.
+
+The exported package depends on `file:./.anyswarm-sdk/core.tgz`. That archive is
+repacked from the actual invoking SDK with lifecycle scripts disabled. The
+provenance file records the SDK name/version, npm installation source/integrity
+when available, source build commit/dirty status, archive SHA-256, package file
+inventory and content SHA-256. Build provenance is generated into the package by
+`scripts/build.ts`; it remains unknown when Git revision information was
+unavailable. Before executing an exported entry, `anys run` checks the effective
+SDK's inventory against the recorded content digest. A same-version replacement
+fails with instructions to install the exported local SDK archive or invoke the
+matching candidate CLI. Source code can be edited independently of this SDK
+identity. No credentials or Run records are selected by the source allowlist.
+
+The lightweight exported Harness contains its own lifecycle, configuration and
+business module. Its changed greeting is observable after editing `business.ts`.
+It uses no model or Runtime resources. Application Issues own their complete
+prompts, Services and source manifests for the same engine.

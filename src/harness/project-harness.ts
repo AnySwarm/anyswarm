@@ -89,7 +89,8 @@ function moduleSpecifier(directory: string, specifier: string) {
   return specifier;
 }
 
-export async function loadProjectHarness(directory: string, specifier: string, builtins: Readonly<Record<string, string>> = {}) {
+export async function loadProjectHarness(directory: string, specifier: string, builtins: Readonly<Record<string, string>> = {},
+  options: { onSourceError?: (error: unknown) => void } = {}) {
   installSourceLoader();
   const builtin = Object.hasOwn(builtins, specifier) ? builtins[specifier] : undefined;
   const target = builtin ?? moduleSpecifier(directory, specifier);
@@ -116,6 +117,13 @@ export async function loadProjectHarness(directory: string, specifier: string, b
       typeof definition.id !== 'string' || !/^[a-z0-9][a-z0-9_.:-]{0,127}$/.test(definition.id) ||
       typeof definition.run !== 'function' || (definition.input !== undefined && definition.input !== true)) {
     throw projectError('INVALID_HARNESS_MODULE', 'Harness default export requires apiVersion 1, a stable id and run(context)');
+  }
+  if (options.onSourceError) {
+    const harness = definition as ProjectHarness;
+    return { ...harness, async run(context: HarnessContext) {
+      try { return await harness.run(context); }
+      catch (error) { options.onSourceError!(error); throw error; }
+    } };
   }
   return definition as ProjectHarness;
 }

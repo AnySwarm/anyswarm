@@ -113,7 +113,7 @@ export ANYSWARM_PEERMESH_MODEL_URL='https://your-model-endpoint/v1/responses'
 export ANYSWARM_PEERMESH_PEERS=4
 # Plus Gitea, Mattermost, and Board MySQL DSN host variables
 
-node dist/scripts/run-harness.js --config dist/examples/peermesh/config.js
+anys run ./scripts/run-harness.ts --config ./examples/peermesh/config.ts
 ```
 
 Once `ready` is emitted, send JSON-line commands over `stdin` to observe or steer peers, or let the team run to its configured `durationMs`:
@@ -128,7 +128,7 @@ Inspect saved reports, merge receipts, and archive digests afterward:
 
 ```bash
 runtime_id=RUNTIME_ID_FROM_RESULT
-node dist/scripts/read-harness-result.js \
+anys run ./scripts/read-harness-result.ts \
   --run-directory "./peermesh-runs/$runtime_id" \
   --runtime-id "$runtime_id"
 ```

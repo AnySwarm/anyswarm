@@ -9,16 +9,15 @@ order: 10
 
 ## 安装示例
 
-在空目录中按[第一个 Harness 的安装步骤](first-harness.md#2-安装并连接)安装公开 SDK 或已校验的候选归档，准备 Worker 并配置流式 Responses 端点。从该安装包复制配套源码与编译配置。
+在空目录中按[第一个 Harness 的安装步骤](first-harness.md#2-安装并连接)安装公开 SDK 或已校验的候选归档，准备 Worker 并配置流式 Responses 端点。从该安装包复制配套 TypeScript 源码。
 
 ```bash
 sdk=node_modules/@anyswarm/core
 example="$sdk"/examples
 cp "$example"/parallel-swarm/{board.ts,board-service.ts,harness.ts} .
-cp "$example"/first-harness/tsconfig.json .
 ```
 
-如果已经在其他目录复制过 First Harness，为这个 Harness 另建空目录。SDK、示例源码与编译配置均使用同一安装包的版本。编辑当前仓库源码时，先安装与该源码匹配的[候选归档](../../examples/README.md#run-an-example-from-its-directory)，再复制其中的示例。
+如果已经在其他目录复制过 First Harness，为这个 Harness 另建空目录。SDK 与示例源码使用同一安装包的版本。编辑当前仓库源码时，先安装与该源码匹配的[候选归档](../../examples/README.md#run-an-example-from-its-directory)，再复制其中的示例。
 
 ## 通过 Service 共享发现
 
@@ -33,10 +32,9 @@ cp "$example"/first-harness/tsconfig.json .
 ## 运行并检查报告
 
 ```bash
-./node_modules/.bin/tsc
 mkdir -p input
 printf 'export const cache = new Map<string, string>();\n' > input/cache.ts
-./node_modules/.bin/anyswarm --harness ./dist/harness.js --cwd ./input \
+./node_modules/.bin/anys run ./harness.ts --cwd ./input \
   --prompt '检查 cache.ts 的资源风险并发布具体发现。' --output-dir ./runs
 ./node_modules/.bin/anyswarm trace --root ./runs
 ```

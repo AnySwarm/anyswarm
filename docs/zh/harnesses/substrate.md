@@ -96,11 +96,11 @@ export ANYSWARM_SUBSTRATE_RUN=research-01
 export ANYSWARM_SUBSTRATE_MODEL_URL='https://your-model-endpoint/v1/responses'
 export ANYSWARM_SUBSTRATE_MODEL_TOKEN='your-bearer-token'
 
-node dist/examples/substrate/main.js dist/examples/substrate/config.js > substrate-result.json
+anys run ./examples/substrate/main.ts ./examples/substrate/config.ts > substrate-result.json
 
 # 无需模型配置，离线检查保存的回执：
 runtime_id=RUNTIME_ID_FROM_RESULT
-node dist/examples/substrate/main.js --result "./substrate-runs/$runtime_id" --runtime-id "$runtime_id"
+anys run ./examples/substrate/main.ts --result "./substrate-runs/$runtime_id" --runtime-id "$runtime_id"
 ```
 
 [collaboration-evidence.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/substrate/harness/collaboration-evidence.ts) 会联合审计 `substrate_contents`、`substrate_references` 和 `substrate_reads` 三张表，检查跨成员复用链：
@@ -127,8 +127,8 @@ export ANYSWARM_FATE_BENCHMARK=FATE-X
 export ANYSWARM_FATE_PROJECT=/path/to/fate-x
 export ANYSWARM_FATE_LEAN=/path/to/lean-4.28.0
 
-node dist/benchmarks/fate/main.js --fate-prepare "$ANYSWARM_FATE_PROJECT" "$ANYSWARM_FATE_LEAN" FATE-X
-node dist/benchmarks/fate/main.js --fate-run dist/benchmarks/fate/fate-config.js
+anys run ./benchmarks/fate/main.ts --fate-prepare "$ANYSWARM_FATE_PROJECT" "$ANYSWARM_FATE_LEAN" FATE-X
+anys run ./benchmarks/fate/main.ts --fate-run ./benchmarks/fate/fate-config.ts
 ```
 
 ## 源码索引
