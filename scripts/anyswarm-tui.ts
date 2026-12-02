@@ -34,6 +34,7 @@ type RunView = {
   stopReason?: string;
   stopping?: Promise<HarnessResult | undefined>;
   exitCode?: number;
+  resultShown?: boolean;
 };
 
 function agentName(id: string) {
@@ -132,7 +133,7 @@ class Foreground {
       process.stdout.write = divert;
       process.stderr.write = divert;
       this.completeCommands();
-      if (this.command.harness) this.exclusive(() => this.select(this.command.harness!, this.command.prompt ?? ''));
+      if (this.command.harness) this.invoke(() => this.exclusive(() => this.select(this.command.harness!, this.command.prompt ?? '')));
       else this.notice('Choose a Harness with /use <name or path>. Try /help for commands.');
       return await this.done.promise;
     } catch {
@@ -140,7 +141,8 @@ class Foreground {
       return 2;
     } finally {
       this.shutdown.abort();
-      this.run?.model.close();
+      try { this.run?.model.close(); }
+      catch (error) { this.cleanupLine ??= formatSessionError(error); }
       try { if (this.terminalStarted) this.tui.stop({ preserveScreen: true }); }
       catch { restorationError = true; }
       try { this.terminal.stop(); }
@@ -275,28 +277,37 @@ class Foreground {
   }
 
   private bind(session: HarnessSession, observer?: ApplicationObservation) {
+    let run: RunView | undefined;
     let inputCommands: readonly string[] | undefined;
     const model = new TerminalSession(session, () => {
-      const current = this.run?.model.state?.capabilities.input.commands;
+      if (!run || run !== this.run) return;
+      const current = run.model.state?.capabilities.input.commands;
       if (JSON.stringify(current) !== JSON.stringify(inputCommands)) {
         inputCommands = current;
         this.completeCommands();
       }
+      this.showResult(run);
       this.redraw();
     });
-    const run: RunView = { model, observer, stopId: randomUUID() };
+    run = { model, observer, stopId: randomUUID() };
     this.run = run;
+    this.showResult(run);
     return run;
+  }
+
+  private showResult(run: RunView) {
+    const result = run.model.result;
+    if (!result || run.resultShown) return;
+    run.resultShown = true;
+    run.exitCode = getHarnessExitCode(run.model.session) ?? (result.outcome === 'completed' && result.cleanup.status === 'complete' ? 0 : 1);
+    for (const text of reportLines(result)) this.notice(text);
+    if (!run.observer) this.cleanupLine = 'Run ' + result.outcome + ' · Cleanup ' + result.cleanup.status;
   }
 
   private watch(run: RunView) {
     void run.model.session.completion?.then(result => {
       run.model.result = result;
-      run.exitCode = getHarnessExitCode(run.model.session) ?? (result.outcome === 'completed' && result.cleanup.status === 'complete' ? 0 : 1);
-      if (run === this.run) {
-        for (const text of reportLines(result)) this.notice(text);
-        if (!run.observer) this.cleanupLine = 'Run ' + result.outcome + ' · Cleanup ' + result.cleanup.status;
-      }
+      if (run === this.run) this.showResult(run);
     }, error => { if (run === this.run) this.notice(formatSessionError(error)); });
   }
 
@@ -475,7 +486,7 @@ class Foreground {
 
   private requireModel() {
     const model = this.run?.model;
-    if (!model || this.run?.stopping) throw new Error('No active Session.');
+    if (!model || this.run?.stopping || this.run?.disconnecting) throw new Error('No active Session.');
     if (model.subscribing) throw new Error('Wait for the Session snapshot.');
     return model;
   }
@@ -493,9 +504,9 @@ class Foreground {
 
   private async sendInput(text: string, slash = false) {
     const model = this.run?.model;
-    if (!model || this.run?.stopping || model.result) throw new Error('No active Session.');
+    if (!model || this.run?.stopping || this.run?.disconnecting || model.result) throw new Error('No active Session.');
     const capability = model.state?.capabilities.input ?? (await model.session.describe()).input;
-    if (model !== this.run?.model || this.run?.stopping || this.closing) throw new Error('Session changed before input was submitted.');
+    if (model !== this.run?.model || this.run?.stopping || this.run?.disconnecting || this.closing) throw new Error('Session changed before input was submitted.');
     if (!capability.available) throw new Error(capability.reason ?? 'Harness input is unavailable.');
     let payload: HarnessJson = text;
     const schema = terminalObject(capability.schema);
@@ -528,7 +539,8 @@ class Foreground {
     const namedApproval = command === 'approve' || command === 'reject';
     if (!requested && namedApproval && (!pending.length || first) &&
         (this.loaded?.actions.has(command) || this.inputCommands().includes(command))) return;
-    if (!requested && confirm && first) throw new Error('No pending confirmation with that ID.');
+    const singleRejectionReason = command === 'reject' && pending.length === 1 && !first.startsWith('#');
+    if (!requested && confirm && first && !singleRejectionReason) throw new Error('No pending confirmation with that ID.');
     const question = requested ?? (pending.length === 1 ? pending[0] : undefined);
     if (!question) {
       if (pending.length > 1) throw new Error('Choose a question by ID from the decision cards.');
@@ -755,17 +767,14 @@ class Foreground {
     const model = this.run?.model;
     const entries = [...this.entries];
     for (const message of model?.messages.values() ?? []) {
-      if (message.hidden) continue;
+      if (message.hidden || ['toolResult', 'tool', 'system', 'developer'].includes(message.role)) continue;
       const text = [...message.blocks.entries()].sort(([a], [b]) => a - b).map(([, value]) => value).join('');
       if (text) entries.push({ order: message.order, text: '[' + (agentName(message.agentId) || message.role) + '] ' +
         text.slice(-8192) + (message.truncated ? ' […]' : '') });
     }
     for (const activity of model?.activity.values() ?? []) {
-      const detail = terminalObject(activity.detail);
-      const text = [detail.summary, detail.message, detail.text, detail.toolName, detail.phase, detail.state, detail.status]
-        .find(item => typeof item === 'string');
       entries.push({ order: activity.order, text: '[' + (agentName(activity.agentId) || 'harness') + '] ' + activity.event +
-        (typeof text === 'string' && text ? ' · ' + text.replace(/\s+/g, ' ').slice(0, 280) : '') });
+        (activity.summary ? ' · ' + activity.summary : '') });
     }
     return entries.sort((a, b) => a.order - b.order).map(entry => entry.text);
   }

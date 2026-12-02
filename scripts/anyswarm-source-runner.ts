@@ -20,7 +20,7 @@ const hasOption = (name: string, value: string) => args.includes(`${name}=${valu
 const modernFlags = args.some(arg => /^--(?:headless|rpc|cmd)(?:=|$)/.test(arg));
 const hasPrompt = args.some(arg => arg === '--prompt' || arg.startsWith('--prompt='));
 const outputsRecords = !hasOption('--mode', 'tui') &&
-  (modernFlags || hasPrompt || hasOption('--mode', 'foreground') || hasOption('--mode', 'rpc'));
+  (hasPrompt || hasOption('--mode', 'foreground') || hasOption('--mode', 'rpc'));
 
 type SourceModule = { default?: Harness };
 const isHarness = (source: SourceModule): source is { default: Harness } =>
@@ -168,7 +168,7 @@ try {
   }
   const load = (): Promise<SourceModule> => import(entryUrl);
   const interactive = process.stdin.isTTY && process.stdout.isTTY && process.env.TERM !== 'dumb';
-  const probeSourceOutput = (args.length === 0 && /\.(?:ts|mts)$/.test(filename)) ||
+  const probeSourceOutput = modernFlags || (args.length === 0 && /\.(?:ts|mts)$/.test(filename)) ||
     (!interactive && !outputsRecords && args.length > 0);
   const source = await (probeSourceOutput ? importImplicitSource(load) : importWithDiagnostics(load, outputsRecords));
   if (isHarness(source)) {

@@ -33,6 +33,11 @@ export default { apiVersion: 1, id: 'new', async run(context) {
   return { outcome: 'completed', reason: 'clean-switch', result: context.input.prompt, artifacts: [], cleanup: { status: 'complete' } };
 } };
 """)
+with Terminal([cli, '-u', './missing.ts'], base, env, rows=24, columns=100) as term:
+    term.wait('Could not load Harness "./missing.ts"')
+    term.submit('/quit')
+    term.finish(2)
+
 with Terminal([cli, 'run', './old.ts', '--output-dir', str(base / 'runs')], base, env, rows=28, columns=100) as term:
     term.wait('ready. Enter a prompt')
     term.submit('/use ./missing.ts')

@@ -51,11 +51,15 @@ export default { apiVersion: 1, id: 'terminal-fixture', input: true, questions: 
    context.markRunning();
    context.updateStatus({business:{summary:'PTY_RUNNING'}});
    context.emit({kind:'agent', event:{type:'session', agentId:'/root', event:{type:'textDelta', messageId:'m', delta:'STREAM_LIVE'}}});
+   context.emit({kind:'agent', event:{type:'session', agentId:'/root', event:{
+     type:'messageEnd', messageId:'tool', message:{role:'toolResult', content:'RAW_TOOL_OUTPUT_MUST_STAY_IN_TRACE'},
+   }}});
    const source = { id:'work', signal:context.signal, agentId:'/root' };
    const ask = (id, kind, text, options) => context.askUser({ requestId:id, questionId:id, kind, text, options, agentId:'/root' }, source);
    const answers = [
      await ask('go','confirm','May I run the checks?'),
      await ask('no','confirm','May I repeat the checks?'),
+     await ask('deny','confirm','May I make another change?'),
      await ask('pick','choice','Which lane?', [{id:'left',label:'Left lane'}, {id:'right',label:'Right lane'}]),
      await ask('note','text','Describe the change.'),
    ];
@@ -80,6 +84,8 @@ with Terminal([cli, '-u', str(fixture), '--output-dir', str(base/'runs')], base,
     term.submit('/y')
     term.wait('May I repeat the checks?')
     term.submit('/n')
+    term.wait('May I make another change?')
+    term.submit('/reject keep the previous change')
     term.wait('Left lane')
     term.submit('/reply left')
     term.wait('Describe the change.')
@@ -114,17 +120,18 @@ with Terminal([cli, '-u', str(fixture), '--output-dir', str(base/'runs')], base,
     term.wait('Cleanup complete')
     term.submit('/quit')
     term.finish(0)
+    assert b'RAW_TOOL_OUTPUT_MUST_STAY_IN_TRACE' not in term.output
 reports = list((base/'runs').rglob('project-run.json'))
 assert len(reports) == 1, reports
 report = json.loads(reports[0].read_text())
 result = report['result']
 assert result['prompt'] == '第一轮 👩‍💻', result
 assert result['inputs'] == ['第二轮', '第三轮', '/echo raw arguments'], result
-assert result['answers'] == [True, False, 'left', '改好了'], result
+assert result['answers'] == [True, False, False, 'left', '改好了'], result
 assert [(entry['operation'], entry['id']) for entry in result['controls']] == [
     ('send', '/root/worker-1'), ('interrupt', '/root/worker-1'),
     ('send', '/root/worker-2'), ('send', '/root/worker-2'), ('stop', '/root/worker-1'),
 ], result
 assert [entry['payload']['options']['mode'] for entry in result['controls'] if entry['operation'] == 'send'] == ['steer', 'steer', 'followUp'], result
 assert report['cleanup']['status'] == 'complete'
-print('PTY stream, Unicode paste, four inline decisions, targeted controls, Trace HTTP, cleanup and terminal restoration passed')
+print('PTY stream, Unicode paste, inline decisions, targeted controls, Trace HTTP, cleanup and terminal restoration passed')

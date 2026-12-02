@@ -26,7 +26,7 @@ type Message = {
   truncated: boolean;
 };
 
-type Activity = { order: number; agentId: string; event: string; detail?: unknown };
+type Activity = { order: number; agentId: string; event: string; summary?: string };
 type Mutation = {
   payload: unknown;
   request: HarnessRequest;
@@ -230,12 +230,12 @@ export class TerminalSession {
 
   private rememberActivity(agentId: string, event: string, detail: Record<string, unknown>) {
     const toolKey = typeof detail.toolCallId === 'string' ? JSON.stringify([agentId, detail.toolCallId]) : undefined;
-    let summary: unknown;
-    try {
-      const data = JSON.stringify(detail);
-      summary = data.length > 4096 ? data.slice(0, 4096) + ' […]' : detail;
-    } catch { summary = 'unavailable'; }
-    boundedMap(this.activity, toolKey ?? String(this.anonymousActivity++), { order: this.revision, agentId, event, detail: summary }, activityLimit);
+    const text = [detail.summary, detail.message, detail.text, detail.toolName, detail.phase, detail.state, detail.status]
+      .find((value): value is string => typeof value === 'string');
+    const summary = text?.slice(0, 1024).replace(/\s+/g, ' ').slice(0, 280);
+    boundedMap(this.activity, toolKey ?? String(this.anonymousActivity++), {
+      order: this.revision, agentId, event: event.slice(0, 128), summary,
+    }, activityLimit);
   }
 
   async mutate(key: string, payload: unknown, send: (request: HarnessRequest) => Promise<unknown>) {
