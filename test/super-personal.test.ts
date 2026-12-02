@@ -256,9 +256,10 @@ test('Personal ownership excludes another process and is released by the OS afte
   const { lockPersonalState } = await import('../examples/super/location.js');
   const dir = await mkdtemp(join(tmpdir(), 'anys-super-lock-'));
   const location = new URL('../examples/super/location.js', import.meta.url).href;
-  const child = spawn(process.execPath, ['--input-type=module', '-e', `
+  const child = spawn(process.execPath, ['--expose-gc', '--input-type=module', '-e', `
     const {lockPersonalState} = await import(process.argv[1]);
-    lockPersonalState(process.argv[2]);
+    process.once('exit', lockPersonalState(process.argv[2]));
+    global.gc();
     process.stdout.write('locked');
     setInterval(()=>{}, 1000);
   `, location, dir], { env: { ...process.env, PATH: '' }, stdio: ['ignore', 'pipe', 'inherit'] });
