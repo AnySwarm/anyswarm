@@ -233,7 +233,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
-| [examples/super/actions.ts](../../examples/super/actions.ts) | Standalone Slash Actions and background process admission | [27-personal](27-personal.md) | `4f4dd9236aa14f6763b55d6eabfc7b1773b441ab5866fe9348ac60a7ca6eab2a` |
+| [examples/super/actions.ts](../../examples/super/actions.ts) | Standalone Slash Actions and background process admission | [27-personal](27-personal.md) | `22de82664909d9fa23a2f2e7371406e59ad286f1aaea04eff096fe8c7ec13a47` |
 | [examples/super/artifact.ts](../../examples/super/artifact.ts) | Validates project blobs and writes verified cumulative patches | [27-personal](27-personal.md) | `44dd2e94c6be57e1a75388fbee9476caab10f63893fecffbdb6250f124257652` |
 | [examples/super/config.ts](../../examples/super/config.ts) | Personal backend selection and runtime limits | [27-personal](27-personal.md) | `796331b7146ce9c4704dc2c64a70f0b6524dae78650e3dd406c00013e6595432` |
 | [examples/super/coordinator.ts](../../examples/super/coordinator.ts) | Routes user turns and applies the Router’s scoped member decisions | [27-personal](27-personal.md) | `82912fa5c33ca5531a56869c45c14aeb69cf3084da9f66fcde2225d465e72a62` |

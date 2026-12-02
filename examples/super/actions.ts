@@ -125,6 +125,9 @@ async function start(cwd: string, directory: string, signal: AbortSignal) {
         const state = await client.session.getState();
         if (state.phase === 'running') return { state: 'running', repository: settings.repository, account: settings.account, runId: state.runId };
         if (state.phase === 'finished') break;
+      } catch {
+        // The daemon may finish and close its observer between attach and getState.
+        signal.throwIfAborted();
       } finally { client.close(); }
     }
     await pause(250, undefined, { signal });
