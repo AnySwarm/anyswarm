@@ -172,6 +172,21 @@ ${exports}
   });
 }
 
+test('explicit exit while importing source does not block on a backpressured stdout pipe', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anys-source-exit-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const cli = resolve(import.meta.dirname, '../scripts/anyswarm.js');
+  for (const beforeExit of ['', "process.stdin.on('data', () => {});"]) {
+    await writeFile(join(directory, 'exit.ts'), `export default {};
+process.stdout.write('large script output\\n' + 'x'.repeat(512 * 1024));
+${beforeExit}
+process.exit(0);
+`);
+    const result = await execute(process.execPath, [cli, 'run', './exit.ts'], { cwd: directory, timeout: 5_000 });
+    assert.match(result.stdout, /^large script output\n/);
+  }
+});
+
 test('cleanup recovery and the repository foreground runner load TypeScript configuration imports', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'anys-ts-entry-config-'));
   t.after(() => rm(directory, { recursive: true, force: true }));

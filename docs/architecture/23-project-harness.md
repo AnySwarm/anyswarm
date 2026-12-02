@@ -206,8 +206,9 @@ For other imports, replay starts when evaluation returns or fails. The loader us
 stderr for an implicit foreground Harness or a failed import, and stdout for a
 plain script or an interactive-only Harness. It restores the output writer,
 removes its stdin listeners and closes the temporary file. A script that exits
-directly during import flushes pending writes to stdout. Foreground results and RPC
-records retain their existing stdout protocol.
+directly during import writes pending output to stdout up to the stream's
+backpressure limit, or leaves an active replay's queued writes in order.
+Foreground results and RPC records retain their existing stdout protocol.
 Source entry, configuration import and Harness exceptions retain original source
 locations on stderr for the author command's foreground and RPC paths.
 In an ordinary non-Git author directory, generated

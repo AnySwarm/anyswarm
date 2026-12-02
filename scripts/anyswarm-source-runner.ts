@@ -58,9 +58,11 @@ async function importImplicitSource(load: () => Promise<SourceModule>) {
   } });
   type WriteCallback = (error?: Error | null) => void;
   process.stdout.write = (chunk: string | Uint8Array, encoding?: BufferEncoding | WriteCallback, callback?: WriteCallback) => {
+    const charset = typeof encoding === 'string' ? encoding : undefined;
+    const done = typeof encoding === 'function' ? encoding : callback;
     if (streaming && pending === undefined) {
       interactiveOutput = true;
-      return Reflect.apply(stdout, process.stdout, [chunk, encoding, callback]) as boolean;
+      return stdout.call(process.stdout, chunk, charset, done);
     }
     if (pending === undefined) {
       const directory = mkdtempSync(join(tmpdir(), 'anys-source-output-'));
@@ -70,8 +72,7 @@ async function importImplicitSource(load: () => Promise<SourceModule>) {
         unlinkSync(path);
       } finally { rmdirSync(directory); }
     }
-    writeFileSync(pending, chunk, typeof encoding === 'string' ? encoding : undefined);
-    const done = typeof encoding === 'function' ? encoding : callback;
+    writeFileSync(pending, chunk, charset);
     if (done) process.nextTick(done);
     return true;
   };
@@ -105,15 +106,18 @@ async function importImplicitSource(load: () => Promise<SourceModule>) {
     if (event === 'data' || event === 'readable' || event === 'keypress') streamForInput();
   };
   stdin.on('newListener', watchInput).on('resume', streamForInput);
-  // A script may exit from its top level without returning a module namespace.
+  // Explicit exit cannot wait on queued pipe writes. Keep stdout's normal
+  // backpressure and leave any queued replay writes in their original order.
   const flushOnExit = () => {
-    if (pending === undefined) return;
-    const chunk = Buffer.alloc(64 * 1024);
-    for (let size = readSync(pending, chunk, 0, chunk.length, position); size > 0;
-      size = readSync(pending, chunk, 0, chunk.length, position)) {
-      writeFileSync(process.stdout.fd, chunk.subarray(0, size));
-      position += size;
-    }
+    if (pending === undefined || position > 0) return;
+    try {
+      for (;;) {
+        const chunk = Buffer.alloc(64 * 1024);
+        const size = readSync(pending, chunk, 0, chunk.length, position);
+        if (!size || !stdout.call(process.stdout, chunk.subarray(0, size))) return;
+        position += size;
+      }
+    } catch { /* Preserve the explicit exit code if output can no longer be written. */ }
   };
   process.once('exit', flushOnExit);
   let destination: NodeJS.WriteStream = process.stderr;
