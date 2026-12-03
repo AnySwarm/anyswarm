@@ -9,6 +9,7 @@ All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in t
 
 ## Unreleased
 
+- The `anyswarm` terminal adds local Run and Agent browsers on the left and right arrow keys. The composer keeps its recipient and draft while you inspect either list. [CLI reference](reference/cli.md#streaming-terminal).
 - The installed `anys` alias opens the same streaming composer as `anyswarm`, with generic Harness selection, inline decisions and per-member controls. `anys run` loads TypeScript sources and `anys eject example` exports an editable Harness with its SDK candidate. [CLI reference](reference/cli.md).
 - The homepage offers global npm and shell installation for the CLI and links to SDK installation separately. The public package lock excludes checkout-only dependencies. [Quickstart](quickstart.md#1-install-anyswarm).
 

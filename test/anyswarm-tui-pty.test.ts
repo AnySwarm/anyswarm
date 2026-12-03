@@ -87,35 +87,79 @@ for (const action of ['quit', 'switch', 'stop']) test('Personal observation ' + 
   const application = join(shadow, 'dist/examples/super');
   await mkdir(application, { recursive: true });
   await writeFile(join(application, 'config.js'), 'export default { sandbox:{}, models:{default:{}}, image:"no-worker-allocated" };\n');
+  const workspace = join(directory, 'workspace');
+  const hostWork = join(directory, 'background-work');
+  const stateHome = join(directory, 'state');
+  await mkdir(workspace);
+  await mkdir(hostWork);
+  const socket = join(directory, 'observer.sock');
+  const heartbeat = join(directory, 'heartbeat');
+  const stopped = join(directory, 'stopped');
+  const disconnected = join(directory, 'disconnected');
+  const env = { ...process.env, XDG_STATE_HOME: stateHome, TUI_SOCKET: socket,
+    TUI_HEARTBEAT: heartbeat, TUI_STOPPED: stopped, TUI_DISCONNECTED: disconnected };
   await writeFile(join(application, 'project.js'), `
-import { createHarnessSession } from '@anyswarm/core';
+import { HarnessRpcClient } from '@anyswarm/core';
+import { connect } from 'node:net';
 import { writeFile } from 'node:fs/promises';
-export default { apiVersion:1, id:'personal-observer-fixture', lifetimes:['interactive'], async run() { throw new Error('The observer must attach without starting the application Harness'); } };
-export async function observe({cwd}) {
-  const session = createHarnessSession({ apiVersion:1, id:'background-proxy', lifetimes:['interactive'], async run(context) {
-    context.markRunning();
-    context.updateStatus({business:{summary:'BACKGROUND_OBSERVER_READY'}});
-    await new Promise(resolve => context.signal.addEventListener('abort', resolve, {once:true}));
-    process.kill(Number(process.env.TUI_BACKGROUND_PID), 'SIGTERM');
-    await writeFile(process.env.TUI_STOPPED, 'stopped');
-    return {outcome:'cancelled',reason:'owner-stop',artifacts:[],cleanup:{status:'complete'}};
-  } }, {lifetime:'interactive',outputRoot:${JSON.stringify(join(directory, 'proxy-runs'))}});
-  await session.start({cwd,prompt:'Observe the independently running process'}, {requestId:'observer-connect'});
-  return {session,close:()=>writeFile(process.env.TUI_DISCONNECTED, 'disconnected')};
+export default { apiVersion:1, id:'super', lifetimes:['interactive'], async run() { throw new Error('Expected an observer connection'); } };
+export async function observe({ cwd }) {
+  if (cwd !== ${JSON.stringify(workspace)}) throw new Error('Unexpected observer launch directory');
+  const socket = connect(process.env.TUI_SOCKET);
+  const session = new HarnessRpcClient({
+    stdin:socket, stdout:socket, on:socket.on.bind(socket), off:socket.off.bind(socket),
+  });
+  await session.ready;
+  return {session, close() { socket.destroy(); return writeFile(process.env.TUI_DISCONNECTED, 'disconnected'); }};
 }
 `);
-  const heartbeat = join(directory, 'heartbeat');
-  const child = spawn(process.execPath, ['-e', `const fs=require('node:fs');let sequence=0;function tick(){fs.writeFileSync(process.argv[1],String(++sequence));}tick();setInterval(tick,40);process.stdout.write('ready\\n');`, heartbeat], { stdio: ['ignore', 'pipe', 'ignore'] });
+  const owner = join(application, 'owner.mjs');
+  await writeFile(owner, `
+import { createHarnessSession } from '@anyswarm/core';
+import { runProjectRpc } from '../../src/harness/project-rpc.js';
+import { createServer } from 'node:net';
+import { PassThrough } from 'node:stream';
+import { writeFile } from 'node:fs/promises';
+const session = createHarnessSession({ apiVersion:1, id:'super', lifetimes:['interactive'], async run(context) {
+  const stopped = new Promise(resolve => context.signal.addEventListener('abort', resolve, {once:true}));
+  let sequence = 0;
+  const tick = () => void writeFile(process.env.TUI_HEARTBEAT, String(++sequence)).catch(() => {});
+  const timer = setInterval(tick, 80);
+  tick();
+  context.markRunning();
+  context.updateStatus({business:{summary:'BACKGROUND_OBSERVER_READY'}});
+  process.stdout.write('ready');
+  await stopped;
+  clearInterval(timer);
+  await writeFile(process.env.TUI_STOPPED, 'stopped');
+  return {outcome:'cancelled',reason:'owner-stop',artifacts:[],cleanup:{status:'complete'}};
+} }, {lifetime:'interactive'});
+const server = createServer(socket => {
+  // The socket is an observer; its EOF leaves the owner's input stream open.
+  const inbound = new PassThrough();
+  socket.on('data', chunk => inbound.write(chunk)).on('error', () => {});
+  const write = record => new Promise(done => {
+    if (socket.destroyed) done();
+    else socket.write(JSON.stringify(record) + '\\n', done);
+  });
+  void runProjectRpc(session, inbound, write, process.cwd()).finally(() => socket.end());
+});
+await new Promise(resolve => server.listen(process.env.TUI_SOCKET, resolve));
+await session.start({cwd:${JSON.stringify(hostWork)},prompt:'Run independently of the terminal'}, {requestId:'background-start'});
+process.on('SIGTERM', () => void session.stop({requestId:'background-signal'}));
+await session.completion;
+await new Promise(resolve => server.close(resolve));
+`);
+  const child = spawn(process.execPath, [owner], { cwd: workspace, env, stdio: ['ignore', 'pipe', 'inherit'] });
   background = child;
-  await once(child.stdout!, 'data');
+  await Promise.race([once(child.stdout!, 'data'), once(child, 'exit').then(() => { throw new Error('Background host exited before readiness'); })]);
   const wrapper = await executable(directory, join(shadow, 'dist/scripts/anyswarm.js'));
-  const stopped = join(directory, 'stopped');
   const { stdout } = await promisify(execFile)('python3', [fileURLToPath(new URL('./fixtures/anyswarm-tui-observer.py', import.meta.url)), wrapper, directory,
-    String(child.pid), heartbeat, join(directory, 'disconnected'), stopped, action], { timeout: 35_000, maxBuffer: 1024 * 1024 });
+    String(child.pid), heartbeat, disconnected, stopped, action], { env, timeout: 35_000, maxBuffer: 1024 * 1024 });
   if (action === 'stop') {
     if (child.exitCode === null && child.signalCode === null) await once(child, 'exit');
     const assert = await import('node:assert/strict');
-    assert.equal(child.signalCode, 'SIGTERM');
+    assert.equal(child.exitCode, 0);
     assert.equal(await readFile(stopped, 'utf8'), 'stopped');
   }
   t.diagnostic(stdout.trim());

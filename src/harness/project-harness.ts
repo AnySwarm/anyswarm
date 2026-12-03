@@ -4,13 +4,15 @@ import { loadAnySwarmConfig } from '../core/sandbox/sandbox-connection.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { registerHooks } from 'node:module';
-import { homedir, tmpdir } from 'node:os';
-import { extname, isAbsolute, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
 import { captureProject, isInside, projectError, ProjectPreflightError, resolveProjectDirectory } from './project-input.js';
 import { saveReport, type CloseableRuntime, type HarnessRuntimeRunOptions } from './run-report.js';
 import { resolveFilePolicy, type FilePolicy } from '../core/file-policy.js';
 import { fileSpool } from '../core/files/core-file-seed.js';
+import { defaultRunRoot, localInstanceDirectory, recordLocalRun } from './local-runs.js';
 import type { HarnessAgentRegistration, HarnessAnswer, HarnessDispatchRequest, HarnessInputDescriptor, HarnessLifetime, HarnessQuestionRequest, HarnessQuestionSource, HarnessResult } from './harness-session-types.js';
 export { createHarnessSession, captureHarnessSnapshot, getHarnessExitCode, getHarnessRunId, harnessSessionSignal, stopHarnessTransport } from './harness-session.js';
 export type * from './harness-session-types.js';
@@ -194,7 +196,7 @@ async function prepareOutput(runId: string, options: StartupOptions, cwd: string
       await mkdir(path, { recursive: true, mode: 0o700 });
       return await realpath(path);
     }
-    const stateDirectory = resolve(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'anyswarm', 'runs');
+    const stateDirectory = defaultRunRoot();
     if (!isInside(cwd, stateDirectory)) {
       const stateRoot = await mkdir(stateDirectory, { recursive: true, mode: 0o700 })
         .then(() => realpath(stateDirectory)).catch(() => null);
@@ -245,6 +247,7 @@ export function createProjectHost(definition: ProjectHarness, options: StartupOp
   let reason: StopReason | null = null;
   let stopTimer: NodeJS.Timeout | undefined;
   let completion: Promise<{ result: RunResult; code: number }> | undefined;
+  let recordRun: ReturnType<typeof recordLocalRun> | undefined;
   let publishing = true;
 
   function status() {
@@ -260,6 +263,7 @@ export function createProjectHost(definition: ProjectHarness, options: StartupOp
       reason = request;
       if (runId !== null) {
         phase = 'stopping';
+        void recordRun?.(phase);
         stopTimer = setTimeout(() => stopDeadline.reject(projectError('HARNESS_STOP_TIMEOUT',
           'Harness did not confirm cleanup before the stop deadline')), options.stopTimeoutMs ?? 30_000);
       }
@@ -293,7 +297,9 @@ export function createProjectHost(definition: ProjectHarness, options: StartupOp
       let filePolicy;
       try { filePolicy = resolveFilePolicy((configuration as { filePolicy?: FilePolicy } | undefined)?.filePolicy); }
       catch { throw new ProjectPreflightError('INVALID_RUN_CONFIGURATION', 'Invalid project file policy'); }
-      const captured = await captureProject(cwd, outputDir, signal, filePolicy);
+      const instances = localInstanceDirectory();
+      const instanceParent = await realpath(dirname(instances)).catch(() => dirname(instances));
+      const captured = await captureProject(cwd, outputDir, signal, filePolicy, [join(instanceParent, basename(instances))]);
       const { files, manifest, ...source } = captured;
       staged = fileSpool(files);
       initial = { ...source, manifestPath: null };
@@ -313,6 +319,7 @@ export function createProjectHost(definition: ProjectHarness, options: StartupOp
           signal.throwIfAborted();
           if (phase !== 'starting') return;
           phase = 'running';
+          void recordRun?.(phase);
           publish({ kind: 'status', ...status() });
         },
         updateStatus(next) {
@@ -366,6 +373,8 @@ export function createProjectHost(definition: ProjectHarness, options: StartupOp
       reason ? 1 : isLaunchError(failure?.code ?? saved.reason) ? 2 :
       saved.outcome !== 'completed' || saved.cleanup.status !== 'complete' ||
         (saved.export && saved.export.status !== 'complete') || saved.reportSaveFailure ? 1 : 0;
+    if (recordRun) await Promise.race([recordRun(reason || saved.outcome === 'cancelled' ? 'stopped' : saved.outcome, saved.reportPath),
+      delay(500, undefined, { ref: false })]);
     return { result: saved, code };
   }
 
@@ -377,10 +386,15 @@ export function createProjectHost(definition: ProjectHarness, options: StartupOp
       const id = randomUUID();
       runId = id;
       phase = 'starting';
+      recordRun = recordLocalRun(id, harness.id, input.cwd);
+      const recorded = recordRun(phase);
       const accepted = { runId, phase };
       // Defer work so the admitting request can be acknowledged first.
       const begin = Promise.withResolvers<void>();
-      completion = begin.promise.then(() => execute(id, input));
+      completion = begin.promise.then(async () => {
+        await Promise.race([recorded, delay(500, undefined, { ref: false })]);
+        return execute(id, input);
+      });
       setImmediate(begin.resolve);
       return { accepted, completion };
     },

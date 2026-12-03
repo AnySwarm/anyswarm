@@ -130,6 +130,15 @@
       "role": "UTF-8 budgets for terminal results and recoverable live snapshots"
     },
     {
+      "path": "src/harness/local-runs.ts",
+      "category": "Project Harness",
+      "chapters": [
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/25-foreground-tui.md"
+      ],
+      "role": "Per-user Run discovery, live owner identity checks and report history"
+    },
+    {
       "path": "src/harness/harness-event-stream.ts",
       "category": "Project Harness",
       "chapters": [

@@ -9,6 +9,7 @@ order: 16
 
 ## 未发布
 
+- `anyswarm` 终端支持用左键查看本机的前台、后台和历史 Run，用右键查看本次 Run 的 Agent。查看列表时保留输入框的草稿和收件人。[CLI 参考](reference/cli.md#流式终端)。
 - 安装后的 `anys` 与 `anyswarm` 打开同一个流式终端，支持通用 Harness 加载、内联决策和成员控制。`anys run` 直接加载 TypeScript 源码，`anys eject example` 导出可修改的 Harness 与对应 SDK 候选包。[CLI 参考](reference/cli.md)。
 - 官网提供全局 npm 和安装脚本两种 CLI 安装入口，SDK 通过单独的开发者指南安装。公开包的依赖锁只记录运行依赖。[快速上手](quickstart.md#1-安装-anyswarm)。
 

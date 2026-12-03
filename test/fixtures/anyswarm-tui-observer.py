@@ -10,7 +10,7 @@ base = Path(base)
 env = {**os.environ, 'TERM': 'xterm-256color', 'XDG_CONFIG_HOME': str(base/'configuration'),
        'TUI_BACKGROUND_PID': pid, 'TUI_DISCONNECTED': disconnected, 'TUI_STOPPED': stopped}
 workspace = base / 'workspace'
-workspace.mkdir()
+workspace.mkdir(exist_ok=True)
 (workspace / 'foreground.ts').write_text("""
 export default { apiVersion: 1, id: 'foreground', async run(context) {
   context.emit({kind:'foreground', summary:'FOREGROUND_AFTER_DETACH'});
@@ -35,6 +35,12 @@ with Terminal([cli, '--output-dir', str(base/'runs')], workspace, env, rows=26, 
         term.submit('/super')
         term.wait('/y to stop or /n to stay.')
         term.submit('/y')
+    elif action == 'quit':
+        term.key(b'\x1b[D')
+        term.wait('super · Background · running')
+        term.key(b'\r')
+        term.wait('a Attach')
+        term.key('a')
     else:
         term.submit('/super')
     term.wait('BACKGROUND_OBSERVER_READY')
@@ -47,6 +53,10 @@ with Terminal([cli, '--output-dir', str(base/'runs')], workspace, env, rows=26, 
             term.wait('Run stop accepted')
         term.submit('/quit')
         term.finish(0)
+        with Terminal([cli], workspace, env, rows=26, columns=100) as history:
+            history.wait('Choose a Harness with /use')
+            history.key(b'\x1b[D')
+            history.wait('super · Background · stopped')
     elif action == 'switch':
         assert (workspace / 'foreground-clean').read_text() == 'clean'
         term.submit('/use ./foreground.ts next task')

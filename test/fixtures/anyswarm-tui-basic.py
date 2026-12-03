@@ -9,7 +9,8 @@ from anyswarm_terminal import Terminal, ENTER, INTERRUPT, DOWN
 
 cli, example_directory = sys.argv[1:]
 base = Path(example_directory)
-env = {**os.environ, 'TERM': 'xterm-256color', 'XDG_CONFIG_HOME': str(base / 'config')}
+env = {**os.environ, 'TERM': 'xterm-256color', 'XDG_CONFIG_HOME': str(base / 'config'),
+       'XDG_STATE_HOME': str(base / 'state')}
 
 
 def resize_and_read_screen(term, rows, columns):
@@ -27,6 +28,7 @@ def resize_and_read_screen(term, rows, columns):
 
 
 with Terminal([cli], base, env, rows=18, columns=60) as term:
+    term.wait('anyswarm')
     term.wait('Choose a Harness with /use')
     term.submit('/help')
     term.wait('/autoresearch')
@@ -40,10 +42,12 @@ export default { apiVersion: 1, id: 'terminal-fixture', input: true, questions: 
  inputDescriptor: { description:'Next task', schema:{type:'string'}, commands:['/echo'] },
  async run(context) {
    const inputs = [], controls = [];
+   const root = '6aa4f68d-0dd6-4d57-af79-33b79be9368d';
    const members = [
-     {id:'/root', profile:'lead', status:'running'},
-     {id:'/root/worker-1', profile:'editor', status:'running'},
-     {id:'/root/worker-2', profile:'editor', status:'idle'},
+     {id:root, profile:'lead', status:'running'},
+     {id:'/root/worker-1', parentId:root, profile:'editor', status:'running'},
+     {id:'/root/worker-2', parentId:root, profile:'editor', status:'idle'},
+     {id:'/root/finished', parentId:root, profile:'reviewer', status:'closed'},
    ];
    const unregister = context.registerAgentControls({
      runtime: { list: async () => members, onEvent: () => () => {} },
@@ -66,12 +70,12 @@ export default { apiVersion: 1, id: 'terminal-fixture', input: true, questions: 
    });
    context.markRunning();
    context.updateStatus({business:{summary:'PTY_RUNNING'}});
-   context.emit({kind:'agent', event:{type:'session', agentId:'/root', event:{type:'textDelta', messageId:'m', delta:'STREAM_LIVE'}}});
-   context.emit({kind:'agent', event:{type:'session', agentId:'/root', event:{
+   context.emit({kind:'agent', event:{type:'session', agentId:root, event:{type:'textDelta', messageId:'m', delta:'STREAM_LIVE'}}});
+   context.emit({kind:'agent', event:{type:'session', agentId:root, event:{
      type:'messageEnd', messageId:'tool', message:{role:'toolResult', content:'RAW_TOOL_OUTPUT_MUST_STAY_IN_TRACE'},
    }}});
-   const source = { id:'work', signal:context.signal, agentId:'/root' };
-   const ask = (id, kind, text, options) => context.askUser({ requestId:id, questionId:id, kind, text, options, agentId:'/root' }, source);
+   const source = { id:'work', signal:context.signal, agentId:root };
+   const ask = (id, kind, text, options) => context.askUser({ requestId:id, questionId:id, kind, text, options, agentId:root }, source);
    const answers = [
      await ask('go','confirm','May I run the checks?'),
      await ask('no','confirm','May I repeat the checks?'),
@@ -95,20 +99,34 @@ with Terminal([cli, '-u', str(fixture), '--output-dir', str(base/'runs')], base,
     term.wait('STREAM_LIVE')
     term.wait('Decision #go')
     term.wait('May I run the checks?')
+    with Terminal([cli], base, env, rows=24, columns=100) as observer:
+        observer.wait('Choose a Harness with /use')
+        observer.key(b'\x1b[D')
+        observer.wait('Local instances')
+        observer.wait('terminal-fixture')
+        observer.wait('Foreground · running')
     term.submit('/approve wrong-id')
     term.wait('No pending confirmation with that ID.')
     draft = '/approve go Keep the current command examples and verify the Linux package.'
     term.paste(draft)
+    term.key(b'\x1b[1;3C')
+    term.wait('Agents in this Run')
+    term.wait('finished')
+    term.key(ENTER)
+    term.wait('Agent 6aa4f68d-0dd6-4d57-af79-33b79be9368d')
+    term.wait('t Target')
+    term.wait('STREAM_LIVE')
+    term.key(b'\x1b')
     for rows, columns in [(12, 52), (7, 40), (32, 100)]:
         screen = resize_and_read_screen(term, rows, columns)
-        assert 'waiting' in screen[0], screen
+        assert 'running' in screen[0] and '1 pending' in screen[0], screen
         boundary = next((index for index, line in enumerate(screen) if '] >' in line and '─' in line), -1)
         assert boundary > 1, screen
-        draft_lines = [line.strip() for line in screen[boundary + 1:] if line.strip(' ─')]
+        draft_lines = [line.strip() for line in screen[boundary + 1:]
+                       if line.strip(' ─') and 'Local instances' not in line]
         assert ' '.join(draft_lines) == draft, screen
         assert len(draft_lines) == (2 if columns < 80 else 1), screen
         if rows >= 12:
-            assert screen[2] == '─' * columns, screen
             assert any('May I run the checks?' in line for line in screen[3:boundary]), screen
     term.key(ENTER)
     term.wait('May I repeat the checks?')
@@ -153,6 +171,9 @@ with Terminal([cli, '-u', str(fixture), '--output-dir', str(base/'runs')], base,
 reports = list((base/'runs').rglob('project-run.json'))
 assert len(reports) == 1, reports
 report = json.loads(reports[0].read_text())
+manifest = json.loads((reports[0].parent / 'initial-files.json').read_text())
+assert all(not entry['path'].startswith('state/anyswarm/instances/') for entry in manifest), manifest
+assert report['initial']['excludedOutputDirectory'] == 'runs/' + report['runId'], report['initial']
 result = report['result']
 assert result['prompt'] == '第一轮 👩‍💻', result
 assert result['inputs'] == ['第二轮', '第三轮', '/echo raw arguments'], result
@@ -164,3 +185,10 @@ assert [(entry['operation'], entry['id']) for entry in result['controls']] == [
 assert [entry['payload']['options']['mode'] for entry in result['controls'] if entry['operation'] == 'send'] == ['steer', 'steer', 'followUp'], result
 assert report['cleanup']['status'] == 'complete'
 print('PTY stream, live resize with a pending decision and unsent draft, Unicode paste, targeted controls, Trace HTTP, cleanup and terminal restoration passed')
+
+with Terminal([cli], base, env, rows=24, columns=100) as observer:
+    observer.wait('Choose a Harness with /use')
+    observer.key(b'\x1b[D')
+    observer.wait('Local instances')
+    observer.wait('terminal-fixture')
+    observer.wait('Foreground · completed')

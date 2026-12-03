@@ -5,6 +5,7 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## Unreleased
 
+- The `anyswarm` terminal adds keyboard navigation to local foreground, background and historical Runs on the left and the current Run's Agents on the right. The composer shows the recipient and keeps drafts while inspecting either list.
 - The installed `anys` alias opens the same streaming composer as `anyswarm`, with generic Harness selection, inline decisions and per-member controls. `anys run` loads TypeScript sources, and `anys eject example` exports an editable Harness bound to its SDK candidate.
 - Install the CLI from the homepage with global npm or the shell installer. The public package locks runtime dependencies separately from the development tools used in the checkout.
 

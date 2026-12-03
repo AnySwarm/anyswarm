@@ -131,12 +131,16 @@ export async function resolveProjectDirectory(cwd: string) {
   throw projectError('INVALID_PROJECT_DIRECTORY', `Project directory is unavailable: ${JSON.stringify(cwd)}`);
 }
 
-export async function captureProject(cwd: string, outputDir: string, signal: AbortSignal, policy: ResolvedFilePolicy = DEFAULT_FILE_POLICY) {
+export async function captureProject(cwd: string, outputDir: string, signal: AbortSignal, policy: ResolvedFilePolicy = DEFAULT_FILE_POLICY,
+  privateDirectories: readonly string[] = []) {
   const deadline = AbortSignal.timeout(policy.initial.timeoutMs);
   const bounded = AbortSignal.any([signal, deadline]);
   const directory = await mkdtemp(join(outputDir, '.initial-files-'));
   try {
-    return await readProject(cwd, outputDir, directory, bounded, policy);
+    const excludedOutputDirectory = isInside(cwd, outputDir) ? relative(cwd, outputDir) : null;
+    const excluded = privateDirectories.filter(path => isInside(cwd, path)).map(path => relative(cwd, path));
+    if (excludedOutputDirectory !== null) excluded.push(excludedOutputDirectory);
+    return await readProject(cwd, excludedOutputDirectory, excluded, directory, bounded, policy);
   } catch (error) {
     await rm(directory, { recursive: true, force: true });
     if (bounded.aborted && bounded.reason === deadline.reason) {
@@ -149,14 +153,14 @@ export async function captureProject(cwd: string, outputDir: string, signal: Abo
   }
 }
 
-async function readProject(cwd: string, outputDir: string, spool: string, signal: AbortSignal, policy: ResolvedFilePolicy) {
-  const excluded = isInside(cwd, outputDir) ? relative(cwd, outputDir) : null;
+async function readProject(cwd: string, excludedOutputDirectory: string | null, excluded: readonly string[], spool: string,
+  signal: AbortSignal, policy: ResolvedFilePolicy) {
   const entries: SpoolFile[] = [];
   const budget = policy.initial;
   const buffer = Buffer.alloc(MAX_COLLECTION_CHUNK_BYTES);
   const skip = (path: string, tracked = false) => isGitPath(path) ||
     (!tracked && /^(?:node_modules|\.anyswarm-sdk)(?:\/|$)/.test(path)) ||
-    (excluded !== null && (path === excluded || path.startsWith(excluded + '/')));
+    excluded.some(directory => !directory || path === directory || path.startsWith(directory + '/'));
   let bytes = 0;
   let count = 0;
   let enumerated = 0;
@@ -306,6 +310,6 @@ async function readProject(cwd: string, outputDir: string, spool: string, signal
     files,
     manifest: source.entries.map(({ file: _filename, ...entry }) => entry),
     digest: completeDigest(source.digest),
-    selection, fileCount: count, bytes, excludedOutputDirectory: excluded,
+    selection, fileCount: count, bytes, excludedOutputDirectory,
   });
 }

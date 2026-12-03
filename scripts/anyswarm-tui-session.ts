@@ -27,6 +27,7 @@ type Message = {
 };
 
 type Activity = { order: number; agentId: string; event: string; summary?: string };
+export type TerminalAgent = { profile: string; status: string; parentId?: string };
 type Mutation = {
   payload: unknown;
   request: HarnessRequest;
@@ -66,6 +67,8 @@ export class TerminalSession {
   readonly questions = new Map<string, HarnessQuestion>();
   readonly messages = new Map<string, Message>();
   readonly activity = new Map<string, Activity>();
+  readonly agentHistory = new Map<string, TerminalAgent>();
+  agents = new Map<string, TerminalAgent>();
   readonly operations = new Map<string, Mutation>();
   readonly observations = new Map<string, { pending: boolean; result?: unknown; error?: string }>();
   subscribing = true;
@@ -119,11 +122,26 @@ export class TerminalSession {
     switch (event.type) {
       case 'snapshot':
       case 'state':
+        if (this.state?.runId !== event.state.runId) this.agentHistory.clear();
         if (this.state?.phase !== event.state.phase) {
           this.revision++;
           this.rememberActivity('', 'Run', { phase: event.state.phase });
         }
         this.state = event.state;
+        this.agents = new Map();
+        for (const raw of Array.isArray(event.state.agents) ? event.state.agents : []) {
+          const item = terminalObject(raw);
+          const id = item.id ?? item.agentId;
+          if (typeof id !== 'string') continue;
+          const agent = { profile: typeof item.profile === 'string' ? item.profile : '',
+            status: typeof item.status === 'string' ? item.status : 'unknown',
+            parentId: typeof item.parentId === 'string' ? item.parentId : undefined };
+          this.agents.set(id, agent);
+          this.agentHistory.set(id, agent);
+        }
+        for (const id of Object.keys(event.state.capabilities.agents)) {
+          if (!this.agents.has(id)) this.agents.set(id, this.agentHistory.get(id) ?? { profile: '', status: 'unknown' });
+        }
         this.truncated ||= event.state.snapshotTruncated === true;
         if (event.type === 'snapshot') {
           this.subscribing = false;
