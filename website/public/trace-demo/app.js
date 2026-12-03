@@ -2509,9 +2509,9 @@ function renderRecordDetail(detail) {
     if (detail.research) {
       const section = inspectorSection("Research evidence");
       appendMetadata(section, [
-        ["Candidate", detail.record.candidate], ["Patch SHA-256", detail.record.sha256],
-        ["Parent candidate", detail.record.basedOn], ["Official job", detail.record.officialJob],
-        ["Official payload digest", detail.record.payloadDigest], ["Score", detail.record.score],
+        ["Candidate", (detail.record?.candidate ?? event.candidate)], ["Patch SHA-256", (detail.record?.sha256 ?? event.sha256)],
+        ["Parent candidate", (detail.record?.basedOn ?? event.basedOn)], ["Official job", (detail.record?.officialJob ?? event.officialJob)],
+        ["Official payload digest", (detail.record?.payloadDigest ?? event.payloadDigest)], ["Score", (detail.record?.score ?? event.score)],
       ]);
       for (const file of detail.research.files) {
         if (file.status !== "verified") section.append(element("p", "gap", `${file.path}: ${file.status}`));
