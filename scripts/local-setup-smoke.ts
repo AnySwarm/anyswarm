@@ -111,7 +111,8 @@ export async function runLocalSmoke(options: LocalSmokeOptions): Promise<LocalSm
       },
       models: { default: model }, filePolicy: options.filePolicy,
       profiles: { probe: { addedSystemPrompt: SETUP_PROFILE_PROMPT, model: 'default', image: options.image,
-        writable: true, services: { 'setup-probe': ['verify'] } } },
+        writable: true, services: { 'setup-probe': ['verify'] },
+        ...(driver.kind === 'codex' ? { serviceToolMode: 'cli' as const } : {}) } },
       services, maxAgents: 1, outputDir: temporary,
     });
     receipt.runtimeId = runtime.id;
@@ -122,7 +123,7 @@ export async function runLocalSmoke(options: LocalSmokeOptions): Promise<LocalSm
       collect: { paths: ['.'], includeGit: false, maxBytes: 4096, required: true } }), signal);
     signal.throwIfAborted();
     if (agent.status !== 'idle') throw new Error('worker');
-    passed(stage, `Controller reached the real Worker and verified ${driver.kind} ${driver.version}`);
+    passed(stage, `Controller reached the real Worker and verified ${driver.kind}${driver.version ? ' ' + driver.version : ''}`);
     if (upstream) {
       stage = 'agent-bridge-gateway';
       async function turn(message: string, requestId: string, expected: string) {

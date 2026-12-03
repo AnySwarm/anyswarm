@@ -37,7 +37,7 @@ npm install --ignore-scripts /path/to/verified-anyswarm.tgz
 | `resolveFilePolicy(policy?)` | 函数 | 校验文件预算并补齐 Runtime 和项目宿主使用的默认值。Harness 作者可用解析后的上限检查本地候选。 |
 | `recoverRuntime(options)` | 异步函数 | 在验证同主机、同次启动归属后恢复持久化 Run，支持仅清理模式与动态 Service 重建。 |
 | `createHarnessSession(harness, options)` / `HarnessRpcClient` | 函数 / 类 | 在进程内或通过 JSONL 子进程管道驱动标准 `Harness` 会话，统一支持实时事件、问答与成员控制。 |
-| `createPiExecutor({ version })` / `createCodexExecutor({ version })` | 函数 | 显式选择受支持的内置执行器版本（Pi `1.3.0` / `1.4.0`、Codex `0.172.0`）；也可继续使用 `'pi'` / `'codex'` 简写。 |
+| `createPiExecutor({ version })` / `createCodexExecutor({ version })` | 函数 | 传入版本号时固定内置执行器的实际版本；也可继续使用 `'pi'` / `'codex'` 简写。 |
 | `createExecutorAdapter(declaration)` / `EXECUTOR_ADAPTER_PROTOCOL` | 函数 / 常量 | 声明并校验镜像内安装的外部执行器适配器（协议 `anyswarm-executor-v1`）。 |
 | `DEFAULT_WORKER_IMAGE` / `workerImageFor(selection)` | 常量 / 函数 | 按 Runtime 选中的执行器准备本地 Worker，也可以指定执行器并校验指定版本。 |
 | `getExecutorCapabilities(selection)` | 函数 | 静态查询所选执行器的能力矩阵（无网络副作用）。 |
@@ -97,7 +97,7 @@ const runtime = await createRuntime({
 
 - **`models`**：默认使用流式 Responses 协议；Pi 也支持 `protocol: 'chat-completions'` 与 `capabilities: { contextWindow, maxOutputTokens, tools, reasoning }`；可信宿主还可通过 `ModelTransport` 自定义流式传输。上游凭据始终留在可信宿主机。
 - **`filePolicy`**：可选分别调整 `initial`、`snapshot`、`replace`、`export` 与 `session` 阶段的 `maxBytes`、`maxFileBytes`、`maxFiles`、`maxEntries`、`timeoutMs` 以及 `controllerSpoolBytes` / `workerSpoolBytes` 暂存上限。
-- **`getExecutorCapabilities(selection)`**：Pi（`1.3.0` / `1.4.0`）支持 `contextFork`、`activeSteer`、`followUp`、`one-at-a-time` 等完整能力；Codex（`0.172.0`）支持 `activeSteer`、`followUp`、`all` 模式且不支持上下文分叉。
+- **`getExecutorCapabilities(selection)`**：Pi支持 `contextFork`、`activeSteer`、`followUp`、`one-at-a-time` 等完整能力；Codex支持 `activeSteer`、`followUp`、`all` 模式且不支持上下文分叉。
 
 ## Agent 生命周期
 

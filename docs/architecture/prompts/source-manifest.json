@@ -55,7 +55,7 @@
     },
     {
       "path": "src/core/index.ts",
-      "sha256": "cd83ddce2c0b6cf4fc212299470107093db9d7c9f882e80080a579531af02c97"
+      "sha256": "8b6c8f0e91a2244b95a584fe66e7474980662d3a7596202d58a48a8e01ac9357"
     },
     {
       "path": "src/core/bridge.ts",
@@ -67,11 +67,11 @@
     },
     {
       "path": "src/core/sandbox/opensandbox-backend.ts",
-      "sha256": "fffdb8477e76d9866e64146b0c5abfb0b0fd77eb39a27888acb0db3f962acb77"
+      "sha256": "a7aa96e86f1d193929123872432d23454882a014839cd95f23d2a19a3c5cf634"
     },
     {
       "path": "scripts/opensandbox-agent-worker.ts",
-      "sha256": "80e00ff7799844a11a7d43264e3c0c014330405a1750eeb5f7c088a5b9701bc0"
+      "sha256": "88d85ad51e1fc129c151de969d1d45ef2a7bd1f4c86fe92fc46bf721aa20898a"
     },
     {
       "path": "scripts/codex-app-server-driver.ts",
@@ -79,7 +79,7 @@
     },
     {
       "path": "scripts/pi-session-bridge.ts",
-      "sha256": "031dae2b4eaa56b08970bac9749d13cb7219c4541de82b88efe89d5128ff6fbd"
+      "sha256": "6f1bde95b66c2e8cf695cbaeceab9dbf815388de7eadb1da29e0908e7e962cf7"
     },
     {
       "path": "scripts/pi-service-tools.ts",
@@ -87,7 +87,7 @@
     },
     {
       "path": "scripts/local-setup-smoke.ts",
-      "sha256": "a3d04c18d9972fa218e6667c2ce6491be921b1644b28a6e9c46a75178953dc5a"
+      "sha256": "f528f4810e6ac881eca2c6bda2ecf5a7f7b95a4fe8620bf58ee39e1580a669fd"
     },
     {
       "path": "scripts/local-setup-upstream.ts",

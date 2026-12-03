@@ -23,7 +23,7 @@ order: 16
 | `anys run ./harness.ts [arguments]` | 直接运行多文件 TypeScript 与公开 SDK 依赖 |
 | `anys eject <code\|autoresearch\|super\|example> --dir <target>` | 导出完整 TypeScript 作者源码并绑定 SDK 来源 |
 | `anyswarm --version` | 输出当前安装的 `@anyswarm/core` 版本 |
-| `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--backend pi\|codex] [--backend-path <executable>] [--config <module>]` | 本地启动托管 OpenSandbox 并自动生成密钥（`--mode local`），或验证并保存已有 OpenSandbox 连接（`--mode existing`）；`local` 模式同时准备并探测所选 Worker 镜像 |
+| `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--backend pi\|codex] [--backend-path <executable>] [--backend-version <version>] [--config <module>]` | 本地启动托管 OpenSandbox 并自动生成密钥（`--mode local`），或验证并保存已有 OpenSandbox 连接（`--mode existing`）；`local` 模式同时准备并探测所选 Worker 镜像 |
 | `anyswarm doctor [--config <module>] [--smoke]` | 只读诊断配置与 Lifecycle 鉴权；加 `--smoke` 拉起真实 Pi/Codex Worker 运行端到端冒烟验证 |
 | `anyswarm update` | 校验、暂存并启用托管安装的最新稳定 CLI。全局 npm 安装会显示适用于当前 prefix 的更新命令 |
 | `anyswarm --harness <module> --prompt <text> [options]` | 在前台对项目目录运行内置、本地 TypeScript/ESM 或 npm 包 Harness |
@@ -35,7 +35,7 @@ order: 16
 
 在终端运行 `anys` 后输入 `/use <harness> [prompt]`。安装包含相应应用时，可用 `/code`、`/super` 或 `/autoresearch` 快捷进入。也可以选可信的本地文件（如 `/use ./harness.ts`）或当前目录下安装的包。`anys -u ./harness.ts "任务"` 会直接选择 Harness 并提交首轮输入。用 `--config ./config.ts` 指定可信配置，或在界面里通过 `/config`、`/doctor` 排查启动问题。
 
-在项目目录运行 `anys -u code [任务]`，主 Agent 会直接编辑。需要并行时，可以在对话里要求它派子 Agent。Code 会话运行时，`/diff` 显示最近一轮的文件、补丁预览和保存位置。`/agents` 可查看成员，`@<编辑器> <消息>` 可引导运行中的成员，`/stop <编辑器>` 可停止该成员。用 `/y` 或 `/n` 回应内联确认，用 `/reply <ID> <答复>` 回答问题。[Code 快速上手](../../../examples/code/README.md)
+在 Linux 主机的项目目录运行 `anys -u code [任务]`，主 Agent 会直接编辑。需要并行时，可以在对话里要求它派子 Agent。Code 会话运行时，`/diff` 显示最近一轮的文件、补丁预览和保存位置。`/agents` 可查看成员，`@<编辑器> <消息>` 可引导运行中的成员，`/stop <编辑器>` 可停止该成员。用 `/y` 或 `/n` 回应内联确认，用 `/reply <ID> <答复>` 回答问题。[Code 快速上手](../../../examples/code/README.md)
 
 顶栏显示 Run 阶段、Agent 计数和工作目录或业务摘要，中间滚动显示消息和活动。输入框固定在底部，边框标出当前 Harness 和已选定的 Agent。改变终端尺寸时，文本重新换行，未提交的内容会保留。Enter 提交，Alt+Enter 换行，Tab 补全命令。
 

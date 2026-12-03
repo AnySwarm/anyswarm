@@ -40,19 +40,19 @@ This section is generated from executable exports and checked against the source
 | [test-support/taskpool-legacy/services-bridge.ts](../../test-support/taskpool-legacy/services-bridge.ts) | `7bb38b8ef1d8930a89accbf2cdd72695c4c27f5754ab3b85ee43d3f44ada5ebd` |
 | [examples/services/mathlib-search/service.json](../../examples/services/mathlib-search/service.json) | `caecf2c6344e0f2777b7135a3c6a7fccb3f93d618d11430480b800551038bfae` |
 | [src/errors.ts](../../src/errors.ts) | `c2b15623faa55162f9e0474b9810d1c5f1eea6255520cd423b0dad155511dc65` |
-| [src/core/index.ts](../../src/core/index.ts) | `cd83ddce2c0b6cf4fc212299470107093db9d7c9f882e80080a579531af02c97` |
+| [src/core/index.ts](../../src/core/index.ts) | `8b6c8f0e91a2244b95a584fe66e7474980662d3a7596202d58a48a8e01ac9357` |
 | [src/core/types.ts](../../src/core/types.ts) | `9245229cd72d6408cb0fe801b8e0181603d5afcb27c50fb689a2e8e404d446d5` |
 | [src/core/services.ts](../../src/core/services.ts) | `5accc123c4c681a3c4d7aadad616e44e83725b52aead10250b172b127f784b1e` |
 | [src/core/service-types.ts](../../src/core/service-types.ts) | `f30edaca5a6fe5d40b3ba90f49210af32aca3b773f74ff005fa0823556d21e93` |
 | [src/core/service-lifecycle-types.ts](../../src/core/service-lifecycle-types.ts) | `d2eef2921b59ed7fdb6bbf91ee44802e96996bed85277c3f01193aad19767570` |
 | [src/core/service-observation-types.ts](../../src/core/service-observation-types.ts) | `150ea4a963166f7de86d0158f19e032f9518109fc2ad97cdfd6131ad1c429dc5` |
-| [src/core/service-process.ts](../../src/core/service-process.ts) | `5df593d422f222d12c003cf075421ce4a626cf62123667bfc4cf163cc8388a66` |
-| [src/core/mcp-service.ts](../../src/core/mcp-service.ts) | `5dc082e562b23859dd4117ade09cc53cac4128e9744efd351e30b955f13a74b0` |
-| [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `fffdb8477e76d9866e64146b0c5abfb0b0fd77eb39a27888acb0db3f962acb77` |
-| [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | `21e08e5a1bbd766bf3ee467c2a4d79aeea1e93768b3bcc41d05935e11ac06260` |
+| [src/core/service-process.ts](../../src/core/service-process.ts) | `80ce634ac724c9bcff9ecd9b719266f70d8daeece3e3db92f557c67c94b91684` |
+| [src/core/mcp-service.ts](../../src/core/mcp-service.ts) | `ea2cd9865f6252413ea52ee787d357c485470eb2328aaaee029986ed9d01a485` |
+| [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `a7aa96e86f1d193929123872432d23454882a014839cd95f23d2a19a3c5cf634` |
+| [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | `6b3a8a1d93c5bbca00f2df00d75d593344cd02d642e563391e58910a70dbe828` |
 | [src/core/backend-config.ts](../../src/core/backend-config.ts) | `be1c5c7db4876f5632f6f855af3e16e8f59c46a5a76b3f27a934508e15cbdf47` |
 | [src/core/sandbox/opensandbox-provider.ts](../../src/core/sandbox/opensandbox-provider.ts) | `eb98901a846c1ce294621d7a173cec46787ba4bf18b4edc65afc5c867e968c37` |
-| [src/core/sandbox/sandbox-connection.ts](../../src/core/sandbox/sandbox-connection.ts) | `02519b6a48aa97a844b99e2fac9c475ee131be25ce7064298d122f71f7742937` |
+| [src/core/sandbox/sandbox-connection.ts](../../src/core/sandbox/sandbox-connection.ts) | `cb7f8d271b986b6dff9cdc29718f0bf03dbd4fe86cc11f12eaf5437edbc7f782` |
 
 ### TaskPool command operation surface
 
@@ -4005,7 +4005,7 @@ export type ProcessIdentity = {
 export declare function processIdentity(pid: number): Promise<ProcessIdentity | undefined>;
 export declare function matchProcessIdentity(prior: ProcessIdentity): Promise<ProcessIdentity | undefined>;
 export declare function stopManagedProcess(prior: ProcessIdentity, signal: AbortSignal): Promise<void>;
-/** Linux same-host process ownership with argv execution and PID reuse protection. */
+/** Same-host process ownership with argv execution and PID reuse protection. */
 export declare function managedProcessLifecycle(options: ManagedProcessOptions): ServiceLifecycle;
 ```
 
@@ -4092,6 +4092,7 @@ interface BackendAgent {
     started?: boolean;
     executionEpoch?: number;
     sessionReady?: boolean;
+    executorVersion?: string;
     loadedResources?: readonly unknown[];
     activeMessageId?: string;
     sessionCommands?: Map<string, {
@@ -4381,9 +4382,8 @@ type Model = ModelConfig;
 export interface ExecutorDriver {
     readonly kind: string;
     readonly name: string;
-    readonly version: string;
+    readonly version?: string;
     readonly capabilities: ExecutorCapabilities;
-    readonly compatibleVersions: readonly string[];
     readonly adapter?: ExecutorAdapter;
     readonly defaultMaxOutputTokens?: null;
     assertEnvironment?(environment: Readonly<Record<string, string>> | undefined): void;
@@ -4396,6 +4396,7 @@ export interface ExecutorDriver {
         model: Model;
         baseUrl: string;
         forkSession: boolean;
+        version: string;
     }): {
         command: 'pi';
         args: string[];
@@ -4413,6 +4414,8 @@ export interface ExecutorDriver {
         externalExecutor: ExecutorAdapter;
     };
 }
+/** Preserve the contract for explicitly prepared deployments without a version pin. */
+export declare function legacyImageExecutorVersion(kind: string): "0.172.0" | "1.3.0" | undefined;
 export declare function createPiExecutor({ version }?: {
     version?: string;
 }): BuiltinExecutorSelection;
@@ -4629,6 +4632,7 @@ interface ConnectionInput {
     apiKey?: string;
     endpointHost?: string;
     advertiseHost?: string;
+    advertiseHostDiscovery?: 'docker-network';
     publicUrl?: string;
     image?: string;
     useServerProxy?: boolean;
@@ -4645,6 +4649,7 @@ export declare function resolveSandboxConnectionWithSources(input?: ConnectionIn
     lifecycleBaseUrl: string;
     apiKey: string | undefined;
     advertiseHost: string | undefined;
+    advertiseHostDiscovery: "docker-network" | undefined;
     publicUrl: string | undefined;
     image: string | undefined;
     useServerProxy: boolean | undefined;

@@ -66,7 +66,10 @@ function binTarget(prefix: string, name: typeof bins[number]) {
 async function lockActivation<T>(prefix: string, action: () => Promise<T>, signal?: AbortSignal) {
   signal?.throwIfAborted();
   const lock = join(installDirectory(prefix), 'activation-flock');
-  const child = spawn('flock', ['--exclusive', '--timeout', '15', lock, process.execPath, '-e',
+  const darwin = process.platform === 'darwin';
+  // Keep the inode stable so waiting and newly arriving processes lock the same file.
+  const flags = darwin ? ['-k', '-t', '15'] : ['--exclusive', '--timeout', '15'];
+  const child = spawn(darwin ? '/usr/bin/lockf' : 'flock', [...flags, lock, process.execPath, '-e',
     'console.log("locked"); process.stdin.resume()'], { stdio: ['pipe', 'pipe', 'ignore'] });
   child.stdin.on('error', () => {});
   const cancelled = () => child.kill();

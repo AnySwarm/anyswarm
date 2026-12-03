@@ -33,11 +33,27 @@ sudo systemctl enable --now docker.service
 
 若访问 Docker socket 被拒绝，管理员可执行 `sudo usermod -aG docker alice`，将 `alice` 换为运行 AnySwarm 的账号。使用该账号重新登录，执行 `id` 和 `docker info`。[`docker` 用户组具有等同于 root 的权限](https://docs.docker.com/engine/install/linux-postinstall/)。
 
+### macOS 上的 Docker
+
+**运行本地 setup 之前：** 安装 [Docker Desktop for Mac](https://docs.docker.com/desktop/setup/install/mac-install/)，打开 Docker，等待引擎启动。如果你已有 [OrbStack](https://orbstack.dev/download) 等本地 Linux 容器引擎，启动现有引擎即可。只装 `docker` 客户端（例如 `brew install docker`）不够。npm 会安装 AnySwarm 的 npm 依赖，但 npm 命令和 `anyswarm setup` 都不会替你安装或启动 Docker Desktop。
+
+在准备运行 AnySwarm 的终端里确认当前 context 能访问已启动的引擎：
+
+```bash
+docker context ls
+docker context show
+docker info --format '{{.OSType}}/{{.Architecture}}'
+```
+
+若 context 不正确，执行 `docker context use <本地-context>`，并检查 `DOCKER_CONTEXT` 或 `DOCKER_HOST` 是否覆盖了该选择。Apple Silicon 对应 Linux ARM64，Intel 对应 Linux x86-64；setup 不会切换到模拟执行。若单独安装的 Docker 客户端提示找不到 `docker-credential-desktop`，在 Docker Desktop 设置中把 CLI 工具加入 PATH，或将 `/Applications/Docker.app/Contents/Resources/bin` 加入 PATH。运行 TypeScript 作者命令请用 Node.js 24 LTS；Node.js 26 已移除这些命令使用的 transform 模式。
+
+已发布的 v0.5.0 本机 setup 仍要求 Linux Controller。若要尝试 macOS 原生 setup，请按下文从源码构建并安装候选包，然后选择兼容的 backend。[#339](https://github.com/AnySwarm/anyswarm/issues/339) 的 macOS 受控模型验证在 Apple Silicon 和 Docker Desktop 上进行，覆盖 npm Pi 1.3.0、1.7.0 及独立 Codex 0.173.0；Intel、其他引擎和其他 backend 版本还没有在 macOS 上验收。
+
 ## 1. 安装 AnySwarm
 
 ### 安装公开发行版
 
-任选一种方式安装 AnySwarm CLI。两种方式都需要 Node.js 22.19 或更高版本以及 npm。
+任选一种方式安装 AnySwarm CLI。两种方式都需要 Node.js 22.19 或更高版本以及 npm。macOS 和 Linux 使用同一条 npm 安装命令。npm 会安装包的依赖，这一步不需要启动 Docker。
 
 ```bash
 npm install -g @anyswarm/core
@@ -75,21 +91,23 @@ anyswarm --version
 ### 更新 CLI
 
 - 全局 npm 安装。用同一套 Node.js 和 npm prefix 运行 `npm install -g @anyswarm/core@latest`。
-- 安装脚本。运行 `anyswarm update`，校验 GitHub Release 归档并验证新 CLI 可用后再切换。更新失败时，原 CLI 仍可用。
+- 安装脚本。运行 `anyswarm update`，校验 GitHub Release 归档并验证新 CLI 可用后再切换。更新失败时，原 CLI 仍可用。macOS 上由脚本管理的 v0.5.0 首次升级时，请用原安装前缀重新运行当前官网安装脚本。
 
 更新项目 SDK 时，在项目目录内使用该项目的包管理器。
 
 ## 2. 准备 OpenSandbox 与 Worker
 
-在 Linux 主机安装受支持的 npm 版 Pi 或 Codex。例如：
+使用已经安装的 Pi 或 Codex。Linux 使用 npm 安装的发行包。macOS 也支持 Codex 独立可执行文件，前提是同一发行版提供 Linux npm 包。如果还没有 Pi，可运行 `npm install --global @earendil-works/pi-coding-agent`，然后选择已安装的 backend。
 
 ```bash
-npm install --global @earendil-works/pi-coding-agent@1.3.0
 pi --version
 anyswarm setup --backend pi
+anyswarm doctor --smoke
 ```
 
-支持 Pi 1.3.0、1.4.0 及 npm `@openai/codex` 0.172.0。用 `--backend codex` 选择 Codex，或加 `--backend-path /absolute/path/to/bin/pi` 指定某份 npm 安装。没有已保存选择且检测到两种安装时，可在终端选择。自动化中明确传 `--backend`。
+裸 `setup` 会复用上次保存的可执行文件路径。换一份安装时，用 `--backend pi --backend-path /absolute/path/to/bin/pi` 或相应的 Codex 选项。要固定已安装版本，加 `--backend-version 1.7.0` 并替换为你要使用的版本号。固定版本保存后，如果可执行文件报告其他版本，检查会明确失败。重新显式选择 backend 并省略版本参数，可恢复跟随该安装的升级。
+
+macOS 在原生架构的 Docker 容器内准备同一发行版的 Linux 包。配置保存前会核对 Worker 版本、执行器启动和受控协议 smoke。没有保存的选择时，如果发现两种 backend，交互终端会提示选择。自动化调用可用 `--backend` 明确指定。
 
 首次本地 setup 默认使用 `127.0.0.1:8080`，用选择的本机程序和实际 SDK 包构建 Worker，并拉取固定版本的 OpenSandbox 1.2.1 上游组件。自检经受控模型验证 Worker、Bridge、Gateway、文件、导出和 Sandbox 删除，之后保存托管连接。成功结果为 `"ok": true` 和 `"infrastructure": "ready"`。重复 setup 会恢复已经停止的托管服务并重新自检。测试时可用 `ANYSWARM_CONFIG_DIR=/path/to/private-directory` 和单独的空闲端口。
 
