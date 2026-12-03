@@ -9,6 +9,7 @@ order: 16
 
 ## 未发布
 
+- AutoResearch 使用四名平级 Kimi K3 成员运行 FrontierCS-2 正式任务，在流式 TUI 和实时 Trace 中展示研究活动。支持配置自定义可信评测器和导出 Harness 源码。[CLI 参考](reference/cli.md#autoresearch)。
 - Personal 可后台接收 GitHub 请求，由 Router 带领 Agent 处理，在流式终端按工作批准 Draft PR。
 - 支持 macOS 原生 setup 和 Docker Desktop，可接入用户选定的 Pi 或 Codex 安装并固定确切版本。
 - 在 Linux 项目目录运行 `anys -u code` 由主 Agent 直接编辑，按需在聊天中委派，并在共享终端查看补丁。用 `anys eject code` 导出应用源码。[CLI 参考](reference/cli.md)。

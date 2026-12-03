@@ -15,6 +15,10 @@
 
 当前实现、预算和失败语义见 [Harness 生命周期](../../architecture/23-project-harness.md)。两种 Pi 及包外候选的验收归 #281。
 
+## #337 AutoResearch
+
+[#337](https://github.com/AnySwarm/anyswarm/issues/337) 采用 [45775d7 的 Core 和 Harness 合同](https://github.com/AnySwarm/anyswarm/tree/45775d7312e62a791ab8a097c5e7715dc3c9d548/docs/designs/core-harness)。demo 使用四个平级 Kimi K3 成员，成员自行认领方向、交流、复核与采用候选。宿主负责共享预算、可信评测和收尾。后续 [#344](https://github.com/AnySwarm/anyswarm/issues/344) 统一终端和 Slash 入口，终端保留轻量活动与成员控制，Trace Viewer 展示完整研究记录。自定义 evaluator 配置与正式 benchmark 适配复用同一 Harness。包外、正式评测和资源验收沿用 #337。[AutoResearch 实现](../../architecture/28-autoresearch.md)
+
 ## 模块与路径
 
 ```ts

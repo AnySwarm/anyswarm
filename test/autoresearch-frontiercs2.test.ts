@@ -1,0 +1,79 @@
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import assert from 'node:assert/strict';
+import { checkBudget, frontierBudget } from '../examples/autoresearch/config.js';
+import { test } from 'node:test';
+import { checkKimiRoute } from '../examples/autoresearch/prepare.js';
+import { frontierTrainEvaluation } from '../examples/autoresearch/demo.js';
+import { frontierSubmission } from '../examples/autoresearch/frontiercs2.js';
+
+test('FrontierCS-2 receives a deterministic tar containing only payload/solution.patch', async () => {
+  const patch = Buffer.from('diff --git a/include/a.h b/include/a.h\n');
+  const archive = frontierSubmission(patch);
+  assert.equal(archive.subarray(0, 100).toString().replace(/\0.*$/s, ''), 'payload/solution.patch');
+  assert.equal(Number.parseInt(archive.subarray(124, 135).toString(), 8), patch.length);
+  assert.deepEqual(archive.subarray(512, 512 + patch.length), patch);
+  assert.deepEqual(archive, frontierSubmission(patch));
+  assert.throws(() => frontierSubmission(Buffer.alloc(1024 * 1024)), /submission limit/);
+});
+
+test('FrontierCS-2 construction failure scores zero even without a rejection field', () => {
+  assert.equal(frontierTrainEvaluation({ raw_score: 0, score_unbounded: 0 }).valid, false);
+  assert.equal(frontierTrainEvaluation({ raw_score: 35.2, rejected: true }).valid, false);
+  assert.equal(frontierTrainEvaluation({ raw_score: 35.2 }).valid, true);
+});
+
+test('FrontierCS-2 uses a time and train budget without capping model requests', () => {
+  assert.deepEqual(frontierBudget(), { workers: 4, workMs: 720_000, maxEvaluations: 8 });
+  assert.deepEqual(frontierBudget({ workers: 4, workMs: 720_000, maxEvaluations: 8, maxModelRequests: 96 }),
+    { workers: 4, workMs: 720_000, maxEvaluations: 8 });
+  assert.equal(checkBudget({ workers: 1, workMs: 10_000, maxEvaluations: 1, maxModelRequests: 2 }).maxModelRequests, 2);
+});
+
+
+test('model preflight distinguishes invalid configuration, route reachability and HEAD denial', async t => {
+  let status = 405;
+  const probes: Array<{ method?: string; url?: string; authorization?: string }> = [];
+  const server = createServer((request, response) => {
+    probes.push({ method: request.method, url: request.url, authorization: request.headers.authorization });
+    response.writeHead(status, status === 302 ? { location: '/elsewhere' } : {});
+    response.end();
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => { if (server.listening) server.close(); });
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const base = `http://127.0.0.1:${address.port}`;
+  const env = { ANYSWARM_MODEL_URL: base + '/invalid', ANYSWARM_MODEL_PROVIDER: 'kimi_proxy',
+    ANYSWARM_MODEL_ID: 'k3', ANYSWARM_MODEL_TOKEN: '' };
+  for (const [key, value] of Object.entries(env)) {
+    const previous = process.env[key];
+    process.env[key] = value;
+    t.after(() => { if (previous === undefined) delete process.env[key]; else process.env[key] = previous; });
+  }
+  const signal = AbortSignal.timeout(8000);
+  const summarize = (checks: Awaited<ReturnType<typeof checkKimiRoute>>) => checks.map(({ name, ok }) => [name, ok]);
+  assert.deepEqual(summarize(await checkKimiRoute(signal)), [['kimi-k3-config', false]]);
+  assert.equal(probes.length, 0);
+
+  process.env.ANYSWARM_MODEL_URL = base + '/v1/responses';
+  assert.deepEqual(summarize(await checkKimiRoute(signal)), [['kimi-k3-config', true], ['kimi-k3-route', true]]);
+  assert.deepEqual(probes, [{ method: 'HEAD', url: '/v1/responses', authorization: undefined }]);
+
+  status = 401;
+  process.env.ANYSWARM_MODEL_TOKEN = 'configured-test-token';
+  const checks = await checkKimiRoute(signal);
+  assert.deepEqual(summarize(checks), [['kimi-k3-config', true], ['kimi-k3-route', false]]);
+  assert.equal(probes[1].authorization, 'Bearer configured-test-token');
+  assert.match(checks[1].detail, /HTTP 401/);
+  assert.doesNotMatch(checks[1].detail, /configured-test-token/);
+
+  status = 302;
+  assert.deepEqual(summarize(await checkKimiRoute(signal)), [['kimi-k3-config', true], ['kimi-k3-route', false]]);
+  assert.equal(probes.length, 3);
+  const closed = once(server, 'close');
+  server.close();
+  await closed;
+  assert.deepEqual(summarize(await checkKimiRoute(signal)), [['kimi-k3-config', true], ['kimi-k3-route', false]]);
+});

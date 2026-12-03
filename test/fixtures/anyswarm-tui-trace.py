@@ -17,9 +17,11 @@ project.mkdir()
 (project / 'fixture.mjs').write_text("""
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+export const slashActions = { begin: ({cwd, args}) => ({kind:'start-run', cwd, prompt:args}) };
 export default { apiVersion: 1, id: 'trace-root', lifetimes: ['interactive'], async run(context) {
   const runtimeId = context.input.prompt;
   await writeFile(join(context.outputDir, 'runtime.json'), JSON.stringify({ runtimeId, agents: [] }));
+  if (runtimeId === 'FIRST') context.emit({kind:'trace.request', runDirectory:context.outputDir});
   return { outcome: 'completed', reason: 'finished-' + runtimeId, artifacts: [], cleanup: { status: 'complete' } };
 } };
 """)
@@ -39,8 +41,13 @@ with Terminal([cli, '-u', './fixture.mjs'], project, env, rows=35, columns=100) 
         return url, runtimes
 
     term.wait('ready. Enter a prompt')
-    term.submit('FIRST')
-    term.wait('finished-FIRST')
+    term.submit('/begin FIRST')
+    milestones = {b'finished-FIRST', b'Live Trace URL http://127.0.0.1:'}
+    while milestones:
+        milestones.remove(term.wait_any(milestones))
+    live_url = re.findall(rb'Live Trace URL (http://127\.0\.0\.1:\d+)', term.output)[-1].decode()
+    with urllib.request.urlopen(live_url + '/api/runs', timeout=3) as response:
+        assert {run['runtimeId'] for run in json.load(response)['runs']} == {'FIRST'}
     first_url, runtimes = trace('/trace')
     assert runtimes == {'FIRST'}, runtimes
 

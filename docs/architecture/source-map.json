@@ -15,6 +15,7 @@
     "benchmarks/kubernetes",
     "examples/first-harness",
     "examples/parallel-swarm",
+    "examples/autoresearch",
     "examples/code",
     "examples/super"
   ],
@@ -2078,7 +2079,8 @@
       "chapters": [
         "docs/architecture/17-harness-reporting.md",
         "docs/architecture/23-project-harness.md",
-        "docs/architecture/25-foreground-tui.md"
+        "docs/architecture/25-foreground-tui.md",
+        "docs/architecture/28-autoresearch.md"
       ],
       "role": "Installed project command, stream ownership, signal handling and protocol flush"
     },
@@ -2702,7 +2704,8 @@
       "path": "src/trace-viewer/reader.mjs",
       "category": "Trace Viewer",
       "chapters": [
-        "docs/architecture/06-observability-experiments.md"
+        "docs/architecture/06-observability-experiments.md",
+        "docs/architecture/28-autoresearch.md"
       ],
       "role": "Incremental Run index, member and explicit evidence validation, configuration and result projections, bounded search and source-checked reads"
     },
@@ -2718,7 +2721,8 @@
       "path": "src/trace-viewer/public/app.js",
       "category": "Trace Viewer",
       "chapters": [
-        "docs/architecture/06-observability-experiments.md"
+        "docs/architecture/06-observability-experiments.md",
+        "docs/architecture/28-autoresearch.md"
       ],
       "role": "Member and instance timeline views, structured request inspection, persistent evidence navigation, failure and result access, and live inspection"
     },
@@ -2962,7 +2966,8 @@
       "path": "src/harness/project-runtime.ts",
       "category": "harness-support",
       "chapters": [
-        "docs/architecture/23-project-harness.md"
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/28-autoresearch.md"
       ],
       "role": "Ordered Runtime event observation, configuration loading and result projection"
     },
@@ -4119,7 +4124,8 @@
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/23-project-harness.md",
-        "docs/architecture/25-foreground-tui.md"
+        "docs/architecture/25-foreground-tui.md",
+        "docs/architecture/28-autoresearch.md"
       ],
       "role": "Shared Harness module loading, Slash Actions and transport selection"
     },
@@ -4152,7 +4158,8 @@
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/25-foreground-tui.md",
-        "docs/architecture/23-project-harness.md"
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/28-autoresearch.md"
       ],
       "role": "Streaming terminal, inline questions, Agent controls and foreground or observer lifecycle"
     },
@@ -4201,6 +4208,86 @@
         "docs/architecture/07-run-configuration.md"
       ],
       "role": "Public source export allowlist for the lightweight example"
+    },
+    {
+      "path": "examples/autoresearch/config.ts",
+      "category": "Harness",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "Typed custom evaluator configuration, Kimi identity and default shared budgets"
+    },
+    {
+      "path": "examples/autoresearch/demo.ts",
+      "category": "Harness",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "Prepared FrontierCS-2 demo and public train / private final adapter"
+    },
+    {
+      "path": "examples/autoresearch/frontiercs2.ts",
+      "category": "Harness",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "Pinned official workflow overlay, authorization, payload serialization and final verification"
+    },
+    {
+      "path": "examples/autoresearch/prepare.ts",
+      "category": "Harness",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "FrontierCS-2 environment probes, reference run, image preparation and prepared manifest"
+    },
+    {
+      "path": "examples/autoresearch/process.ts",
+      "category": "Harness",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "Bounded subprocess and CLI output handling for official evaluator operations"
+    },
+    {
+      "path": "examples/autoresearch/project.ts",
+      "category": "Harness",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "Flat research team lifecycle, Runtime composition, budget and reporting"
+    },
+    {
+      "path": "examples/autoresearch/research-service.ts",
+      "category": "Harness",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "Run-scoped research Board, peer messages and immutable candidate evaluation"
+    },
+    {
+      "path": "examples/autoresearch/eject.json",
+      "category": "Harness",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "AutoResearch source export inventory"
+    },
+    {
+      "path": "examples/autoresearch/REQUIREMENTS.zh.md",
+      "category": "Harness",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "AutoResearch acceptance requirements"
+    },
+    {
+      "path": "examples/autoresearch/README.md",
+      "category": "Harness",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "AutoResearch quickstart and evaluator contract"
     },
     {
       "path": "examples/code/project.ts",

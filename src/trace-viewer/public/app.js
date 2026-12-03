@@ -13,6 +13,7 @@ const TRACK_DEFS = [
   { key: "model", label: "Model", color: "var(--purple)" },
   { key: "tool", label: "Tools", color: "var(--amber)" },
   { key: "service", label: "Service", color: "var(--teal)" },
+  { key: "research", label: "Research", color: "var(--teal)" },
 ];
 
 const state = {
@@ -1125,10 +1126,8 @@ function renderSwimlane() {
   let curY = rulerH;
   const geom = [];
   for (const ag of agents) {
-    const hasSvc = state.timelineItems.some(
-      (i) => laneContains(ag, i.agentId) && i.kind === "service",
-    );
-    const tracks = TRACK_DEFS.filter((td) => td.key !== "service" || hasSvc);
+    const active = new Set(state.timelineItems.filter(item => laneContains(ag, item.agentId)).map(item => item.kind));
+    const tracks = TRACK_DEFS.filter(track => !["service", "research"].includes(track.key) || active.has(track.key));
     const startY = curY;
     const rowY = {};
     curY += headH;
@@ -1453,7 +1452,7 @@ function renderSwimlane() {
             it.startedAt - state.domainStart <= state.winEnd,
         );
         const isPointTrack =
-          td.key === "input" || (td.key === "tool" && !run.hasNative);
+          td.key === "input" || td.key === "research" || (td.key === "tool" && !run.hasNative);
         const { rects, merged, overlaps } = layoutTrackBars(
           trackItems,
           xOf,
@@ -1759,6 +1758,7 @@ function renderTrajectory() {
     tool: state.timelineItems.filter((i) => i.kind === "tool").length,
     service: state.timelineItems.filter((i) => i.kind === "service").length,
     input: state.timelineItems.filter((i) => i.kind === "input").length,
+    research: state.timelineItems.filter((i) => i.kind === "research").length,
     error: state.timelineItems.filter((i) => i.isError).length,
   };
   const pills = $("#track-filter-pills");
@@ -1770,6 +1770,7 @@ function renderTrajectory() {
     ["service", `Service (${counts.service})`],
     ["input", `Input (${counts.input})`],
   ];
+  if (counts.research) defs.push(["research", `Research (${counts.research})`]);
   if (counts.error) defs.push(["error", `Errors (${counts.error})`]);
   for (const [key, label] of defs) {
     const b = button(

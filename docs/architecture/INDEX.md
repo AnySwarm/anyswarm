@@ -34,6 +34,7 @@ Start with [00 System overview](00-overview.md). For an SDK application, continu
 | [18 PeerMesh](18-peermesh-harness.md) | How do peer accounts, messages, Board work, Git integration and shutdown compose? |
 | [19 Substrate](19-substrate-harness.md) | How do fixed peers publish, search and reuse contributions? How do generic and FATE configurations differ? |
 | [20 Lead-Worker](20-lead-worker-harness.md) | How do fixed and dynamic lead/helper teams use Board transactions, direction, feedback, scoped management and Git deliveries? |
+| [28 AutoResearch](28-autoresearch.md) | How do equal research peers share candidates and train results, and how does the trusted evaluator complete FrontierCS-2? |
 | [21 Native acceptance and benchmark registration](21-hour-matrix.md) | Where is version-bound evidence retained, and how do current formal benchmarks enforce private registration and pinned source/image checks? |
 
 Subagents is explained in chapter 17 and its [user guide](../en/harnesses/subagents.md). The [five-Harness comparison](../en/harnesses/index.md) is the short route for choosing a mechanism.

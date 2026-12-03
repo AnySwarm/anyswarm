@@ -34,6 +34,7 @@ const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
 const sourcePaths = [
   'examples/super/prompts.ts', 'examples/super/execution.ts', 'examples/super/coordinator.ts',
   'examples/taskpool/prompts/agent-contract.ts',
+  'examples/autoresearch/project.ts', 'examples/autoresearch/config.ts',
   'examples/services/agent-control/run.ts', 'examples/services/agent-control/flow.sh', 'examples/services/persistent-board/run.ts',
   'examples/services/mcp-managed/run.ts', 'examples/first-harness/harness.ts', 'examples/first-harness/handoff.ts',
   'examples/parallel-swarm/harness.ts', 'examples/parallel-swarm/board-service.ts',
@@ -94,6 +95,17 @@ function header(title: string, description: string) {
 }
 const outputs = new Map<string, string>();
 function output(file: string, text: string) { outputs.set(`${outputDir}/${file}`, `${text.trimEnd()}\n`); }
+
+const researchSource = 'examples/autoresearch/project.ts';
+let researchDoc = header('AutoResearch peer instructions', 'All peers receive the same Profile instructions. Their first native input uses the peer label, trusted configuration goal and the Run input. Each later turn uses a fixed nudge. An immutable patch can trigger a review notice by active steer or in the next regular input. The demo objective is also the default Run input.');
+researchDoc += block('Shared Profile instruction', evaluate('`' + between(researchSource, 'const instructions = `', '`;') + '`', { candidatePath: '.anyswarm-candidate.patch' }));
+researchDoc += block('Initial peer input', evaluate('`' + between(researchSource, '? `', '`\n', 'const prompt = turn === 0') + '`',
+  { label: '<PEER_LABEL>', config: { goal: '<RESEARCH_GOAL>' }, context: { input: { prompt: '<RUN_INPUT>' } } }));
+researchDoc += block('Follow-up peer input', between(researchSource, ": '", "';", "? `You are "));
+researchDoc += block('Candidate review notice', evaluate('`' + between(researchSource, 'return `', '`;', 'function reviewNotice') + '`',
+  { candidate: '<CANDIDATE_ID>', sha256: '<CANDIDATE_SHA256>' }));
+researchDoc += block('FrontierCS-2 demo objective', between('examples/autoresearch/config.ts', "export const demoGoal = '", "';"));
+output('22-autoresearch.md', researchDoc);
 
 const registry = createBuiltinServiceRegistry();
 const profile = buildCapabilityProfile({ registry, role: AGENT_ROLES.BOUND });

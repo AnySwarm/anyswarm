@@ -7,7 +7,7 @@ import type { HarnessCommand, ProjectCommand } from './anyswarm-arguments.js';
 
 import { findApplication } from './anyswarm-applications.js';
 import { builtins } from './anyswarm-harnesses.js';
-import { harnessLifetime, loadHarness, splitInput } from './anyswarm-launch.js';
+import { actionReport, actionRun, configuredStopTimeout, harnessLifetime, loadHarness, requestedTraceRoot, splitInput, type ActionRun } from './anyswarm-launch.js';
 import { LauncherConfiguration } from './anyswarm-tui-config.js';
 
 const MAX_QUEUED_OUTPUT_BYTES = 1_048_576;
@@ -22,13 +22,18 @@ interface OutputFrame {
 }
 
 export async function runProjectCommand(command: ProjectCommand, launchDirectory: string,
-  options: { onSourceError?: (error: unknown) => void } = {}) {
+  options: { onSourceError?: (error: unknown) => void; action?: {
+    run: ActionRun; loaded: Awaited<ReturnType<typeof loadHarness>>;
+  } } = {}) {
   const stdout = process.stdout.write;
   const transport = stdout.bind(process.stdout);
   const startup = new AbortController();
   let session: ReturnType<typeof createHarnessSession> | undefined;
   let signalCode: number | undefined;
   let outputFailed = false;
+  let workspace = 'cwd' in command ? command.cwd : undefined;
+  let trace: Promise<{ root: string; close(): Promise<void> } | undefined> | undefined;
+  let unsubscribeTrace: (() => void) | undefined;
   let lastWrite: Promise<void> | undefined;
   const outputQueue: OutputFrame[] = [];
   let queuedBytes = 0;
@@ -114,18 +119,26 @@ export async function runProjectCommand(command: ProjectCommand, launchDirectory
     const abortStartup = () => stopped.reject(startup.signal.reason);
     startup.signal.addEventListener('abort', abortStartup, { once: true });
     const prepare = async () => {
-      const definition = command.defaults
-        ? (await loadHarness(launchDirectory, command.harness, options)).definition
-        : await loadProjectHarness(launchDirectory, command.harness, builtins, options);
+      const loaded = options.action?.loaded ?? (command.defaults
+        ? await loadHarness(launchDirectory, command.harness, options) : undefined);
+      const definition = loaded?.definition ?? await loadProjectHarness(launchDirectory, command.harness, builtins, options);
       const config = { launchDirectory, configPath: command.configPath, outputRoot: command.outputRoot,
         lifetime: command.lifetime, clientCapabilities: { questions: command.mode !== 'headless' && command.interaction === 'questions' } };
       if (!command.defaults) return createHarnessSession(definition, config);
       const launcher = new LauncherConfiguration(command.harness, command.harness, launchDirectory,
         'cwd' in command ? command.cwd : undefined, command.configPath);
-      await launcher.refresh();
-      if (launcher.error) throw new Error(launcher.error);
+      let configuration = options.action?.run.configuration;
+      if (!options.action) {
+        await launcher.refresh();
+        if (launcher.error) throw new Error(launcher.error);
+        configuration = launcher.configuration;
+        if (!workspace && loaded?.workspace && command.mode !== 'rpc') {
+          workspace = loaded.workspace({ cwd: launcher.workspace, configuration });
+        }
+      }
       const lifetime = harnessLifetime(definition, command.lifetime, findApplication(command.harness)?.lifetime);
-      return createHarnessSession(definition, { ...config, configPath: undefined, configuration: launcher.configuration, lifetime });
+      return createHarnessSession(definition, { ...config, configPath: undefined, configuration, lifetime,
+        stopTimeoutMs: configuredStopTimeout(configuration) });
     };
     try {
       session = await Promise.race([prepare(), stopped.promise]);
@@ -133,8 +146,22 @@ export async function runProjectCommand(command: ProjectCommand, launchDirectory
     } finally {
       startup.signal.removeEventListener('abort', abortStartup);
     }
+    unsubscribeTrace = session.onEvent(event => {
+      if (trace || event.type !== 'event') return;
+      const root = requestedTraceRoot(event.event, event.runId);
+      if (!root) return;
+      const modulePath = '../src/trace-viewer/server.mjs';
+      trace = import(modulePath).then(async ({ startTraceServer }) => {
+        const viewer = await startTraceServer({ root, port: 0 });
+        console.error('Live Trace URL ' + viewer.url);
+        return { root, close: () => viewer.close() };
+      }).catch(() => {
+        console.error('Could not open the live Trace Viewer. Replay this Run from its records.');
+        return undefined;
+      });
+    }, { initialSnapshot: false });
     const input = command.mode !== 'rpc'
-      ? resolveHarnessInput({ cwd: command.cwd, prompt: command.prompt }, launchDirectory)
+      ? resolveHarnessInput({ cwd: workspace, prompt: command.prompt }, launchDirectory)
       : undefined;
     if (command.mode === 'rpc' || (command.mode === 'foreground' && (command.lifetime === 'interactive' || command.interaction === 'questions'))) {
       const code = await runProjectRpc(session, process.stdin, write, launchDirectory, input);
@@ -158,6 +185,12 @@ export async function runProjectCommand(command: ProjectCommand, launchDirectory
     }
     return signalCode ?? (outputFailed ? 1 : 2);
   } finally {
+    unsubscribeTrace?.();
+    const viewer = await trace;
+    if (viewer) {
+      await viewer.close().catch(() => {});
+      console.error('Replay with anys trace --root ' + JSON.stringify(viewer.root));
+    }
     process.stdout.write = stdout;
     process.off('SIGINT', signal);
     process.off('SIGTERM', signal);
@@ -171,6 +204,7 @@ export async function runHarnessAction(command: Extract<HarnessCommand, { mode: 
   options?: Parameters<typeof loadHarness>[2]) {
   const controller = new AbortController();
   let exitCode = 0;
+  let start: { run: ActionRun; loaded: Awaited<ReturnType<typeof loadHarness>> } | undefined;
   const cancel = (signal: 'SIGINT' | 'SIGTERM') => {
     exitCode ||= signal === 'SIGINT' ? 130 : 143;
     controller.abort();
@@ -189,12 +223,18 @@ export async function runHarnessAction(command: Extract<HarnessCommand, { mode: 
     controller.signal.throwIfAborted();
     const result = await handler({ cwd: launcher.workspace, configuration: launcher.configuration,
       signal: controller.signal, outputRoot: command.outputRoot && resolve(launchDirectory, command.outputRoot), args });
-    if (result !== undefined) {
+    controller.signal.throwIfAborted();
+    const run = actionRun(result);
+    if (run) start = { run: { ...run, configuration: run.configuration ?? launcher.configuration }, loaded };
+    else if (result !== undefined) {
+      const report = actionReport(result);
+      const output = report ? report.result : result;
       await new Promise<void>((done, reject) => {
-        stdout.call(process.stdout, JSON.stringify(result) + '\n', undefined, error => error ? reject(error) : done());
+        stdout.call(process.stdout, JSON.stringify(output) + '\n', undefined, error => error ? reject(error) : done());
       });
+      exitCode ||= report?.exitCode ?? 0;
     }
-    return exitCode;
+    if (!start) return exitCode;
   } catch (error) {
     if (!exitCode) console.error(error instanceof Error ? error.message : 'Harness action failed.');
     return exitCode || 1;
@@ -202,4 +242,6 @@ export async function runHarnessAction(command: Extract<HarnessCommand, { mode: 
     process.stdout.write = stdout;
     process.off('SIGINT', cancel).off('SIGTERM', cancel);
   }
+  return runProjectCommand({ ...command, defaults: true, command: 'harness', mode: 'headless',
+    cwd: start.run.cwd, prompt: start.run.prompt }, launchDirectory, { ...options, action: start });
 }

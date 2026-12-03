@@ -18,6 +18,14 @@
       "sha256": "726c9242d9662c63c0c66d64327744326f04051dc4259540dd8944393d036304"
     },
     {
+      "path": "examples/autoresearch/project.ts",
+      "sha256": "7d34929d3952a6e7f4df5a29ec6167ddafbd92f812132632ffa8e9fb985fd6f6"
+    },
+    {
+      "path": "examples/autoresearch/config.ts",
+      "sha256": "a4ea74dacbaee15fc369b030abf460b208d934989de94c2adec113ff50f9685f"
+    },
+    {
       "path": "examples/services/agent-control/run.ts",
       "sha256": "1d639393df62b9cb99fad11f8c46474901609f52b46ad8fb555fc183f471106f"
     },
@@ -303,6 +311,36 @@
     }
   ],
   "extracted_spans": [
+    {
+      "path": "examples/autoresearch/project.ts",
+      "anchor": "const instructions = `",
+      "line": 11,
+      "sha256": "2f161c47284693d2dd415481a96d5de010b254e87cf9dfc977a6a07b7b9f151c"
+    },
+    {
+      "path": "examples/autoresearch/project.ts",
+      "anchor": "? `",
+      "line": 318,
+      "sha256": "d6dd74e7a80cd89685befe2a715c6fa092fedde92ee4d4365376576ee8dce32e"
+    },
+    {
+      "path": "examples/autoresearch/project.ts",
+      "anchor": ": '",
+      "line": 319,
+      "sha256": "bf91b7aaaf231d0ba9c6e805bd6bc2adf6bedb8db2e39acd94baba14b25f4ae6"
+    },
+    {
+      "path": "examples/autoresearch/project.ts",
+      "anchor": "return `",
+      "line": 30,
+      "sha256": "adb341b2f26bf63f341fc67f54ea94d6137fe5af09777bfc5211c8f3d261d191"
+    },
+    {
+      "path": "examples/autoresearch/config.ts",
+      "anchor": "export const demoGoal = '",
+      "line": 39,
+      "sha256": "7d89f3c7b930c66cdbf0d103d9d1537fe8562cbddfdfc39241657c3786f5771a"
+    },
     {
       "path": "scripts/pi-service-tools.ts",
       "anchor": "notice: `",
@@ -1019,6 +1057,10 @@
     }
   ],
   "generated_bodies": [
+    {
+      "path": "docs/architecture/prompts/22-autoresearch.md",
+      "sha256": "a4f73778553daa56703356d6c1ac9c7e9ae502d23f0f1b5b910cb5006cb3f56f"
+    },
     {
       "path": "docs/architecture/prompts/02-task-loop-and-tools.md",
       "sha256": "56a99a158ed2bbdda3ad5eacdca6745e587f0aae889b9295ff415ff1ea966732"

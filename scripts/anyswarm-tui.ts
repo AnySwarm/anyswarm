@@ -10,7 +10,7 @@ import { resolveHarnessInput } from '../src/harness/project-input.js';
 import { isLocalHarness, type TuiCommand } from './anyswarm-arguments.js';
 import { applicationAliases as aliases, preferredTerminalLifetime, type ApplicationObservation } from './anyswarm-applications.js';
 import { builtins } from './anyswarm-harnesses.js';
-import { harnessLifetime, interactiveTerminal, loadHarness, splitInput } from './anyswarm-launch.js';
+import { actionReport, actionRun, configuredStopTimeout, harnessLifetime, interactiveTerminal, loadHarness, requestedTraceRoot, splitInput, type ActionRun } from './anyswarm-launch.js';
 import { LauncherConfiguration, terminalObject } from './anyswarm-tui-config.js';
 import { formatSessionError, TerminalSession } from './anyswarm-tui-session.js';
 import { AnySwarmTerminal, terminalText } from './anyswarm-tui-terminal.js';
@@ -31,6 +31,7 @@ type Loaded = Awaited<ReturnType<typeof loadHarness>>;
 type RunView = {
   model: TerminalSession;
   observer?: ApplicationObservation;
+  closeTraceRequests(): void;
   stopId: string;
   disconnecting?: Promise<void>;
   stopReason?: string;
@@ -153,7 +154,7 @@ class Foreground {
       return 2;
     } finally {
       this.shutdown.abort();
-      try { this.run?.model.close(); }
+      try { this.run?.model.close(); this.run?.closeTraceRequests(); }
       catch (error) { this.cleanupLine ??= formatSessionError(error); }
       try { if (this.terminalStarted) this.tui.stop({ preserveScreen: true }); }
       catch { restorationError = true; }
@@ -177,6 +178,9 @@ class Foreground {
       }
       try {
         await this.bounded(Promise.resolve().then(() => this.trace?.close()), 1000, 'Trace Viewer close timed out.');
+        if (this.trace && !process.stderr.destroyed) {
+          originalErr.call(process.stderr, 'Replay with anys trace --root ' + JSON.stringify(this.trace.root) + '\n');
+        }
       } catch (error) {
         if (!process.stderr.destroyed) originalErr.call(process.stderr, this.clean(formatSessionError(error)) + '\n');
       }
@@ -301,7 +305,12 @@ class Foreground {
       this.showResult(run);
       this.redraw();
     });
-    run = { model, observer, stopId: randomUUID() };
+    const closeTraceRequests = observer ? () => {} : session.onEvent(event => {
+      if (event.type !== 'event' || !run || run !== this.run || this.closing) return;
+      const root = requestedTraceRoot(event.event, event.runId);
+      if (root) this.invoke(() => this.openTrace(root, true));
+    }, { initialSnapshot: false });
+    run = { model, observer, stopId: randomUUID(), closeTraceRequests };
     this.run = run;
     this.showResult(run);
     return run;
@@ -339,21 +348,25 @@ class Foreground {
     return true;
   }
 
-  private async start(prompt: string) {
+  private async start(prompt: string, launch?: ActionRun) {
     const { launcher, loaded } = this;
     if (!launcher || !loaded) throw new Error('Select a working Harness with /use.');
     if (launcher.error) throw new Error(launcher.error);
+    if (this.running()) throw new Error('Stop the active Run before starting another one.');
+    if (this.run?.model.result?.cleanup.status === 'pending') throw new Error('Cleanup is unconfirmed. See /status and /trace before starting another Run.');
     if (loaded.observe) throw new Error('Attach the background Session with /attach or use its startup commands.');
     this.shutdown.signal.throwIfAborted();
-    const input = resolveHarnessInput({ cwd: launcher.workspace, prompt }, this.launchDirectory);
+    const configuration = launch?.configuration ?? launcher.configuration;
+    const cwd = launch?.cwd ?? (this.command.cwd ? launcher.workspace
+      : loaded.workspace?.({ cwd: launcher.workspace, configuration }) ?? launcher.workspace);
+    const input = resolveHarnessInput({ cwd, prompt }, this.launchDirectory);
     if (this.run) this.releaseRun(this.run);
-    const closeMs = launcher.configuration?.closeTimeoutMs ?? launcher.configuration?.cleanupTimeoutMs;
+    this.addSecrets(configuration);
     const session = createHarnessSession(loaded.definition, {
-      launchDirectory: this.launchDirectory, configuration: launcher.configuration, outputRoot: this.command.outputRoot,
+      launchDirectory: this.launchDirectory, configuration, outputRoot: this.command.outputRoot,
       lifetime: harnessLifetime(loaded.definition, this.command.lifetime, preferredTerminalLifetime(this.specifier)),
       clientCapabilities: { questions: this.command.interaction !== 'none' },
-      stopTimeoutMs: typeof closeMs === 'number' && Number.isSafeInteger(closeMs) && closeMs > 0
-        ? Math.min(2_147_483_647, closeMs + 5000) : 35_000,
+      stopTimeoutMs: configuredStopTimeout(configuration) ?? 35_000,
     });
     const run = this.bind(session);
     this.notice('[you] ' + prompt);
@@ -370,6 +383,7 @@ class Foreground {
   private releaseRun(run: RunView) {
     const lines = this.streamLines().slice(-30);
     run.model.close();
+    run.closeTraceRequests();
     this.run = undefined;
     this.cleanupLine = undefined;
     this.switchRequest = undefined;
@@ -443,7 +457,7 @@ class Foreground {
     })();
   }
 
-  private async openTrace(path: string) {
+  private async openTrace(path: string, live = false) {
     if (this.traceStarting) return;
     this.traceStarting = true;
     try {
@@ -464,7 +478,7 @@ class Foreground {
       if (this.closing) { await viewer.close(); return; }
       const previous = this.trace;
       this.trace = { ...viewer, root };
-      this.notice('Trace Viewer ' + viewer.url);
+      this.notice((live ? 'Live Trace URL ' : 'Trace Viewer ') + viewer.url);
       if (previous) await this.bounded(previous.close(), 1000, 'Previous Trace Viewer close timed out.');
     } finally { this.traceStarting = false; }
   }
@@ -724,9 +738,16 @@ class Foreground {
       return this.exclusive(async () => {
         const launcher = this.launcher!;
         if (launcher.error && launcher.path) throw new Error(launcher.error);
-        const result = await action({ ...this.launchContext(launcher), args });
-        if (result !== undefined) this.notice('[' + name + '] ' +
-          (typeof result === 'string' ? result : JSON.stringify(this.redactor.value(result))));
+        const result = await action({ ...this.launchContext(launcher), args, progress: message => this.notice(message) });
+        const launch = actionRun(result);
+        if (launch) {
+          await this.start(launch.prompt, launch);
+          return;
+        }
+        const report = actionReport(result);
+        const output = report ? report.result : result;
+        if (output !== undefined) this.notice('[' + name + '] ' +
+          (typeof output === 'string' ? output : JSON.stringify(this.redactor.value(output))));
         if (this.run?.observer && this.run.model.result) {
           await this.disconnectRun(this.run);
           this.releaseRun(this.run);

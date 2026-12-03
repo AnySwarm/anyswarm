@@ -89,6 +89,17 @@ anyswarm --harness subagents --mode rpc --output-dir ./runs
 - **消息通道**：带 `--prompt` 的前台命令会立即发起工作；在 `interactive` 或 `questions` 模式下，后续控制命令通过 JSONL 通道交互。`--rpc` 或 `--mode rpc` 则等待 `run` 命令后再启动。
 - **支持的操作**：`describe`（查询能力）、`status`（读取快照）、`answer`（按 `questionId` 回答提问）、`stop`（收尾整次 Run）；成员查询与控制包括 `agent.getState`、`agent.getStats`、`agent.getMessages` 以及 `agent.configure`、`agent.compact`、`agent.abortRetry`、`agent.clearQueue`、`agent.send`、`agent.interrupt`、`agent.stop`（实际开放范围由具体 Harness 与执行器决定）。最终结果会分别记录报告保存状态与清理事实。
 
+### AutoResearch
+
+```sh
+anys -u autoresearch --cmd /prepare
+anys -u autoresearch
+```
+
+在终端输入 `/demo frontiercs2`。四名平级 Kimi K3 成员并行研究，终端显示关键活动和实时 Trace 链接。运行时可用 `@peer-2 <建议>`、`/interrupt peer-2` 或 `/stop peer-2` 控制一个成员。无界面运行使用 `anys -u autoresearch --cmd '/demo frontiercs2'`。
+
+用 `anys -u autoresearch --config ./research.ts "研究目标"` 配置自定义可信评测器，或用 `anys eject autoresearch` 导出源码。[快速上手](../../../examples/autoresearch/README.md)
+
 ## 统一环境变量清单
 
 内置 CLI Harness（`subagents`、`taskpool`、`notes`、`messages`）共享同一套宿主机环境变量。OpenSandbox 连接由统一解析器处理，标准变量优先于旧的 Harness 专属别名：

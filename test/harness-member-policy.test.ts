@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import { transport } from './fixtures/core-agent-service-backend.js';
+import { decodeFileSeed, partialDigest } from '../src/core/files/core-file-seed.js';
 
 const hooks = registerHooks({ resolve(specifier, context, next) {
   if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) {
@@ -16,6 +17,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
 const { createHarnessSession } = await import('../src/core/index.js');
 const { default: substrate } = await import('../examples/substrate/project.js');
 const { default: leadWorker } = await import('../examples/lead-worker/project.js');
+const { default: autoResearch } = await import('../examples/autoresearch/project.js');
 hooks.deregister();
 
 async function until(work) {
@@ -121,4 +123,94 @@ test('Substrate owner stop cancels only the selected host cycle wait', { timeout
   assert.equal(result.cleanup.status, 'complete');
   assert.equal([...transport.submissions.values()].filter(row => row.agentId === selected).length, 0);
   assert.equal(transport.submissions.size, 4);
+});
+
+
+test('AutoResearch owner controls one peer without cancelling the team’s accepted train queue', { timeout: 15000 }, async t => {
+  transport.reset();
+  transport.collectable = true;
+  transport.interruptCalls = [];
+  const directory = await mkdtemp(join(tmpdir(), 'research-member-'));
+  const firstTrain = Promise.withResolvers<void>();
+  const trained: string[] = [];
+  let patch = 'first candidate';
+  transport.onSnapshot = (_agentId, { requestId, paths }) => {
+    const files = { [paths[0]]: { data: patch, encoding: 'utf8' } };
+    return { requestId, version: 1, scope: 'partial', files, digest: partialDigest(decodeFileSeed(files).digest) };
+  };
+  const session = createHarnessSession(autoResearch, { outputRoot: join(directory, 'runs'), configuration: {
+    image: 'test', sandbox: {}, connection: {}, executor: 'pi',
+    model: { provider: 'kimi_proxy', model: 'k3', upstream: { url: 'http://127.0.0.1:1/v1/responses', headers: {} } },
+    goal: 'Research independently', direction: 'max', targetScore: 2,
+    budget: { workers: 2, workMs: 10_000, maxEvaluations: 3 },
+    evaluationTimeoutMs: 7000, closeTimeoutMs: 1000,
+    evaluator: {
+      async train(bytes: Buffer, _signal: AbortSignal, admitted: (id: number) => void) {
+        trained.push(bytes.toString());
+        const id = trained.length;
+        admitted(id);
+        if (id === 1) await firstTrain.promise;
+        return { valid: true, score: id, feedback: {} };
+      },
+      async final(bytes: Buffer) { return { patch: bytes.toString() }; },
+    },
+  } });
+  t.after(async () => {
+    firstTrain.resolve();
+    await session.stop({ requestId: 'finish-research' });
+    await session.completion;
+    await rm(directory, { recursive: true, force: true });
+  });
+  await session.start({ cwd: directory, prompt: 'Use a flat team' }, { requestId: 'start-research' });
+  const member = profile => [...transport.spawns.values()].find(row => row.options.profile === profile)?.agentId;
+  const turns = agent => [...transport.submissions.values()].filter(row => row.agentId === agent && row.mode === 'followUp').length;
+  const first = await Promise.race([until(() => member('peer-1')), session.completion.then(result => {
+    throw new Error('Run ended before a peer started: ' + JSON.stringify(result.result ?? result.failure));
+  })]);
+  const second = await until(() => member('peer-2'));
+  await until(() => turns(first) === 1 && turns(second) === 1);
+
+  const steer = await session.agents.send(first, 'Use the original baseline', { mode: 'steer', requestId: 'steer-research' });
+  assert.equal(steer.status, 'accepted');
+  assert.ok([...transport.submissions.values()].some(row => row.agentId === first && row.mode === 'steer' && row.input === 'Use the original baseline'));
+  const interruption = await session.agents.interrupt(second, { requestId: 'interrupt-research' });
+  assert.equal(interruption.status, 'interrupted');
+  await until(() => turns(second) === 2);
+  assert.equal(transport.interruptCalls.length, 1);
+  assert.equal(turns(first), 1);
+
+  async function submit(id: string) {
+    const token = transport.spawns.get(first).credentials.secretEnvironment.ANYSWARM_BRIDGE_TOKEN;
+    const response = await fetch(transport.url + '/call', {
+      method: 'POST', headers: { authorization: 'Bearer ' + token },
+      body: JSON.stringify({ service_id: 'research', operation: 'submit', operation_id: id, payload: { summary: patch } }),
+    });
+    return response.json();
+  }
+  const submission = (await submit('submit-first')).result;
+  assert.equal(submission?.candidate, 'candidate-1');
+  const reviewNotices = () => [...transport.submissions.values()].filter(row => row.input?.startsWith('A peer submitted '));
+  await until(() => reviewNotices().length === 1);
+  assert.equal(reviewNotices()[0].agentId, second);
+  assert.equal(reviewNotices()[0].mode, 'steer');
+  assert.match(reviewNotices()[0].input, new RegExp(submission.sha256));
+  await until(() => trained.length === 1);
+  patch = 'queued candidate';
+  assert.equal((await submit('submit-second')).result?.candidate, 'candidate-2');
+  const stop = await session.agents.stop(first, { requestId: 'stop-research' });
+  assert.equal(stop.core?.cleanup, 'complete');
+  const state = await session.getState();
+  assert.equal(state.phase, 'running');
+  assert.equal(state.agents.find(row => row.id === second).status, 'running');
+  assert.match(state.business.summary, /train 2\/3/);
+  assert.deepEqual(trained, ['first candidate']);
+
+  firstTrain.resolve();
+  const result = await session.completion;
+  assert.equal(result.outcome, 'completed');
+  assert.equal(result.cleanup.status, 'complete');
+  assert.deepEqual(trained, ['first candidate', 'queued candidate']);
+  assert.equal(turns(first), 1);
+  assert.deepEqual(result.result.final, { patch: 'queued candidate' });
+  assert.equal(reviewNotices().length, 1);
 });
