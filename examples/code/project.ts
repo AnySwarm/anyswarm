@@ -20,7 +20,7 @@ type Root = { id: string; digest: CompleteFileDigest | undefined; retainedBytes:
 type Edit = { agentId: string; status: 'completed'; files: FileTree; output: string } |
   { agentId: string | null; status: 'interrupted' | 'failed'; reason: string };
 type Capture = Parameters<Harness['run']>[0]['initial'];
-type Child = { task: string; result: Promise<Edit>; paths?: readonly string[] };
+type Child = { task: string; result: Promise<Edit>; paths?: readonly string[]; resolvedPaths: Set<string> };
 type Turn = { number: number; baseline: Capture; controller: AbortController; participants: Set<string>;
   excluded: Set<string>; applying: boolean; launches: Promise<unknown>[]; children: Map<string, Child>;
   sandboxesStarted: number; sent: number; received: number };
@@ -263,6 +263,12 @@ const harness: Harness = {
         timeoutMs: workTimeoutMs + closeTimeoutMs + 15_000, idempotent: true, sideEffect: 'write', inputSchema: {
           type: 'object', required: ['agentId'], additionalProperties: false, properties: { agentId: { type: 'string', maxLength: 80 } },
         } },
+      resolve_agent: { description: 'Use your own workspace version for the given collected child paths that you revised or rejected.',
+        idempotent: true, sideEffect: 'write', inputSchema: {
+          type: 'object', required: ['agentId', 'paths'], additionalProperties: false,
+          properties: { agentId: { type: 'string', maxLength: 80 },
+            paths: { type: 'array', minItems: 1, maxItems: 120, items: { type: 'string', maxLength: 4096 } } },
+        } },
       ...(ask ? { ask: { description: 'Ask the user a specific question needed to proceed.', idempotent: true, sideEffect: 'write' as const,
         timeoutMs: 65_000, inputSchema: { type: 'object', required: ['text'], additionalProperties: false,
           properties: { text: { type: 'string', minLength: 1, maxLength: 2048 } } } } } : {}),
@@ -275,7 +281,7 @@ const harness: Harness = {
         const started = (async () => {
           const agentId = await spawnMember(turn, 'editor');
           const result = runEditor(turn, agentId, task, signal);
-          turn.children.set(agentId, { task, result });
+          turn.children.set(agentId, { task, result, resolvedPaths: new Set() });
           context.emit({ kind: 'code-child', agentId, summary: 'Editor assigned · ' + task.slice(0, 200) });
           request.assertAuthorized();
           signal.throwIfAborted();
@@ -301,6 +307,16 @@ const harness: Harness = {
         request.assertAuthorized();
         if (result.status === 'completed') child.paths = result.paths;
         return json(result);
+      },
+      resolve_agent(input, request) {
+        const turn = rootTurn(request);
+        const { agentId, paths } = input as { agentId: string; paths: string[] };
+        const child = turn.children.get(agentId);
+        if (!child?.paths || !paths.every(path => child.paths!.includes(path))) {
+          throw new AnySwarmError('NOT_ALLOWED', 'Resolve only paths from a collected child result');
+        }
+        for (const path of paths) child.resolvedPaths.add(path);
+        return { agentId, resolvedPaths: [...child.resolvedPaths] };
       },
       ...(ask ? { async ask(input: JsonValue, request: ServiceRequest) {
         const turn = active;
@@ -330,6 +346,17 @@ const harness: Harness = {
       return { edits, launchFailed: launched.some(receipt => receipt.status === 'rejected') };
     }
 
+    function editorProposal(turn: Turn, edit: Extract<Edit, { status: 'completed' }>) {
+      const resolvedPaths = turn.children.get(edit.agentId)?.resolvedPaths;
+      if (!resolvedPaths?.size) return edit.files;
+      const proposal = new Map(Object.entries(edit.files));
+      for (const path of resolvedPaths) {
+        if (Object.hasOwn(turn.baseline.files, path)) proposal.set(path, turn.baseline.files[path]);
+        else proposal.delete(path);
+      }
+      return Object.fromEntries(proposal);
+    }
+
     async function completeTurn(turn: Turn, task: string) {
       const signal = AbortSignal.any([closed, turn.controller.signal]);
       const member = await prepareRoot(turn);
@@ -348,7 +375,7 @@ const harness: Harness = {
         const status = edit.agentId && turn.excluded.has(edit.agentId) ? 'interrupted' :
           edit.status === 'completed' && child?.paths === undefined ? 'uncollected' : edit.status;
         return { agentId: edit.agentId, role: 'editor', task: child?.task, paths: child?.paths,
-          status, reason: 'reason' in edit ? edit.reason : undefined };
+          resolvedPaths: child && [...child.resolvedPaths], status, reason: 'reason' in edit ? edit.reason : undefined };
       })];
       const usable = edits.filter((edit): edit is Extract<Edit, { status: 'completed' }> =>
         edit.status === 'completed' && !turn.excluded.has(edit.agentId) && turn.children.get(edit.agentId)?.paths !== undefined);
@@ -357,7 +384,8 @@ const harness: Harness = {
       stage('integration');
       const live = await context.captureProject(signal);
       try {
-        const candidate = prepareCodeCandidate(turn.baseline.files, live.files, [rootFiles, ...usable.map(edit => edit.files)], bounds, candidateBudget);
+        const candidate = prepareCodeCandidate(turn.baseline.files, live.files,
+          [rootFiles, ...usable.map(edit => editorProposal(turn, edit))], bounds, candidateBudget);
         if (candidate.status === 'conflict') return { outcome: 'conflict', paths: candidate.paths, members, rootReply };
         const diff = await writeCodeDiff(context.outputDir, turn.number, candidate.changes, bounds);
         if (diff) artifacts.push({ kind: 'code-candidate-diff', path: diff.path });
@@ -423,7 +451,8 @@ const harness: Harness = {
             models: config.models, filePolicy: config.filePolicy, services, outputDir: context.outputDir, maxAgents: 1 + maxEditors,
             profiles: {
               root: { image: config.image, model, writable: true, addedSystemPrompt: rolePrompt(codeRootPrompt),
-                services: { code: ['spawn_agent', 'wait_agent', ...(native.activeSteer ? ['send_message'] : []), ...(ask ? ['ask'] : [])] } },
+                services: { code: ['spawn_agent', 'wait_agent', 'resolve_agent',
+                  ...(native.activeSteer ? ['send_message'] : []), ...(ask ? ['ask'] : [])] } },
               editor: { image: config.image, model, writable: true, addedSystemPrompt: rolePrompt(codeEditorPrompt), services: ask ? { code: ['ask'] } : {} },
             } });
           observation = observeProjectRuntime(runtime, context, progress, {

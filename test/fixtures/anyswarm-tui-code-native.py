@@ -68,7 +68,7 @@ with Terminal([cli, '-u', 'code', 'Run turn-1 in the installed app.', '--config'
     term.wait('code-check · npm test · exit 0 · passed')
     term.wait('Ready for a task')
     assert (project/'left.mjs').read_text() == 'export const value = 3;\n'
-    assert (project/'right.mjs').read_text() == 'export const value = 3;\n'
+    assert (project/'right.mjs').read_text() == 'export const value = 30;\n'
 
     start = len(term.output)
     term.submit('Delegate right.mjs and edit left.mjs yourself for turn-4.')
@@ -81,14 +81,14 @@ with Terminal([cli, '-u', 'code', 'Run turn-1 in the installed app.', '--config'
     term.wait('code-check · npm test · exit 0 · passed')
     term.wait('Ready for a task')
     assert (project/'left.mjs').read_text() == 'export const value = 4;\n'
-    assert (project/'right.mjs').read_text() == 'export const value = 3;\n'
+    assert (project/'right.mjs').read_text() == 'export const value = 30;\n'
 
     term.submit('Start an edit for turn-5.')
     term.wait('Should the interrupted Root continue?')
     term.key(INTERRUPT)
     term.wait('Turn 5 · Turn interrupted')
     term.wait('Ready for a task')
-    assert (project/'right.mjs').read_text() == 'export const value = 3;\n'
+    assert (project/'right.mjs').read_text() == 'export const value = 30;\n'
     term.submit('Resume the edit for turn-6.')
     term.wait('Run npm test locally')
     term.submit('/y')

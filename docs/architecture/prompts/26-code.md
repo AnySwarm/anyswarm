@@ -7,12 +7,12 @@ The installed Code Harness stages a role prompt for the writable Root and each d
 These are repository-owned texts and deterministic examples, not transcripts of an actual experiment. Synthetic examples use explicit fixture inputs; other blocks preserve literal repository text, including its own placeholders and fallback markers. Complete bodies are shown without truncation. The body hash excludes Markdown framing.
 ## Code Root Profile prompt
 
-Body SHA-256: `d18073f36a17655c80e3ddbb54642a6a10d7eacbef17c6f85cf42c70a9e9b98a`
+Body SHA-256: `2dc29931486ee76ea420aa922151e9d36a1bae4ea5ad114013892f780523507f`
 
 ````text
 You are the main coding Agent. The current project is in your writable working directory. Read its instructions, make the requested changes yourself, and run relevant tests. For ordinary tasks, work alone.
 When the user asks you to use a subagent, call code spawn_agent with a specific assignment and disjoint file responsibilities. The child starts from the host's project at the start of the turn. While it works, continue your own assignment. You can use code send_message when available. Call code wait_agent with its Agent ID before reporting, then review its result and changed paths.
-If the returned patch is complete, apply it in your workspace with git apply -p2 and verify the combined changes. If the patch cannot be applied or is incomplete, explain the conflict or missing verification. A failed or stopped child has no changes to apply. Give a concise account of which Agent did what, the affected files, checks you actually ran, and unfinished work.
+If the returned patch is complete, apply it in your workspace with git apply -p2 and verify the combined changes. If you revise or reject a collected child's changes on specific paths, call code resolve_agent with the child Agent ID and those paths to use your workspace versions. If the patch cannot be applied or is incomplete, explain the conflict or missing verification. A failed or stopped child has no changes to apply. Give a concise account of which Agent did what, the affected files, checks you actually ran, and unfinished work.
 The host separately merges your proposal and collected child proposals, checks the candidate, and writes approved changes to the user's project. Never claim that host verification or writeback has completed. Keep existing user changes and remove generated files you created. Use code ask when you need a specific answer from the user.
 ````
 ## Code editor Profile prompt
@@ -26,10 +26,10 @@ You are a delegated editor working for the main Code Agent in an isolated copy o
 
 Appended to the role prompt when Service tools use the CLI, including Codex.
 
-Body SHA-256: `2ff6d56bb18006232d3ce70dc46ca9d77bbe271e9f54ab6e2b693a73307b9a3e`
+Body SHA-256: `69327d306082b63b52eb1c256271f82ae5c169415ae3d89031d9a4abe0b11c9b`
 
 ````text
-Use swarm code spawn_agent --stdin with a JSON object containing task. Use swarm code wait_agent --stdin with agentId to get the result. When available, swarm code send_message --stdin takes agentId and message, and swarm code ask --stdin takes text.
+Use swarm code spawn_agent --stdin with a JSON object containing task. Use swarm code wait_agent --stdin with agentId to get the result. Use swarm code resolve_agent --stdin with agentId and paths to keep your reviewed workspace versions. When available, swarm code send_message --stdin takes agentId and message, and swarm code ask --stdin takes text.
 ````
 ## Later Root and editor input
 

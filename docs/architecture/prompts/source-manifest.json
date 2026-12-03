@@ -131,7 +131,7 @@
     },
     {
       "path": "examples/code/prompts.ts",
-      "sha256": "db2511819e14b215d786b2997643f4758d60cc7b3887ee30d088388f7670cc18"
+      "sha256": "bb135b03a72fdd730f3f2f95fc2441a7e7b901b5a2ee2921c98943a6a85caaa3"
     },
     {
       "path": "examples/taskpool/harness/controller.ts",
@@ -301,7 +301,7 @@
       "path": "examples/code/prompts.ts",
       "anchor": "export const codeRootPrompt = `",
       "line": 1,
-      "sha256": "d18073f36a17655c80e3ddbb54642a6a10d7eacbef17c6f85cf42c70a9e9b98a"
+      "sha256": "2dc29931486ee76ea420aa922151e9d36a1bae4ea5ad114013892f780523507f"
     },
     {
       "path": "examples/code/prompts.ts",
@@ -313,7 +313,7 @@
       "path": "examples/code/prompts.ts",
       "anchor": "export const codeCliHint = `",
       "line": 8,
-      "sha256": "2ff6d56bb18006232d3ce70dc46ca9d77bbe271e9f54ab6e2b693a73307b9a3e"
+      "sha256": "69327d306082b63b52eb1c256271f82ae5c169415ae3d89031d9a4abe0b11c9b"
     },
     {
       "path": "examples/code/prompts.ts",
@@ -1006,7 +1006,7 @@
     },
     {
       "path": "docs/architecture/prompts/26-code.md",
-      "sha256": "9d18087d591c44635c0baa1d61cd82942191fc9c3fb5fa0baf07712df4ccf090"
+      "sha256": "00880b30a98f809aa02c186676174a4c2bdb64851ddead10c659603d4be39c1b"
     },
     {
       "path": "docs/architecture/prompts/07-notes-harness.md",

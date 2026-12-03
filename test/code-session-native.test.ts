@@ -99,11 +99,16 @@ test('Code edits with one Root and integrates a concurrently delegated editor th
               assert.deepEqual(child.paths, ['right.mjs']);
               assert.equal(child.complete, true);
               assert.match(child.output, /editor completed/);
-              if (result('integrate')) assert.match(result('integrate')!, /CODE_INTEGRATED_OK/);
+              if (result('integrate')) {
+                assert.match(result('integrate')!, /CODE_INTEGRATED_OK/);
+                if (!result('resolve')) item = call('resolve', tool('resolve_agent'), { agentId: child.agentId, paths: ['right.mjs'] });
+                else assert.deepEqual(service('resolve').resolvedPaths, ['right.mjs']);
+              }
               else {
                 const patch = Buffer.from(child.patch).toString('base64');
                 item = bash('integrate', `printf '%s' '${patch}' | base64 -d | git apply -p2 &&
-                  grep -Fx 'export const value = 3;' left.mjs && grep -Fx 'export const value = 3;' right.mjs && printf CODE_INTEGRATED_OK`);
+                  grep -Fx 'export const value = 3;' left.mjs && grep -Fx 'export const value = 3;' right.mjs &&
+                  printf '%s\\n' 'export const value = 30;' > right.mjs && printf CODE_INTEGRATED_OK`);
               }
             } else assert.equal(child.status, 'interrupted');
           }
@@ -112,7 +117,7 @@ test('Code edits with one Root and integrates a concurrently delegated editor th
         const command = turn === 7 ? "printf '%s\\n' 'export const answer = 99;' > answer.mjs && printf CODE_ROOT_OK" : turn < 3
           ? `grep -Fx 'export const answer = ${40 + turn};' answer.mjs && grep -Fx 'untracked user work' local.txt &&
             printf '%s\\n' 'export const answer = ${41 + turn};' > answer.mjs && printf CODE_ROOT_OK`
-          : `grep -Fx 'export const value = 3;' right.mjs &&
+          : `grep -Fx 'export const value = 30;' right.mjs &&
             printf '%s\\n' 'export const value = ${turn};' > right.mjs && printf CODE_ROOT_OK`;
         if (!result('edit')) item = bash('edit', command);
         else {
@@ -201,7 +206,8 @@ test('Code edits with one Root and integrates a concurrently delegated editor th
   assert.deepEqual(merged.applied.paths, ['left.mjs', 'right.mjs']);
   assert.equal(new Set(merged.members.map(member => member.agentId)).size, 2);
   assert.equal(await readFile(join(cwd, 'left.mjs'), 'utf8'), 'export const value = 3;\n');
-  assert.equal(await readFile(join(cwd, 'right.mjs'), 'utf8'), 'export const value = 3;\n');
+  assert.equal(await readFile(join(cwd, 'right.mjs'), 'utf8'), 'export const value = 30;\n');
+  assert.deepEqual(merged.members.find(member => member.role === 'editor').resolvedPaths, ['right.mjs']);
   assert.equal(merged.sandboxesStarted, 1);
   assert.equal(merged.members[0].agentId, first.members[0].agentId);
   assert.equal(await readFile(join(cwd, 'local.txt'), 'utf8'), 'updated between turns\n');
@@ -218,7 +224,7 @@ test('Code edits with one Root and integrates a concurrently delegated editor th
   assert.deepEqual(partial.applied.paths, ['left.mjs']);
   assert.ok(partial.members.some(member => member.agentId === stoppedEditor && member.status === 'interrupted'));
   assert.equal(await readFile(join(cwd, 'left.mjs'), 'utf8'), 'export const value = 4;\n');
-  assert.equal(await readFile(join(cwd, 'right.mjs'), 'utf8'), 'export const value = 3;\n');
+  assert.equal(await readFile(join(cwd, 'right.mjs'), 'utf8'), 'export const value = 30;\n');
   await session.input('Make a deliberately invalid change for turn-7.', { requestId: 'failed-check' });
   const rejected = await result(4, 'check-failed', 'failed');
   assert.equal(await readFile(join(cwd, 'answer.mjs'), 'utf8'), 'export const answer = 43;\n');
