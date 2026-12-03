@@ -15,6 +15,7 @@
     "benchmarks/kubernetes",
     "examples/first-harness",
     "examples/parallel-swarm",
+    "examples/code",
     "examples/super"
   ],
   "scope_root_files": [
@@ -36,7 +37,8 @@
     ".github/workflows/ci.yml",
     ".github/workflows/deploy-website.yml",
     ".github/workflows/release.yml",
-    "examples/taskpool/.npmignore"
+    "examples/taskpool/.npmignore",
+    "benchmarks/programbench-pastel/pastel-code.ts"
   ],
   "excluded": [
     {
@@ -4199,6 +4201,86 @@
         "docs/architecture/07-run-configuration.md"
       ],
       "role": "Public source export allowlist for the lightweight example"
+    },
+    {
+      "path": "examples/code/project.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/26-code.md"
+      ],
+      "role": "Continuous Code turns, Root and editor ownership, Service control and writeback order"
+    },
+    {
+      "path": "examples/code/candidate.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/26-code.md"
+      ],
+      "role": "Per-path integration and versioned candidate construction"
+    },
+    {
+      "path": "examples/code/worktree.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/26-code.md"
+      ],
+      "role": "Conflict-aware host writeback, rollback and recovery artifacts"
+    },
+    {
+      "path": "examples/code/verification.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/26-code.md"
+      ],
+      "role": "Candidate diff, command selection and bounded host checks"
+    },
+    {
+      "path": "examples/code/config.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/26-code.md"
+      ],
+      "role": "Installed Code execution, model and Sandbox defaults"
+    },
+    {
+      "path": "examples/code/prompts.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/26-code.md"
+      ],
+      "role": "Code Root, editor, CLI and check confirmation prompts"
+    },
+    {
+      "path": "examples/code/eject.json",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/26-code.md"
+      ],
+      "role": "Editable Code TypeScript source inventory"
+    },
+    {
+      "path": "benchmarks/programbench-pastel/pastel-code.ts",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/26-code.md"
+      ],
+      "role": "One-shot ProgramBench adapter through the Code application"
+    },
+    {
+      "path": "examples/code/README.md",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/26-code.md"
+      ],
+      "role": "Installed and exported Code quickstart"
+    },
+    {
+      "path": "examples/code/REQUIREMENTS.zh.md",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/26-code.md"
+      ],
+      "role": "User-facing requirements exported with the Code application"
     },
     {
       "path": "examples/super/artifact.ts",

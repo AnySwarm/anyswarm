@@ -7,6 +7,7 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 - Personal receives GitHub requests in a detached Router-led Harness. The streaming terminal shows decisions and supports per-work Draft PR approval.
 - Native macOS setup with Docker Desktop uses the selected Pi or Codex installation and supports exact version pins.
+- On Linux, run `anys -u code` in a local project to edit with one Agent, delegate in chat when needed, and inspect patches and verification in the shared terminal. Export its TypeScript source with `anys eject code`.
 - The installed `anys` alias opens the same streaming composer as `anyswarm`, with generic Harness selection, inline decisions and per-member controls. `anys run` loads TypeScript sources, and `anys eject example` exports an editable Harness bound to its SDK candidate.
 - Install the CLI from the homepage with global npm or the shell installer. The public package locks runtime dependencies separately from the development tools used in the checkout.
 

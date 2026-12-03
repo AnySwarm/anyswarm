@@ -1,10 +1,30 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { createHarnessSession, type ProjectHarness, type ProjectHarnessContext } from '../src/harness/project-harness.js';
+
+test('a Project Harness can recapture the current directory for a later turn', async t => {
+  const cwd = await mkdtemp(join(tmpdir(), 'anyswarm-project-recapture-'));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  await writeFile(join(cwd, 'work.txt'), 'first turn');
+  const session = createHarnessSession({ apiVersion: 1, id: 'recapture', async run(context) {
+    const first = Buffer.from(context.initial.files['work.txt'].data, 'base64').toString();
+    await writeFile(join(cwd, 'work.txt'), 'second turn');
+    const refreshed = await context.captureProject();
+    try {
+      const second = Buffer.from(refreshed.files['work.txt'].data, 'base64').toString();
+      return { outcome: 'completed', reason: 'recaptured', artifacts: [], cleanup: { status: 'complete' },
+        result: { first, second, files: Object.keys(refreshed.files) } };
+    } finally { await refreshed.dispose(); }
+  } }, { outputRoot: join(cwd, 'runs') });
+  await session.start({ cwd, prompt: 'start' }, { requestId: 'start' });
+  const result = (await session.completion)!;
+  assert.equal(result.outcome, 'completed');
+  assert.deepEqual(result.result, { first: 'first turn', second: 'second turn', files: ['work.txt'] });
+});
 
 test('a repeated start retains its admitted Run and a changed operation conflicts', async () => {
   const cwd = await mkdtemp(join(tmpdir(), 'anyswarm-session-project-'));

@@ -45,6 +45,8 @@ export interface HarnessContext {
   readonly lifetime: HarnessLifetime;
   readonly agentEventsManaged?: boolean;
   readonly clientCapabilities: Readonly<{ questions: boolean }>;
+  /** Capture the live project with the same scope and policy as the initial input. Release temporary bytes when done. */
+  captureProject(signal?: AbortSignal): Promise<InitialProject & { dispose(): Promise<void> }>;
   registerAgentControls(registration: HarnessAgentRegistration): () => void;
   /** Run owned work and use the close receipt in this Run's final report. */
   runWithRuntime<R extends CloseableRuntime>(options: HarnessRuntimeRunOptions<R>): Promise<HarnessRunOutcome>;
@@ -276,7 +278,7 @@ export function createProjectHost(definition: ProjectHarness, options: StartupOp
     let enteredHarness = false;
     let failure: Failure | null = null;
     const signal = controller.signal;
-    let staged: ReturnType<typeof fileSpool>;
+    const spools = new Set<string>();
     const work = async () => {
       // Resolve the directory first so an explicitly nested output can be excluded.
       cwd = await resolveProjectDirectory(raw.cwd);
@@ -293,9 +295,17 @@ export function createProjectHost(definition: ProjectHarness, options: StartupOp
       let filePolicy;
       try { filePolicy = resolveFilePolicy((configuration as { filePolicy?: FilePolicy } | undefined)?.filePolicy); }
       catch { throw new ProjectPreflightError('INVALID_RUN_CONFIGURATION', 'Invalid project file policy'); }
-      const captured = await captureProject(cwd, outputDir, signal, filePolicy);
+      const capture = async (requestSignal?: AbortSignal) => {
+        const captured = await captureProject(cwd, outputDir, requestSignal ? AbortSignal.any([signal, requestSignal]) : signal, filePolicy);
+        const directory = fileSpool(captured.files)!.directory;
+        spools.add(directory);
+        return { ...captured, async dispose() {
+          await rm(directory, { recursive: true, force: true });
+          spools.delete(directory);
+        } };
+      };
+      const { dispose: _dispose, ...captured } = await capture();
       const { files, manifest, ...source } = captured;
-      staged = fileSpool(files);
       initial = { ...source, manifestPath: null };
       signal.throwIfAborted();
       const manifestPath = join(outputDir, 'initial-files.json');
@@ -306,6 +316,7 @@ export function createProjectHost(definition: ProjectHarness, options: StartupOp
       return validateResult(await definition.run({
         input: Object.freeze({ cwd, prompt: raw.prompt }), initial: captured, configuration, runId: id, outputDir, signal,
         lifetime: 'task', clientCapabilities: { questions: false },
+        captureProject: capture,
         registerAgentControls() { return () => {}; },
         runWithRuntime() { throw projectError('INVALID_HARNESS_SESSION', 'Runtime reporting requires a HarnessSession'); },
         askUser() { return Promise.reject(projectError('OPERATION_UNSUPPORTED', 'No question channel is available')); },
@@ -327,7 +338,7 @@ export function createProjectHost(definition: ProjectHarness, options: StartupOp
     let workFinished = false;
     const running = work().finally(() => { workFinished = true; });
     const removeSpool = async () => {
-      if (staged) await rm(staged.directory, { recursive: true, force: true });
+      await Promise.all([...spools].map(directory => rm(directory, { recursive: true, force: true })));
     };
     let business: ProjectHarnessResult;
     try {

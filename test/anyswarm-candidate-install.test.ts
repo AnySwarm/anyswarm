@@ -126,3 +126,31 @@ export default { apiVersion: 1, id: 'import-only-test', async run(context) {
   });
   t.diagnostic(`source=${provenance.source.commit} candidate=${metadata.sha256} exported-sdk=${provenance.sdk.archiveSha256}`);
 });
+test('the frozen installed Code app exports an editable working TypeScript entry', {
+  skip: !process.env.ANYSWARM_TEST_PACKAGE_ARCHIVE && 'Requires the final candidate archive and its SHA-256',
+  timeout: 90_000,
+}, async t => {
+  const installed = await installNativeNotesExample();
+  t.after(installed.close);
+  const { directory, env, metadata } = installed;
+  const cwd = join(directory, 'ordinary-project');
+  await mkdir(cwd);
+  await writeFile(join(cwd, 'index.mjs'), 'export const value = 42;\n');
+  const target = join(directory, 'editable-code');
+  await execute(join(directory, 'node_modules/.bin/anys'), ['eject', 'code', '--dir', target], { cwd, env, timeout: 60_000 });
+  await execute('npm', ['install', '--offline', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], {
+    cwd: target, env, timeout: 60_000,
+  });
+  const module = join(target, 'project.ts');
+  const source = await readFile(module, 'utf8');
+  const config = join(target, 'local.ts');
+  await writeFile(config, "export default { sandbox: {}, models: {}, image: 'not-allocated', maxEditors: 3 };\n");
+  const cli = join(target, 'node_modules/.bin/anys');
+  const run = () => execute(cli, ['run', './project.ts', '--mode', 'foreground', '--cwd', cwd, '--config', config,
+    '--output-dir', join(directory, 'reports'), '--prompt', 'Run the local application source'], { cwd: target, env, timeout: 15_000 });
+  await assert.rejects(run(), error => /Use one or two Code editors/.test(error.stdout + error.stderr));
+  await writeFile(module, source.replace('Use one or two Code editors', 'The edited Code source handled this request'));
+  await assert.rejects(run(), error => /The edited Code source handled this request/.test(error.stdout + error.stderr));
+  assert.equal(await readFile(join(cwd, 'index.mjs'), 'utf8'), 'export const value = 42;\n');
+  t.diagnostic('Candidate archive SHA-256 ' + metadata.sha256);
+});
