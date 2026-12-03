@@ -21,7 +21,7 @@ order: 1
 
 **AnySwarm** 正是从这些伤疤里长出来的。它不是又一个“大一统编排框架”，而是沿最清晰的边界切开两层：**怎么隔离与运行一群 Agent（Runtime）**，以及**怎么组织它们协作（Harness）**。
 
-![图 1：Harness 定义协作策略，Runtime 统一管理隔离 Agent 会话与宿主管控 Services](/blog/anyswarm-system-architecture.png)
+![图 1：Harness 定义协作策略，Runtime 统一管理隔离 Agent 会话与宿主管控 Services](../../../website/public/blog/anyswarm-system-architecture.png)
 
 *图 1：Harness 定义协作策略，同一套 Runtime 管理隔离的 Agent 会话并管控共享 Services 访问。Agent 档案与 Service 状态各自独立可查，沙箱销毁严格发生在导出确认之后。*
 
@@ -53,11 +53,11 @@ order: 1
 
 ## 4. 面向规模演进：为什么选择 OpenSandbox 与增量工作区
 
-把单个 Agent 关进容器、把 API Key 留在宿主机只是底线，真正的系统难题是**规模**。我们基于 **OpenSandbox** 构建默认执行层，正是看中它将**生命周期控制面**与容器内轻量 Go 守护进程 **`execd` 数据面**解耦的设计：本地开发直接跑标准 Docker，未来可无缝切换至 Kubernetes + `gVisor` / Firecracker MicroVM，并默认启用出口网络限制。
+AnySwarm 的默认执行层使用 **OpenSandbox**。生命周期 API 管理沙箱，容器内的 **`execd`** 执行命令和文件操作。本地 setup 使用 Docker，也可连接已有的 OpenSandbox 部署。隔离与出口网络策略由所用部署决定。
 
 在工作区与产物安全上，AnySwarm 在每个沙箱内配对特权轻量监管者（**Worker**）与非特权 **Agent** 进程：
 
-- 探索型 Agent 默认以只读视图（`writable: false`）秒级启动，仅在通过宿主 Service 抢到租约后才获授写权限（`files.replace`）；
+- Profile 可使用只读工作区（`writable: false`）。宿主 Service 分配任务后，Harness 可通过 `runtime.files.replace` 授予可写工作区。
 - 清理阶段严格执行 **Stop → Export → Delete**：先停 Agent、导出完整会话与指定产物并落盘核验，确认无误才删沙箱；若导出失败则保留在 `cleanup: pending` 状态等待 `anyswarm recover` 恢复，绝不静默销毁数小时算力。
 
 ---
@@ -69,11 +69,11 @@ order: 1
 把几十个 Agent 跑几小时产生的几百 MB 数据塞进一个扁平 `events.jsonl`，瞬间就会撑爆 Coding Agent 的上下文。因此 AnySwarm 把每次运行的产物目录（`outputDir/<runId>/`）天然拆成**两层交叉索引的结构**：
 
 1. **按 Agent 分区的执行档案**（`bots/<agentId>/` + 脱敏模型轨迹 `model-trace/`）：Coding Agent 先看全局摘要，精准锁定异常成员后再按需钻取单只 Agent 的轨迹；
-2. **独立可重放、可恢复的 Service 状态**（`service-calls.jsonl` + `service-state.<id>.json`）：让 Coding Agent 写几行脚本就能回答结构性问题——*是任务粒度太粗导致队列饥饿，还是某个锁产生了热点争用，抑或海量消息从未被下游采纳？*
+2. **独立的 Service 记录**（`service-calls.jsonl` 与可选状态导出）：Coding Agent 可核对调用、队列和租约。业务状态能否恢复取决于 Service 及其存储。
 
 当人类需要直观复盘时，同一份目录用零依赖内置浏览器 **[Trace Viewer](../trace-viewer.md)**（`anyswarm trace`）即可秒开并行泳道、Service 交接与导出 Diff。
 
-![图 2：按 Agent 分区的执行档案与独立 Service 记录提供互补的双层运行视角](/blog/anyswarm-run-observability.png)
+![图 2：按 Agent 分区的执行档案与独立 Service 记录提供互补的双层运行视角](../../../website/public/blog/anyswarm-run-observability.png)
 
 *图 2：按 Agent 分区的执行档案与独立 Service 记录提供互补的双层视角，支持从运行总览精准钻取到单只 Agent 及其关联证据。*
 
@@ -83,11 +83,11 @@ order: 1
 
 为了验证 Runtime 与 Harness 解耦的表达力，我们在同一套未改动的 `@anyswarm/core` Runtime 上构建了多组正交参考 Harness（通过确定性 CLI、TypeScript SDK 或 JSONL RPC 驱动，不绑定重型终端 UI）：
 
-| 参考 Harness | 输入 | 协作拓扑 | 核心宿主 Service |
+| 参考 Harness | 输入 | 协作拓扑 | 宿主职责 |
 | --- | --- | --- | --- |
-| **`autoresearch`**（头牌无交互 Showcase） | 目标代码 + 评分器 | 无中心 Peer 集群围绕客观指标并行演化 | `research` / `evaluator`、`leaderboard`、`artifact` |
-| **`code`** | 代码仓库 + 任务 Spec | 隔离委派 + 宿主机确定性测试门禁 | `workspace`、`verification-gate`、`artifact` |
-| **`super`** | GitHub / 外部事件流 | 宿主机常驻 Router + 最小权限短生命周期沙箱 | `router`、`scoped-tools`、`artifact` |
+| **`autoresearch`**（头牌无交互 Showcase） | 目标代码 + 评分器 | 无中心 Peer 集群围绕客观指标并行演化 | 候选归属、成员互评与评测 |
+| **`code`** | 代码仓库 + 任务 Spec | 隔离委派 + 宿主机确定性测试门禁 | 工作区捕获、按配置执行检查和应用补丁 |
+| **`super`** | GitHub / 外部事件流 | 宿主机常驻 Router + 最小权限短生命周期沙箱 | 限定 GitHub 访问范围和批准 Draft PR |
 
 此外仓库还内置了 5 种精简参考拓扑——[Subagents](../harnesses/subagents.md)、[TaskPool](../harnesses/taskpool.md)、[PeerMesh](../harnesses/peermesh.md)、[Substrate](../harnesses/substrate.md) 与 [Lead-Worker](../harnesses/lead-worker.md)——全部共用同一底座。
 
@@ -97,6 +97,6 @@ order: 1
 
 随着模型越来越强，让你的 Coding Agent 读取 `@anyswarm/core` 与内置 `AGENTS.md` 去编写和迭代上层 Harness 已经足够便宜；真正不该每次从零重写的，是底层的隔离运行与可观测底座。
 
-- **3 分钟快速上手：** [安装与首次运行指南](../quickstart.md)
-- **免安装体验：** [在线交互式 Trace Viewer 演示](../trace-viewer.md#live-demo)
+- **快速上手：** [安装与首次运行指南](../quickstart.md)
+- **免安装体验：** [在线交互式 Trace Viewer 演示](https://anyswarm.github.io/anyswarm/trace-demo/)
 - **GitHub 仓库：** [https://github.com/AnySwarm/anyswarm](https://github.com/AnySwarm/anyswarm)

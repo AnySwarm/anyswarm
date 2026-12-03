@@ -21,7 +21,7 @@
 
 <p>
   <a href="https://anyswarm.github.io/anyswarm/">Website</a> ·
-  <a href="https://anyswarm.github.io/anyswarm/trace-demo/">Live Trace Demo (No Install)</a> ·
+  <a href="https://anyswarm.github.io/anyswarm/trace-demo/">Trace replay demo</a> ·
   <a href="docs/en/blog/100b-tokens.md">100B-Token Essay</a> ·
   <a href="docs/en/quickstart.md">Quickstart</a> ·
   <a href="docs/en/latest.md">Releases</a> ·
@@ -43,9 +43,9 @@ AnySwarm separates **how Agents collaborate (the Harness)** from **how Agents ar
 - **Observability built for Coding Agents & humans** — Partitioned per-agent archives plus replayable Service state let Coding Agents diagnose stalls without blowing context, and open directly in the zero-dependency browser Trace Viewer (`anyswarm trace`).
 - **One Runtime, any coordination contract** — Swap between hierarchical Subagents, leased TaskPool, ScaleMAS-style Substrate, or leaderless AutoResearch in user-space TypeScript without changing the Runtime.
 
-## Quick start (3 minutes)
+## Quickstart
 
-No Docker handy right now? **[Open the Live Trace Demo in your browser →](https://anyswarm.github.io/anyswarm/trace-demo/)**
+No Docker handy right now? **[Open the Trace replay demo in your browser →](https://anyswarm.github.io/anyswarm/trace-demo/)**
 
 Install the CLI with Node.js 22.19+ and npm. Setup checks the host for a local Docker engine and an installed Pi or Codex. On macOS, start [Docker Desktop or your local container engine](docs/en/quickstart.md#docker-on-macos) before setup.
 
@@ -76,7 +76,7 @@ anyswarm trace --root ./runs --port 8787
 
 For npm prefix and PATH help, see the [Quickstart](docs/en/quickstart.md#1-install-anyswarm). Update with `npm install -g @anyswarm/core@latest`.
 
-The installed SDK builds the local Worker using its bundled materials and the selected host executor. Set `ANYSWARM_WORKER_IMAGE` when using a custom Worker image. Use `--harness` to select a built-in topology, a local TypeScript/ESM module, or an installed package. In `--mode rpc`, tasks arrive over JSONL with live `status` and `stop` control.
+The installed SDK builds the local Worker using its bundled materials and the selected host executor. Set `ANYSWARM_WORKER_IMAGE` when using a custom Worker image. Use `--harness` to select any built-in (`subagents`, `autoresearch`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes`, `messages`), a local ESM module, or an installed package. In `--mode rpc`, tasks arrive over JSONL with live `status` and `stop` control.
 
 ## Build with the TypeScript SDK (and your Coding Agent)
 
@@ -93,12 +93,19 @@ The root package exposes **four orthogonal capability groups**:
 3. **Sandbox & Executor Providers** — `createSandbox`, `resolveSandboxConnection`, `createPiExecutor`, `createCodexExecutor`, `createExecutorAdapter`, and custom `SandboxProvider` hooks.
 4. **Programmatic Runner & Coding-Agent RPC** — `runWithReport`, `runInput`, `readHarnessResult`, `createHarnessSession`, `runProjectRpc`, and `HarnessRpcClient`.
 
-**Agent-First Onboarding:** `@anyswarm/core` ships with [`AGENTS.md`](AGENTS.md) and complete TypeScript types. Export a starter with `anyswarm eject example --dir ./my-harness` and ask Claude Code, Codex, or Cursor to edit `business.ts` / `harness.ts` for your own workflow — your Coding Agent writes the Harness while AnySwarm guarantees the Runtime invariants.
+**Agent-First Onboarding:** `@anyswarm/core` ships with [`AGENTS.md`](AGENTS.md) and complete TypeScript types. Export a starter with `anyswarm eject example --dir ./my-harness` and ask Claude Code, Codex, or Cursor to edit `business.ts` / `harness.ts` for your own workflow — your Coding Agent can use the public SDK for Runtime and Service operations.
 
 - Core building blocks & tutorials: [Sandboxes](docs/en/sandbox.md) · [Runtime](docs/en/runtime.md) · [Agents](docs/en/agents.md) · [Host Gateway](docs/en/gateway.md) · [Services](docs/en/services.md) · [First SDK Harness](docs/en/first-harness.md) · [Build a Swarm Harness](docs/en/build-your-harness.md)
 - Exact signatures, CLI flags, and types: [API Reference](docs/en/reference/api.md) · [CLI Reference](docs/en/reference/cli.md) · [Types & Source Map](docs/en/reference/types.md)
 
-## Examples & Reference Topologies
+## AutoResearch showcase
+
+[AutoResearch](examples/autoresearch/README.md) runs a team of equal peers on
+a finite research task. They share findings, review candidates and submit
+patches to a trusted evaluator. The guide includes the pinned FrontierCS-2
+demo, a custom evaluator path and the Trace records to inspect.
+
+## Built-in Harnesses
 
 All examples run on the exact same, unmodified `@anyswarm/core` Runtime — start with the zero-extra-infrastructure examples first:
 

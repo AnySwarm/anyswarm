@@ -95,7 +95,7 @@ test('the installed Quickstart reads the README and reports the same result thro
   verified = true;
 });
 
-for (const mode of ['released', 'sdk', 'rpc', 'foreground', 'foreground-questions'] as const) {
+for (const mode of ['released', 'sdk', 'rpc', 'foreground', 'cli-rpc-questions'] as const) {
   const directory = mode === 'released' ? process.env.ANYSWARM_FIRST_HARNESS_DIRECTORY : process.env.ANYSWARM_FIRST_HARNESS_CANDIDATE_DIRECTORY;
   test(`the installed first Harness verifies real Service handoff and exports exact bytes via ${mode}`, {
   skip: !directory && 'Set the installed first Harness directory for this mode',
@@ -174,11 +174,13 @@ PYTHON`;
 
   const inputDirectory = join(directory, 'input');
   await mkdir(inputDirectory, { recursive: true });
-  const foreground = mode === 'foreground' || mode === 'foreground-questions';
-  const args = mode === 'released' ? ['dist/main.js'] : foreground ? [
-    'node_modules/.bin/anyswarm', '--harness', './dist/harness.js', '--cwd', inputDirectory, '--prompt', 'Prepare a release handoff.',
-    ...(mode === 'foreground-questions' ? ['--interaction', 'questions'] : []),
-  ] : ['dist/session.js', ...(mode === 'rpc' ? ['--rpc'] : []), inputDirectory, 'Prepare a release handoff.'];
+  const foreground = mode === 'foreground';
+  const cliQuestions = mode === 'cli-rpc-questions';
+  const prompt = 'Prepare a release handoff.';
+  const args = mode === 'released' ? ['dist/main.js'] : foreground || cliQuestions ? [
+    'node_modules/.bin/anyswarm', '--harness', './dist/harness.js',
+    ...(cliQuestions ? ['--mode', 'rpc', '--interaction', 'questions'] : ['--cwd', inputDirectory, '--prompt', prompt]),
+  ] : ['dist/session.js', ...(mode === 'rpc' ? ['--rpc'] : []), inputDirectory, prompt];
   const child = spawn(process.execPath, args, {
     cwd: directory, stdio: 'pipe', signal: AbortSignal.timeout(160_000),
     env: { ...process.env, PATH: join(directory, 'node_modules/.bin') + ':' + process.env.PATH,
@@ -189,14 +191,17 @@ PYTHON`;
   let errors = '';
   let replied = false;
   const records: any[] = [];
-  if (foreground) {
+  if (foreground || cliQuestions) {
     const lines = createInterface({ input: child.stdout });
     lines.on('line', line => {
       try {
         const frame = JSON.parse(line);
         records.push(frame);
+        if (cliQuestions && frame.type === 'ready') {
+          child.stdin.write(JSON.stringify({ id: 'start', operation: 'run', input: { cwd: inputDirectory, prompt } }) + '\n');
+        }
         const event = frame.sessionEvent;
-        if (!replied && event?.type === 'question' && event.question.status === 'pending') {
+        if (cliQuestions && !replied && event?.type === 'question' && event.question.status === 'pending') {
           replied = true;
           child.stdin.write(JSON.stringify({ id: 'answer', operation: 'answer',
             input: { questionId: event.question.questionId, answer: channel } }) + '\n');
@@ -241,11 +246,12 @@ PYTHON`;
   }
 
   assert.equal(replied, mode !== 'foreground');
-  if (mode === 'foreground-questions') {
+  if (cliQuestions) {
     assert.equal(records[0].type, 'ready');
+    assert.ok(records.some(frame => frame.type === 'reply' && frame.id === 'start'));
     assert.ok(records.some(frame => frame.type === 'reply' && frame.id === 'answer' && frame.result.status === 'answered'));
   }
-  const result = foreground ? records.find(frame => frame.type === 'result')?.result : JSON.parse(output);
+  const result = foreground || cliQuestions ? records.find(frame => frame.type === 'result')?.result : JSON.parse(output);
   assert.ok(result, output);
   assert.equal(result.outcome, 'completed');
   assert.equal(result.export.status, 'complete');

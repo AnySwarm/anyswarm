@@ -16,7 +16,7 @@ function readPackageVersion(): string {
       // Try the compiled dist/src/core -> package root path next.
     }
   }
-  return '0.5.1';
+  return '0.5.2';
 }
 
 export const PACKAGE_VERSION = readPackageVersion();

@@ -121,8 +121,7 @@
       "path": "src/harness/harness-session.ts",
       "category": "Project Harness",
       "chapters": [
-        "docs/architecture/23-project-harness.md",
-        "docs/architecture/25-foreground-tui.md"
+        "docs/architecture/23-project-harness.md"
       ],
       "role": "Shared project Session admission, request replay, question lifecycle, events and stop barriers"
     },
@@ -496,8 +495,7 @@
       "chapters": [
         "docs/architecture/00-overview.md",
         "docs/architecture/07-run-configuration.md",
-        "docs/architecture/15-core-runtime.md",
-        "docs/architecture/25-foreground-tui.md"
+        "docs/architecture/15-core-runtime.md"
       ],
       "role": "Node support, dependency requirements and executable package scripts"
     },
@@ -2081,7 +2079,6 @@
       "chapters": [
         "docs/architecture/17-harness-reporting.md",
         "docs/architecture/23-project-harness.md",
-        "docs/architecture/25-foreground-tui.md",
         "docs/architecture/28-autoresearch.md"
       ],
       "role": "Installed project command, stream ownership, signal handling and protocol flush"
@@ -2805,8 +2802,7 @@
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/07-run-configuration.md",
-        "docs/architecture/24-runtime-recovery.md",
-        "docs/architecture/25-foreground-tui.md"
+        "docs/architecture/24-runtime-recovery.md"
       ],
       "role": "Host CLI dispatch, current-project interactive entry, signal handling and exit status"
     },
@@ -2814,8 +2810,7 @@
       "path": "scripts/anyswarm-arguments.ts",
       "category": "launch and composition",
       "chapters": [
-        "docs/architecture/07-run-configuration.md",
-        "docs/architecture/25-foreground-tui.md"
+        "docs/architecture/07-run-configuration.md"
       ],
       "role": "Shared host command syntax and setup wrapper arguments"
     },
@@ -3729,8 +3724,7 @@
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/07-run-configuration.md",
-        "docs/architecture/22-website.md",
-        "docs/architecture/25-foreground-tui.md"
+        "docs/architecture/22-website.md"
       ],
       "role": "Installed CLI ownership checks and package-manager update guidance"
     },
@@ -3790,8 +3784,7 @@
       "path": "src/core/service-observation-types.ts",
       "category": "Service examples and observation",
       "chapters": [
-        "docs/architecture/06-observability-experiments.md",
-        "docs/architecture/25-foreground-tui.md"
+        "docs/architecture/06-observability-experiments.md"
       ],
       "role": "Service public capture facts and declarative JSON Pointer summary and table contract"
     },
@@ -3815,8 +3808,7 @@
       "path": "examples/services/persistent-board/index.ts",
       "category": "Service examples and observation",
       "chapters": [
-        "docs/architecture/06-observability-experiments.md",
-        "docs/architecture/25-foreground-tui.md"
+        "docs/architecture/06-observability-experiments.md"
       ],
       "role": "Per-Run Board lifecycle, authenticated caller mapping and state presentation"
     },
@@ -4076,16 +4068,6 @@
       "role": "Installed Node hooks for trusted TypeScript entries and configuration modules"
     },
     {
-      "path": "scripts/anyswarm-applications.ts",
-      "category": "launch and composition",
-      "chapters": [
-        "docs/architecture/25-foreground-tui.md",
-        "docs/architecture/23-project-harness.md",
-        "docs/architecture/27-personal.md"
-      ],
-      "role": "Bundled aliases, application module locations and terminal lifetime defaults"
-    },
-    {
       "path": "scripts/anyswarm-author.ts",
       "category": "launch and composition",
       "chapters": [
@@ -4116,62 +4098,34 @@
       "path": "scripts/anyswarm-harnesses.ts",
       "category": "launch and composition",
       "chapters": [
-        "docs/architecture/23-project-harness.md",
-        "docs/architecture/25-foreground-tui.md"
+        "docs/architecture/23-project-harness.md"
       ],
-      "role": "Installed Harness and application module resolution"
+      "role": "Installed built-in Harness aliases"
     },
     {
       "path": "scripts/anyswarm-launch.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/23-project-harness.md",
-        "docs/architecture/25-foreground-tui.md",
         "docs/architecture/28-autoresearch.md"
       ],
-      "role": "Shared Harness module loading, Slash Actions and transport selection"
+      "role": "Trusted Harness module loading, workspace selection and Session creation"
     },
     {
-      "path": "scripts/anyswarm-tui-config.ts",
+      "path": "scripts/anyswarm-progress.ts",
       "category": "launch and composition",
       "chapters": [
-        "docs/architecture/25-foreground-tui.md"
-      ],
-      "role": "Trusted launcher configuration selection, diagnostics and owner-only preferences"
-    },
-    {
-      "path": "scripts/anyswarm-tui-session.ts",
-      "category": "launch and composition",
-      "chapters": [
-        "docs/architecture/25-foreground-tui.md"
-      ],
-      "role": "Bounded Session stream observation, stable control identities and receipt reconciliation"
-    },
-    {
-      "path": "scripts/anyswarm-tui-terminal.ts",
-      "category": "launch and composition",
-      "chapters": [
-        "docs/architecture/25-foreground-tui.md"
-      ],
-      "role": "Raw terminal mode, Unicode input, bracketed paste and restoration"
-    },
-    {
-      "path": "scripts/anyswarm-tui.ts",
-      "category": "launch and composition",
-      "chapters": [
-        "docs/architecture/25-foreground-tui.md",
         "docs/architecture/23-project-harness.md",
         "docs/architecture/28-autoresearch.md"
       ],
-      "role": "Streaming terminal, inline questions, Agent controls and foreground or observer lifecycle"
+      "role": "Human-readable foreground lifecycle, artifact and Trace output"
     },
     {
       "path": "examples/services/persistent-board/live.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/15-core-runtime.md",
-        "docs/architecture/23-project-harness.md",
-        "docs/architecture/25-foreground-tui.md"
+        "docs/architecture/23-project-harness.md"
       ],
       "role": "Package-root live Board Harness with committed SQLite inputs and bounded observation"
     },
@@ -4228,6 +4182,14 @@
       "role": "Prepared FrontierCS-2 demo and public train / private final adapter"
     },
     {
+      "path": "examples/autoresearch/frontiercs2-config.ts",
+      "category": "Harness",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "Trusted configuration for the prepared FrontierCS-2 Run"
+    },
+    {
       "path": "examples/autoresearch/frontiercs2.ts",
       "category": "Harness",
       "chapters": [
@@ -4242,6 +4204,14 @@
         "docs/architecture/28-autoresearch.md"
       ],
       "role": "FrontierCS-2 environment probes, reference run, image preparation and prepared manifest"
+    },
+    {
+      "path": "examples/autoresearch/prepare-demo.ts",
+      "category": "Harness",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "Example source command for trusted FrontierCS-2 preparation"
     },
     {
       "path": "examples/autoresearch/process.ts",
@@ -4466,7 +4436,15 @@
       "chapters": [
         "docs/architecture/27-personal.md"
       ],
-      "role": "Standalone Slash Actions and background process admission"
+      "role": "Operator commands and background process admission"
+    },
+    {
+      "path": "examples/super/operator.ts",
+      "category": "Personal",
+      "chapters": [
+        "docs/architecture/27-personal.md"
+      ],
+      "role": "Example source command for daemon operations and signal handling"
     },
     {
       "path": "examples/super/daemon.ts",
@@ -4491,6 +4469,110 @@
         "docs/architecture/27-personal.md"
       ],
       "role": "Personal setup, Slash Action and TypeScript export guide"
+    },
+    {
+      "path": "website/public/blog/anyswarm-run-observability.png",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Public essay illustration"
+    },
+    {
+      "path": "website/public/blog/anyswarm-system-architecture.png",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Public essay illustration"
+    },
+    {
+      "path": "website/public/videos/anyswarm-intro-en.mp4",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Bilingual landing introduction film"
+    },
+    {
+      "path": "website/public/videos/anyswarm-intro-zh.mp4",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Bilingual landing introduction film"
+    },
+    {
+      "path": "website/src/components/BlogIndexPage.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Standalone localized blog list or essay renderer"
+    },
+    {
+      "path": "website/src/components/BlogPostPage.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Standalone localized blog list or essay renderer"
+    },
+    {
+      "path": "website/src/components/ChangelogPage.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Standalone localized release and changelog page"
+    },
+    {
+      "path": "website/src/pages/blog/100b-tokens.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Standalone localized blog list or essay renderer"
+    },
+    {
+      "path": "website/src/pages/blog/index.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Standalone localized blog list or essay renderer"
+    },
+    {
+      "path": "website/src/pages/changelog.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Standalone localized release and changelog page"
+    },
+    {
+      "path": "website/src/pages/zh/blog/100b-tokens.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Standalone localized blog list or essay renderer"
+    },
+    {
+      "path": "website/src/pages/zh/blog/index.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Standalone localized blog list or essay renderer"
+    },
+    {
+      "path": "website/src/pages/zh/changelog.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Standalone localized release and changelog page"
     }
   ]
 }

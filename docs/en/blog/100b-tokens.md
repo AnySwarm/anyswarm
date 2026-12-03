@@ -23,7 +23,7 @@ Like early applications written before operating systems existed—where every p
 
 We built **AnySwarm** out of those scars. Instead of proposing yet another "one true orchestration framework," AnySwarm cleanly separates **how you run and isolate a fleet of agents (the Runtime)** from **how you organize them to collaborate (the Harness)**.
 
-![Figure 1. A Harness defines coordination policy, while one Runtime manages isolated agent sessions and governs access to shared Services.](/blog/anyswarm-system-architecture.png)
+![Figure 1. A Harness defines coordination policy, while one Runtime manages isolated agent sessions and governs access to shared Services.](../../../website/public/blog/anyswarm-system-architecture.png)
 
 *Figure 1. A Harness defines coordination policy, while one Runtime manages isolated agent sessions and governs access to shared Services. Agent archives and Service state remain independently inspectable; sandbox deletion follows confirmed export.*
 
@@ -83,11 +83,11 @@ Answering this requires decoupling control, execution, workspace data, and servi
 
 On the compute plane, rather than maintaining custom Docker shell scripts, we built AnySwarm's execution backend on top of **OpenSandbox**. What made OpenSandbox the right foundation is its clean architectural split between the **Lifecycle Control Plane** and the **Data Plane (`execd`)**. Provisioning, pausing, renewing, and destroying sandboxes go through the lifecycle API; once a sandbox is live, command execution, PTY streaming, and file operations talk directly to a lightweight Go daemon (`execd`) inside the environment, preventing the orchestrator from becoming an I/O bottleneck under heavy concurrency.
 
-Just as importantly, OpenSandbox gives AnySwarm a seamless infrastructure runway. You can develop and debug a Harness locally on a laptop using standard Docker containers, then point the exact same Harness at a Kubernetes cluster backed by `gVisor` or Firecracker/Kata MicroVMs (for hardware-level isolation and ~100ms snapshot restores), with built-in egress filtering blocking unauthorized outbound traffic by default.
+Local setup provisions OpenSandbox through Docker. Controllers can also use an existing OpenSandbox endpoint, with isolation and egress policy determined by that deployment. The Harness API stays the same when a trusted Sandbox Provider supplies the execution environment.
 
 Managing **workspaces and data** across thousands of agents requires equal care. Cloning multi-gigabyte repositories from scratch for every exploratory agent—or mounting one mutable directory across dozens of concurrent writers—collapses quickly. Inside each sandbox, AnySwarm pairs a privileged lightweight supervisor (**Worker**) with the unprivileged **Agent** process to make file state explicit and incremental:
 
-- Exploratory agents can boot instantly against read-only workspace views (`writable: false`) without wasteful copying, and receive write grants (`files.replace`) through the Worker only after claiming a lease in a host Service.
+- Profiles can start with a read-only workspace (`writable: false`). A Harness can grant a writable mount through `runtime.files.replace` after a host Service has assigned work.
 - Mid-run, the Worker can briefly pause local writers to capture consistent file snapshots.
 - At teardown, AnySwarm strictly decouples **Stop → Export → Delete**: the Worker halts the Agent process first, exports full session transcripts and required artifacts back to the host, and deletes the sandbox *only* after archival is confirmed—preserving failed exports in a `cleanup: pending` state for recovery instead of silently destroying hours of compute.
 
@@ -106,7 +106,7 @@ Once you design observability for a Coding Agent operating at cluster scale, dum
 To make large-scale swarms genuinely debuggable by Coding Agents, AnySwarm structures every run directory (`outputDir/<runId>/`) into **two decoupled, cross-linked layers**:
 
 1. **Per-Agent Partitioned Execution Archives.** Every agent's complete native session history, tool invocations, and exported workspace artifacts are isolated under its own namespace (`bots/<agentId>/`), cross-referenced with sanitized model requests and streaming responses (`model-trace/`). Instead of grepping through gigabytes of interleaved noise, a Coding Agent can inspect high-level run summaries first, pinpoint an anomalous worker, and drill down into that single agent's trajectory on demand.
-2. **Independent, Replayable, and Resumable Service State.** Looking inside a single agent's head never tells you why the *group* stalled. AnySwarm therefore records every cross-boundary interaction separately in `service-calls.jsonl` alongside independent Service state snapshots (`service-state.<id>.json`) designed to be **independently replayable and resumable**. If an eight-hour run hits an infrastructure fault—or if you want to branch from hour four to test a new scheduling policy—you can resume or replay from the Service state without re-running thousands of expensive upstream model turns.
+2. **Independent Service records.** Service calls are recorded in `service-calls.jsonl`. A Service adapter can export its own state for inspection in Trace. Recovery of business state depends on the Service and its backing store.
 
 Combining **inner per-agent archives** with **outer replayable Service state** unlocks true systems-level diagnostics. Instead of merely checking whether an agent threw a syntax error, a Coding Agent can write a quick script over a run directory to answer structural questions:
 
@@ -116,7 +116,7 @@ Combining **inner per-agent archives** with **outer replayable Service state** u
 
 And whenever a human *does* want to inspect a run visually, the exact same directory opens instantly in AnySwarm's zero-dependency browser **[Trace Viewer](../trace-viewer.md)** (`anyswarm trace`), rendering parallel agent swimlanes, Service handoffs, and exported diffs side by side.
 
-![Figure 2. Per-agent archives and independent Service records provide complementary views of a run.](/blog/anyswarm-run-observability.png)
+![Figure 2. Per-agent archives and independent Service records provide complementary views of a run.](../../../website/public/blog/anyswarm-run-observability.png)
 
 *Figure 2. Per-agent archives and independent Service records provide complementary views of a run. This conceptual view shows how an investigation moves from a run overview to a selected agent and its related evidence.*
 
@@ -126,17 +126,17 @@ And whenever a human *does* want to inspect a run visually, the exact same direc
 
 To test how far this separation of Runtime and Harness stretches in practice, we built orthogonal reference Harnesses on top of the exact same, unmodified `@anyswarm/core` Runtime—each targeting a distinct problem shape, topology, and stopping condition, driven through a deterministic CLI, TypeScript SDK, or programmatic JSONL RPC rather than a monolithic terminal UI.
 
-**`AutoResearch` (`examples/autoresearch` — Leaderless Metric-Driven Optimization)** is our flagship showcase for open-ended algorithmic and performance search where no predetermined plan exists. Given a target codebase and a scoring command, a flat swarm of peer sandboxes explores competing hypotheses concurrently with zero central coordinator. Coordination happens entirely through host-governed Agent-Native Services: an authoritative **Evaluation & Leaderboard Service** that scores patches in a controlled host environment (making reward hacking impossible) and shared peer review / negative-knowledge records so peers build on winners instead of repeating dead ends.
+**`AutoResearch` (`examples/autoresearch` — Leaderless Metric-Driven Optimization)** lets peers investigate a target, share candidate patches and review each other through the research Service. A trusted evaluator scores candidates. The Harness records the candidate identity and evaluation receipts for later inspection.
 
-**`Code` (`examples/code` — Verified Patch Delivery)** tackles deterministic software delivery. Given a repository and an issue spec, the Harness spawns isolated sandboxes to implement and test changes, gating any candidate patch behind deterministic host verification Services that run compilation and test suites before writeback. Agents cannot land code by claiming it works; only patches that clear host-enforced gates pass.
+**`Code` (`examples/code` — Patch Delivery)** runs repository work in an isolated workspace. The Harness can run configured host checks before applying a patch. When checks are disabled or there is no applicable verifier, the result records the verification status separately.
 
 **`Personal / Router` (`examples/super` — Least-Privilege Scoped Delegation)** demonstrates how a persistent host Router can delegate background GitHub Issue/PR subtasks to short-lived, isolated sandboxes, granting each sandbox only the narrow Service permissions its subtask requires while keeping raw credentials and the host filesystem strictly outside worker containers.
 
-| Reference Harness | Input | Harness Topology | Core Agent-Native Services |
+| Reference Harness | Input | Harness Topology | Host responsibilities |
 | --- | --- | --- | --- |
-| **`autoresearch`** | Target Code + Evaluator | Leaderless Peer Swarm Converging on Objective Scores | `research` / `evaluator`, `leaderboard`, `artifact` |
-| **`code`** | Repo + Task / Spec | Isolated Delegation + Deterministic Host Verification | `workspace`, `verification-gate`, `artifact` |
-| **`super`** | Scoped GitHub / Inbox Events | Persistent Host Router + Least-Privilege Sandboxes | `router`, `scoped-tools`, `artifact` |
+| **`autoresearch`** | Target Code + Evaluator | Leaderless Peer Swarm Converging on Objective Scores | Candidate ownership, peer review and evaluation |
+| **`code`** | Repo + Task / Spec | Isolated Delegation + Deterministic Host Verification | Workspace capture, configured checks and patch application |
+| **`super`** | Scoped GitHub / Inbox Events | Persistent Host Router + Least-Privilege Sandboxes | Scoped GitHub access and Draft PR approval |
 
 Alongside these prototypes, the repository ships five focused reference topologies—[Subagents](../harnesses/subagents.md), [TaskPool](../harnesses/taskpool.md), [PeerMesh](../harnesses/peermesh.md), [Substrate](../harnesses/substrate.md), and [Lead-Worker](../harnesses/lead-worker.md)—all running on the same Runtime.
 
@@ -153,5 +153,5 @@ As models grow stronger, writing upper-layer coordination logic is becoming chea
 AnySwarm is open-source under the MIT license:
 
 - **Quickstart (3 min):** [Get Started with `@anyswarm/core`](../quickstart.md)
-- **Interactive Trace Viewer (No Install):** [Try the Live Trace Demo](../trace-viewer.md#live-demo)
+- **Interactive Trace Viewer (No Install):** [Try the Live Trace Demo](https://anyswarm.github.io/anyswarm/trace-demo/)
 - **GitHub:** [https://github.com/AnySwarm/anyswarm](https://github.com/AnySwarm/anyswarm)

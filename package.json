@@ -1,6 +1,6 @@
 {
   "name": "@anyswarm/core",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "private": true,
   "publishConfig": {
     "access": "public"
@@ -68,7 +68,6 @@
   },
   "dependencies": {
     "@alibaba-group/opensandbox": "1.2.1",
-    "@earendil-works/pi-tui": "1.3.0",
     "@modelcontextprotocol/client": "2.4.0",
     "ajv": "8.20.0",
     "es-module-lexer": "3.0.5",

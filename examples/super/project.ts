@@ -9,7 +9,6 @@ import { memberBackend, personalRuntime } from './execution.js';
 import { GitHub, GitHubApiError, githubToken } from './github.js';
 import { openInbox } from './inbox.js';
 import { loadSettings, lockPersonalState, privateDirectory, stateDirectory } from './location.js';
-import { personalActions } from './actions.js';
 import { personalDecisions } from './decisions.js';
 import { outbox } from './outbox.js';
 
@@ -223,5 +222,4 @@ const personal: Harness = {
     }
   },
 };
-export const slashActions = personalActions(personal);
 export default personal;

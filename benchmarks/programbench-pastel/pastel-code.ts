@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { mkdir, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const { goal, runDirectory } = await import(new URL('./case.ts', import.meta.url).href);
 const [config, window] = process.argv.slice(2);
@@ -15,10 +15,10 @@ const project = join(run, 'submission');
 const reports = join(run, 'reports');
 await mkdir(project, { mode: 0o700 });
 const installed = process.env.PROGRAMBENCH_ANYS;
-const cli = installed ?? process.execPath;
-const entry = installed ? [] : [fileURLToPath(new URL('../../dist/scripts/anyswarm.js', import.meta.url))];
-const child = spawn(cli, [...entry, '-u', 'code', '--headless', '--lifetime', 'task', '--interaction', 'none',
-  '--cwd', project, '--config', configuration, '--output-dir', reports, goal], { stdio: 'inherit' });
+const cli = installed ? await realpath(installed) : fileURLToPath(new URL('../../dist/scripts/anyswarm.js', import.meta.url));
+const harness = fileURLToPath(new URL('../examples/code/project.js', pathToFileURL(cli)));
+const child = spawn(process.execPath, [cli, '--harness', harness,
+  '--cwd', project, '--config', configuration, '--output-dir', reports, '--prompt', goal], { stdio: 'inherit' });
 console.error(JSON.stringify({ project, reports, deadlineMs: timeout }));
 const timer = setTimeout(() => child.kill('SIGTERM'), timeout);
 const interrupt = () => child.kill('SIGTERM');

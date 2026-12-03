@@ -30,7 +30,7 @@ async function setup(args: string, cwd: string, directory: string, shutdown: Abo
     guessed = /^(?:https:\/\/github\.com\/|git@github\.com:)([^/]+\/[^/]+?)(?:\.git)?$/.exec(remote)?.[1];
   } catch { /* A local Git checkout is optional. */ }
   const repository = values.repo ?? guessed;
-  if (!repository) return 'Configure GitHub with /setup --repo owner/repo [--path README.md] [--user login] [--publish].';
+  if (!repository) return 'Configure GitHub with operator.ts setup --repo owner/repo [--path README.md] [--user login] [--publish].';
   const paths = values.path?.length ? [...new Set(values.path)] : ['README.md'];
   const publish = values.publish ?? false;
   if (paths.length > 8 || paths.some(path => !safePath(path) || path === 'personal-output.patch')) {
@@ -78,7 +78,7 @@ async function setup(args: string, cwd: string, directory: string, shutdown: Abo
       publicationWrite: repo.permissions?.push === false ? 'repository-push-denied' : 'unverified' },
     requiredPermissions: publish ? 'Issues and Pull requests: read/write; Contents: read/write'
       : 'Issues and Pull requests: read/write; Contents: read',
-    verification: 'After the backend configuration is valid, /start initializes the Runtime. A real work item verifies Worker, model and reply connectivity. An approved publication verifies PR write access.' };
+    verification: 'After the backend configuration is valid, start initializes the Runtime. A real work item verifies Worker, model and reply connectivity. An approved publication verifies PR write access.' };
 }
 
 function directoryFor(cwd: string) {
@@ -107,9 +107,9 @@ async function start(cwd: string, directory: string, signal: AbortSignal) {
   let exited = false;
   try {
     const cli = fileURLToPath(new URL('../../scripts/anyswarm.js', import.meta.resolve('@anyswarm/core')));
-    const project = fileURLToPath(new URL('./project.js', import.meta.url));
-    const entry = existsSync(project) ? project : fileURLToPath(new URL('./project.ts', import.meta.url));
-    const child = spawn(process.execPath, [cli, '-u', entry, '--cmd', '/serve'], {
+    const project = fileURLToPath(new URL('./operator.js', import.meta.url));
+    const entry = existsSync(project) ? project : fileURLToPath(new URL('./operator.ts', import.meta.url));
+    const child = spawn(process.execPath, [cli, 'run', entry, 'serve'], {
       cwd, detached: true, stdio: ['ignore', log, log],
       env: { ...process.env, ANYSWARM_PERSONAL_DAEMON: '1', ANYSWARM_SUPER_STATE_DIR: directory, ANYSWARM_PERSONAL_LAUNCH: launchId },
     });
@@ -134,8 +134,8 @@ async function start(cwd: string, directory: string, signal: AbortSignal) {
   }
   const diagnostic = lastStartupFailure(directory);
   if (diagnostic?.launchId === launchId) throw new Error(`${diagnostic.phase}: ${diagnostic.hint}`);
-  if (failure) throw new Error('Personal could not launch its background process. Check the Node installation and /logs.');
-  throw new Error('Personal did not become ready. Use /jobs and /logs for diagnostics.');
+  if (failure) throw new Error('Personal could not launch its background process. Check the Node installation and operator.ts logs.');
+  throw new Error('Personal did not become ready. Use operator.ts jobs and logs for diagnostics.');
 }
 
 async function jobs({ args, cwd, signal }: ActionContext) {
@@ -159,13 +159,13 @@ async function send(command: string, { args, cwd, signal }: ActionContext) {
   const client = await probe(cwd, signal);
   if (!client) {
     signal.throwIfAborted();
-    if (command === 'stop') return { state: 'stopped', verification: 'Use /jobs for the last cleanup receipt.' };
-    throw new Error('Start Personal with /start first.');
+    if (command === 'stop') return { state: 'stopped', verification: 'Use operator.ts jobs for the last cleanup receipt.' };
+    throw new Error('Start Personal with operator.ts start first.');
   }
   try {
     const request = { requestId: randomUUID() };
     if (command === 'stop') {
-      if (args) throw new Error('Use /stop to stop Personal or /stop-work <work> to stop one work item.');
+      if (args) throw new Error('Use stop to stop Personal or stop-work <work> to stop one work item.');
       const completion = client.session.completion;
       const receipt = await client.session.stop({ ...request, reason: 'owner_stop' });
       const result = await completion;
@@ -181,7 +181,7 @@ export function personalActions(definition: Harness) {
   return {
     setup: ({ args, cwd, signal }: ActionContext) => setup(args, cwd, directoryFor(cwd), signal),
     start: ({ args, cwd, signal }: ActionContext) => {
-      if (args) throw new Error('Use /start without arguments.');
+      if (args) throw new Error('Use start without arguments.');
       return start(cwd, directoryFor(cwd), signal);
     },
     jobs,

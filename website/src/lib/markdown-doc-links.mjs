@@ -16,10 +16,6 @@ export default function markdownDocLinks({ base = '/' } = {}) {
       context.setField(node, 'url', '/' + [prefix, 'trace-demo'].filter(Boolean).join('/') + '/');
       return;
     }
-    if (url && url.startsWith('/blog/')) {
-      context.setField(node, 'url', '/' + [prefix, url.slice(1)].filter(Boolean).join('/'));
-      return;
-    }
     if (!url || /^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(url)) return;
     if (!context.fileURL) throw new Error(`A source file is required to resolve documentation link: ${url}`);
     const source = fileURLToPath(context.fileURL);
@@ -37,7 +33,9 @@ export default function markdownDocLinks({ base = '/' } = {}) {
     const blogDoc = /^docs\/(en|zh)\/blog\/(.+)\.md$/.exec(repoPath);
     const doc = /^docs\/(en|zh)\/(.+)\.md$/.exec(repoPath);
     let destination;
-    if (blogDoc) {
+    if (repoPath.startsWith('website/public/blog/')) {
+      destination = '/' + [prefix, repoPath.slice('website/public/'.length)].filter(Boolean).join('/') + suffix;
+    } else if (blogDoc) {
       const slug = blogDoc[2].replace(/\/index$/, '');
       destination = '/' + [prefix, blogDoc[1] === 'zh' ? 'zh' : '', 'blog', slug]
         .filter(Boolean).join('/') + '/' + suffix;

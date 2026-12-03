@@ -11,7 +11,7 @@ const isZh = lang === 'zh';
 const SHOWCASE_UI = isZh
   ? {
       allTab: '全部',
-      overviewTag: '总览',
+      overviewTag: '流程示意',
       play: '播放',
       pause: '暂停',
       zoom: '放大',
@@ -25,7 +25,7 @@ const SHOWCASE_UI = isZh
     }
   : {
       allTab: 'ALL',
-      overviewTag: 'OVERVIEW',
+      overviewTag: 'ILLUSTRATED FLOW',
       play: 'Play',
       pause: 'Pause',
       zoom: 'Zoom',
@@ -226,7 +226,7 @@ const HARNESS_META = isZh
 ---
 
 <div class="showcase-root" data-harness-showcase>
-  <!-- 5-Across Interactive Filmstrip Deck -->
+  <!-- Three-pattern Interactive Filmstrip Deck -->
   <div class="filmstrip-grid" role="tablist" aria-label="Select a multi-agent harness">
     <!-- 01: Subagents -->
     <button type="button" class="film-card active" data-select-harness="subagents" role="tab" aria-selected="true">
@@ -797,16 +797,21 @@ const HARNESS_META = isZh
     </figcaption>
   </figure>
 
+  <p>
+    {isZh ? '重型集成参考（需外部设施）：' : 'Heavy integration references (external services required): '}
+    <a href={docHref(lang, 'harnesses/peermesh')}>PeerMesh (Gitea + Mattermost + MySQL)</a>
+    {' · '}
+    <a href={docHref(lang, 'harnesses/lead-worker')}>Lead-Worker (Gitea)</a>
+  </p>
+
   <!-- Fullscreen Zoom Lightbox -->
   <div class="zoom-backdrop" data-zoom-modal role="dialog" aria-modal="true" aria-label={isZh ? '放大查看 Harness 拓扑图' : 'Expanded harness diagram'}>
     <div class="zoom-dialog">
       <div class="zoom-head">
         <div class="zoom-tabs" role="tablist" aria-label={isZh ? '切换 Harness' : 'Switch harness'}>
-          <button type="button" class="zoom-tab active" data-zoom-switch="subagents">01 Subagents</button>
-          <button type="button" class="zoom-tab" data-zoom-switch="taskpool">02 TaskPool</button>
-          <button type="button" class="zoom-tab" data-zoom-switch="peermesh">03 PeerMesh</button>
-          <button type="button" class="zoom-tab" data-zoom-switch="substrate">04 Substrate</button>
-          <button type="button" class="zoom-tab" data-zoom-switch="lead-worker">05 Lead-Worker</button>
+          <button type="button" class="zoom-tab active" data-zoom-switch="subagents" role="tab" aria-selected="true">01 Subagents</button>
+          <button type="button" class="zoom-tab" data-zoom-switch="taskpool" role="tab" aria-selected="false">02 TaskPool</button>
+          <button type="button" class="zoom-tab" data-zoom-switch="substrate" role="tab" aria-selected="false">03 Substrate</button>
         </div>
         <button type="button" class="stage-btn" data-zoom-close aria-label={SHOWCASE_UI.closeAria}>ESC ✕</button>
       </div>
@@ -825,7 +830,7 @@ const HARNESS_META = isZh
     const root = document.querySelector('[data-harness-showcase]');
     if (!root) return;
 
-    const order = ['subagents', 'taskpool', 'peermesh', 'substrate', 'lead-worker'];
+    const order = ['subagents', 'taskpool', 'substrate'];
     let activeKey = 'subagents';
     let activePhase = 'all';
     let timer = null;
@@ -934,7 +939,11 @@ const HARNESS_META = isZh
         });
         zoomCanvas.appendChild(clone);
       }
-      zoomTabs.forEach((t) => t.classList.toggle('active', t.getAttribute('data-zoom-switch') === activeKey));
+      zoomTabs.forEach((t) => {
+        const isActive = t.getAttribute('data-zoom-switch') === activeKey;
+        t.classList.toggle('active', isActive);
+        t.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
       if (zoomBadge) zoomBadge.textContent = `${meta.index} · ${meta.name.toUpperCase()}`;
       if (zoomNote) zoomNote.textContent = meta.notes.all;
       if (zoomDoc) zoomDoc.setAttribute('href', meta.docHref);
@@ -942,7 +951,7 @@ const HARNESS_META = isZh
 
     function selectHarness(key) {
       stopPlay();
-      activeKey = HARNESS_META[key] ? key : 'subagents';
+      activeKey = order.includes(key) ? key : 'subagents';
       const meta = HARNESS_META[activeKey];
 
       cards.forEach((c) => {

@@ -5,100 +5,62 @@ section: REFERENCE
 order: 16
 ---
 
-`@anyswarm/core` registers **`anyswarm`** as its host command. The Worker image supplies **`swarm`** for Agent calls to Services over the Bridge.
+The host command is `anyswarm`. Run it without arguments for Quickstart, or add
+`--help` to a command for its options. The Worker image separately supplies
+`swarm` for Agent calls to Services over the Bridge.
 
-AnySwarm v0.5.1 includes the streaming terminal, generic Harness loader, `run` and `eject`. See the [release page](../latest.md#v051) for installation.
+## Host commands
 
-## Host CLI (`anyswarm`)
-
-### Commands overview
-
-| Command | Purpose |
+| Workflow | Commands |
 | --- | --- |
-| `anyswarm` | Opens the streaming composer in an interactive terminal |
-| `anyswarm -u <harness> [prompt]` | Selects a built-in, installed package, or local Harness |
-| `anyswarm -u <harness> --headless [prompt]` | Streams Session activity and the final result as JSONL |
-| `anyswarm -u <harness> --rpc` | Opens the stdio HarnessSession RPC protocol |
-| `anyswarm -u <harness> --cmd "/action [args]"` | Runs a module's standalone Slash Action |
-| `anyswarm run ./harness.ts [arguments]` | Runs trusted TypeScript source with multi-file imports and SDK dependencies |
-| `anyswarm eject <code\|autoresearch\|super\|example> --dir <target>` | Exports editable TypeScript sources and binds their SDK provenance |
-| `anyswarm --version` | Prints the installed `@anyswarm/core` version |
-| `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--backend pi\|codex] [--backend-path <executable>] [--backend-version <version>] [--config <module>]` | Detects local prerequisites, prepares the Worker, and starts or reuses managed local OpenSandbox by default. Select `--mode existing` to validate and save an explicitly configured remote service. |
-| `anyswarm doctor [--mode local\|existing] [--config <module>] [--smoke]` | Read-only configuration and Lifecycle auth diagnostics; pass `--smoke` for a live Pi/Codex Worker end-to-end probe |
-| `anyswarm update` | Prints the update command for the active installation. npm handles global CLI upgrades |
-| `anyswarm --harness <module> --prompt <text> [options]` | Runs a built-in, local TypeScript/ESM, or package Harness in foreground against a project directory |
-| `anyswarm --harness <module> --mode rpc [options]` | Runs a Harness over JSONL `stdin`/`stdout` with `ready`, `run`, `status`, `stop`, and member controls |
-| `anyswarm recover --run-dir <dir> --config <module>` | Performs cleanup-only recovery on a durable Run under same-host, same-boot ownership and prints the receipt |
-| `anyswarm trace [--root] <runs-dir> [--port 8787] [--open]` | Starts the built-in browser [Trace Viewer](../trace-viewer.md) on `127.0.0.1` |
+| Prepare and verify local execution | `anyswarm setup`, `anyswarm doctor --smoke` |
+| Upgrade the installed CLI | `anyswarm update` prints the npm command for the current global installation. Run the printed command from the same Node/npm environment. |
+| Run an editable Harness | `anyswarm run ./project.ts --cwd ./input --config ./config.ts --prompt "Inspect the project"` |
+| Run a built-in Harness or connect a client | `anyswarm --harness subagents --prompt "Read README.md" --output-dir ./runs`, or `anyswarm --harness subagents --mode rpc` |
+| Export source and the exact SDK | `anyswarm eject example --dir ./my-harness` |
+| Inspect records or recover pending cleanup | `anyswarm trace --root ./runs --port 8787 --open`, `anyswarm recover --run-dir <dir> --config <module>` |
 
-### Streaming terminal
+`anyswarm --version` prints the installed package version. See [Quickstart](../quickstart.md) for local setup, explicit existing OpenSandbox connections and npm installation.
 
-Run `anyswarm` and type `/use <harness> [prompt]`. Use `/code`, `/super` or `/autoresearch` when the corresponding application is bundled. You can also select a trusted local file such as `/use ./harness.ts`, or a package installed in your invocation directory. `anyswarm -u ./harness.ts "task"` selects and submits the first prompt together. `--config ./config.ts` selects trusted configuration, and `/config` and `/doctor` help diagnose startup.
+## Run a Harness
 
-On a Linux host, run `anyswarm -u code [prompt]` in a project to edit it with one coding Agent. Ask it in chat to delegate a task when you want a child Agent to work in parallel. In an active Code session, `/diff` streams the latest paths, patch preview and retained patch location. Use `/agents` for the roster, `@<editor> <message>` to steer an active editor, and `/stop <editor>` to stop an editor. Use `/y` or `/n` for inline confirmations and `/reply <id> <answer>` for questions. [Code quickstart](../../../examples/code/README.md)
+Pick a built-in name, an explicit TypeScript or ESM module, or an installed npm
+package resolved from the invocation directory. Built-ins are `subagents`,
+`autoresearch`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes` and
+`messages`. The project defaults to the invocation directory. `--config`
+selects a trusted module and `--output-dir` selects the Run records root.
+Set `--cwd` to capture a different project.
 
-The status rows show the Run's phase, Agent counts and workspace or Harness summary above the scrolling messages. The input area stays at the bottom, with the current Harness and selected Agent in its border. Resizing the terminal rewraps the text and keeps your draft. Press Enter to submit, Alt+Enter for a newline, and Tab for command completion.
+A one-shot Run starts from the supplied prompt. `run` supplies a default prompt
+when a source Harness is launched without one. On a terminal, stdout shows Run
+and Agent milestones, visible Service changes, exported artifact paths, cleanup,
+and the command to view Trace. Redirect stdout for a single JSON result or
+launch error. Source and Harness diagnostics go to stderr. `run` also executes
+ordinary trusted source scripts with their original arguments.
 
-| In the composer | What it does |
-| --- | --- |
-| `/use <harness> [prompt]` | Switches modes. Confirm with `/y` to stop and clean up active foreground work before switching. |
-| `/agents`, `/target <agent\|main>` | Lists members and their controls. Use the arrow keys and Enter to choose a target or target one directly. |
-| `@agent message`, `/to agent message` | Steers that member. Use `/to agent --follow-up message` to queue a follow-up. |
-| `/stop [agent]`, Ctrl+C | Stops one member or the whole Run. Ctrl+C interrupts the selected Agent turn or dismisses a pending selection. |
-| `/y`, `/n`, `/reply [id] <answer>` | Answers inline decisions. Use `/approve <id>` or `/reject <id>` when multiple confirms are pending. |
-| `/status` | Shows the Run and artifact paths. |
-| `/trace [records-directory]` | Opens the local Trace Viewer and prints its URL. Use a directory to switch the Viewer to those records. The default foreground output root includes successive Runs. |
-| `/quit` | Exits after foreground cleanup. In background observation, this disconnects the terminal and the background Session continues. You can also submit `q`. |
+For multiple turns, start `--mode rpc`, wait for the JSONL `ready` frame, and
+send a `run` request with `cwd` and `prompt`. Use `--lifetime interactive` if
+the Harness supports it and `--interaction questions` if the client can answer.
+The stream carries replies, events and the final result on stdout. Use
+`describe` for available controls and `stop` to initiate cleanup. [HarnessSession example](../../../examples/harness-session/README.md)
 
-When stdin or stdout is redirected, `-u` automatically selects headless JSONL output. Bare non-TTY invocation prints usage guidance. Explicit `--harness H --mode foreground` and `--mode rpc` retain their transport formats. `anyswarm run <harness> [prompt]` selects the same terminal when interactive. Plain TypeScript scripts can still receive ordinary argv. In a pipe, a local task Harness launched without arguments or with the legacy `--prompt` flag prints a single foreground JSON result. In an ejected project, `npm install` and `npm run start` use the matching project-local CLI.
-
-A Harness can suggest slash names through `inputDescriptor.commands`. Unmatched slash input in an active terminal Session goes to its input handler as text. To provide a command before any Session exists, export `slashActions`, for example `export const slashActions = { prepare: ({ args }) => ({ prepared: args }) }`. Invoke it in the composer or with `anyswarm -u H --cmd '/prepare example'`. See the [application module contract](../../architecture/25-foreground-tui.md).
-
-### Personal GitHub inbox
-
-Select `/super` in the composer, then run `/setup --repo owner/project`, `/start` and `/jobs`. Use `/ask #123 <text>` or `@router #123 <text>` for a task. The terminal displays Router questions and verified patches with Reviewer summaries. Use `/answer #123 <text>`, `/approve #123` or `/reject #123 [reason]`, or an unambiguous work ID prefix. The same actions run noninteractively through `anyswarm -u super --cmd '/jobs #123'`. See the [Personal quickstart](../../../examples/super/README.md) for credentials, permissions, stop and export.
-
-### Running Harnesses (`anyswarm --harness`)
-
-```bash
-# Foreground run against the current directory
-anyswarm --harness subagents --prompt "Fix the parser and add regression tests"
-
-# Explicit target directory, custom config module, and output root
-anyswarm --harness taskpool \
-  --cwd ./my-project \
-  --config ./taskpool.config.ts \
-  --output-dir ./runs \
-  --prompt "Resolve all failing unit tests"
-
-# Local custom TypeScript Harness module
-anyswarm --harness ./review-harness.ts --prompt "Audit error handling"
-
-# JSONL RPC mode (send {"id":"1","operation":"run","input":{"cwd":"...","prompt":"..."}} after ready)
-anyswarm --harness subagents --mode rpc --output-dir ./runs
-```
-
-- **Built-in Harness names**: `subagents`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes`, `messages`.
-- **Module resolution**: pass a built-in name, an explicit `.ts` / `.mts` or ESM path, or an installed npm package name (resolved from the invocation directory).
-- **RPC protocol (`--rpc` or `--mode rpc`)**: emits JSONL frames on `stdout` and diagnostics on `stderr`. Wait for `ready`, then send a `run` request containing `cwd` and `prompt`.
-
-### Session options and controls
-
-- **Lifetime (`--lifetime task|interactive`)**: defaults to single-task `task` mode. Harnesses that support ongoing sessions (such as Subagents) accept `interactive`, keeping the session alive until a configured deadline or explicit `stop`.
-- **User questions (`--interaction none|questions`)**: defaults to `none`. Set `questions` when the client can answer authorized mid-Run questions from Agents.
-- **Control channel**: foreground invocations with `--prompt` start immediately; when `interactive` or `questions` is enabled, subsequent commands flow over JSONL. `--rpc` or `--mode rpc` waits for a `run` command before starting.
-- **Supported operations**: `describe` (discover capabilities), `status` (read snapshot), `answer` (respond by `questionId`), and `stop` (close the Run); native member queries and controls include `agent.getState`, `agent.getStats`, `agent.getMessages`, plus `agent.configure`, `agent.compact`, `agent.abortRetry`, `agent.clearQueue`, `agent.send`, `agent.interrupt`, and `agent.stop` (each Harness and executor decides which operations are permitted). The final result records report-save status and cleanup facts separately.
+After ejecting, run `npm install` inside the export and start the editable
+entry with its local CLI, for example `npm run start -- --prompt "Inspect the project"`.
+See [Code](../../../examples/code/README.md) and [Personal](../../../examples/super/README.md)
+for advanced SDK examples.
 
 ### AutoResearch
 
+AutoResearch is the non-interactive research showcase. It starts equal
+peers in private Sandboxes, coordinates them through the research Service,
+and records train, candidate and final evidence for [Trace Viewer](../trace-viewer.md).
+
 ```sh
-anyswarm -u autoresearch --cmd /prepare
-anyswarm -u autoresearch
+anyswarm --harness autoresearch --config ./research.ts --prompt "Your objective" --output-dir ./runs
 ```
 
-Enter `/demo frontiercs2` in the terminal. The demo runs four equal Kimi K3 peers and shows activity and the live Trace URL in the composer. Use `@peer-2 <suggestion>`, `/interrupt peer-2` or `/stop peer-2` during the Run. To run headlessly, use `anyswarm -u autoresearch --cmd '/demo frontiercs2'`.
-
-Use `anyswarm -u autoresearch --config ./research.ts "Your objective"` for a custom trusted evaluator, and `anyswarm eject autoresearch` to export the source. [Quickstart](../../../examples/autoresearch/README.md)
+Use [the AutoResearch guide](../../../examples/autoresearch/README.md) to prepare the
+pinned FrontierCS-2 demo or export and edit the Harness.
 
 ## Unified environment variables
 

@@ -37,12 +37,15 @@ try {
   const manifestPath = join(staged, 'package.json');
   const lockPath = join(staged, 'npm-shrinkwrap.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+  // Service images compile TypeScript. The Pi installation belongs to the executor.
+  delete manifest.devDependencies?.['@earendil-works/pi-coding-agent'];
+  await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  await run('npm', ['install', '--package-lock-only', '--offline', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: staged });
   const lock = JSON.parse(await readFile(lockPath, 'utf8'));
   if (lock.lockfileVersion !== 3 || !lock.packages?.['']) {
     throw new Error('Release packaging requires a v3 npm shrinkwrap with root package metadata');
   }
 
-  // Only the service-image build stages use the development inputs.
   await rename(manifestPath, join(staged, 'package.development.json'));
   await rename(lockPath, join(staged, 'npm-shrinkwrap.development.json'));
   delete manifest.private;

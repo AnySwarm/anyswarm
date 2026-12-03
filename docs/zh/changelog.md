@@ -9,13 +9,18 @@ order: 16
 
 ## 尚未发布
 
+- 更新双语首页，新增独立博客和更新日志页面，并提供浏览器 Trace 回放入口。
+
+## v0.5.2
+
+- 裸命令显示 Quickstart。原终端入口改用 `anyswarm --harness <name> --prompt <text>` 单次执行，或用 `--mode rpc` 做多轮交互。单次运行在终端显示阶段和 Trace 命令。Code 和 Personal 可导出为 SDK 示例。[CLI 参考](reference/cli.md)
 - CLI 统一使用 npm 安装、更新和卸载。官网和快速上手只提供一条 npm 安装命令，`anyswarm update` 会显示当前 prefix 的更新命令。
 - setup 和 doctor 默认走本机 OpenSandbox，自动检测 Docker 与执行器并复用已保存的本机配置。检查远端服务时需显式选择 existing 模式。
 - 宿主机统一使用 `anyswarm`。已有命令和脚本中的 `anys` 改用 `anyswarm`。Worker 镜像继续提供内部命令 `swarm`。旧脚本版可以在清理所属链接后重新用 npm 安装。[升级说明](quickstart.md#更新-cli)
 
 ## v0.5.1
 
-- AutoResearch 使用四名平级 Kimi K3 成员运行 FrontierCS-2 正式任务，在流式 TUI 和实时 Trace 中展示研究活动。支持配置自定义可信评测器和导出 Harness 源码。[CLI 参考](reference/cli.md#autoresearch)。默认 Kimi K3 路线的端到端验收见 [#337](https://github.com/AnySwarm/anyswarm/issues/337)。
+- AutoResearch 使用四名平级 Kimi K3 成员运行 FrontierCS-2 正式任务，在流式终端和实时 Trace 中展示研究活动。支持配置自定义可信评测器和导出 Harness 源码。[CLI 参考](reference/cli.md#autoresearch)。默认 Kimi K3 路线的端到端验收见 [#337](https://github.com/AnySwarm/anyswarm/issues/337)。
 - Personal 可后台接收 GitHub 请求，由 Router 带领 Agent 处理，在流式终端按工作批准 Draft PR。
 - 支持 macOS 原生 setup 和 Docker Desktop，可接入用户选定的 Pi 或 Codex 安装并固定确切版本。
 - 在 Linux 项目目录运行 `anys -u code` 由主 Agent 直接编辑，按需在聊天中委派，并在共享终端查看补丁。用 `anys eject code` 导出应用源码。[CLI 参考](reference/cli.md)。

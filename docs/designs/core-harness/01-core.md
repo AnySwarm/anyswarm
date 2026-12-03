@@ -9,7 +9,7 @@
 
 [#271](https://github.com/AnySwarm/anyswarm/issues/271) 在 `f522a42f1b381394206b3ab650144dd9ca264702` 设计基线上确认了 Agent 会话配置、结构化输入、查询、事件、压缩前控制和 HarnessSession。该决定更新本文涉及的启动前固定配置和固定四工具限制。默认仍提供 read/write/edit/bash，可在启动时显式选择受支持的工具和资源。Profile.session 提供默认值，spawn.session 按字段覆盖单个实例；runtime.session 允许动态修改 thinking、compaction/retry 开关与两种输入队列模式。模型、动态资源 reload、Session reset/switch/restore 与 Pi UI 桥继续由后续需求定义。
 
-runtime.session 是指定 Agent 的能力分组。HarnessSession 是一次多 Agent Run 的公共句柄，ProjectHarness.run(context) 继续定义协作过程。HarnessSession 的能力取执行器、Harness 授权和当前目标状态的交集，调度敏感操作由 Harness 登记处理器。SDK 与 RPC 共用受理、去重、问答和运行观察。完整 TUI、持久用户工作流、候选/apply 和后台 attach/detach 由 #252 验收。实现细节见 [Core Runtime](../../architecture/15-core-runtime.md#agent-session-control) 与 [Guest bridge](../../architecture/16-pi-opensandbox-backend.md#guest-sdk-session-bridge)。本次设计、实现、迁移、候选产物、测试和文档通过同一个 #271 实现 PR 评审。
+runtime.session 是指定 Agent 的能力分组。HarnessSession 是一次多 Agent Run 的公共句柄，ProjectHarness.run(context) 继续定义协作过程。HarnessSession 的能力取执行器、Harness 授权和当前目标状态的交集，调度敏感操作由 Harness 登记处理器。SDK 与 RPC 共用受理、去重、问答和运行观察。持久用户工作流、候选/apply 和后台 attach/detach 见 #252，宿主 CLI 范围以 #351 为准。实现细节见 [Core Runtime](../../architecture/15-core-runtime.md#agent-session-control) 与 [Guest bridge](../../architecture/16-pi-opensandbox-backend.md#guest-sdk-session-bridge)。本次设计、实现、迁移、候选产物、测试和文档通过同一个 #271 实现 PR 评审。
 
 ## 迁移反馈确认的推理档位修正
 
@@ -133,7 +133,7 @@ const runtime = await createRuntime({
 
 `createSandbox` 校验并捕获部署配置或外部 Provider，返回不透明的接入对象。Runtime 为自己的 Agent 持有实际 Sandbox 和清理记录；在创建派发前记录原请求和服务身份，获得 ID 后按服务身份与 Sandbox ID 的组合寻址。响应丢失、查询、文件操作与删除均回原服务核对。沿用 [#236](https://github.com/AnySwarm/anyswarm/issues/236) 的资源归属；默认接入取消同机限制。Provider 声明、检查和落实可选隔离能力。默认 OpenSandbox 核验 Lifecycle、Execd 和 Worker 管理鉴权，并在启动前以低权限 UID 检查凭据隔离、回环访问及实测 CPU/内存上限。它依赖部署提供网络策略，对工作区磁盘上限、显式网络白名单和共享挂载在能力缺失时提前报错。严格本地模式继续要求同机 Docker、Landlock ABI 5 与管理员准备的隔离能力。OpenSandbox 管理凭据和模型上游 headers 留在可信宿主，Agent 仅使用自身的 Bridge/网关凭据；日志和返回对象脱敏。setup、doctor 与显式 Harness 运行共用连接配置解析，已有 endpoint 路径仅需 Linux Controller 的 JS 环境，本地路径先验证 OpenSandbox 然后启动所选 Pi 或 Codex Worker。普通 doctor 不分配 Sandbox。
 
-[#309](https://github.com/AnySwarm/anyswarm/issues/309) 和 [#315](https://github.com/AnySwarm/anyswarm/issues/315) 更新了此前的安装决策。项目通过依赖和锁独立选择 SDK，使用本机已安装的 Pi 或 Codex 与随包材料本地构建 Worker。官方安装器负责 CLI 版本切换。按 owner 的后续决定，本次沿用显式 AnySwarm 模型配置，不导入本机 Agent 的设置，也不迁移旧配置。移除 `init`，正式 TUI 交付前裸命令只输出帮助。上述调整保留已审阅的隔离、鉴权、文件预算与资源归属合同。
+[#309](https://github.com/AnySwarm/anyswarm/issues/309) 和 [#315](https://github.com/AnySwarm/anyswarm/issues/315) 更新了此前的安装决策。项目通过依赖和锁独立选择 SDK，使用本机已安装的 Pi 或 Codex 与随包材料本地构建 Worker。官方安装器负责 CLI 版本切换。按 owner 的后续决定，本次沿用显式 AnySwarm 模型配置，不导入本机 Agent 的设置，也不迁移旧配置。移除 `init`，按 #351 裸命令输出 Quickstart。上述调整保留已审阅的隔离、鉴权、文件预算与资源归属合同。
 
 `getExecutorCapabilities(executor)` 同步读取静态能力，无网络、监听器和资源分配。Pi 支持上下文分支及 `all`、`one-at-a-time`；Codex 不支持分支且仅支持 `all`。两者报告 active steer、follow-up、条件输入、已排队输入清除能力。Profile 或 spawn 请求不支持的能力时前置拒绝。内置执行器继续使用各自原生 Session 归档格式，并可选择经验证的兼容版本。外部 adapter 随 Worker 镜像部署，Worker 核验协议、实际版本和能力后以 Agent 身份执行。
 
