@@ -54,6 +54,8 @@ with Terminal([cli, '--output-dir', str(base/'runs')], workspace, env, rows=26, 
         term.submit('/quit')
         term.finish(0)
     else:
+        term.submit('@router #42 Continue this work')
+        term.wait('ROUTER_INPUT @router #42 Continue this work')
         term.submit('q')
         term.finish(0)
 assert Path(disconnected).read_text() == 'disconnected'

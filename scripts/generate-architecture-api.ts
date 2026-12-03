@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { PERSONAL_SCHEMA_SQL } from '../examples/super/inbox.js';
 import { SERVICE_COMMIT_SCHEMA_SQL, CONTEXT_PEER_SCHEMA_SQL, JUDGE_PEER_SCHEMA_SQL } from '../examples/taskpool/persistence/service-peer-schema.js';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -63,6 +64,7 @@ for (const source of sourcePaths.filter((path: any) => path.startsWith('src/core
 
 const { ALLOCATION_SCHEMA_SQL } = await import('../src/core/allocation-ledger.js');
 const schemas = [
+  ['Personal inbox, work and delivery', 'examples/super/inbox.ts', PERSONAL_SCHEMA_SQL],
   ['Core Runtime allocation ownership', 'src/core/allocation-ledger.ts', ALLOCATION_SCHEMA_SQL],
   ['Automatic service history', 'examples/taskpool/persistence/service-history.ts', SERVICE_HISTORY_SCHEMA_SQL],
   ['Task-owned independent service commit gates', 'examples/taskpool/persistence/service-peer-schema.ts', SERVICE_COMMIT_SCHEMA_SQL],

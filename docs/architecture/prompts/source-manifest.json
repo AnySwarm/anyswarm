@@ -2,6 +2,18 @@
   "description": "Offline source fingerprints and prompt extraction anchors; no actual run data. A hash match establishes source alignment, not delivery to an Agent.",
   "sources": [
     {
+      "path": "examples/super/prompts.ts",
+      "sha256": "94ac770c1123aa86a261e9430d259dedef7eaaeb7ad8e2fa00f55a8bede08598"
+    },
+    {
+      "path": "examples/super/execution.ts",
+      "sha256": "0be4e436e2f53dc943e826ab9ae75832a8bf9c736ffd1e2bcf27a79d0d26a668"
+    },
+    {
+      "path": "examples/super/coordinator.ts",
+      "sha256": "82912fa5c33ca5531a56869c45c14aeb69cf3084da9f66fcde2225d465e72a62"
+    },
+    {
       "path": "examples/taskpool/prompts/agent-contract.ts",
       "sha256": "726c9242d9662c63c0c66d64327744326f04051dc4259540dd8944393d036304"
     },
@@ -55,7 +67,7 @@
     },
     {
       "path": "src/core/index.ts",
-      "sha256": "e4a956e30e80ba7367c5fabd76fe8cee768cba8cea4d3e5444e5cab75aaa84df"
+      "sha256": "c9cba652f326743cc88611728f55937880c5637c6e1e9687ee808b65d09b4b02"
     },
     {
       "path": "src/core/bridge.ts",
@@ -790,6 +802,24 @@
       "anchor": "runInput(runtime, reader.id,\n    '",
       "line": 15,
       "sha256": "759df5c80557a9d7b2302b21641cfbb7dafc76b94edc6023bf6614ff63594e83"
+    },
+    {
+      "path": "examples/super/prompts.ts",
+      "anchor": "export const routerPrompt = ",
+      "line": 1,
+      "sha256": "c326be7b48587bd9a688bbf8d139c5a5ec7fe52a308fb48b9a6bfd0f34a8586e"
+    },
+    {
+      "path": "examples/super/prompts.ts",
+      "anchor": "export const workerPrompt = ",
+      "line": 18,
+      "sha256": "de5ebd8e064e52399362e12a41f5f3fdc67174a52b8ac80dcfbf4ee662b97dfa"
+    },
+    {
+      "path": "examples/super/prompts.ts",
+      "anchor": "export const reviewerPrompt = ",
+      "line": 24,
+      "sha256": "ee517b167fb591767b9e8b3963977d857f75cee8df4474eb385f4e2bfe2796f0"
     }
   ],
   "prompt_send_sites": [
@@ -867,6 +897,11 @@
       "path": "examples/services/mcp-managed/run.ts",
       "line": 15,
       "expression": "turn = await runInput(runtime, reader.id,"
+    },
+    {
+      "path": "examples/super/execution.ts",
+      "line": 75,
+      "expression": "const result = await runInput(runtime, agent.id, JSON.stringify(input), {"
     }
   ],
   "fixed_instruction_fields": [
@@ -1021,6 +1056,10 @@
     {
       "path": "docs/architecture/prompts/19-managed-mcp.md",
       "sha256": "bee0ee509c94db7f1f9b2abed70bd458453dbb985662588cb8672c099fecc43b"
+    },
+    {
+      "path": "docs/architecture/prompts/21-personal.md",
+      "sha256": "612d578b15f0a5247aef51e04b5c2d52fcc7577c93ec36dc11840a63af0f9cc4"
     }
   ]
 }

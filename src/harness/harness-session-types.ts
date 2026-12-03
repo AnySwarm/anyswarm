@@ -20,7 +20,13 @@ export type HarnessCapability = Readonly<{
   text?: boolean;
   context?: boolean;
 }>;
-export type HarnessInputDescriptor = Readonly<{ description?: string; schema?: HarnessJson; targets?: HarnessJson; commands?: readonly string[] }>;
+export type HarnessInputDescriptor = Readonly<{
+  description?: string;
+  schema?: HarnessJson;
+  targets?: HarnessJson;
+  /** Terminal slash commands or explicit @mentions routed as Harness input. */
+  commands?: readonly string[];
+}>;
 export type HarnessDescriptor = Readonly<{
   id: string;
   apiVersion: 1;
