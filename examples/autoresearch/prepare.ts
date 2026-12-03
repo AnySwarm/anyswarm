@@ -216,6 +216,10 @@ export async function prepareFrontier({ signal, progress, configuration, checkOn
   const dockerContext = local?.code === 0 ? local.stdout.trim() : '';
   const validContext = /^[a-zA-Z0-9._-]+$/.test(dockerContext);
   check('docker-cli', validContext, validContext ? dockerContext : 'Install Docker CLI and select a local context.');
+  const buildx = validContext ? await command('docker', ['--context', dockerContext, 'buildx', 'version'],
+    { timeoutMs: 5000, signal }).catch(() => undefined) : undefined;
+  check('docker-buildx', buildx?.code === 0, buildx?.code === 0 ? buildx.stdout.trim()
+    : 'Install the Docker Buildx plugin for your Docker CLI and verify it with docker buildx version.');
   const info = validContext ? await command('docker', ['--context', dockerContext, 'info', '--format',
     '{{.OSType}} {{.Architecture}} {{.NCPU}} {{.MemTotal}}\n{{json .DriverStatus}}'], { timeoutMs: 8000, signal }).catch(() => undefined) : undefined;
   const [platform, driver] = info?.stdout.trim().split('\n', 2) ?? [];

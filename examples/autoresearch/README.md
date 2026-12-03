@@ -4,7 +4,7 @@ Run a team of independent research peers on the official `binary_fuse_filter` ta
 
 ## 1. Install and choose your backend
 
-Use a Linux x86-64 controller with Node.js 24 LTS. Install Git, Git LFS, Python 3, Docker Engine and Docker Buildx. For a new Debian 13 VM:
+Use a Linux x86-64 controller. The CLI supports Node.js 22.19 or newer. The exported TypeScript example is tested with Node.js 24 LTS. Install Git, Git LFS, Python 3, Docker Engine and Docker Buildx. For a new Debian 13 VM:
 
 ```sh
 sudo apt-get update
