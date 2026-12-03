@@ -20,7 +20,29 @@ npm install -g @anyswarm/core
 anyswarm trace /path/to/private/runs --port 8787 --open
 ```
 
-Open `http://127.0.0.1:8787`. A configured root (passed via `--root <dir>` or as a positional argument) may be a Core Run directory containing `runtime.json` or a parent output directory. The Viewer opens on an empty parent directory and discovers new Runs there. It needs the saved Run files and Node.js. Core, the executing Harness, Sandbox services and model credentials are independent.
+Open `http://127.0.0.1:8787`. A configured root (passed via `--root <dir>` or as a positional argument) may be a Runtime directory containing `runtime.json` or a parent output directory. The Viewer needs the saved files and Node.js; it can replay them without the executing Harness, Docker, OpenSandbox or model credentials. `--port 0` selects an available port; use the printed URL.
+
+The published npm **0.5.2** requires an explicit, existing root and discovers Runs through `runtime.json`. It can open an empty parent directory, but the browser's Run list needs a manual refresh after a new Run appears. A selected Runtime can receive live updates over SSE.
+
+### Standard Harness and direct SDK output roots
+
+CLI `--output-dir` and `createHarnessSession(..., { outputRoot })` select the standard Harness root. Without an override, that root is `${XDG_STATE_HOME:-$HOME/.local/state}/anyswarm/runs`. A project installation includes its own Viewer:
+
+```bash
+./node_modules/.bin/anyswarm trace --root "${XDG_STATE_HOME:-$HOME/.local/state}/anyswarm/runs" --port 8787
+```
+
+The Harness saves `<root>/<runId>/project-run.json`; a Runtime created with that Run directory as its output root writes `<root>/<runId>/<runtimeId>/runtime.json` and its adjacent evidence. If the default root is unavailable or inside the captured workspace, the Harness may choose a private temporary root. Use the actual printed replay command, or pass the directory containing the result's `reportPath` as `--root`. An admitted Run that fails before creating a Runtime can still have a project report; in npm 0.5.2, read that file directly.
+
+Direct `createRuntime()` calls require their own explicit `outputDir` and write `<outputDir>/<runtimeId>/`. Use `./node_modules/.bin/anyswarm trace --root <outputDir>` for that program. The standard Harness default does not supply the SDK argument.
+
+### Unreleased source candidate: #360
+
+The source candidate for [#360](https://github.com/AnySwarm/anyswarm/issues/360) adds the behavior below. It is **not part of the published npm 0.5.2 package**.
+
+- Omitting the root selects the standard Harness state directory. A root that does not yet exist is shown as a waiting state, with its actual path visible.
+- The visible page polls for Runs about every two seconds, retaining the selected Run, filters, time window and keyboard focus. Failed reads preserve the last successful list and show the error.
+- Valid `project-run.json` reports can be opened when no matching Runtime association is confirmed. **Files & results** shows recorded outcome, reason, result, failure, verification, export and cleanup. The gap distinguishes missing or invalid identity, no matching record, conflicting identities, multiple matches and directory mismatches. It does not establish zero Agents, zero cost or successful cleanup; Runtime timelines and metrics are not synthesized from the report. A consistent, unique Runtime association gives an explicit link, and existing report links remain usable after the list shows the associated Runtime.
 
 ## Server launch and local browser
 
@@ -40,16 +62,9 @@ Open [the forwarded Viewer](http://127.0.0.1:8787) in your browser. The browser 
 
 ## Examples
 
-Use the example's configured `outputDir`. The default output roots are relative to the directory that launched the example.
+Built-in examples launched through `anyswarm --harness ...` use the standard Harness root described above, unless `--output-dir` overrides it. Check the actual Run report or replay command rather than inferring a folder from the Harness name.
 
-| Example | Default root |
-| --- | --- |
-| [Notes](../../examples/notes/README.md) | `./notes-runs` |
-| [Subagents](../../examples/subagents/README.md) | `./subagents-runs` |
-| [PeerMesh](../../examples/peermesh/README.md) | `./peermesh-runs` |
-| [Substrate](../../examples/substrate/README.md) | `./substrate-runs`. The FATE launcher uses `./experiments/substrate-fate` by default |
-| [Lead-Worker](../../examples/lead-worker/README.md) | `./lead-worker-runs` |
-| TaskPool foreground Harness | `outputDir` from the host configuration |
+Standalone example configurations can choose a different `outputDir`: [Notes](../../examples/notes/config.ts) uses `./notes-runs`, [Subagents](../../examples/subagents/config.ts) uses `./subagents-runs`, and [Substrate](../../examples/substrate/config.ts) uses `./substrate-runs`. Those relative paths are resolved from the program's working directory. For other direct SDK or lower-level Harness calls, use the `outputDir` passed by that program. These standalone settings do not change the standard CLI's Run root.
 
 Service calls appear across Harnesses. Subagents adds caller and destination links backed by the saved evidence. Read the [Architecture chapter](../architecture/06-observability-experiments.md) for the timing and status semantics.
 

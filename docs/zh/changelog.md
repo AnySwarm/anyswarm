@@ -7,6 +7,15 @@ order: 16
 
 本页同步记录 **AnySwarm**（`@anyswarm/core`）的历次重要变更，与仓库根目录的 [`CHANGELOG.md`](../../CHANGELOG.md) 保持一致。当前安装命令见[发行版本](latest.md)。
 
+## 尚未发布
+
+以下 [#360](https://github.com/AnySwarm/anyswarm/issues/360) 源码变更尚未包含在公开 npm 0.5.2 包中。
+
+- 源码 Harness 的 RPC 入口可以将缺失的 JavaScript 文件 URL 解析到对应的 TypeScript 源文件，并向客户端保留已识别的启动错误。已有的编译后 JavaScript 文件仍优先加载。
+- 单次运行的终端摘要显示一次最终业务字符串或 JSON，保留多行内容、安全显示控制字符并限制预览长度；管道 JSON 和保存报告的契约保持不变。
+- Trace 默认使用标准 Harness 状态目录，目录尚未创建时等待记录，发现没有 Runtime 轨迹的 Harness 报告，并自动刷新 Run 列表。明确且唯一匹配的 Runtime 替换列表条目后，原报告链接和完整已记录结果仍可读取。
+- `createSandbox()` 保存连接配置快照，不枚举宿主网络接口。创建 Runtime 时先应用显式回调参数和该快照，再按需自动发现地址。setup 和 doctor 接受受支持的回调地址形式，并将网络接口检查失败与配置模块导入失败分别报告。
+
 ## v0.5.2
 
 - 裸命令显示 Quickstart。原终端入口改用 `anyswarm --harness <name> --prompt <text>` 单次执行，或用 `--mode rpc` 做多轮交互。单次运行在终端显示阶段和 Trace 命令。Code 和 Personal 可导出为 SDK 示例。[CLI 参考](reference/cli.md)

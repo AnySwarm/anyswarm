@@ -124,7 +124,16 @@ function loadSavedConnection(): ConnectionInput {
   return saved;
 }
 
-export function resolveSandboxConnectionWithSources(input: ConnectionInput = {}, scope?: string, { useSaved = true } = {}) {
+export function discoverDockerCallbackHost(): string | undefined {
+  try { return networkInterfaces().docker0?.find(item => item.family === 'IPv4')?.address; }
+  catch {
+    throw Object.assign(new Error('Could not inspect host network interfaces for the Sandbox callback address. ' +
+      'Set ANYSWARM_ADVERTISE_HOST or ANYSWARM_RUNTIME_PUBLIC_URL to an address reachable from the Sandbox.'),
+    { code: 'HOST_NETWORK_DISCOVERY_FAILED' });
+  }
+}
+
+export function resolveSandboxConnectionWithSources(input: ConnectionInput = {}, scope?: string, { useSaved = true, discoverHost = true } = {}) {
   const environment = process.env;
   const example = (name: string) => scope ? environment[`ANYSWARM_${scope}_${name}`] || undefined : undefined;
   const explicit = input.endpoint === undefined ? undefined : lifecycleUrl(input.endpoint, 'endpoint');
@@ -157,13 +166,17 @@ export function resolveSandboxConnectionWithSources(input: ConnectionInput = {},
   const endpointHost = input.endpointHost ?? (environment.ANYSWARM_ENDPOINT_HOST || undefined) ?? example('ENDPOINT_HOST');
   if (endpointHost !== undefined) throw connectionError('endpointHost was removed. Configure OpenSandbox to publish a reachable endpoint.');
   const publicUrl = input.publicUrl ?? (environment.ANYSWARM_RUNTIME_PUBLIC_URL || undefined) ?? stored.publicUrl;
+  const normalizedPublicUrl = publicUrl === undefined ? undefined : normalizeRuntimePublicUrl(publicUrl);
   const from = (settings: readonly (readonly [string, string | undefined])[]) =>
     settings.find(([, value]) => value !== undefined && value !== '');
-  const callback = from([
+  let callback = from([
     ['config', input.advertiseHost], ['ANYSWARM_ADVERTISE_HOST', environment.ANYSWARM_ADVERTISE_HOST],
     [`ANYSWARM_${scope}_ADVERTISE_HOST`, example('ADVERTISE_HOST')], ['saved', stored.advertiseHost],
-    ['docker0', local ? networkInterfaces().docker0?.find(address => address.family === 'IPv4')?.address : undefined],
   ]);
+  if (discoverHost && !callback && !normalizedPublicUrl && local) {
+    const address = discoverDockerCallbackHost();
+    if (address) callback = ['docker0', address];
+  }
   const worker = from([
     ['config', input.image], ['ANYSWARM_WORKER_IMAGE', environment.ANYSWARM_WORKER_IMAGE],
     [`ANYSWARM_${scope}_IMAGE`, example('IMAGE')], ['saved', stored.image],
@@ -174,7 +187,7 @@ export function resolveSandboxConnectionWithSources(input: ConnectionInput = {},
       environment.OPENSANDBOX_API_KEY || undefined) ?? stored.apiKey ?? (local && readPrivateFile(localApiKeyPath(local), 256)),
     advertiseHost: callback?.[1],
     advertiseHostDiscovery: callback?.[0] === 'saved' ? stored.advertiseHostDiscovery : undefined,
-    publicUrl: publicUrl === undefined ? undefined : normalizeRuntimePublicUrl(publicUrl),
+    publicUrl: normalizedPublicUrl,
     image: worker?.[1],
     useServerProxy: input.useServerProxy ?? stored.useServerProxy,
     egressMode: input.egressMode ?? stored.egressMode,

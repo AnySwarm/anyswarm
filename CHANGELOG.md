@@ -3,6 +3,13 @@
 All notable changes to **AnySwarm** (`@anyswarm/core`) are documented in this file.
 For the current install commands, see [Releases](docs/en/latest.md) ([中文版](docs/zh/latest.md)).
 
+## [Unreleased]
+
+- Source Harness RPC resolves missing JavaScript file URLs to their TypeScript author files and keeps recognized startup errors visible to clients. Existing compiled JavaScript retains precedence.
+- One-shot terminals show the final business string or JSON result once, with safe multiline rendering and a bounded preview; piped JSON and saved reports retain their existing contract.
+- Trace defaults to the standard Harness state directory, waits for a missing root, discovers saved Harness reports without Runtime traces, and refreshes the Run list automatically. A uniquely matching Runtime replaces the list row while existing report links and complete recorded results remain readable.
+- `createSandbox()` snapshots connection settings without enumerating host interfaces. Runtime creation applies explicit callback options and that snapshot before automatic discovery. Setup and doctor honor supported callback addresses and report unavailable network inspection separately from configuration import failures.
+
 ## [0.5.2]
 
 - The host CLI opens with Quickstart. Replace terminal aliases with `anyswarm --harness <name> --prompt <text>` for one-shot work or `--mode rpc` for multiple turns. One-shot Runs show milestones and a Trace command on a terminal. Code and Personal are available as editable SDK examples.

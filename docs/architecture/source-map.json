@@ -1474,6 +1474,7 @@
       "path": "src/core/sandbox/opensandbox-backend.ts",
       "category": "Core runtime",
       "chapters": [
+        "docs/architecture/07-run-configuration.md",
         "docs/architecture/16-pi-opensandbox-backend.md",
         "docs/architecture/15-core-runtime.md",
         "docs/architecture/08-prompts.md",
@@ -2772,6 +2773,24 @@
         "docs/architecture/06-observability-experiments.md"
       ],
       "role": "License for the bundled space-grotesk font"
+    },
+    {
+      "path": "src/trace-viewer/run-root.mjs",
+      "category": "Trace Viewer",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md",
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Shared standard Harness, terminal replay and Trace discovery root resolution"
+    },
+    {
+      "path": "src/trace-viewer/run-root.d.mts",
+      "category": "Trace Viewer",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md",
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "TypeScript declaration for shared Run root resolution"
     },
     {
       "path": "src/trace-viewer/command.mjs",

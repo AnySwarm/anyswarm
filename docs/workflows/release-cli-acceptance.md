@@ -46,7 +46,8 @@ Check that bare invocation prints three Quickstart commands and exits 0 without
 project side effects. Setup and smoke must confirm actual Sandbox lifecycle,
 Worker, Bridge, file export and deletion. The built-in Run must use a configured
 model, report the expected heading in its saved result, and confirm cleanup. Check
-the terminal for readable milestones, artifact and report paths, and the Trace
+the terminal for readable milestones, the final README heading exactly once,
+artifact and report paths, and the Trace
 command. Open the Viewer and inspect the actual Run, Agent and exported artifacts.
 Verify that the Run's Sandbox is gone after completion. Replay separately if the
 VM has no browser, using a loopback SSH port forward to the Viewer.
@@ -67,6 +68,23 @@ Verify the SDK archive SHA-256 against `anyswarm-source.json` and check the fina
 report for completed work and cleanup. Change the greeting in `business.ts` and
 rerun. The final report must contain the edited greeting. The local start command
 and archive pin must work after the global CLI is upgraded.
+
+The authoring example completes without creating a Runtime. Open its actual
+report directory with the project's installed `anyswarm trace` and verify its
+greeting, outcome and cleanup in Files & results. The Viewer must not invent a
+Runtime timeline or Agent metrics for this report. Start the Viewer against a
+fresh default state root before a Run exists; after a Run is saved, its row must
+appear automatically while the page is visible. Check a report deep link again
+after a matching Runtime arrives, and retain the original URL until the user
+chooses the Runtime link.
+
+The installed first-Harness gate in `test/first-harness-installed.test.ts` also
+copies the candidate's four original TypeScript files into a directory without
+compiled neighbours. Its `source-rpc` route must reach the real Pi Worker,
+answer the channel question and verify the exported bytes through CLI RPC. The
+release workflow enables this route using
+`ANYSWARM_FIRST_HARNESS_CANDIDATE_DIRECTORY`; an ordinary Core test run without
+that installed environment skips it and does not establish real-Worker acceptance.
 
 ## Upgrade in place
 

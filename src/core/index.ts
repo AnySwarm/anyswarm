@@ -220,7 +220,7 @@ function planRuntimeWorker(
     }
     return { kind: worker.executor, prepare: async () => worker };
   }
-  const { localExecutor } = resolveSandboxConnectionWithSources({ lifecycleBaseUrl: endpoint });
+  const { localExecutor } = resolveSandboxConnectionWithSources({ lifecycleBaseUrl: endpoint }, undefined, { discoverHost: false });
   const kind = options.executor ? config.driver.kind : selectors.find(selector => selector.kind)?.kind ?? localExecutor?.kind ?? config.driver.kind;
   if (kind !== 'pi' && kind !== 'codex') throw executorFailure('Select Pi or Codex for the built-in local Worker.');
   if (selectors.some(selector => selector.kind && selector.kind !== kind)) {

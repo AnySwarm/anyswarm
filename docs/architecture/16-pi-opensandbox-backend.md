@@ -2,6 +2,8 @@
 
 The public `createSandbox()` factory snapshots one connection without allocating resources. Runtime owns Agent admission, resource responsibility, renewal, stop, export and deletion. `@alibaba-group/opensandbox@1.2.1` supplies the Lifecycle and Execd protocols through `opensandbox-sdk.ts`. `opensandbox-manager.ts` coordinates these SDK calls and holds known or uncertain allocations. `worker-client.ts` owns authenticated AnySwarm startup, input, event, project, file and session requests. The executor driver owns the selected executable version, catalog, credentials and capabilities.
 
+The Sandbox snapshot omits host interface discovery. At Runtime claim, a consistent explicit `connection.publicUrl` or supported Bridge/Gateway URL takes precedence over the saved URL. Explicit advertise-host settings take precedence over the frozen host. A local OpenSandbox connection with neither fact calls the guarded `docker0` discovery helper, then uses `172.17.0.1` only if inspection succeeded without an address. An inspection failure reports its own code and a callback configuration remedy before any listeners or Sandboxes are allocated. Custom Providers keep their existing host fallback and do not enter this OpenSandbox discovery branch. [Connection precedence and setup diagnostics](07-run-configuration.md)
+
 ```text
 Runtime.spawn
   provider.beforeAllocation → SDK authenticated listing + authentication check

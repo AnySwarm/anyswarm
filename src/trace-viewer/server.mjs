@@ -124,7 +124,8 @@ async function route(request, response, reader) {
   }
   const { pathname, searchParams } = new URL(request.url, 'http://' + loopback);
   if (pathname === '/api/runs') {
-    return json(response, 200, { runs: await reader.listRuns() });
+    const runs = await reader.listRuns();
+    return json(response, 200, { runs, root: reader.root, rootStatus: reader.rootStatus });
   }
   if (!pathname.startsWith('/api/')) return staticAsset(pathname, response);
   const match = /^\/api\/runs\/([^/]+)(?:\/(events|timeline|records|files|live)(?:\/([^/]+))?)?$/.exec(pathname);
@@ -183,6 +184,7 @@ export async function startTraceServer({ root, port = 8787 }) {
   });
   return {
     url: 'http://' + loopback + ':' + server.address().port,
+    get root() { return reader.root; },
     close: () => new Promise((resolve, reject) => {
       server.close(error => error ? reject(error) : resolve());
       server.closeAllConnections();

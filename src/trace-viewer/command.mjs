@@ -1,9 +1,11 @@
 import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
+import { defaultRunRoot } from './run-root.mjs';
 
 export const traceUsage = [
-  'Usage: anyswarm trace --root <runs-dir> [--port 8787] [--open]',
+  'Usage: anyswarm trace [--root <runs-dir>] [--port 8787] [--open]',
   '       anyswarm trace <runs-dir> [--port 8787] [--open]',
+  'Default root: ${XDG_STATE_HOME:-$HOME/.local/state}/anyswarm/runs',
 ].join('\n');
 
 function openBrowser(url) {
@@ -46,8 +48,8 @@ export async function runTraceCommand(args) {
     console.log(traceUsage);
     return null;
   }
-  const root = values.root ?? positionals[0];
-  if (!root) throw new Error('--root is required');
+  const root = values.root ?? positionals[0] ?? defaultRunRoot();
+  if (!root) throw new Error('--root must not be empty');
   if (positionals.length > 1) {
     throw new Error('Unexpected positional argument: ' + positionals[1]);
   }
@@ -67,6 +69,7 @@ export async function runTraceCommand(args) {
     throw error;
   }
   console.log('AnySwarm Trace Viewer listening at ' + viewer.url);
+  console.log('Run root: ' + viewer.root);
   const actualPort = new URL(viewer.url).port;
   const sshHint = formatSshHint(actualPort);
   if (sshHint) console.log(sshHint);

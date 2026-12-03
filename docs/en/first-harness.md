@@ -48,22 +48,36 @@ The module's default export is a `Harness` with `apiVersion: 1`, `id: 'first-har
 
 The Harness owns two Profiles and the Handoff Service. The publisher reads the unique reference from its Sandbox and publishes it with a question. `runInput` waits for the exclusive publisher turn. The Harness checks the Service's authenticated publisher, then calls `context.askUser` with that Agent and the Run signal. The writer fetches the same reference with its own permission and uses your answer in `delivery.txt`. The Harness checks the bytes in the Sandbox, requests required export and checks the exported bytes again. The Session manages question identities, answer admission, observation and the final Run report.
 
-`session.ts` handles terminal input and passes the reply to `respond`. Run the TypeScript sources with the same definition in process, over RPC, or in one-shot foreground mode.
+`session.ts` uses the SDK in process, handles terminal input and passes the reply to `respond`. This is the direct TypeScript route for the pinned 0.5.2 package. The optional foreground command supplies its channel in advance.
 
 ```bash
 mkdir -p input
 ./node_modules/.bin/anyswarm run ./session.ts ./input 'Prepare a release handoff.'
-PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/anyswarm run ./session.ts --rpc ./input 'Prepare a release handoff.'
+```
+
+For an optional one-shot foreground Run with the channel supplied in advance:
+
+```bash
 ANYSWARM_FIRST_CHANNEL=beta-east ./node_modules/.bin/anyswarm run ./harness.ts --cwd ./input --prompt 'Prepare a release handoff.'
 ```
 
-Use a separate input directory so capture excludes the example's dependencies and Run output. Both clients prompt for a channel such as `beta-east`. The one-shot foreground takes its channel from `ANYSWARM_FIRST_CHANNEL` and prints a final JSON record. JSONL clients may run explicit foreground with `--interaction questions` and answer by `questionId`. A successful run has `outcome: "completed"`, `acceptance.status: "verified"`, `export.status: "complete"` and `cleanup.status: "complete"`. Read the file named by the acceptance receipt, check its `channel=` line and compare its SHA‑256. Use the same Run's `reportPath` for the complete Host report.
+Use a separate input directory so capture excludes the example's dependencies and Run output. The SDK session prompts for a channel such as `beta-east` and prints its final JSON report. The one-shot foreground takes its channel from `ANYSWARM_FIRST_CHANNEL`; it prints progress on a terminal and a final JSON record when stdout is redirected. A successful run has `outcome: "completed"`, `acceptance.status: "verified"`, `export.status: "complete"` and `cleanup.status: "complete"`. Read the file named by the acceptance receipt, check its `channel=` line and compare its SHA‑256. Use the same Run's `reportPath` for the complete Host report.
+
+**RPC version boundary:** published npm 0.5.2 cannot run the copied raw TypeScript example through `session.ts --rpc` because its child Harness path expects the missing compiled JavaScript file. Use the SDK session above. RPC with compiled example files is supported; question-capable JSONL clients use `--mode rpc --interaction questions` and answer by `questionId`. Foreground mode does not accept `--interaction questions`. The unreleased source candidate for [#360](https://github.com/AnySwarm/anyswarm/issues/360) fixes the raw TypeScript RPC path and adds the business result to the foreground terminal summary.
 
 ## 4. Diagnose and extend
 
+This example does not set `outputRoot`, so it uses `${XDG_STATE_HOME:-$HOME/.local/state}/anyswarm/runs`, not a project-local `./runs`. After a Runtime has saved its records, open the installed Viewer with:
+
+```bash
+./node_modules/.bin/anyswarm trace --root "${XDG_STATE_HOME:-$HOME/.local/state}/anyswarm/runs"
+```
+
+Set `outputRoot` on the SDK Session or `--output-dir` on the foreground Harness command to choose a different root. A private temporary-directory fallback can also change the location. Use the actual printed replay command, or pass the directory containing `reportPath` as `--root`. In npm 0.5.2, an admitted Run that fails before Runtime creation can still save `project-run.json`, which the Viewer does not discover; read that file directly. See [Trace Viewer](trace-viewer.md) for the unreleased #360 report-only view and automatic list updates.
+
 - Inside an Agent, `swarm service invoke handoff publish --help` shows the authorized schema. The CLI also lists required fields and shows example calls when a valid example can be derived. Try a number for the reference and then correct it to the 12-character reference. `SERVICE_INPUT_INVALID` and `request_outcome: not_executed` mean the adapter did not run. For an unknown outcome, query or retry with the same request ID and payload. Use a new request ID when you correct the payload. See [Services](services.md).
 - Keep writes in the writable Agent workspace. For temporary files there, make a temporary subdirectory and remove it before collection. An image can restrict `/tmp`. For a large input pass a short summary and selected files or ranges. Set `ANYSWARM_CONTEXT_WINDOW` when you know the upstream's actual per-request limit. The Runtime trace can show provider-reported input and output tokens. Treat missing usage as unknown.
-- Use `anyswarm trace --root ./runs` and select the runtime ID. The failure summary gives the role, phase, error code, and available Agent and request IDs. Search `evidence.jsonl` and `service-calls.jsonl` in that run directory for those IDs. A closed or settled Agent does not attest business success. If cleanup is pending or unknown, inspect the close report before discarding the run directory.
+- Select the recorded Runtime ID in Trace Viewer. The failure summary gives the role, phase, error code, and available Agent and request IDs. Search `evidence.jsonl` and `service-calls.jsonl` in that Runtime directory for those IDs. A closed or settled Agent does not attest business success. If cleanup is pending or unknown, inspect the close report before discarding the Run directory.
 - Call the SDK’s `runInput` only on idle Agents whose input your application reserves. Distinct Agents can run in parallel. The helper subscribes before sending, requires accepted admission and a successful settlement, and disposes its waiter on completion, error, abort or timeout. If admission or execution was uncertain, inspect `runtime.get` and close the Runtime or explicitly reconcile the request before reusing that Agent. A cancelled wait does not cancel Worker execution. See [Runtime](runtime.md) for `interrupt` and `close`.
 
 Continue with the [source-based parallel Swarm tutorial](build-your-harness.md) to add parallel research rounds and synthesis.
