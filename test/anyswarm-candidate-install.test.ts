@@ -20,12 +20,9 @@ test('the frozen installed CLI runs an editable and SDK-bound TypeScript export 
   assert.match(help.stdout, /Quickstart/);
   assert.match(help.stdout, /eject <name>/);
   assert.equal(help.stderr, '');
-  await assert.rejects(execute(cli, [], { cwd, env, timeout: 3000 }), error => {
-    assert.equal(error.code, 2);
-    assert.equal(error.stdout, '');
-    assert.match(error.stderr, /terminal/);
-    return true;
-  });
+  const bare = await execute(cli, [], { cwd, env, timeout: 3000 });
+  assert.equal(bare.stdout, help.stdout);
+  assert.equal(bare.stderr, '');
   const target = join(cwd, 'editable');
   await execute(cli, ['eject', 'example', '--dir', target], { cwd, env, timeout: 60_000 });
   const provenance = JSON.parse(await readFile(join(target, 'anyswarm-source.json'), 'utf8'));
