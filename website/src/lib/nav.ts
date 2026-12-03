@@ -18,6 +18,7 @@ export const DOC_NAV: NavGroup[] = [
       { title: 'Overview', slug: 'overview' },
       { title: 'Quickstart', slug: 'quickstart' },
       { title: 'Core Concepts', slug: 'concepts' },
+      { title: 'Essay: 100B Tokens Postmortem', slug: 'blog/100b-tokens', badge: 'Blog' },
     ],
   },
   {
@@ -73,6 +74,7 @@ export const DOC_NAV_ZH: NavGroup[] = [
       { title: '文档总览', slug: 'overview' },
       { title: '快速上手', slug: 'quickstart' },
       { title: '核心概念', slug: 'concepts' },
+      { title: '深度复盘：100B Token 教训', slug: 'blog/100b-tokens', badge: '博客' },
     ],
   },
   {

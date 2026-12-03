@@ -1,5 +1,5 @@
 ---
-import type { Lang } from '../lib/i18n';
+import { docHref, type Lang } from '../lib/i18n';
 
 interface Props {
   lang?: Lang;
@@ -10,50 +10,62 @@ const isZh = lang === 'zh';
 
 const copy = isZh
   ? {
-      eyebrow: '05 · 统一平台',
-      title: '一个 Runtime，横跨多领域',
-      descPre: '复用同一套 Runtime 与 ',
-      descHighlight: 'Harness',
-      descPost: ' —— 只需替换工作区与领域验证器。',
+      eyebrow: '05 · 三条清晰起点',
+      title: '从 SDK、Coding Agent 协作，或深度复盘开始',
+      descPre: '不强迫学习重型终端界面——用你手里的 ',
+      descHighlight: 'TypeScript SDK 与 Coding Agent',
+      descPost: ' 直接组装并验证你自己的多智能体系统。',
       domains: [
         {
-          kicker: 'CODING · 编程',
-          title: '软件工程',
-          desc: '多个 Agent 围绕版本化工作区、独立 Git 分支与自动化测试套件并行协作。',
+          kicker: 'TYPESCRIPT SDK · 四大功能组',
+          title: '清晰正交的底座原语',
+          desc: 'Isolated Runtime、Agent-Native Services、OpenSandbox/Executor Providers 与 JSONL RPC 全量收敛在单包 @anyswarm/core 中。',
+          href: docHref('zh', 'reference/api'),
+          cta: '查看 SDK 参考 →',
         },
         {
-          kicker: 'FORMAL MATH · 形式化数学',
-          title: '定理证明',
-          desc: '接入可插拔的形式化验证服务（如 Lean 4）与版本化主干，并行开展定理证明搜索。',
+          kicker: 'AGENT-FIRST · 让 AI 替你写 Harness',
+          title: '结合 Claude Code / Codex 秒级魔改',
+          desc: '执行 anyswarm eject 导出完整可编辑源码，配合内置 AGENTS.md 与类型定义，让你自己的 Coding Agent 在 2 分钟内改出专属协作流。',
+          href: docHref('zh', 'first-harness'),
+          cta: '搭建第一个 Harness →',
         },
         {
-          kicker: 'RESEARCH · 科研探索',
-          title: '开放式调研与综合',
-          desc: '多个 Agent 并行探索并相互引用，把研究结论持久沉淀在共享引文图谱中。',
+          kicker: 'FLAGSHIP ESSAY · 100B TOKEN 复盘',
+          title: '读懂背后的架构取舍与 AutoResearch',
+          desc: '完整复盘烧掉 1000 亿 Token 踩过的长程集群坑，以及为什么用宿主 Service 取代裸 A2A、如何围绕客观指标驱动无中心研究集群。',
+          href: docHref('zh', 'blog/100b-tokens'),
+          cta: '阅读完整复盘文章 →',
         },
       ],
     }
   : {
-      eyebrow: '05 · ONE PLATFORM, MANY DOMAINS',
-      title: 'One runtime across domains',
-      descPre: 'Keep the same runtime and ',
-      descHighlight: 'harnesses',
-      descPost: ' — swap only the workspace and domain verifier.',
+      eyebrow: '05 · THREE CLEAR STARTING POINTS',
+      title: 'Start with the SDK, your Coding Agent, or the postmortem',
+      descPre: 'No heavy terminal UI to learn — build and inspect swarms directly with ',
+      descHighlight: '@anyswarm/core and your own Coding Agent',
+      descPost: '.',
       domains: [
         {
-          kicker: 'CODING',
-          title: 'Software Engineering',
-          desc: 'Parallel agents collaborating via versioned workspaces, feature branches, and automated test suites.',
+          kicker: 'TYPESCRIPT SDK · 4 CAPABILITY GROUPS',
+          title: 'Minimal, composable primitives',
+          desc: 'Isolated Runtime & Workspaces, host-governed Services, OpenSandbox & Pi/Codex Providers, and programmatic JSONL RPC — all in one package.',
+          href: docHref('en', 'reference/api'),
+          cta: 'Explore SDK Reference →',
         },
         {
-          kicker: 'FORMAL MATH',
-          title: 'Theorem Proving',
-          desc: 'Distributed proof search guided by a pluggable formal verifier service and versioned proof trunks.',
+          kicker: 'AGENT-FIRST ONBOARDING',
+          title: 'Let Claude Code or Codex edit your Harness',
+          desc: 'Run anyswarm eject to export a self-contained TypeScript project bundled with AGENTS.md so your Coding Agent can customize Services in minutes.',
+          href: docHref('en', 'first-harness'),
+          cta: 'Build Your First Harness →',
         },
         {
-          kicker: 'RESEARCH',
-          title: 'Open-Ended Synthesis',
-          desc: 'Autonomous exploration where findings persist in a shared citation graph beyond individual agents.',
+          kicker: 'FLAGSHIP ESSAY · 100B TOKENS',
+          title: 'Read the postmortem & AutoResearch architecture',
+          desc: 'Why swarms break past hour one, why host Services beat raw A2A chatter, and how leaderless AutoResearch peers converge on objective host evaluators.',
+          href: docHref('en', 'blog/100b-tokens'),
+          cta: 'Read the Essay →',
         },
       ],
     };
@@ -97,6 +109,7 @@ const copy = isZh
       <span class="domain-kicker">{copy.domains[0].kicker}</span>
       <h3>{copy.domains[0].title}</h3>
       <p>{copy.domains[0].desc}</p>
+      <p><a class="section-link" href={copy.domains[0].href}>{copy.domains[0].cta}</a></p>
     </article>
 
     <!-- 02: FORMAL MATH -->
@@ -119,6 +132,7 @@ const copy = isZh
       <span class="domain-kicker domain-kicker-teal">{copy.domains[1].kicker}</span>
       <h3>{copy.domains[1].title}</h3>
       <p>{copy.domains[1].desc}</p>
+      <p><a class="section-link" href={copy.domains[1].href}>{copy.domains[1].cta}</a></p>
     </article>
 
     <!-- 03: RESEARCH -->
@@ -141,6 +155,7 @@ const copy = isZh
       <span class="domain-kicker domain-kicker-amber">{copy.domains[2].kicker}</span>
       <h3>{copy.domains[2].title}</h3>
       <p>{copy.domains[2].desc}</p>
+      <p><a class="section-link" href={copy.domains[2].href}>{copy.domains[2].cta}</a></p>
     </article>
   </div>
 </section>
