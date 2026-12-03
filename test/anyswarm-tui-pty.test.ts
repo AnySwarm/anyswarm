@@ -41,6 +41,18 @@ async function executable(directory: string, cli: string) {
   return wrapper;
 }
 
+test('quitting an idle successful interactive task preserves its exit status after cleanup', {
+  skip: process.platform !== 'linux', timeout: 30_000,
+}, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anys-exit-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const { cli } = await candidate(t);
+  const wrapper = await executable(directory, cli);
+  const { stdout } = await promisify(execFile)('python3', [fileURLToPath(new URL('./fixtures/anyswarm-tui-exit.py', import.meta.url)),
+    wrapper, directory], { timeout: 25_000, maxBuffer: 1024 * 1024 });
+  t.diagnostic(stdout.trim());
+});
+
 test('a failed Harness switch blocks prompt submission until a working Harness is selected', {
   skip: process.platform !== 'linux', timeout: 45_000,
 }, async t => {

@@ -34,6 +34,7 @@ npm install --ignore-scripts /path/to/verified-anyswarm.tgz
 | `createSandbox(config)` | 函数 | 创建不可变、可复用的 OpenSandbox 连接配置句柄，或接入自定义 `{ provider }` `SandboxProvider`。 |
 | `resolveSandboxConnection(overrides?)` | 函数 | 按与 CLI 一致的优先级解析 Lifecycle 地址、本地密钥与默认镜像（仅在可信宿主配置中使用）。 |
 | `createRuntime(options)` | 异步函数 | 启动单次 Run 的控制面（`outputDir/<runtimeId>/`、Service Bridge、Model Gateway），支持 `executor`、`filePolicy` 与持久化恢复选项。 |
+| `resolveFilePolicy(policy?)` | 函数 | 校验文件预算并补齐 Runtime 和项目宿主使用的默认值。Harness 作者可用解析后的上限检查本地候选。 |
 | `recoverRuntime(options)` | 异步函数 | 在验证同主机、同次启动归属后恢复持久化 Run，支持仅清理模式与动态 Service 重建。 |
 | `createHarnessSession(harness, options)` / `HarnessRpcClient` | 函数 / 类 | 在进程内或通过 JSONL 子进程管道驱动标准 `Harness` 会话，统一支持实时事件、问答与成员控制。 |
 | `runProjectRpc(session, input, write, launchDirectory, initialInput?, options?)` | 函数 | 在应用管理的流上提供 HarnessSession JSONL 协议。启用 `detachOnDisconnect` 后，观察连接断开时 Session 继续运行。 |

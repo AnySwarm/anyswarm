@@ -211,7 +211,7 @@ async function readProject(cwd: string, outputDir: string, spool: string, signal
   const budget = policy.initial;
   const buffer = Buffer.alloc(MAX_COLLECTION_CHUNK_BYTES);
   const skip = (path: string, tracked = false) => isGitPath(path) ||
-    (!tracked && /^(?:node_modules|\.anyswarm-sdk)(?:\/|$)/.test(path)) ||
+    (!tracked && /^(?:node_modules|\.anyswarm-sdk|\.anyswarm-code-recovery-[A-Za-z0-9]{6})(?:\/|$)/.test(path)) ||
     (excluded !== null && (path === excluded || path.startsWith(excluded + '/')));
   let bytes = 0;
   let count = 0;

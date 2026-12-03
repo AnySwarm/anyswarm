@@ -61,6 +61,7 @@ export { httpClient } from '../harness/http.js';
 export { checkGitProject, seedTeamRepository, seededCheckoutInstruction } from '../harness/project-git.js';
 export { initializeGitRepository, importGitTree, commitGitTree, isGitTreePath } from '../harness/git-tree.js';
 export { decodeFileSeed as decodeFileTree, snapshotFileSeed as snapshotFileTree, completeDigest as completeFileTreeDigest } from './files/core-file-seed.js';
+export { resolveFilePolicy } from './file-policy.js';
 export { AnySwarmError } from '../errors.js';
 export { requestHttp } from '../protocol/http-request.js';
 export { stableStringify } from '../protocol/stable-json.js';
