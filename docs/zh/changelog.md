@@ -7,7 +7,7 @@ order: 16
 
 本页同步记录 **AnySwarm**（`@anyswarm/core`）的历次重要变更，与仓库根目录的 [`CHANGELOG.md`](../../CHANGELOG.md) 保持一致。当前安装命令见[发行版本](latest.md)。
 
-## 尚未发布
+## v0.5.2
 
 - 裸命令显示 Quickstart。原终端入口改用 `anyswarm --harness <name> --prompt <text>` 单次执行，或用 `--mode rpc` 做多轮交互。单次运行在终端显示阶段和 Trace 命令。Code 和 Personal 可导出为 SDK 示例。[CLI 参考](reference/cli.md)
 - CLI 统一使用 npm 安装、更新和卸载。官网和快速上手只提供一条 npm 安装命令，`anyswarm update` 会显示当前 prefix 的更新命令。
