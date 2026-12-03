@@ -40,14 +40,23 @@ export const DOC_NAV: NavGroup[] = [
     ],
   },
   {
-    label: 'BUILT-IN HARNESSES',
+    label: 'APPLICATIONS',
+    items: [{ title: 'AutoResearch', slug: 'autoresearch' }],
+  },
+  {
+    label: 'COLLABORATION REFERENCES',
     items: [
-      { title: 'Choose a Harness', slug: 'harnesses' },
+      { title: 'Choose an Example', slug: 'harnesses' },
       { title: 'Subagents', slug: 'harnesses/subagents' },
       { title: 'TaskPool', slug: 'harnesses/taskpool' },
-      { title: 'PeerMesh', slug: 'harnesses/peermesh' },
       { title: 'Substrate', slug: 'harnesses/substrate' },
-      { title: 'Lead-Worker', slug: 'harnesses/lead-worker' },
+    ],
+  },
+  {
+    label: 'ADVANCED INTEGRATIONS',
+    items: [
+      { title: 'PeerMesh', slug: 'harnesses/peermesh', badge: 'Gitea + more' },
+      { title: 'Lead-Worker', slug: 'harnesses/lead-worker', badge: 'Gitea' },
     ],
   },
   {
@@ -95,14 +104,23 @@ export const DOC_NAV_ZH: NavGroup[] = [
     ],
   },
   {
-    label: '内置 Harness',
+    label: '应用',
+    items: [{ title: 'AutoResearch', slug: 'autoresearch' }],
+  },
+  {
+    label: '协作参考',
     items: [
-      { title: '选择 Harness', slug: 'harnesses' },
+      { title: '选择示例', slug: 'harnesses' },
       { title: 'Subagents', slug: 'harnesses/subagents' },
       { title: 'TaskPool', slug: 'harnesses/taskpool' },
-      { title: 'PeerMesh', slug: 'harnesses/peermesh' },
       { title: 'Substrate', slug: 'harnesses/substrate' },
-      { title: 'Lead-Worker', slug: 'harnesses/lead-worker' },
+    ],
+  },
+  {
+    label: '进阶集成',
+    items: [
+      { title: 'PeerMesh', slug: 'harnesses/peermesh', badge: 'Gitea 等设施' },
+      { title: 'Lead-Worker', slug: 'harnesses/lead-worker', badge: 'Gitea' },
     ],
   },
   {

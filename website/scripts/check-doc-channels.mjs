@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { exampleDownloadFiles, legacyDownloadFiles } from '../src/lib/markdown-doc-links.mjs';
 
 const site = fileURLToPath(new URL('..', import.meta.url));
 const output = resolve(site, 'dist');
@@ -42,22 +43,27 @@ for (const channel of ['stable', 'next']) {
     }
   }
 }
-for (const [group, files] of Object.entries({
-  'first-harness': ['config.ts', 'handoff.ts', 'harness.ts', 'session.ts', 'tsconfig.json'],
-  'parallel-swarm': ['board.ts', 'board-service.ts', 'harness.ts'],
-})) {
-  for (const file of files) {
-    const stable = readFileSync(resolve(site, '.generated/stable/examples', group, file), 'utf8');
-    const next = readFileSync(resolve(site, '../examples', group, file), 'utf8');
-    assert.equal(read('downloads/stable/v' + metadata.stable.version + '/' + group + '/' + file), stable);
-    assert.equal(read('downloads/next/' + group + '/' + file), next);
-    assert.equal(read('downloads/' + group + '/' + (group === 'first-harness' ? 'v2' : 'v1') + '/' + file), stable);
+for (const [channel, root] of [['stable', resolve(site, '.generated/stable')], ['next', resolve(site, '..')]]) {
+  const prefix = channel === 'stable' ? 'stable/v' + metadata.stable.version : 'next';
+  for (const [group, files] of Object.entries(exampleDownloadFiles(root))) {
+    for (const file of files) {
+      const source = readFileSync(resolve(root, 'examples', group, file));
+      const target = resolve(output, 'downloads', prefix, group, file);
+      assert.deepEqual(readFileSync(target), source, target);
+      if (channel === 'stable' && legacyDownloadFiles[group].includes(file)) {
+        const legacy = group === 'first-harness' ? 'v2' : 'v1';
+        assert.deepEqual(readFileSync(resolve(output, 'downloads', group, legacy, file)), source);
+      }
+    }
   }
 }
 assert.deepEqual(JSON.parse(read('docs-metadata.json')), metadata);
 for (const language of ['en', 'zh']) {
   const locale = language === 'zh' ? 'zh/' : '';
-  assert.ok(read(locale + 'index.html').includes('npm install -g @anyswarm/core@' + metadata.stable.version));
+  const landing = read(locale + 'index.html');
+  assert.ok(landing.includes('npm install -g @anyswarm/core@' + metadata.stable.version));
+  assert.ok(landing.includes(href(language, 'next', 'autoresearch')));
+  assert.ok(landing.includes(href(language, 'next', 'build-your-harness') + '#coding-agent-prompt'));
   const blog = 'blog/100b-tokens/index.html';
   assert.ok(read(locale + blog).includes(base + '/blog/anyswarm-system-architecture.png'));
   for (const channelPath of ['docs/', 'docs/next/']) {

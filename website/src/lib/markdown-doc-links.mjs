@@ -1,10 +1,28 @@
-import { statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const defaultRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const github = 'https://github.com/AnySwarm/anyswarm';
 const publicSite = 'https://anyswarm.github.io/anyswarm/';
+
+export const legacyDownloadFiles = {
+  'first-harness': ['config.ts', 'handoff.ts', 'harness.ts', 'session.ts', 'tsconfig.json'],
+  'parallel-swarm': ['board.ts', 'board-service.ts', 'harness.ts'],
+};
+
+export function exampleDownloadFiles(root) {
+  return Object.fromEntries(Object.entries(legacyDownloadFiles).map(([group, legacy]) => {
+    const manifest = resolve(root, 'examples', group, 'eject.json');
+    if (!existsSync(manifest)) return [group, legacy];
+    const { files } = JSON.parse(readFileSync(manifest, 'utf8'));
+    if (!Array.isArray(files) || files.some(file => typeof file !== 'string' ||
+        !/^[\w.-]+(?:\/[\w.-]+)*$/.test(file) || file.split('/').some(part => part === '.' || part === '..'))) {
+      throw new Error('Invalid website example download manifest: ' + manifest);
+    }
+    return [group, files];
+  }));
+}
 
 export function downloadPath(channel, version, group, file) {
   return 'downloads/' + (channel === 'stable' ? 'stable/v' + version : 'next') + '/' + group + '/' + file;
@@ -21,6 +39,10 @@ export default function markdownDocLinks({
   const local = path => '/' + [prefix, path].filter(Boolean).join('/');
   const document = (language, slug, channel) =>
     local((language === 'zh' ? 'zh/' : '') + 'docs/' + (channel === 'next' ? 'next/' : '') + slug + '/');
+  const downloads = {
+    stable: exampleDownloadFiles(stableRoot),
+    next: exampleDownloadFiles(repositoryRoot),
+  };
   function rewrite(node, context) {
     let url = node.url;
     if (!url || url.startsWith('#')) return;
@@ -38,7 +60,7 @@ export default function markdownDocLinks({
       const route = canonical.pathname.slice('/anyswarm/'.length);
       const match = /^(zh\/)?docs\/(next\/)?(.*)$/.exec(route);
       if (match) {
-        const targetChannel = match[2] ? 'next' : channel;
+        const targetChannel = match[2] ? 'next' : 'stable';
         context.setField(node, 'url', document(match[1] ? 'zh' : 'en',
           match[3].replace(/\/+$/, ''), targetChannel) + canonical.search + canonical.hash);
         return;
@@ -63,17 +85,15 @@ export default function markdownDocLinks({
     const doc = /^docs\/(en|zh)\/(.+)\.md$/.exec(repoPath);
     const blogDoc = /^docs\/(en|zh)\/blog\/(.+)\.md$/.exec(repoPath);
     let destination;
-    if (repoPath.startsWith('website/public/blog/')) {
+    const example = /^examples\/([^/]+)\/(.+)$/.exec(repoPath);
+    if (repoPath.startsWith('website/public/')) {
       destination = local(repoPath.slice('website/public/'.length)) + suffix;
     } else if (blogDoc) {
       destination = local((blogDoc[1] === 'zh' ? 'zh/' : '') + 'blog/' + blogDoc[2] + '/') + suffix;
     } else if (doc) {
       destination = document(doc[1], doc[2].replace(/\/index$/, ''), channel) + suffix;
-    } else if (/^examples\/first-harness\/(?:config|handoff|harness|session)\.ts$/.test(repoPath) ||
-        repoPath === 'examples/first-harness/tsconfig.json' ||
-        /^examples\/parallel-swarm\/(?:board|board-service|harness)\.ts$/.test(repoPath)) {
-      const [, group, file] = repoPath.split('/');
-      destination = local(downloadPath(channel, stableVersion, group, file)) + suffix;
+    } else if (example && Object.hasOwn(downloads[channel], example[1]) && downloads[channel][example[1]].includes(example[2])) {
+      destination = local(downloadPath(channel, stableVersion, example[1], example[2])) + suffix;
     } else {
       const encoded = repoPath.split('/').map(encodeURIComponent).join('/');
       const imageDefinition = node.type === 'definition' && /\.(?:apng|avif|bmp|gif|ico|jpe?g|png|svg|tiff?|webp)$/i.test(repoPath);

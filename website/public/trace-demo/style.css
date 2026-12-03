@@ -1412,6 +1412,28 @@ h3 {
 .run-search-results > p {
   margin: 0 0 10px;
 }
+#service-states .relation-evidence {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: 8px;
+}
+.service-state-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: 12px;
+  font-size: 12px;
+}
+.service-state-table th,
+.service-state-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.service-state-table th {
+  white-space: nowrap;
+}
 
 
 /* Focused zero-scroll embed mode: keeps ONLY core interactive swimlane + active view */

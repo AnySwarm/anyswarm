@@ -42,6 +42,8 @@ function fixture(t) {
   file(root, 'package.json', JSON.stringify({ name: '@anyswarm/core', version: '0.6.0' }));
   for (const language of ['en', 'zh']) file(root, 'docs/' + language + '/overview.md', 'Unreleased guide\n');
   file(root, 'examples/first-harness/harness.ts', 'unreleased example\n');
+  file(root, 'examples/first-harness/eject.json', JSON.stringify({ files: ['harness.ts', 'input/README.md'] }));
+  file(root, 'examples/first-harness/input/README.md', 'unreleased input instructions\n');
   const nextRevision = commit();
   return { root, site: join(root, 'website'), manifest, nextRevision };
 }
@@ -112,6 +114,10 @@ test('Markdown links preserve language, channel, released example identity and s
       'https://github.com/AnySwarm/anyswarm/blob/' + revision + '/package.json');
   }
   assert.equal(rewrite('stable', 'en', 'https://anyswarm.github.io/anyswarm/docs/next/overview/'), '/anyswarm/docs/next/overview/');
+  assert.equal(rewrite('next', 'zh', 'https://anyswarm.github.io/anyswarm/zh/docs/overview/#heading'), '/anyswarm/zh/docs/overview/#heading');
+  assert.equal(rewrite('next', 'en', '../../examples/first-harness/input/README.md'),
+    '/anyswarm/downloads/next/first-harness/input/README.md');
+  assert.throws(() => rewrite('stable', 'en', '../../examples/first-harness/input/README.md'), /no source file/);
   assert.throws(() => rewrite('stable', 'en', '../../missing.ts'), /no source file/);
   assert.throws(() => rewrite('stable', 'en', '../../../outside.md'), /leaves its source snapshot/);
 });

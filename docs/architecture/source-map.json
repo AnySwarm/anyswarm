@@ -4548,6 +4548,118 @@
       "role": "Complete dynamic delegation controller, Service, prompts and config source export"
     },
     {
+      "path": "website/src/components/UseCases.astro",
+      "category": "website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Bilingual real repository and AutoResearch input, collaboration, artifact and evidence cards"
+    },
+    {
+      "path": "website/public/blog/anyswarm-run-observability.png",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Public blog illustration of Run observability and retained evidence"
+    },
+    {
+      "path": "website/public/blog/anyswarm-system-architecture.png",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Public blog illustration of the Harness, Runtime and host Service architecture"
+    },
+    {
+      "path": "website/public/videos/anyswarm-intro-en.mp4",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "English introductory film embedded in the landing page"
+    },
+    {
+      "path": "website/public/videos/anyswarm-intro-zh.mp4",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Chinese introductory film embedded in the landing page"
+    },
+    {
+      "path": "website/src/components/BlogIndexPage.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Shared bilingual Blog index layout and article entry links"
+    },
+    {
+      "path": "website/src/components/BlogPostPage.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Shared bilingual Blog article rendering, metadata and navigation"
+    },
+    {
+      "path": "website/src/components/ChangelogPage.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Shared bilingual Changelog rendering and release navigation"
+    },
+    {
+      "path": "website/src/pages/blog/index.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "English Blog index route"
+    },
+    {
+      "path": "website/src/pages/blog/100b-tokens.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "English architecture essay route using its Markdown source"
+    },
+    {
+      "path": "website/src/pages/changelog.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "English top-level Changelog route"
+    },
+    {
+      "path": "website/src/pages/zh/blog/index.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Chinese Blog index route"
+    },
+    {
+      "path": "website/src/pages/zh/blog/100b-tokens.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Chinese architecture essay route using its Markdown source"
+    },
+    {
+      "path": "website/src/pages/zh/changelog.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Chinese top-level Changelog route"
+    },
+    {
       "path": ".github/release-plan.mjs",
       "category": "launch and composition",
       "chapters": [
@@ -4658,110 +4770,6 @@
         "docs/architecture/22-website.md"
       ],
       "role": "Serve stable and next example sources and retain released-source legacy download aliases"
-    },
-    {
-      "path": "website/public/blog/anyswarm-run-observability.png",
-      "category": "public documentation website",
-      "chapters": [
-        "docs/architecture/22-website.md"
-      ],
-      "role": "Public essay illustration"
-    },
-    {
-      "path": "website/public/blog/anyswarm-system-architecture.png",
-      "category": "public documentation website",
-      "chapters": [
-        "docs/architecture/22-website.md"
-      ],
-      "role": "Public essay illustration"
-    },
-    {
-      "path": "website/public/videos/anyswarm-intro-en.mp4",
-      "category": "public documentation website",
-      "chapters": [
-        "docs/architecture/22-website.md"
-      ],
-      "role": "Bilingual landing introduction film"
-    },
-    {
-      "path": "website/public/videos/anyswarm-intro-zh.mp4",
-      "category": "public documentation website",
-      "chapters": [
-        "docs/architecture/22-website.md"
-      ],
-      "role": "Bilingual landing introduction film"
-    },
-    {
-      "path": "website/src/components/BlogIndexPage.astro",
-      "category": "public documentation website",
-      "chapters": [
-        "docs/architecture/22-website.md"
-      ],
-      "role": "Standalone localized blog list or essay renderer"
-    },
-    {
-      "path": "website/src/components/BlogPostPage.astro",
-      "category": "public documentation website",
-      "chapters": [
-        "docs/architecture/22-website.md"
-      ],
-      "role": "Standalone localized blog list or essay renderer"
-    },
-    {
-      "path": "website/src/components/ChangelogPage.astro",
-      "category": "public documentation website",
-      "chapters": [
-        "docs/architecture/22-website.md"
-      ],
-      "role": "Standalone localized release and changelog page"
-    },
-    {
-      "path": "website/src/pages/blog/100b-tokens.astro",
-      "category": "public documentation website",
-      "chapters": [
-        "docs/architecture/22-website.md"
-      ],
-      "role": "Standalone localized blog list or essay renderer"
-    },
-    {
-      "path": "website/src/pages/blog/index.astro",
-      "category": "public documentation website",
-      "chapters": [
-        "docs/architecture/22-website.md"
-      ],
-      "role": "Standalone localized blog list or essay renderer"
-    },
-    {
-      "path": "website/src/pages/changelog.astro",
-      "category": "public documentation website",
-      "chapters": [
-        "docs/architecture/22-website.md"
-      ],
-      "role": "Standalone localized release and changelog page"
-    },
-    {
-      "path": "website/src/pages/zh/blog/100b-tokens.astro",
-      "category": "public documentation website",
-      "chapters": [
-        "docs/architecture/22-website.md"
-      ],
-      "role": "Standalone localized blog list or essay renderer"
-    },
-    {
-      "path": "website/src/pages/zh/blog/index.astro",
-      "category": "public documentation website",
-      "chapters": [
-        "docs/architecture/22-website.md"
-      ],
-      "role": "Standalone localized blog list or essay renderer"
-    },
-    {
-      "path": "website/src/pages/zh/changelog.astro",
-      "category": "public documentation website",
-      "chapters": [
-        "docs/architecture/22-website.md"
-      ],
-      "role": "Standalone localized release and changelog page"
     }
   ]
 }

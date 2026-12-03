@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Present the real-repository handoff and AutoResearch use cases on the homepage. The Next guides add a repository Quickstart, editable download sets and a copyable Harness authoring prompt.
+
 - Add complete editable exports for Subagents, First Harness and Parallel Swarm. First Harness defaults to a preset channel, and Parallel Swarm verifies per-researcher contributions, reviews, snapshot citations and report delivery.
 
 - Verify and retain the same candidate archive across CI installation checks. Release verification runs the frozen CLI/export tests, and npm publication verifies the downloaded package and fresh SDK/CLI installations.

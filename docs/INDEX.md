@@ -7,12 +7,13 @@ Start with the user guides to run a Harness or build your own. The English and C
 | Goal | English | 中文 |
 | --- | --- | --- |
 | Understand what AnySwarm provides | [Overview](en/overview.md) | [文档总览](zh/overview.md) |
-| Run your first Harness | [Quickstart](en/quickstart.md) | [快速上手](zh/quickstart.md) |
+| Inspect a real repository and export its handoff | [Quickstart](en/quickstart.md) | [快速上手](zh/quickstart.md) |
 | Build a 2-minute mental model | [Core Concepts](en/concepts.md) | [核心概念](zh/concepts.md) |
 | Master the 6 core building blocks | [Sandboxes](en/sandbox.md) · [Runtime](en/runtime.md) · [Agents](en/agents.md) · [Gateway](en/gateway.md) · [Services](en/services.md) · [Trace Viewer](en/trace-viewer.md) | [Sandbox](zh/sandbox.md) · [Runtime](zh/runtime.md) · [Agent](zh/agents.md) · [Gateway](zh/gateway.md) · [Services](zh/services.md) · [观测与调试](zh/trace-viewer.md) |
-| Build a two-Agent Harness with the npm SDK | [First SDK Harness](en/first-harness.md) | [搭建第一个 SDK Harness](zh/first-harness.md) |
-| Build a parallel Swarm step by step | [Build a Swarm Harness](en/build-your-harness.md) | [实战：构建 Swarm Harness](zh/build-your-harness.md) |
-| Compare the five collaboration patterns | [Choose a Harness](en/harnesses/index.md) | [选择 Harness](zh/harnesses/index.md) |
+| Learn the two-Agent SDK handoff (source candidate) | [First SDK Harness](en/first-harness.md) | [搭建第一个 SDK Harness](zh/first-harness.md) |
+| Add parallel research, peer review and synthesis | [Build a Swarm Harness](en/build-your-harness.md) | [实战：构建 Swarm Harness](zh/build-your-harness.md) |
+| Choose an application, topology or advanced example | [Choose a Harness](en/harnesses/index.md) | [选择 Harness](zh/harnesses/index.md) |
+| Understand AutoResearch and its current requirements | [AutoResearch](en/autoresearch.md) | [AutoResearch](zh/autoresearch.md) |
 | Look up SDK exports, CLI flags & types | [API](en/reference/api.md) · [CLI](en/reference/cli.md) · [Types](en/reference/types.md) | [API](zh/reference/api.md) · [CLI](zh/reference/cli.md) · [类型](zh/reference/types.md) |
 | Track the latest release & changelog | [Releases](en/latest.md) · [Changelog](en/changelog.md) | [最新版本](zh/latest.md) · [更新日志](zh/changelog.md) |
 
@@ -39,7 +40,7 @@ The user guides describe the public surface of the source revision they accompan
 
 The [Core / Harness design](designs/core-harness/README.md) retains reviewed, version-bound decisions and acceptance criteria. Read it with the applicable Issue and later explicit owner decisions; older first-release limits do not override those changes. The design index links the [dynamic Lead-Worker contract](designs/dynamic-lead-worker.md) and CLI scope in [#351](https://github.com/AnySwarm/anyswarm/issues/351). Current implementation belongs in Architecture; remaining acceptance stays in the original Issue/PR. Design updates, code, migration, tests and documentation are reviewed together in the implementation PR.
 
-The five collaboration projects own their Harnesses and Services under `examples/`. TaskPool also owns its domain stores and compatibility hosts. The [example index](../examples/README.md) explains how to install and build them with the published SDK or a source build. The [repository migration](designs/repository-layout.md) records the audit and verification scope, and the [deployment guide](../deploy/README.md) describes common infrastructure.
+The examples are organized into three tiers: a real repository CLI task and SDK teaching path; AutoResearch and local collaboration references; advanced source and heavy integrations. Their Harnesses and Services live under `examples/`. TaskPool also owns its domain stores and compatibility hosts. The [example index](../examples/README.md) explains how to install and build them with the published SDK or a source build. The [repository migration](designs/repository-layout.md) records the audit and verification scope, and the [deployment guide](../deploy/README.md) describes common infrastructure.
 
 Superseded plans from earlier phases, migration inventories and superseded ADRs remain in [Git history before this cleanup](https://github.com/AnySwarm/anyswarm/tree/fb457bbfc8fc038ac8f2cfbbcfd1ab4a4e655b02/docs).
 

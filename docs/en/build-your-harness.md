@@ -1,42 +1,65 @@
 ---
-title: Build a Swarm Harness
-description: Build a real parallel multi-agent Research Swarm — 3 researchers explore concurrently over a shared board, cite each other's findings, and hand off to a synthesizer.
+title: Build a parallel Swarm Harness
+description: Three researchers inspect a real repository, review source-backed findings, and hand off to a synthesizer that exports report.md.
 section: TUTORIALS
 order: 10
 ---
 
-This guide uses the same installed SDK and public Harness interface as the [first Harness](first-harness.md). Three Agents review a project in parallel, read and cite one another’s findings, then hand the board to a synthesizer that exports a verified `report.md`.
+This second SDK lesson adds parallel work and peer review to the [First Harness](first-harness.md). Three researchers inspect private copies of a real repository, publish findings to a host Board, and review one another's work. A fourth Agent synthesizes the result into `report.md`. The team shares one Runtime and does not ask mid-run questions.
 
-## Install the example
+## Install the complete source project
 
-Follow [first Harness setup](first-harness.md#2-install-and-connect) in an empty directory to install the verified source archive, prepare the Worker and configure a streaming Responses endpoint. Copy the TypeScript sources from that installed SDK.
-
-```bash
-sdk=node_modules/@anyswarm/core
-example="$sdk"/examples
-cp "$example"/parallel-swarm/{board.ts,board-service.ts,harness.ts} .
-```
-
-Use a separate directory for this Harness if you already copied First Harness sources elsewhere. Keep the installed SDK and its copied TypeScript examples together. To edit current repository sources, install their matching [source archive](../../examples/README.md#run-an-example-from-its-directory) before copying them.
-
-## Share findings through a Service
-
-`FindingsBoard` stores each finding, its author and citations. `boardService` exposes `publish` and `search` with schemas, uses the authenticated caller as the author, and provides a state export. Researcher Profiles may post and read. The synthesizer is read-only on the board and can write in its own workspace.
-
-## Run two parallel rounds
-
-The Harness imports the SDK’s `runInput` for both rounds. It sends one input per idle Agent, with a unique request ID and a bounded wait, and waits for the group before starting the next round. The first round uses the user’s prompt. The second asks Agents to read their peers’ output and cite it in a new finding. The Harness checks the board after each round and stops the researchers before starting the synthesizer.
-
-The scheduler must reserve each Agent’s input for the duration of its turn. Independent Agents can run concurrently. If admission or execution becomes unknown, inspect Runtime state and reconcile or close the affected Runtime before submitting another turn to that Agent. Aborting the wait does not abort the Worker. See [Runtime](runtime.md) for the separate interruption and cleanup controls.
-
-## Run it and inspect the report
+**Use the current source candidate, not stable `0.5.2`, for this revised tutorial.** Follow [First Harness setup](first-harness.md#1-pick-the-matching-source-package) to build/install the matching package and prepare its Worker and model connection. The new eject target, configuration and evidence checks are part of that candidate.
 
 ```bash
-mkdir -p input
-printf 'export const cache = new Map<string, string>();\n' > input/cache.ts
-./node_modules/.bin/anyswarm run ./harness.ts --cwd ./input \
-  --prompt 'Review cache.ts for resource risks and publish concrete findings.' --output-dir ./runs
-./node_modules/.bin/anyswarm trace --root ./runs
+anyswarm eject parallel-swarm --dir ./my-harness
+cd ./my-harness
+npm install
 ```
 
-The Harness requires new findings after review and independently checks the exported `report.md`. Read the file and checksum from the final `artifacts` list, and check `cleanup.status` separately. The same default Harness export can be passed to `createHarnessSession` or loaded through RPC.
+The export includes the [Harness](../../examples/parallel-swarm/harness.ts), [configuration](../../examples/parallel-swarm/config.ts), [Board](../../examples/parallel-swarm/board.ts), [Service adapter](../../examples/parallel-swarm/board-service.ts), [report check](../../examples/parallel-swarm/report.ts), [README](../../examples/parallel-swarm/README.md) and [author AGENTS.md](../../examples/parallel-swarm/AGENTS.md). Its generated package manifest pins the exact bundled SDK archive. Individual source downloads reflect this site's source build; they are not a standalone dependency installation.
+
+## Ask a question about your repository
+
+Keep the model environment from the first lesson, or set `ANYSWARM_MODEL_URL`, `ANYSWARM_MODEL_ID` and any required `ANYSWARM_MODEL_TOKEN`. The configuration inherits the saved setup connection, executor and image. It defaults to Responses; Pi can also use Chat Completions, while Codex requires Responses and an explicit supported model ID.
+
+```bash
+npm start -- --cwd /absolute/path/to/your-repository \
+  --prompt 'Prepare an engineering handoff for this repository: identify entry points, configuration, main data flow and existing tests. Cite source paths and line numbers. Separate established facts from inferences and checks still needed.' \
+  --output-dir ./runs
+npm exec -- anyswarm trace --root ./runs
+```
+
+Use a real question, such as which modules and tests would be affected by a planned configuration change. No known defect, artificial fixture or existing Git diff is required. `--cwd` selects the initial captured files. Researchers receive read-only private copies; the synthesizer writes in its own copy. The host exports only the requested report and never applies those edits to the input directory.
+
+`--config ./my-config.ts` supplies a complete explicit configuration; otherwise the Harness reads its own `config.ts`. Common `ANYSWARM_*` model/executor settings take precedence over `ANYSWARM_PARALLEL_SWARM_*`. Default input waits are bounded at 120 seconds per turn and close at 60 seconds; these are limits, not a promise of duration or cost.
+
+## Two rounds and a synthesis
+
+| Stage | Agent work | Host check |
+| --- | --- | --- |
+| Research | Three researchers inspect distinct aspects and publish source-backed findings. | Each researcher contributes a first-round finding. The host authenticates the author and checks paths, line ranges and exact excerpts against captured input. |
+| Peer review | The same researchers read peers' findings and publish new reviews. | Each researcher adds a second-round finding citing a first-round finding by another author. Existing publications and self-only citations do not satisfy this step. |
+| Synthesis | Researchers stop; a synthesizer reads the Board and writes `report.md`. | Required export is readable UTF-8, nonblank and within the 1 MiB limit. An unchanged input `report.md` does not pass. |
+
+The Board owns round and author identity; Agents cannot override them. Distinct Agents run concurrently within each round, while the Harness waits for all required contributions before continuing. `runInput` reserves each Agent's input during its bounded turn. Cancellation, uncertain execution, export and cleanup retain separate outcomes.
+
+## Read the result precisely
+
+The final `artifacts` entry with `kind: "report"` gives the actual exported path. `result.detail.board` and the exported Board Service state preserve authors, rounds, citations and source excerpts. The original close receipt remains available in `cleanup.receipt`.
+
+`acceptance.status: "verified"` is scoped to participant contributions, cross-author reviews, Board source references and report export. **`acceptance.semanticCorrectness` remains `"not-run"`.** Matching an excerpt does not prove the conclusion follows from it. The host does not run repository tests or validate every report citation against the Board. Read the report, disagreements and open questions before adopting its recommendations.
+
+A failed contribution check stops synthesis. Missing or bad report bytes are a business verification failure; unconfirmed collection remains pending. Cleanup can remain pending even after verified export. Repository contract tests use controlled responses and transport; real-model performance must be recorded separately.
+
+<span id="coding-agent-prompt"></span>
+
+## Copy Prompt for Claude Code / Codex / Cursor
+
+Use the same prompt as the repository README. It directs your coding agent to the exported project's consumer guide and installed types, not AnySwarm's maintainer instructions.
+
+```text
+Help me adapt AnySwarm to my workflow. First confirm that the installed source candidate supports `anyswarm eject parallel-swarm --dir ./my-harness`; do not assume stable 0.5.2 has this target. Export it if ./my-harness does not already exist. Read ./my-harness/AGENTS.md and README.md, then the installed @anyswarm/core types. Ask me for the business objective, input directory, and acceptance criteria if they are missing. Modify the exported Harness using public SDK APIs, one Runtime for the team, private Agent workspaces, and host Services for shared state. Keep report export, evidence checks, timeouts, and cleanup explicit. Run the available local checks, then explain how to run it and what those checks do and do not verify. Do not overwrite my source project or start a paid model run without my approval.
+```
+
+Continue with [Services](services.md) for shared state and permissions, [Runtime](runtime.md) for execution and cleanup, or [the example catalog](harnesses/index.md) for other collaboration policies.

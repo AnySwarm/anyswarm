@@ -14,7 +14,7 @@ const fullHref = withBase('/trace-demo/index.html?run=release-notes');
 
 const copy = isZh
   ? {
-      badge: '交互式演示',
+      badge: '测试素材 · 交互式回放',
       tabs: [
         { view: 'timeline', label: '泳道时间线' },
         { view: 'collaboration', label: '协作交接 (2)' },
@@ -22,10 +22,10 @@ const copy = isZh
       ],
       hint: '滚轮缩放 · 拖拽平移 · 悬浮查看耗时 · 点击色块打开 Evidence Inspector',
       openNew: '打开完整版 ↗',
-      iframeTitle: 'AnySwarm Trace Viewer 交互式演示（release-notes 运行记录）',
+      iframeTitle: 'AnySwarm Trace Viewer 交互式演示（release-notes 测试素材）',
     }
   : {
-      badge: 'INTERACTIVE DEMO',
+      badge: 'TEST FIXTURE · INTERACTIVE REPLAY',
       tabs: [
         { view: 'timeline', label: 'Swimlane Timeline' },
         { view: 'collaboration', label: 'Collaboration (2)' },
@@ -33,7 +33,7 @@ const copy = isZh
       ],
       hint: 'Wheel to zoom · Drag to pan · Hover for timing · Click any span to inspect',
       openNew: 'Open full viewer ↗',
-      iframeTitle: 'Interactive AnySwarm Trace Viewer demo (release-notes Run)',
+      iframeTitle: 'Interactive AnySwarm Trace Viewer demo (release-notes test fixture)',
     };
 ---
 
@@ -74,7 +74,7 @@ const copy = isZh
 
   <div class="trace-embed-foot">
     <span>{copy.hint}</span>
-    <code>release-notes · Subagents</code>
+    <code>release-notes · fixture</code>
   </div>
 </section>
 
