@@ -108,9 +108,9 @@ same tool versions when reproducing a candidate. The release pack script builds
 and stages with `umask 022` and normalizes staged regular-file modes to `0755` for
 executables and `0644` for other files, including files from restrictive checkouts.
 
-Run the [Release workflow](../../.github/workflows/release.yml) manually to verify a
+Run the [Release workflow](../../.github/workflows/release.yml) manually with `publish_npm` off to verify a
 candidate and download the two tarball filenames and their SHA-256 checksums from
-the workflow artifact. The verifier installs the exact tarball through the website installer and installs it by package name through a local registry outside the checkout. It runs local setup, the README Quickstart with a controlled model, and the first SDK Harness through the SDK, JSONL RPC and foreground CLI. The README test checks actual file-tool bytes, CLI and installed Viewer agreement, and Sandbox deletion. Manual runs can verify a candidate with the same version as an existing release. Tag runs also perform the public npm publication dry-run, which requires an unused version. After the source repository is
+the workflow artifact. The verifier installs the exact tarball through the website installer and installs it by package name through a local registry outside the checkout. It runs local setup, the README Quickstart with a controlled model, and the first SDK Harness through the SDK, JSONL RPC and foreground CLI. The README test checks actual file-tool bytes, CLI and installed Viewer agreement, and Sandbox deletion. Manual runs can verify a candidate with the same version as an existing release. After the source repository is
 public and the release owner approves the tested revision, `LuNa-shi` pushes a
 `v<version>` tag for the matching stable package version under the
 [version-tag ruleset](https://github.com/AnySwarm/anyswarm/rules/28373821).
@@ -124,17 +124,21 @@ The CLI resolves the latest stable tag once and checks the corresponding version
 
 v0.5.0 is the first supported release of `@anyswarm/core`. Check installation and managed CLI updates from supported releases.
 
-Download the approved tag's versioned archive and `SHA256SUMS`. Verify the
-digest and the package name and version in the archive. An npm member of the
-`anyswarm` organization publishes those verified bytes from the release directory:
+After GitHub publication, the npm job downloads and verifies the same public
+archive. It uses [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
+registered to `AnySwarm/anyswarm` and `release.yml`. Direct `npm publish`
+must be enabled for that publisher. The job publishes the current GitHub
+Latest version and checks its public npm integrity and `latest` tag.
+
+If the GitHub Release is available and npm publication needs a retry, use the
+Release workflow dispatch from `main`:
 
 ```sh
-npm publish "./luna-shi-anyswarm-$VERSION.tgz" --access public --registry=https://registry.npmjs.org
+gh workflow run release.yml --ref main -f publish_npm=true
 ```
 
-Set `VERSION` to the approved stable tag version without the leading `v`.
-Confirm the registry resolves `@anyswarm/core@$VERSION` and install it
-in a fresh project. Compare the npm archive SHA-256 with the GitHub asset.
+Verify the installed SDK and CLI from npm by package name in an empty
+directory. Download the npm tarball and compare its SHA-256 with the GitHub asset.
 After both distributions are public, update the bilingual release page and
 the documented version in `website/src/components/TopNav.astro`.
 See [Release updates and documentation versions](release-and-docs-versioning.md)

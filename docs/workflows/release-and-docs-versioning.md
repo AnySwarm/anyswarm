@@ -14,12 +14,12 @@ Research as of 2026-12-01 against repository revision `40132bd47c0609b4149a106f1
 
 “First formal release” is a project support decision. SemVer still treats `0.y.z` as initial development, and reserves the stable public API commitment for `1.0.0`. Published versions must not change. For AnySwarm before 1.0, use `0.5.1` for compatible fixes and `0.6.0` for a new API line. Include migration instructions for incompatible changes. Use `1.0.0` when committing to a stable API contract. [SemVer specification](https://semver.org/spec/v2.0.0.html)
 
-## Next release with the existing workflow
+## Release procedure
 
 1. Prepare one release PR from current main. Update package and lockfile versions, affected examples, Worker compatibility information, README, both languages, and migration notes. Confirm installed examples come from the exact candidate archive. Keep unshipped APIs out of the supported-release guides.
 2. Verify the reviewed head with required Core and website CI. Run the manual Release workflow to verify its package candidate. After approval and merge, the release owner creates the matching stable tag at the approved merged revision under the repository's tag rules.
 3. Wait for the tag Release workflow. Download the **published** GitHub Release archive and `SHA256SUMS`, check the checksum and package name/version, and preserve those bytes as the canonical release candidate. Do not run `npm pack` again to manufacture the npm input.
-4. Publish that exact `.tgz` using the command in [Release verification](development.md#release-verification). The npm and GitHub Release steps currently require separate actions.
+4. The tag workflow publishes that exact archive to npm after GitHub publication. To retry the current GitHub Latest release, dispatch the Release workflow from `main` with `publish_npm` enabled. [Release verification](development.md#release-verification)
 5. Poll the public registry for the exact version with a bounded timeout, download its `dist.tarball`, and compare its SHA-256 with the GitHub asset. Verify `dist.integrity`, then install that version by package name in a fresh project and in an isolated global npm prefix. Verify the SDK import, both CLI aliases, install warnings and the production audit. npm scans packages before public availability. If the version is still pending after the verification timeout, resume verification later using the same archive. [npm publish-time scanning](https://github.blog/changelog/2026-07-28-npm-publish-time-malware-scanning-and-dual-use-metadata/)
 6. After the new package is publicly installable, update the bilingual stable guides and version label and verify the Pages deployment. Check npm `latest` and the public CLI installer, and compile the affected examples from the installed SDK. Record the source commit, tag, archive SHA-256, npm version, CI run and deployed Pages revision separately. A GitHub Release, a public npm package and a deployed website are distinct milestones.
 
@@ -27,31 +27,32 @@ Research as of 2026-12-01 against repository revision `40132bd47c0609b4149a106f1
 
 ## Trusted Publishing configuration and validation
 
-Use GitHub-hosted runners, Node ≥22.14 and npm ≥11.5.1. Bind npm's trusted publisher to `AnySwarm` / `anyswarm` / `release.yml`; the optional environment must match the publishing job. Grant that job `id-token: write`, configure the npm registry, and explicitly allow direct `npm publish` in npm's UI. Verify the setup with the next approved release. New configurations need their first successful OIDC publish within **two days** of creation. Recreate an expired configuration before publishing. Independent `npm dist-tag` changes need their own permission and a supported CLI. The current workflow has yet to publish through OIDC. [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
+Use GitHub-hosted runners, Node ≥22.14 and npm ≥11.5.1. Bind npm's trusted publisher to `AnySwarm` / `anyswarm` / `release.yml`; the optional environment must match the publishing job. Grant that job `id-token: write`, configure the npm registry, and explicitly allow direct `npm publish` in npm's UI. Verify the setup with the next approved release. New configurations need their first successful OIDC publish within **two days** of creation. Recreate an expired configuration before publishing. Independent `npm dist-tag` changes need their own permission and a supported CLI. [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
 
 ## Failure and retry rules
 
-These are operating steps for the maintainer. The proposed release job can enforce them automatically.
+Use these recovery steps when GitHub publication, npm publication, or verification fails.
 
 | Failure point | Recovery |
 | --- | --- |
 | Verification fails before publication | Fix and review the candidate. Do not claim a release exists. |
-| GitHub Release exists, npm missing | Reuse the published archive and checksum. Do not substitute a newly packed archive. |
+| GitHub Latest exists, npm missing | Rerun the failed npm job or dispatch from `main` with `publish_npm` enabled. The job reuses the public archive and checksum. |
 | npm accepted publication, public registry still pending | Poll within a fixed limit, then report pending. Resume verification later; do not overwrite or increment versions solely for propagation delay. |
 | npm version exists on retry | Download it and compare bytes. If equal, skip publication and resume remaining steps. If different, stop and investigate; never treat matching name/version alone as proof. |
+| Matching npm bytes exist under a different dist-tag | Verify the registry and have an authorized npm maintainer promote the correct version. The release job only grants direct publishing. |
 | npm succeeded, GitHub or Pages failed | Retry finalization/deployment with the same verified package and pinned documentation inputs. Do not republish npm. |
 | Published code is incorrect | Release a new patch or API line with a correction. Do not move the old tag or replace published package bytes. |
 | Older maintenance release finishes later | Keep `latest` on the newest supported line. Serialize promotions and compare semantic versions before changing the dist-tag. |
 
-The proposed OIDC job would follow this sequence.
+The workflow preserves the original archive across both channels.
 
 ```text
-protected tag → pack once → verify archive → stage GitHub draft assets
-                    → publish those bytes to npm → verify a public npm install
-                    → publish GitHub Release → deploy matching docs
+protected tag → verify archive → publish GitHub Release → publish same archive to npm
+                      main dispatch with publish_npm → reuse GitHub Latest archive
 ```
 
-Use the stored artifact and checksum on retry. Report which public steps completed if a later step fails.
+Keep the GitHub release intact if npm needs a retry. Check the npm registry for
+the published digest and tag before updating the stable version documentation.
 
 ## Website recommendation
 

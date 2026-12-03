@@ -4,13 +4,13 @@
 
 Runtime baseline: `45775d7312e62a791ab8a097c5e7715dc3c9d548`; review date: 2026-12-01. Runtime, configuration and documentation-tooling files are fingerprinted from the current tree. The baseline identifies the runtime tree used for this integration review; documentation-tooling fingerprints also include changes in the reviewed documentation branch. This is not a claim that every runtime branch was executed or semantically verified.
 
-The declared inventory contains **511 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
+The declared inventory contains **512 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
 
 This is file-level coverage, not a claim of 100% branch verification. A matching hash says the referenced bytes are unchanged. It does not prove that prose is correct, tests passed, a provider launched, or collaboration succeeded. Maintain the narrative and review the whole affected flow before accepting regenerated fingerprints.
 
 ## Scope and explicit boundaries
 
-In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `website/`, `examples/services/`, `examples/taskpool/deploy/`, `examples/taskpool/services/judge/`, `test-support/taskpool-legacy/`, `benchmarks/kubernetes/`, `examples/first-harness/`, `examples/parallel-swarm/`, `examples/autoresearch/`, `examples/code/`, `examples/super/`. Root files: `package.json`, `npm-shrinkwrap.json`, `.env.example`, `.gitignore`, `.gitmodules`, `examples/notes/.npmignore`, `examples/subagents/.npmignore`, `examples/lead-worker/.npmignore`, `examples/substrate/.npmignore`, `examples/peermesh/.npmignore`, `tsconfig.json`, `tsconfig.tests.json`, `.dockerignore`, `benchmarks/fate/FateProofGuard.lean`, `benchmarks/fate/VerifyFateProof.lean`, `.github/workflows/ci.yml`, `.github/workflows/deploy-website.yml`, `.github/workflows/release.yml`, `examples/taskpool/.npmignore`, `benchmarks/programbench-pastel/pastel-code.ts`. Additional code/JSON files discovered outside excluded roots also fail the check until mapped.
+In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `website/`, `examples/services/`, `examples/taskpool/deploy/`, `examples/taskpool/services/judge/`, `test-support/taskpool-legacy/`, `benchmarks/kubernetes/`, `examples/first-harness/`, `examples/parallel-swarm/`, `examples/autoresearch/`, `examples/code/`, `examples/super/`. Root files: `package.json`, `npm-shrinkwrap.json`, `.env.example`, `.gitignore`, `.gitmodules`, `examples/notes/.npmignore`, `examples/subagents/.npmignore`, `examples/lead-worker/.npmignore`, `examples/substrate/.npmignore`, `examples/peermesh/.npmignore`, `tsconfig.json`, `tsconfig.tests.json`, `.dockerignore`, `benchmarks/fate/FateProofGuard.lean`, `benchmarks/fate/VerifyFateProof.lean`, `.github/workflows/ci.yml`, `.github/workflows/deploy-website.yml`, `.github/workflows/release.yml`, `.github/publish-npm-release.sh`, `examples/taskpool/.npmignore`, `benchmarks/programbench-pastel/pastel-code.ts`. Additional code/JSON files discovered outside excluded roots also fail the check until mapped.
 
 | Outside production coverage | Reason |
 |---|---|
@@ -490,12 +490,13 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [src/harness/run-input.ts](../../src/harness/run-input.ts) | Harness-owned exclusive idle Agent input wait and uncertain submission guard | [15-core-runtime](15-core-runtime.md) | `b7c96401d2b1f596cd48e04b2d9a6b9dc30541f1e0b1da85d4a2f57f4ad5555f` |
 | [src/harness/run-report.ts](../../src/harness/run-report.ts) | Compatibility Harness reporting and shared atomic persistence for application outcome reports | [17-harness-reporting](17-harness-reporting.md) | `b25a34a12530c8ebd5d0d0b18132badd36ce0fd7e0a64e08a7a8d9352604bb42` |
 
-### launch and composition (61)
+### launch and composition (62)
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [.env.example](../../.env.example) | Nonsecret example environment-variable names | [00-overview](00-overview.md), [07-run-configuration](07-run-configuration.md) | `635bc3737358ba0fa8fcd6791372089079c623a12a19dee02e9f56f6e433f3db` |
-| [.github/workflows/release.yml](../../.github/workflows/release.yml) | Candidate verification, tag-driven GitHub Release tarball publishing, and GHCR multi-arch Worker distribution | [07-run-configuration](07-run-configuration.md) | `a225c6f99f9795b7b4ee2942344e2c14873ff33b181f518e3d59ba5d2ca6e9e9` |
+| [.github/publish-npm-release.sh](../../.github/publish-npm-release.sh) | Verified npm publication, retry integrity and stable distribution tag checks | [07-run-configuration](07-run-configuration.md) | `8220fa560d7df11aa1d7e0b08b8a492d774af5718f874fd96fb951c5578fdf68` |
+| [.github/workflows/release.yml](../../.github/workflows/release.yml) | Release archive verification, stable GitHub publication and npm Trusted Publishing | [07-run-configuration](07-run-configuration.md) | `79dd8b98a30081afab77086cfb929d27809237d2cedde607bca46a80b55d536b` |
 | [.gitignore](../../.gitignore) | Raw evidence and credential retention boundary in the working tree and npm packlist | [00-overview](00-overview.md), [07-run-configuration](07-run-configuration.md) | `d9e08b8ad90fd74d8a69ba08c4f45777b0f2426a3df43c237d0a1be62c9d8cc9` |
 | [benchmarks/programbench-pastel/pastel-code.ts](../../benchmarks/programbench-pastel/pastel-code.ts) | One-shot ProgramBench adapter through the Code application | [26-code](26-code.md) | `a3e9ae4d38017cd434144d719bce5f660935bd9217a43f2d05b994183eabad54` |
 | [deploy/worker/Dockerfile](../../deploy/worker/Dockerfile) | OpenSandbox agent image recipe containing the worker, Pi package and native shell tools | [01-agent-core](01-agent-core.md), [07-run-configuration](07-run-configuration.md), [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md), [18-peermesh-harness](18-peermesh-harness.md) | `cd5dedb3d0740c2d6dddbbf2c0ede35524cd7c948ad50cddd378bfe4059e26a4` |
