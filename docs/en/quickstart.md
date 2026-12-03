@@ -1,6 +1,6 @@
 ---
 title: Quickstart
-description: Prepare Linux or macOS prerequisites, install AnySwarm, initialize OpenSandbox and the Worker image, and run a first Sandbox and file-reading check.
+description: Prepare the shared Runtime, then use Subagents to inspect a real repository and export an engineering handoff report.
 section: GET STARTED
 order: 1
 ---
@@ -75,7 +75,7 @@ export PATH="$HOME/.local/bin:$PATH"
 anyswarm --version
 ```
 
-The candidate can share its package version with the release. Record the source commit and the tarball SHA-256 to identify it. Keep the candidate tarball if you want to install the same SDK in an [independent example project](../../examples/README.md).
+For a source-only tutorial or an unmerged change, check out its reviewed branch or commit before packaging; the default `main` checkout contains only merged work. The candidate can share its package version with the release. Record the source commit and the tarball SHA-256 to identify it. Keep the candidate tarball if you want to install the same SDK in an [independent example project](../../examples/README.md).
 
 ### Update the CLI
 
@@ -113,38 +113,44 @@ Setup prints the image it is preparing and reports elapsed time while a phase is
 
 For a local Worker, read the reported build phase and retry after fixing its prerequisite. Setup reports the SDK version and content, the selected executable and its identity, the Worker image ID, and whether it built or reused the image.
 
-## 3. Run a Sandbox and file-reading check
+## 3. Prepare an engineering handoff for your repository
 
-The setup smoke uses a controlled model response. This example uses your actual upstream and runs one Agent. The [browser replay](https://anyswarm.github.io/anyswarm/trace-demo/) is available without a model credential.
+Choose an existing code directory that you want to understand. Start with a small real repository or a focused project directory so the team can inspect it within the configured work budget. The task below asks Root to split independent reading across two children and combine their file-backed findings into `report.md`.
 
-Export any streaming OpenAI Responses-compatible endpoint and API key (OpenAI shown below), then run the built-in `subagents` Harness in a fresh directory:
+Configure your actual streaming model endpoint and credentials; the controlled setup smoke did not test them. OpenAI Responses is shown below. See the [CLI Reference](reference/cli.md) for other providers and executor options.
 
 ```bash
 export ANYSWARM_MODEL_URL='https://api.openai.com/v1/responses'
 export ANYSWARM_MODEL_ID='gpt-5-mini'
 export ANYSWARM_MODEL_TOKEN='<your-api-key>'
 
-mkdir -p anyswarm-first-example && cd anyswarm-first-example
-printf '# Hello from AnySwarm\n' > README.md
-anyswarm --harness subagents --prompt 'Read README.md and report its heading.' --output-dir ./runs
+anyswarm --harness subagents --cwd /absolute/path/to/your-repository \
+  --prompt 'Prepare an engineering handoff for this repository. Delegate entry points and run commands to one subagent, and core modules and tests to another. Have them work independently and cite file paths with line ranges. Check their evidence, then write report.md with an architecture summary, verified commands, risks, and open questions. Do not modify source files; do not claim a command was run unless you ran it.' \
+  --output-dir ./runs
 ```
 
-Expect exit code 0, `outcome: "completed"`, the heading `# Hello from AnySwarm` in the business output, and `cleanup.status: "complete"`. Trace Viewer can show the `read` tool result.
+Replace `/absolute/path/to/your-repository` with your project. `--cwd` selects the input captured when the Run starts. Agents work in private Sandbox copies, communicate through the collaboration Service, and export results under the selected output directory. Changes made to those copies are not written back to your local source. The command has a finite task lifetime; it finishes and closes the team rather than opening an ongoing chat session.
 
-See the [CLI Reference](reference/cli.md) for other model providers and executor options (such as Codex).
+The prompt requests two independent checks; generic Subagents does not force a fixed team or guarantee parallel execution. Inspect the actual spawn and input records. Its default work timeout is 120 seconds; configure `workTimeoutMs` if the chosen repository and model need longer. Default collection includes the root workspace with a 16 MiB limit. For a larger repository, use a Subagents configuration with a focused, required `report.md` collection. See the [example configuration](../../examples/subagents/config.ts) and [Subagents guide](harnesses/subagents.md).
 
-## 4. Inspect the run in Trace Viewer
+## 4. Inspect the report and the work behind it
 
 ```bash
-anyswarm trace --root ./runs --port 8787 --open
+anyswarm trace --root ./runs --port 8787
 ```
 
-From your local machine, reuse the SSH destination and options you used to sign in. For example, if you connect with `ssh -p 2222 dev@vm-host`, use `ssh -p 2222 -N -L 8787:127.0.0.1:8787 dev@vm-host`, then open `http://127.0.0.1:8787`. In **Files & results**, check the business result and cleanup status for the same Run.
+Open the printed local URL. For a remote host, use SSH forwarding, for example `ssh -N -L 8787:127.0.0.1:8787 user@host`, then open `http://127.0.0.1:8787` locally.
 
-Use the same model to [verify parent-child delegation](harnesses/subagents.md#verify-parent-child-delegation) in Trace Viewer. The [two-Agent SDK Harness](first-harness.md) also checks a Service handoff and a delivery file that reflects your terminal reply.
+For the same Run, check:
+
+- **Work:** Root created the requested children, they inspected different parts of the repository, and Root received their findings. The timeline shows whether their work actually overlapped.
+- **Report:** find `report.md` through the final artifact paths or **Files & results**. Check cited paths and line ranges against the captured files. Commands that were only found in documentation must be distinguished from commands actually executed.
+- **Status:** read business outcome, artifact export and cleanup separately. A completed Agent turn is not an independent check of report quality. Generic Subagents reports `acceptance.status: "not-run"`; the conclusions still need review. Missing files, incomplete export or pending cleanup require attention even when a final answer exists.
+
+The [browser replay](https://anyswarm.github.io/anyswarm/trace-demo/) is available without installation or credentials. It uses the `release-notes` test fixture to demonstrate Viewer controls, not a recorded execution of this repository handoff. Real repository acceptance evidence remains a separate verification step.
 
 ## Next steps
 
-- [Core Concepts](concepts.md) — understand the six building blocks in two minutes.
-- [Choose a Harness](harnesses/index.md) — compare all five built-in multi-agent patterns.
-- [Build a Swarm Harness](build-your-harness.md) — write your own coordination loop with the [TypeScript SDK](reference/api.md).
+- [Choose an example](harnesses/index.md) — applications, collaboration references and advanced integrations in three tiers.
+- [First SDK Harness](first-harness.md) → [Parallel Swarm](build-your-harness.md) — learn the Service handoff, byte checks, parallel review and synthesis.
+- [AutoResearch](autoresearch.md) — understand the current research application and its evaluator requirements.

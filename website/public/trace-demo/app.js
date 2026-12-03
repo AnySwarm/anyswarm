@@ -13,6 +13,7 @@ const TRACK_DEFS = [
   { key: "model", label: "Model", color: "var(--purple)" },
   { key: "tool", label: "Tools", color: "var(--amber)" },
   { key: "service", label: "Service", color: "var(--teal)" },
+  { key: "research", label: "Research", color: "var(--teal)" },
 ];
 
 const state = {
@@ -704,6 +705,21 @@ function renderSummary() {
     }),
   );
 
+  const serviceStates = $("#service-states");
+  if (serviceStates) {
+    const snapshots = run.serviceStates ?? [];
+    const group = element("details", "relation-card");
+    group.append(element("summary", "", `Service states (${snapshots.length})`));
+    for (const snapshot of snapshots) {
+      const row = element("div", "relation-evidence");
+      row.append(element("span", "", `${snapshot.serviceId} · ${snapshot.status}`));
+      if (snapshot.evidenceId) row.append(button("Inspect state", "button", () => inspectRecord(snapshot.evidenceId)));
+      else if (snapshot.path) row.append(button("Open recorded state", "button", () => inspectFile(snapshot.path)));
+      group.append(row);
+    }
+    serviceStates.replaceChildren(...(snapshots.length ? [group] : []));
+  }
+
   // Sync Events tab select
   const prevSelect = $("#agent-filter").value;
   $("#agent-filter").replaceChildren(new Option("All Agents", ""));
@@ -1110,10 +1126,8 @@ function renderSwimlane() {
   let curY = rulerH;
   const geom = [];
   for (const ag of agents) {
-    const hasSvc = state.timelineItems.some(
-      (i) => laneContains(ag, i.agentId) && i.kind === "service",
-    );
-    const tracks = TRACK_DEFS.filter((td) => td.key !== "service" || hasSvc);
+    const active = new Set(state.timelineItems.filter(item => laneContains(ag, item.agentId)).map(item => item.kind));
+    const tracks = TRACK_DEFS.filter(track => !["service", "research"].includes(track.key) || active.has(track.key));
     const startY = curY;
     const rowY = {};
     curY += headH;
@@ -1438,7 +1452,7 @@ function renderSwimlane() {
             it.startedAt - state.domainStart <= state.winEnd,
         );
         const isPointTrack =
-          td.key === "input" || (td.key === "tool" && !run.hasNative);
+          td.key === "input" || td.key === "research" || (td.key === "tool" && !run.hasNative);
         const { rects, merged, overlaps } = layoutTrackBars(
           trackItems,
           xOf,
@@ -1744,6 +1758,7 @@ function renderTrajectory() {
     tool: state.timelineItems.filter((i) => i.kind === "tool").length,
     service: state.timelineItems.filter((i) => i.kind === "service").length,
     input: state.timelineItems.filter((i) => i.kind === "input").length,
+    research: state.timelineItems.filter((i) => i.kind === "research").length,
     error: state.timelineItems.filter((i) => i.isError).length,
   };
   const pills = $("#track-filter-pills");
@@ -1755,6 +1770,7 @@ function renderTrajectory() {
     ["service", `Service (${counts.service})`],
     ["input", `Input (${counts.input})`],
   ];
+  if (counts.research) defs.push(["research", `Research (${counts.research})`]);
   if (counts.error) defs.push(["error", `Errors (${counts.error})`]);
   for (const [key, label] of defs) {
     const b = button(
@@ -2256,6 +2272,60 @@ function contextMatchesSection(contextMatches) {
   return section;
 }
 
+function stateValue(value, pointer) {
+  if (pointer === "") return value;
+  if (typeof pointer !== "string" || !pointer.startsWith("/")) return undefined;
+  for (const key of pointer.slice(1).split("/").map(part => part.replaceAll("~1", "/").replaceAll("~0", "~"))) {
+    if (!value || typeof value !== "object" || !Object.hasOwn(value, key)) return undefined;
+    value = value[key];
+  }
+  return value;
+}
+
+function serviceStateSections(snapshots) {
+  if (!snapshots?.length) return [rawSection("Service state", "Not provided")];
+  return snapshots.map(snapshot => {
+    const section = inspectorSection(`Service state · ${snapshot.serviceId}`);
+    appendMetadata(section, [
+      ["Instance", snapshot.instanceId ?? "Not provided"],
+      ["Export status", snapshot.status],
+      ["Export started", snapshot.exportStartedAt ?? "Not recorded"],
+      ["Export ended", snapshot.exportEndedAt ?? "Not recorded"],
+      ["Service captured at", snapshot.metadata?.capturedAt ?? "Not provided"],
+      ["Business revision", snapshot.metadata?.revision ?? "Not provided"],
+    ]);
+    section.append(element("p", "muted", "Recorded close or retirement snapshot. Its export window is separate from the selected call."));
+    if (typeof snapshot.metadata?.description === "string") section.append(element("p", "", snapshot.metadata.description));
+    const presentation = snapshot.metadata?.presentation;
+    const summaries = Array.isArray(presentation?.summary) ? presentation.summary.slice(0, 8) : [];
+    appendMetadata(section, summaries.filter(item => typeof item?.label === "string").map(item =>
+      [item.label, pretty(stateValue(snapshot.state, item.path) ?? "Not provided")]));
+    for (const table of (Array.isArray(presentation?.tables) ? presentation.tables : []).slice(0, 4)) {
+      const rows = stateValue(snapshot.state, table?.path);
+      if (!Array.isArray(rows) || !Array.isArray(table?.columns)) continue;
+      const columns = table.columns.filter(column => typeof column?.label === "string").slice(0, 10);
+      const grid = element("table", "service-state-table");
+      const header = element("tr");
+      for (const column of columns) header.append(element("th", "", column.label));
+      const head = element("thead"); head.append(header); grid.append(head);
+      const body = element("tbody");
+      for (const row of rows.slice(0, 100)) {
+        const entry = element("tr");
+        for (const column of columns) entry.append(element("td", "", pretty(stateValue(row, column.path) ?? "Not provided")));
+        body.append(entry);
+      }
+      grid.append(body);
+      if (typeof table.title === "string") section.append(element("h4", "", table.title));
+      section.append(grid);
+      if (rows.length > 100) section.append(element("p", "muted", "First 100 rows shown. Open the state file for the full export."));
+    }
+    if (snapshot.error) section.append(rawSection("Export failure", snapshot.error));
+    if (Object.hasOwn(snapshot, "state")) section.append(rawSection("Structured state", snapshot.state));
+    if (snapshot.path) section.append(button(snapshot.path, "file-row", () => inspectFile(snapshot.path)));
+    return section;
+  });
+}
+
 function renderRecordDetail(detail) {
   state.lastDetail = detail;
   const event = detail.event;
@@ -2296,6 +2366,8 @@ function renderRecordDetail(detail) {
     ]);
     nodes.push(metadata);
 
+    if (Object.hasOwn(detail, "serviceStates")) nodes.push(...serviceStateSections(detail.serviceStates));
+
     if (detail.contextMatches?.length) {
       nodes.push(contextMatchesSection(detail.contextMatches));
     }
@@ -2333,9 +2405,10 @@ function renderRecordDetail(detail) {
       nodes.push(rawSection("Source record", detail.record));
     }
 
-    if (detail.files?.length) {
+    const relatedFiles = (detail.files ?? []).filter(file => !detail.serviceStates?.some(snapshot => snapshot.path === file.path));
+    if (relatedFiles.length) {
       const files = inspectorSection("Related evidence");
-      for (const file of detail.files) {
+      for (const file of relatedFiles) {
         files.append(button(file.path, "file-row", () => inspectFile(file.path)));
       }
       nodes.push(files);

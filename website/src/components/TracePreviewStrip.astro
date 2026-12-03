@@ -14,7 +14,8 @@ const fullDemoHref = withBase('/trace-demo/index.html?run=release-notes');
 
 const copy = isZh
   ? {
-      badge: 'TRACE VIEWER · 内置观测',
+      badge: 'TRACE VIEWER · 测试素材回放',
+      provenance: 'release-notes 是可重复生成的 Viewer 测试素材。以下泳道说明查看方式，不是实际模型完成任务的证明。',
       ctaPrimary: '在线体验交互式 Trace Viewer →',
       ctaSecondary: '新窗口打开完整演示 ↗',
       legend: [
@@ -36,7 +37,8 @@ const copy = isZh
       ],
     }
   : {
-      badge: 'TRACE VIEWER · BUILT-IN',
+      badge: 'TRACE VIEWER · FIXTURE REPLAY',
+      provenance: 'release-notes is a reproducible Viewer test fixture. These lanes illustrate inspection; they are not evidence of an actual model completing the task.',
       ctaPrimary: 'Open interactive demo →',
       ctaSecondary: 'Open full viewer ↗',
       legend: [
@@ -72,6 +74,8 @@ const barMap = Object.fromEntries(copy.bars.map((b) => [b.id, `${b.lane} · ${b.
       <a class="btn btn-outline" href={fullDemoHref} target="_blank" rel="noreferrer">{copy.ctaSecondary}</a>
     </div>
   </div>
+
+  <p class="trace-preview-provenance">{copy.provenance}</p>
 
   <div class="trace-preview-stage">
     <svg
@@ -202,3 +206,7 @@ const barMap = Object.fromEntries(copy.bars.map((b) => [b.id, `${b.lane} · ${b.
     });
   })();
 </script>
+
+<style>
+  .trace-preview-provenance { margin: 0; padding: 0 22px 18px; color: var(--ink-muted); font-size: 0.82rem; line-height: 1.6; }
+</style>

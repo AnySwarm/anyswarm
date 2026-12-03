@@ -6,6 +6,15 @@ export function homeHref(lang: Lang): string {
   return withBase(lang === 'zh' ? '/zh/' : '/');
 }
 
+export function blogHref(lang: Lang, slug?: string): string {
+  const prefix = lang === 'zh' ? '/zh/blog' : '/blog';
+  return withBase(slug ? `${prefix}/${slug.replace(/^\/+|\/+$/g, '')}/` : `${prefix}/`);
+}
+
+export function changelogHref(lang: Lang): string {
+  return withBase(lang === 'zh' ? '/zh/changelog/' : '/changelog/');
+}
+
 export function docHref(lang: Lang, slug: string): string {
   const clean = slug.replace(/^\/+|\/+$/g, '').replace(/\/index$/, '');
   return withBase(lang === 'zh' ? `/zh/docs/${clean}/` : `/docs/${clean}/`);

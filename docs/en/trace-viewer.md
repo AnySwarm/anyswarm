@@ -7,7 +7,7 @@ order: 8
 
 Every `anyswarm` Run writes structured evidence under `outputDir/<runtimeId>/`. The built-in **Trace Viewer** (`anyswarm trace`) lets you inspect completed or live Runs right in your browser with **zero extra frontend dependencies**.
 
-The widget above is a **real, live Trace Viewer swimlane** backed by the bundled `release-notes` (`Subagents`) Run — try it right here without nested scrolling:
+The widget above uses the actual Viewer with the bundled `release-notes` **test fixture**. It is an interactive replay of synthetic records, not a live model session or evidence that a real repository task passed. The preview, Service records and files belong to this same fixture; no research result or exported source Diff is claimed. Try the controls without installing anything:
 
 - **Switch panels cleanly**: use the outer bar above to switch between **Swimlane Timeline**, **Collaboration**, and **Files & Results**, or click **Open full viewer ↗** for the full Run sidebar and raw event ledger.
 - **Zoom & pan**: scroll your mouse wheel over the swimlanes to zoom around your cursor, drag the swimlanes or overview minimap to pan, or press `W`/`S` (zoom), `A`/`D` (pan), and `0` (fit).

@@ -7,46 +7,25 @@ order: 11
 
 **Subagents** 模拟常见的层级研发团队：由主 Agent（`/root`）拆解目标、按需创建子 Agent（最多 `maxDepth` 层）、通过邮箱收发消息并在必要时中途纠偏，最后由 `/root` 整合交付结果。源码：[examples/subagents](https://github.com/AnySwarm/anyswarm/tree/main/examples/subagents)。
 
-## 快速运行（CLI）
+## 快速运行：仓库工程交接
 
-配置好 `ANYSWARM_MODEL_URL` 与 `ANYSWARM_MODEL_TOKEN`（见 [快速上手](../quickstart.md)）后，在任意项目目录直接启动：
+按[快速上手](../quickstart.md)检查自己的仓库并导出 `report.md`。Root 接收 Prompt 后决定如何委派。推荐任务让不同子 Agent 分别检查入口与运行命令、模块与测试，再由 Root 核对文件依据并汇总。
 
-```bash
-cd my-project
-anyswarm --harness subagents --prompt "根据解析测试修复当前项目"
-```
+`--cwd` 选择 Run 开始时捕获的目录，各 Agent 获得私有副本；本地后续修改不会同步，Sandbox 修改也不会回写。结果收集到 Run 输出目录。通用 Subagents 不独立评分报告（`acceptance.status: "not-run"`）。任务生命周期的运行在最终结果后关闭团队，持续客户端会话属于进阶 SDK/RPC 用法。
 
-Subagents 会把提示词发送给 `/root`，并为 `/root` 及每个子 Agent 各自准备独立的项目沙箱副本；在 `--mode rpc` 下，运行中追加的用户输入会路由给 `/root`。下文拆解其交互会话能力、`collaboration` Service、邮箱调度器以及从源码嵌入运行的方式。
-
-## 交互会话与成员控制
+## 进阶 SDK/RPC 会话与控制
 
 Subagents 模块默认导出标准 `Harness`（作者规范见 [第一个 SDK Harness](../first-harness.md)），SDK `createHarnessSession`、前台 CLI 与 JSONL RPC 均复用同一份定义，由 Harness 负责业务流程与资源清理：
 
-- **持续对话（`--lifetime interactive`）**：保留 `/root` 会话以持续接收后续用户输入，支持纯文本或 `{ text, mode }` 负载，并通过 `describe()` 暴露当前允许的配置与结构化上下文操作。
+- **持续对话（`--mode rpc --lifetime interactive`）**：保留 `/root` 会话以持续接收后续用户输入，支持纯文本或 `{ text, mode }` 负载，并通过 `describe()` 暴露当前允许的配置与结构化上下文操作。
 - **安全中断**：中断 `/root` 时会封锁旧一轮执行，同时允许仍在运行的子 Agent 继续完成各自任务；中断后陆续到达的子结果会暂存在邮箱中，等待用户下一次显式输入时一并交付。
-- **人机问答（`--interaction questions`）**：开启后，Agent 可通过 `swarm service invoke user-interaction ask` 向客户端发起受控提问。
+- **人机问答（`--mode rpc --interaction questions`）**：开启后，Agent 可通过 `swarm service invoke user-interaction ask` 向客户端发起受控提问。
 
 ### 验收父子 Agent 委派
 
-沿用同一模型配置，在新的项目目录运行下面的检查。
-创建子 Agent 的 Service 调用最长可等 60 秒，整个 Run 的默认工作时限为 120 秒。宿主较慢时，可在 Subagents 配置中设置 `workTimeoutMs`，并通过 `anyswarm --config` 加载该文件。
+仓库任务结束后，在 Trace Viewer 中核对实际的 `collaboration.spawn_agent` 调用、不同子成员身份和文件阅读结果。确认 Root 收到了各子 Agent 的发现，再沿产物记录的路径打开 `report.md`。通过成员活动是否重叠判断实际并行，不从 Prompt 推断。
 
-```bash
-mkdir -p anyswarm-delegation-check && cd anyswarm-delegation-check
-printf '# Release checklist\n' > README.md
-prompt=$(cat <<'PROMPT'
-Delegate the README heading check to one child and report the exact heading the child returns. Let the child read the file. Use the bash tool with a 75 second tool timeout for each command. First run:
-swarm collaboration spawn_agent --task-name reviewer --message 'Use the read tool to read README.md and return its exact first heading.' --fork-turns none --request-id reviewer-start --timeout-ms 65000
-After spawn succeeds, run:
-printf '{"timeout_ms":60000}\n' | swarm collaboration wait_agent --stdin --request-id wait-reviewer --timeout-ms 65000
-Wait for the reviewer result before reporting the heading.
-PROMPT
-)
-anyswarm --harness subagents --prompt "$prompt" --output-dir ./runs
-anyswarm trace --root ./runs --port 8787 --open
-```
-
-在 Trace Viewer 核对 `/root` 创建了 `/root/reviewer`，子 Agent 的 `read` 工具返回了 `# Release checklist`。打开主 Agent 的 `wait_agent` Service 调用确认它收到子 Agent 的结果。CLI 应输出相同标题，并显示 `cleanup.status: "complete"`。
+子 Agent spawn Service 调用最多等待 60 秒，整体默认工作期限为 120 秒。模型或宿主较慢时可配置 `workTimeoutMs`。业务结果、导出与清理分别核对。默认收集 root 工作区，上限 16 MiB；聚焦配置可以只要求导出 `report.md`。这些检查说明发生了什么、保留了哪些字节，不证明所有工程结论都正确。
 
 ## 1. 注册的 Service（`collaboration`）
 

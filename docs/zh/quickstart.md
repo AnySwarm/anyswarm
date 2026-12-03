@@ -1,6 +1,6 @@
 ---
 title: 快速上手
-description: 在 Linux 或 macOS 上准备环境、安装 AnySwarm、初始化 OpenSandbox 与 Worker，并完成首次 Sandbox 与文件读取检查。
+description: 准备共同运行环境，再用 Subagents 检查真实仓库，导出带文件依据的工程交接报告。
 section: GET STARTED
 order: 1
 ---
@@ -75,7 +75,7 @@ export PATH="$HOME/.local/bin:$PATH"
 anyswarm --version
 ```
 
-候选包可能和发行版显示同一个版本号。请记录提交号和 tarball 的 SHA-256。如果要在[独立示例项目](../../examples/README.md)中使用同一份 SDK，请保留生成的候选版 tarball。
+源码专用教程或尚未合并的改动，需要在打包前检出对应已审阅分支或提交；默认检出的 `main` 只包含已合并工作。候选包可能和发行版显示同一个版本号。请记录提交号和 tarball 的 SHA-256。如果要在[独立示例项目](../../examples/README.md)中使用同一份 SDK，请保留生成的候选版 tarball。
 
 ### 更新 CLI
 
@@ -113,38 +113,44 @@ setup 显示正在准备的镜像及当前阶段的等待时间。显式 Worker 
 
 本地构建失败时可根据报告定位阶段并修复对应依赖。setup 会报告 SDK 的版本与内容、所选执行器及其身份、Worker 镜像 ID 和构建或复用结果。
 
-## 3. 检查 Sandbox 与文件读取
+## 3. 为真实仓库生成工程交接报告
 
-setup 自检使用受控模型响应。下面的示例使用实际模型端点，运行一个 Agent。[浏览器回放](https://anyswarm.github.io/anyswarm/trace-demo/)无需模型凭据。
+选择一个你想理解的已有代码目录。先使用规模较小的真实仓库或聚焦的项目目录，让成员能在配置的工作预算内完成检查。下面的任务要求 Root 将独立阅读分给两个子 Agent，再把带文件依据的发现汇总为 `report.md`。
 
-配置任意兼容 OpenAI Responses 流式协议的模型端点与 API Key（下面以 OpenAI 为例），在新建目录中运行一次内置 `subagents`：
+配置实际使用的流式模型端点与凭据；setup 的受控 smoke 没有验证这些凭据。下面使用 OpenAI Responses，其他提供方与执行器选项见 [CLI 参考](reference/cli.md)。
 
 ```bash
 export ANYSWARM_MODEL_URL='https://api.openai.com/v1/responses'
 export ANYSWARM_MODEL_ID='gpt-5-mini'
 export ANYSWARM_MODEL_TOKEN='<your-api-key>'
 
-mkdir -p anyswarm-first-example && cd anyswarm-first-example
-printf '# Hello from AnySwarm\n' > README.md
-anyswarm --harness subagents --prompt 'Read README.md and report its heading.' --output-dir ./runs
+anyswarm --harness subagents --cwd /absolute/path/to/your-repository \
+  --prompt '为这个仓库编写工程交接报告。将入口与运行命令交给一个子 Agent，将核心模块与测试交给另一个子 Agent。让他们独立阅读并引用文件路径和行号范围。核对证据后，写出 report.md，包含架构概览、已核实的命令、风险与待确认问题。不要修改源码；没有实际执行的命令不能声称已运行。' \
+  --output-dir ./runs
 ```
 
-如需切换其他模型服务商或执行器（如 Codex），请查看 [CLI 参考](reference/cli.md)。
+将 `/absolute/path/to/your-repository` 替换为项目目录。`--cwd` 选择运行开始时捕获的输入；各 Agent 在独立 Sandbox 副本中工作，通过 collaboration Service 交接，产物导出到指定输出目录。副本中的修改不会自动回写本地源码。这个命令使用有限任务生命周期，结束后收尾整个团队，不进入持续聊天。
 
-预期退出码为 0，`outcome: "completed"`，业务输出包含标题 `# Hello from AnySwarm`，并记录 `cleanup.status: "complete"`。Trace Viewer 可查看 `read` 工具的结果。
+Prompt 请求两个独立检查；通用 Subagents 不强制固定成员数，也不保证实际并行。请查看真正发生的 spawn 和输入记录。默认工作超时为 120 秒，仓库和模型需要更长时间时可配置 `workTimeoutMs`。默认收集 root 工作区，上限 16 MiB。较大仓库可通过 Subagents 配置把必需导出缩小为 `report.md`。见[示例配置](../../examples/subagents/config.ts)与 [Subagents 指南](harnesses/subagents.md)。
 
-## 4. 在 Trace Viewer 中回放
+## 4. 检查报告和背后的协作
 
 ```bash
-anyswarm trace --root ./runs --port 8787 --open
+anyswarm trace --root ./runs --port 8787
 ```
 
-在客户端复用原本能登录的 SSH 目标与连接选项。比如原来用 `ssh -p 2222 dev@vm-host` 登录，就执行 `ssh -p 2222 -N -L 8787:127.0.0.1:8787 dev@vm-host`，再打开 `http://127.0.0.1:8787`。在 **Files & results** 中核对同一次 Run 的业务结果与清理状态。
+打开终端打印的本地地址。远程宿主可使用 SSH 转发，例如 `ssh -N -L 8787:127.0.0.1:8787 user@host`，然后在本地打开 `http://127.0.0.1:8787`。
 
-沿用同一模型，在 Trace Viewer [验收父子 Agent 委派](harnesses/subagents.md#验收父子-agent-委派)。[双 Agent SDK Harness](first-harness.md) 还可以验收 Service 交接，并核对交付文件包含你的终端回复。
+针对同一次 Run，分别核对：
+
+- **工作过程：** Root 是否创建了要求的子 Agent，各自是否读取了不同部分，Root 是否收到他们的发现。时间线可以确认工作是否真正重叠。
+- **报告：** 从最终产物路径或 **Files & results** 找到 `report.md`，对照捕获文件检查路径与行号范围。只从文档找到的命令应与实际执行过的命令区分。
+- **状态：** 分别查看业务结果、导出和清理。Agent 完成回合不等于报告质量经过独立验收。通用 Subagents 的 `acceptance.status` 为 `"not-run"`，内容结论仍需判断；有最终答复也不能忽略缺文件、导出不完整或 cleanup pending。
+
+无需安装或凭据即可打开[浏览器回放](https://anyswarm.github.io/anyswarm/trace-demo/)。它使用 `release-notes` 测试素材演示 Viewer 操作，不是上述仓库交接任务的运行记录。真实仓库验收证据仍需单独完成。
 
 ## 下一步
 
-- [核心概念](concepts.md)：2 分钟看懂 6 个核心组件如何协同。
-- [选择 Harness](harnesses/index.md)：对比 5 种内置多智能体协作模式。
-- [构建自己的 Swarm Harness](build-your-harness.md)：结合 [TypeScript SDK](reference/api.md) 定制你自己的多智能体编排。
+- [选择示例](harnesses/index.md)——按三层定位了解应用、协作参考与进阶集成。
+- [第一个 SDK Harness](first-harness.md) → [并行 Swarm](build-your-harness.md)——学习 Service 交接、字节检查、并行互评与汇总。
+- [AutoResearch](autoresearch.md)——了解当前研究应用与 Evaluator 要求。

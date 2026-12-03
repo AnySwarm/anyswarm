@@ -214,7 +214,7 @@
       if (typeof stub.onopen === 'function') stub.onopen(new Event('open'));
       const badge = document.getElementById('live-state');
       if (badge) {
-        badge.textContent = 'Interactive demo';
+        badge.textContent = 'Static replay';
         badge.classList.add('connected');
       }
       const followBtn = document.getElementById('follow');

@@ -1,0 +1,52 @@
+---
+import { getEntry, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { changelogHref, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'en' } = Astro.props;
+const isZh = lang === 'zh';
+const otherLang: Lang = isZh ? 'en' : 'zh';
+const collection = isZh ? 'docsZh' : 'docs';
+const latestEntry = await getEntry(collection, 'latest');
+const changelogEntry = await getEntry(collection, 'changelog');
+if (!latestEntry || !changelogEntry) {
+  throw new Error(`Missing release or changelog entry for ${collection}`);
+}
+const { Content: LatestContent } = await render(latestEntry);
+const { Content: ChangelogContent } = await render(changelogEntry);
+---
+
+<BaseLayout
+  title={isZh ? 'AnySwarm · 更新日志与发行版本' : 'AnySwarm · Changelog & Releases'}
+  description={isZh ? 'AnySwarm 发行版本说明与完整变更历史。' : 'AnySwarm releases and full version history.'}
+  showTopNav={true}
+  lang={lang}
+  switchHrefOverride={changelogHref(otherLang)}
+>
+  <main class="editorial-shell editorial-article">
+    <header class="editorial-header">
+      <div class="blog-card-meta">
+        <span class="pixel-badge">v0.5.1</span>
+        <a class="section-link" href="https://github.com/AnySwarm/anyswarm/releases" target="_blank" rel="noreferrer">
+          {isZh ? 'GitHub Releases ↗' : 'GitHub Releases ↗'}
+        </a>
+      </div>
+      <h1 class="editorial-title">{isZh ? '更新日志与发行版本' : 'Changelog & Releases'}</h1>
+      <p class="editorial-sub">
+        {isZh
+          ? '当前稳定版本、升级命令与历史变更记录。'
+          : 'Current release highlights, install command, and complete version history.'}
+      </p>
+    </header>
+
+    <article class="prose editorial-prose">
+      <LatestContent />
+      <hr />
+      <ChangelogContent />
+    </article>
+  </main>
+</BaseLayout>

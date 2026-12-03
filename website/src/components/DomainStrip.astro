@@ -1,5 +1,5 @@
 ---
-import type { Lang } from '../lib/i18n';
+import { docHref, type Lang } from '../lib/i18n';
 
 interface Props {
   lang?: Lang;
@@ -10,50 +10,62 @@ const isZh = lang === 'zh';
 
 const copy = isZh
   ? {
-      eyebrow: '05 · 统一平台',
-      title: '一个 Runtime，横跨多领域',
-      descPre: '复用同一套 Runtime 与 ',
-      descHighlight: 'Harness',
-      descPost: ' —— 只需替换工作区与领域验证器。',
+      eyebrow: '05 · 快速开始',
+      title: '立刻上手',
+      descPre: '用 ',
+      descHighlight: '@anyswarm/core',
+      descPost: ' 与你现有的 Coding Agent 直接搭建多智能体系统。',
       domains: [
         {
-          kicker: 'CODING · 编程',
-          title: '软件工程',
-          desc: '多个 Agent 围绕版本化工作区、独立 Git 分支与自动化测试套件并行协作。',
+          kicker: 'CLI · TIER 1',
+          title: '检查自己的仓库',
+          desc: '让 Root 委派阅读工作、核对文件依据，导出一份可用于工程交接的报告。',
+          href: docHref('zh', 'quickstart'),
+          cta: '运行真实任务 →',
         },
         {
-          kicker: 'FORMAL MATH · 形式化数学',
-          title: '定理证明',
-          desc: '接入可插拔的形式化验证服务（如 Lean 4）与版本化主干，并行开展定理证明搜索。',
+          kicker: 'SDK · TIER 1',
+          title: '理解后再扩展',
+          desc: '先实现双 Agent 的 Service 交接与字节检查，再扩展到并行研究、互评和汇总。',
+          href: docHref('zh', 'first-harness'),
+          cta: '开始 SDK 教学 →',
         },
         {
-          kicker: 'RESEARCH · 科研探索',
-          title: '开放式调研与综合',
-          desc: '多个 Agent 并行探索并相互引用，把研究结论持久沉淀在共享引文图谱中。',
+          kicker: 'AGENT-FIRST',
+          title: '用 Coding Agent 定制',
+          desc: '使用当前源码候选包导出 parallel-swarm，读取工程内的作者 AGENTS.md，再修改业务规则。',
+          href: `${docHref('zh', 'build-your-harness')}#coding-agent-prompt`,
+          cta: '复制定制 Prompt →',
         },
       ],
     }
   : {
-      eyebrow: '05 · ONE PLATFORM, MANY DOMAINS',
-      title: 'One runtime across domains',
-      descPre: 'Keep the same runtime and ',
-      descHighlight: 'harnesses',
-      descPost: ' — swap only the workspace and domain verifier.',
+      eyebrow: '05 · GET STARTED',
+      title: 'Start building',
+      descPre: 'Build and inspect multi-agent systems with ',
+      descHighlight: '@anyswarm/core',
+      descPost: '.',
       domains: [
         {
-          kicker: 'CODING',
-          title: 'Software Engineering',
-          desc: 'Parallel agents collaborating via versioned workspaces, feature branches, and automated test suites.',
+          kicker: 'CLI · TIER 1',
+          title: 'Inspect your repository',
+          desc: 'Ask Root to delegate reading, check file references, and export an engineering handoff report.',
+          href: docHref('en', 'quickstart'),
+          cta: 'Run a real task →',
         },
         {
-          kicker: 'FORMAL MATH',
-          title: 'Theorem Proving',
-          desc: 'Distributed proof search guided by a pluggable formal verifier service and versioned proof trunks.',
+          kicker: 'SDK · TIER 1',
+          title: 'Learn, then extend',
+          desc: 'Start with a two-Agent Service handoff and byte checks, then add parallel research, review, and synthesis.',
+          href: docHref('en', 'first-harness'),
+          cta: 'Start the SDK tutorial →',
         },
         {
-          kicker: 'RESEARCH',
-          title: 'Open-Ended Synthesis',
-          desc: 'Autonomous exploration where findings persist in a shared citation graph beyond individual agents.',
+          kicker: 'AGENT-FIRST',
+          title: 'Adapt with your coding agent',
+          desc: 'Export parallel-swarm from the current source candidate, read its author AGENTS.md, and change the business rules.',
+          href: `${docHref('en', 'build-your-harness')}#coding-agent-prompt`,
+          cta: 'Copy the customization prompt →',
         },
       ],
     };
@@ -97,6 +109,7 @@ const copy = isZh
       <span class="domain-kicker">{copy.domains[0].kicker}</span>
       <h3>{copy.domains[0].title}</h3>
       <p>{copy.domains[0].desc}</p>
+      <p><a class="section-link" href={copy.domains[0].href}>{copy.domains[0].cta}</a></p>
     </article>
 
     <!-- 02: FORMAL MATH -->
@@ -119,6 +132,7 @@ const copy = isZh
       <span class="domain-kicker domain-kicker-teal">{copy.domains[1].kicker}</span>
       <h3>{copy.domains[1].title}</h3>
       <p>{copy.domains[1].desc}</p>
+      <p><a class="section-link" href={copy.domains[1].href}>{copy.domains[1].cta}</a></p>
     </article>
 
     <!-- 03: RESEARCH -->
@@ -141,6 +155,7 @@ const copy = isZh
       <span class="domain-kicker domain-kicker-amber">{copy.domains[2].kicker}</span>
       <h3>{copy.domains[2].title}</h3>
       <p>{copy.domains[2].desc}</p>
+      <p><a class="section-link" href={copy.domains[2].href}>{copy.domains[2].cta}</a></p>
     </article>
   </div>
 </section>

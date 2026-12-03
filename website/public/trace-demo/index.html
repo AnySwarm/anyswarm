@@ -4,7 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>AnySwarm · Trace Viewer</title>
+    <title>AnySwarm · FIXTURE REPLAY</title>
+    <meta name="description" content="Synthetic test records for learning the Viewer; not a real model run or business acceptance.">
     <link rel="stylesheet" href="./style.css" />
     <script src="./demo-shim.js"></script>
     <script type="module" src="./app.js"></script>
@@ -41,7 +42,7 @@
         <span class="pixel-badge">TRACE VIEWER</span>
       </div>
       <div class="header-actions">
-        <span class="read-only">READ-ONLY</span>
+        <span class="read-only" title="Synthetic test records for learning the Viewer; not a real model run or business acceptance.">FIXTURE REPLAY</span>
         <button
           id="theme"
           type="button"
@@ -125,6 +126,7 @@
           </div>
 
           <div id="status-strip" class="status-strip"></div>
+          <div id="service-states"></div>
           <div id="gaps" class="gaps"></div>
           <div id="attention"></div>
 

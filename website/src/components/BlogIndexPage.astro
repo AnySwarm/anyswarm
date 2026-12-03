@@ -1,0 +1,79 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { blogHref, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'en' } = Astro.props;
+const isZh = lang === 'zh';
+const otherLang: Lang = isZh ? 'en' : 'zh';
+
+const copy = isZh
+  ? {
+      pageTitle: 'AnySwarm · 博客',
+      pageDesc: '关于多智能体运行时、沙箱隔离与宿主管控协作的工程复盘与设计文章。',
+      eyebrow: 'BLOG',
+      title: '工程博客',
+      sub: '记录我们在大规模多智能体系统上的真实踩坑、架构取舍与实验复盘。',
+      readMore: '阅读全文 →',
+      posts: [
+        {
+          slug: '100b-tokens',
+          date: '2026-12-03',
+          tag: '深度文章',
+          title: '烧掉 1000 亿 Token 后，我们在多智能体集群上踩过的坑与解法',
+          summary: '为什么大规模多智能体系统总在运行 1 小时后崩盘？以及为什么 AnySwarm 选择将最小沙箱 Runtime 与用户空间 Harness、宿主 Service 和面向 Coding Agent 的可观测性解耦。',
+        },
+      ],
+    }
+  : {
+      pageTitle: 'AnySwarm · Blog',
+      pageDesc: 'Engineering essays and postmortems on multi-agent runtimes, sandbox isolation, and host-governed Services.',
+      eyebrow: 'BLOG',
+      title: 'Blog',
+      sub: 'Engineering notes, architecture essays, and lessons from running large-scale agent swarms.',
+      readMore: 'Read essay →',
+      posts: [
+        {
+          slug: '100b-tokens',
+          date: '2026-12-03',
+          tag: 'ESSAY',
+          title: 'What Burning 100B Tokens on Agent Swarms Taught Us',
+          summary: 'Why multi-agent swarms break past hour one — and why AnySwarm separates the minimal Sandbox Runtime from user-space Harnesses, host-governed Services, and Coding-Agent observability.',
+        },
+      ],
+    };
+---
+
+<BaseLayout
+  title={copy.pageTitle}
+  description={copy.pageDesc}
+  showTopNav={true}
+  paperGrid={true}
+  lang={lang}
+  switchHrefOverride={blogHref(otherLang)}
+>
+  <main class="editorial-shell">
+    <header class="editorial-header">
+      <p class="section-eyebrow">{copy.eyebrow}</p>
+      <h1 class="editorial-title">{copy.title}</h1>
+      <p class="editorial-sub">{copy.sub}</p>
+    </header>
+
+    <div class="blog-list">
+      {copy.posts.map((post) => (
+        <a class="blog-card" href={blogHref(lang, post.slug)}>
+          <div class="blog-card-meta">
+            <span class="pixel-badge">{post.tag}</span>
+            <time datetime={post.date}>{post.date}</time>
+          </div>
+          <h2>{post.title}</h2>
+          <p>{post.summary}</p>
+          <span class="blog-card-cta">{copy.readMore}</span>
+        </a>
+      ))}
+    </div>
+  </main>
+</BaseLayout>

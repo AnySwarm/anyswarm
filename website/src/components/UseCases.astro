@@ -1,0 +1,91 @@
+---
+import { docHref, type Lang } from '../lib/i18n';
+
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props;
+const isZh = lang === 'zh';
+const copy = isZh ? {
+  eyebrow: '用例 · 从问题到产物',
+  title: '让协作完成一项具体工作',
+  description: '把输入交给独立成员，让共享服务承接交接与检查，再从同一次运行中查看产物和过程。',
+  cases: [
+    {
+      label: '本地仓库 · SUBAGENTS', title: '把陌生仓库交接给下一位开发者',
+      input: '选择你自己的代码目录，提出工程交接问题。',
+      work: 'Root 将入口与运行方式、模块与测试分别委派给子 Agent，再核对文件依据并汇总。每个成员使用独立的目录副本。',
+      output: 'report.md、成员消息和文件阅读记录。结合 Trace 检查谁贡献了什么；报告结论仍需你判断。',
+      status: '直接使用现有 subagents；结果导出，不自动覆盖本地源码。',
+      href: docHref(lang, 'quickstart'), action: '用自己的仓库运行 →',
+    },
+    {
+      label: '旗舰应用 · AUTORESEARCH', title: '让多个研究方向接受同一套评测',
+      input: '提供目标代码、预算和宿主控制的 Evaluator。',
+      work: 'Peer 在独立沙箱中提出 Patch，读取其他候选并 Review；宿主冻结候选，调用评测并记录分数。',
+      output: '带作者与哈希的候选、Review、训练评测与最终评测记录，以及选出的候选。',
+      status: '当前提供重型 FrontierCS-2 路径；轻量本地配置仍在 #337 中推进。',
+      href: docHref(lang, 'autoresearch'), action: '了解实现、准备与边界 →',
+    },
+  ],
+  input: '输入', work: '协作', output: '产物与证据',
+} : {
+  eyebrow: 'USE CASES · FROM QUESTION TO ARTIFACT',
+  title: 'Give the team a concrete job',
+  description: 'Start with your inputs, let isolated members collaborate through shared Services, then inspect the output and the work that produced it.',
+  cases: [
+    {
+      label: 'LOCAL REPOSITORY · SUBAGENTS', title: 'Hand a repository to its next developer',
+      input: 'Choose your own code directory and ask for an engineering handoff.',
+      work: 'Root delegates entry points and run commands to one child, modules and tests to another, then checks file references and combines their findings. Each member works in a private copy.',
+      output: 'report.md, member messages, and file-reading records. Use Trace to check who contributed what; assess the report’s conclusions yourself.',
+      status: 'Uses the existing subagents Harness. Results are exported without overwriting your local source.',
+      href: docHref(lang, 'quickstart'), action: 'Run on your repository →',
+    },
+    {
+      label: 'FLAGSHIP APPLICATION · AUTORESEARCH', title: 'Evaluate competing research directions',
+      input: 'Supply target code, a budget, and a host-controlled Evaluator.',
+      work: 'Peers propose patches in isolated sandboxes, inspect other candidates, and write reviews. The host freezes candidates, invokes evaluation, and records scores.',
+      output: 'Candidates with authors and hashes, reviews, training and final evaluation records, and the selected candidate.',
+      status: 'The current FrontierCS-2 path needs substantial setup. A compact local configuration remains work in #337.',
+      href: docHref(lang, 'autoresearch'), action: 'Read the workflow and requirements →',
+    },
+  ],
+  input: 'INPUT', work: 'COLLABORATION', output: 'OUTPUT & EVIDENCE',
+};
+---
+
+<section class="chapter landing-section" id="use-cases">
+  <div class="chapter-rule" data-reveal-line aria-hidden="true"></div>
+  <div class="section-header" data-reveal>
+    <div>
+      <p class="section-eyebrow">{copy.eyebrow}</p>
+      <h2 class="section-title">{copy.title}</h2>
+      <p class="section-desc">{copy.description}</p>
+    </div>
+  </div>
+  <div class="use-case-grid">
+    {copy.cases.map((item) => (
+      <article class="use-case-card" data-reveal>
+        <p class="domain-kicker">{item.label}</p>
+        <h3>{item.title}</h3>
+        <dl>
+          <dt>{copy.input}</dt><dd>{item.input}</dd>
+          <dt>{copy.work}</dt><dd>{item.work}</dd>
+          <dt>{copy.output}</dt><dd>{item.output}</dd>
+        </dl>
+        <p class="use-case-status">{item.status}</p>
+        <a class="section-link" href={item.href}>{item.action}</a>
+      </article>
+    ))}
+  </div>
+</section>
+
+<style>
+  .use-case-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .use-case-card { padding: clamp(22px, 3vw, 36px); border: 1px solid var(--border); border-radius: 14px; background: var(--bg-elevated); }
+  h3 { font-size: clamp(1.25rem, 2vw, 1.6rem); line-height: 1.35; margin: 12px 0 24px; }
+  dl { margin: 0; }
+  dt { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; color: var(--ink-muted); margin-top: 20px; }
+  dd { margin: 7px 0 0; line-height: 1.65; }
+  .use-case-status { border-top: 1px solid var(--border); margin: 24px 0 18px; padding-top: 18px; color: var(--ink-muted); font-size: 0.85rem; line-height: 1.6; }
+  @media (max-width: 720px) { .use-case-grid { grid-template-columns: 1fr; } }
+</style>

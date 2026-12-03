@@ -16,6 +16,10 @@ export default function markdownDocLinks({ base = '/' } = {}) {
       context.setField(node, 'url', '/' + [prefix, 'trace-demo'].filter(Boolean).join('/') + '/');
       return;
     }
+    if (url && url.startsWith('/blog/')) {
+      context.setField(node, 'url', '/' + [prefix, url.slice(1)].filter(Boolean).join('/'));
+      return;
+    }
     if (!url || /^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(url)) return;
     if (!context.fileURL) throw new Error(`A source file is required to resolve documentation link: ${url}`);
     const source = fileURLToPath(context.fileURL);
@@ -30,16 +34,22 @@ export default function markdownDocLinks({ base = '/' } = {}) {
     let targetStat;
     try { targetStat = statSync(target); }
     catch { throw new Error(`${source}: documentation link has no source file: ${url}`); }
+    const blogDoc = /^docs\/(en|zh)\/blog\/(.+)\.md$/.exec(repoPath);
     const doc = /^docs\/(en|zh)\/(.+)\.md$/.exec(repoPath);
     let destination;
-    if (doc) {
+    if (blogDoc) {
+      const slug = blogDoc[2].replace(/\/index$/, '');
+      destination = '/' + [prefix, blogDoc[1] === 'zh' ? 'zh' : '', 'blog', slug]
+        .filter(Boolean).join('/') + '/' + suffix;
+    } else if (doc) {
       const slug = doc[2].replace(/\/index$/, '');
       destination = '/' + [prefix, doc[1] === 'zh' ? 'zh' : '', 'docs', slug]
         .filter(Boolean).join('/') + '/' + suffix;
-    } else if (/^examples\/first-harness\/(?:config|handoff|harness|session)\.ts$/.test(repoPath) ||
-        repoPath === 'examples/first-harness/tsconfig.json') {
-      destination = '/' + [prefix, 'downloads/first-harness/v2', repoPath.split('/').at(-1)].filter(Boolean).join('/') + suffix;
-    } else if (/^examples\/parallel-swarm\/(?:board|board-service|harness)\.ts$/.test(repoPath)) {
+    } else if (repoPath.startsWith('website/public/')) {
+      destination = '/' + [prefix, repoPath.slice('website/public/'.length)].filter(Boolean).join('/') + suffix;
+    } else if (/^examples\/first-harness\/(?:(?:config|handoff|harness|session)\.ts|tsconfig\.json|(?:input\/)?README\.md|AGENTS\.md)$/.test(repoPath)) {
+      destination = '/' + [prefix, 'downloads/first-harness/v2', repoPath.slice('examples/first-harness/'.length)].filter(Boolean).join('/') + suffix;
+    } else if (/^examples\/parallel-swarm\/(?:(?:board|board-service|harness|config|report)\.ts|README\.md|AGENTS\.md)$/.test(repoPath)) {
       destination = '/' + [prefix, 'downloads/parallel-swarm/v1', repoPath.split('/').at(-1)].filter(Boolean).join('/') + suffix;
     } else {
       const encoded = repoPath.split('/').map(encodeURIComponent).join('/');
