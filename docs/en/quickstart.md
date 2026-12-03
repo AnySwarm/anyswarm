@@ -9,7 +9,7 @@ To build an application with the TypeScript SDK, follow [Build your first SDK Ha
 
 AnySwarm ships its CLI and TypeScript SDK in one package and runs Agents inside [OpenSandbox](sandbox.md) containers. This guide runs OpenSandbox and Workers on your machine using Docker.
 
-This guide covers [AnySwarm v0.5.1](latest.md#v051).
+This guide covers [AnySwarm v0.5.2](latest.md#v052).
 
 ## Prerequisites
 

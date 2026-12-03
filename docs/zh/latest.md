@@ -5,26 +5,30 @@ section: RELEASES
 order: 15
 ---
 
-## v0.5.1
+## v0.5.2
 
-v0.5.1 加入流式终端、Code、Personal、AutoResearch 和 macOS 原生 setup。平台要求与验证进度见 [v0.5.1 更新日志](changelog.md#v051)。
+v0.5.2 统一使用 npm 安装和升级。直接运行 `anyswarm` 会显示快速上手。单次 Harness 运行会显示进度和用于打开浏览器 Trace 的命令。迁移说明见 [v0.5.2 更新日志](changelog.md#v052)。
 
 用 npm 全局安装 CLI，随后检查版本。
 
 ```sh
-npm install -g @anyswarm/core@0.5.1
+npm install -g @anyswarm/core@0.5.2
 anyswarm --version
 ```
 
-[v0.5.1 GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.5.1) 也提供 npm 归档。
+[v0.5.2 GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.5.2) 也提供 npm 归档。
 
 要把 SDK 加到项目依赖中，请在项目目录执行以下命令。
 
 ```sh
-npm install @anyswarm/core@0.5.1
+npm install @anyswarm/core@0.5.2
 ```
 
 SDK 的导入方式和项目内 CLI 用法见[安装 SDK](reference/api.md#安装-sdk)。
+
+## v0.5.1
+
+上一版的 CLI 和平台支持见 [v0.5.1 更新日志](changelog.md#v051)。
 
 ## v0.5.0
 

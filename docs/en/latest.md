@@ -5,26 +5,30 @@ section: RELEASES
 order: 15
 ---
 
-## v0.5.1
+## v0.5.2
 
-v0.5.1 adds the streaming terminal, Code, Personal, AutoResearch, and native macOS setup. See the [v0.5.1 changelog](changelog.md#v051) for platform requirements and verification status.
+v0.5.2 makes npm the installation and upgrade path. Running `anyswarm` without arguments prints Quickstart. One-shot Harness runs show progress and a browser Trace command. See the [v0.5.2 changelog](changelog.md#v052) for migration instructions.
 
 Install the CLI globally with npm and check the installed version.
 
 ```sh
-npm install -g @anyswarm/core@0.5.1
+npm install -g @anyswarm/core@0.5.2
 anyswarm --version
 ```
 
-The [v0.5.1 GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.5.1) also includes the npm archive.
+The [v0.5.2 GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.5.2) also includes the npm archive.
 
 To add the SDK as a dependency, run this command in your project.
 
 ```sh
-npm install @anyswarm/core@0.5.1
+npm install @anyswarm/core@0.5.2
 ```
 
 See [Install the SDK](reference/api.md#install-the-sdk) for SDK imports and the project-local CLI.
+
+## v0.5.1
+
+See the [v0.5.1 changelog](changelog.md#v051) for the previous CLI and platform support.
 
 ## v0.5.0
 
