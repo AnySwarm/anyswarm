@@ -190,7 +190,7 @@ export function resolveSandboxConnectionWithSources(input: ConnectionInput = {},
 
 export function resolveSandboxConnection(...settings: Parameters<typeof resolveSandboxConnectionWithSources>) {
   const { sources: _sources, advertiseHostDiscovery: _discovery, management: _management, providerId: _providerId,
-    localExecutor, preparedImage: _preparedImage, ...connection } = resolveSandboxConnectionWithSources(...settings);
+    localExecutor, ...connection } = resolveSandboxConnectionWithSources(...settings);
   return { ...connection, executor: localExecutor?.kind };
 }
 

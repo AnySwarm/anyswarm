@@ -49,18 +49,28 @@ export function frontierHome() {
     join(process.env.XDG_STATE_HOME ?? join(homedir(), '.local', 'state'), 'anyswarm', 'autoresearch', 'frontiercs2'));
 }
 
-export function defaultResearchConnection() {
-  const saved = resolveSandboxConnection({}, 'AUTORESEARCH');
+type ResearchConnection = Pick<ResearchConfiguration, 'executor' | 'image' | 'sandbox' | 'connection'>;
+
+export function defaultResearchConnection(options: Partial<ResearchConnection> = {}) {
+  const { sandbox, connection } = options;
+  const saved = resolveSandboxConnection({
+    ...sandbox, publicUrl: connection?.publicUrl, advertiseHost: connection?.advertiseHost, image: options.image,
+  }, 'AUTORESEARCH');
+  const executor = options.executor ?? saved.executor ?? 'pi';
+  const kind = typeof executor === 'string' ? executor : executor.kind;
   return {
-    executor: saved.executor ?? 'pi',
-    image: saved.image ?? workerImageFor(saved.executor ?? 'pi'),
+    executor,
+    image: saved.image ?? workerImageFor(executor),
+    // Setup records the immutable image separately from the Runtime's local Worker selector.
+    preparedWorker: saved.image === undefined && saved.executor === kind ? saved.preparedImage : undefined,
     sandbox: {
+      ...sandbox, endpoint: undefined,
       lifecycleBaseUrl: saved.lifecycleBaseUrl, apiKey: saved.apiKey,
       useServerProxy: saved.useServerProxy, egressMode: saved.egressMode,
-      resourceLimits: { cpu: '2', memory: '4Gi' },
+      resourceLimits: sandbox?.resourceLimits ?? { cpu: '2', memory: '4Gi' },
     },
-    connection: { publicUrl: saved.publicUrl, advertiseHost: saved.advertiseHost },
-  } satisfies Pick<ResearchConfiguration, 'executor' | 'image' | 'sandbox' | 'connection'>;
+    connection: { ...connection, publicUrl: saved.publicUrl, advertiseHost: saved.advertiseHost },
+  } satisfies ResearchConnection & { preparedWorker?: string };
 }
 
 export function modelFromEnvironment(env = process.env): ModelConfig {

@@ -47,7 +47,7 @@ export async function checkModelRoute(model: ModelConfig, executor: FrontierConf
       signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
     });
     const reachable = response.ok || [405, 501].includes(response.status);
-    const headOnly = model.provider !== 'kimi_proxy' && [400, 404].includes(response.status);
+    const headOnly = !(model.provider === 'kimi_proxy' && model.model === 'k3') && [400, 404].includes(response.status);
     const detail = reachable ? `Endpoint responded to HEAD (HTTP ${response.status}).`
       : headOnly ? `Endpoint is reachable; its HEAD probe returned HTTP ${response.status}. Confirm the configured POST route on the first run.`
       : [401, 403].includes(response.status) ? `HEAD denied (HTTP ${response.status}). Check your endpoint token and access policy.`
@@ -186,7 +186,7 @@ async function referenceRecord(source: string, state: FrontierPaths, home: strin
 export async function prepareFrontier({ signal, progress, configuration, checkOnly = false }: {
   signal: AbortSignal; progress: (message: string) => void; configuration: FrontierConfiguration; checkOnly?: boolean;
 }) {
-  const { frontierStateDir: home, executor, image, model, sandbox, connection } = configuration;
+  const { frontierStateDir: home, executor, image, model, sandbox, connection, preparedWorker } = configuration;
   const budget = frontierBudget(configuration.budget);
   const resources = resourcePlan(budget, sandbox);
   const checks: Check[] = [];
@@ -254,9 +254,9 @@ export async function prepareFrontier({ signal, progress, configuration, checkOn
     check('opensandbox', false, 'Could not reach the configured Lifecycle endpoint. Run anyswarm setup or check the existing service with anyswarm doctor.');
   }
   if (resources.localWorkers) {
-    const worker = validContext && image && await command('docker', ['--context', dockerContext, 'image', 'inspect', '--format', '{{.Id}}', image],
+    const worker = validContext && image && await command('docker', ['--context', dockerContext, 'image', 'inspect', '--format', '{{.Id}}', preparedWorker ?? image],
       { timeoutMs: 8000, signal }).catch(() => undefined);
-    check('worker-image', !!worker && worker.code === 0, worker && worker.code === 0 ? worker.stdout.trim()
+    check('worker-image', !!worker && worker.code === 0, worker && worker.code === 0 ? `Docker resolved ${worker.stdout.trim()} for ${image}.`
       : 'Run anyswarm setup to prepare the selected Worker on this Docker daemon, or select its image in the configuration.');
   } else {
     check('worker-image', !!image, 'Worker is assigned to the existing OpenSandbox service. Confirm the image is available there with anyswarm doctor --mode existing --smoke.');

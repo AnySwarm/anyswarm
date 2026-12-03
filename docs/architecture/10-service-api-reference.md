@@ -52,7 +52,7 @@ This section is generated from executable exports and checked against the source
 | [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | `6b3a8a1d93c5bbca00f2df00d75d593344cd02d642e563391e58910a70dbe828` |
 | [src/core/backend-config.ts](../../src/core/backend-config.ts) | `be1c5c7db4876f5632f6f855af3e16e8f59c46a5a76b3f27a934508e15cbdf47` |
 | [src/core/sandbox/opensandbox-provider.ts](../../src/core/sandbox/opensandbox-provider.ts) | `eb98901a846c1ce294621d7a173cec46787ba4bf18b4edc65afc5c867e968c37` |
-| [src/core/sandbox/sandbox-connection.ts](../../src/core/sandbox/sandbox-connection.ts) | `cb7f8d271b986b6dff9cdc29718f0bf03dbd4fe86cc11f12eaf5437edbc7f782` |
+| [src/core/sandbox/sandbox-connection.ts](../../src/core/sandbox/sandbox-connection.ts) | `d044df0e760cd5b0a0e3e1ace3a5499e93aec1103b223d6ceee9f1e81780d778` |
 
 ### TaskPool command operation surface
 
@@ -4677,6 +4677,7 @@ export declare function resolveSandboxConnection(...settings: Parameters<typeof 
     egressMode: "dns+nft" | undefined;
     endpointHost: undefined;
     endpointSource: string;
+    preparedImage: string | undefined;
     executor: import("../backend-config.js").ExecutorKind | undefined;
 };
 export declare function saveSandboxConnection(input: ConnectionInput & {

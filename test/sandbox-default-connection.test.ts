@@ -39,6 +39,14 @@ test('an explicit endpoint can replace a malformed saved connection', async t =>
     assert.throws(() => resolveSandboxConnection(), /Saved OpenSandbox connection is invalid/);
     assert.equal(resolveSandboxConnection({ endpoint: 'https://replace.example.test' }).lifecycleBaseUrl,
       'https://replace.example.test/v1');
+    const { saveSandboxConnection } = await import(${JSON.stringify(resolver.href)});
+    const preparedImage = 'sha256:' + 'a'.repeat(64);
+    await saveSandboxConnection({ lifecycleBaseUrl: 'http://127.0.0.1:8080', preparedImage, apiKey: 'stored-local-key' });
+    assert.equal(resolveSandboxConnection().preparedImage, preparedImage);
+    assert.equal(resolveSandboxConnection().image, undefined);
+    const different = resolveSandboxConnection({ endpoint: 'https://replace.example.test' });
+    assert.equal(different.preparedImage, undefined);
+    assert.equal(different.apiKey, undefined);
   `], { env: { HOME: home }, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
 });

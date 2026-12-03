@@ -165,6 +165,7 @@ export default {
     let workEndedAt: number | null = null;
     const startingAt = Date.now();
     let runtimeAttempted = false;
+    let initFailure: { runtimeId?: string; reportPath?: string; cleanup?: CloseReceipt['cleanup']; details?: JsonValue } | undefined;
     let runtime: Runtime;
     const peerLabels = Array.from({ length: budget.workers }, (_, index) => `peer-${index + 1}`);
     const profile: Profile = { model: 'research', image: config.image, writable: true, services: { research: researchOperations }, addedSystemPrompt: instructions, ...(config.restrictNetwork ? { network: { allow: [] } } : {}) };
@@ -398,7 +399,10 @@ export default {
           detail: evidence?.summary ?? verdict?.status ?? 'unverified evaluator result' });
       }
     } catch (failure) {
-      error = (failure as Error).message?.slice(0, 500) ?? 'Research failed';
+      error = failure instanceof Error ? failure.message.slice(0, 500) : 'Research failed';
+      if (!runtime! && runtimeAttempted && failure instanceof Error && failure.name === 'ResourceError') {
+        initFailure = failure as typeof initFailure;
+      }
       if (runtime!) research.event(finalStartedAt === null ? 'run.failed' : 'final.failed', {
         ...(selected ? { agentId: selected.agentId, candidate: selected.id } : {}), detail: error,
       });
@@ -423,7 +427,8 @@ export default {
     const best = research.best();
     const peers = research.state().peers;
     const traceDirectory = runtime! ? join(context.outputDir, runtime.id) : null;
-    const runtimeReport = close?.reportPath ? await readFile(close.reportPath, 'utf8').then(text => JSON.parse(text)).catch(() => null) : null;
+    const runtimeReceipt = close?.reportPath ?? initFailure?.reportPath ?? null;
+    const runtimeReport = runtimeReceipt ? await readFile(runtimeReceipt, 'utf8').then(text => JSON.parse(text)).catch(() => null) : null;
     const usage = traceDirectory ? await modelUsage(traceDirectory, peers) : null;
     if (searchEnd === 'workers-settled' && budget.maxModelRequests !== undefined && usage && usage.dispatched >= budget.maxModelRequests) {
       searchEnd = 'model-request-budget';
@@ -438,17 +443,18 @@ export default {
       : finalEvaluation.status === 'rejected' ? 'final-rejected'
       : !accepted ? 'objective-unmet'
       : searchEnd;
-    const runtimeCleanup = close?.cleanup ?? (runtimeAttempted ? 'pending' : 'complete');
+    const runtimeCleanup = close?.cleanup ?? initFailure?.cleanup ?? (runtimeAttempted ? 'pending' : 'complete');
     const record = join(context.outputDir, 'research-result.json');
     const result = {
-      schemaVersion: 1, runId: context.runId, runtimeId: runtime!?.id ?? null, goal: config.goal, budget, searchEnd,
+      schemaVersion: 1, runId: context.runId, runtimeId: runtime!?.id ?? initFailure?.runtimeId ?? null, goal: config.goal, budget, searchEnd,
       timing: { startingAt, workStartedAt, workEndedAt, finalStartedAt, finalEndedAt, cleanupStartedAt, completedAt: Date.now() },
       executor: typeof config.executor === 'string' ? config.executor : config.executor.kind,
       initial: { digest: context.initial.digest, files: context.initial.fileCount },
       model: { provider: config.model.provider, id: config.model.model, usage, trace: runtimeReport?.modelTrace ?? null, cost: 'unknown' },
       peers, candidates: research.candidates(), best: best ?? null, selected: selected ?? null, final, finalEvaluation: finalEvaluation ?? null, journalError, error,
       record, judge: config.evaluator.evidence?.() ?? null, traceDirectory,
-      cleanup: { runtime: runtimeCleanup, judge: judgeCleanup, runtimePending: close?.pending ?? [], runtimeReceipt: close?.reportPath ?? null },
+      cleanup: { runtime: runtimeCleanup, judge: judgeCleanup, runtimePending: close?.pending ?? runtimeReport?.pending ?? [],
+        runtimeReceipt, runtimeInitializationDetails: initFailure?.details ?? null },
     };
     await mkdir(context.outputDir, { recursive: true, mode: 0o700 });
     await writeFile(record + '.next', JSON.stringify(result, null, 2) + '\n', { mode: 0o600, flag: 'wx' });

@@ -38,6 +38,7 @@ export function frontierFinalEvaluation(result: Awaited<ReturnType<FrontierRun['
 
 export interface FrontierConfiguration extends ResearchConfiguration {
   frontierStateDir: string;
+  preparedWorker?: string;
 }
 
 type FrontierOptions = Partial<Pick<ResearchConfiguration,
@@ -45,13 +46,12 @@ type FrontierOptions = Partial<Pick<ResearchConfiguration,
   { home?: string };
 
 export function frontierDemo(options: FrontierOptions = {}): FrontierConfiguration {
-  const { home: stateDir = frontierHome(), ...settings } = options;
+  const { home: stateDir = frontierHome(), executor, image, sandbox: worker, connection, ...settings } = options;
   const home = resolve(stateDir);
-  const defaults = defaultResearchConnection();
+  const defaults = defaultResearchConnection({ executor, image, sandbox: worker, connection });
   const budget = frontierBudget(settings.budget);
   const model = settings.model ?? modelFromEnvironment();
-  const sandbox = { ...defaults.sandbox, ...settings.sandbox };
-  const connection = { ...defaults.connection, ...settings.connection };
+  const { sandbox } = defaults;
   // The official bridge starts before the Workers. Budget startup, one active
   // judge at the stop boundary, final and cleanup independently of research.
   const setupSeconds = 360;
@@ -60,7 +60,7 @@ export function frontierDemo(options: FrontierOptions = {}): FrontierConfigurati
   let frontier: FrontierRun | undefined;
   let ready: Awaited<ReturnType<typeof loadPrepared>> | undefined;
   return {
-    ...defaults, ...settings, model, connection, restrictNetwork: true, goal: settings.goal ?? demoGoal, direction: 'max', budget,
+    ...defaults, ...settings, model, restrictNetwork: true, goal: settings.goal ?? demoGoal, direction: 'max', budget,
     sandbox: { ...sandbox, timeoutSeconds: sandbox.timeoutSeconds ?? lifetimeSeconds },
     frontierStateDir: home,
     targetPath: starterPath(home),
@@ -79,7 +79,7 @@ export function frontierDemo(options: FrontierOptions = {}): FrontierConfigurati
     closeTimeoutMs: demoCloseTimeoutMs,
     evaluator: {
       async start(directory, signal) {
-        const problem = modelConfigurationError(model, settings.executor ?? defaults.executor);
+        const problem = modelConfigurationError(model, defaults.executor);
         if (problem) throw new ProjectPreflightError('AUTORESEARCH_MODEL_REQUIRED', problem);
         ready ??= await loadPrepared(home);
         frontier = new FrontierRun(ready.paths, join(directory, 'pumpkin'));
