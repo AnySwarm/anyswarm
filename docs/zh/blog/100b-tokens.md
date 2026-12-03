@@ -21,7 +21,9 @@ order: 1
 
 **AnySwarm** 正是从这些伤疤里长出来的。它不是又一个“大一统编排框架”，而是沿最清晰的边界切开两层：**怎么隔离与运行一群 Agent（Runtime）**，以及**怎么组织它们协作（Harness）**。
 
-![Harness 与 Runtime 解耦架构图：上层可替换 TypeScript 协作策略，下层统一隔离运行底座](/blog/runtime-vs-harness.jpg)
+![图 1：Harness 定义协作策略，Runtime 统一管理隔离 Agent 会话与宿主管控 Services](/blog/anyswarm-system-architecture.png)
+
+*图 1：Harness 定义协作策略，同一套 Runtime 管理隔离的 Agent 会话并管控共享 Services 访问。Agent 档案与 Service 状态各自独立可查，沙箱销毁严格发生在导出确认之后。*
 
 ---
 
@@ -73,7 +75,9 @@ order: 1
 
 当人类需要直观复盘时，同一份目录用零依赖内置浏览器 **[Trace Viewer](../trace-viewer.md)**（`anyswarm trace`）即可秒开并行泳道、Service 交接与导出 Diff。
 
-![面向 Coding Agent 与人类的双层可观测性架构图](/blog/dual-observability.jpg)
+![图 2：按 Agent 分区的执行档案与独立 Service 记录提供互补的双层运行视角](/blog/anyswarm-run-observability.png)
+
+*图 2：按 Agent 分区的执行档案与独立 Service 记录提供互补的双层视角，支持从运行总览精准钻取到单只 Agent 及其关联证据。*
 
 ---
 

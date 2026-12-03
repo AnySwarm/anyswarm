@@ -23,7 +23,9 @@ Like early applications written before operating systems existed—where every p
 
 We built **AnySwarm** out of those scars. Instead of proposing yet another "one true orchestration framework," AnySwarm cleanly separates **how you run and isolate a fleet of agents (the Runtime)** from **how you organize them to collaborate (the Harness)**.
 
-![Decoupling Harness from Runtime: Swappable user-space TypeScript policies running on one unmodified AnySwarm Runtime](/blog/runtime-vs-harness.jpg)
+![Figure 1. A Harness defines coordination policy, while one Runtime manages isolated agent sessions and governs access to shared Services.](/blog/anyswarm-system-architecture.png)
+
+*Figure 1. A Harness defines coordination policy, while one Runtime manages isolated agent sessions and governs access to shared Services. Agent archives and Service state remain independently inspectable; sandbox deletion follows confirmed export.*
 
 ---
 
@@ -116,7 +118,9 @@ Combining **inner per-agent archives** with **outer replayable Service state** u
 
 And whenever a human *does* want to inspect a run visually, the exact same directory opens instantly in AnySwarm's zero-dependency browser **[Trace Viewer](../trace-viewer.md)** (`anyswarm trace`), rendering parallel agent swimlanes, Service handoffs, and exported diffs side by side.
 
-![Dual-Layer Observability Built for Coding Agents and Humans](/blog/dual-observability.jpg)
+![Figure 2. Per-agent archives and independent Service records provide complementary views of a run.](/blog/anyswarm-run-observability.png)
+
+*Figure 2. Per-agent archives and independent Service records provide complementary views of a run. This conceptual view shows how an investigation moves from a run overview to a selected agent and its related evidence.*
 
 ---
 
