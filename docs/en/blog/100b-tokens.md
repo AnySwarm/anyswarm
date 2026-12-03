@@ -23,6 +23,8 @@ Like early applications written before operating systems existed—where every p
 
 We built **AnySwarm** out of those scars. Instead of proposing yet another "one true orchestration framework," AnySwarm cleanly separates **how you run and isolate a fleet of agents (the Runtime)** from **how you organize them to collaborate (the Harness)**.
 
+![Decoupling Harness from Runtime: Swappable user-space TypeScript policies running on one unmodified AnySwarm Runtime](/blog/runtime-vs-harness.jpg)
+
 ---
 
 ## 2. Decoupling Runtime from Harness: Looking Beneath Today's Open-Source Systems
@@ -66,6 +68,8 @@ That is why AnySwarm deliberately omits raw A2A messaging from the Runtime core.
 Inside its sandbox, an agent holds only basic local tools (`read`, `write`, `edit`, `bash`) and a unified `swarm` CLI. On the host side, a Harness registers typed Services—whether that's a lease-backed task pool, a citation substrate, an authoritative benchmark leaderboard, or even a Slack-style chat room—defined by a JSON Schema `ServiceManifest` and an adapter.
 
 Every call from a sandbox passes through AnySwarm's **Service Bridge**. Before touching business logic, the Bridge authenticates the container's token, validates input/output schemas, enforces per-profile ACLs, and injects an **unforgeable `caller` identity (`agentId`, `profile`, `runtimeId`)**. An agent cannot spoof a teammate's identity, bypass a read-only role, or declare victory by assertion—a submission Service can deterministically run the compiler or test suite on the host and reject broken work at the gate. Even chat becomes just another pluggable Service rather than a privileged runtime backdoor.
+
+![Host-Governed Services vs. Raw A2A Messaging](/blog/services-over-a2a.jpg)
 
 ---
 
@@ -111,6 +115,8 @@ Combining **inner per-agent archives** with **outer replayable Service state** u
 - *Agents exchanged ten thousand messages and search queries—did that communication actually get cited in accepted downstream work, or did the swarm just burn tokens talking to itself?*
 
 And whenever a human *does* want to inspect a run visually, the exact same directory opens instantly in AnySwarm's zero-dependency browser **[Trace Viewer](../trace-viewer.md)** (`anyswarm trace`), rendering parallel agent swimlanes, Service handoffs, and exported diffs side by side.
+
+![Dual-Layer Observability Built for Coding Agents and Humans](/blog/dual-observability.jpg)
 
 ---
 

@@ -21,6 +21,8 @@ order: 1
 
 **AnySwarm** 正是从这些伤疤里长出来的。它不是又一个“大一统编排框架”，而是沿最清晰的边界切开两层：**怎么隔离与运行一群 Agent（Runtime）**，以及**怎么组织它们协作（Harness）**。
 
+![Harness 与 Runtime 解耦架构图：上层可替换 TypeScript 协作策略，下层统一隔离运行底座](/blog/runtime-vs-harness.jpg)
+
 ---
 
 ## 2. 拆解开源多智能体系统：Runtime 与 Harness 的天然分界线
@@ -45,6 +47,8 @@ order: 1
 
 因此，AnySwarm 的 Runtime 内核刻意不包含裸 A2A 消息。所有共享状态与外部能力，都抽象为运行在宿主侧的强类型 **Service**（任务池、排行榜、引文库、验证器，甚至聊天室本身）。沙箱内所有调用经过 **Service Bridge**，先验证容器 Token、校验输入输出 JSON Schema、按 Profile 执行 ACL 权限检查，并注入**不可伪造的 `caller` 身份（`agentId`、`profile`、`runtimeId`）**。Agent 无法冒充队友、无法越权写入，也无法靠口头宣言绕过宿主机的真实编译与测试门禁。
 
+![裸 A2A 自然语言通信 vs AnySwarm 宿主管控 Services 对比图](/blog/services-over-a2a.jpg)
+
 ---
 
 ## 4. 面向规模演进：为什么选择 OpenSandbox 与增量工作区
@@ -68,6 +72,8 @@ order: 1
 2. **独立可重放、可恢复的 Service 状态**（`service-calls.jsonl` + `service-state.<id>.json`）：让 Coding Agent 写几行脚本就能回答结构性问题——*是任务粒度太粗导致队列饥饿，还是某个锁产生了热点争用，抑或海量消息从未被下游采纳？*
 
 当人类需要直观复盘时，同一份目录用零依赖内置浏览器 **[Trace Viewer](../trace-viewer.md)**（`anyswarm trace`）即可秒开并行泳道、Service 交接与导出 Diff。
+
+![面向 Coding Agent 与人类的双层可观测性架构图](/blog/dual-observability.jpg)
 
 ---
 

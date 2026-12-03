@@ -3269,8 +3269,30 @@ html.reveal-ready [data-reveal-line].is-visible {
   color: var(--accent);
 }
 
+.truth-code {
+  margin: -2px 0 8px;
+}
+
+.truth-code code {
+  font-size: 0.78rem;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--sch-indigo);
+}
+
 .editorial-prose {
   max-width: none;
+}
+
+.editorial-prose img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 24px 0 28px;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 4px 4px 0 var(--ink);
 }
 
 @media (max-width: 720px) {

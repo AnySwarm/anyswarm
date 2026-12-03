@@ -11,50 +11,58 @@ const postHref = blogHref(lang, '100b-tokens');
 
 const copy = isZh
   ? {
-      eyebrow: '01 · RUNTIME 保障',
-      title: '专注协作逻辑，不必重复造基础设施',
-      desc: '把沙箱隔离、宿主鉴权、产物归档与轨迹回放交给底层 Runtime，只写你想验证的协作规则。',
-      blogCta: '阅读 100B Token 工程复盘 →',
+      eyebrow: '01 · 核心能力',
+      title: '一个 SDK，掌控整支多智能体集群',
+      desc: '从单会话扩展到上百个隔离沙箱：注册协作应用、切换任意拓扑，并随时精准控制每一只 Agent。',
+      blogCta: '阅读架构深度文章 →',
       cards: [
         {
-          title: '宿主 Service，而非自由聊天',
-          desc: '用强类型 Service、权限控制与客观测试门禁管理共享状态，不靠自然语言口头确认。',
+          title: '注册你的协作应用',
+          code: 'services.register("my-app", def)',
+          desc: '任务看板、共享记忆、排行榜或测试门禁——用强类型宿主 Service 给 Agent 提供共享状态与工具。',
         },
         {
-          title: '独立沙箱，密钥留在宿主机',
-          desc: '每个 Agent 运行在独立 OpenSandbox 容器中，API Key 与外部凭据绝不进入容器。',
+          title: '任意协作拓扑',
+          code: 'Subagents · Peers · Router',
+          desc: '层级委派、平级对等竞速，或事件驱动路由——无需改写底层引擎，随时切换组织方式。',
         },
         {
-          title: '先归档，再清理',
-          desc: '严格按停止、导出、核验、销毁顺序收尾，异常中断时保留现场等待恢复。',
+          title: '任意规模隔离运行',
+          code: '1 → 128+ OpenSandbox',
+          desc: '每只 Agent 运行在独立沙箱中，本地 Docker 起步，无缝扩展到 Kubernetes 集群，密钥始终留在宿主机。',
         },
         {
-          title: '为人类与 Coding Agent 设计的日志',
-          desc: '按 Agent 分区归档加可重放 Service 状态，一条命令在浏览器打开时间轴回放。',
+          title: '精准控制任意单只 Agent',
+          code: 'runtime.interrupt(id) · send(id)',
+          desc: '运行中途随时暂停或纠偏单只 Agent（如 A42），完整保留其会话与文件，其余成员不受影响继续工作。',
         },
       ],
     }
   : {
-      eyebrow: '01 · BUILT-IN GUARANTEES',
-      title: 'Focus on coordination, not infrastructure',
-      desc: 'AnySwarm handles isolation, host auth, artifact export, and traces so your Harness stays small.',
+      eyebrow: '01 · CORE CAPABILITIES',
+      title: 'One SDK to manage multi-agent systems',
+      desc: 'Go from a single session to 128+ isolated sandboxes — with shared apps, any topology, and live per-agent control.',
       blogCta: 'Read the 100B-token essay →',
       cards: [
         {
-          title: 'Host Services, not chat',
-          desc: 'Typed host Services enforce schemas, permissions, and deterministic test gates.',
+          title: 'Your collaboration apps',
+          code: 'services.register("my-app", def)',
+          desc: 'Give agents shared state and custom tools — task boards, shared memory, leaderboards, or host test gates.',
         },
         {
-          title: 'Isolated sandboxes',
-          desc: 'Each Agent runs in its own OpenSandbox container while API keys stay on the host.',
+          title: 'Any collaboration topology',
+          code: 'Subagents · Peers · Router',
+          desc: 'Build nested subagent teams, flat peer swarms, or event-driven routers on the exact same Runtime.',
         },
         {
-          title: 'Safe artifact export',
-          desc: 'Runtime stops agents, archives outputs, and verifies files before deleting containers.',
+          title: 'Any scale, isolated by default',
+          code: '1 → 128+ OpenSandbox',
+          desc: 'Every agent runs in its own sandbox — start locally with Docker, scale to Kubernetes, and keep API keys on the host.',
         },
         {
-          title: 'Built-in observability',
-          desc: 'Partitioned logs and replayable Service state open directly in anyswarm trace.',
+          title: 'Control any single agent live',
+          code: 'runtime.interrupt(id) · send(id)',
+          desc: 'Interrupt or steer one agent (e.g. A42) mid-run with its session and files intact while the rest keep working.',
         },
       ],
     };
@@ -82,39 +90,43 @@ const copy = isZh
         <circle cx="20" cy="20" r="3.5" fill="var(--marker-yellow)" stroke="var(--ink)" stroke-width="1.4" />
       </svg>
       <h3>{copy.cards[0].title}</h3>
+      <p class="truth-code"><code>{copy.cards[0].code}</code></p>
       <p>{copy.cards[0].desc}</p>
     </article>
 
     <article class="truth-item" data-reveal style="--reveal-delay: 150ms">
-      <svg class="arch-icon-md" viewBox="0 0 40 40" width="36" height="36" fill="none" aria-hidden="true">
-        <path d="M 20 6 L 32 11 V 20 C 32 27.2 26.8 32.4 20 35 C 13.2 32.4 8 27.2 8 20 V 11 L 20 6 Z" fill="var(--accent-soft)" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round" />
-        <rect x="15.5" y="18.5" width="9" height="7" rx="1.8" fill="var(--marker-yellow)" stroke="var(--ink)" stroke-width="1.4" />
-        <path d="M 17.5 18.5 V 16 C 17.5 14.3 18.6 13.2 20 13.2 C 21.4 13.2 22.5 14.3 22.5 16 V 18.5" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round" />
-      </svg>
-      <h3>{copy.cards[1].title}</h3>
-      <p>{copy.cards[1].desc}</p>
-    </article>
-
-    <article class="truth-item" data-reveal style="--reveal-delay: 210ms">
       <svg class="arch-icon-md" viewBox="0 0 40 40" width="36" height="36" fill="none" aria-hidden="true">
         <path d="M 20 14 V 20 M 11 26 V 20 H 29 V 26" stroke="var(--sch-indigo)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
         <rect x="14" y="6" width="12" height="8" rx="2.5" fill="var(--marker-yellow)" stroke="var(--ink)" stroke-width="1.6" />
         <rect x="6" y="26" width="10" height="8" rx="2.5" fill="var(--accent-soft)" stroke="var(--ink)" stroke-width="1.6" />
         <rect x="24" y="26" width="10" height="8" rx="2.5" fill="var(--teal-soft)" stroke="var(--ink)" stroke-width="1.6" />
       </svg>
+      <h3>{copy.cards[1].title}</h3>
+      <p class="truth-code"><code>{copy.cards[1].code}</code></p>
+      <p>{copy.cards[1].desc}</p>
+    </article>
+
+    <article class="truth-item" data-reveal style="--reveal-delay: 210ms">
+      <svg class="arch-icon-md" viewBox="0 0 40 40" width="36" height="36" fill="none" aria-hidden="true">
+        <rect x="6" y="6" width="11" height="11" rx="2.5" fill="var(--accent-soft)" stroke="var(--ink)" stroke-width="1.5" />
+        <rect x="23" y="6" width="11" height="11" rx="2.5" fill="var(--teal-soft)" stroke="var(--ink)" stroke-width="1.5" />
+        <rect x="6" y="23" width="11" height="11" rx="2.5" fill="var(--amber-soft)" stroke="var(--ink)" stroke-width="1.5" />
+        <rect x="23" y="23" width="11" height="11" rx="2.5" fill="var(--marker-yellow)" stroke="var(--ink)" stroke-width="1.5" />
+      </svg>
       <h3>{copy.cards[2].title}</h3>
+      <p class="truth-code"><code>{copy.cards[2].code}</code></p>
       <p>{copy.cards[2].desc}</p>
     </article>
 
     <article class="truth-item" data-reveal style="--reveal-delay: 270ms">
       <svg class="arch-icon-md" viewBox="0 0 40 40" width="36" height="36" fill="none" aria-hidden="true">
-        <rect x="8" y="6" width="24" height="28" rx="3.5" fill="var(--bg-elevated)" stroke="var(--ink)" stroke-width="1.6" />
-        <rect x="8" y="6" width="24" height="7" rx="3" fill="var(--amber-soft)" stroke="var(--ink)" stroke-width="1.4" />
-        <line x1="13" y1="18.5" x2="27" y2="18.5" stroke="var(--sch-indigo)" stroke-width="1.8" stroke-linecap="round" />
-        <line x1="13" y1="23.5" x2="24" y2="23.5" stroke="var(--sch-teal)" stroke-width="1.8" stroke-linecap="round" />
-        <rect x="13" y="27.5" width="10" height="3" rx="1.2" fill="var(--marker-yellow)" stroke="var(--ink)" stroke-width="1" />
+        <rect x="7" y="7" width="26" height="26" rx="4" fill="var(--bg-elevated)" stroke="var(--ink)" stroke-width="1.6" />
+        <rect x="13" y="13" width="14" height="14" rx="2.5" fill="var(--marker-yellow)" stroke="var(--ink)" stroke-width="1.5" />
+        <line x1="17.5" y1="16.5" x2="17.5" y2="23.5" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" />
+        <line x1="22.5" y1="16.5" x2="22.5" y2="23.5" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" />
       </svg>
       <h3>{copy.cards[3].title}</h3>
+      <p class="truth-code"><code>{copy.cards[3].code}</code></p>
       <p>{copy.cards[3].desc}</p>
     </article>
   </div>

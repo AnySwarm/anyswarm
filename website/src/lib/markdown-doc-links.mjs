@@ -16,6 +16,10 @@ export default function markdownDocLinks({ base = '/' } = {}) {
       context.setField(node, 'url', '/' + [prefix, 'trace-demo'].filter(Boolean).join('/') + '/');
       return;
     }
+    if (url && url.startsWith('/blog/')) {
+      context.setField(node, 'url', '/' + [prefix, url.slice(1)].filter(Boolean).join('/'));
+      return;
+    }
     if (!url || /^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(url)) return;
     if (!context.fileURL) throw new Error(`A source file is required to resolve documentation link: ${url}`);
     const source = fileURLToPath(context.fileURL);
