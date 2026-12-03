@@ -36,6 +36,6 @@ const { Content, headings } = await render(entry);
 >
   {slug === 'concepts' && <ConceptsDiagram slot="before-prose" lang="zh" />}
   {slug === 'gateway' && <GatewayDiagram slot="before-prose" lang="zh" />}
-  {slug === 'trace-viewer' && <TraceDemoEmbed slot="before-prose" lang="zh" />}
+  {slug === 'trace-viewer' && <TraceDemoEmbed slot="before-prose" lang="zh" recordedHandoff={channel === 'next'} />}
   <Content />
 </DocsLayout>

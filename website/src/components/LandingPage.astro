@@ -22,7 +22,7 @@ const isZh = lang === 'zh';
 const t = UI[lang];
 const otherLang: Lang = isZh ? 'en' : 'zh';
 const switchHref = alternateHref(lang);
-const liveTraceHref = withBase('/trace-demo/index.html?run=release-notes');
+const liveTraceHref = withBase('/trace-demo/index.html?run=p-limit-handoff');
 const videoHref = withBase(isZh ? '/videos/anyswarm-intro-zh.mp4' : '/videos/anyswarm-intro-en.mp4');
 
 const copy = isZh
@@ -39,7 +39,7 @@ const copy = isZh
       ctaPrimary: '快速上手 →',
       ctaTrace: '交互式 Trace 回放 ↗',
       heroDescription: '让 Agent 分头检查仓库、交接发现或评测研究候选。你定义协作规则，AnySwarm 提供独立沙箱、共享服务与可检查的运行记录。',
-      traceNote: '无需安装。当前回放使用 release-notes 测试素材，不代表真实仓库或研究任务的验收。',
+      traceNote: '无需安装。查看 p-limit 仓库交接的运行记录和原始报告。',
       handNote: '一套底座，自由定义多智能体协作。',
       scrollCue: '向下探索',
       videoEyebrow: 'OVERVIEW · 40 秒概览',
@@ -81,7 +81,7 @@ const copy = isZh
       ctaPrimary: 'Get Started →',
       ctaTrace: 'Interactive Trace Replay ↗',
       heroDescription: 'Delegate repository reviews, share findings, or evaluate research candidates. You define the collaboration; AnySwarm provides isolated sandboxes, shared Services, and inspectable records.',
-      traceNote: 'No installation needed. This replay uses the release-notes test fixture; it does not validate a real repository or research task.',
+      traceNote: 'No installation needed. Inspect the recorded p-limit repository handoff and its original report.',
       handNote: 'One runtime. Any agent topology.',
       scrollCue: 'SCROLL',
       videoEyebrow: 'OVERVIEW · 40 SEC',
@@ -224,7 +224,7 @@ const copy = isZh
             {copy.m2DescPre}<span class="marker-highlight">{copy.m2DescHighlight}</span>{copy.m2DescPost}
           </p>
         </div>
-        <a class="section-link" href={docHref(lang, 'trace-viewer')}>{copy.m2Link}</a>
+        <a class="section-link" href={docHref(lang, 'trace-viewer', 'next')}>{copy.m2Link}</a>
       </div>
 
       <div data-reveal style="--reveal-delay: 140ms">

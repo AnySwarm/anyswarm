@@ -3184,6 +3184,22 @@
       "role": "Bounded static Trace Viewer demo export with complete-window validation and matching search/timeline API shim"
     },
     {
+      "path": "website/scripts/trace-handoff.test.mjs",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Tests the handoff replay's publication fields, evidence links and original report identity"
+    },
+    {
+      "path": "website/trace-replays/p-limit-handoff.json",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Reviewed public projection of the recorded p-limit Subagents handoff and its original report"
+    },
+    {
       "path": "website/src/components/InstallBar.astro",
       "category": "public documentation website",
       "chapters": [

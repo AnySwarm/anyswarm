@@ -168,7 +168,7 @@ For the same Run, check:
 - **Report:** find `report.md` through the final artifact paths or **Files & results**. Check cited paths and line ranges against the captured files. Commands that were only found in documentation must be distinguished from commands actually executed.
 - **Status:** read business outcome, artifact export and cleanup separately. A completed Agent turn is not an independent check of report quality. Generic Subagents reports `acceptance.status: "not-run"`; the conclusions still need review. Missing files, incomplete export or pending cleanup require attention even when a final answer exists.
 
-The [browser replay](https://anyswarm.github.io/anyswarm/trace-demo/) is available without installation or credentials. It uses the `release-notes` test fixture to demonstrate Viewer controls, not a recorded execution of this repository handoff. Real repository acceptance evidence remains a separate verification step.
+Open the [recorded p-limit handoff](./trace-viewer.md) to inspect how Root and two children worked on a public repository and to read their exported `report.md`. The replay needs no installation or credentials.
 
 ## Next steps
 
