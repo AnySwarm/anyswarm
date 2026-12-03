@@ -9,13 +9,13 @@ order: 1
 
 `anyswarm` 将 CLI 与 TypeScript SDK 打包在同一个安装包中，并在 [OpenSandbox](sandbox.md) 隔离沙箱中运行 Agent。你可以在 Linux 本机通过 Docker 一键启动 OpenSandbox，也可以接入团队已有的服务。
 
-本指南适用于 `@anyswarm/core` 的首个正式版本 [v0.5.0](latest.md#v050)。
+本指南适用于 [AnySwarm v0.5.1](latest.md#v051)。
 
 ## 前置要求
 
 | 依赖 | 要求与说明 | 检查命令 |
 | --- | --- | --- |
-| **Linux** | 控制器宿主机（如 Ubuntu / Debian） | `uname -s` |
+| **Linux 或 macOS** | 控制器宿主机（如 Ubuntu、Debian 或运行 Docker Desktop 的 macOS） | `uname -s` |
 | **Node.js** | `>= 22.19`（Ubuntu 24.04、Debian 13 等软件源默认版本偏旧，请从 [nodejs.org](https://nodejs.org/en/download) 安装 LTS） | `node --version` |
 | **npm** | 随 Node.js 安装 | `npm --version` |
 | **Git** | 用于检出源码与捕获项目 | `git --version` |
@@ -47,7 +47,7 @@ docker info --format '{{.OSType}}/{{.Architecture}}'
 
 若 context 不正确，执行 `docker context use <本地-context>`，并检查 `DOCKER_CONTEXT` 或 `DOCKER_HOST` 是否覆盖了该选择。Apple Silicon 对应 Linux ARM64，Intel 对应 Linux x86-64；setup 不会切换到模拟执行。若单独安装的 Docker 客户端提示找不到 `docker-credential-desktop`，在 Docker Desktop 设置中把 CLI 工具加入 PATH，或将 `/Applications/Docker.app/Contents/Resources/bin` 加入 PATH。运行 TypeScript 作者命令请用 Node.js 24 LTS；Node.js 26 已移除这些命令使用的 transform 模式。
 
-已发布的 v0.5.0 本机 setup 仍要求 Linux Controller。若要尝试 macOS 原生 setup，请按下文从源码构建并安装候选包，然后选择兼容的 backend。[#339](https://github.com/AnySwarm/anyswarm/issues/339) 的 macOS 受控模型验证在 Apple Silicon 和 Docker Desktop 上进行，覆盖 npm Pi 1.3.0、1.7.0 及独立 Codex 0.173.0；Intel、其他引擎和其他 backend 版本还没有在 macOS 上验收。
+v0.5.1 支持 macOS 原生 setup。请选择兼容的 backend。[#339](https://github.com/AnySwarm/anyswarm/issues/339) 的 macOS 受控模型验证在 Apple Silicon 和 Docker Desktop 上进行，覆盖 npm Pi 1.3.0、1.7.0 及独立 Codex 0.173.0；Intel、其他引擎和其他 backend 版本还没有在 macOS 上验收。
 
 ## 1. 安装 AnySwarm
 

@@ -17,7 +17,7 @@ npm install @anyswarm/core
 
 在代码中从 `@anyswarm/core` 导入 SDK。在项目目录运行 `npm exec -- anyswarm` 可调用随依赖安装的 CLI。要在任意目录直接运行 `anyswarm`，请按[全局 CLI 安装](../quickstart.md#1-安装-anyswarm)操作。
 
-要安装经校验的[源码构建归档](../quickstart.md#从源码构建并安装main)，使用下面的命令。[发行版本页](../latest.md#v050)提供固定版本的安装命令。
+要安装经校验的[源码构建归档](../quickstart.md#从源码构建并安装main)，使用下面的命令。[发行版本页](../latest.md#v051)提供固定版本的安装命令。
 
 ```bash
 npm install --ignore-scripts /path/to/verified-anyswarm.tgz

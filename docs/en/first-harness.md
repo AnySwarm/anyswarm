@@ -9,7 +9,7 @@ A publisher reads a reference from its workspace and asks you where to send it. 
 
 ## 1. Pick your SDK version
 
-This tutorial uses `anys run` from the [current source build](quickstart.md#build-and-install-from-source-main). Verify the archive's SHA-256 and set `ANYSWARM_SDK_ARCHIVE` to its absolute path. Copy the examples from that installed package. If you installed the published v0.5.0 package, follow its [versioned tutorial](https://github.com/AnySwarm/anyswarm/blob/v0.5.0/docs/en/first-harness.md).
+This tutorial uses `anys run` from [AnySwarm v0.5.1](latest.md#v051). Copy the examples from the same SDK package you install below.
 
 ## 2. Install and connect
 
@@ -17,7 +17,7 @@ In a fresh directory, install the SDK as a normal dependency and run its own CLI
 
 ```bash
 npm init -y
-npm install "${ANYSWARM_SDK_ARCHIVE:?Set the absolute path to the verified SDK archive}"
+npm install @anyswarm/core@0.5.1
 ```
 
 To prepare a new local OpenSandbox, first [install a supported Pi](quickstart.md#2-prepare-opensandbox-and-the-worker), then run `./node_modules/.bin/anyswarm setup --mode local --backend pi`. With an existing deployment, [configure its endpoint, authentication, callback and Worker image](quickstart.md#connect-to-an-existing-opensandbox), then run `./node_modules/.bin/anyswarm setup --mode existing` and `./node_modules/.bin/anyswarm doctor --smoke`.

@@ -26,24 +26,28 @@ if [[ "$(printf '%s\n' "$latest" "$VERSION" | sort -V | tail -n 1)" != "$VERSION
   exit 1
 fi
 if [[ $(jq -r .exists <<< "$state") == false ]]; then
-  npm publish "$ARCHIVE" --registry "$registry" --access public --tag latest --ignore-scripts
+  if [[ "$latest" != "$VERSION" ]]; then
+    npm publish "$ARCHIVE" --registry "$registry" --access public --tag latest --ignore-scripts
+  fi
 elif [[ "$published_integrity" != "$integrity" ]]; then
   echo "::error::@anyswarm/core@$VERSION already exists with different bytes."
   exit 1
 fi
 
-for attempt in {1..18}; do
+deadline=$(( SECONDS + 900 ))
+for attempt in {1..60}; do
   if state=$(registry_state) && jq -e --arg version "$VERSION" --arg integrity "$integrity" \
     '.latest == $version and .integrity == $integrity' <<< "$state" > /dev/null; then
     echo "Verified @anyswarm/core@$VERSION as npm latest with matching archive integrity."
     exit 0
   fi
-  sleep 10
+  (( SECONDS < deadline )) || break
+  sleep 15
 done
 if jq -e --arg integrity "$integrity" '.integrity == $integrity' <<< "$state" > /dev/null; then
   latest=$(jq -r .latest <<< "$state")
   echo "::error::@anyswarm/core@$VERSION is published with matching integrity, but npm latest is $latest. A maintainer must check and update the dist-tag separately."
 else
-  echo "::error::The expected archive integrity is not visible in the public npm registry. Check npm and retry."
+  echo "::error::The npm archive is still unverified after the registry polling window. Check the version's availability before retrying publication."
 fi
 exit 1

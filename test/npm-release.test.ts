@@ -56,6 +56,7 @@ test('the release job publishes exact bytes once and protects npm latest', {
     { name: 'refuse conflicting bytes', latest: version, integrity: 'sha512-other', status: 1, message: /different bytes/ },
     { name: 'refuse unverified existing bytes', latest: '0.5.0', integrity: null, status: 1, message: /different bytes/ },
     { name: 'refuse a downgrade of latest', latest: '0.5.10', status: 1, message: /Refusing to move/ },
+    { name: 'wait when latest is visible before the archive', latest: version, status: 1, message: /still unverified/ },
     { name: 'report a missing promotion', latest: '0.5.0', integrity, status: 1, message: /update the dist-tag separately/ },
   ];
 

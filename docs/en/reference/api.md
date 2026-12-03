@@ -17,7 +17,7 @@ npm install @anyswarm/core
 
 Import the SDK from `@anyswarm/core`. The same install exposes the project-local CLI through `npm exec -- anyswarm`. To run `anyswarm` directly from any directory, use a [global CLI install](../quickstart.md#1-install-anyswarm).
 
-For a verified [source build](../quickstart.md#build-and-install-from-source-main), install its archive with the command below. The [release page](../latest.md#v050) shows how to pin the released SDK.
+For a verified [source build](../quickstart.md#build-and-install-from-source-main), install its archive with the command below. The [release page](../latest.md#v051) shows how to pin the released SDK.
 
 ```bash
 npm install --ignore-scripts /path/to/verified-anyswarm.tgz
