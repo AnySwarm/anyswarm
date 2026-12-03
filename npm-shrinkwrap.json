@@ -1,12 +1,12 @@
 {
   "name": "@anyswarm/core",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "@anyswarm/core",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "license": "MIT",
       "dependencies": {
         "@alibaba-group/opensandbox": "1.2.1",
