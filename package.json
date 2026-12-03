@@ -1,6 +1,6 @@
 {
   "name": "@anyswarm/core",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "private": true,
   "publishConfig": {
     "access": "public"
