@@ -2379,6 +2379,9 @@ function renderRecordDetail(detail) {
       for (const related of detail.research.related) {
         section.append(button(`${related.label} · ${agentLabel(related.agentId)} ↗`, "file-row", () => locateRecord(related.id).catch(showError)));
       }
+      if (detail.research.relatedTotal > detail.research.related.length) {
+        section.append(element("p", "muted", `Showing ${detail.research.related.length} of ${detail.research.relatedTotal} related records. Search the timeline by patch SHA-256 for all matches.`));
+      }
       nodes.push(section);
     }
 

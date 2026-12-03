@@ -1389,3 +1389,24 @@ test('AutoResearch candidate inspection connects the journal and verifies the sa
   await assert.rejects(viewer.file(id, path, { identity: 'sha256:' + sha256 }), { status: 409 });
   assert.equal((await viewer.detail(id, events[0].id)).research.files[0].status, 'version-changed');
 });
+
+test('AutoResearch candidate inspection retains train and final across a long review history', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'research-viewer-reviews-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await writeFile(join(root, 'runtime.json'), JSON.stringify({ runtimeId: 'r', config: { schemaVersion: 1 } }));
+  const sha256 = 'c'.repeat(64);
+  const operations = ['candidate.queued', 'train.returned', 'peer.read-patch',
+    ...Array.from({ length: 120 }, () => 'peer.review'), 'final.selected', 'final.returned'];
+  await writeFile(join(root, 'research-events.jsonl'), operations.map((operation, index) => JSON.stringify({
+    type: 'research', runtimeId: 'r', candidate: 'candidate-1', sha256,
+    at: new Date(Date.UTC(2026, 0, 1) + index * 1000).toISOString(), seq: index + 1, operation,
+  })).join('\n') + '\n');
+  const viewer = await createTraceReader({ root });
+  const [{ id }] = await viewer.listRuns();
+  const { events } = await viewer.events(id, { type: 'research', query: 'candidate.queued' });
+  const { research } = await viewer.detail(id, events[0].id);
+  assert.equal(research.relatedTotal, operations.length - 1);
+  assert.equal(research.related.length, 100);
+  assert.deepEqual(research.related.slice(0, 3).map(event => event.label), ['train.returned', 'peer.read-patch', 'peer.review']);
+  assert.deepEqual(research.related.slice(-2).map(event => event.label), ['final.selected', 'final.returned']);
+});

@@ -28,7 +28,7 @@ A generic final callback declares `status` (`valid`, `rejected` or `unknown`), `
 
 ## Trace evidence
 
-The Viewer reads `research-events.jsonl` alongside Core, Service and Model records. It indexes candidate ID, hash, parent, event sequence, official job and payload digest as structured evidence. A candidate inspector follows matching versions across publication, full read, review, derivation, train and final. Files are limited to the recorded candidate namespace; the Viewer compares the active file to the recorded SHA-256 and exposes missing or changed bytes. Model overlap counts successful model request intervals across distinct Peers and the final result summarizes upstream model identifiers when the response recorded them. The CLI prints the Viewer command. Live and replay use the same recorded events.
+The Viewer reads `research-events.jsonl` alongside Core, Service and Model records. It indexes candidate ID, hash, parent, event sequence, official job and payload digest as structured evidence. A candidate inspector follows matching versions across publication, full read, review, derivation, train and final. With a long review history, the bounded inspector retains evaluation evidence and the timeline search can retrieve the full history by hash. Files are limited to the recorded candidate namespace. The Viewer compares the active file to the recorded SHA-256 and exposes missing or changed bytes. Model overlap counts successful model request intervals across distinct Peers and the final result summarizes upstream model identifiers when the response recorded them. The CLI prints the Viewer command. Live and replay use the same recorded events.
 
 ## Source and verification
 

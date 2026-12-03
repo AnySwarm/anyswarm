@@ -1803,9 +1803,14 @@ export async function createTraceReader({ root }) {
       if (event.kind === "research") {
         const versions = new Map([[event.candidate, event.sha256], [event.basedOn, event.basedOnSha256]]
           .filter(([candidate, hash]) => candidate && hash));
-        const related = [...current.byId.values()].filter(entry => entry.kind === "research" && entry.id !== event.id &&
+        const matches = [...current.byId.values()].filter(entry => entry.kind === "research" && entry.id !== event.id &&
           (versions.has(entry.candidate) && versions.get(entry.candidate) === entry.sha256 ||
-            versions.has(entry.basedOn) && versions.get(entry.basedOn) === entry.basedOnSha256)).sort(compareTimeline).slice(0, 100);
+            versions.has(entry.basedOn) && versions.get(entry.basedOn) === entry.basedOnSha256));
+        const evaluationEvidence = entry => /^(?:candidate|train|final)\./.test(entry.operation);
+        const related = [
+          ...matches.filter(evaluationEvidence).sort(compareTimeline),
+          ...matches.filter(entry => !evaluationEvidence(entry)).sort(compareTimeline),
+        ].slice(0, 100).sort(compareTimeline);
         const checked = [];
         for (const [candidate, sha256] of versions) {
           const file = current.researchCandidates.get(candidate);
@@ -1815,7 +1820,7 @@ export async function createTraceReader({ root }) {
           if (status === "verified") files.push(entry);
           checked.push(entry);
         }
-        research = { related, files: checked };
+        research = { related, relatedTotal: matches.length, files: checked };
       }
       if (relation?.messageId && relation.toAgentId) {
         for (const model of current.modelDirectories.values()) {

@@ -14,19 +14,19 @@ docker buildx version
 docker info --format '{{ .DriverStatus }}'
 ```
 
-If Docker reports permission denied, see the [AnySwarm setup guide](https://anyswarm.github.io/anyswarm/docs/en/quickstart/) for configuring access. Keep Docker management access on the controller.
+If those Docker commands report permission denied on your own Linux VM, add your account to the Docker group with `sudo usermod -aG docker "$USER"` and open a fresh login session before retrying. Keep Docker management access on the controller. [AnySwarm setup guide](https://anyswarm.github.io/anyswarm/docs/en/quickstart/)
 
 Before running AnySwarm setup, verify that the Docker output contains `io.containerd.snapshotter.v1`. Pumpkin needs the containerd image store to resolve pinned images by digest. On a fresh Linux VM where the marker is absent, add `"containerd-snapshotter": true` under `"features"` in `/etc/docker/daemon.json`, run `sudo systemctl restart docker`, and check again. Existing images and containers from the previous store become hidden when switching stores. On a shared host, choose or provision a suitable Docker context first. [Docker image store setup](https://docs.docker.com/engine/storage/containerd/)
 
-Install the CLI from a release that includes this example, or use `npm install -g /path/to/anyswarm-core.tgz` for a supplied candidate archive. Then choose your installed backend:
+Install the CLI from a release that includes this example using `npm install -g @anyswarm/core`, or use `npm install -g /path/to/anyswarm-core.tgz` for a supplied candidate archive. A user-owned Node installation lets you install these packages without `sudo`. If you choose Pi, install the executable before setup:
 
 ```sh
-npm install -g @anyswarm/core
+npm install -g @earendil-works/pi-coding-agent
 anyswarm setup --backend pi
 anyswarm doctor --smoke
 ```
 
-For Pi, install `@earendil-works/pi-coding-agent` with npm or point to your existing Pi executable. Use `--backend codex` if you have installed Codex and use a Responses model. See the setup guide for installing the backend or adding `--backend-path` when it lives outside your shell path. For an existing deployment, set its Lifecycle URL and API key and use `anyswarm setup --mode existing`. Make the matching Worker image available on that deployment, configure `dns+nft` egress and a callback URL reachable from the Workers, then repeat `anyswarm doctor --mode existing --smoke`. Pumpkin and its judges still run on the controller's selected Docker daemon.
+If you choose Codex, install its executable, choose a Responses model, then use `anyswarm setup --backend codex` and `anyswarm doctor --smoke`. Use `--backend-path` if your executable is outside your shell path. For an existing deployment, set its Lifecycle URL and API key and use `anyswarm setup --mode existing`. Make the matching Worker image available on that deployment, configure `dns+nft` egress and a callback URL reachable from the Workers, then repeat `anyswarm doctor --mode existing --smoke`. Pumpkin and its judges still run on the controller's selected Docker daemon.
 
 ## 2. Export the example and configure your model and budget
 
