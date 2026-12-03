@@ -15,6 +15,8 @@ import { preparePackageArchive } from './fixtures/notes-installed-package.js';
 const cli = fileURLToPath(new URL('../scripts/anyswarm.js', import.meta.url));
 const setup = fileURLToPath(new URL('../../scripts/setup', import.meta.url));
 const installer = fileURLToPath(new URL('../../website/public/install.sh', import.meta.url));
+const nativeDockerInfo = JSON.stringify({ OSType: 'linux', Architecture: process.arch === 'x64' ? 'x86_64' : 'aarch64', SecurityOptions: [] });
+const nativeImageArch = process.arch === 'x64' ? 'amd64' : 'arm64';
 
 test('the homepage install command and both Quickstarts install the CLI globally with npm', async t => {
   const website = new URL('../../website/src/components/InstallBar.astro', import.meta.url);
@@ -124,6 +126,29 @@ test('the homepage install command reports 404 without executing the response', 
   assert.deepEqual(await readdir(directory), []);
 });
 
+test('macOS doctor explains how to start a Docker engine when the CLI has no daemon', {
+  skip: process.platform !== 'darwin',
+}, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-darwin-docker-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const endpoint = 'unix://' + join(directory, 'missing.sock');
+  await writeFile(join(directory, 'docker'), `#!/bin/sh
+[ "$*" = 'context inspect' ] || exit 2
+printf '%s\\n' '${JSON.stringify([{ Endpoints: { docker: { Host: endpoint } } }])}'
+`, { mode: 0o700 });
+  const result = spawnSync(process.execPath, [cli, 'doctor'], {
+    cwd: directory, encoding: 'utf8', timeout: 5_000,
+    env: { ...process.env, ANYSWARM_LIFECYCLE_URL: '', ANYSWARM_CONFIG_DIR: directory,
+      DOCKER_CONTEXT: 'default', PATH: directory + ':' + process.env.PATH },
+  });
+  assert.equal(result.status, 1, result.stderr);
+  const diagnostic = JSON.parse(result.stdout).checks.find((item: { id: string }) => item.id === 'host.docker-engine');
+  assert.equal(diagnostic?.ok, false);
+  assert.match(diagnostic.remedy, /Install Docker Desktop for Mac.*open it.*wait for the engine to start/);
+  assert.match(diagnostic.remedy, /If you already use another local Linux engine such as OrbStack, start that instead/);
+  assert.match(diagnostic.remedy, /docker context show.*docker info/s);
+});
+
 test('the public installer rejects an old Node before calling npm', async t => {
   if (!await readFile(installer).catch(() => false)) return t.skip('The website is outside the installed package.');
   const directory = await mkdtemp(join(tmpdir(), 'anyswarm-install-node-'));
@@ -136,17 +161,39 @@ test('the public installer rejects an old Node before calling npm', async t => {
   assert.doesNotMatch(result.stdout, /npm was called/);
 });
 
+test('the public installer rejects a release whose archive does not match its checksum', async t => {
+  if (!await readFile(installer).catch(() => false)) return t.skip('The website is outside the installed package.');
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-install-checksum-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await writeFile(join(directory, 'curl'), `#!/bin/sh
+case "$*" in
+  */releases/latest) echo '{"tag_name":"v0.5.0"}' ;;
+  */SHA256SUMS) echo '${'0'.repeat(64)}  luna-shi-anyswarm-0.5.0.tgz' ;;
+  */luna-shi-anyswarm-0.5.0.tgz) echo 'unexpected archive bytes' ;;
+  *) exit 2 ;;
+esac
+`, { mode: 0o700 });
+  const prefix = join(directory, 'prefix');
+  const result = spawnSync('/bin/sh', [installer], { encoding: 'utf8', timeout: 5_000,
+    env: { ...process.env, PATH: directory + ':' + process.env.PATH, npm_config_prefix: prefix,
+      TMPDIR: directory, NODE_DISABLE_COMPILE_CACHE: '1' } });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /SHA-256 does not match the release checksum/);
+  assert.deepEqual(await readdir(directory), ['curl']);
+});
+
 test('the installed CLI updates in place and preserves the entry after failed verification', { timeout: 60_000 }, async t => {
   if (!await readFile(installer).catch(() => false)) return t.skip('The website is outside the installed package.');
-  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-managed-update-'));
+  const directory = await mkdtemp(join(await realpath(tmpdir()), 'anyswarm-managed-update-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const { archive } = await preparePackageArchive(directory);
   const run = promisify(execFile);
   const prefix = join(directory, "team's tools");
   const { stdout: npmCache } = await run('npm', ['config', 'get', 'cache']);
+  await writeFile(join(directory, 'sha256sum'), '#!/bin/sh\nexit 1\n', { mode: 0o700 });
   const environment = { ...process.env, HOME: directory, npm_config_prefix: prefix,
-    npm_config_cache: npmCache.trim(), npm_config_offline: 'true' };
-  const result = await run('/bin/sh', [installer, '--archive', archive], { env: environment });
+    PATH: directory + ':' + process.env.PATH, npm_config_cache: npmCache.trim(), npm_config_offline: 'true' };
+  const result = await run('/bin/sh', [installer, '--archive', archive], { cwd: directory, env: environment });
   const entry = join(prefix, 'bin', 'anyswarm');
   assert.match(result.stdout, /Archive SHA-256: [a-f0-9]{64}/);
   assert.match(result.stdout, /\/node_modules\/@anyswarm\/core\n/);
@@ -320,7 +367,7 @@ test('the host bin and checkout entry advertise the same setup command', async (
   assert.equal(manifest.bin.anys, 'dist/scripts/anyswarm.js');
   assert.equal(manifest.bin.swarm, 'dist/scripts/swarm.js');
   const result = execFileSync(process.execPath, [cli, 'setup', '--help'], { encoding: 'utf8' });
-  assert.equal(result.trim().split('\n')[0], 'Usage: anyswarm setup [--mode existing|local] [--endpoint <url>] [--public-url <url>] [--backend pi|codex] [--backend-path <executable>] [--config <module>]');
+  assert.equal(result.trim().split('\n')[0], 'Usage: anyswarm setup [--mode existing|local] [--endpoint <url>] [--public-url <url>] [--backend pi|codex] [--backend-path <executable>] [--backend-version <version>] [--config <module>]');
   assert.match(result, /reuse a saved managed local service/);
   assert.match(result, /doctor --smoke/);
   assert.equal(execFileSync(setup, ['--help'], { encoding: 'utf8' }), result);
@@ -460,26 +507,31 @@ test('doctor smoke preserves the rejected startup operation and its private evid
   await once(lifecycle, 'listening');
   t.after(() => lifecycle.close());
   const { port } = lifecycle.address() as { port: number };
-  await promisify(execFile)(process.execPath, [cli, 'doctor', '--smoke'], {
-    env: {
-      HOME: directory, TMPDIR: directory, ANYSWARM_LIFECYCLE_URL: `http://127.0.0.1:${port}/v1`,
-      ANYSWARM_LIFECYCLE_TOKEN: 'test-lifecycle-key', ANYSWARM_ADVERTISE_HOST: '172.17.0.1', ANYSWARM_WORKER_IMAGE: 'test-worker:local',
-    },
-    timeout: 15_000,
-  }).then(() => assert.fail('the smoke probe unexpectedly succeeded'), async error => {
-    const { stdout, stderr, code } = error as { stdout: string; stderr: string; code: number };
-    assert.equal(code, 1);
-    assert.ok(rejected);
-    const { smoke } = JSON.parse(stdout);
-    const failure = smoke.checks.find(check => check.status === 'failed');
-    assert.equal(failure.id, 'host-worker');
-    assert.equal(failure.operation, 'spawn');
-    assert.equal(failure.message, 'OpenSandbox create failed with HTTP 403');
-    assert.equal(smoke.cleanup, 'complete');
-    const evidence = await readFile(join(smoke.outputDir, 'evidence.jsonl'), 'utf8');
-    assert.match(evidence, /OpenSandbox create failed with HTTP 403/);
-    assert.doesNotMatch(stdout + stderr + evidence, /private-provider-response|test-lifecycle-key/);
-  });
+  for (const executor of ['pi', 'codex']) {
+    await t.test(executor, async () => {
+      rejected = false;
+      await promisify(execFile)(process.execPath, [cli, 'doctor', '--smoke'], {
+        env: {
+          HOME: directory, TMPDIR: directory, ANYSWARM_EXECUTOR: executor, ANYSWARM_LIFECYCLE_URL: `http://127.0.0.1:${port}/v1`,
+          ANYSWARM_LIFECYCLE_TOKEN: 'test-lifecycle-key', ANYSWARM_ADVERTISE_HOST: '172.17.0.1', ANYSWARM_WORKER_IMAGE: 'test-worker:local',
+        },
+        timeout: 15_000,
+      }).then(() => assert.fail('the smoke probe unexpectedly succeeded'), async error => {
+        const { stdout, stderr, code } = error as { stdout: string; stderr: string; code: number };
+        assert.equal(code, 1);
+        assert.ok(rejected);
+        const { smoke } = JSON.parse(stdout);
+        const failure = smoke.checks.find(check => check.status === 'failed');
+        assert.equal(failure.id, 'host-worker');
+        assert.equal(failure.operation, 'spawn');
+        assert.equal(failure.message, 'OpenSandbox create failed with HTTP 403');
+        assert.equal(smoke.cleanup, 'complete');
+        const evidence = await readFile(join(smoke.outputDir, 'evidence.jsonl'), 'utf8');
+        assert.match(evidence, /OpenSandbox create failed with HTTP 403/);
+        assert.doesNotMatch(stdout + stderr + evidence, /private-provider-response|test-lifecycle-key/);
+      });
+    });
+  }
 });
 
 test('configured doctor preserves shell values while loading an adjacent environment', async t => {
@@ -521,12 +573,12 @@ test('local setup preserves a port conflict without sending it a lifecycle key',
   await writeFile(join(directory, 'docker'), `#!/bin/sh
 case "$1" in
   context) printf '[{"Endpoints":{"docker":{"Host":"unix:///dev/null"}}}]';;
-  info) printf '{"OSType":"linux","SecurityOptions":[]}';;
+  info) printf '%s' '${nativeDockerInfo}';;
   network) printf '[]';;
   container) echo 'No such container' >&2; exit 1;;
   image)
     if [ "$3" = -- ]; then
-      printf '[{"Id":"sha256:1111111111111111111111111111111111111111111111111111111111111111","Config":{"Labels":{"org.anyswarm.opensandbox.worker-protocol":"anyswarm-core-v2","org.anyswarm.opensandbox.file-protocol":"file-tree-v1","org.anyswarm.opensandbox.pi-version":"1.3.0"}}}]'
+      printf '[{"Id":"sha256:1111111111111111111111111111111111111111111111111111111111111111","Os":"linux","Architecture":"${nativeImageArch}","Config":{"Labels":{"org.anyswarm.opensandbox.worker-protocol":"anyswarm-core-v2","org.anyswarm.opensandbox.file-protocol":"file-tree-v1","org.anyswarm.opensandbox.pi-version":"1.3.0"}}}]'
       exit 0
     fi
     exit 1;;
@@ -562,12 +614,12 @@ test('local setup names the OpenSandbox dependency that Docker cannot pull', asy
   await writeFile(join(directory, 'docker'), `#!/bin/sh
 case "$1" in
   context) printf '[{"Endpoints":{"docker":{"Host":"unix:///dev/null"}}}]';;
-  info) printf '{"OSType":"linux","SecurityOptions":[]}';;
+  info) printf '%s' '${nativeDockerInfo}';;
   network) printf '[]';;
   container) echo 'No such container' >&2; exit 1;;
   image)
     if [ "$3" = -- ]; then
-      printf '[{"Id":"sha256:1111111111111111111111111111111111111111111111111111111111111111","Config":{"Labels":{"org.anyswarm.opensandbox.worker-protocol":"anyswarm-core-v2","org.anyswarm.opensandbox.file-protocol":"file-tree-v1","org.anyswarm.opensandbox.pi-version":"1.3.0"}}}]'
+      printf '[{"Id":"sha256:1111111111111111111111111111111111111111111111111111111111111111","Os":"linux","Architecture":"${nativeImageArch}","Config":{"Labels":{"org.anyswarm.opensandbox.worker-protocol":"anyswarm-core-v2","org.anyswarm.opensandbox.file-protocol":"file-tree-v1","org.anyswarm.opensandbox.pi-version":"1.3.0"}}}]'
       exit 0
     fi
     exit 1;;
@@ -605,13 +657,13 @@ test('local setup diagnoses explicitly selected Worker pulls and skips official 
 printf '%s\\n' "$1" >> "$TEST_DOCKER_COMMANDS"
 case "$1" in
   context) printf '[{"Endpoints":{"docker":{"Host":"unix:///dev/null"}}}]';;
-  info) printf '{"OSType":"linux","SecurityOptions":[]}';;
+  info) printf '%s' '${nativeDockerInfo}';;
   network) printf '[]';;
   container) printf '[{"Id":"provider","Image":"server","State":{"Running":true},"Config":{"Labels":{"org.anyswarm.setup.profile":"anyswarm-local-linux-sdk-v3"}}}]';;
   image)
     if [ "$3" != -- ]; then printf 'execd'; exit 0; fi
     if [ "$TEST_STALE_WORKER" = 1 ]; then
-      printf '[{"Id":"sha256:1111111111111111111111111111111111111111111111111111111111111111","Config":{"Labels":{"org.anyswarm.opensandbox.worker-protocol":"anyswarm-core-v1"}}}]'
+      printf '[{"Id":"sha256:1111111111111111111111111111111111111111111111111111111111111111","Os":"linux","Architecture":"${nativeImageArch}","Config":{"Labels":{"org.anyswarm.opensandbox.worker-protocol":"anyswarm-core-v1"}}}]'
       exit 0
     fi
     echo 'No such image' >&2; exit 1;;
@@ -696,4 +748,62 @@ test('existing setup saves a reusable private connection without Docker or alloc
   });
   assert.equal(JSON.parse(doctor.stdout).lifecycleSource, 'saved');
   assert.equal(JSON.parse(doctor.stdout).ok, true);
+});
+
+test('macOS doctor verifies the saved callback and rejects a foreign Worker before allocating', {
+  skip: process.platform !== 'darwin',
+}, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-mac-doctor-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const config = join(directory, 'opensandbox.json');
+  const probeLog = join(directory, 'callback-probe');
+  await writeFile(join(directory, 'docker'), `#!/bin/sh
+case "$1" in
+  context) printf '[{"Endpoints":{"docker":{"Host":"unix:///dev/null"}}}]';;
+  info) printf '%s' '${nativeDockerInfo}';;
+  image)
+    printf '[{"Id":"sha256:1111111111111111111111111111111111111111111111111111111111111111","Os":"linux","Architecture":"%s","Config":{"Labels":{"org.anyswarm.opensandbox.worker-protocol":"anyswarm-core-v2","org.anyswarm.opensandbox.file-protocol":"file-tree-v1","org.anyswarm.opensandbox.pi-version":"1.7.0"}}}]' "$TEST_IMAGE_ARCH";;
+  run) printf 'discovery\n' >> "$TEST_CALLBACK_LOG"; printf '192.0.2.12 STREAM\n';;
+  *) exit 1;;
+esac
+`, { mode: 0o700 });
+  let allocations = 0;
+  const server = createServer((request, response) => {
+    const ok = request.headers['open-sandbox-api-key'] === 'test-key';
+    if (request.method === 'POST') allocations++;
+    response.writeHead(ok && request.method === 'GET' ? 200 : 403, { 'content-type': 'application/json' });
+    response.end(JSON.stringify({ items: [], pagination: { totalItems: 0, hasNextPage: false } }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const { port } = server.address() as { port: number };
+  const endpoint = `http://127.0.0.1:${port}/v1`;
+  const run = promisify(execFile);
+  for (const scenario of ['foreign', 'stale', 'explicit'] as const) {
+    await t.test(scenario, async () => {
+      const saved = { schema: 1, endpoint, apiKey: 'test-key', management: 'local',
+        image: 'test-worker:local', advertiseHost: '192.0.2.11',
+        ...(scenario === 'stale' ? { advertiseHostDiscovery: 'docker-network' } : {}) };
+      await writeFile(config, JSON.stringify(saved), { mode: 0o600 });
+      await writeFile(probeLog, '');
+      const before = allocations;
+      const { stdout } = await run(process.execPath, [cli, 'doctor', '--smoke'], {
+        env: { PATH: `${directory}:${process.env.PATH}`, HOME: directory, ANYSWARM_CONFIG_DIR: directory,
+          DOCKER_CONTEXT: 'test', TEST_CALLBACK_LOG: probeLog,
+          TEST_IMAGE_ARCH: scenario === 'foreign' ? (nativeImageArch === 'arm64' ? 'amd64' : 'arm64') : nativeImageArch },
+      }).then(() => assert.fail('probe should fail safely'), error => error as { stdout: string });
+      const result = JSON.parse(stdout);
+      assert.equal(result.connection.advertiseHost, saved.advertiseHost);
+      assert.equal(await readFile(config, 'utf8'), JSON.stringify(saved));
+      assert.equal(await readFile(probeLog, 'utf8'), scenario === 'stale' ? 'discovery\n' : '');
+      if (scenario === 'explicit') {
+        assert.equal(allocations, before + 1);
+        assert.equal(result.smoke.checks.find(check => check.status === 'failed').id, 'host-worker');
+      } else {
+        assert.equal(allocations, before);
+        assert.equal(result.checks.find(check => !check.ok).id, scenario === 'foreign' ? 'worker-platform' : 'config.callback');
+      }
+    });
+  }
 });

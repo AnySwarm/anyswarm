@@ -23,7 +23,7 @@ order: 16
 | `anys run ./harness.ts [arguments]` | 直接运行多文件 TypeScript 与公开 SDK 依赖 |
 | `anys eject <code\|autoresearch\|super\|example> --dir <target>` | 导出完整 TypeScript 作者源码并绑定 SDK 来源 |
 | `anyswarm --version` | 输出当前安装的 `@anyswarm/core` 版本 |
-| `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--backend pi\|codex] [--backend-path <executable>] [--config <module>]` | 本地启动托管 OpenSandbox 并自动生成密钥（`--mode local`），或验证并保存已有 OpenSandbox 连接（`--mode existing`）；`local` 模式同时准备并探测所选 Worker 镜像 |
+| `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--backend pi\|codex] [--backend-path <executable>] [--backend-version <version>] [--config <module>]` | 本地启动托管 OpenSandbox 并自动生成密钥（`--mode local`），或验证并保存已有 OpenSandbox 连接（`--mode existing`）；`local` 模式同时准备并探测所选 Worker 镜像 |
 | `anyswarm doctor [--config <module>] [--smoke]` | 只读诊断配置与 Lifecycle 鉴权；加 `--smoke` 拉起真实 Pi/Codex Worker 运行端到端冒烟验证 |
 | `anyswarm update` | 校验、暂存并启用托管安装的最新稳定 CLI。全局 npm 安装会显示适用于当前 prefix 的更新命令 |
 | `anyswarm --harness <module> --prompt <text> [options]` | 在前台对项目目录运行内置、本地 TypeScript/ESM 或 npm 包 Harness |
@@ -51,6 +51,10 @@ order: 16
 标准输入或输出重定向时，`-u` 自动走无头 JSONL。裸命令在非 TTY 时提示用法。显式 `--harness H --mode foreground` 和 `--mode rpc` 保留原有传输格式。`anys run <harness> [prompt]` 在交互终端中打开同一个界面。普通 TypeScript 脚本可继续接收自己的 argv。在管道中，无参数或使用旧式 `--prompt` 启动的本地任务 Harness 输出一条前台 JSON 结果。导出项目通过 `npm install` 和 `npm run start` 使用匹配的项目本地 CLI。
 
 Harness 可以在 `inputDescriptor.commands` 里声明补全提示。活跃 Session 中未匹配的 Slash 命令会作为文本传给 Harness 的输入处理器。需要在 Session 创建前提供命令时，可导出 `slashActions`，例如 `export const slashActions = { prepare: ({ args }) => ({ prepared: args }) }`。可在输入框或用 `anys -u H --cmd '/prepare example'` 调用。[应用模块契约](../../architecture/25-foreground-tui.md)
+
+### Personal GitHub Inbox
+
+在输入框选择 `/super`，再执行 `/setup --repo owner/project`、`/start` 和 `/jobs`。用 `/ask #123 <内容>` 或 `@router #123 <内容>` 向 Router 提交工作。界面显示 Router 的问题以及补丁和 Reviewer 意见。用 `/answer #123 <答案>`、`/approve #123` 或 `/reject #123 [原因]` 处理，也可以用无歧义的工作 ID 前缀。非交互调用使用 `anys -u super --cmd '/jobs #123'`。凭据、权限、停止和源码导出见 [Personal 快速上手](../../../examples/super/README.md)。
 
 ### 运行 Harness（`anyswarm --harness`）
 

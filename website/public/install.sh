@@ -69,8 +69,11 @@ main() {
     curl -fsSL --max-time 120 "$source" > "$archive"
     curl -fsSL --max-time 30 "$release_url/SHA256SUMS" > "$download/SHA256SUMS"
     digest=$(awk -v file="$filename" '$2 == file { print $1 }' "$download/SHA256SUMS")
+    case "$digest" in
+      *[!0-9a-f]*) digest= ;;
+    esac
     if [ "${#digest}" -ne 64 ]; then
-      printf '%s\n' 'GitHub Release is missing the package checksum.' >&2
+      printf '%s\n' 'GitHub Release is missing a valid package checksum.' >&2
       exit 1
     fi
   else
@@ -78,10 +81,19 @@ main() {
     download=$(mktemp -d)
     archive="$download/candidate.tgz"
     cp -- "$source" "$archive"
-    digest=$(sha256sum "$archive")
-    digest=${digest%% *}
+    digest=
   fi
-  printf '%s  %s\n' "$digest" "$archive" | sha256sum --check --status
+  actual=$(node -e '
+    const hash = require("node:crypto").createHash("sha256");
+    const input = require("node:fs").createReadStream(process.argv[1]);
+    input.on("data", chunk => hash.update(chunk));
+    input.on("end", () => console.log(hash.digest("hex")));
+  ' "$archive")
+  if [ -n "$digest" ] && [ "$actual" != "$digest" ]; then
+    printf '%s\n' 'The archive SHA-256 does not match the release checksum.' >&2
+    exit 1
+  fi
+  digest=$actual
 
   mkdir -p -- "$prefix/lib/anyswarm/versions"
   prefix=$(cd "$prefix" && pwd -P)
@@ -107,7 +119,22 @@ main() {
     # Keep existing managed prefixes with a short link into .bin usable after rollback.
     ln -s anyswarm "$host_bins/anys"
   fi
-  node "$entry" "$prefix" "$stage" "$source" "$digest" "$version"
+  # The published v0.5.0 activator shipped with a GNU flock invocation.
+  # Supply the equivalent persistent lock only for that verified archive.
+  if [ "$(uname -s)" = Darwin ] && [ "$digest" = 566fa05a3190486a65fb680d566275b1873537f94c9e6d697629383847a45fc9 ]; then
+    mkdir "$download/bin"
+    cat > "$download/bin/flock" <<'SH'
+#!/bin/sh
+set -eu
+[ "$#" -ge 5 ] && [ "$1" = --exclusive ] && [ "$2" = --timeout ] && [ "$3" = 15 ] || exit 2
+shift 3
+exec /usr/bin/lockf -k -t 15 "$@"
+SH
+    chmod 0700 "$download/bin/flock"
+    PATH="$download/bin:$PATH" node "$entry" "$prefix" "$stage" "$source" "$digest" "$version"
+  else
+    node "$entry" "$prefix" "$stage" "$source" "$digest" "$version"
+  fi
   stage=
 }
 

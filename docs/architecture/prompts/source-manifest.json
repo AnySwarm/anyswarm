@@ -2,6 +2,18 @@
   "description": "Offline source fingerprints and prompt extraction anchors; no actual run data. A hash match establishes source alignment, not delivery to an Agent.",
   "sources": [
     {
+      "path": "examples/super/prompts.ts",
+      "sha256": "94ac770c1123aa86a261e9430d259dedef7eaaeb7ad8e2fa00f55a8bede08598"
+    },
+    {
+      "path": "examples/super/execution.ts",
+      "sha256": "0be4e436e2f53dc943e826ab9ae75832a8bf9c736ffd1e2bcf27a79d0d26a668"
+    },
+    {
+      "path": "examples/super/coordinator.ts",
+      "sha256": "82912fa5c33ca5531a56869c45c14aeb69cf3084da9f66fcde2225d465e72a62"
+    },
+    {
       "path": "examples/taskpool/prompts/agent-contract.ts",
       "sha256": "726c9242d9662c63c0c66d64327744326f04051dc4259540dd8944393d036304"
     },
@@ -63,7 +75,7 @@
     },
     {
       "path": "src/core/index.ts",
-      "sha256": "2a676d7239799c22c89c1121ef0499be522fa080fca63fd2307a5819699fdc3e"
+      "sha256": "c9cba652f326743cc88611728f55937880c5637c6e1e9687ee808b65d09b4b02"
     },
     {
       "path": "src/core/bridge.ts",
@@ -75,11 +87,11 @@
     },
     {
       "path": "src/core/sandbox/opensandbox-backend.ts",
-      "sha256": "fffdb8477e76d9866e64146b0c5abfb0b0fd77eb39a27888acb0db3f962acb77"
+      "sha256": "a7aa96e86f1d193929123872432d23454882a014839cd95f23d2a19a3c5cf634"
     },
     {
       "path": "scripts/opensandbox-agent-worker.ts",
-      "sha256": "80e00ff7799844a11a7d43264e3c0c014330405a1750eeb5f7c088a5b9701bc0"
+      "sha256": "88d85ad51e1fc129c151de969d1d45ef2a7bd1f4c86fe92fc46bf721aa20898a"
     },
     {
       "path": "scripts/codex-app-server-driver.ts",
@@ -87,7 +99,7 @@
     },
     {
       "path": "scripts/pi-session-bridge.ts",
-      "sha256": "031dae2b4eaa56b08970bac9749d13cb7219c4541de82b88efe89d5128ff6fbd"
+      "sha256": "6f1bde95b66c2e8cf695cbaeceab9dbf815388de7eadb1da29e0908e7e962cf7"
     },
     {
       "path": "scripts/pi-service-tools.ts",
@@ -95,7 +107,7 @@
     },
     {
       "path": "scripts/local-setup-smoke.ts",
-      "sha256": "a3d04c18d9972fa218e6667c2ce6491be921b1644b28a6e9c46a75178953dc5a"
+      "sha256": "f528f4810e6ac881eca2c6bda2ecf5a7f7b95a4fe8620bf58ee39e1580a669fd"
     },
     {
       "path": "scripts/local-setup-upstream.ts",
@@ -828,6 +840,24 @@
       "anchor": "runInput(runtime, reader.id,\n    '",
       "line": 15,
       "sha256": "759df5c80557a9d7b2302b21641cfbb7dafc76b94edc6023bf6614ff63594e83"
+    },
+    {
+      "path": "examples/super/prompts.ts",
+      "anchor": "export const routerPrompt = ",
+      "line": 1,
+      "sha256": "c326be7b48587bd9a688bbf8d139c5a5ec7fe52a308fb48b9a6bfd0f34a8586e"
+    },
+    {
+      "path": "examples/super/prompts.ts",
+      "anchor": "export const workerPrompt = ",
+      "line": 18,
+      "sha256": "de5ebd8e064e52399362e12a41f5f3fdc67174a52b8ac80dcfbf4ee662b97dfa"
+    },
+    {
+      "path": "examples/super/prompts.ts",
+      "anchor": "export const reviewerPrompt = ",
+      "line": 24,
+      "sha256": "ee517b167fb591767b9e8b3963977d857f75cee8df4474eb385f4e2bfe2796f0"
     }
   ],
   "prompt_send_sites": [
@@ -905,6 +935,11 @@
       "path": "examples/services/mcp-managed/run.ts",
       "line": 15,
       "expression": "turn = await runInput(runtime, reader.id,"
+    },
+    {
+      "path": "examples/super/execution.ts",
+      "line": 75,
+      "expression": "const result = await runInput(runtime, agent.id, JSON.stringify(input), {"
     }
   ],
   "fixed_instruction_fields": [
@@ -1063,6 +1098,10 @@
     {
       "path": "docs/architecture/prompts/19-managed-mcp.md",
       "sha256": "bee0ee509c94db7f1f9b2abed70bd458453dbb985662588cb8672c099fecc43b"
+    },
+    {
+      "path": "docs/architecture/prompts/21-personal.md",
+      "sha256": "612d578b15f0a5247aef51e04b5c2d52fcc7577c93ec36dc11840a63af0f9cc4"
     }
   ]
 }

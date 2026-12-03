@@ -64,7 +64,7 @@ const runtime = await createRuntime({
 
 `createRuntime()` sets up the run directory, Model Gateway, and Service Bridge, but starts **zero sandboxes** until your Harness explicitly calls `runtime.spawn()` (covered next in [Agents & Profiles](agents.md)).
 
-> **Flexible executors & model protocols**: beyond the `'pi'` (`1.3.0` default) and `'codex'` (`0.172.0`) shorthands, use `createPiExecutor({ version: '1.4.0' })`, `createCodexExecutor(...)`, or `createExecutorAdapter(...)` for image-installed executors. Pi supports both **Responses** and **Chat Completions** (see [SDK & API Reference](reference/api.md)).
+> **Flexible executors & model protocols**: beyond the `'pi'` and `'codex'` shorthands, which use the installed version, use `createPiExecutor({ version: '1.4.0' })`, `createCodexExecutor(...)`, or `createExecutorAdapter(...)` for image-installed executors. Pi supports both **Responses** and **Chat Completions** (see [SDK & API Reference](reference/api.md)).
 
 ### Custom reasoning models
 

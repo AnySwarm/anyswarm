@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { isOfficialWorkerImage, WORKER_PROTOCOL } from '../src/core/worker-image.js';
 import { selectExecutorDriver } from '../src/core/sandbox/executor-driver.js';
-import type { ExecutorSelection } from '../src/core/executor-adapter.js';
+import { executorVersion, type ExecutorSelection } from '../src/core/executor-adapter.js';
 import type { DiagnosticCheck } from './local-environment.js';
 import { prepareLocalWorker, type LocalWorker } from '../src/core/sandbox/local-worker.js';
 import type { LocalExecutorSelection } from '../src/core/sandbox/local-executor.js';
@@ -13,8 +13,12 @@ const protocol = WORKER_PROTOCOL;
 const imageIdPattern = /^sha256:[a-f0-9]{64}$/;
 const imageReferencePattern = /^[a-z0-9][a-z0-9._/@:+-]{0,254}$/i;
 
+const darwinWorkerPlatform = process.platform === 'darwin' ? `linux/${process.arch === 'x64' ? 'amd64' : process.arch}` : undefined;
+
 type Image = {
   Id: string;
+  Os?: string;
+  Architecture?: string;
   RepoDigests?: string[];
   Config?: { Labels?: Record<string, string>; Env?: string[] };
 };
@@ -40,6 +44,11 @@ async function inspectWorker(reference: string, driver: ReturnType<typeof select
         remedy }], state: absent ? 'missing' : 'unavailable',
     };
   }
+  if (darwinWorkerPlatform && `${image.Os}/${image.Architecture}` !== darwinWorkerPlatform) return {
+    checks: [{ id: 'worker-platform', ok: false, detail: `The local Worker must be ${darwinWorkerPlatform} on this Mac.`,
+      remedy: 'Select a native Linux Worker, or omit the image and build a Worker from the selected executable.' }],
+    state: 'unavailable',
+  };
   const labels = image.Config?.Labels ?? {};
   const protocolMatches = labels['org.anyswarm.opensandbox.worker-protocol'] === protocol &&
     labels['org.anyswarm.opensandbox.file-protocol'] === fileProtocol;
@@ -48,7 +57,8 @@ async function inspectWorker(reference: string, driver: ReturnType<typeof select
   const actualVersion = labels[`org.anyswarm.opensandbox.${executor}-version`];
   const versionMatches = driver.adapter
     ? actualVersion === version && labels[`org.anyswarm.opensandbox.${executor}-protocol`] === driver.adapter.protocol
-    : actualVersion === version && (installed === undefined || installed === 'both' || installed === executor);
+    : executorVersion(actualVersion) && (version === undefined || actualVersion === version) &&
+      (installed === undefined || installed === 'both' || installed === executor);
   return {
     checks: [
       { id: 'worker-image', ok: true, detail: `Docker resolved ${image.Id}.` },
@@ -56,12 +66,12 @@ async function inspectWorker(reference: string, driver: ReturnType<typeof select
         detail: protocolMatches ? `The image declares ${protocol} and ${fileProtocol}.` : `The image does not declare the required Worker protocol ${protocol} and ${fileProtocol}.`,
         ...(protocolMatches ? {} : { remedy }) },
       { id: `worker-${executor}`, ok: versionMatches,
-        detail: versionMatches ? `The image declares ${executor} ${version}.` :
-          `Image declares ${executor} ${actualVersion ?? 'unavailable'}; selected ${version} within ${driver.compatibleVersions.join(', ')}.`,
+        detail: versionMatches ? `The image declares ${executor} ${actualVersion}.` :
+          `Image declares ${executor} ${actualVersion ?? 'unavailable'}; expected ${version ?? 'an exact version'}.`,
         ...(versionMatches ? {} : { remedy }) },
     ],
-    ...(protocolMatches && versionMatches ? { image: { reference, id: image.Id,
-      digests: (image.RepoDigests ?? []).filter(value => imageReferencePattern.test(value)), protocol, executor, version } } : {}),
+    ...(protocolMatches && versionMatches && actualVersion !== undefined ? { image: { reference, id: image.Id,
+      digests: (image.RepoDigests ?? []).filter(value => imageReferencePattern.test(value)), protocol, executor, version: actualVersion } } : {}),
     state: 'inspected',
   };
 }
@@ -111,7 +121,7 @@ export async function prepareWorkerImage({ requestedImage, executor = 'pi', loca
   }
   progress?.(`Pulling explicitly selected Worker ${reference}`);
   try {
-    await exec('docker', ['pull', '--', reference], { signal, timeout: 15 * 60_000, maxBuffer: 12 * 1024 * 1024 });
+    await exec('docker', ['pull', ...(darwinWorkerPlatform ? ['--platform', darwinWorkerPlatform] : []), '--', reference], { signal, timeout: 15 * 60_000, maxBuffer: 12 * 1024 * 1024 });
   } catch (error) {
     signal.throwIfAborted();
     return { ...cached, reference, source: 'pull', checks: [pullFailure(reference, error)] };

@@ -153,12 +153,14 @@ test('a packed SDK consumer can own a Sandbox through a custom Provider', { time
 });
 
 
-test('the public executor factories reject unverified versions and select matching images', () => {
-  assert.equal(core.createPiExecutor().version, '1.3.0');
-  assert.equal(core.createCodexExecutor().version, '0.172.0');
+test('the public executor factories follow the installation by default and accept exact version pins', () => {
+  assert.equal(core.workerImageFor(core.createPiExecutor()), 'anyswarm-worker-local:pi');
+  assert.equal(core.workerImageFor(core.createCodexExecutor()), 'anyswarm-worker-local:codex');
   assert.equal(core.workerImageFor(core.createPiExecutor({ version: '1.4.0' })), 'anyswarm-worker-local:pi-1.4.0');
   assert.equal(core.workerImageFor('codex'), 'anyswarm-worker-local:codex');
-  assert.throws(() => core.createPiExecutor({ version: '10.0.0' }), { code: 'INVALID_CONTRACT' });
+  assert.equal(core.workerImageFor(core.createPiExecutor({ version: '1.7.0' })), 'anyswarm-worker-local:pi-1.7.0');
+  assert.equal(core.workerImageFor(core.createCodexExecutor({ version: '0.173.0' })), 'anyswarm-worker-local:codex-0.173.0');
+  assert.throws(() => core.createPiExecutor({ version: 'latest' }), { code: 'INVALID_CONTRACT' });
 });
 
 test('a local Worker rejects a remote Docker context before copying executor files', async t => {

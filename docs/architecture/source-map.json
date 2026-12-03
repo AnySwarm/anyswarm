@@ -15,7 +15,8 @@
     "benchmarks/kubernetes",
     "examples/first-harness",
     "examples/parallel-swarm",
-    "examples/autoresearch"
+    "examples/autoresearch",
+    "examples/super"
   ],
   "scope_root_files": [
     "package.json",
@@ -2104,7 +2105,8 @@
       "category": "harness-support",
       "chapters": [
         "docs/architecture/17-harness-reporting.md",
-        "docs/architecture/23-project-harness.md"
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/27-personal.md"
       ],
       "role": "Project Run JSONL protocol, request replay, bounded input queue and priority stop"
     },
@@ -3878,7 +3880,15 @@
         "docs/architecture/15-core-runtime.md",
         "docs/architecture/24-runtime-recovery.md"
       ],
-      "role": "Managed Linux subprocess creation, PID and boot identity verification, stop and original-instance recovery"
+      "role": "Managed subprocess creation, PID and boot identity verification, stop and original-instance recovery"
+    },
+    {
+      "path": "src/core/host-identity.ts",
+      "category": "Core runtime",
+      "chapters": [
+        "docs/architecture/24-runtime-recovery.md"
+      ],
+      "role": "Darwin kernel boot-session identity shared by the allocation ledger and subprocess fencing"
     },
     {
       "path": "src/core/mcp-service.ts",
@@ -4066,7 +4076,8 @@
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/25-foreground-tui.md",
-        "docs/architecture/23-project-harness.md"
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/27-personal.md"
       ],
       "role": "Bundled aliases, application module locations and terminal lifetime defaults"
     },
@@ -4275,6 +4286,127 @@
         "docs/architecture/28-autoresearch.md"
       ],
       "role": "AutoResearch quickstart and evaluator contract"
+    },
+    {
+      "path": "examples/super/artifact.ts",
+      "category": "Personal",
+      "chapters": [
+        "docs/architecture/27-personal.md"
+      ],
+      "role": "Validates project blobs and writes verified cumulative patches"
+    },
+    {
+      "path": "examples/super/config.ts",
+      "category": "Personal",
+      "chapters": [
+        "docs/architecture/27-personal.md"
+      ],
+      "role": "Personal backend selection and runtime limits"
+    },
+    {
+      "path": "examples/super/coordinator.ts",
+      "category": "Personal",
+      "chapters": [
+        "docs/architecture/27-personal.md"
+      ],
+      "role": "Routes user turns and applies the Router’s scoped member decisions"
+    },
+    {
+      "path": "examples/super/eject.json",
+      "category": "Personal",
+      "chapters": [
+        "docs/architecture/27-personal.md"
+      ],
+      "role": "TypeScript export manifest"
+    },
+    {
+      "path": "examples/super/execution.ts",
+      "category": "Personal",
+      "chapters": [
+        "docs/architecture/27-personal.md"
+      ],
+      "role": "Shared Runtime profiles, member lifecycle and live status"
+    },
+    {
+      "path": "examples/super/github.ts",
+      "category": "Personal",
+      "chapters": [
+        "docs/architecture/27-personal.md"
+      ],
+      "role": "GitHub polling, repository reads, writes and reconciliation"
+    },
+    {
+      "path": "examples/super/inbox.ts",
+      "category": "Personal",
+      "chapters": [
+        "docs/architecture/27-personal.md"
+      ],
+      "role": "SQLite receipt, work, payload and delivery state"
+    },
+    {
+      "path": "examples/super/location.ts",
+      "category": "Personal",
+      "chapters": [
+        "docs/architecture/27-personal.md"
+      ],
+      "role": "Private state paths, settings and SQLite ownership lock"
+    },
+    {
+      "path": "examples/super/outbox.ts",
+      "category": "Personal",
+      "chapters": [
+        "docs/architecture/27-personal.md"
+      ],
+      "role": "Checkpointed publication and conversation delivery"
+    },
+    {
+      "path": "examples/super/project.ts",
+      "category": "Personal",
+      "chapters": [
+        "docs/architecture/27-personal.md"
+      ],
+      "role": "Personal Harness, background observation and owner controls"
+    },
+    {
+      "path": "examples/super/prompts.ts",
+      "category": "Personal",
+      "chapters": [
+        "docs/architecture/27-personal.md",
+        "docs/architecture/08-prompts.md"
+      ],
+      "role": "Router, Worker and Reviewer prompts"
+    },
+    {
+      "path": "examples/super/actions.ts",
+      "category": "Personal",
+      "chapters": [
+        "docs/architecture/27-personal.md"
+      ],
+      "role": "Standalone Slash Actions and background process admission"
+    },
+    {
+      "path": "examples/super/daemon.ts",
+      "category": "Personal",
+      "chapters": [
+        "docs/architecture/27-personal.md"
+      ],
+      "role": "Private RPC observer transport, daemon lifecycle and disconnect semantics"
+    },
+    {
+      "path": "examples/super/decisions.ts",
+      "category": "Personal",
+      "chapters": [
+        "docs/architecture/27-personal.md"
+      ],
+      "role": "Durable owner decisions projected into inline Session cards"
+    },
+    {
+      "path": "examples/super/README.md",
+      "category": "Personal",
+      "chapters": [
+        "docs/architecture/27-personal.md"
+      ],
+      "role": "Personal setup, Slash Action and TypeScript export guide"
     }
   ]
 }

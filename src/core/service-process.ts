@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
-import { spawn, type ChildProcess } from 'node:child_process';
+import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { readFile, access } from 'node:fs/promises';
 import { isAbsolute, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { darwinBootSession } from './host-identity.js';
 import type { JsonValue } from './service-types.js';
 import type { ServiceLifecycle, ServiceLifecycleContext, ServiceStorage, ServiceResources } from './service-lifecycle-types.js';
 
@@ -19,7 +21,38 @@ export interface ManagedProcessOptions {
 
 export type ProcessIdentity = { pid: number; startTime: string; bootId: string };
 
+const execute = promisify(execFile);
+
+async function darwinProcessIdentity(pid: number): Promise<ProcessIdentity | undefined> {
+  // The system JavaScript Objective-C bridge can query libproc without a
+  // build toolchain. PROC_PIDTBSDINFO (3) returns the 136-byte proc_bsdinfo.
+  const { stdout } = await execute('/usr/bin/osascript', ['-l', 'JavaScript', '-e', `
+    ObjC.import('Foundation');
+    ObjC.bindFunction('proc_pidinfo', ['int', ['int', 'int', 'uint64', 'void *', 'int']]);
+    function run(argv) {
+      const data = $.NSMutableData.dataWithLength(136);
+      const size = $.proc_pidinfo(Number(argv[0]), 3, 0, data.mutableBytes, 136);
+      return size === 136 ? ObjC.unwrap(data.base64EncodedStringWithOptions(0)) : 'unavailable';
+    }
+  `, '--', String(pid)], { timeout: 2_000, maxBuffer: 4096, env: { PATH: '/usr/bin:/bin' } });
+  if (stdout.trim() === 'unavailable') {
+    // An inaccessible process is not confirmed absent and must not be replaced.
+    try { process.kill(pid, 0); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code === 'ESRCH') return undefined; }
+    throw new Error('Managed process identity cannot be verified');
+  }
+  const data = Buffer.from(stdout.trim(), 'base64');
+  if (data.length !== 136 || data.readUInt32LE(12) !== pid) throw new Error('Invalid managed process identity');
+  if (data.readUInt32LE(4) === 5) return undefined; // SZOMB
+  const seconds = data.readBigUInt64LE(120);
+  const microseconds = data.readBigUInt64LE(128);
+  if (seconds === 0n || microseconds >= 1_000_000n) throw new Error('Invalid managed process start time');
+  return { pid, startTime: `${seconds}.${microseconds.toString().padStart(6, '0')}`, bootId: darwinBootSession() };
+}
+
 export async function processIdentity(pid: number): Promise<ProcessIdentity | undefined> {
+  if (!Number.isSafeInteger(pid) || pid < 1 || pid > 0x7fffffff) throw new Error('Invalid managed process PID');
+  if (process.platform === 'darwin') return darwinProcessIdentity(pid);
   const stat = await readFile(`/proc/${pid}/stat`, 'utf8').catch(error => {
     const code = (error as NodeJS.ErrnoException).code;
     // Linux can remove the process between opening stat and reading it.
@@ -58,7 +91,7 @@ function resourceIdentity(context: ServiceLifecycleContext): ProcessIdentity | u
   return resource as ProcessIdentity;
 }
 
-/** Linux same-host process ownership with argv execution and PID reuse protection. */
+/** Same-host process ownership with argv execution and PID reuse protection. */
 export function managedProcessLifecycle(options: ManagedProcessOptions): ServiceLifecycle {
   options = { ...options, args: [...options.args ?? []], cwd: resolve(options.cwd ?? process.cwd()),
     env: Object.fromEntries(Object.entries({ ...process.env, ...options.env }).filter((entry): entry is [string, string] => entry[1] !== undefined).sort(([a], [b]) => a.localeCompare(b))),
@@ -73,7 +106,7 @@ export function managedProcessLifecycle(options: ManagedProcessOptions): Service
   return {
     ownership: 'managed', implementationId: options.implementationId, configurationFingerprint, storage: options.storage, resources: options.resources,
     validate(resources) {
-      if (process.platform !== 'linux') throw new Error('Managed process identity requires Linux /proc');
+      if (process.platform !== 'linux' && process.platform !== 'darwin') throw new Error('Managed process identity requires Linux or macOS');
       if (!isAbsolute(options.command) || !options.implementationId) throw new Error('Managed process requires an absolute executable and implementation ID');
       if (resources && Object.keys(resources).length) throw new Error('This process backend does not enforce CPU or memory limits');
     },

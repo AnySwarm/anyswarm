@@ -3,6 +3,7 @@ import { constants, closeSync, fstatSync, lstatSync, mkdirSync, openSync, readFi
 import { hostname } from 'node:os';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { darwinBootSession } from './host-identity.js';
 
 export type AllocationState = 'intent' | 'dispatched' | 'created' | 'starting' | 'ready' | 'unknown' | 'stopping' | 'exporting' | 'retained' | 'deleting' | 'deleted' | 'rejected';
 export type AllocationRunState = 'open' | 'closing' | 'closed';
@@ -126,9 +127,10 @@ function currentHostIdentity() {
   // recreated Pod can differ in hostname while retaining the same node boot.
   const node = process.env.ANYSWARM_RUNTIME_NODE_NAME;
   const identities = [node ? 'kubernetes' : 'host', node || hostname()];
-  try { identities.push(readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()); }
-  catch { throw fault('NOT_ALLOWED', 'Durable Runtime requires the Linux kernel boot identity'); }
-  if (!node) {
+  try {
+    identities.push(process.platform === 'darwin' ? darwinBootSession() : readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim());
+  } catch { throw fault('NOT_ALLOWED', 'Durable Runtime requires a verified kernel boot identity'); }
+  if (!node && process.platform !== 'darwin') {
     try { identities.push(readFileSync('/etc/machine-id', 'utf8').trim()); } catch { /* hostname and boot ID still identify the owner */ }
   }
   return createHash('sha256').update(identities.join('\n')).digest('hex');
