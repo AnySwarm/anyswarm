@@ -34,6 +34,8 @@ npm exec -- anyswarm trace --root ./runs
 
 `--config ./my-config.ts` 提供完整显式配置，否则 Harness 使用自己的 `config.ts`。通用 `ANYSWARM_*` 模型/执行器设置优先于 `ANYSWARM_PARALLEL_SWARM_*`。默认每次输入等待上限为 120 秒，关闭上限为 60 秒；这些是限制，不是时长或费用承诺。
 
+如果自定义 Responses 端点返回推理条目，并且你设置了 `ANYSWARM_CONTEXT_WINDOW`，请在 `config.ts` 或显式配置中把 `models.default.capabilities.reasoning` 设为 `true`。默认能力配置将其设为 `false`，执行器在后续请求携带推理历史时，网关可能返回 `unsupported_responses_request`。
+
 ## 两轮工作与一次汇总
 
 | 阶段 | Agent 工作 | 宿主检查 |
