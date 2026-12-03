@@ -39,6 +39,7 @@ Use these recovery steps when GitHub publication, npm publication, or verificati
 | GitHub Latest exists, npm missing | Rerun the failed npm job or dispatch from `main` with `publish_npm` enabled. The job reuses the public archive and checksum. |
 | npm accepted publication, public registry still pending | Poll within a fixed limit, then report pending. Resume verification later; do not overwrite or increment versions solely for propagation delay. |
 | npm version exists on retry | Download it and compare bytes. If equal, skip publication and resume remaining steps. If different, stop and investigate; never treat matching name/version alone as proof. |
+| Matching npm bytes exist under a different dist-tag | Verify the registry and have an authorized npm maintainer promote the correct version. The release job only grants direct publishing. |
 | npm succeeded, GitHub or Pages failed | Retry finalization/deployment with the same verified package and pinned documentation inputs. Do not republish npm. |
 | Published code is incorrect | Release a new patch or API line with a correction. Do not move the old tag or replace published package bytes. |
 | Older maintenance release finishes later | Keep `latest` on the newest supported line. Serialize promotions and compare semantic versions before changing the dist-tag. |

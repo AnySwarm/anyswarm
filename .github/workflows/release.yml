@@ -234,6 +234,10 @@ jobs:
           tar -xOf "$archive" package/package.json | jq -e --arg version "$version" \
             '.name == "@anyswarm/core" and .version == $version and .private != true' > /dev/null
           printf 'path=%s\nversion=%s\n' "$directory/$archive" "$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.archive.outputs.path != ''
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         if: steps.archive.outputs.path != ''
         with:
@@ -246,43 +250,4 @@ jobs:
         env:
           ARCHIVE: ${{ steps.archive.outputs.path }}
           VERSION: ${{ steps.archive.outputs.version }}
-        run: |
-          registry=https://registry.npmjs.org
-          integrity="sha512-$(openssl dgst -sha512 -binary "$ARCHIVE" | openssl base64 -A)"
-          registry_state() {
-            curl --fail --silent --show-error --connect-timeout 10 --max-time 20 \
-              --header 'Accept: application/vnd.npm.install-v1+json' "$registry/@anyswarm%2fcore?publish-check=$(date +%s)" |
-              jq -ce --arg version "$VERSION" '{
-                latest: ."dist-tags".latest,
-                integrity: .versions[$version].dist.integrity
-              }'
-          }
-
-          state=$(registry_state)
-          latest=$(jq -r .latest <<< "$state")
-          published_integrity=$(jq -r '.integrity // empty' <<< "$state")
-          if ! [[ "$latest" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "::error::Expected npm latest to point to a stable version."
-            exit 1
-          fi
-          if [[ "$(printf '%s\n' "$latest" "$VERSION" | sort -V | tail -n 1)" != "$VERSION" ]]; then
-            echo "::error::npm latest is already $latest. Refusing to move it to $VERSION."
-            exit 1
-          fi
-          if [[ -z "$published_integrity" ]]; then
-            npm publish "$ARCHIVE" --registry "$registry" --access public --tag latest --ignore-scripts
-          elif [[ "$published_integrity" != "$integrity" ]]; then
-            echo "::error::@anyswarm/core@$VERSION already exists with different bytes."
-            exit 1
-          fi
-
-          for attempt in {1..18}; do
-            if state=$(registry_state) && jq -e --arg version "$VERSION" --arg integrity "$integrity" \
-              '.latest == $version and .integrity == $integrity' <<< "$state" > /dev/null; then
-              echo "Verified @anyswarm/core@$VERSION as npm latest with matching archive integrity."
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "::error::npm latest or archive integrity did not reach the expected state. Check the registry and retry."
-          exit 1
+        run: bash .github/publish-npm-release.sh

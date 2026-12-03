@@ -38,6 +38,7 @@
     ".github/workflows/ci.yml",
     ".github/workflows/deploy-website.yml",
     ".github/workflows/release.yml",
+    ".github/publish-npm-release.sh",
     "examples/taskpool/.npmignore",
     "benchmarks/programbench-pastel/pastel-code.ts"
   ],
@@ -3068,6 +3069,14 @@
         "docs/architecture/16-pi-opensandbox-backend.md"
       ],
       "role": "Local Worker image selectors, legacy GHCR identity matching and package and protocol version constants"
+    },
+    {
+      "path": ".github/publish-npm-release.sh",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/07-run-configuration.md"
+      ],
+      "role": "Verified npm publication, retry integrity and stable distribution tag checks"
     },
     {
       "path": ".github/workflows/release.yml",
