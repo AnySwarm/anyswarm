@@ -30,9 +30,16 @@ export default function markdownDocLinks({ base = '/' } = {}) {
     let targetStat;
     try { targetStat = statSync(target); }
     catch { throw new Error(`${source}: documentation link has no source file: ${url}`); }
+    const blogDoc = /^docs\/(en|zh)\/blog\/(.+)\.md$/.exec(repoPath);
     const doc = /^docs\/(en|zh)\/(.+)\.md$/.exec(repoPath);
     let destination;
-    if (doc) {
+    if (repoPath.startsWith('website/public/blog/')) {
+      destination = '/' + [prefix, repoPath.slice('website/public/'.length)].filter(Boolean).join('/') + suffix;
+    } else if (blogDoc) {
+      const slug = blogDoc[2].replace(/\/index$/, '');
+      destination = '/' + [prefix, blogDoc[1] === 'zh' ? 'zh' : '', 'blog', slug]
+        .filter(Boolean).join('/') + '/' + suffix;
+    } else if (doc) {
       const slug = doc[2].replace(/\/index$/, '');
       destination = '/' + [prefix, doc[1] === 'zh' ? 'zh' : '', 'docs', slug]
         .filter(Boolean).join('/') + '/' + suffix;

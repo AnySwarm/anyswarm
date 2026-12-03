@@ -4469,6 +4469,110 @@
         "docs/architecture/27-personal.md"
       ],
       "role": "Personal setup, Slash Action and TypeScript export guide"
+    },
+    {
+      "path": "website/public/blog/anyswarm-run-observability.png",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Public essay illustration"
+    },
+    {
+      "path": "website/public/blog/anyswarm-system-architecture.png",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Public essay illustration"
+    },
+    {
+      "path": "website/public/videos/anyswarm-intro-en.mp4",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Bilingual landing introduction film"
+    },
+    {
+      "path": "website/public/videos/anyswarm-intro-zh.mp4",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Bilingual landing introduction film"
+    },
+    {
+      "path": "website/src/components/BlogIndexPage.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Standalone localized blog list or essay renderer"
+    },
+    {
+      "path": "website/src/components/BlogPostPage.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Standalone localized blog list or essay renderer"
+    },
+    {
+      "path": "website/src/components/ChangelogPage.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Standalone localized release and changelog page"
+    },
+    {
+      "path": "website/src/pages/blog/100b-tokens.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Standalone localized blog list or essay renderer"
+    },
+    {
+      "path": "website/src/pages/blog/index.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Standalone localized blog list or essay renderer"
+    },
+    {
+      "path": "website/src/pages/changelog.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Standalone localized release and changelog page"
+    },
+    {
+      "path": "website/src/pages/zh/blog/100b-tokens.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Standalone localized blog list or essay renderer"
+    },
+    {
+      "path": "website/src/pages/zh/blog/index.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Standalone localized blog list or essay renderer"
+    },
+    {
+      "path": "website/src/pages/zh/changelog.astro",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Standalone localized release and changelog page"
     }
   ]
 }

@@ -3,6 +3,10 @@
 All notable changes to **AnySwarm** (`@anyswarm/core`) are documented in this file.
 For the current install commands, see [Releases](docs/en/latest.md) ([中文版](docs/zh/latest.md)).
 
+## [Unreleased]
+
+- Added a bilingual homepage, standalone Blog and Changelog, and a browser Trace replay entry.
+
 ## [0.5.2]
 
 - The host CLI opens with Quickstart. Replace terminal aliases with `anyswarm --harness <name> --prompt <text>` for one-shot work or `--mode rpc` for multiple turns. One-shot Runs show milestones and a Trace command on a terminal. Code and Personal are available as editable SDK examples.
