@@ -9,7 +9,7 @@ A publisher reads a reference from its workspace and asks you where to send it. 
 
 ## 1. Pick your SDK version
 
-This tutorial uses `anyswarm run` from [AnySwarm v0.5.1](latest.md#v051). Copy the examples from the same SDK package you install below.
+This tutorial uses `anyswarm run` from [AnySwarm v0.5.2](latest.md#v052). Copy the examples from the same SDK package you install below.
 
 ## 2. Install and connect
 
@@ -17,7 +17,7 @@ In a fresh directory, install the SDK as a normal dependency and run its own CLI
 
 ```bash
 npm init -y
-npm install @anyswarm/core@0.5.1
+npm install @anyswarm/core@0.5.2
 ```
 
 To prepare a new local OpenSandbox, first [install a supported Pi](quickstart.md#2-prepare-opensandbox-and-the-worker), then run `./node_modules/.bin/anyswarm setup --mode local --backend pi`. With an existing deployment, [configure its endpoint, authentication, callback and Worker image](sandbox.md), then run `./node_modules/.bin/anyswarm setup --mode existing` and `./node_modules/.bin/anyswarm doctor --mode existing --smoke`.

@@ -76,8 +76,8 @@ gh workflow run release.yml --ref main -f publish_next=true
 publication from another ref. A normal main push does not publish either channel.
 
 The workflow derives a version from the source's next minor line, run ID and
-source SHA. For example, source version `0.5.1` can produce
-`0.6.0-next.47107907008.g091ec69e3342`. The `g` prefix makes the SHA component a
+source SHA. For example, source version `0.5.2` can produce
+`0.6.0-next.47107907008.g070b025305af`. The `g` prefix makes the SHA component a
 valid nonnumeric SemVer identifier. A rerun of the same workflow run retains the
 same version identity. Prefer rerunning the failed publication job so it downloads
 the already verified artifact. Rerunning all jobs can rebuild the candidate; if
@@ -153,7 +153,7 @@ when changing publisher settings.
 The post-publication verifier can also check an already public exact package:
 
 ```sh
-ARCHIVE=/absolute/path/to/verified.tgz VERSION=0.6.0-next.47107907008.g091ec69e3342 DIST_TAG=next node .github/verify-npm-release.mjs
+ARCHIVE=/absolute/path/to/verified.tgz VERSION=0.6.0-next.47107907008.g070b025305af DIST_TAG=next node .github/verify-npm-release.mjs
 ```
 
 Use the recorded version, dist-tag and archive for the actual run. This command

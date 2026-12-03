@@ -37,6 +37,13 @@ Optional reviewed patches in `docs-corrections/` only correct that released
 guide snapshot; the build checks their application and records their hashes.
 It never applies current main guides to stable implicitly.
 
+The current stable selection is v0.5.2: package revision
+`070b025305af5dcb96a9df11b74e91ff5f786964`, compatible guide revision
+`2aa972ed94718e87bd00f351cce305adee94bb2e`, and the reviewed
+`docs-corrections/v0.5.2-channels.patch`. Its example downloads use
+`/downloads/stable/v0.5.2/`; the guide-only correction pins npm commands to
+0.5.2 and directs current main source builds to Next.
+
 To promote stable docs, update the manifest in a reviewed PR after verifying the
 exact package is publicly installable. The Pages workflow verifies the public
 npm tarball's integrity and GitHub release checksum, and checks that the release
@@ -52,3 +59,9 @@ Markdown links. Every build also verifies local links and anchors, both
 languages, rendered channel selectors/search/navigation, and exact example
 download contents. To repeat only preparation, use
 `npm --prefix website run prepare:docs`.
+
+To repeat the deployment's public package verification, run
+`node website/scripts/verify-public-release.mjs` from the repository root.
+This read-only check needs network access to npm and GitHub and the local
+`v<version>` tag; fetch a missing tag with
+`git fetch --no-tags origin tag v0.5.2` for the current selection.

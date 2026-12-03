@@ -44,13 +44,13 @@ Prepare OpenSandbox, the Worker and a model route using
 checkout. Install either the published SDK or a verified candidate archive,
 then copy that installed SDK's example sources into your project. This keeps
 the source and API together even when a candidate and release share a version
-number. The stable example below pins `0.5.1`, which includes the `run` command;
-`0.5.0` does not provide that command. Examples checked out from `main` must use
-a matching source candidate rather than an older installed SDK.
+number. The stable example below pins `0.5.2` and uses its supported `run`
+command. Examples checked out from `main` must use a matching source candidate
+rather than an older installed SDK.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.1}"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.2}"
 sdk=node_modules/@anyswarm/core
 cp -R "$sdk"/examples/subagents demo
 cd demo

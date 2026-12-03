@@ -4489,12 +4489,12 @@
       "role": "Define compatible stable-guide correction review and provenance requirements"
     },
     {
-      "path": "website/docs-corrections/v0.5.1-installation.patch",
+      "path": "website/docs-corrections/v0.5.2-channels.patch",
       "category": "public documentation website",
       "chapters": [
         "docs/architecture/22-website.md"
       ],
-      "role": "Correct obsolete installation guidance for the pinned 0.5.1 guides without changing their released CLI behavior"
+      "role": "Pin 0.5.2 installation commands and direct main-source instructions to Next without changing released CLI behavior"
     },
     {
       "path": "website/docs-release.json",

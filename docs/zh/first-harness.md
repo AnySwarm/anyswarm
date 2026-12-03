@@ -9,7 +9,7 @@ order: 9
 
 ## 1. 选择 SDK 版本
 
-本教程使用 [AnySwarm v0.5.1](latest.md#v051) 提供的 `anyswarm run`。请从下文安装的同一个 SDK 包复制示例。
+本教程使用 [AnySwarm v0.5.2](latest.md#v052) 提供的 `anyswarm run`。请从下文安装的同一个 SDK 包复制示例。
 
 ## 2. 安装并连接
 
@@ -17,7 +17,7 @@ order: 9
 
 ```bash
 npm init -y
-npm install @anyswarm/core@0.5.1
+npm install @anyswarm/core@0.5.2
 ```
 
 新建本地 OpenSandbox 时，先按[快速上手](quickstart.md#2-准备-opensandbox-与-worker)安装支持的 Pi，再运行 `./node_modules/.bin/anyswarm setup --mode local --backend pi`。使用已有部署时，[配置其 endpoint、鉴权、回调和 Worker 镜像](sandbox.md)，再运行 `./node_modules/.bin/anyswarm setup --mode existing` 和 `./node_modules/.bin/anyswarm doctor --mode existing --smoke`。

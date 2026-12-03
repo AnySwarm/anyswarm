@@ -39,7 +39,7 @@ process. See the maintained [Mathlib service implementation](../../../docs/archi
 
 To run the host without a container after building the checkout, use
 `npm run service:mathlib-search` from the root, or
-`../../../node_modules/.bin/anyswarm run ./main.ts` from this directory.
+`node ../../../dist/scripts/anyswarm.js run ./main.ts` from this directory.
 The caller supplies the host token with `MATHLIB_SEARCH_TOKEN`, and configures
 the endpoint in its own service adapter. The application/operator owns the
 external provider's lifecycle and persistent data; Runtime close does not remove it.

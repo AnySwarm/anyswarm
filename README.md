@@ -45,7 +45,8 @@ AnySwarm separates **how Agents collaborate** from **how Agents are isolated and
 
 Install the CLI with Node.js 22.19+ and npm; Node.js 24 is recommended. The
 [stable website guide](https://anyswarm.github.io/anyswarm/docs/quickstart/) is
-bound to the supported published package. This repository's `main` branch and
+bound to the supported published package, [v0.5.2](docs/en/latest.md#v052).
+This repository's `main` branch and
 [Next guides](https://anyswarm.github.io/anyswarm/docs/next/quickstart/) can include
 unreleased changes. Setup checks the host and looks for a local Docker engine and an installed Pi or Codex. On macOS, start [Docker Desktop or your local container engine](docs/en/quickstart.md#docker-on-macos) before setup.
 

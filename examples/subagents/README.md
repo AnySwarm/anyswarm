@@ -10,7 +10,7 @@ repository sources.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.1}"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.2}"
 npm install --save-dev typescript @types/node
 sdk=node_modules/@anyswarm/core
 cp -R "$sdk"/examples/subagents demo
@@ -52,7 +52,7 @@ The example defaults to a local OpenSandbox lifecycle URL of `http://127.0.0.1:8
 From `examples/subagents/`, run one task.
 
 ```sh
-../../node_modules/.bin/anyswarm run ./main.ts \
+node ../../dist/scripts/anyswarm.js run ./main.ts \
   ./config.ts \
   'Suggest two checks to make before merging a pull request.'
 ```

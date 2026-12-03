@@ -135,7 +135,7 @@ For an already published candidate, repeat only verification with the actual
 recorded values:
 
 ```sh
-ARCHIVE=/absolute/path/to/verified.tgz VERSION=0.6.0-next.47107907008.g091ec69e3342 DIST_TAG=next node .github/verify-npm-release.mjs
+ARCHIVE=/absolute/path/to/verified.tgz VERSION=0.6.0-next.47107907008.g070b025305af DIST_TAG=next node .github/verify-npm-release.mjs
 ```
 
 Next publication must leave `latest` unchanged. Stable publication must match
