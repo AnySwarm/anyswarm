@@ -3,9 +3,10 @@
 All notable changes to **AnySwarm** (`@anyswarm/core`) are documented in this file.
 For the current install commands, see [Releases](docs/en/latest.md) ([中文版](docs/zh/latest.md)).
 
-## Unreleased
+## [0.5.1]
 
 - AutoResearch runs four equal Kimi K3 peers on the official FrontierCS-2 demo and shows their research, candidates and train feedback in the terminal stream and in live Trace. The same Harness supports custom trusted evaluators and source export.
+- AutoResearch provides a Linux FrontierCS-2 demo with four research peers, official train and final evaluation, and live Trace. The default Kimi K3 route requires its own configuration and end-to-end acceptance is tracked in [#337](https://github.com/AnySwarm/anyswarm/issues/337).
 - Personal receives GitHub requests in a detached Router-led Harness. The streaming terminal shows decisions and supports per-work Draft PR approval.
 - Native macOS setup with Docker Desktop uses the selected Pi or Codex installation and supports exact version pins.
 - On Linux, run `anys -u code` in a local project to edit with one Agent, delegate in chat when needed, and inspect patches and verification in the shared terminal. Export its TypeScript source with `anys eject code`.

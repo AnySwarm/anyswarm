@@ -3067,7 +3067,7 @@
         "docs/architecture/15-core-runtime.md",
         "docs/architecture/16-pi-opensandbox-backend.md"
       ],
-      "role": "Default GHCR Worker image reference and protocol version constants exported by the public package"
+      "role": "Local Worker image selectors, legacy GHCR identity matching and package and protocol version constants"
     },
     {
       "path": ".github/workflows/release.yml",

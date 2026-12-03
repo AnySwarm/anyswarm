@@ -93,7 +93,7 @@ The candidate can share its package version with the release. Record the source 
 - Global npm install. Run `npm install -g @anyswarm/core@latest` with the same Node.js installation and npm prefix.
 - Shell installer. Run `anyswarm update` to check the GitHub Release checksum and validate the new CLI before switching. A failed update leaves the prior CLI available.
 
-For the first upgrade from a managed v0.5.0 installation on macOS, rerun the current shell installer in the same prefix.
+For the first upgrade from a managed v0.5.0 installation, rerun the current shell installer in the same prefix. This adds the `anys` alias. On macOS, it also uses the current activation lock.
 
 To update a project's SDK, use its package manager in the project directory.
 
