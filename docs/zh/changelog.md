@@ -7,6 +7,10 @@ order: 16
 
 本页同步记录 **AnySwarm**（`@anyswarm/core`）的历次重要变更，与仓库根目录的 [`CHANGELOG.md`](../../CHANGELOG.md) 保持一致。当前安装命令见[发行版本](latest.md)。
 
+## 尚未发布
+
+- AutoResearch 提供可编辑的双 Peer FrontierCS-2 案例，支持检查后端和模型配置、修改共享预算、查看官方终验记录，以及在 Trace Viewer 中校验候选哈希。
+
 ## v0.5.2
 
 - 裸命令显示 Quickstart。原终端入口改用 `anyswarm --harness <name> --prompt <text>` 单次执行，或用 `--mode rpc` 做多轮交互。单次运行在终端显示阶段和 Trace 命令。Code 和 Personal 可导出为 SDK 示例。[CLI 参考](reference/cli.md)

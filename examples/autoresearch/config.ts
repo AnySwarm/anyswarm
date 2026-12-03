@@ -97,8 +97,8 @@ export function modelConfigurationError(model: ModelConfig | undefined, executor
   }
   if (model.capabilities?.tools === false) return 'Select a tool-capable model so peers can work on files and use the research Service.';
   if (model.capabilities && (!Number.isSafeInteger(model.capabilities.contextWindow) ||
-      model.capabilities.contextWindow < 2048 || !Number.isSafeInteger(model.capabilities.maxOutputTokens) ||
-      model.capabilities.maxOutputTokens < 1 || model.capabilities.maxOutputTokens > model.capabilities.contextWindow ||
+      model.capabilities.contextWindow < 16 || !Number.isSafeInteger(model.capabilities.maxOutputTokens) ||
+      model.capabilities.maxOutputTokens < 16 || model.capabilities.maxOutputTokens > model.capabilities.contextWindow ||
       typeof model.capabilities.reasoning !== 'boolean' || model.capabilities.tools !== true)) {
     return 'Set capabilities from your provider catalog: contextWindow, maxOutputTokens, tools: true and reasoning.';
   }

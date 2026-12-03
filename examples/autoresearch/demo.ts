@@ -20,6 +20,22 @@ export function frontierTrainEvaluation(returned: Record<string, unknown>) {
   };
 }
 
+export function frontierFinalEvaluation(result: Awaited<ReturnType<FrontierRun['finish']>>, targetScore?: number): FinalEvaluation {
+  const values = new Map(result.verdict.result?.values?.map(({ name, value }) => [name, value]));
+  const reportedScore = values.get('score');
+  const score = typeof reportedScore === 'number' && Number.isFinite(reportedScore) ? reportedScore : null;
+  const reportedSummary = values.get('summary');
+  const summary = typeof reportedSummary === 'string' ? reportedSummary : null;
+  const beatsReference = values.get('beats_reference');
+  const evidence = { record: result.record, payload: result.submission.payload, summary,
+    beatsReference: beatsReference === 1 ? true : beatsReference === 0 ? false : null };
+  if (summary?.startsWith('invalid candidate:')) return { status: 'rejected', score, meetsObjective: false, evidence };
+  if (score === null || !(summary === 'strict PASS' || summary?.startsWith('valid;'))) {
+    return { status: 'unknown', score: null, meetsObjective: null, evidence };
+  }
+  return { status: 'valid', score, meetsObjective: targetScore === undefined ? null : score >= targetScore, evidence };
+}
+
 export interface FrontierConfiguration extends ResearchConfiguration {
   frontierStateDir: string;
 }
@@ -77,21 +93,7 @@ export function frontierDemo(options: FrontierOptions = {}): FrontierConfigurati
         return { ...frontierTrainEvaluation(receipt.returned), payload: receipt.payload };
       },
       async final(patch, signal) {
-        const result = await frontier!.finish(frontierSubmission(patch), signal);
-        const values = new Map(result.verdict.result?.values?.map(({ name, value }) => [name, value]));
-        const score = values.get('score');
-        const summary = values.get('summary');
-        const beatsReference = values.get('beats_reference');
-        const valid = typeof score === 'number' && Number.isFinite(score) && typeof summary === 'string' &&
-          (summary === 'strict PASS' || summary.startsWith('valid;'));
-        const rejected = typeof summary === 'string' && summary.startsWith('invalid candidate:');
-        return {
-          status: valid ? 'valid' : rejected ? 'rejected' : 'unknown',
-          score: typeof score === 'number' && Number.isFinite(score) ? score : null,
-          meetsObjective: valid ? beatsReference === 1 : rejected ? false : null,
-          evidence: { record: result.record, payload: result.submission.payload, summary: typeof summary === 'string' ? summary : null,
-            beatsReference: beatsReference === 1 ? true : beatsReference === 0 ? false : null },
-        } satisfies FinalEvaluation;
+        return frontierFinalEvaluation(await frontier!.finish(frontierSubmission(patch), signal), settings.targetScore);
       },
       async close() { return frontier ? await frontier.close() : 'complete'; },
       evidence() {

@@ -15,8 +15,8 @@ const prepareTimeout = 2_700_000;
 const pinFiles = ['.pumpkinversion', 'PUMPKIN.star', 'pumpkin', ...shared];
 
 export function resourcePlan(budget: ResearchBudget, sandbox: SandboxConfig) {
-  const lifecycle = new URL(sandbox.endpoint ?? sandbox.lifecycleBaseUrl ?? 'http://127.0.0.1');
-  const localWorkers = ['localhost', '127.0.0.1', '[::1]'].includes(lifecycle.hostname);
+  const lifecycle = URL.parse(sandbox.endpoint ?? sandbox.lifecycleBaseUrl ?? 'http://127.0.0.1');
+  const localWorkers = lifecycle !== null && ['localhost', '127.0.0.1', '[::1]'].includes(lifecycle.hostname);
   const bridge = { role: 'Pumpkin submission role', count: 1, cpu: 2, memoryGiB: 4, placement: 'controller' };
   const judge = { role: 'Active official judge', count: 1, cpu: 2, memoryGiB: 4, placement: 'controller' };
   const controller = { role: 'Controller, services and headroom', count: 1, cpu: 2, memoryGiB: 2, placement: 'controller' };
@@ -91,12 +91,12 @@ export async function loadPrepared(home = frontierHome()) {
   const roleDockerfile = await readFile(join(locations.source, 'lib', 'anyswarm-bridge', 'Dockerfile'), 'utf8');
   const activeConfig = await readFile(locations.config, 'utf8');
   if (saved.bridgeDigest !== bridgeDigest || saved.sourceDigest !== sourceDigest || activeWorkflow !== bridgeWorkflow(officialWorkflow) ||
-    roleDockerfile !== bridgeDockerfile || activeConfig !== pumpkinConfig(saved.dockerContext)) throw new Error('Prepared FrontierCS-2 materials changed. Refresh with --prepare.');
+    roleDockerfile !== bridgeDockerfile || activeConfig !== pumpkinConfig(saved.dockerContext)) throw new Error('Prepared FrontierCS-2 materials changed. Run prepare-demo.ts with your configuration to refresh it.');
   const starter = starterPath(home);
   const tracked = requireSuccess(await command('git', ['ls-files', '--', 'README.md', 'include/binaryfusefilter.h'],
     { cwd: starter, timeoutMs: 5000 }), 'Validate tracked FrontierCS-2 starter');
   if (!tracked.split('\n').includes('README.md') || !tracked.split('\n').includes('include/binaryfusefilter.h')) {
-    throw new Error('The pinned Git starter is missing required tracked files. Refresh with --prepare.');
+    throw new Error('The pinned Git starter is missing required tracked files. Run prepare-demo.ts with your configuration to refresh it.');
   }
   return { saved, paths: locations, starter };
 }
@@ -122,7 +122,7 @@ async function sourceAt(home: string, signal: AbortSignal) {
     const head = await command('git', ['rev-parse', 'HEAD'], { cwd: cached, timeoutMs: 5000, signal });
     const status = await command('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: cached, timeoutMs: 10_000, signal });
     if (head.stdout.trim() === frontierRevision && status.code === 0 && !status.stdout.trim()) return cached;
-    throw new Error('Prepared reference source has local changes. Move it aside and re-run --prepare.');
+    throw new Error('Prepared reference source has local changes. Move it aside and run prepare-demo.ts again with your configuration.');
   }
   const temp = await mkdtemp(join(home, 'source-'));
   const git = async (args: string[], timeoutMs: number) => requireSuccess(await command('git', args,
@@ -274,6 +274,7 @@ export async function prepareFrontier({ signal, progress, configuration, checkOn
   const lock = join(home, 'preparing');
   await mkdir(lock, { mode: 0o700 }).catch(() => { throw new Error('FrontierCS-2 preparation is already active. Inspect the preparing directory before retrying.'); });
   try {
+    progress('Checking pinned FrontierCS-2 source and Git LFS material.');
     const source = await sourceAt(home, signal);
     const sourceDigest = await treeDigest(source);
     const current = await loadPrepared(home).catch(() => undefined);

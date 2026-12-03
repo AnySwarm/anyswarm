@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { checkBudget, frontierBudget, modelFromEnvironment } from '../examples/autoresearch/config.js';
 import { test } from 'node:test';
 import { checkModelRoute } from '../examples/autoresearch/prepare.js';
-import { frontierTrainEvaluation } from '../examples/autoresearch/demo.js';
+import { frontierFinalEvaluation, frontierTrainEvaluation } from '../examples/autoresearch/demo.js';
 import { frontierSubmission } from '../examples/autoresearch/frontiercs2.js';
 
 test('FrontierCS-2 receives a deterministic tar containing only payload/solution.patch', async () => {
@@ -23,13 +23,39 @@ test('FrontierCS-2 construction failure scores zero even without a rejection fie
   assert.equal(frontierTrainEvaluation({ raw_score: 35.2 }).valid, true);
 });
 
+test('FrontierCS-2 reports judge validity, score, target and reference independently', () => {
+  function verdict(summary: string, score: number, targetScore?: number) {
+    return frontierFinalEvaluation({
+      record: '/pumpkin/run',
+      submission: { payload: { digest: 'sha256:payload', size: 2048 }, finalized: true },
+      verdict: { kind: 'returned', result: { values: [
+        { name: 'summary', value: summary }, { name: 'score', value: score },
+        { name: 'beats_reference', value: Number(summary === 'strict PASS') },
+      ] } },
+      usage: null,
+      driver: null,
+    }, targetScore);
+  }
+
+  const low = verdict('valid; below the reference', 30);
+  assert.equal(low.status, 'valid');
+  assert.equal(low.score, 30);
+  assert.equal(low.meetsObjective, null);
+  assert.deepEqual(low.evidence, { record: '/pumpkin/run', payload: { digest: 'sha256:payload', size: 2048 },
+    summary: 'valid; below the reference', beatsReference: false });
+  assert.equal(verdict('valid; below the reference', 30, 25).meetsObjective, true);
+  assert.equal(verdict('strict PASS', 50, 60).meetsObjective, false);
+  assert.equal(verdict('invalid candidate: bad patch', 0).status, 'rejected');
+  assert.equal(verdict('judge infrastructure failure', 0).status, 'unknown');
+  assert.equal(verdict('judge infrastructure failure', 0).score, null);
+});
+
 test('FrontierCS-2 shares a user-selected two-peer train and model budget', () => {
   assert.deepEqual(frontierBudget(), { workers: 4, workMs: 720_000, maxEvaluations: 8 });
   assert.deepEqual(frontierBudget({ workers: 2, workMs: 720_000, maxEvaluations: 4, maxModelRequests: 128 }),
     { workers: 2, workMs: 720_000, maxEvaluations: 4, maxModelRequests: 128 });
   assert.equal(checkBudget({ workers: 1, workMs: 10_000, maxEvaluations: 1, maxModelRequests: 2 }).maxModelRequests, 2);
 });
-
 
 test('model preflight distinguishes invalid configuration, route reachability and HEAD denial', async t => {
   let status = 405;

@@ -15,7 +15,7 @@ docker info
 
 If Docker reports permission denied, see the [AnySwarm setup guide](https://anyswarm.github.io/anyswarm/docs/en/quickstart/) for configuring access. Keep Docker management access on the controller.
 
-Install the CLI from your release or from the supplied candidate archive. Then choose your installed backend:
+Install the CLI from a release that includes this example, or use `npm install -g /path/to/anyswarm-core.tgz` for a supplied candidate archive. Then choose your installed backend:
 
 ```sh
 npm install -g @anyswarm/core
@@ -23,7 +23,7 @@ anyswarm setup --backend pi
 anyswarm doctor --smoke
 ```
 
-Use `--backend codex` if you have installed Codex and use a Responses model. See the setup guide for installing the backend or adding `--backend-path` when it lives outside your shell path. For an existing deployment, set its Lifecycle URL and API key and use `anyswarm setup --mode existing`. Make the matching Worker image available on that deployment, configure `dns+nft` egress and a callback URL reachable from the Workers, then repeat `anyswarm doctor --mode existing --smoke`. Pumpkin and its judges still run on the controller's selected Docker daemon.
+For Pi, install `@earendil-works/pi-coding-agent` with npm or point to your existing Pi executable. Use `--backend codex` if you have installed Codex and use a Responses model. See the setup guide for installing the backend or adding `--backend-path` when it lives outside your shell path. For an existing deployment, set its Lifecycle URL and API key and use `anyswarm setup --mode existing`. Make the matching Worker image available on that deployment, configure `dns+nft` egress and a callback URL reachable from the Workers, then repeat `anyswarm doctor --mode existing --smoke`. Pumpkin and its judges still run on the controller's selected Docker daemon.
 
 ## 2. Export the example and configure your model and budget
 
@@ -33,7 +33,7 @@ cd ./research-demo
 npm install
 ```
 
-Edit `frontiercs2-config.ts`. Its default export is the shared configuration for prepare and run. The supplied template reads these values from the current shell:
+Edit `frontiercs2-config.ts`. Its default export is the shared configuration for prepare and run. The supplied template reads these values from the current shell. Use the provider’s full HTTP request URL. Load the token from your own credential store.
 
 | Setting | What to supply |
 | --- | --- |
@@ -43,6 +43,18 @@ Edit `frontiercs2-config.ts`. Its default export is the shared configuration for
 | `ANYSWARM_MODEL_PROTOCOL` | `responses` by default. For Pi with Chat Completions, set `chat-completions` |
 | `ANYSWARM_MODEL_TOKEN` | Bearer token if the endpoint requires one. Load it into your shell from private storage |
 | `ANYSWARM_AUTORESEARCH_STATE_DIR` | Optional path for prepared material and reference records |
+
+For a Responses endpoint, replace the placeholders in this shell snippet. Keep the same shell or load the same settings before prepare and run.
+
+```bash
+export ANYSWARM_MODEL_PROVIDER='my-provider'
+export ANYSWARM_MODEL_ID='model-id-from-my-provider'
+export ANYSWARM_MODEL_URL='https://my-provider.example/v1/responses'
+# Skip these two lines if your endpoint needs no bearer token.
+read -rsp 'Model token: ' ANYSWARM_MODEL_TOKEN && printf '\n'
+export ANYSWARM_MODEL_TOKEN
+```
+
 You can supply an ordinary `ModelConfig` in the TypeScript file instead. For a reasoning model outside the executor catalog, set its catalog-backed `capabilities` with `contextWindow`, `maxOutputTokens`, `tools: true` and `reasoning`. Use `model.upstream.headers` for custom authentication. Supply `executor`, `image`, `sandbox` and `connection` to override your saved setup.
 
 The template reserves two peers, a shared 12-minute search window, four train admissions and 128 new model requests across the team. You can edit `goal` and `budget`. An omitted `maxModelRequests` leaves the Gateway's request count uncapped. Set `continueAfterTrainBudget: true` if peers should keep reviewing and testing locally until another stop condition. The app budget and Pumpkin's official grant are reported independently.
@@ -55,6 +67,14 @@ npm exec -- anyswarm run ./prepare-demo.ts --config ./frontiercs2-config.ts
 ```
 
 Read the `ACTION` lines to see which command or configuration field to fix. `--check` reports configuration, authentication, endpoint reachability, placement and available capacity. It makes a bounded HTTP HEAD probe to the model route and reports inference as unattempted. A successful real tool turn and continuation during the run establish actual inference.
+
+| If a check reports an action | Where to start |
+| --- | --- |
+| `model-config` | Check the exact model ID and request endpoint. Codex uses Responses. Pi can also use Chat Completions. |
+| `model-http` | Check controller DNS and outbound access. For HTTP 401/403, check the model token and provider access. |
+| `opensandbox`, `callback` or `worker-image` | Repeat `anyswarm setup` and `anyswarm doctor --smoke` for the selected backend. Existing deployments also need a Worker-reachable callback and the matching image. |
+| `run-capacity` or `storage` | Compare the plan below with the reported controller resources. Check both the state directory and `TMPDIR`. |
+| `task-materials` | Run prepare. Use a different state directory when switching Docker contexts. |
 
 | Phase | Controller plan when Workers are local |
 | --- | --- |
@@ -73,7 +93,7 @@ npm exec -- anyswarm run ./project.ts --config ./frontiercs2-config.ts --prompt 
 npm exec -- anyswarm trace --root ./runs
 ```
 
-Run the Trace command in another terminal to watch live. For a remote controller, forward the loopback Viewer port over SSH. Select the matching Run and use the **Research** track. Search by candidate ID or patch SHA-256, open the candidate and follow the related full-read, review, train and final records. **Related evidence** opens the saved patch with SHA-256 verification. The **Model** track shows the actual request intervals and saved upstream responses for each peer. Reopen the same Run after it finishes to replay it.
+Run the Trace command in another terminal to watch live. For a remote controller, use `ssh -N -L 8787:127.0.0.1:8787 user@controller` with your connection options. Open `http://127.0.0.1:8787` in your browser. Select the matching Run and use the **Research** track. Search by candidate ID or patch SHA-256, open the candidate and follow the related full-read, review, train and final records. **Related evidence** opens the saved patch with SHA-256 verification. The **Model** track shows the actual request intervals and saved upstream responses for each peer. Reopen the same Run after it finishes to replay it.
 
 The Run directory contains:
 
@@ -83,7 +103,7 @@ The Run directory contains:
 
 To inspect the selected patch against the clean baseline, copy the prepared state's `reference/tasks/binary_fuse_filter/repo` directory to scratch, then run `git apply --check /absolute/path/to/candidate.patch` and `git apply /absolute/path/to/candidate.patch` from the copy. The original official final is in the Run's Pumpkin record. Leave the prepared starter intact for the next run.
 
-The final result distinguishes a valid score, objective attainment, rejection and an unconfirmed result. The research timer starts when all peers are ready. Prepare, train settlement, final and cleanup take their own time. If cleanup is pending, use the recorded Runtime receipt and Pumpkin run/container IDs to check those specific resources. Keep those records until reconciliation.
+The final result distinguishes a valid score, objective attainment, rejection and an unconfirmed result. Set `targetScore` to add a numeric objective. The official comparison with the reference is recorded separately. The research timer starts when all peers are ready. Prepare, train settlement, final and cleanup take their own time. If cleanup is pending, use the recorded Runtime receipt and Pumpkin run/container IDs to check those specific resources. Keep those records until reconciliation.
 
 ## Use your own project and evaluator
 
