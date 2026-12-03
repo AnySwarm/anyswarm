@@ -75,6 +75,14 @@ image is preserved; otherwise `workerImageFor(executor)` selects it.
 | `model`, `models` in a config module | Select a model alias and its complete public SDK model configuration. |
 | `turnTimeoutMs`, `closeTimeoutMs` | 120 seconds for each owned Agent input and 60 seconds for close/reconciliation. All waits must be finite positive integers. |
 
+When `ANYSWARM_CONTEXT_WINDOW` supplies capabilities for a custom model, the
+default profile declares `reasoning: false`. If your Responses endpoint returns
+reasoning items, set `models.default.capabilities.reasoning` to `true` in the
+exported `config.ts` or in the full configuration you pass with `--config`.
+Keep the context window and output limit appropriate for the selected model.
+Otherwise the gateway can return `unsupported_responses_request` when the
+executor includes a reasoning item in a subsequent request.
+
 The example retains three researchers, two rounds, one synthesizer and a maximum
 of four live Agents. Pi's default output cap is 2,048 tokens per model response;
 Codex preserves executor output parameters. These bounds are configuration,
