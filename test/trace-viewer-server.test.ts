@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdtemp, mkdir, writeFile, appendFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -11,6 +12,62 @@ import test from 'node:test';
 import { preparePackageArchive } from './fixtures/notes-installed-package.js';
 
 const exec = promisify(execFile);
+
+test('static export redacts structured previews and keeps byte offsets and preview limits', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-trace-file-pages-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const artifacts = join(root, 'writer', 'artifacts');
+  await mkdir(join(artifacts, 'files'), { recursive: true });
+  await writeFile(join(root, 'runtime.json'), JSON.stringify({ runtimeId: 'run', agents: [{ agentId: 'writer' }] }));
+  await writeFile(join(root, 'harness-report.json'), JSON.stringify({
+    outcome: 'completed', result: { password: 'test-password-placeholder', nested: { access_token: 'test-token-placeholder' } },
+  }));
+  const text = 'a'.repeat(65_535) + '界🌊'.repeat(40_000);
+  const files = [
+    ['report.md', text],
+    ['large.json', JSON.stringify({ lines: 'x'.repeat(270_000), api_key: 'test-long-placeholder' })],
+  ];
+  const manifest = [];
+  for (const [path, contents] of files) {
+    const bytes = Buffer.byteLength(contents);
+    const sha256 = createHash('sha256').update(contents).digest('hex');
+    await writeFile(join(artifacts, 'files', path), contents);
+    manifest.push({ path, bytes, sha256, mode: 0o600 });
+  }
+  await writeFile(join(artifacts, 'manifest.json'), JSON.stringify({ files: manifest }));
+  const { createTraceReader } = await import('../src/trace-viewer/reader.mjs');
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const path = 'writer/artifacts/files/report.md';
+  const first = await reader.file(id, path, { limit: 65_536 });
+  assert.equal(first.nextOffset, 65_535);
+  const second = await reader.file(id, path, { identity: first.identity, offset: first.nextOffset, limit: 1 });
+  assert.equal(second.text, '界');
+  assert.equal(second.nextOffset, 65_538);
+  const { exportDemoData } = await import(new URL('../../website/scripts/build-trace-demo.mjs', import.meta.url).href);
+  const original = await exportDemoData({ root, sanitize: false });
+  const data = await exportDemoData({ root, sanitize: true });
+  assert.match(original.files[id]['harness-report.json'].text, /test-password-placeholder/);
+  assert.match(data.files[id]['harness-report.json'].text, /\[REDACTED\]/);
+  assert.doesNotMatch(JSON.stringify(data), /test-(?:password|token|long)-placeholder/);
+  assert.equal(data.files[id]['writer/artifacts/files/large.json'], undefined);
+
+  const shim = await readFile(new URL('../../website/public/trace-demo/demo-shim.js', import.meta.url), 'utf8');
+  const context: any = { URL, URLSearchParams, Response, TextEncoder, TextDecoder, setTimeout,
+    location: new URL('http://demo.test/'), addEventListener() {}, fetch: async () => Response.json(data) };
+  context.window = context;
+  runInNewContext(shim, context);
+  const request = async (offset: number, limit: number) =>
+    (await context.fetch('/api/runs/' + encodeURIComponent(id) + '/files?' +
+      new URLSearchParams({ path, identity: first.identity, offset: String(offset), limit: String(limit) }))).json();
+  assert.equal((await request(0, 65_536)).nextOffset, first.nextOffset);
+  assert.equal((await request(first.nextOffset, 1)).text, '界');
+  const tail = await request(0, 256 * 1024);
+  assert.equal(tail.truncated, false);
+  assert.equal(tail.previewLimited, true);
+  assert.ok(tail.nextOffset < tail.total);
+  assert.equal(tail.text, text.slice(0, tail.text.length));
+});
 
 test('the static website demo preserves full-Run query and timeline focus navigation', async () => {
   const directory = new URL('../../website/public/trace-demo/', import.meta.url);

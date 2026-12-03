@@ -2267,7 +2267,9 @@ function renderFiles() {
   const files = $("#files");
   files.replaceChildren();
   for (const file of state.run.files ?? []) {
-    const row = button("", "file-row", () => inspectFile(file.path));
+    const identity = typeof file.sha256 === "string" && /^[a-f0-9]{64}$/i.test(file.sha256)
+      ? `sha256:${file.sha256.toLowerCase()}` : undefined;
+    const row = button("", "file-row", () => inspectFile(file.path, 0, false, identity));
     row.dataset.filePath = file.path;
     row.append(
       element("span", "", file.path + (file.availability ? ` · ${file.availability}` : "") + (file.sha256 ? ` · SHA-256 ${file.sha256}` : "")),
@@ -2324,9 +2326,10 @@ function rawSection(title, value, reportAction) {
   const section = inspectorSection(title);
   const heading = section.firstChild;
   const toolbar = element("div", "raw-toolbar");
+  const text = element("pre", "", pretty(value));
   const copy = button("Copy", "button", async () => {
     try {
-      await navigator.clipboard.writeText(pretty(value));
+      await navigator.clipboard.writeText(text.textContent);
       copy.textContent = "Copied";
       setTimeout(() => (copy.textContent = "Copy"), 1200);
     } catch {
@@ -2335,7 +2338,7 @@ function rawSection(title, value, reportAction) {
   });
   if (reportAction) copy.dataset.reportAction = reportAction;
   toolbar.append(heading, copy);
-  section.append(toolbar, element("pre", "", pretty(value)));
+  section.append(toolbar, text);
   return section;
 }
 
@@ -2742,6 +2745,10 @@ async function inspectFile(path, offset = 0, append = false, identity) {
       );
       more.id = "load-file-more";
       $("#inspector-content").append(more);
+    } else if (file.previewLimited) {
+      $("#inspector-content").append(
+        element("p", "gap", "End of the static preview. Open the original Run in the installed Trace Viewer for the full file."),
+      );
     }
   } catch (error) {
     if (generation === state.inspectorGeneration) {

@@ -2,6 +2,8 @@
 
 ## Service observations
 
+Recorded files with manifest SHA-256 include that identity on the Files & results link. File pages verify the descriptor identity and compute the next byte offset from complete UTF-8 characters, with up to three lookahead bytes. Copy reads the text currently shown, including appended pages. Static replays distinguish the end of the cached preview from the end of the original file.
+
 The Reader indexes `service-calls.jsonl` and every `service-calls-recovery-<epoch>.jsonl` in the same Run. Each call keeps its recorded caller, operation and attempt identity. Its inspector includes a Service state section and links the original state file. The Run header also lists indexed Service exports. These links use the existing record/file routes and retain the Reader's path, symlink and hard-link checks.
 
 Runtime close and Service retirement export optional public state after the Service's admission gate has closed and its calls have drained, before lifecycle shutdown. `exportServiceStates` appends one record per Service to `service-states.jsonl`, including Services without an export hook. Each record identifies the Service and available instance identity, the framework export start/end window, and one of `not-provided`, `exported`, `failed` or `truncated`. Successful files use unique `service-state.<serviceId>.<uuid>.json` names so a later restart, retirement or recovered controller can add evidence without overwriting the earlier export. Every record and state file is private to the Host filesystem and passes through the Runtime redactor.
