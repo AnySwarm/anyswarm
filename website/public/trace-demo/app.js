@@ -2267,7 +2267,9 @@ function renderFiles() {
   const files = $("#files");
   files.replaceChildren();
   for (const file of state.run.files ?? []) {
-    const row = button("", "file-row", () => inspectFile(file.path));
+    const identity = typeof file.sha256 === "string" && /^[a-f0-9]{64}$/i.test(file.sha256)
+      ? `sha256:${file.sha256.toLowerCase()}` : undefined;
+    const row = button("", "file-row", () => inspectFile(file.path, 0, false, identity));
     row.dataset.filePath = file.path;
     row.append(
       element("span", "", file.path + (file.availability ? ` · ${file.availability}` : "") + (file.sha256 ? ` · SHA-256 ${file.sha256}` : "")),
@@ -2324,9 +2326,10 @@ function rawSection(title, value, reportAction) {
   const section = inspectorSection(title);
   const heading = section.firstChild;
   const toolbar = element("div", "raw-toolbar");
+  const text = element("pre", "", pretty(value));
   const copy = button("Copy", "button", async () => {
     try {
-      await navigator.clipboard.writeText(pretty(value));
+      await navigator.clipboard.writeText(text.textContent);
       copy.textContent = "Copied";
       setTimeout(() => (copy.textContent = "Copy"), 1200);
     } catch {
@@ -2335,7 +2338,7 @@ function rawSection(title, value, reportAction) {
   });
   if (reportAction) copy.dataset.reportAction = reportAction;
   toolbar.append(heading, copy);
-  section.append(toolbar, element("pre", "", pretty(value)));
+  section.append(toolbar, text);
   return section;
 }
 
@@ -2482,9 +2485,11 @@ function renderRecordDetail(detail) {
   }
 
   const nodes = [title];
+  const omittedRecord = !Object.hasOwn(detail, "record");
+  const omittedMessage = "Source record body is unavailable in this preview.";
 
   if (state.inspectorMode === "raw") {
-    nodes.push(rawSection("Raw source record", detail.record));
+    nodes.push(omittedRecord ? element("p", "gap", omittedMessage) : rawSection("Raw source record", detail.record));
   } else {
     const metadata = inspectorSection("Recorded identity");
     appendMetadata(metadata, [
@@ -2504,9 +2509,9 @@ function renderRecordDetail(detail) {
     if (detail.research) {
       const section = inspectorSection("Research evidence");
       appendMetadata(section, [
-        ["Candidate", detail.record.candidate], ["Patch SHA-256", detail.record.sha256],
-        ["Parent candidate", detail.record.basedOn], ["Official job", detail.record.officialJob],
-        ["Official payload digest", detail.record.payloadDigest], ["Score", detail.record.score],
+        ["Candidate", (detail.record?.candidate ?? event.candidate)], ["Patch SHA-256", (detail.record?.sha256 ?? event.sha256)],
+        ["Parent candidate", (detail.record?.basedOn ?? event.basedOn)], ["Official job", (detail.record?.officialJob ?? event.officialJob)],
+        ["Official payload digest", (detail.record?.payloadDigest ?? event.payloadDigest)], ["Score", (detail.record?.score ?? event.score)],
       ]);
       for (const file of detail.research.files) {
         if (file.status !== "verified") section.append(element("p", "gap", `${file.path}: ${file.status}`));
@@ -2526,7 +2531,7 @@ function renderRecordDetail(detail) {
       nodes.push(contextMatchesSection(detail.contextMatches));
     }
 
-    if (detail.truncated) nodes.push(element("p", "gap", "Record display is truncated. Open the related raw file and load further ranges."));
+    if (detail.truncated && !omittedRecord) nodes.push(element("p", "gap", "Record display is truncated. Open the related raw file and load further ranges."));
     const request = requestEvidence(detail.record);
     if (request) {
       const fields = inspectorSection("Saved request payload");
@@ -2556,7 +2561,7 @@ function renderRecordDetail(detail) {
       sec.append(stack);
       nodes.push(sec);
     } else {
-      nodes.push(rawSection("Source record", detail.record));
+      nodes.push(omittedRecord ? element("p", "gap", omittedMessage) : rawSection("Source record", detail.record));
     }
 
     const relatedFiles = (detail.files ?? []).filter(file => !detail.serviceStates?.some(snapshot => snapshot.path === file.path));
@@ -2742,6 +2747,10 @@ async function inspectFile(path, offset = 0, append = false, identity) {
       );
       more.id = "load-file-more";
       $("#inspector-content").append(more);
+    } else if (file.previewLimited) {
+      $("#inspector-content").append(
+        element("p", "gap", "End of the static preview. Open the original Run in the installed Trace Viewer for the full file."),
+      );
     }
   } catch (error) {
     if (generation === state.inspectorGeneration) {

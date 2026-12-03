@@ -1,4 +1,24 @@
 (() => {
+  function utf8FilePage(bytes, limit) {
+  let end = Math.min(bytes.length, limit);
+  const continuation = byte => (byte & 0xc0) === 0x80;
+  if (end < bytes.length && continuation(bytes[end])) {
+    let start = end;
+    while (start > Math.max(0, end - 3) && continuation(bytes[start])) start--;
+    const lead = bytes[start];
+    const width = lead >= 0xc2 && lead <= 0xdf ? 2
+      : lead >= 0xe0 && lead <= 0xef ? 3
+      : lead >= 0xf0 && lead <= 0xf4 ? 4 : 0;
+    if (start < end && start + width > end && start + width <= bytes.length &&
+        bytes.subarray(start + 1, start + width).every(continuation)) {
+      end = start || width;
+    }
+  }
+  return {
+    text: new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes.subarray(0, end)),
+    bytesRead: end,
+  };
+}
   const params = new URLSearchParams(window.location.search);
   const requestedRun = params.get('run');
   const isEmbed = params.get('embed') === '1';
@@ -178,17 +198,21 @@
       if (!file) return jsonResponse({ error: 'File not found' }, 404);
       const identity = parsed.searchParams.get('identity');
       if (identity && file.identity !== identity) return jsonResponse({ error: 'Recorded file version is unavailable' }, 409);
-      const offset = Math.max(0, Number(parsed.searchParams.get('offset') || 0) || 0);
-      const limit = Math.max(1, Number(parsed.searchParams.get('limit') || 65536) || 65536);
-      const fullText = file.text || '';
-      const chunk = fullText.slice(offset, offset + limit);
-      const nextOffset = offset + chunk.length;
+      const offset = Number(parsed.searchParams.get('offset') ?? 0);
+      const limit = Math.min(256 * 1024, Number(parsed.searchParams.get('limit') ?? 65536));
+      if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 1) {
+        return jsonResponse({ error: 'Invalid file range' }, 400);
+      }
+      const cached = new TextEncoder().encode(file.text || '');
+      const { text, bytesRead } = utf8FilePage(cached.subarray(offset, offset + limit + 3), limit);
+      const nextOffset = offset + bytesRead;
       return jsonResponse({
         ...file,
-        text: chunk,
+        text,
         offset,
         nextOffset,
-        truncated: nextOffset < fullText.length,
+        truncated: nextOffset < cached.length,
+        previewLimited: !!file.truncated,
       });
     }
 

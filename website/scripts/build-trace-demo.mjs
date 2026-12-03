@@ -16,6 +16,7 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { utf8FilePage } from '../../src/trace-viewer/reader.mjs';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const websiteDir = resolve(scriptDir, '..');
@@ -40,29 +41,48 @@ function parseCliArgs(argv) {
   return { root, sanitize };
 }
 
-const SENSITIVE_KEYS = /^(authorization|api[_-]?key|x-api-key|token|secret|password|cookie)$/i;
+const SENSITIVE_KEYS = /^(?:authorization|(?:x-)?api[_-]?key|(?:access|refresh|id|session)[_-]?token|token|(?:client[_-]?)?secret|private[_-]?key|password|(?:set-)?cookie)$/i;
 
 function sanitizeText(text) {
   return text
     .replace(/Bearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, 'Bearer [REDACTED]')
     .replace(/\b(sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{20,})\b/g, '[REDACTED_KEY]')
     .replace(/\/(Users|home)\/[^/\s"'`]+/g, '/$1/demo')
-    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, 'demo@example.com');
+    .replace(/(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, 'demo@example.com');
 }
 
 function sanitizeValue(value) {
   if (typeof value === 'string') return sanitizeText(value);
   if (!value || typeof value !== 'object') return value;
   if (Array.isArray(value)) return value.map(sanitizeValue);
-  const out = {};
-  for (const [k, v] of Object.entries(value)) {
-    if (SENSITIVE_KEYS.test(k) && typeof v === 'string') {
-      out[k] = '[REDACTED]';
-    } else {
-      out[k] = sanitizeValue(v);
-    }
+  return Object.fromEntries(Object.entries(value).map(([key, item]) =>
+    [key, SENSITIVE_KEYS.test(key) ? '[REDACTED]' : sanitizeValue(item)]));
+}
+
+function sanitizeJson(text) {
+  const original = JSON.parse(text);
+  const sanitized = JSON.stringify(sanitizeValue(original));
+  return sanitized === JSON.stringify(original) ? text : sanitized;
+}
+
+function sanitizePreview(path, file) {
+  const json = /\.json$/i.test(path);
+  const lines = /\.(?:jsonl|ndjson)$/i.test(path);
+  const events = /(?:^|\/)model-trace\/[^/]+\/response\.txt$/i.test(path);
+  if (!json && !lines && !events) return sanitizeText(file.text);
+  if (file.truncated) return undefined;
+  try {
+    if (json) return sanitizeJson(file.text);
+    return file.text.split('\n').map(line => {
+      if (lines && line.trim()) return sanitizeJson(line);
+      if (events && line.startsWith('data:') && line.slice(5).trim() !== '[DONE]') {
+        return 'data: ' + sanitizeJson(line.slice(5).trim());
+      }
+      return sanitizeText(line);
+    }).join('\n');
+  } catch {
+    return undefined;
   }
-  return out;
 }
 
 const cli = parseCliArgs(process.argv.slice(2));
@@ -168,6 +188,9 @@ export async function exportDemoData({ root, sanitize = true }) {
       try {
         const detail = await reader.detail(runId, id);
         if (detail) {
+          if (sanitize && (detail.truncated || typeof detail.record === 'string')) {
+            delete detail.record;
+          }
           records[id] = detail;
           const nested = new Set();
           collectRecordIds(detail.contextMatches, nested);
@@ -208,9 +231,16 @@ export async function exportDemoData({ root, sanitize = true }) {
     const redactedFiles = new Set();
     for (const [path, file] of Object.entries(files)) {
       const copy = sanitized.files[runId][path];
-      if (file.identity && copy.text !== file.text) {
+      const preview = sanitizePreview(path, file);
+      if (preview === undefined) {
+        delete sanitized.files[runId][path];
+        redactedFiles.add(path);
+      } else if (preview !== file.text) {
+        copy.text = preview;
         delete copy.identity;
         redactedFiles.add(path);
+      } else {
+        copy.text = preview;
       }
     }
     for (const relation of sanitized.summaries[runId]?.relations ?? []) {
@@ -236,6 +266,7 @@ export async function exportDemoData({ root, sanitize = true }) {
 }
 
 const DEMO_SHIM_JS = `(() => {
+  ${utf8FilePage.toString()}
   const params = new URLSearchParams(window.location.search);
   const requestedRun = params.get('run');
   const isEmbed = params.get('embed') === '1';
@@ -415,17 +446,21 @@ const DEMO_SHIM_JS = `(() => {
       if (!file) return jsonResponse({ error: 'File not found' }, 404);
       const identity = parsed.searchParams.get('identity');
       if (identity && file.identity !== identity) return jsonResponse({ error: 'Recorded file version is unavailable' }, 409);
-      const offset = Math.max(0, Number(parsed.searchParams.get('offset') || 0) || 0);
-      const limit = Math.max(1, Number(parsed.searchParams.get('limit') || 65536) || 65536);
-      const fullText = file.text || '';
-      const chunk = fullText.slice(offset, offset + limit);
-      const nextOffset = offset + chunk.length;
+      const offset = Number(parsed.searchParams.get('offset') ?? 0);
+      const limit = Math.min(256 * 1024, Number(parsed.searchParams.get('limit') ?? 65536));
+      if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 1) {
+        return jsonResponse({ error: 'Invalid file range' }, 400);
+      }
+      const cached = new TextEncoder().encode(file.text || '');
+      const { text, bytesRead } = utf8FilePage(cached.subarray(offset, offset + limit + 3), limit);
+      const nextOffset = offset + bytesRead;
       return jsonResponse({
         ...file,
-        text: chunk,
+        text,
         offset,
         nextOffset,
-        truncated: nextOffset < fullText.length,
+        truncated: nextOffset < cached.length,
+        previewLimited: !!file.truncated,
       });
     }
 

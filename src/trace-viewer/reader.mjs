@@ -140,7 +140,29 @@ async function readVerifiedFile(handle, stat, digest, expectedSize, offset = 0, 
   }
   if (hash.digest("hex") !== digest ||
       fileStatSignature(await handle.stat({ bigint: true })) !== fileStatSignature(stat)) return;
-  return { text: content.toString("utf8"), bytesRead: content.length, total };
+  return { content, total };
+}
+
+/** The caller supplies up to three lookahead bytes to finish a UTF-8 character. */
+export function utf8FilePage(bytes, limit) {
+  let end = Math.min(bytes.length, limit);
+  const continuation = byte => (byte & 0xc0) === 0x80;
+  if (end < bytes.length && continuation(bytes[end])) {
+    let start = end;
+    while (start > Math.max(0, end - 3) && continuation(bytes[start])) start--;
+    const lead = bytes[start];
+    const width = lead >= 0xc2 && lead <= 0xdf ? 2
+      : lead >= 0xe0 && lead <= 0xef ? 3
+      : lead >= 0xf0 && lead <= 0xf4 ? 4 : 0;
+    if (start < end && start + width > end && start + width <= bytes.length &&
+        bytes.subarray(start + 1, start + width).every(continuation)) {
+      end = start || width;
+    }
+  }
+  return {
+    text: new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes.subarray(0, end)),
+    bytesRead: end,
+  };
 }
 
 function fileSourceIdentity(path, stat) {
@@ -2097,28 +2119,29 @@ export async function createTraceReader({ root }) {
           throw failure("Shared file source was replaced", 409);
         }
         if (digest) {
-          data = await readVerifiedFile(handle, stat, digest, recorded.bytes, offset, limit);
+          data = await readVerifiedFile(handle, stat, digest, recorded.bytes, offset, limit + 3);
           if (!data) throw failure("Archived file version changed", 409);
         } else {
           const total = Number(stat.size);
-          const buffer = Buffer.alloc(Math.max(0, Math.min(limit, total - offset)));
+          const buffer = Buffer.alloc(Math.max(0, Math.min(limit + 3, total - offset)));
           const { bytesRead } = await handle.read(buffer, 0, buffer.length, offset);
           if (fileStatSignature(await handle.stat({ bigint: true })) !== fileStatSignature(stat)) {
             throw failure("File source changed while being read", 409);
           }
-          data = { text: buffer.subarray(0, bytesRead).toString("utf8"), bytesRead, total };
+          data = { content: buffer.subarray(0, bytesRead), total };
         }
       } finally {
         await handle.close();
       }
+      const { text, bytesRead } = utf8FilePage(data.content, limit);
       return {
         path,
         identity: fileIdentity,
-        text: data.text,
+        text,
         offset,
-        nextOffset: offset + data.bytesRead,
+        nextOffset: offset + bytesRead,
         total: data.total,
-        truncated: offset + data.bytesRead < data.total,
+        truncated: offset + bytesRead < data.total,
       };
     },
   };
