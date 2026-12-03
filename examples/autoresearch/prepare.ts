@@ -331,7 +331,11 @@ export async function prepareFrontier({ signal, progress, configuration, checkOn
     return { ...report, ok: true, reused: false, prepared: manifest };
   } catch (error) {
     signal.throwIfAborted();
-    check('prepare-materials', false, error instanceof Error ? error.message : 'Preparation failed. Check the pinned task and Docker logs.');
+    const detail = error instanceof Error ? error.message : 'Preparation failed. Check the pinned task and Docker logs.';
+    const remedy = detail.includes("can't be tagged") && detail.includes('No such image')
+      ? 'Check the selected Docker daemon and Buildx. Try Docker Engine 29 with the official Buildx plugin and the containerd image store, then rerun prepare.\n'
+      : '';
+    check('prepare-materials', false, remedy + detail);
     return { ...report, ok: false };
   } finally { await rm(lock, { recursive: true, force: true }); }
 }

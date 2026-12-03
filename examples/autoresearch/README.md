@@ -4,12 +4,13 @@ Run a team of independent research peers on the official `binary_fuse_filter` ta
 
 ## 1. Install and choose your backend
 
-Use a Linux x86-64 controller. The CLI supports Node.js 22.19 or newer. The exported TypeScript example is tested with Node.js 24 LTS. Install Git, Git LFS, Python 3, Docker Engine and Docker Buildx. For a new Debian 13 VM:
+Use a Linux x86-64 controller. The CLI supports Node.js 22.19 or newer. The exported TypeScript example is tested with Node.js 24 LTS. Install Git, Git LFS, Python 3, Docker Engine and Docker Buildx. For a new Debian 13 VM, install Docker Engine 29 and its Buildx plugin from Docker's apt repository. Debian 13's stock Docker 26 can pass the image-store check and still fail when Pumpkin tags a just-built image. [Install Docker Engine on Debian](https://docs.docker.com/engine/install/debian/)
 
 ```sh
 sudo apt-get update
-sudo apt-get install docker.io docker-buildx git git-lfs python3 ca-certificates curl xz-utils util-linux
+sudo apt-get install git git-lfs python3 ca-certificates curl xz-utils util-linux
 sudo systemctl enable --now docker
+docker version --format '{{ .Server.Version }}'
 docker buildx version
 docker info --format '{{ .DriverStatus }}'
 ```
@@ -78,6 +79,7 @@ Read the `ACTION` lines to see which command or configuration field to fix. `--c
 | `opensandbox`, `callback` or `worker-image` | Repeat `anyswarm setup` and `anyswarm doctor --smoke` for the selected backend. Existing deployments also need a Worker-reachable callback and the matching image. |
 | `run-capacity` or `storage` | Compare the plan below with the reported controller resources. Check both the state directory and `TMPDIR`. |
 | `task-materials` | Run prepare. Use a different state directory when switching Docker contexts. |
+| Pumpkin reports `can't be tagged` and `No such image` after a build | Check the server version and Buildx on the selected context. Try Docker Engine 29 with Docker's Buildx plugin and the containerd image store, then rerun prepare. |
 
 | Phase | Controller plan when Workers are local |
 | --- | --- |
