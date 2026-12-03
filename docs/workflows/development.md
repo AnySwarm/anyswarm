@@ -61,7 +61,7 @@ coverage.
 | --- | --- |
 | README, internal Markdown or architecture inventory | Generated references and repository links |
 | Website, bilingual guides or documentation images | Generated references, repository links and website build |
-| Website installer, install command or either Quickstart | Website build, focused installer tests and documentation checks |
+| Homepage npm install command or either Quickstart | Website build, focused npm command checks and documentation checks |
 | Core, tests, workflow or other inputs | Typecheck, full tests, generated references, repository links and website build |
 
 The full suite runs on three parallel Core runners, including the Viewer reader
@@ -110,7 +110,7 @@ executables and `0644` for other files, including files from restrictive checkou
 
 Run the [Release workflow](../../.github/workflows/release.yml) manually with `publish_npm` off to verify a
 candidate and download the two tarball filenames and their SHA-256 checksums from
-the workflow artifact. The verifier installs the exact tarball through the website installer and installs it by package name through a local registry outside the checkout. It runs local setup, the README Quickstart with a controlled model, and the first SDK Harness through the SDK, JSONL RPC and foreground CLI. The README test checks actual file-tool bytes, CLI and installed Viewer agreement, and Sandbox deletion. Manual runs can verify a candidate with the same version as an existing release. After the source repository is
+the workflow artifact. The verifier installs the exact tarball globally with npm and installs it by package name through a local registry outside the checkout. It runs local setup, the README Quickstart with a controlled model, and the first SDK Harness through the SDK, JSONL RPC and foreground CLI. The README test checks actual file-tool bytes, CLI and installed Viewer agreement, and Sandbox deletion. Manual runs can verify a candidate with the same version as an existing release. After the source repository is
 public and the release owner approves the tested revision, `LuNa-shi` pushes a
 `v<version>` tag for the matching stable package version under the
 [version-tag ruleset](https://github.com/AnySwarm/anyswarm/rules/28373821).
@@ -120,9 +120,7 @@ The workflow verifies that the candidate builds its Worker locally using the pac
 The tag job uploads the verified versioned tarball, the byte-identical
 `luna-shi-anyswarm.tgz` alias and `SHA256SUMS` to the tagged Release before
 publishing it. An older stable tag can still be published as a pinned Release.
-The CLI resolves the latest stable tag once and checks the corresponding versioned archive against its checksum.
-
-v0.5.0 is the first supported release of `@anyswarm/core`. Check installation and managed CLI updates from supported releases.
+npm resolves CLI installs and updates using its configured registry. Verify that the candidate installs and upgrades in the same isolated global npm prefix, exposes only `anyswarm` on the host, and can be removed with npm.
 
 After GitHub publication, the npm job downloads and verifies the same public
 archive. It uses [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)

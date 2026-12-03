@@ -25,17 +25,17 @@ export class PersonalConfigurationError extends Error {
 
 export function backendDiagnostic(error: unknown) {
   if (error instanceof PersonalConfigurationError) return { code: error.code, hint: error.message };
-  return { code: 'PERSONAL_BACKEND_CONFIG_INVALID', hint: 'Review the Pi and OpenSandbox configuration with anys doctor. Select Pi with anys setup --backend pi.' };
+  return { code: 'PERSONAL_BACKEND_CONFIG_INVALID', hint: 'Review the Pi and OpenSandbox configuration with anyswarm doctor. Select Pi with anyswarm setup --backend pi.' };
 }
 
 export function runtimeOptions(outputDir: string) {
   if (process.env.ANYSWARM_EXECUTOR && process.env.ANYSWARM_EXECUTOR !== 'pi') {
-    throw new PersonalConfigurationError('PERSONAL_PI_REQUIRED', 'Personal requires Pi. Run anys setup --backend pi and select Pi in ANYSWARM_EXECUTOR.');
+    throw new PersonalConfigurationError('PERSONAL_PI_REQUIRED', 'Personal requires Pi. Run anyswarm setup --backend pi and select Pi in ANYSWARM_EXECUTOR.');
   }
   const { image, executor: configured, advertiseHost, publicUrl, endpointSource: _source, ...sandbox } =
     resolveSandboxConnection({}, 'SUPER');
   const executor = process.env.ANYSWARM_EXECUTOR ?? configured ?? 'pi';
-  if (executor !== 'pi') throw new PersonalConfigurationError('PERSONAL_PI_REQUIRED', 'Personal requires Pi. Run anys setup --backend pi.');
+  if (executor !== 'pi') throw new PersonalConfigurationError('PERSONAL_PI_REQUIRED', 'Personal requires Pi. Run anyswarm setup --backend pi.');
   const url = process.env.ANYSWARM_MODEL_URL;
   const model = process.env.ANYSWARM_MODEL_ID;
   if (!url || !model) throw new PersonalConfigurationError('PERSONAL_MODEL_CONFIG_MISSING',

@@ -110,7 +110,7 @@ if (args.length === 1 && args[0] === '--version') {
     process.on('SIGTERM', interrupt);
     try {
       const report = command.command === 'update'
-        ? await (await import('./anyswarm-installation.js')).updateAnySwarm(command, controller.signal, console.error)
+        ? await (await import('./anyswarm-installation.js')).updateAnySwarm(controller.signal)
         : await (await import('./local-setup.js')).runLocalCommand(command, controller.signal,
           command.command === 'setup' || process.stderr.isTTY ? message => console.error(message) : undefined);
       console.log(JSON.stringify(report, null, 2));

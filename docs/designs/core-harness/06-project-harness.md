@@ -1,6 +1,6 @@
 # 项目 Harness 的共同入口
 
-[#334](https://github.com/AnySwarm/anyswarm/issues/334) 以 [45775d7 设计修订](https://github.com/AnySwarm/anyswarm/tree/45775d7312e62a791ab8a097c5e7715dc3c9d548/docs/designs/core-harness) 为基线，替代 #280 的冲突条款。已批准的入口使用同义的 `anys` 和 `anyswarm`，交互终端按 [#344 最新决定](https://github.com/AnySwarm/anyswarm/issues/344) 进入单页流式 TUI，使用 `/use` 或 `-u` 选择 Harness，业务命令通过 Slash 路由。Run 拥有者可以控制任意已登记成员，动作以 Agent ID 和 requestId 标识，Harness 负责同步任务与生命周期。Service 显式提供独立的只读实时状态。作者以 TypeScript 源码和配置为入口，发行包继续使用构建产物，显式 JS/MJS 入口保持兼容。三应用用同一个源码导出机制，业务代码及导出清单分别由应用工单交付。安装包、PTY、成员控制、状态变化和导出后的修改验证按 #334 验收。
+[#334](https://github.com/AnySwarm/anyswarm/issues/334) 以 [45775d7 设计修订](https://github.com/AnySwarm/anyswarm/tree/45775d7312e62a791ab8a097c5e7715dc3c9d548/docs/designs/core-harness) 为基线，替代 #280 的冲突条款。后续安装决策统一宿主入口为 `anyswarm`，由 npm 管理安装和更新。Worker 内部继续使用 `swarm`。交互终端按 [#344 最新决定](https://github.com/AnySwarm/anyswarm/issues/344) 进入单页流式 TUI，使用 `/use` 或 `-u` 选择 Harness，业务命令通过 Slash 路由。Run 拥有者可以控制任意已登记成员，动作以 Agent ID 和 requestId 标识，Harness 负责同步任务与生命周期。Service 显式提供独立的只读实时状态。作者以 TypeScript 源码和配置为入口，发行包继续使用构建产物，显式 JS/MJS 入口保持兼容。三应用用同一个源码导出机制，业务代码及导出清单分别由应用工单交付。安装包、PTY、成员控制、状态变化和导出后的修改验证按 #334 验收。
 
 本页记录随 [#257](https://github.com/AnySwarm/anyswarm/issues/257) 实施 PR 一起评审的共同入口合同；当前实现见 [Project Harness](../../architecture/23-project-harness.md)，验收状态由原 Issue/PR 跟踪。Core 文件、事件和停止合同以 [#255](https://github.com/AnySwarm/anyswarm/issues/255) 的最终实现版本为准。仓库的 [Architecture](../../architecture/INDEX.md) 说明已实现的行为。
 

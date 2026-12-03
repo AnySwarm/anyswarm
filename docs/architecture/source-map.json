@@ -1880,6 +1880,7 @@
       "path": "examples/subagents/config.ts",
       "category": "Execution and control",
       "chapters": [
+        "docs/architecture/07-run-configuration.md",
         "docs/architecture/17-harness-reporting.md"
       ],
       "role": "Local subagents host model, resource and deadline configuration"
@@ -2429,14 +2430,6 @@
       "role": "Public site icon"
     },
     {
-      "path": "website/public/install.sh",
-      "category": "public documentation website",
-      "chapters": [
-        "docs/architecture/22-website.md"
-      ],
-      "role": "Public CLI installer for the latest GitHub Release or a staged candidate tarball"
-    },
-    {
       "path": "website/public/licenses/caveat.txt",
       "category": "public documentation website",
       "chapters": [
@@ -2683,7 +2676,7 @@
       "chapters": [
         "docs/architecture/07-run-configuration.md"
       ],
-      "role": "Change classification for Core, website, and public installer verification"
+      "role": "Change classification for Core, website, and public npm command verification"
     },
     {
       "path": ".github/workflows/deploy-website.yml",
@@ -3739,7 +3732,7 @@
         "docs/architecture/22-website.md",
         "docs/architecture/25-foreground-tui.md"
       ],
-      "role": "Managed CLI verification, update and atomic activation"
+      "role": "Installed CLI ownership checks and package-manager update guidance"
     },
     {
       "path": "src/core/sandbox/local-executor.ts",

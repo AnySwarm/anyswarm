@@ -17,7 +17,7 @@ export function frontierTrainEvaluation(returned: Record<string, unknown>) {
 }
 
 export async function frontierDemo() {
-  const ready = await loadPrepared().catch(() => { throw new Error('Prepare the pinned demo first with anys -u autoresearch --cmd /prepare.'); });
+  const ready = await loadPrepared().catch(() => { throw new Error('Prepare the pinned demo first with anyswarm -u autoresearch --cmd /prepare.'); });
   const { budget, paths, saved, starter } = ready;
   const defaults = defaultResearchConnection();
   const model = kimiModel();

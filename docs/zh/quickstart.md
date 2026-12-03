@@ -1,13 +1,13 @@
 ---
 title: 快速上手
-description: 在 Linux 上准备环境、安装 AnySwarm、初始化 OpenSandbox 与 Worker，并完成首次 Sandbox 与文件读取检查。
+description: 在 Linux 或 macOS 上准备环境、安装 AnySwarm、初始化 OpenSandbox 与 Worker，并完成首次 Sandbox 与文件读取检查。
 section: GET STARTED
 order: 1
 ---
 
 要使用已安装的 SDK 归档编写自己的应用，请从[搭建第一个 SDK Harness](first-harness.md)开始。
 
-`anyswarm` 将 CLI 与 TypeScript SDK 打包在同一个安装包中，并在 [OpenSandbox](sandbox.md) 隔离沙箱中运行 Agent。你可以在 Linux 本机通过 Docker 一键启动 OpenSandbox，也可以接入团队已有的服务。
+`anyswarm` 将 CLI 与 TypeScript SDK 打包在同一个安装包中，并在 [OpenSandbox](sandbox.md) 隔离沙箱中运行 Agent。本指南使用 Docker 在本机运行 OpenSandbox 和 Worker。
 
 本指南适用于 [AnySwarm v0.5.1](latest.md#v051)。
 
@@ -19,17 +19,14 @@ order: 1
 | **Node.js** | `>= 22.19`（Ubuntu 24.04、Debian 13 等软件源默认版本偏旧，请从 [nodejs.org](https://nodejs.org/en/download) 安装 LTS） | `node --version` |
 | **npm** | 随 Node.js 安装 | `npm --version` |
 | **Git** | 用于检出源码与捕获项目 | `git --version` |
-| **curl** | 用于下载安装脚本 | `curl --version` |
-| **Docker Engine** | 仅本机启动 OpenSandbox 时需要；接入已有服务可跳过（[安装指南](https://docs.docker.com/engine/install/)） | `docker info` |
+| **Docker Engine** | 本机运行的 Linux 容器引擎（[安装指南](https://docs.docker.com/engine/install/)） | `docker info` |
 
 在 Ubuntu 或 Debian 本机使用 Docker 时，安装系统依赖并启动 Docker：
 
 ```bash
-sudo apt-get update && sudo apt-get install -y docker.io git curl ca-certificates
+sudo apt-get update && sudo apt-get install -y docker.io git ca-certificates
 sudo systemctl enable --now docker.service
 ```
-
-连接已有 OpenSandbox 时，只需安装 `git curl ca-certificates`，可跳过 Docker 服务和用户组操作。
 
 若访问 Docker socket 被拒绝，管理员可执行 `sudo usermod -aG docker alice`，将 `alice` 换为运行 AnySwarm 的账号。使用该账号重新登录，执行 `id` 和 `docker info`。[`docker` 用户组具有等同于 root 的权限](https://docs.docker.com/engine/install/linux-postinstall/)。
 
@@ -53,7 +50,7 @@ v0.5.1 支持 macOS 原生 setup。请选择兼容的 backend。[#339](https://g
 
 ### 安装公开发行版
 
-任选一种方式安装 AnySwarm CLI。两种方式都需要 Node.js 22.19 或更高版本以及 npm。macOS 和 Linux 使用同一条 npm 安装命令。npm 会安装包的依赖，这一步不需要启动 Docker。
+使用 Node.js 22.19 或更高版本和 npm 安装 CLI。macOS 和 Linux 使用同一条命令。Docker 在运行 setup 时才需要。
 
 ```bash
 npm install -g @anyswarm/core
@@ -62,26 +59,18 @@ anyswarm --version
 
 `-g` 将命令装到 npm 的全局目录。若终端找不到命令，请确认 `$(npm prefix -g)/bin` 在 PATH 中，并且当前终端使用的是安装 CLI 时的 Node.js。
 
-也可以使用安装脚本，从 GitHub Release 安装托管版 CLI。
-
-```bash
-curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
-```
-
-脚本输出版本、CLI 路径和已校验的归档来源。若脚本打印了 PATH 命令，请在当前终端执行。随后运行 `anyswarm --version` 确认可用。
-
 如果你要用 TypeScript 编写 Harness，请按[安装 SDK](reference/api.md#安装-sdk)把它加到项目依赖里。
 
 ### 从源码构建并安装（`main`）
 
-在仓库根目录执行以下命令。`npm run pack:release` 构建发行包，安装脚本将 CLI 装到 `$HOME/.local`。
+在仓库根目录执行以下命令。`npm run pack:release` 构建发行包，最后一条安装命令将归档装入指定的 npm prefix。
 
 ```bash
 git clone https://github.com/AnySwarm/anyswarm.git && cd anyswarm
 npm ci --no-audit --no-fund
 pack_dir=$(mktemp -d)
 npm run pack:release -- "$pack_dir"
-npm_config_prefix="$HOME/.local" sh website/public/install.sh --archive "$pack_dir"/*.tgz
+npm install -g --prefix "$HOME/.local" "$pack_dir"/*.tgz
 export PATH="$HOME/.local/bin:$PATH"
 anyswarm --version
 ```
@@ -90,22 +79,23 @@ anyswarm --version
 
 ### 更新 CLI
 
-- 全局 npm 安装。用同一套 Node.js 和 npm prefix 运行 `npm install -g @anyswarm/core@latest`。
-- 安装脚本。运行 `anyswarm update`，校验 GitHub Release 归档并验证新 CLI 可用后再切换。更新失败时，原 CLI 仍可用。
+用同一套 Node.js 和 npm prefix 执行 `npm install -g @anyswarm/core@latest` 更新，或执行 `npm uninstall -g @anyswarm/core` 卸载。如果 npm 报 `EACCES`，请改用用户目录下的 Node，或用 `npm install -g --prefix "$HOME/.local" @anyswarm/core` 安装到有写权限的目录。将 `$HOME/.local/bin` 加入 PATH，后续更新和卸载继续使用该 prefix。
 
-由脚本管理的 v0.5.0 首次升级时，请用原安装前缀重新运行当前官网安装脚本。脚本会添加 `anys` 别名，并在 macOS 上使用当前的激活锁。
+如果曾用旧版脚本安装 v0.5.0 或 v0.5.1，请检查 `$(npm prefix -g)/bin` 下的 `anyswarm`、`anys` 和 `swarm`。只清理指向旧安装 `lib/anyswarm/current` 的链接，再用 npm 安装。AnySwarm 配置存放在 CLI 安装目录之外。
 
 更新项目 SDK 时，在项目目录内使用该项目的包管理器。
 
 ## 2. 准备 OpenSandbox 与 Worker
 
-使用已经安装的 Pi 或 Codex。Linux 使用 npm 安装的发行包。macOS 也支持 Codex 独立可执行文件，前提是同一发行版提供 Linux npm 包。如果还没有 Pi，可运行 `npm install --global @earendil-works/pi-coding-agent`，然后选择已安装的 backend。
+在准备运行 OpenSandbox 和 Worker 的本机执行：
 
 ```bash
-pi --version
-anyswarm setup --backend pi
-anyswarm doctor --smoke
+anyswarm setup
 ```
+
+setup 自动识别操作系统和 Node 版本，检查本机 Docker，并寻找已保存的配置或已安装的 Pi、Codex。缺依赖时，按提示处理后重试。用 `anyswarm doctor` 可以只读检查本机依赖与 Lifecycle 连接。
+
+如果缺执行器，可用 `npm install -g @earendil-works/pi-coding-agent` 安装 Pi，或用 `npm install -g @openai/codex` 安装 Codex。macOS 也支持独立可执行的 Codex，前提是同版本有 Linux npm 包。只找到一种兼容执行器时，setup 会自动选用。两种都兼容时，交互式 setup 会提示选择。自动化里可运行 `anyswarm setup --backend pi` 或 `anyswarm setup --backend codex`。
 
 裸 `setup` 会复用上次保存的可执行文件路径。换一份安装时，用 `--backend pi --backend-path /absolute/path/to/bin/pi` 或相应的 Codex 选项。要固定已安装版本，加 `--backend-version 1.7.0` 并替换为你要使用的版本号。固定版本保存后，如果可执行文件报告其他版本，检查会明确失败。重新显式选择 backend 并省略版本参数，可恢复跟随该安装的升级。
 
@@ -113,20 +103,9 @@ macOS 在原生架构的 Docker 容器内准备同一发行版的 Linux 包。�
 
 首次本地 setup 默认使用 `127.0.0.1:8080`，用选择的本机程序和实际 SDK 包构建 Worker，并拉取固定版本的 OpenSandbox 1.2.1 上游组件。自检经受控模型验证 Worker、Bridge、Gateway、文件、导出和 Sandbox 删除，之后保存托管连接。成功结果为 `"ok": true` 和 `"infrastructure": "ready"`。重复 setup 会恢复已经停止的托管服务并重新自检。测试时可用 `ANYSWARM_CONFIG_DIR=/path/to/private-directory` 和单独的空闲端口。
 
-AnySwarm Worker 在本机构建，内容匹配时复用已有镜像。构建的基础镜像、apt 和 npm 依赖仍可能需要联网。继续用 AnySwarm 环境变量或项目配置提供模型端点和凭据。setup 的受控模型自检与真实模型凭据验证是两件事。
+AnySwarm Worker 在本机构建，内容匹配时复用已有镜像。构建的基础镜像、apt 和 npm 依赖仍可能需要联网。继续用 AnySwarm 环境变量或项目配置提供模型端点和凭据。setup 的受控模型自检不会验证真实模型凭据。可以用 `anyswarm doctor --smoke` 再跑一次受控自检。
 
-### 连接已有 OpenSandbox
-
-```bash
-export OPEN_SANDBOX_API_KEY='<管理员提供的密钥>'
-anyswarm setup --mode existing --endpoint https://sandbox.example.net \
-  --public-url https://runtime.example.net/anyswarm
-anyswarm doctor --smoke
-```
-
-existing setup 验证鉴权，将 endpoint、密钥和回调地址保存在仅当前用户可读写的配置中。远端 Controller 需要 Node 与网络访问，服务管理员准备匹配的 Worker 镜像。运行探测和项目之前，用 `ANYSWARM_WORKER_IMAGE` 指定该镜像。`doctor` 只读检查配置与 Lifecycle；`doctor --smoke` 创建临时 Sandbox，验证控制端访问 Worker 和 Sandbox 回连 Runtime，最后确认导出与删除。已保存远端连接不可达时，会报告该连接的具体错误。
-
-`connection.publicUrl` 是 Bridge 与模型请求共用的一个回调地址。反向代理应将此前缀转发至 Runtime 的 `bindHost` 与固定 `bindPort`。本地 setup 自动发现可达宿主地址与可用端口。详细说明见 [Sandbox](sandbox.md) 和 [宿主网关](gateway.md)。
+本地服务与 CLI 运行在同一台机器。需要接入自己管理的服务时，请参考 [Sandbox](sandbox.md)。
 
 ### 诊断镜像可用性
 

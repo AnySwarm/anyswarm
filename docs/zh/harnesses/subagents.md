@@ -162,10 +162,10 @@ export ANYSWARM_MODEL_TOKEN='your-bearer-token'
 # 可选：覆盖默认本地 Worker 镜像
 # export ANYSWARM_WORKER_IMAGE='your-registry.example/compatible-worker:tag'
 
-anys run ./examples/subagents/main.ts ./examples/subagents/config.ts \
+anyswarm run ./examples/subagents/main.ts ./examples/subagents/config.ts \
   'Split this task into two independent checks and summarize the results.'
 
-anys run ./examples/subagents/main.ts ./examples/subagents/config.ts --interactive
+anyswarm run ./examples/subagents/main.ts ./examples/subagents/config.ts --interactive
 ```
 
 或在 Node.js 中直接嵌入 `createSubagentsHarness`：

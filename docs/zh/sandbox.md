@@ -23,10 +23,10 @@ export OPEN_SANDBOX_API_KEY='<管理员提供的密钥>'
 anyswarm setup --mode existing \
   --endpoint https://sandbox.example.net \
   --public-url https://runtime.example.net/anyswarm
-anyswarm doctor --smoke
+anyswarm doctor --mode existing --smoke
 ```
 
-`--mode existing` 会先校验管理端 API 密钥，再保存远程连接配置（写入仅当前用户可读写的本地配置文件），不会提前启动容器。随后运行 `anyswarm doctor --smoke`，会创建一个临时沙箱并走完完整清理流程，依次验证「宿主机访问 Worker → 沙箱回连 Runtime → 文件导出 → 沙箱销毁」整条链路。
+`--mode existing` 会先校验管理端 API 密钥，再保存远程连接配置（写入仅当前用户可读写的本地配置文件），不会提前启动容器。随后运行 `anyswarm doctor --mode existing --smoke`，会创建一个临时沙箱并走完完整清理流程，依次验证「宿主机访问 Worker → 沙箱回连 Runtime → 文件导出 → 沙箱销毁」整条链路。
 
 在远程模式下，Worker 镜像由服务端管理员预置，使用 `ANYSWARM_WORKER_IMAGE` 选择。运行 `anyswarm` 的控制端只需具备 Node.js 环境和网络连通性。跨不可信网络传输凭据时，请务必启用 TLS（HTTPS）或走可信私网。
 
@@ -49,7 +49,7 @@ const remote = createSandbox({
 
 连接配置的生效优先级从高到低为：**SDK/CLI 显式传参 > 环境变量 > `anyswarm setup` 保存的本地配置 > 本地默认值**。`createSandbox()` 只负责校验并冻结配置，不会立即创建容器；直到调用 `runtime.spawn()` 时才会实际分配沙箱。
 
-如果沙箱运行在远程主机或反向代理之后，可在 `createRuntime()` 中通过 `connection: { publicUrl: 'https://runtime.example.net/anyswarm' }` 声明一个沙箱可访问的统一回调地址（反向代理的路径前缀会自动保留；高级场景可配合 `bindHost` 和 `bindPort` 固定监听端口）。运行 `anyswarm doctor` 可查看当前生效的回调地址；若沙箱无法回连 Runtime，`--smoke` 探测会明确提示排查回调地址、监听端口和代理路由。同时，OpenSandbox 服务端也需向外发布控制端可达的 endpoint 及所需请求头。
+如果沙箱运行在远程主机或反向代理之后，可在 `createRuntime()` 中通过 `connection: { publicUrl: 'https://runtime.example.net/anyswarm' }` 声明一个沙箱可访问的统一回调地址（反向代理的路径前缀会自动保留；高级场景可配合 `bindHost` 和 `bindPort` 固定监听端口）。运行 `anyswarm doctor --mode existing` 可查看当前生效的回调地址；若沙箱无法回连 Runtime，`--smoke` 探测会明确提示排查回调地址、监听端口和代理路由。同时，OpenSandbox 服务端也需向外发布控制端可达的 endpoint 及所需请求头。
 
 ## 4. 资源与旧配置迁移
 

@@ -5,7 +5,7 @@ section: 参考手册
 order: 16
 ---
 
-`@anyswarm/core` 提供同义宿主入口 **`anyswarm`** 和 **`anys`**，安装、更新、帮助与版本行为一致。Worker 容器中的 **`swarm`** 用于通过 Bridge 调用 Service。
+`@anyswarm/core` 注册 **`anyswarm`** 作为宿主机命令。Worker 镜像提供内部命令 **`swarm`**，供 Agent 通过 Bridge 调用 Service。
 
 AnySwarm v0.5.1 提供流式终端、通用 Harness 加载器、`run` 和 `eject`。安装方式见[发行版本](../latest.md#v051)。
 
@@ -15,17 +15,17 @@ AnySwarm v0.5.1 提供流式终端、通用 Harness 加载器、`run` 和 `eject
 
 | 命令 | 用途 |
 | --- | --- |
-| `anyswarm` / `anys` | 在交互终端打开流式输入框 |
-| `anys -u <harness> [prompt]` | 选择内置 Harness、已安装的包或本地模块 |
-| `anys -u <harness> --headless [prompt]` | 以 JSONL 输出 Session 动态与最终结果 |
-| `anys -u <harness> --rpc` | 打开标准输入输出上的 HarnessSession RPC 协议 |
-| `anys -u <harness> --cmd "/action [args]"` | 执行模块声明的独立 Slash Action |
-| `anys run ./harness.ts [arguments]` | 直接运行多文件 TypeScript 与公开 SDK 依赖 |
-| `anys eject <code\|autoresearch\|super\|example> --dir <target>` | 导出完整 TypeScript 作者源码并绑定 SDK 来源 |
+| `anyswarm` | 在交互终端打开流式输入框 |
+| `anyswarm -u <harness> [prompt]` | 选择内置 Harness、已安装的包或本地模块 |
+| `anyswarm -u <harness> --headless [prompt]` | 以 JSONL 输出 Session 动态与最终结果 |
+| `anyswarm -u <harness> --rpc` | 打开标准输入输出上的 HarnessSession RPC 协议 |
+| `anyswarm -u <harness> --cmd "/action [args]"` | 执行模块声明的独立 Slash Action |
+| `anyswarm run ./harness.ts [arguments]` | 直接运行多文件 TypeScript 与公开 SDK 依赖 |
+| `anyswarm eject <code\|autoresearch\|super\|example> --dir <target>` | 导出完整 TypeScript 作者源码并绑定 SDK 来源 |
 | `anyswarm --version` | 输出当前安装的 `@anyswarm/core` 版本 |
-| `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--backend pi\|codex] [--backend-path <executable>] [--backend-version <version>] [--config <module>]` | 本地启动托管 OpenSandbox 并自动生成密钥（`--mode local`），或验证并保存已有 OpenSandbox 连接（`--mode existing`）；`local` 模式同时准备并探测所选 Worker 镜像 |
-| `anyswarm doctor [--config <module>] [--smoke]` | 只读诊断配置与 Lifecycle 鉴权；加 `--smoke` 拉起真实 Pi/Codex Worker 运行端到端冒烟验证 |
-| `anyswarm update` | 校验、暂存并启用托管安装的最新稳定 CLI。全局 npm 安装会显示适用于当前 prefix 的更新命令 |
+| `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--backend pi\|codex] [--backend-path <executable>] [--backend-version <version>] [--config <module>]` | 默认检查本机依赖、准备 Worker 并启动或复用本机托管 OpenSandbox。用 `--mode existing` 验证并保存显式配置的远端服务。 |
+| `anyswarm doctor [--mode local\|existing] [--config <module>] [--smoke]` | 只读诊断配置与 Lifecycle 鉴权；加 `--smoke` 拉起真实 Pi/Codex Worker 运行端到端冒烟验证 |
+| `anyswarm update` | 显示当前安装对应的更新命令。全局 CLI 由 npm 升级 |
 | `anyswarm --harness <module> --prompt <text> [options]` | 在前台对项目目录运行内置、本地 TypeScript/ESM 或 npm 包 Harness |
 | `anyswarm --harness <module> --mode rpc [options]` | 通过 JSONL `stdin`/`stdout` 以 RPC 模式运行 Harness，支持 `ready`、`run`、`status`、`stop` 与成员控制 |
 | `anyswarm recover --run-dir <dir> --config <module>` | 在同主机、同次启动归属下对持久化 Run 执行仅清理恢复并输出最终回执 |
@@ -33,9 +33,9 @@ AnySwarm v0.5.1 提供流式终端、通用 Harness 加载器、`run` 和 `eject
 
 ### 流式终端
 
-在终端运行 `anys` 后输入 `/use <harness> [prompt]`。安装包含相应应用时，可用 `/code`、`/super` 或 `/autoresearch` 快捷进入。也可以选可信的本地文件（如 `/use ./harness.ts`）或当前目录下安装的包。`anys -u ./harness.ts "任务"` 会直接选择 Harness 并提交首轮输入。用 `--config ./config.ts` 指定可信配置，或在界面里通过 `/config`、`/doctor` 排查启动问题。
+在终端运行 `anyswarm` 后输入 `/use <harness> [prompt]`。安装包含相应应用时，可用 `/code`、`/super` 或 `/autoresearch` 快捷进入。也可以选可信的本地文件（如 `/use ./harness.ts`）或当前目录下安装的包。`anyswarm -u ./harness.ts "任务"` 会直接选择 Harness 并提交首轮输入。用 `--config ./config.ts` 指定可信配置，或在界面里通过 `/config`、`/doctor` 排查启动问题。
 
-在 Linux 主机的项目目录运行 `anys -u code [任务]`，主 Agent 会直接编辑。需要并行时，可以在对话里要求它派子 Agent。Code 会话运行时，`/diff` 显示最近一轮的文件、补丁预览和保存位置。`/agents` 可查看成员，`@<编辑器> <消息>` 可引导运行中的成员，`/stop <编辑器>` 可停止该成员。用 `/y` 或 `/n` 回应内联确认，用 `/reply <ID> <答复>` 回答问题。[Code 快速上手](../../../examples/code/README.md)
+在 Linux 主机的项目目录运行 `anyswarm -u code [任务]`，主 Agent 会直接编辑。需要并行时，可以在对话里要求它派子 Agent。Code 会话运行时，`/diff` 显示最近一轮的文件、补丁预览和保存位置。`/agents` 可查看成员，`@<编辑器> <消息>` 可引导运行中的成员，`/stop <编辑器>` 可停止该成员。用 `/y` 或 `/n` 回应内联确认，用 `/reply <ID> <答复>` 回答问题。[Code 快速上手](../../../examples/code/README.md)
 
 顶栏显示 Run 阶段、Agent 计数和工作目录或业务摘要，中间滚动显示消息和活动。输入框固定在底部，边框标出当前 Harness 和已选定的 Agent。改变终端尺寸时，文本重新换行，未提交的内容会保留。Enter 提交，Alt+Enter 换行，Tab 补全命令。
 
@@ -50,13 +50,13 @@ AnySwarm v0.5.1 提供流式终端、通用 Harness 加载器、`run` 和 `eject
 | `/trace [记录目录]` | 启动本地 Trace Viewer 并打印 URL。指定目录可切换记录来源。前台模式默认可查看同一输出根目录下的连续 Run。 |
 | `/quit` | 等待前台 Run 清理后退出。观察后台 Session 时只断开终端，后台仍继续运行，也可提交 `q`。 |
 
-标准输入或输出重定向时，`-u` 自动走无头 JSONL。裸命令在非 TTY 时提示用法。显式 `--harness H --mode foreground` 和 `--mode rpc` 保留原有传输格式。`anys run <harness> [prompt]` 在交互终端中打开同一个界面。普通 TypeScript 脚本可继续接收自己的 argv。在管道中，无参数或使用旧式 `--prompt` 启动的本地任务 Harness 输出一条前台 JSON 结果。导出项目通过 `npm install` 和 `npm run start` 使用匹配的项目本地 CLI。
+标准输入或输出重定向时，`-u` 自动走无头 JSONL。裸命令在非 TTY 时提示用法。显式 `--harness H --mode foreground` 和 `--mode rpc` 保留原有传输格式。`anyswarm run <harness> [prompt]` 在交互终端中打开同一个界面。普通 TypeScript 脚本可继续接收自己的 argv。在管道中，无参数或使用旧式 `--prompt` 启动的本地任务 Harness 输出一条前台 JSON 结果。导出项目通过 `npm install` 和 `npm run start` 使用匹配的项目本地 CLI。
 
-Harness 可以在 `inputDescriptor.commands` 里声明补全提示。活跃 Session 中未匹配的 Slash 命令会作为文本传给 Harness 的输入处理器。需要在 Session 创建前提供命令时，可导出 `slashActions`，例如 `export const slashActions = { prepare: ({ args }) => ({ prepared: args }) }`。可在输入框或用 `anys -u H --cmd '/prepare example'` 调用。[应用模块契约](../../architecture/25-foreground-tui.md)
+Harness 可以在 `inputDescriptor.commands` 里声明补全提示。活跃 Session 中未匹配的 Slash 命令会作为文本传给 Harness 的输入处理器。需要在 Session 创建前提供命令时，可导出 `slashActions`，例如 `export const slashActions = { prepare: ({ args }) => ({ prepared: args }) }`。可在输入框或用 `anyswarm -u H --cmd '/prepare example'` 调用。[应用模块契约](../../architecture/25-foreground-tui.md)
 
 ### Personal GitHub Inbox
 
-在输入框选择 `/super`，再执行 `/setup --repo owner/project`、`/start` 和 `/jobs`。用 `/ask #123 <内容>` 或 `@router #123 <内容>` 向 Router 提交工作。界面显示 Router 的问题以及补丁和 Reviewer 意见。用 `/answer #123 <答案>`、`/approve #123` 或 `/reject #123 [原因]` 处理，也可以用无歧义的工作 ID 前缀。非交互调用使用 `anys -u super --cmd '/jobs #123'`。凭据、权限、停止和源码导出见 [Personal 快速上手](../../../examples/super/README.md)。
+在输入框选择 `/super`，再执行 `/setup --repo owner/project`、`/start` 和 `/jobs`。用 `/ask #123 <内容>` 或 `@router #123 <内容>` 向 Router 提交工作。界面显示 Router 的问题以及补丁和 Reviewer 意见。用 `/answer #123 <答案>`、`/approve #123` 或 `/reject #123 [原因]` 处理，也可以用无歧义的工作 ID 前缀。非交互调用使用 `anyswarm -u super --cmd '/jobs #123'`。凭据、权限、停止和源码导出见 [Personal 快速上手](../../../examples/super/README.md)。
 
 ### 运行 Harness（`anyswarm --harness`）
 
@@ -92,13 +92,13 @@ anyswarm --harness subagents --mode rpc --output-dir ./runs
 ### AutoResearch
 
 ```sh
-anys -u autoresearch --cmd /prepare
-anys -u autoresearch
+anyswarm -u autoresearch --cmd /prepare
+anyswarm -u autoresearch
 ```
 
-在终端输入 `/demo frontiercs2`。四名平级 Kimi K3 成员并行研究，终端显示关键活动和实时 Trace 链接。运行时可用 `@peer-2 <建议>`、`/interrupt peer-2` 或 `/stop peer-2` 控制一个成员。无界面运行使用 `anys -u autoresearch --cmd '/demo frontiercs2'`。
+在终端输入 `/demo frontiercs2`。四名平级 Kimi K3 成员并行研究，终端显示关键活动和实时 Trace 链接。运行时可用 `@peer-2 <建议>`、`/interrupt peer-2` 或 `/stop peer-2` 控制一个成员。无界面运行使用 `anyswarm -u autoresearch --cmd '/demo frontiercs2'`。
 
-用 `anys -u autoresearch --config ./research.ts "研究目标"` 配置自定义可信评测器，或用 `anys eject autoresearch` 导出源码。[快速上手](../../../examples/autoresearch/README.md)
+用 `anyswarm -u autoresearch --config ./research.ts "研究目标"` 配置自定义可信评测器，或用 `anyswarm eject autoresearch` 导出源码。[快速上手](../../../examples/autoresearch/README.md)
 
 ## 统一环境变量清单
 

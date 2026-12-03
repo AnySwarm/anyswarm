@@ -1,11 +1,12 @@
-import { workerImageFor, resolveSandboxConnection } from '@anyswarm/core';
+import { workerImageFor, resolveSandboxConnection, ProjectPreflightError } from '@anyswarm/core';
 
 function required(...names: string[]) {
   for (const name of names) {
     const value = process.env[name];
     if (value) return value;
   }
-  throw new Error(`Set ${names.join(' or ')} before running the Subagents Harness`);
+  throw new ProjectPreflightError('INVALID_RUN_CONFIGURATION',
+    `Set ${names.join(' or ')} before running the Subagents Harness.`);
 }
 
 const { image, advertiseHost, publicUrl, endpointSource: _endpointSource, executor: setupExecutor, ...sandbox } = resolveSandboxConnection({}, 'SUBAGENTS');
@@ -13,7 +14,7 @@ const upstream = required('ANYSWARM_MODEL_URL', 'ANYSWARM_SUBAGENTS_MODEL_URL');
 const token = process.env.ANYSWARM_MODEL_TOKEN ?? process.env.ANYSWARM_SUBAGENTS_MODEL_TOKEN;
 const executor = process.env.ANYSWARM_EXECUTOR ?? process.env.ANYSWARM_SUBAGENTS_EXECUTOR ?? setupExecutor ?? 'pi';
 const provider = process.env.ANYSWARM_MODEL_PROVIDER ?? process.env.ANYSWARM_SUBAGENTS_MODEL_PROVIDER ?? 'openai';
-const model = process.env.ANYSWARM_MODEL_ID ?? process.env.ANYSWARM_SUBAGENTS_MODEL_ID ?? (executor === 'codex' ? required('ANYSWARM_SUBAGENTS_MODEL_ID', 'ANYSWARM_MODEL_ID') : 'gpt-5.4');
+const model = process.env.ANYSWARM_MODEL_ID ?? process.env.ANYSWARM_SUBAGENTS_MODEL_ID ?? (executor === 'codex' ? required('ANYSWARM_MODEL_ID', 'ANYSWARM_SUBAGENTS_MODEL_ID') : 'gpt-5.4');
 
 export default {
   model: 'default',

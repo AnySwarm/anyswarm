@@ -2547,49 +2547,6 @@ html.reveal-ready [data-reveal-line].is-visible {
   overflow: hidden;
 }
 
-.install-tabs {
-  display: flex;
-  align-items: stretch;
-  background: var(--bg-subtle);
-  border-bottom: 1px solid var(--border);
-}
-
-.install-tab {
-  appearance: none;
-  border: 0;
-  border-right: 1px solid var(--border);
-  background: transparent;
-  padding: 9px 20px;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--ink-muted);
-  cursor: pointer;
-  position: relative;
-  transition: color 0.14s ease, background 0.14s ease;
-}
-
-.install-tab:hover {
-  color: var(--ink);
-  background: color-mix(in srgb, var(--bg-elevated) 60%, transparent);
-}
-
-.install-tab.active {
-  color: var(--ink);
-  background: var(--bg-elevated);
-}
-
-.install-tab.active::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--accent);
-}
-
 .install-body {
   display: flex;
   align-items: center;

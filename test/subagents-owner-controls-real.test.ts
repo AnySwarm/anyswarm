@@ -116,7 +116,7 @@ for (const executor of ['pi', 'codex'] as const) test(`installed RPC steers, int
   };
   const configPath = join(evidence, 'config.ts');
   await writeFile(configPath, `const config = ${JSON.stringify(config)};\nexport default { ...config, sandbox: { ...config.sandbox, apiKey: process.env.ANYSWARM_TEST_PROVIDER_KEY } };\n`, { mode: 0o600 });
-  const child = spawn(join(installed.directory, 'node_modules/.bin/anys'), ['--harness', 'subagents', '--mode', 'rpc',
+  const child = spawn(join(installed.directory, 'node_modules/.bin/anyswarm'), ['--harness', 'subagents', '--mode', 'rpc',
     '--lifetime', 'interactive', '--config', configPath, '--output-dir', join(evidence, 'runs')], {
     cwd, stdio: ['pipe', 'pipe', 'pipe'], env: { ...installed.env, ANYSWARM_TEST_PROVIDER_KEY: settings.apiKey },
   });

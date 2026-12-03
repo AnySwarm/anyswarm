@@ -2,15 +2,15 @@ import { parseArgs } from 'node:util';
 
 export const setupUsage = [
   'Usage: anyswarm setup [--mode existing|local] [--endpoint <url>] [--public-url <url>] [--backend pi|codex] [--backend-path <executable>] [--backend-version <version>] [--config <module>]',
-  'Without --mode, reuse a saved managed local service or a configured connection. With no connection, prepare local OpenSandbox.',
-  'Existing mode saves the authenticated connection. Run anyswarm doctor --smoke to verify Worker and Runtime callbacks.',
+  'By default, prepare local OpenSandbox and reuse compatible local settings. Select --mode existing explicitly for a remote service.',
+  'Existing mode saves the authenticated connection. Use anyswarm doctor --mode existing --smoke to verify that service.',
 ].join('\n');
 const updateUsage = [
-  'Usage: anyswarm update [--archive <package.tgz> --sha256 <digest>]',
-  'Update this CLI to the latest stable release in its verified installation scope. Project SDK and Worker preparation are independent.',
+  'Usage: anyswarm update',
+  'Print the update command for this installation. npm manages the installed version.',
 ].join('\n');
 const recoverUsage = 'Usage: anyswarm recover --run-dir <directory> --config <module>';
-export const doctorUsage = 'Usage: anyswarm doctor [--config <module>] [--smoke]';
+export const doctorUsage = 'Usage: anyswarm doctor [--mode local|existing] [--config <module>] [--smoke]';
 const projectUsage = [
   'Usage: anyswarm --harness <module> --prompt <text> [--cwd <directory>] [--config <module>] [--output-dir <directory>] [--lifetime task|interactive] [--interaction none|questions]',
   '       anyswarm --harness <module> --mode rpc [--config <module>] [--output-dir <directory>] [--lifetime task|interactive] [--interaction none|questions]',
@@ -20,12 +20,12 @@ const projectUsage = [
   'The project directory defaults to the invocation directory. In RPC mode send cwd and prompt in the run request.',
 ].join('\n');
 export const anyswarmUsage = [
-  'Usage: anyswarm | anys                         Open the streaming TUI',
-  'Usage: anys -u <harness> [prompt] [--headless | --rpc]',
-  '       anys -u <harness> --cmd "/action [arguments]"',
+  'Usage: anyswarm                                Open the streaming TUI',
+  'Usage: anyswarm -u <harness> [prompt] [--headless | --rpc]',
+  '       anyswarm -u <harness> --cmd "/action [arguments]"',
   'Harness options: --config <module>, --cwd <directory>, --output-dir <directory>, --lifetime task|interactive',
-  '       anys run <harness> [prompt]              Local source files can also accept script arguments',
-  'Usage: anys eject <application> --dir <directory>',
+  '       anyswarm run <harness> [prompt]              Local source files can also accept script arguments',
+  'Usage: anyswarm eject <application> --dir <directory>',
   'Usage: anyswarm --version',
   projectUsage, setupUsage, updateUsage, doctorUsage, recoverUsage,
   'Usage: anyswarm trace --root <runs-dir> [--port 8787] [--open]',
@@ -33,7 +33,7 @@ export const anyswarmUsage = [
 
 export type LocalCommand =
   | { command: 'setup'; mode?: 'existing' | 'local'; endpoint?: string; publicUrl?: string; configPath?: string; backend?: 'pi' | 'codex'; backendPath?: string; backendVersion?: string }
-  | { command: 'doctor'; configPath?: string; smoke: boolean };
+  | { command: 'doctor'; mode?: 'existing' | 'local'; configPath?: string; smoke: boolean };
 
 type HarnessOptions = {
   harness: string;
@@ -51,7 +51,7 @@ export type HarnessCommand = HarnessOptions & { command: 'use'; cwd?: string; pr
 
 type AnySwarmCommand = TuiCommand | HarnessCommand | { command: 'run'; entryPath: string; args: string[] } |
   { command: 'eject'; application: string; directory: string } | LocalCommand |
-  { command: 'update'; archive?: string; sha256?: string } | ProjectCommand | { command: 'recover'; directory: string; configPath: string };
+  { command: 'update' } | ProjectCommand | { command: 'recover'; directory: string; configPath: string };
 
 export function isLocalHarness(specifier: string) {
   return specifier.startsWith('./') || specifier.startsWith('../') || specifier.startsWith('/');
@@ -98,7 +98,7 @@ export function parseAnySwarmCommand(args: string[], registered: Readonly<Record
   const [command, ...options] = args;
   if (command === undefined) return { command: 'tui' };
   if (command === '--help' && options.length === 0) return { help: anyswarmUsage };
-  const usages = { run: 'Usage: anys run <harness> [prompt or source arguments]', eject: 'Usage: anys eject <application> --dir <directory>', setup: setupUsage, update: updateUsage, doctor: doctorUsage, recover: recoverUsage };
+  const usages = { run: 'Usage: anyswarm run <harness> [prompt or source arguments]', eject: 'Usage: anyswarm eject <application> --dir <directory>', setup: setupUsage, update: updateUsage, doctor: doctorUsage, recover: recoverUsage };
   const usage = Object.hasOwn(usages, command) ? usages[command as keyof typeof usages] : anyswarmUsage;
   if (options.length === 1 && options[0] === '--help' && Object.hasOwn(usages, command)) return { help: usage };
   try {
@@ -146,21 +146,19 @@ export function parseAnySwarmCommand(args: string[], registered: Readonly<Record
           backend, backendPath: values['backend-path'], backendVersion: values['backend-version'] };
       }
     }
-    if (command === 'update') {
-      const { values } = parseArgs({ args: options, options: { archive: { type: 'string' }, sha256: { type: 'string' } } });
-      if (options.length === 0 || (values.archive && /^[a-f0-9]{64}$/i.test(values.sha256 ?? ''))) {
-        return { command, archive: values.archive, sha256: values.sha256?.toLowerCase() };
-      }
-    }
+    if (command === 'update' && options.length === 0) return { command };
     if (command === 'recover') {
       const { values } = parseArgs({ args: options, options: { 'run-dir': { type: 'string' }, config: { type: 'string' } } });
       if (values['run-dir'] && values.config) return { command, directory: values['run-dir'], configPath: values.config };
     }
     if (command === 'doctor') {
       const { values } = parseArgs({
-        args: options, options: { config: { type: 'string' }, smoke: { type: 'boolean' } },
+        args: options, options: { config: { type: 'string' }, smoke: { type: 'boolean' }, mode: { type: 'string' } },
       });
-      if (values.config !== '') return { command, configPath: values.config, smoke: values.smoke === true };
+      const { mode } = values;
+      if (values.config !== '' && (mode === undefined || mode === 'existing' || mode === 'local')) {
+        return { command, mode, configPath: values.config, smoke: values.smoke === true };
+      }
     }
     if (Object.hasOwn(registered, command)) return parseHarnessSelection(options, command);
   } catch {

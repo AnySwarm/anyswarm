@@ -189,7 +189,7 @@ export async function runProjectCommand(command: ProjectCommand, launchDirectory
     const viewer = await trace;
     if (viewer) {
       await viewer.close().catch(() => {});
-      console.error('Replay with anys trace --root ' + JSON.stringify(viewer.root));
+      console.error('Replay with anyswarm trace --root ' + JSON.stringify(viewer.root));
     }
     process.stdout.write = stdout;
     process.off('SIGINT', signal);

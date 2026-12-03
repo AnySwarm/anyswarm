@@ -34,7 +34,7 @@ The scheduler must reserve each Agent’s input for the duration of its turn. In
 ```bash
 mkdir -p input
 printf 'export const cache = new Map<string, string>();\n' > input/cache.ts
-./node_modules/.bin/anys run ./harness.ts --cwd ./input \
+./node_modules/.bin/anyswarm run ./harness.ts --cwd ./input \
   --prompt 'Review cache.ts for resource risks and publish concrete findings.' --output-dir ./runs
 ./node_modules/.bin/anyswarm trace --root ./runs
 ```

@@ -113,7 +113,7 @@ await Promise.all(
 
 ```bash
 # 配置 run ID、不可变 Worker 镜像、OpenSandbox 地址、Gitea 管理员凭证与模型端点
-anys run ./benchmarks/lead-worker-orders/main.ts ./benchmarks/lead-worker-orders/config.ts
+anyswarm run ./benchmarks/lead-worker-orders/main.ts ./benchmarks/lead-worker-orders/config.ts
 ```
 
 关闭时，宿主先停止接纳 Board 写入，再调用 `runtime.close()`。只有 Core 确认执行已停止且清理完成后，才关闭 Board 连接并撤销自己创建的 Gitea 凭证。若执行状态未知、必需导出失败或 Board 证据写入失败，相关依赖会保持 `pending` 状态，等待后续人工核对与恢复清理。共享仓库、Board 数据库、提交与 PR 保留供检查。`harness-report.json` 分别记录业务失败、已交付和未完成工作、不确定输入、清理和报告保存结果。

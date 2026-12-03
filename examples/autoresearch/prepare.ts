@@ -74,7 +74,7 @@ function paths(home: string, dockerContext: string): FrontierPaths {
 export async function loadPrepared(home = frontierHome()) {
   const saved = JSON.parse(await readFile(join(home, 'prepared.json'), 'utf8')) as Prepared;
   if (saved.version !== 2 || saved.revision !== frontierRevision || saved.pumpkin !== pumpkinPin ||
-      !/^[a-zA-Z0-9._-]+$/.test(saved.dockerContext)) throw new Error('Run anys autoresearch demo frontiercs2 --prepare to refresh this demo.');
+      !/^[a-zA-Z0-9._-]+$/.test(saved.dockerContext)) throw new Error('Run anyswarm autoresearch demo frontiercs2 --prepare to refresh this demo.');
   const locations = paths(home, saved.dockerContext);
   const reference = join(home, 'reference');
   const [bridgeDigest, sourceDigest] = await Promise.all([treeDigest(locations.source), treeDigest(reference)]);
@@ -217,12 +217,12 @@ export async function prepareFrontier({ signal, progress, home = frontierHome() 
     ]);
     const ok = Boolean(sandbox.apiKey && authenticated.ok && [401, 403].includes(anonymous.status) && sandbox.egressMode === 'dns+nft');
     await Promise.all([authenticated.body?.cancel(), anonymous.body?.cancel()]);
-    check('opensandbox', ok, ok ? 'Authenticated Lifecycle endpoint.' : 'Configure an authenticated OpenSandbox with dns+nft egress and run anys doctor.');
+    check('opensandbox', ok, ok ? 'Authenticated Lifecycle endpoint.' : 'Configure an authenticated OpenSandbox with dns+nft egress and run anyswarm doctor.');
     const worker = validContext && await command('docker', ['--context', dockerContext, 'image', 'inspect', '--format', '{{.Id}}', image],
       { timeoutMs: 8000, signal }).catch(() => undefined);
     check('worker-image', !!worker && worker.code === 0,
       worker && worker.code === 0 ? worker.stdout.trim() : 'Select the prepared AnySwarm Worker image for this Docker daemon.');
-  } catch (error) { check('opensandbox', false, `Check the existing endpoint with anys doctor. ${(error as Error).name}`); }
+  } catch (error) { check('opensandbox', false, `Check the existing endpoint with anyswarm doctor. ${(error as Error).name}`); }
   const report = { ok: false, benchmark: frontierRevision, pumpkin: pumpkinPin, budget, resources, checks, home, modelInference: 'not-attempted' as const };
   if (checks.some(row => !row.ok)) return report;
   signal.throwIfAborted();

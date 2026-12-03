@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { fork } from 'node:child_process';
 import { once } from 'node:events';
 import { join } from 'node:path';
@@ -58,6 +58,10 @@ test('external installed archive resolves and typechecks public exports and runs
   assert.ok(docsEntries.includes('INDEX.md'));
   assert.ok(!docsEntries.includes('experiments'));
   const upstream = await createNotesHarnessUpstream(); t.after(() => upstream.close());
+  // Emulate the Worker image's internal command without a host npm bin alias.
+  const workerBin = join(installed.directory, 'worker-bin');
+  await mkdir(workerBin);
+  await symlink('../node_modules/@anyswarm/core/dist/scripts/swarm.js', join(workerBin, 'swarm'));
   await writeFile(join(installed.directory, 'smoke.mjs'), `
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
@@ -102,7 +106,7 @@ try {
  await writeFile('review-input.json',original);
  const credentials=bridge.credentialsForAgent('writer');
  process.title='pi-rpc';
- const native=JSON.parse((await run('bash',['-c',${JSON.stringify(notesHarnessCommand('writer'))}],{env:{...process.env,...credentials.environment,...credentials.secretEnvironment,PATH:process.cwd()+'/node_modules/.bin:'+process.env.PATH},timeout:15000})).stdout);
+ const native=JSON.parse((await run('bash',['-c',${JSON.stringify(notesHarnessCommand('writer'))}],{env:{...process.env,...credentials.environment,...credentials.secretEnvironment,PATH:${JSON.stringify(workerBin)}+':'+process.env.PATH},timeout:15000})).stdout);
  assert.equal(native.author,'writer'); assert.ok(native.replay&&native.conflict&&native.forged&&native.permission);
  assert.equal(native.process.pid,process.pid);
  const put=async id=>JSON.parse((await cli('writer','notes','put','--input','note-request.json','--request-id',id)).stdout);

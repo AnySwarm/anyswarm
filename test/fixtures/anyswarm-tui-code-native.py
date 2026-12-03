@@ -24,7 +24,7 @@ unconfigured = {key: value for key, value in env.items()
                 if key not in ('ANYSWARM_MODEL_URL', 'ANYSWARM_CODE_MODEL_URL')}
 unconfigured['XDG_CONFIG_HOME'] = str(Path(config).parent/'unconfigured')
 with Terminal([cli], project, unconfigured, rows=40, columns=160) as term:
-    term.wait('anys')
+    term.wait('anyswarm')
     term.submit('/code')
     term.wait('Set ANYSWARM_MODEL_URL or ANYSWARM_CODE_MODEL_URL')
     term.submit('/quit')

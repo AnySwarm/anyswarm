@@ -14,7 +14,7 @@ if [ -n "$base" ] && git diff --name-only --no-renames --ignore-submodules=none 
   website=false
   while IFS= read -r -d '' path; do
     case "$path" in
-      website/public/install.sh|website/src/components/InstallBar.astro|docs/en/quickstart.md|docs/zh/quickstart.md)
+      website/src/components/InstallBar.astro|docs/en/quickstart.md|docs/zh/quickstart.md)
         installer=true
         website=true
         ;;

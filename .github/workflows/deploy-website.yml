@@ -33,7 +33,7 @@ jobs:
     outputs:
       available: ${{ steps.release.outputs.available }}
     steps:
-      - name: Check the latest release contains the AnySwarm installer archive
+      - name: Check the latest release contains the AnySwarm release archive
         id: release
         env:
           GH_TOKEN: ${{ github.token }}

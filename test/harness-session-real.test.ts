@@ -32,7 +32,7 @@ for (const via of ['sdk', 'rpc', 'export-failure', 'default-task', 'editable']) 
     const installedRoot = installed && join(installed.directory, 'node_modules', '@anyswarm', 'core');
     const sdk = installed ? createRequire(join(installed.directory, 'native-consumer.mjs'))('@anyswarm/core') as typeof sourceSdk : sourceSdk;
     const subagents = installedRoot ? (await import(pathToFileURL(join(installedRoot, 'dist/examples/subagents/project.js')).href)).default as typeof sourceSubagents : sourceSubagents;
-    const runCli = installed ? join(installed.directory, 'node_modules', '.bin', 'anys') : cli;
+    const runCli = installed ? join(installed.directory, 'node_modules', '.bin', 'anyswarm') : cli;
     const settings = JSON.parse(await readFile(configPath, 'utf8'));
     const endpoint = process.env.ANYSWARM_CORE_TEST_LIFECYCLE_URL ?? settings.endpoint ?? settings.lifecycleBaseUrl;
     assert.ok(endpoint && settings.apiKey && settings.advertiseHost);

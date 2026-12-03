@@ -42,7 +42,7 @@ npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
 sdk=node_modules/@anyswarm/core
 cp -R "$sdk"/examples/subagents demo
 cd demo
-../node_modules/.bin/anys run ./project.ts --cwd /absolute/path/to/project --prompt 'Implement and verify the requested change'
+../node_modules/.bin/anyswarm run ./project.ts --cwd /absolute/path/to/project --prompt 'Implement and verify the requested change'
 ```
 
 For another collaboration mechanism, replace `subagents` in the copy command
@@ -66,7 +66,7 @@ archive with `npm install --no-save "$ANYSWARM_SDK_ARCHIVE"` in that example's
 directory before running its TypeScript entry.
 
 Use the example's README for its configuration and external facilities.
-Run `anys run /absolute/path/to/example/project.ts --prompt '…'` from
+Run `anyswarm run /absolute/path/to/example/project.ts --prompt '…'` from
 the input project to use the same editable example from elsewhere. The
 CLI also includes each example's built-in name as a convenience. The host
 captures the initial directory and writes outputs outside it by default.
@@ -80,9 +80,9 @@ See [FATE](../benchmarks/fate/README.md) and [Lead–Worker Orders](../benchmark
 ## Export an editable Harness
 
 ```sh
-anys eject example --dir ./my-harness
+anyswarm eject example --dir ./my-harness
 cd my-harness
-anys run ./harness.ts
+anyswarm run ./harness.ts
 ```
 
 Edit `business.ts` and run it again to see your own result. Export includes the
@@ -90,7 +90,7 @@ complete source and an SDK archive dependency bound to that package's contents.
 Run `npm install` to install that local archive when moving the export to another
 machine. `anyswarm-source.json` records source revision, SDK source, content and
 archive digests. Application teams register the same source manifest for
-`anys eject code`, `anys eject autoresearch` and `anys eject super`.
+`anyswarm eject code`, `anyswarm eject autoresearch` and `anyswarm eject super`.
 
 ## Smaller SDK tutorials
 

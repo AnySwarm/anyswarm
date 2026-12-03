@@ -96,11 +96,11 @@ export ANYSWARM_SUBSTRATE_RUN=research-01
 export ANYSWARM_SUBSTRATE_MODEL_URL='https://your-model-endpoint/v1/responses'
 export ANYSWARM_SUBSTRATE_MODEL_TOKEN='your-bearer-token'
 
-anys run ./examples/substrate/main.ts ./examples/substrate/config.ts > substrate-result.json
+anyswarm run ./examples/substrate/main.ts ./examples/substrate/config.ts > substrate-result.json
 
 # Read saved receipts without loading model configuration:
 runtime_id=RUNTIME_ID_FROM_RESULT
-anys run ./examples/substrate/main.ts --result "./substrate-runs/$runtime_id" --runtime-id "$runtime_id"
+anyswarm run ./examples/substrate/main.ts --result "./substrate-runs/$runtime_id" --runtime-id "$runtime_id"
 ```
 
 [collaboration-evidence.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/substrate/harness/collaboration-evidence.ts) audits `substrate_contents`, `substrate_references`, and `substrate_reads` to inspect a cross-peer reuse chain:
@@ -127,8 +127,8 @@ export ANYSWARM_FATE_BENCHMARK=FATE-X
 export ANYSWARM_FATE_PROJECT=/path/to/fate-x
 export ANYSWARM_FATE_LEAN=/path/to/lean-4.28.0
 
-anys run ./benchmarks/fate/main.ts --fate-prepare "$ANYSWARM_FATE_PROJECT" "$ANYSWARM_FATE_LEAN" FATE-X
-anys run ./benchmarks/fate/main.ts --fate-run ./benchmarks/fate/fate-config.ts
+anyswarm run ./benchmarks/fate/main.ts --fate-prepare "$ANYSWARM_FATE_PROJECT" "$ANYSWARM_FATE_LEAN" FATE-X
+anyswarm run ./benchmarks/fate/main.ts --fate-run ./benchmarks/fate/fate-config.ts
 ```
 
 ## Source files

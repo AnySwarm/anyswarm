@@ -179,7 +179,7 @@ class Foreground {
       try {
         await this.bounded(Promise.resolve().then(() => this.trace?.close()), 1000, 'Trace Viewer close timed out.');
         if (this.trace && !process.stderr.destroyed) {
-          originalErr.call(process.stderr, 'Replay with anys trace --root ' + JSON.stringify(this.trace.root) + '\n');
+          originalErr.call(process.stderr, 'Replay with anyswarm trace --root ' + JSON.stringify(this.trace.root) + '\n');
         }
       } catch (error) {
         if (!process.stderr.destroyed) originalErr.call(process.stderr, this.clean(formatSessionError(error)) + '\n');
@@ -844,7 +844,7 @@ class Foreground {
 
   private render(width: number) {
     const rows = this.terminal.rows;
-    if (width < 8 || rows < 5) return [truncateToWidth('anys', width, '')];
+    if (width < 8 || rows < 5) return [truncateToWidth('anyswarm', width, '')];
     const model = this.run?.model;
     const state = model?.state;
     const pending = this.questions();
@@ -860,13 +860,13 @@ class Foreground {
     const routes = Object.keys(terminalObject(this.launcher?.configuration?.models));
     const fit = (line: string) => truncateToWidth(this.clean(line).replace(/\s*\n\s*/g, ' '), width, '');
     const header = [
-      bold(fit('anys · ' + phase + ' · ' + mode + (this.run?.observer ? ' [attached]' : this.loaded?.observe ? ' [detached]' : '') +
+      bold(fit('anyswarm · ' + phase + ' · ' + mode + (this.run?.observer ? ' [attached]' : this.loaded?.observe ? ' [detached]' : '') +
         ' · Agents ' + agents.length + [...counts].map(([status, count]) => ' · ' + count + ' ' + status).join(''))),
     ];
     if (rows >= 7) header.push(dim(fit((this.trace ? 'Trace ' + this.trace.url : '/trace') + ' · ' +
       (typeof summary === 'string' && summary ? summary : workspace + (routes.length ? ' · model ' + routes.join('/') : '')))));
     if (rows >= 9) header.push(dim('─'.repeat(width)));
-    this.editor.label = this.clean((this.specifier ? mode : 'anys') + (this.target ? ' @' + agentName(this.target) : ''))
+    this.editor.label = this.clean((this.specifier ? mode : 'anyswarm') + (this.target ? ' @' + agentName(this.target) : ''))
       .replace(/\s*\n\s*/g, ' ');
     const maxEditorRows = Math.min(Math.ceil(rows / 3), rows - header.length - 2);
     const [promptRule, ...input] = this.editor.render(width);
@@ -905,7 +905,7 @@ class Foreground {
 
 export async function runAnySwarmTui(command: TuiCommand, launchDirectory: string) {
   if (!interactiveTerminal()) {
-    console.error('The TUI needs an interactive terminal on stdin and stdout. Use anys -u H --headless or --rpc.');
+    console.error('The TUI needs an interactive terminal on stdin and stdout. Use anyswarm -u H --headless or --rpc.');
     return 2;
   }
   return new Foreground(command, launchDirectory).open();

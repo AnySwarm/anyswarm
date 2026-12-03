@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { stdin, stderr } from 'node:process';
 import { createInterface } from 'node:readline/promises';
 import {
-  checkSetupHost, checkLocalDocker, checkLocalProvider, discoverMacCallback, ensureLocalProvider, localExecdImage, localEgressImage, localProviderImage, resolveLocalEnvironment,
+  checkSetupHost, checkHostTools, checkLocalDocker, checkLocalProvider, discoverMacCallback, ensureLocalProvider, localExecdImage, localEgressImage, localProviderImage, resolveLocalEnvironment,
   type DiagnosticCheck,
 } from './local-environment.js';
 import { runLocalSmoke } from './local-setup-smoke.js';
@@ -18,14 +18,14 @@ import { claimOpenSandboxBackend, createSandbox } from '../src/core/sandbox/open
 import { snapshotModel } from '../src/core/model/model-access.js';
 import { modelClientProtocol } from '../src/core/model/model-transport.js';
 import type { SandboxConfig } from '../src/core/backend-config.js';
-import { loadAnySwarmConfig, saveSandboxConnection } from '../src/core/sandbox/sandbox-connection.js';
+import { loadAnySwarmConfig, loopbackLifecycle, saveSandboxConnection } from '../src/core/sandbox/sandbox-connection.js';
 import type { LocalCommand } from './anyswarm-arguments.js';
 
 type ProjectConfig = Parameters<typeof createSubagentsHarness>[0];
 type Provider = Awaited<ReturnType<typeof ensureLocalProvider>>;
 type Smoke = Awaited<ReturnType<typeof runLocalSmoke>>;
 type Timing = { id: string; elapsedMs: number; cached?: boolean };
-type Model = { configuration: 'complete' | 'missing' | 'invalid'; verification: 'not-verified' };
+type Model = { configuration: 'complete' | 'missing' | 'invalid'; verification: 'not-verified'; remedy?: string };
 
 function modelState(config: ProjectConfig, executor: string): Model {
   if (config.models === undefined) return { configuration: 'missing', verification: 'not-verified' };
@@ -95,10 +95,11 @@ function reportedHost(value?: string): string | undefined {
   if (value && (/^[a-zA-Z0-9._-]+$/.test(value) || isIP(value))) return value;
 }
 
-function installNextStep(command: LocalCommand): string {
-  return command.command === 'setup'
-    ? 'Run your Harness with the same environment and resolveSandboxConnection(), or repeat the probe with anyswarm doctor --smoke.'
-    : 'Run your Harness with the same environment.';
+function installNextStep(command: LocalCommand, mode?: 'existing' | 'local'): string {
+  if (command.command !== 'setup') return 'Run your Harness with the same environment.';
+  return mode === 'local'
+    ? 'Run your Harness with the same environment, or repeat the probe with anyswarm doctor --smoke.'
+    : 'Run your Harness with the same environment, or check the existing service with anyswarm doctor --mode existing --smoke.';
 }
 
 const phaseLabels: Record<string, string> = {
@@ -109,56 +110,71 @@ const phaseLabels: Record<string, string> = {
   smoke: 'Start Worker and check Bridge, controlled Gateway, files and deletion',
 };
 
+type BackendProbe = {
+  selection: LocalExecutorSelection;
+} & ({ version: string } | { error: string });
+
+async function probeBackend(selection: LocalExecutorSelection, signal: AbortSignal): Promise<BackendProbe> {
+  try {
+    return { selection, version: await checkLocalExecutor(selection, signal) };
+  } catch (error) {
+    signal.throwIfAborted();
+    if ((error as { code?: string }).code !== 'LOCAL_EXECUTOR_UNAVAILABLE') throw error;
+    return { selection, error: (error as Error).message };
+  }
+}
+
+async function backendOnPath(kind: LocalExecutorSelection['kind'], version: string | undefined, signal: AbortSignal) {
+  let firstFailure: BackendProbe | undefined;
+  let available: BackendProbe | undefined;
+  await findExecutorEntry(kind, async entry => {
+    const candidate = await probeBackend({ kind, entry, version }, signal);
+    if ('version' in candidate) {
+      available = candidate;
+      return true;
+    }
+    firstFailure ??= candidate;
+    return false;
+  });
+  return available ?? firstFailure;
+}
+
 async function chooseBackend(
   command: LocalCommand, saved: LocalExecutorSelection | undefined, configured: ExecutorSelection | undefined, signal: AbortSignal,
-): Promise<LocalExecutorSelection | undefined> {
+): Promise<BackendProbe | { issue: string; ambiguous?: boolean }> {
   const explicit = command.command === 'setup' ? command.backend : undefined;
-  const version = command.command === 'setup' ? command.backendVersion : undefined;
-  if (command.command === 'setup' && command.backendPath && explicit) return { kind: explicit, entry: resolve(command.backendPath), version };
-  const preferred = explicit ?? (configured ? selectExecutorDriver(configured).kind : saved?.kind);
-  if (preferred && preferred !== 'pi' && preferred !== 'codex') return;
-  if (saved && (!preferred || preferred === saved.kind) && !explicit) return saved;
-  if (preferred) {
-    const kind = preferred as LocalExecutorSelection['kind'];
-    if (version !== undefined) {
-      const matches = async (entry: string) => {
-        try {
-          await checkLocalExecutor({ kind, entry, version }, signal);
-          return true;
-        } catch (error) {
-          signal.throwIfAborted();
-          if ((error as { code?: string }).code !== 'LOCAL_EXECUTOR_UNAVAILABLE') throw error;
-          return false;
-        }
-      };
-      if (saved?.kind === kind && await matches(saved.entry)) return { kind, entry: saved.entry, version };
-      const entry = await findExecutorEntry(kind, matches) ?? await findExecutorEntry(kind);
-      return entry ? { kind, entry, version } : undefined;
+  const driver = explicit || configured === undefined ? undefined : selectExecutorDriver(configured);
+  const preferred = explicit ?? driver?.kind ?? saved?.kind;
+  const version = explicit && command.command === 'setup' ? command.backendVersion : driver?.version;
+  if (command.command === 'setup' && command.backendPath && explicit) {
+    return probeBackend({ kind: explicit, entry: resolve(command.backendPath), version }, signal);
+  }
+  if (preferred === 'pi' || preferred === 'codex') {
+    if (saved?.kind === preferred && !explicit) return probeBackend({ ...saved, version: version ?? saved.version }, signal);
+    if (saved?.kind === preferred && version !== undefined) {
+      const candidate = await probeBackend({ ...saved, version }, signal);
+      if ('version' in candidate) return candidate;
     }
-    const entry = await findExecutorEntry(kind);
-    return entry ? { kind, entry } : undefined;
+    return await backendOnPath(preferred, version, signal) ??
+      { issue: `Could not find the selected ${preferred} executable on PATH.` };
   }
 
-  const installed = (await Promise.all((['pi', 'codex'] as const).map(async kind => {
-    const entry = await findExecutorEntry(kind);
-    return entry ? { kind, entry } : undefined;
-  }))).filter(value => value !== undefined);
-  if (installed.length <= 1) return installed[0];
-  if (command.command !== 'setup' || !stdin.isTTY || !stderr.isTTY) return;
+  const detected = await Promise.all((['pi', 'codex'] as const).map(kind => backendOnPath(kind, undefined, signal)));
+  const compatible = detected.filter(candidate => candidate !== undefined && 'version' in candidate);
+  if (compatible.length === 0) {
+    const errors = detected.filter(candidate => candidate !== undefined && 'error' in candidate).map(candidate => candidate.error);
+    return { issue: errors.length ? errors.join(' ') : 'Neither Pi nor Codex was found on PATH.' };
+  }
+  if (compatible.length === 1) return compatible[0]!;
+  const selectBackend = { issue: 'Both Pi and Codex have compatible installations. Choose a backend to use.', ambiguous: true };
+  if (command.command !== 'setup' || !stdin.isTTY || !stderr.isTTY) return selectBackend;
   const input = createInterface({ input: stdin, output: stderr });
   try {
-    const probes = await Promise.allSettled(installed.map(candidate => checkLocalExecutor(candidate, signal)));
-    signal.throwIfAborted();
-    const choices = installed.filter(({ kind, entry }, index) => {
-      const probe = probes[index]!;
-      stderr.write(probe.status === 'fulfilled'
-        ? `${kind} ${probe.value} (${entry}) is compatible.\n`
-        : `${probe.reason instanceof Error ? probe.reason.message : `Could not verify ${kind} at ${entry}.`}\n`);
-      return probe.status === 'fulfilled';
-    });
-    if (choices.length <= 1) return choices[0];
-    const answer = (await input.question(`Select a local backend [${choices.map(({ kind }) => kind).join(', ')}] (pi): `, { signal })).trim() || 'pi';
-    return choices.find(candidate => candidate.kind === answer);
+    for (const { selection, version } of compatible) {
+      stderr.write(`${selection.kind} ${version} (${selection.entry}) is compatible.\n`);
+    }
+    const answer = (await input.question('Select a local backend [pi, codex] (pi): ', { signal })).trim() || 'pi';
+    return compatible.find(candidate => candidate.selection.kind === answer) ?? selectBackend;
   } finally {
     input.close();
   }
@@ -185,11 +201,12 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     model?: Model;
     modelUpstreamVerification: 'not-verified';
     configuration?: {
-      executor: { id: string; version?: string; compatibleVersions?: readonly string[] };
+      executor: { id: string; version?: string; entry?: string; compatibleVersions?: readonly string[] };
       image: string;
       filePolicy: ResolvedFilePolicy;
     };
     checks: DiagnosticCheck[];
+    tooling?: DiagnosticCheck[];
     timings: Timing[];
     elapsedMs: number;
     interrupted: boolean;
@@ -222,7 +239,10 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
   let provider: Provider | undefined;
   let rootlessDocker = false;
   let stage = 'config';
+  progress?.('Detect host system and AnySwarm configuration…');
   try {
+    checks.push(...checkSetupHost());
+    report.tooling = await checkHostTools(signal);
     const config = command.configPath
       ? await loadAnySwarmConfig(command.configPath) as ProjectConfig : undefined;
     const configured = (config?.executor ?? process.env.ANYSWARM_EXECUTOR) as ExecutorSelection | undefined;
@@ -243,45 +263,72 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
       image: config?.image,
       advertiseHost: config?.connection?.advertiseHost ?? config?.connection?.modelGateway?.advertiseHost,
     });
-    const mode = (command.command === 'setup' ? command.mode : undefined) ?? environment.mode;
+    const hostname = new URL(environment.lifecycleBaseUrl).hostname;
+    const loopback = hostname === 'localhost' || hostname === '[::1]' || hostname.startsWith('127.') && isIP(hostname) === 4;
+    const reuseExisting = loopback && (environment.management === 'existing' ||
+      (!install && environment.mode === 'existing'));
+    const mode = command.mode ?? (reuseExisting ? 'existing' : 'local');
     const smoke = install ? mode === 'local' : command.smoke;
+    report.mode = mode;
+    report.lifecycleSource = environment.endpointSource;
+    if (mode === 'local' && (!loopback || !loopbackLifecycle(environment.lifecycleBaseUrl))) {
+      checks.push({ id: 'config.lifecycle', ok: false, detail: 'The selected Lifecycle configuration is outside the managed local HTTP loopback profile.',
+        remedy: environment.endpointSource === 'saved'
+          ? 'Use --mode existing to check the saved service, or run anyswarm setup --mode local --endpoint http://127.0.0.1:8080 to replace it after a successful local probe.'
+          : 'For local setup, remove the Lifecycle URL override or set it to http://127.0.0.1:8080. Use --mode existing only to connect to a service you explicitly select.' });
+      return report;
+    }
+    if (mode === 'existing' && environment.endpointSource === 'default') {
+      checks.push({ id: 'config.lifecycle', ok: false, detail: 'No existing Lifecycle service was configured.',
+        remedy: 'Run anyswarm setup for local OpenSandbox, or configure the existing Lifecycle URL and credentials explicitly.' });
+      return report;
+    }
     if (command.command === 'setup' && command.backend && mode !== 'local') {
-      report.mode = mode;
       checks.push({ id: 'config.executor', ok: false, detail: 'Installation selection requires --mode local with a local Docker engine.',
         remedy: 'For an existing deployment, use its prepared Worker image.' });
       return report;
     }
     if (command.command === 'setup' && environment.image && (command.backendPath || command.backendVersion)) {
-      report.mode = mode;
       checks.push({ id: 'config.executor', ok: false, detail: 'An installation path or version pin requires a locally built Worker.',
         remedy: 'Remove the configured Worker image to select an installation, or pin the version in the project executor configuration.' });
       return report;
     }
     if (smoke && mode === 'existing' && !environment.image && !driver.adapter) {
-      report.mode = mode;
       checks.push({ id: 'config.worker', ok: false, detail: 'An existing service requires an explicitly prepared Worker image.',
         remedy: 'Set ANYSWARM_WORKER_IMAGE to the image provided by the operator.' });
       return report;
     }
-    if (mode === 'local' && !environment.image && !driver.adapter && (smoke || environment.localExecutor)) {
-      localExecutor = await chooseBackend(command, environment.localExecutor, configured, signal);
-      if (!localExecutor) {
-        report.mode = mode;
-        checks.push({
-          id: 'config.executor', ok: false, detail: 'Select a supported local Pi or Codex executable.',
-          remedy: 'Install Pi or Codex with npm and rerun setup --backend pi|codex. Use --backend-path for a different installation.',
-        });
-        return report;
+    let localVersion: string | undefined;
+    if (mode === 'local' && !environment.image && !driver.adapter) {
+      progress?.('Detect an installed Pi or Codex executable…');
+      const detected = await chooseBackend(command, environment.localExecutor, configured, signal);
+      if ('issue' in detected) {
+        const remedy = detected.ambiguous
+          ? 'Run anyswarm setup --backend pi or anyswarm setup --backend codex.'
+          : 'For Pi, run npm install -g @earendil-works/pi-coding-agent, then run anyswarm setup --backend pi. For Codex, run npm install -g @openai/codex, then run anyswarm setup --backend codex.';
+        checks.push({ id: 'config.executor', ok: false, detail: detected.issue, remedy });
+      } else {
+        localExecutor = detected.selection;
+        executor = { kind: localExecutor.kind, version: localExecutor.version };
+        driver = selectExecutorDriver(executor);
+        if ('error' in detected) {
+          checks.push({ id: 'config.executor', ok: false, detail: detected.error,
+            remedy: 'Restore the saved executable or select a supported installation with anyswarm setup --backend pi or anyswarm setup --backend codex.' });
+        } else {
+          localVersion = detected.version;
+          const detail = `Detected ${localExecutor.kind} ${localVersion} at ${localExecutor.entry}.`;
+          checks.push({ id: 'config.executor', ok: true, detail });
+          progress?.(detail);
+        }
       }
-      if (driver.version !== undefined) localExecutor = { ...localExecutor, version: driver.version };
-      executor = { kind: localExecutor.kind, version: localExecutor.version };
-      driver = selectExecutorDriver(executor);
     }
-    if (!config && process.env.ANYSWARM_MODEL_URL) {
+    const modelUrl = process.env.ANYSWARM_MODEL_URL || process.env.ANYSWARM_SUBAGENTS_MODEL_URL;
+    const modelId = process.env.ANYSWARM_MODEL_ID || process.env.ANYSWARM_SUBAGENTS_MODEL_ID;
+    if (!config && modelUrl && (modelId || driver.kind !== 'codex')) {
       const route = {
-        provider: process.env.ANYSWARM_MODEL_PROVIDER ?? 'openai',
-        model: process.env.ANYSWARM_MODEL_ID ?? '', protocol: process.env.ANYSWARM_MODEL_PROTOCOL,
-        upstream: { url: process.env.ANYSWARM_MODEL_URL, headers: {} },
+        provider: process.env.ANYSWARM_MODEL_PROVIDER ?? process.env.ANYSWARM_SUBAGENTS_MODEL_PROVIDER ?? 'openai',
+        model: modelId || 'gpt-5.4', protocol: process.env.ANYSWARM_MODEL_PROTOCOL,
+        upstream: { url: modelUrl, headers: {} },
       };
       try {
         snapshotModel(route as Parameters<typeof snapshotModel>[0], driver.kind);
@@ -292,36 +339,27 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     } else {
       report.model = config ? modelState(config, driver.kind) : { configuration: 'missing', verification: 'not-verified' };
     }
+    if (report.model.configuration === 'missing') {
+      report.model.remedy = config ? 'Set an upstream endpoint for each active model route in the trusted configuration.'
+        : 'Before running the Quickstart Harness, set ANYSWARM_MODEL_URL and ANYSWARM_MODEL_ID. Set ANYSWARM_MODEL_TOKEN if the endpoint requires authentication.';
+    }
     if (report.model?.configuration === 'invalid') checks.push({
       id: 'config.models', ok: false, detail: 'An active model alias, capability declaration or protocol endpoint is invalid for the selected executor.',
       remedy: 'Use a supported executor and protocol combination, and configure an HTTP(S) endpoint without embedded credentials for each active model alias.',
     });
-    if (checks.some(check => !check.ok)) return report;
-    if (config) {
+    if (config && report.model.configuration !== 'invalid') {
       const { lifecycleBaseUrl, apiKey, endpointHost } = environment;
       checks.push(checkProjectRuntime({
         ...config, executor, connection: { ...config.connection, publicUrl: environment.publicUrl },
       }, { ...config.sandbox, endpoint: undefined, lifecycleBaseUrl, apiKey, endpointHost }));
     }
-    if (checks.some(check => !check.ok)) return report;
     report.configuration = {
-      executor: { id: driver.kind, version: driver.version, compatibleVersions: driver.adapter?.compatibleVersions },
+      executor: { id: driver.kind, version: localVersion ?? driver.version, entry: localExecutor?.entry,
+        compatibleVersions: driver.adapter?.compatibleVersions },
       image: environment.image ?? workerImageFor(executor),
       filePolicy: resolveFilePolicy(config?.filePolicy),
     };
-    if (localExecutor && !smoke) {
-      try {
-        report.configuration.executor.version = await checkLocalExecutor(localExecutor, signal);
-      } catch (error) {
-        signal.throwIfAborted();
-        if ((error as { code?: string }).code !== 'LOCAL_EXECUTOR_UNAVAILABLE') throw error;
-        checks.push({ id: 'config.executor', ok: false, detail: (error as Error).message });
-        return report;
-      }
-    }
     const publicUrl = environment.publicUrl ?? config?.connection?.bridge?.publicUrl ?? config?.connection?.modelGateway?.publicUrl;
-    report.mode = mode;
-    report.lifecycleSource = environment.endpointSource;
     report.connection = {
       lifecycleBaseUrl: reportedEndpoint(environment.lifecycleBaseUrl),
       advertiseHost: reportedHost(environment.advertiseHost),
@@ -333,21 +371,19 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     };
     stage = 'host';
     const darwin = process.platform === 'darwin';
-    checks.push(...checkSetupHost({ requiresLinux: !darwin }));
-    if (checks.some(check => !check.ok)) return report;
     let advertiseHost = environment.advertiseHost;
     let advertiseHostDiscovery = environment.advertiseHostDiscovery;
-    if (mode === 'local' && (smoke || darwin)) {
+    if (mode === 'local' && checks.find(check => check.id === 'host.platform')?.ok) {
       const docker = await timed('host', checkLocalDocker);
       checks.push(docker.diagnostic);
-      if (!docker.docker) return report;
-      rootlessDocker = docker.docker.rootless;
-      if (advertiseHost === undefined && docker.docker.advertiseHost !== undefined) {
+      rootlessDocker = docker.docker?.rootless ?? false;
+      if (advertiseHost === undefined && docker.docker?.advertiseHost !== undefined) {
         advertiseHost = docker.docker.advertiseHost;
         report.connection.advertiseHost = reportedHost(advertiseHost);
         report.connection.sources.advertiseHost = 'docker-network';
       }
     }
+    if (checks.some(check => !check.ok)) return report;
     let image = report.configuration.image;
     if (mode === 'local' && smoke) {
       stage = 'worker';
@@ -375,7 +411,7 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
       progress?.(provider.created ? 'Started managed OpenSandbox' : 'Reused managed OpenSandbox');
     }
     const active = provider?.config ?? environment;
-    checks.push(...await timed('provider', () => checkLocalProvider(active)));
+    checks.push(...await timed('provider', () => checkLocalProvider(active, { managed: mode === 'local' })));
     if (checks.some(check => !check.ok)) return report;
 
     report.infrastructure = 'preflight-passed';
@@ -484,7 +520,11 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
       if (report.smoke.outputDir) progress?.(`Probe evidence: ${report.smoke.outputDir}`);
       progress?.('Controlled smoke completed. The configured model upstream was not contacted.');
     }
-    if (report.ok) progress?.(installNextStep(command));
+    for (const tool of report.tooling?.filter(check => !check.ok) ?? []) {
+      progress?.([tool.detail, tool.remedy].filter(Boolean).join(' '));
+    }
+    if (report.model?.remedy) progress?.(report.model.remedy);
+    if (report.ok) progress?.(installNextStep(command, report.mode));
   }
   return report;
 }

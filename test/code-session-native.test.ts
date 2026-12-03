@@ -254,7 +254,7 @@ test('Code edits with one Root and integrates a concurrently delegated editor th
       terminalProbe = true;
       try {
         await exec('python3', [fileURLToPath(new URL('./fixtures/anyswarm-tui-code-native.py', import.meta.url)),
-          join(installed.directory, 'node_modules/.bin/anys'), cwd, config, reports], { env: installed.env, timeout: 85_000 });
+          join(installed.directory, 'node_modules/.bin/anyswarm'), cwd, config, reports], { env: installed.env, timeout: 85_000 });
       } catch (error) { throw upstreamFailure ?? error; }
       if (upstreamFailure) throw upstreamFailure;
       const runs = await readdir(reports);

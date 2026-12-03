@@ -16,7 +16,7 @@ npm install -g @anyswarm/core@0.5.1
 anyswarm --version
 ```
 
-The [Quickstart](quickstart.md#1-install-anyswarm) also shows how to install a managed CLI from the [v0.5.1 GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.5.1).
+The [v0.5.1 GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.5.1) also includes the npm archive.
 
 To add the SDK as a dependency, run this command in your project.
 

@@ -52,7 +52,7 @@ The example defaults to a local OpenSandbox lifecycle URL of `http://127.0.0.1:8
 From `examples/subagents/`, run one task.
 
 ```sh
-../../node_modules/.bin/anys run ./main.ts \
+../../node_modules/.bin/anyswarm run ./main.ts \
   ./config.ts \
   'Suggest two checks to make before merging a pull request.'
 ```
@@ -80,7 +80,7 @@ Install the published SDK or a matching source archive as described above. The e
 ```sh
 sdk=node_modules/@anyswarm/core
 example="$sdk"/examples/subagents
-node_modules/.bin/anys run "$example/main.ts" "$example/config.ts" --interactive
+node_modules/.bin/anyswarm run "$example/main.ts" "$example/config.ts" --interactive
 ```
 
 The configured `doctor --smoke` path covers Pi projects. The installed Codex example runs through the same local OpenSandbox provider and its own executor. [Codex startup and capabilities](../../docs/architecture/16-pi-opensandbox-backend.md#codex-app-server)
