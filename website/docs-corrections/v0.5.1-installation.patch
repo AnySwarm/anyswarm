@@ -6,23 +6,23 @@
  | **Git** | Required for the source checkout and project capture | `git --version` |
 -| **curl** | Required to download the installer | `curl --version` |
  | **Docker Engine** | Required for local OpenSandbox only; skip when using an existing service ([install guide](https://docs.docker.com/engine/install/)) | `docker info` |
- 
+
  On Ubuntu or Debian with local Docker, install the system dependencies and start Docker:
 @@ -53,47 +52,28 @@
- 
+
  ### Install a published release
- 
+
 -Choose one way to install the AnySwarm CLI. Both require Node.js 22.19+ and npm. The npm command is the same on macOS and Linux; npm installs the package dependencies, and a running Docker engine is not required for this step.
 +Install this documented release with npm and Node.js 22.19+. The npm command is the same on macOS and Linux; npm installs the package dependencies, and a running Docker engine is not required for this step.
- 
+
  ```bash
 -npm install -g @anyswarm/core
 +npm install -g @anyswarm/core@0.5.1
  anyswarm --version
  ```
- 
+
  The `-g` flag installs the command into npm's global bin directory. If your shell cannot find it, check that `$(npm prefix -g)/bin` is on your PATH and that your shell is using the Node.js installation you used to install the CLI.
- 
+
 -You can also install a managed copy of the CLI from GitHub Releases.
 -
 -```bash
@@ -31,11 +31,11 @@
 -
 -The script reports the version, CLI path, and verified archive source. Apply the printed PATH command if needed, then run `anyswarm --version`.
 +The former shell installer is retired. npm installs the same released SDK and CLI.
- 
+
  If you are writing a Harness in TypeScript, follow [Install the SDK](reference/api.md#install-the-sdk) to add it as a project dependency.
- 
+
  ### Build and install from source (`main`)
- 
+
 -Run these commands from the repository root. `npm run pack:release` builds the distribution archive. The installer stages the CLI under `$HOME/.local`.
 -
 -```bash
@@ -50,39 +50,39 @@
 -
 -The candidate can share its package version with the release. Record the source commit and the tarball SHA-256 to identify it. Keep the candidate tarball if you want to install the same SDK in an [independent example project](../../examples/README.md).
 +For current main sources and candidate archives, follow the [development Quickstart](https://anyswarm.github.io/anyswarm/docs/next/quickstart/#build-and-install-from-source-main). Those sources may require a newer SDK than v0.5.1.
- 
+
  ### Update the CLI
- 
+
 -- Global npm install. Run `npm install -g @anyswarm/core@latest` with the same Node.js installation and npm prefix.
 -- Shell installer. Run `anyswarm update` to check the GitHub Release checksum and validate the new CLI before switching. A failed update leaves the prior CLI available.
 +For a global npm installation, run `npm install -g @anyswarm/core@0.5.1` with the same Node.js installation and npm prefix to install this documented release. Consult the [release page](latest.md) before moving to another version.
- 
+
 -For the first upgrade from a managed v0.5.0 installation, rerun the current shell installer in the same prefix. This adds the `anys` alias. On macOS, it also uses the current activation lock.
 +For an old script-managed installation, inspect the `anyswarm`, `anys` and `swarm` links in `$(npm prefix -g)/bin`. Remove only links owned by the old AnySwarm installation under `lib/anyswarm/current`, then install with npm in the same prefix. Configuration is stored separately from the CLI installation. The retired installer is no longer an upgrade path.
- 
+
  To update a project's SDK, use its package manager in the project directory.
- 
+
 --- a/docs/en/latest.md
 +++ b/docs/en/latest.md
 @@ -16,7 +16,7 @@
  anyswarm --version
  ```
- 
+
 -The [Quickstart](quickstart.md#1-install-anyswarm) also shows how to install a managed CLI from the [v0.5.1 GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.5.1).
 +The [v0.5.1 GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.5.1) also contains a versioned npm archive and checksums.
- 
+
  To add the SDK as a dependency, run this command in your project.
- 
+
 --- a/docs/en/reference/api.md
 +++ b/docs/en/reference/api.md
 @@ -12,7 +12,7 @@
  Run this command in your Node.js project to add the TypeScript SDK as a dependency. Use Node.js 22.19 or later.
- 
+
  ```bash
 -npm install @anyswarm/core
 +npm install @anyswarm/core@0.5.1
  ```
- 
+
  Import the SDK from `@anyswarm/core`. The same install exposes the project-local CLI through `npm exec -- anyswarm`. To run `anyswarm` directly from any directory, use a [global CLI install](../quickstart.md#1-install-anyswarm).
 --- a/docs/en/reference/cli.md
 +++ b/docs/en/reference/cli.md
@@ -103,23 +103,23 @@
  | **Git** | 用于检出源码与捕获项目 | `git --version` |
 -| **curl** | 用于下载安装脚本 | `curl --version` |
  | **Docker Engine** | 仅本机启动 OpenSandbox 时需要；接入已有服务可跳过（[安装指南](https://docs.docker.com/engine/install/)） | `docker info` |
- 
+
  在 Ubuntu 或 Debian 本机使用 Docker 时，安装系统依赖并启动 Docker：
 @@ -53,47 +52,28 @@
- 
+
  ### 安装公开发行版
- 
+
 -任选一种方式安装 AnySwarm CLI。两种方式都需要 Node.js 22.19 或更高版本以及 npm。macOS 和 Linux 使用同一条 npm 安装命令。npm 会安装包的依赖，这一步不需要启动 Docker。
 +使用 npm 安装本页对应的发行版本，需要 Node.js 22.19 或更高版本。macOS 和 Linux 使用同一条 npm 安装命令。npm 会安装包的依赖，这一步不需要启动 Docker。
- 
+
  ```bash
 -npm install -g @anyswarm/core
 +npm install -g @anyswarm/core@0.5.1
  anyswarm --version
  ```
- 
+
  `-g` 将命令装到 npm 的全局目录。若终端找不到命令，请确认 `$(npm prefix -g)/bin` 在 PATH 中，并且当前终端使用的是安装 CLI 时的 Node.js。
- 
+
 -也可以使用安装脚本，从 GitHub Release 安装托管版 CLI。
 -
 -```bash
@@ -128,11 +128,11 @@
 -
 -脚本输出版本、CLI 路径和已校验的归档来源。若脚本打印了 PATH 命令，请在当前终端执行。随后运行 `anyswarm --version` 确认可用。
 +旧版 shell 安装脚本已停用。npm 安装的是同一发行版 SDK 与 CLI。
- 
+
  如果你要用 TypeScript 编写 Harness，请按[安装 SDK](reference/api.md#安装-sdk)把它加到项目依赖里。
- 
+
  ### 从源码构建并安装（`main`）
- 
+
 -在仓库根目录执行以下命令。`npm run pack:release` 构建发行包，安装脚本将 CLI 装到 `$HOME/.local`。
 -
 -```bash
@@ -147,39 +147,39 @@
 -
 -候选包可能和发行版显示同一个版本号。请记录提交号和 tarball 的 SHA-256。如果要在[独立示例项目](../../examples/README.md)中使用同一份 SDK，请保留生成的候选版 tarball。
 +当前 main 源码与候选包的构建步骤见[开发版快速上手](https://anyswarm.github.io/anyswarm/zh/docs/next/quickstart/#从源码构建并安装main)。这些源码可能要求高于 v0.5.1 的 SDK。
- 
+
  ### 更新 CLI
- 
+
 -- 全局 npm 安装。用同一套 Node.js 和 npm prefix 运行 `npm install -g @anyswarm/core@latest`。
 -- 安装脚本。运行 `anyswarm update`，校验 GitHub Release 归档并验证新 CLI 可用后再切换。更新失败时，原 CLI 仍可用。
 +全局 npm 安装请使用同一套 Node.js 和 npm prefix 运行 `npm install -g @anyswarm/core@0.5.1`，安装本页对应的发行版。升级到其他版本前请查看[发行版本](latest.md)。
- 
+
 -由脚本管理的 v0.5.0 首次升级时，请用原安装前缀重新运行当前官网安装脚本。脚本会添加 `anys` 别名，并在 macOS 上使用当前的激活锁。
 +对于旧脚本管理的安装，检查 `$(npm prefix -g)/bin` 中的 `anyswarm`、`anys` 和 `swarm` 链接。只移除指向旧 AnySwarm `lib/anyswarm/current` 安装的链接，然后在同一 prefix 用 npm 安装。配置保存在 CLI 安装目录之外；停用的安装脚本不再作为升级入口。
- 
+
  更新项目 SDK 时，在项目目录内使用该项目的包管理器。
- 
+
 --- a/docs/zh/latest.md
 +++ b/docs/zh/latest.md
 @@ -16,7 +16,7 @@
  anyswarm --version
  ```
- 
+
 -[快速上手](quickstart.md#1-安装-anyswarm)也说明了如何从 [v0.5.1 GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.5.1) 安装托管版 CLI。
 +[v0.5.1 GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.5.1) 也提供带版本号的 npm 归档与校验和。
- 
+
  要把 SDK 加到项目依赖中，请在项目目录执行以下命令。
- 
+
 --- a/docs/zh/reference/api.md
 +++ b/docs/zh/reference/api.md
 @@ -12,7 +12,7 @@
  项目需要 Node.js 22.19 或更新版本。
- 
+
  ```bash
 -npm install @anyswarm/core
 +npm install @anyswarm/core@0.5.1
  ```
- 
+
  在代码中从 `@anyswarm/core` 导入 SDK。在项目目录运行 `npm exec -- anyswarm` 可调用随依赖安装的 CLI。要在任意目录直接运行 `anyswarm`，请按[全局 CLI 安装](../quickstart.md#1-安装-anyswarm)操作。
 --- a/docs/zh/reference/cli.md
 +++ b/docs/zh/reference/cli.md
