@@ -1,0 +1,46 @@
+---
+import { getEntry, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { blogHref, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang?: Lang;
+  slug: string;
+}
+
+const { lang = 'en', slug } = Astro.props;
+const isZh = lang === 'zh';
+const otherLang: Lang = isZh ? 'en' : 'zh';
+const collection = isZh ? 'docsZh' : 'docs';
+const entry = await getEntry(collection, `blog/${slug}`);
+if (!entry) {
+  throw new Error(`Missing blog entry ${collection}:blog/${slug}`);
+}
+const { Content } = await render(entry);
+---
+
+<BaseLayout
+  title={`${entry.data.title} · AnySwarm Blog`}
+  description={entry.data.description}
+  showTopNav={true}
+  lang={lang}
+  switchHrefOverride={blogHref(otherLang, slug)}
+>
+  <main class="editorial-shell editorial-article">
+    <div class="editorial-back">
+      <a href={blogHref(lang)}>{isZh ? '← 返回博客列表' : '← All posts'}</a>
+    </div>
+    <header class="editorial-header">
+      <div class="blog-card-meta">
+        <span class="pixel-badge">{isZh ? '深度文章' : 'ESSAY'}</span>
+        <time datetime="2026-12-03">2026-12-03</time>
+      </div>
+      <h1 class="editorial-title">{entry.data.title}</h1>
+      <p class="editorial-sub">{entry.data.description}</p>
+    </header>
+
+    <article class="prose editorial-prose">
+      <Content />
+    </article>
+  </main>
+</BaseLayout>

@@ -10,6 +10,7 @@ All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in t
 ## Unreleased
 
 - AutoResearch ships an editable two-peer FrontierCS-2 case with backend and model setup checks, shared budgets, official final evidence and candidate hash verification in Trace Viewer.
+- Added a bilingual homepage, standalone Blog and Changelog, and a browser Trace replay entry.
 
 ## v0.5.2
 

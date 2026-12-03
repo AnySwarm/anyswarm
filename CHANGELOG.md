@@ -6,6 +6,7 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 ## [Unreleased]
 
 - AutoResearch ships an editable two-peer FrontierCS-2 case with backend and model setup checks, shared budgets, official final evidence and candidate hash verification in Trace Viewer.
+- Added a bilingual homepage, standalone Blog and Changelog, and a browser Trace replay entry.
 
 ## [0.5.2]
 
