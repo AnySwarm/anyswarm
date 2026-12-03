@@ -1,18 +1,16 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { promisify } from 'node:util';
 import code from '../examples/code/project.js';
 import { createHarnessSession, createPiExecutor } from '../src/core/index.js';
 import { streamResponse } from './fixtures/core-controlled-upstream.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
-import { installNativeNotesExample } from './fixtures/notes-installed-package.js';
 
 const exec = promisify(execFile);
 
@@ -45,9 +43,6 @@ test('Code edits with one Root and integrates a concurrently delegated editor th
 
   let sequence = 0;
   let upstreamFailure: unknown;
-  let terminalProbe = false;
-  let steeringObserved = false;
-  const answered = new Set<string>();
   const concurrentRootEdit = Promise.withResolvers<void>();
   const start = performance.now();
   const firstRequests: Record<string, number> = {};
@@ -61,11 +56,8 @@ test('Code edits with one Root and integrates a concurrently delegated editor th
       const task = messages.map(message => message.split('Current task:').at(-1)!)
         .findLast(message => /turn-[1-7]/.test(message)) ?? '';
       const turn = Number(task.match(/turn-(\d)/)?.[1]);
-      assert.ok(turn >= 1 && (turn <= (terminalProbe ? 6 : 4) || (!terminalProbe && turn === 7)));
+      assert.ok((turn >= 1 && turn <= 4) || turn === 7);
       const role = isRoot ? 'root' : 'editor';
-      if (terminalProbe && !isRoot && turn === 3) {
-        steeringObserved ||= messages.some(message => message.includes('Keep the requested value'));
-      }
       firstRequests[`${role}-${turn}`] ??= Math.round(performance.now() - start);
       const id = `${role}_code_${turn}`;
       const result = (step: string): string | undefined => input.find(({ type, call_id }: { type: string; call_id: string }) =>
@@ -82,8 +74,7 @@ test('Code edits with one Root and integrates a concurrently delegated editor th
       const finished = { type: 'message', id, role: 'assistant', status: 'completed',
         content: [{ type: 'output_text', text: role + ' completed turn ' + turn, annotations: [] }] };
       const question = isRoot ? turn === 5 ? 'Should the interrupted Root continue?' : undefined :
-        turn === 4 ? 'Should the right editor continue?' :
-          terminalProbe ? 'What value should the right editor write?' : undefined;
+        turn === 4 ? 'Should the right editor continue?' : undefined;
       let item = finished as ReturnType<typeof call> | typeof finished;
       if (isRoot && (turn === 3 || turn === 4)) {
         if (!result('spawn')) item = call('spawn', tool('spawn_agent'), { task: `Edit only right.mjs for turn-${turn}.` });
@@ -129,10 +120,7 @@ test('Code edits with one Root and integrates a concurrently delegated editor th
       } else if (question && !result('ask')) {
         item = call('ask', tool('ask'), { text: question });
       } else if (turn === 3) {
-        if (terminalProbe) {
-          assert.equal(service('ask').answer, '3');
-          answered.add('3');
-        } else await concurrentRootEdit.promise;
+        await concurrentRootEdit.promise;
         if (!result('edit')) item = bash('edit', "printf '%s\\n' 'export const value = 3;' > right.mjs && printf CODE_EDITOR_OK");
         else assert.match(result('edit')!, /CODE_EDITOR_OK/);
       }
@@ -239,41 +227,4 @@ test('Code edits with one Root and integrates a concurrently delegated editor th
   assert.deepEqual(await ownedContainers(codeService.runtimeId), []);
   t.diagnostic(JSON.stringify({ firstRequestsMs: firstRequests, stats: stats.trim().split('\n'),
     first: [first.filesSentBytes, first.filesReceivedBytes], second: [second.filesSentBytes, second.filesReceivedBytes] }));
-
-  if (process.env.ANYSWARM_TEST_PACKAGE_ARCHIVE) {
-    const installed = await installNativeNotesExample();
-    try {
-      const reports = join(installed.directory, 'code-reports');
-      const config = join(installed.directory, 'code-config.mjs');
-      await writeFile(config, 'export default ' + JSON.stringify({ ...configuration, executor: 'pi',
-        check: undefined }), { mode: 0o600 });
-      await writeFile(join(cwd, 'answer.mjs'), 'export const answer = 41;\n');
-      await writeFile(join(cwd, 'local.txt'), 'untracked user work\n');
-      await writeFile(join(cwd, 'package.json'), JSON.stringify({ scripts: { test: 'node --test project.test.mjs' } }));
-      await Promise.all(['left.mjs', 'right.mjs'].map(path => rm(join(cwd, path))));
-      terminalProbe = true;
-      try {
-        await exec('python3', [fileURLToPath(new URL('./fixtures/anyswarm-tui-code-native.py', import.meta.url)),
-          join(installed.directory, 'node_modules/.bin/anyswarm'), cwd, config, reports], { env: installed.env, timeout: 85_000 });
-      } catch (error) { throw upstreamFailure ?? error; }
-      if (upstreamFailure) throw upstreamFailure;
-      const runs = await readdir(reports);
-      assert.equal(runs.length, 1);
-      const report = JSON.parse(await readFile(join(reports, runs[0], 'project-run.json'), 'utf8'));
-      assert.equal(report.cleanup.status, 'complete');
-      const turns = report.result.business.turns;
-      assert.deepEqual(turns.map(turn => turn.verification?.status), ['passed', 'unverified', 'passed', 'passed', undefined, 'passed']);
-      assert.deepEqual(turns.slice(0, 4).map(turn => turn.sandboxesStarted), [1, 0, 1, 1]);
-      assert.match(await readFile(turns[1].diff, 'utf8'), /-export const answer = 42;\n\+export const answer = 43;/);
-      assert.deepEqual(turns[2].applied.paths, ['left.mjs', 'right.mjs']);
-      assert.equal(turns[3].outcome, 'partial');
-      assert.deepEqual(turns[3].applied.paths, ['left.mjs']);
-      assert.ok(turns[3].members.some(member => member.status === 'interrupted'));
-      assert.equal(turns[4].outcome, 'interrupted');
-      assert.deepEqual(turns[5].applied.paths, ['right.mjs']);
-      assert.deepEqual(answered, new Set(['3']));
-      assert.ok(steeringObserved, 'The addressed editor receives terminal steering in its model context');
-      t.diagnostic(`Installed archive ${installed.metadata.sha256} ran six turns with inline questions, diff, member controls and interrupt recovery in a real PTY`);
-    } finally { await installed.close(); }
-  }
 });

@@ -76,7 +76,7 @@ The run-window tests cover gateway admission, metering, in-flight cancellation a
 
 ## Run the official evaluator
 
-### Use the installed Code application
+### Run the bundled Code example
 
 With the same pinned cleanroom Worker, configure Code's `image`, `sandbox`, `models`, connection and a bounded `workTimeoutMs` in a trusted `.ts` configuration. The archived evaluator remains a separate step. Set `PROGRAMBENCH_ANYS` to the absolute path to the candidate's installed CLI, or use the built checkout CLI by leaving it unset.
 
@@ -84,7 +84,7 @@ With the same pinned cleanroom Worker, configure Code's `image`, `sandbox`, `mod
 node benchmarks/programbench-pastel/pastel-code.ts /path/to/trusted-code-config.ts 30000
 ```
 
-The adapter opens a new empty submission directory, passes the existing Pastel goal as a single Code task, and records the normal Code report next to that directory. It applies the visible `SIGTERM` limit and waits for the Code process to finish cleanup. Use the written submission tree with the pinned upstream evaluator. A turn report, Sandbox cleanup and an official score are separate results. Code ProgramBench results require a registered run and the approved provider, budget and assets.
+The adapter resolves the compiled Code module from the same package as the CLI, opens a new empty submission directory, passes the existing Pastel goal as a single Code task, and records the normal Code report next to that directory. It applies the visible `SIGTERM` limit and waits for the Code process to finish cleanup. Use the written submission tree with the pinned upstream evaluator. A turn report, Sandbox cleanup and an official score are separate results. Code ProgramBench results require a registered run and the approved provider, budget and assets.
 
 ### Evaluate a pinned submission
 

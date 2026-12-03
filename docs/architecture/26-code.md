@@ -1,10 +1,15 @@
 # Code application
 
-Code is the installed `code` application and an ejectable TypeScript Harness. The [issue](https://github.com/AnySwarm/anyswarm/issues/336) combines the [reviewed project entry](https://github.com/AnySwarm/anyswarm/blob/45775d7312e62a791ab8a097c5e7715dc3c9d548/docs/designs/core-harness/06-project-harness.md) with interactive turn integration. The project on the host supplies the baseline and receives normal authorized changes. The Runtime owns the writable Root and any isolated editors it delegates to.
+Code is an ejectable TypeScript Harness and an advanced SDK example. The [issue](https://github.com/AnySwarm/anyswarm/issues/336) combines the [reviewed project entry](https://github.com/AnySwarm/anyswarm/blob/45775d7312e62a791ab8a097c5e7715dc3c9d548/docs/designs/core-harness/06-project-harness.md) with interactive turn integration. The project on the host supplies the baseline and receives normal authorized changes. The Runtime owns the writable Root and any isolated editors it delegates to.
 
 ## Entry and team
 
-`anyswarm -u code` selects the application in the shared terminal for the current directory. `anyswarm -u code "task"` submits the prompt after successful configuration. From bare `anyswarm`, `/code` selects the same application. The host resolves the directory, prepares a private Run output directory and captures the initial project using the common project admission policy. `anyswarm -u code --headless --lifetime task "task"` runs one task and emits JSONL. Interactive SDK and RPC clients submit later strings to the same Session.
+`anyswarm eject code --dir ./code-src` exports the source project and its pinned SDK.
+Install it with npm and run `npm run start -- --cwd <project> --prompt <task>` for
+one task. The host resolves the directory, prepares a private output directory
+and captures the initial project using the common admission policy. For later
+turns, a caller uses `createHarnessSession` or starts the same source with
+`--mode rpc --lifetime interactive` and submits subsequent inputs to that Session.
 
 Code reads the executor, Sandbox, image, models, optional `model` alias and `maxEditors`. The alias defaults to `default`. `maxEditors` is 1 or 2 and defaults to 2. The first task seeds a writable Root from the project capture. Root reads and edits that copy and can run the available tools. The Root instructions call for direct work on ordinary tasks and delegation when the user asks for it. A simple task uses one Sandbox. Each delegated editor adds a separate Sandbox seeded from the same start-of-turn baseline, and is stopped once its result has been captured.
 
@@ -20,9 +25,19 @@ Code uses the same authenticated Service and Runtime spawn, send and settled-eve
 
 Both roles can call `ask` when the owner client accepts questions. Pi exposes direct Service tools and Codex uses `swarm code` in the Sandbox. The Service also publishes live stage, turn, editor IDs and file counters. Session controls can steer or stop an individual running member. Interrupting an editor excludes its proposal while Root and other work can continue. Interrupting Root fences the active turn and requests interruptions for the other participants. Work waits default to 300 seconds per editor and an additional 60 seconds for Root. Runtime close waits default to 30 seconds.
 
-The shared terminal renders Code's stage changes and turn summaries through the ordinary Session event stream. Completed turns include the writeback outcome, changed paths and verification status with a command preview and exit code when available. Inline decision cards show Service questions and host check confirmations. Reply with `/reply <id> <answer>` or use `/y` and `/n` for confirmations. `/agents` shows the member roster and supported controls. `@<editor> <message>` forwards text through Session steering, and `/stop <editor>` stops a single member. Ctrl+C interrupts the active Root turn when no member is targeted. The Session remains open for the next task. An explicit `/quit` while idle after an applied turn exits 0 when cleanup succeeds. A failed, partial or interrupted last task retains a failing exit status. The terminal prints the saved report location after restoring the screen.
+The Session publishes Code's stage changes and each completed turn's writeback
+outcome, changed paths, verification command and exit code where available.
+An SDK/RPC client can enable questions and answer by question ID, steer or
+interrupt a member, or stop and wait for cleanup. An interrupted turn leaves an
+interactive Session available for later tasks. A one-shot process waits for
+cleanup and prints the saved report path. A failed, partial or interrupted last
+turn produces a failing exit status.
 
-Code declares `diff` in its input descriptor. An active Session routes `/diff` to the Code input handler, which immediately reports the most recent completed turn, even while the next task is running. The report emits up to 12 paths, up to eight hunk or changed lines, and the retained patch path when available. Long patch paths span consecutive stream entries. It prefers the applied patch and reports the candidate patch when writeback did not produce an applied patch. Before the first completed turn it reports that there is no turn to show. The command performs no capture, model request or worktree write.
+The input descriptor declares `diff`. A client can send `/diff` as a Session
+input to retrieve the last completed turn, even while the next task is running.
+It emits up to 12 paths, a preview of up to eight diff lines and the retained
+patch path. It prefers the applied patch and falls back to the candidate. The
+operation performs no capture, model request or worktree write.
 
 ## Integration, check and writeback
 
@@ -36,4 +51,4 @@ The current Core file transport needs a complete snapshot for result download an
 
 ## Evidence and authoring
 
-`anyswarm eject code` copies the application manifest's TypeScript files and binds the exported SDK to the installed bytes. The source uses public Harness, Runtime, Service and file APIs. The same design supports one-shot benchmark tasks with an explicitly configured project and Worker. The focused native regression exercises the actual local Worker with a controlled model endpoint. It checks single-Root editing and reuse, user edits between turns, concurrent Root and editor work, a stopped editor with partial writeback, rejected verification and owned container cleanup. With a candidate archive, it also drives the installed entry in a real PTY, inspecting the patch stream, accepting and declining checks, answering editor questions, steering an active editor, and stopping one editor while the other finishes. Archive acceptance checks the exported source before and after an author edit. Real-model acceptance and any ProgramBench results have separate evidence in the linked Issue or PR.
+`anyswarm eject code` copies the application manifest's TypeScript files and binds the exported SDK to the installed bytes. The source uses public Harness, Runtime, Service and file APIs. The same design supports one-shot benchmark tasks with an explicitly configured project and Worker. The focused native regression exercises the actual local Worker with a controlled model endpoint. It checks single-Root editing and reuse, user edits between turns, concurrent Root and editor work, a stopped editor with partial writeback, rejected verification and owned container cleanup. Archive acceptance checks the exported source before and after an author edit. Real-model acceptance and any ProgramBench results have separate evidence in the linked Issue or PR. The driver resolves the compiled Code module from the selected CLI package and starts it with an explicit one-shot prompt.

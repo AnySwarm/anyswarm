@@ -1,6 +1,6 @@
 # Harness entry and lifecycle
 
-The installed `anyswarm --harness` command runs one project. Its task input is a host directory and one nonblank prompt. Run configuration can choose resources, services, and limits. [Launch and configuration](07-run-configuration.md) covers host preparation and the editable SDK template.
+The installed `anyswarm --harness` command runs one project. Its task input is a host directory and one nonblank prompt. Bare `anyswarm` prints Quickstart and exits 0. Run configuration can choose resources, services, and limits. [Launch and configuration](07-run-configuration.md) covers host preparation and the editable SDK template.
 
 ## Authoring an example
 
@@ -73,7 +73,34 @@ A mutation carries one `requestId`. The Session stores the operation and normali
 
 The Session owns the only input handler and captures operation identities before dispatch. The preparation and storage code owns project capture, the Run directory and the stop deadline. Normal return, exceptions, preflight failure, stop and timeout all use the same terminal path. That path seals new Session mutations and questions before cancelling unresolved questions and capturing the operation dispositions. Callbacks released by cancellation cannot admit new work while the report is being saved. Original mutation receipts can still be reconciled. Late evidence does not change the final record.
 
-The Host writes `project-run.json` atomically with private permissions. The report retains the full JSON result and sanitizes known credentials in business evidence and terminal failure messages before saving. `completion`, the final event, the final RPC record and foreground output share a result of at most 256 KiB. A large result marks `snapshotTruncated` and preserves the outcome, export and cleanup statuses, save status and a report path when saving succeeded. A save failure omits the report path. If its stop deadline expires before the Harness confirms cleanup, it reports pending resources. Required export failure can retain the Sandbox and its Slot. Exit 0 requires completed business and confirmed required export, cleanup and report save. Exit 1 records cancellation, business failure or unresolved results. Launch validation uses exit 2, SIGINT uses 130, and SIGTERM uses 143. EOF and input or output failure enter the same foreground stop path.
+The Host writes `project-run.json` atomically with private permissions. The report retains the full JSON result and sanitizes known credentials in business evidence and terminal failure messages before saving. `completion`, the final event, the final RPC record and piped one-shot output share a result of at most 256 KiB. A large result marks `snapshotTruncated` and preserves the outcome, export and cleanup statuses, save status and a report path when saving succeeded. A save failure omits the report path. If its stop deadline expires before the Harness confirms cleanup, it reports pending resources. Required export failure can retain the Sandbox and its Slot. Exit 0 requires completed business and confirmed required export, cleanup and report save. Exit 1 records cancellation, business failure or unresolved results. Launch validation uses exit 2, SIGINT uses 130, and SIGTERM uses 143. RPC EOF or input failure and an output failure enter the same stop path.
+
+## One-shot terminal output
+
+The CLI loads and validates the selected module, then constructs a HarnessSession.
+For a module with a workspace resolver, the CLI resolves any explicit trusted
+configuration early to choose the default workspace and allow time for configured
+cleanup. Explicit `--cwd` wins. The early load uses the same configuration validation and stable error messages as admission. A rejected configuration or resolver exits before the Session starts and before any Run directory is created. Other configuration loads occur during admission.
+RPC takes its workspace from the client's run request.
+
+With terminal stdout, the CLI prints the Harness name and a copyable Trace
+command for the selected or default state directory before admission. It
+subscribes before starting the Session and writes compact phase transitions,
+Agent startup, Sandbox readiness when an Agent reaches idle or running, turn
+settlement, Agent closure and Service lifecycle changes. Static Service names
+come from Session observation handles when the Harness reaches running. Progress
+uses only the redacted Session projection and escapes terminal control characters.
+Arbitrary business events, messages, and question contents stay out of progress.
+On completion it prints outcome, separately observed export and cleanup statuses,
+up to five artifact paths, the saved report path when available, and a Trace
+command for the actual Run root. The final path accounts for the Host's fallback
+when the default state directory cannot be used. Trace is started explicitly in
+a separate process and can read records as they are written.
+
+Piped stdout keeps the single machine-readable result. Both one-shot modes wait
+for Session completion and final stdout flush before returning the exit status.
+Output failure enters the existing cleanup path. Lifecycle observation has the
+same bounded subscription semantics as other Session observers.
 
 ## Agent controls and live state
 
@@ -117,7 +144,7 @@ Register an owned Runtime through `context.registerAgentControls({ runtime, ... 
 
 Harness authors can call `context.askUser` for text, choice or confirmation. Questions bind a stable question and request ID to a source and cancellation signal. For a Service the source comes from the authenticated caller and Service invocation, and authorization is checked again before accepting an answer and before the Service resumes. Subagents conditionally exposes the `user-interaction ask` Service to its Profiles when the client has enabled questions. The request schema accepts the question text. The service reply contains the answer. A question and its source exist in the projection before any event is emitted. A response specifies `questionId`; competing answers, timeout, loss of authorization and stop resolve to a single terminal state. Question stop and source cancellation prevent old work from consuming a late answer.
 
-Clients enable the answer channel with `clientCapabilities.questions`, or with `--interaction questions` on the CLI. It defaults to false and is independent of lifetime. A Run allows up to 64 question identities by default, with an aggregate budget limited by 256 KiB and one third of the snapshot budget. It reserves space for the question identity, source, timestamps, options, terminal fields and largest legal answer before admission. A confirm reserves a boolean, a choice reserves its longest declared option ID, and a text question exposes `maxAnswerBytes` (16 KiB of JSON-encoded string, including quotes). The Session rechecks the source and authorization after asynchronous target lookup and checks for abort again after installing the listener. The default timeout is 60 seconds and the maximum is one hour. The final report retains the question dispositions. Without an answer channel the SDK reports unsupported before publishing a question.
+Clients enable the answer channel with `clientCapabilities.questions`, or with `--interaction questions` in CLI RPC mode. It defaults to false and is independent of lifetime. A Run allows up to 64 question identities by default, with an aggregate budget limited by 256 KiB and one third of the snapshot budget. It reserves space for the question identity, source, timestamps, options, terminal fields and largest legal answer before admission. A confirm reserves a boolean, a choice reserves its longest declared option ID, and a text question exposes `maxAnswerBytes` (16 KiB of JSON-encoded string, including quotes). The Session rechecks the source and authorization after asynchronous target lookup and checks for abort again after installing the listener. The default timeout is 60 seconds and the maximum is one hour. The final report retains the question dispositions. Without an answer channel the SDK reports unsupported before publishing a question.
 
 ## JSONL RPC
 
@@ -149,7 +176,7 @@ For the ordinary TaskPool entry, Workspace reads and publication accept the same
 
 ## Compatible launch surfaces
 
-Previously generated Subagents hosts are still directly runnable through their own entry point. The installed `anyswarm` command opens the [streaming terminal](25-foreground-tui.md) with no arguments in an interactive terminal. Setup and doctor remain explicit commands. The previous explicit Notes and Messages fixtures exercise the fixed observation and undeclared random string scripts. The explicit PeerMesh JSON fixture and prior Lead–Worker staged or Orders paths retain their benchmark roles. FATE preparation, single run, matrix and rescoring use explicit flags. Each uses its own fixtures rather than the ordinary project command.
+Previously generated Subagents hosts are still directly runnable through their own entry point. The previous explicit Notes and Messages fixtures exercise the fixed observation and undeclared random string scripts. The explicit PeerMesh JSON fixture and prior Lead–Worker staged or Orders paths retain their benchmark roles. FATE preparation, single run, matrix and rescoring use explicit flags. Each uses its own fixtures rather than the ordinary project command.
 
 [Prompt composition and exact texts](08-prompts.md) · [Workspace handoff](05-workspace-continuity.md) · [Report semantics](17-harness-reporting.md)
 
@@ -188,17 +215,15 @@ SDK. The trusted Harness and configuration loading paths enable these same hooks
 so explicit foreground/RPC and the legacy repository foreground runner can
 load TypeScript configuration modules as well.
 
-An entry without a default Harness executes as a normal TypeScript program with
+An entry without a default Harness executes as an ordinary source program with
 its original argv. A default Harness with `apiVersion: 1` and `run` is dispatched
-through the same TUI, foreground or RPC host used by explicit `--harness`.
-With no arguments, a Harness supporting task lifetime receives a default prompt.
-An interactive-only Harness opens the TUI, which requires stdin and stdout to be
-terminals. Authors can pass `--mode tui`, `--prompt`, `--cwd`,
-`--config ./config.ts`, lifetime, output and RPC options. Explicit RPC and
-foreground invocations send top-level source and configuration logs to stderr.
-With no arguments, the loader inspects the effective TypeScript module source
-before evaluation. A TypeScript module without a default export and a legacy
-JavaScript entry stream stdout immediately, so they can prompt while evaluating.
+through the same one-shot or RPC host used by explicit `--harness`. A source
+entry accepts `--cwd`, `--config`, `--prompt` and `--output-dir`. Omitted prompt
+uses `Run this Harness.` in one-shot mode. One-shot execution requests task
+lifetime and provides no question channel. An interactive-only Harness needs an
+explicit RPC or SDK client. RPC admits the first input over stdin.
+The loader inspects the effective source before an implicit import. Modules
+without a default export can stream stdout immediately.
 When a TypeScript entry could export a Harness,
 the first stdout write opens a private temporary file and unlinks its path.
 The loader starts replaying to stdout before input arrives when the module adds
@@ -210,16 +235,16 @@ import produced stdout and exports a task Harness, the implicit foreground comma
 exits 1 and requests an explicit `--prompt` before it admits a Run.
 For other imports, replay starts when evaluation returns or fails. The loader uses
 stderr for an implicit foreground Harness or a failed import, and stdout for a
-plain script or an interactive-only Harness. It restores the output writer,
+plain script. It restores the output writer,
 removes its stdin listeners, restores its temporary `stdin.read` override and
 closes the temporary file. A script that exits
 directly during import writes pending output to stdout up to the stream's
 backpressure limit, or leaves an active replay's queued writes in order.
-Foreground results and RPC records retain their existing stdout protocol.
-Source entry, configuration import and Harness exceptions retain original source
-locations on stderr for the author command's foreground and RPC paths.
-In an ordinary non-Git author directory, generated
-Untracked top-level `node_modules`, `.anyswarm-sdk` and Code recovery directories named `.anyswarm-code-recovery-` plus a six-character suffix are excluded from project capture. Explicit Git-tracked files at those paths keep the tracked-file capture behavior.
+A piped one-shot Run emits a single JSON result or launch error. RPC preserves
+its JSONL protocol and bounded write queue regardless of terminal detection.
+Source diagnostics and Harness console output go to stderr. Configuration
+loading inside the Host records a stable configuration failure in the Run report.
+In a non-Git author directory, untracked top-level `node_modules`, `.anyswarm-sdk` and Code recovery directories named `.anyswarm-code-recovery-` plus a six-character suffix are excluded from project capture. Explicit Git-tracked files at those paths keep the tracked-file capture behavior.
 
 `anyswarm eject <code|autoresearch|super|example> --dir <target>` selects a packaged
 application's `examples/<id>/eject.json`; `example` selects `examples/authoring`.

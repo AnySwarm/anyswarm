@@ -77,9 +77,9 @@ TaskPool 现有宿主注入 `snapshotProject` 和已支持的公共 Workspace、
 
 [#237](https://github.com/AnySwarm/anyswarm/issues/237) 完成仓库外的初版 SDK 消费。其证据对应原候选。[#255](https://github.com/AnySwarm/anyswarm/issues/255) 以 `main@ea400e2dc020022f94426d328644c6cca87aa03c` 为首次核查基线，规定六个根导出、Sandbox 与 Runtime 配置职责、唯一 send/事件入口、单步文件替换和应用内收尾。[Core 设计](01-core.md) 与 [Harness 设计](02-harness.md) 规定行为，[交付与验收](03-delivery-and-validation.md#公共-sdk-的外部应用验收) 规定 M0–M6、A1–A16 和两条 E2E。M0 是同一实施 PR 内核对基线与接口的工作项，不要求先评审或合入设计提交；设计、实现与验收证据一起审阅。验证和部署继续复用 [#236](https://github.com/AnySwarm/anyswarm/issues/236) 已交付的设施边界。
 
-## 后续扩展 · CLI / TUI
+## 后续扩展 · CLI 和 HarnessSession
 
-[#271](https://github.com/AnySwarm/anyswarm/issues/271) 第 12–15 节确认前台 `HarnessSession`。这是一次协作 Run 的公共句柄，供 SDK、JSONL RPC 和 TUI 客户端管理运行、成员控制、快照以及 Harness 级问答。`runtime.session` 单独提供每 Agent 的执行器会话配置、查询与控制。该决定替代 #252 中暂缓命名及采用上层 Session 的旧描述。完整 TUI、持久用户工作流程、本地成果候选与 apply、后台 Host 和 attach/detach 的交付仍由 [#252](https://github.com/AnySwarm/anyswarm/issues/252) 跟踪。
+[#271](https://github.com/AnySwarm/anyswarm/issues/271) 第 12–15 节确认前台 `HarnessSession`。这是一次协作 Run 的公共句柄，供 SDK 和 JSONL RPC 客户端管理运行、成员控制、快照以及 Harness 级问答。`runtime.session` 单独提供每 Agent 的执行器会话配置、查询与控制。该决定替代 #252 中暂缓命名及采用上层 Session 的旧描述。持久用户工作流程、本地成果候选与 apply、后台 Host 和 attach/detach 见 [#252](https://github.com/AnySwarm/anyswarm/issues/252)，宿主 CLI 范围以 [#351](https://github.com/AnySwarm/anyswarm/issues/351) 为准。
 
 ## 文档迁移与版本来源
 

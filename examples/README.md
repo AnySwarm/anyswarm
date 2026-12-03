@@ -12,6 +12,16 @@ artifact export. Its same default definition is used by SDK, foreground and
 RPC. [HarnessSession clients](harness-session/README.md) exercise the public
 protocol with a zero-Runtime fixture.
 
+## AutoResearch showcase
+
+[AutoResearch](autoresearch/README.md) runs equal peers through a finite
+research task with shared budgets, a trusted evaluator and browser Trace
+records. The guide includes the pinned FrontierCS-2 demo and a configurable
+evaluator path.
+
+[Code](code/README.md), [Personal](super/README.md), and
+[HarnessSession](harness-session/README.md) are advanced SDK examples.
+
 ## Choose a collaboration example
 
 | Directory | Coordination | Services created by the example | Facilities you supply |
@@ -82,7 +92,8 @@ See [FATE](../benchmarks/fate/README.md) and [Lead–Worker Orders](../benchmark
 ```sh
 anyswarm eject example --dir ./my-harness
 cd my-harness
-anyswarm run ./harness.ts
+npm install
+npm run start
 ```
 
 Edit `business.ts` and run it again to see your own result. Export includes the

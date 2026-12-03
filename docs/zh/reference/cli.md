@@ -5,100 +5,40 @@ section: 参考手册
 order: 16
 ---
 
-`@anyswarm/core` 注册 **`anyswarm`** 作为宿主机命令。Worker 镜像提供内部命令 **`swarm`**，供 Agent 通过 Bridge 调用 Service。
+宿主命令为 `anyswarm`。无参数时显示 Quickstart，命令加上 `--help` 可查看选项。Worker 内的 Agent 通过 `swarm` 调用 Bridge 上的 Service。
 
-AnySwarm v0.5.1 提供流式终端、通用 Harness 加载器、`run` 和 `eject`。安装方式见[发行版本](../latest.md#v051)。
+## 宿主命令
 
-## 宿主机 CLI（`anyswarm`）
-
-### 子命令一览
-
-| 命令 | 用途 |
+| 用途 | 命令 |
 | --- | --- |
-| `anyswarm` | 在交互终端打开流式输入框 |
-| `anyswarm -u <harness> [prompt]` | 选择内置 Harness、已安装的包或本地模块 |
-| `anyswarm -u <harness> --headless [prompt]` | 以 JSONL 输出 Session 动态与最终结果 |
-| `anyswarm -u <harness> --rpc` | 打开标准输入输出上的 HarnessSession RPC 协议 |
-| `anyswarm -u <harness> --cmd "/action [args]"` | 执行模块声明的独立 Slash Action |
-| `anyswarm run ./harness.ts [arguments]` | 直接运行多文件 TypeScript 与公开 SDK 依赖 |
-| `anyswarm eject <code\|autoresearch\|super\|example> --dir <target>` | 导出完整 TypeScript 作者源码并绑定 SDK 来源 |
-| `anyswarm --version` | 输出当前安装的 `@anyswarm/core` 版本 |
-| `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--backend pi\|codex] [--backend-path <executable>] [--backend-version <version>] [--config <module>]` | 默认检查本机依赖、准备 Worker 并启动或复用本机托管 OpenSandbox。用 `--mode existing` 验证并保存显式配置的远端服务。 |
-| `anyswarm doctor [--mode local\|existing] [--config <module>] [--smoke]` | 只读诊断配置与 Lifecycle 鉴权；加 `--smoke` 拉起真实 Pi/Codex Worker 运行端到端冒烟验证 |
-| `anyswarm update` | 显示当前安装对应的更新命令。全局 CLI 由 npm 升级 |
-| `anyswarm --harness <module> --prompt <text> [options]` | 在前台对项目目录运行内置、本地 TypeScript/ESM 或 npm 包 Harness |
-| `anyswarm --harness <module> --mode rpc [options]` | 通过 JSONL `stdin`/`stdout` 以 RPC 模式运行 Harness，支持 `ready`、`run`、`status`、`stop` 与成员控制 |
-| `anyswarm recover --run-dir <dir> --config <module>` | 在同主机、同次启动归属下对持久化 Run 执行仅清理恢复并输出最终回执 |
-| `anyswarm trace [--root] <runs-dir> [--port 8787] [--open]` | 在 `127.0.0.1` 启动内置浏览器 [Trace Viewer](../trace-viewer.md) |
+| 准备和验证本地环境 | `anyswarm setup`、`anyswarm doctor --smoke` |
+| 升级 CLI | `anyswarm update` 打印当前全局安装对应的 npm 升级命令。在同一 Node/npm 环境下执行该命令。 |
+| 运行可编辑 Harness | `anyswarm run ./project.ts --cwd ./input --config ./config.ts --prompt "检查项目"` |
+| 运行内置 Harness 或连接客户端 | `anyswarm --harness subagents --prompt "读取 README.md" --output-dir ./runs`，或 `anyswarm --harness subagents --mode rpc` |
+| 导出源码与精确绑定的 SDK | `anyswarm eject example --dir ./my-harness` |
+| 查看记录或恢复待清理资源 | `anyswarm trace --root ./runs --port 8787 --open`、`anyswarm recover --run-dir <dir> --config <module>` |
 
-### 流式终端
+`anyswarm --version` 显示已安装版本。安装方式、本地准备和连接已有 OpenSandbox 的步骤见[快速上手](../quickstart.md)。
 
-在终端运行 `anyswarm` 后输入 `/use <harness> [prompt]`。安装包含相应应用时，可用 `/code`、`/super` 或 `/autoresearch` 快捷进入。也可以选可信的本地文件（如 `/use ./harness.ts`）或当前目录下安装的包。`anyswarm -u ./harness.ts "任务"` 会直接选择 Harness 并提交首轮输入。用 `--config ./config.ts` 指定可信配置，或在界面里通过 `/config`、`/doctor` 排查启动问题。
+## 运行 Harness
 
-在 Linux 主机的项目目录运行 `anyswarm -u code [任务]`，主 Agent 会直接编辑。需要并行时，可以在对话里要求它派子 Agent。Code 会话运行时，`/diff` 显示最近一轮的文件、补丁预览和保存位置。`/agents` 可查看成员，`@<编辑器> <消息>` 可引导运行中的成员，`/stop <编辑器>` 可停止该成员。用 `/y` 或 `/n` 回应内联确认，用 `/reply <ID> <答复>` 回答问题。[Code 快速上手](../../../examples/code/README.md)
+参数可为内置名称、显式 TypeScript 或 ESM 路径，也可为从启动目录解析的 npm 包。内置名称有 `subagents`、`autoresearch`、`taskpool`、`peermesh`、`substrate`、`lead-worker`、`notes` 和 `messages`。项目默认为启动目录，`--cwd` 可指定其他目录，`--config` 可指定可信模块，`--output-dir` 可指定 Run 记录根目录。
 
-顶栏显示 Run 阶段、Agent 计数和工作目录或业务摘要，中间滚动显示消息和活动。输入框固定在底部，边框标出当前 Harness 和已选定的 Agent。改变终端尺寸时，文本重新换行，未提交的内容会保留。Enter 提交，Alt+Enter 换行，Tab 补全命令。
+单次运行由 prompt 开始。直接用 `run` 启动源码 Harness 时，可以省略 prompt 并使用默认值。标准输出连接终端时，显示 Run、Agent 和可见的 Service 阶段，产物路径、清理状态，以及查看 Trace 的命令。重定向标准输出时，只输出一条 JSON 结果或启动错误。源码和 Harness 诊断写到标准错误。`run` 也可执行普通的可信源码脚本，并传递原始参数。
 
-| 输入 | 行为 |
-| --- | --- |
-| `/use <harness> [prompt]` | 切换模式。前台 Run 正在执行时，输入 `/y` 确认停止并等待清理后切换。 |
-| `/agents`、`/target <agent\|main>` | 查看成员与控制能力。上下键选中后按 Enter 锁定目标，也可以直接指定。 |
-| `@agent 消息`、`/to agent 消息` | 给指定成员发送 steer。用 `/to agent --follow-up 消息` 排入后续轮次。 |
-| `/stop [agent]`、Ctrl+C | 停止指定成员或整个 Run。Ctrl+C 中断目标 Agent 的轮次或取消当前选择。 |
-| `/y`、`/n`、`/reply [id] <answer>` | 回答内联决策。有多个确认项时可用 `/approve <id>` 或 `/reject <id>`。 |
-| `/status` | 查看 Run 和产物路径。 |
-| `/trace [记录目录]` | 启动本地 Trace Viewer 并打印 URL。指定目录可切换记录来源。前台模式默认可查看同一输出根目录下的连续 Run。 |
-| `/quit` | 等待前台 Run 清理后退出。观察后台 Session 时只断开终端，后台仍继续运行，也可提交 `q`。 |
+多轮客户端使用 `--mode rpc`。收到 JSONL 的 `ready` 后，发送带 `cwd` 和 `prompt` 的 `run` 请求。Harness 支持交互生命周期时可传 `--lifetime interactive`，客户端能回答问题时可传 `--interaction questions`。回应、事件和最终结果写到标准输出。用 `describe` 查询控制能力，用 `stop` 开始清理。[HarnessSession 示例](../../../examples/harness-session/README.md)
 
-标准输入或输出重定向时，`-u` 自动走无头 JSONL。裸命令在非 TTY 时提示用法。显式 `--harness H --mode foreground` 和 `--mode rpc` 保留原有传输格式。`anyswarm run <harness> [prompt]` 在交互终端中打开同一个界面。普通 TypeScript 脚本可继续接收自己的 argv。在管道中，无参数或使用旧式 `--prompt` 启动的本地任务 Harness 输出一条前台 JSON 结果。导出项目通过 `npm install` 和 `npm run start` 使用匹配的项目本地 CLI。
-
-Harness 可以在 `inputDescriptor.commands` 里声明补全提示。活跃 Session 中未匹配的 Slash 命令会作为文本传给 Harness 的输入处理器。需要在 Session 创建前提供命令时，可导出 `slashActions`，例如 `export const slashActions = { prepare: ({ args }) => ({ prepared: args }) }`。可在输入框或用 `anyswarm -u H --cmd '/prepare example'` 调用。[应用模块契约](../../architecture/25-foreground-tui.md)
-
-### Personal GitHub Inbox
-
-在输入框选择 `/super`，再执行 `/setup --repo owner/project`、`/start` 和 `/jobs`。用 `/ask #123 <内容>` 或 `@router #123 <内容>` 向 Router 提交工作。界面显示 Router 的问题以及补丁和 Reviewer 意见。用 `/answer #123 <答案>`、`/approve #123` 或 `/reject #123 [原因]` 处理，也可以用无歧义的工作 ID 前缀。非交互调用使用 `anyswarm -u super --cmd '/jobs #123'`。凭据、权限、停止和源码导出见 [Personal 快速上手](../../../examples/super/README.md)。
-
-### 运行 Harness（`anyswarm --harness`）
-
-```bash
-# 对当前目录前台运行内置 Subagents
-anyswarm --harness subagents --prompt "修复解析器并补充测试"
-
-# 显式指定目标目录、配置模块与输出根目录
-anyswarm --harness taskpool \
-  --cwd ./my-project \
-  --config ./taskpool.config.ts \
-  --output-dir ./runs \
-  --prompt "修复所有失败的单元测试"
-
-# 运行你自定义打包的本地 TypeScript/ESM Harness 模块
-anyswarm --harness ./review-harness.ts --prompt "审计错误处理分支"
-
-# JSONL RPC 模式（收到 ready 后发送 {"id":"1","operation":"run","input":{"cwd":"...","prompt":"..."}}）
-anyswarm --harness subagents --mode rpc --output-dir ./runs
-```
-
-- **内置 Harness 名称**：`subagents`、`taskpool`、`peermesh`、`substrate`、`lead-worker`、`notes`、`messages`。
-- **模块解析规则**：可传内置名称、显式 `.ts`/`.mts` 或 ESM 路径，或当前启动目录已安装的 npm 包名。
-- **RPC 协议（`--rpc` 或 `--mode rpc`）**：`stdout` 输出 JSONL 协议帧，`stderr` 输出诊断信息。收到 `ready` 后发送包含 `cwd` 与 `prompt` 的 `run` 请求启动任务。
-
-### 会话选项与控制命令
-
-- **生命周期（`--lifetime task|interactive`）**：默认为单次任务模式 `task`；Subagents 等支持持续对话的 Harness 可选 `interactive`，保留会话直到截止时间或收到 `stop`。
-- **人机问答（`--interaction none|questions`）**：默认 `none`；设为 `questions` 表示客户端支持在运行中途响应 Agent 发起的授权提问。
-- **消息通道**：带 `--prompt` 的前台命令会立即发起工作；在 `interactive` 或 `questions` 模式下，后续控制命令通过 JSONL 通道交互。`--rpc` 或 `--mode rpc` 则等待 `run` 命令后再启动。
-- **支持的操作**：`describe`（查询能力）、`status`（读取快照）、`answer`（按 `questionId` 回答提问）、`stop`（收尾整次 Run）；成员查询与控制包括 `agent.getState`、`agent.getStats`、`agent.getMessages` 以及 `agent.configure`、`agent.compact`、`agent.abortRetry`、`agent.clearQueue`、`agent.send`、`agent.interrupt`、`agent.stop`（实际开放范围由具体 Harness 与执行器决定）。最终结果会分别记录报告保存状态与清理事实。
+导出后，在导出目录执行 `npm install`，再用项目本地 CLI 启动可编辑入口，例如 `npm run start -- --prompt "检查项目"`。[Code](../../../examples/code/README.md) 和 [Personal](../../../examples/super/README.md) 展示进阶 SDK 用法。
 
 ### AutoResearch
 
+AutoResearch 是非交互研究示例。在独立 Sandbox 中启动平级成员，通过研究 Service 协作，并将候选、train 和 final 记录保留在 [Trace Viewer](../trace-viewer.md)。
+
 ```sh
-anyswarm -u autoresearch --cmd /prepare
-anyswarm -u autoresearch
+anyswarm --harness autoresearch --config ./research.ts --prompt "研究目标" --output-dir ./runs
 ```
 
-在终端输入 `/demo frontiercs2`。四名平级 Kimi K3 成员并行研究，终端显示关键活动和实时 Trace 链接。运行时可用 `@peer-2 <建议>`、`/interrupt peer-2` 或 `/stop peer-2` 控制一个成员。无界面运行使用 `anyswarm -u autoresearch --cmd '/demo frontiercs2'`。
-
-用 `anyswarm -u autoresearch --config ./research.ts "研究目标"` 配置自定义可信评测器，或用 `anyswarm eject autoresearch` 导出源码。[快速上手](../../../examples/autoresearch/README.md)
+[AutoResearch 指南](../../../examples/autoresearch/README.md)包含固定版本的 FrontierCS-2 demo 准备步骤及源码导出方式。
 
 ## 统一环境变量清单
 

@@ -165,7 +165,7 @@ export function failureCode(error: unknown, fallback: string) {
     (errorDiagnostic(error) && /^[a-z][a-z0-9_]{0,79}$/.test(code))) ? code : fallback;
 }
 
-async function loadConfiguration(directory: string, path: string | undefined): Promise<unknown> {
+export async function loadProjectConfiguration(directory: string, path: string | undefined): Promise<unknown> {
   if (!path) return undefined;
   let value: unknown;
   try {
@@ -290,7 +290,7 @@ export function createProjectHost(definition: ProjectHarness, options: StartupOp
       await writeFile(path, raw.prompt, { flag: 'wx', mode: 0o600 });
       promptPath = path;
       signal.throwIfAborted();
-      const configuration = options.configuration !== undefined ? validateConfiguration(options.configuration) : await loadConfiguration(options.launchDirectory, options.configPath);
+      const configuration = options.configuration !== undefined ? validateConfiguration(options.configuration) : await loadProjectConfiguration(options.launchDirectory, options.configPath);
       signal.throwIfAborted();
       let filePolicy;
       try { filePolicy = resolveFilePolicy((configuration as { filePolicy?: FilePolicy } | undefined)?.filePolicy); }
