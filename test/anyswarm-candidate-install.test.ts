@@ -17,8 +17,8 @@ test('the frozen installed CLI runs an editable and SDK-bound TypeScript export 
   assert.equal(version.stdout.trim(), metadata.version);
   assert.equal(version.stderr, '');
   const help = await execute(cli, ['--help'], { cwd, env });
-  assert.match(help.stdout, /streaming TUI/);
-  assert.match(help.stdout, /eject <application>/);
+  assert.match(help.stdout, /Quickstart/);
+  assert.match(help.stdout, /eject <name>/);
   assert.equal(help.stderr, '');
   await assert.rejects(execute(cli, [], { cwd, env, timeout: 3000 }), error => {
     assert.equal(error.code, 2);

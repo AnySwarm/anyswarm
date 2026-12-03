@@ -9,6 +9,8 @@
     "research-service.ts",
     "demo.ts",
     "prepare.ts",
+    "prepare-demo.ts",
+    "frontiercs2-config.ts",
     "frontiercs2.ts",
     "process.ts"
   ]

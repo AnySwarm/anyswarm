@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { verifyExportedSdk } from './anyswarm-eject.js';
 import type { Harness } from '../src/harness/project-harness.js';
 import { installSourceLoader } from '../src/harness/typescript-loader.js';
-import { parseAnySwarmCommand, parseHarnessSelection } from './anyswarm-arguments.js';
+import { parseSourceHarnessCommand } from './anyswarm-arguments.js';
 
 const [, , entry, ...args] = process.argv;
 if (!entry) throw new TypeError('A TypeScript or JavaScript entry file is required');
@@ -15,17 +15,12 @@ const entryUrl = pathToFileURL(filename).href;
 process.argv = [process.execPath, filename, ...args];
 installSourceLoader();
 
-const hasOption = (name: string, value: string) => args.includes(`${name}=${value}`) ||
-  args.some((arg, index) => arg === name && args[index + 1] === value);
-const modernFlags = args.some(arg => /^--(?:headless|rpc|cmd)(?:=|$)/.test(arg));
-const hasPrompt = args.some(arg => arg === '--prompt' || arg.startsWith('--prompt='));
-const outputsRecords = !hasOption('--mode', 'tui') &&
-  (hasPrompt || hasOption('--mode', 'foreground') || hasOption('--mode', 'rpc'));
+const hasPrompt = args.some(arg => /^--prompt(?:=|$)/.test(arg));
+const hasMode = args.some(arg => /^--mode(?:=|$)/.test(arg));
 
 type SourceModule = { default?: Harness };
 const isHarness = (source: SourceModule): source is { default: Harness } =>
   source.default?.apiVersion === 1 && typeof source.default.run === 'function';
-const isInteractiveOnly = (harness: Harness) => harness.lifetimes?.includes('interactive') && !harness.lifetimes.includes('task');
 
 async function importWithDiagnostics<T>(load: () => Promise<T>, useStderr = true): Promise<T> {
   if (!useStderr) return load();
@@ -132,7 +127,7 @@ async function importImplicitSource(load: () => Promise<SourceModule>) {
   let destination: NodeJS.WriteStream = process.stderr;
   try {
     const source = await load();
-    if (!isHarness(source) || (args.length === 0 && isInteractiveOnly(source.default))) destination = process.stdout;
+    if (!isHarness(source)) destination = process.stdout;
     else if (interactiveOutput) {
       throw new Error('Use an explicit --prompt for a task Harness that writes to stdout while reading stdin during import.');
     }
@@ -167,35 +162,13 @@ try {
     try { import.meta.resolve(sdk); } finally { checkingEntry = false; }
   }
   const load = (): Promise<SourceModule> => import(entryUrl);
-  const interactive = process.stdin.isTTY && process.stdout.isTTY && process.env.TERM !== 'dumb';
-  const probeSourceOutput = modernFlags || (args.length === 0 && /\.(?:ts|mts)$/.test(filename)) ||
-    (!interactive && !outputsRecords && args.length > 0);
-  const source = await (probeSourceOutput ? importImplicitSource(load) : importWithDiagnostics(load, outputsRecords));
+  const source = await (hasPrompt || hasMode ? importWithDiagnostics(load) : importImplicitSource(load));
   if (isHarness(source)) {
+    const command = parseSourceHarnessCommand(args, filename);
     const diagnostics = { onSourceError(error: unknown) { console.error(error instanceof Error ? error.stack : String(error)); } };
-    if (modernFlags || (!hasPrompt && !args.includes('--help') &&
-      !args.some(arg => /^--mode(?:=|$)/.test(arg)) && (args.length > 0 || interactive))) {
-      const { runHarnessSelection } = await import('./anyswarm-launch.js');
-      const code = await runHarnessSelection(parseHarnessSelection(args, filename), process.cwd(), diagnostics);
-      process.stdout.write('', () => process.exit(code));
-    } else {
-      const command = parseAnySwarmCommand(['--harness', filename,
-        ...(args.length || isInteractiveOnly(source.default) ? args : ['--prompt', 'Run this Harness.'])]);
-      if ('help' in command) {
-        console.log(command.help);
-      } else if (command.command === 'tui') {
-        const { runAnySwarmTui } = await import('./anyswarm-tui.js');
-        process.exit(await runAnySwarmTui(command, process.cwd()));
-      } else if (command.command === 'harness') {
-        if (command.configPath) {
-          const configPath = resolve(command.configPath);
-          const { loadAnySwarmConfig } = await import('../src/core/sandbox/sandbox-connection.js');
-          await importWithDiagnostics(() => loadAnySwarmConfig(configPath));
-        }
-        const { runProjectCommand } = await import('./anyswarm-project.js');
-        process.exitCode = await runProjectCommand(command, process.cwd(), diagnostics);
-      } else throw new TypeError('Harness arguments must use TUI, foreground or RPC options');
-    }
+    const { runProjectCommand } = await import('./anyswarm-project.js');
+    const code = await runProjectCommand(command, process.cwd(), diagnostics);
+    process.stdout.write('', () => process.exit(code));
   }
 } catch (error) {
   console.error(error instanceof Error ? error.stack : String(error));

@@ -91,16 +91,15 @@ test('the release package installs by name as a global CLI and a project SDK wit
   const { stdout: global } = await run(globalEntry, ['--version'], { cwd: directory, env });
   assert.equal(local.trim(), manifest.version);
   assert.equal(global.trim(), manifest.version);
-  await assert.rejects(run(globalEntry, ['update'], { cwd: project, env }), error => {
-    const { stdout, code } = error as { stdout: string; code: number };
+  {
+    const { stdout } = await run(globalEntry, ['update'], { cwd: project, env });
     const report = JSON.parse(stdout);
-    assert.equal(code, 1);
+    assert.equal(report.ok, true);
     assert.equal(report.result, 'preserved');
     assert.equal(report.source, 'npm global');
     assert.equal(report.path, globalEntry);
     assert.match(report.detail, /npm install -g --prefix .* @anyswarm\/core@latest/);
-    return true;
-  });
+  }
   await run(process.execPath, ['--input-type=module', '-e',
     "import {createSandbox} from '@anyswarm/core'; if (typeof createSandbox !== 'function') process.exit(1)"], { cwd: project, env });
   if (process.env.ANYSWARM_TEST_NPM_AUDIT === '1') {
@@ -278,17 +277,18 @@ test('setup rejects project options at both entry points', () => {
   }
 });
 
-test('bare anyswarm rejects noninteractive input without executing or writing a project', async t => {
+test('bare anyswarm prints Quickstart without executing or writing a project', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'anyswarm-help-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const expected = execFileSync(process.execPath, [cli, '--help'], { encoding: 'utf8' });
   assert.match(expected, /Usage: anyswarm/);
+  assert.match(expected, /Quickstart\n  anyswarm setup\n  anyswarm --harness subagents[^\n]+\n  anyswarm trace --root/);
   assert.doesNotMatch(expected, /anyswarm init/);
 
   const empty = spawnSync(process.execPath, [cli], { cwd: directory, encoding: 'utf8' });
-  assert.equal(empty.status, 2, empty.stderr);
-  assert.equal(empty.stdout, '');
-  assert.match(empty.stderr, /needs an interactive terminal/);
+  assert.equal(empty.status, 0, empty.stderr);
+  assert.equal(empty.stdout, expected);
+  assert.equal(empty.stderr, '');
   assert.deepEqual(await readdir(directory), []);
 
   const sideEffect = "require('node:fs').writeFileSync('executed', 'yes');";
@@ -297,9 +297,9 @@ test('bare anyswarm rejects noninteractive input without executing or writing a 
   await mkdir(join(directory, '.anyswarm'));
   await writeFile(join(directory, '.anyswarm/installed.json'), '{}');
   const project = spawnSync(process.execPath, [cli], { cwd: directory, encoding: 'utf8' });
-  assert.equal(project.status, 2, project.stderr);
-  assert.equal(project.stdout, '');
-  assert.match(project.stderr, /needs an interactive terminal/);
+  assert.equal(project.status, 0, project.stderr);
+  assert.equal(project.stdout, expected);
+  assert.equal(project.stderr, '');
   const init = spawnSync(process.execPath, [cli, 'init', '--template', 'subagents', '--dir', 'new'], {
     cwd: directory, encoding: 'utf8',
   });

@@ -3,9 +3,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createRuntime, createSandbox, getExecutorCapabilities, observeProjectRuntime, ProjectPreflightError, runInput, ServiceRegistry,
   type CloseReceipt, type Harness, type Profile, type HarnessContext, type HarnessJson, type InterruptReceipt, type JsonValue, type Runtime } from '@anyswarm/core';
-import { checkBudget, demoGoal, type ResearchConfiguration } from './config.js';
-import { frontierDemo } from './demo.js';
-import { prepareFrontier } from './prepare.js';
+import { checkBudget, type ResearchConfiguration } from './config.js';
 import { appendResearchEvent, candidatePath, createResearch, researchOperations, withDeadline } from './research-service.js';
 
 const instructions = `You are one of several equal research peers exploring the same goal. Choose your own concrete direction and coordinate directly with peers.
@@ -41,7 +39,7 @@ function configuration(value: unknown): ResearchConfiguration {
       !config.evaluator || typeof config.evaluator.train !== 'function' || typeof config.evaluator.final !== 'function' ||
       !config.executor || !config.image || !config.model || !config.sandbox || !config.connection ||
       (config.targetScore !== undefined && !Number.isFinite(config.targetScore))) {
-    throw new ProjectPreflightError('AUTORESEARCH_CONFIG_REQUIRED', 'Use anyswarm -u autoresearch --config ./research.ts with a goal, trusted evaluator and runtime settings, or run /demo frontiercs2.');
+    throw new ProjectPreflightError('AUTORESEARCH_CONFIG_REQUIRED', 'Run anyswarm --harness autoresearch --config ./research.ts --prompt <goal> with a trusted evaluator and runtime settings.');
   }
   for (const ms of [config.evaluationTimeoutMs, config.closeTimeoutMs]) {
     if (ms !== undefined && (!Number.isSafeInteger(ms) || ms < 1 || ms > 2_147_483_647)) {
@@ -55,20 +53,6 @@ export function resolveWorkspace({ cwd, configuration }: { cwd: string; configur
   const target = (configuration as ResearchConfiguration | undefined)?.targetPath;
   return typeof target === 'string' && target.trim() ? resolve(cwd, target) : cwd;
 }
-
-export const slashActions = {
-  async prepare({ args, signal, progress = console.error }: { args: string; signal: AbortSignal; progress?: (message: string) => void }) {
-    if (args && args !== 'frontiercs2') throw new Error('Usage: /prepare [frontiercs2]');
-    const result = await prepareFrontier({ signal, progress });
-    return result.ok ? result : { kind: 'action-report' as const, exitCode: 2, result };
-  },
-  async demo({ args, signal }: { args: string; signal: AbortSignal }) {
-    if (args !== 'frontiercs2') throw new Error('Usage: /demo frontiercs2');
-    const { configuration, starter } = await frontierDemo();
-    signal.throwIfAborted();
-    return { kind: 'start-run' as const, cwd: starter, prompt: demoGoal, configuration };
-  },
-};
 
 type PeerWork = {
   controller: AbortController;
@@ -280,7 +264,6 @@ export default {
             : { status: 'unknown', requestId: request.requestId };
         },
       });
-      context.emit({ kind: 'trace.request', runDirectory: context.outputDir });
       status = 'spawning peers';
       research.event('run.start');
       const setup = await Promise.allSettled(peerLabels.map(async label => {

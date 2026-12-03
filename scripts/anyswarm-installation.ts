@@ -41,7 +41,7 @@ export async function updateAnySwarm(signal: AbortSignal) {
   const prefix = await npmGlobalPrefix(path, signal);
   const result = { ok: false, before: version, path, packageRoot, environment: 'separate' };
   if (prefix) return {
-    ...result, after: version, source: 'npm global', result: 'preserved',
+    ...result, ok: true, after: version, source: 'npm global', result: 'preserved',
     detail: `This CLI was installed with npm. Update it with \`npm install -g --prefix ${quoted(prefix)} ${packageName}@latest\`.`,
   };
   return { ...result, source: 'other', detail: packageManagerRemedy(packageRoot) };

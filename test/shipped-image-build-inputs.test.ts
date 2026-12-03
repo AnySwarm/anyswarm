@@ -78,8 +78,13 @@ test('shipped image contexts contain every COPY input and install their locked d
   await execute('npm', ['ci', '--offline', '--include=dev', '--ignore-scripts', '--no-audit', '--no-fund'], {
     cwd: build, timeout: 30_000, maxBuffer: 4 * 1024 ** 2,
   });
-  const pi = JSON.parse(await readFile(join(build, 'node_modules/@earendil-works/pi-coding-agent/package.json'), 'utf8'));
-  assert.equal(pi.version, '1.3.0');
+  const compiler = JSON.parse(await readFile(join(build, 'node_modules/typescript/package.json'), 'utf8'));
+  assert.match(compiler.version, /^7\./);
+  for (const lock of ['npm-shrinkwrap.json', 'npm-shrinkwrap.development.json']) {
+    const packages = JSON.parse(await readFile(join(root, lock), 'utf8')).packages;
+    assert.ok(Object.keys(packages).every(name => !name.endsWith('/pi-tui')));
+  }
+  await assert.rejects(readFile(join(build, 'node_modules/@earendil-works/pi-coding-agent/package.json')), { code: 'ENOENT' });
   await execute('npm', ['ci', '--offline', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], {
     cwd: root, timeout: 30_000, maxBuffer: 4 * 1024 ** 2,
   });
