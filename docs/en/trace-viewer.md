@@ -5,9 +5,9 @@ section: CORE BUILDING BLOCKS
 order: 8
 ---
 
-Every `anyswarm` Run writes structured evidence under `outputDir/<runtimeId>/`. The built-in **Trace Viewer** (`anyswarm trace`) lets you inspect completed or live Runs right in your browser with **zero extra frontend dependencies**.
+Standard Harness sessions save a Run report, and each Runtime they create writes its own structured trace. The built-in **Trace Viewer** (`anyswarm trace`) lets you inspect recorded Runtime activity right in your browser with **zero extra frontend dependencies**. A Harness can finish or fail before creating a Runtime; see the version note below for viewing that report.
 
-The widget above is a **real, live Trace Viewer swimlane** backed by the bundled `release-notes` (`Subagents`) Run — try it right here without nested scrolling:
+The widget above uses the actual Viewer with the bundled `release-notes` **test fixture**. It is an interactive replay of synthetic records, not a live model session or evidence that a real repository task passed. The preview, Service records and files belong to this same fixture; no research result or exported source Diff is claimed. Try the controls without installing anything:
 
 - **Switch panels cleanly**: use the outer bar above to switch between **Swimlane Timeline**, **Collaboration**, and **Files & Results**, or click **Open full viewer ↗** for the full Run sidebar and raw event ledger.
 - **Zoom & pan**: scroll your mouse wheel over the swimlanes to zoom around your cursor, drag the swimlanes or overview minimap to pan, or press `W`/`S` (zoom), `A`/`D` (pan), and `0` (fit).
@@ -15,17 +15,27 @@ The widget above is a **real, live Trace Viewer swimlane** backed by the bundled
 
 ## 1. Launch `anyswarm trace` locally
 
-Point `anyswarm trace` at a parent output directory (auto-discovers all Runs, including new ones) or a single Run folder:
+The standard CLI and `createHarnessSession()` default to `${XDG_STATE_HOME:-$HOME/.local/state}/anyswarm/runs`. From a project with the SDK installed, point its local CLI at that directory:
 
 ```bash
-# Inspect all Runs under ./runs
-anyswarm trace --root ./runs --port 8787 --open
+# Inspect the standard Harness output root
+./node_modules/.bin/anyswarm trace --root "${XDG_STATE_HOME:-$HOME/.local/state}/anyswarm/runs" --port 8787 --open
 
-# Or pass the directory as a positional argument
-anyswarm trace ./runs --port 8787
+# If the Run explicitly used --output-dir ./runs or outputRoot: './runs'
+./node_modules/.bin/anyswarm trace ./runs --port 8787
 ```
 
-Open `http://127.0.0.1:8787`. Trace Viewer reads only saved files — **no Docker, OpenSandbox, or model keys required** — and live-streams active Runs over SSE.
+With a global installation, use `anyswarm` in place of `./node_modules/.bin/anyswarm`. `--output-dir` on the CLI and `outputRoot` on a Harness session override the default. If the default directory is unavailable or falls inside the captured workspace, the Harness may use a private temporary directory. Follow the actual printed replay command, or pass the directory containing the saved `reportPath` as `--root`.
+
+Open `http://127.0.0.1:8787`. Trace Viewer reads saved files and needs **no Docker, OpenSandbox, or model keys**. `--port 0` chooses an available port; use the URL printed at startup. In the published npm **0.5.2**, the root must already exist, new Runs require refreshing the Run list, and discovery requires `runtime.json`. A selected Runtime can receive live updates over SSE. If a Run has only `project-run.json`, read that report directly in 0.5.2.
+
+### Unreleased source candidate: #360
+
+The source candidate for [#360](https://github.com/AnySwarm/anyswarm/issues/360) adds the following behavior. These changes are **not included in the published npm 0.5.2 package**:
+
+- `anyswarm trace` without a root uses the standard Harness state directory. A missing directory becomes a waiting state, and the page displays the directory being read.
+- The visible page checks for new Runs about every two seconds. List updates preserve the selected Run, filters, time window and keyboard focus. Read errors keep the last successful list visible with an error message.
+- A valid `project-run.json` can be opened when no matching Runtime association is confirmed. **Files & results** shows its recorded outcome, reason, failure, result, verification, export and cleanup facts. The gap explains missing identities, unavailable records or an association that cannot be confirmed; it does not imply that no Runtime exists elsewhere. The Viewer does not invent Agent counts, timelines, costs or durations. A consistent, unique Runtime association provides an explicit link.
 
 ## 2. Viewing runs on a remote Linux server (SSH)
 
@@ -41,7 +51,11 @@ ssh -N -L 8787:127.0.0.1:8787 user@your-linux-host
 
 Then open `http://127.0.0.1:8787` locally. Keep Run traces private behind SSH — they contain prompts, code, and full transcripts.
 
-## 3. What lives inside `outputDir/<runtimeId>/`
+## 3. Saved reports and Runtime files
+
+A standard Harness saves `project-run.json` at `<root>/<runId>/`. When it uses that directory as its Runtime output root, the Runtime files are under `<root>/<runId>/<runtimeId>/`.
+
+Direct SDK calls to `createRuntime()` still require an explicit `outputDir` and write to `<outputDir>/<runtimeId>/`. Open those records with `./node_modules/.bin/anyswarm trace --root <outputDir>`; the Harness state-directory default does not choose a direct SDK output directory. The following paths are relative to a Runtime directory:
 
 | Path | Contents |
 | --- | --- |
@@ -52,7 +66,7 @@ Then open `http://127.0.0.1:8787` locally. Keep Run traces private behind SSH �
 | `service-state.<id>.<uuid>.json` | Optional public state exported on close or retirement, plus Service-provided capture facts and display hints |
 | `model-trace/` | Raw forwarded Responses or Chat Completions requests and streamed responses from Model Gateway |
 | `<agentId>/session/` & `artifacts/` | Archived Pi / Codex native sessions and files collected via `Profile.collect` |
-| `harness-report.json` | Business outcome and verification report written by built-in Harness launchers |
+| `harness-report.json` | Business outcome and verification report, when written by the Harness |
 
 Open **Service states** in the Run header or select a Service call to inspect its exported state. The inspector shows export status, instance identity and the framework export window. Service capture time and business revision appear only when the Service supplies them. Missing hooks, failed exports, truncated content and missing files have distinct statuses. The recorded close/retirement snapshot retains its own observation window beside an earlier call. A Service can provide a data-only summary or table, and the original JSON remains available. The persistent Board example supplies a count and an Entries table. [Run the Board example](../../examples/services/persistent-board/README.md).
 

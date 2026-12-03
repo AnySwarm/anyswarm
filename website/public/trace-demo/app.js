@@ -13,6 +13,7 @@ const TRACK_DEFS = [
   { key: "model", label: "Model", color: "var(--purple)" },
   { key: "tool", label: "Tools", color: "var(--amber)" },
   { key: "service", label: "Service", color: "var(--teal)" },
+  { key: "research", label: "Research", color: "var(--teal)" },
 ];
 
 const state = {
@@ -58,6 +59,8 @@ const state = {
   inspectorGeneration: 0,
   pageGeneration: 0,
   sidebarOpen: true,
+  root: null,
+  rootStatus: null,
 };
 
 let mmBuiltKey = "";
@@ -68,6 +71,10 @@ let swimlaneDragged = false;
 let timelineLoadTimer = null;
 let timelineSearchTimer = null;
 let eventSearchTimer = null;
+let runListTimer = null;
+let runListRequest = null;
+let pageActive = true;
+let runListSignature = null;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -218,13 +225,18 @@ function navigationKey(hash, search, query) {
 function saveNavigation(replace = false) {
   navigationParameters(); // Scrub legacy addresses even while a Run is loading.
   if (!state.run || state.restoring || !window.history) return;
-  const params = new URLSearchParams({ run: state.run.id, view: state.view, scale: state.scale, memberView: state.memberView });
-  const fields = { member: state.memberFilter, agent: state.agentFilter, track: state.trackFilter,
+  const reportOnly = state.run.kind === "harness";
+  const params = new URLSearchParams(reportOnly
+    ? { run: state.run.id, view: "artifacts" }
+    : { run: state.run.id, view: state.view, scale: state.scale, memberView: state.memberView });
+  const fields = reportOnly ? {} : { member: state.memberFilter, agent: state.agentFilter, track: state.trackFilter,
     eventAgent: $("#agent-filter").value, type: $("#type-filter").value,
     attention: $("#attention-filter").checked ? "1" : "" };
   for (const [key, value] of Object.entries(fields)) if (value) params.set(key, value);
-  params.set("from", String(Math.round(state.domainStart + state.winStart)));
-  params.set("to", String(Math.round(state.domainStart + state.winEnd)));
+  if (!reportOnly) {
+    params.set("from", String(Math.round(state.domainStart + state.winStart)));
+    params.set("to", String(Math.round(state.domainStart + state.winEnd)));
+  }
   if (state.inspection) {
     params.set("selection", state.inspection.kind);
     params.set("key", state.inspection.key);
@@ -242,6 +254,13 @@ function saveNavigation(replace = false) {
 }
 
 async function applyNavigation(params, generation) {
+  if (state.run.kind === "harness") {
+    switchView("artifacts");
+    if (params.get("selection") === "file" && params.get("key")) {
+      await inspectFile(params.get("key"), 0, false, params.get("identity"));
+    }
+    return;
+  }
   state.memberView = params.get("memberView") === "instances" ? "instances" : "members";
   state.memberFilter = (state.run.members ?? []).some(member => member.id === params.get("member")) ? params.get("member") : "";
   state.agentFilter = params.get("agent") ?? "";
@@ -293,31 +312,100 @@ async function restoreNavigation() {
 // ============================================================================
 // RUN LIST & LOADING
 // ============================================================================
-async function loadRuns() {
-  navigationParameters(); // Remove legacy search text before the first request.
-  try {
-    $("#error").hidden = true;
-    const result = await api("/api/runs");
-    state.runs = result.runs ?? result;
-    renderRuns();
-    const navigation = navigationParameters();
-    const requested = navigation.get("run");
-    if (!state.run) {
-      if (requested && state.runs.some((run) => run.id === requested)) {
-        await openRun(requested, navigation);
-      } else if (requested) {
-        throw new Error("The linked Run is unavailable");
-      } else if (state.runs.length === 1) {
-        await openRun(state.runs[0].id);
+function stopRunListPolling() {
+  clearTimeout(runListTimer);
+  runListTimer = null;
+}
+
+function scheduleRunListPolling() {
+  stopRunListPolling();
+  if (!pageActive || document.visibilityState === "hidden") return;
+  runListTimer = setTimeout(() => {
+    runListTimer = null;
+    loadRuns();
+  }, 2000);
+  // The same browser script runs in the Node client tests; its idle timer must
+  // not keep a completed test process alive. Browser timers have no unref.
+  runListTimer?.unref?.();
+}
+
+function renderRunRoot() {
+  const root = $("#run-root");
+  if (root) {
+    root.hidden = !state.root;
+    root.textContent = state.root ?? "";
+    root.title = state.root ?? "";
+  }
+  const status = $("#run-list-status");
+  if (status) status.textContent = state.rootStatus === "missing"
+    ? "Waiting for the Run directory."
+    : "New Runs appear automatically.";
+  $("#empty-help").textContent = state.runs.length
+    ? "Choose a Run from the sidebar."
+    : state.rootStatus === "missing"
+      ? "The Run directory does not exist yet. Waiting for the first saved Run."
+      : "No Runs found in the configured root. Waiting for saved Run records.";
+}
+
+async function refreshHarnessReport() {
+  if (state.run?.kind !== "harness" || state.restoring) return;
+  const generation = state.generation;
+  const id = state.run.id;
+  const run = await api(runPath());
+  if (generation !== state.generation || state.run?.id !== id || state.run.kind !== "harness") return;
+  if (JSON.stringify(run) !== JSON.stringify(state.run)) {
+    state.run = run;
+    const focusedFile = document.activeElement?.dataset?.filePath;
+    const focusedAction = document.activeElement?.dataset?.reportAction;
+    renderSummary();
+    if (focusedAction) {
+      for (const action of document.querySelectorAll("[data-report-action]")) {
+        if (action.dataset.reportAction === focusedAction) action.focus({ preventScroll: true });
+      }
+    } else if (focusedFile) {
+      for (const row of $("#files").children) {
+        if (row.dataset.filePath === focusedFile) row.focus({ preventScroll: true });
       }
     }
-    if (!state.runs.length) {
-      $("#empty-help").textContent =
-        "No Runs found in the configured root. Add a recorded Run directory, then refresh.";
-    }
-  } catch (error) {
-    showError(error);
   }
+}
+
+function loadRuns() {
+  // Manual refresh, visibility changes and the timer share the same request.
+  if (runListRequest) return runListRequest;
+  stopRunListPolling();
+  runListRequest = (async () => {
+    navigationParameters(); // Remove legacy search text before the first request.
+    const result = await api("/api/runs");
+    state.runs = result.runs ?? result;
+    if (typeof result.root === "string") state.root = result.root;
+    state.rootStatus = result.rootStatus ?? null;
+    const signature = JSON.stringify(state.runs);
+    if (signature !== runListSignature) {
+      renderRuns();
+      runListSignature = signature;
+    }
+    renderRunRoot();
+    const navigation = navigationParameters();
+    const requested = navigation.get("run");
+    if (!state.run && !state.restoring) {
+      // A saved Harness link remains addressable after the list deduplicates it
+      // with its Runtime. The backend validates that explicit identity.
+      if (requested) await openRun(requested, navigation);
+      else if (state.runs.length === 1) await openRun(state.runs[0].id);
+    } else await refreshHarnessReport();
+    if ($("#run-list-error")) $("#run-list-error").hidden = true;
+  })().catch(error => {
+    const banner = $("#run-list-error");
+    if (banner) {
+      banner.hidden = false;
+      banner.textContent = `Could not refresh Runs: ${error.message ?? String(error)}`;
+    } else showError(error);
+  }).finally(() => {
+    runListRequest = null;
+    scheduleRunListPolling();
+  });
+  return runListRequest;
 }
 
 function renderRuns() {
@@ -328,13 +416,19 @@ function renderRuns() {
       .includes(query),
   );
   $("#run-count").textContent = `RUNS (${runs.length})`;
-  $("#runs").replaceChildren();
+  const container = $("#runs");
+  const scrollTop = container.scrollTop;
+  const focusedId = document.activeElement?.dataset?.runId;
+  let focusedCard;
+  container.replaceChildren();
   for (const run of runs) {
     const card = button(
       "",
       `run-card${state.run?.id === run.id ? " selected" : ""}`,
       () => openRun(run.id).catch(showError),
     );
+    card.dataset.runId = run.id;
+    if (run.id === focusedId) focusedCard = card;
     card.setAttribute(
       "aria-current",
       state.run?.id === run.id ? "page" : "false",
@@ -354,7 +448,7 @@ function renderRuns() {
       document.createTextNode(statusText),
     );
     top.append(
-      element("span", "muted", `${run.agentCount ?? 0} agents`),
+      element("span", "muted", run.kind === "harness" ? "Harness report" : `${run.agentCount ?? 0} agents`),
       statusWrap,
     );
     const title = element("div", "run-card-title", run.label ?? shortId(run.id));
@@ -373,6 +467,8 @@ function renderRuns() {
   if (!runs.length) {
     $("#runs").append(element("p", "empty-state", "No matching Runs."));
   }
+  focusedCard?.focus({ preventScroll: true });
+  container.scrollTop = scrollTop;
 }
 
 async function openRun(id, navigation) {
@@ -386,6 +482,7 @@ async function openRun(id, navigation) {
   clearTimeout(timelineSearchTimer);
   clearTimeout(eventSearchTimer);
   state.stream?.close();
+  state.stream = null;
   const runView = $("#run-view");
   runView.inert = true;
   let restored = false;
@@ -421,15 +518,22 @@ async function openRun(id, navigation) {
     $("#event-search").value = "";
     $("#attention-filter").checked = false;
     $("#timeline-search").value = "";
-    renderTimelineSearch();
-    rebuildTimelineModel(true);
-    renderSummary();
-    renderRuns();
-    if (navigation) await applyNavigation(navigation, generation);
-    else await loadPage(0);
+    if (run.kind === "harness") {
+      switchView("artifacts");
+      renderSummary();
+      renderRuns();
+      if (navigation) await applyNavigation(navigation, generation);
+    } else {
+      renderTimelineSearch();
+      rebuildTimelineModel(true);
+      renderSummary();
+      renderRuns();
+      if (navigation) await applyNavigation(navigation, generation);
+      else await loadPage(0);
+    }
     if (generation !== state.generation) return;
     restored = true;
-    connectLive(run.cursor ?? 0);
+    if (run.kind !== "harness") connectLive(run.cursor ?? 0);
   } catch (error) {
     if (generation === state.generation) throw error;
   } finally {
@@ -656,8 +760,39 @@ function panByFraction(fracDelta) {
 function renderSummary() {
   const run = state.run;
   if (!run) return;
+  const reportOnly = run.kind === "harness";
+  for (const tab of document.querySelectorAll("[data-view]")) {
+    tab.hidden = reportOnly && tab.dataset.view !== "artifacts";
+  }
+  $("#follow").hidden = reportOnly;
+  $("#cursor-readout").hidden = reportOnly;
   $("#run-title").textContent = run.label ?? "Run trace";
   $("#run-harness").textContent = run.harness ?? "Trace";
+  if (reportOnly) {
+    $("#run-subtitle").textContent = `HARNESS RUN ${run.runId ?? run.id}`;
+    $("#live-state").textContent = "Saved Harness report";
+    $("#live-state").classList.remove("connected");
+    renderStatusCells([
+      ["Business outcome", run.outcome?.status ?? run.status],
+      ["Export", run.export ?? "Not recorded"],
+      ["Cleanup", run.cleanup ?? "Not recorded"],
+    ]);
+    $("#service-states")?.replaceChildren();
+    $("#attention")?.replaceChildren();
+    const notice = element("div", "gap");
+    const gaps = (run.gaps ?? []).map(gap => element("div", "gap", gap.message ?? pretty(gap)));
+    if (run.linkedRuntime) {
+      notice.append(element("span", "", "A matching Runtime record is available. "));
+      const openRuntime = button("Open Runtime trace", "button", () => openRun(run.linkedRuntime.id).catch(showError));
+      openRuntime.dataset.reportAction = "runtime";
+      notice.append(openRuntime);
+    } else {
+      notice.textContent = (gaps.length ? "" : "No Runtime record found. ") + "Showing the saved Harness report.";
+    }
+    $("#gaps").replaceChildren(notice, ...gaps);
+    renderFiles();
+    return;
+  }
   $("#run-subtitle").textContent =
     `RUNTIME ${run.runtimeId ?? run.id} · ${
       Number.isFinite(dateValue(run.startedAt))
@@ -688,21 +823,22 @@ function renderSummary() {
     ["Model / Service / Tool", `${modelCnt} / ${svcCnt} / ${toolCnt}`],
     ["Cleanup", run.cleanup],
   ];
-  $("#status-strip").replaceChildren(
-    ...cells.map(([label, value]) => {
-      const cell = element("div", "status-cell");
-      cell.append(
-        element("div", "status-label", label),
-        element(
-          "div",
-          `status-value ${statusClass(value)}`,
-          statusLabel(value),
-        ),
-      );
-      cell.title = pretty(value);
-      return cell;
-    }),
-  );
+  renderStatusCells(cells);
+
+  const serviceStates = $("#service-states");
+  if (serviceStates) {
+    const snapshots = run.serviceStates ?? [];
+    const group = element("details", "relation-card");
+    group.append(element("summary", "", `Service states (${snapshots.length})`));
+    for (const snapshot of snapshots) {
+      const row = element("div", "relation-evidence");
+      row.append(element("span", "", `${snapshot.serviceId} · ${snapshot.status}`));
+      if (snapshot.evidenceId) row.append(button("Inspect state", "button", () => inspectRecord(snapshot.evidenceId)));
+      else if (snapshot.path) row.append(button("Open recorded state", "button", () => inspectFile(snapshot.path)));
+      group.append(row);
+    }
+    serviceStates.replaceChildren(...(snapshots.length ? [group] : []));
+  }
 
   // Sync Events tab select
   const prevSelect = $("#agent-filter").value;
@@ -760,6 +896,18 @@ function renderSummary() {
   renderRelations();
   renderFiles();
   renderAttention();
+}
+
+function renderStatusCells(cells) {
+  $("#status-strip").replaceChildren(...cells.map(([label, value]) => {
+    const cell = element("div", "status-cell");
+    cell.append(
+      element("div", "status-label", label),
+      element("div", `status-value ${statusClass(value)}`, statusLabel(value)),
+    );
+    cell.title = pretty(value);
+    return cell;
+  }));
 }
 
 // ============================================================================
@@ -1110,10 +1258,8 @@ function renderSwimlane() {
   let curY = rulerH;
   const geom = [];
   for (const ag of agents) {
-    const hasSvc = state.timelineItems.some(
-      (i) => laneContains(ag, i.agentId) && i.kind === "service",
-    );
-    const tracks = TRACK_DEFS.filter((td) => td.key !== "service" || hasSvc);
+    const active = new Set(state.timelineItems.filter(item => laneContains(ag, item.agentId)).map(item => item.kind));
+    const tracks = TRACK_DEFS.filter(track => !["service", "research"].includes(track.key) || active.has(track.key));
     const startY = curY;
     const rowY = {};
     curY += headH;
@@ -1438,7 +1584,7 @@ function renderSwimlane() {
             it.startedAt - state.domainStart <= state.winEnd,
         );
         const isPointTrack =
-          td.key === "input" || (td.key === "tool" && !run.hasNative);
+          td.key === "input" || td.key === "research" || (td.key === "tool" && !run.hasNative);
         const { rects, merged, overlaps } = layoutTrackBars(
           trackItems,
           xOf,
@@ -1744,6 +1890,7 @@ function renderTrajectory() {
     tool: state.timelineItems.filter((i) => i.kind === "tool").length,
     service: state.timelineItems.filter((i) => i.kind === "service").length,
     input: state.timelineItems.filter((i) => i.kind === "input").length,
+    research: state.timelineItems.filter((i) => i.kind === "research").length,
     error: state.timelineItems.filter((i) => i.isError).length,
   };
   const pills = $("#track-filter-pills");
@@ -1755,6 +1902,7 @@ function renderTrajectory() {
     ["service", `Service (${counts.service})`],
     ["input", `Input (${counts.input})`],
   ];
+  if (counts.research) defs.push(["research", `Research (${counts.research})`]);
   if (counts.error) defs.push(["error", `Errors (${counts.error})`]);
   for (const [key, label] of defs) {
     const b = button(
@@ -2115,11 +2263,12 @@ function renderFiles() {
   );
   outcome.append(heading, element("pre", "outcome-body", pretty(state.run.outcome)));
 
-  outcome.append(rawSection("Recorded verification", state.run.verification ?? "Not recorded"), rawSection("Pending cleanup resources", state.run.pendingResources ?? "Not recorded"), rawSection("Export status", state.run.export ?? "Not recorded"));
+  outcome.append(rawSection("Recorded verification", state.run.verification ?? "Not recorded", "verification"), rawSection("Pending cleanup resources", state.run.pendingResources ?? "Not recorded", "cleanup"), rawSection("Export status", state.run.export ?? "Not recorded", "export"));
   const files = $("#files");
   files.replaceChildren();
   for (const file of state.run.files ?? []) {
     const row = button("", "file-row", () => inspectFile(file.path));
+    row.dataset.filePath = file.path;
     row.append(
       element("span", "", file.path + (file.availability ? ` · ${file.availability}` : "") + (file.sha256 ? ` · SHA-256 ${file.sha256}` : "")),
       element(
@@ -2150,6 +2299,7 @@ function closeInspector() {
   state.inspection = null;
   saveNavigation();
   $("#inspector").hidden = true;
+  if (state.run?.kind === "harness") return;
   renderSwimlane();
   renderTrajectory();
   renderEvents();
@@ -2170,7 +2320,7 @@ function appendMetadata(container, values) {
   container.append(list);
 }
 
-function rawSection(title, value) {
+function rawSection(title, value, reportAction) {
   const section = inspectorSection(title);
   const heading = section.firstChild;
   const toolbar = element("div", "raw-toolbar");
@@ -2183,6 +2333,7 @@ function rawSection(title, value) {
       copy.textContent = "Copy unavailable";
     }
   });
+  if (reportAction) copy.dataset.reportAction = reportAction;
   toolbar.append(heading, copy);
   section.append(toolbar, element("pre", "", pretty(value)));
   return section;
@@ -2256,6 +2407,60 @@ function contextMatchesSection(contextMatches) {
   return section;
 }
 
+function stateValue(value, pointer) {
+  if (pointer === "") return value;
+  if (typeof pointer !== "string" || !pointer.startsWith("/")) return undefined;
+  for (const key of pointer.slice(1).split("/").map(part => part.replaceAll("~1", "/").replaceAll("~0", "~"))) {
+    if (!value || typeof value !== "object" || !Object.hasOwn(value, key)) return undefined;
+    value = value[key];
+  }
+  return value;
+}
+
+function serviceStateSections(snapshots) {
+  if (!snapshots?.length) return [rawSection("Service state", "Not provided")];
+  return snapshots.map(snapshot => {
+    const section = inspectorSection(`Service state · ${snapshot.serviceId}`);
+    appendMetadata(section, [
+      ["Instance", snapshot.instanceId ?? "Not provided"],
+      ["Export status", snapshot.status],
+      ["Export started", snapshot.exportStartedAt ?? "Not recorded"],
+      ["Export ended", snapshot.exportEndedAt ?? "Not recorded"],
+      ["Service captured at", snapshot.metadata?.capturedAt ?? "Not provided"],
+      ["Business revision", snapshot.metadata?.revision ?? "Not provided"],
+    ]);
+    section.append(element("p", "muted", "Recorded close or retirement snapshot. Its export window is separate from the selected call."));
+    if (typeof snapshot.metadata?.description === "string") section.append(element("p", "", snapshot.metadata.description));
+    const presentation = snapshot.metadata?.presentation;
+    const summaries = Array.isArray(presentation?.summary) ? presentation.summary.slice(0, 8) : [];
+    appendMetadata(section, summaries.filter(item => typeof item?.label === "string").map(item =>
+      [item.label, pretty(stateValue(snapshot.state, item.path) ?? "Not provided")]));
+    for (const table of (Array.isArray(presentation?.tables) ? presentation.tables : []).slice(0, 4)) {
+      const rows = stateValue(snapshot.state, table?.path);
+      if (!Array.isArray(rows) || !Array.isArray(table?.columns)) continue;
+      const columns = table.columns.filter(column => typeof column?.label === "string").slice(0, 10);
+      const grid = element("table", "service-state-table");
+      const header = element("tr");
+      for (const column of columns) header.append(element("th", "", column.label));
+      const head = element("thead"); head.append(header); grid.append(head);
+      const body = element("tbody");
+      for (const row of rows.slice(0, 100)) {
+        const entry = element("tr");
+        for (const column of columns) entry.append(element("td", "", pretty(stateValue(row, column.path) ?? "Not provided")));
+        body.append(entry);
+      }
+      grid.append(body);
+      if (typeof table.title === "string") section.append(element("h4", "", table.title));
+      section.append(grid);
+      if (rows.length > 100) section.append(element("p", "muted", "First 100 rows shown. Open the state file for the full export."));
+    }
+    if (snapshot.error) section.append(rawSection("Export failure", snapshot.error));
+    if (Object.hasOwn(snapshot, "state")) section.append(rawSection("Structured state", snapshot.state));
+    if (snapshot.path) section.append(button(snapshot.path, "file-row", () => inspectFile(snapshot.path)));
+    return section;
+  });
+}
+
 function renderRecordDetail(detail) {
   state.lastDetail = detail;
   const event = detail.event;
@@ -2296,6 +2501,27 @@ function renderRecordDetail(detail) {
     ]);
     nodes.push(metadata);
 
+    if (detail.research) {
+      const section = inspectorSection("Research evidence");
+      appendMetadata(section, [
+        ["Candidate", detail.record.candidate], ["Patch SHA-256", detail.record.sha256],
+        ["Parent candidate", detail.record.basedOn], ["Official job", detail.record.officialJob],
+        ["Official payload digest", detail.record.payloadDigest], ["Score", detail.record.score],
+      ]);
+      for (const file of detail.research.files) {
+        if (file.status !== "verified") section.append(element("p", "gap", `${file.path}: ${file.status}`));
+      }
+      for (const related of detail.research.related) {
+        section.append(button(`${related.label} · ${agentLabel(related.agentId)} ↗`, "file-row", () => locateRecord(related.id).catch(showError)));
+      }
+      if (detail.research.relatedTotal > detail.research.related.length) {
+        section.append(element("p", "muted", `Showing ${detail.research.related.length} of ${detail.research.relatedTotal} related records. Search the timeline by patch SHA-256 for all matches.`));
+      }
+      nodes.push(section);
+    }
+
+    if (Object.hasOwn(detail, "serviceStates")) nodes.push(...serviceStateSections(detail.serviceStates));
+
     if (detail.contextMatches?.length) {
       nodes.push(contextMatchesSection(detail.contextMatches));
     }
@@ -2333,10 +2559,11 @@ function renderRecordDetail(detail) {
       nodes.push(rawSection("Source record", detail.record));
     }
 
-    if (detail.files?.length) {
+    const relatedFiles = (detail.files ?? []).filter(file => !detail.serviceStates?.some(snapshot => snapshot.path === file.path));
+    if (relatedFiles.length) {
       const files = inspectorSection("Related evidence");
-      for (const file of detail.files) {
-        files.append(button(file.path, "file-row", () => inspectFile(file.path)));
+      for (const file of relatedFiles) {
+        files.append(button(file.path, "file-row", () => inspectFile(file.path, 0, false, file.identity)));
       }
       nodes.push(files);
     }
@@ -2530,6 +2757,8 @@ async function inspectFile(path, offset = 0, append = false, identity) {
 // ============================================================================
 function connectLive(cursor) {
   state.stream?.close();
+  state.stream = null;
+  if (!pageActive || state.run?.kind === "harness") return;
   const generation = state.generation;
   const stream = new EventSource(
     runPath(`/live?cursor=${encodeURIComponent(cursor)}`),
@@ -2677,6 +2906,7 @@ function connectLive(cursor) {
 }
 
 function switchView(view) {
+  if (state.run?.kind === "harness") view = "artifacts";
   state.view = view;
   saveNavigation();
   for (const item of document.querySelectorAll("[data-view]")) {
@@ -2862,5 +3092,19 @@ window.addEventListener("keydown", (event) => {
 
 window.addEventListener("popstate", restoreNavigation);
 window.addEventListener("hashchange", restoreNavigation);
-window.addEventListener("pagehide", () => state.stream?.close());
+window.addEventListener("pagehide", () => {
+  pageActive = false;
+  stopRunListPolling();
+  state.stream?.close();
+  state.stream = null;
+});
+window.addEventListener("pageshow", () => {
+  pageActive = true;
+  loadRuns();
+  if (state.run && state.run.kind !== "harness" && !state.stream) connectLive(state.run.cursor ?? 0);
+});
+document.addEventListener?.("visibilitychange", () => {
+  if (document.visibilityState === "hidden") stopRunListPolling();
+  else if (pageActive) loadRuns();
+});
 loadRuns();

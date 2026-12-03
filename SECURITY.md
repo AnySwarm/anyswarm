@@ -10,11 +10,15 @@ Run output directories (`outputDir/<runtimeId>/`) contain prompts, model traces,
 
 ## Supported versions
 
-| Version | Supported |
-| --- | --- |
-| `0.3.x` | Yes |
-| `0.2.x` | Yes |
-| `< 0.2.0` | No |
+Security fixes target the current stable API line. Use its newest published patch,
+listed on the [release page](https://anyswarm.github.io/anyswarm/docs/latest/).
+Older API lines do not have a guaranteed backport schedule; a fix may require an
+upgrade. Reports about older versions are still useful when the current release
+may be affected.
+
+The npm `next` channel and source candidates are development previews. They are
+not a supported stable release. Include their exact version and source commit
+when reporting a problem; for a local archive, include its SHA-256 as well.
 
 ## Reporting a vulnerability
 

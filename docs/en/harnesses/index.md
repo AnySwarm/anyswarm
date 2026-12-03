@@ -1,41 +1,41 @@
 ---
-title: Choose a Harness
-description: Compare the five built-in multi-agent patterns in AnySwarm, run them with one command, or adapt them to build your own team.
-section: BUILT-IN HARNESSES
+title: Choose an example
+description: Choose a useful first task, SDK tutorial, application, collaboration reference, or advanced integration with explicit prerequisites.
+section: EXAMPLES
 order: 10
 ---
 
-A **Harness** defines how a multi-agent team divides work, shares information, and decides when the job is done.
+A **Harness** defines how a team divides work, shares information, checks results and ends. Choose an example by the job you want to do, then read the underlying collaboration policy. The [example catalog](../../../examples/README.md) owns the complete source, dependency and status inventory.
 
-`anyswarm` ships **five reference collaboration patterns** (`Subagents`, `TaskPool`, `PeerMesh`, `Substrate`, and `Lead-Worker`), plus two minimal starters (`notes` and `messages`). All of them share the exact same Sandboxes, Host Gateway, and Trace Viewer — only their Services and orchestration rules differ.
+## Three tiers
 
-> **How to use them**: after preparing a pattern's prerequisites, run `anyswarm --harness <name>` (each built-in name loads the standard Harness module from `examples/<name>/`). See the [example index](../../../examples/README.md) to run or adapt one; to build your own from scratch, start with [Your First SDK Harness](../first-harness.md) or [Build a Swarm Harness](../build-your-harness.md).
+| Tier | Purpose | Examples |
+| --- | --- | --- |
+| **1 · Start and learn** | Run one useful task; learn the SDK in two steps. | [Repository handoff with Subagents](../quickstart.md); [First Harness](../first-harness.md) → [Parallel Swarm](../build-your-harness.md). The revised SDK exports need their matching source candidate. |
+| **2 · Applications and reference topologies** | Explore an application or adapt a collaboration mechanism. | [AutoResearch](../autoresearch.md), with its current FrontierCS-2 setup; [Subagents](subagents.md), [TaskPool](taskpool.md), [Substrate](substrate.md). |
+| **3 · Advanced source and integrations** | Study a protocol, daemon or external service integration. | `super`, `code`, `harness-session`, focused Service examples; [PeerMesh](peermesh.md) and [Lead-Worker](lead-worker.md). Code development is paused. |
 
-## Run in one command
+## Know the prerequisites before you choose
 
-Once [Quickstart](../quickstart.md) is done, launch against any project folder:
-
-```bash
-cd my-project
-anyswarm --harness subagents --prompt "Fix the parser and add tests"
-```
-
-Built-in names: `subagents`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes`, `messages`. All patterns share OpenSandbox, a compatible Worker image, and model access; each pattern owns its collaboration Services and any extra facilities:
+All live Agent examples need OpenSandbox, a compatible Worker/executor and model access. `anyswarm setup` prepares the common Runtime deployment. It does not deploy each application’s external services.
 
 | Examples | Additional facilities |
 | --- | --- |
-| Subagents, TaskPool, Notes, Messages, ordinary Substrate | Their standard entrypoints create the in-process Services and local stores they need — no external service stack required. |
-| PeerMesh | Configured Gitea and Mattermost, plus MySQL and the upstream Board process. |
-| Lead-Worker | Configured Gitea; its optional dynamic mode also needs a Docker image for the checking Service and candidate verifier. |
-| Optional Lean workloads | The TaskPool or Substrate FATE configuration supplies its checker/toolchain and may use [Mathlib Search](../../../examples/services/mathlib-search/README.md). |
+| First Harness, Parallel Swarm, Subagents, TaskPool, ordinary Substrate | Their entrypoints create in-process Services and local stores. No additional business service deployment. |
+| AutoResearch / FrontierCS-2 | Linux x86-64, Git LFS, Python, local Docker, prepared benchmark/checker images and the configured K3 route. See its [current requirements](../autoresearch.md). |
+| PeerMesh | Gitea, Mattermost, MySQL and the upstream Board process. |
+| Lead-Worker | Gitea; optional dynamic mode also needs the checking Service and candidate verifier image. |
+| Optional Lean workloads | Their checker/toolchain and, where configured, [Mathlib Search](../../../examples/services/mathlib-search/README.md). |
 
-Running `anyswarm setup` prepares the common runtime deployment. PeerMesh and Lead-Worker also require an OpenSandbox deployment enforcing Git network allowlists with `dns+nft`. See [deployment ownership](../../../deploy/README.md) for which components `anyswarm setup` manages and which external facilities you bring yourself.
+PeerMesh and Lead-Worker require an OpenSandbox deployment enforcing Git network allowlists with `dns+nft`. See [deployment ownership](../../../deploy/README.md).
 
-## Where the implementations live
+## Run or adapt a Harness
 
-The five mechanisms and their collaboration Services live in `examples/subagents`, `examples/taskpool`, `examples/peermesh`, `examples/substrate`, and `examples/lead-worker`. The shared CLI host only handles module loading, project capture, session lifecycle, and RPC framing; a built-in name is simply a convenience loader for the bundled example entry.
+Follow [Quickstart](../quickstart.md) to produce `report.md` from your repository with the existing `subagents` entrypoint. Built-in names also include `autoresearch`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes` and `messages`; each loads its example’s standard Harness module and still needs its configuration and prerequisites.
 
-Every example can be copied into a standalone directory, installed against `@anyswarm/core`, and built independently using only public package exports. See the [example index](../../../examples/README.md#run-an-example-from-its-directory) for setup commands and external facilities.
+The shared CLI handles loading, initial directory capture, session lifecycle and RPC framing. The example owns its roles, Services and acceptance. Private Sandbox copies do not stay synchronized with the original directory, and exported results do not automatically overwrite it.
+
+To customize, use the [SDK tutorials and author prompt](../build-your-harness.md), respecting the version boundary documented there. An ordinary team shares one Runtime. Task completion, independent business acceptance, export and cleanup remain separate facts.
 
 ## Five collaboration patterns at a glance
 

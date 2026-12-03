@@ -224,6 +224,13 @@ export async function exportDemoData({ root, sanitize = true }) {
       const detail = sanitized.records[runId]?.[relation.id];
       if (detail?.relation) detail.relation = relation;
     }
+    for (const detail of Object.values(sanitized.records[runId] ?? {})) {
+      for (const evidence of [...(detail.research?.files ?? []), ...(detail.files ?? [])]) {
+        if (evidence.status !== 'verified' || !redactedFiles.has(evidence.path)) continue;
+        evidence.status = 'unavailable';
+        delete evidence.identity;
+      }
+    }
   }
   return sanitized;
 }
@@ -444,7 +451,7 @@ const DEMO_SHIM_JS = `(() => {
       if (typeof stub.onopen === 'function') stub.onopen(new Event('open'));
       const badge = document.getElementById('live-state');
       if (badge) {
-        badge.textContent = 'Interactive demo';
+        badge.textContent = 'Static replay';
         badge.classList.add('connected');
       }
       const followBtn = document.getElementById('follow');
@@ -537,18 +544,25 @@ html.embed-mode .inspector {
 
 async function main() {
   const demoData = await exportDemoData(cli);
+  const fixtureReplay = resolve(cli.root) === resolve(repoDir, 'test/fixtures/trace-viewer/runs');
+  const replayLabel = fixtureReplay ? 'FIXTURE REPLAY' : 'STATIC REPLAY';
+  const replayDescription = fixtureReplay
+    ? 'Synthetic test records for learning the Viewer; not a real model run or business acceptance.'
+    : 'Saved Run records; this page does not start Agents or contact a model.';
 
   await rm(outDir, { recursive: true, force: true });
   await mkdir(resolve(outDir, 'fonts'), { recursive: true });
 
   const rawHtml = await readFile(resolve(viewerPublicDir, 'index.html'), 'utf8');
   const demoHtml = rawHtml
+    .replace('<title>AnySwarm · Trace Viewer</title>', `<title>AnySwarm · ${replayLabel}</title>\n    <meta name="description" content="${replayDescription}">`)
     .replace('href="/style.css"', 'href="./style.css"')
     .replace(
       '<script type="module" src="/app.js"></script>',
       '<script src="./demo-shim.js"></script>\n    <script type="module" src="./app.js"></script>',
     )
-    .replace('class="brand" href="/"', 'class="brand" href="./index.html"');
+    .replace('class="brand" href="/"', 'class="brand" href="./index.html"')
+    .replace('<span class="read-only">READ-ONLY</span>', `<span class="read-only" title="${replayDescription}">${replayLabel}</span>`);
 
   const rawCss = await readFile(resolve(viewerPublicDir, 'style.css'), 'utf8');
   const demoCss = rawCss.replaceAll('url("/fonts/', 'url("./fonts/') + '\n' + EMBED_CSS_ADDON;

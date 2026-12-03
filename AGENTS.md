@@ -1,6 +1,21 @@
 # AnySwarm — Coding Agent Instructions
 
-These instructions apply to **Coding Agents developing AnySwarm**, not research Agents running inside it. They define the human/Agent decision boundary and the project-specific rules for using the installed **Matt Pocock engineering skills**.
+These instructions apply to **Coding Agents developing AnySwarm**, not research Agents running inside it. They define the development and release workflow, the human/Agent decision boundary, and project-specific engineering requirements.
+
+## Development and release workflow
+
+Follow this complete loop for authorized work. The [development workflow](docs/workflows/development.md) provides commands; the [release guide](docs/workflows/release-and-docs-versioning.md) defines publication and recovery.
+
+1. **Agree on the change.** Read the applicable Issue and later owner decisions. Small documentation corrections can go directly to a focused PR. For behavior, API, architecture or research changes, establish scope and acceptance in an Issue or an explicit owner instruction before implementation. Use one Issue per complete implementation PR unless the owner requests another split.
+2. **Work on an isolated branch.** Keep the implementation, affected tests, public guides, examples and architecture explanation together. Follow the worktree placement rules below. Ordinary PRs leave the formal package version unchanged; user-visible changes belong in the root `CHANGELOG.md` `Unreleased` section, the canonical pending-change record. The release PR consolidates it into the bilingual release notes.
+3. **Verify while developing.** Run the relevant `npm run test:focus -- ...` selections and `git diff --check`; run type, documentation and website checks for affected paths. Fix failures within scope. Full local tests are needed for a suite-wide failure, an explicit acceptance requirement, or when CI cannot provide the required evidence.
+4. **Review the candidate.** Required Core and Website CI establish the merge gate. When Core CI selects the full suite, it builds and preserves a package candidate and runs installed-package checks against that archive with its recorded SHA-256. A version string alone does not identify a candidate. Do not replace a required archive check with a source-only check or count a skipped check as passing.
+5. **Merge and accumulate.** After authorized review and merge, `main` may continue receiving changes. A main push updates development documentation and runs CI; it does not publish a stable package. Keep ordinary bug fixes and features independent of a formal release.
+6. **Preview when requested.** With publication authorization, dispatch `release.yml` from `main` with `publish_next=true`. The workflow verifies an immutable candidate and assigns a unique prerelease version in staging, then publishes it to npm `next`. It does not change source package versions, create a stable tag or move npm `latest`. A preview is opt-in; publishing it is a separate action from creating or merging a PR.
+7. **Prepare a stable release.** A release PR updates the package and lockfile versions, consolidates the root pending-change record into the English and Chinese release notes, and updates migration and compatibility information together. Verify the candidate through the manual Release workflow with both publication inputs off. After approval and merge, the release owner creates the matching `vX.Y.Z` tag at the approved revision. The tag workflow verifies and distributes the same archive through GitHub and npm, then checks the public npm bytes and installed SDK/CLI.
+8. **Promote documentation and record evidence.** Once the exact stable package is publicly verified, review `website/docs-release.json` to bind the stable guides to that package and a compatible immutable documentation revision. Development guides follow `main` under `/docs/next/` and `/zh/docs/next/`. Documentation corrections can update the tracked documentation inputs without publishing another package. Record source commit, archive SHA-256, npm version/channel, checks and remaining gaps in the Issue/PR.
+
+Implementation permission does not imply permission to merge, publish npm packages, create release tags, or expand experiment budgets. Continue all authorized preparation and verification before requesting any missing final approval.
 
 ## Current architecture and work requirements
 
@@ -10,7 +25,7 @@ The [Core / Harness design](docs/designs/core-harness/README.md) and its linked 
 
 Human-approved GitHub Issues and explicit user instructions define work requirements, scope, acceptance and resources. Read the full relevant Issue, linked tickets, comments and accepted Agent Brief. Cite the exact revision of any reviewed design and preserve its acceptance. Superseded phase plans remain in Git history and linked Issues. Resource, research, merge and publication permissions follow the project rules below.
 
-Use one Issue per complete implementation PR unless the owner explicitly requests a different split. Keep approvals, progress, dependencies and handoffs on GitHub. When source, the current manual and the approved change disagree, identify the discrepancy and resolve it within the authorized scope. Start from [docs/INDEX.md](docs/INDEX.md), [GLOSSARY.md](GLOSSARY.md), then the relevant source and tests; do not load every document by default.
+Use one Issue per complete implementation PR unless the owner explicitly requests a different split; a small documentation correction does not need its own Issue. Keep approvals, progress, dependencies and handoffs on the applicable GitHub Issue/PR. When source, the current manual and the approved change disagree, identify the discrepancy and resolve it within the authorized scope. Start from [docs/INDEX.md](docs/INDEX.md), [GLOSSARY.md](GLOSSARY.md), then the relevant source and tests; do not load every document by default.
 
 ## Human decisions and delegated autonomy
 
@@ -20,9 +35,9 @@ Within an approved Issue, an Agent may select implementation details and autonom
 
 For a change not already authorized by an explicit owner instruction or the applicable Issue, return to the Issue for human review before changing intended behavior, acceptance criteria, architecture scope, research hypotheses, benchmark/checker/fixture, provider/model, or resource budget. Paid/external experiments require explicit authorization or a previously approved allowance. Technical difficulty does not confer permission to widen the Issue.
 
-## Default engineering workflow — Matt skills
+## Engineering skills for coding agents
 
-Follow the **installed skills** when applicable; do not claim a skill ran if it is unavailable. These skills govern the engineering *procedure*, not product requirements or research approval.
+Use the **installed Matt Pocock engineering skills** when applicable; do not claim a skill ran if it is unavailable. The development loop above also applies without those skills. Human contributors do not need to install agent skills. Skills govern the engineering *procedure*, not product requirements or research approval.
 
 - **`/to-spec`**: turn the agreed scope into a GitHub spec Issue using the current architecture, glossary, applicable reviewed design and later explicit owner decisions. Link the exact design revision and distinguish confirmed direction from proposals awaiting review.
 - **`/to-tickets`** (optional): propose complete vertical slices with blocking edges; obtain human agreement before publishing GitHub sub-Issues and dependencies. Keep the agreed one-Issue/one-PR boundary unless the owner requests another split.

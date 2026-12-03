@@ -43,19 +43,19 @@
     },
     {
       "path": "examples/first-harness/harness.ts",
-      "sha256": "82d0528f2631c0e0de81739e4368f7209ee81d8fb84926a925e6ae4357db45e6"
+      "sha256": "cbbdd8769420d24e48cca63c5392d3b374049988b3e68ad37e185af744f7eb0c"
     },
     {
       "path": "examples/first-harness/handoff.ts",
-      "sha256": "ad81100cf91b3a3bc58d2e6dd524780ec6ffa1fc4640eba3c1ca2c71dfeeae75"
+      "sha256": "47d9cd699707929b8fa8014292bc3c7bd9ffac789917f82fc221acae17a51068"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
-      "sha256": "e6e92f11e4ac8cd48617c0b6edabff4a9827b89796b405140126dba9267a7b42"
+      "sha256": "f82faf8dca74bb6f78c65561ef7bf5137d716df730275c34f04edd735e65d60d"
     },
     {
       "path": "examples/parallel-swarm/board-service.ts",
-      "sha256": "ade9f2c31d191739b73fa12e1b7a7b2f15dbec2b6e1d2fa14e0669d6f756a1e0"
+      "sha256": "a3905c35211b3f16b88efc9ea869e7d9212f321b2a5a2e8576215bfb7396b4aa"
     },
     {
       "path": "test-support/taskpool-legacy/capability-profile.ts",
@@ -75,7 +75,7 @@
     },
     {
       "path": "src/core/index.ts",
-      "sha256": "a78f159604cb21264b987079532cf295832420374297d976e1f838e536a103d0"
+      "sha256": "29736fc683275f3df70b1766af60185d36a453a0e69a3eefbbd20578963d1495"
     },
     {
       "path": "src/core/bridge.ts",
@@ -87,7 +87,7 @@
     },
     {
       "path": "src/core/sandbox/opensandbox-backend.ts",
-      "sha256": "a7aa96e86f1d193929123872432d23454882a014839cd95f23d2a19a3c5cf634"
+      "sha256": "14eb1d758acbc59ecad2aba7d12c288b5ff33d224710973e59543bd678d9cc10"
     },
     {
       "path": "scripts/opensandbox-agent-worker.ts",
@@ -764,38 +764,38 @@
     {
       "path": "examples/first-harness/harness.ts",
       "anchor": "addedSystemPrompt: '",
-      "line": 26,
-      "sha256": "13a34f145feb381c6fd3f6f08be0a4fbacdd0c5f91a50f94e9561d88d5c878f6"
+      "line": 54,
+      "sha256": "7e4b430eac1bb389a6ab2fb7db25b8b10eeb0733c42398ca1dbd7541467026b6"
     },
     {
       "path": "examples/first-harness/harness.ts",
       "anchor": "addedSystemPrompt: '",
-      "line": 30,
-      "sha256": "3a0542d4cd34195627be5c8452929e2c379ceaba4be7bb1b689bb7c3d9d508ed"
+      "line": 58,
+      "sha256": "44b23cc7d4249314026240b0658534f9a70bf25754b4aef6790b7ca5d9d65fe0"
     },
     {
       "path": "examples/first-harness/harness.ts",
       "anchor": "runInput(runtime, publisher.id, [",
-      "line": 50,
-      "sha256": "ba61e775a7276c3e3442bfc68cc11f3d4cd785b83c2ebcc0ce7ca36efe778f7a"
+      "line": 70,
+      "sha256": "df09264cfdc45575ae230d9c582dc3937adcb6a421d42c878bd6cabb5e1425a8"
     },
     {
       "path": "examples/first-harness/harness.ts",
       "anchor": "runInput(runtime, writer.id, `",
-      "line": 73,
-      "sha256": "35164d4ba8c2ae6c773e9008eee6fb1ab3c1ad7df93714b595df8f477756746c"
+      "line": 95,
+      "sha256": "452e1273e11f255c9fc48e58094cdd7c36983bd878c136d66dca74f5a7352a60"
     },
     {
       "path": "examples/first-harness/handoff.ts",
       "anchor": "description: '",
       "line": 11,
-      "sha256": "8e0e92e8d6a4ff95f96f52a08f96243283f39b7c2401dc3434e82952eadff8d2"
+      "sha256": "96743ef4513f58980e705662fb8a06cd53ab90dc0336b9e61291b0097983fc76"
     },
     {
       "path": "examples/first-harness/handoff.ts",
       "anchor": "publish: { description: '",
       "line": 13,
-      "sha256": "ee04a6bec5ef6ff1acefd770b8a678ebdd96b1a60d0fdcaa5bb580abd0bd8111"
+      "sha256": "1dae3a18cb3e0fd360c989a142358da99c3968d7cffe18585099ea2d3c0ec5f1"
     },
     {
       "path": "examples/first-harness/handoff.ts",
@@ -805,45 +805,63 @@
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
-      "anchor": "const researcherPrompt = '",
-      "line": 11,
-      "sha256": "28c5c1fe98518e01f78d6c31ddd71da1eaac9a4ac6ef52b376695b1d3238e870"
-    },
-    {
-      "path": "examples/parallel-swarm/harness.ts",
-      "anchor": "const synthesizerPrompt = '",
+      "anchor": "const researchFocuses = ",
       "line": 12,
-      "sha256": "f77121f6b888808184bb7d32004d3c524229552db39a1d3f605d686ef93c53aa"
+      "sha256": "4c3b6ed29b2b0218881035eac9522209de4d45cecb2dbbc26c86ce8e25bd9d63"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
-      "anchor": "const reviewInput = '",
+      "anchor": "runInput(runtime, peer.id,\n            `",
+      "line": 56,
+      "sha256": "1ed54ed3cb8b926a71a3bfc50adb911829d5bedeff758f07651763a825bb9aa0"
+    },
+    {
+      "path": "examples/parallel-swarm/harness.ts",
+      "anchor": "runInput(runtime, synth.id, `",
+      "line": 70,
+      "sha256": "640002335d93b25081c58ab7d6f9c0d30cc8d3e70a4fedf927ec7c2578c9fcc9"
+    },
+    {
+      "path": "examples/parallel-swarm/harness.ts",
+      "anchor": "const researcherPrompt = ",
+      "line": 10,
+      "sha256": "7234006e346a8a204914da276d3ce2503519a6befe2d0f51dd15bacbdcc2b807"
+    },
+    {
+      "path": "examples/parallel-swarm/harness.ts",
+      "anchor": "const synthesizerPrompt = ",
+      "line": 11,
+      "sha256": "8a4d03a76ab401c90c027d5c2d173e777e5a5b87a9326ba4873e1002c569bd19"
+    },
+    {
+      "path": "examples/parallel-swarm/harness.ts",
+      "anchor": "const reviewInput = ",
       "line": 13,
-      "sha256": "c512ebd0bb62d7f869ebf66fa536b627ecbf5c6249079c1cb62465a4edaf4c05"
+      "sha256": "aefdcf2daa6146484207923bb2021c5652a26359c321f2d99d184fe9b009494e"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
-      "anchor": "const synthesisInput = '",
+      "anchor": "const synthesisInput = ",
       "line": 14,
-      "sha256": "e865a2ac842028bc239a69905c248349e0f7eef4000c69ad4e18b666cfd9d1e6"
+      "sha256": "cbea4fe1685f590669d8079a49769a1695049f665b6afb638b26a5c9a2b65390"
     },
     {
       "path": "examples/parallel-swarm/board-service.ts",
-      "anchor": "purpose: '",
-      "line": 28,
-      "sha256": "8913a617881e975bfa9fd68e42a4c3e6176e7270899cc0e20dcdf4b8a3ff315e"
+      "anchor": "purpose: ",
+      "line": 44,
+      "sha256": "911e0d4c340a4729c11cd251020041cea219a80ac28a8100638184934b8f259f"
     },
     {
       "path": "examples/parallel-swarm/board-service.ts",
-      "anchor": "description: '",
-      "line": 35,
-      "sha256": "08ebca875208b37bba52997d2f12371b73a8822fe8f42d6379d7e2364c49f7f2"
+      "anchor": "description: ",
+      "line": 51,
+      "sha256": "db7fd29b7072840a051ba1c3b28a8ad02c7c033d1c04786c5430d34198cc8413"
     },
     {
       "path": "examples/parallel-swarm/board-service.ts",
-      "anchor": "description: '",
-      "line": 55,
-      "sha256": "c761c3e2a734d9722c292d404513cea142d77c6e94ac9ddfccb78d6a3488d59a"
+      "anchor": "description: ",
+      "line": 73,
+      "sha256": "e1a9abdbdf2be2cba8f5732f534cc8db4873f88c012092e2ee32bf8657a5b42e"
     },
     {
       "path": "examples/services/persistent-board/run.ts",
@@ -928,28 +946,28 @@
     },
     {
       "path": "examples/first-harness/harness.ts",
-      "line": 50,
+      "line": 70,
       "expression": "await runInput(runtime, publisher.id, ["
     },
     {
       "path": "examples/first-harness/harness.ts",
-      "line": 73,
-      "expression": "await runInput(runtime, writer.id, `The user chose channel ${channel}. Run the following exact command with the bash tool in your workspace:"
+      "line": 95,
+      "expression": "await runInput(runtime, writer.id, `The user chose channel ${channel}. Run the following exact command with your command execution tool in your workspace:"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
-      "line": 55,
-      "expression": "runInput(runtime, peer.id, context.input.prompt, { ...turn, requestId: `research-${index + 1}` })));"
+      "line": 56,
+      "expression": "await Promise.all(peers.map((peer, index) => runInput(runtime, peer.id,"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
-      "line": 59,
-      "expression": "runInput(runtime, peer.id, reviewInput, { ...turn, requestId: `review-${index + 1}` })));"
+      "line": 61,
+      "expression": "await Promise.all(peers.map((peer, index) => runInput(runtime, peer.id, reviewInput,"
     },
     {
       "path": "examples/parallel-swarm/harness.ts",
-      "line": 64,
-      "expression": "await runInput(runtime, synth.id, synthesisInput, { ...turn, requestId: 'synthesize' });"
+      "line": 70,
+      "expression": "await runInput(runtime, synth.id, `${synthesisInput}\\n\\n${context.input.prompt}`, { ...turn, requestId: 'synthesize' });"
     },
     {
       "path": "examples/services/persistent-board/run.ts",
@@ -1125,11 +1143,11 @@
     },
     {
       "path": "docs/architecture/prompts/11-first-sdk-harness.md",
-      "sha256": "b755eb14b7e0e705a9c8aea80e51f05715e934131f12d8924e9265270af3f828"
+      "sha256": "e03bfaaed1c712f5cf2a858cfbf5791cfad5ab3cc6e3c2582d7a72e7d7139625"
     },
     {
       "path": "docs/architecture/prompts/16-parallel-swarm.md",
-      "sha256": "5b4acd4c52161c6a0f15e17c0ac490e1e686cff3a1c688832e113deb9d5b2193"
+      "sha256": "9467b27bc570c1dde946818571b788bdd7e330ca7baa9c77e5fe548409e4f022"
     },
     {
       "path": "docs/architecture/prompts/17-persistent-board.md",

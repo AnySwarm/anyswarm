@@ -191,7 +191,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { isIP } from 'node:net';
 import { lookup } from 'node:dns/promises';
 import { createWorkerEventPoll } from '../worker-event-poll.js';
-import { loopbackLifecycle, normalizeRuntimePublicUrl, resolveSandboxConnection } from './sandbox-connection.js';
+import { discoverDockerCallbackHost, loopbackLifecycle, normalizeRuntimePublicUrl, resolveSandboxConnection } from './sandbox-connection.js';
 import { validId } from '../config.js';
 import { adaptSandboxProvider, createApiOpenSandboxProvider, type OpenSandboxProvider } from './opensandbox-provider.js';
 
@@ -294,7 +294,10 @@ export function createSandbox(config: SandboxConfig | SandboxProviderConfig = {}
     }
   }
   const { lifecycleBaseUrl: _alias, endpoint: _endpoint, endpointHost: _endpointHost, ...settings } = sandbox;
-  const { lifecycleBaseUrl, apiKey, publicUrl, advertiseHost, useServerProxy, egressMode } = resolveSandboxConnection(sandbox);
+  // Runtime callback options are supplied at claim time, after this handle is
+  // created. Snapshot configured settings here without enumerating interfaces.
+  const { lifecycleBaseUrl, apiKey, publicUrl, advertiseHost, useServerProxy, egressMode } =
+    resolveSandboxConnection(sandbox, undefined, { discoverHost: false });
   sandboxes.set(handle, freeze(structuredClone({
     sandbox: { ...settings, lifecycleBaseUrl, apiKey, publicUrl, advertiseHost, useServerProxy, egressMode, timeoutSeconds },
     isolation: { network: 'api' } as const,
@@ -316,10 +319,13 @@ export function claimOpenSandboxBackend(handle: Sandbox, options: Pick<CreateRun
   if (hosts.size > 1) throw invalid('Bridge and Model Gateway must use the same connection.bindHost');
   const port = connection?.bindPort ?? 0;
   if (!Number.isSafeInteger(port) || port < 0 || port > 65_535) throw invalid('connection.bindPort must be from 0 through 65535');
-  const advertiseHost = connection?.advertiseHost ?? gateway?.advertiseHost ?? settings.sandbox.advertiseHost ??
-    ((settings.sandbox.lifecycleBaseUrl && loopbackLifecycle(settings.sandbox.lifecycleBaseUrl)) || settings.provider ? '172.17.0.1' : undefined);
   const savedPublicUrl = settings.sandbox.publicUrl;
   const advertised = [...candidates][0] ?? savedPublicUrl;
+  let advertiseHost = connection?.advertiseHost ?? gateway?.advertiseHost ?? settings.sandbox.advertiseHost;
+  if (advertiseHost === undefined && settings.provider) advertiseHost = '172.17.0.1';
+  if (advertiseHost === undefined && !advertised && settings.sandbox.lifecycleBaseUrl && loopbackLifecycle(settings.sandbox.lifecycleBaseUrl)) {
+    advertiseHost = discoverDockerCallbackHost() ?? '172.17.0.1';
+  }
   if (!advertised && !advertiseHost) throw invalid('For an existing remote OpenSandbox, set connection.publicUrl to the Runtime address reachable from the Sandbox');
   const workerHost = advertiseHost ?? new URL(advertised!).hostname.replace(/^\[|\]$/g, '');
   if (!/^[a-zA-Z0-9.:-]+$/.test(workerHost) || ['localhost', '0.0.0.0', '::'].includes(workerHost) && !advertised) {

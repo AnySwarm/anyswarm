@@ -1,6 +1,6 @@
-import { dirname, join, resolve } from 'node:path';
-import { homedir } from 'node:os';
+import { dirname, resolve } from 'node:path';
 import type { HarnessEvent, HarnessResult, HarnessSession } from '../src/harness/harness-session-types.js';
+import { defaultRunRoot } from '../src/trace-viewer/run-root.mjs';
 
 function object(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -12,12 +12,36 @@ function shellPath(path: string) {
 
 const serviceActions = new Set(['service.register', 'service.start', 'service.restart', 'service.stop', 'service.retire']);
 
+function terminalText(message: string, multiline = false) {
+  return (multiline ? message.replace(/\r\n/g, '\n') : message).replace(/[\p{Cc}\p{Cf}]/gu, character =>
+    multiline && (character === '\n' || character === '\t') ? character
+      : '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0'));
+}
+
+function terminalResult(message: string, saved: boolean) {
+  const bytes = Buffer.from(terminalText(message, true));
+  const limit = 64 * 1024;
+  if (bytes.length <= limit) return bytes.toString('utf8');
+  let end = limit;
+  while ((bytes[end] & 0xc0) === 0x80) end--;
+  return bytes.subarray(0, end).toString('utf8') + (saved
+    ? '\n[Terminal result truncated. Read the full result in the Run report.]'
+    : '\n[Terminal result truncated. No saved Run report is available.]');
+}
+
+function finalResult(value: unknown): string | undefined {
+  if (value === undefined) return;
+  const business = object(value).business;
+  const output = typeof business === 'string' ? business : object(business).output;
+  const result = typeof output === 'string' ? output : value;
+  return typeof result === 'string' ? result : JSON.stringify(result, null, 2);
+}
+
 export function foregroundProgress(session: HarnessSession, harnessId: string, launchDirectory: string,
   outputRoot: string | undefined, write: (message: string) => Promise<void>) {
   const root = outputRoot ? resolve(launchDirectory, outputRoot)
-    : resolve(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'anyswarm', 'runs');
-  const report = (message: string) => write(message.replace(/[\p{Cc}\p{Cf}]/gu, character =>
-    '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0')));
+    : defaultRunRoot();
+  const report = (message: string) => write(terminalText(message));
   const trace = (directory: string) => report('Trace  anyswarm trace --root ' + shellPath(directory));
   void report('Starting ' + harnessId);
   void trace(root);
@@ -70,10 +94,16 @@ export function foregroundProgress(session: HarnessSession, harnessId: string, l
   return {
     observe,
     async finish(result: HarnessResult) {
-      await services;
+      if (closed) return;
       closed = true;
+      await services;
       const message = result.failure?.message ?? result.reportSaveFailure?.message;
       void report('Run ' + result.outcome + '  ' + result.reason + (message ? ' (' + message + ')' : ''));
+      const output = finalResult(result.result);
+      if (output !== undefined) {
+        void report('Result');
+        await write(terminalResult(output, Boolean(result.reportPath) && !result.reportSaveFailure));
+      }
       for (const artifact of result.artifacts.slice(0, 5)) {
         const path = typeof artifact === 'string' ? artifact : object(artifact).path;
         if (typeof path === 'string') void report('Artifact  ' + path);

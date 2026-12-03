@@ -21,7 +21,7 @@ repository sources.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.2}"
 npm install --save-dev typescript @types/node
 sdk=node_modules/@anyswarm/core
 cp -R "$sdk"/examples/substrate demo
@@ -62,15 +62,21 @@ substrate Service owns publication permissions, ranking and persistence. See the
 `main.ts` remains the entry for fixed-question fixtures, saved-result inspection
 for ordinary Substrate. `config.ts` is its fixed-question configuration and
 requires `ANYSWARM_SUBSTRATE_RUN`; it is not the input to the normal project command.
-From this directory after building:
+From `examples/substrate` in the source checkout after building the root:
 
 ```sh
-../../node_modules/.bin/anyswarm run ./main.ts --help
-../../node_modules/.bin/anyswarm run ./main.ts ./config.ts
+node ../../dist/scripts/anyswarm.js run ./main.ts --help
+node ../../dist/scripts/anyswarm.js run ./main.ts ./config.ts
 ```
 
-For an installed package, replace `../../dist/examples/substrate` with
-the `dist/examples/substrate` directory inside the SDK you installed.
+For an installed package, run its CLI from the consumer project and use the
+matching source files in that package:
+
+```sh
+node_modules/.bin/anyswarm run node_modules/@anyswarm/core/examples/substrate/main.ts \
+  node_modules/@anyswarm/core/examples/substrate/config.ts
+```
+
 Keep the shipped modules in their installed location because their relative
 imports are part of the package. `--result <run-directory> --runtime-id <id>`
 reads saved reports without loading model credentials.

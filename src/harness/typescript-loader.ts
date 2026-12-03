@@ -19,8 +19,11 @@ export function installSourceLoader() {
         if ((error as NodeJS.ErrnoException).code !== 'ERR_MODULE_NOT_FOUND' &&
             (error as NodeJS.ErrnoException).code !== 'MODULE_NOT_FOUND') throw error;
         if (specifier === '@anyswarm/core') return { url: sdk, shortCircuit: true };
-        if (context.parentURL?.startsWith('file:') && /^(?:\.{1,2}\/|\/)/.test(specifier) && /\.m?js$/.test(specifier)) {
-          const source = new URL(specifier.replace(/\.m?js$/, match => match === '.mjs' ? '.mts' : '.ts'), context.parentURL);
+        const source = specifier.startsWith('file:') ? new URL(specifier)
+          : context.parentURL?.startsWith('file:') && /^(?:\.{1,2}\/|\/)/.test(specifier)
+            ? new URL(specifier, context.parentURL) : undefined;
+        if (source && /\.m?js$/.test(source.pathname)) {
+          source.pathname = source.pathname.replace(/\.m?js$/, match => match === '.mjs' ? '.mts' : '.ts');
           if (existsSync(source)) return { url: source.href, shortCircuit: true };
         }
         throw error;

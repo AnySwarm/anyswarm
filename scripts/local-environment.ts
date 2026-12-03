@@ -390,7 +390,7 @@ async function ensureLocalProviderLocked(config: LocalEnvironmentConfig, { signa
     if (existing) throw Object.assign(new Error('The key for the managed provider is missing'), { code: 'PROVIDER_AUTHENTICATION' });
     try { await writeFile(filename, randomBytes(32).toString('hex'), { mode: 0o600, flag: 'wx' }); }
     catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error; }
-    config = { ...config, apiKey: resolveSandboxConnection({ lifecycleBaseUrl: config.lifecycleBaseUrl }).apiKey };
+    config = { ...config, apiKey: resolveSandboxConnection({ lifecycleBaseUrl: config.lifecycleBaseUrl }, undefined, { discoverHost: false }).apiKey };
   }
   if (!config.apiKey) throw new Error('Could not load the owner-only OpenSandbox lifecycle key.');
   if (existing) {

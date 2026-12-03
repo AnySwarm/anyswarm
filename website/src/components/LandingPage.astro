@@ -9,6 +9,7 @@ import CoreModelBlueprint from './CoreModelBlueprint.astro';
 import TracePreviewStrip from './TracePreviewStrip.astro';
 import HarnessShowcase from './HarnessShowcase.astro';
 import DomainStrip from './DomainStrip.astro';
+import UseCases from './UseCases.astro';
 import { UI, alternateHref, blogHref, changelogHref, docHref, type Lang } from '../lib/i18n';
 import { withBase } from '../lib/url';
 
@@ -36,7 +37,9 @@ const copy = isZh
       heroPrefix: '构建你自己的',
       heroCircled: '多智能体 Harness',
       ctaPrimary: '快速上手 →',
-      ctaTrace: 'Trace 回放演示 ↗',
+      ctaTrace: '交互式 Trace 回放 ↗',
+      heroDescription: '让 Agent 分头检查仓库、交接发现或评测研究候选。你定义协作规则，AnySwarm 提供独立沙箱、共享服务与可检查的运行记录。',
+      traceNote: '无需安装。当前回放使用 release-notes 测试素材，不代表真实仓库或研究任务的验收。',
       handNote: '一套底座，自由定义多智能体协作。',
       scrollCue: '向下探索',
       videoEyebrow: 'OVERVIEW · 40 秒概览',
@@ -76,7 +79,9 @@ const copy = isZh
       heroPrefix: 'Build your own ',
       heroCircled: 'multi-agent harness',
       ctaPrimary: 'Get Started →',
-      ctaTrace: 'Trace replay demo ↗',
+      ctaTrace: 'Interactive Trace Replay ↗',
+      heroDescription: 'Delegate repository reviews, share findings, or evaluate research candidates. You define the collaboration; AnySwarm provides isolated sandboxes, shared Services, and inspectable records.',
+      traceNote: 'No installation needed. This replay uses the release-notes test fixture; it does not validate a real repository or research task.',
       handNote: 'One runtime. Any agent topology.',
       scrollCue: 'SCROLL',
       videoEyebrow: 'OVERVIEW · 40 SEC',
@@ -163,6 +168,8 @@ const copy = isZh
           {copy.heroPrefix}<span class="circled-word">{copy.heroCircled}<svg viewBox="0 0 420 112" preserveAspectRatio="none" aria-hidden="true"><path d="M 402 25 C 338 4, 80 4, 18 34 C 1 54, 18 96, 152 104 C 296 111, 408 92, 414 56 C 418 32, 366 14, 290 13" /></svg></span>
         </h1>
 
+        <p class="hero-description">{copy.heroDescription}</p>
+
         <InstallBar lang={lang} />
 
         <div class="hero-cta-wrap">
@@ -173,6 +180,7 @@ const copy = isZh
           </div>
           <span class="hero-hand-note" aria-hidden="true">{copy.handNote}</span>
         </div>
+        <p class="hero-trace-note">{copy.traceNote}</p>
 
         <PillarSchematics lang={lang} />
       </div>
@@ -197,6 +205,8 @@ const copy = isZh
         </div>
       </div>
     </section>
+
+    <UseCases lang={lang} />
 
     <!-- Chapter 1: 01 · WHY ANYSWARM -->
     <div id="why-anyswarm">
@@ -268,7 +278,7 @@ const copy = isZh
       <div class="footer-links">
         <a href={docHref(lang, 'quickstart')}>{copy.footerQuickstart}</a>
         <a href={blogHref(lang)}>{copy.footerBlog}</a>
-        <a href={docHref(lang, 'first-harness')}>{copy.footerBuild}</a>
+        <a href={docHref(lang, 'first-harness', 'next')}>{copy.footerBuild}</a>
         <a href={docHref(lang, 'reference/api')}>{copy.footerApi}</a>
         <a href={changelogHref(lang)}>{copy.footerChangelog}</a>
         <a href="https://github.com/AnySwarm/anyswarm" target="_blank" rel="noreferrer">GitHub</a>
@@ -276,3 +286,8 @@ const copy = isZh
     </footer>
   </main>
 </BaseLayout>
+
+<style>
+  .hero-description { max-width: 680px; margin: 18px auto 24px; color: var(--ink-muted); line-height: 1.65; font-size: clamp(0.95rem, 1.5vw, 1.08rem); text-wrap: pretty; }
+  .hero-trace-note { max-width: 580px; margin: 16px auto 0; color: var(--ink-muted); font-size: 0.75rem; line-height: 1.6; }
+</style>

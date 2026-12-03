@@ -1,0 +1,15 @@
+{
+  "apiVersion": 1,
+  "entry": "project.ts",
+  "files": [
+    "project.ts",
+    "business.ts",
+    "config.ts",
+    "main.ts",
+    "harness/controller.ts",
+    "services/collaboration-service.ts",
+    "prompts/prompts.ts",
+    "README.md",
+    "AGENTS.md"
+  ]
+}

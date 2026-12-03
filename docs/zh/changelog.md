@@ -9,7 +9,17 @@ order: 16
 
 ## 尚未发布
 
+以下条目记录开发中的变更。
+
 - AutoResearch 提供可编辑的双 Peer FrontierCS-2 案例，支持检查后端和模型配置、修改共享预算、查看官方终验记录，以及在 Trace Viewer 中校验候选哈希。
+- 源码 Harness 的 RPC 入口可以将缺失的 JavaScript 文件 URL 解析到对应的 TypeScript 源文件，并向客户端保留已识别的启动错误。已有的编译后 JavaScript 文件仍优先加载。
+- 单次运行的终端摘要显示一次最终业务字符串或 JSON，保留多行内容、安全显示控制字符并限制预览长度；管道 JSON 和保存报告的契约保持不变。
+- Trace 默认使用标准 Harness 状态目录，目录尚未创建时等待记录，发现没有 Runtime 轨迹的 Harness 报告，并自动刷新 Run 列表。明确且唯一匹配的 Runtime 替换列表条目后，原报告链接和完整已记录结果仍可读取。
+- `createSandbox()` 保存连接配置快照，不枚举宿主网络接口。创建 Runtime 时先应用显式回调参数和该快照，再按需自动发现地址。setup 和 doctor 接受受支持的回调地址形式，并将网络接口检查失败与配置模块导入失败分别报告。
+- CI 与 Release 保留并验证同一份候选安装包，实际运行安装后 CLI 和源码导出检查；npm 发布后另验证公网下载以及独立 SDK/CLI 安装。
+- 维护者可显式发布 `next` 预览版，保持 npm `latest` 和源码中的正式版本号不变。
+- 默认文档固定到已验证的发行版，`next` 文档跟随开发进度；导航、搜索和示例下载区分两个通道。
+- 贡献与开发指南明确 PR、候选包、预览版及正式发布的流程和责任。
 - 更新双语首页，新增独立博客和更新日志页面，并提供浏览器 Trace 回放入口。
 
 ## v0.5.2
@@ -21,7 +31,7 @@ order: 16
 
 ## v0.5.1
 
-- AutoResearch 使用四名平级 Kimi K3 成员运行 FrontierCS-2 正式任务，在流式终端和实时 Trace 中展示研究活动。支持配置自定义可信评测器和导出 Harness 源码。[CLI 参考](reference/cli.md#autoresearch)。默认 Kimi K3 路线的端到端验收见 [#337](https://github.com/AnySwarm/anyswarm/issues/337)。
+- AutoResearch 使用四名平级 Kimi K3 成员运行 FrontierCS-2 正式任务，在流式终端和实时 Trace 中展示研究活动。支持配置自定义可信评测器和导出 Harness 源码。[CLI 参考](reference/cli.md#autoresearch)。GPT-6.1 Sol 的真实模型验收见 [#337](https://github.com/AnySwarm/anyswarm/issues/337)。
 - Personal 可后台接收 GitHub 请求，由 Router 带领 Agent 处理，在流式终端按工作批准 Draft PR。
 - 支持 macOS 原生 setup 和 Docker Desktop，可接入用户选定的 Pi 或 Codex 安装并固定确切版本。
 - 在 Linux 项目目录运行 `anys -u code` 由主 Agent 直接编辑，按需在聊天中委派，并在共享终端查看补丁。用 `anys eject code` 导出应用源码。[CLI 参考](reference/cli.md)。

@@ -3108,6 +3108,43 @@ html.reveal-ready [data-reveal-line].is-visible {
     height: 540px;
   }
 }
+/* The document channel is visible on every guide, including narrow screens. */
+.docs-version-picker { position: relative; }
+.docs-version-picker summary { cursor: pointer; list-style: none; }
+.docs-version-picker summary::-webkit-details-marker { display: none; }
+.docs-version-picker summary::after { content: ' ▾'; }
+.docs-version-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  min-width: 190px;
+  padding: 6px;
+  background: var(--bg-elevated);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px #0002;
+  z-index: 60;
+}
+.docs-version-menu a { display: block; padding: 9px 12px; font-size: 12px; text-decoration: none; }
+.docs-version-menu a:hover, .docs-version-menu a[aria-current='true'] { background: var(--bg-subtle); }
+.docs-channel-notice {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-bottom: 24px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.docs-channel-notice strong { color: var(--ink); }
+.docs-channel-notice p { margin: 0; flex-basis: 100%; }
+.docs-channel-notice a { color: inherit; text-underline-offset: 3px; }
+.docs-channel-notice.development { border-style: dashed; }
 
 /* Top nav primary links */
 .top-nav-links {

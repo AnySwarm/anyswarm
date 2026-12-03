@@ -1,69 +1,77 @@
 ---
 title: Build your first SDK Harness
-description: Install the AnySwarm SDK from npm and run a two-Agent handoff with a terminal reply, byte verification, and cleanup.
+description: Run a two-Agent Service handoff without questions, verify the exported bytes, then opt into SDK or RPC question handling.
 section: TUTORIALS
 order: 9
 ---
 
-A publisher reads a reference from its workspace and asks you where to send it. You choose the channel in the terminal. A second Agent retrieves the reference through a Service and writes a checked delivery file. Start with the [Linux prerequisites in Quickstart](quickstart.md#prerequisites). Use Node.js 22.19+ with npm and a model endpoint that supports streaming and tool calls.
+A publisher reads a unique reference, passes it through a host Service, and a writer retrieves it to create `delivery.txt`. The host checks the authenticated publisher and the exact bytes before and after export. The default run uses the release channel `preview` and asks no questions.
 
-## 1. Pick your SDK version
+## 1. Pick the matching source package
 
-This tutorial uses `anyswarm run` from [AnySwarm v0.5.2](latest.md#v052). Copy the examples from the same SDK package you install below.
+**This revised tutorial uses the current source candidate.** Stable `0.5.2` contains the earlier example and does not provide the new `first-harness` eject target or its consumer author guide. Build and install the candidate from the [source instructions in Quickstart](quickstart.md#build-and-install-from-source-main), checking out the revision that contains these tutorial files before packaging. For an unmerged candidate, use its reviewed branch or commit rather than assuming `main` already includes it. Retain the source commit and archive hash. Do not combine these sources with an older installed SDK.
+
+The [example README](../../examples/first-harness/README.md), [author AGENTS.md](../../examples/first-harness/AGENTS.md), [Harness](../../examples/first-harness/harness.ts), [configuration](../../examples/first-harness/config.ts), [Handoff Service](../../examples/first-harness/handoff.ts), [question client](../../examples/first-harness/session.ts), [TypeScript configuration](../../examples/first-harness/tsconfig.json) and [input README](../../examples/first-harness/input/README.md) are available from this site's matching source build. Eject creates the project manifest and includes the exact SDK archive; downloading an individual source file does not install its dependencies.
 
 ## 2. Install and connect
 
-In a fresh directory, install the SDK as a normal dependency and run its own CLI. This works without a global AnySwarm installation.
+After installing the matching candidate CLI, export the complete project into a new directory:
 
 ```bash
-npm init -y
-npm install @anyswarm/core@0.5.2
+anyswarm eject first-harness --dir ./first-harness
+cd ./first-harness
+npm install
 ```
 
-To prepare a new local OpenSandbox, first [install a supported Pi](quickstart.md#2-prepare-opensandbox-and-the-worker), then run `./node_modules/.bin/anyswarm setup --mode local --backend pi`. With an existing deployment, [configure its endpoint, authentication, callback and Worker image](sandbox.md), then run `./node_modules/.bin/anyswarm setup --mode existing` and `./node_modules/.bin/anyswarm doctor --mode existing --smoke`.
+Prepare Docker/OpenSandbox and a supported executor as described in [Quickstart](quickstart.md#2-prepare-opensandbox-and-the-worker). Use the project's own CLI so the SDK and Worker build materials agree:
 
-Wait for `"infrastructure": "ready"` and `"ok": true`. The controlled smoke checks Worker startup, Service calls, Gateway traffic, files, export and deletion. The example uses `resolveSandboxConnection()` to read the connection in the same environment. Its own imported SDK prepares the local image from that package’s build materials if needed.
+```bash
+npm exec -- anyswarm setup
+```
 
-## 3. Configure the model
-
-Provide a streaming Responses endpoint that supports tool calls. For Pi with a streaming Chat Completions endpoint, also set `ANYSWARM_MODEL_PROTOCOL=chat-completions` and change the URL to match. Omit the token when your endpoint does not require one.
+The example reads the saved connection, selected executor and Worker image. Explicit `--config` supplies your own configuration; otherwise it uses `config.ts`. `ANYSWARM_EXECUTOR` can override the saved executor. Configure your actual model endpoint:
 
 ```bash
 export ANYSWARM_MODEL_URL='https://api.openai.com/v1/responses'
 export ANYSWARM_MODEL_ID='gpt-5-mini'
-read -rsp 'Model API token: ' ANYSWARM_MODEL_TOKEN && export ANYSWARM_MODEL_TOKEN && printf '\n'
+export ANYSWARM_MODEL_TOKEN='<your-api-key>'
 ```
 
-### Add the standard Harness and run it
+Use a model supported by your selected executor. Pi also supports a streaming Chat Completions endpoint with `ANYSWARM_MODEL_PROTOCOL=chat-completions`; Codex requires Responses. The controlled setup smoke verifies the Runtime integration, not these provider credentials.
 
-Copy the TypeScript sources from the SDK you installed. The installed CLI runs them directly.
+## 3. Run the handoff without questions
 
 ```bash
-sdk=node_modules/@anyswarm/core
-example="$sdk"/examples/first-harness
-cp "$example"/{harness.ts,session.ts,handoff.ts,config.ts} .
+npm start -- --cwd ./input --prompt 'Prepare a release handoff.' --output-dir ./runs
+npm exec -- anyswarm trace --root ./runs
 ```
 
-The module's default export is a `Harness` with `apiVersion: 1`, `id: 'first-harness'` and `run(context)`. The [current repository version](../../examples/first-harness/harness.ts) uses the new Service registration API and pairs with the archive built from that source.
+`input/` is included in the export and keeps capture separate from the project's dependencies and Run outputs. The preset channel is `preview`; set `ANYSWARM_FIRST_CHANNEL=beta-east` to choose another noninteractive channel.
 
-The Harness owns two Profiles and the Handoff Service. The publisher reads the unique reference from its Sandbox and publishes it with a question. `runInput` waits for the exclusive publisher turn. The Harness checks the Service's authenticated publisher, then calls `context.askUser` with that Agent and the Run signal. The writer fetches the same reference with its own permission and uses your answer in `delivery.txt`. The Harness checks the bytes in the Sandbox, requests required export and checks the exported bytes again. The Session manages question identities, answer admission, observation and the final Run report.
+The Harness creates one Runtime with publisher and writer Profiles and the Handoff Service. It reserves each Agent's input while `runInput` waits for that turn. The Service records the authenticated publisher; the writer has permission to fetch the reference. The host checks the reference and channel in `delivery.txt`, then requests a required export and checks those exported bytes again. No client question capability is enabled in this default path.
 
-`session.ts` handles terminal input and passes the reply to `respond`. Run the TypeScript sources with the same definition in process, over RPC, or in one-shot foreground mode.
+Inspect `outcome`, `acceptance`, `export` and `cleanup` separately. A complete successful result includes `acceptance.status: "verified"`, `export.status: "complete"` and `cleanup.status: "complete"`. The acceptance receipt identifies the actual file and SHA-256. This verifies the handoff and exact bytes, not an open-ended research conclusion. Pending export or cleanup remains pending even if the content check passed.
+
+## 4. Opt into SDK or RPC questions
+
+The same Harness supports explicit question clients. `session.ts` enables that capability, listens for a question, and sends the terminal answer using its `questionId`. Use these modes when learning the protocol:
 
 ```bash
-mkdir -p input
-./node_modules/.bin/anyswarm run ./session.ts ./input 'Prepare a release handoff.'
-PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/anyswarm run ./session.ts --rpc ./input 'Prepare a release handoff.'
-ANYSWARM_FIRST_CHANNEL=beta-east ./node_modules/.bin/anyswarm run ./harness.ts --cwd ./input --prompt 'Prepare a release handoff.'
+# In-process SDK client
+npm exec -- anyswarm run ./session.ts ./input 'Prepare a release handoff.'
+
+# JSONL RPC client
+npm exec -- anyswarm run ./session.ts --rpc ./input 'Prepare a release handoff.'
 ```
 
-Use a separate input directory so capture excludes the example's dependencies and Run output. Both clients prompt for a channel such as `beta-east`. The one-shot foreground takes its channel from `ANYSWARM_FIRST_CHANNEL` and prints a final JSON record. JSONL clients may run explicit foreground with `--interaction questions` and answer by `questionId`. A successful run has `outcome: "completed"`, `acceptance.status: "verified"`, `export.status: "complete"` and `cleanup.status: "complete"`. Read the file named by the acceptance receipt, check its `channel=` line and compare its SHA‑256. Use the same Run's `reportPath` for the complete Host report.
+These clients ask for the channel, such as `beta-east`, and the exported bytes must reflect that answer. Foreground `harness.ts` does not become interactive by adding a questions flag; JSONL question transport is explicit RPC. See the [RPC and CLI reference](reference/cli.md) and the advanced [harness-session source example](../../examples/harness-session/README.md).
 
-## 4. Diagnose and extend
+The source package for this tutorial runs the four original TypeScript files through either client without a compile step. On stable 0.5.2, use the in-process SDK client for the copied source files or compile the example before running RPC.
 
-- Inside an Agent, `swarm service invoke handoff publish --help` shows the authorized schema. The CLI also lists required fields and shows example calls when a valid example can be derived. Try a number for the reference and then correct it to the 12-character reference. `SERVICE_INPUT_INVALID` and `request_outcome: not_executed` mean the adapter did not run. For an unknown outcome, query or retry with the same request ID and payload. Use a new request ID when you correct the payload. See [Services](services.md).
-- Keep writes in the writable Agent workspace. For temporary files there, make a temporary subdirectory and remove it before collection. An image can restrict `/tmp`. For a large input pass a short summary and selected files or ranges. Set `ANYSWARM_CONTEXT_WINDOW` when you know the upstream's actual per-request limit. The Runtime trace can show provider-reported input and output tokens. Treat missing usage as unknown.
-- Use `anyswarm trace --root ./runs` and select the runtime ID. The failure summary gives the role, phase, error code, and available Agent and request IDs. Search `evidence.jsonl` and `service-calls.jsonl` in that run directory for those IDs. A closed or settled Agent does not attest business success. If cleanup is pending or unknown, inspect the close report before discarding the run directory.
-- Call the SDK’s `runInput` only on idle Agents whose input your application reserves. Distinct Agents can run in parallel. The helper subscribes before sending, requires accepted admission and a successful settlement, and disposes its waiter on completion, error, abort or timeout. If admission or execution was uncertain, inspect `runtime.get` and close the Runtime or explicitly reconcile the request before reusing that Agent. A cancelled wait does not cancel Worker execution. See [Runtime](runtime.md) for `interrupt` and `close`.
+Running in a terminal displays the final business result once. For the no-question SDK Run, the default Trace root is the standard Harness state directory. Use the printed replay command or the report directory if the Run selected a different path. The current source Viewer can discover saved reports even if Runtime startup failed.
 
-Continue with the [source-based parallel Swarm tutorial](build-your-harness.md) to add parallel research rounds and synthesis.
+## 5. Extend the workflow
+
+Read the exported author guide before changing the Profiles, permissions or acceptance. Keep shared state in the Service, validate caller identity, and keep host checks independent of the Agent's own success claim. Bound turns and close time, and keep export and cleanup evidence intact on failure.
+
+Continue with [Parallel Swarm](build-your-harness.md): three researchers inspect a real repository, review one another's findings, and hand their shared board to a synthesizer.

@@ -32,7 +32,7 @@ This example requires Node.js 22.19 or newer, an authenticated OpenSandbox servi
 
 ```sh
 npm init -y
-npm install --omit=dev --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
+npm install --omit=dev --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.2}"
 example=node_modules/@anyswarm/core/examples/notes
 ```
 
@@ -45,7 +45,7 @@ node_modules/.bin/anyswarm run "$example/main.ts" --help
 node_modules/.bin/anyswarm run "$example/main.ts" "$example/config.ts" > notes-result.json
 ```
 
-`main.ts` imports Runtime, Service Registry and the configurable OpenSandbox backend from the public package exports. `run-input.ts`, `run-report.ts` and `read-result.ts` are editable host modules. The Harness owns the turn order, the Notes manifest and adapter, the role grants and verification. It uses `followUp` on an idle Agent after subscribing, with one input source and a fresh ID. An unknown or queued submission remains explicit and sends no replacement.
+`main.ts` imports Runtime, Service Registry, the configurable OpenSandbox backend, `runInput`, `runWithReport` and `readHarnessResult` from the public package exports. Turn order and business checks live in `main.ts`; the editable Service manifest and adapter live in `notes.ts`. Input/report/result helpers belong to the SDK rather than adjacent copied modules. The Harness uses `followUp` on an idle Agent after subscribing, with one input source and a fresh ID. An unknown or queued submission remains explicit and sends no replacement.
 
 ## Run and inspect the handoff
 

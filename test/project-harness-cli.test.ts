@@ -805,12 +805,62 @@ test('user exceptions cannot attach unrecognized diagnostic details to Harness f
   assert.ok(!saved.includes('private-stack'));
 });
 
+test('the RPC client preserves public startup errors before ready without exposing author exceptions', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-rpc-startup-error-'));
+  t.after(() => rm(directory, {recursive: true, force: true}));
+  const secret = 'private-author-import-exception';
+  await writeFile(join(directory, 'broken.ts'), `throw new Error(${JSON.stringify(secret)});\nexport default {};\n`);
+  for (const [module, displayed] of [
+    ['./missing.js', '"./missing.js"'],
+    ['./broken.ts', '"./broken.ts"'],
+    ['./missing-\u202e\u2066.js', '"./missing-\\u202e\\u2066.js"'],
+  ]) {
+    const child = spawn(process.execPath, [cli, '--harness', module, '--mode', 'rpc'], {cwd: directory, stdio: 'pipe'});
+    t.after(() => { if (child.exitCode === null) child.kill('SIGKILL'); });
+    const closed = once(child, 'close');
+    let diagnostics = '';
+    child.stderr.setEncoding('utf8').on('data', text => {diagnostics += text;});
+    const client = new HarnessRpcClient(child, {timeoutMs: 5_000});
+    await assert.rejects(client.ready, {code: 'HARNESS_MODULE_LOAD_FAILED', message: `Could not load Harness ${displayed}`});
+    await assert.rejects(client.getState(), {code: 'HARNESS_MODULE_LOAD_FAILED'});
+    assert.deepEqual(await closed, [2, null]);
+    assert.doesNotMatch(diagnostics, new RegExp(secret));
+  }
+});
+
+test('RPC startup errors bound public text, omit arbitrary details and reject malformed codes', async () => {
+  for (const [frame, expected] of [
+    [{code: 'HARNESS_MODULE_LOAD_FAILED', message: 'missing\u001b[31m\n\u202e\u2066' + 'x'.repeat(5000), stack: 'private', details: {secret: 'private'}},
+      {code: 'HARNESS_MODULE_LOAD_FAILED', prefix: 'missing\\u001b[31m\\u000a\\u202e\\u2066'}],
+    [{code: 'CUSTOM_STARTUP_FAILURE', message: 'private', stack: 'private'},
+      {code: 'CUSTOM_STARTUP_FAILURE', message: 'Harness RPC startup failed'}],
+    [{code: {message: 'private'}, message: 'private'}, {code: 'RPC_PROTOCOL_ERROR', message: 'Invalid RPC record'}],
+  ]) {
+    const transport = Object.assign(new EventEmitter(), {stdin: new PassThrough(), stdout: new PassThrough()});
+    const client = new HarnessRpcClient(transport);
+    transport.stdout.write(JSON.stringify({type: 'error', ...frame}) + '\n');
+    try {
+      await assert.rejects(client.ready, error => {
+        assert.equal(error.code, expected.code);
+        if (expected.message) assert.equal(error.message, expected.message);
+        if (expected.prefix) assert.ok(error.message.startsWith(expected.prefix));
+        assert.ok(error.message.length <= 4096 * 6);
+        assert.doesNotMatch(error.message, /[\p{Cc}\p{Cf}]/u);
+        assert.equal(error.details, undefined);
+        assert.doesNotMatch(error.message + error.stack, /private/);
+        return true;
+      });
+    } finally {transport.emit('close');}
+  }
+});
+
 test('the RPC client accepts legacy code-only error frames', async () => {
   const transport = Object.assign(new EventEmitter(), { stdin: new PassThrough(), stdout: new PassThrough() });
   const client = new HarnessRpcClient(transport);
   const input = createInterface({ input: transport.stdin });
   input.on('line', line => transport.stdout.write(JSON.stringify({ type: 'error', id: JSON.parse(line).id, code: 'LEGACY_FAILURE' }) + '\n'));
   transport.stdout.write(JSON.stringify({ type: 'ready', version: 'v1', harness: { id: 'legacy', apiVersion: 1 }, descriptor: {}, status: {} }) + '\n');
+  transport.stdout.write(JSON.stringify({type: 'error', code: 'UNRELATED_LATE_ERROR', message: 'not a startup failure'}) + '\n');
   try {
     await assert.rejects(client.getState(), { code: 'LEGACY_FAILURE', message: 'Harness RPC request failed' });
   } finally { input.close(); transport.emit('close'); }

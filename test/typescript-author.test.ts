@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import test from 'node:test';
 import { HarnessRpcClient } from '../src/core/index.js';
+import { preparePackageArchive } from './fixtures/notes-installed-package.js';
 
 const execute = promisify(execFile);
 const runner = resolve(import.meta.dirname, '../scripts/anyswarm-source-runner.js');
@@ -24,6 +25,71 @@ console.log(JSON.stringify({value, sdk: typeof createHarnessSession, args: proce
   const result = await execute(process.execPath, ['--enable-source-maps', runner, join(directory, 'harness.ts'), '--rpc', '用户输入'], { cwd: directory });
   assert.deepEqual(JSON.parse(result.stdout), { value: 42, sdk: 'function', args: ['--rpc', '用户输入'] });
   assert.deepEqual(JSON.parse(await readFile(join(directory, 'package.json'), 'utf8')), { type: 'commonjs' });
+});
+
+test('explicit JavaScript Harness paths fall back to source file URLs and prefer existing compiled files', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anys-ts-file-url-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const input = join(directory, 'input');
+  await mkdir(input);
+  await writeFile(join(directory, 'value.ts'), 'export const value: string = "source";\n');
+  const cli = resolve(import.meta.dirname, '../scripts/anyswarm.js');
+  const harness = (expression: string) => `export default { apiVersion: 1, id: 'file-url-entry', async run() {
+    return {outcome:'completed', reason:'done', result:${expression}, artifacts:[], cleanup:{status:'complete'}};
+  } };`;
+  for (const [compiled, source] of [['entry # 空.js', 'entry # 空.ts'], ['entry # 空.mjs', 'entry # 空.mts']]) {
+    await writeFile(join(directory, source), `import {value} from './value.js';\n${harness('value')}`);
+    const args = [cli, '--harness', './' + compiled, '--cwd', input, '--prompt', 'Load source', '--output-dir', './runs'];
+    const first = await execute(process.execPath, args, {cwd: directory, timeout: 5_000});
+    assert.equal(JSON.parse(first.stdout).result.result, 'source');
+    await writeFile(join(directory, compiled), harness('"compiled"'));
+    const second = await execute(process.execPath, args, {cwd: directory, timeout: 5_000});
+    assert.equal(JSON.parse(second.stdout).result.result, 'compiled');
+  }
+});
+
+test('the installed four-file TypeScript RPC example reaches Run startup without compilation', { timeout: 120_000 }, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anys-first-source-installed-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const {archive} = await preparePackageArchive(directory);
+  await writeFile(join(directory, 'package.json'), JSON.stringify({private: true, type: 'module'}));
+  await execute('npm', ['install', '--offline', '--ignore-scripts', '--omit=dev', '--no-audit', '--no-fund', archive],
+    {cwd: directory, timeout: 60_000, maxBuffer: 4 * 1024 ** 2});
+  const source = join(directory, 'source');
+  const input = join(directory, 'input');
+  await Promise.all([mkdir(source), mkdir(input)]);
+  for (const name of ['config', 'handoff', 'harness', 'session']) {
+    await copyFile(join(directory, 'node_modules/@anyswarm/core/examples/first-harness', name + '.ts'), join(source, name + '.ts'));
+  }
+  assert.deepEqual((await readdir(source)).sort(), ['config.ts', 'handoff.ts', 'harness.ts', 'session.ts']);
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
+    !name.startsWith('ANYSWARM_') && !name.startsWith('OPEN_SANDBOX_') && name !== 'NODE_OPTIONS' && name !== 'NODE_PATH'));
+  Object.assign(env, {
+    PATH: join(directory, 'node_modules/.bin') + ':' + process.env.PATH,
+    XDG_STATE_HOME: join(directory, 'state'), ANYSWARM_CONFIG_DIR: join(directory, 'config'),
+    ANYSWARM_LIFECYCLE_URL: 'http://lifecycle.invalid/v1',
+    // Reject before creating a Runtime. This regression checks source/RPC startup;
+    // installed real-Worker acceptance separately covers questions and output.
+    ANYSWARM_MODEL_PROTOCOL: 'unsupported-source-entry-probe',
+  });
+  const child = spawn(join(directory, 'node_modules/.bin/anyswarm'),
+    ['run', './session.ts', '--rpc', input, 'Prepare a release handoff.'],
+    {cwd: source, env, stdio: 'pipe', signal: AbortSignal.timeout(10_000)});
+  t.after(() => { if (child.exitCode === null) child.kill('SIGKILL'); });
+  const closed = once(child, 'close');
+  let output = '', diagnostics = '';
+  child.stdout.setEncoding('utf8').on('data', chunk => {output += chunk;});
+  child.stderr.setEncoding('utf8').on('data', chunk => {diagnostics += chunk;});
+  const [code] = await closed;
+  assert.equal(code, 1, output + diagnostics);
+  const result = JSON.parse(output);
+  assert.equal(result.harness.id, 'first-harness');
+  assert.equal(result.outcome, 'failed');
+  assert.ok(result.operations.some(operation => operation.operation === 'start' && operation.status === 'confirmed'));
+  assert.notEqual(result.failure?.code, 'HARNESS_MODULE_LOAD_FAILED');
+  assert.doesNotMatch(diagnostics, /RPC transport closed|HARNESS_MODULE_LOAD_FAILED/);
+  assert.equal(JSON.parse(await readFile(result.reportPath, 'utf8')).runId, result.runId);
+  assert.deepEqual((await readdir(source)).sort(), ['config.ts', 'handoff.ts', 'harness.ts', 'session.ts']);
 });
 
 test('run executes a default Harness with its TypeScript configuration and reports original error positions', async t => {

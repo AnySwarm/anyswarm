@@ -7,46 +7,25 @@ order: 10
 
 **Subagents** models a hierarchical team where a lead Agent (`/root`) breaks down work, spawns named child Agents recursively (up to `maxDepth`), steers busy children without waking idle ones, and integrates child results. Source: [examples/subagents](https://github.com/AnySwarm/anyswarm/tree/main/examples/subagents).
 
-## Quick run (CLI)
+## Quick run: repository handoff
 
-With `ANYSWARM_MODEL_URL` and `ANYSWARM_MODEL_TOKEN` configured (see [Quickstart](../quickstart.md)), run Subagents directly against any project directory:
+Follow [Quickstart](../quickstart.md) to inspect your own repository and export `report.md`. Root receives your prompt and decides how to delegate. The suggested task asks separate children to inspect entry points and run commands, then modules and tests, before Root checks file references and integrates the findings.
 
-```bash
-cd my-project
-anyswarm --harness subagents --prompt "Fix the parser using the project tests"
-```
+`--cwd` selects the directory captured at Run start. Each Agent receives a private copy; new local edits are not synchronized, and Sandbox changes are not written back. Results are collected into the Run output. Generic Subagents does not independently grade the report (`acceptance.status: "not-run"`). A task-lifetime run closes the team after its final outcome; ongoing client sessions are an advanced SDK/RPC option.
 
-Subagents sends your prompt to `/root` and seeds each Sandbox with the captured project tree (separate isolated directories per Agent). In `--mode rpc`, follow-up user inputs route directly to `/root`. See the sections below for its interactive session controls, `collaboration` Service protocol, mailbox controller, and source-level embedding.
-
-## Interactive session and controls
+## Advanced SDK/RPC sessions and controls
 
 The Subagents module default-exports a standard `Harness` (see [Your First SDK Harness](../first-harness.md)) shared across SDK `createHarnessSession`, explicit foreground CLI, and JSONL RPC, owning both workflow coordination and resource cleanup:
 
-- **Continuous conversation (`--lifetime interactive`)**: keeps `/root` alive across replies, accepts plain text or `{ text, mode }` inputs, and exposes currently permitted settings and structured context controls via `describe()`.
+- **Continuous RPC conversation (`--mode rpc --lifetime interactive`)**: keeps `/root` alive across replies, accepts plain text or `{ text, mode }` inputs, and exposes currently permitted settings and structured context controls via `describe()`.
 - **Safe interruption**: interrupting `/root` fences its previous execution while allowing active children to finish; child results arriving after an interrupt stay queued in the inbox until the next explicit user input.
-- **User questions (`--interaction questions`)**: when enabled, Agents can invoke `swarm service invoke user-interaction ask` to pose authorized questions to the client.
+- **RPC user questions (`--mode rpc --interaction questions`)**: when enabled, Agents can invoke `swarm service invoke user-interaction ask` to pose authorized questions to the client.
 
 ### Verify parent-child delegation
 
-With the same model configuration, run this check in a fresh project directory.
-The child spawn Service call allows up to 60 seconds within the default 120-second Run work deadline. For a slower host, set `workTimeoutMs` in your Subagents configuration and pass the file with `anyswarm --config`.
+After the repository task, use Trace Viewer to inspect the actual `collaboration.spawn_agent` calls, distinct child identities and file-read results. Confirm Root received each child's findings, and open the exported `report.md` through its recorded artifact path. Check whether child activity overlapped rather than inferring parallelism from the prompt.
 
-```bash
-mkdir -p anyswarm-delegation-check && cd anyswarm-delegation-check
-printf '# Release checklist\n' > README.md
-prompt=$(cat <<'PROMPT'
-Delegate the README heading check to one child and report the exact heading the child returns. Let the child read the file. Use the bash tool with a 75 second tool timeout for each command. First run:
-swarm collaboration spawn_agent --task-name reviewer --message 'Use the read tool to read README.md and return its exact first heading.' --fork-turns none --request-id reviewer-start --timeout-ms 65000
-After spawn succeeds, run:
-printf '{"timeout_ms":60000}\n' | swarm collaboration wait_agent --stdin --request-id wait-reviewer --timeout-ms 65000
-Wait for the reviewer result before reporting the heading.
-PROMPT
-)
-anyswarm --harness subagents --prompt "$prompt" --output-dir ./runs
-anyswarm trace --root ./runs --port 8787 --open
-```
-
-In Trace Viewer, check that `/root` spawned `/root/reviewer` and the child's `read` tool returned `# Release checklist`. Open the root's `wait_agent` Service call to confirm it received the child's result. The CLI should report that heading and `cleanup.status: "complete"`.
+The child spawn Service call allows up to 60 seconds within the default 120-second work deadline. Configure `workTimeoutMs` for a slower model or host. Export and cleanup must be inspected separately from business outcome. The default root collection covers the workspace up to 16 MiB; a focused configuration can require only `report.md`. These checks establish what happened and which bytes were retained, not whether every engineering conclusion is correct.
 
 ## 1. Registered Service (`collaboration`)
 

@@ -59,6 +59,8 @@ const state = {
   inspectorGeneration: 0,
   pageGeneration: 0,
   sidebarOpen: true,
+  root: null,
+  rootStatus: null,
 };
 
 let mmBuiltKey = "";
@@ -69,6 +71,10 @@ let swimlaneDragged = false;
 let timelineLoadTimer = null;
 let timelineSearchTimer = null;
 let eventSearchTimer = null;
+let runListTimer = null;
+let runListRequest = null;
+let pageActive = true;
+let runListSignature = null;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -219,13 +225,18 @@ function navigationKey(hash, search, query) {
 function saveNavigation(replace = false) {
   navigationParameters(); // Scrub legacy addresses even while a Run is loading.
   if (!state.run || state.restoring || !window.history) return;
-  const params = new URLSearchParams({ run: state.run.id, view: state.view, scale: state.scale, memberView: state.memberView });
-  const fields = { member: state.memberFilter, agent: state.agentFilter, track: state.trackFilter,
+  const reportOnly = state.run.kind === "harness";
+  const params = new URLSearchParams(reportOnly
+    ? { run: state.run.id, view: "artifacts" }
+    : { run: state.run.id, view: state.view, scale: state.scale, memberView: state.memberView });
+  const fields = reportOnly ? {} : { member: state.memberFilter, agent: state.agentFilter, track: state.trackFilter,
     eventAgent: $("#agent-filter").value, type: $("#type-filter").value,
     attention: $("#attention-filter").checked ? "1" : "" };
   for (const [key, value] of Object.entries(fields)) if (value) params.set(key, value);
-  params.set("from", String(Math.round(state.domainStart + state.winStart)));
-  params.set("to", String(Math.round(state.domainStart + state.winEnd)));
+  if (!reportOnly) {
+    params.set("from", String(Math.round(state.domainStart + state.winStart)));
+    params.set("to", String(Math.round(state.domainStart + state.winEnd)));
+  }
   if (state.inspection) {
     params.set("selection", state.inspection.kind);
     params.set("key", state.inspection.key);
@@ -243,6 +254,13 @@ function saveNavigation(replace = false) {
 }
 
 async function applyNavigation(params, generation) {
+  if (state.run.kind === "harness") {
+    switchView("artifacts");
+    if (params.get("selection") === "file" && params.get("key")) {
+      await inspectFile(params.get("key"), 0, false, params.get("identity"));
+    }
+    return;
+  }
   state.memberView = params.get("memberView") === "instances" ? "instances" : "members";
   state.memberFilter = (state.run.members ?? []).some(member => member.id === params.get("member")) ? params.get("member") : "";
   state.agentFilter = params.get("agent") ?? "";
@@ -294,31 +312,100 @@ async function restoreNavigation() {
 // ============================================================================
 // RUN LIST & LOADING
 // ============================================================================
-async function loadRuns() {
-  navigationParameters(); // Remove legacy search text before the first request.
-  try {
-    $("#error").hidden = true;
-    const result = await api("/api/runs");
-    state.runs = result.runs ?? result;
-    renderRuns();
-    const navigation = navigationParameters();
-    const requested = navigation.get("run");
-    if (!state.run) {
-      if (requested && state.runs.some((run) => run.id === requested)) {
-        await openRun(requested, navigation);
-      } else if (requested) {
-        throw new Error("The linked Run is unavailable");
-      } else if (state.runs.length === 1) {
-        await openRun(state.runs[0].id);
+function stopRunListPolling() {
+  clearTimeout(runListTimer);
+  runListTimer = null;
+}
+
+function scheduleRunListPolling() {
+  stopRunListPolling();
+  if (!pageActive || document.visibilityState === "hidden") return;
+  runListTimer = setTimeout(() => {
+    runListTimer = null;
+    loadRuns();
+  }, 2000);
+  // The same browser script runs in the Node client tests; its idle timer must
+  // not keep a completed test process alive. Browser timers have no unref.
+  runListTimer?.unref?.();
+}
+
+function renderRunRoot() {
+  const root = $("#run-root");
+  if (root) {
+    root.hidden = !state.root;
+    root.textContent = state.root ?? "";
+    root.title = state.root ?? "";
+  }
+  const status = $("#run-list-status");
+  if (status) status.textContent = state.rootStatus === "missing"
+    ? "Waiting for the Run directory."
+    : "New Runs appear automatically.";
+  $("#empty-help").textContent = state.runs.length
+    ? "Choose a Run from the sidebar."
+    : state.rootStatus === "missing"
+      ? "The Run directory does not exist yet. Waiting for the first saved Run."
+      : "No Runs found in the configured root. Waiting for saved Run records.";
+}
+
+async function refreshHarnessReport() {
+  if (state.run?.kind !== "harness" || state.restoring) return;
+  const generation = state.generation;
+  const id = state.run.id;
+  const run = await api(runPath());
+  if (generation !== state.generation || state.run?.id !== id || state.run.kind !== "harness") return;
+  if (JSON.stringify(run) !== JSON.stringify(state.run)) {
+    state.run = run;
+    const focusedFile = document.activeElement?.dataset?.filePath;
+    const focusedAction = document.activeElement?.dataset?.reportAction;
+    renderSummary();
+    if (focusedAction) {
+      for (const action of document.querySelectorAll("[data-report-action]")) {
+        if (action.dataset.reportAction === focusedAction) action.focus({ preventScroll: true });
+      }
+    } else if (focusedFile) {
+      for (const row of $("#files").children) {
+        if (row.dataset.filePath === focusedFile) row.focus({ preventScroll: true });
       }
     }
-    if (!state.runs.length) {
-      $("#empty-help").textContent =
-        "No Runs found in the configured root. Add a recorded Run directory, then refresh.";
-    }
-  } catch (error) {
-    showError(error);
   }
+}
+
+function loadRuns() {
+  // Manual refresh, visibility changes and the timer share the same request.
+  if (runListRequest) return runListRequest;
+  stopRunListPolling();
+  runListRequest = (async () => {
+    navigationParameters(); // Remove legacy search text before the first request.
+    const result = await api("/api/runs");
+    state.runs = result.runs ?? result;
+    if (typeof result.root === "string") state.root = result.root;
+    state.rootStatus = result.rootStatus ?? null;
+    const signature = JSON.stringify(state.runs);
+    if (signature !== runListSignature) {
+      renderRuns();
+      runListSignature = signature;
+    }
+    renderRunRoot();
+    const navigation = navigationParameters();
+    const requested = navigation.get("run");
+    if (!state.run && !state.restoring) {
+      // A saved Harness link remains addressable after the list deduplicates it
+      // with its Runtime. The backend validates that explicit identity.
+      if (requested) await openRun(requested, navigation);
+      else if (state.runs.length === 1) await openRun(state.runs[0].id);
+    } else await refreshHarnessReport();
+    if ($("#run-list-error")) $("#run-list-error").hidden = true;
+  })().catch(error => {
+    const banner = $("#run-list-error");
+    if (banner) {
+      banner.hidden = false;
+      banner.textContent = `Could not refresh Runs: ${error.message ?? String(error)}`;
+    } else showError(error);
+  }).finally(() => {
+    runListRequest = null;
+    scheduleRunListPolling();
+  });
+  return runListRequest;
 }
 
 function renderRuns() {
@@ -329,13 +416,19 @@ function renderRuns() {
       .includes(query),
   );
   $("#run-count").textContent = `RUNS (${runs.length})`;
-  $("#runs").replaceChildren();
+  const container = $("#runs");
+  const scrollTop = container.scrollTop;
+  const focusedId = document.activeElement?.dataset?.runId;
+  let focusedCard;
+  container.replaceChildren();
   for (const run of runs) {
     const card = button(
       "",
       `run-card${state.run?.id === run.id ? " selected" : ""}`,
       () => openRun(run.id).catch(showError),
     );
+    card.dataset.runId = run.id;
+    if (run.id === focusedId) focusedCard = card;
     card.setAttribute(
       "aria-current",
       state.run?.id === run.id ? "page" : "false",
@@ -355,7 +448,7 @@ function renderRuns() {
       document.createTextNode(statusText),
     );
     top.append(
-      element("span", "muted", `${run.agentCount ?? 0} agents`),
+      element("span", "muted", run.kind === "harness" ? "Harness report" : `${run.agentCount ?? 0} agents`),
       statusWrap,
     );
     const title = element("div", "run-card-title", run.label ?? shortId(run.id));
@@ -374,6 +467,8 @@ function renderRuns() {
   if (!runs.length) {
     $("#runs").append(element("p", "empty-state", "No matching Runs."));
   }
+  focusedCard?.focus({ preventScroll: true });
+  container.scrollTop = scrollTop;
 }
 
 async function openRun(id, navigation) {
@@ -387,6 +482,7 @@ async function openRun(id, navigation) {
   clearTimeout(timelineSearchTimer);
   clearTimeout(eventSearchTimer);
   state.stream?.close();
+  state.stream = null;
   const runView = $("#run-view");
   runView.inert = true;
   let restored = false;
@@ -422,15 +518,22 @@ async function openRun(id, navigation) {
     $("#event-search").value = "";
     $("#attention-filter").checked = false;
     $("#timeline-search").value = "";
-    renderTimelineSearch();
-    rebuildTimelineModel(true);
-    renderSummary();
-    renderRuns();
-    if (navigation) await applyNavigation(navigation, generation);
-    else await loadPage(0);
+    if (run.kind === "harness") {
+      switchView("artifacts");
+      renderSummary();
+      renderRuns();
+      if (navigation) await applyNavigation(navigation, generation);
+    } else {
+      renderTimelineSearch();
+      rebuildTimelineModel(true);
+      renderSummary();
+      renderRuns();
+      if (navigation) await applyNavigation(navigation, generation);
+      else await loadPage(0);
+    }
     if (generation !== state.generation) return;
     restored = true;
-    connectLive(run.cursor ?? 0);
+    if (run.kind !== "harness") connectLive(run.cursor ?? 0);
   } catch (error) {
     if (generation === state.generation) throw error;
   } finally {
@@ -657,8 +760,39 @@ function panByFraction(fracDelta) {
 function renderSummary() {
   const run = state.run;
   if (!run) return;
+  const reportOnly = run.kind === "harness";
+  for (const tab of document.querySelectorAll("[data-view]")) {
+    tab.hidden = reportOnly && tab.dataset.view !== "artifacts";
+  }
+  $("#follow").hidden = reportOnly;
+  $("#cursor-readout").hidden = reportOnly;
   $("#run-title").textContent = run.label ?? "Run trace";
   $("#run-harness").textContent = run.harness ?? "Trace";
+  if (reportOnly) {
+    $("#run-subtitle").textContent = `HARNESS RUN ${run.runId ?? run.id}`;
+    $("#live-state").textContent = "Saved Harness report";
+    $("#live-state").classList.remove("connected");
+    renderStatusCells([
+      ["Business outcome", run.outcome?.status ?? run.status],
+      ["Export", run.export ?? "Not recorded"],
+      ["Cleanup", run.cleanup ?? "Not recorded"],
+    ]);
+    $("#service-states")?.replaceChildren();
+    $("#attention")?.replaceChildren();
+    const notice = element("div", "gap");
+    const gaps = (run.gaps ?? []).map(gap => element("div", "gap", gap.message ?? pretty(gap)));
+    if (run.linkedRuntime) {
+      notice.append(element("span", "", "A matching Runtime record is available. "));
+      const openRuntime = button("Open Runtime trace", "button", () => openRun(run.linkedRuntime.id).catch(showError));
+      openRuntime.dataset.reportAction = "runtime";
+      notice.append(openRuntime);
+    } else {
+      notice.textContent = (gaps.length ? "" : "No Runtime record found. ") + "Showing the saved Harness report.";
+    }
+    $("#gaps").replaceChildren(notice, ...gaps);
+    renderFiles();
+    return;
+  }
   $("#run-subtitle").textContent =
     `RUNTIME ${run.runtimeId ?? run.id} · ${
       Number.isFinite(dateValue(run.startedAt))
@@ -689,21 +823,7 @@ function renderSummary() {
     ["Model / Service / Tool", `${modelCnt} / ${svcCnt} / ${toolCnt}`],
     ["Cleanup", run.cleanup],
   ];
-  $("#status-strip").replaceChildren(
-    ...cells.map(([label, value]) => {
-      const cell = element("div", "status-cell");
-      cell.append(
-        element("div", "status-label", label),
-        element(
-          "div",
-          `status-value ${statusClass(value)}`,
-          statusLabel(value),
-        ),
-      );
-      cell.title = pretty(value);
-      return cell;
-    }),
-  );
+  renderStatusCells(cells);
 
   const serviceStates = $("#service-states");
   if (serviceStates) {
@@ -776,6 +896,18 @@ function renderSummary() {
   renderRelations();
   renderFiles();
   renderAttention();
+}
+
+function renderStatusCells(cells) {
+  $("#status-strip").replaceChildren(...cells.map(([label, value]) => {
+    const cell = element("div", "status-cell");
+    cell.append(
+      element("div", "status-label", label),
+      element("div", `status-value ${statusClass(value)}`, statusLabel(value)),
+    );
+    cell.title = pretty(value);
+    return cell;
+  }));
 }
 
 // ============================================================================
@@ -2131,11 +2263,12 @@ function renderFiles() {
   );
   outcome.append(heading, element("pre", "outcome-body", pretty(state.run.outcome)));
 
-  outcome.append(rawSection("Recorded verification", state.run.verification ?? "Not recorded"), rawSection("Pending cleanup resources", state.run.pendingResources ?? "Not recorded"), rawSection("Export status", state.run.export ?? "Not recorded"));
+  outcome.append(rawSection("Recorded verification", state.run.verification ?? "Not recorded", "verification"), rawSection("Pending cleanup resources", state.run.pendingResources ?? "Not recorded", "cleanup"), rawSection("Export status", state.run.export ?? "Not recorded", "export"));
   const files = $("#files");
   files.replaceChildren();
   for (const file of state.run.files ?? []) {
     const row = button("", "file-row", () => inspectFile(file.path));
+    row.dataset.filePath = file.path;
     row.append(
       element("span", "", file.path + (file.availability ? ` · ${file.availability}` : "") + (file.sha256 ? ` · SHA-256 ${file.sha256}` : "")),
       element(
@@ -2166,6 +2299,7 @@ function closeInspector() {
   state.inspection = null;
   saveNavigation();
   $("#inspector").hidden = true;
+  if (state.run?.kind === "harness") return;
   renderSwimlane();
   renderTrajectory();
   renderEvents();
@@ -2186,7 +2320,7 @@ function appendMetadata(container, values) {
   container.append(list);
 }
 
-function rawSection(title, value) {
+function rawSection(title, value, reportAction) {
   const section = inspectorSection(title);
   const heading = section.firstChild;
   const toolbar = element("div", "raw-toolbar");
@@ -2199,6 +2333,7 @@ function rawSection(title, value) {
       copy.textContent = "Copy unavailable";
     }
   });
+  if (reportAction) copy.dataset.reportAction = reportAction;
   toolbar.append(heading, copy);
   section.append(toolbar, element("pre", "", pretty(value)));
   return section;
@@ -2622,6 +2757,8 @@ async function inspectFile(path, offset = 0, append = false, identity) {
 // ============================================================================
 function connectLive(cursor) {
   state.stream?.close();
+  state.stream = null;
+  if (!pageActive || state.run?.kind === "harness") return;
   const generation = state.generation;
   const stream = new EventSource(
     runPath(`/live?cursor=${encodeURIComponent(cursor)}`),
@@ -2769,6 +2906,7 @@ function connectLive(cursor) {
 }
 
 function switchView(view) {
+  if (state.run?.kind === "harness") view = "artifacts";
   state.view = view;
   saveNavigation();
   for (const item of document.querySelectorAll("[data-view]")) {
@@ -2954,5 +3092,19 @@ window.addEventListener("keydown", (event) => {
 
 window.addEventListener("popstate", restoreNavigation);
 window.addEventListener("hashchange", restoreNavigation);
-window.addEventListener("pagehide", () => state.stream?.close());
+window.addEventListener("pagehide", () => {
+  pageActive = false;
+  stopRunListPolling();
+  state.stream?.close();
+  state.stream = null;
+});
+window.addEventListener("pageshow", () => {
+  pageActive = true;
+  loadRuns();
+  if (state.run && state.run.kind !== "harness" && !state.stream) connectLive(state.run.cursor ?? 0);
+});
+document.addEventListener?.("visibilitychange", () => {
+  if (document.visibilityState === "hidden") stopRunListPolling();
+  else if (pageActive) loadRuns();
+});
 loadRuns();

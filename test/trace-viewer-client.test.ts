@@ -4,6 +4,267 @@ import { setImmediate } from 'node:timers/promises';
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 
+async function runListClient(fetcher: (path: string) => Promise<Response>, hash = '') {
+  const source = await readFile(new URL('../../src/trace-viewer/public/app.js', import.meta.url), 'utf8');
+  const nodes = new Map<string, any>();
+  const listeners = new Map<string, (...args: any[]) => any>();
+  const timers = new Map<number, { callback: () => unknown; ms: number }>();
+  let timerId = 0;
+  const location = new URL('http://viewer.test/' + hash);
+  const element = (key = '', tag = 'div'): any => {
+    let text = '';
+    return {
+      tagName: tag.toUpperCase(), id: key.startsWith('#') ? key.slice(1) : '',
+      value: '', checked: false, hidden: false, children: [], dataset: {}, style: {},
+      attributes: new Map(), scrollTop: 0,
+      classList: { add() {}, remove() {}, toggle() {} },
+      get textContent() { return text + this.children.map((child: any) => child.textContent).join(''); },
+      set textContent(value) { text = String(value); this.children = []; },
+      get childElementCount() { return this.children.length; },
+      get firstChild() { return this.children[0]; },
+      addEventListener(type: string, listener: (...args: any[]) => unknown) { listeners.set(`${key}:${type}`, listener); },
+      setAttribute(name: string, value: string) { this.attributes.set(name, value); },
+      append(...children: any[]) { this.children.push(...children); },
+      replaceChildren(...children: any[]) { text = ''; this.children = children; },
+      focus() { document.activeElement = this; },
+    };
+  };
+  const tabs = ['timeline', 'events', 'collaboration', 'artifacts'].map(view => {
+    const node = element('tab-' + view, 'button'); node.dataset.view = view; return node;
+  });
+  const panels = tabs.map(tab => element('#' + tab.dataset.view + '-panel'));
+  const document: any = {
+    visibilityState: 'visible', activeElement: null, documentElement: { dataset: {} },
+    querySelectorAll(selector: string) {
+      if (selector === '[data-view]') return tabs;
+      if (selector === '.view-panel') return panels;
+      if (selector === '[data-report-action]') {
+        const descendants = (node: any): any[] => [node, ...(node.children ?? []).flatMap(descendants)];
+        return [...nodes.values()].flatMap(descendants).filter(node => node.dataset?.reportAction);
+      }
+      return [];
+    },
+    querySelector(selector: string) {
+      if (!nodes.has(selector)) nodes.set(selector, element(selector));
+      return nodes.get(selector);
+    },
+    createElement: (tag: string) => element('', tag),
+    createTextNode: (text: string) => ({ textContent: text }),
+    addEventListener(type: string, listener: (...args: any[]) => unknown) { listeners.set('document:' + type, listener); },
+  };
+  const history: any = {
+    state: null,
+    pushState(value: unknown, _title: string, hash: string) { this.state = value; location.hash = hash; },
+    replaceState(value: unknown, _title: string, hash: string) { this.state = value; location.hash = hash; },
+  };
+  const context: any = {
+    URLSearchParams, location, history, document,
+    setTimeout(callback: () => unknown, ms: number) { const id = ++timerId; timers.set(id, { callback, ms }); return id; },
+    clearTimeout(id: number) { timers.delete(id); },
+    matchMedia: () => ({ matches: false }), localStorage: { getItem: () => null },
+    addEventListener(type: string, listener: (...args: any[]) => unknown) { listeners.set('window:' + type, listener); },
+    fetch: fetcher,
+  };
+  context.window = context;
+  runInNewContext(source + '\nglobalThis.client = {state, loadRuns, openRun, renderRuns, renderSummary, saveNavigation};', context);
+  await setImmediate();
+  return {
+    client: context.client, nodes, document, tabs, panels, location, listeners, timers,
+    async tick() {
+      const timer = [...timers].find(([, timer]) => timer.ms === 2000);
+      assert.ok(timer, 'visible page schedules the next list refresh');
+      timers.delete(timer[0]);
+      timer[1].callback();
+      await context.client.loadRuns();
+    },
+  };
+}
+
+test('new Runs refresh automatically without resetting the current view, filter, scroll or focus', async () => {
+  let runs: any[] = [];
+  let requests = 0;
+  const fixture = await runListClient(async path => {
+    assert.equal(path, '/api/runs');
+    requests++;
+    return Response.json({ runs, root: '/saved/runs', rootStatus: runs.length ? 'ready' : 'missing' });
+  });
+  assert.equal(fixture.nodes.get('#run-count').textContent, 'RUNS (0)');
+  assert.equal(fixture.nodes.get('#run-root').textContent, '/saved/runs');
+  assert.match(fixture.nodes.get('#empty-help').textContent, /does not exist yet/);
+
+  const { state } = fixture.client;
+  const selected = { id: 'keep', runtimeId: 'keep', status: 'open' };
+  state.run = selected;
+  Object.assign(state, { view: 'events', winStart: 123, winEnd: 456, inspection: { kind: 'record', key: 'saved' }, follow: false });
+  fixture.nodes.get('#run-search').value = 'keep';
+  runs = [{ id: 'keep', label: 'Keep selected', status: 'open', agentCount: 1 }];
+  await fixture.tick();
+  const card = fixture.nodes.get('#runs').children[0];
+  card.focus();
+  fixture.nodes.get('#runs').scrollTop = 55;
+  runs.push({ id: 'other', label: 'Another Run', status: 'closed', agentCount: 1 });
+  await fixture.tick();
+  assert.equal(requests, 3);
+  assert.equal(fixture.nodes.get('#run-count').textContent, 'RUNS (1)', 'the active list filter survives polling');
+  assert.equal(fixture.document.activeElement.dataset.runId, 'keep');
+  assert.equal(fixture.nodes.get('#runs').scrollTop, 55);
+  assert.equal(state.run, selected);
+  assert.deepEqual([state.view, state.winStart, state.winEnd, state.follow, state.inspection.key], ['events', 123, 456, false, 'saved']);
+
+  const stableCard = fixture.nodes.get('#runs').children[0];
+  await fixture.tick();
+  assert.equal(fixture.nodes.get('#runs').children[0], stableCard, 'unchanged list data does not replace focused DOM');
+  fixture.listeners.get('window:pagehide')!();
+  assert.equal(fixture.timers.size, 0);
+});
+
+test('list polling shares slow requests, pauses with page lifecycle and preserves the last data on failure', async () => {
+  const gate = Promise.withResolvers<Response>();
+  let requests = 0;
+  let unavailable = false;
+  const fixture = await runListClient(async () => {
+    requests++;
+    if (requests === 1) return gate.promise;
+    return unavailable ? Response.json({ error: 'Run root is unreadable' }, { status: 403 })
+      : Response.json({ runs: [{ id: 'a' }, { id: 'b' }], root: '/saved/runs', rootStatus: 'ready' });
+  });
+  const pending = fixture.client.loadRuns();
+  assert.equal(fixture.client.loadRuns(), pending);
+  assert.equal(fixture.listeners.get('#refresh:click')!(), pending);
+  fixture.document.visibilityState = 'hidden';
+  fixture.listeners.get('document:visibilitychange')!();
+  gate.resolve(Response.json({ runs: [{ id: 'a' }, { id: 'b' }], root: '/saved/runs', rootStatus: 'ready' }));
+  await pending;
+  assert.equal(requests, 1);
+  assert.equal(fixture.timers.size, 0);
+
+  fixture.document.visibilityState = 'visible';
+  fixture.listeners.get('document:visibilitychange')!();
+  await fixture.client.loadRuns();
+  assert.equal(requests, 2);
+  unavailable = true;
+  await fixture.tick();
+  assert.equal(fixture.client.state.runs.length, 2);
+  assert.equal(fixture.nodes.get('#run-count').textContent, 'RUNS (2)');
+  assert.equal(fixture.nodes.get('#run-root').textContent, '/saved/runs');
+  assert.equal(fixture.nodes.get('#run-list-error').hidden, false);
+  assert.match(fixture.nodes.get('#run-list-error').textContent, /unreadable/);
+  fixture.listeners.get('window:pagehide')!();
+  assert.equal(fixture.timers.size, 0);
+  unavailable = false;
+  fixture.listeners.get('window:pageshow')!();
+  await fixture.client.loadRuns();
+  assert.equal(requests, 4);
+  assert.equal(fixture.nodes.get('#run-list-error').hidden, true);
+  assert.equal(fixture.timers.size, 1);
+  fixture.listeners.get('window:pagehide')!();
+});
+
+test('a report-only deep link stays open after Runtime deduplication and shows recorded results without invented metrics', async () => {
+  const id = '/harness/saved-report';
+  const report: any = {
+    kind: 'harness', id, runId: 'saved-report', label: 'Editable example', harness: 'editable-example', status: 'failed',
+    outcome: { status: 'failed', reason: 'validation-failed', result: { message: '<b>literal result</b>' }, failure: { code: 'CHECK_FAILED', message: 'Validation failed' } },
+    cleanup: 'pending', export: { status: 'complete' }, verification: { acceptance: { status: 'failed' } },
+    pendingResources: { pending: ['unconfirmed-sandbox'] }, files: [{ path: 'project-run.json', bytes: 100 }],
+    agents: [], members: [], spans: [], points: [], relations: [],
+  };
+  const requests: string[] = [];
+  const fixture = await runListClient(async path => {
+    requests.push(path);
+    if (path === '/api/runs') return Response.json({ runs: [{ id: 'saved-report/runtime', runtimeId: 'runtime', status: 'closed' }], root: '/saved/runs', rootStatus: 'ready' });
+    assert.equal(path, '/api/runs/' + encodeURIComponent(id));
+    return Response.json(report);
+  }, '#run=' + encodeURIComponent(id));
+  await fixture.client.loadRuns();
+  assert.equal(fixture.client.state.run.id, id, 'the requested report need not remain in the deduplicated list');
+  assert.equal(fixture.client.state.view, 'artifacts');
+  assert.equal(fixture.nodes.get('#run-subtitle').textContent, 'HARNESS RUN saved-report');
+  assert.match(fixture.nodes.get('#gaps').textContent, /No Runtime record found/);
+  const status = fixture.nodes.get('#status-strip').textContent;
+  assert.match(status, /pending/);
+  assert.doesNotMatch(status, /Instances|Duration|Model|Last recorded/);
+  assert.match(fixture.nodes.get('#outcome').textContent, /<b>literal result<\/b>/);
+  assert.match(fixture.nodes.get('#outcome').textContent, /CHECK_FAILED/);
+  assert.match(fixture.nodes.get('#outcome').textContent, /unconfirmed-sandbox/);
+  assert.equal(fixture.nodes.get('#follow').hidden, true);
+  assert.equal(fixture.tabs.filter(tab => !tab.hidden).map(tab => tab.dataset.view).join(','), 'artifacts');
+  assert.equal(requests.some(path => /\/(events|timeline|live)(?:\?|$)/.test(path)), false);
+  fixture.client.saveNavigation();
+  assert.equal(new URLSearchParams(fixture.location.hash.slice(1)).has('from'), false);
+  assert.equal(new URLSearchParams(fixture.location.hash.slice(1)).has('to'), false);
+  const savedHash = fixture.location.hash;
+  report.linkedRuntime = { id: 'saved-report/runtime', runtimeId: 'runtime' };
+  await fixture.tick();
+  assert.equal(fixture.client.state.run.id, id);
+  assert.equal(fixture.location.hash, savedHash);
+  assert.match(fixture.nodes.get('#gaps').textContent, /Open Runtime trace/);
+  assert.doesNotMatch(fixture.nodes.get('#gaps').textContent, /No Runtime record found/);
+  fixture.listeners.get('window:pagehide')!();
+});
+
+test('a list refresh does not refresh the previous report while another Run is opening', async () => {
+  const next = Promise.withResolvers<Response>();
+  const requests: string[] = [];
+  const report = (id: string) => ({ id, kind: 'harness', runId: id, harness: 'example',
+    outcome: { status: 'completed', result: id }, cleanup: 'complete', files: [] });
+  const fixture = await runListClient(async path => {
+    requests.push(path);
+    if (path === '/api/runs') return Response.json({ runs: [{ id: 'first' }, { id: 'next' }] });
+    if (path === '/api/runs/next') return next.promise;
+    assert.equal(path, '/api/runs/first');
+    return Response.json(report('first'));
+  });
+  await fixture.client.openRun('first');
+  const opening = fixture.client.openRun('next');
+  await fixture.tick();
+  assert.equal(requests.filter(path => path === '/api/runs/first').length, 1);
+  next.resolve(Response.json(report('next')));
+  await opening;
+  assert.equal(fixture.client.state.run.id, 'next');
+  fixture.listeners.get('window:pagehide')!();
+});
+
+test('report updates preserve focused actions and show recorded Runtime association gaps', async () => {
+  const report: any = {
+    kind: 'harness', id: '/harness/report', runId: 'report', harness: 'example',
+    outcome: { status: 'completed', result: 'Saved answer' }, cleanup: 'pending',
+    linkedRuntime: { id: 'report/runtime', runtimeId: 'runtime' },
+    verification: { status: 'pending' }, files: [{ path: 'project-run.json' }],
+  };
+  const fixture = await runListClient(async path => path === '/api/runs'
+    ? Response.json({ runs: [], root: '/saved/runs', rootStatus: 'ready' })
+    : Response.json(report));
+  await fixture.client.openRun(report.id);
+  const action = (key: string) => fixture.document.querySelectorAll('[data-report-action]')
+    .find((node: any) => node.dataset.reportAction === key);
+  const runtime = action('runtime');
+  runtime.focus();
+  report.cleanup = 'complete';
+  await fixture.tick();
+  assert.notEqual(fixture.document.activeElement, runtime, 'focus moves to the replacement button');
+  assert.equal(fixture.document.activeElement, action('runtime'));
+
+  const verification = action('verification');
+  verification.focus();
+  report.verification = { status: 'passed' };
+  await fixture.tick();
+  assert.notEqual(fixture.document.activeElement, verification);
+  assert.equal(fixture.document.activeElement, action('verification'));
+
+  const file = fixture.nodes.get('#files').children[0];
+  file.focus();
+  delete report.linkedRuntime;
+  report.gaps = [{ kind: 'runtime-association-conflict', message: 'Conflicting Runtime identities. No unique matching Runtime record.' }];
+  await fixture.tick();
+  assert.equal(fixture.document.activeElement, fixture.nodes.get('#files').children[0]);
+  assert.notEqual(fixture.document.activeElement, file);
+  assert.match(fixture.nodes.get('#gaps').textContent, /Conflicting Runtime identities/);
+  assert.doesNotMatch(fixture.nodes.get('#gaps').textContent, /No Runtime record found/);
+  assert.equal(fixture.client.state.run.id, report.id);
+  fixture.listeners.get('window:pagehide')!();
+});
+
 test('one live update fetches the new timeline tail while preserving a zoomed window', async () => {
   const source = await readFile(new URL('../../src/trace-viewer/public/app.js', import.meta.url), 'utf8');
   const base = Date.parse('2026-01-01T00:00:00Z');

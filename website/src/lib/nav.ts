@@ -1,4 +1,5 @@
 import type { Lang } from './i18n';
+import { docsMetadata, type DocsChannel } from './docs';
 
 export interface NavItem {
   title: string;
@@ -39,14 +40,23 @@ export const DOC_NAV: NavGroup[] = [
     ],
   },
   {
-    label: 'BUILT-IN HARNESSES',
+    label: 'APPLICATIONS',
+    items: [{ title: 'AutoResearch', slug: 'autoresearch' }],
+  },
+  {
+    label: 'COLLABORATION REFERENCES',
     items: [
-      { title: 'Choose a Harness', slug: 'harnesses' },
+      { title: 'Choose an Example', slug: 'harnesses' },
       { title: 'Subagents', slug: 'harnesses/subagents' },
       { title: 'TaskPool', slug: 'harnesses/taskpool' },
-      { title: 'PeerMesh', slug: 'harnesses/peermesh' },
       { title: 'Substrate', slug: 'harnesses/substrate' },
-      { title: 'Lead-Worker', slug: 'harnesses/lead-worker' },
+    ],
+  },
+  {
+    label: 'ADVANCED INTEGRATIONS',
+    items: [
+      { title: 'PeerMesh', slug: 'harnesses/peermesh', badge: 'Gitea + more' },
+      { title: 'Lead-Worker', slug: 'harnesses/lead-worker', badge: 'Gitea' },
     ],
   },
   {
@@ -94,14 +104,23 @@ export const DOC_NAV_ZH: NavGroup[] = [
     ],
   },
   {
-    label: '内置 Harness',
+    label: '应用',
+    items: [{ title: 'AutoResearch', slug: 'autoresearch' }],
+  },
+  {
+    label: '协作参考',
     items: [
-      { title: '选择 Harness', slug: 'harnesses' },
+      { title: '选择示例', slug: 'harnesses' },
       { title: 'Subagents', slug: 'harnesses/subagents' },
       { title: 'TaskPool', slug: 'harnesses/taskpool' },
-      { title: 'PeerMesh', slug: 'harnesses/peermesh' },
       { title: 'Substrate', slug: 'harnesses/substrate' },
-      { title: 'Lead-Worker', slug: 'harnesses/lead-worker' },
+    ],
+  },
+  {
+    label: '进阶集成',
+    items: [
+      { title: 'PeerMesh', slug: 'harnesses/peermesh', badge: 'Gitea 等设施' },
+      { title: 'Lead-Worker', slug: 'harnesses/lead-worker', badge: 'Gitea' },
     ],
   },
   {
@@ -121,16 +140,19 @@ export const DOC_NAV_ZH: NavGroup[] = [
   },
 ];
 
-export function getDocNav(lang: Lang = 'en'): NavGroup[] {
-  return lang === 'zh' ? DOC_NAV_ZH : DOC_NAV;
+export function getDocNav(lang: Lang = 'en', channel: DocsChannel = 'stable'): NavGroup[] {
+  const available = docsMetadata[channel].slugs[lang];
+  return (lang === 'zh' ? DOC_NAV_ZH : DOC_NAV)
+    .map(group => ({ ...group, items: group.items.filter(item => available.includes(normalizeSlug(item.slug))) }))
+    .filter(group => group.items.length);
 }
 
 export function normalizeSlug(slug: string): string {
   return slug.replace(/^\/+|\/+$/g, '').replace(/\/index$/, '');
 }
 
-export function getPrevNext(currentSlug: string, lang: Lang = 'en'): { prev?: NavItem; next?: NavItem } {
-  const flat = getDocNav(lang).flatMap((group) => group.items);
+export function getPrevNext(currentSlug: string, lang: Lang = 'en', channel: DocsChannel = 'stable'): { prev?: NavItem; next?: NavItem } {
+  const flat = getDocNav(lang, channel).flatMap((group) => group.items);
   const norm = normalizeSlug(currentSlug);
   const idx = flat.findIndex((item) => normalizeSlug(item.slug) === norm);
   if (idx < 0) return {};

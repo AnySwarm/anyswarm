@@ -1,41 +1,41 @@
 ---
-title: 选择 Harness
-description: 横向对比 AnySwarm 内置的五种多智能体协作模式，用一条命令直接运行，或参考它们来设计自己的团队。
-section: 内置 Harness
+title: 选择示例
+description: 按任务选择 CLI 首跑、SDK 教学、应用、协作参考或进阶集成，并在运行前了解设施要求。
+section: EXAMPLES
 order: 10
 ---
 
-**Harness** 决定了多智能体团队怎么分工、怎么交换信息、以及什么时候算完成。
+**Harness** 定义团队如何分工、共享信息、检查结果与结束。先按工作目标选择示例，再了解它的协作机制。[示例目录](../../../examples/README.md) 维护完整源码、依赖与状态清单。
 
-`anyswarm` 提供了**五种多智能体协作参考实现**（`Subagents`、`TaskPool`、`PeerMesh`、`Substrate`、`Lead-Worker`），外加两个轻量入门示例（`notes` 与 `messages`）。它们共用同一套沙箱、网关和轨迹观测底座，唯一区别在于协作服务和调度规则。
+## 三层入口
 
-> **使用方式**：准备好所选模式的前置条件后，运行 `anyswarm --harness <名称>` 即可直接启动（每个内置名称对应加载 `examples/<名称>/` 中的标准 Harness 模块）。详细运行与改写说明见 [示例索引](../../../examples/README.md)；想从零编写自己的协作系统，可以先看 [第一个 SDK Harness](../first-harness.md) 或 [实战：构建 Swarm Harness](../build-your-harness.md)。
+| 层级 | 用途 | 示例 |
+| --- | --- | --- |
+| **1 · 使用与教学** | 完成一项有用任务，再分两步学习 SDK。 | [Subagents 仓库交接](../quickstart.md)；[第一个 Harness](../first-harness.md) → [并行 Swarm](../build-your-harness.md)。修订后的 SDK 导出需要匹配源码候选包。 |
+| **2 · 应用与参考拓扑** | 了解应用，或定制协作机制。 | [AutoResearch](../autoresearch.md)，使用当前 FrontierCS-2 准备路径；[Subagents](subagents.md)、[TaskPool](taskpool.md)、[Substrate](substrate.md)。 |
+| **3 · 进阶源码与集成** | 学习协议、守护进程或外部服务集成。 | `super`、`code`、`harness-session` 和单点 Service 示例；[PeerMesh](peermesh.md)、[Lead-Worker](lead-worker.md)。Code 开发暂时暂停。 |
 
-## 一条命令运行
+## 选择前先看设施要求
 
-完成 [快速上手](../quickstart.md) 后，在任意项目目录直接启动：
-
-```bash
-cd my-project
-anyswarm --harness subagents --prompt "修复解析器并补充测试"
-```
-
-内置名称包括 `subagents`、`taskpool`、`peermesh`、`substrate`、`lead-worker`、`notes`、`messages`。所有模式共用 OpenSandbox、兼容 Worker 镜像与模型端点；各自所需的协作 Service 与外部设施如下：
+实际运行 Agent 的示例都需要 OpenSandbox、兼容 Worker/执行器和模型访问。`anyswarm setup` 准备共同 Runtime 环境，不会为各应用部署额外业务设施。
 
 | 示例 | 额外设施 |
 | --- | --- |
-| Subagents、TaskPool、Notes、Messages、普通 Substrate | 仅使用宿主机进程内自动创建的协作 Service 与本地存储，无需额外部署外部服务栈。 |
-| PeerMesh | 已配置的 Gitea、Mattermost，以及 MySQL 和上游 Board 服务。 |
-| Lead-Worker | 已配置的 Gitea；可选动态扩编模式还需要运行检查 Service 与候选验证器的 Docker 镜像。 |
-| 可选 Lean 工作负载 | TaskPool 或 Substrate FATE 配置提供检查器与工具链，并可接入 [Mathlib Search](../../../examples/services/mathlib-search/README.md)。 |
+| First Harness、Parallel Swarm、Subagents、TaskPool、普通 Substrate | 入口创建进程内 Services 和本地存储，无需额外业务服务部署。 |
+| AutoResearch / FrontierCS-2 | Linux x86-64、Git LFS、Python、本地 Docker、准备好的 benchmark/checker 镜像与 K3 路由，见[当前要求](../autoresearch.md)。 |
+| PeerMesh | Gitea、Mattermost、MySQL 与上游 Board 进程。 |
+| Lead-Worker | Gitea；可选动态模式还需检查 Service 与候选验证镜像。 |
+| 可选 Lean 工作负载 | 对应 checker/toolchain，部分配置还需 [Mathlib Search](../../../examples/services/mathlib-search/README.md)。 |
 
-默认 `anyswarm setup` 会准备好通用的运行环境；PeerMesh 与 Lead-Worker 还需要启用 `dns+nft` 出口策略的 OpenSandbox 部署，以强制执行 Git 网络白名单。关于哪些组件由 `anyswarm setup` 管理、哪些需要自行准备并接入，详见 [部署职责](../../../deploy/README.md)。
+PeerMesh 和 Lead-Worker 要求 OpenSandbox 通过 `dns+nft` 执行 Git 网络 allowlist。见[部署职责](../../../deploy/README.md)。
 
-## 实现放在哪里
+## 运行或定制 Harness
 
-五种模式的协作逻辑与专用 Services 分别位于各自的 `examples/<名称>/` 目录中；公共宿主只负责加载模块、采集项目文件、驱动会话以及处理 CLI/RPC 协议，内置别名只是直接加载包内预置入口的便捷方式。
+按[快速上手](../quickstart.md)，用已有 `subagents` 入口从自己的仓库生成 `report.md`。其他内置名称包括 `autoresearch`、`taskpool`、`peermesh`、`substrate`、`lead-worker`、`notes` 和 `messages`；每个名称加载对应的标准 Harness 模块，仍需相应配置与设施。
 
-这五个示例都可以单独复制到其他目录，安装 `@anyswarm/core` SDK 后独立构建并启动。具体命令与外部设施说明见 [示例索引](../../../examples/README.md#run-an-example-from-its-directory)。
+共享 CLI 负责加载、初始目录捕获、会话生命周期和 RPC 封装。角色、Services 和验收由示例负责。Sandbox 私有副本不会持续同步原目录，导出结果也不会自动覆盖它。
+
+需要定制时，按 [SDK 教学与作者 Prompt](../build-your-harness.md) 操作，并遵守页面明确的版本边界。普通团队共享一个 Runtime，任务完成、独立业务验收、导出和清理分别记录。
 
 ## 五种协作模式一眼看懂
 

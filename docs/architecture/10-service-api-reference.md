@@ -40,7 +40,7 @@ This section is generated from executable exports and checked against the source
 | [test-support/taskpool-legacy/services-bridge.ts](../../test-support/taskpool-legacy/services-bridge.ts) | `7bb38b8ef1d8930a89accbf2cdd72695c4c27f5754ab3b85ee43d3f44ada5ebd` |
 | [examples/services/mathlib-search/service.json](../../examples/services/mathlib-search/service.json) | `caecf2c6344e0f2777b7135a3c6a7fccb3f93d618d11430480b800551038bfae` |
 | [src/errors.ts](../../src/errors.ts) | `c2b15623faa55162f9e0474b9810d1c5f1eea6255520cd423b0dad155511dc65` |
-| [src/core/index.ts](../../src/core/index.ts) | `a78f159604cb21264b987079532cf295832420374297d976e1f838e536a103d0` |
+| [src/core/index.ts](../../src/core/index.ts) | `29736fc683275f3df70b1766af60185d36a453a0e69a3eefbbd20578963d1495` |
 | [src/core/types.ts](../../src/core/types.ts) | `9245229cd72d6408cb0fe801b8e0181603d5afcb27c50fb689a2e8e404d446d5` |
 | [src/core/services.ts](../../src/core/services.ts) | `5accc123c4c681a3c4d7aadad616e44e83725b52aead10250b172b127f784b1e` |
 | [src/core/service-types.ts](../../src/core/service-types.ts) | `f30edaca5a6fe5d40b3ba90f49210af32aca3b773f74ff005fa0823556d21e93` |
@@ -48,11 +48,11 @@ This section is generated from executable exports and checked against the source
 | [src/core/service-observation-types.ts](../../src/core/service-observation-types.ts) | `150ea4a963166f7de86d0158f19e032f9518109fc2ad97cdfd6131ad1c429dc5` |
 | [src/core/service-process.ts](../../src/core/service-process.ts) | `80ce634ac724c9bcff9ecd9b719266f70d8daeece3e3db92f557c67c94b91684` |
 | [src/core/mcp-service.ts](../../src/core/mcp-service.ts) | `ea2cd9865f6252413ea52ee787d357c485470eb2328aaaee029986ed9d01a485` |
-| [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `a7aa96e86f1d193929123872432d23454882a014839cd95f23d2a19a3c5cf634` |
+| [src/core/sandbox/opensandbox-backend.ts](../../src/core/sandbox/opensandbox-backend.ts) | `14eb1d758acbc59ecad2aba7d12c288b5ff33d224710973e59543bd678d9cc10` |
 | [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | `6b3a8a1d93c5bbca00f2df00d75d593344cd02d642e563391e58910a70dbe828` |
 | [src/core/backend-config.ts](../../src/core/backend-config.ts) | `be1c5c7db4876f5632f6f855af3e16e8f59c46a5a76b3f27a934508e15cbdf47` |
 | [src/core/sandbox/opensandbox-provider.ts](../../src/core/sandbox/opensandbox-provider.ts) | `eb98901a846c1ce294621d7a173cec46787ba4bf18b4edc65afc5c867e968c37` |
-| [src/core/sandbox/sandbox-connection.ts](../../src/core/sandbox/sandbox-connection.ts) | `cc0e4d7ae0ed594e012fabd75d571334d6f9809780132c68e60456d156b634cc` |
+| [src/core/sandbox/sandbox-connection.ts](../../src/core/sandbox/sandbox-connection.ts) | `60cb72202cf1dde246b7c12b0ed8243f08f27839cd57720cede3754c3fd8e2f8` |
 
 ### TaskPool command operation surface
 
@@ -4644,7 +4644,9 @@ interface ConnectionInput {
     preparedImage?: string;
 }
 export declare function normalizeRuntimePublicUrl(value: string): string;
-export declare function resolveSandboxConnectionWithSources(input?: ConnectionInput, scope?: string, { useSaved }?: {
+export declare function discoverDockerCallbackHost(): string | undefined;
+export declare function resolveSandboxConnectionWithSources(input?: ConnectionInput, scope?: string, { useSaved, discoverHost }?: {
+    discoverHost?: boolean | undefined;
     useSaved?: boolean | undefined;
 }): {
     lifecycleBaseUrl: string;
@@ -4667,7 +4669,8 @@ export declare function resolveSandboxConnectionWithSources(input?: ConnectionIn
         image: string | undefined;
     };
 };
-export declare function resolveSandboxConnection(input?: ConnectionInput, scope?: string, { useSaved, includePreparedImage }?: {
+export declare function resolveSandboxConnection(input?: ConnectionInput, scope?: string, { useSaved, discoverHost, includePreparedImage }?: {
+    discoverHost?: boolean | undefined;
     includePreparedImage?: boolean | undefined;
     useSaved?: boolean | undefined;
 }): {

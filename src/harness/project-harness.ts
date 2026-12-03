@@ -4,7 +4,8 @@ import { loadAnySwarmConfig } from '../core/sandbox/sandbox-connection.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { registerHooks } from 'node:module';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
+import { defaultRunRoot } from '../trace-viewer/run-root.mjs';
 import { extname, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { captureProject, isInside, projectError, ProjectPreflightError, resolveProjectDirectory } from './project-input.js';
@@ -196,7 +197,7 @@ async function prepareOutput(runId: string, options: StartupOptions, cwd: string
       await mkdir(path, { recursive: true, mode: 0o700 });
       return await realpath(path);
     }
-    const stateDirectory = resolve(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'anyswarm', 'runs');
+    const stateDirectory = defaultRunRoot();
     if (!isInside(cwd, stateDirectory)) {
       const stateRoot = await mkdir(stateDirectory, { recursive: true, mode: 0o700 })
         .then(() => realpath(stateDirectory)).catch(() => null);

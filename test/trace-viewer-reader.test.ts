@@ -1365,7 +1365,7 @@ test('AutoResearch candidate inspection connects the journal and verifies the sa
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, 'candidates'));
   await writeFile(join(root, 'runtime.json'), JSON.stringify({ runtimeId: 'r', config: { schemaVersion: 1 } }));
-  const patch = 'diff --git a/include/example.h b/include/example.h\n';
+  const patch = 'diff --git a/include/example.h b/include/example.h\n+contact: fixture-author@example.test\n';
   const sha256 = createHash('sha256').update(patch).digest('hex');
   const path = 'candidates/candidate-9.patch';
   await writeFile(join(root, path), patch);
@@ -1385,6 +1385,15 @@ test('AutoResearch candidate inspection connects the journal and verifies the sa
   assert.deepEqual(review.research.related.map(event => event.label), ['candidate.queued', 'peer.read-patch', 'train.returned']);
   assert.equal(review.files.find(file => file.path === path).identity, 'sha256:' + sha256);
   assert.equal((await viewer.file(id, path, { identity: 'sha256:' + sha256 })).text, patch);
+  const { exportDemoData } = await import(new URL('../../website/scripts/build-trace-demo.mjs', import.meta.url).href);
+  const demo = await exportDemoData({ root, sanitize: true });
+  const archivedReview = demo.records[id][events.find(event => event.operation === 'peer.review').id];
+  assert.notEqual(demo.files[id][path].text, patch);
+  for (const files of [archivedReview.research.files, archivedReview.files]) {
+    const reference = files.find(file => file.path === path);
+    assert.equal(reference.status, 'unavailable');
+    assert.equal(reference.identity, undefined);
+  }
   await writeFile(join(root, path), patch.replace('example', 'changed'));
   await assert.rejects(viewer.file(id, path, { identity: 'sha256:' + sha256 }), { status: 409 });
   assert.equal((await viewer.detail(id, events[0].id)).research.files[0].status, 'version-changed');

@@ -45,6 +45,23 @@ type Pending = {
   release(): void;
 };
 
+// These launch errors contain public Host explanations, not author exceptions.
+const startupMessageCodes = new Set(['HARNESS_MODULE_LOAD_FAILED', 'INVALID_HARNESS_MODULE',
+  'INVALID_HARNESS_SESSION', 'INVALID_RUN_CONFIGURATION', 'INVALID_REQUEST']);
+
+function startupError(record: any) {
+  if (typeof record.code !== 'string' || !/^[A-Za-z0-9_.:-]{1,128}$/.test(record.code)) {
+    throw new Error('Invalid RPC startup error');
+  }
+  const message = startupMessageCodes.has(record.code) && typeof record.message === 'string'
+    ? record.message.slice(0, 4096).replace(/[\p{Cc}\p{Cf}]/gu, (character: string) =>
+      '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0'))
+    : 'Harness RPC startup failed';
+  const diagnostic = parseErrorDiagnostic(record.diagnostic);
+  return Object.assign(projectError(record.code, message),
+    diagnostic ? frameworkErrorFields({ ...record, diagnostic }) : {});
+}
+
 export class HarnessRpcClient implements HarnessSession {
   readonly ready: Promise<HarnessRpcReady>;
   readonly agents: HarnessSession['agents'];
@@ -57,6 +74,7 @@ export class HarnessRpcClient implements HarnessSession {
   readonly #timeout: number;
   readonly #prefix = randomUUID();
   #next = 0;
+  #readyConfirmed = false;
   #started = false;
   #failure?: Error;
   #resultConfirmed = false;
@@ -187,11 +205,16 @@ export class HarnessRpcClient implements HarnessSession {
     switch (record.type) {
       case 'ready':
         if (record.version !== 'v1' || !record.harness || !record.status || !record.descriptor) throw new Error('Invalid RPC handshake');
+        this.#readyConfirmed = true;
         this.#started ||= typeof record.status.runId === 'string';
         this.#ready.resolve(record);
         break;
       case 'reply':
       case 'error': {
+        if (record.type === 'error' && record.id === undefined && !this.#readyConfirmed) {
+          this.#disconnect(startupError(record));
+          break;
+        }
         const pending = this.#pending.get(record.id);
         if (!pending) break;
         this.#pending.delete(record.id);
