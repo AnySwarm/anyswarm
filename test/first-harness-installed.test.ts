@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { tmpdir } from 'node:os';
@@ -95,12 +95,24 @@ test('the installed Quickstart reads the README and reports the same result thro
   verified = true;
 });
 
-for (const mode of ['released', 'sdk', 'rpc', 'foreground', 'foreground-default', 'cli-rpc-questions'] as const) {
+for (const mode of ['released', 'sdk', 'rpc', 'foreground', 'foreground-default', 'cli-rpc-questions', 'source-rpc'] as const) {
   const directory = mode === 'released' ? process.env.ANYSWARM_FIRST_HARNESS_DIRECTORY : process.env.ANYSWARM_FIRST_HARNESS_CANDIDATE_DIRECTORY;
   test(`the installed first Harness verifies real Service handoff and exports exact bytes via ${mode}`, {
   skip: !directory && 'Set the installed first Harness directory for this mode',
   timeout: 180_000,
 }, async t => {
+  let workingDirectory = directory;
+  if (mode === 'source-rpc') {
+    // Keep the exact copied source free of compiled neighbours. Its installed
+    // SDK and local CLI are still the same candidate already used by this gate.
+    workingDirectory = await mkdtemp(join(directory, 'source-rpc-'));
+    t.after(() => rm(workingDirectory, {recursive: true, force: true}));
+    for (const name of ['config', 'handoff', 'harness', 'session']) {
+      await copyFile(join(directory, 'node_modules/@anyswarm/core/examples/first-harness', name + '.ts'),
+        join(workingDirectory, name + '.ts'));
+    }
+    assert.deepEqual((await readdir(workingDirectory)).sort(), ['config.ts', 'handoff.ts', 'harness.ts', 'session.ts']);
+  }
   const model = 'gpt-5-mini';
   const channel = mode === 'foreground-default' ? 'preview' : 'verified-ci';
   let reference;
@@ -172,17 +184,19 @@ PYTHON`;
   const address = server.address();
   assert.ok(address && typeof address !== 'string');
 
-  const inputDirectory = join(directory, 'input');
+  const inputDirectory = join(workingDirectory, 'input');
   await mkdir(inputDirectory, { recursive: true });
   const foreground = mode === 'foreground' || mode === 'foreground-default';
   const cliQuestions = mode === 'cli-rpc-questions';
   const prompt = 'Prepare a release handoff.';
-  const args = mode === 'released' ? ['dist/main.js'] : foreground || cliQuestions ? [
+  const args = mode === 'source-rpc' ? [
+    join(directory, 'node_modules/.bin/anyswarm'), 'run', './session.ts', '--rpc', inputDirectory, prompt,
+  ] : mode === 'released' ? ['dist/main.js'] : foreground || cliQuestions ? [
     'node_modules/.bin/anyswarm', '--harness', './dist/harness.js',
     ...(cliQuestions ? ['--mode', 'rpc', '--interaction', 'questions'] : ['--cwd', inputDirectory, '--prompt', prompt]),
   ] : ['dist/session.js', ...(mode === 'rpc' ? ['--rpc'] : []), inputDirectory, prompt];
   const child = spawn(process.execPath, args, {
-    cwd: directory, stdio: 'pipe', signal: AbortSignal.timeout(160_000),
+    cwd: workingDirectory, stdio: 'pipe', signal: AbortSignal.timeout(160_000),
     env: { ...process.env, PATH: join(directory, 'node_modules/.bin') + ':' + process.env.PATH,
       ANYSWARM_FIRST_CHANNEL: mode === 'foreground-default' ? undefined : channel,
       ANYSWARM_MODEL_URL: `http://127.0.0.1:${address.port}/v1/responses`, ANYSWARM_MODEL_ID: model, ANYSWARM_MODEL_PROTOCOL: 'responses' },
@@ -219,7 +233,7 @@ PYTHON`;
   });
   child.stderr.setEncoding('utf8').on('data', chunk => {
     errors += chunk;
-    if (!replied && (mode === 'sdk' || mode === 'rpc') && errors.includes('Which channel?')) {
+    if (!replied && (mode === 'sdk' || mode === 'rpc' || mode === 'source-rpc') && errors.includes('Which channel?')) {
       replied = true;
       child.stdin.write(channel + '\n');
     }

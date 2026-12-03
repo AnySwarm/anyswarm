@@ -5,10 +5,12 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Source Harness RPC resolves missing JavaScript file URLs to their TypeScript author files and keeps recognized startup errors visible to clients. Existing compiled JavaScript retains precedence.
+- One-shot terminals show the final business string or JSON result once, with safe multiline rendering and a bounded preview; piped JSON and saved reports retain their existing contract.
+- Trace defaults to the standard Harness state directory, waits for a missing root, discovers saved Harness reports without Runtime traces, and refreshes the Run list automatically. A uniquely matching Runtime replaces the list row while existing report links and complete recorded results remain readable.
+- `createSandbox()` snapshots connection settings without enumerating host interfaces. Runtime creation applies explicit callback options and that snapshot before automatic discovery. Setup and doctor honor supported callback addresses and report unavailable network inspection separately from configuration import failures.
 - Present the real-repository handoff and AutoResearch use cases on the homepage. The Next guides add a repository Quickstart, editable download sets and a copyable Harness authoring prompt.
-
 - Add complete editable exports for Subagents, First Harness and Parallel Swarm. First Harness defaults to a preset channel, and Parallel Swarm verifies per-researcher contributions, reviews, snapshot citations and report delivery.
-
 - Verify and retain the same candidate archive across CI installation checks. Release verification runs the frozen CLI/export tests, and npm publication verifies the downloaded package and fresh SDK/CLI installations.
 - Add manually triggered npm `next` previews with unique versions. Preview packaging leaves the checkout's formal version and npm `latest` unchanged.
 - Separate release-pinned stable documentation from unreleased `next` guides, including bilingual navigation, search, source links and example downloads.

@@ -5,7 +5,7 @@ section: 核心构件
 order: 8
 ---
 
-每一次 `anyswarm` 运行都会将结构化轨迹写入 `outputDir/<runtimeId>/`。内置的 **Trace Viewer**（`anyswarm trace`）让你直接在浏览器里回放已完成或正在进行的 Run，**无需安装任何额外前端依赖**。
+标准 Harness Session 会保存 Run 报告，每个实际创建的 Runtime 则写入自己的结构化轨迹。内置的 **Trace Viewer**（`anyswarm trace`）让你直接在浏览器里检查已记录的 Runtime 活动，**无需安装任何额外前端依赖**。Harness 也可能在创建 Runtime 前完成或失败；这种报告的查看方式见下文版本说明。
 
 上方使用实际 Viewer 展示内置 `release-notes` **测试素材**。这是合成记录的交互式回放，不是实时模型会话，也不能证明真实仓库任务通过验收。预览、Service 记录和文件来自同一份素材；本页不据此宣称研究结果或已导出的源码 Diff。无需安装即可操作：
 
@@ -15,17 +15,27 @@ order: 8
 
 ## 1. 本地启动 `anyswarm trace`
 
-把 `anyswarm trace` 指向包含多次运行的父目录（自动发现目录内所有 Run，包括新启动的）或单个 Run 目录：
+标准 CLI 和 `createHarnessSession()` 的默认根目录是 `${XDG_STATE_HOME:-$HOME/.local/state}/anyswarm/runs`。在已安装 SDK 的项目中，用项目内 CLI 打开该目录：
 
 ```bash
-# 查看某个 Harness 的全部运行记录
-anyswarm trace --root ./runs --port 8787 --open
+# 查看标准 Harness 的默认输出目录
+./node_modules/.bin/anyswarm trace --root "${XDG_STATE_HOME:-$HOME/.local/state}/anyswarm/runs" --port 8787 --open
 
-# 也可以直接把目录作为位置参数传入
-anyswarm trace ./runs --port 8787
+# 仅在 Run 显式使用 --output-dir ./runs 或 outputRoot: './runs' 时
+./node_modules/.bin/anyswarm trace ./runs --port 8787
 ```
 
-在浏览器打开 `http://127.0.0.1:8787`。Trace Viewer 只读取本地文件，**不需要 Docker、OpenSandbox 或模型密钥**；对正在进行的 Run 会通过 SSE 自动实时刷新。
+全局安装时，可把 `./node_modules/.bin/anyswarm` 换成 `anyswarm`。CLI 的 `--output-dir` 和 Harness Session 的 `outputRoot` 会覆盖默认值。默认目录不可用或位于被采集的工作区内时，Harness 可能改用私有临时目录；此时使用实际打印的回放命令，或把保存结果中 `reportPath` 所在的目录传给 `--root`。
+
+在浏览器打开 `http://127.0.0.1:8787`。Trace Viewer 读取存盘文件，**不需要 Docker、OpenSandbox 或模型密钥**。`--port 0` 会选择可用端口，以启动时打印的 URL 为准。公开 npm **0.5.2** 要求根目录已经存在；新增 Run 后需要手动刷新列表，发现运行依赖 `runtime.json`。选中的 Runtime 可以通过 SSE 实时更新。若该次 Run 只有 `project-run.json`，在 0.5.2 中请直接读取报告文件。
+
+### 尚未发布的源码候选：#360
+
+[#360](https://github.com/AnySwarm/anyswarm/issues/360) 的源码候选增加以下行为，**公开 npm 0.5.2 包尚不包含这些修复**：
+
+- 不传根目录的 `anyswarm trace` 使用标准 Harness 状态目录。目录尚不存在时进入等待状态，页面显示正在读取的实际路径。
+- 页面可见时约每两秒检查新增 Run。列表更新保留当前 Run、筛选、时间窗口和键盘焦点；读取失败时保留上次成功的列表，并显示错误。
+- 尚未确认匹配的 Runtime 关联时，也可打开有效的 `project-run.json`。**Files & results** 展示报告中已有的业务结果、原因、失败、返回值、验收、导出和清理事实。缺口说明会区分身份缺失、记录不可用和关联无法确认等情况，不代表其他位置一定没有 Runtime。页面不会补出 Agent 数量、时间线、费用或耗时；一致且唯一的 Runtime 关联会提供跳转入口。
 
 ## 2. 远程 Linux 服务器查看（SSH 端口转发）
 
@@ -41,7 +51,11 @@ ssh -N -L 8787:127.0.0.1:8787 user@your-linux-host
 
 随后在本机访问 `http://127.0.0.1:8787`。运行记录包含私有提示词与源码，请始终通过 SSH 转发查看，不要直接暴露公网端口。
 
-## 3. `outputDir/<runtimeId>/` 里记录了什么？
+## 3. 报告与 Runtime 文件保存在哪里？
+
+标准 Harness 将 `project-run.json` 保存在 `<root>/<runId>/`。Harness 使用该目录作为 Runtime 输出根时，Runtime 文件位于 `<root>/<runId>/<runtimeId>/`。
+
+直接调用 SDK 的 `createRuntime()` 仍须显式设置 `outputDir`，轨迹写入 `<outputDir>/<runtimeId>/`。用 `./node_modules/.bin/anyswarm trace --root <outputDir>` 打开该目录；Harness 的状态目录默认值不会替直接 SDK 程序选择输出目录。下表路径均相对于 Runtime 目录：
 
 | 路径 | 内容 |
 | --- | --- |
@@ -52,7 +66,7 @@ ssh -N -L 8787:127.0.0.1:8787 user@your-linux-host
 | `service-state.<id>.<uuid>.json` | close/retire 时导出的公开状态，以及 Service 提供的采集信息和展示配置 |
 | `model-trace/` | 经 Model Gateway 转发的原始 Responses / Chat Completions 请求与流式响应 |
 | `<agentId>/session/` 与 `artifacts/` | 归档的 Pi / Codex 原生会话与 `Profile.collect` 导出的工作区文件 |
-| `harness-report.json` | 内置 Harness 生成的业务结果与验收报告 |
+| `harness-report.json` | Harness 写入的业务结果与验收报告（如有） |
 
 在 Run 顶部打开 **Service states**，或选择一条 Service 调用，即可检查已导出的状态。详情显示导出状态、实例身份和框架导出时间窗。Service 主动提供采集时间和业务版本后才显示对应值。未提供状态、采集失败、内容截断和文件缺失分别保留状态。close/retire 快照展示自己的观测时间窗，查看较早调用时也会保留该说明。Service 可以提供数据形式的摘要和表格，原始 JSON 同时可读。持久 Board 示例提供条目数与 Entries 表格。[运行 Board 示例](../../examples/services/persistent-board/README.md)。
 

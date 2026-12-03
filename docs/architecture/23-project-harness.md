@@ -68,6 +68,8 @@ The definition declares `inputDescriptor`, the optional lifetime and question su
 
 ## HarnessSession admission and lifetime
 
+The standard output root is `${XDG_STATE_HOME:-$HOME/.local/state}/anyswarm/runs`, shared with the Trace command through `src/trace-viewer/run-root.mjs`. A nonempty explicit `outputRoot` (CLI `--output-dir`) resolves against the launch directory and takes precedence. The Session reserves `<root>/<runId>/` and saves `project-run.json` there. If the default state location cannot be used or is inside the captured workspace, preparation can choose a private temporary root; the final report path and terminal replay command identify that actual location. Direct `createRuntime()` has a separate required `outputDir` and writes its Runtime directory below it. A report-only Harness can be replayed even when no Runtime was created; the Viewer discovery and association rules are described in [Trace Viewer](06-observability-experiments.md).
+
 `createHarnessSession(definition, options)` runs one `Harness.run(context)`. It resolves configuration from an object or a config module, captures the project at `start`, and assigns a Run ID. It exposes `describe`, `start`, `input`, `respond`, `getState`, `onEvent`, `agents`, `stop`, and `completion` from the package root. Construction allocates no Sandbox. The default `task` lifetime finishes according to the Harness's existing business policy. Subagents additionally supports `interactive`, where Root can settle repeatedly while the Run remains open. The configured work deadline still applies.
 
 A mutation carries one `requestId`. The Session stores the operation and normalized arguments under that ID before dispatch. A repeat reads the saved receipt or joins the in-flight operation. Changing operation, target or arguments conflicts. Session callbacks receive both the external `requestId` and a bounded `operationId` derived from the Run ID, operation and original request ID. Native dispatch and receipt lookup reuse the same operation ID. Business controllers retain their own child, Task execution and batch identities. A bounded wait may report unknown while the original request is pending. A late receipt or a registered read-only reconciliation can update it. Admission keeps up to 4,096 ordinary mutation identities for the lifetime of the process. Ordinary input queues up to 64 entries and 256 KiB by default. The callback can capture a business binding when input is admitted and recheck it during dispatch. Handlers have a 10-second default observation deadline. A conditional or unknown child receipt stays visible in the input result.
@@ -94,7 +96,15 @@ settlement, Agent closure and Service lifecycle changes. Static Service names
 come from Session observation handles when the Harness reaches running. Progress
 uses only the redacted Session projection and escapes terminal control characters.
 Arbitrary business events, messages, and question contents stay out of progress.
-On completion it prints outcome, separately observed export and cleanup statuses,
+On completion it prints the outcome and one `Result` block. That block uses a
+string `result.business` or `result.business.output` when present, otherwise the
+result string or formatted JSON, including an explicit `null`. It preserves
+newlines and tabs, normalizes CRLF, and escapes other Unicode control and format
+characters so recorded output cannot execute terminal controls. The block is
+limited to 64 KiB of UTF-8 at a character boundary. A truncation notice points to
+the complete saved report only when saving succeeded; a failed save is reported
+as unavailable. The finish guard prevents duplicate final blocks. Completion
+also prints separately observed export and cleanup statuses,
 up to five artifact paths, the saved report path when available, and a Trace
 command for the actual Run root. The final path accounts for the Host's fallback
 when the default state directory cannot be used. Trace is started explicitly in
@@ -155,7 +165,7 @@ An application can call SDK `runProjectRpc(session, input, write, launchDirector
 
 The project RPC server consumes the same Session as the process-local SDK. It reads strict UTF-8 lines separated by LF, with a command bound of 64 KiB. The wire record has `id`, `operation`, optional `input` and an optional mutation `requestId`. Existing clients use `id` as the mutation identity. Typed clients can choose a fresh transport ID while reusing the business request ID after an uncertain reply. `run`, `status`, `input` and `stop` retain their operation names. `describe`, `answer` and the fixed `agent.*` operations delegate to the corresponding Session methods. Status queries capture and write the current state synchronously. Other queries share an in-flight reply for matching IDs, reject changed arguments while that ID is pending, and release one of the 128 slots when the reply arrives or after 30 seconds. A reused read ID after release starts a fresh query. Answer, stop and mutation replay use independent admission. Dependencies, queues and mutation reconciliation belong to HarnessSession.
 
-The server writes `ready` with v1, Harness identity, descriptor and initial state, then writes separate reply, error, event and result records. A fresh status reply is queued synchronously with its captured state. `HarnessRpcClient` installs its read side before sending requests, correlates replies by ID, and gives a new subscriber that status snapshot before subsequent events. It exposes `ready` and the same methods as a direct Session. Its transport declaration describes the pipe and event methods it uses, so other package-root SDK consumers can still typecheck with a standard-library-only configuration. Transport disconnect rejects any unresolved final result. The caller manages its streams and subprocess. Unsubscribing leaves the Run open.
+The server writes `ready` with v1, Harness identity, descriptor and initial state, then writes separate reply, error, event and result records. A fresh status reply is queued synchronously with its captured state. `HarnessRpcClient` installs its read side before sending requests, correlates replies by ID, and gives a new subscriber that status snapshot before subsequent events. It exposes `ready` and the same methods as a direct Session. Its transport declaration describes the pipe and event methods it uses, so other package-root SDK consumers can still typecheck with a standard-library-only configuration. Before `ready`, an error without a request ID is a terminal launch failure: it rejects readiness and waiting calls with the Host code, preserving bounded public messages for recognized module, configuration, Session and request errors. Unicode control and format characters (`Cc`/`Cf`), including line breaks and bidirectional controls, are escaped; arbitrary exception stacks/details and messages from unknown codes are not copied. A later EOF cannot replace that launch failure with `RPC_DISCONNECTED`. After readiness, unrelated reply/error IDs retain their existing ignore behavior. Transport disconnect rejects any unresolved final result. The caller manages its streams and subprocess. Unsubscribing leaves the Run open.
 
 The CLI flushes one output record at a time, with a five-second deadline per write. A new state event can replace the last unsent state event. Replies, errors, questions, operation changes, business events and the terminal result keep their place in the same queue. Queued data can total 1 MiB, with a single queued record allowed up to 8 MiB for a large reply or result. A full queue, oversized record or failing pipe stops the foreground Run with `output-failed`, discards unsent records and lets Run cleanup and reporting finish.
 
@@ -218,13 +228,25 @@ child installs synchronous module hooks before loading the trusted author entry.
 These hooks transform `.ts` and `.mts` to ESM with inline source maps using Node's
 `stripTypeScriptTypes` transform mode, including enum syntax. They override the
 surrounding package's CommonJS interpretation for these source files. A relative
-`.js` or `.mjs` import first resolves normally, then falls back to the corresponding
-`.ts` or `.mts` source when the JavaScript file is missing. Ordinary installed
+`.js` or `.mjs` import, absolute path or `file:` URL first resolves normally, then
+falls back to the corresponding `.ts` or `.mts` source when the JavaScript file is
+missing. This also covers a CLI Harness path converted to a file URL, such as the
+First Harness RPC client's `new URL('./harness.js', import.meta.url)`. The fallback
+changes only the URL pathname extension, preserving encoded filenames and URL
+identity. An existing JavaScript file remains preferred. Ordinary installed
 package resolution runs first. A missing `@anyswarm/core` dependency falls back to
 the invoking CLI's public SDK entry. No hook is installed merely by importing the
 SDK. The trusted Harness and configuration loading paths enable these same hooks,
 so explicit foreground/RPC and the legacy repository foreground runner can
 load TypeScript configuration modules as well.
+
+The installed source-entry regression copies the package's four First Harness
+TypeScript files into a directory without JavaScript or `dist`, invokes the local
+CLI with the documented RPC command, and verifies admission and report creation
+using an intentionally rejected configuration before Runtime allocation. The
+release acceptance additionally runs that unchanged source client against the
+same installed candidate and real Worker, checking the question, handoff, exported
+bytes and cleanup alongside the compiled SDK/RPC paths.
 
 An entry without a default Harness executes as an ordinary source program with
 its original argv. A default Harness with `apiVersion: 1` and `run` is dispatched

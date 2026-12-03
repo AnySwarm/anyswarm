@@ -1476,6 +1476,7 @@
       "path": "src/core/sandbox/opensandbox-backend.ts",
       "category": "Core runtime",
       "chapters": [
+        "docs/architecture/07-run-configuration.md",
         "docs/architecture/16-pi-opensandbox-backend.md",
         "docs/architecture/15-core-runtime.md",
         "docs/architecture/08-prompts.md",
@@ -2774,6 +2775,24 @@
         "docs/architecture/06-observability-experiments.md"
       ],
       "role": "License for the bundled space-grotesk font"
+    },
+    {
+      "path": "src/trace-viewer/run-root.mjs",
+      "category": "Trace Viewer",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md",
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Shared standard Harness, terminal replay and Trace discovery root resolution"
+    },
+    {
+      "path": "src/trace-viewer/run-root.d.mts",
+      "category": "Trace Viewer",
+      "chapters": [
+        "docs/architecture/06-observability-experiments.md",
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "TypeScript declaration for shared Run root resolution"
     },
     {
       "path": "src/trace-viewer/command.mjs",
@@ -4770,6 +4789,14 @@
         "docs/architecture/22-website.md"
       ],
       "role": "Serve stable and next example sources and retain released-source legacy download aliases"
+    },
+    {
+      "path": "website/docs-corrections/v0.5.2-source-rpc-trace.patch",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Stable 0.5.2 source RPC and Trace compatibility corrections"
     }
   ]
 }

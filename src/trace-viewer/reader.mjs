@@ -216,6 +216,48 @@ async function readJSON(root, path) {
   }
 }
 
+function validProjectReport(report, directory) {
+  return report && report.runId === basename(directory) &&
+    report.harness?.apiVersion === 1 && typeof report.harness.id === "string" &&
+    report.harness.id.length > 0 && ["completed", "failed", "cancelled"].includes(report.outcome);
+}
+
+function projectRuntimeId(report) {
+  const values = [report.result?.runtimeId, report.cleanup?.receipt?.runtimeId]
+    .filter(value => value !== undefined);
+  if (!values.length || values.some(value => typeof value !== "string" || !value)) return undefined;
+  return new Set(values).size === 1 ? values[0] : undefined;
+}
+
+function projectSummary({ id, report, linkedRuntime, runtimeGap }) {
+  const result = report.result;
+  const output = typeof result?.business === "string" ? result.business : result?.business?.output;
+  const cleanup = ["complete", "pending"].includes(report.cleanup?.status) ? report.cleanup.status : "unknown";
+  return {
+    id, kind: "harness", runId: report.runId, harness: report.harness.id,
+    label: report.harness.id, status: report.outcome, cleanup,
+    outcome: {
+      status: report.outcome, report: "project-run.json",
+      ...(typeof report.reason === "string" ? { reason: report.reason } : {}),
+      ...(Object.hasOwn(report, "result") ? { result } : {}),
+      ...(Object.hasOwn(report, "failure") ? { failure: report.failure } : {}),
+      ...(Object.hasOwn(report, "artifacts") ? { artifacts: report.artifacts } : {}),
+      ...(typeof output === "string" ? { output } : {}),
+    },
+    export: report.export ?? { status: "not-recorded" },
+    verification: {
+      artifactVerification: result?.artifactVerification ?? result?.report?.artifactVerification ?? { status: "not-recorded" },
+      acceptance: report.acceptance ?? { status: "not-recorded" },
+    },
+    pendingResources: report.cleanup,
+    ...(linkedRuntime ? { linkedRuntime } : {}),
+    files: [{ path: "project-run.json", kind: "harness", label: "Harness Run report" }],
+    // Empty evidence collections preserve API compatibility, not zero-runtime metrics.
+    agents: [], members: [], spans: [], points: [], relations: [], serviceStates: [],
+    gaps: linkedRuntime ? [] : [{ kind: "runtime-not-associated", message: runtimeGap }],
+  };
+}
+
 async function readProjectOutcome(root, runtimeDirectory, runtimeId) {
   const projectDirectory = dirname(runtimeDirectory);
   if (!inside(root, projectDirectory) || typeof runtimeId !== "string")
@@ -230,13 +272,9 @@ async function readProjectOutcome(root, runtimeDirectory, runtimeId) {
       return undefined;
     throw error;
   }
-  if (!report || report.runId !== basename(projectDirectory) ||
-      report.harness?.apiVersion !== 1 ||
-      !["completed", "failed", "cancelled"].includes(report.outcome))
-    return undefined;
+  if (!validProjectReport(report, projectDirectory)) return undefined;
   const result = report.result;
-  const receipt = report.cleanup?.receipt;
-  if ((result?.runtimeId ?? receipt?.runtimeId) !== runtimeId) return undefined;
+  if (projectRuntimeId(report) !== runtimeId) return undefined;
 
   const output = typeof result?.business === "string" ? result.business : result?.business?.output;
   const businessFailure = result?.businessFailure?.message ?? report.failure?.message;
@@ -249,6 +287,10 @@ async function readProjectOutcome(root, runtimeDirectory, runtimeId) {
     outcome: {
       status: report.outcome,
       report: name,
+      ...(typeof report.reason === "string" ? { reason: report.reason } : {}),
+      ...(Object.hasOwn(report, "result") ? { result } : {}),
+      ...(Object.hasOwn(report, "failure") ? { failure: report.failure } : {}),
+      ...(Object.hasOwn(report, "artifacts") ? { artifacts: report.artifacts } : {}),
       ...(typeof output === "string" ? { output: output.slice(0, 4000) } : {}),
       ...(typeof businessFailure === "string" ? { businessFailure: businessFailure.slice(0, 1000) } : {}),
       ...(["complete", "pending"].includes(cleanup) ? { cleanup } : {}),
@@ -1105,7 +1147,8 @@ class RunIndex {
     const report = await readJSON(this.path, "runtime.json");
     if (!report) throw failure("Run runtime.json is missing", 404);
     this.report = report;
-    this.project = await readProjectOutcome(this.root, this.path, report.runtimeId);
+    this.project = this.projectAllowed === false ? undefined :
+      await readProjectOutcome(this.root, this.path, report.runtimeId);
     const schema = report.config?.schemaVersion ?? report.schemaVersion ?? 1;
     if (schema !== 1)
       this.gap(
@@ -1604,21 +1647,62 @@ class RunIndex {
 }
 
 export async function createTraceReader({ root }) {
-  const rootPath = await realpath(root);
+  const requestedRoot = resolve(root);
+  let rootPath = requestedRoot;
+  let rootStatus = "missing";
   const runs = new Map();
+  const reports = new Map();
+  const reportDirectories = new Map();
   const indexes = new Map();
-  async function discover() {
+  let discovery;
+  async function scan() {
+    try {
+      const canonical = await realpath(requestedRoot);
+      if (!(await lstat(canonical)).isDirectory()) throw failure("Trace root must be a directory");
+      if (canonical !== rootPath) indexes.clear();
+      rootPath = canonical;
+      rootStatus = "ready";
+    } catch (error) {
+      if (error.code === "ENOENT") {
+        rootPath = requestedRoot;
+        rootStatus = "missing";
+        runs.clear(); reports.clear(); reportDirectories.clear(); indexes.clear();
+        return;
+      }
+      if (["EACCES", "EPERM"].includes(error.code)) throw failure("Cannot read the Trace root: " + requestedRoot, 403);
+      throw error;
+    }
     const found = new Map();
+    const foundReports = new Map();
     async function visit(path, depth) {
-      if (depth > 5 || found.size >= 10000) return;
+      if (depth > 5 || found.size + foundReports.size >= 10000) return;
       let entries;
       try {
         entries = await readdir(path, { withFileTypes: true });
       } catch (error) {
+        if (path === rootPath) {
+          if (missing(error)) { rootStatus = "missing"; return; }
+          if (["EACCES", "EPERM"].includes(error.code)) throw failure("Cannot read the Trace root: " + rootPath, 403);
+        }
         if (missing(error) || ["EACCES", "EPERM"].includes(error.code)) return;
         throw error;
       }
+      if (entries.some(entry => entry.name === "project-run.json" && entry.isFile())) {
+        try {
+          const report = await readJSON(rootPath, relative(rootPath, join(path, "project-run.json")));
+          if (validProjectReport(report, path)) {
+            // Runtime IDs remain relative paths. A leading slash makes this new
+            // report namespace unambiguous even when names overlap below a root.
+            const location = relative(rootPath, path).split(sep).join("/");
+            const id = location ? "/harness/" + location : "/harness";
+            foundReports.set(id, { id, path, report });
+          }
+        } catch (error) {
+          if (!(error instanceof SyntaxError) && !error.status && !["EACCES", "EPERM"].includes(error.code)) throw error;
+        }
+      }
       if (
+        found.size + foundReports.size < 10000 &&
         entries.some((entry) => entry.name === "runtime.json" && entry.isFile())
       ) {
         found.set(
@@ -1639,21 +1723,71 @@ export async function createTraceReader({ root }) {
       }
     }
     await visit(rootPath, 0);
+    const runtimeIds = new Map();
+    for (const [id, path] of found) {
+      try {
+        const runtimeId = (await readJSON(path, "runtime.json"))?.runtimeId;
+        if (typeof runtimeId === "string") {
+          if (!runtimeIds.has(runtimeId)) runtimeIds.set(runtimeId, []);
+          runtimeIds.get(runtimeId).push({ id, runtimeId, path });
+        }
+      } catch {
+        // Runtime list entries retain their own unreadable status below.
+      }
+    }
+    for (const entry of foundReports.values()) {
+      const runtimeId = projectRuntimeId(entry.report);
+      const matches = runtimeIds.get(runtimeId);
+      if (matches?.length === 1 && dirname(matches[0].path) === entry.path) {
+        const { id, runtimeId } = matches[0];
+        entry.linkedRuntime = { id, runtimeId };
+      } else if (!runtimeId) {
+        const hasIdentity = entry.report.result?.runtimeId !== undefined || entry.report.cleanup?.receipt?.runtimeId !== undefined;
+        entry.runtimeGap = hasIdentity
+          ? "The Harness report contains invalid or conflicting Runtime identities"
+          : "No Runtime identity was recorded in this Harness report";
+      } else if (matches?.length > 1) {
+        entry.runtimeGap = "Multiple Runtime records share the identity recorded in this Harness report";
+      } else if (matches?.length === 1) {
+        entry.runtimeGap = "The matching Runtime is not recorded directly under this Harness Run";
+      } else {
+        entry.runtimeGap = "No Runtime record found for the identity recorded in this Harness report";
+      }
+    }
     runs.clear();
     for (const [id, path] of found) runs.set(id, path);
+    reports.clear(); reportDirectories.clear();
+    for (const [id, entry] of foundReports) {
+      reports.set(id, entry);
+      reportDirectories.set(entry.path, entry);
+    }
+  }
+  function discover() {
+    if (!discovery) discovery = scan().finally(() => { discovery = undefined; });
+    return discovery;
   }
   await discover();
-  async function index(id) {
-    if (!runs.has(id)) await discover();
+  async function index(id, refreshDiscovery = false) {
+    if (refreshDiscovery || reports.has(id) || !runs.has(id)) await discover();
+    const project = reports.get(id);
+    if (project) return {
+      kind: "harness", path: project.path,
+      summary: () => projectSummary(project),
+      files: new Map([["project-run.json", { path: "project-run.json", kind: "harness" }]]),
+      sources: new Map(),
+    };
     const path = runs.get(id);
     if (!path)
       throw failure("Run was not found under the configured root", 404);
     if (!indexes.has(id)) indexes.set(id, new RunIndex(path, id, rootPath));
     const current = indexes.get(id);
+    current.projectAllowed = reportDirectories.get(dirname(path))?.linkedRuntime?.id === id;
     await current.update();
     return current;
   }
   return {
+    get root() { return rootPath; },
+    get rootStatus() { return rootStatus; },
     async listRuns() {
       await discover();
       const result = [];
@@ -1675,16 +1809,35 @@ export async function createTraceReader({ root }) {
           result.push({ id, status: "unreadable", error: error.message });
         }
       }
+      for (const { id, report, linkedRuntime } of reports.values()) {
+        if (linkedRuntime) continue;
+        result.push({
+          id, kind: "harness", runId: report.runId, harness: report.harness.id,
+          label: report.harness.id, status: report.outcome,
+          cleanup: ["complete", "pending"].includes(report.cleanup?.status) ? report.cleanup.status : "unknown",
+        });
+      }
       return result;
     },
     async summary(id) {
-      return (await index(id)).summary();
+      return (await index(id, true)).summary();
     },
     async timeline(id, options = {}) {
-      return (await index(id)).timeline(options);
+      const current = await index(id);
+      if (current.kind !== "harness") return current.timeline(options);
+      if (options.focus) throw failure("Record was not found", 404);
+      for (const value of [options.from, options.to]) {
+        if (value !== undefined && !Number.isSafeInteger(value)) throw failure("Invalid timeline time");
+      }
+      if (options.from !== undefined && options.to !== undefined && options.from > options.to) throw failure("Invalid timeline range");
+      return { spans: [], points: [], total: 0, truncated: false, from: options.from ?? null, to: options.to ?? null };
     },
     async events(id, { cursor, limit = 1000, agentId, memberId, type, query, attention = false } = {}) {
       const current = await index(id);
+      if (current.kind === "harness") {
+        if (cursor !== "latest") decodeCursor(cursor);
+        return { events: [], cursor: encodeCursor({}), hasMore: false, total: 0, runTotal: 0 };
+      }
       const filter = current.eventFilter({ agentId, type, query });
       const matches = event => filter(event) && (!attention || needsAttention(event)) &&
         (!memberId || current.agents.get(event.agentId)?.memberId === memberId);
@@ -1755,6 +1908,7 @@ export async function createTraceReader({ root }) {
     },
     async detail(id, eventId, { identity: expectedIdentity } = {}) {
       const current = await index(id);
+      if (current.kind === "harness") throw failure("Record was not found", 404);
       const relation = current.relations.find((item) => item.id === eventId);
       if (relation?.explicit) return { relation };
       const event = current.byId.get(eventId);

@@ -66,6 +66,10 @@ npm exec -- anyswarm run ./session.ts --rpc ./input 'Prepare a release handoff.'
 
 These clients ask for the channel, such as `beta-east`, and the exported bytes must reflect that answer. Foreground `harness.ts` does not become interactive by adding a questions flag; JSONL question transport is explicit RPC. See the [RPC and CLI reference](reference/cli.md) and the advanced [harness-session source example](../../examples/harness-session/README.md).
 
+The source package for this tutorial runs the four original TypeScript files through either client without a compile step. On stable 0.5.2, use the in-process SDK client for the copied source files or compile the example before running RPC.
+
+Running in a terminal displays the final business result once. For the no-question SDK Run, the default Trace root is the standard Harness state directory. Use the printed replay command or the report directory if the Run selected a different path. The current source Viewer can discover saved reports even if Runtime startup failed.
+
 ## 5. Extend the workflow
 
 Read the exported author guide before changing the Profiles, permissions or acceptance. Keep shared state in the Service, validate caller identity, and keep host checks independent of the Agent's own success claim. Bound turns and close time, and keep export and cleanup evidence intact on failure.

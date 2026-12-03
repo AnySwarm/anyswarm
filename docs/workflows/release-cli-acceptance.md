@@ -79,7 +79,7 @@ anyswarm trace --root ./runs --port 8787 --open
 ```
 
 The saved result must contain the expected heading and a successful cleanup
-receipt. Check readable progress, artifact/report paths and the Trace command.
+receipt. Check terminal milestones, the final heading exactly once, artifact/report paths and the Trace command.
 Inspect the same Run, Agent and exported artifacts in the Viewer, and verify
 that its Sandbox is gone. Use a loopback SSH port forward when the VM has no
 browser. Keep raw prompts and Run output private.
@@ -101,6 +101,23 @@ for completed work and cleanup. Change the greeting in `business.ts` and rerun;
 the report must contain the edited greeting. Upgrade the global CLI separately
 and verify that this exported project's local start command still uses its
 original archive dependency.
+
+The authoring example completes without creating a Runtime. Open its actual
+report directory with the project's installed `anyswarm trace` and verify its
+greeting, outcome and cleanup in Files & results. The Viewer must not invent a
+Runtime timeline or Agent metrics for this report. Start the Viewer against a
+fresh default state root before a Run exists; after a Run is saved, its row must
+appear automatically while the page is visible. Check a report deep link again
+after a matching Runtime arrives, and retain the original URL until the user
+chooses the Runtime link.
+
+The installed first-Harness gate in `test/first-harness-installed.test.ts` also
+copies the candidate's four original TypeScript files into a directory without
+compiled neighbours. Its `source-rpc` route must reach the real Pi Worker,
+answer the channel question and verify the exported bytes through CLI RPC. The
+release workflow enables this route using
+`ANYSWARM_FIRST_HARNESS_CANDIDATE_DIRECTORY`; an ordinary Core test run without
+that installed environment skips it and does not establish real-Worker acceptance.
 
 ## 4. Upgrade an existing installation
 

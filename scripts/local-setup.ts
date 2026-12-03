@@ -256,13 +256,16 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
       checks.push({ id: 'config.executor', ok: false, detail: 'Select a configured executor.' });
       return report;
     }
+    stage = 'connection';
+    const configuredPublicUrl = config?.connection?.publicUrl ?? config?.connection?.bridge?.publicUrl ?? config?.connection?.modelGateway?.publicUrl;
     const environment = await resolveLocalEnvironment({
       ...config?.sandbox,
       ...(command.command === 'setup' && command.endpoint ? { endpoint: command.endpoint, lifecycleBaseUrl: undefined } : {}),
-      publicUrl: command.command === 'setup' ? command.publicUrl ?? config?.connection?.publicUrl : config?.connection?.publicUrl,
+      publicUrl: command.command === 'setup' ? command.publicUrl ?? configuredPublicUrl : configuredPublicUrl,
       image: config?.image,
       advertiseHost: config?.connection?.advertiseHost ?? config?.connection?.modelGateway?.advertiseHost,
     });
+    stage = 'config';
     const hostname = new URL(environment.lifecycleBaseUrl).hostname;
     const loopback = hostname === 'localhost' || hostname === '[::1]' || hostname.startsWith('127.') && isIP(hostname) === 4;
     const reuseExisting = loopback && (environment.management === 'existing' ||
@@ -350,7 +353,8 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     if (config && report.model.configuration !== 'invalid') {
       const { lifecycleBaseUrl, apiKey, endpointHost } = environment;
       checks.push(checkProjectRuntime({
-        ...config, executor, connection: { ...config.connection, publicUrl: environment.publicUrl },
+        ...config, executor, connection: { ...config.connection, publicUrl: environment.publicUrl,
+          advertiseHost: environment.advertiseHost },
       }, { ...config.sandbox, endpoint: undefined, lifecycleBaseUrl, apiKey, endpointHost }));
     }
     report.configuration = {
@@ -359,7 +363,7 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
       image: environment.image ?? workerImageFor(executor),
       filePolicy: resolveFilePolicy(config?.filePolicy),
     };
-    const publicUrl = environment.publicUrl ?? config?.connection?.bridge?.publicUrl ?? config?.connection?.modelGateway?.publicUrl;
+    const publicUrl = environment.publicUrl;
     report.connection = {
       lifecycleBaseUrl: reportedEndpoint(environment.lifecycleBaseUrl),
       advertiseHost: reportedHost(environment.advertiseHost),
@@ -458,14 +462,20 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     // Configuration imports and provider/npm errors can contain credentials.
     const failure: Record<string, [string, string]> = {
       config: ['Could not load the project configuration.', 'Check the trusted config.js and adjacent .env file.'],
+      connection: ['Could not resolve the OpenSandbox connection.', 'Check the Lifecycle endpoint and Runtime callback settings.'],
       host: ['Could not complete the host capability checks.', 'Check the installation diagnostics for the selected setup mode.'],
       worker: ['Could not prepare the compatible Worker image.', 'Check local Docker and the configured Worker image.'],
       provider: ['Could not prepare or verify a compatible OpenSandbox provider.', 'Run anyswarm doctor to check lifecycle authentication. Ensure the requested endpoint or local port is available.'],
       smoke: ['Could not complete the infrastructure probe.', 'Check the local OpenSandbox service, Worker image and host network.'],
     };
     let [detail, remedy] = failure[stage];
+    let checkId = stage;
     const code = (error as { code?: string })?.code;
-    if (code === 'DOCKER_CALLBACK_UNAVAILABLE') {
+    if (code === 'HOST_NETWORK_DISCOVERY_FAILED' && stage === 'connection') {
+      checkId = 'host.network-discovery';
+      detail = 'Could not inspect host network interfaces for the Sandbox callback address.';
+      remedy = 'Set ANYSWARM_ADVERTISE_HOST or ANYSWARM_RUNTIME_PUBLIC_URL to an address reachable from the Sandbox, then rerun the command.';
+    } else if (code === 'DOCKER_CALLBACK_UNAVAILABLE') {
       detail = 'The Docker container could not resolve a unique Mac callback IPv4 address.';
       remedy = 'Check host.docker.internal from the selected local engine, or configure a Runtime publicUrl reachable from the Sandbox.';
     } else if (stage === 'provider' && ['PROVIDER_EXECD_PULL_FAILED', 'PROVIDER_SERVER_PULL_FAILED', 'PROVIDER_EGRESS_PULL_FAILED'].includes(code ?? '')) {
@@ -489,7 +499,7 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     } else if (stage === 'provider' && rootlessDocker) {
       remedy = 'Verify that the selected rootless Docker context can start containers and expose the Lifecycle address. Check delegated CPU and memory controllers before retrying.';
     }
-    if (!signal.aborted) checks.push({ id: stage, ok: false, detail, remedy });
+    if (!signal.aborted) checks.push({ id: checkId, ok: false, detail, remedy });
     // A provider deployment can fail before returning its ownership handle.
     if (stage === 'provider' && error && typeof error === 'object' && 'cleanup' in error && error.cleanup && typeof error.cleanup === 'object' &&
         'id' in error.cleanup && typeof error.cleanup.id === 'string' && 'status' in error.cleanup &&

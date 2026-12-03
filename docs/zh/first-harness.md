@@ -66,6 +66,10 @@ npm exec -- anyswarm run ./session.ts --rpc ./input 'Prepare a release handoff.'
 
 这两种客户端询问渠道，例如 `beta-east`，导出字节必须反映该答案。直接 foreground 运行 `harness.ts` 不通过添加 questions 参数进入交互；JSONL 问答传输明确使用 RPC。见 [RPC 与 CLI 参考](reference/cli.md)和进阶 [harness-session 源码示例](../../examples/harness-session/README.md)。
 
+本教程对应的源码包可通过两个客户端直接运行四个 TypeScript 文件。使用稳定版 0.5.2 时，复制的源码可直接走进程内 SDK 客户端，或者先编译示例再运行 RPC。
+
+终端会显示一次最终业务结果。直接启动 Viewer 时默认查看标准 Harness 状态目录。如果 Run 选择其他输出目录，请使用打印的回放命令或传入报告所在目录。当前源码的 Viewer 也能打开 Runtime 启动失败后保存的 Harness 报告。
+
 ## 5. 扩展工作流
 
 修改 Profile、权限或验收前，先读导出的作者指南。共享状态放在 Service 中，校验调用者身份，宿主检查独立于 Agent 自报成功。为回合与关闭设置时限，失败时也保留导出与清理证据。
