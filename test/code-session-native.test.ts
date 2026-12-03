@@ -104,7 +104,7 @@ test('Code edits with one Root and integrates a concurrently delegated editor th
               if (result('integrate')) {
                 assert.match(result('integrate')!, /CODE_INTEGRATED_OK/);
                 if (!result('resolve')) item = call('resolve', tool('resolve_agent'), { agentId: child.agentId, paths: ['right.mjs'] });
-                else assert.deepEqual(service('resolve').resolvedPaths, ['right.mjs']);
+                else assert.equal(service('resolve').totalResolved, 1);
               }
               else {
                 const patch = Buffer.from(child.patch).toString('base64');
@@ -210,6 +210,7 @@ test('Code edits with one Root and integrates a concurrently delegated editor th
   assert.equal(await readFile(join(cwd, 'left.mjs'), 'utf8'), 'export const value = 3;\n');
   assert.equal(await readFile(join(cwd, 'right.mjs'), 'utf8'), 'export const value = 30;\n');
   assert.deepEqual(merged.members.find(member => member.role === 'editor').resolvedPaths, ['right.mjs']);
+  assert.equal(merged.members.find(member => member.role === 'editor').resolvedPathCount, 1);
   assert.equal(merged.sandboxesStarted, 1);
   assert.equal(merged.members[0].agentId, first.members[0].agentId);
   assert.equal(await readFile(join(cwd, 'local.txt'), 'utf8'), 'updated between turns\n');

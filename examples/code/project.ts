@@ -44,6 +44,8 @@ const outcomes: Readonly<Record<string, string>> = {
 const json = (value: unknown): JsonValue => JSON.parse(JSON.stringify(value));
 const errorCode = (error: unknown) => (error as { code?: string })?.code ?? 'CODE_TURN_FAILED';
 const textSchema = { type: 'string', minLength: 1, maxLength: 65_536 } as const;
+// Leave room for JSON escaping, the patch, and output within the Bridge response limit.
+const childPathsPerPage = 64;
 const output = (text: string | undefined) => (text ?? '').slice(-8192);
 const treeBytes = (files: FileTree) => Object.values(files).reduce((total, file) => total + Buffer.byteLength(file.data, file.encoding), 0);
 
@@ -268,7 +270,7 @@ const harness: Harness = {
         idempotent: true, sideEffect: 'write', inputSchema: {
           type: 'object', required: ['agentId', 'paths'], additionalProperties: false,
           properties: { agentId: { type: 'string', maxLength: 80 },
-            paths: { type: 'array', minItems: 1, maxItems: 120, items: { type: 'string', maxLength: 4096 } } },
+            paths: { type: 'array', minItems: 1, maxItems: childPathsPerPage, items: { type: 'string', maxLength: 4096 } } },
         } },
       ...(ask ? { ask: { description: 'Ask the user a specific question needed to proceed.', idempotent: true, sideEffect: 'write' as const,
         timeoutMs: 65_000, inputSchema: { type: 'object', required: ['text'], additionalProperties: false,
@@ -312,8 +314,9 @@ const harness: Harness = {
         request.assertAuthorized();
         if (!('paths' in result)) return json(result);
         if (result.status === 'completed') child.paths = result.paths;
-        return json({ ...result, paths: result.paths.slice(offset, offset + 120), totalPaths: result.paths.length,
-          nextOffset: offset + 120 < result.paths.length ? offset + 120 : null });
+        const next = offset + childPathsPerPage;
+        return json({ ...result, paths: result.paths.slice(offset, next), totalPaths: result.paths.length,
+          nextOffset: next < result.paths.length ? next : null });
       },
       resolve_agent(input, request) {
         const turn = rootTurn(request);
@@ -323,7 +326,7 @@ const harness: Harness = {
           throw new AnySwarmError('NOT_ALLOWED', 'Resolve only paths from a collected child result');
         }
         for (const path of paths) child.resolvedPaths.add(path);
-        return { agentId, resolvedPaths: [...child.resolvedPaths] };
+        return { agentId, totalResolved: child.resolvedPaths.size };
       },
       ...(ask ? { async ask(input: JsonValue, request: ServiceRequest) {
         const turn = active;
@@ -382,7 +385,8 @@ const harness: Harness = {
         const status = edit.agentId && turn.excluded.has(edit.agentId) ? 'interrupted' :
           edit.status === 'completed' && child?.paths === undefined ? 'uncollected' : edit.status;
           return { agentId: edit.agentId, role: 'editor', task: child?.task, paths: child?.paths?.slice(0, 120), pathCount: child?.paths?.length,
-          resolvedPaths: child && [...child.resolvedPaths], status, reason: 'reason' in edit ? edit.reason : undefined };
+          resolvedPaths: child && Array.from(child.resolvedPaths).slice(0, childPathsPerPage),
+          resolvedPathCount: child?.resolvedPaths.size, status, reason: 'reason' in edit ? edit.reason : undefined };
       })];
       const usable = edits.filter((edit): edit is Extract<Edit, { status: 'completed' }> =>
         edit.status === 'completed' && !turn.excluded.has(edit.agentId) && turn.children.get(edit.agentId)?.paths !== undefined);
