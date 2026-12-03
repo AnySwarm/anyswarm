@@ -104,7 +104,12 @@ import { createHarnessSession } from '@anyswarm/core';
 import { writeFile } from 'node:fs/promises';
 export default { apiVersion:1, id:'personal-observer-fixture', lifetimes:['interactive'], async run() { throw new Error('The observer must attach without starting the application Harness'); } };
 export async function observe({cwd}) {
-  const session = createHarnessSession({ apiVersion:1, id:'background-proxy', lifetimes:['interactive'], async run(context) {
+  const session = createHarnessSession({ apiVersion:1, id:'background-proxy', lifetimes:['interactive'], input:true,
+    inputDescriptor:{commands:['@router']}, async run(context) {
+    context.registerInput(text => {
+      context.emit({kind:'fixture', summary:'ROUTER_INPUT ' + text});
+      return {handled:true};
+    });
     context.markRunning();
     context.updateStatus({business:{summary:'BACKGROUND_OBSERVER_READY'}});
     await new Promise(resolve => context.signal.addEventListener('abort', resolve, {once:true}));

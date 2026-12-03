@@ -40,7 +40,7 @@ This section is generated from executable exports and checked against the source
 | [test-support/taskpool-legacy/services-bridge.ts](../../test-support/taskpool-legacy/services-bridge.ts) | `7bb38b8ef1d8930a89accbf2cdd72695c4c27f5754ab3b85ee43d3f44ada5ebd` |
 | [examples/services/mathlib-search/service.json](../../examples/services/mathlib-search/service.json) | `caecf2c6344e0f2777b7135a3c6a7fccb3f93d618d11430480b800551038bfae` |
 | [src/errors.ts](../../src/errors.ts) | `c2b15623faa55162f9e0474b9810d1c5f1eea6255520cd423b0dad155511dc65` |
-| [src/core/index.ts](../../src/core/index.ts) | `8b6c8f0e91a2244b95a584fe66e7474980662d3a7596202d58a48a8e01ac9357` |
+| [src/core/index.ts](../../src/core/index.ts) | `a78f159604cb21264b987079532cf295832420374297d976e1f838e536a103d0` |
 | [src/core/types.ts](../../src/core/types.ts) | `9245229cd72d6408cb0fe801b8e0181603d5afcb27c50fb689a2e8e404d446d5` |
 | [src/core/services.ts](../../src/core/services.ts) | `5accc123c4c681a3c4d7aadad616e44e83725b52aead10250b172b127f784b1e` |
 | [src/core/service-types.ts](../../src/core/service-types.ts) | `f30edaca5a6fe5d40b3ba90f49210af32aca3b773f74ff005fa0823556d21e93` |
@@ -3103,6 +3103,7 @@ export type { Harness, HarnessContext, HarnessInput, HarnessInputHandler, Harnes
 export type { HarnessAgentHandler, HarnessAgentReceipt, HarnessAgentRegistration, HarnessAgents, HarnessAnswer, HarnessAnswerReceipt, HarnessCapability, HarnessDescriptor, HarnessEvent, HarnessInputDescriptor, HarnessInputReceipt, HarnessLifetime, HarnessOperation, HarnessPhase, HarnessQuestion, HarnessQuestionKind, HarnessQuestionRequest, HarnessQuestionSource, HarnessRequest, HarnessDispatchRequest, HarnessResult, HarnessSession, HarnessServices, HarnessSessionOptions, HarnessStartReceipt, HarnessState, HarnessStopReceipt, HarnessSubscriptionOptions, } from '../harness/harness-session-types.js';
 export { ProjectPreflightError } from '../harness/project-input.js';
 export { HarnessRpcClient } from '../harness/project-rpc-client.js';
+export { runProjectRpc } from '../harness/project-rpc.js';
 export type { HarnessRpcClientOptions, HarnessRpcReady, HarnessRpcTransport } from '../harness/project-rpc-client.js';
 export { observeProjectRuntime, projectConfiguration, projectResult } from '../harness/project-runtime.js';
 export { runInput, type RunInputResult } from '../harness/run-input.js';

@@ -6,6 +6,6 @@ export const rootExports = [
   'createSandbox', 'createServiceReplyAdapter', 'decodeFileTree', 'getExecutorCapabilities', 'httpClient', 'httpService',
   'importGitTree', 'inProcessService', 'initializeGitRepository', 'isGitTreePath', 'managedProcessLifecycle', 'mcpService', 'observeProjectRuntime',
   'projectConfiguration', 'projectResult', 'readHarnessResult', 'recoverRuntime', 'requestHttp',
-  'resolveFilePolicy', 'resolveSandboxConnection', 'runInput', 'runWithReport', 'seedTeamRepository',
+  'resolveFilePolicy', 'resolveSandboxConnection', 'runInput', 'runProjectRpc', 'runWithReport', 'seedTeamRepository',
   'seededCheckoutInstruction', 'serviceFromManifest', 'snapshotFileTree', 'stableStringify', 'workerImageFor',
 ];

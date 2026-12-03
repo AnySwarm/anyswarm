@@ -32,6 +32,7 @@ assert.ok(args.length === 0 || (args.length === 1 && args[0] === '--check'), 'Us
 const check = args[0] === '--check';
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 const sourcePaths = [
+  'examples/super/prompts.ts', 'examples/super/execution.ts', 'examples/super/coordinator.ts',
   'examples/taskpool/prompts/agent-contract.ts',
   'examples/services/agent-control/run.ts', 'examples/services/agent-control/flow.sh', 'examples/services/persistent-board/run.ts',
   'examples/services/mcp-managed/run.ts', 'examples/first-harness/harness.ts', 'examples/first-harness/handoff.ts',
@@ -395,7 +396,14 @@ const managedMcp = 'examples/services/mcp-managed/run.ts';
 output('19-managed-mcp.md', header('Managed MCP and process example prompt',
   'The Host creates the reader and sends one task through runInput. The reader receives only the two granted direct Service tools and no local tools.')
   + block('Reader task', between(managedMcp, "runInput(runtime, reader.id,\n    '", "',")));
-for (const path of [candidateFirstHarnessPath, parallelHost, durableBoardPath, agentControl, managedMcp]) {
+const personalPrompts = 'examples/super/prompts.ts';
+output('21-personal.md', header('Personal Router and worker prompts',
+  'Personal uses a per-work Router Session. The Host sends the validated inbound request or a member result to the Router. Each member turn carries the assignment selected by the Router and the authorized paths.')
+  + ['router', 'worker', 'reviewer'].map(role => block(
+    role + ' Profile system prompt',
+    evaluate(between(personalPrompts, `export const ${role}Prompt = `, ';\n')),
+  )).join(''));
+for (const path of [candidateFirstHarnessPath, parallelHost, durableBoardPath, agentControl, managedMcp, 'examples/super/execution.ts']) {
   for (const [index, line] of sources.get(path)!.split('\n').entries()) {
     if (line.includes('runInput(runtime,')) sendSites.push({ path, line: index + 1, expression: line.trim() });
   }

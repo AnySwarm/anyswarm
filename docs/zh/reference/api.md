@@ -37,6 +37,7 @@ npm install --ignore-scripts /path/to/verified-anyswarm.tgz
 | `resolveFilePolicy(policy?)` | 函数 | 校验文件预算并补齐 Runtime 和项目宿主使用的默认值。Harness 作者可用解析后的上限检查本地候选。 |
 | `recoverRuntime(options)` | 异步函数 | 在验证同主机、同次启动归属后恢复持久化 Run，支持仅清理模式与动态 Service 重建。 |
 | `createHarnessSession(harness, options)` / `HarnessRpcClient` | 函数 / 类 | 在进程内或通过 JSONL 子进程管道驱动标准 `Harness` 会话，统一支持实时事件、问答与成员控制。 |
+| `runProjectRpc(session, input, write, launchDirectory, initialInput?, options?)` | 函数 | 在应用管理的流上提供 HarnessSession JSONL 协议。启用 `detachOnDisconnect` 后，观察连接断开时 Session 继续运行。 |
 | `createPiExecutor({ version })` / `createCodexExecutor({ version })` | 函数 | 传入版本号时固定内置执行器的实际版本；也可继续使用 `'pi'` / `'codex'` 简写。 |
 | `createExecutorAdapter(declaration)` / `EXECUTOR_ADAPTER_PROTOCOL` | 函数 / 常量 | 声明并校验镜像内安装的外部执行器适配器（协议 `anyswarm-executor-v1`）。 |
 | `DEFAULT_WORKER_IMAGE` / `workerImageFor(selection)` | 常量 / 函数 | 按 Runtime 选中的执行器准备本地 Worker，也可以指定执行器并校验指定版本。 |

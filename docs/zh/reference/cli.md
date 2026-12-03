@@ -54,6 +54,10 @@ order: 16
 
 Harness 可以在 `inputDescriptor.commands` 里声明补全提示。活跃 Session 中未匹配的 Slash 命令会作为文本传给 Harness 的输入处理器。需要在 Session 创建前提供命令时，可导出 `slashActions`，例如 `export const slashActions = { prepare: ({ args }) => ({ prepared: args }) }`。可在输入框或用 `anys -u H --cmd '/prepare example'` 调用。[应用模块契约](../../architecture/25-foreground-tui.md)
 
+### Personal GitHub Inbox
+
+在输入框选择 `/super`，再执行 `/setup --repo owner/project`、`/start` 和 `/jobs`。用 `/ask #123 <内容>` 或 `@router #123 <内容>` 向 Router 提交工作。界面显示 Router 的问题以及补丁和 Reviewer 意见。用 `/answer #123 <答案>`、`/approve #123` 或 `/reject #123 [原因]` 处理，也可以用无歧义的工作 ID 前缀。非交互调用使用 `anys -u super --cmd '/jobs #123'`。凭据、权限、停止和源码导出见 [Personal 快速上手](../../../examples/super/README.md)。
+
 ### 运行 Harness（`anyswarm --harness`）
 
 ```bash

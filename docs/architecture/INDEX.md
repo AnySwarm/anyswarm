@@ -17,6 +17,7 @@ Start with [00 System overview](00-overview.md). For an SDK application, continu
 | [23 Project Harness entry](23-project-harness.md) | How does the installed CLI load a Harness, capture a project, run or stop it, and report results? |
 | [25 Installed CLI and streaming terminal](25-foreground-tui.md) | How do the host aliases, generic Harness loading, live stream and terminal lifecycle fit together? |
 | [26 Code](26-code.md) | How do the Root and editors have multiple turns, propose changes, verify the candidate and write it to the local project? |
+| [27 Personal GitHub inbox](27-personal.md) | How does Personal run the Router, GitHub delivery and operator approvals from the streaming terminal? |
 | [07 Launch and configuration](07-run-configuration.md) | How are the package, Worker, host, model endpoints, CLI, local setup and optional Services configured? |
 | [06 Trace Viewer and evidence](06-observability-experiments.md) | How are saved and active Runs inspected, and what do those records establish? |
 | [09 Known boundaries](09-known-boundaries.md) | Which current limitations would otherwise make the SDK or architecture misleading? |

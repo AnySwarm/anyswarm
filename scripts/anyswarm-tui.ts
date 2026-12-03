@@ -451,7 +451,7 @@ class Foreground {
       const report = run?.model.result?.reportPath;
       // Owned reports live under <output-root>/<run-id>/project-run.json.
       const reportRoot = report && (run?.observer ? dirname(report) : dirname(dirname(report)));
-      const directory = resolve(this.launchDirectory, path || this.command.outputRoot || reportRoot ||
+      const directory = resolve(this.launchDirectory, path || this.command.outputRoot || run?.observer?.traceRoot || reportRoot ||
         resolve(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'anyswarm', 'runs'));
       if (!path) await mkdir(directory, { recursive: true, mode: 0o700 });
       const root = await realpath(directory);
@@ -556,10 +556,13 @@ class Foreground {
       question.status === 'pending' && Date.parse(question.deadline) > Date.now());
   }
 
-  private inputCommands() {
+  private registeredInputs() {
     const names = this.run?.model.state?.capabilities.input.commands ?? this.loaded?.definition.inputDescriptor?.commands;
-    return Array.isArray(names) ? names.filter((name): name is string => typeof name === 'string' && /^\/?[a-z][\w-]*$/.test(name))
-      .map(name => name.replace(/^\//, '')) : [];
+    return Array.isArray(names) ? names.filter((name): name is string => typeof name === 'string' && /^[\/@]?[a-z][\w-]*$/.test(name)) : [];
+  }
+
+  private inputCommands() {
+    return this.registeredInputs().filter(name => !name.startsWith('@')).map(name => name.replace(/^\//, ''));
   }
 
   private answer(command: string, args: string) {
@@ -605,7 +608,10 @@ class Foreground {
       else this.notice('Harness switch cancelled.');
       return;
     }
-    if (token.startsWith('@')) return this.agentControl(this.agentId(token.slice(1)), 'send', args);
+    if (token.startsWith('@')) {
+      if (this.registeredInputs().includes(token)) return this.sendInput(text, true);
+      return this.agentControl(this.agentId(token.slice(1)), 'send', args);
+    }
     if (!token.startsWith('/')) {
       if (text === 'q' && this.run?.observer) this.requestExit();
       else if (this.target) await this.agentControl(this.target, 'send', text);
@@ -721,6 +727,10 @@ class Foreground {
         const result = await action({ ...this.launchContext(launcher), args });
         if (result !== undefined) this.notice('[' + name + '] ' +
           (typeof result === 'string' ? result : JSON.stringify(this.redactor.value(result))));
+        if (this.run?.observer && this.run.model.result) {
+          await this.disconnectRun(this.run);
+          this.releaseRun(this.run);
+        }
         if (!this.run && this.loaded?.observe && !this.closing) {
           await launcher.refresh();
           this.addSecrets(launcher.configuration);

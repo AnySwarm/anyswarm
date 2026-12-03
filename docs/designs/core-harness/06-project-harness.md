@@ -70,3 +70,7 @@ Harness 在异步捕获、设施或 Agent 创建返回后复核停止状态。�
 ## 验证方式
 
 CLI、RPC、Worker 和安装后的调用路径执行 [#257 的 A1–A12](https://github.com/AnySwarm/anyswarm/issues/257)。以两组不同的目录内容和 prompt 验证任务确实改变，并在 Sandbox 核对实际 cwd、字节和模式。失败测试覆盖安装前后、等待中与停止后的创建和输入竞态。以同一个候选 tarball 在 checkout 外测试内置、显式 ESM 文件和已安装包入口。五个主要 Harness 各验证一次有界真实模型协作及其产物和收尾，Notes 与 Messages 验证真实 Service 交接。结果记录绑定候选提交、包摘要和 Worker 版本。
+
+## Personal 后台应用
+
+[#338](https://github.com/AnySwarm/anyswarm/issues/338) 和 [#340 的 owner 决定](https://github.com/AnySwarm/anyswarm/pull/340#issuecomment-7346879555) 在 [45775d7 版入口设计](https://github.com/AnySwarm/anyswarm/blob/45775d7312e62a791ab8a097c5e7715dc3c9d548/docs/designs/core-harness/06-project-harness.md) 基础上增加应用拥有的后台生命周期。统一流式 TUI 通过 `observe` 连接既有 Session，Slash Action 提供启动、查询和单笔审批。退出观察客户端后后台继续运行。用户和 Inbox 把业务输入交给 Router。Router 在一个 Runtime 中调度 Worker 和 Reviewer，应用负责来源授权、持久化、工作队列、按任务发布和外部回复。验收通过候选安装包完成真实来源、实际产物、原会话回执及后续修改。详见 [Personal 实现手册](../../architecture/27-personal.md)。
