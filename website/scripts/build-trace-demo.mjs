@@ -48,7 +48,7 @@ function sanitizeText(text) {
     .replace(/Bearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, 'Bearer [REDACTED]')
     .replace(/\b(sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{20,})\b/g, '[REDACTED_KEY]')
     .replace(/\/(Users|home)\/[^/\s"'`]+/g, '/$1/demo')
-    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, 'demo@example.com');
+    .replace(/(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, 'demo@example.com');
 }
 
 function sanitizeValue(value) {
@@ -188,6 +188,9 @@ export async function exportDemoData({ root, sanitize = true }) {
       try {
         const detail = await reader.detail(runId, id);
         if (detail) {
+          if (sanitize && (detail.truncated || typeof detail.record === 'string')) {
+            delete detail.record;
+          }
           records[id] = detail;
           const nested = new Set();
           collectRecordIds(detail.contextMatches, nested);

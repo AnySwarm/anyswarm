@@ -2485,9 +2485,11 @@ function renderRecordDetail(detail) {
   }
 
   const nodes = [title];
+  const omittedRecord = !Object.hasOwn(detail, "record");
+  const omittedMessage = "Source record body is unavailable in this preview.";
 
   if (state.inspectorMode === "raw") {
-    nodes.push(rawSection("Raw source record", detail.record));
+    nodes.push(omittedRecord ? element("p", "gap", omittedMessage) : rawSection("Raw source record", detail.record));
   } else {
     const metadata = inspectorSection("Recorded identity");
     appendMetadata(metadata, [
@@ -2529,7 +2531,7 @@ function renderRecordDetail(detail) {
       nodes.push(contextMatchesSection(detail.contextMatches));
     }
 
-    if (detail.truncated) nodes.push(element("p", "gap", "Record display is truncated. Open the related raw file and load further ranges."));
+    if (detail.truncated && !omittedRecord) nodes.push(element("p", "gap", "Record display is truncated. Open the related raw file and load further ranges."));
     const request = requestEvidence(detail.record);
     if (request) {
       const fields = inspectorSection("Saved request payload");
@@ -2559,7 +2561,7 @@ function renderRecordDetail(detail) {
       sec.append(stack);
       nodes.push(sec);
     } else {
-      nodes.push(rawSection("Source record", detail.record));
+      nodes.push(omittedRecord ? element("p", "gap", omittedMessage) : rawSection("Source record", detail.record));
     }
 
     const relatedFiles = (detail.files ?? []).filter(file => !detail.serviceStates?.some(snapshot => snapshot.path === file.path));
