@@ -370,7 +370,11 @@ export default {
       }));
       workEndedAt = Date.now();
       searchEnd = research.stopReason() ?? (context.signal.aborted ? 'stopped' : controller.signal.aborted ? 'deadline' :
-        research.state().budget.evaluations >= budget.maxEvaluations ? 'evaluation-budget' : 'workers-settled');
+        !config.continueAfterTrainBudget && research.state().budget.evaluations >= budget.maxEvaluations ? 'evaluation-budget' : 'workers-settled');
+      if (searchEnd === 'workers-settled' && budget.maxModelRequests !== undefined) {
+        const attempts = await readdir(join(context.outputDir, runtime.id, 'model-trace')).catch(() => []);
+        if (attempts.length >= budget.maxModelRequests) searchEnd = 'model-request-budget';
+      }
       if (!controller.signal.aborted) controller.abort(searchEnd);
       research.event('research.stopped', { detail: searchEnd });
       // The host owns the judge independently of the Runtime. Stop native work
@@ -430,9 +434,6 @@ export default {
     const runtimeReceipt = close?.reportPath ?? initFailure?.reportPath ?? null;
     const runtimeReport = runtimeReceipt ? await readFile(runtimeReceipt, 'utf8').then(text => JSON.parse(text)).catch(() => null) : null;
     const usage = traceDirectory ? await modelUsage(traceDirectory, peers) : null;
-    if (searchEnd === 'workers-settled' && budget.maxModelRequests !== undefined && usage && usage.dispatched >= budget.maxModelRequests) {
-      searchEnd = 'model-request-budget';
-    }
     const finalEvaluation = readFinalEvaluation(final);
     const accepted = finalEvaluation?.status === 'valid' && finalEvaluation.meetsObjective !== false;
     const reason = context.signal.aborted ? 'stopped'

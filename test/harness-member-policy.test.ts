@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -322,6 +322,37 @@ test('AutoResearch reports no legal candidate when its official train rejects th
   assert.equal(result.acceptance.status, 'unverified');
   assert.equal(finalCalls, 0);
   assert.equal(result.cleanup.status, 'complete');
+});
+
+test('AutoResearch reports the model cap when peers continue after the train budget', async t => {
+  let runDirectory: string | undefined;
+  const session = await researchSession(t, {
+    budget: { workers: 2, workMs: 10_000, maxEvaluations: 1, maxModelRequests: 2 },
+    continueAfterTrainBudget: true,
+    evaluator: {
+      async start(outputDir) { runDirectory = outputDir; },
+      async train(_bytes, _signal, admit) { admit(0); return { valid: true, score: 1, feedback: null }; },
+      async final() { return { status: 'valid', score: 1, meetsObjective: null, evidence: null }; },
+    },
+  });
+  await submitResearchCandidate();
+  assert.ok(runDirectory);
+  const directories = await readdir(runDirectory, { withFileTypes: true });
+  const runtime = directories.find(entry => entry.isDirectory() && /^[0-9a-f-]{36}$/.test(entry.name));
+  assert.ok(runtime);
+  const trace = join(runDirectory, runtime.name, 'model-trace');
+  for (const agentId of transport.spawns.keys()) {
+    const attempt = join(trace, agentId);
+    await mkdir(attempt, { recursive: true });
+    await writeFile(join(attempt, 'request.json'), JSON.stringify({ agentId }));
+  }
+  for (const spawn of transport.spawns.values()) spawn.onEvent({ type: 'settled', outcome: 'failed' });
+  const result = await session.completion;
+  assert.equal(result.outcome, 'completed');
+  assert.equal(result.result.searchEnd, 'model-request-budget');
+  const journal = await readFile(join(result.result.traceDirectory, 'research-events.jsonl'), 'utf8');
+  const stopped = journal.trim().split('\n').map(line => JSON.parse(line)).find(event => event.operation === 'research.stopped');
+  assert.equal(stopped?.detail, 'model-request-budget');
 });
 
 for (const stopped of [false, true]) {

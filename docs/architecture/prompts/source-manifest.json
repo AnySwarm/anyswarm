@@ -19,7 +19,7 @@
     },
     {
       "path": "examples/autoresearch/project.ts",
-      "sha256": "d102b1fb3477627ad50fc4d1b16ad9c9d78907ffd9d6c321df812fb5734be378"
+      "sha256": "e4bd23e5168e8dcdb70e9b095085cc10f424634309ce317321e81541b3cf02ec"
     },
     {
       "path": "examples/autoresearch/config.ts",
@@ -326,8 +326,14 @@
     {
       "path": "examples/autoresearch/project.ts",
       "anchor": ": '",
-      "line": 373,
-      "sha256": "268ef6f1ad272f9d09d3e191cae2a7227351a96c01ada446c5243d668d41e6eb"
+      "line": 349,
+      "sha256": "bf91b7aaaf231d0ba9c6e805bd6bc2adf6bedb8db2e39acd94baba14b25f4ae6"
+    },
+    {
+      "path": "examples/autoresearch/project.ts",
+      "anchor": "? '",
+      "line": 348,
+      "sha256": "94f4c98c8d1fcbaa6d5e514aed0392310dcfbcb974d43af2e16068194ffbc6c3"
     },
     {
       "path": "examples/autoresearch/project.ts",
@@ -1059,7 +1065,7 @@
   "generated_bodies": [
     {
       "path": "docs/architecture/prompts/22-autoresearch.md",
-      "sha256": "427845a569aec566e7ba7ea141676188a28e15242d6e6bf99fb88e082c8da731"
+      "sha256": "34d4c3bf9b7570d4a6229b38e8c1f5077217bb4705bb24cb20df20a0db7d1c37"
     },
     {
       "path": "docs/architecture/prompts/02-task-loop-and-tools.md",
