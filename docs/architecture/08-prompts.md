@@ -52,8 +52,27 @@ The input gives the workflow for saving and checking work, publishing structured
 
 ## Installed first SDK Harness
 
-The [first SDK Harness prompt reference](prompts/11-first-sdk-harness.md) contains both Profile prompts and both user inputs. The publisher can discover the `handoff.publish` description, then reads a host-generated random reference from `release-data.txt` using an ordinary file tool. The registered Service records a question produced by that Agent and the host shows it to the operator. The terminal reply is normalized and validated by the host before insertion in the writer input. The operator question prompt itself is terminal UI text. The writer sees the authorized `handoff.take` operation and can retrieve the reference as a tool response. Both inputs are sent through the example turn runner with `mode: 'followUp'` after the corresponding Agent is idle. Settlement observation is independent of actual Service invocation and output bytes.
-- [Parallel Swarm](prompts/16-parallel-swarm.md) documents board discovery and the research, peer review and synthesis inputs.
+The [first SDK Harness prompt reference](prompts/11-first-sdk-harness.md) contains
+both Profile prompts and both user inputs. Publisher reads a host-generated
+random reference from `release-data.txt` and publishes it through the authorized
+handoff Service, together with a short channel question. Normal foreground
+execution uses the host preset (default `preview`) and does not display that
+question. An explicitly enabled SDK/RPC question client receives it through
+`askUser`. The host validates the preset or answer before interpolating it into
+Writer's input. Writer discovers `handoff.take` and receives the reference as
+an authenticated Service response. Public `runInput` sends each input as
+`followUp` after checking the Agent is idle. Settlement is independent of actual
+Service invocation and exact sandbox/exported bytes.
+
+[Parallel Swarm](prompts/16-parallel-swarm.md) records the full Profile strings,
+three distinct research focuses, review input, synthesis input and Board
+discovery text. Each first-round input combines the user's actual repository
+question, one host-defined focus and an instruction to publish source evidence.
+The second round asks every researcher for a new review of another author's
+first-round finding. Synthesis combines the fixed integration instructions with
+the same user question. The examples contain no prewritten report or planted
+defect. Board references and report export have objective checks; the prompts
+and result explicitly leave semantic correctness unassessed.
 
 ## Complete text and reproducible source inventory
 

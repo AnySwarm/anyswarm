@@ -290,9 +290,78 @@ Worker start passes each Agent's resolved session config and the before-compact 
 
 ## Installed first SDK Harness
 
-The [first SDK Harness](../en/first-harness.md) ships its TypeScript sources both in the package and as website downloads. The release workflow copies the same sources from the installed candidate into its isolated consumer and compiles them against the package root. It prepares local infrastructure using that binary, then runs the compiled application against the controlled local Responses fixture. The fixture exercises Service rejection and recovery, waits for the terminal question, checks the collected bytes, and checks complete cleanup. The current example resolves credentials and network addresses through the shared resolver and accepts a Pi Chat Completions model when selected. The strict-local v0.2.0 walkthrough is available at its release tag. The example assumes an already prepared local or existing Sandbox environment.
+The [first SDK Harness source](../../examples/first-harness/README.md) is a normal
+public `Harness`. `projectConfiguration` uses the complete explicit
+`context.configuration` or imports its local `config.ts`; it does not merge a
+partial config with hidden defaults. `firstHarnessConfig()` inherits the saved
+Sandbox connection and executor for the selected endpoint. Common environment
+settings override that selection. An explicit/saved image is preserved; otherwise
+`workerImageFor(executor)` selects the Worker. Pi defaults to `openai/gpt-5-mini`;
+Codex requires an explicit model ID. Pi supports Responses and Chat Completions,
+while Codex rejects Chat Completions before allocation. Host credentials, public
+callback, server-proxy and egress settings keep the resolver's semantics.
 
-The publisher runs in a read-only workspace with a generated reference and permission to publish once. The authorized writer can read the handoff and write its own workspace. After validating the handoff's actual author and reference, the host opens a bounded terminal question. The reply is restricted to a short channel identifier. The writer's result must come through an authenticated read by that Agent. The host snapshots the delivery and verifies exact bytes before close, then checks the separately collected file and its hash. A failed turn, rejected question or export failure produces an application failure summary. Cleanup is recorded independently using the actual close receipt; when close does not confirm an outcome it is reported as unknown. The SDK and both explicit CLI transports record the Run outcome, the artifact receipt and the cleanup receipt separately. The parallel Swarm tutorial uses the same public input helper in two rounds, checks shared findings, and verifies its report after the synthesizer exports it.
+Ordinary foreground runs use `channel` or `ANYSWARM_FIRST_CHANNEL`, defaulting to
+`preview`, without a question event. Only a client declaring
+`clientCapabilities.questions` asks for a channel. The channel is validated as a
+lowercase identifier of at most 24 characters before entering the Writer's shell
+command. `session.ts` explicitly opts into questions through a direct Session or
+JSONL RPC; source execution selects the adjacent `.ts` Harness and compiled
+execution selects `.js`. The example's ESNext/Bundler compiler configuration also
+typechecks a source export whose generated package has no module-type field.
+
+The host gives only Publisher a fresh random reference and a `publish` grant.
+After its successful input, it verifies the Service's actual author and exact
+reference. Writer receives a `take` grant and the preset or answered channel; it
+retrieves the reference through the authenticated Service and writes
+`delivery.txt`. The host checks the reader identity and exact sandbox snapshot
+bytes, then checks the independently exported bytes and SHA-256 after close.
+`context.runWithRuntime` owns factory failure, work, cancellation and bounded
+close; `runInput` owns each exclusive turn. The 120-second turn waits, 60-second
+close allowance and 32-request gateway limit are explicit bounds, not a runtime
+promise. Export verification is a business check after the helper returns, so
+wrong bytes cannot be misclassified as cleanup failure. Required collection and
+factory cleanup pending retain their original resource receipts. See
+[report semantics](17-harness-reporting.md#sdk-tutorial-business-checks).
+
+The installed native test retains explicit SDK/RPC questions and checks both a
+configured foreground channel and the question-free default. Its Responses
+fixture is controlled verification, not real model reasoning. New deterministic
+tests exercise the actual Runtime/Bridge with a simulated Worker, including
+wrong bytes, denied grants, cancellation and pending collection. A new live-model
+run is a separately recorded acceptance item.
+
+## Parallel repository investigation configuration
+
+`examples/parallel-swarm/harness.ts` also consumes the complete explicit config
+or imports its own `config.ts`; it has no dependency on First Harness sources.
+`parallelSwarmConfig()` resolves the Sandbox with scope `PARALLEL_SWARM`, then
+selects common model/executor environment values before scoped fallbacks, saved
+executor and Pi. Model URL is required; Pi defaults to `openai/gpt-5-mini` and
+Codex requires an explicit model ID. Protocol and image rules match First
+Harness. Optional context-window limits describe the configured model, not a
+measured capacity. Credentials remain in the host gateway.
+
+The visible config selects model alias `default`, 120 seconds per input and a
+60-second close allowance. The Harness validates finite positive waits and an
+image before Runtime allocation, then passes executor, model aliases, connection
+and file policy unchanged to one Runtime. Three researchers work in two rounds;
+one synthesizer follows. Maximum live capacity is four. Researchers have
+read-only captured files and Board `publish/search`; the synthesizer can write
+its private copy, can only search the Board, and must export `report.md` within
+1 MiB. The Board validates snapshot references and per-member reviews as
+described in [reporting](17-harness-reporting.md#sdk-tutorial-business-checks).
+These checks do not run the investigated project's tests or establish report
+correctness.
+
+The `first-harness`, `parallel-swarm` and `subagents` source manifests export the
+actual implementation and author guide with a bound SDK archive. They are added
+after 0.5.2, so a 0.5.2 installation cannot supply the new manifests; development
+instructions require a candidate containing them. The existing generic eject
+engine handles them without a new registry or wrapper. Installed package tests
+check every relative source dependency, copy bytes, SDK provenance and edited
+entry execution outside repository ancestry. The new real repository/model runs
+remain a separate acceptance item rather than a fixture success claim.
 
 ## Durable Runs and Kubernetes
 

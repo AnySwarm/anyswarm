@@ -1,109 +1,152 @@
-# Subagents Harness
+# Subagents: a repository handoff with delegated investigation
 
-## Run the project example
+Give Root a real local repository and an engineering question. It can delegate
+independent reading to named children in private Sandboxes, receive their
+findings through the host collaboration Service, and integrate the result.
+The same general Harness supports other tasks; it does not hardcode a team size
+or a report format.
 
-Use Node.js 22.19 or newer on Linux. Follow [SDK preparation](../README.md#run-an-example-from-its-directory)
-for Sandbox and model configuration. In an empty directory outside the checkout,
-install the SDK and copy its matching example sources. Set `ANYSWARM_SDK_ARCHIVE`
-to a verified archive's absolute path to use a candidate built from current
-repository sources.
+## Run on your repository
 
-```sh
-npm init -y
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.2}"
-npm install --save-dev typescript @types/node
-sdk=node_modules/@anyswarm/core
-cp -R "$sdk"/examples/subagents demo
-cd demo
-npm run check
-npm run build
-npm run start -- --cwd /absolute/path/to/project \
-  --prompt 'Inspect the project, delegate an independent check and integrate the result'
-```
-
-Root receives the prompt and can delegate to children with separate Sandbox
-directories. Each child starts with the captured project tree. The example
-starts its own in-process collaboration Service. Read `project-run.json` for
-the result and its report paths. The captured input project stays writable outside the run and the host does not write to it. The host exports files and releases its Sandbox resources on
-close. See the [mechanism guide](../../docs/en/harnesses/subagents.md).
-
-## Fixed and interactive host demonstration
-
-Use Node.js 22.19 or newer and npm on the Linux Controller. If you have a compatible Worker image and an OpenSandbox provider, build from the checkout root.
+Install the CLI and complete `anyswarm setup` first. Set the host model route
+(`ANYSWARM_MODEL_URL`, `ANYSWARM_MODEL_ID` and, when needed,
+`ANYSWARM_MODEL_TOKEN`). The model must support tool calls and the selected
+executor's protocol. Setup supplies the saved Sandbox connection and executor;
+an explicit environment setting takes precedence. No separate collaboration
+server, Git forge, database or chat service is required.
 
 ```sh
-npm ci
-npm run build
-cd examples/subagents
+anyswarm --harness subagents \
+  --cwd /absolute/path/to/repository \
+  --prompt 'Prepare an engineering handoff for this repository. Delegate entry points, running and configuration to one child, and modules, data flow and tests to another. Review their findings against the source and integrate report.md. Cite relative file paths and line ranges for important claims. Separate observed facts, inferences and checks not performed. Only produce the report; do not modify project source.' \
+  --output-dir /absolute/path/to/runs
+
+anyswarm trace --root /absolute/path/to/runs --open
 ```
 
-If you need to prepare the host, run `./scripts/setup` from the checkout root in place of the install and build commands. It builds the checkout, prepares the Worker and OpenSandbox, and verifies them with a local Responses endpoint. The setup JSON reports the image ID as `worker.id`. [Host requirements and diagnostics](../../docs/architecture/07-run-configuration.md#local-setup-and-doctor)
+This asks for two child contributions because the question has two useful
+investigation areas. Root chooses how to delegate through its normal tools.
+For a change investigation, replace the prompt with the actual planned change,
+the behavior that must remain compatible, and the questions you need answered.
+A Git diff or a specially prepared repository is not required.
 
-Create `examples/subagents/.env` with your Worker image ID and a streaming `/v1/responses` endpoint that accepts `k3` and supports tool calls. Fill in the token if the endpoint requires bearer authentication.
+### Input, output and checks
+
+- The host captures a fixed input tree and records its paths, modes and SHA-256
+  values in `initial-files.json`. Root and children receive private copies of
+  that tree. Subsequent local edits are not synchronized into this Run.
+- Child work is communicated through messages. A child-written file is not
+  automatically present in Root's directory. Root must write `report.md` in its
+  own directory for this task.
+- The default project entry requires collection of Root's tree, excluding Git,
+  with a 16 MiB limit. Read the actual artifact paths in `project-run.json` or
+  the Trace Viewer; `report.md` is inside Root's exported `artifacts/files/`
+  directory. Export does not overwrite the user's local repository.
+- Agent completion, required file export, business acceptance and cleanup are
+  separate. The generic Harness returns **`acceptance: not-run`**. It does not
+  automatically prove source citations, architectural explanations or test
+  claims. Compare the report with the captured source and the child records.
+- A required export that cannot be confirmed or a Sandbox that cannot be
+  released stays pending in its original receipt. A final Root reply is not
+  proof that cleanup completed.
+
+The default limits are four live Agents including Root, depth three, 120 seconds
+of work and a separate 30-second close allowance. These are limits, not a promise
+that every repository can be investigated in that time. Use a focused directory
+or increase the explicit configuration budget for a larger investigation.
+
+## Export and customize the full source
+
+The `subagents` source export is introduced by the examples update in #335; use
+a candidate containing this directory's `eject.json`. The released 0.5.2 CLI
+already supports the built-in run above, but does not contain this new manifest.
 
 ```sh
-ANYSWARM_SUBAGENTS_IMAGE="sha256:<your-worker-image-id>"
-ANYSWARM_SUBAGENTS_MODEL_URL="https://your-gateway.example/v1/responses"
-ANYSWARM_SUBAGENTS_MODEL_TOKEN=""
+anyswarm eject subagents --dir ./my-subagents
+cd my-subagents
+npm install
+npm start -- --cwd /absolute/path/to/repository \
+  --prompt 'Investigate the impact of changing our configuration loading order. Delegate independent checks, cite the source and write report.md.' \
+  --output-dir /absolute/path/to/runs
 ```
 
-The example defaults to a local OpenSandbox lifecycle URL of `http://127.0.0.1:8080/v1`. Set `ANYSWARM_SUBAGENTS_LIFECYCLE_URL` for another port and `ANYSWARM_SUBAGENTS_LIFECYCLE_TOKEN` if your provider requires authentication.
+Read the exported `AGENTS.md` with your Coding Agent. All collaboration source is
+local and editable; the export does not call a hidden bundled application.
+`anyswarm-source.json` and `.anyswarm-sdk/core.tgz` bind the source to the SDK
+candidate that exported it. Run the local `npm start` after installing that
+archive, including when moving the project to another machine.
 
-From `examples/subagents/`, run one task.
+For a larger report-only investigation, create `handoff-config.ts` beside the
+exported sources:
+
+```ts
+import defaults from './config.js';
+
+export default {
+  ...defaults,
+  workTimeoutMs: 600_000,
+  closeTimeoutMs: 60_000,
+  collect: { paths: ['report.md'], maxBytes: 1024 * 1024, required: true },
+};
+```
+
+Then append `--config ./handoff-config.ts` to `npm start -- ...`. This limits
+export to the requested report. `required` enforces delivery of those bytes;
+it does not validate the report's conclusions. `--config` supplies the complete
+configuration rather than merging arbitrary partial objects.
+
+| File | Responsibility |
+| --- | --- |
+| `project.ts` | Public Harness, captured input, user input controls, lifecycle and result projection. |
+| `business.ts` | One Runtime, Root/child Profiles, Service registration and final collection. |
+| `config.ts` | Sandbox connection, model route, executor, image, capacity and deadlines. |
+| `harness/controller.ts` | Named members, parent relationships, messaging, follow-up, waits and bounded close. |
+| `services/collaboration-service.ts` | Authenticated operations, authorization and observable collaboration state. |
+| `prompts/prompts.ts` | Root and child instructions; no prewritten answer to the user's task. |
+| `main.ts` | Direct host demonstration for embedding and explicit interactive clients. |
+
+Common `ANYSWARM_MODEL_*`, `ANYSWARM_EXECUTOR` and connection settings take
+precedence over the corresponding `ANYSWARM_SUBAGENTS_*` fallbacks. Without an
+explicit image, `workerImageFor(executor)` selects the matching Worker. Codex
+requires an explicit model ID and uses `fork_turns: none`; Pi also supports
+copying parent context. Files remain private in either case.
+
+## Advanced host and session example
+
+`main.ts` demonstrates direct hosting. From the exported project after
+`npm install`, run:
 
 ```sh
-node ../../dist/scripts/anyswarm.js run ./main.ts \
-  ./config.ts \
-  'Suggest two checks to make before merging a pull request.'
+npm exec -- anyswarm run ./main.ts ./config.ts 'Investigate the supplied question'
 ```
 
-The entry waits for Root's reply, closes the team, and writes the task result and cleanup receipts to `subagents-runs/<runtimeId>/harness-report.json`. Edit `config.ts` or `main.ts` here and run the TS entry again to try changes.
+This direct script seeds `config.files`; it does not automatically capture a
+repository from `--cwd`. Use the project entry (`npm start`) or the built-in
+`--harness subagents` command for the captured repository task above.
 
-## Fixed or interactive host entry
+Its optional `--interactive` mode keeps the same Root available after a reply.
+The host accepts a follow-up line, `/status` and `/exit`; EOF and cancellation
+close the team. This direct host demonstration is separate from the foreground
+task CLI. Use the SDK or JSONL RPC for a client that needs questions or ongoing
+Run controls.
 
-The `main.ts` command above is the direct host demonstration. For a captured
-project, use `anyswarm --harness subagents --cwd /path/to/project --prompt '...'`.
-The collaboration Service is in-process and needs no separate deployment.
+The exported `createSubagentsHarness` handle provides `input`, `status`,
+`onReply`, `lastReply`, `waitForReply` and `close`. Check admission and execution
+separately; for repeated inputs pass the preceding reply sequence in
+`waitForReply({ after, signal })`. Bound work with a signal and close in
+`finally`, preserving the full receipt. Service member paths such as
+`/root/reviewer` are human-readable addresses, separate from the Runtime IDs.
 
-## Interactive mode
+## Verification and remaining acceptance
 
-Pass `--interactive` in place of the task to keep the example open.
+Package tests verify public imports, complete source export, editable local
+entry points and configuration failure before allocation. The collaboration
+tests verify caller identities, named members, message/follow-up semantics,
+cancellation, collection and pending cleanup using controlled backends.
 
-In interactive mode, enter a task or a follow-up as a line, use `/status` to inspect the team, and use `/exit` to close the whole run. A Root reply leaves the team available for further input. End of input and host cancellation also close the team. A host can instead supply `config.goal` or use the exported input, reply, status and close methods.
-
-The example config defaults to four live Agents including Root, with a maximum depth of three child edges from Root. Set `ANYSWARM_SUBAGENTS_MAX_AGENTS` and `ANYSWARM_SUBAGENTS_MAX_DEPTH` to adjust the limits. Models can be configured as `rootModel` and `childModel` on the host. The default work limit is 120 seconds and cleanup has its own 30-second limit. Set `files` to seed Root, and use a required `collect` specification for files that must be exported. Work directories are private by default. Set `workspace.root` and `workspace.child` to supported Core workspace mounts to enable sharing. Private children can send patches as text to Root.
-
-## Use the packaged example with Codex
-
-Install the published SDK or a matching source archive as described above. The example defaults to Pi. To use Codex from that consumer project, set `ANYSWARM_EXECUTOR=codex` (or `ANYSWARM_SUBAGENTS_EXECUTOR=codex`), `ANYSWARM_MODEL_ID`, and `ANYSWARM_MODEL_URL` in the host shell. The installed SDK builds or reuses a local Worker for the selected executor. To use a prepared image, set `ANYSWARM_WORKER_IMAGE` or `ANYSWARM_SUBAGENTS_IMAGE`. Supply any required model or lifecycle token through the host environment.
-
-```sh
-sdk=node_modules/@anyswarm/core
-example="$sdk"/examples/subagents
-node_modules/.bin/anyswarm run "$example/main.ts" "$example/config.ts" --interactive
-```
-
-The configured `doctor --smoke` path covers Pi projects. The installed Codex example runs through the same local OpenSandbox provider and its own executor. [Codex startup and capabilities](../../docs/architecture/16-pi-opensandbox-backend.md#codex-app-server)
-
-Use `--fork-turns none` when delegating with Codex. Use `swarm service view collaboration` to see the authenticated operations and arguments. A typical pair of calls looks like this.
-
-```sh
-swarm collaboration spawn_agent --task-name reviewer --message 'Check the implementation plan' --fork-turns none --request-id reviewer-start
-swarm collaboration wait_agent --request-id reviewer-result
-```
-
-Pi supports copying parent context with `fork_turns: all`; Codex currently advertises only fresh conversations with `fork_turns: none`. Files remain private unless the host explicitly supplies supported shared-workspace mounts.
-
-A plain notice or child result can reach active work or be taken through a wait. Idle members keep the notice for later. Explicit follow-up can start work on the same Agent. Closing exports the configured files and time-stamped Sessions, model requests and Service calls to the private run directory. `harness-report.json` records task and cleanup outcomes.
-
-## Embed the example
-
-Import `createSubagentsHarness` from the local example module after building. The returned handle provides `input`, `status`, `onReply`, `lastReply`, `waitForReply` and `close`. Check the input receipt, then check the reply outcome. For repeated inputs, pass the preceding reply sequence as `waitForReply({ after, signal })`. Supply a bounded host signal and call `close` in a `finally` block; inspect its execution and cleanup receipts. The [mechanism guide](../../docs/en/harnesses/subagents.md) shows a complete host call.
-
-## Verification
-
-The [Subagents verification guide](../../test/README.md#subagents-verification) describes the regression and native OpenSandbox checks. The [ProgramBench fd experiment](https://github.com/AnySwarm/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-10-issue199-fd.md) records a real three-Agent run, including the file handoff, follow-up and independent score.
-
-## Host assembly
-
-Open [`business.ts`](business.ts) for Service registration, role permissions and the main scheduling and cleanup flow. [`config.ts`](config.ts) resolves the Worker image once for the selected executor and shares it across Profiles. [`services/collaboration-service.ts`](services/collaboration-service.ts) owns the Service adapter. The Host explicitly registers `collaboration` and the optional `user-interaction` definition before creating the Runtime. Root and child Profiles declare their collaboration grants in CLI mode.
+The new repository-handoff recipe still requires real-model acceptance: run it
+on a real repository, inspect at least two actual child contributions and Root's
+report, check its citations, then change the question or input directory and
+repeat. Record model/executor, input identity, output paths and cleanup. These
+runs are not replaced by fixtures or by the older
+[ProgramBench experiment](https://github.com/AnySwarm/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/EXP-20261125-10-issue199-fd.md).

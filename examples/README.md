@@ -1,41 +1,68 @@
 # Examples and Service integrations
 
-The five collaboration examples demonstrate different policies built on the
-public `@anyswarm/core` Runtime, Sandbox and Service APIs. Choose one mechanism,
-prepare its listed dependencies, and give it a **project directory and prompt**.
-A Task/Mission database, Board, chat service or Git workflow belongs to the
-example that uses it.
+Choose an example by the task and the collaboration policy you need. A normal
+Harness uses one Runtime to own its Agents, private Sandboxes and authenticated
+Services. The examples also retain direct Runtime scripts, Service adapters and
+zero-Runtime protocol fixtures where those teach a specific API more clearly.
 
-Start with the [first SDK Harness](../docs/en/first-harness.md) for one real
-Publisher and Writer, their Service handoff, a user answer and verified
-artifact export. Its same default definition is used by SDK, foreground and
-RPC. [HarnessSession clients](harness-session/README.md) exercise the public
-protocol with a zero-Runtime fixture.
+## Start with a real repository question
 
-## AutoResearch showcase
+[Subagents](subagents/README.md) can prepare an engineering handoff for a real
+local repository: Root delegates entry/configuration and modules/tests reading,
+receives child findings, then writes a source-backed `report.md`. Replace the
+question or directory to investigate your own work. There is no planted defect
+or predetermined report.
 
-[AutoResearch](autoresearch/README.md) runs equal peers through a finite
-research task with shared budgets, a trusted evaluator and browser Trace
-records. The guide includes the pinned FrontierCS-2 demo and a configurable
-evaluator path.
+```sh
+anyswarm --harness subagents --cwd /absolute/path/to/project \
+  --prompt 'Prepare an engineering handoff. Delegate entry points and configuration to one child, and modules and tests to another. Check their findings and write report.md with relative source paths and line ranges. Separate facts, inferences and checks not performed. Do not modify project source.' \
+  --output-dir /absolute/path/to/runs
+anyswarm trace --root /absolute/path/to/runs --open
+```
 
-[Code](code/README.md), [Personal](super/README.md), and
-[HarnessSession](harness-session/README.md) are advanced SDK examples.
+Complete `anyswarm setup` and configure a tool-capable model first. The host
+captures one input snapshot; members work in separate copies, and exported
+results do not overwrite the local source. Generic Subagents reports business
+acceptance as `not-run`. Inspect the contributions, citations, exported report
+and original cleanup receipt. A finished model turn is not a quality verdict.
 
-## Choose a collaboration example
+## Three levels
 
-| Directory | Coordination | Services created by the example | Facilities you supply |
+| Level | Examples | Purpose and facilities |
+| --- | --- | --- |
+| 1: first use and SDK learning | [subagents](subagents/README.md), then [first-harness](first-harness/README.md) and [parallel-swarm](parallel-swarm/README.md) | A useful repository task; authenticated Service handoff and exact bytes; fixed parallel investigation and peer review. Saved Sandbox/executor plus a model endpoint, with no additional business services. |
+| 2: applications and built-in coordination | [autoresearch](autoresearch/README.md); [subagents](subagents/README.md), [taskpool](taskpool/README.md), [substrate](substrate/README.md) | AutoResearch's research/evaluator application; dynamic delegation, exclusive Task leases and Workspace integration, or an immutable citation DAG. FrontierCS-2 has substantial judge/build resources; its compact configuration remains tracked in #337. |
+| 3: advanced source and integrations | [super](super/README.md), [code](code/README.md), [harness-session](harness-session/README.md), [peermesh](peermesh/README.md), [lead-worker](lead-worker/README.md) | Background routing, candidate patches and SDK/RPC questions; heavy Git/chat/database integrations. These are not equivalent first-run choices. Code core development is paused. |
+
+AutoResearch's complete application and new real-model acceptance are owned by
+[#337](https://github.com/AnySwarm/anyswarm/issues/337). This examples update does
+not change its evaluator, provider, resources or acceptance criteria.
+
+## Source and verification inventory
+
+The table records what was changed or deliberately retained in #335. Follow the
+local README for full commands and evidence. “Controlled tests” describe API and
+failure-path coverage, not an assertion that a new real-model run succeeded.
+
+| Example / treatment | Input and output | Main editable source | Objective checks and limits |
 | --- | --- | --- | --- |
-| [subagents](subagents/README.md) · [Host](subagents/business.ts) | A root delegates to children and integrates their replies. | In-process collaboration Service. | OpenSandbox, Worker image and model endpoint. |
-| [taskpool](taskpool/README.md) · [Host](taskpool/harness/harness.ts) | Agents discover and exclusively claim Tasks against a Mission Workspace. | Task/Context stores and Workspace coordination in the run directory. | Common infrastructure; optional checker/search dependencies only when explicitly configured. |
-| [peermesh](peermesh/README.md) · [Host](peermesh/harness/team.ts) | Peers coordinate through Board, chat and Git. | Per-run identities, repository/channel, Board process and Service adapters. | Gitea, Mattermost, pinned Board source/Python dependencies and initialized MySQL. |
-| [lead-worker](lead-worker/README.md) · [Host](lead-worker/harness/index.ts) | A Lead assigns work and integrates Worker output. | SQLite Board, scoped Git identities and adapters; optional dynamic checker service. | Gitea; Docker checker image for dynamic mode. |
-| [substrate](substrate/README.md) · [Host](substrate/harness/index.ts) | Peers publish, retrieve and cite contributions. | SQLite publication Service. | Common infrastructure. The explicit FATE benchmark also needs Lean/Mathlib/checker dependencies. |
+| [subagents](subagents/README.md): retain controller; add real task recipe and full eject | Captured directory + prompt → Root's collected files and collaboration state. | `project.ts`, `business.ts`, `config.ts`, `harness/controller.ts`, `services/`, `prompts/` | Existing caller, delivery, collection and pending-cleanup tests; source/export tests. Generic acceptance remains `not-run`; new handoff real-model run pending. |
+| [first-harness](first-harness/README.md): simplify lifecycle/configuration; default no questions; add eject | Prompt + preset/explicit channel → Publisher/Service/Writer handoff and `delivery.txt`. | `harness.ts`, `config.ts`, `handoff.ts`, `session.ts` | Authenticated publication/retrieval and exact sandbox/exported bytes. Explicit SDK/RPC questions remain. Controlled regression and installed-client gates are separate from native/model evidence. |
+| [parallel-swarm](parallel-swarm/README.md): configure, verify evidence, preserve receipts; add eject | Captured repository + question → three investigators, two rounds, Board findings, synthesized `report.md`. | `harness.ts`, `config.ts`, `board.ts`, `board-service.ts`, `report.ts` | Each member contributes and cross-reviews; source path/line/excerpt checks; required report export. Does not prove semantic correctness or completeness. Real-model runs pending. |
+| [taskpool](taskpool/README.md): retain normal Harness | Directory + Mission prompt → Tasks, exclusive Execution leases, Workspace revisions and integrated files. | `project.ts`, `config.ts`, `harness/`, `services/` | Existing lease, fencing, publication and collection tests. No independent domain checker by default: acceptance `not-run`. Stores are created locally by the Harness. |
+| [substrate](substrate/README.md): retain normal Harness | Directory + question → immutable publications and references in a citation DAG. | `project.ts`, `project-config.ts`, `harness/`, `services/` | Existing publication identity/reference/idempotency and cleanup tests. Local SQLite; generic acceptance `not-run`. The FATE benchmark has its own dependencies and checker. |
+| [lead-worker](lead-worker/README.md): retain heavy integration | Captured project + assignments → scoped Git branches, read feedback and Lead submission. | `project.ts`, `project-config.ts`, `harness/`, `services/` | Existing Board/Git delivery checks and package tests. Requires Gitea; dynamic checker requires its Docker image. Fixture acceptance does not establish arbitrary task correctness. |
+| [peermesh](peermesh/README.md): retain heavy integration | Captured project + work window → Board/chat/Git coordination and pinned main export. | `project.ts`, `project-config.ts`, `harness/`, `services/` | Existing identity, routed input, merge and cleanup tests. Requires Gitea, Mattermost, pinned Board/Python dependencies and initialized MySQL. |
+| [notes](notes/README.md): retain both entries; correct stale helper description | Project observation, or explicit fixed fact → Service handoff and reader/follow-up files. | `project.ts`, `main.ts`, `config.ts`, `notes.ts` | Actual author/read records and exact exported bytes. Shared input/report helpers come from the public SDK, not removed adjacent files. |
+| [messages](messages/README.md): retain adapter and direct host | Project observation, or random handoff text → exact received file. | `project.ts`, `handoff.ts`, `handoff-config.ts`, `messages.ts` | In-process or attached HTTP Service, per-role grants and bytes. An attached service keeps its original owner; close does not stop it. |
+| [agent-session.ts](agent-session.ts): retain direct Runtime script | Explicit Runtime configuration, Profile and prompt → session observations and raw stop/close receipts. | `agent-session.ts` | Demonstrates configuration, context delivery, message/stat reads and bounded waits. It is not a business acceptance Harness. |
+| [services](services/README.md): retain individual adapters | Operation-specific input → Service responses/state or controlled process lifecycle. | Each directory's `host.ts`, `run.ts`, adapters and manifests | Persistent Board, Agent Control and MCP have distinct lifecycle/authorization checks. GitHub Issues needs authenticated `gh`; Mathlib Search needs its explicit provider. |
+| [harness-session](harness-session/README.md), [authoring](authoring/README.md): retain fixtures | Questions/input or simple configuration → deterministic local result. | `harness.ts` and SDK/RPC clients; authoring `business.ts` | Zero Runtime: protocol and source-authoring examples, not evidence of multi-Agent execution. |
+| [super](super/README.md), [code](code/README.md): retain advanced applications | GitHub routing or bounded patch work with application-specific facilities. | Local README and source manifests | Core product changes are outside this ticket; no interactive Code first-run promotion. |
 
-PeerMesh and Lead-Worker require an enforced network allowlist for native Git.
-Use an OpenSandbox deployment configured for `dns+nft`, and verify that the
-Workers can reach the configured Git origin under its platform policy. See the
-[deployment requirements](../docs/architecture/16-pi-opensandbox-backend.md).
+PeerMesh and Lead-Worker need the documented native-Git network policy in
+addition to their services. They are heavy integration references, not
+“zero-dependency” alternatives.
 
 ## Run an example from its directory
 
@@ -67,11 +94,15 @@ For another collaboration mechanism, replace `subagents` in the copy command
 with `taskpool`, `peermesh`, `lead-worker` or `substrate`. The copied project
 resolves the SDK from its parent installation. The CLI loads TS directly, including multi-file imports and TS configuration.
 
-For current repository sources, build the matching SDK archive from that
-checkout's root first. Record its commit and SHA-256, and set the absolute
-archive path before running the commands above.
+### Build and eject this checkout’s source
+
+For a released built-in, use the normal CLI alias. For editable examples, install
+a matching SDK candidate outside the checkout. The new `first-harness`,
+`parallel-swarm` and `subagents` eject manifests are **not included in 0.5.2**.
+Until a release includes them, build or obtain a candidate from this source:
 
 ```sh
+# From the candidate source checkout:
 npm ci --ignore-scripts
 pack_dir=$(mktemp -d)
 archive=$(npm run --silent pack:release -- "$pack_dir")
@@ -79,61 +110,72 @@ sha256sum "$archive"
 export ANYSWARM_SDK_ARCHIVE="$archive"
 ```
 
-When editing an existing example directly in this checkout, install this
-archive with `npm install --no-save "$ANYSWARM_SDK_ARCHIVE"` in that example's
-directory before running its TypeScript entry.
+Record the source commit and archive digest. In an empty directory outside that
+checkout, install those exact bytes:
 
-Use the example's README for its configuration and external facilities.
-Run `anyswarm run /absolute/path/to/example/project.ts --prompt '…'` from
-the input project to use the same editable example from elsewhere. The
-CLI also includes each example's built-in name as a convenience. The host
-captures the initial directory and writes outputs outside it by default.
-Use `--config ./config.ts` for trusted TypeScript run configuration.
+```sh
+npm init -y
+npm install --ignore-scripts "$ANYSWARM_SDK_ARCHIVE"
+npm exec -- anyswarm eject parallel-swarm --dir ./my-swarm
+cd my-swarm
+npm install
+npm start -- --cwd /absolute/path/to/project \
+  --prompt 'Explain the execution path, configuration and test coverage for the behavior we plan to change.' \
+  --output-dir /absolute/path/to/runs
+```
 
-The model, executor and Sandbox environment variables are documented in
-[Quickstart](../docs/en/quickstart.md). Existing scoped variables remain
-fallbacks. Separate benchmarks take explicit configuration and fixtures.
-See [FATE](../benchmarks/fate/README.md) and [Lead–Worker Orders](../benchmarks/lead-worker-orders/README.md).
+Common model/executor environment settings take precedence over scoped
+fallbacks; setup supplies the saved Sandbox connection and executor. Explicit
+`--config ./config.ts` selects the complete trusted configuration. Input files,
+model credentials and output directories have separate roles: keep credentials
+on the host and put Run output outside the investigated repository.
+
+For other collaboration examples, copy the complete directory from the same
+installed SDK and run its local `project.ts` with `anyswarm run`. The existing
+per-example package/build route remains supported:
+
+```sh
+sdk=node_modules/@anyswarm/core
+cp -R "$sdk"/examples/taskpool demo
+cd demo
+../node_modules/.bin/anyswarm run ./project.ts \
+  --cwd /absolute/path/to/project --prompt 'Your actual task'
+```
 
 ## Export an editable Harness
 
-```sh
-anyswarm eject example --dir ./my-harness
-cd my-harness
-npm install
-npm run start
-```
+Use **`parallel-swarm`** to start from readable fixed collaboration, `subagents`
+for dynamic delegation, or `first-harness` to learn Service handoff. Their source
+manifests include the actual configuration, business/controller code, Services
+and an application-author `AGENTS.md`. No export depends on a sibling example.
 
-Edit `business.ts` and run it again to see your own result. Export includes the
-complete source and an SDK archive dependency bound to that package's contents.
-Run `npm install` to install that local archive when moving the export to another
-machine. `anyswarm-source.json` records source revision, SDK source, content and
-archive digests. Application teams register the same source manifest for
-`anyswarm eject code`, `anyswarm eject autoresearch` and `anyswarm eject super`.
+`anyswarm-source.json` records source and SDK content/archive identity;
+`.anyswarm-sdk/core.tgz` is the local SDK dependency. Run `npm install` and use
+the exported project's `npm start` to preserve that identity. Edit the visible
+business source and test the changed behavior with a real question. The root
+repository's maintainer `AGENTS.md` is not the downstream author guide.
 
-## Smaller SDK tutorials
+`anyswarm eject example --dir ./protocol-example` continues to export the
+zero-Runtime authoring fixture. Code, Super and AutoResearch retain their own
+application manifests and dependency requirements.
 
-| Example | Host entry | What to verify |
-| --- | --- | --- |
-| [First Harness](../docs/en/first-harness.md) | [harness.ts](first-harness/harness.ts) | Publisher and Writer handoff, answer, and exact exported bytes. |
-| [Parallel Swarm](../docs/en/build-your-harness.md) | [harness.ts](parallel-swarm/harness.ts) | Parallel research, peer review and synthesis through a shared Board. |
-| [Notes](notes/README.md) | [main.ts](notes/main.ts) | Writer and reader share a custom Service and verify the result. |
-| [Messages](messages/README.md) | [handoff.ts](messages/handoff.ts) | Two-Agent handoff and file verification with an in-process or attached HTTP Service. |
-| [Persistent Board](services/persistent-board/README.md) | [run.ts](services/persistent-board/run.ts) | A replacement reader sees the original committed entry. The local adapter exports state for the Viewer. |
-| [Agent Control](services/agent-control/README.md) | [main.ts](services/agent-control/main.ts) and [run.ts](services/agent-control/run.ts) | The lead creates, reads, sends to and stops its child. The Host reports the close receipt. |
-| [Managed MCP and process](services/mcp-managed/README.md) | [host.ts](services/mcp-managed/host.ts) and [run.ts](services/mcp-managed/run.ts) | MCP results, owned and attached lifecycles, and original-process cleanup after Controller loss. |
+## Evidence handoff and remaining real runs
 
-The [Service examples index](services/README.md) also links the optional
-[GitHub Issues](services/github-issues/README.md) and
-[Mathlib Search](services/mathlib-search/README.md) providers.
+The new source-export/configuration/Board tests are deterministic API checks.
+Installed-package checks execute copied source outside repository ancestry and
+verify matching SDK bytes. Record their exact command and candidate identity in
+the implementation PR. They do not substitute for native Sandbox execution.
 
-Read the Host entry for Worker settings, the named registrations and each
-Profile’s grants. Follow the runner for Agent input, business checks and the
-close receipt. Each example's README gives its launch and evidence paths.
+Before publishing a new real-use Trace, run the Subagents handoff on a real
+repository and a second question or directory; inspect child contributions,
+Root's citations and report. Run the exported Parallel Swarm with a real model,
+then change its question or visible business code and inspect the new findings.
+Keep the model/executor, source snapshot, duration, artifacts and cleanup with
+each Run. The owner has deferred these real-model acceptance runs; do not relabel
+the website's current controlled Trace fixture as that evidence.
 
-## Repository boundaries
-
-Each project owns its collaboration and Services. Its TypeScript imports the
-package root and uses a local ESM project entry. The CLI built-in aliases load
-the bundled copies of those same entries. See the [Harness author contract](../docs/architecture/23-project-harness.md#authoring-an-example)
-and the [repository migration](../docs/designs/repository-layout.md).
+The [public guides](../docs/INDEX.md) and website consume these contracts under
+[#358](https://github.com/AnySwarm/anyswarm/issues/358). Source code, configurations
+and checks remain owned by the examples. See the
+[Harness author contract](../docs/architecture/23-project-harness.md#authoring-an-example)
+for the public SDK and lifecycle boundaries.
