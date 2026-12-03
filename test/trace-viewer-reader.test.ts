@@ -1359,3 +1359,68 @@ test('startup evidence survives a long configuration history in chronological bo
   assert.equal('configuration' in legacy[0] && legacy[0].configuration !== undefined, false);
   assert.equal(legacy[1].operationId, 'change-50');
 });
+
+test('AutoResearch candidate inspection connects the journal and verifies the saved patch', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'research-viewer-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'candidates'));
+  await writeFile(join(root, 'runtime.json'), JSON.stringify({ runtimeId: 'r', config: { schemaVersion: 1 } }));
+  const patch = 'diff --git a/include/example.h b/include/example.h\n+contact: fixture-author@example.test\n';
+  const sha256 = createHash('sha256').update(patch).digest('hex');
+  const path = 'candidates/candidate-9.patch';
+  await writeFile(join(root, path), patch);
+  const at = '2026-01-01T00:00:00Z';
+  const common = { type: 'research', runtimeId: 'r', at, candidate: 'candidate-9', sha256 };
+  await writeFile(join(root, 'research-events.jsonl'), [
+    { ...common, seq: 1, operation: 'candidate.queued', bytes: Buffer.byteLength(patch), agentId: 'author' },
+    { ...common, seq: 2, operation: 'peer.read-patch', agentId: 'reader' },
+    { ...common, seq: 3, operation: 'peer.review', agentId: 'reader' },
+    { ...common, seq: 4, operation: 'train.returned', officialJob: 0, score: 50, agentId: 'author' },
+  ].map(record => JSON.stringify(record)).join('\n') + '\n');
+  const viewer = await createTraceReader({ root });
+  const [{ id }] = await viewer.listRuns();
+  const events = (await viewer.events(id, { type: 'research', query: 'candidate-9' })).events;
+  assert.equal(events.length, 4);
+  const review = await viewer.detail(id, events.find(event => event.operation === 'peer.review').id);
+  assert.deepEqual(review.research.related.map(event => event.label), ['candidate.queued', 'peer.read-patch', 'train.returned']);
+  assert.equal(review.files.find(file => file.path === path).identity, 'sha256:' + sha256);
+  assert.equal((await viewer.file(id, path, { identity: 'sha256:' + sha256 })).text, patch);
+  const { exportDemoData } = await import(new URL('../../website/scripts/build-trace-demo.mjs', import.meta.url).href);
+  const demo = await exportDemoData({ root, sanitize: true });
+  const archivedReview = demo.records[id][events.find(event => event.operation === 'peer.review').id];
+  assert.notEqual(demo.files[id][path].text, patch);
+  for (const files of [archivedReview.research.files, archivedReview.files]) {
+    const reference = files.find(file => file.path === path);
+    assert.equal(reference.status, 'unavailable');
+    assert.equal(reference.identity, undefined);
+  }
+  await writeFile(join(root, path), patch.replace('example', 'changed'));
+  await assert.rejects(viewer.file(id, path, { identity: 'sha256:' + sha256 }), { status: 409 });
+  assert.equal((await viewer.detail(id, events[0].id)).research.files[0].status, 'version-changed');
+});
+
+test('AutoResearch candidate inspection retains train and final across long review and derivative histories', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'research-viewer-reviews-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await writeFile(join(root, 'runtime.json'), JSON.stringify({ runtimeId: 'r', config: { schemaVersion: 1 } }));
+  const sha256 = 'c'.repeat(64);
+  const entries = [
+    ...['candidate.queued', 'train.returned', 'peer.read-patch', 'peer.review'].map(operation => ({ operation })),
+    ...Array.from({ length: 99 }, (_, index) => ({ operation: 'candidate.built-on', candidate: `candidate-${index + 2}`,
+      sha256: index.toString(16).padStart(64, '0'), basedOn: 'candidate-1', basedOnSha256: sha256 })),
+    ...Array.from({ length: 120 }, () => ({ operation: 'peer.review' })),
+    { operation: 'final.selected' }, { operation: 'final.returned' },
+  ];
+  await writeFile(join(root, 'research-events.jsonl'), entries.map((entry, index) => JSON.stringify({
+    type: 'research', runtimeId: 'r', candidate: 'candidate-1', sha256, ...entry,
+    at: new Date(Date.UTC(2026, 0, 1) + index * 1000).toISOString(), seq: index + 1,
+  })).join('\n') + '\n');
+  const viewer = await createTraceReader({ root });
+  const [{ id }] = await viewer.listRuns();
+  const { events } = await viewer.events(id, { type: 'research', query: 'candidate.queued' });
+  const { research } = await viewer.detail(id, events[0].id);
+  assert.equal(research.relatedTotal, entries.length - 1);
+  assert.equal(research.related.length, 100);
+  assert.deepEqual(research.related.slice(0, 3).map(event => event.label), ['train.returned', 'peer.read-patch', 'peer.review']);
+  assert.deepEqual(research.related.slice(-2).map(event => event.label), ['final.selected', 'final.returned']);
+});

@@ -224,6 +224,13 @@ export async function exportDemoData({ root, sanitize = true }) {
       const detail = sanitized.records[runId]?.[relation.id];
       if (detail?.relation) detail.relation = relation;
     }
+    for (const detail of Object.values(sanitized.records[runId] ?? {})) {
+      for (const evidence of [...(detail.research?.files ?? []), ...(detail.files ?? [])]) {
+        if (evidence.status !== 'verified' || !redactedFiles.has(evidence.path)) continue;
+        evidence.status = 'unavailable';
+        delete evidence.identity;
+      }
+    }
   }
   return sanitized;
 }

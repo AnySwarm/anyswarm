@@ -1,18 +1,35 @@
 import { createHash } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { inProcessService, type JsonValue, type Runtime, type ServiceInterface } from '@anyswarm/core';
 
 export const candidatePath = '.anyswarm-candidate.patch';
 const maxPatch = 1024 * 1024 - 1536;
 const patchChunk = 24 * 1024;
-const maxNotes = 512;
+const maxMutations = 16_384;
 
 export interface Evaluation {
   valid: boolean;
   score: number | null;
   feedback: JsonValue;
+  payload?: { digest: string; size: number };
+}
+
+export type FinalEvaluation = {
+  status: 'valid' | 'rejected' | 'unknown';
+  score: number | null;
+  meetsObjective: boolean | null;
+  evidence: JsonValue;
+};
+
+export function readFinalEvaluation(value: JsonValue): FinalEvaluation | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      !['valid', 'rejected', 'unknown'].includes(value.status as string) ||
+      (value.score !== null && (typeof value.score !== 'number' || !Number.isFinite(value.score))) ||
+      (value.meetsObjective !== null && typeof value.meetsObjective !== 'boolean') ||
+      value.evidence === undefined) return undefined;
+  return value as FinalEvaluation;
 }
 
 export interface Evaluator {
@@ -20,7 +37,7 @@ export interface Evaluator {
   close?(): Promise<'complete' | 'pending'>;
   evidence?(): JsonValue;
   train(candidate: Buffer, signal: AbortSignal, admitted: (reference: string | number) => void): Promise<Evaluation>;
-  final(candidate: Buffer, signal: AbortSignal): Promise<JsonValue>;
+  final(candidate: Buffer, signal: AbortSignal): Promise<FinalEvaluation | JsonValue>;
 }
 
 export interface Candidate {
@@ -50,6 +67,8 @@ interface ResearchEvent {
   basedOnSha256?: string;
   score?: number | null;
   officialJob?: string | number;
+  payloadDigest?: string;
+  bytes?: number;
   label?: string;
 }
 
@@ -105,19 +124,41 @@ export function createResearch(options: {
   const claims = new Map<string, string>();
   let best: Candidate | undefined;
   let reserved = 0;
+  let nextCandidate = 0;
+  let storing = Promise.resolve();
+  const mutations = new Map<string, { fingerprint: string; receipt: Promise<JsonValue> }>();
   let closed = false;
   let stopReason: string | undefined;
   let queue = Promise.resolve();
   const project = (record: unknown) => record as JsonValue;
   const reached = (score: number, target: number) => options.direction === 'max' ? score >= target : score <= target;
   function event(operation: string, data: Omit<ResearchEvent, 'operation' | 'seq' | 'at' | 'type'> = {}) {
-    const entry = { ...data, seq: events.length + 1, at: new Date().toISOString(), type: 'research' as const, operation };
+    const candidate = data.candidate && candidates.get(data.candidate);
+    const entry = { ...(candidate ? { sha256: candidate.sha256 } : {}), ...data, seq: events.length + 1, at: new Date().toISOString(), type: 'research' as const, operation };
     events.push(entry);
     options.traceEvent(entry);
     options.statusChanged();
   }
   function admit() {
-    if (closed || stopReason || options.signal.aborted || events.length >= maxNotes) throw new Error('Research admissions are closed');
+    if (closed || stopReason || options.signal.aborted) throw new Error('Research admissions are closed');
+  }
+  type Handler = Parameters<typeof inProcessService>[1][string];
+  function mutation(operation: string, handler: Handler): Handler {
+    return (input, context) => {
+      context.assertAuthorized();
+      const key = JSON.stringify([context.caller.agentId, context.envelope.operation_id]);
+      const payload = input as Record<string, JsonValue>;
+      const fingerprint = JSON.stringify([operation, Object.entries(payload).sort(([left], [right]) => left.localeCompare(right))]);
+      const entry = mutations.get(key);
+      if (entry) {
+        if (entry.fingerprint !== fingerprint) throw new Error('Operation ID already identifies a different research action');
+        return entry.receipt;
+      }
+      if (mutations.size >= maxMutations) throw new Error('Research mutation receipt limit reached');
+      const receipt = Promise.resolve().then(() => handler(input, context));
+      mutations.set(key, { fingerprint, receipt });
+      return receipt;
+    };
   }
   function state() {
     return {
@@ -148,7 +189,8 @@ export function createResearch(options: {
       }));
       candidate.evaluation = evaluation;
       candidate.state = validScore(evaluation) ? 'scored' : 'invalid';
-      event('train.returned', { agentId: candidate.agentId, candidate: candidate.id, score: evaluation.score });
+      event('train.returned', { agentId: candidate.agentId, candidate: candidate.id, score: evaluation.score,
+        officialJob: candidate.officialJob, payloadDigest: evaluation.payload?.digest });
       if (validScore(evaluation) && (!best || (evaluation.score !== best.evaluation!.score && reached(evaluation.score!, best.evaluation!.score!)))) {
         best = candidate;
         event('candidate.best', { agentId: candidate.agentId, candidate: candidate.id, score: evaluation.score });
@@ -173,7 +215,7 @@ export function createResearch(options: {
         candidates: [...candidates.values()].slice(-8).map(({ path: _, ...candidate }) => candidate),
       });
     },
-    claim: (input, { caller, assertAuthorized }) => {
+    claim: mutation('claim', (input, { caller, assertAuthorized }) => {
       assertAuthorized();
       admit();
       const direction = (input as { direction: string }).direction.trim();
@@ -184,8 +226,8 @@ export function createResearch(options: {
       claims.set(key, caller.agentId);
       event('peer.claim', { agentId: caller.agentId, detail: direction });
       return { claimed: true, agentId: caller.agentId };
-    },
-    publish: (input, { caller, assertAuthorized }) => {
+    }),
+    publish: mutation('publish', (input, { caller, assertAuthorized }) => {
       assertAuthorized();
       admit();
       const { kind, summary, candidate } = input as { kind: 'finding' | 'review'; summary: string; candidate?: string };
@@ -197,15 +239,15 @@ export function createResearch(options: {
       event(`peer.${kind}`, { agentId: caller.agentId, detail: summary,
         ...(reviewed ? { candidate: reviewed.id, sha256: reviewed.sha256 } : {}) });
       return { published: true };
-    },
-    message: (input, { caller, assertAuthorized }) => {
+    }),
+    message: mutation('message', (input, { caller, assertAuthorized }) => {
       assertAuthorized();
       admit();
       const { peer, summary } = input as { peer: string; summary: string };
       if (peer === caller.agentId || !peers.has(peer)) throw new Error('Peer does not belong to this Run');
       event('peer.message', { agentId: caller.agentId, to: peer, detail: summary });
       return { sent: true };
-    },
+    }),
     read_patch: (input, { caller, assertAuthorized }) => {
       assertAuthorized();
       admit();
@@ -225,42 +267,50 @@ export function createResearch(options: {
       }
       return { candidate, sha256, data: bytes.subarray(start, end).toString('base64'), nextOffset: end < bytes.length ? end : null };
     },
-    submit: async (input, { caller, envelope, assertAuthorized }) => {
+    submit: mutation('submit', async (input, { caller, envelope, assertAuthorized }) => {
       assertAuthorized();
       admit();
       const { summary, basedOn } = input as { summary: string; basedOn?: string };
-      if (basedOn && !readEntirePatch(caller.agentId, basedOn)) throw new Error('Read the referenced candidate before building on it');
+      const parent = basedOn ? candidates.get(basedOn) : undefined;
+      if (basedOn && (!parent || parent.agentId === caller.agentId || !readEntirePatch(caller.agentId, basedOn))) {
+        throw new Error('Read the referenced peer candidate before building on it');
+      }
       const bytes = await options.readPatch(caller.agentId, envelope.operation_id);
-      assertAuthorized();
-      admit();
       if (!bytes.length || bytes.length > maxPatch) throw new Error('Candidate patch is empty or exceeds the size limit');
       const sha256 = createHash('sha256').update(bytes).digest('hex');
-      const previous = known.get(sha256);
-      if (previous) return { candidate: previous.id, status: previous.state, duplicate: true, sha256 };
-      if (reserved >= options.maxEvaluations) throw new Error('Shared evaluation budget is exhausted');
-      reserved++;
-      const id = `candidate-${reserved}`;
-      const path = join(options.outputDir, 'candidates', `${id}.patch`);
-      const candidate: Candidate = { id, agentId: caller.agentId, summary, basedOn: basedOn ?? null, path,
-        sha256, bytes: bytes.length, state: 'queued' };
-      known.set(sha256, candidate);
-      try {
-        await mkdir(join(options.outputDir, 'candidates'), { recursive: true, mode: 0o700 });
-        await writeFile(path, bytes, { mode: 0o600, flag: 'wx' });
+      // Serialize the host file commit and quota admission, once the private
+      // workspace snapshot is available. No duplicate can observe a half write.
+      const result = storing.then(async () => {
         assertAuthorized();
         admit();
-      } catch (error) {
-        candidate.state = 'cancelled';
+        const previous = known.get(sha256);
+        if (previous) return { candidate: previous.id, status: previous.state, duplicate: true, sha256 };
+        if (reserved >= options.maxEvaluations) throw new Error('Shared evaluation budget is exhausted');
+        const id = `candidate-${++nextCandidate}`;
+        const path = join(options.outputDir, 'candidates', `${id}.patch`);
+        const candidate: Candidate = { id, agentId: caller.agentId, summary, basedOn: basedOn ?? null, path,
+          sha256, bytes: bytes.length, state: 'queued' };
+        await mkdir(join(options.outputDir, 'candidates'), { recursive: true, mode: 0o700 });
+        await writeFile(path, bytes, { mode: 0o600, flag: 'wx' });
+        try {
+          assertAuthorized();
+          admit();
+        } catch (error) {
+          await unlink(path);
+          throw error;
+        }
+        reserved++;
+        known.set(sha256, candidate);
+        patches.set(id, bytes);
         candidates.set(id, candidate);
-        throw error;
-      }
-      patches.set(id, bytes);
-      candidates.set(id, candidate);
-      event(basedOn ? 'candidate.built-on' : 'candidate.queued', { agentId: caller.agentId, candidate: id, sha256, detail: summary,
-        ...(basedOn ? { basedOn, basedOnSha256: candidates.get(basedOn)!.sha256 } : {}) });
-      queue = queue.then(() => evaluate(candidate, bytes));
-      return { candidate: id, status: candidate.state, duplicate: false, sha256 };
-    },
+        event(parent ? 'candidate.built-on' : 'candidate.queued', { agentId: caller.agentId, candidate: id, sha256, bytes: bytes.length, detail: summary,
+          ...(parent ? { basedOn, basedOnSha256: parent.sha256 } : {}) });
+        queue = queue.then(() => evaluate(candidate, bytes));
+        return { candidate: id, status: 'queued', duplicate: false, sha256 };
+      });
+      storing = result.then(() => {}, () => {});
+      return result;
+    }),
   }, {
     readState: () => ({
       state: project(state()), capturedAt: new Date().toISOString(), revision: String(events.length),
@@ -277,10 +327,10 @@ export function createResearch(options: {
     addPeer: (id: string, label: string) => { peers.set(id, label); event('peer.ready', { agentId: id, label }); },
     close: () => { closed = true; },
     stopReason: () => stopReason,
-    drained: () => queue,
+    drained: async () => { await storing; await queue; },
     best: () => best,
     peerLabel: (agentId: string) => peers.get(agentId),
-    selection: () => best ?? [...candidates.values()].find(candidate => candidate.state === 'invalid'),
+    selection: () => best,
     patch: (candidate: Candidate) => Buffer.from(patches.get(candidate.id)!),
     candidates: () => [...candidates.values()],
   };

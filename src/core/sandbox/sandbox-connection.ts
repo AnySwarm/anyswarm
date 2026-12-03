@@ -201,10 +201,12 @@ export function resolveSandboxConnectionWithSources(input: ConnectionInput = {},
   };
 }
 
-export function resolveSandboxConnection(...settings: Parameters<typeof resolveSandboxConnectionWithSources>) {
+export function resolveSandboxConnection(input?: ConnectionInput, scope?: string,
+  { useSaved = true, discoverHost = true, includePreparedImage = false } = {}) {
   const { sources: _sources, advertiseHostDiscovery: _discovery, management: _management, providerId: _providerId,
-    localExecutor, preparedImage: _preparedImage, ...connection } = resolveSandboxConnectionWithSources(...settings);
-  return { ...connection, executor: localExecutor?.kind };
+    localExecutor, preparedImage, ...connection } = resolveSandboxConnectionWithSources(input, scope, { useSaved, discoverHost });
+  return { ...connection, executor: localExecutor?.kind,
+    ...(includePreparedImage && preparedImage ? { preparedImage } : {}) };
 }
 
 export async function saveSandboxConnection(input: ConnectionInput & { lifecycleBaseUrl: string }) {

@@ -1,4 +1,4 @@
-import { ProjectPreflightError, resolveSandboxConnection, workerImageFor, type ExecutorSelection,
+import { ProjectPreflightError, resolveSandboxConnection, workerImageFor, type ExecutorSelection, type HarnessContext,
   type ModelConfig, type RuntimeConnectionOptions, type SandboxConfig } from '@anyswarm/core';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -14,6 +14,7 @@ export interface ResearchBudget {
 export interface ResearchConfiguration {
   targetPath?: string;
   requiredFiles?: readonly string[];
+  validateStarter?(initial: HarnessContext['initial']): Promise<void>;
   goal: string;
   direction: 'max' | 'min';
   targetScore?: number;
@@ -27,14 +28,18 @@ export interface ResearchConfiguration {
   evaluationTimeoutMs?: number;
   closeTimeoutMs?: number;
   restrictNetwork?: boolean;
+  continueAfterTrainBudget?: boolean;
 }
 
 export const demoBudget: Readonly<ResearchBudget> = Object.freeze({
   workers: 4, workMs: 720_000, maxEvaluations: 8,
 });
-export function frontierBudget(saved: ResearchBudget = demoBudget): ResearchBudget {
-  const { workers, workMs, maxEvaluations } = saved;
-  return checkBudget({ workers, workMs, maxEvaluations }, 4);
+export const smallBudget: Readonly<ResearchBudget> = Object.freeze({
+  workers: 2, workMs: 720_000, maxEvaluations: 4, maxModelRequests: 128,
+});
+
+export function frontierBudget(budget: ResearchBudget = demoBudget): ResearchBudget {
+  return checkBudget(budget, 2);
 }
 export const demoGoal = 'Solve the official FrontierCS-2 binary_fuse_filter task described in README.md. The 8-bit and 16-bit population routines in include/binaryfusefilter.h are stubs. Implement both routines and send a complete first patch to public train promptly. If a local C compiler is unavailable, use train for compile and correctness feedback. Then explore memory, construction or lookup performance. Change only include/, coordinate directly and review peers’ patches against the official public train feedback.';
 export const demoCloseTimeoutMs = 365_000;
@@ -44,36 +49,70 @@ export function frontierHome() {
     join(process.env.XDG_STATE_HOME ?? join(homedir(), '.local', 'state'), 'anyswarm', 'autoresearch', 'frontiercs2'));
 }
 
-export function defaultResearchConnection() {
-  const saved = resolveSandboxConnection({}, 'AUTORESEARCH');
+type ResearchConnection = Pick<ResearchConfiguration, 'executor' | 'image' | 'sandbox' | 'connection'>;
+
+export function defaultResearchConnection(options: Partial<ResearchConnection> = {}) {
+  const { sandbox, connection } = options;
+  const saved = resolveSandboxConnection({
+    ...sandbox, publicUrl: connection?.publicUrl, advertiseHost: connection?.advertiseHost, image: options.image,
+  }, 'AUTORESEARCH', { includePreparedImage: true });
+  const executor = options.executor ?? saved.executor ?? 'pi';
+  const kind = typeof executor === 'string' ? executor : executor.kind;
   return {
-    executor: saved.executor ?? 'pi',
-    image: saved.image ?? workerImageFor(saved.executor ?? 'pi'),
+    executor,
+    image: saved.image ?? workerImageFor(executor),
+    // Setup records the immutable image separately from the Runtime's local Worker selector.
+    preparedWorker: saved.image === undefined && saved.executor === kind ? saved.preparedImage : undefined,
     sandbox: {
+      ...sandbox, endpoint: undefined,
       lifecycleBaseUrl: saved.lifecycleBaseUrl, apiKey: saved.apiKey,
       useServerProxy: saved.useServerProxy, egressMode: saved.egressMode,
-      resourceLimits: { cpu: '2', memory: '4Gi' },
+      resourceLimits: sandbox?.resourceLimits ?? { cpu: '2', memory: '4Gi' },
     },
-    connection: { publicUrl: saved.publicUrl, advertiseHost: saved.advertiseHost },
-  } satisfies Pick<ResearchConfiguration, 'executor' | 'image' | 'sandbox' | 'connection'>;
+    connection: { ...connection, publicUrl: saved.publicUrl, advertiseHost: saved.advertiseHost },
+  } satisfies ResearchConnection & { preparedWorker?: string };
 }
 
-export function kimiModel(): ModelConfig {
-  const url = process.env.ANYSWARM_MODEL_URL;
-  if (!url) throw new ProjectPreflightError('AUTORESEARCH_MODEL_REQUIRED', 'Set ANYSWARM_MODEL_URL for the Kimi K3 route and ANYSWARM_MODEL_TOKEN if required by your proxy.');
-  const provider = process.env.ANYSWARM_MODEL_PROVIDER ?? 'kimi_proxy';
-  const model = process.env.ANYSWARM_MODEL_ID ?? 'k3';
-  if (provider !== 'kimi_proxy' || model !== 'k3') {
-    throw new ProjectPreflightError('AUTORESEARCH_K3_REQUIRED', 'Select the kimi_proxy/k3 model for the FrontierCS-2 demo.');
+export function modelFromEnvironment(env = process.env): ModelConfig {
+  const protocol = env.ANYSWARM_MODEL_PROTOCOL as ModelConfig['protocol'];
+  const token = env.ANYSWARM_MODEL_TOKEN;
+  return {
+    provider: env.ANYSWARM_MODEL_PROVIDER ?? '',
+    model: env.ANYSWARM_MODEL_ID ?? '',
+    protocol,
+    upstream: { url: env.ANYSWARM_MODEL_URL ?? '', headers: token ? { authorization: `Bearer ${token}` } : {} },
+  };
+}
+
+export function modelConfigurationError(model: ModelConfig | undefined, executor?: ExecutorSelection) {
+  if (!model?.provider?.trim() || !model.model?.trim() || !model.upstream?.url || !model.upstream.headers) {
+    return 'Set model.provider, model.model and model.upstream in the shared configuration, or set ANYSWARM_MODEL_PROVIDER, ANYSWARM_MODEL_ID and ANYSWARM_MODEL_URL. Set ANYSWARM_MODEL_TOKEN if your endpoint requires a token.';
   }
-  const endpoint = URL.canParse(url) ? new URL(url) : undefined;
-  if (!endpoint || !['http:', 'https:'].includes(endpoint.protocol) || endpoint.username || endpoint.password ||
-      endpoint.search || endpoint.hash || !endpoint.pathname.endsWith('/v1/responses')) {
-    throw new ProjectPreflightError('AUTORESEARCH_MODEL_URL_INVALID',
-      'Set ANYSWARM_MODEL_URL to a fixed HTTP(S) /v1/responses endpoint without credentials, query or fragment.');
+  const url = URL.canParse(model.upstream.url) ? new URL(model.upstream.url) : undefined;
+  if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+    return 'Use a full HTTP(S) request URL in model.upstream.url. Put credentials in protected headers instead of the URL.';
   }
-  const token = process.env.ANYSWARM_MODEL_TOKEN;
-  return { provider, model, upstream: { url: endpoint.href, headers: token ? { authorization: `Bearer ${token}` } : {} } };
+  const protocol = typeof model.protocol === 'object' ? model.protocol.clientProtocol : model.protocol ?? 'responses';
+  const backend = typeof executor === 'object' ? executor.kind : executor;
+  if ((!protocol && typeof model.protocol !== 'object') || (backend === 'codex' && protocol !== 'responses') ||
+      (backend === 'pi' && protocol !== 'responses' && protocol !== 'chat-completions')) {
+    return 'Select a model protocol supported by your backend. Codex uses Responses. Pi supports Responses and Chat Completions.';
+  }
+  const suffix = protocol === 'chat-completions' ? '/v1/chat/completions' : '/v1/responses';
+  if (typeof model.protocol === 'object' ? model.protocol.validateUpstream(url) !== true : !url.pathname.endsWith(suffix)) {
+    return `Set the full model request URL for the selected protocol, ending in ${suffix} for the built-in transport.`;
+  }
+  if (model.provider === 'kimi_proxy' && model.model === 'k3' && protocol !== 'responses') {
+    return 'The kimi_proxy/k3 configuration requires a fixed /v1/responses URL without a query string.';
+  }
+  if (model.capabilities?.tools === false) return 'Select a tool-capable model so peers can work on files and use the research Service.';
+  if (model.capabilities && (!Number.isSafeInteger(model.capabilities.contextWindow) ||
+      model.capabilities.contextWindow < 16 || !Number.isSafeInteger(model.capabilities.maxOutputTokens) ||
+      model.capabilities.maxOutputTokens < 16 || model.capabilities.maxOutputTokens > model.capabilities.contextWindow ||
+      typeof model.capabilities.reasoning !== 'boolean' || model.capabilities.tools !== true)) {
+    return 'Set capabilities from your provider catalog: contextWindow, maxOutputTokens, tools: true and reasoning.';
+  }
+  return undefined;
 }
 
 export function checkBudget(budget: ResearchBudget, minimum = 1): ResearchBudget {

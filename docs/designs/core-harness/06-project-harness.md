@@ -17,7 +17,7 @@
 
 ## #337 AutoResearch
 
-[#337](https://github.com/AnySwarm/anyswarm/issues/337) 采用 [45775d7 的 Core 和 Harness 合同](https://github.com/AnySwarm/anyswarm/tree/45775d7312e62a791ab8a097c5e7715dc3c9d548/docs/designs/core-harness)。demo 使用四个平级 Kimi K3 成员，成员自行认领方向、交流、复核与采用候选。宿主负责共享预算、可信评测和收尾。[#351](https://github.com/AnySwarm/anyswarm/issues/351) 为 demo 保留单次任务入口和 Trace，成员控制由 SDK/RPC 提供。自定义 evaluator 配置与正式 benchmark 适配复用同一 Harness。包外、正式评测和资源验收沿用 #337。[AutoResearch 实现](../../architecture/28-autoresearch.md)
+[#337](https://github.com/AnySwarm/anyswarm/issues/337) 采用 [45775d7 的 Core 和 Harness 合同](https://github.com/AnySwarm/anyswarm/tree/45775d7312e62a791ab8a097c5e7715dc3c9d548/docs/designs/core-harness)。正式案例可配置四个平级成员，并提供同一任务的两成员配置。用户选择受支持的模型，Kimi K3 是可选配置。成员自行认领方向、交流、复核与采用候选。宿主负责共享预算、可信评测和收尾。[#351](https://github.com/AnySwarm/anyswarm/issues/351) 为 demo 保留单次任务入口和 Trace，成员控制由 SDK/RPC 提供。自定义 evaluator 配置与正式 benchmark 适配复用同一 Harness。包外、正式评测和资源验收沿用 #337，其中模型验收使用获准的真实模型。[AutoResearch 实现](../../architecture/28-autoresearch.md)
 
 ## 模块与路径
 

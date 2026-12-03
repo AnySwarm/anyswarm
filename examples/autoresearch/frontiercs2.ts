@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { mkdir, open, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { command, requireSuccess } from './process.js';
@@ -8,8 +9,27 @@ export const frontierRevision = '7e48965c7cef2a567c2669c8e2f10b06386289c9';
 export const pumpkinPin = '2026-11-30 ca3ce7ae0da5616464b00ee7962aecac0fc0b38d a1bb9c633f1f700ea42bceb9cd9512f684e9063d3a8ae6c9485526a1dd68016f';
 export const frontierTask = 'tasks/binary_fuse_filter/task.star';
 export const submissionLimit = 1024 * 1024;
+const officialJudgeSeconds = 180;
+const grantCallTimeoutSeconds = 181;
 export const judgeTimeMs = 190_000;
 export const frontierFinalTimeMs = 250_000;
+
+export async function preparePumpkin(source: string, cache: string, signal: AbortSignal) {
+  await mkdir(cache, { recursive: true, mode: 0o700 });
+  // The pinned launcher extracts with the caller's umask. Only the bootstrap
+  // needs 022; prepare and the official evaluation keep the operator's umask.
+  requireSuccess(await command('/bin/sh', ['-c', 'umask 022; exec ./pumpkin --version'], {
+    cwd: source, env: { ...process.env, XDG_CACHE_HOME: cache }, timeoutMs: 240_000, signal,
+  }), 'Initialize pinned Pumpkin tools');
+  // Repair a cache populated by an earlier prepare under a restrictive umask.
+  const checksum = pumpkinPin.split(' ')[2];
+  const binary = await open(join(cache, 'pumpkin', checksum, 'bin', 'sandboxd'), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const info = await binary.stat();
+    if (!info.isFile()) throw new Error('The pinned Pumpkin sandboxd is not a regular file');
+    if ((info.mode & 0o111) !== 0o111) await binary.chmod((info.mode & 0o777) | 0o111);
+  } finally { await binary.close(); }
+}
 
 export function digest(bytes: Uint8Array | string): string {
   return createHash('sha256').update(bytes).digest('hex');
@@ -110,6 +130,9 @@ export class FrontierRun {
   container?: string;
   imageId?: string;
   judges?: JudgeImages;
+  grants?: { trainCalls: number; trainCumulativeSeconds: number; judgeSeconds: number; callTimeoutSeconds: number; maxBytes: number };
+  cleanupEvidence: { status: 'complete' | 'pending'; runIds: string[]; pendingContainers: string[] } =
+    { status: 'pending', runIds: [], pendingContainers: [] };
   private closed = false;
 
   constructor(readonly paths: FrontierPaths, readonly runs: string) {}
@@ -124,7 +147,7 @@ export class FrontierRun {
 
   get record() { return this.id ? join(this.runs, this.id) : undefined; }
 
-  async start(seconds: number, signal: AbortSignal, timeoutMs = 360_000): Promise<void> {
+  async start(seconds: number, signal: AbortSignal, timeoutMs = 360_000, maxEvaluations = 1): Promise<void> {
     await mkdir(this.runs, { recursive: true, mode: 0o700 });
     const start = await this.pumpkin(['run', frontierTask, '--arg', 'agent=anyswarm', '--arg', `deadline_seconds=${seconds}`,
       '--config', this.paths.config, '--runs', this.runs], timeoutMs, signal);
@@ -147,11 +170,14 @@ export class FrontierRun {
     const role = ir.roles?.find((role: { name: string }) => role.name === 'agent');
     const grantTrain = role?.runtime?.agent?.grants?.find((grant: { name: string }) => grant.name === 'train');
     const grantFinal = role?.runtime?.agent?.grants?.find((grant: { name: string }) => grant.name === 'final');
-    if (grantTrain?.job?.target !== 'train_judge' || !(grantTrain.job.calls >= 8) ||
+    if (grantTrain?.job?.target !== 'train_judge' || !(grantTrain.job.calls >= maxEvaluations) ||
+        grantTrain.job.cumulative_seconds !== 12_000 || grantTrain.job.call_timeout_seconds !== grantCallTimeoutSeconds ||
         grantTrain.job.payload_max_bytes !== submissionLimit || grantFinal?.now?.payload_max_bytes !== submissionLimit ||
         grantFinal.now.body?.arguments?.finalize?.type !== 'bool' || ir.final?.target !== undefined && ir.final.target !== 'final_judge') {
-      throw new Error('The Pumpkin role does not have the pinned train and final grants');
+      throw new Error('The Pumpkin role does not authorize the requested train budget or the pinned judge limits');
     }
+    this.grants = { trainCalls: grantTrain.job.calls, trainCumulativeSeconds: grantTrain.job.cumulative_seconds,
+      judgeSeconds: officialJudgeSeconds, callTimeoutSeconds: grantTrain.job.call_timeout_seconds, maxBytes: grantTrain.job.payload_max_bytes };
     const grants = await this.docker(['exec', this.container, '/bin/sh', '-eu', '-c',
       'test -w /pumpkin; exec /.pumpkin/bin/sandboxctl ops'], 5_000, started);
     const ops = JSON.parse(requireSuccess(grants, 'Check official Pumpkin grants and submission scratch space'));
@@ -180,7 +206,26 @@ export class FrontierRun {
       const reply = await this.docker(['exec', this.container!, '/.pumpkin/bin/sandboxctl', 'status', String(job)], 5_000, deadline);
       const state = JSON.parse(reply.stdout) as PumpkinReply;
       if (state.kind !== 'status' || state.job !== job) throw new Error('Official train status is unknown');
-      if (state.state === 'completed' && state.returned) return { job, returned: state.returned };
+      if (state.state === 'completed' && state.returned) {
+        const payload = { digest: `sha256:${digest(bytes)}`, size: bytes.byteLength };
+        // A score can be available while Pumpkin is still releasing the job's
+        // sandbox. The next admission is safe only after the recorded teardown.
+        while (true) {
+          const log = await readFile(join(this.record!, 'log.jsonl'), { encoding: 'utf8', signal: deadline });
+          const lines = log.split('\n');
+          lines.pop(); // The last line may still be in flight.
+          const entries = lines.map(line => JSON.parse(line));
+          const action = entries.flatMap(entry => entry.actions ?? [])
+            .find(entry => entry.kind === 'start_call' && entry.grant === 'train' && entry.job === job);
+          if (action?.payload?.digest !== payload.digest || action.payload.size !== payload.size) {
+            throw new Error('Official train result does not match the submitted payload');
+          }
+          if (entries.some(({ event }) => event?.kind === 'call_torn_down' && event.job === job)) {
+            return { job, returned: state.returned, payload };
+          }
+          await delay(250, undefined, { signal: deadline });
+        }
+      }
       if (state.state === 'errored') throw new Error(`Official train job ${job} failed`);
       if (state.state !== 'queued' && state.state !== 'running') throw new Error(`Official train job ${job} has an unknown status`);
       await delay(750, undefined, { signal: deadline });
@@ -212,17 +257,25 @@ export class FrontierRun {
   }
 
   async close(): Promise<'complete' | 'pending'> {
+    this.cleanupEvidence = { status: 'pending', runIds: [], pendingContainers: [] };
     try {
-      const ids = this.id ? [this.id] : (await readdir(this.runs, { withFileTypes: true }).catch(() => []))
-        .filter(entry => entry.isDirectory() && runId.test(entry.name)).map(entry => entry.name);
+      const ids = this.id ? [this.id] : (await readdir(this.runs, { withFileTypes: true }).catch(error => {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+        throw error;
+      })).filter(entry => entry.isDirectory() && runId.test(entry.name)).map(entry => entry.name);
+      this.cleanupEvidence.runIds = ids;
+      let confirmed = true;
       for (const id of ids) {
         const finished = this.closed || await readFile(join(this.runs, id, 'outcome.json'), 'utf8')
           .then(raw => JSON.parse(raw).state === 'finished').catch(() => false);
-        if (!finished) await this.pumpkin(['cancel', '--runs', this.runs, id], 20_000).catch(() => {});
-        const remaining = await this.docker(['container', 'ls', '-a', '--filter', `label=pumpkin.run=${id}`, '--format', '{{.ID}}'], 5_000);
-        if (remaining.code !== 0 || remaining.stdout.trim()) return 'pending';
+        const cancelled = finished || (await this.pumpkin(['cancel', '--runs', this.runs, id], 20_000).catch(() => undefined))?.code === 0;
+        const remaining = await this.docker(['container', 'ls', '-a', '--no-trunc', '--filter', `label=pumpkin.run=${id}`, '--format', '{{.ID}}'], 5_000)
+          .catch(() => undefined);
+        if (!cancelled || remaining?.code !== 0) confirmed = false;
+        if (remaining?.code === 0) this.cleanupEvidence.pendingContainers.push(...remaining.stdout.trim().split('\n').filter(Boolean));
       }
-      return 'complete';
+      if (confirmed && !this.cleanupEvidence.pendingContainers.length) this.cleanupEvidence.status = 'complete';
+      return this.cleanupEvidence.status;
     } catch { return 'pending'; }
   }
 }

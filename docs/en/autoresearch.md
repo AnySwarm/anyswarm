@@ -1,6 +1,6 @@
 ---
 title: AutoResearch
-description: Independent research peers, shared patch reviews, and trusted evaluation; current FrontierCS-2 requirements and pending compact setup.
+description: Independent research peers, shared patch reviews, and official FrontierCS-2 evaluation with a configurable model and budget.
 section: APPLICATIONS
 order: 9
 ---
@@ -13,27 +13,29 @@ The input is a target project, a research goal, a scoring direction and budget, 
 
 The result retains candidate authors and hashes, reviews, admitted training evaluations, selection and final evaluation records, and cleanup status. Inspect those records together in `anyswarm trace --root ./runs`. A valid low-scoring candidate is different from an invalid candidate or a Run without one. A review comment is not an evaluator result.
 
-## Current prepared path: FrontierCS-2
+## Run the official FrontierCS-2 task
 
-The supplied preparation targets the pinned FrontierCS-2 `binary_fuse_filter` task. It is a substantial integration, not the first-run CLI tutorial. It requires Linux x86-64, Git LFS, Python 3, local Docker, an authenticated OpenSandbox deployment with `dns+nft` egress, a compatible Pi Worker and the configured Kimi K3 Responses route.
-
-Follow the [complete preparation instructions](../../examples/autoresearch/README.md#frontiercs-2-quickstart), using source and package versions that match:
+The prepared example uses the pinned `binary_fuse_filter` task. Use an AnySwarm build containing [#359](https://github.com/AnySwarm/anyswarm/pull/359), a Linux x86-64 controller, Git LFS, Python 3, Docker Engine and Buildx with the containerd image store, and an authenticated OpenSandbox deployment with `dns+nft` egress. Prepare the Worker for your selected executor and configure a supported model. See the [setup instructions](../../examples/autoresearch/README.md#1-install-and-choose-your-backend) for the Docker, capacity and callback requirements.
 
 ```bash
 anyswarm eject autoresearch --dir ./research-demo
 cd ./research-demo
 npm install
-npm exec -- anyswarm run ./prepare-demo.ts
+# Set your model credentials and edit frontiercs2-config.ts as needed.
+npm exec -- anyswarm run ./prepare-demo.ts --config ./frontiercs2-config.ts --check
+npm exec -- anyswarm run ./prepare-demo.ts --config ./frontiercs2-config.ts
 npm run start -- --config ./frontiercs2-config.ts \
-  --prompt 'Run the prepared FrontierCS-2 task.' --output-dir ./runs
+  --prompt 'Run the FrontierCS-2 task.' --output-dir ./runs
 ```
 
-Preparation checks the environment, fetches pinned materials, verifies the Pumpkin release, builds images and performs a no-model reference evaluation. Route reachability and that reference evaluation do not verify model inference. The provided smoke configuration uses four K3 peers, a twelve-minute work window and eight training admissions; these are its application budget, not a claim of measured success or the benchmark’s total allowance. Initial builds can take several minutes.
+The template starts with two peers, a shared 12-minute work window, four training admissions and up to 128 new model requests across the team. `--check` probes dependencies, routing and capacity without model inference. Preparation builds the official judge images and runs an independent no-model reference. Consult the [application README](../../examples/autoresearch/README.md#3-check-and-prepare) for the resource plan and reference requirements.
 
-For another project, provide a `ResearchConfiguration` and trusted `train`/`final` evaluator callbacks as described in [Run your own project](../../examples/autoresearch/README.md#run-your-own-project). Candidate code belongs in an evaluator-owned isolated environment. The host chooses baseline material and scoring rules independently of Agent edits.
+For another project, supply a `ResearchConfiguration` and trusted `train` and `final` evaluator callbacks. Run candidates in the evaluator's isolation and choose baseline material and scoring rules independently of the peers. [Run your own project](../../examples/autoresearch/README.md#use-your-own-project-and-evaluator)
 
-## Evidence and current status
+## Recorded evidence
 
-The [implementation manual](../architecture/28-autoresearch.md) describes the current workflow and evidence files. Historical runs must be read with their original source revision, model, target and evaluator; they do not validate the latest package automatically. This page publishes no new benchmark result. A [historical Sol integration record](https://github.com/AnySwarm/anyswarm/pull/342#issuecomment-7367739060) documents an earlier run; it is not current-package acceptance. The website’s `release-notes` Trace fixture is unrelated to AutoResearch and provides no research evidence.
+- A native four-peer GPT-6.1 Sol run reached **53.071242 / strict PASS** on the independent final. The record links exact candidate bytes to official train and final payloads, and confirms cleanup. [Four-peer evidence](https://github.com/AnySwarm/anyswarm/pull/359#issuecomment-7383137655)
+- The native two-peer GPT-6.1 Sol run finished with a valid independent final at **51.564952 / strict FAIL** against the official reference. The record shows cross-peer review, a derived candidate, and separate Runtime and evaluator cleanup. [Two-peer evidence](https://github.com/AnySwarm/anyswarm/pull/359#issuecomment-7384158140)
+- A clean Debian VM reached official reference evaluation after setup and image builds. Train and final reached their time limits under QEMU-TCG. [VM evidence](https://github.com/AnySwarm/anyswarm/pull/359#issuecomment-7384227687)
 
-A compact configuration that an ordinary supported model can run on a local directory, complete end-to-end acceptance and refreshed public research evidence remain part of [#337](https://github.com/AnySwarm/anyswarm/issues/337). They are not available as a new command or preset on this page. To try the SDK with less setup, use [First Harness](first-harness.md) or [Parallel Swarm](build-your-harness.md).
+The public website's `release-notes` fixture illustrates how to navigate Trace. The benchmark results above come from the separately linked Run records. To learn the SDK with fewer dependencies, use [First Harness](first-harness.md) or [Parallel Swarm](build-your-harness.md).

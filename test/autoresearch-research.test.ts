@@ -44,14 +44,18 @@ test('research peers exchange immutable candidates and spend one shared evaluati
   const tokens = new Map(['one', 'two'].map(agentId =>
     [agentId, bridge.credentialsForAgent(agentId).secretEnvironment.ANYSWARM_BRIDGE_TOKEN]));
   let sequence = 0;
-  async function call(agentId: string, operation: string, payload = {}) {
+  async function call(agentId: string, operation: string, payload = {}, operationId = 'call-' + ++sequence) {
     const response = await fetch(bridge.publicUrl + '/call', {
       method: 'POST', headers: { authorization: 'Bearer ' + tokens.get(agentId) },
-      body: JSON.stringify({ operation_id: 'call-' + ++sequence, service_id: 'research', operation, payload }),
+      body: JSON.stringify({ operation_id: operationId, service_id: 'research', operation, payload }),
     });
     return response.json();
   }
-  const { result: first } = await call('one', 'submit', { summary: 'Initial patch' });
+  const initial = { summary: 'Initial patch' };
+  const { result: first } = await call('one', 'submit', initial, 'submit-once');
+  patches.one = Buffer.from('mutated workspace');
+  assert.deepEqual((await call('one', 'submit', initial, 'submit-once')).result, first);
+  assert.equal((await call('one', 'submit', { summary: 'Different intent' }, 'submit-once')).ok, false);
   assert.equal(first.candidate, 'candidate-1');
   assert.equal((await call('two', 'submit', { summary: 'Same patch' })).result.duplicate, true);
   assert.equal((await call('two', 'read_patch', { candidate: first.candidate, offset: 25_000 })).ok, false);
@@ -62,6 +66,15 @@ test('research peers exchange immutable candidates and spend one shared evaluati
   assert.deepEqual(Buffer.concat([Buffer.from(head.data, 'base64'), Buffer.from(rest.data, 'base64')]), ownerPatch);
   assert.equal((await call('two', 'publish', { kind: 'review', summary: 'Review', candidate: first.candidate })).ok, true);
   patches.two = peerPatch;
+  const message = { peer: 'one', summary: 'Try a different strategy' };
+  const [left, right] = await Promise.all([
+    call('two', 'message', message, 'message-once'),
+    call('two', 'message', message, 'message-once'),
+  ]);
+  assert.equal(left.ok, true);
+  assert.deepEqual(left.result, right.result);
+  assert.equal(events.filter(event => event.operation === 'peer.message').length, 1);
+  assert.equal((await call('two', 'publish', { kind: 'finding', summary: 'Conflicting action' }, 'message-once')).ok, false);
   const next = await call('two', 'submit', { summary: 'Revision', basedOn: first.candidate });
   assert.equal(next.result.candidate, 'candidate-2');
   patches.two = Buffer.from('out of quota');

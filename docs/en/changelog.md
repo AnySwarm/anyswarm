@@ -9,8 +9,9 @@ All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in t
 
 ## Unreleased
 
-These [#360](https://github.com/AnySwarm/anyswarm/issues/360) source changes are not included in the published npm 0.5.2 package.
+The entries below describe development changes.
 
+- AutoResearch ships an editable two-peer FrontierCS-2 case with backend and model setup checks, shared budgets, official final evidence and candidate hash verification in Trace Viewer.
 - Source Harness RPC resolves missing JavaScript file URLs to their TypeScript author files and keeps recognized startup errors visible to clients. Existing compiled JavaScript retains precedence.
 - One-shot terminals show the final business string or JSON result once, with safe multiline rendering and a bounded preview; piped JSON and saved reports retain their existing contract.
 - Trace defaults to the standard Harness state directory, waits for a missing root, discovers saved Harness reports without Runtime traces, and refreshes the Run list automatically. A uniquely matching Runtime replaces the list row while existing report links and complete recorded results remain readable.
@@ -30,7 +31,7 @@ These [#360](https://github.com/AnySwarm/anyswarm/issues/360) source changes are
 
 ## v0.5.1
 
-- AutoResearch runs four equal Kimi K3 peers on the official FrontierCS-2 demo and shows research activity in the terminal stream and in live Trace. Configure a trusted evaluator for your project or export the editable Harness. [CLI reference](reference/cli.md#autoresearch). End-to-end acceptance on the default Kimi K3 route is tracked in [#337](https://github.com/AnySwarm/anyswarm/issues/337).
+- AutoResearch runs four equal Kimi K3 peers on the official FrontierCS-2 demo and shows research activity in the terminal stream and in live Trace. Configure a trusted evaluator for your project or export the editable Harness. [CLI reference](reference/cli.md#autoresearch). See [#337](https://github.com/AnySwarm/anyswarm/issues/337) for real-model acceptance with GPT-6.1 Sol.
 - Personal receives GitHub requests in a detached Router-led Harness with inline decisions and per-work Draft PR approval.
 - Native macOS setup with Docker Desktop uses the selected Pi or Codex installation and supports exact version pins.
 - On Linux, run `anys -u code` to edit the current project with one Agent and delegate in chat when needed. Inspect patches and answer questions in the shared terminal, or export the application with `anys eject code`. [CLI reference](reference/cli.md)

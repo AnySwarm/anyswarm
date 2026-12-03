@@ -40,7 +40,7 @@ const compareTimeline = (left, right) => {
   const a = timelineStart(left);
   const b = timelineStart(right);
   if (!Number.isFinite(a) || !Number.isFinite(b)) return Number(Number.isFinite(a)) - Number(Number.isFinite(b));
-  return a - b || left.id.localeCompare(right.id);
+  return a - b || (left.kind === "research" && right.kind === "research" ? (left.sequence ?? 0) - (right.sequence ?? 0) : 0) || left.id.localeCompare(right.id);
 };
 const missing = (error) => error.code === "ENOENT" || error.code === "ENOTDIR";
 const identity = (record) =>
@@ -410,6 +410,7 @@ class RunIndex {
     this.gapKeys = new Set();
     this.spans = [];
     this.researchPoints = [];
+    this.researchCandidates = new Map();
     this.inputObservations = [];
     this.sessionToolResults = [];
     this.relations = [];
@@ -565,11 +566,23 @@ class RunIndex {
     if (kind === "research") {
       if (agent && record.operation === "peer.ready" && typeof record.label === "string")
         agent.label = searchName(record.label) ?? agent.label;
+      const sha256 = recordedSha256(record.sha256);
+      const candidate = typeof record.candidate === "string" && /^candidate-[1-9][0-9]*$/.test(record.candidate) ? record.candidate : undefined;
+      const basedOn = typeof record.basedOn === "string" && /^candidate-[1-9][0-9]*$/.test(record.basedOn) ? record.basedOn : undefined;
+      const sequence = Number.isSafeInteger(record.seq) ? record.seq : undefined;
+      Object.assign(event, { candidate, sha256, basedOn, basedOnSha256: recordedSha256(record.basedOnSha256), sequence });
+      if (/\.(?:unknown|failed)$/.test(record.operation ?? "")) event.status = "failed";
+      if (candidate && sha256 && ["candidate.queued", "candidate.built-on"].includes(record.operation) &&
+          Number.isSafeInteger(record.bytes) && record.bytes > 0 && record.bytes <= 1024 * 1024) {
+        this.researchCandidates.set(candidate, {
+          path: `candidates/${candidate}.patch`, kind: "artifact", bytes: record.bytes, sha256, agentId,
+        });
+      }
       this.researchPoints.push({
-        id: event.id, agentId, kind, label: event.label, time: event.time,
-        detail: [record.candidate, record.sha256, record.basedOn, record.basedOnSha256, record.detail, typeof record.score === "number" ? String(record.score) : undefined]
+        id: event.id, agentId, kind, label: event.label, time: event.time, sequence,
+        detail: [candidate, sha256, basedOn, record.basedOnSha256, record.detail, typeof record.score === "number" ? String(record.score) : undefined]
           .filter(value => typeof value === "string").join(" · ").slice(0, 540),
-        status: record.operation === "train.unknown" ? "failed" : "recorded", evidenceIds: [event.id],
+        status: event.status, evidenceIds: [event.id],
       });
     }
     if (record.type === "spawn" && agent) {
@@ -1214,6 +1227,7 @@ class RunIndex {
     for (const [path, file] of this.files) {
       if (file.kind === "artifact" || file.kind === "session") this.files.delete(path);
     }
+    for (const file of this.researchCandidates.values()) this.files.set(file.path, { ...file });
     for (const agent of this.agents.values()) {
       for (const kind of ["session", "artifacts"]) {
         const manifestPath = `${agent.id}/${kind}/manifest.json`;
@@ -1401,7 +1415,7 @@ class RunIndex {
       return [event.label, event.kind, event.type, event.agentId, agent?.label,
         agent?.profile, event.requestId, event.inputId, event.operationId,
         event.service && `${event.service}.${event.operation ?? ""}`,
-        event.toolName, event.model]
+        event.toolName, event.model, event.candidate, event.sha256, event.basedOn, event.basedOnSha256]
         .map((value) => searchName(value) ?? "").join(" ").toLowerCase().includes(needle);
     };
   }
@@ -1939,6 +1953,30 @@ export async function createTraceReader({ root }) {
       }
       const files = [];
       const contextMatches = [];
+      let research;
+      if (event.kind === "research") {
+        const versions = new Map([[event.candidate, event.sha256], [event.basedOn, event.basedOnSha256]]
+          .filter(([candidate, hash]) => candidate && hash));
+        const matches = [...current.byId.values()].filter(entry => entry.kind === "research" && entry.id !== event.id &&
+          (versions.has(entry.candidate) && versions.get(entry.candidate) === entry.sha256 ||
+            versions.has(entry.basedOn) && versions.get(entry.basedOn) === entry.basedOnSha256));
+        const candidateEvidence = entry => versions.has(entry.candidate) &&
+          versions.get(entry.candidate) === entry.sha256 && /^(?:candidate|train|final)\./.test(entry.operation);
+        const related = [
+          ...matches.filter(candidateEvidence).sort(compareTimeline),
+          ...matches.filter(entry => !candidateEvidence(entry)).sort(compareTimeline),
+        ].slice(0, 100).sort(compareTimeline);
+        const checked = [];
+        for (const [candidate, sha256] of versions) {
+          const file = current.researchCandidates.get(candidate);
+          const status = file?.sha256 === sha256 ? await current.archivedFileStatus(file, sha256) : "record-mismatch";
+          const entry = { path: file?.path ?? `candidates/${candidate}.patch`, sha256, status,
+            ...(status === "verified" ? { identity: `sha256:${sha256}` } : {}) };
+          if (status === "verified") files.push(entry);
+          checked.push(entry);
+        }
+        research = { related, relatedTotal: matches.length, files: checked };
+      }
       if (relation?.messageId && relation.toAgentId) {
         for (const model of current.modelDirectories.values()) {
           if (model.event.agentId !== relation.toAgentId) continue;
@@ -2006,6 +2044,7 @@ export async function createTraceReader({ root }) {
           serviceStates: current.serviceStates.filter(snapshot => snapshot.serviceId === (record.service ?? record.serviceId)),
         } : {}),
         contextMatches,
+        ...(research ? { research } : {}),
         truncated: event.source.length > maxBodyBytes,
       };
     },

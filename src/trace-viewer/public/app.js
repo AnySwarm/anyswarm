@@ -2501,6 +2501,25 @@ function renderRecordDetail(detail) {
     ]);
     nodes.push(metadata);
 
+    if (detail.research) {
+      const section = inspectorSection("Research evidence");
+      appendMetadata(section, [
+        ["Candidate", detail.record.candidate], ["Patch SHA-256", detail.record.sha256],
+        ["Parent candidate", detail.record.basedOn], ["Official job", detail.record.officialJob],
+        ["Official payload digest", detail.record.payloadDigest], ["Score", detail.record.score],
+      ]);
+      for (const file of detail.research.files) {
+        if (file.status !== "verified") section.append(element("p", "gap", `${file.path}: ${file.status}`));
+      }
+      for (const related of detail.research.related) {
+        section.append(button(`${related.label} · ${agentLabel(related.agentId)} ↗`, "file-row", () => locateRecord(related.id).catch(showError)));
+      }
+      if (detail.research.relatedTotal > detail.research.related.length) {
+        section.append(element("p", "muted", `Showing ${detail.research.related.length} of ${detail.research.relatedTotal} related records. Search the timeline by patch SHA-256 for all matches.`));
+      }
+      nodes.push(section);
+    }
+
     if (Object.hasOwn(detail, "serviceStates")) nodes.push(...serviceStateSections(detail.serviceStates));
 
     if (detail.contextMatches?.length) {
@@ -2544,7 +2563,7 @@ function renderRecordDetail(detail) {
     if (relatedFiles.length) {
       const files = inspectorSection("Related evidence");
       for (const file of relatedFiles) {
-        files.append(button(file.path, "file-row", () => inspectFile(file.path)));
+        files.append(button(file.path, "file-row", () => inspectFile(file.path, 0, false, file.identity)));
       }
       nodes.push(files);
     }

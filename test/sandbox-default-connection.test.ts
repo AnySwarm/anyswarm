@@ -35,7 +35,7 @@ test('an explicit endpoint can replace a malformed saved connection', async t =>
   const home = await mkdtemp(join(tmpdir(), 'anyswarm-connection-'));
   t.after(() => rm(home, { recursive: true, force: true }));
   const config = join(home, '.config', 'anyswarm');
-  await mkdir(config, { recursive: true });
+  await mkdir(config, { recursive: true, mode: 0o700 });
   await writeFile(join(config, 'opensandbox.json'), '{invalid', { mode: 0o600 });
   const resolver = new URL('../src/core/sandbox/sandbox-connection.js', import.meta.url);
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', `
@@ -44,6 +44,17 @@ test('an explicit endpoint can replace a malformed saved connection', async t =>
     assert.throws(() => resolveSandboxConnection(), /Saved OpenSandbox connection is invalid/);
     assert.equal(resolveSandboxConnection({ endpoint: 'https://replace.example.test' }).lifecycleBaseUrl,
       'https://replace.example.test/v1');
+    const { saveSandboxConnection } = await import(${JSON.stringify(resolver.href)});
+    const preparedImage = 'sha256:' + 'a'.repeat(64);
+    await saveSandboxConnection({ lifecycleBaseUrl: 'http://127.0.0.1:8080', preparedImage, apiKey: 'stored-local-key' });
+    assert.equal(Object.hasOwn(resolveSandboxConnection(), 'preparedImage'), false);
+    const optIn = { includePreparedImage: true };
+    const selected = resolveSandboxConnection({}, undefined, optIn);
+    assert.equal(selected.preparedImage, preparedImage);
+    assert.equal(selected.image, undefined);
+    const different = resolveSandboxConnection({ endpoint: 'https://replace.example.test' }, undefined, optIn);
+    assert.equal(different.preparedImage, undefined);
+    assert.equal(different.apiKey, undefined);
   `], { env: { HOME: home }, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
 });

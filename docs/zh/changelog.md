@@ -9,8 +9,9 @@ order: 16
 
 ## 尚未发布
 
-以下 [#360](https://github.com/AnySwarm/anyswarm/issues/360) 源码变更尚未包含在公开 npm 0.5.2 包中。
+以下条目记录开发中的变更。
 
+- AutoResearch 提供可编辑的双 Peer FrontierCS-2 案例，支持检查后端和模型配置、修改共享预算、查看官方终验记录，以及在 Trace Viewer 中校验候选哈希。
 - 源码 Harness 的 RPC 入口可以将缺失的 JavaScript 文件 URL 解析到对应的 TypeScript 源文件，并向客户端保留已识别的启动错误。已有的编译后 JavaScript 文件仍优先加载。
 - 单次运行的终端摘要显示一次最终业务字符串或 JSON，保留多行内容、安全显示控制字符并限制预览长度；管道 JSON 和保存报告的契约保持不变。
 - Trace 默认使用标准 Harness 状态目录，目录尚未创建时等待记录，发现没有 Runtime 轨迹的 Harness 报告，并自动刷新 Run 列表。明确且唯一匹配的 Runtime 替换列表条目后，原报告链接和完整已记录结果仍可读取。
@@ -30,7 +31,7 @@ order: 16
 
 ## v0.5.1
 
-- AutoResearch 使用四名平级 Kimi K3 成员运行 FrontierCS-2 正式任务，在流式终端和实时 Trace 中展示研究活动。支持配置自定义可信评测器和导出 Harness 源码。[CLI 参考](reference/cli.md#autoresearch)。默认 Kimi K3 路线的端到端验收见 [#337](https://github.com/AnySwarm/anyswarm/issues/337)。
+- AutoResearch 使用四名平级 Kimi K3 成员运行 FrontierCS-2 正式任务，在流式终端和实时 Trace 中展示研究活动。支持配置自定义可信评测器和导出 Harness 源码。[CLI 参考](reference/cli.md#autoresearch)。GPT-6.1 Sol 的真实模型验收见 [#337](https://github.com/AnySwarm/anyswarm/issues/337)。
 - Personal 可后台接收 GitHub 请求，由 Router 带领 Agent 处理，在流式终端按工作批准 Draft PR。
 - 支持 macOS 原生 setup 和 Docker Desktop，可接入用户选定的 Pi 或 Codex 安装并固定确切版本。
 - 在 Linux 项目目录运行 `anys -u code` 由主 Agent 直接编辑，按需在聊天中委派，并在共享终端查看补丁。用 `anys eject code` 导出应用源码。[CLI 参考](reference/cli.md)。
