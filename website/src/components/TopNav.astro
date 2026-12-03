@@ -1,6 +1,6 @@
 ---
 import AnySwarmLogo from './AnySwarmLogo.astro';
-import { UI, docHref, homeHref, type Lang } from '../lib/i18n';
+import { UI, blogHref, changelogHref, docHref, homeHref, type Lang } from '../lib/i18n';
 
 interface Props {
   showMobileMenu?: boolean;
@@ -32,11 +32,16 @@ const docsVersion = 'v0.5.1';
       </a>
       <a
         class="nav-version-pill"
-        href={docHref(lang, 'latest')}
-        title={lang === 'zh' ? '查看当前发行版' : 'View the current release'}
+        href={changelogHref(lang)}
+        title={lang === 'zh' ? '查看发行版与更新日志' : 'View releases and changelog'}
       >
         {docsVersion}
       </a>
+      <nav class="top-nav-links" aria-label={lang === 'zh' ? '主导航' : 'Primary'}>
+        <a class="top-nav-link" href={docHref(lang, 'overview')}>{lang === 'zh' ? '文档' : 'Docs'}</a>
+        <a class="top-nav-link" href={blogHref(lang)}>{lang === 'zh' ? '博客' : 'Blog'}</a>
+        <a class="top-nav-link" href={changelogHref(lang)}>{lang === 'zh' ? '更新日志' : 'Changelog'}</a>
+      </nav>
     </div>
 
     <div class="nav-actions">

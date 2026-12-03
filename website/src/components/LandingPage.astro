@@ -9,7 +9,7 @@ import CoreModelBlueprint from './CoreModelBlueprint.astro';
 import TracePreviewStrip from './TracePreviewStrip.astro';
 import HarnessShowcase from './HarnessShowcase.astro';
 import DomainStrip from './DomainStrip.astro';
-import { UI, alternateHref, docHref, type Lang } from '../lib/i18n';
+import { UI, alternateHref, blogHref, changelogHref, docHref, type Lang } from '../lib/i18n';
 import { withBase } from '../lib/url';
 
 interface Props {
@@ -22,87 +22,88 @@ const t = UI[lang];
 const otherLang: Lang = isZh ? 'en' : 'zh';
 const switchHref = alternateHref(lang);
 const liveTraceHref = withBase('/trace-demo/index.html?run=release-notes');
+const videoHref = withBase(isZh ? '/videos/anyswarm-intro-zh.mp4' : '/videos/anyswarm-intro-en.mp4');
 
 const copy = isZh
   ? {
       pageTitle: 'AnySwarm · 构建你自己的多智能体 Harness',
-      pageDesc: '面向开发者与 Coding Agent 的最小多智能体沙箱 Runtime、TypeScript SDK 与零依赖浏览器 Trace Viewer。',
+      pageDesc: '极简多智能体沙箱 Runtime、TypeScript SDK 与内置浏览器 Trace Viewer。',
       docsLink: '文档',
       blogLink: '博客',
+      changelogLink: '更新日志',
       flockAria: '切换鸟群动画',
       flockTitle: '暂停 / 恢复鸟群动画',
       heroPrefix: '构建你自己的',
       heroCircled: '多智能体 Harness',
       ctaPrimary: '快速上手 →',
-      ctaTrace: '免安装体验 Trace Demo ↗',
-      ctaBlog: '100B Token 复盘',
-      handNote: '让 Coding Agent 写协作 Harness —— 隔离沙箱、宿主机服务与回放交给 AnySwarm！',
+      ctaTrace: '在线 Trace Demo ↗',
+      handNote: '一套底座，自由定义多智能体协作。',
       scrollCue: '向下探索',
-      m2Eyebrow: '02 · 先眼见为实（TRACE VIEWER）',
-      m2Title: '像剪辑时间轴一样，回放每次多智能体运行',
-      m2DescPre: '无需外接平台，一条 ',
+      videoEyebrow: 'OVERVIEW · 40 秒概览',
+      videoTitle: 'AnySwarm 速览',
+      m2Eyebrow: '02 · TRACE VIEWER',
+      m2Title: '在浏览器里回放每一次运行',
+      m2DescPre: '一条 ',
       m2DescHighlight: 'anyswarm trace',
-      m2DescPost: ' 命令即可缩放多沙箱并行泳道、查看宿主机 Service 交接与模型上下文，并核对导出的运行产物。',
-      m2Link: '阅读 Trace Viewer 文档 →',
-      m3Eyebrow: '03 · 心智模型（RUNTIME VS HARNESS）',
-      m3Title: '协作策略归你，隔离执行归底座',
-      m3DescPre: '你只需用几百行 TypeScript 编写 ',
+      m2DescPost: ' 命令即可查看并行泳道、Service 交接与导出产物。',
+      m2Link: 'Trace Viewer 文档 →',
+      m3Eyebrow: '03 · 心智模型',
+      m3Title: '你写协作规则，AnySwarm 负责隔离运行',
+      m3DescPre: '用 TypeScript 编写 ',
       m3DescHighlight: 'Harness',
-      m3DescPost: ' 来定义角色、宿主管控 Service 与停止条件；其余的 OpenSandbox 隔离、密钥网关与事务化归档全由 Runtime 托管。',
-      m3Link: '阅读核心概念 →',
-      m4Eyebrow: '04 · 表达力证明（ONE RUNTIME, ANY CONTRACT）',
-      m4Title: '不是五套割裂框架，而是同一底座上的不同协作契约',
-      m4DescPre: '无论是层级 Subagents、租约 TaskPool、ScaleMAS 引文库还是无中心 AutoResearch，底层 Runtime ',
-      m4DescHighlight: '一行不改',
-      m4DescPost: '——只需替换用户空间 Service 与调度循环。点击卡片切换流程，或点击大图放大查看。',
-      m4Link: '浏览参考拓扑与示例 →',
+      m3DescPost: ' 定义角色与服务；沙箱隔离、密钥网关与轨迹归档交给 Runtime。',
+      m3Link: '核心概念 →',
+      m4Eyebrow: '04 · 典型模式',
+      m4Title: '同一底座，三种协作模式',
+      m4DescPre: 'Subagents、TaskPool 与 Substrate 共用同一套 Runtime，只需替换 ',
+      m4DescHighlight: 'Harness',
+      m4DescPost: ' 代码。',
+      m4Link: '查看全部模式 →',
       footerQuickstart: '快速上手',
-      footerBlog: '100B Token 复盘',
-      footerBuild: '搭建第一个 Harness',
+      footerBlog: '博客',
+      footerBuild: '第一个 Harness',
       footerApi: 'API 参考',
-      footerLatest: '发行版本',
       footerChangelog: '更新日志',
-      changelogLink: '更新日志',
     }
   : {
       pageTitle: 'AnySwarm · Build your own multi-agent harness',
-      pageDesc: 'A minimal local-first TypeScript SDK, deterministic CLI, and zero-dependency browser Trace Viewer for isolated Agents, host-governed Services, and inspectable Runs.',
+      pageDesc: 'A minimal TypeScript SDK, OpenSandbox runtime, and built-in Trace Viewer for multi-agent systems.',
       docsLink: 'Docs',
       blogLink: 'Blog',
+      changelogLink: 'Changelog',
       flockAria: 'Toggle flock animation',
       flockTitle: 'Pause / resume flock animation',
       heroPrefix: 'Build your own ',
       heroCircled: 'multi-agent harness',
       ctaPrimary: 'Get Started →',
-      ctaTrace: 'Try Live Trace Demo ↗',
-      ctaBlog: '100B-Token Essay',
-      handNote: 'Let your Coding Agent write the Harness — AnySwarm owns Sandboxes, Services & Trace.',
+      ctaTrace: 'Live Trace Demo ↗',
+      handNote: 'One runtime. Any agent topology.',
       scrollCue: 'SCROLL',
-      m2Eyebrow: '02 · SEE IT FIRST (TRACE VIEWER)',
-      m2Title: 'Scrub every multi-agent run like a timeline editor',
-      m2DescPre: 'Zero extra dependencies: launch ',
+      videoEyebrow: 'OVERVIEW · 40 SEC',
+      videoTitle: 'See AnySwarm in action',
+      m2Eyebrow: '02 · TRACE VIEWER',
+      m2Title: 'Inspect every run in your browser',
+      m2DescPre: 'Run ',
       m2DescHighlight: 'anyswarm trace',
-      m2DescPost: ' to zoom parallel sandbox swimlanes, inspect host Service handoffs and model contexts, and verify exported artifacts.',
-      m2Link: 'Read Trace Viewer docs →',
-      m3Eyebrow: '03 · MENTAL MODEL (RUNTIME VS HARNESS)',
-      m3Title: 'You own the collaboration policy. Runtime owns the plumbing.',
-      m3DescPre: 'Write a lightweight TypeScript ',
-      m3DescHighlight: 'Harness',
-      m3DescPost: ' for roles, host-governed Services, and stopping rules — Runtime handles OpenSandbox isolation, credential-free gateways, and archival.',
-      m3Link: 'Read core concepts →',
-      m4Eyebrow: '04 · PROOF OF EXPRESSIVENESS',
-      m4Title: 'One unmodified Runtime, any coordination contract',
-      m4DescPre: 'These are not five competing frameworks — they show that swapping from hierarchical Subagents to leased TaskPools, citation Substrates, or leaderless AutoResearch takes ',
-      m4DescHighlight: 'zero Runtime changes',
-      m4DescPost: '. Select any card to inspect its execution flow.',
-      m4Link: 'Explore reference topologies →',
+      m2DescPost: ' to view agent timelines, Service calls, and exported files.',
+      m2Link: 'Trace Viewer docs →',
+      m3Eyebrow: '03 · MENTAL MODEL',
+      m3Title: 'Write the Harness. AnySwarm runs the rest.',
+      m3DescPre: 'Define roles, Services, and rules in TypeScript. ',
+      m3DescHighlight: 'Runtime',
+      m3DescPost: ' handles sandboxes, gateways, and trace archives.',
+      m3Link: 'Core concepts →',
+      m4Eyebrow: '04 · EXAMPLES',
+      m4Title: 'Three patterns on one runtime',
+      m4DescPre: 'Subagents, TaskPool, and Substrate run on the exact same Runtime — swap only the ',
+      m4DescHighlight: 'Harness',
+      m4DescPost: '.',
+      m4Link: 'Compare all patterns →',
       footerQuickstart: 'Quickstart',
-      footerBlog: '100B-Token Essay',
-      footerBuild: 'Build Your First Harness',
+      footerBlog: 'Blog',
+      footerBuild: 'First Harness',
       footerApi: 'API Reference',
-      footerLatest: 'Releases',
       footerChangelog: 'Changelog',
-      changelogLink: 'Changelog',
     };
 ---
 
@@ -119,11 +120,9 @@ const copy = isZh
     <div class="landing-corner" aria-label={isZh ? '快捷导航' : 'Quick links'}>
       <a class="corner-link" href={docHref(lang, 'overview')}>{copy.docsLink}</a>
       <span class="corner-sep" aria-hidden="true">/</span>
-      <a class="corner-link" href={docHref(lang, 'blog/100b-tokens')}>{copy.blogLink}</a>
+      <a class="corner-link" href={blogHref(lang)}>{copy.blogLink}</a>
       <span class="corner-sep" aria-hidden="true">/</span>
-      <a class="corner-link" href={docHref(lang, 'latest')}>{lang === 'zh' ? '版本' : 'Releases'}</a>
-      <span class="corner-sep" aria-hidden="true">/</span>
-      <a class="corner-link" href={docHref(lang, 'changelog')}>{copy.changelogLink}</a>
+      <a class="corner-link" href={changelogHref(lang)}>{copy.changelogLink}</a>
       <span class="corner-sep" aria-hidden="true">/</span>
       <a class="corner-link" href="https://github.com/AnySwarm/anyswarm" target="_blank" rel="noreferrer">GitHub</a>
       <a
@@ -170,7 +169,6 @@ const copy = isZh
           <div class="hero-cta">
             <a class="btn btn-tactile" href={docHref(lang, 'quickstart')}>{copy.ctaPrimary}</a>
             <a class="btn btn-outline" href={liveTraceHref} target="_blank" rel="noreferrer">{copy.ctaTrace}</a>
-            <a class="btn btn-outline" href={docHref(lang, 'blog/100b-tokens')}>{copy.ctaBlog}</a>
             <a class="btn btn-outline" href="https://github.com/AnySwarm/anyswarm" target="_blank" rel="noreferrer">GitHub</a>
           </div>
           <span class="hero-hand-note" aria-hidden="true">{copy.handNote}</span>
@@ -179,18 +177,33 @@ const copy = isZh
         <PillarSchematics lang={lang} />
       </div>
 
-      <a class="scroll-cue" href="#why-anyswarm" aria-label={copy.scrollCue}>
+      <a class="scroll-cue" href="#intro-video" aria-label={copy.scrollCue}>
         <span>{copy.scrollCue}</span>
         <span class="scroll-cue-arrow" aria-hidden="true">↓</span>
       </a>
     </section>
 
-    <!-- Chapter 1: 01 · WHY NOT DIY -->
+    <!-- Intro Film Showcase -->
+    <section class="chapter landing-section video-section" id="intro-video">
+      <div class="video-stage-wrap" data-reveal style="--reveal-delay: 40ms">
+        <div class="video-stage-head">
+          <span class="pixel-badge">{copy.videoEyebrow}</span>
+          <span class="video-stage-title">{copy.videoTitle}</span>
+        </div>
+        <div class="video-frame">
+          <video controls playsinline preload="metadata" aria-label={copy.videoTitle}>
+            <source src={videoHref} type="video/mp4" />
+          </video>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 1: 01 · WHY ANYSWARM -->
     <div id="why-anyswarm">
       <NoRebuildGrid lang={lang} />
     </div>
 
-    <!-- Chapter 2: 02 · SEE IT FIRST (TRACE VIEWER) -->
+    <!-- Chapter 2: 02 · TRACE VIEWER -->
     <section class="chapter landing-section" id="trace-viewer">
       <div class="chapter-rule" data-reveal-line aria-hidden="true"></div>
       <div class="section-header" data-reveal style="--reveal-delay: 40ms">
@@ -209,7 +222,7 @@ const copy = isZh
       </div>
     </section>
 
-    <!-- Chapter 3: 03 · MENTAL MODEL (Tactical Sandtable) -->
+    <!-- Chapter 3: 03 · MENTAL MODEL -->
     <section class="chapter landing-section" id="mental-model">
       <div class="chapter-rule" data-reveal-line aria-hidden="true"></div>
       <div class="section-header" data-reveal style="--reveal-delay: 40ms">
@@ -228,7 +241,7 @@ const copy = isZh
       </div>
     </section>
 
-    <!-- Chapter 4: 04 · PROOF OF EXPRESSIVENESS -->
+    <!-- Chapter 4: 04 · EXAMPLES -->
     <section class="chapter landing-section" id="harnesses">
       <div class="chapter-rule" data-reveal-line aria-hidden="true"></div>
       <div class="section-header" data-reveal style="--reveal-delay: 40ms">
@@ -247,18 +260,17 @@ const copy = isZh
       </div>
     </section>
 
-    <!-- Chapter 5: 05 · START WITH THE SDK & ESSAY -->
+    <!-- Chapter 5: 05 · GET STARTED -->
     <DomainStrip lang={lang} />
 
     <footer class="landing-footer" data-reveal>
-      <span class="footer-brand">AnySwarm · SDK &amp; CLI · <code>@anyswarm/core</code></span>
+      <span class="footer-brand">AnySwarm · <code>@anyswarm/core</code></span>
       <div class="footer-links">
         <a href={docHref(lang, 'quickstart')}>{copy.footerQuickstart}</a>
-        <a href={docHref(lang, 'blog/100b-tokens')}>{copy.footerBlog}</a>
+        <a href={blogHref(lang)}>{copy.footerBlog}</a>
         <a href={docHref(lang, 'first-harness')}>{copy.footerBuild}</a>
         <a href={docHref(lang, 'reference/api')}>{copy.footerApi}</a>
-        <a href={docHref(lang, 'latest')}>{copy.footerLatest}</a>
-        <a href={docHref(lang, 'changelog')}>{copy.footerChangelog}</a>
+        <a href={changelogHref(lang)}>{copy.footerChangelog}</a>
         <a href="https://github.com/AnySwarm/anyswarm" target="_blank" rel="noreferrer">GitHub</a>
       </div>
     </footer>

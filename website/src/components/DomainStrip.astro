@@ -1,5 +1,5 @@
 ---
-import { docHref, type Lang } from '../lib/i18n';
+import { blogHref, docHref, type Lang } from '../lib/i18n';
 
 interface Props {
   lang?: Lang;
@@ -10,62 +10,62 @@ const isZh = lang === 'zh';
 
 const copy = isZh
   ? {
-      eyebrow: '05 · 三条清晰起点',
-      title: '从 SDK、Coding Agent 协作，或深度复盘开始',
-      descPre: '不强迫学习重型终端界面——用你手里的 ',
-      descHighlight: 'TypeScript SDK 与 Coding Agent',
-      descPost: ' 直接组装并验证你自己的多智能体系统。',
+      eyebrow: '05 · 快速开始',
+      title: '立刻上手',
+      descPre: '用 ',
+      descHighlight: '@anyswarm/core',
+      descPost: ' 与你现有的 Coding Agent 直接搭建多智能体系统。',
       domains: [
         {
-          kicker: 'TYPESCRIPT SDK · 四大功能组',
-          title: '清晰正交的底座原语',
-          desc: 'Isolated Runtime、Agent-Native Services、OpenSandbox/Executor Providers 与 JSONL RPC 全量收敛在单包 @anyswarm/core 中。',
+          kicker: 'SDK',
+          title: 'TypeScript SDK',
+          desc: 'Runtime、Services、OpenSandbox 适配与 JSONL RPC 全部打包在单包中。',
           href: docHref('zh', 'reference/api'),
-          cta: '查看 SDK 参考 →',
+          cta: 'API 参考 →',
         },
         {
-          kicker: 'AGENT-FIRST · 让 AI 替你写 Harness',
-          title: '结合 Claude Code / Codex 秒级魔改',
-          desc: '执行 anyswarm eject 导出完整可编辑源码，配合内置 AGENTS.md 与类型定义，让你自己的 Coding Agent 在 2 分钟内改出专属协作流。',
+          kicker: 'AGENT-FIRST',
+          title: '让 Coding Agent 编写',
+          desc: '运行 anyswarm eject 导出源码，配合内置 AGENTS.md 直接让 Claude Code 或 Codex 定制。',
           href: docHref('zh', 'first-harness'),
-          cta: '搭建第一个 Harness →',
+          cta: '第一个 Harness →',
         },
         {
-          kicker: 'FLAGSHIP ESSAY · 100B TOKEN 复盘',
-          title: '读懂背后的架构取舍与 AutoResearch',
-          desc: '完整复盘烧掉 1000 亿 Token 踩过的长程集群坑，以及为什么用宿主 Service 取代裸 A2A、如何围绕客观指标驱动无中心研究集群。',
-          href: docHref('zh', 'blog/100b-tokens'),
-          cta: '阅读完整复盘文章 →',
+          kicker: 'BLOG',
+          title: '100B Token 复盘',
+          desc: '了解我们为什么解耦 Runtime 与 Harness，并用宿主 Service 取代裸 A2A。',
+          href: blogHref('zh', '100b-tokens'),
+          cta: '阅读文章 →',
         },
       ],
     }
   : {
-      eyebrow: '05 · THREE CLEAR STARTING POINTS',
-      title: 'Start with the SDK, your Coding Agent, or the postmortem',
-      descPre: 'No heavy terminal UI to learn — build and inspect swarms directly with ',
-      descHighlight: '@anyswarm/core and your own Coding Agent',
+      eyebrow: '05 · GET STARTED',
+      title: 'Start building',
+      descPre: 'Build and inspect multi-agent systems with ',
+      descHighlight: '@anyswarm/core',
       descPost: '.',
       domains: [
         {
-          kicker: 'TYPESCRIPT SDK · 4 CAPABILITY GROUPS',
-          title: 'Minimal, composable primitives',
-          desc: 'Isolated Runtime & Workspaces, host-governed Services, OpenSandbox & Pi/Codex Providers, and programmatic JSONL RPC — all in one package.',
+          kicker: 'SDK',
+          title: 'TypeScript SDK',
+          desc: 'Runtime, host Services, OpenSandbox providers, and JSONL RPC in one package.',
           href: docHref('en', 'reference/api'),
-          cta: 'Explore SDK Reference →',
+          cta: 'API Reference →',
         },
         {
-          kicker: 'AGENT-FIRST ONBOARDING',
-          title: 'Let Claude Code or Codex edit your Harness',
-          desc: 'Run anyswarm eject to export a self-contained TypeScript project bundled with AGENTS.md so your Coding Agent can customize Services in minutes.',
+          kicker: 'AGENT-FIRST',
+          title: 'Customize with AI',
+          desc: 'Run anyswarm eject and let Claude Code or Codex edit your Harness using AGENTS.md.',
           href: docHref('en', 'first-harness'),
-          cta: 'Build Your First Harness →',
+          cta: 'First Harness →',
         },
         {
-          kicker: 'FLAGSHIP ESSAY · 100B TOKENS',
-          title: 'Read the postmortem & AutoResearch architecture',
-          desc: 'Why swarms break past hour one, why host Services beat raw A2A chatter, and how leaderless AutoResearch peers converge on objective host evaluators.',
-          href: docHref('en', 'blog/100b-tokens'),
-          cta: 'Read the Essay →',
+          kicker: 'BLOG',
+          title: '100B-Token Essay',
+          desc: 'Why we separated Runtime from Harness and replaced raw A2A chatter with Services.',
+          href: blogHref('en', '100b-tokens'),
+          cta: 'Read Blog →',
         },
       ],
     };
