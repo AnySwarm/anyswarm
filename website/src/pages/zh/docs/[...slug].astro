@@ -1,22 +1,27 @@
 ---
 import { getCollection, render } from 'astro:content';
+import { collectionName, type DocsChannel } from '../../../lib/docs';
 import DocsLayout from '../../../layouts/DocsLayout.astro';
 import TraceDemoEmbed from '../../../components/TraceDemoEmbed.astro';
 import ConceptsDiagram from '../../../components/ConceptsDiagram.astro';
 import GatewayDiagram from '../../../components/GatewayDiagram.astro';
 
 export async function getStaticPaths() {
-  const entries = await getCollection('docsZh');
-  return entries.map((entry) => {
-    const slug = entry.id.replace(/\/index$/, '');
-    return {
-      params: { slug },
-      props: { entry, slug },
-    };
-  });
+  const channels: DocsChannel[] = ['stable', 'next'];
+  return (await Promise.all(channels.map(async channel => {
+    const entries = await getCollection(collectionName(channel, 'zh'));
+    return entries.flatMap(entry => {
+      const slug = entry.id.replace(/\/index$/, '');
+      const props = { entry, slug, channel };
+      const page = { params: { slug: (channel === 'next' ? 'next/' : '') + slug }, props };
+      return slug === 'overview'
+        ? [page, { params: { slug: channel === 'next' ? 'next' : undefined }, props }]
+        : [page];
+    });
+  }))).flat();
 }
 
-const { entry, slug } = Astro.props;
+const { entry, slug, channel } = Astro.props;
 const { Content, headings } = await render(entry);
 ---
 
@@ -25,6 +30,7 @@ const { Content, headings } = await render(entry);
   description={entry.data.description}
   section={entry.data.section}
   currentSlug={slug}
+  channel={channel}
   headings={headings}
   lang="zh"
 >

@@ -1,35 +1,35 @@
 ---
 title: Overview
-description: Learn what AnySwarm solves, how the docs follow the six core building blocks, and where to jump in.
+description: Run useful multi-agent workflows, inspect their evidence, and adapt collaboration with the AnySwarm TypeScript SDK.
 section: GET STARTED
 order: 0
 ---
 
-**`anyswarm`** (`@anyswarm/core`) is a local-first framework for building, isolating, and observing multi-agent systems.
+AnySwarm is a TypeScript SDK and CLI for teams of Agents that need isolated workspaces, shared state, and inspectable results. A **Harness** defines the roles, collaboration and stopping rules. A **Runtime** runs the team, authenticates its Service calls and collects its records and artifacts.
 
-It cleanly separates **how your agents collaborate** from **how they are isolated and run**:
+## Start from a job
 
-- **You write the Harness** — deciding the roles, shared coordination Services, and orchestration logic.
-- **AnySwarm provides the foundation** — isolated containers (Sandboxes), the run control plane (Runtime), the trusted Host Gateway, and the built-in browser Trace Viewer.
+| Job | How members work | What to inspect |
+| --- | --- | --- |
+| [Repository handoff](quickstart.md) | Root delegates independent source inspection to children, checks their references and writes `report.md`. | The children’s file reads, returned findings and exported report. Generic Subagents does not independently certify its conclusions. |
+| [AutoResearch](autoresearch.md) | Peers explore and review patches; a host-controlled Evaluator scores frozen candidates. | Candidate identities, reviews, training feedback and final evaluation. The current FrontierCS-2 path has additional requirements; a compact local configuration is still pending. |
 
-The TypeScript SDK, host `anyswarm` CLI, in-sandbox `swarm` CLI, and `anyswarm trace` all ship in one `@anyswarm/core` package.
+The [interactive Trace replay](https://anyswarm.github.io/anyswarm/trace-demo/) needs no installation. It uses a reproducible test fixture to demonstrate inspection, not a live model or a validated run of either application above.
 
-## How the docs are organized
+## Three paths through the examples
 
-The guide walks through the **six building blocks** from the homepage one by one, then puts them together in two hands-on tutorials:
+1. **Tier 1 — run a task or learn the SDK.** Use [Quickstart](quickstart.md) on your repository. To author a Harness, follow [First Harness](first-harness.md) → [Parallel Swarm](build-your-harness.md). The revised SDK tutorials require their matching source candidate; the pages state the package boundary.
+2. **Tier 2 — applications and collaboration references.** Read [AutoResearch](autoresearch.md), then study [Subagents](harnesses/subagents.md), [TaskPool](harnesses/taskpool.md) or [Substrate](harnesses/substrate.md). These three topology entrypoints create their business Services locally, on top of the shared Runtime setup.
+3. **Tier 3 — advanced source and integrations.** `super`, `code`, `harness-session` and individual Service examples are developer references. Code development is paused. [PeerMesh](harnesses/peermesh.md) requires Gitea, Mattermost, MySQL and its Board process; [Lead-Worker](harnesses/lead-worker.md) requires Gitea. See the [complete example catalog](../../examples/README.md).
 
-1. **Get Started**: [Quickstart](quickstart.md) (install and run your first swarm) → [Core Concepts](concepts.md) (the big picture in 2 minutes).
-2. **Core Building Blocks**:
-   - [Sandboxes](sandbox.md) — per-Agent sandboxes, network policies, resource limits, and Kubernetes deployment.
-   - [Runtime](runtime.md) — creating a run, syncing files, subscribing to events, live updates, clean shutdown, and durable recovery.
-   - [Agents & Profiles](agents.md) — role templates, persistent sessions, sending messages, interrupts, session controls, and compaction hooks.
-   - [Host Gateway](gateway.md) — how Service Bridge and Model Gateway guard identity, schemas, callbacks, and API keys.
-   - [Services & Permissions](services.md) — why coordination uses host Services instead of local tools, wrapping your own classes or HTTP APIs, and static/dynamic permissions.
-   - [Trace Viewer](trace-viewer.md) — interactive swimlane demo right in the docs, plus launching `anyswarm trace` locally or over SSH.
-3. **Tutorials**:
-   - [Build Your First SDK Harness](first-harness.md) — build a two-Agent interactive handoff app using the standard `Harness` contract.
-   - [Build a Swarm Harness](build-your-harness.md) — build a parallel multi-agent Research Swarm step by step.
-4. **Built-in Harnesses**: [Choose a Harness](harnesses/index.md) — run or adapt `Subagents`, `TaskPool`, `PeerMesh`, `Substrate`, and `Lead-Worker`.
-5. **Reference & Releases**: [SDK & API Reference](reference/api.md) · [CLI Reference](reference/cli.md) · [Types & Source Map](reference/types.md) · [Releases](latest.md) · [Changelog](changelog.md).
+## Understand the building blocks
 
-> Looking for internal implementation details or maintainer specs? See the repository's [Architecture Manual](https://github.com/AnySwarm/anyswarm/blob/main/docs/architecture/INDEX.md).
+Read [Core Concepts](concepts.md), then use the reference you need: [Sandboxes](sandbox.md), [Runtime](runtime.md), [Agents & Profiles](agents.md), [Host Gateway](gateway.md), [Services & Permissions](services.md), or [Trace Viewer](trace-viewer.md). An ordinary multi-agent Harness uses one Runtime for the team; Agents do not require separate host applications.
+
+Local input is captured at the beginning of a Run and copied into private Sandboxes. Collaboration Services make shared state explicit. Exported artifacts and cleanup receipts are separate from business acceptance, and outputs do not automatically overwrite the input directory.
+
+## Customize with your coding agent
+
+The [copyable author prompt](build-your-harness.md#coding-agent-prompt) exports a real `parallel-swarm` project, reads its consumer `AGENTS.md` and installed SDK types, then adapts the workflow to your requirements. It does not use the AnySwarm maintainer instructions as your application guide.
+
+Exact APIs and supported flags are in [SDK & API Reference](reference/api.md), [CLI Reference](reference/cli.md) and [Types & Source Map](reference/types.md). Check [Releases](latest.md) for published behavior. The [Architecture Manual](../architecture/INDEX.md) explains the implementation and its boundaries.

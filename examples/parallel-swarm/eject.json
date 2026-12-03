@@ -1,0 +1,5 @@
+{
+  "apiVersion": 1,
+  "entry": "harness.ts",
+  "files": ["harness.ts", "config.ts", "board.ts", "board-service.ts", "report.ts", "README.md", "AGENTS.md"]
+}

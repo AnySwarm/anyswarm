@@ -35,23 +35,31 @@ For the pinned source and retained-format inventory, see
 
 ## GitHub Release distribution
 
-The [release workflow](../../.github/workflows/release.yml) runs verification on a pushed version tag or a manual dispatch with `publish_npm` left off. It requires a stable package version, checks that any selected tag matches it, and requires the public `AnySwarm/anyswarm` repository for a tag publication. Verification packs the compiled `@anyswarm/core` package and renames the tarball to the existing GitHub versioned asset name `luna-shi-anyswarm-<version>.tgz`. It installs that same archive in a temporary consumer, runs the Core suite, and uploads the archive plus a byte-identical `luna-shi-anyswarm.tgz` alias and checksums as a workflow artifact. The installed Quickstart uses the default local-setup path. On a fresh runner, it builds the bundled Worker before testing the candidate with controlled local model responses, so verification can run before any registry publication.
+The [release workflow](../../.github/workflows/release.yml) separates candidate verification, stable publication and opt-in preview publication. Its planning job runs [.github/release-plan.mjs](../../.github/release-plan.mjs) before any publish-capable job. A manual dispatch with both `publish_npm` and `publish_next` off only verifies a candidate. `publish_next=true` requests a preview; `publish_npm=true` retries npm distribution of GitHub Latest. The inputs are mutually exclusive. Either manual publication requires `main` in the public `AnySwarm/anyswarm` repository. A tag publication also requires that repository and an exact `v<source-package-version>` tag. Ordinary CI and main pushes do not publish a package.
+
+Verification packs the compiled `@anyswarm/core` package and renames the tarball to the existing GitHub versioned asset name `luna-shi-anyswarm-<version>.tgz`. It records a byte-identical `luna-shi-anyswarm.tgz` alias, `SHA256SUMS` and source commit/run metadata. The temporary consumer install and Core suite use this same archive; `ANYSWARM_TEST_PACKAGE_ARCHIVE` and `ANYSWARM_TEST_PACKAGE_SHA256` keep installed-package tests bound to it instead of rebuilding or skipping them. The installed Quickstart uses the default local-setup path. On a fresh runner, it builds the bundled Worker before testing the candidate with controlled local model responses, so verification can run before any registry publication. Only successful verification enables the publication jobs.
+
+Preview versions use the next minor version followed by `-next.<workflow-run-id>.g<source-sha-prefix>`, for example `0.6.0-next.123.g0123456789ab` from source version `0.5.2`. The run ID and first twelve source SHA characters identify the candidate; rerunning the same workflow run preserves this version. `npm run pack:release -- <directory> --version <preview-version>` changes only the temporary staging tree. Its production and development manifests and both shrinkwrap files receive the same version, including the lockfile root package entries. The checkout's package version and lockfile remain unchanged. A later stable release may select a patch or minor version independently; a preview does not reserve or publish that stable version. A fresh workflow dispatch produces a distinct preview version.
 
 The SDK reads its version from the enclosing `@anyswarm/core` package manifest in both the checkout and the compiled install. If neither manifest path can be read, the build's version constant supplies the fallback. Version 0.5.2 continues to use Worker protocol `anyswarm-core-v2`. Local setup prepares a Worker from the installed package's build inputs.
 
-The publication job verifies both archive names and the checksum file. A new tag is staged as a draft and made public after asset verification. Only the highest stable published version becomes GitHub Latest. A retry checks assets for an already published tag. Installed verification prepares the candidate’s Worker from an explicit Pi installation on the runner. [Release procedure](../workflows/development.md#release-verification)
+For a stable tag, the GitHub publication job verifies both archive names and the checksum file. A new tag is staged as a draft and made public after asset verification. Only the highest stable published version becomes GitHub Latest. A retry checks assets for an already published tag. The preview path consumes the verified workflow artifact and does not create a GitHub Release or stable tag. Installed verification prepares the candidate's Worker from an explicit Pi installation on the runner. [Release procedure](../workflows/development.md#release-verification)
 
 ### npm publication
 
 A successful GitHub Release job enables the npm job for a tagged push. A manual dispatch from `main` with `publish_npm` enabled skips the candidate build and goes directly to the same npm job. It reads GitHub Latest, requires a stable tag, and skips a tagged push for an older Release. It downloads the versioned archive, alias and checksum file from the public Release. Both hashes, byte equality and the archive's package name and version must match before the publish step can start.
 
-The npm job shares the stable release concurrency group and checks the public npm registry before publishing. It refuses to move npm `latest` backward. A version that already has the archive's SHA-512 skips the upload, while a different registered digest fails the job. A new version is published under `latest` using GitHub Actions OIDC. The hosted runner has GitHub contents read access and OIDC token issuance. npm must authorize `AnySwarm/anyswarm` and `release.yml` as a trusted publisher with direct publishing enabled. The job polls for the expected npm `latest` and archive integrity for up to 15 minutes to allow for registry processing. An npm failure leaves the GitHub Release available. The manual dispatch can retry once auth or registry availability is restored.
+The stable and preview npm jobs use [.github/publish-npm-release.sh](../../.github/publish-npm-release.sh) with an explicit `DIST_TAG` of `latest` or `next`. Stable versions are accepted only on `latest`; the generated prerelease format is accepted only on `next`. The publisher checks the public registry before uploading, refuses to move the selected tag backward, requires a preview to be newer than stable, and preserves the other channel's tag. A version already registered with the candidate's SHA-512 skips the upload; a different digest fails. New versions use GitHub Actions OIDC with GitHub contents read access and token issuance. npm must authorize `AnySwarm/anyswarm` and `release.yml` as a trusted publisher with direct publishing enabled.
+
+GitHub stable publication and both npm publication paths share one queued concurrency group, so they cannot race each other's version or tag decisions. The release workflow also queues runs for the same ref. Publication polls for the expected version, selected tag and integrity for up to 15 minutes. A failed `npm publish` command still triggers those checks because the registry may have accepted the archive before its response was lost. Recovery never overwrites an existing version or silently accepts conflicting bytes. An npm failure leaves the GitHub Release available; the stable retry input downloads its existing assets. Rerun a failed preview publication job to reuse its verified artifact. Rebuilding a workflow run can only reuse its version if the bytes still agree with the registry.
+
+After either channel is published, [.github/verify-npm-release.mjs](../../.github/verify-npm-release.mjs) fetches the exact version's registry metadata, verifies the selected dist-tag and SHA-512, and downloads a tarball that must equal the verified candidate byte for byte. It then installs `@anyswarm/core@<exact-version>` by registry package name in a temporary project and an independent global prefix, each with a fresh cache and empty npm configuration. Auth and Node loader environment variables are removed from these consumer commands. Verification imports `createSandbox` and `createHarnessSession` from the project SDK and compares both installed CLI versions to the requested version. A public artifact or consumer failure fails the job even if upload succeeded; temporary consumers and caches are removed in `finally`. No model call is needed for these public-package checks.
 
 ### npm CLI installation and update
 
 The package declares one npm executable, `anyswarm`, which points to the compiled host entry. A global npm install owns both `<prefix>/lib/node_modules/@anyswarm/core` and `<prefix>/bin/anyswarm` on Linux and macOS. A project install makes the same command available at `node_modules/.bin/anyswarm`. The Worker Dockerfile copies the bundled `dist/scripts/swarm.js` and creates its own `/usr/local/bin/swarm` in the image. Agent Service calls use that image-owned link and the existing Bridge authorization.
 
-The homepage and Quickstart use `npm install -g @anyswarm/core` with Node.js 22.19 or later. npm resolves the registry package, checks its engine declaration, selects its global prefix, and owns installation and link failures. The local tarball path uses `npm install -g --prefix <prefix> <archive>`. Release verification does this outside the checkout, with lifecycle scripts disabled, and compares the installed executable's version to the candidate. The worktree, installed package, and user configuration remain independent.
+The homepage and stable Quickstart pin the version selected by `website/docs-release.json`; development guides explain `@latest`, opt-in `@next` and source-checkout use separately. Node.js 24 is the recommended development and verification version; the Core engine minimum remains 22.19. npm resolves the registry package, checks its engine declaration, selects its global prefix, and owns installation and link failures. The local tarball path uses `npm install -g --prefix <prefix> <archive>`. Release verification does this outside the checkout, with lifecycle scripts disabled, and compares the installed executable's version to the candidate. The worktree, installed package, and user configuration remain independent.
 
 Use `npm install -g @anyswarm/core@latest` for updates and `npm uninstall -g @anyswarm/core` for removal. Run `npm prefix -g` to identify the selected prefix and ensure its `bin` is on PATH. Use a writable prefix for permission errors. The old script-managed releases left links into `lib/anyswarm/current`. Clear only confirmed AnySwarm links when switching those installations to npm.
 
@@ -159,11 +167,11 @@ The built-in Trace Viewer (`src/trace-viewer/`) opens an output root containing 
 
 The [CI workflow](../../.github/workflows/ci.yml) runs on PRs targeting `main` and pushes to `main`. Each PR run checks out GitHub's test merge commit and compares it with its first parent, including a whitespace check. A push compares with the previous tip and fetches that commit if needed. The [change selector](../../.github/ci-scope.sh) reads added and deleted paths separately, including both sides of moves. It selects full Core and website checks if the comparison is unavailable or a changed path is outside the known documentation and website inputs. An update cancels the older run for the same PR. The token has read access to repository contents, and checkout leaves no Git credentials in the working tree.
 
-Documentation, website, README image and architecture inventory edits get the offline generated-reference and repository-link checks. Changes to the homepage npm command or either Quickstart also check that those commands agree. Website and guide changes build both locales. The website build also runs on full Core changes because the guides link to files in the repository and the site serves SDK examples. [Website CI](22-website.md#build-and-render)
+Documentation, website, README image and architecture inventory edits get the offline generated-reference and repository-link checks. Changes to the homepage npm command or either Quickstart also check their installation contracts. Website and guide changes build both stable and next in both locales. The website build also runs on full Core changes because the guides link to files in the repository and the site serves SDK examples. Website checkout includes Git history so it can materialize the pinned documentation revisions. [Website CI](22-website.md#build-and-render)
 
-Full coverage runs the Core test files in three parallel Linux runners. Each runner uses a fresh npm cache, builds and packs Core, and installs the tarball and Harness Session example in temporary directories. Those installs seed registry metadata so the package tests can run offline. The runner removes its temporary files and uses Node's test sharding over a sorted list of compiled test files. Tests run serially within each runner. The shards include the compiled Trace Viewer reader and server tests, including the installed-package check for `anyswarm trace`. Local `npm test` still runs the whole suite. Opt-in native and model tests stay disabled.
+Full coverage first builds one candidate archive in a dedicated job. The `anyswarm-candidate` Actions artifact holds that archive, `SHA256SUMS` and source commit/run metadata for fourteen days. Three parallel Linux test runners download and verify the same artifact, build their test programs and install the archive plus the Harness Session example into temporary consumers. Each runner uses a fresh npm cache; these initial installs seed metadata for offline package tests. The runners set `ANYSWARM_TEST_PACKAGE_ARCHIVE` and `ANYSWARM_TEST_PACKAGE_SHA256` for the entire shard and retain the archive until the job ends. Frozen-archive tests therefore execute against identical bytes rather than skipping or independently packing each shard. Node shards the sorted test files; tests run serially within each runner. The suite includes the compiled Trace Viewer reader and server checks and the installed `anyswarm trace` entry. Local `npm test` still runs the whole suite. Opt-in native and model tests stay disabled.
 
-The required Core CI job checks that routing succeeded and the expected Core shards succeeded or were skipped. It typechecks full changes and verifies generated references and links on every run. GitHub requires Core CI and Website CI. A failed router or shard blocks Core CI. Website CI can be skipped when the change does not affect its inputs. The Core test runners have a 30-minute limit, while the Website CI and Core CI jobs have a 10-minute limit. [Local CI commands](../workflows/development.md#repository-ci-checks)
+The required Core CI job checks that routing succeeded and that the candidate job and all expected Core shards succeeded, or were all skipped for a non-Core change. It typechecks full changes and verifies generated references and links on every run. GitHub requires Core CI and Website CI. A failed router, candidate or shard blocks Core CI. Website CI can be skipped when the change does not affect its inputs. The Core test runners have a 30-minute limit; candidate, Website CI and Core CI jobs have a 10-minute limit. [Local CI commands](../workflows/development.md#repository-ci-checks)
 
 ## Final-tree acceptance configuration
 
@@ -288,9 +296,78 @@ Worker start passes each Agent's resolved session config and the before-compact 
 
 ## Installed first SDK Harness
 
-The [first SDK Harness](../en/first-harness.md) ships its TypeScript sources both in the package and as website downloads. The release workflow copies the same sources from the installed candidate into its isolated consumer and compiles them against the package root. It prepares local infrastructure using that binary, then runs the compiled application against the controlled local Responses fixture. The fixture exercises Service rejection and recovery, waits for the terminal question, checks the collected bytes, and checks complete cleanup. The current example resolves credentials and network addresses through the shared resolver and accepts a Pi Chat Completions model when selected. The strict-local v0.2.0 walkthrough is available at its release tag. The example assumes an already prepared local or existing Sandbox environment.
+The [first SDK Harness source](../../examples/first-harness/README.md) is a normal
+public `Harness`. `projectConfiguration` uses the complete explicit
+`context.configuration` or imports its local `config.ts`; it does not merge a
+partial config with hidden defaults. `firstHarnessConfig()` inherits the saved
+Sandbox connection and executor for the selected endpoint. Common environment
+settings override that selection. An explicit/saved image is preserved; otherwise
+`workerImageFor(executor)` selects the Worker. Pi defaults to `openai/gpt-5-mini`;
+Codex requires an explicit model ID. Pi supports Responses and Chat Completions,
+while Codex rejects Chat Completions before allocation. Host credentials, public
+callback, server-proxy and egress settings keep the resolver's semantics.
 
-The publisher runs in a read-only workspace with a generated reference and permission to publish once. The authorized writer can read the handoff and write its own workspace. After validating the handoff's actual author and reference, the host opens a bounded terminal question. The reply is restricted to a short channel identifier. The writer's result must come through an authenticated read by that Agent. The host snapshots the delivery and verifies exact bytes before close, then checks the separately collected file and its hash. A failed turn, rejected question or export failure produces an application failure summary. Cleanup is recorded independently using the actual close receipt; when close does not confirm an outcome it is reported as unknown. The SDK and both explicit CLI transports record the Run outcome, the artifact receipt and the cleanup receipt separately. The parallel Swarm tutorial uses the same public input helper in two rounds, checks shared findings, and verifies its report after the synthesizer exports it.
+Ordinary foreground runs use `channel` or `ANYSWARM_FIRST_CHANNEL`, defaulting to
+`preview`, without a question event. Only a client declaring
+`clientCapabilities.questions` asks for a channel. The channel is validated as a
+lowercase identifier of at most 24 characters before entering the Writer's shell
+command. `session.ts` explicitly opts into questions through a direct Session or
+JSONL RPC; source execution selects the adjacent `.ts` Harness and compiled
+execution selects `.js`. The example's ESNext/Bundler compiler configuration also
+typechecks a source export whose generated package has no module-type field.
+
+The host gives only Publisher a fresh random reference and a `publish` grant.
+After its successful input, it verifies the Service's actual author and exact
+reference. Writer receives a `take` grant and the preset or answered channel; it
+retrieves the reference through the authenticated Service and writes
+`delivery.txt`. The host checks the reader identity and exact sandbox snapshot
+bytes, then checks the independently exported bytes and SHA-256 after close.
+`context.runWithRuntime` owns factory failure, work, cancellation and bounded
+close; `runInput` owns each exclusive turn. The 120-second turn waits, 60-second
+close allowance and 32-request gateway limit are explicit bounds, not a runtime
+promise. Export verification is a business check after the helper returns, so
+wrong bytes cannot be misclassified as cleanup failure. Required collection and
+factory cleanup pending retain their original resource receipts. See
+[report semantics](17-harness-reporting.md#sdk-tutorial-business-checks).
+
+The installed native test retains explicit SDK/RPC questions and checks both a
+configured foreground channel and the question-free default. Its Responses
+fixture is controlled verification, not real model reasoning. New deterministic
+tests exercise the actual Runtime/Bridge with a simulated Worker, including
+wrong bytes, denied grants, cancellation and pending collection. A new live-model
+run is a separately recorded acceptance item.
+
+## Parallel repository investigation configuration
+
+`examples/parallel-swarm/harness.ts` also consumes the complete explicit config
+or imports its own `config.ts`; it has no dependency on First Harness sources.
+`parallelSwarmConfig()` resolves the Sandbox with scope `PARALLEL_SWARM`, then
+selects common model/executor environment values before scoped fallbacks, saved
+executor and Pi. Model URL is required; Pi defaults to `openai/gpt-5-mini` and
+Codex requires an explicit model ID. Protocol and image rules match First
+Harness. Optional context-window limits describe the configured model, not a
+measured capacity. Credentials remain in the host gateway.
+
+The visible config selects model alias `default`, 120 seconds per input and a
+60-second close allowance. The Harness validates finite positive waits and an
+image before Runtime allocation, then passes executor, model aliases, connection
+and file policy unchanged to one Runtime. Three researchers work in two rounds;
+one synthesizer follows. Maximum live capacity is four. Researchers have
+read-only captured files and Board `publish/search`; the synthesizer can write
+its private copy, can only search the Board, and must export `report.md` within
+1 MiB. The Board validates snapshot references and per-member reviews as
+described in [reporting](17-harness-reporting.md#sdk-tutorial-business-checks).
+These checks do not run the investigated project's tests or establish report
+correctness.
+
+The `first-harness`, `parallel-swarm` and `subagents` source manifests export the
+actual implementation and author guide with a bound SDK archive. They are added
+after 0.5.2, so a 0.5.2 installation cannot supply the new manifests; development
+instructions require a candidate containing them. The existing generic eject
+engine handles them without a new registry or wrapper. Installed package tests
+check every relative source dependency, copy bytes, SDK provenance and edited
+entry execution outside repository ancestry. The new real repository/model runs
+remain a separate acceptance item rather than a fixture success claim.
 
 ## Durable Runs and Kubernetes
 

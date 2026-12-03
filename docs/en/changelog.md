@@ -15,6 +15,11 @@ These [#360](https://github.com/AnySwarm/anyswarm/issues/360) source changes are
 - One-shot terminals show the final business string or JSON result once, with safe multiline rendering and a bounded preview; piped JSON and saved reports retain their existing contract.
 - Trace defaults to the standard Harness state directory, waits for a missing root, discovers saved Harness reports without Runtime traces, and refreshes the Run list automatically. A uniquely matching Runtime replaces the list row while existing report links and complete recorded results remain readable.
 - `createSandbox()` snapshots connection settings without enumerating host interfaces. Runtime creation applies explicit callback options and that snapshot before automatic discovery. Setup and doctor honor supported callback addresses and report unavailable network inspection separately from configuration import failures.
+- CI and Release verification exercise a preserved candidate archive, including installed CLI and editable-export checks. npm publication also verifies the public download and fresh SDK/CLI installations.
+- Maintainers can publish explicit `next` previews without advancing npm `latest` or changing the checkout's formal version.
+- The default guides are pinned to a verified release; the `next` documentation follows development, with separate navigation, search and example downloads.
+- Contribution and development guides now explain the PR, candidate, preview and formal release workflow.
+- Added a bilingual homepage, standalone Blog and Changelog, and a browser Trace replay entry.
 
 ## v0.5.2
 

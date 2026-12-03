@@ -15,7 +15,7 @@ const safe = (path: any) => typeof path === 'string' && path !== '' && !path.sta
 // runtime inputs. They can contain dependency symlinks and must never affect
 // the tracked source inventory.
 const skipRoots = new Set(['.git', '.worktree', '.worktrees', '.claude', 'node_modules', 'dist', '.codex', 'docs', 'test', 'test-support', 'experiments', 'reports']);
-const skipPaths = new Set(['third_party/agensh', 'website/.astro', 'website/dist', 'website/node_modules']);
+const skipPaths = new Set(['third_party/agensh', 'website/.astro', 'website/.generated', 'website/dist', 'website/node_modules']);
 async function walk(directory: any, prefix: any = ''): Promise<any>  {
   const files: any[] = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {

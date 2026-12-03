@@ -1,35 +1,35 @@
 ---
 title: 文档总览
-description: 了解 AnySwarm 解决什么问题、文档如何按六大核心构件组织，以及从哪里开始上手。
-section: 快速开始
+description: 使用 AnySwarm 运行有实际用途的多 Agent 工作流、检查证据，并用 TypeScript SDK 定制协作。
+section: GET STARTED
 order: 0
 ---
 
-**`anyswarm`**（`@anyswarm/core`）是一个本地优先的多智能体框架，用来构建、隔离运行并回放多智能体协作系统。
+AnySwarm 是面向多 Agent 团队的 TypeScript SDK 与 CLI，提供独立工作区、共享状态和可检查的结果。**Harness** 定义角色、协作与结束条件；**Runtime** 运行团队、鉴权 Service 调用并收集记录与产物。
 
-它把**多智能体协作规则**与**底层隔离运行**拆成两层：
+## 从一项工作开始
 
-- **你编写 Harness**——定义团队角色、共享协作服务（Services）以及协作流转规则。
-- **AnySwarm 提供运行底座**——负责每个 Agent 的隔离容器（Sandbox）、运行控制面（Runtime）、宿主机鉴权网关（Host Gateway），以及内置浏览器轨迹查看器（Trace Viewer）。
+| 工作 | 成员如何协作 | 查看什么 |
+| --- | --- | --- |
+| [仓库工程交接](quickstart.md) | Root 将独立源码检查交给子 Agent，核对引用后编写 `report.md`。 | 子 Agent 的文件阅读、交接发现与导出报告；通用 Subagents 不独立认证内容结论。 |
+| [AutoResearch](autoresearch.md) | Peer 探索并 Review Patch，宿主控制的 Evaluator 给冻结候选评分。 | 候选身份、Review、训练反馈与最终评测。当前 FrontierCS-2 路径有额外要求，轻量本地配置仍待实现。 |
 
-TypeScript SDK、宿主机 `anyswarm` CLI、容器内 `swarm` CLI 与 `anyswarm trace` 全部打包在同一个 `@anyswarm/core` 安装包中。
+无需安装即可打开[交互式 Trace 回放](https://anyswarm.github.io/anyswarm/trace-demo/)。它使用可重复生成的测试素材演示查看方式，不会实时调用模型，也不是上面两项应用的验收记录。
 
-## 文档结构一览
+## 三层示例路径
 
-文档完全按照首页心智模型的 **6 个核心构件** 逐篇展开，再通过两篇由浅入深的动手实战串联起来：
+1. **Tier 1——运行任务或学习 SDK。** 用[快速上手](quickstart.md)检查自己的仓库；编写 Harness 时按[第一个 Harness](first-harness.md) → [并行 Swarm](build-your-harness.md)学习。修订后的 SDK 教程需要匹配源码候选包，页面会明确版本边界。
+2. **Tier 2——应用与协作参考。** 了解 [AutoResearch](autoresearch.md)，再按需求研究 [Subagents](harnesses/subagents.md)、[TaskPool](harnesses/taskpool.md)、[Substrate](harnesses/substrate.md)。这三种拓扑在共同 Runtime 环境之上，由宿主创建本地业务 Services。
+3. **Tier 3——进阶源码与集成。** `super`、`code`、`harness-session` 和各个 Service 示例供开发者查阅，Code 开发暂时暂停。[PeerMesh](harnesses/peermesh.md) 需要 Gitea、Mattermost、MySQL 与 Board 进程；[Lead-Worker](harnesses/lead-worker.md) 需要 Gitea。完整清单见[示例目录](../../examples/README.md)。
 
-1. **快速开始**：[快速上手](quickstart.md)（安装并跑通第一次运行）→ [核心概念](concepts.md)（一张图看懂全局）。
-2. **核心构件**：
-   - [Sandbox 隔离沙箱](sandbox.md)——每个 Agent 的独立沙箱、网络策略、资源限额与 Kubernetes 部署。
-   - [Runtime 运行控制面](runtime.md)——运行配置、文件快照同步、事件监控、动态管理、安全收尾与持久化恢复。
-   - [Agent 与 Profile](agents.md)——角色定义、持久会话、发消息、中断、会话控制与自动压缩策略。
-   - [Host Gateway 宿主机网关](gateway.md)——Service 鉴权校验、统一回调入口与模型密钥隔离。
-   - [Services 与权限](services.md)——为什么不用本地 Tools 做协作、如何接入业务类或外部 HTTP 服务、静态与动态授权。
-   - [Trace Viewer 观测与调试](trace-viewer.md)——内嵌真实可缩放泳道图，回放模型调用、协作交接与导出文件。
-3. **动手实战**：
-   - [搭建第一个 SDK Harness](first-harness.md)——用标准 `Harness` 接口跑通双 Agent 终端交互交接与产物校验。
-   - [实战：构建 Swarm Harness](build-your-harness.md)——从零搭建并行调研 + 综合的多智能体 Swarm。
-4. **内置 Harness**：[选择 Harness](harnesses/index.md)——直接运行或参考 `Subagents`、`TaskPool`、`PeerMesh`、`Substrate` 与 `Lead-Worker`。
-5. **参考手册与版本**：[SDK 与 API 参考](reference/api.md) · [CLI 参考](reference/cli.md) · [类型定义与源码映射](reference/types.md) · [发行版本](latest.md) · [更新日志](changelog.md)。
+## 理解底座
 
-> 需要查阅底层协议或仓库维护说明？请参阅仓库中的[架构实现手册](https://github.com/AnySwarm/anyswarm/blob/main/docs/architecture/INDEX.md)。
+先读[核心概念](concepts.md)，再按需查阅 [Sandbox](sandbox.md)、[Runtime](runtime.md)、[Agent 与 Profile](agents.md)、[Host Gateway](gateway.md)、[Services 与权限](services.md)、[Trace Viewer](trace-viewer.md)。普通多 Agent Harness 用一个 Runtime 管理整个团队，不需要为每位成员建立一个宿主应用。
+
+本地输入在 Run 开始时捕获，再复制到各自独立的 Sandbox。协作 Service 显式管理共享状态。产物导出、清理回执与业务验收分别记录，输出不会自动覆盖输入目录。
+
+## 交给你的 Coding Agent 定制
+
+[可复制的作者 Prompt](build-your-harness.md#coding-agent-prompt) 会导出真正的 `parallel-swarm` 工程，读取其中面向使用者的 `AGENTS.md` 和已安装 SDK 类型，再根据业务需求修改。AnySwarm 仓库维护者指引不作为你的业务应用指南。
+
+准确 API 与参数见 [SDK 与 API 参考](reference/api.md)、[CLI 参考](reference/cli.md)、[类型与源码映射](reference/types.md)。已发布行为见[发行版本](latest.md)，内部实现与边界见[架构手册](../architecture/INDEX.md)。

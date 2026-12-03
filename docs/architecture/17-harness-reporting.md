@@ -4,6 +4,82 @@ The installed project command runs with a captured directory and the initial pro
 
 This chapter describes the private Core evidence files, the Service observation hook and the shared host report helper. [Core Runtime](15-core-runtime.md) and [Pi/OpenSandbox](16-pi-opensandbox-backend.md) describe execution and resource ownership.
 
+## SDK tutorial business checks
+
+First Harness and Parallel Swarm use `context.runWithRuntime` for the original
+Runtime/factory, business, close and cleanup evidence. They register Agent
+observations after Runtime construction and unregister in `finally`. Exclusive
+turns use public `runInput`; all work receives the Run signal, while close has
+its own bounded allowance. A thrown business error fails the job, cancellation
+keeps the cancelled classification, and unconfirmed factory/close ownership
+keeps its resource IDs and pending receipts. No example retries an unknown write
+with a replacement identity. These result projections do not replace or edit
+the Runtime's close receipt.
+
+**First Harness.** The Publisher alone receives a fresh random reference in
+`release-data.txt`. Its authenticated publication records author and request ID.
+The host verifies that author and reference before choosing the foreground
+channel (default `preview`) or awaiting an explicitly enabled SDK/RPC question.
+Writer has only the read operation; its authenticated read must match the
+expected Writer and reference. A sandbox snapshot must equal the expected two
+newline-terminated lines in `delivery.txt`. After close, the host reads the
+Writer artifact path from that same receipt and compares exported bytes again.
+Only exact delivery gets `acceptance.status: verified`, a byte count and hash.
+This verifies a Service handoff, not a real release operation.
+
+The First Harness `afterClose` callback only captures the receipt. Export byte
+validation runs separately after `runWithRuntime` returns: mismatched/missing
+confirmed output appears as `result.verificationFailure` and a failed outcome,
+without fabricating `cleanupFailure`. Pending required collection is unverified
+and `export.status: pending`, with the original Writer receipt. A business
+failure before Writer creation does not invent a required export. Resource
+cleanup and file delivery remain separate, including after cancellation.
+
+**Parallel Swarm.** Host-owned phases are waiting → research → review → closed.
+After all three researchers spawn, `FindingsBoard.beginResearch` records their
+actual Agent IDs. Every successful publication is attributed by the authenticated
+Service caller and assigned the current phase; input cannot override either.
+Before advancing each phase, the host requires a contribution from every
+researcher, rather than only growth in a global count. A second-round review
+must be a newly published record citing at least one existing first-round
+finding by another author. A self-only or unknown citation is rejected before
+publication. The write operation advertises `idempotent: false`; it does not
+claim business deduplication that its append-only records do not provide.
+
+Every finding has 1–8 source references to the captured initial FileTree. Each
+must use a canonical relative path belonging to that snapshot, a positive
+1-based inclusive range of at most 40 lines, and an exact nonblank excerpt of at
+most 4,096 bytes. The host decodes UTF-8 strictly and normalizes CRLF to LF for
+the comparison; path traversal, nonexistent files, invalid line ranges,
+non-text input and changed excerpts fail. Only successfully checked findings
+enter the Board. Its exported Service state and `result.detail.board` retain
+rounds, authenticated authors, per-member contribution counts and references.
+
+After research and review pass, the host stops the researchers and runs one
+synthesizer with search-only Board access. It requires collection of `report.md`
+within 1 MiB. `report.ts` checks the synthesizer's recorded artifact location,
+readable UTF-8 and nonblank bytes, and rejects an exact unchanged copy of an
+input `report.md`. It records size and SHA-256. That check returns structured
+evidence inside `afterClose`, rather than throwing a business validation error
+into the helper's cleanup channel. Missing or unreadable confirmed output fails
+the business result; unconfirmed collection stays pending. A late read after the
+bounded close wait cannot upgrade the frozen Run result.
+
+Parallel acceptance names its scope: participant contributions, cross-author
+reviews, Board source references and report export. Individual checks remain
+visible, with `semanticCorrectness: not-run` even when that limited scope passes.
+The host does not establish that an excerpt supports a claim, that a review is
+useful, that the Markdown cites the Board correctly, or that project tests pass.
+Likewise the recommended Subagents repository-handoff task keeps the generic
+`acceptance: not-run`; its source citations and conclusions need human inspection.
+No fixed report text or injected defect defines business success.
+
+The focused tests exercise real Session/Runtime/Bridge behavior through
+controlled Worker transports and targeted failure injection. Package tests
+check the same source dependency graph, edits and SDK archive identity outside
+the checkout. These establish software contracts; new real-model repository
+handoff and exported Parallel Swarm runs remain explicitly deferred acceptance.
+
 ## Runtime summary and ordered observations
 
 `createRuntime` allocates a fresh `runtimeId` and a private directory under the supplied `outputDir`. `runtime.json` is replaced atomically as assembly enters starting, open or initialization-failed, and after each close attempt. It records the output schema and Core/Pi versions, the backend resource settings, effective wait limits, provider/model for each alias, gateway output and request limits, frozen Profile settings, the Profile prompt hash, and registered Service transports and known adapter timeouts. The final summary includes per-Agent Sandbox observations with provider identity, selected image and verified startup constraints. Failed or incomplete startup remains visible through allocation and cleanup evidence. Profile environment keys appear without their values. The summary also lists the available model ledgers by alias and host path. `runtime_model_attempts` in each SQLite file carries the model request's Agent ID, permit phase, status, limits and available usage. Join it by Runtime, model alias and Agent when checking a model error.

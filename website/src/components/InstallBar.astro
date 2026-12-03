@@ -1,5 +1,6 @@
 ---
 import { docHref, type Lang } from '../lib/i18n';
+import { docsMetadata } from '../lib/docs';
 
 interface Props {
   lang?: Lang;
@@ -8,7 +9,7 @@ interface Props {
 const { lang = 'en' } = Astro.props;
 const isZh = lang === 'zh';
 
-const installCommand = 'npm install -g @anyswarm/core';
+const installCommand = 'npm install -g @anyswarm/core@' + docsMetadata.stable.version;
 
 const copy = isZh
   ? {

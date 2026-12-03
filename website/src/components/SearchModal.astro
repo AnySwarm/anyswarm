@@ -1,22 +1,24 @@
 ---
 import { getCollection } from 'astro:content';
+import { collectionName, type DocsChannel } from '../lib/docs';
 import { UI, docHref, type Lang } from '../lib/i18n';
 import { getDocNav, normalizeSlug } from '../lib/nav';
 
 interface Props {
   lang?: Lang;
+  channel?: DocsChannel;
 }
 
-const { lang = 'en' } = Astro.props;
+const { lang = 'en', channel = 'stable' } = Astro.props;
 const t = UI[lang];
 const navMeta = new Map<string, { section: string; order: number }>();
 let navPos = 0;
-for (const group of getDocNav(lang)) {
+for (const group of getDocNav(lang, channel)) {
   for (const item of group.items) {
     navMeta.set(normalizeSlug(item.slug), { section: group.label, order: navPos++ });
   }
 }
-const entries = (await getCollection(lang === 'zh' ? 'docsZh' : 'docs')).sort((a, b) => {
+const entries = (await getCollection(collectionName(channel, lang))).sort((a, b) => {
   const oa = navMeta.get(normalizeSlug(a.id))?.order ?? 1000 + a.data.order;
   const ob = navMeta.get(normalizeSlug(b.id))?.order ?? 1000 + b.data.order;
   return oa - ob;
@@ -27,13 +29,13 @@ const index = entries.map((entry) => {
     title: entry.data.title,
     description: entry.data.description,
     section: navMeta.get(slug)?.section ?? entry.data.section,
-    href: docHref(lang, entry.id),
+    href: docHref(lang, entry.id, channel),
   };
 });
 const emptyPrefix = t.searchEmptyPrefix;
 ---
 
-<div class="search-backdrop" id="search-modal" role="dialog" aria-modal="true" aria-label={t.searchAria}>
+<div data-search-channel={channel} class="search-backdrop" id="search-modal" role="dialog" aria-modal="true" aria-label={t.searchAria}>
   <div class="search-dialog">
     <div class="search-input-wrap">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ink-muted)">

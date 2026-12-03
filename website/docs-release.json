@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "version": "0.5.2",
+  "packageRevision": "070b025305af5dcb96a9df11b74e91ff5f786964",
+  "docsRevision": "2aa972ed94718e87bd00f351cce305adee94bb2e",
+  "corrections": [
+    "docs-corrections/v0.5.2-channels.patch",
+    "docs-corrections/v0.5.2-source-rpc-trace.patch"
+  ]
+}

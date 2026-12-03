@@ -1,0 +1,100 @@
+--- a/docs/en/first-harness.md
++++ b/docs/en/first-harness.md
+@@ -48,22 +48,21 @@
+
+ The Harness owns two Profiles and the Handoff Service. The publisher reads the unique reference from its Sandbox and publishes it with a question. `runInput` waits for the exclusive publisher turn. The Harness checks the Service's authenticated publisher, then calls `context.askUser` with that Agent and the Run signal. The writer fetches the same reference with its own permission and uses your answer in `delivery.txt`. The Harness checks the bytes in the Sandbox, requests required export and checks the exported bytes again. The Session manages question identities, answer admission, observation and the final Run report.
+
+-`session.ts` handles terminal input and passes the reply to `respond`. Run the TypeScript sources with the same definition in process, over RPC, or in one-shot foreground mode.
++`session.ts` handles terminal input and passes the reply to `respond`. Run the copied TypeScript sources through the in-process SDK client or run the Harness in one-shot foreground mode. For RPC on v0.5.2, compile the example so the session client can load the Harness JavaScript file.
+
+ ```bash
+ mkdir -p input
+ ./node_modules/.bin/anyswarm run ./session.ts ./input 'Prepare a release handoff.'
+-PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/anyswarm run ./session.ts --rpc ./input 'Prepare a release handoff.'
+ ANYSWARM_FIRST_CHANNEL=beta-east ./node_modules/.bin/anyswarm run ./harness.ts --cwd ./input --prompt 'Prepare a release handoff.'
+ ```
+
+-Use a separate input directory so capture excludes the example's dependencies and Run output. Both clients prompt for a channel such as `beta-east`. The one-shot foreground takes its channel from `ANYSWARM_FIRST_CHANNEL` and prints a final JSON record. JSONL clients may run explicit foreground with `--interaction questions` and answer by `questionId`. A successful run has `outcome: "completed"`, `acceptance.status: "verified"`, `export.status: "complete"` and `cleanup.status: "complete"`. Read the file named by the acceptance receipt, check its `channel=` line and compare its SHA‑256. Use the same Run's `reportPath` for the complete Host report.
++Use a separate input directory so capture excludes the example's dependencies and Run output. The SDK client prompts for a channel such as `beta-east`. The one-shot foreground takes its channel from `ANYSWARM_FIRST_CHANNEL` and prints a final JSON record. JSONL clients may use `--mode rpc --interaction questions` and answer by `questionId`. A successful run has `outcome: "completed"`, `acceptance.status: "verified"`, `export.status: "complete"` and `cleanup.status: "complete"`. Read the file named by the acceptance receipt, check its `channel=` line and compare its SHA‑256. Use the same Run's `reportPath` for the complete Host report.
+
+ ## 4. Diagnose and extend
+
+ - Inside an Agent, `swarm service invoke handoff publish --help` shows the authorized schema. The CLI also lists required fields and shows example calls when a valid example can be derived. Try a number for the reference and then correct it to the 12-character reference. `SERVICE_INPUT_INVALID` and `request_outcome: not_executed` mean the adapter did not run. For an unknown outcome, query or retry with the same request ID and payload. Use a new request ID when you correct the payload. See [Services](services.md).
+ - Keep writes in the writable Agent workspace. For temporary files there, make a temporary subdirectory and remove it before collection. An image can restrict `/tmp`. For a large input pass a short summary and selected files or ranges. Set `ANYSWARM_CONTEXT_WINDOW` when you know the upstream's actual per-request limit. The Runtime trace can show provider-reported input and output tokens. Treat missing usage as unknown.
+-- Use `anyswarm trace --root ./runs` and select the runtime ID. The failure summary gives the role, phase, error code, and available Agent and request IDs. Search `evidence.jsonl` and `service-calls.jsonl` in that run directory for those IDs. A closed or settled Agent does not attest business success. If cleanup is pending or unknown, inspect the close report before discarding the run directory.
++- Use the printed Trace command or set `--root` to the Run output root and select the Runtime ID. The failure summary gives the role, phase, error code, and available Agent and request IDs. Search `evidence.jsonl` and `service-calls.jsonl` in that run directory for those IDs. A closed or settled Agent does not attest business success. If cleanup is pending or unknown, inspect the close report before discarding the run directory.
+ - Call the SDK’s `runInput` only on idle Agents whose input your application reserves. Distinct Agents can run in parallel. The helper subscribes before sending, requires accepted admission and a successful settlement, and disposes its waiter on completion, error, abort or timeout. If admission or execution was uncertain, inspect `runtime.get` and close the Runtime or explicitly reconcile the request before reusing that Agent. A cancelled wait does not cancel Worker execution. See [Runtime](runtime.md) for `interrupt` and `close`.
+
+ Continue with the [source-based parallel Swarm tutorial](build-your-harness.md) to add parallel research rounds and synthesis.
+--- a/docs/en/trace-viewer.md
++++ b/docs/en/trace-viewer.md
+@@ -7,7 +7,7 @@
+
+ Every `anyswarm` Run writes structured evidence under `outputDir/<runtimeId>/`. The built-in **Trace Viewer** (`anyswarm trace`) lets you inspect completed or live Runs right in your browser with **zero extra frontend dependencies**.
+
+-The widget above is a **real, live Trace Viewer swimlane** backed by the bundled `release-notes` (`Subagents`) Run — try it right here without nested scrolling:
++The widget above replays the bundled `release-notes` test fixture using the browser Viewer:
+
+ - **Switch panels cleanly**: use the outer bar above to switch between **Swimlane Timeline**, **Collaboration**, and **Files & Results**, or click **Open full viewer ↗** for the full Run sidebar and raw event ledger.
+ - **Zoom & pan**: scroll your mouse wheel over the swimlanes to zoom around your cursor, drag the swimlanes or overview minimap to pan, or press `W`/`S` (zoom), `A`/`D` (pan), and `0` (fit).
+@@ -15,10 +15,10 @@
+
+ ## 1. Launch `anyswarm trace` locally
+
+-Point `anyswarm trace` at a parent output directory (auto-discovers all Runs, including new ones) or a single Run folder:
++Point `anyswarm trace` at an existing parent output directory or a single Runtime folder. Refresh the Run list after a new Runtime is saved. In v0.5.2 a Run containing only `project-run.json` can be inspected by opening that file directly:
+
+ ```bash
+-# Inspect all Runs under ./runs
++# Replace ./runs with the Run root printed by the CLI
+ anyswarm trace --root ./runs --port 8787 --open
+
+ # Or pass the directory as a positional argument
+--- a/docs/zh/first-harness.md
++++ b/docs/zh/first-harness.md
+@@ -48,22 +48,21 @@
+
+ Harness 负责两个 Profile 和 Handoff Service。发布者在 Sandbox 里读取唯一编号，将编号和问题发布到 Service。公共 `runInput` 等待发布者的排他回合。Harness 核对 Service 认证过的发布者，再将 Agent 身份和 Run 的取消信号交给 `context.askUser`。写作者用自己的权限读取同一个编号，按你的回答生成 `delivery.txt`。Harness 在 Sandbox 里核对文件，要求导出，再核对 Host 导出的字节。Session 管理提问身份、回答准入、观察和最终 Run 报告。
+
+-`session.ts` 读取终端答案，调用 `respond`。用 `anyswarm run` 直接通过 SDK、RPC 和显式前台运行同一份 TypeScript 定义。
++`session.ts` 读取终端答案，调用 `respond`。复制的 TypeScript 文件可通过进程内 SDK 客户端直接运行，也可前台运行 Harness。v0.5.2 的 RPC 路径需要先编译示例，让 Session 客户端能加载 Harness 的 JavaScript 文件。
+
+ ```bash
+ mkdir -p input
+ ./node_modules/.bin/anyswarm run ./session.ts ./input 'Prepare a release handoff.'
+-PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/anyswarm run ./session.ts --rpc ./input 'Prepare a release handoff.'
+ ANYSWARM_FIRST_CHANNEL=beta-east ./node_modules/.bin/anyswarm run ./harness.ts --cwd ./input --prompt 'Prepare a release handoff.'
+ ```
+
+-使用独立的输入目录，避免采集示例依赖和 Run 输出。前两条命令会提示输入频道，例如 `beta-east`。单次前台命令从 `ANYSWARM_FIRST_CHANNEL` 读取频道并输出最终 JSON。JSONL 客户端也可以用 `--interaction questions` 启动显式前台并按 `questionId` 作答。成功时会看到 `outcome: "completed"`、`acceptance.status: "verified"`、`export.status: "complete"` 和 `cleanup.status: "complete"`。按验收回执找到文件，比较 `channel=` 行及 SHA‑256。完整 Host 报告位于同次 Run 的 `reportPath`。
++使用独立的输入目录，避免采集示例依赖和 Run 输出。SDK 客户端提示输入频道，例如 `beta-east`。单次前台命令从 `ANYSWARM_FIRST_CHANNEL` 读取频道并输出最终 JSON。JSONL 客户端也可以用 `--mode rpc --interaction questions` 启动 RPC并按 `questionId` 作答。成功时会看到 `outcome: "completed"`、`acceptance.status: "verified"`、`export.status: "complete"` 和 `cleanup.status: "complete"`。按验收回执找到文件，比较 `channel=` 行及 SHA‑256。完整 Host 报告位于同次 Run 的 `reportPath`。
+
+ ## 4. 排错与扩展
+
+ - 在 Agent 内运行 `swarm service invoke handoff publish --help`，查看授权操作的 Schema。CLI 还会显示必填字段，并在可以推导合法示例时生成调用命令。先输入数字编号，再改成 12 字符编号。收到 `SERVICE_INPUT_INVALID` 和 `request_outcome: not_executed` 时，适配器尚未执行。结果未知时，用相同请求 ID 和参数查询或重试。修正参数后用新的请求 ID。参见 [Service](services.md)。
+ - 在可写工作区内写文件。临时文件可放工作区的临时子目录，收集前删除。镜像可能限制 `/tmp`。大输入先提供短摘要、选定文件或行范围。已知上游实际上下文限制时，设置 `ANYSWARM_CONTEXT_WINDOW`。高级诊断可使用 Runtime Trace 查看上游报告的输入与输出 token 数。上游没提供的数据按 `unknown` 处理。
+-- 运行 `anyswarm trace --root ./runs` 并选中 Runtime ID。在失败摘要取角色、阶段、错误码、Agent 和请求 ID，用 ID 查该运行目录的 `evidence.jsonl` 和 `service-calls.jsonl`。回合结束后仍需检查业务产物。遇到 pending 或 unknown 清理状态时，先查看关闭回执，再处置运行目录。
++- 运行打印的 Trace 命令或通过 `--root` 指定 Run 输出目录，再选中 Runtime ID。在失败摘要取角色、阶段、错误码、Agent 和请求 ID，用 ID 查该运行目录的 `evidence.jsonl` 和 `service-calls.jsonl`。回合结束后仍需检查业务产物。遇到 pending 或 unknown 清理状态时，先查看关闭回执，再处置运行目录。
+ - SDK 的 `runInput` 用于由应用保留输入权的空闲 Agent。不同 Agent 可以并行。helper 先订阅再发送，要求受理且回合成功，在结束、出错、取消或超时后释放订阅。受理或执行状态不明时，通过 `runtime.get` 检查，关闭 Runtime 或明确核对原请求后再复用 Agent。取消等待只影响 Host，Worker 可继续执行。参见 [Runtime](runtime.md) 的 `interrupt` 和 `close`。
+
+ 可继续阅读[基于源码的并行 Swarm 教程](build-your-harness.md)，加入并行研究和汇总。
+--- a/docs/zh/trace-viewer.md
++++ b/docs/zh/trace-viewer.md
+@@ -7,7 +7,7 @@
+
+ 每一次 `anyswarm` 运行都会将结构化轨迹写入 `outputDir/<runtimeId>/`。内置的 **Trace Viewer**（`anyswarm trace`）让你直接在浏览器里回放已完成或正在进行的 Run，**无需安装任何额外前端依赖**。
+
+-上方展示的是由内置 `release-notes`（`Subagents`）演示轨迹驱动的**真实交互式泳道组件**——无需滚动内框，直接就能上手操作：
++上方控件使用浏览器 Viewer 回放随附的 `release-notes` 测试数据：
+
+ - **切换展示视图**：通过外侧顶栏按钮在 **泳道时间线**、**协作交接** 与 **产物与文件** 之间切换，或点击 **打开完整版 ↗** 进入完整工作台（含左侧 Run 列表与全量事件账本）。
+ - **泳道缩放与平移**：在泳道上滚动滚轮即可围绕光标精确缩放，拖拽泳道或缩略小地图平移，也可使用 `W`/`S`（缩放）、`A`/`D`（平移）和 `0`（重置）。
+@@ -15,7 +15,7 @@
+
+ ## 1. 本地启动 `anyswarm trace`
+
+-把 `anyswarm trace` 指向包含多次运行的父目录（自动发现目录内所有 Run，包括新启动的）或单个 Run 目录：
++将 `anyswarm trace` 指向已存在的输出根目录或单个 Runtime 目录。新的 Runtime 落盘后刷新列表。如果 v0.5.2 的 Run 仅包含 `project-run.json`，可直接打开报告文件。
+
+ ```bash
+ # 查看某个 Harness 的全部运行记录

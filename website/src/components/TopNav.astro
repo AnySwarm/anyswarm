@@ -1,17 +1,20 @@
 ---
 import AnySwarmLogo from './AnySwarmLogo.astro';
-import { UI, docHref, homeHref, type Lang } from '../lib/i18n';
+import { availableSlug, docsMetadata, type DocsChannel } from '../lib/docs';
+import { UI, blogHref, changelogHref, docHref, homeHref, type Lang } from '../lib/i18n';
 
 interface Props {
   showMobileMenu?: boolean;
   lang?: Lang;
   switchHref: string;
+  channel?: DocsChannel;
+  currentSlug?: string;
 }
 
-const { showMobileMenu = false, lang = 'en', switchHref } = Astro.props;
+const { showMobileMenu = false, lang = 'en', switchHref, channel = 'stable', currentSlug } = Astro.props;
 const t = UI[lang];
 const otherLang: Lang = lang === 'zh' ? 'en' : 'zh';
-const docsVersion = 'v0.5.2';
+const docsVersion = channel === 'stable' ? 'v' + docsMetadata.stable.version : 'Next';
 ---
 
 <header class="top-nav">
@@ -30,13 +33,22 @@ const docsVersion = 'v0.5.2';
         <AnySwarmLogo variant="nav" />
         <span>AnySwarm</span>
       </a>
-      <a
-        class="nav-version-pill"
-        href={docHref(lang, 'latest')}
-        title={lang === 'zh' ? '查看当前发行版' : 'View the current release'}
-      >
-        {docsVersion}
-      </a>
+      <details class="docs-version-picker">
+        <summary class="nav-version-pill" aria-label={lang === 'zh' ? '选择文档版本' : 'Choose documentation version'}>{docsVersion}</summary>
+        <div class="docs-version-menu">
+          <a data-channel-link="stable" href={docHref(lang, availableSlug('stable', lang, currentSlug), 'stable')} aria-current={channel === 'stable' ? 'true' : undefined}>
+            {'v' + docsMetadata.stable.version + (lang === 'zh' ? ' · 稳定版' : ' · Stable')}
+          </a>
+          <a data-channel-link="next" href={docHref(lang, availableSlug('next', lang, currentSlug), 'next')} aria-current={channel === 'next' ? 'true' : undefined}>
+            {lang === 'zh' ? 'Next · 尚未发布' : 'Next · Unreleased'}
+          </a>
+        </div>
+      </details>
+      <nav class="top-nav-links" aria-label={lang === 'zh' ? '主导航' : 'Primary'}>
+        <a class="top-nav-link" href={docHref(lang, 'overview', channel)}>{lang === 'zh' ? '文档' : 'Docs'}</a>
+        <a class="top-nav-link" href={blogHref(lang)}>{lang === 'zh' ? '博客' : 'Blog'}</a>
+        <a class="top-nav-link" href={channel === 'next' ? docHref(lang, 'changelog', channel) : changelogHref(lang)}>{lang === 'zh' ? '更新日志' : 'Changelog'}</a>
+      </nav>
     </div>
 
     <div class="nav-actions">

@@ -95,7 +95,7 @@ test('the installed Quickstart reads the README and reports the same result thro
   verified = true;
 });
 
-for (const mode of ['released', 'sdk', 'rpc', 'foreground', 'cli-rpc-questions', 'source-rpc'] as const) {
+for (const mode of ['released', 'sdk', 'rpc', 'foreground', 'foreground-default', 'cli-rpc-questions', 'source-rpc'] as const) {
   const directory = mode === 'released' ? process.env.ANYSWARM_FIRST_HARNESS_DIRECTORY : process.env.ANYSWARM_FIRST_HARNESS_CANDIDATE_DIRECTORY;
   test(`the installed first Harness verifies real Service handoff and exports exact bytes via ${mode}`, {
   skip: !directory && 'Set the installed first Harness directory for this mode',
@@ -114,7 +114,7 @@ for (const mode of ['released', 'sdk', 'rpc', 'foreground', 'cli-rpc-questions',
     assert.deepEqual((await readdir(workingDirectory)).sort(), ['config.ts', 'handoff.ts', 'harness.ts', 'session.ts']);
   }
   const model = 'gpt-5-mini';
-  const channel = 'verified-ci';
+  const channel = mode === 'foreground-default' ? 'preview' : 'verified-ci';
   let reference;
   let step = 0;
   let upstreamError;
@@ -186,7 +186,7 @@ PYTHON`;
 
   const inputDirectory = join(workingDirectory, 'input');
   await mkdir(inputDirectory, { recursive: true });
-  const foreground = mode === 'foreground';
+  const foreground = mode === 'foreground' || mode === 'foreground-default';
   const cliQuestions = mode === 'cli-rpc-questions';
   const prompt = 'Prepare a release handoff.';
   const args = mode === 'source-rpc' ? [
@@ -198,7 +198,8 @@ PYTHON`;
   const child = spawn(process.execPath, args, {
     cwd: workingDirectory, stdio: 'pipe', signal: AbortSignal.timeout(160_000),
     env: { ...process.env, PATH: join(directory, 'node_modules/.bin') + ':' + process.env.PATH,
-      ANYSWARM_FIRST_CHANNEL: channel, ANYSWARM_MODEL_URL: `http://127.0.0.1:${address.port}/v1/responses`, ANYSWARM_MODEL_ID: model, ANYSWARM_MODEL_PROTOCOL: 'responses' },
+      ANYSWARM_FIRST_CHANNEL: mode === 'foreground-default' ? undefined : channel,
+      ANYSWARM_MODEL_URL: `http://127.0.0.1:${address.port}/v1/responses`, ANYSWARM_MODEL_ID: model, ANYSWARM_MODEL_PROTOCOL: 'responses' },
   });
   const closed = once(child, 'close');
   let output = '';
@@ -259,7 +260,7 @@ PYTHON`;
     return;
   }
 
-  assert.equal(replied, mode !== 'foreground');
+  assert.equal(replied, !foreground);
   if (cliQuestions) {
     assert.equal(records[0].type, 'ready');
     assert.ok(records.some(frame => frame.type === 'reply' && frame.id === 'start'));
@@ -276,6 +277,10 @@ PYTHON`;
   assert.notEqual(result.result.handoff.author, result.result.handoff.read.reader);
   assert.equal(result.result.handoff.publishRequestId, 'publish-release');
   assert.equal(result.result.handoff.read.requestId, 'take-release');
+  if (foreground) {
+    assert.deepEqual(result.questions, []);
+    assert.equal(records.some(frame => frame.sessionEvent?.type === 'question'), false);
+  }
   if (replied) assert.equal(result.questions[0].answer, channel);
   const artifact = await readFile(result.acceptance.file);
   assert.deepEqual(artifact, Buffer.from(`reference=${reference}\nchannel=${channel}\n`));
