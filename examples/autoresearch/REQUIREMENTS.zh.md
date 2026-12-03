@@ -1,11 +1,19 @@
-# AutoResearch 需求
+# AutoResearch 需求与配置提示
 
-用户配置目标、可信评测和总预算后，团队自动研究、评测、选择候选并收尾。单次命令显示运行阶段和清理结果。Trace 提供认领方向、候选、train 反馈、消息、复核和回执，可在运行中查看，结束后回放。SDK 和 RPC 客户端可以向成员发送建议、中断当前轮次或停止成员。
+用户选择 backend、模型、人数和预算后，同一份配置用于预检、准备和运行。成员平级，各自在独立 Sandbox 研究，可以分享候选、完整读取并互评。官方 train 反馈可用于搜索，final 只进入宿主结果。
 
-FrontierCS-2 demo 固定 `7e48965c7cef2a567c2669c8e2f10b06386289c9` 的 `binary_fuse_filter` 和该版本的 Pumpkin。团队至少四名平级 AnySwarm Worker，同一次 Run 使用真实 `kimi_proxy/k3`，没有统一 Lead。成员自行认领研究方向、交流和选择沿用的成果。Harness 管理资源、共享预算与可信评测。demo 的研究窗口为 12 分钟，官方 train 额度为 8 次，记录模型请求数但不限制次数。官方 train 公开反馈进入看板，final 结果只写入用户记录。
+## 首次设置
 
-参照[快速上手](README.md)准备并运行。
+1. 准备 Linux x86-64 控制端、Node.js 24 LTS、Git、Git LFS、Python 3 和正在运行的 Docker。用 `docker info` 确认当前账号有权限使用正确的 daemon。
+2. 安装 AnySwarm 后运行 `anyswarm setup --backend pi` 或 `anyswarm setup --backend codex`，选择你已经安装的执行器。已有 OpenSandbox 时使用 `--mode existing`，配置 Lifecycle 地址、鉴权、匹配的 Worker 镜像、`dns+nft` 和可达的回调。用 `anyswarm doctor --smoke` 检查连接及 Worker。
+3. `anyswarm eject autoresearch --dir ./research-demo`，进入导出目录执行 `npm install`。编辑 `frontiercs2-config.ts`。模板所需的模型设置是 `ANYSWARM_MODEL_PROVIDER`、`ANYSWARM_MODEL_ID` 和请求 URL `ANYSWARM_MODEL_URL`。路由需要凭证时设置 `ANYSWARM_MODEL_TOKEN`。Pi 的 Chat Completions 路由需要另设 `ANYSWARM_MODEL_PROTOCOL=chat-completions`。也可直接传入普通 `ModelConfig`，并按模型目录填写推理与工具能力。
+4. `npm exec -- anyswarm run ./prepare-demo.ts --config ./frontiercs2-config.ts --check`。先处理 `ACTION` 行，再去掉 `--check` 准备固定材料。首次准备执行独立的官方无模型 reference。重复准备复用已验证材料和镜像。四 Peer、GPT-6.1 Sol、60 分钟是本机验收配置，导出的模板由用户选择模型和预算。
+5. `npm exec -- anyswarm run ./project.ts --config ./frontiercs2-config.ts --prompt '运行 FrontierCS-2 任务' --output-dir ./runs`。模板默认 2 Peer、12 分钟、4 次 train 和 128 次团队新模型请求。修改 `budget` 会同时影响准备计划和实际运行。完整命令、资源表和自定义评测入口见 [README](README.md)。
 
-验收从候选包开始。独立 reference 完成无模型 train/final。实际 demo 从干净 starter 开始，保存四路真实 K3 活动重叠的证据、至少一次可关联到具体候选的同行复核或采用，以及 Worker 候选、官方 train、最终保存、final 和资源回收的关联记录。记录全队的资源、模型用量与费用。未知回执和待清理资源保留可核对的标识。官方零分作为求解结果记录。
+## 结果与验收
 
-研究范围以 [#337](https://github.com/AnySwarm/anyswarm/issues/337) 和随后确认的四成员、Agensh 式扁平协作、实时 Trace 为准。宿主入口遵循 [#351](https://github.com/AnySwarm/anyswarm/issues/351)。
+固定使用 FrontierCS-2 `7e48965c7cef2a567c2669c8e2f10b06386289c9` 的 `binary_fuse_filter` 和原有 Pumpkin 评测。Worker 只获得干净 starter 和公开 train 反馈。应用侧 train 上限、官方 grant 和团队模型预算分别记录。
+
+在运行中或结束后执行 `npm exec -- anyswarm trace --root ./runs`。用候选 ID 或 patch SHA-256 找到同一次 Run 的候选、完整读取、具体 review、train 回执、最终选择和 final。若声称采用另一 Peer 的贡献，用实际 patch 差异核实改动。按 Model 泳道中的请求区间核对真实并行。合法低分、无效候选、终验未达业务目标和未确认结果独立记录。清理保留 Runtime 和评测器各自的状态与待核对资源。
+
+验收从仓库外固定候选包开始。记录任务版本、候选包及 hash、真实 backend 和模型、用量、耗时、候选关系和两类清理。正式评测以 Pumpkin 原始回执为准。应用范围见 [#337](https://github.com/AnySwarm/anyswarm/issues/337)，宿主入口见 [#351](https://github.com/AnySwarm/anyswarm/issues/351)。

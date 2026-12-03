@@ -1,9 +1,9 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import assert from 'node:assert/strict';
-import { checkBudget, frontierBudget } from '../examples/autoresearch/config.js';
+import { checkBudget, frontierBudget, modelFromEnvironment } from '../examples/autoresearch/config.js';
 import { test } from 'node:test';
-import { checkKimiRoute } from '../examples/autoresearch/prepare.js';
+import { checkModelRoute } from '../examples/autoresearch/prepare.js';
 import { frontierTrainEvaluation } from '../examples/autoresearch/demo.js';
 import { frontierSubmission } from '../examples/autoresearch/frontiercs2.js';
 
@@ -23,10 +23,10 @@ test('FrontierCS-2 construction failure scores zero even without a rejection fie
   assert.equal(frontierTrainEvaluation({ raw_score: 35.2 }).valid, true);
 });
 
-test('FrontierCS-2 uses a time and train budget without capping model requests', () => {
+test('FrontierCS-2 shares a user-selected two-peer train and model budget', () => {
   assert.deepEqual(frontierBudget(), { workers: 4, workMs: 720_000, maxEvaluations: 8 });
-  assert.deepEqual(frontierBudget({ workers: 4, workMs: 720_000, maxEvaluations: 8, maxModelRequests: 96 }),
-    { workers: 4, workMs: 720_000, maxEvaluations: 8 });
+  assert.deepEqual(frontierBudget({ workers: 2, workMs: 720_000, maxEvaluations: 4, maxModelRequests: 128 }),
+    { workers: 2, workMs: 720_000, maxEvaluations: 4, maxModelRequests: 128 });
   assert.equal(checkBudget({ workers: 1, workMs: 10_000, maxEvaluations: 1, maxModelRequests: 2 }).maxModelRequests, 2);
 });
 
@@ -45,35 +45,35 @@ test('model preflight distinguishes invalid configuration, route reachability an
   const address = server.address();
   assert.ok(address && typeof address !== 'string');
   const base = `http://127.0.0.1:${address.port}`;
-  const env = { ANYSWARM_MODEL_URL: base + '/invalid', ANYSWARM_MODEL_PROVIDER: 'kimi_proxy',
-    ANYSWARM_MODEL_ID: 'k3', ANYSWARM_MODEL_TOKEN: '' };
+  const env = { ANYSWARM_MODEL_URL: 'not-a-url', ANYSWARM_MODEL_PROVIDER: 'user-provider',
+    ANYSWARM_MODEL_ID: 'user-model', ANYSWARM_MODEL_TOKEN: '' };
   for (const [key, value] of Object.entries(env)) {
     const previous = process.env[key];
     process.env[key] = value;
     t.after(() => { if (previous === undefined) delete process.env[key]; else process.env[key] = previous; });
   }
   const signal = AbortSignal.timeout(8000);
-  const summarize = (checks: Awaited<ReturnType<typeof checkKimiRoute>>) => checks.map(({ name, ok }) => [name, ok]);
-  assert.deepEqual(summarize(await checkKimiRoute(signal)), [['kimi-k3-config', false]]);
+  const summarize = (checks: Awaited<ReturnType<typeof checkModelRoute>>) => checks.map(({ name, ok }) => [name, ok]);
+  assert.deepEqual(summarize(await checkModelRoute(modelFromEnvironment(), 'pi', signal)), [['model-config', false]]);
   assert.equal(probes.length, 0);
 
   process.env.ANYSWARM_MODEL_URL = base + '/v1/responses';
-  assert.deepEqual(summarize(await checkKimiRoute(signal)), [['kimi-k3-config', true], ['kimi-k3-route', true]]);
+  assert.deepEqual(summarize(await checkModelRoute(modelFromEnvironment(), 'pi', signal)), [['model-config', true], ['model-http', true]]);
   assert.deepEqual(probes, [{ method: 'HEAD', url: '/v1/responses', authorization: undefined }]);
 
   status = 401;
   process.env.ANYSWARM_MODEL_TOKEN = 'configured-test-token';
-  const checks = await checkKimiRoute(signal);
-  assert.deepEqual(summarize(checks), [['kimi-k3-config', true], ['kimi-k3-route', false]]);
+  const checks = await checkModelRoute(modelFromEnvironment(), 'pi', signal);
+  assert.deepEqual(summarize(checks), [['model-config', true], ['model-http', false]]);
   assert.equal(probes[1].authorization, 'Bearer configured-test-token');
   assert.match(checks[1].detail, /HTTP 401/);
   assert.doesNotMatch(checks[1].detail, /configured-test-token/);
 
   status = 302;
-  assert.deepEqual(summarize(await checkKimiRoute(signal)), [['kimi-k3-config', true], ['kimi-k3-route', false]]);
+  assert.deepEqual(summarize(await checkModelRoute(modelFromEnvironment(), 'pi', signal)), [['model-config', true], ['model-http', false]]);
   assert.equal(probes.length, 3);
   const closed = once(server, 'close');
   server.close();
   await closed;
-  assert.deepEqual(summarize(await checkKimiRoute(signal)), [['kimi-k3-config', true], ['kimi-k3-route', false]]);
+  assert.deepEqual(summarize(await checkModelRoute(modelFromEnvironment(), 'pi', signal)), [['model-config', true], ['model-http', false]]);
 });

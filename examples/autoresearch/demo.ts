@@ -1,8 +1,12 @@
 import type { JsonValue } from '@anyswarm/core';
-import { join } from 'node:path';
-import { defaultResearchConnection, demoCloseTimeoutMs, demoGoal, kimiModel, type ResearchConfiguration } from './config.js';
-import { FrontierRun, frontierFinalTimeMs, frontierSubmission, judgeTimeMs } from './frontiercs2.js';
-import { loadPrepared, resourcePlan } from './prepare.js';
+import type { FinalEvaluation } from './research-service.js';
+import { readFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { ProjectPreflightError } from '@anyswarm/core';
+import { defaultResearchConnection, demoCloseTimeoutMs, demoGoal, frontierBudget, frontierHome, modelConfigurationError, modelFromEnvironment, type ResearchConfiguration } from './config.js';
+import { command, requireSuccess } from './process.js';
+import { digest, FrontierRun, frontierFinalTimeMs, frontierSubmission, judgeTimeMs } from './frontiercs2.js';
+import { loadPrepared, resourcePlan, starterPath } from './prepare.js';
 
 export function frontierTrainEvaluation(returned: Record<string, unknown>) {
   const observed = returned.raw_score;
@@ -16,40 +20,87 @@ export function frontierTrainEvaluation(returned: Record<string, unknown>) {
   };
 }
 
-export async function frontierDemo() {
-  const ready = await loadPrepared().catch(() => { throw new Error('Prepare the pinned demo first with anyswarm run ./prepare-demo.ts.'); });
-  const { budget, paths, saved, starter } = ready;
+export interface FrontierConfiguration extends ResearchConfiguration {
+  frontierStateDir: string;
+}
+
+type FrontierOptions = Partial<Pick<ResearchConfiguration,
+  'budget' | 'model' | 'goal' | 'executor' | 'image' | 'sandbox' | 'connection' | 'continueAfterTrainBudget' | 'targetScore'>> &
+  { home?: string };
+
+export function frontierDemo(options: FrontierOptions = {}): FrontierConfiguration {
+  const { home: stateDir = frontierHome(), ...settings } = options;
+  const home = resolve(stateDir);
   const defaults = defaultResearchConnection();
-  const model = kimiModel();
+  const budget = frontierBudget(settings.budget);
+  const model = settings.model ?? modelFromEnvironment();
+  const sandbox = { ...defaults.sandbox, ...settings.sandbox };
+  const connection = { ...defaults.connection, ...settings.connection };
+  // The official bridge starts before the Workers. Budget startup, one active
+  // judge at the stop boundary, final and cleanup independently of research.
+  const setupSeconds = 360;
+  const settleSeconds = Math.ceil((judgeTimeMs + frontierFinalTimeMs + demoCloseTimeoutMs) / 1000);
+  const lifetimeSeconds = setupSeconds + Math.ceil(budget.workMs / 1000) + settleSeconds;
   let frontier: FrontierRun | undefined;
-  const configuration: ResearchConfiguration = {
-    ...defaults, model, restrictNetwork: true, goal: demoGoal, direction: 'max', budget,
-    sandbox: { ...defaults.sandbox, timeoutSeconds: Math.ceil((budget.workMs + demoCloseTimeoutMs) / 1000) + 60 },
-    targetPath: starter,
+  let ready: Awaited<ReturnType<typeof loadPrepared>> | undefined;
+  return {
+    ...defaults, ...settings, model, connection, restrictNetwork: true, goal: settings.goal ?? demoGoal, direction: 'max', budget,
+    sandbox: { ...sandbox, timeoutSeconds: sandbox.timeoutSeconds ?? lifetimeSeconds },
+    frontierStateDir: home,
+    targetPath: starterPath(home),
     requiredFiles: ['README.md', 'include/binaryfusefilter.h'],
+    async validateStarter(initial) {
+      ready = await loadPrepared(home);
+      const tracked = requireSuccess(await command('git', ['ls-files', '-z', '--', '.'],
+        { cwd: ready.starter, timeoutMs: 5000 }), 'Read tracked FrontierCS-2 starter files').split('\0').filter(Boolean);
+      const captured = new Map(initial.manifest.map(file => [file.path, file.sha256]));
+      const expected = await Promise.all(tracked.map(async file => [file, digest(await readFile(join(ready!.starter, file)))] as const));
+      if (captured.size !== expected.length || expected.some(([path, hash]) => captured.get(path) !== hash)) {
+        throw new ProjectPreflightError('AUTORESEARCH_STARTER_CHANGED', 'Use the prepared, unchanged FrontierCS-2 starter. Remove --cwd when running the FrontierCS-2 configuration.');
+      }
+    },
     evaluationTimeoutMs: judgeTimeMs + 25_000,
     closeTimeoutMs: demoCloseTimeoutMs,
     evaluator: {
       async start(directory, signal) {
-        frontier = new FrontierRun(paths, join(directory, 'pumpkin'));
-        await frontier.start(Math.ceil((budget.workMs + frontierFinalTimeMs) / 1000), signal);
-        if (frontier.imageId !== saved.bridgeImage || JSON.stringify(frontier.judges) !== JSON.stringify(saved.judges)) {
-          throw new Error('Pumpkin image identity changed after preparation');
+        const problem = modelConfigurationError(model, settings.executor ?? defaults.executor);
+        if (problem) throw new ProjectPreflightError('AUTORESEARCH_MODEL_REQUIRED', problem);
+        ready ??= await loadPrepared(home);
+        frontier = new FrontierRun(ready.paths, join(directory, 'pumpkin'));
+        await frontier.start(lifetimeSeconds, signal, undefined, budget.maxEvaluations);
+        if (frontier.imageId !== ready.saved.bridgeImage || JSON.stringify(frontier.judges) !== JSON.stringify(ready.saved.judges)) {
+          throw new Error('Pumpkin image identity changed after preparation. Run prepare again.');
         }
       },
       async train(patch, signal, admitted) {
         const receipt = await frontier!.train(frontierSubmission(patch), signal, admitted);
-        return frontierTrainEvaluation(receipt.returned);
+        return { ...frontierTrainEvaluation(receipt.returned), payload: receipt.payload };
       },
       async final(patch, signal) {
-        return await frontier!.finish(frontierSubmission(patch), signal) as unknown as JsonValue;
+        const result = await frontier!.finish(frontierSubmission(patch), signal);
+        const values = new Map(result.verdict.result?.values?.map(({ name, value }) => [name, value]));
+        const score = values.get('score');
+        const summary = values.get('summary');
+        const beatsReference = values.get('beats_reference');
+        const valid = typeof score === 'number' && Number.isFinite(score) && typeof summary === 'string' &&
+          (summary === 'strict PASS' || summary.startsWith('valid;'));
+        const rejected = typeof summary === 'string' && summary.startsWith('invalid candidate:');
+        return {
+          status: valid ? 'valid' : rejected ? 'rejected' : 'unknown',
+          score: typeof score === 'number' && Number.isFinite(score) ? score : null,
+          meetsObjective: valid ? beatsReference === 1 : rejected ? false : null,
+          evidence: { record: result.record, payload: result.submission.payload, summary: typeof summary === 'string' ? summary : null,
+            beatsReference: beatsReference === 1 ? true : beatsReference === 0 ? false : null },
+        } satisfies FinalEvaluation;
       },
       async close() { return frontier ? await frontier.close() : 'complete'; },
       evidence() {
-        return { reference: saved.referenceRecord, record: frontier?.record ?? null, bridgeImage: frontier?.imageId ?? null, judges: frontier?.judges ?? null,
-          benchmark: saved.revision, pumpkin: saved.pumpkin, resources: resourcePlan(budget) };
+        return {
+          reference: ready?.saved.referenceRecord ?? null, record: frontier?.record ?? null, bridgeImage: frontier?.imageId ?? null,
+          judges: frontier?.judges ?? null, grants: frontier?.grants ?? null, cleanup: frontier?.cleanupEvidence ?? null,
+          benchmark: ready?.saved.revision ?? null, pumpkin: ready?.saved.pumpkin ?? null, resources: resourcePlan(budget, sandbox),
+        };
       },
     },
   };
-  return { configuration, starter };
 }

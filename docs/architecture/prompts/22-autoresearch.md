@@ -37,10 +37,26 @@ Read the project task statement and the board, claim an open direction and work 
 ````
 ## Follow-up peer input
 
-Body SHA-256: `bf91b7aaaf231d0ba9c6e805bd6bc2adf6bedb8db2e39acd94baba14b25f4ae6`
+Body SHA-256: `268ef6f1ad272f9d09d3e191cae2a7227351a96c01ada446c5243d668d41e6eb`
 
 ````text
-Check updates, review or build on promising peers’ work, and propose the next evidence-backed improvement.
+workers-settled');
+      if (!controller.signal.aborted) controller.abort(searchEnd);
+      research.event('research.stopped', { detail: searchEnd });
+      // The host owns the judge independently of the Runtime. Stop native work
+      // while the last admitted train call settles under its own deadline.
+      [close] = await Promise.all([
+        runtime.close({ timeoutMs: 55_000 }).catch(() => undefined),
+        research.drained(),
+      ]);
+      searchEnd = research.stopReason() ?? searchEnd;
+      research.close();
+      if (searchEnd === 'train-outcome-unknown') {
+        throw new Error('A train result is unknown. Inspect its candidate and official job before starting another evaluation.');
+      }
+      selected = research.selection();
+      if (selected && !context.signal.aborted) {
+        status = 'final evaluation
 ````
 ## Candidate review notice
 

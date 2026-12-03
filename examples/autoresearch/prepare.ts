@@ -1,7 +1,9 @@
 import { availableParallelism, freemem } from 'node:os';
+import type { ModelConfig, SandboxConfig } from '@anyswarm/core';
+import type { FrontierConfiguration } from './demo.js';
 import { cp, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, statfs, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { defaultResearchConnection, frontierBudget, frontierHome, kimiModel, type ResearchBudget } from './config.js';
+import { frontierBudget, frontierHome, modelConfigurationError, type ResearchBudget } from './config.js';
 import { bridgeDockerfile, bridgeWorkflow, digest, FrontierRun, frontierRevision, frontierTask, installBridge, judgeImages, pumpkinPin, type FrontierPaths, type JudgeImages } from './frontiercs2.js';
 import { command, requireSuccess } from './process.js';
 
@@ -12,45 +14,48 @@ const GiB = 1024 ** 3;
 const prepareTimeout = 2_700_000;
 const pinFiles = ['.pumpkinversion', 'PUMPKIN.star', 'pumpkin', ...shared];
 
-export function resourcePlan(budget: ResearchBudget) {
-  const roles = [
-    { role: 'AnySwarm Workers', count: budget.workers, cpu: 2, memoryGiB: 4 },
-    { role: 'Pumpkin submission role', count: 1, cpu: 2, memoryGiB: 4 },
-    { role: 'Active judge', count: 1, cpu: 2, memoryGiB: 4 },
-    { role: 'Host and services headroom', count: 1, cpu: 2, memoryGiB: 2 },
-    { role: 'Image build headroom', count: 1, cpu: 2, memoryGiB: 4 },
-  ];
+export function resourcePlan(budget: ResearchBudget, sandbox: SandboxConfig) {
+  const lifecycle = new URL(sandbox.endpoint ?? sandbox.lifecycleBaseUrl ?? 'http://127.0.0.1');
+  const localWorkers = ['localhost', '127.0.0.1', '[::1]'].includes(lifecycle.hostname);
+  const bridge = { role: 'Pumpkin submission role', count: 1, cpu: 2, memoryGiB: 4, placement: 'controller' };
+  const judge = { role: 'Active official judge', count: 1, cpu: 2, memoryGiB: 4, placement: 'controller' };
+  const controller = { role: 'Controller, services and headroom', count: 1, cpu: 2, memoryGiB: 2, placement: 'controller' };
+  const worker = { role: 'AnySwarm Workers', count: budget.workers, cpu: 2, memoryGiB: 4,
+    placement: localWorkers ? 'controller' : 'opensandbox' };
+  const totals = (roles: (typeof controller)[]) => ({
+    roles, cpu: roles.reduce((sum, role) => sum + role.count * role.cpu, 0),
+    memoryGiB: roles.reduce((sum, role) => sum + role.count * role.memoryGiB, 0),
+    diskGiB: 12, gpu: 0,
+  });
   return {
-    roles, cpu: roles.reduce((n, role) => n + role.count * role.cpu, 0),
-    memoryGiB: roles.reduce((n, role) => n + role.count * role.memoryGiB, 0), diskGiB: 12, gpu: 0,
+    prepare: totals([bridge, judge, controller, { role: 'Image build headroom', count: 1, cpu: 2, memoryGiB: 4, placement: 'controller' }]),
+    run: totals([worker, bridge, judge, controller]),
+    localWorkers,
   };
 }
 
 export interface Check { name: string; ok: boolean; detail: string }
 
-export async function checkKimiRoute(signal: AbortSignal): Promise<Check[]> {
-  let model: ReturnType<typeof kimiModel>;
-  try {
-    model = kimiModel();
-  } catch (error) {
-    return [{ name: 'kimi-k3-config', ok: false, detail: (error as Error).message }];
-  }
-
-  const config = { name: 'kimi-k3-config', ok: true, detail: 'Configured provider, model ID and fixed Responses URL.' };
-  const name = 'kimi-k3-route';
+export async function checkModelRoute(model: ModelConfig, executor: FrontierConfiguration['executor'], signal: AbortSignal): Promise<Check[]> {
+  const problem = modelConfigurationError(model, executor);
+  const config = { name: 'model-config', ok: !problem, detail: problem ?? 'A model, protocol and endpoint are configured.' };
+  if (problem) return [config];
+  const name = 'model-http';
   try {
     const response = await fetch(model.upstream.url, {
       method: 'HEAD', headers: model.upstream.headers, redirect: 'manual',
       signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
     });
-    const ok = response.ok || response.status === 405;
-    const detail = ok ? `Endpoint responded to HEAD (HTTP ${response.status}).`
-      : [401, 403].includes(response.status) ? `HEAD denied (HTTP ${response.status}). Check the proxy's access policy and token.`
-      : `Unexpected response to HEAD (HTTP ${response.status}). Check the configured Responses route.`;
-    return [config, { name, ok, detail }];
+    const reachable = response.ok || [405, 501].includes(response.status);
+    const headOnly = model.provider !== 'kimi_proxy' && [400, 404].includes(response.status);
+    const detail = reachable ? `Endpoint responded to HEAD (HTTP ${response.status}).`
+      : headOnly ? `Endpoint is reachable; its HEAD probe returned HTTP ${response.status}. Confirm the configured POST route on the first run.`
+      : [401, 403].includes(response.status) ? `HEAD denied (HTTP ${response.status}). Check your endpoint token and access policy.`
+      : `Unexpected HEAD response (HTTP ${response.status}). Check the configured endpoint and protocol.`;
+    return [config, { name, ok: reachable || headOnly, detail }];
   } catch {
     signal.throwIfAborted();
-    return [config, { name, ok: false, detail: 'Could not reach the Responses route within 5 seconds. Check the endpoint and connectivity.' }];
+    return [config, { name, ok: false, detail: 'Could not reach the configured model endpoint within 5 seconds. Check its URL, DNS and network access from the controller.' }];
   }
 }
 
@@ -63,7 +68,6 @@ interface Prepared {
   bridgeImage: string;
   judges: JudgeImages;
   dockerContext: string;
-  budget: ResearchBudget;
   referenceRecord: string;
 }
 
@@ -71,10 +75,14 @@ function paths(home: string, dockerContext: string): FrontierPaths {
   return { source: join(home, 'bridge'), config: join(home, 'pumpkin.toml'), dockerContext, cache: join(home, 'cache') };
 }
 
+export const starterPath = (home: string) => join(home, 'reference', taskPackage, 'repo');
+
 export async function loadPrepared(home = frontierHome()) {
-  const saved = JSON.parse(await readFile(join(home, 'prepared.json'), 'utf8')) as Prepared;
+  const saved = await readFile(join(home, 'prepared.json'), 'utf8')
+    .then(raw => JSON.parse(raw) as Prepared)
+    .catch(() => { throw new Error('Prepare this state directory first with anyswarm run ./prepare-demo.ts --config ./frontiercs2-config.ts.'); });
   if (saved.version !== 2 || saved.revision !== frontierRevision || saved.pumpkin !== pumpkinPin ||
-      !/^[a-zA-Z0-9._-]+$/.test(saved.dockerContext)) throw new Error('Run anyswarm autoresearch demo frontiercs2 --prepare to refresh this demo.');
+      !/^[a-zA-Z0-9._-]+$/.test(saved.dockerContext)) throw new Error('Run anyswarm run ./prepare-demo.ts with the same --config to refresh this demo.');
   const locations = paths(home, saved.dockerContext);
   const reference = join(home, 'reference');
   const [bridgeDigest, sourceDigest] = await Promise.all([treeDigest(locations.source), treeDigest(reference)]);
@@ -84,14 +92,13 @@ export async function loadPrepared(home = frontierHome()) {
   const activeConfig = await readFile(locations.config, 'utf8');
   if (saved.bridgeDigest !== bridgeDigest || saved.sourceDigest !== sourceDigest || activeWorkflow !== bridgeWorkflow(officialWorkflow) ||
     roleDockerfile !== bridgeDockerfile || activeConfig !== pumpkinConfig(saved.dockerContext)) throw new Error('Prepared FrontierCS-2 materials changed. Refresh with --prepare.');
-  const budget = frontierBudget(saved.budget);
-  const starter = join(reference, taskPackage, 'repo');
+  const starter = starterPath(home);
   const tracked = requireSuccess(await command('git', ['ls-files', '--', 'README.md', 'include/binaryfusefilter.h'],
     { cwd: starter, timeoutMs: 5000 }), 'Validate tracked FrontierCS-2 starter');
   if (!tracked.split('\n').includes('README.md') || !tracked.split('\n').includes('include/binaryfusefilter.h')) {
     throw new Error('The pinned Git starter is missing required tracked files. Refresh with --prepare.');
   }
-  return { saved: { ...saved, budget }, paths: locations, budget, starter };
+  return { saved, paths: locations, starter };
 }
 
 async function treeDigest(root: string) {
@@ -176,11 +183,12 @@ async function referenceRecord(source: string, state: FrontierPaths, home: strin
   }
 }
 
-export async function prepareFrontier({ signal, progress, home = frontierHome() }: {
-  signal: AbortSignal; progress: (message: string) => void; home?: string;
+export async function prepareFrontier({ signal, progress, configuration, checkOnly = false }: {
+  signal: AbortSignal; progress: (message: string) => void; configuration: FrontierConfiguration; checkOnly?: boolean;
 }) {
-  const budget = frontierBudget();
-  const resources = resourcePlan(budget);
+  const { frontierStateDir: home, executor, image, model, sandbox, connection } = configuration;
+  const budget = frontierBudget(configuration.budget);
+  const resources = resourcePlan(budget, sandbox);
   const checks: Check[] = [];
   const check = (name: string, ok: boolean, detail: string) => checks.push({ name, ok, detail });
   await mkdir(home, { recursive: true, mode: 0o700 });
@@ -201,15 +209,37 @@ export async function prepareFrontier({ signal, progress, home = frontierHome() 
   const [os, arch, cpu, memory] = info?.stdout.trim().split(/\s+/) ?? [];
   check('docker-daemon', info?.code === 0 && os === 'linux' && ['x86_64', 'amd64'].includes(arch),
     info?.code === 0 ? `${os}/${arch}, ${cpu} CPUs, ${Math.floor(Number(memory) / GiB)} GiB` : 'Start Docker and verify daemon access with docker info.');
+  const availableCpu = Math.min(availableParallelism(), Number(cpu));
+  const availableMemory = Math.min(freemem(), Number(memory)) / GiB;
   const disk = await statfs(home);
+  const tmp = await statfs(process.env.TMPDIR ?? '/tmp');
   const diskGiB = disk.bavail * disk.bsize / GiB;
-  check('resources', Math.min(availableParallelism(), Number(cpu)) >= resources.cpu &&
-      Math.min(freemem(), Number(memory)) >= resources.memoryGiB * GiB && diskGiB >= resources.diskGiB && disk.ffree >= 25_000,
-    `Plan: ${resources.cpu} CPUs, ${resources.memoryGiB} GiB RAM, ${resources.diskGiB} GiB disk and 25000 free inodes for the four-worker demo. Available disk: ${Math.floor(diskGiB)} GiB, ${disk.ffree} inodes.`);
-  checks.push(...await checkKimiRoute(signal));
+  const tmpGiB = tmp.bavail * tmp.bsize / GiB;
+  for (const [phase, plan] of [['prepare', resources.prepare], ['run', resources.run]] as const) {
+    const local = plan.roles.filter(role => role.placement === 'controller');
+    const localCpu = local.reduce((sum, role) => sum + role.cpu * role.count, 0);
+    const localMemory = local.reduce((sum, role) => sum + role.memoryGiB * role.count, 0);
+    check(phase + '-capacity', availableCpu >= localCpu && availableMemory >= localMemory,
+      `Controller needs ${localCpu} vCPU and ${localMemory} GiB available for ${phase}. Observed: ${Number.isFinite(availableCpu) ? availableCpu : 'unknown'} vCPU and ${Number.isFinite(availableMemory) ? Math.floor(availableMemory) : 'unknown'} GiB. For run capacity, reduce budget.workers or use a larger host.`);
+  }
+  check('storage', diskGiB >= resources.prepare.diskGiB && disk.ffree >= 25_000 && tmp.ffree >= 25_000 && tmpGiB >= 1,
+    `State: ${Math.floor(diskGiB)} GiB, ${disk.ffree} inodes. Temporary storage: ${Math.floor(tmpGiB)} GiB, ${tmp.ffree} inodes. Allow 12 GiB for state, 1 GiB for temporary files and 25000 free inodes on both mounts.`);
+  checks.push(...await checkModelRoute(model, executor, signal));
+  const placement = typeof executor === 'string' ? executor : executor?.kind;
+  check('executor', !!placement && !!image, placement && image
+    ? `Selected backend: ${placement}; Worker image: ${image}. The first Worker startup checks executor compatibility.`
+    : 'Run anyswarm setup --backend pi or --backend codex, or configure executor and its matching image.');
+  check('callback', !!(connection.advertiseHost || connection.publicUrl),
+    connection.advertiseHost || connection.publicUrl
+      ? 'Runtime callback is configured. Use anyswarm doctor --smoke to check guest connectivity.'
+      : 'Configure ANYSWARM_ADVERTISE_HOST or ANYSWARM_RUNTIME_PUBLIC_URL for the Worker callback, or run anyswarm setup.');
+  const limits = sandbox.resourceLimits;
+  check('worker-spec', limits?.cpu === '2' && limits.memory === '4Gi',
+    'FrontierCS-2 reserves 2 vCPU and 4 GiB per Worker. Keep sandbox.resourceLimits.cpu=2 and memory=4Gi.');
   try {
-    const { sandbox, image } = defaultResearchConnection();
-    const url = sandbox.lifecycleBaseUrl.replace(/\/$/, '') + '/sandboxes?page=1&pageSize=1';
+    const base = sandbox.endpoint ?? sandbox.lifecycleBaseUrl;
+    if (!base) throw new Error('Lifecycle endpoint is required');
+    const url = base.replace(/\/$/, '') + '/sandboxes?page=1&pageSize=1';
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(8000)]);
     const [authenticated, anonymous] = await Promise.all([
       fetch(url, { redirect: 'error', signal: deadline, headers: { 'OPEN-SANDBOX-API-KEY': sandbox.apiKey ?? '' } }),
@@ -217,14 +247,28 @@ export async function prepareFrontier({ signal, progress, home = frontierHome() 
     ]);
     const ok = Boolean(sandbox.apiKey && authenticated.ok && [401, 403].includes(anonymous.status) && sandbox.egressMode === 'dns+nft');
     await Promise.all([authenticated.body?.cancel(), anonymous.body?.cancel()]);
-    check('opensandbox', ok, ok ? 'Authenticated Lifecycle endpoint.' : 'Configure an authenticated OpenSandbox with dns+nft egress and run anyswarm doctor.');
-    const worker = validContext && await command('docker', ['--context', dockerContext, 'image', 'inspect', '--format', '{{.Id}}', image],
+    check('opensandbox', ok, ok ? 'Authenticated Lifecycle endpoint and configured dns+nft egress.'
+      : 'Run anyswarm setup and anyswarm doctor. For an existing deployment configure the Lifecycle endpoint, API key and dns+nft egress.');
+  } catch {
+    signal.throwIfAborted();
+    check('opensandbox', false, 'Could not reach the configured Lifecycle endpoint. Run anyswarm setup or check the existing service with anyswarm doctor.');
+  }
+  if (resources.localWorkers) {
+    const worker = validContext && image && await command('docker', ['--context', dockerContext, 'image', 'inspect', '--format', '{{.Id}}', image],
       { timeoutMs: 8000, signal }).catch(() => undefined);
-    check('worker-image', !!worker && worker.code === 0,
-      worker && worker.code === 0 ? worker.stdout.trim() : 'Select the prepared AnySwarm Worker image for this Docker daemon.');
-  } catch (error) { check('opensandbox', false, `Check the existing endpoint with anyswarm doctor. ${(error as Error).name}`); }
-  const report = { ok: false, benchmark: frontierRevision, pumpkin: pumpkinPin, budget, resources, checks, home, modelInference: 'not-attempted' as const };
-  if (checks.some(row => !row.ok)) return report;
+    check('worker-image', !!worker && worker.code === 0, worker && worker.code === 0 ? worker.stdout.trim()
+      : 'Run anyswarm setup to prepare the selected Worker on this Docker daemon, or select its image in the configuration.');
+  } else {
+    check('worker-image', !!image, 'Worker is assigned to the existing OpenSandbox service. Confirm the image is available there with anyswarm doctor --mode existing --smoke.');
+  }
+  const savedManifest = await readFile(join(home, 'prepared.json'), 'utf8').then(raw => JSON.parse(raw) as Prepared).catch(() => undefined);
+  check('task-materials', !savedManifest || savedManifest.dockerContext === dockerContext,
+    !savedManifest ? 'The pinned task will be downloaded and checked during prepare.'
+      : savedManifest.dockerContext === dockerContext ? 'Prepared manifest found. Prepare verifies its material and image identities before reuse.'
+      : 'The state directory belongs to another Docker context. Set ANYSWARM_AUTORESEARCH_STATE_DIR to a fresh directory for this context.');
+  const report = { ok: checks.every(row => row.ok), benchmark: frontierRevision, pumpkin: pumpkinPin, budget, resources, checks, home,
+    model: { provider: model?.provider || null, id: model?.model || null }, modelInference: 'not-attempted' as const };
+  if (!report.ok || checkOnly) return report;
   signal.throwIfAborted();
   const state = paths(home, dockerContext);
   const lock = join(home, 'preparing');
@@ -251,17 +295,21 @@ export async function prepareFrontier({ signal, progress, home = frontierHome() 
     const bridgeRuns = await mkdtemp(join(home, 'bridge-check-'));
     const bridge = new FrontierRun(state, bridgeRuns);
     try {
-      await bridge.start(120, signal, prepareTimeout);
+      await bridge.start(120, signal, prepareTimeout, budget.maxEvaluations);
       if (JSON.stringify(bridge.judges) !== JSON.stringify(reference.judges)) throw new Error('Submission bridge changed the official judge images');
     }
     finally {
       if (await bridge.close() !== 'complete') throw new Error(`Pumpkin submission role cleanup is pending: ${bridge.record}`);
     }
     const manifest: Prepared = { version: 2, revision: frontierRevision, pumpkin: pumpkinPin, sourceDigest,
-      bridgeDigest: await treeDigest(state.source), bridgeImage: bridge.imageId!, dockerContext, budget, referenceRecord: reference.record, judges: reference.judges };
+      bridgeDigest: await treeDigest(state.source), bridgeImage: bridge.imageId!, dockerContext, referenceRecord: reference.record, judges: reference.judges };
     const pending = join(lock, 'prepared.json');
     await writeFile(pending, JSON.stringify(manifest, null, 2) + '\n', { mode: 0o600 });
     await rename(pending, join(home, 'prepared.json'));
     return { ...report, ok: true, reused: false, prepared: manifest };
+  } catch (error) {
+    signal.throwIfAborted();
+    check('prepare-materials', false, error instanceof Error ? error.message : 'Preparation failed. Check the pinned task and Docker logs.');
+    return { ...report, ok: false };
   } finally { await rm(lock, { recursive: true, force: true }); }
 }

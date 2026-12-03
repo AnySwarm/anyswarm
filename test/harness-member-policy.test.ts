@@ -152,7 +152,7 @@ test('AutoResearch owner controls one peer without cancelling the team’s accep
         if (id === 1) await firstTrain.promise;
         return { valid: true, score: id, feedback: {} };
       },
-      async final(bytes: Buffer) { return { patch: bytes.toString() }; },
+      async final(bytes: Buffer) { return { status: 'valid', score: 2, meetsObjective: true, evidence: { patch: bytes.toString() } }; },
     },
   } });
   t.after(async () => {
@@ -211,6 +211,6 @@ test('AutoResearch owner controls one peer without cancelling the team’s accep
   assert.equal(result.cleanup.status, 'complete');
   assert.deepEqual(trained, ['first candidate', 'queued candidate']);
   assert.equal(turns(first), 1);
-  assert.deepEqual(result.result.final, { patch: 'queued candidate' });
+  assert.deepEqual(result.result.final.evidence, { patch: 'queued candidate' });
   assert.equal(reviewNotices().length, 1);
 });

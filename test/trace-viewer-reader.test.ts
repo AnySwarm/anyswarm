@@ -1359,3 +1359,33 @@ test('startup evidence survives a long configuration history in chronological bo
   assert.equal('configuration' in legacy[0] && legacy[0].configuration !== undefined, false);
   assert.equal(legacy[1].operationId, 'change-50');
 });
+
+test('AutoResearch candidate inspection connects the journal and verifies the saved patch', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'research-viewer-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'candidates'));
+  await writeFile(join(root, 'runtime.json'), JSON.stringify({ runtimeId: 'r', config: { schemaVersion: 1 } }));
+  const patch = 'diff --git a/include/example.h b/include/example.h\n';
+  const sha256 = createHash('sha256').update(patch).digest('hex');
+  const path = 'candidates/candidate-9.patch';
+  await writeFile(join(root, path), patch);
+  const at = '2026-01-01T00:00:00Z';
+  const common = { type: 'research', runtimeId: 'r', at, candidate: 'candidate-9', sha256 };
+  await writeFile(join(root, 'research-events.jsonl'), [
+    { ...common, seq: 1, operation: 'candidate.queued', bytes: Buffer.byteLength(patch), agentId: 'author' },
+    { ...common, seq: 2, operation: 'peer.read-patch', agentId: 'reader' },
+    { ...common, seq: 3, operation: 'peer.review', agentId: 'reader' },
+    { ...common, seq: 4, operation: 'train.returned', officialJob: 0, score: 50, agentId: 'author' },
+  ].map(record => JSON.stringify(record)).join('\n') + '\n');
+  const viewer = await createTraceReader({ root });
+  const [{ id }] = await viewer.listRuns();
+  const events = (await viewer.events(id, { type: 'research', query: 'candidate-9' })).events;
+  assert.equal(events.length, 4);
+  const review = await viewer.detail(id, events.find(event => event.operation === 'peer.review').id);
+  assert.deepEqual(review.research.related.map(event => event.label), ['candidate.queued', 'peer.read-patch', 'train.returned']);
+  assert.equal(review.files.find(file => file.path === path).identity, 'sha256:' + sha256);
+  assert.equal((await viewer.file(id, path, { identity: 'sha256:' + sha256 })).text, patch);
+  await writeFile(join(root, path), patch.replace('example', 'changed'));
+  await assert.rejects(viewer.file(id, path, { identity: 'sha256:' + sha256 }), { status: 409 });
+  assert.equal((await viewer.detail(id, events[0].id)).research.files[0].status, 'version-changed');
+});

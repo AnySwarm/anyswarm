@@ -1,40 +1,100 @@
-# AutoResearch
+# AutoResearch with FrontierCS-2
 
-An AutoResearch Run starts equal peers in separate AnySwarm Sandboxes. Each peer chooses a direction, writes a patch, and can read, review and build on another peer's patch. The Harness provides the shared research Service and enforces the team's budget. A trusted evaluator decides whether a candidate is valid and returns the score used for selection.
+Run a team of independent research peers on the official `binary_fuse_filter` task. The peers write patches, inspect each other's work and share train feedback. At the end, the trusted evaluator runs the official final on the selected patch. Open Trace Viewer during the run or replay it afterward.
 
-## FrontierCS-2 quickstart
+## 1. Install and choose your backend
 
-Use a Linux x86-64 machine with Git LFS, Python 3, a local Docker daemon and an existing authenticated OpenSandbox deployment with `dns+nft` egress. Prepare a supported Pi Worker using the normal AnySwarm setup flow. Configure the existing Kimi K3 Responses route using `ANYSWARM_MODEL_URL`, `ANYSWARM_MODEL_TOKEN`, `ANYSWARM_MODEL_PROVIDER=kimi_proxy` and `ANYSWARM_MODEL_ID=k3`. Keep the token in trusted host configuration if your proxy requires one.
+Use a Linux x86-64 controller with Node.js 22.19 or newer. Use Node.js 24 LTS for the TypeScript author commands. Install Git, Git LFS, Python 3 and a local Linux x86-64 Docker daemon. On Debian or Ubuntu:
+
+```sh
+sudo apt-get update
+sudo apt-get install docker.io git git-lfs python3 ca-certificates
+sudo systemctl enable --now docker
+docker info
+```
+
+If Docker reports permission denied, see the [AnySwarm setup guide](https://anyswarm.github.io/anyswarm/docs/en/quickstart/) for configuring access. Keep Docker management access on the controller.
+
+Install the CLI from your release or from the supplied candidate archive. Then choose your installed backend:
+
+```sh
+npm install -g @anyswarm/core
+anyswarm setup --backend pi
+anyswarm doctor --smoke
+```
+
+Use `--backend codex` if you have installed Codex and use a Responses model. See the setup guide for installing the backend or adding `--backend-path` when it lives outside your shell path. For an existing deployment, set its Lifecycle URL and API key and use `anyswarm setup --mode existing`. Make the matching Worker image available on that deployment, configure `dns+nft` egress and a callback URL reachable from the Workers, then repeat `anyswarm doctor --mode existing --smoke`. Pumpkin and its judges still run on the controller's selected Docker daemon.
+
+## 2. Export the example and configure your model and budget
 
 ```sh
 anyswarm eject autoresearch --dir ./research-demo
 cd ./research-demo
 npm install
-npm exec -- anyswarm run ./prepare-demo.ts
-npm run start -- --config ./frontiercs2-config.ts --prompt "Run the prepared FrontierCS-2 task." --output-dir ./runs
 ```
 
-Preparation prints prerequisite checks and the resource plan. It reports K3 configuration and HTTP route reachability separately, and reports inference as not attempted. It fetches only the pinned task and shared dependencies, checks the Pumpkin release hash, builds images, completes an independent no-model reference run and checks the authorized submission role. Initial image builds can take several minutes. Rerunning preparation reuses verified materials and images. Reference records are environment evidence. The model receives a clean starter and only public train feedback.
+Edit `frontiercs2-config.ts`. Its default export is the shared configuration for prepare and run. The supplied template reads these values from the current shell:
 
-The demo configuration selects the clean pinned starter and trusted FrontierCS-2 evaluator. The
-terminal prints Run and Agent milestones. Use `anyswarm trace --root ./runs`
-during or after the Run for peer claims, patches, reviews, train scores and final
-records. For a remote controller, forward the Trace port over SSH.
+| Setting | What to supply |
+| --- | --- |
+| `ANYSWARM_MODEL_PROVIDER` | Your provider label |
+| `ANYSWARM_MODEL_ID` | Exact model ID at the upstream |
+| `ANYSWARM_MODEL_URL` | Full HTTP(S) request endpoint ending in `/v1/responses` or `/v1/chat/completions` for the built-in transports |
+| `ANYSWARM_MODEL_PROTOCOL` | `responses` by default. For Pi with Chat Completions, set `chat-completions` |
+| `ANYSWARM_MODEL_TOKEN` | Bearer token if the endpoint requires one. Load it into your shell from private storage |
+| `ANYSWARM_AUTORESEARCH_STATE_DIR` | Optional path for prepared material and reference records |
+You can supply an ordinary `ModelConfig` in the TypeScript file instead. For a reasoning model outside the executor catalog, set its catalog-backed `capabilities` with `contextWindow`, `maxOutputTokens`, `tools: true` and `reasoning`. Use `model.upstream.headers` for custom authentication. Supply `executor`, `image`, `sandbox` and `connection` to override your saved setup.
 
-The default smoke budget is four Kimi K3 peers, a shared twelve-minute work window and eight train admissions. The demo records actual model usage without capping the request count. The application reserves additional time for final and cleanup. The result includes every frozen candidate, its hash and author, best candidate, Pumpkin record, final result and cleanup receipt. A valid candidate with a low score is a completed evaluation. A run without a valid candidate returns failure, even when it records an official zero for a selected invalid candidate.
+The template reserves two peers, a shared 12-minute search window, four train admissions and 128 new model requests across the team. You can edit `goal` and `budget`. An omitted `maxModelRequests` leaves the Gateway's request count uncapped. Set `continueAfterTrainBudget: true` if peers should keep reviewing and testing locally until another stop condition. The app budget and Pumpkin's official grant are reported independently.
 
-## Run your own project
+## 3. Check and prepare
 
 ```sh
-anyswarm --harness autoresearch --config ./research.ts --prompt "Your objective" --output-dir ./runs
-anyswarm eject autoresearch --dir ./my-research
+npm exec -- anyswarm run ./prepare-demo.ts --config ./frontiercs2-config.ts --check
+npm exec -- anyswarm run ./prepare-demo.ts --config ./frontiercs2-config.ts
 ```
 
-The trusted TypeScript configuration exports a `ResearchConfiguration` object. Set `targetPath` relative to the invocation directory, `goal`, `direction` (`max` or `min`), optional `targetScore`, shared `budget` with an optional `maxModelRequests`, `model`, `executor`, `image`, `sandbox` and `connection`. The evaluator receives an immutable copy of the patch. Its `train(patch, signal, admitted)` returns `{valid, score, feedback}`. Call `admitted` with the trusted job identifier when one exists. `final(patch, signal)` returns the result of the independent final evaluation. The optional `start` and `close` own evaluator resources. All callbacks run as trusted host code. Run candidate code only inside an evaluator-owned isolated environment. Apply the patch to a fresh copy of the baseline, keep evaluator rules inaccessible to it and honor each supplied abort signal.
+Read the `ACTION` lines to see which command or configuration field to fix. `--check` reports configuration, authentication, endpoint reachability, placement and available capacity. It makes a bounded HTTP HEAD probe to the model route and reports inference as unattempted. A successful real tool turn and continuation during the run establish actual inference.
 
-The exported `project.ts` is the editable Harness. Run `npm install` in the export directory
-to install the pinned SDK, then run
-`npm run start -- --cwd /path/to/project --config ./research.ts --prompt "Your objective"`.
-The export includes the FrontierCS-2 preparation and adapter sources.
+| Phase | Controller plan when Workers are local |
+| --- | --- |
+| Prepare | 8 vCPU, 14 GiB RAM for the reference or bridge check, controller and build headroom |
+| Run, two Workers | 10 vCPU, 18 GiB RAM |
+| Run, four Workers | 14 vCPU, 26 GiB RAM |
 
-See [the requirements](REQUIREMENTS.zh.md).
+Each Worker, the submission bridge and the active judge have a 2 vCPU / 4 GiB allowance. For remote Workers, check their capacity and image separately. The controller still needs its own Docker capacity. Allow 12 GiB on the state mount, 1 GiB for temporary files and at least 25,000 free inodes on both mounts. No GPU is required.
+
+Preparation fetches the pinned task and dependencies, checks Pumpkin, completes a no-model reference train and final and validates the submission bridge. The first prepare can take several minutes. Repeat the same command to reuse verified material and keep existing records.
+
+## 4. Run and verify the result
+
+```sh
+npm exec -- anyswarm run ./project.ts --config ./frontiercs2-config.ts --prompt 'Run the FrontierCS-2 task.' --output-dir ./runs
+npm exec -- anyswarm trace --root ./runs
+```
+
+Run the Trace command in another terminal to watch live. For a remote controller, forward the loopback Viewer port over SSH. Select the matching Run and use the **Research** track. Search by candidate ID or patch SHA-256, open the candidate and follow the related full-read, review, train and final records. **Related evidence** opens the saved patch with SHA-256 verification. The **Model** track shows the actual request intervals and saved upstream responses for each peer. Reopen the same Run after it finishes to replay it.
+
+The Run directory contains:
+
+- `research-result.json` with goal, model, budget, actual use, candidate list, best, selected, typed final result and separate cleanup receipts.
+- `<runtime-id>/candidates/*.patch` with the immutable candidate files and `research-events.jsonl` with their research events.
+- The `pumpkin/<run-id>/` record with the official admission and final verdict. Match the candidate's patch hash and the official payload digest in the research journal. Final metrics stay on the controller.
+
+To inspect the selected patch against the clean baseline, copy the prepared state's `reference/tasks/binary_fuse_filter/repo` directory to scratch, then run `git apply --check /absolute/path/to/candidate.patch` and `git apply /absolute/path/to/candidate.patch` from the copy. The original official final is in the Run's Pumpkin record. Leave the prepared starter intact for the next run.
+
+The final result distinguishes a valid score, objective attainment, rejection and an unconfirmed result. The research timer starts when all peers are ready. Prepare, train settlement, final and cleanup take their own time. If cleanup is pending, use the recorded Runtime receipt and Pumpkin run/container IDs to check those specific resources. Keep those records until reconciliation.
+
+## Use your own project and evaluator
+
+```sh
+anyswarm --harness autoresearch --config ./research.ts --prompt 'Your research objective' --output-dir ./runs
+```
+
+Default-export a `ResearchConfiguration` from trusted TypeScript. Choose `targetPath` relative to the launch directory, or pass `--cwd`. Set `goal`, `direction` (`max` or `min`), optional `targetScore`, `budget`, `model`, `executor`, `image`, `sandbox` and `connection`. Use the exported `frontiercs2-config.ts` as the model and backend example.
+
+Implement `evaluator.train(patch, signal, admitted)` and return `{ valid, score, feedback }`. Set `valid: true` for a legal zero score. Call `admitted(jobId)` when a trusted external job is accepted. Implement `evaluator.final(patch, signal)` returning `{ status, score, meetsObjective, evidence }`. Use `status: 'valid' | 'rejected' | 'unknown'`, `score: null` if unknown, and `meetsObjective: null` when no application objective was evaluated. Legacy JSON output remains visible as unconfirmed evidence. `start` and `close` own evaluator resources. Report pending resources through `evidence()`.
+
+Keep model credentials, judges and Docker management on the host. Run candidate code only in evaluator-owned isolation, apply each patch to a clean baseline, bound every callback and honor its abort signal. Evaluate the selected patch independently and keep final feedback out of the search loop.
+
+See the [中文需求和配置提示](REQUIREMENTS.zh.md).
