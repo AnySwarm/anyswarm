@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { addAbortListener } from 'node:events';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { join } from 'node:path';
 import { AnySwarmError, ProjectPreflightError, ServiceRegistry, createRuntime, createSandbox,
   getExecutorCapabilities, inProcessService, observeProjectRuntime, projectConfiguration, resolveFilePolicy, runInput,
   type CompleteFileDigest, type CreateRuntimeOptions, type FileBudget, type FileTree, type Harness,
@@ -14,20 +16,22 @@ type Config = Pick<CreateRuntimeOptions, 'models' | 'connection' | 'executor' | 
   workTimeoutMs?: number; closeTimeoutMs?: number; checkTimeoutMs?: number;
   check?: readonly string[] | false;
 };
-type Editor = { id: string; digest: CompleteFileDigest; reusable: boolean; retainedBytes: number };
+type Root = { id: string; digest: CompleteFileDigest | undefined; retainedBytes: number };
 type Edit = { agentId: string; status: 'completed'; files: FileTree; output: string } |
   { agentId: string | null; status: 'interrupted' | 'failed'; reason: string };
 type Capture = Parameters<Harness['run']>[0]['initial'];
+type Child = { task: string; result: Promise<Edit>; paths?: readonly string[] };
 type Turn = { number: number; baseline: Capture; controller: AbortController; participants: Set<string>;
-  excluded: Set<string>; applying: boolean; editors?: Promise<Edit[]>; sent: number; received: number };
+  excluded: Set<string>; applying: boolean; launches: Promise<unknown>[]; children: Map<string, Child>;
+  sandboxesStarted: number; sent: number; received: number };
 type TurnResult = Record<string, unknown> & { outcome: string; turn: number; reason?: string;
   paths?: readonly string[]; applied?: { status: string; paths: readonly string[] };
   verification?: { status: string; command: readonly string[] | null; exitCode: number | null; output: string };
   diff?: string | null; candidateDiff?: string | null; diffPreview?: string | null };
 
 const stages: Readonly<Record<string, string>> = {
-  capture: 'Reading the current project', ready: 'Ready for a task', 'root-planning': 'Root is planning',
-  editing: 'Editors are working', 'root-review': 'Root is reviewing', integration: 'Combining editor changes',
+  capture: 'Reading the current project', ready: 'Ready for a task', editing: 'Root is working',
+  integration: 'Combining project changes',
   verification: 'Running project checks', writeback: 'Writing changes to the project', closing: 'Cleaning up the team',
 };
 const outcomes: Readonly<Record<string, string>> = {
@@ -72,7 +76,7 @@ const harness: Harness = {
     let phase = 'starting';
     let rootId: string | undefined;
     let rootStopped = false;
-    let primary: Editor | undefined;
+    let root: Root | undefined;
     let active: Turn | undefined;
     let turnController: AbortController | undefined;
     let number = 0;
@@ -85,8 +89,11 @@ const harness: Harness = {
     const artifacts: HarnessJson[] = [];
     const stopping = new AbortController();
     const closed = AbortSignal.any([context.signal, stopping.signal]);
+    const exitStatus = () => phase === 'ready' && !queued ? (history.at(-1)?.outcome === 'applied' ? 0 : 1) : undefined;
     const progress = () => json({ stage: phase, cwd: context.input.cwd, rootId: rootId ?? null,
-      editorId: primary?.id ?? null, turn: number, filesSentBytes: active?.sent ?? 0, filesReceivedBytes: active?.received ?? 0,
+      editorIds: [...(active?.children.keys() ?? [])], turn: number,
+      exitCode: exitStatus(),
+      filesSentBytes: active?.sent ?? 0, filesReceivedBytes: active?.received ?? 0,
       result: history.at(-1) ?? null });
     const stage = (name: string) => {
       if (phase === name) return;
@@ -108,6 +115,11 @@ const harness: Harness = {
       if (paths.length) context.emit({ kind: 'code-paths', summary: `${paths.length} ${value.applied?.status === 'applied' ? 'written' : 'affected'} path(s) · ${paths.slice(0, 4).join(', ')} · /diff` });
       if (check) context.emit({ kind: 'code-check', summary: [check.command?.join(' ').slice(0, 200), check.exitCode === null ? undefined : `exit ${check.exitCode}`,
         check.status].filter(Boolean).join(' · ') });
+      if (check && check.status !== 'passed' && check.status !== 'unverified') {
+        for (const line of check.output.split(/\r?\n/).filter(line => line.trim()).slice(-4)) {
+          context.emit({ kind: 'code-check-output', summary: line.slice(0, 240) });
+        }
+      }
     };
     const withPriorTurn = (task: string) => previousTurn ? codePriorTurnInput(previousTurn, task) : task;
 
@@ -134,87 +146,161 @@ const harness: Harness = {
       }
     }
 
-    async function runEditor(turn: Turn, assignment: string, index: number, signal: AbortSignal): Promise<Edit> {
-      const reusable = index === 0;
-      let member: Editor | undefined;
-      let keep = false;
-      try {
-        signal.throwIfAborted();
-        if (reusable && primary?.reusable && (await runtime.get(primary.id)).status === 'idle') member = primary;
-        if (!member) {
-          const spawned = await runtime.spawn({ profile: 'editor', requestId: randomUUID(), parentId: rootId,
-            files: turn.baseline.files });
-          member = { id: spawned.id, digest: turn.baseline.digest, reusable: true, retainedBytes: 0 };
-          if (reusable) primary = member;
-          turn.sent += turn.baseline.bytes;
+    async function spawnMember(turn: Turn, profile: 'root' | 'editor') {
+      const member = await runtime.spawn({ profile, requestId: randomUUID(), files: turn.baseline.files,
+        ...(profile === 'editor' ? { parentId: rootId } : {}) });
+      turn.participants.add(member.id);
+      turn.sandboxesStarted++;
+      turn.sent += turn.baseline.bytes;
+      return member.id;
+    }
+
+    async function prepareRoot(turn: Turn) {
+      const transferReserve = Math.max(filePolicy.snapshot.maxBytes, filePolicy.replace.maxBytes);
+      if (root && (!root.digest || root.retainedBytes + transferReserve > filePolicy.workerSpoolBytes)) {
+        const receipt = await runtime.stop(root.id, { timeoutMs: closeTimeoutMs });
+        if (receipt.execution !== 'stopped' || receipt.cleanup !== 'complete') {
+          throw new AnySwarmError('CODE_ROOT_CLEANUP_PENDING', 'Could not retire the previous Root');
         }
-        turn.participants.add(member.id);
-        if (member.digest !== turn.baseline.digest) {
-          const installed = await runtime.files.replace(member.id, { requestId: randomUUID(), expectedDigest: member.digest,
+        root = undefined;
+        rootId = undefined;
+      }
+      turn.controller.signal.throwIfAborted();
+      if (!root) {
+        rootId = await spawnMember(turn, 'root');
+        root = { id: rootId, digest: turn.baseline.digest, retainedBytes: 0 };
+      } else {
+        turn.participants.add(root.id);
+        if (root.digest && root.digest !== turn.baseline.digest) {
+          const expectedDigest = root.digest;
+          root.digest = undefined;
+          const installed = await runtime.files.replace(root.id, { requestId: randomUUID(), expectedDigest,
             files: turn.baseline.files });
           if (installed.status !== 'completed' || installed.digest !== turn.baseline.digest) {
-            throw new AnySwarmError('CODE_SYNC_FAILED', 'Editor did not confirm the current project bytes');
+            root.digest = undefined;
+            throw new AnySwarmError('CODE_SYNC_FAILED', 'Root did not confirm the current project bytes');
           }
-          member.digest = installed.digest;
+          root.digest = installed.digest;
           turn.sent += turn.baseline.bytes;
         }
+      }
+      return root;
+    }
+
+    async function snapshotMember(turn: Turn, agentId: string) {
+      const snapshot = await runtime.files.snapshot(agentId, { requestId: randomUUID(), paths: ['.'] });
+      const bytes = treeBytes(snapshot.files);
+      turn.received += bytes;
+      if (root?.id === agentId) {
+        root.digest = snapshot.digest;
+        root.retainedBytes += bytes;
+      }
+      return snapshot.files;
+    }
+
+    async function runEditor(turn: Turn, agentId: string, assignment: string, signal: AbortSignal): Promise<Edit> {
+      let result: Edit;
+      try {
         signal.throwIfAborted();
-        const execution = await runInput(runtime, member.id, withPriorTurn(assignment), { requestId: randomUUID(), timeoutMs: workTimeoutMs,
-          signal: context.signal, beforeSend: () => { signal.throwIfAborted(); if (turn.excluded.has(member!.id)) throw new Error('Editor interrupted'); } });
+        const execution = await runInput(runtime, agentId, withPriorTurn(assignment), {
+          requestId: randomUUID(), timeoutMs: workTimeoutMs, signal: context.signal,
+          beforeSend: () => { signal.throwIfAborted(); if (turn.excluded.has(agentId)) throw new Error('Editor interrupted'); },
+        });
         signal.throwIfAborted();
-        if (turn.excluded.has(member.id)) return { agentId: member.id, status: 'interrupted', reason: 'member-intervention' };
-        const snapshot = await runtime.files.snapshot(member.id, { requestId: randomUUID(), paths: ['.'] });
+        if (turn.excluded.has(agentId)) throw new Error('Editor interrupted');
+        const snapshot = await snapshotMember(turn, agentId);
         signal.throwIfAborted();
-        if (turn.excluded.has(member.id)) return { agentId: member.id, status: 'interrupted', reason: 'member-intervention' };
-        const bytes = treeBytes(snapshot.files);
-        turn.received += bytes;
-        member.retainedBytes += bytes;
-        member.digest = snapshot.digest;
-        const files = await selectEditorFiles(context.input.cwd, turn.baseline.files, snapshot.files, turn.baseline.selection === 'git-working-tree', signal);
-        const nextTransfer = Math.max(filePolicy.snapshot.maxBytes, filePolicy.replace.maxBytes);
-        keep = reusable && member.retainedBytes + nextTransfer <= filePolicy.workerSpoolBytes;
-        return { agentId: member.id, status: 'completed', files, output: output(execution.settled.output) };
+        const files = await selectEditorFiles(context.input.cwd, turn.baseline.files, snapshot, turn.baseline.selection === 'git-working-tree', signal);
+        result = { agentId, status: 'completed', files, output: output(execution.settled.output) };
       } catch (error) {
-        return { agentId: member?.id ?? null, status: signal.aborted || (member && turn.excluded.has(member.id)) ? 'interrupted' : 'failed', reason: errorCode(error) };
-      } finally {
-        if (member && !keep) {
-          member.reusable = false;
-          if (!context.signal.aborted) await runtime.stop(member.id, { timeoutMs: closeTimeoutMs }).catch(() => undefined);
+        result = { agentId, status: signal.aborted || turn.excluded.has(agentId) ? 'interrupted' : 'failed', reason: errorCode(error) };
+      }
+      if (!context.signal.aborted) {
+        const stopped = await runtime.stop(agentId, { timeoutMs: closeTimeoutMs }).catch(() => undefined);
+        if (stopped?.execution !== 'stopped' || stopped.cleanup !== 'complete') {
+          result = { agentId, status: 'failed', reason: 'CODE_EDITOR_CLEANUP_PENDING' };
         }
       }
+      if (turn.excluded.has(agentId)) result = { agentId, status: 'interrupted', reason: 'member-intervention' };
+      context.emit({ kind: 'code-child', agentId, summary: 'Editor ' + result.status });
+      return result;
+    }
+
+    function rootTurn(request: ServiceRequest) {
+      request.assertAuthorized();
+      if (!active || request.caller.agentId !== rootId || active.controller.signal.aborted) {
+        throw new AnySwarmError('NOT_ALLOWED', 'Only the active Root may delegate Code work');
+      }
+      return active;
+    }
+
+    async function editorResult(turn: Turn, edit: Edit, request: ServiceRequest) {
+      request.assertAuthorized();
+      if (edit.status !== 'completed') return edit;
+      const proposal = prepareCodeCandidate(turn.baseline.files, turn.baseline.files, [edit.files], bounds);
+      if (proposal.status !== 'ready') return { agentId: edit.agentId, status: 'conflict', paths: [...proposal.paths].slice(0, 120) };
+      const directory = await mkdtemp(join(context.outputDir, '.editor-patch-'));
+      try {
+        const diff = await writeCodeDiff(directory, turn.number, proposal.changes, bounds);
+        const complete = !diff || (await stat(diff.path)).size <= Buffer.byteLength(diff.preview);
+        request.assertAuthorized();
+        return { agentId: edit.agentId, status: 'completed', paths: proposal.changes.slice(0, 120).map(change => change.path),
+          output: edit.output, patch: diff?.preview ?? '', complete };
+      } finally { await rm(directory, { recursive: true, force: true }); }
     }
 
     const ask = context.clientCapabilities.questions;
     services.register('code', inProcessService({ description: 'Code Team delegation, questions and live progress', operations: {
-      delegate: { description: 'Delegate one project task or two independent edits to child editors and await their results.',
-        timeoutMs: workTimeoutMs + 60_000, idempotent: true, sideEffect: 'write', inputSchema: {
-          type: 'object', required: ['tasks'], additionalProperties: false,
-          properties: { tasks: { type: 'array', minItems: 1, maxItems: maxEditors, items: textSchema } },
+      spawn_agent: { description: 'Start a child editor in an isolated copy and return its Agent ID while it works.',
+        timeoutMs: workTimeoutMs, idempotent: true, sideEffect: 'write', inputSchema: {
+          type: 'object', required: ['task'], additionalProperties: false, properties: { task: textSchema },
+        } },
+      send_message: { description: 'Send steering to a child editor working on this turn.', idempotent: true, sideEffect: 'write', inputSchema: {
+        type: 'object', required: ['agentId', 'message'], additionalProperties: false,
+        properties: { agentId: { type: 'string', maxLength: 80 }, message: textSchema },
+      } },
+      wait_agent: { description: 'Collect a child editor result, changed paths, and a bounded patch. Use after doing your own concurrent work.',
+        timeoutMs: workTimeoutMs + closeTimeoutMs + 15_000, idempotent: true, sideEffect: 'write', inputSchema: {
+          type: 'object', required: ['agentId'], additionalProperties: false, properties: { agentId: { type: 'string', maxLength: 80 } },
         } },
       ...(ask ? { ask: { description: 'Ask the user a specific question needed to proceed.', idempotent: true, sideEffect: 'write' as const,
         timeoutMs: 65_000, inputSchema: { type: 'object', required: ['text'], additionalProperties: false,
           properties: { text: { type: 'string', minLength: 1, maxLength: 2048 } } } } } : {}),
     } }, {
-      async delegate(input, request) {
-        request.assertAuthorized();
-        const turn = active;
-        if (!turn || rootId !== request.caller.agentId || turn.controller.signal.aborted || turn.editors) {
-          throw new AnySwarmError('NOT_ALLOWED', 'Each active Root turn may delegate one batch');
+      async spawn_agent(input, request) {
+        const turn = rootTurn(request);
+        if (turn.launches.length >= maxEditors) throw new AnySwarmError('CAPACITY_EXCEEDED', 'This Code turn reached its editor limit');
+        const { task } = input as { task: string };
+        const signal = AbortSignal.any([closed, turn.controller.signal]);
+        const started = (async () => {
+          const agentId = await spawnMember(turn, 'editor');
+          const result = runEditor(turn, agentId, task, signal);
+          turn.children.set(agentId, { task, result });
+          context.emit({ kind: 'code-child', agentId, summary: 'Editor assigned · ' + task.slice(0, 200) });
+          request.assertAuthorized();
+          signal.throwIfAborted();
+          return { agentId, status: 'started' };
+        })();
+        turn.launches.push(started);
+        return started;
+      },
+      async send_message(input, request) {
+        const turn = rootTurn(request);
+        const { agentId, message } = input as { agentId: string; message: string };
+        if (!turn.children.has(agentId) || turn.excluded.has(agentId)) {
+          throw new AnySwarmError('NOT_ALLOWED', 'Choose an active Editor from this turn');
         }
-        const tasks = (input as { tasks: string[] }).tasks;
-        const signal = AbortSignal.any([closed, turn.controller.signal, request.signal]);
-        stage('editing');
-        turn.editors = Promise.all(tasks.map((task, index) => runEditor(turn, task, index, signal)));
-        const results = await turn.editors;
+        const receipt = await runtime.send(agentId, message, { requestId: request.envelope.operation_id, mode: 'steer', wakeIfIdle: false });
+        return json(receipt);
+      },
+      async wait_agent(input, request) {
+        const turn = rootTurn(request);
+        const child = turn.children.get((input as { agentId: string }).agentId);
+        if (!child) throw new AnySwarmError('NOT_ALLOWED', 'Choose an Editor from this turn');
+        const result = await editorResult(turn, await child.result, request);
         request.assertAuthorized();
-        signal.throwIfAborted();
-        stage('root-review');
-        return results.map(result => {
-          if (result.status !== 'completed') return result;
-          const proposal = prepareCodeCandidate(turn.baseline.files, turn.baseline.files, [result.files], bounds);
-          return { agentId: result.agentId, status: proposal.status, paths: proposal.status === 'ready'
-            ? proposal.changes.slice(0, 120).map(change => change.path) : [...proposal.paths].slice(0, 120), output: result.output };
-        });
+        if (result.status === 'completed') child.paths = result.paths;
+        return json(result);
       },
       ...(ask ? { async ask(input: JsonValue, request: ServiceRequest) {
         const turn = active;
@@ -227,33 +313,51 @@ const harness: Harness = {
         return { answer };
       } } : {}),
     }, { readState: () => ({ state: progress(), capturedAt: new Date().toISOString(), presentation: { summary: [
-      { label: 'Stage', path: '/stage' }, { label: 'Turn', path: '/turn' }, { label: 'Editor', path: '/editorId' },
+      { label: 'Stage', path: '/stage' }, { label: 'Turn', path: '/turn' }, { label: 'Editors', path: '/editorIds' },
       { label: 'Bytes sent', path: '/filesSentBytes' }, { label: 'Bytes received', path: '/filesReceivedBytes' },
     ] } }) }), { toolMode });
 
-    async function interrupt(turn: Turn, requestId: string) {
+    async function interrupt(turn: Turn, requestId: string, skip?: string) {
       if (turn.controller.signal.aborted) return;
       turn.controller.abort();
-      await Promise.allSettled([...turn.participants].map(id => runtime.interrupt(id, { requestId: requestId + '-' + id })));
+      await Promise.allSettled([...turn.participants].filter(id => id !== skip)
+        .map(id => runtime.interrupt(id, { requestId: requestId + '-' + id })));
+    }
+
+    async function settleEditors(turn: Turn) {
+      const launched = await Promise.allSettled(turn.launches);
+      const edits = await Promise.all([...turn.children.values()].map(child => child.result));
+      return { edits, launchFailed: launched.some(receipt => receipt.status === 'rejected') };
     }
 
     async function completeTurn(turn: Turn, task: string) {
       const signal = AbortSignal.any([closed, turn.controller.signal]);
-      const run = await runInput(runtime, rootId!, withPriorTurn(task), { requestId: randomUUID(), timeoutMs: workTimeoutMs + 60_000,
+      const member = await prepareRoot(turn);
+      signal.throwIfAborted();
+      stage('editing');
+      member.digest = undefined;
+      const run = await runInput(runtime, member.id, withPriorTurn(task), { requestId: randomUUID(), timeoutMs: workTimeoutMs + 60_000,
         signal: context.signal, beforeSend: () => signal.throwIfAborted() });
-      const edits = await turn.editors;
+      const { edits, launchFailed } = await settleEditors(turn);
       signal.throwIfAborted();
       const rootReply = output(run.settled.output);
-      if (!edits) return { outcome: 'incomplete', reason: 'Root did not delegate the project task', rootReply };
+      const rootFiles = await selectEditorFiles(context.input.cwd, turn.baseline.files, await snapshotMember(turn, member.id),
+        turn.baseline.selection === 'git-working-tree', signal);
+      const members = [{ agentId: member.id, role: 'root', status: 'completed' }, ...edits.map(edit => {
+        const child = edit.agentId ? turn.children.get(edit.agentId) : undefined;
+        const status = edit.agentId && turn.excluded.has(edit.agentId) ? 'interrupted' :
+          edit.status === 'completed' && child?.paths === undefined ? 'uncollected' : edit.status;
+        return { agentId: edit.agentId, role: 'editor', task: child?.task, paths: child?.paths,
+          status, reason: 'reason' in edit ? edit.reason : undefined };
+      })];
       const usable = edits.filter((edit): edit is Extract<Edit, { status: 'completed' }> =>
-        edit.status === 'completed' && !turn.excluded.has(edit.agentId));
-      const members = edits.map(edit => ({ agentId: edit.agentId, status: edit.agentId && turn.excluded.has(edit.agentId) ? 'interrupted' : edit.status }));
-      if (!usable.length) return { outcome: 'incomplete', reason: 'No editor finished with a usable candidate', members, rootReply };
+        edit.status === 'completed' && !turn.excluded.has(edit.agentId) && turn.children.get(edit.agentId)?.paths !== undefined);
+      const partial = launchFailed || usable.length !== edits.length;
 
       stage('integration');
       const live = await context.captureProject(signal);
       try {
-        const candidate = prepareCodeCandidate(turn.baseline.files, live.files, usable.map(edit => edit.files), bounds, candidateBudget);
+        const candidate = prepareCodeCandidate(turn.baseline.files, live.files, [rootFiles, ...usable.map(edit => edit.files)], bounds, candidateBudget);
         if (candidate.status === 'conflict') return { outcome: 'conflict', paths: candidate.paths, members, rootReply };
         const diff = await writeCodeDiff(context.outputDir, turn.number, candidate.changes, bounds);
         if (diff) artifacts.push({ kind: 'code-candidate-diff', path: diff.path });
@@ -268,7 +372,7 @@ const harness: Harness = {
           }
         }
         stage('verification');
-        let verification = await verifyCodeCandidate(context.outputDir, candidate, command, checkTimeoutMs, signal, candidateBudget);
+        let verification = await verifyCodeCandidate(context.outputDir, candidate, command, checkTimeoutMs, signal, candidateBudget, context.input.cwd);
         signal.throwIfAborted();
         if (usable.some(edit => turn.excluded.has(edit.agentId))) {
           return { outcome: 'interrupted', reason: 'An editor in the candidate was stopped during integration or checks',
@@ -286,7 +390,7 @@ const harness: Harness = {
         }
         if (applied.status !== 'applied') return { outcome: applied.status, applied, candidateDiff: diff?.path ?? null,
           diffPreview: diff?.preview ?? null, verification, members, rootReply };
-        const outcome = usable.length === edits.length ? 'applied' : 'partial';
+        const outcome = partial ? 'partial' : 'applied';
         try {
           const final = await context.captureProject();
           try {
@@ -302,6 +406,7 @@ const harness: Harness = {
               if (observedDiff) artifacts.push({ kind: 'code-observed-diff', path: observedDiff.path });
             }
             return { outcome, applied, digest: final.digest, verification, diff: observedDiff?.path ?? null,
+              ...(partial ? { reason: 'Some delegated work did not finish or was not collected' } : {}),
               diffPreview: observedDiff?.preview ?? null, members, rootReply };
           } finally { await final.dispose(); }
         } catch (error) {
@@ -317,7 +422,8 @@ const harness: Harness = {
           runtime = await createRuntime({ sandbox, executor: config.executor, connection: config.connection,
             models: config.models, filePolicy: config.filePolicy, services, outputDir: context.outputDir, maxAgents: 1 + maxEditors,
             profiles: {
-              root: { image: config.image, model, writable: false, addedSystemPrompt: rolePrompt(codeRootPrompt), services: { code: ask ? ['delegate', 'ask'] : ['delegate'] } },
+              root: { image: config.image, model, writable: true, addedSystemPrompt: rolePrompt(codeRootPrompt),
+                services: { code: ['spawn_agent', 'wait_agent', ...(native.activeSteer ? ['send_message'] : []), ...(ask ? ['ask'] : [])] } },
               editor: { image: config.image, model, writable: true, addedSystemPrompt: rolePrompt(codeEditorPrompt), services: ask ? { code: ['ask'] } : {} },
             } });
           observation = observeProjectRuntime(runtime, context, progress, {
@@ -331,7 +437,7 @@ const harness: Harness = {
               },
               async interrupt(id, _payload, request) {
                 if (id === rootId) {
-                  if (active) await interrupt(active, request.operationId + '-turn');
+                  if (active) await interrupt(active, request.operationId + '-turn', id);
                   else turnController?.abort();
                 } else if (active?.participants.has(id) && !active.applying) active.excluded.add(id);
                 return runtime.interrupt(id, { requestId: request.operationId });
@@ -354,7 +460,6 @@ const harness: Harness = {
         async run() {
           const listening = addAbortListener(closed, () => wake.resolve());
           try {
-            rootId = (await runtime.spawn({ profile: 'root', requestId: 'code-root' })).id;
             context.registerInput(async (payload, request) => {
               if (typeof payload !== 'string' || !payload.trim() || Buffer.byteLength(payload) > 65_536) {
                 throw new AnySwarmError('INVALID_HARNESS_INPUT', 'Enter a coding request of at most 64 KiB');
@@ -373,6 +478,7 @@ const harness: Harness = {
               if (closed.aborted || rootStopped) throw new AnySwarmError('NOT_ALLOWED', 'Code is closing');
               if (queued) return { disposition: 'busy' };
               queued = payload;
+              context.updateStatus({ business: progress() });
               wake.resolve();
               return { disposition: 'queued' };
             });
@@ -390,27 +496,36 @@ const harness: Harness = {
               try {
                 const baseline = index === 1 ? context.initial : fresh = await context.captureProject(controller.signal);
                 controller.signal.throwIfAborted();
-                active = { number: index, baseline, controller, participants: new Set([rootId]), excluded: new Set(), applying: false, sent: 0, received: 0 };
-                stage('root-planning');
+                active = { number: index, baseline, controller, participants: new Set(), excluded: new Set(), applying: false,
+                  launches: [], children: new Map(), sandboxesStarted: 0, sent: 0, received: 0 };
                 const value = await completeTurn(active, task);
-                record({ ...value, turn: index, filesSentBytes: active.sent, filesReceivedBytes: active.received });
+                record({ ...value, turn: index, sandboxesStarted: active.sandboxesStarted,
+                  filesSentBytes: active.sent, filesReceivedBytes: active.received });
               } catch (error) {
-                record({ turn: index, outcome: controller.signal.aborted || closed.aborted ? 'interrupted' : 'failed', reason: errorCode(error) });
+                if (active && root && !root.digest && controller.signal.aborted && !closed.aborted) {
+                  try {
+                    if ((await runtime.get(root.id)).status === 'idle') await snapshotMember(active, root.id);
+                  } catch { /* An unconfirmed workspace is retired before the next turn. */ }
+                }
+                record({ turn: index, outcome: controller.signal.aborted || closed.aborted ? 'interrupted' : 'failed', reason: errorCode(error),
+                  sandboxesStarted: active?.sandboxesStarted ?? 0,
+                  filesSentBytes: active?.sent ?? 0, filesReceivedBytes: active?.received ?? 0 });
                 if (!controller.signal.aborted && !closed.aborted && ['input_timeout', 'input_unknown', 'previous_submission_unresolved', 'agent_exited', 'agent_failed'].includes(errorCode(error))) {
                   rootStopped = true;
                   stopping.abort();
                 }
               } finally {
                 controller.abort();
-                await active?.editors?.catch(() => undefined);
+                if (active) await settleEditors(active);
                 active = undefined;
                 turnController = undefined;
                 await fresh?.dispose();
               }
               if (context.lifetime === 'task') break;
             }
+            const exitCode = exitStatus() ?? 1;
             stage('closing');
-            return { cwd: context.input.cwd, rootId, turns: history };
+            return { cwd: context.input.cwd, rootId, turns: history, exitCode };
           } finally { listening[Symbol.dispose](); }
         },
         detail: progress,

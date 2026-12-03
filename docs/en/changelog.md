@@ -9,7 +9,7 @@ All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in t
 
 ## Unreleased
 
-- Run `anys -u code` to use a coding team in the current project. Inspect patches and answer questions in the shared terminal, or export the application with `anys eject code`. [CLI reference](reference/cli.md)
+- Run `anys -u code` to edit the current project with one Agent and delegate in chat when needed. Inspect patches and answer questions in the shared terminal, or export the application with `anys eject code`. [CLI reference](reference/cli.md)
 
 - The installed `anys` alias opens the same streaming composer as `anyswarm`, with generic Harness selection, inline decisions and per-member controls. `anys run` loads TypeScript sources and `anys eject example` exports an editable Harness with its SDK candidate. [CLI reference](reference/cli.md).
 - The homepage offers global npm and shell installation for the CLI and links to SDK installation separately. The public package lock excludes checkout-only dependencies. [Quickstart](quickstart.md#1-install-anyswarm).

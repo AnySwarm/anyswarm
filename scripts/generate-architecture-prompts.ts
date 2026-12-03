@@ -176,7 +176,7 @@ output('10-local-setup-probe.md', header('Complete local setup probe texts',
 const notesPath = 'examples/notes/main.ts';
 const codePrompts = 'examples/code/prompts.ts';
 output('26-code.md', header('Code application prompts',
-  'The installed Code Harness stages a role prompt for Root and each editor. The initial task and later input strings go to Root via runInput. The tasks array in the authenticated delegate request supplies the editor inputs for that turn. Starting with the second task, both receive the previous turn envelope. The host sends the verification question only for a suggested command and an interactive owner client.')
+  'The installed Code Harness stages a role prompt for the writable Root and each delegated editor. User inputs go to Root via runInput. The task property in the authenticated spawn_agent request supplies the child input. Starting with the second task, both receive the previous turn envelope. Root receives child results through wait_agent. The host sends the verification question only for a suggested command and an interactive owner client.')
   + block('Code Root Profile prompt', between(codePrompts, 'export const codeRootPrompt = `', '`;'))
   + block('Code editor Profile prompt', between(codePrompts, 'export const codeEditorPrompt = `', '`;'))
   + block('CLI Service hint', between(codePrompts, 'export const codeCliHint = `', '`;'),

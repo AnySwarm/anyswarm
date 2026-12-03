@@ -44,7 +44,7 @@ Team Git 使用同一树初始化固定提交，以单次提交保存字节和�
 
 | 控制 | 行为 |
 | --- | --- |
-| Code | [#336](https://github.com/AnySwarm/anyswarm/issues/336) 的任务由 Root 委派给真实子 Agent。按 owner 后续决定，Root 的只读目录不安装项目，由一个可复用的编辑成员取得当前工作树。需要并行时最多再启用一个编辑成员。宿主合并、验证并把授权改动写回当前项目。入口、状态及失败行为见 [Code Architecture](../../architecture/26-code.md)。 |
+| Code | [#336](https://github.com/AnySwarm/anyswarm/issues/336) 默认由可写 Root 在隔离项目副本中直接编辑。用户用自然语言要求委派时，Root 可在本轮最多启动两个独立子 Agent，并收取结果。宿主合并、验证并把授权改动写回当前项目。入口、状态及失败行为见 [Code Architecture](../../architecture/26-code.md)。 |
 | `run` | RPC 从请求取得任务。复用相同 ID 与参数返回原接纳回执。改参冲突，另一启动请求被拒绝。 |
 | `status` | 查询当前宿主、已知 Agent 和业务状态。启动前、启动中、运行、停止中与终态分别记录。 |
 | `input` | 根据 Harness 声明和运行状态路由，串行接纳，保留原请求身份和实际回执。 |

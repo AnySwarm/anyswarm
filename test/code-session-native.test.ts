@@ -16,7 +16,7 @@ import { installNativeNotesExample } from './fixtures/notes-installed-package.js
 
 const exec = promisify(execFile);
 
-test('Code reuses native editors and integrates independent work through public controls', {
+test('Code edits with one Root and integrates a concurrently delegated editor through public controls', {
   skip: process.env.ANYSWARM_CODE_NATIVE_TEST !== '1' && 'Requires a pinned local Pi Worker and OpenSandbox', timeout: 180_000,
 }, async t => {
   const image = process.env.ANYSWARM_CORE_TEST_IMAGE;
@@ -48,60 +48,86 @@ test('Code reuses native editors and integrates independent work through public 
   let terminalProbe = false;
   let steeringObserved = false;
   const answered = new Set<string>();
+  const concurrentRootEdit = Promise.withResolvers<void>();
   const start = performance.now();
   const firstRequests: Record<string, number> = {};
   const upstream = createServer(async (incoming, response) => {
     try {
       const { input, tools } = JSON.parse(await new Response(incoming).text());
-      const delegate = tools.find(({ name }: { name: string }) => /code.*delegate/.test(name));
+      const tool = (name: string) => tools.find((candidate: { name: string }) => candidate.name === 'as__code__' + name)?.name;
+      const isRoot = Boolean(tool('spawn_agent'));
       const messages: string[] = input.filter((item: { role?: string }) => item.role === 'user')
         .map(({ content }: { content: unknown }) => typeof content === 'string' ? content : JSON.stringify(content));
       const task = messages.map(message => message.split('Current task:').at(-1)!)
-        .findLast(message => /turn-[1-6]/.test(message)) ?? '';
+        .findLast(message => /turn-[1-7]/.test(message)) ?? '';
       const turn = Number(task.match(/turn-(\d)/)?.[1]);
-      assert.ok(turn >= 1 && turn <= (terminalProbe ? 6 : 4));
-      const side = task.includes('left') ? 'left' : 'right';
-      const role = delegate ? 'root' : 'editor-' + side;
-      if (terminalProbe && role === 'editor-right' && turn === 3) {
+      assert.ok(turn >= 1 && (turn <= (terminalProbe ? 6 : 4) || (!terminalProbe && turn === 7)));
+      const role = isRoot ? 'root' : 'editor';
+      if (terminalProbe && !isRoot && turn === 3) {
         steeringObserved ||= messages.some(message => message.includes('Keep the requested value'));
       }
       firstRequests[`${role}-${turn}`] ??= Math.round(performance.now() - start);
       const id = `${role}_code_${turn}`;
-      const output = (callId: string) => input.find(({ type, call_id }: { type: string; call_id: string }) =>
-        type === 'function_call_output' && call_id === callId)?.output;
-      const previous = output(id);
-      const questionId = id + '_question';
-      const answer = output(questionId);
-      const question = delegate ? undefined : turn === 4 && side === 'right' ? 'Should the right editor continue?' :
-        terminalProbe && turn === 4 ? 'Should the left editor finish?' :
-          terminalProbe && turn === 3 && side === 'right' ? 'What value should the right editor write?' :
-            terminalProbe && turn === 5 ? 'Should the interrupted editor continue?' : undefined;
-      const expectedAnswer = terminalProbe && (question === 'Should the left editor finish?' ? 'proceed' :
-        question === 'What value should the right editor write?' ? '3' : undefined);
-      let item;
-      if (previous) {
-        if (!delegate) assert.match(previous, /CODE_EDITOR_OK/);
-        else if (turn !== 5) assert.match(previous, turn < 3 ? /answer\.mjs/ : turn === 6 ? /right\.mjs/ : /left\.mjs/);
-        item = { type: 'message', id, role: 'assistant', status: 'completed',
-          content: [{ type: 'output_text', text: role + ' completed turn ' + turn, annotations: [] }] };
-      } else {
-        const ask = tools.find(({ name }: { name: string }) => /code.*ask/.test(name));
-        if (answer && expectedAnswer) {
-          assert.match(answer, new RegExp('"answer"\\s*:\\s*"' + expectedAnswer + '"'));
-          answered.add(expectedAnswer);
+      const result = (step: string): string | undefined => input.find(({ type, call_id }: { type: string; call_id: string }) =>
+        type === 'function_call_output' && call_id === id + '_' + step)?.output;
+      const service = (step: string) => {
+        const reply = JSON.parse(result(step)!);
+        assert.equal(reply.ok, true, JSON.stringify(reply));
+        return reply.result;
+      };
+      const call = (step: string, name: string, args: unknown) => ({
+        type: 'function_call', id: id + '_' + step, call_id: id + '_' + step, name, arguments: JSON.stringify(args),
+      });
+      const bash = (step: string, command: string) => call(step, 'bash', { command, timeout: 5 });
+      const finished = { type: 'message', id, role: 'assistant', status: 'completed',
+        content: [{ type: 'output_text', text: role + ' completed turn ' + turn, annotations: [] }] };
+      const question = isRoot ? turn === 5 ? 'Should the interrupted Root continue?' : undefined :
+        turn === 4 ? 'Should the right editor continue?' :
+          terminalProbe ? 'What value should the right editor write?' : undefined;
+      let item = finished as ReturnType<typeof call> | typeof finished;
+      if (isRoot && (turn === 3 || turn === 4)) {
+        if (!result('spawn')) item = call('spawn', tool('spawn_agent'), { task: `Edit only right.mjs for turn-${turn}.` });
+        else if (!result('edit')) item = bash('edit',
+          `grep -Fx 'updated between turns' local.txt && printf '%s\\n' 'export const value = ${turn};' > left.mjs && printf CODE_ROOT_OK`);
+        else {
+          assert.match(result('edit')!, /CODE_ROOT_OK/);
+          if (turn === 3) concurrentRootEdit.resolve();
+          if (!result('collect')) item = call('collect', tool('wait_agent'), { agentId: service('spawn').agentId });
+          else {
+            const child = service('collect');
+            if (turn === 3) {
+              assert.deepEqual(child.paths, ['right.mjs']);
+              assert.equal(child.complete, true);
+              assert.match(child.output, /editor completed/);
+              if (result('integrate')) assert.match(result('integrate')!, /CODE_INTEGRATED_OK/);
+              else {
+                const patch = Buffer.from(child.patch).toString('base64');
+                item = bash('integrate', `printf '%s' '${patch}' | base64 -d | git apply -p2 &&
+                  grep -Fx 'export const value = 3;' left.mjs && grep -Fx 'export const value = 3;' right.mjs && printf CODE_INTEGRATED_OK`);
+              }
+            } else assert.equal(child.status, 'interrupted');
+          }
         }
-        const command = turn < 3
-          ? `grep -Fx 'export const answer = ${40 + turn};' answer.mjs && grep -Fx 'untracked user work' local.txt && printf '%s\\n' 'export const answer = ${41 + turn};' > answer.mjs && printf CODE_EDITOR_OK`
-          : `printf '%s\\n' 'export const value = ${turn};' > ${side}.mjs && printf CODE_EDITOR_OK`;
-        const tasks = turn < 3 ? [`Edit answer.mjs for turn-${turn}.`] : turn < 5 ?
-          [`Edit only left.mjs for turn-${turn}.`, `Edit only right.mjs for turn-${turn}.`] :
-          [`Edit only right.mjs for turn-${turn}.`];
-        const call = delegate ? { id, name: delegate.name, args: { tasks } } :
-          question && !answer ? { id: questionId, name: ask.name, args: { text: question } } :
-            question && !expectedAnswer ? undefined : { id, name: 'bash', args: { command, timeout: 5 } };
-        item = call ? { type: 'function_call', id: call.id, call_id: call.id, name: call.name, arguments: JSON.stringify(call.args) } :
-          { type: 'message', id, role: 'assistant', status: 'completed',
-            content: [{ type: 'output_text', text: 'Editor stopped', annotations: [] }] };
+      } else if (isRoot) {
+        const command = turn === 7 ? "printf '%s\\n' 'export const answer = 99;' > answer.mjs && printf CODE_ROOT_OK" : turn < 3
+          ? `grep -Fx 'export const answer = ${40 + turn};' answer.mjs && grep -Fx 'untracked user work' local.txt &&
+            printf '%s\\n' 'export const answer = ${41 + turn};' > answer.mjs && printf CODE_ROOT_OK`
+          : `grep -Fx 'export const value = 3;' right.mjs &&
+            printf '%s\\n' 'export const value = ${turn};' > right.mjs && printf CODE_ROOT_OK`;
+        if (!result('edit')) item = bash('edit', command);
+        else {
+          assert.match(result('edit')!, /CODE_ROOT_OK/);
+          if (question && !result('ask')) item = call('ask', tool('ask'), { text: question });
+        }
+      } else if (question && !result('ask')) {
+        item = call('ask', tool('ask'), { text: question });
+      } else if (turn === 3) {
+        if (terminalProbe) {
+          assert.equal(service('ask').answer, '3');
+          answered.add('3');
+        } else await concurrentRootEdit.promise;
+        if (!result('edit')) item = bash('edit', "printf '%s\\n' 'export const value = 3;' > right.mjs && printf CODE_EDITOR_OK");
+        else assert.match(result('edit')!, /CODE_EDITOR_OK/);
       }
       response.writeHead(200, { 'content-type': 'text/event-stream' });
       response.end(streamResponse('k3', ++sequence, item));
@@ -126,7 +152,7 @@ test('Code reuses native editors and integrates independent work through public 
     check: [process.execPath, '--test', 'project.test.mjs'],
   };
   const session = createHarnessSession(code, { outputRoot, lifetime: 'interactive', clientCapabilities: { questions: true }, configuration });
-  const observed = Array.from({ length: 4 }, () => Promise.withResolvers<any>());
+  const observed = Array.from({ length: 5 }, () => Promise.withResolvers<any>());
   const diffEvents: Array<{ summary: string; path?: string }> = [];
   const editorQuestion = Promise.withResolvers<string>();
   session.onEvent(event => {
@@ -137,16 +163,18 @@ test('Code reuses native editors and integrates independent work through public 
   });
   await session.start({ cwd, prompt: 'Run turn-1 of the coding task.' }, { requestId: 'start' });
   closeRun = async () => { await session.stop({ requestId: 'finish' }); await session.completion; };
-  async function result(index: number, expected = 'applied') {
+  async function result(index: number, expected = 'applied', verification = 'passed') {
     const event = await Promise.race([observed[index].promise, session.completion]);
     if (upstreamFailure) throw upstreamFailure;
     assert.equal(event.outcome, expected, JSON.stringify(event));
-    assert.equal(event.verification.status, 'passed');
+    assert.equal(event.verification.status, verification);
     return event;
   }
   const first = await result(0);
   assert.equal(await readFile(join(cwd, 'answer.mjs'), 'utf8'), 'export const answer = 42;\n');
   assert.ok(first.filesSentBytes > 0);
+  assert.equal(first.sandboxesStarted, 1);
+  assert.deepEqual(first.members.map(member => member.role), ['root']);
   assert.ok((await session.describe()).input.commands?.includes('diff'));
   const diff = await session.input('/diff', { requestId: 'diff-after-first-turn' });
   assert.deepEqual(diff.result, { disposition: 'reported' });
@@ -158,24 +186,30 @@ test('Code reuses native editors and integrates independent work through public 
   assert.equal(await readFile(join(cwd, 'answer.mjs'), 'utf8'), 'export const answer = 43;\n');
   assert.equal(await readFile(join(cwd, 'local.txt'), 'utf8'), 'untracked user work\n');
   assert.equal(second.filesSentBytes, 0);
+  assert.equal(second.sandboxesStarted, 0);
+  assert.deepEqual(second.members.map(member => member.role), ['root']);
   assert.equal(second.members[0].agentId, first.members[0].agentId);
   const codeService = (await session.services.list()).find(service => service.name === 'code');
   assert.ok(codeService);
   const running = await ownedContainers(codeService.runtimeId);
-  assert.equal(running.length, 2);
+  assert.equal(running.length, 1);
   const { stdout: stats } = await exec('docker', ['stats', '--no-stream', '--format', '{{.MemUsage}}', ...running], { timeout: 12_000 });
 
+  await writeFile(join(cwd, 'local.txt'), 'updated between turns\n');
   await session.input('Run two independent edits for turn-3.', { requestId: 'parallel' });
   const merged = await result(2);
   assert.deepEqual(merged.applied.paths, ['left.mjs', 'right.mjs']);
   assert.equal(new Set(merged.members.map(member => member.agentId)).size, 2);
   assert.equal(await readFile(join(cwd, 'left.mjs'), 'utf8'), 'export const value = 3;\n');
   assert.equal(await readFile(join(cwd, 'right.mjs'), 'utf8'), 'export const value = 3;\n');
-  assert.equal((await ownedContainers(codeService.runtimeId)).length, 2);
+  assert.equal(merged.sandboxesStarted, 1);
+  assert.equal(merged.members[0].agentId, first.members[0].agentId);
+  assert.equal(await readFile(join(cwd, 'local.txt'), 'utf8'), 'updated between turns\n');
 
   await session.input('Run two independent edits for turn-4.', { requestId: 'parallel-control' });
   const stoppedEditor = await Promise.race([editorQuestion.promise, session.completion, observed[3].promise]);
   assert.equal(typeof stoppedEditor, 'string', JSON.stringify(stoppedEditor));
+  assert.equal((await ownedContainers(codeService.runtimeId)).length, 2);
   const stopped = await session.agents.stop(stoppedEditor, { requestId: 'stop-right' });
   const stopReceipt = 'core' in stopped ? stopped.core : stopped;
   assert.ok('execution' in stopReceipt, JSON.stringify(stopReceipt));
@@ -185,6 +219,11 @@ test('Code reuses native editors and integrates independent work through public 
   assert.ok(partial.members.some(member => member.agentId === stoppedEditor && member.status === 'interrupted'));
   assert.equal(await readFile(join(cwd, 'left.mjs'), 'utf8'), 'export const value = 4;\n');
   assert.equal(await readFile(join(cwd, 'right.mjs'), 'utf8'), 'export const value = 3;\n');
+  await session.input('Make a deliberately invalid change for turn-7.', { requestId: 'failed-check' });
+  const rejected = await result(4, 'check-failed', 'failed');
+  assert.equal(await readFile(join(cwd, 'answer.mjs'), 'utf8'), 'export const answer = 43;\n');
+  assert.equal(rejected.verification.exitCode, 1);
+  assert.match(await readFile(rejected.candidateDiff, 'utf8'), /\+export const answer = 99;/);
   await session.stop({ requestId: 'finish' });
   const finished = (await session.completion)!;
   assert.equal(finished.cleanup.status, 'complete');
@@ -200,6 +239,7 @@ test('Code reuses native editors and integrates independent work through public 
       await writeFile(config, 'export default ' + JSON.stringify({ ...configuration, executor: 'pi',
         check: undefined }), { mode: 0o600 });
       await writeFile(join(cwd, 'answer.mjs'), 'export const answer = 41;\n');
+      await writeFile(join(cwd, 'local.txt'), 'untracked user work\n');
       await writeFile(join(cwd, 'package.json'), JSON.stringify({ scripts: { test: 'node --test project.test.mjs' } }));
       await Promise.all(['left.mjs', 'right.mjs'].map(path => rm(join(cwd, path))));
       terminalProbe = true;
@@ -214,6 +254,7 @@ test('Code reuses native editors and integrates independent work through public 
       assert.equal(report.cleanup.status, 'complete');
       const turns = report.result.business.turns;
       assert.deepEqual(turns.map(turn => turn.verification?.status), ['passed', 'unverified', 'passed', 'passed', undefined, 'passed']);
+      assert.deepEqual(turns.slice(0, 4).map(turn => turn.sandboxesStarted), [1, 0, 1, 1]);
       assert.match(await readFile(turns[1].diff, 'utf8'), /-export const answer = 42;\n\+export const answer = 43;/);
       assert.deepEqual(turns[2].applied.paths, ['left.mjs', 'right.mjs']);
       assert.equal(turns[3].outcome, 'partial');
@@ -221,7 +262,7 @@ test('Code reuses native editors and integrates independent work through public 
       assert.ok(turns[3].members.some(member => member.status === 'interrupted'));
       assert.equal(turns[4].outcome, 'interrupted');
       assert.deepEqual(turns[5].applied.paths, ['right.mjs']);
-      assert.deepEqual(answered, new Set(['3', 'proceed']));
+      assert.deepEqual(answered, new Set(['3']));
       assert.ok(steeringObserved, 'The addressed editor receives terminal steering in its model context');
       t.diagnostic(`Installed archive ${installed.metadata.sha256} ran six turns with inline questions, diff, member controls and interrupt recovery in a real PTY`);
     } finally { await installed.close(); }

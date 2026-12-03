@@ -412,15 +412,28 @@ class Foreground {
     return run.stopping;
   }
 
-  private requestExit(code?: number) {
+  private requestExit(code?: number, useTaskExitCode = false) {
     if (this.closing) return;
     this.closing = true;
     this.shutdown.abort();
     void (async () => {
       const run = this.run;
+      const business = terminalObject(run?.model.state?.business);
+      const taskSucceeded = useTaskExitCode && (business.exitCode ?? terminalObject(business.detail).exitCode) === 0;
       try {
         if (run?.observer) await this.disconnectRun(run);
-        else if (run && this.running(run)) await this.stop(run, 'terminal-exit');
+        else if (run && this.running(run)) {
+          const result = await this.stop(run, 'terminal-exit');
+          const finalExitCode = terminalObject(terminalObject(result?.result).business).exitCode;
+          if (taskSucceeded && result?.stopReason === 'terminal-exit' &&
+              (finalExitCode === undefined || finalExitCode === 0) &&
+              (result.outcome === 'completed' || (result.outcome === 'cancelled' && result.reason === 'cancelled')) &&
+              result.cleanup.status === 'complete' && !result.failure && !result.reportSaveFailure &&
+              (!result.export || result.export.status === 'complete')) {
+            run.exitCode = 0;
+            this.cleanupLine = ['Run ended · Cleanup complete', ...reportLines(result).slice(1)].join('\n');
+          }
+        }
       } catch (error) {
         this.cleanupLine = formatSessionError(error);
         code ??= 1;
@@ -617,7 +630,7 @@ class Foreground {
     }
 
     switch (name) {
-      case 'quit': this.requestExit(); return;
+      case 'quit': this.requestExit(undefined, true); return;
       case 'help': {
         const extra = [...new Set([...(this.loaded?.actions.keys() ?? []), ...this.inputCommands()])];
         this.notice(Object.keys(commands).map(command => '/' + command).join(' · ') +
