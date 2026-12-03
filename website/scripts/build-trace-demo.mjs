@@ -27,10 +27,12 @@ const outDir = resolve(websiteDir, 'public/trace-demo');
 function parseCliArgs(argv) {
   let root = process.env.TRACE_DEMO_ROOT || resolve(repoDir, 'test/fixtures/trace-viewer/runs');
   let sanitize = Boolean(process.env.TRACE_DEMO_ROOT);
+  let includePublicHandoff = !process.env.TRACE_DEMO_ROOT;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--root' && argv[i + 1]) {
       root = resolve(argv[++i]);
+      includePublicHandoff = false;
       sanitize = true;
     } else if (arg === '--sanitize') {
       sanitize = true;
@@ -38,7 +40,7 @@ function parseCliArgs(argv) {
       sanitize = false;
     }
   }
-  return { root, sanitize };
+  return { root, sanitize, includePublicHandoff };
 }
 
 const SENSITIVE_KEYS = /^(?:authorization|(?:x-)?api[_-]?key|(?:access|refresh|id|session)[_-]?token|token|(?:client[_-]?)?secret|private[_-]?key|password|(?:set-)?cookie)$/i;
@@ -563,6 +565,10 @@ html.embed-mode .timeline-toolbar {
 html.embed-mode .minimap-section {
   padding: 6px 12px 8px !important;
 }
+html.embed-mode #events {
+  max-height: min(55vh, 480px);
+  overflow-y: auto;
+}
 html.embed-mode .relations-grid {
   padding: 12px !important;
 }
@@ -579,11 +585,19 @@ html.embed-mode .inspector {
 
 async function main() {
   const demoData = await exportDemoData(cli);
-  const fixtureReplay = resolve(cli.root) === resolve(repoDir, 'test/fixtures/trace-viewer/runs');
+  if (cli.includePublicHandoff) {
+    const handoff = JSON.parse(await readFile(resolve(websiteDir, 'trace-replays/p-limit-handoff.json'), 'utf8'));
+    demoData.runs[0].label = 'release-notes (test fixture)';
+    demoData.runs.push(...handoff.runs);
+    for (const key of ['summaries', 'events', 'records', 'files']) {
+      Object.assign(demoData[key], handoff[key]);
+    }
+  }
+  const fixtureReplay = !cli.includePublicHandoff && resolve(cli.root) === resolve(repoDir, 'test/fixtures/trace-viewer/runs');
   const replayLabel = fixtureReplay ? 'FIXTURE REPLAY' : 'STATIC REPLAY';
   const replayDescription = fixtureReplay
     ? 'Synthetic test records for learning the Viewer; not a real model run or business acceptance.'
-    : 'Saved Run records; this page does not start Agents or contact a model.';
+    : 'Saved Run records and labeled fixtures. Replays require no Agents or model connection.';
 
   await rm(outDir, { recursive: true, force: true });
   await mkdir(resolve(outDir, 'fonts'), { recursive: true });
@@ -619,7 +633,7 @@ async function main() {
   const recordCount = Object.keys(demoData.records[firstRun] ?? {}).length;
   const fileCount = Object.keys(demoData.files[firstRun] ?? {}).length;
   console.log(
-    `Built static Trace Viewer demo in website/public/trace-demo/ (${runCount} run: ${firstRun}, ${spanCount} spans, ${recordCount} records, ${fileCount} files).`,
+    `Built static Trace Viewer demo in website/public/trace-demo/ (${runCount} runs. First run ${firstRun} has ${spanCount} spans, ${recordCount} records, and ${fileCount} files).`,
   );
 }
 

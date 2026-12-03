@@ -9,14 +9,14 @@ interface Props {
 const { lang = 'en' } = Astro.props;
 const isZh = lang === 'zh';
 
-const demoDocHref = `${docHref(lang, 'trace-viewer')}#live-demo`;
-const fullDemoHref = withBase('/trace-demo/index.html?run=release-notes');
+const demoDocHref = `${docHref(lang, 'trace-viewer', 'next')}#live-demo`;
+const fullDemoHref = withBase('/trace-demo/index.html?run=p-limit-handoff');
 
 const copy = isZh
   ? {
       badge: 'TRACE VIEWER · 测试素材回放',
-      provenance: 'release-notes 是可重复生成的 Viewer 测试素材。以下泳道说明查看方式，不是实际模型完成任务的证明。',
-      ctaPrimary: '在线体验交互式 Trace Viewer →',
+      provenance: '下方泳道使用 release-notes 测试素材。按钮打开 p-limit 的真实运行回放。',
+      ctaPrimary: '查看 p-limit 运行回放 →',
       ctaSecondary: '新窗口打开完整演示 ↗',
       legend: [
         { cls: 'dot-input', label: '输入投递' },
@@ -38,8 +38,8 @@ const copy = isZh
     }
   : {
       badge: 'TRACE VIEWER · FIXTURE REPLAY',
-      provenance: 'release-notes is a reproducible Viewer test fixture. These lanes illustrate inspection; they are not evidence of an actual model completing the task.',
-      ctaPrimary: 'Open interactive demo →',
+      provenance: 'The lanes below illustrate the Viewer with the release-notes fixture. The links open the recorded p-limit run.',
+      ctaPrimary: 'View the p-limit replay →',
       ctaSecondary: 'Open full viewer ↗',
       legend: [
         { cls: 'dot-input', label: 'Input' },

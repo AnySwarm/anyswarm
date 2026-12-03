@@ -7,11 +7,15 @@ order: 8
 
 标准 Harness Session 会保存 Run 报告，每个实际创建的 Runtime 则写入自己的结构化轨迹。内置的 **Trace Viewer**（`anyswarm trace`）让你直接在浏览器里检查已记录的 Runtime 活动，**无需安装任何额外前端依赖**。Harness 也可能在创建 Runtime 前完成或失败；这种报告的查看方式见下文版本说明。
 
-上方使用实际 Viewer 展示内置 `release-notes` **测试素材**。这是合成记录的交互式回放，不是实时模型会话，也不能证明真实仓库任务通过验收。预览、Service 记录和文件来自同一份素材；本页不据此宣称研究结果或已导出的源码 Diff。无需安装即可操作：
+上方回放的是在独立 VM 上针对 [p-limit `a8a6fbec`](https://github.com/sindresorhus/p-limit/tree/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb) 完成的一次 Subagents 仓库交接。Root 和两个子成员通过 Pi 与 OpenSandbox 发出了 28 次 GPT-6.1 Sol 请求。公开回放选取同一次运行的输入、模型和 Service 元数据，省略消息正文、提示词、工具事件及私有 Runtime 文件。
 
-- **切换展示视图**：通过外侧顶栏按钮在 **泳道时间线**、**协作交接** 与 **产物与文件** 之间切换，或点击 **打开完整版 ↗** 进入完整工作台（含左侧 Run 列表与全量事件账本）。
+打开 **产物与文件** 可查看原始 `report.md`（12,093 字节）和 SHA-256。独立 VM 核验了导出字节与资源清理。通用 Harness 记录的验收状态是 `not-run`，报告结论仍需对照源码判断。[VM 验收记录](https://github.com/AnySwarm/anyswarm/issues/358#issuecomment-7385075753)
+
+无需安装即可操作。
+
+- **切换展示视图**：通过外侧顶栏按钮在 **泳道时间线**、**运行事件** 与 **产物与文件** 之间切换，或点击 **打开完整版 ↗** 使用 Run 列表与搜索。
 - **泳道缩放与平移**：在泳道上滚动滚轮即可围绕光标精确缩放，拖拽泳道或缩略小地图平移，也可使用 `W`/`S`（缩放）、`A`/`D`（平移）和 `0`（重置）。
-- **悬浮与点击检视**：鼠标悬浮任意色块可实时查看模型/工具耗时与摘要；点击任意色块会在右侧滑出 **Evidence Inspector**，支持 **Structured** 与 **Raw JSON** 两种查看方式。
+- **悬浮与点击检视**：鼠标悬浮任意色块可查看记录中的耗时与摘要；点击任意色块会在右侧滑出 **Evidence Inspector**，支持 **Structured** 与 **Raw JSON** 两种查看方式。
 
 ## 1. 本地启动 `anyswarm trace`
 

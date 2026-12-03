@@ -1221,6 +1221,7 @@ h3 {
 
 .inspector-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
@@ -1232,6 +1233,7 @@ h3 {
 
 .inspector-header-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -1499,6 +1501,10 @@ html.embed-mode .timeline-toolbar {
 }
 html.embed-mode .minimap-section {
   padding: 6px 12px 8px !important;
+}
+html.embed-mode #events {
+  max-height: min(55vh, 480px);
+  overflow-y: auto;
 }
 html.embed-mode .relations-grid {
   padding: 12px !important;

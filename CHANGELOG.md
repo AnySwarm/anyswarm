@@ -5,6 +5,7 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Replay a recorded p-limit Subagents handoff on the website with three Agent lanes, selected Service events and the original report. The Trace Viewer keeps inspector controls reachable on narrow screens.
 - Trace Viewer retains the recorded file version on open, preserves UTF-8 and Copy across pages, and labels limited static previews. Static export filters supported credential fields in structured previews.
 
 - AutoResearch ships an editable two-peer FrontierCS-2 case with backend and model setup checks, shared budgets, official final evidence and candidate hash verification in Trace Viewer.

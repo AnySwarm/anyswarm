@@ -7,11 +7,15 @@ order: 8
 
 Standard Harness sessions save a Run report, and each Runtime they create writes its own structured trace. The built-in **Trace Viewer** (`anyswarm trace`) lets you inspect recorded Runtime activity right in your browser with **zero extra frontend dependencies**. A Harness can finish or fail before creating a Runtime; see the version note below for viewing that report.
 
-The widget above uses the actual Viewer with the bundled `release-notes` **test fixture**. It is an interactive replay of synthetic records, not a live model session or evidence that a real repository task passed. The preview, Service records and files belong to this same fixture; no research result or exported source Diff is claimed. Try the controls without installing anything:
+The widget replays a saved Subagents run on [p-limit at `a8a6fbec`](https://github.com/sindresorhus/p-limit/tree/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb). Root and two children made 28 GPT-6.1 Sol requests in an independent VM with Pi and OpenSandbox. The public replay selects input, model and Service metadata from that run. It leaves out message bodies, prompts, tool events, and private Runtime files.
 
-- **Switch panels cleanly**: use the outer bar above to switch between **Swimlane Timeline**, **Collaboration**, and **Files & Results**, or click **Open full viewer ↗** for the full Run sidebar and raw event ledger.
+Open **Files & Results** for the original 12,093-byte `report.md` and its SHA-256. The independent VM check confirmed the export bytes and cleanup. The generic Harness recorded acceptance as `not-run`, so assess the report's conclusions against the source. [VM acceptance record](https://github.com/AnySwarm/anyswarm/issues/358#issuecomment-7385075753)
+
+Try the controls without installing anything.
+
+- **Switch panels cleanly**: use the outer bar above to switch between **Swimlane Timeline**, **Recorded Events**, and **Files & Results**, or click **Open full viewer ↗** for the Run sidebar and search.
 - **Zoom & pan**: scroll your mouse wheel over the swimlanes to zoom around your cursor, drag the swimlanes or overview minimap to pan, or press `W`/`S` (zoom), `A`/`D` (pan), and `0` (fit).
-- **Hover & inspect**: hover any span for live timing and metadata; click any bar to open the slide-over **Evidence Inspector** (**Structured** or **Raw JSON**).
+- **Hover & inspect**: hover any span for recorded timing and metadata; click any bar to open the slide-over **Evidence Inspector** (**Structured** or **Raw JSON**).
 
 ## 1. Launch `anyswarm trace` locally
 

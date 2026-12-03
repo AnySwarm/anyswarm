@@ -166,7 +166,7 @@ anyswarm trace --root ./runs --port 8787
 - **报告：** 从最终产物路径或 **Files & results** 找到 `report.md`，对照捕获文件检查路径与行号范围。只从文档找到的命令应与实际执行过的命令区分。
 - **状态：** 分别查看业务结果、导出和清理。Agent 完成回合不等于报告质量经过独立验收。通用 Subagents 的 `acceptance.status` 为 `"not-run"`，内容结论仍需判断；有最终答复也不能忽略缺文件、导出不完整或 cleanup pending。
 
-无需安装或凭据即可打开[浏览器回放](https://anyswarm.github.io/anyswarm/trace-demo/)。它使用 `release-notes` 测试素材演示 Viewer 操作，不是上述仓库交接任务的运行记录。真实仓库验收证据仍需单独完成。
+无需安装或凭据即可打开 [p-limit 真实交接回放](./trace-viewer.md)，查看 Root 和两个子成员如何协作，以及他们导出的 `report.md`。
 
 ## 下一步
 
