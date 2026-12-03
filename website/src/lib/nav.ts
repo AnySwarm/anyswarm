@@ -1,4 +1,5 @@
 import type { Lang } from './i18n';
+import { docsMetadata, type DocsChannel } from './docs';
 
 export interface NavItem {
   title: string;
@@ -121,16 +122,19 @@ export const DOC_NAV_ZH: NavGroup[] = [
   },
 ];
 
-export function getDocNav(lang: Lang = 'en'): NavGroup[] {
-  return lang === 'zh' ? DOC_NAV_ZH : DOC_NAV;
+export function getDocNav(lang: Lang = 'en', channel: DocsChannel = 'stable'): NavGroup[] {
+  const available = docsMetadata[channel].slugs[lang];
+  return (lang === 'zh' ? DOC_NAV_ZH : DOC_NAV)
+    .map(group => ({ ...group, items: group.items.filter(item => available.includes(normalizeSlug(item.slug))) }))
+    .filter(group => group.items.length);
 }
 
 export function normalizeSlug(slug: string): string {
   return slug.replace(/^\/+|\/+$/g, '').replace(/\/index$/, '');
 }
 
-export function getPrevNext(currentSlug: string, lang: Lang = 'en'): { prev?: NavItem; next?: NavItem } {
-  const flat = getDocNav(lang).flatMap((group) => group.items);
+export function getPrevNext(currentSlug: string, lang: Lang = 'en', channel: DocsChannel = 'stable'): { prev?: NavItem; next?: NavItem } {
+  const flat = getDocNav(lang, channel).flatMap((group) => group.items);
   const norm = normalizeSlug(currentSlug);
   const idx = flat.findIndex((item) => normalizeSlug(item.slug) === norm);
   if (idx < 0) return {};

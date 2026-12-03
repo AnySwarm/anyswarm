@@ -4,8 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "prepare:docs": "node scripts/prepare-docs.mjs",
+    "predev": "npm run prepare:docs",
     "dev": "astro dev",
-    "build": "astro build && node scripts/check-links.mjs",
+    "prebuild": "npm run prepare:docs && npm test",
+    "build": "astro build && node scripts/check-links.mjs && node scripts/check-doc-channels.mjs",
+    "test": "node --test scripts/*.test.mjs",
     "preview": "astro preview"
   },
   "dependencies": {

@@ -1,4 +1,5 @@
 import { withBase } from './url';
+import { availableSlug, type DocsChannel } from './docs';
 
 export type Lang = 'en' | 'zh';
 
@@ -6,14 +7,24 @@ export function homeHref(lang: Lang): string {
   return withBase(lang === 'zh' ? '/zh/' : '/');
 }
 
-export function docHref(lang: Lang, slug: string): string {
-  const clean = slug.replace(/^\/+|\/+$/g, '').replace(/\/index$/, '');
-  return withBase(lang === 'zh' ? `/zh/docs/${clean}/` : `/docs/${clean}/`);
+export function blogHref(lang: Lang, slug?: string): string {
+  const prefix = lang === 'zh' ? '/zh/blog' : '/blog';
+  return withBase(slug ? `${prefix}/${slug.replace(/^\/+|\/+$/g, '')}/` : `${prefix}/`);
 }
 
-export function alternateHref(lang: Lang, slug?: string): string {
+export function changelogHref(lang: Lang): string {
+  return withBase(lang === 'zh' ? '/zh/changelog/' : '/changelog/');
+}
+
+export function docHref(lang: Lang, slug: string, channel: DocsChannel = 'stable'): string {
+  const clean = slug.replace(/^\/+|\/+$/g, '').replace(/\/index$/, '');
+  return withBase((lang === 'zh' ? '/zh/docs/' : '/docs/') +
+    (channel === 'next' ? 'next/' : '') + clean + '/');
+}
+
+export function alternateHref(lang: Lang, slug?: string, channel: DocsChannel = 'stable'): string {
   const other: Lang = lang === 'zh' ? 'en' : 'zh';
-  return slug ? docHref(other, slug) : homeHref(other);
+  return slug ? docHref(other, availableSlug(channel, other, slug), channel) : homeHref(other);
 }
 
 export const UI = {

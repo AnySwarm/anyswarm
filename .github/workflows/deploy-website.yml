@@ -7,6 +7,8 @@ on:
       - 'website/**'
       - 'docs/en/**'
       - 'docs/zh/**'
+      - 'examples/first-harness/**'
+      - 'examples/parallel-swarm/**'
       - '.github/workflows/deploy-website.yml'
   workflow_dispatch:
   workflow_run:
@@ -23,39 +25,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release-ready:
+  build:
     if: >-
       github.repository == 'AnySwarm/anyswarm' &&
       github.ref == 'refs/heads/main' &&
       (github.event_name != 'workflow_run' ||
         (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
-    outputs:
-      available: ${{ steps.release.outputs.available }}
-    steps:
-      - name: Check the latest release contains the AnySwarm release archive
-        id: release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          available=$(gh release view --json assets --jq 'any(.assets[]; .name == "luna-shi-anyswarm.tgz")')
-          printf 'available=%s\n' "$available" >> "$GITHUB_OUTPUT"
-
-  build:
-    needs: release-ready
-    if: needs.release-ready.outputs.available == 'true'
-    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: website
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: website/package-lock.json
+      - name: Verify the exact published package for stable documentation
+        run: node scripts/verify-public-release.mjs
       - uses: actions/configure-pages@v5
         id: pages
       - run: npm ci

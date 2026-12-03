@@ -42,7 +42,7 @@ example sources from the SDK you installed.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.2}"
 npm install --save-dev typescript @types/node
 cp -R node_modules/@anyswarm/core/examples/messages demo
 cd demo
@@ -116,7 +116,7 @@ The external Service remains running after the Harness closes.
 
 [`project.ts`](project.ts) consumes the user's directory and prompt.
 [`handoff.ts`](handoff.ts) is a separate fixed-payload diagnostic, invoked from
-the checkout root with `anyswarm run ./examples/messages/handoff.ts`. It seeds a
+the built checkout root with `node dist/scripts/anyswarm.js run ./examples/messages/handoff.ts`. It seeds a
 value in the writer's files, then compares the reader's exported `received.txt`
 byte for byte. Its report goes under `handoff-runs/` unless `ANYSWARM_SDK_OUTPUT`
 overrides it. The common project runner has its own input and report handling.

@@ -1,46 +1,116 @@
 # Contributing to AnySwarm
 
-Thank you for your interest in contributing to **AnySwarm**!
+Contributions can improve the SDK, CLI, Harness examples, documentation, tests,
+or the experience of installing and running AnySwarm.
 
-## Local development setup
+## Start with a problem
 
-Requires **Node.js 22.19+**. Deterministic development checks run without a model account or a running Sandbox. Native checks use an authenticated OpenSandbox deployment. Linux local setup uses Docker to prepare that deployment and the Worker image. A Controller using an existing deployment only needs Node.js and network access to the advertised endpoints. See [Quickstart](docs/en/quickstart.md) for the current source build and [release guide](docs/en/latest.md) for the released installation contract.
+- Report reproducible bugs through [GitHub Issues](https://github.com/AnySwarm/anyswarm/issues).
+  Include the actual package version, installation source, relevant environment,
+  minimal steps, and expected result.
+- Small documentation corrections can go directly to a PR. For behavior changes,
+  public APIs, integrations, or architecture changes, agree on the problem and
+  scope in an issue first. Link the relevant issue from the implementation PR.
+- A feature request needs a use case; a proposed implementation is optional.
+- Follow [SECURITY.md](SECURITY.md) for vulnerabilities. Keep credentials,
+  private prompts, and raw Run directories out of issues and commits.
 
-```bash
-git clone https://github.com/AnySwarm/anyswarm.git
+## Develop and verify a change
+
+Fork the repository, clone your fork, and create a branch for your change.
+Use Node.js 24, matching CI. The declared minimum is Node.js 22.19.
+
+```sh
+git clone https://github.com/YOUR-USERNAME/anyswarm.git
 cd anyswarm
+git switch -c fix/short-description
 npm ci --ignore-scripts
-npm run build
 npm run typecheck
-npm run docs:check
-```
-
-During local edits, run the test files that cover the change and its callers.
-
-```bash
 npm run test:focus -- test/core-thinking-levels.test.ts
 ```
 
-Use `npm test` for a full local run. For test selection and the full CI-equivalent command with offline package cache seeding, see [the development workflow](docs/workflows/development.md).
+`test:focus` builds the project and runs the selected test files. Select the
+changed behavior and its affected callers; the filename above is an example.
+Deterministic checks do not need a model account or a running Sandbox. Native
+checks require their documented OpenSandbox, Docker and executor setup.
 
-## Documentation & architecture checks
+Run `git diff --check` before opening a PR. Run `npm run docs:check` when checking
+documentation or generated references. Use `npm test` for a full local run when
+needed; required GitHub CI provides the full merge checks. See the
+[development workflow](docs/workflows/development.md) for test selection and
+cold-cache package verification.
 
-- **Bilingual user docs**: English and Chinese guides live in `docs/en/` and `docs/zh/` and are rendered directly by the Astro site in `website/`. Keep routes, navigation (`website/src/lib/nav.ts`), and content synchronized across both locales.
-- **Website preview**:
-  ```bash
-  cd website
-  npm ci
-  npm run dev
-  ```
-- **Architecture source map**: Whenever you add, move, or remove production files under `src/`, `scripts/`, `deploy/`, `website/`, or `.github/workflows/`, update `docs/architecture/source-map.json` and run:
-  ```bash
-  npm run docs:generate
-  npm run docs:check
-  ```
+When Core CI selects the full suite, it preserves the candidate package and
+records its source and SHA-256. Installed-package tests use that archive, so
+packaging regressions can be found before publication. Keep the archive identity
+when reproducing a candidate; it may share its displayed version with a release.
 
-## Pull request guidelines
+## Find the relevant code
 
-1. Keep pull requests focused and include regression tests for behavioral changes.
-2. Run `git diff --check` to ensure clean whitespace.
-3. Never commit API keys, bearer tokens, raw Run directories, or private prompts (keep local scratch runs in the ignored `experiments/` directory).
-4. Update `CHANGELOG.md` and `docs/{en,zh}/changelog.md` for user-visible features or breaking changes.
+| Path | Purpose |
+| --- | --- |
+| `src/` | SDK and Runtime implementation |
+| `scripts/` | CLI and development tooling |
+| `examples/` | Harnesses and Service integrations |
+| `test/` | Tests and controlled fixtures |
+| `docs/en/`, `docs/zh/` | Public guides |
+| `docs/architecture/` | Current implementation manual |
+| `website/` | Documentation site and stable documentation manifest |
+
+Start with the affected code and tests. Use [docs/INDEX.md](docs/INDEX.md) and
+[GLOSSARY.md](GLOSSARY.md) for navigation and terminology.
+
+## Documentation changes
+
+Update English and Chinese user instructions when public behavior changes.
+Current guides in `docs/en/` and `docs/zh/` feed the site's **Next** channel.
+The default stable guides come from the reviewed immutable inputs in
+`website/docs-release.json`; a main-only feature must not appear there as released.
+
+```sh
+npm ci --prefix website
+npm --prefix website run dev
+```
+
+Use `/docs/next/` or `/zh/docs/next/` to preview guide edits. To check the deployed
+build configuration:
+
+```sh
+BASE_PATH=/anyswarm SITE_URL=https://anyswarm.github.io npm --prefix website run build
+```
+
+Update the affected architecture explanation with implementation changes.
+When adding, moving, or removing production files under `src/`, `scripts/`,
+`deploy/`, `website/`, or `.github/workflows/`, update
+`docs/architecture/source-map.json` as needed, then run:
+
+```sh
+npm run docs:generate
+npm run docs:check
+```
+
+Review the generated diff as well as the check result. See
+[release and documentation versioning](docs/workflows/release-and-docs-versioning.md)
+for a correction to stable guides.
+
+## Open a pull request
+
+Open the PR against `main`. Keep it focused on one problem and explain the
+problem, resulting behavior, related issue, commands actually run, and any
+remaining limitations. Add focused regression coverage for behavior that can
+regress. State which checks or environments you did not verify and why.
+
+Update affected guides, examples and architecture in the same PR. Put user-visible
+changes in the root `CHANGELOG.md` `Unreleased` section. It is the canonical
+pending-change record; the release PR consolidates it into the English and Chinese
+changelogs. Ordinary PRs still update affected bilingual usage instructions.
+
+**Leave formal package versions unchanged in ordinary PRs.** Merging a change
+into `main` does not publish a package. A release PR groups changes, updates
+versions and migration notes, and prepares the stable tag. A maintainer can
+separately publish an opted-in preview to npm `next` after candidate verification.
+See the [release workflow](docs/workflows/release-and-docs-versioning.md).
+
+The maintainer reviews and merges PRs after the required checks pass. Push review
+follow-ups to the same branch. Coding agents also follow [AGENTS.md](AGENTS.md);
+human contributors do not need a particular editor or agent skill.

@@ -9,14 +9,16 @@ order: 1
 
 `anyswarm` 将 CLI 与 TypeScript SDK 打包在同一个安装包中，并在 [OpenSandbox](sandbox.md) 隔离沙箱中运行 Agent。本指南使用 Docker 在本机运行 OpenSandbox 和 Worker。
 
-本指南适用于 [AnySwarm v0.5.2](latest.md#v052)。
+GitHub 的 `main` 分支与网站 **Next** 频道中的本指南跟随当前开发。
+使用正式发行包时，请阅读[稳定版快速上手](https://anyswarm.github.io/anyswarm/zh/docs/quickstart/)。
+稳定版网站的版本标签对应已发布的包；Next 文档可能领先于最后一次发布的 npm 预览包。
 
 ## 前置要求
 
 | 依赖 | 要求与说明 | 检查命令 |
 | --- | --- | --- |
 | **Linux 或 macOS** | 控制器宿主机（如 Ubuntu、Debian 或运行 Docker Desktop 的 macOS） | `uname -s` |
-| **Node.js** | `>= 22.19`（Ubuntu 24.04、Debian 13 等软件源默认版本偏旧，请从 [nodejs.org](https://nodejs.org/en/download) 安装 LTS） | `node --version` |
+| **Node.js** | `>= 22.19`，推荐 Node.js 24（Ubuntu 24.04、Debian 13 等软件源默认版本偏旧，请从 [nodejs.org](https://nodejs.org/en/download) 安装 LTS） | `node --version` |
 | **npm** | 随 Node.js 安装 | `npm --version` |
 | **Git** | 用于检出源码与捕获项目 | `git --version` |
 | **Docker Engine** | 本机运行的 Linux 容器引擎（[安装指南](https://docs.docker.com/engine/install/)） | `docker info` |
@@ -60,6 +62,21 @@ anyswarm --version
 `-g` 将命令装到 npm 的全局目录。若终端找不到命令，请确认 `$(npm prefix -g)/bin` 在 PATH 中，并且当前终端使用的是安装 CLI 时的 Node.js。
 
 如果你要用 TypeScript 编写 Harness，请按[安装 SDK](reference/api.md#安装-sdk)把它加到项目依赖里。
+
+### 显式试用预览包（`next`）
+
+需要测试尚未正式发布的改动时，选择这个频道：
+
+```bash
+npm install -g @anyswarm/core@next
+anyswarm --version
+```
+
+反馈问题时记录实际安装的预发布版本。项目 SDK 使用
+`npm install --save-exact @anyswarm/core@next`，并保留 lockfile。
+Next 网站跟随 `main`；若它领先于安装包，请以该包自带的示例和文档复现。
+使用同一 npm prefix 执行 `npm install -g @anyswarm/core@latest` 可回到稳定版。
+预览包由维护者显式发布，合入 `main` 的改动不一定已经出现在 `next` 中。
 
 ### 从源码构建并安装（`main`）
 

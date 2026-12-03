@@ -5,8 +5,19 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
 const [destination, ...options] = process.argv.slice(2);
-if (!destination || (options.length && options.join(' ') !== '--skip-build')) {
-  throw new Error('Usage: npm run pack:release -- <output-directory> [--skip-build]');
+let skipBuild = false;
+let releaseVersion: string | undefined;
+for (let index = 0; index < options.length; index++) {
+  const option = options[index];
+  if (option === '--skip-build' && !skipBuild) skipBuild = true;
+  else if (option === '--version' && releaseVersion === undefined) releaseVersion = options[++index];
+  else throw new Error(`Unsupported or repeated pack option: ${option}`);
+}
+if (!destination || options.includes('--version') && !releaseVersion) {
+  throw new Error('Usage: npm run pack:release -- <output-directory> [--skip-build] [--version <next-version>]');
+}
+if (releaseVersion !== undefined && !/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-next\.[1-9][0-9]*\.g[a-f0-9]{12}$/.test(releaseVersion)) {
+  throw new Error('A staged version override must be an immutable next release version');
 }
 
 // Keep the build and staging umask independent of the caller.
@@ -15,7 +26,7 @@ process.umask(0o022);
 const run = promisify(execFile);
 const repository = resolve(import.meta.dirname, '..');
 const output = resolve(destination);
-if (!options.length) {
+if (!skipBuild) {
   const build = spawnSync('npm', ['run', 'build'], { cwd: repository, stdio: ['ignore', 2, 2] });
   if (build.error) throw build.error;
   if (build.status !== 0) process.exit(build.status ?? 1);
@@ -37,6 +48,16 @@ try {
   const manifestPath = join(staged, 'package.json');
   const lockPath = join(staged, 'npm-shrinkwrap.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+  if (releaseVersion) {
+    manifest.version = releaseVersion;
+    const sourceLock = JSON.parse(await readFile(lockPath, 'utf8'));
+    if (sourceLock.lockfileVersion !== 3 || !sourceLock.packages?.['']) {
+      throw new Error('Release packaging requires a v3 npm shrinkwrap with root package metadata');
+    }
+    sourceLock.version = releaseVersion;
+    sourceLock.packages[''].version = releaseVersion;
+    await writeFile(lockPath, JSON.stringify(sourceLock, null, 2) + '\n');
+  }
   // Service images compile TypeScript. The Pi installation belongs to the executor.
   delete manifest.devDependencies?.['@earendil-works/pi-coding-agent'];
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');

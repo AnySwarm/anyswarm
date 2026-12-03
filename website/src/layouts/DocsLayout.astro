@@ -1,5 +1,6 @@
 ---
 import BaseLayout from './BaseLayout.astro';
+import { docsMetadata, type DocsChannel } from '../lib/docs';
 import Sidebar from '../components/Sidebar.astro';
 import { getPrevNext } from '../lib/nav';
 import { UI, docHref, type Lang } from '../lib/i18n';
@@ -17,11 +18,12 @@ interface Props {
   currentSlug: string;
   headings: Heading[];
   lang?: Lang;
+  channel?: DocsChannel;
 }
 
-const { title, description, section, currentSlug, headings, lang = 'en' } = Astro.props;
+const { title, description, section, currentSlug, headings, lang = 'en', channel = 'stable' } = Astro.props;
 const t = UI[lang];
-const { prev, next } = getPrevNext(currentSlug, lang);
+const { prev, next } = getPrevNext(currentSlug, lang, channel);
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 ---
 
@@ -32,11 +34,32 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
   showMobileMenu={true}
   lang={lang}
   currentSlug={currentSlug}
+  channel={channel}
 >
   <div class="docs-shell">
-    <Sidebar currentSlug={currentSlug} lang={lang} />
+    <Sidebar currentSlug={currentSlug} lang={lang} channel={channel} />
 
     <main class="docs-main" id="docs-content">
+      <aside class:list={['docs-channel-notice', { development: channel === 'next' }]} data-doc-version={channel === 'stable' ? docsMetadata.stable.version : 'next'}>
+        {channel === 'next' ? (
+          <>
+            <strong>{lang === 'zh' ? 'Next · 尚未发布' : 'Next · Unreleased'}</strong>
+            <p>{lang === 'zh'
+              ? '这是当前开发源码的文档，可能领先于最后发布的 npm next 包。复现问题时请同时记录包版本和源码提交。'
+              : 'These guides follow development sources and may be ahead of the last published npm next package. Record the package version and source commit when reproducing a run.'}</p>
+            <a href={'https://github.com/AnySwarm/anyswarm/tree/' + docsMetadata.next.revision}>
+              {docsMetadata.next.revision.slice(0, 7)}{docsMetadata.next.dirty ? (lang === 'zh' ? ' · 本地改动' : ' · working tree') : ''}
+            </a>
+          </>
+        ) : (
+          <>
+            <strong>{lang === 'zh' ? '稳定版文档 · v' + docsMetadata.stable.version : 'Released documentation · v' + docsMetadata.stable.version}</strong>
+            <a href={'https://github.com/AnySwarm/anyswarm/tree/' + docsMetadata.stable.packageRevision}>
+              {lang === 'zh' ? '对应发行版源码' : 'Release source'}
+            </a>
+          </>
+        )}
+      </aside>
       <div class="docs-header-row">
         <div class="docs-eyebrow">{section}</div>
         <button
@@ -67,13 +90,13 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
       {(prev || next) && (
         <nav class="docs-pager" aria-label={t.paginationAria}>
           {prev && (
-            <a class="pager-link prev" href={docHref(lang, prev.slug)}>
+            <a class="pager-link prev" href={docHref(lang, prev.slug, channel)}>
               <span class="pager-dir">{t.prevLabel}</span>
               <span class="pager-title">{prev.title}</span>
             </a>
           )}
           {next && (
-            <a class="pager-link next" href={docHref(lang, next.slug)}>
+            <a class="pager-link next" href={docHref(lang, next.slug, channel)}>
               <span class="pager-dir">{t.nextLabel}</span>
               <span class="pager-title">{next.title}</span>
             </a>

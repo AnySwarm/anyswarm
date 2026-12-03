@@ -18,7 +18,7 @@ TypeScript SDK、宿主机 `anyswarm` CLI、容器内 `swarm` CLI 与 `anyswarm 
 
 文档完全按照首页心智模型的 **6 个核心构件** 逐篇展开，再通过两篇由浅入深的动手实战串联起来：
 
-1. **快速开始**：[快速上手](quickstart.md)（安装并跑通第一次运行）→ [核心概念](concepts.md)（一张图看懂全局）。
+1. **快速开始**：[快速上手](quickstart.md)（安装并跑通第一次运行）→ [核心概念](concepts.md)（一张图看懂全局）→ [深度复盘：100B Token 教训](blog/100b-tokens.md)（为什么必须解耦 Runtime、宿主 Service 与面向 Coding Agent 的观测）。
 2. **核心构件**：
    - [Sandbox 隔离沙箱](sandbox.md)——每个 Agent 的独立沙箱、网络策略、资源限额与 Kubernetes 部署。
    - [Runtime 运行控制面](runtime.md)——运行配置、文件快照同步、事件监控、动态管理、安全收尾与持久化恢复。

@@ -1,15 +1,22 @@
-## Summary
+## Problem
 
-<!-- Briefly describe what this PR changes and why. -->
+<!-- What is difficult or incorrect today? Link the relevant issue, if any. -->
 
-## Changes
+## Change
 
--
+<!-- What changes for users or contributors? Keep unrelated changes separate. -->
 
 ## Verification
 
-- [ ] `npm run typecheck`
-- [ ] `npm run docs:check` (ran `npm run docs:generate` if architecture/source-map files changed)
-- [ ] `npm test`
-- [ ] `BASE_PATH=/anyswarm SITE_URL=https://anyswarm.github.io npm --prefix website run build` (if docs or website changed)
-- [ ] Updated EN & ZH docs (`docs/en/`, `docs/zh/`) and `CHANGELOG.md` when user-facing behavior changed
+<!-- List the commands actually run and their results: relevant test:focus,
+     typecheck, docs:check, website build, or a full suite when needed.
+     Note skipped checks and unverified environments. CI supplies the required
+     merge checks; a small PR does not require every check to be run locally.
+     For installed-package evidence, include the candidate commit and SHA-256. -->
+
+## Compatibility and documentation
+
+<!-- Note migration steps, affected guides/examples/architecture, and remaining
+     limitations. Add user-visible changes to root CHANGELOG.md under Unreleased.
+     Release PRs consolidate bilingual changelogs. Ordinary PRs leave
+     formal package versions unchanged. Use "Not applicable" when appropriate. -->

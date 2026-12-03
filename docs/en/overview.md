@@ -18,7 +18,7 @@ The TypeScript SDK, host `anyswarm` CLI, in-sandbox `swarm` CLI, and `anyswarm t
 
 The guide walks through the **six building blocks** from the homepage one by one, then puts them together in two hands-on tutorials:
 
-1. **Get Started**: [Quickstart](quickstart.md) (install and run your first swarm) → [Core Concepts](concepts.md) (the big picture in 2 minutes).
+1. **Get Started**: [Quickstart](quickstart.md) (install and run your first swarm) → [Core Concepts](concepts.md) (the big picture in 2 minutes) → [Essay: What Burning 100B Tokens Taught Us](blog/100b-tokens.md) (why Runtime, Host Services, and Coding-Agent observability are separated).
 2. **Core Building Blocks**:
    - [Sandboxes](sandbox.md) — per-Agent sandboxes, network policies, resource limits, and Kubernetes deployment.
    - [Runtime](runtime.md) — creating a run, syncing files, subscribing to events, live updates, clean shutdown, and durable recovery.

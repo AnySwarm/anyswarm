@@ -5,6 +5,7 @@ import '@fontsource-variable/jetbrains-mono';
 import '@fontsource/caveat/700.css';
 import '../styles/global.css';
 import TopNav from '../components/TopNav.astro';
+import type { DocsChannel } from '../lib/docs';
 import SearchModal from '../components/SearchModal.astro';
 import { withBase } from '../lib/url';
 import { UI, alternateHref, type Lang } from '../lib/i18n';
@@ -17,6 +18,8 @@ interface Props {
   paperGrid?: boolean;
   lang?: Lang;
   currentSlug?: string;
+  channel?: DocsChannel;
+  switchHrefOverride?: string;
 }
 
 const {
@@ -27,10 +30,12 @@ const {
   paperGrid = false,
   lang = 'en',
   currentSlug,
+  channel = 'stable',
+  switchHrefOverride,
 } = Astro.props;
 
 const t = UI[lang];
-const switchHref = alternateHref(lang, currentSlug);
+const switchHref = switchHrefOverride ?? alternateHref(lang, currentSlug, channel);
 ---
 
 <!doctype html>
@@ -55,15 +60,16 @@ const switchHref = alternateHref(lang, currentSlug);
     </script>
   </head>
   <body
+    data-doc-channel={channel}
     class:list={[{ 'paper-grid-bg': paperGrid }]}
     data-copy-label={t.copyCode}
     data-copied-label={t.copiedCode}
     data-copy-error-label={t.copyError}
   >
     {!showTopNav && <div class="scroll-progress" data-scroll-progress aria-hidden="true"></div>}
-    {showTopNav && <TopNav showMobileMenu={showMobileMenu} lang={lang} switchHref={switchHref} />}
+    {showTopNav && <TopNav showMobileMenu={showMobileMenu} lang={lang} switchHref={switchHref} channel={channel} currentSlug={currentSlug} />}
     <slot />
-    <SearchModal lang={lang} />
+    <SearchModal lang={lang} channel={channel} />
 
     <script is:inline>
       (function () {
