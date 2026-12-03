@@ -1806,10 +1806,11 @@ export async function createTraceReader({ root }) {
         const matches = [...current.byId.values()].filter(entry => entry.kind === "research" && entry.id !== event.id &&
           (versions.has(entry.candidate) && versions.get(entry.candidate) === entry.sha256 ||
             versions.has(entry.basedOn) && versions.get(entry.basedOn) === entry.basedOnSha256));
-        const evaluationEvidence = entry => /^(?:candidate|train|final)\./.test(entry.operation);
+        const candidateEvidence = entry => versions.has(entry.candidate) &&
+          versions.get(entry.candidate) === entry.sha256 && /^(?:candidate|train|final)\./.test(entry.operation);
         const related = [
-          ...matches.filter(evaluationEvidence).sort(compareTimeline),
-          ...matches.filter(entry => !evaluationEvidence(entry)).sort(compareTimeline),
+          ...matches.filter(candidateEvidence).sort(compareTimeline),
+          ...matches.filter(entry => !candidateEvidence(entry)).sort(compareTimeline),
         ].slice(0, 100).sort(compareTimeline);
         const checked = [];
         for (const [candidate, sha256] of versions) {

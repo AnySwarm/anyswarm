@@ -1390,22 +1390,27 @@ test('AutoResearch candidate inspection connects the journal and verifies the sa
   assert.equal((await viewer.detail(id, events[0].id)).research.files[0].status, 'version-changed');
 });
 
-test('AutoResearch candidate inspection retains train and final across a long review history', async t => {
+test('AutoResearch candidate inspection retains train and final across long review and derivative histories', async t => {
   const root = await mkdtemp(join(tmpdir(), 'research-viewer-reviews-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   await writeFile(join(root, 'runtime.json'), JSON.stringify({ runtimeId: 'r', config: { schemaVersion: 1 } }));
   const sha256 = 'c'.repeat(64);
-  const operations = ['candidate.queued', 'train.returned', 'peer.read-patch',
-    ...Array.from({ length: 120 }, () => 'peer.review'), 'final.selected', 'final.returned'];
-  await writeFile(join(root, 'research-events.jsonl'), operations.map((operation, index) => JSON.stringify({
-    type: 'research', runtimeId: 'r', candidate: 'candidate-1', sha256,
-    at: new Date(Date.UTC(2026, 0, 1) + index * 1000).toISOString(), seq: index + 1, operation,
+  const entries = [
+    ...['candidate.queued', 'train.returned', 'peer.read-patch', 'peer.review'].map(operation => ({ operation })),
+    ...Array.from({ length: 99 }, (_, index) => ({ operation: 'candidate.built-on', candidate: `candidate-${index + 2}`,
+      sha256: index.toString(16).padStart(64, '0'), basedOn: 'candidate-1', basedOnSha256: sha256 })),
+    ...Array.from({ length: 120 }, () => ({ operation: 'peer.review' })),
+    { operation: 'final.selected' }, { operation: 'final.returned' },
+  ];
+  await writeFile(join(root, 'research-events.jsonl'), entries.map((entry, index) => JSON.stringify({
+    type: 'research', runtimeId: 'r', candidate: 'candidate-1', sha256, ...entry,
+    at: new Date(Date.UTC(2026, 0, 1) + index * 1000).toISOString(), seq: index + 1,
   })).join('\n') + '\n');
   const viewer = await createTraceReader({ root });
   const [{ id }] = await viewer.listRuns();
   const { events } = await viewer.events(id, { type: 'research', query: 'candidate.queued' });
   const { research } = await viewer.detail(id, events[0].id);
-  assert.equal(research.relatedTotal, operations.length - 1);
+  assert.equal(research.relatedTotal, entries.length - 1);
   assert.equal(research.related.length, 100);
   assert.deepEqual(research.related.slice(0, 3).map(event => event.label), ['train.returned', 'peer.read-patch', 'peer.review']);
   assert.deepEqual(research.related.slice(-2).map(event => event.label), ['final.selected', 'final.returned']);
