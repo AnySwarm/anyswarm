@@ -6,7 +6,7 @@ import ConceptsDiagram from '../../../components/ConceptsDiagram.astro';
 import GatewayDiagram from '../../../components/GatewayDiagram.astro';
 
 export async function getStaticPaths() {
-  const entries = await getCollection('docsZh');
+  const entries = (await getCollection('docsZh')).filter((entry) => !entry.id.startsWith('blog/'));
   return entries.map((entry) => {
     const slug = entry.id.replace(/\/index$/, '');
     return {
