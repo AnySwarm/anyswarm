@@ -5,6 +5,11 @@ on:
     tags:
       - 'v*.*.*'
   workflow_dispatch:
+    inputs:
+      publish_npm:
+        description: Publish the current GitHub Latest release to npm
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,6 +21,7 @@ concurrency:
 jobs:
   verify:
     name: Verify Release Artifacts
+    if: github.event_name != 'workflow_dispatch' || !inputs.publish_npm
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -77,13 +83,6 @@ jobs:
             ANYSWARM_TEST_PACKAGE_SHA256="$(sha256sum "$archive" | cut -d ' ' -f 1)" \
             ANYSWARM_TEST_NPM_AUDIT=1 \
             node --test --test-name-pattern='release package installs by name' dist/test/anyswarm-local-cli.test.js
-      - name: Check npm publication of the new release version
-        if: github.event_name == 'push'
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          archive="$RUNNER_TEMP/anyswarm-release/luna-shi-anyswarm-$VERSION.tgz"
-          npm publish "$archive" --registry=https://registry.npmjs.org --access public --dry-run --loglevel=error
       - name: Compile the first SDK Harness against the installed candidate
         shell: bash
         run: |
@@ -189,3 +188,101 @@ jobs:
           fi
           gh release upload "$GITHUB_REF_NAME" --clobber "luna-shi-anyswarm-$VERSION.tgz" luna-shi-anyswarm.tgz SHA256SUMS
           gh release edit "$GITHUB_REF_NAME" --draft=false --latest="$MAKE_LATEST"
+
+  publish-npm:
+    name: Publish to npm
+    needs: publish
+    if: >-
+      !cancelled() && github.repository == 'AnySwarm/anyswarm' &&
+      ((github.event_name == 'push' && needs.publish.result == 'success') ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_npm))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: stable-release-publication
+      cancel-in-progress: false
+    env:
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download and verify the public GitHub Release archive
+        id: archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          if ! [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::GitHub Latest must be a stable version tag."
+            exit 1
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_NAME" != "$tag" ]]; then
+            echo "GitHub Latest is $tag. Skipping npm publication of $GITHUB_REF_NAME."
+            exit 0
+          fi
+
+          version=${tag#v}
+          directory=$(mktemp -d)
+          archive="luna-shi-anyswarm-$version.tgz"
+          gh release download "$tag" --dir "$directory" \
+            --pattern "$archive" --pattern luna-shi-anyswarm.tgz --pattern SHA256SUMS
+          cd "$directory"
+          sha256sum "$archive" luna-shi-anyswarm.tgz | cmp - SHA256SUMS
+          cmp "$archive" luna-shi-anyswarm.tgz
+          tar -xOf "$archive" package/package.json | jq -e --arg version "$version" \
+            '.name == "@anyswarm/core" and .version == $version and .private != true' > /dev/null
+          printf 'path=%s\nversion=%s\n' "$directory/$archive" "$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.archive.outputs.path != ''
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Publish the verified archive and check npm Latest
+        if: steps.archive.outputs.path != ''
+        shell: bash
+        env:
+          ARCHIVE: ${{ steps.archive.outputs.path }}
+          VERSION: ${{ steps.archive.outputs.version }}
+        run: |
+          registry=https://registry.npmjs.org
+          integrity="sha512-$(openssl dgst -sha512 -binary "$ARCHIVE" | openssl base64 -A)"
+          registry_state() {
+            curl --fail --silent --show-error --connect-timeout 10 --max-time 20 \
+              --header 'Accept: application/vnd.npm.install-v1+json' "$registry/@anyswarm%2fcore?publish-check=$(date +%s)" |
+              jq -ce --arg version "$VERSION" '{
+                latest: ."dist-tags".latest,
+                integrity: .versions[$version].dist.integrity
+              }'
+          }
+
+          state=$(registry_state)
+          latest=$(jq -r .latest <<< "$state")
+          published_integrity=$(jq -r '.integrity // empty' <<< "$state")
+          if ! [[ "$latest" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Expected npm latest to point to a stable version."
+            exit 1
+          fi
+          if [[ "$(printf '%s\n' "$latest" "$VERSION" | sort -V | tail -n 1)" != "$VERSION" ]]; then
+            echo "::error::npm latest is already $latest. Refusing to move it to $VERSION."
+            exit 1
+          fi
+          if [[ -z "$published_integrity" ]]; then
+            npm publish "$ARCHIVE" --registry "$registry" --access public --tag latest --ignore-scripts
+          elif [[ "$published_integrity" != "$integrity" ]]; then
+            echo "::error::@anyswarm/core@$VERSION already exists with different bytes."
+            exit 1
+          fi
+
+          for attempt in {1..18}; do
+            if state=$(registry_state) && jq -e --arg version "$VERSION" --arg integrity "$integrity" \
+              '.latest == $version and .integrity == $integrity' <<< "$state" > /dev/null; then
+              echo "Verified @anyswarm/core@$VERSION as npm latest with matching archive integrity."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::npm latest or archive integrity did not reach the expected state. Check the registry and retry."
+          exit 1

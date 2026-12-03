@@ -3075,7 +3075,7 @@
       "chapters": [
         "docs/architecture/07-run-configuration.md"
       ],
-      "role": "Candidate verification, tag-driven GitHub Release tarball publishing, and GHCR multi-arch Worker distribution"
+      "role": "Release archive verification, stable GitHub publication and npm Trusted Publishing"
     },
     {
       "path": "website/src/pages/latest.astro",
