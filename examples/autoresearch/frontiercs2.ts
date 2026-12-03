@@ -190,16 +190,23 @@ export class FrontierRun {
       if (state.kind !== 'status' || state.job !== job) throw new Error('Official train status is unknown');
       if (state.state === 'completed' && state.returned) {
         const payload = { digest: `sha256:${digest(bytes)}`, size: bytes.byteLength };
-        const log = await readFile(join(this.record!, 'log.jsonl'), { encoding: 'utf8', signal: deadline });
-        // The runner may be appending the last line. Only read complete records.
-        const lines = log.split('\n');
-        lines.pop();
-        const action = lines.flatMap(line => JSON.parse(line).actions ?? [])
-          .find(entry => entry.kind === 'start_call' && entry.grant === 'train' && entry.job === job);
-        if (action?.payload?.digest !== payload.digest || action.payload.size !== payload.size) {
-          throw new Error('Official train result does not match the submitted payload');
+        // A score can be available while Pumpkin is still releasing the job's
+        // sandbox. The next admission is safe only after the recorded teardown.
+        while (true) {
+          const log = await readFile(join(this.record!, 'log.jsonl'), { encoding: 'utf8', signal: deadline });
+          const lines = log.split('\n');
+          lines.pop(); // The last line may still be in flight.
+          const entries = lines.map(line => JSON.parse(line));
+          const action = entries.flatMap(entry => entry.actions ?? [])
+            .find(entry => entry.kind === 'start_call' && entry.grant === 'train' && entry.job === job);
+          if (action?.payload?.digest !== payload.digest || action.payload.size !== payload.size) {
+            throw new Error('Official train result does not match the submitted payload');
+          }
+          if (entries.some(({ event }) => event?.kind === 'call_torn_down' && event.job === job)) {
+            return { job, returned: state.returned, payload };
+          }
+          await delay(250, undefined, { signal: deadline });
         }
-        return { job, returned: state.returned, payload };
       }
       if (state.state === 'errored') throw new Error(`Official train job ${job} failed`);
       if (state.state !== 'queued' && state.state !== 'running') throw new Error(`Official train job ${job} has an unknown status`);

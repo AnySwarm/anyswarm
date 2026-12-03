@@ -1,11 +1,15 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
+import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { checkBudget, frontierBudget, modelFromEnvironment } from '../examples/autoresearch/config.js';
 import { test } from 'node:test';
 import { checkModelRoute } from '../examples/autoresearch/prepare.js';
 import { frontierFinalEvaluation, frontierTrainEvaluation } from '../examples/autoresearch/demo.js';
-import { frontierSubmission } from '../examples/autoresearch/frontiercs2.js';
+import { digest, FrontierRun, frontierSubmission } from '../examples/autoresearch/frontiercs2.js';
 
 test('FrontierCS-2 receives a deterministic tar containing only payload/solution.patch', async () => {
   const patch = Buffer.from('diff --git a/include/a.h b/include/a.h\n');
@@ -48,6 +52,50 @@ test('FrontierCS-2 reports judge validity, score, target and reference independe
   assert.equal(verdict('invalid candidate: bad patch', 0).status, 'rejected');
   assert.equal(verdict('judge infrastructure failure', 0).status, 'unknown');
   assert.equal(verdict('judge infrastructure failure', 0).score, null);
+});
+
+test('FrontierCS-2 holds the next train until Pumpkin has torn down the scored job', { timeout: 8000 }, async t => {
+  const folder = await mkdtemp(join(tmpdir(), 'frontier-train-teardown-'));
+  const id = '20261203-141555-d13a2aee';
+  const record = join(folder, id);
+  const log = join(record, 'log.jsonl');
+  const statusChecked = join(folder, 'status-checked');
+  const originalPath = process.env.PATH;
+  t.after(async () => {
+    process.env.PATH = originalPath;
+    await rm(folder, { recursive: true, force: true });
+  });
+  process.env.PATH = folder + ':' + originalPath;
+  await mkdir(record);
+  await writeFile(join(folder, 'docker'), `#!/bin/sh
+if [ "$6" = status ]; then
+  printf checked > "${statusChecked}"
+  printf '%s\n' '{"kind":"status","job":0,"state":"completed","returned":{"raw_score":50}}'
+else
+  cat >/dev/null
+  printf '%s\n' '{"kind":"call","job":0}'
+fi
+`, { mode: 0o700 });
+
+  const bytes = frontierSubmission(Buffer.from('patch bytes'));
+  const payload = { digest: 'sha256:' + digest(bytes), size: bytes.byteLength };
+  await writeFile(log, JSON.stringify({ actions: [{ kind: 'start_call', grant: 'train', job: 0, payload }] }) + '\n');
+  const run = new FrontierRun({ source: folder, cache: folder, config: '', dockerContext: 'default' }, folder);
+  run.id = id;
+  run.container = 'container';
+  const admitted: number[] = [];
+  const signal = AbortSignal.timeout(5000);
+  let settled = false;
+  const train = run.train(bytes, signal, job => admitted.push(job)).finally(() => { settled = true; });
+  // The fake judge already reports the score. Hold the official teardown receipt.
+  while (!await readFile(statusChecked).then(() => true, () => false)) {
+    await delay(10, undefined, { signal });
+  }
+  await delay(150);
+  assert.deepEqual(admitted, [0]);
+  assert.equal(settled, false);
+  await appendFile(log, JSON.stringify({ event: { kind: 'call_torn_down', job: 0 } }) + '\n');
+  assert.deepEqual(await train, { job: 0, returned: { raw_score: 50 }, payload });
 });
 
 test('FrontierCS-2 shares a user-selected two-peer train and model budget', () => {
