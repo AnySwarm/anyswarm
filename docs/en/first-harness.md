@@ -9,7 +9,7 @@ A publisher reads a reference from its workspace and asks you where to send it. 
 
 ## 1. Pick your SDK version
 
-This tutorial uses `anys run` from [AnySwarm v0.5.1](latest.md#v051). Copy the examples from the same SDK package you install below.
+This tutorial uses `anyswarm run` from [AnySwarm v0.5.1](latest.md#v051). Copy the examples from the same SDK package you install below.
 
 ## 2. Install and connect
 
@@ -52,9 +52,9 @@ The Harness owns two Profiles and the Handoff Service. The publisher reads the u
 
 ```bash
 mkdir -p input
-./node_modules/.bin/anys run ./session.ts ./input 'Prepare a release handoff.'
-PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/anys run ./session.ts --rpc ./input 'Prepare a release handoff.'
-ANYSWARM_FIRST_CHANNEL=beta-east ./node_modules/.bin/anys run ./harness.ts --cwd ./input --prompt 'Prepare a release handoff.'
+./node_modules/.bin/anyswarm run ./session.ts ./input 'Prepare a release handoff.'
+PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/anyswarm run ./session.ts --rpc ./input 'Prepare a release handoff.'
+ANYSWARM_FIRST_CHANNEL=beta-east ./node_modules/.bin/anyswarm run ./harness.ts --cwd ./input --prompt 'Prepare a release handoff.'
 ```
 
 Use a separate input directory so capture excludes the example's dependencies and Run output. Both clients prompt for a channel such as `beta-east`. The one-shot foreground takes its channel from `ANYSWARM_FIRST_CHANNEL` and prints a final JSON record. JSONL clients may run explicit foreground with `--interaction questions` and answer by `questionId`. A successful run has `outcome: "completed"`, `acceptance.status: "verified"`, `export.status: "complete"` and `cleanup.status: "complete"`. Read the file named by the acceptance receipt, check its `channel=` line and compare its SHA‑256. Use the same Run's `reportPath` for the complete Host report.

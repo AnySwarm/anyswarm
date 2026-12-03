@@ -22,7 +22,7 @@ const copy = isZh
       npmTab: '全局 npm',
       scriptTab: '安装脚本',
       npmNote: '将 CLI 安装到 npm 全局目录。安装后运行',
-      scriptNote: '从 GitHub Release 安装 CLI。以后可运行',
+      scriptNote: '脚本使用同一个全局 npm 安装。安装后运行',
       quickstartLink: '快速上手',
       sdkLink: '安装 TypeScript SDK',
     }
@@ -34,7 +34,7 @@ const copy = isZh
       npmTab: 'Global npm',
       scriptTab: 'Shell installer',
       npmNote: 'Install the CLI globally with npm. Verify it with',
-      scriptNote: 'Install the CLI from GitHub Releases. Update it with',
+      scriptNote: 'Use the same global npm installation. Verify it with',
       quickstartLink: 'Quickstart',
       sdkLink: 'Install the TypeScript SDK',
     };
@@ -86,7 +86,7 @@ const copy = isZh
     {copy.npmNote} <code>anyswarm --version</code>
   </p>
   <p class="install-note" data-install-note="curl" hidden>
-    {copy.scriptNote} <code>anyswarm update</code>
+    {copy.scriptNote} <code>anyswarm --version</code>
   </p>
   <p class="install-note">
     <a href={docHref(lang, 'quickstart')}>{copy.quickstartLink}</a>

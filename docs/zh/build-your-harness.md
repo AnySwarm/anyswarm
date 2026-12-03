@@ -34,7 +34,7 @@ cp "$example"/parallel-swarm/{board.ts,board-service.ts,harness.ts} .
 ```bash
 mkdir -p input
 printf 'export const cache = new Map<string, string>();\n' > input/cache.ts
-./node_modules/.bin/anys run ./harness.ts --cwd ./input \
+./node_modules/.bin/anyswarm run ./harness.ts --cwd ./input \
   --prompt '检查 cache.ts 的资源风险并发布具体发现。' --output-dir ./runs
 ./node_modules/.bin/anyswarm trace --root ./runs
 ```

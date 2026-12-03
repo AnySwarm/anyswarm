@@ -15,9 +15,9 @@ npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
 sdk=node_modules/@anyswarm/core
 cp -R "$sdk"/examples/harness-session demo
 cd demo
-../node_modules/.bin/anys run ./sdk.ts /absolute/path/to/project 'Run the direct SDK example'
-../node_modules/.bin/anys run ./rpc.ts /absolute/path/to/project 'Run the RPC example'
-../node_modules/.bin/anys run ./terminal.ts /absolute/path/to/project 'Ask me the two business questions'
+../node_modules/.bin/anyswarm run ./sdk.ts /absolute/path/to/project 'Run the direct SDK example'
+../node_modules/.bin/anyswarm run ./rpc.ts /absolute/path/to/project 'Run the RPC example'
+../node_modules/.bin/anyswarm run ./terminal.ts /absolute/path/to/project 'Ask me the two business questions'
 ```
 
 The SDK and RPC programs answer both questions and send a subsequent input

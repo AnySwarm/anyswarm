@@ -62,13 +62,13 @@ anyswarm --version
 
 `-g` 将命令装到 npm 的全局目录。若终端找不到命令，请确认 `$(npm prefix -g)/bin` 在 PATH 中，并且当前终端使用的是安装 CLI 时的 Node.js。
 
-也可以使用安装脚本，从 GitHub Release 安装托管版 CLI。
+安装脚本会检查 Node.js 版本，然后调用同一个全局 npm 安装。
 
 ```bash
 curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
 ```
 
-脚本输出版本、CLI 路径和已校验的归档来源。若脚本打印了 PATH 命令，请在当前终端执行。随后运行 `anyswarm --version` 确认可用。
+脚本输出版本和 CLI 路径。必要时将提示中的 bin 目录加入 PATH，然后运行 `anyswarm --version`。
 
 如果你要用 TypeScript 编写 Harness，请按[安装 SDK](reference/api.md#安装-sdk)把它加到项目依赖里。
 
@@ -90,10 +90,9 @@ anyswarm --version
 
 ### 更新 CLI
 
-- 全局 npm 安装。用同一套 Node.js 和 npm prefix 运行 `npm install -g @anyswarm/core@latest`。
-- 安装脚本。运行 `anyswarm update`，校验 GitHub Release 归档并验证新 CLI 可用后再切换。更新失败时，原 CLI 仍可用。
+两种安装方式共用 npm 的全局目录。用同一套 Node.js 和 npm prefix 执行 `npm install -g @anyswarm/core@latest` 更新，或执行 `npm uninstall -g @anyswarm/core` 卸载。如果 npm 报 `EACCES`，请改用用户目录下的 Node，或显式指定有写权限的 npm prefix。
 
-由脚本管理的 v0.5.0 首次升级时，请用原安装前缀重新运行当前官网安装脚本。脚本会添加 `anys` 别名，并在 macOS 上使用当前的激活锁。
+如果曾用旧版脚本安装 v0.5.0 或 v0.5.1，请检查 `$(npm prefix -g)/bin` 下的 `anyswarm`、`anys` 和 `swarm`。只清理指向旧安装 `lib/anyswarm/current` 的链接，再用 npm 安装。AnySwarm 配置存放在 CLI 安装目录之外。
 
 更新项目 SDK 时，在项目目录内使用该项目的包管理器。
 

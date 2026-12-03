@@ -149,7 +149,7 @@ For the ordinary TaskPool entry, Workspace reads and publication accept the same
 
 ## Compatible launch surfaces
 
-Previously generated Subagents hosts are still directly runnable through their own entry point. The installed aliases open the [streaming terminal](25-foreground-tui.md) with no arguments in an interactive terminal. Setup and doctor remain explicit commands. The previous explicit Notes and Messages fixtures exercise the fixed observation and undeclared random string scripts. The explicit PeerMesh JSON fixture and prior Lead–Worker staged or Orders paths retain their benchmark roles. FATE preparation, single run, matrix and rescoring use explicit flags. Each uses its own fixtures rather than the ordinary project command.
+Previously generated Subagents hosts are still directly runnable through their own entry point. The installed `anyswarm` command opens the [streaming terminal](25-foreground-tui.md) with no arguments in an interactive terminal. Setup and doctor remain explicit commands. The previous explicit Notes and Messages fixtures exercise the fixed observation and undeclared random string scripts. The explicit PeerMesh JSON fixture and prior Lead–Worker staged or Orders paths retain their benchmark roles. FATE preparation, single run, matrix and rescoring use explicit flags. Each uses its own fixtures rather than the ordinary project command.
 
 [Prompt composition and exact texts](08-prompts.md) · [Workspace handoff](05-workspace-continuity.md) · [Report semantics](17-harness-reporting.md)
 
@@ -173,7 +173,7 @@ RPC query or mutation rejection carries the same recognized framework fields bes
 
 ## TypeScript author entry and source export
 
-`anyswarm run ./harness.ts` and `anys run ./harness.ts` start a child Node process
+`anyswarm run ./harness.ts` starts a child Node process
 with source maps enabled and forward the remaining arguments and standard streams.
 The parent forwards SIGINT and SIGTERM and returns the child's exit code. The
 child installs synchronous module hooks before loading the trusted author entry.
@@ -221,7 +221,7 @@ locations on stderr for the author command's foreground and RPC paths.
 In an ordinary non-Git author directory, generated
 Untracked top-level `node_modules`, `.anyswarm-sdk` and Code recovery directories named `.anyswarm-code-recovery-` plus a six-character suffix are excluded from project capture. Explicit Git-tracked files at those paths keep the tracked-file capture behavior.
 
-`anys eject <code|autoresearch|super|example> --dir <target>` selects a packaged
+`anyswarm eject <code|autoresearch|super|example> --dir <target>` selects a packaged
 application's `examples/<id>/eject.json`; `example` selects `examples/authoring`.
 The version-1 manifest names its TypeScript entry, an explicit file list and optional additional npm dependencies. The engine
 rejects absolute/traversal paths, private/runtime/build directories, secret-file
@@ -240,7 +240,7 @@ under `sdk.content`. The current command also reads version 1 exports from the
 previous candidate. New exports omit the old fields so an older CLI rejects them
 before loading source. Build provenance is generated into the package by
 `scripts/build.ts`; it remains unknown when Git revision information was
-unavailable. Before evaluating the entry, `anys run` hashes the recorded inventory
+unavailable. Before evaluating the entry, `anyswarm run` hashes the recorded inventory
 of its own executable package. It resolves `@anyswarm/core` from the author entry
 with Node's ESM conditions and the same CLI fallback used for imports. It checks
 that the resolved file belongs to the inventory and that all listed package files

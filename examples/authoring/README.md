@@ -3,17 +3,17 @@
 Run this complete example with the installed AnySwarm CLI.
 
 ```sh
-anys run ./harness.ts
-anys run ./harness.ts --config ./config.ts --prompt 'Create a greeting'
+anyswarm run ./harness.ts
+anyswarm run ./harness.ts --config ./config.ts --prompt 'Create a greeting'
 ```
 
 Edit `business.ts` and run the command again to change the result. `harness.ts`
 defines the Harness lifecycle, `business.ts` contains its rule, and `config.ts`
 provides its default public configuration. This example uses no model or Sandbox.
 
-`anys eject example --dir ./my-harness` exports these sources and a local SDK
+`anyswarm eject example --dir ./my-harness` exports these sources and a local SDK
 archive. The generated package depends on that archive, so `npm install` retains
-the exact candidate SDK. Direct `anys run` can also resolve the invoking CLI's SDK.
+the exact candidate SDK. Direct `anyswarm run` can also resolve the invoking CLI's SDK.
 Use the same candidate CLI recorded in `anyswarm-source.json`.
 
 Application authors use the same export mechanism by providing `eject.json` in

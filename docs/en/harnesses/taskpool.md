@@ -84,7 +84,7 @@ For custom store compositions via the repository's foreground runner, provide an
 After building the repository and creating that host module:
 
 ```bash
-anys run ./scripts/run-harness.ts --config ./my-taskpool-config.ts
+anyswarm run ./scripts/run-harness.ts --config ./my-taskpool-config.ts
 ```
 
 The host accepts JSON-line `status`, Task-directed `input`, and `stop` commands. Task-directed input is resolved against the current Execution owner. It is not an arbitrary direct message to an Agent. The final record contains the Runtime identity and report path; the [foreground protocol](../../architecture/17-harness-reporting.md#foreground-harness-control) defines its commands and result codes.
@@ -92,7 +92,7 @@ The host accepts JSON-line `status`, Task-directed `input`, and `stop` commands.
 Saved reports can be read without loading model configuration:
 
 ```bash
-anys run ./scripts/read-harness-result.ts \
+anyswarm run ./scripts/read-harness-result.ts \
   --run-directory ./runs/RUNTIME_ID_FROM_RESULT \
   --runtime-id RUNTIME_ID_FROM_RESULT
 ```

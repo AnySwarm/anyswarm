@@ -84,7 +84,7 @@ TaskPool 控制器在可信 TaskService 提交后检查 Mission、归属与截�
 构建仓库并完成宿主模块后运行：
 
 ```bash
-anys run ./scripts/run-harness.ts --config ./my-taskpool-config.ts
+anyswarm run ./scripts/run-harness.ts --config ./my-taskpool-config.ts
 ```
 
 宿主通过 JSON 行接受 `status`、面向 Task 的 `input` 和 `stop`。定向输入会解析到当前 Execution 所有者，不是任意向某个 Agent 发送私信。最终记录包含 Runtime ID 和报告路径；[前台协议](../../architecture/17-harness-reporting.md#foreground-harness-control) 说明全部命令与结果码。
@@ -92,7 +92,7 @@ anys run ./scripts/run-harness.ts --config ./my-taskpool-config.ts
 离线检查报告无需加载模型配置：
 
 ```bash
-anys run ./scripts/read-harness-result.ts \
+anyswarm run ./scripts/read-harness-result.ts \
   --run-directory ./runs/RUNTIME_ID_FROM_RESULT \
   --runtime-id RUNTIME_ID_FROM_RESULT
 ```

@@ -92,7 +92,7 @@ export async function ejectSourceCommand(command: { application: string; directo
         archiveSha256, content: { sha256: digestFiles(packageRoot, files), files } } };
     await writeFile(join(staging, 'anyswarm-source.json'), JSON.stringify(provenance, null, 2) + '\n');
     await writeFile(join(staging, 'package.json'), JSON.stringify({ name: `anyswarm-${command.application}-source`, private: true,
-      scripts: { start: `anys run ./${manifest.entry}` }, dependencies: { ...dependencies, '@anyswarm/core': 'file:./.anyswarm-sdk/core.tgz' },
+      scripts: { start: `anyswarm run ./${manifest.entry}` }, dependencies: { ...dependencies, '@anyswarm/core': 'file:./.anyswarm-sdk/core.tgz' },
     }, null, 2) + '\n');
     if (targetInfo) await rmdir(target);
     await rename(staging, target);

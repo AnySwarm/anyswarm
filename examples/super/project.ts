@@ -26,7 +26,7 @@ function diagnoseFailure(phase: PersonalStartupFailure['phase'], error: unknown)
     return { code: 'PERSONAL_GITHUB_UNAVAILABLE', hint: 'Check connectivity to api.github.com and rerun /setup.' };
   }
   if (phase === 'runtime-initialization') return { code: 'PERSONAL_RUNTIME_INIT_FAILED',
-    hint: 'Run anys doctor --smoke. Check the OpenSandbox endpoint and whether the configured callback port is available.' };
+    hint: 'Run anyswarm doctor --smoke. Check the OpenSandbox endpoint and whether the configured callback port is available.' };
   return { code: 'PERSONAL_PROCESSING_FAILED', hint: 'Check /jobs for work and cleanup receipts, then restart Personal with /start.' };
 }
 

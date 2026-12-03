@@ -65,8 +65,8 @@ requires `ANYSWARM_SUBSTRATE_RUN`; it is not the input to the normal project com
 From this directory after building:
 
 ```sh
-../../node_modules/.bin/anys run ./main.ts --help
-../../node_modules/.bin/anys run ./main.ts ./config.ts
+../../node_modules/.bin/anyswarm run ./main.ts --help
+../../node_modules/.bin/anyswarm run ./main.ts ./config.ts
 ```
 
 For an installed package, replace `../../dist/examples/substrate` with

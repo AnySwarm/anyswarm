@@ -14,7 +14,7 @@ test('the candidate CLI streams questions, Agent controls and continuous input i
   t.after(() => rm(directory, { recursive: true, force: true }));
   const installed = process.env.ANYSWARM_TEST_PACKAGE_ARCHIVE ? await installNativeNotesExample() : undefined;
   if (installed) t.after(installed.close);
-  const wrapper = installed ? join(installed.directory, 'node_modules/.bin/anys') : join(directory, 'anys');
+  const wrapper = installed ? join(installed.directory, 'node_modules/.bin/anyswarm') : join(directory, 'anyswarm');
   if (!installed) {
     const cli = fileURLToPath(new URL('../scripts/anyswarm.js', import.meta.url));
     await writeFile(wrapper, '#!/bin/sh\nexec ' + "'" + process.execPath.replaceAll("'", "'\\''") + "' '" + cli.replaceAll("'", "'\\''") + "' \"$@\"\n");
@@ -35,7 +35,7 @@ async function candidate(t: import('node:test').TestContext) {
 }
 
 async function executable(directory: string, cli: string) {
-  const wrapper = join(directory, 'anys');
+  const wrapper = join(directory, 'anyswarm');
   await writeFile(wrapper, '#!/bin/sh\nexec ' + "'" + process.execPath.replaceAll("'", "'\\''") + "' '" + cli.replaceAll("'", "'\\''") + "' \"$@\"\n");
   await chmod(wrapper, 0o700);
   return wrapper;

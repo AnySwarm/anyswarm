@@ -41,7 +41,7 @@ function configuration(value: unknown): ResearchConfiguration {
       !config.evaluator || typeof config.evaluator.train !== 'function' || typeof config.evaluator.final !== 'function' ||
       !config.executor || !config.image || !config.model || !config.sandbox || !config.connection ||
       (config.targetScore !== undefined && !Number.isFinite(config.targetScore))) {
-    throw new ProjectPreflightError('AUTORESEARCH_CONFIG_REQUIRED', 'Use anys -u autoresearch --config ./research.ts with a goal, trusted evaluator and runtime settings, or run /demo frontiercs2.');
+    throw new ProjectPreflightError('AUTORESEARCH_CONFIG_REQUIRED', 'Use anyswarm -u autoresearch --config ./research.ts with a goal, trusted evaluator and runtime settings, or run /demo frontiercs2.');
   }
   for (const ms of [config.evaluationTimeoutMs, config.closeTimeoutMs]) {
     if (ms !== undefined && (!Number.isSafeInteger(ms) || ms < 1 || ms > 2_147_483_647)) {

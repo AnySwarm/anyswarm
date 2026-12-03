@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { cp, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 import { execute, installNativeNotesExample, installNotesExample } from './fixtures/notes-installed-package.js';
@@ -12,18 +12,14 @@ test('the frozen installed CLI runs an editable and SDK-bound TypeScript export 
   const installed = await installNativeNotesExample();
   t.after(installed.close);
   const { directory: cwd, env, metadata } = installed;
-  const cli = join(cwd, 'node_modules/.bin/anys');
-  const longName = join(cwd, 'node_modules/.bin/anyswarm');
-  assert.equal(await realpath(cli), await realpath(longName));
-  for (const name of [cli, longName]) {
-    const version = await execute(name, ['--version'], { cwd, env });
-    assert.equal(version.stdout.trim(), metadata.version);
-    assert.equal(version.stderr, '');
-    const help = await execute(name, ['--help'], { cwd, env });
-    assert.match(help.stdout, /streaming TUI/);
-    assert.match(help.stdout, /eject <application>/);
-    assert.equal(help.stderr, '');
-  }
+  const cli = join(cwd, 'node_modules/.bin/anyswarm');
+  const version = await execute(cli, ['--version'], { cwd, env });
+  assert.equal(version.stdout.trim(), metadata.version);
+  assert.equal(version.stderr, '');
+  const help = await execute(cli, ['--help'], { cwd, env });
+  assert.match(help.stdout, /streaming TUI/);
+  assert.match(help.stdout, /eject <application>/);
+  assert.equal(help.stderr, '');
   await assert.rejects(execute(cli, [], { cwd, env, timeout: 3000 }), error => {
     assert.equal(error.code, 2);
     assert.equal(error.stdout, '');
@@ -43,7 +39,7 @@ test('the frozen installed CLI runs an editable and SDK-bound TypeScript export 
   await execute('npm', ['install', '--offline', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], {
     cwd: target, env, timeout: 60_000,
   });
-  const authorCli = join(target, 'node_modules/.bin/anys');
+  const authorCli = join(target, 'node_modules/.bin/anyswarm');
   const run = async () => JSON.parse((await execute(authorCli, ['run', './harness.ts', '--config', './config.ts', '--prompt', 'run exported Harness'],
     { cwd: target, env, timeout: 15_000 })).stdout).result;
   const first = await run();
@@ -79,7 +75,7 @@ test('the frozen installed CLI runs an editable and SDK-bound TypeScript export 
       expectedSha256: '42cf0df66db886a48ce1d0fff0a8338d73ff5cb2c80dedb30cdbda1b3d3b5570' });
     t.after(previous.close);
     assert.equal(previous.metadata.version, metadata.version);
-    await assert.rejects(execute(join(previous.directory, 'node_modules/.bin/anys'), ['run', './harness.ts'],
+    await assert.rejects(execute(join(previous.directory, 'node_modules/.bin/anyswarm'), ['run', './harness.ts'],
       { cwd: target, env, timeout: 15_000 }), error => {
       assert.equal(error.stdout, '');
       assert.match(error.stderr, /SDK provenance|recorded SDK candidate/);
@@ -137,7 +133,7 @@ test('the frozen installed Code app exports an editable working TypeScript entry
   await mkdir(cwd);
   await writeFile(join(cwd, 'index.mjs'), 'export const value = 42;\n');
   const target = join(directory, 'editable-code');
-  await execute(join(directory, 'node_modules/.bin/anys'), ['eject', 'code', '--dir', target], { cwd, env, timeout: 60_000 });
+  await execute(join(directory, 'node_modules/.bin/anyswarm'), ['eject', 'code', '--dir', target], { cwd, env, timeout: 60_000 });
   await execute('npm', ['install', '--offline', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], {
     cwd: target, env, timeout: 60_000,
   });
@@ -145,7 +141,7 @@ test('the frozen installed Code app exports an editable working TypeScript entry
   const source = await readFile(module, 'utf8');
   const config = join(target, 'local.ts');
   await writeFile(config, "export default { sandbox: {}, models: {}, image: 'not-allocated', maxEditors: 3 };\n");
-  const cli = join(target, 'node_modules/.bin/anys');
+  const cli = join(target, 'node_modules/.bin/anyswarm');
   const run = () => execute(cli, ['run', './project.ts', '--mode', 'foreground', '--cwd', cwd, '--config', config,
     '--output-dir', join(directory, 'reports'), '--prompt', 'Run the local application source'], { cwd: target, env, timeout: 15_000 });
   await assert.rejects(run(), error => /Use one or two Code editors/.test(error.stdout + error.stderr));

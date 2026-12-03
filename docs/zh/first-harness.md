@@ -9,7 +9,7 @@ order: 9
 
 ## 1. 选择 SDK 版本
 
-本教程使用 [AnySwarm v0.5.1](latest.md#v051) 提供的 `anys run`。请从下文安装的同一个 SDK 包复制示例。
+本教程使用 [AnySwarm v0.5.1](latest.md#v051) 提供的 `anyswarm run`。请从下文安装的同一个 SDK 包复制示例。
 
 ## 2. 安装并连接
 
@@ -48,13 +48,13 @@ cp "$example"/{harness.ts,session.ts,handoff.ts,config.ts} .
 
 Harness 负责两个 Profile 和 Handoff Service。发布者在 Sandbox 里读取唯一编号，将编号和问题发布到 Service。公共 `runInput` 等待发布者的排他回合。Harness 核对 Service 认证过的发布者，再将 Agent 身份和 Run 的取消信号交给 `context.askUser`。写作者用自己的权限读取同一个编号，按你的回答生成 `delivery.txt`。Harness 在 Sandbox 里核对文件，要求导出，再核对 Host 导出的字节。Session 管理提问身份、回答准入、观察和最终 Run 报告。
 
-`session.ts` 读取终端答案，调用 `respond`。用 `anys run` 直接通过 SDK、RPC 和显式前台运行同一份 TypeScript 定义。
+`session.ts` 读取终端答案，调用 `respond`。用 `anyswarm run` 直接通过 SDK、RPC 和显式前台运行同一份 TypeScript 定义。
 
 ```bash
 mkdir -p input
-./node_modules/.bin/anys run ./session.ts ./input 'Prepare a release handoff.'
-PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/anys run ./session.ts --rpc ./input 'Prepare a release handoff.'
-ANYSWARM_FIRST_CHANNEL=beta-east ./node_modules/.bin/anys run ./harness.ts --cwd ./input --prompt 'Prepare a release handoff.'
+./node_modules/.bin/anyswarm run ./session.ts ./input 'Prepare a release handoff.'
+PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/anyswarm run ./session.ts --rpc ./input 'Prepare a release handoff.'
+ANYSWARM_FIRST_CHANNEL=beta-east ./node_modules/.bin/anyswarm run ./harness.ts --cwd ./input --prompt 'Prepare a release handoff.'
 ```
 
 使用独立的输入目录，避免采集示例依赖和 Run 输出。前两条命令会提示输入频道，例如 `beta-east`。单次前台命令从 `ANYSWARM_FIRST_CHANNEL` 读取频道并输出最终 JSON。JSONL 客户端也可以用 `--interaction questions` 启动显式前台并按 `questionId` 作答。成功时会看到 `outcome: "completed"`、`acceptance.status: "verified"`、`export.status: "complete"` 和 `cleanup.status: "complete"`。按验收回执找到文件，比较 `channel=` 行及 SHA‑256。完整 Host 报告位于同次 Run 的 `reportPath`。

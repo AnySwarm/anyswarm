@@ -2434,7 +2434,7 @@
       "chapters": [
         "docs/architecture/22-website.md"
       ],
-      "role": "Public CLI installer for the latest GitHub Release or a staged candidate tarball"
+      "role": "Global npm installer for the registry package or a local candidate tarball"
     },
     {
       "path": "website/public/licenses/caveat.txt",
@@ -3739,7 +3739,7 @@
         "docs/architecture/22-website.md",
         "docs/architecture/25-foreground-tui.md"
       ],
-      "role": "Managed CLI verification, update and atomic activation"
+      "role": "Installed CLI ownership checks and package-manager update guidance"
     },
     {
       "path": "src/core/sandbox/local-executor.ts",

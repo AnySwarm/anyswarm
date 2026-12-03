@@ -56,7 +56,7 @@ Open the completed Run, expand **Service states**, and inspect the Board export.
 Copy this example from the installed SDK as shown above. Configure OpenSandbox and select an installed Worker with setup or `ANYSWARM_WORKER_IMAGE`. Open the example in a regular terminal and run:
 
 ```sh
-anys -u ./live.ts 'Watch the persistent Board'
+anyswarm -u ./live.ts 'Watch the persistent Board'
 ```
 
 Enter two short findings in the composer. Each commit appears in the stream with its row ID, and the status header updates the committed count. Use `/stop` to finish and `/trace` to inspect the saved Run. The example uses SQLite and does not spawn an Agent or call a model. SDK and RPC clients can read the live count, recent IDs and commit times through the Service observation hook. The final export remains available to Trace Viewer after the Harness closes.

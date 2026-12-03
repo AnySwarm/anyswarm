@@ -7,6 +7,11 @@ order: 16
 
 All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in the repository's [`CHANGELOG.md`](../../CHANGELOG.md). For the current install commands, see [Releases](latest.md).
 
+## Unreleased
+
+- Both CLI installation methods use npm's global directory. npm owns updates and removal. `anyswarm update` displays the command for the active installation.
+- The host command is `anyswarm`. Replace `anys` in commands and scripts. Worker images supply their internal `swarm` command. Existing script-managed installations can switch after their old links are cleared. [Upgrade instructions](quickstart.md#update-the-cli)
+
 ## v0.5.1
 
 - AutoResearch runs four equal Kimi K3 peers on the official FrontierCS-2 demo and shows research activity in the terminal stream and in live Trace. Configure a trusted evaluator for your project or export the editable Harness. [CLI reference](reference/cli.md#autoresearch). End-to-end acceptance on the default Kimi K3 route is tracked in [#337](https://github.com/AnySwarm/anyswarm/issues/337).

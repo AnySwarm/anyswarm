@@ -129,7 +129,7 @@ export class LauncherConfiguration {
       return;
     }
     try { selectExecutorDriver(config.executor as Parameters<typeof selectExecutorDriver>[0]); }
-    catch { this.error = 'The selected executor is not configured. Run anys setup --backend pi or --backend codex.'; }
+    catch { this.error = 'The selected executor is not configured. Run anyswarm setup --backend pi or --backend codex.'; }
     const invalid = budgets[this.specifier].find(({ key, max }) => {
       const value = config[key];
       return value !== undefined && (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1 || value > max);

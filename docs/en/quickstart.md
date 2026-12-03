@@ -62,13 +62,13 @@ anyswarm --version
 
 The `-g` flag installs the command into npm's global bin directory. If your shell cannot find it, check that `$(npm prefix -g)/bin` is on your PATH and that your shell is using the Node.js installation you used to install the CLI.
 
-You can also install a managed copy of the CLI from GitHub Releases.
+The shell installer checks Node.js and invokes the same global npm installation.
 
 ```bash
 curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
 ```
 
-The script reports the version, CLI path, and verified archive source. Apply the printed PATH command if needed, then run `anyswarm --version`.
+The script prints the installed version and executable path. If needed, add the printed bin directory to PATH and run `anyswarm --version`.
 
 If you are writing a Harness in TypeScript, follow [Install the SDK](reference/api.md#install-the-sdk) to add it as a project dependency.
 
@@ -90,10 +90,9 @@ The candidate can share its package version with the release. Record the source 
 
 ### Update the CLI
 
-- Global npm install. Run `npm install -g @anyswarm/core@latest` with the same Node.js installation and npm prefix.
-- Shell installer. Run `anyswarm update` to check the GitHub Release checksum and validate the new CLI before switching. A failed update leaves the prior CLI available.
+Both installation commands use npm's global prefix. Run `npm install -g @anyswarm/core@latest` to update or `npm uninstall -g @anyswarm/core` to uninstall. Use the same Node.js installation and npm prefix. If npm reports `EACCES`, select a user-owned Node installation or an explicit writable npm prefix.
 
-For the first upgrade from a managed v0.5.0 installation, rerun the current shell installer in the same prefix. This adds the `anys` alias. On macOS, it also uses the current activation lock.
+If you used the old shell installer for v0.5.0 or v0.5.1, check the `anyswarm`, `anys`, and `swarm` links in `$(npm prefix -g)/bin`. Clear only links that point into the old AnySwarm installation under `lib/anyswarm/current`, then install with npm. AnySwarm configuration lives outside the CLI installation.
 
 To update a project's SDK, use its package manager in the project directory.
 

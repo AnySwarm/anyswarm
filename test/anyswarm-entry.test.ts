@@ -25,7 +25,7 @@ test('the installed host accepts generic selections while explicit protocols ret
   assert.deepEqual(parseAnySwarmCommand(['eject', 'example', '--dir', './copy']), { command:'eject', application:'example', directory:'./copy' });
   for (const args of [['super'], ['-u', 'h', '--headless', '--rpc'], ['-u', 'h', '--rpc', 'prompt'],
     ['-u', 'h', '--cmd', 'not-a-slash'], ['-u', 'h', '--prompt', 'one', 'two']]) {
-    assert.throws(() => parseAnySwarmCommand(args), /Usage: anys/);
+    assert.throws(() => parseAnySwarmCommand(args), /Usage: anyswarm/);
   }
 });
 
@@ -92,7 +92,7 @@ test('the generic host resolves a project package and a TS file and keeps stream
   });
   const started = await invoke(['-u', '@team/example', '--cmd', '/begin trace the action', '--output-dir', output]);
   assert.match(started.stderr, /Live Trace URL http:\/\/127\.0\.0\.1:/);
-  assert.match(started.stderr, /Replay with anys trace --root/);
+  assert.match(started.stderr, /Replay with anyswarm trace --root/);
   const startedEvents = started.stdout.trim().split('\n').map(line => JSON.parse(line));
   assert.equal(startedEvents.filter(frame => frame.type === 'result').length, 1);
   assert.deepEqual(startedEvents.at(-1).result.result, { prompt: 'trace the action', config: { concurrency: 3 } });

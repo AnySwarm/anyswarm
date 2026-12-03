@@ -32,7 +32,7 @@ export function loadSettings(root: string): PersonalSettings {
     try { return JSON.parse(readFileSync(fd, 'utf8')); }
     finally { closeSync(fd); }
   } catch {
-    throw new Error('Run /setup in Personal or anys -u super --cmd "/setup --repo owner/repo".');
+    throw new Error('Run /setup in Personal or anyswarm -u super --cmd "/setup --repo owner/repo".');
   }
 }
 

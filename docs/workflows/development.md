@@ -122,7 +122,7 @@ The tag job uploads the verified versioned tarball, the byte-identical
 publishing it. An older stable tag can still be published as a pinned Release.
 The CLI resolves the latest stable tag once and checks the corresponding versioned archive against its checksum.
 
-v0.5.0 is the first supported release of `@anyswarm/core`. Check installation and managed CLI updates from supported releases.
+v0.5.0 is the first supported release of `@anyswarm/core`. Check global npm installation, shell installation in the same prefix, and npm upgrades from supported releases.
 
 After GitHub publication, the npm job downloads and verifies the same public
 archive. It uses [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)

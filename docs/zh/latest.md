@@ -16,7 +16,7 @@ npm install -g @anyswarm/core@0.5.1
 anyswarm --version
 ```
 
-[快速上手](quickstart.md#1-安装-anyswarm)也说明了如何从 [v0.5.1 GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.5.1) 安装托管版 CLI。
+[v0.5.1 GitHub Release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.5.1) 也提供 npm 归档。
 
 要把 SDK 加到项目依赖中，请在项目目录执行以下命令。
 
