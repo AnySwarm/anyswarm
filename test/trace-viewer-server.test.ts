@@ -22,6 +22,10 @@ test('static export redacts structured previews and keeps byte offsets and previ
   await writeFile(join(root, 'harness-report.json'), JSON.stringify({
     outcome: 'completed', result: { password: 'test-password-placeholder', nested: { access_token: 'test-token-placeholder' } },
   }));
+  await writeFile(join(root, 'evidence.jsonl'), JSON.stringify({
+    type: 'input', agentId: 'writer', state: 'accepted', at: '2026-01-01T00:00:00Z', seq: 1,
+    password: 'test-truncated-record-placeholder', payload: 'x '.repeat(550_000),
+  }) + '\n');
   const text = 'a'.repeat(65_535) + '界🌊'.repeat(40_000);
   const files = [
     ['report.md', text],
@@ -49,7 +53,11 @@ test('static export redacts structured previews and keeps byte offsets and previ
   const data = await exportDemoData({ root, sanitize: true });
   assert.match(original.files[id]['harness-report.json'].text, /test-password-placeholder/);
   assert.match(data.files[id]['harness-report.json'].text, /\[REDACTED\]/);
-  assert.doesNotMatch(JSON.stringify(data), /test-(?:password|token|long)-placeholder/);
+  assert.doesNotMatch(JSON.stringify(data), /test-(?:password|token|long|truncated-record)-placeholder/);
+  const largeRecord = Object.values(original.records[id]).find((detail: any) => detail.truncated) as any;
+  assert.match(largeRecord.record, /test-truncated-record-placeholder/);
+  assert.equal(data.records[id][largeRecord.event.id].truncated, true);
+  assert.equal(data.records[id][largeRecord.event.id].record, undefined);
   assert.equal(data.files[id]['writer/artifacts/files/large.json'], undefined);
 
   const shim = await readFile(new URL('../../website/public/trace-demo/demo-shim.js', import.meta.url), 'utf8');

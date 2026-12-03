@@ -2485,9 +2485,11 @@ function renderRecordDetail(detail) {
   }
 
   const nodes = [title];
+  const omittedRecord = !Object.hasOwn(detail, "record");
+  const omittedMessage = "Source record body is unavailable in this preview.";
 
   if (state.inspectorMode === "raw") {
-    nodes.push(rawSection("Raw source record", detail.record));
+    nodes.push(omittedRecord ? element("p", "gap", omittedMessage) : rawSection("Raw source record", detail.record));
   } else {
     const metadata = inspectorSection("Recorded identity");
     appendMetadata(metadata, [
@@ -2507,9 +2509,9 @@ function renderRecordDetail(detail) {
     if (detail.research) {
       const section = inspectorSection("Research evidence");
       appendMetadata(section, [
-        ["Candidate", detail.record.candidate], ["Patch SHA-256", detail.record.sha256],
-        ["Parent candidate", detail.record.basedOn], ["Official job", detail.record.officialJob],
-        ["Official payload digest", detail.record.payloadDigest], ["Score", detail.record.score],
+        ["Candidate", (detail.record?.candidate ?? event.candidate)], ["Patch SHA-256", (detail.record?.sha256 ?? event.sha256)],
+        ["Parent candidate", (detail.record?.basedOn ?? event.basedOn)], ["Official job", (detail.record?.officialJob ?? event.officialJob)],
+        ["Official payload digest", (detail.record?.payloadDigest ?? event.payloadDigest)], ["Score", (detail.record?.score ?? event.score)],
       ]);
       for (const file of detail.research.files) {
         if (file.status !== "verified") section.append(element("p", "gap", `${file.path}: ${file.status}`));
@@ -2529,7 +2531,7 @@ function renderRecordDetail(detail) {
       nodes.push(contextMatchesSection(detail.contextMatches));
     }
 
-    if (detail.truncated) nodes.push(element("p", "gap", "Record display is truncated. Open the related raw file and load further ranges."));
+    if (detail.truncated && !omittedRecord) nodes.push(element("p", "gap", "Record display is truncated. Open the related raw file and load further ranges."));
     const request = requestEvidence(detail.record);
     if (request) {
       const fields = inspectorSection("Saved request payload");
@@ -2559,7 +2561,7 @@ function renderRecordDetail(detail) {
       sec.append(stack);
       nodes.push(sec);
     } else {
-      nodes.push(rawSection("Source record", detail.record));
+      nodes.push(omittedRecord ? element("p", "gap", omittedMessage) : rawSection("Source record", detail.record));
     }
 
     const relatedFiles = (detail.files ?? []).filter(file => !detail.serviceStates?.some(snapshot => snapshot.path === file.path));
