@@ -71,8 +71,6 @@ Inside its sandbox, an agent holds only basic local tools (`read`, `write`, `edi
 
 Every call from a sandbox passes through AnySwarm's **Service Bridge**. Before touching business logic, the Bridge authenticates the container's token, validates input/output schemas, enforces per-profile ACLs, and injects an **unforgeable `caller` identity (`agentId`, `profile`, `runtimeId`)**. An agent cannot spoof a teammate's identity, bypass a read-only role, or declare victory by assertion—a submission Service can deterministically run the compiler or test suite on the host and reject broken work at the gate. Even chat becomes just another pluggable Service rather than a privileged runtime backdoor.
 
-![Host-Governed Services vs. Raw A2A Messaging](/blog/services-over-a2a.jpg)
-
 ---
 
 ## 4. Designing for True Scale: Compute, Workspaces, and Why We Chose OpenSandbox

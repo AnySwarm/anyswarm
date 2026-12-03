@@ -49,8 +49,6 @@ order: 1
 
 因此，AnySwarm 的 Runtime 内核刻意不包含裸 A2A 消息。所有共享状态与外部能力，都抽象为运行在宿主侧的强类型 **Service**（任务池、排行榜、引文库、验证器，甚至聊天室本身）。沙箱内所有调用经过 **Service Bridge**，先验证容器 Token、校验输入输出 JSON Schema、按 Profile 执行 ACL 权限检查，并注入**不可伪造的 `caller` 身份（`agentId`、`profile`、`runtimeId`）**。Agent 无法冒充队友、无法越权写入，也无法靠口头宣言绕过宿主机的真实编译与测试门禁。
 
-![裸 A2A 自然语言通信 vs AnySwarm 宿主管控 Services 对比图](/blog/services-over-a2a.jpg)
-
 ---
 
 ## 4. 面向规模演进：为什么选择 OpenSandbox 与增量工作区
