@@ -9,14 +9,17 @@ To build an application with the TypeScript SDK, follow [Build your first SDK Ha
 
 AnySwarm ships its CLI and TypeScript SDK in one package and runs Agents inside [OpenSandbox](sandbox.md) containers. This guide runs OpenSandbox and Workers on your machine using Docker.
 
-This guide covers [AnySwarm v0.5.2](latest.md#v052).
+On GitHub's `main` branch and in the site's **Next** channel, this guide follows
+current development. Use the [stable Quickstart](https://anyswarm.github.io/anyswarm/docs/quickstart/)
+for the supported published package. The stable site's version label identifies
+its package; Next documentation can be ahead of the last npm preview.
 
 ## Prerequisites
 
 | Dependency | Requirement | Verify |
 | --- | --- | --- |
 | **Linux or macOS** | Controller host (e.g., Ubuntu, Debian, or macOS with Docker Desktop) | `uname -s` |
-| **Node.js** | `>= 22.19` (install LTS from [nodejs.org](https://nodejs.org/en/download); Ubuntu 24.04 and Debian 13 repos ship older versions) | `node --version` |
+| **Node.js** | `>= 22.19`; Node.js 24 is recommended (install LTS from [nodejs.org](https://nodejs.org/en/download); Ubuntu 24.04 and Debian 13 repos ship older versions) | `node --version` |
 | **npm** | Install with Node.js | `npm --version` |
 | **Git** | Required for the source checkout and project capture | `git --version` |
 | **Docker Engine** | A running local Linux container engine ([install guide](https://docs.docker.com/engine/install/)) | `docker info` |
@@ -60,6 +63,22 @@ anyswarm --version
 The `-g` flag installs the command into npm's global bin directory. If your shell cannot find it, check that `$(npm prefix -g)/bin` is on your PATH and that your shell is using the Node.js installation you used to install the CLI.
 
 If you are writing a Harness in TypeScript, follow [Install the SDK](reference/api.md#install-the-sdk) to add it as a project dependency.
+
+### Opt into a published preview (`next`)
+
+Use this channel only when you want to test unreleased changes:
+
+```bash
+npm install -g @anyswarm/core@next
+anyswarm --version
+```
+
+Record the resolved prerelease version when reporting a problem. For a project
+SDK, use `npm install --save-exact @anyswarm/core@next` and keep the lockfile.
+The Next website follows `main`, so use the installed package's examples and
+bundled docs when its source differs from the current page. Return to stable
+with `npm install -g @anyswarm/core@latest` using the same npm prefix. Preview
+publication is deliberate; a change on `main` may not yet be available on `next`.
 
 ### Build and install from source (`main`)
 

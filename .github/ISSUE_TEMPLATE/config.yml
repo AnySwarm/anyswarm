@@ -2,7 +2,7 @@ blank_issues_enabled: true
 contact_links:
   - name: Documentation & Quickstart
     url: https://anyswarm.github.io/anyswarm/docs/quickstart/
-    about: Host prerequisites, setup guide, CLI usage, and TypeScript SDK walkthrough.
+    about: Instructions for the published stable package; select Next on the site for main and preview packages.
   - name: What's New & Changelog
     url: https://anyswarm.github.io/anyswarm/docs/latest/
     about: Read current capabilities, migration instructions, and version history.

@@ -10,6 +10,10 @@ on:
         description: Publish the current GitHub Latest release to npm
         type: boolean
         default: false
+      publish_next:
+        description: Verify main and publish a unique preview to npm next (not with publish_npm)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,15 +21,19 @@ permissions:
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
-  verify:
-    name: Verify Release Artifacts
-    if: github.event_name != 'workflow_dispatch' || !inputs.publish_npm
+  plan:
+    name: Select release channel
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 5
     outputs:
-      version: ${{ steps.version.outputs.version }}
+      version: ${{ steps.plan.outputs.version }}
+      channel: ${{ steps.plan.outputs.channel }}
+      verify: ${{ steps.plan.outputs.verify }}
+      publish_next: ${{ steps.plan.outputs.publish_next }}
+      retry_npm: ${{ steps.plan.outputs.retry_npm }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,31 +42,30 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Verify release version and visibility
-        id: version
-        shell: bash
+      - name: Validate the event, version and mutually exclusive publish options
+        id: plan
         env:
-          PUBLISH: ${{ github.event_name == 'push' }}
+          PUBLISH_NPM: ${{ inputs.publish_npm }}
+          PUBLISH_NEXT: ${{ inputs.publish_next }}
           PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
-        run: |
-          version=$(node -p "require('./package.json').version")
-          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "::error::Expected a stable package version."
-            exit 1
-          fi
-          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match package version v$version."
-            exit 1
-          fi
-          if [[ "$PUBLISH" == true && "$PRIVATE_REPOSITORY" == true ]]; then
-            echo "::error::Make the repository public before publishing an anonymous GitHub Release download."
-            exit 1
-          fi
-          if [[ "$PUBLISH" == true && "$GITHUB_REPOSITORY" != AnySwarm/anyswarm ]]; then
-            echo "::error::Publish releases from the AnySwarm/anyswarm repository."
-            exit 1
-          fi
-          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+        run: node .github/release-plan.mjs >> "$GITHUB_OUTPUT"
+
+  verify:
+    name: Verify Release Artifacts
+    needs: plan
+    if: needs.plan.outputs.verify == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      version: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
       - name: Start with a fresh npm cache
         run: |
           npm_cache=$(mktemp -d "$RUNNER_TEMP/anyswarm-npm-cache.XXXXXXXX")
@@ -67,13 +74,18 @@ jobs:
       - run: npm run typecheck
       - name: Pack the candidate and install it outside the checkout
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          CHANNEL: ${{ needs.plan.outputs.channel }}
         run: |
           package_dir="$RUNNER_TEMP/anyswarm-release"
           archive="$package_dir/luna-shi-anyswarm-$VERSION.tgz"
           mkdir "$package_dir"
-          npm run pack:release -- "$package_dir"
+          options=()
+          if [[ "$CHANNEL" == next ]]; then options=(--version "$VERSION"); fi
+          npm run pack:release -- "$package_dir" "${options[@]}"
           mv "$package_dir/anyswarm-core-$VERSION.tgz" "$archive"
+          printf 'ANYSWARM_TEST_PACKAGE_ARCHIVE=%s\n' "$archive" >> "$GITHUB_ENV"
+          printf 'ANYSWARM_TEST_PACKAGE_SHA256=%s\n' "$(sha256sum "$archive" | cut -d ' ' -f 1)" >> "$GITHUB_ENV"
           (
             cd "$RUNNER_TEMP"
             npm install -g --prefix "$RUNNER_TEMP/anyswarm-cli" --ignore-scripts --no-audit --no-fund "$archive"
@@ -86,10 +98,12 @@ jobs:
             node --test --test-name-pattern='release package installs by name' dist/test/anyswarm-local-cli.test.js
       - name: Compile the first SDK Harness against the installed candidate
         shell: bash
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
         run: |
           consumer="$RUNNER_TEMP/consumer"
           sdk="$consumer/node_modules/@anyswarm/core"
-          test "$("$consumer/node_modules/.bin/anyswarm" --version)" = "$(node -p "require('./package.json').version")"
+          test "$("$consumer/node_modules/.bin/anyswarm" --version)" = "$VERSION"
           npm pkg set --prefix "$consumer" type=module
           cp "$sdk"/examples/first-harness/{config,handoff,harness,session}.ts "$sdk/examples/first-harness/tsconfig.json" "$consumer"/
           npm install --prefix "$consumer" --ignore-scripts --no-audit --no-fund --save-dev typescript@7.0.2 @types/node@26.6.5
@@ -107,15 +121,18 @@ jobs:
       - name: Prepare Release asset names and checksums
         working-directory: ${{ runner.temp }}/anyswarm-release
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          CHANNEL: ${{ needs.plan.outputs.channel }}
         run: |
           cp "luna-shi-anyswarm-$VERSION.tgz" luna-shi-anyswarm.tgz
           sha256sum "luna-shi-anyswarm-$VERSION.tgz" luna-shi-anyswarm.tgz > SHA256SUMS
+          node -e 'console.log(JSON.stringify({version:process.env.VERSION,channel:process.env.CHANNEL,commit:process.env.GITHUB_SHA,run:process.env.GITHUB_RUN_ID}))' > source.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: anyswarm-release
           path: ${{ runner.temp }}/anyswarm-release
           if-no-files-found: error
+          overwrite: true
 
   publish:
     name: Publish GitHub Release
@@ -128,6 +145,7 @@ jobs:
     concurrency:
       group: stable-release-publication
       cancel-in-progress: false
+      queue: max
     env:
       GH_REPO: ${{ github.repository }}
       VERSION: ${{ needs.verify.outputs.version }}
@@ -192,19 +210,20 @@ jobs:
 
   publish-npm:
     name: Publish to npm
-    needs: publish
+    needs: [plan, publish]
     if: >-
-      !cancelled() && github.repository == 'AnySwarm/anyswarm' &&
+      !cancelled() && needs.plan.result == 'success' && github.repository == 'AnySwarm/anyswarm' &&
       ((github.event_name == 'push' && needs.publish.result == 'success') ||
-       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_npm))
+       (github.event_name == 'workflow_dispatch' && needs.plan.outputs.retry_npm == 'true'))
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
       id-token: write
     concurrency:
       group: stable-release-publication
       cancel-in-progress: false
+      queue: max
     env:
       GH_REPO: ${{ github.repository }}
     steps:
@@ -252,3 +271,52 @@ jobs:
           ARCHIVE: ${{ steps.archive.outputs.path }}
           VERSION: ${{ steps.archive.outputs.version }}
         run: bash .github/publish-npm-release.sh
+      - name: Download and install the exact public npm release
+        if: steps.archive.outputs.path != ''
+        env:
+          ARCHIVE: ${{ steps.archive.outputs.path }}
+          VERSION: ${{ steps.archive.outputs.version }}
+        run: node .github/verify-npm-release.mjs
+
+  publish-next:
+    name: Publish verified npm preview
+    needs: [plan, verify]
+    if: needs.plan.outputs.publish_next == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: stable-release-publication
+      cancel-in-progress: false
+      queue: max
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+      DIST_TAG: next
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: anyswarm-release
+          path: ${{ runner.temp }}/anyswarm-release
+      - name: Check the verified preview artifact
+        working-directory: ${{ runner.temp }}/anyswarm-release
+        run: |
+          archive="$RUNNER_TEMP/anyswarm-release/luna-shi-anyswarm-$VERSION.tgz"
+          sha256sum --check SHA256SUMS
+          cmp "$archive" luna-shi-anyswarm.tgz
+          tar -xOf "$archive" package/package.json | jq -e --arg version "$VERSION" \
+            '.name == "@anyswarm/core" and .version == $version and .private != true' > /dev/null
+          printf 'ARCHIVE=%s\n' "$archive" >> "$GITHUB_ENV"
+      - name: Publish the candidate without changing latest
+        run: bash .github/publish-npm-release.sh
+      - name: Download and install the exact public npm preview
+        run: node .github/verify-npm-release.mjs

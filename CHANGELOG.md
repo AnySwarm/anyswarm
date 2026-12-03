@@ -5,6 +5,10 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Verify and retain the same candidate archive across CI installation checks. Release verification runs the frozen CLI/export tests, and npm publication verifies the downloaded package and fresh SDK/CLI installations.
+- Add manually triggered npm `next` previews with unique versions. Preview packaging leaves the checkout's formal version and npm `latest` unchanged.
+- Separate release-pinned stable documentation from unreleased `next` guides, including bilingual navigation, search, source links and example downloads.
+- Clarify development, contribution and release responsibilities in `AGENTS.md`, the contributor guide, templates and maintenance instructions.
 - Added a bilingual homepage, standalone Blog and Changelog, and a browser Trace replay entry.
 
 ## [0.5.2]

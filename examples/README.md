@@ -44,16 +44,24 @@ Prepare OpenSandbox, the Worker and a model route using
 checkout. Install either the published SDK or a verified candidate archive,
 then copy that installed SDK's example sources into your project. This keeps
 the source and API together even when a candidate and release share a version
-number.
+number. The stable example below pins `0.5.2` and uses its supported `run`
+command. Examples checked out from `main` must use a matching source candidate
+rather than an older installed SDK.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.2}"
 sdk=node_modules/@anyswarm/core
 cp -R "$sdk"/examples/subagents demo
 cd demo
 ../node_modules/.bin/anyswarm run ./project.ts --cwd /absolute/path/to/project --prompt 'Implement and verify the requested change'
 ```
+
+To test a published preview instead, install `@anyswarm/core@next` with
+`--save-exact` in the empty project, then copy the examples from that installed
+package as above. Record the resolved prerelease version and preserve the lockfile.
+The website's Next channel follows `main` and can be ahead of that package; its
+bundled documentation and examples describe the installed revision.
 
 For another collaboration mechanism, replace `subagents` in the copy command
 with `taskpool`, `peermesh`, `lead-worker` or `substrate`. The copied project

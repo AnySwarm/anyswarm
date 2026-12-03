@@ -47,7 +47,12 @@ AnySwarm separates **how Agents collaborate (the Harness)** from **how Agents ar
 
 No Docker handy right now? **[Open the Trace replay demo in your browser →](https://anyswarm.github.io/anyswarm/trace-demo/)**
 
-Install the CLI with Node.js 22.19+ and npm. Setup checks the host for a local Docker engine and an installed Pi or Codex. On macOS, start [Docker Desktop or your local container engine](docs/en/quickstart.md#docker-on-macos) before setup.
+Install the CLI with Node.js 22.19+ and npm; Node.js 24 is recommended. The
+[stable website guide](https://anyswarm.github.io/anyswarm/docs/quickstart/) is
+bound to the supported published package, [v0.5.2](docs/en/latest.md#v052).
+This repository's `main` branch and
+[Next guides](https://anyswarm.github.io/anyswarm/docs/next/quickstart/) can include
+unreleased changes. Setup checks the host and looks for a local Docker engine and an installed Pi or Codex. On macOS, start [Docker Desktop or your local container engine](docs/en/quickstart.md#docker-on-macos) before setup.
 
 ```sh
 # 1. Install the released CLI & SDK package
@@ -75,6 +80,11 @@ anyswarm trace --root ./runs --port 8787
 ```
 
 For npm prefix and PATH help, see the [Quickstart](docs/en/quickstart.md#1-install-anyswarm). Update with `npm install -g @anyswarm/core@latest`.
+
+To opt into a published preview, install `@anyswarm/core@next` explicitly and
+record `anyswarm --version`. Next documentation follows `main` and may be newer
+than the last preview package. For exact reproduction, use the installed
+package's examples or a candidate archive with its recorded commit and SHA-256.
 
 The installed SDK builds the local Worker using its bundled materials and the selected host executor. Set `ANYSWARM_WORKER_IMAGE` when using a custom Worker image. Use `--harness` to select any built-in (`subagents`, `autoresearch`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes`, `messages`), a local ESM module, or an installed package. In `--mode rpc`, tasks arrive over JSONL with live `status` and `stop` control.
 
@@ -138,11 +148,13 @@ When started inside an SSH session, `anyswarm trace` prints the matching `ssh -N
 git clone https://github.com/AnySwarm/anyswarm.git
 cd anyswarm
 npm ci --ignore-scripts
-npm run build
-npm test
+npm run typecheck
+npm run test:focus -- test/core-thinking-levels.test.ts
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [Development Workflow](docs/workflows/development.md), and [SECURITY.md](SECURITY.md).
+These deterministic checks do not need a model account or running Sandbox.
+Ordinary PRs merge into `main` without a version bump or npm publication; a
+release PR prepares the stable version. See [CONTRIBUTING.md](CONTRIBUTING.md), [Development Workflow](docs/workflows/development.md), and [SECURITY.md](SECURITY.md).
 
 ## License
 

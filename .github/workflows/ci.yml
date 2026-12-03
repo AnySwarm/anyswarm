@@ -46,9 +46,39 @@ jobs:
 
           bash .github/ci-scope.sh "$base" | tee -a "$GITHUB_OUTPUT"
 
+  candidate:
+    name: Build installable candidate
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - name: Pack one candidate for all test shards
+        run: |
+          package_dir="$RUNNER_TEMP/anyswarm-candidate"
+          npm run pack:release -- "$package_dir"
+          cd "$package_dir"
+          sha256sum ./*.tgz > SHA256SUMS
+          node -e 'console.log(JSON.stringify({kind:"ci-candidate",commit:process.env.GITHUB_SHA,run:process.env.GITHUB_RUN_ID}))' > source.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: anyswarm-candidate
+          path: ${{ runner.temp }}/anyswarm-candidate
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+
   core-tests:
     name: Core tests (${{ matrix.shard }}/3)
-    needs: scope
+    needs: [scope, candidate]
     if: needs.scope.outputs.full == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -69,14 +99,24 @@ jobs:
           npm_cache=$(mktemp -d "$RUNNER_TEMP/anyswarm-npm-cache.XXXXXXXX")
           printf 'npm_config_cache=%s\n' "$npm_cache" >> "$GITHUB_ENV"
       - run: npm ci --no-audit --no-fund
-      - name: Build and prepare npm cache for offline package tests
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: anyswarm-candidate
+          path: ${{ runner.temp }}/anyswarm-candidate
+      - name: Build test runners and install the shared candidate
         run: |
-          package_dir=$(mktemp -d)
-          trap 'rm -rf -- "$package_dir"' EXIT
-          npm run pack:release -- "$package_dir"
-          npm install --prefix "$package_dir/consumer" --prefer-offline --omit=dev --ignore-scripts --no-audit --no-fund "$package_dir"/*.tgz
-          tar -xzf "$package_dir"/*.tgz -C "$package_dir" package/examples/harness-session/package.json
-          npm install --prefix "$package_dir/package/examples/harness-session" --prefer-offline --no-save --ignore-scripts --no-audit --no-fund "$package_dir"/*.tgz
+          npm run build
+          package_dir="$RUNNER_TEMP/anyswarm-candidate"
+          (cd "$package_dir" && sha256sum --check SHA256SUMS)
+          archives=("$package_dir"/*.tgz)
+          test "${#archives[@]}" = 1
+          archive=${archives[0]}
+          test -f "$archive"
+          printf 'ANYSWARM_TEST_PACKAGE_ARCHIVE=%s\n' "$archive" >> "$GITHUB_ENV"
+          printf 'ANYSWARM_TEST_PACKAGE_SHA256=%s\n' "$(sha256sum "$archive" | cut -d ' ' -f 1)" >> "$GITHUB_ENV"
+          npm install --prefix "$package_dir/consumer" --prefer-offline --omit=dev --ignore-scripts --no-audit --no-fund "$archive"
+          tar -xzf "$archive" -C "$package_dir" package/examples/harness-session/package.json
+          npm install --prefix "$package_dir/package/examples/harness-session" --prefer-offline --no-save --ignore-scripts --no-audit --no-fund "$archive"
       - name: Run the assigned Core test files
         shell: bash
         env:
@@ -85,7 +125,7 @@ jobs:
 
   core:
     name: Core CI
-    needs: [scope, core-tests]
+    needs: [scope, candidate, core-tests]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -95,11 +135,12 @@ jobs:
           SCOPE_RESULT: ${{ needs.scope.result }}
           FULL: ${{ needs.scope.outputs.full }}
           TEST_RESULT: ${{ needs.core-tests.result }}
+          CANDIDATE_RESULT: ${{ needs.candidate.result }}
         run: |
           test "$SCOPE_RESULT" = success
           case "$FULL" in
-            true) test "$TEST_RESULT" = success ;;
-            false) test "$TEST_RESULT" = skipped ;;
+            true) test "$CANDIDATE_RESULT" = success && test "$TEST_RESULT" = success ;;
+            false) test "$CANDIDATE_RESULT" = skipped && test "$TEST_RESULT" = skipped ;;
             *) exit 1 ;;
           esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -131,6 +172,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
