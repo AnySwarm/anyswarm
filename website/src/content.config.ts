@@ -11,23 +11,33 @@ const docSchema = z.object({
 });
 
 const docs = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: '.generated/stable/docs/en' }),
+  loader: glob({ pattern: ['**/*.md', '!blog/**/*.md'], base: '.generated/stable/docs/en' }),
   schema: docSchema,
 });
 
 const docsZh = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: '.generated/stable/docs/zh' }),
+  loader: glob({ pattern: ['**/*.md', '!blog/**/*.md'], base: '.generated/stable/docs/zh' }),
   schema: docSchema,
 });
 
 const docsNext = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: '../docs/en' }),
+  loader: glob({ pattern: ['**/*.md', '!blog/**/*.md'], base: '../docs/en' }),
   schema: docSchema,
 });
 
 const docsZhNext = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: '../docs/zh' }),
+  loader: glob({ pattern: ['**/*.md', '!blog/**/*.md'], base: '../docs/zh' }),
   schema: docSchema,
 });
 
-export const collections = { docs, docsZh, docsNext, docsZhNext };
+const blog = defineCollection({
+  loader: glob({ pattern: 'blog/*.md', base: '../docs/en' }),
+  schema: docSchema,
+});
+
+const blogZh = defineCollection({
+  loader: glob({ pattern: 'blog/*.md', base: '../docs/zh' }),
+  schema: docSchema,
+});
+
+export const collections = { docs, docsZh, docsNext, docsZhNext, blog, blogZh };

@@ -16,6 +16,7 @@ function slugs(root, language) {
     .filter(entry => entry.isFile() && entry.name.endsWith('.md'))
     .map(entry => relative(base, join(entry.parentPath, entry.name)).split(sep).join('/')
       .replace(/\.md$/, '').replace(/\/index$/, ''))
+    .filter(slug => !slug.startsWith('blog/'))
     .sort();
   if (found.some(slug => slug === 'next' || slug.startsWith('next/'))) {
     throw new Error('The documentation slug next is reserved for the development channel.');

@@ -19,6 +19,7 @@ interface Props {
   lang?: Lang;
   currentSlug?: string;
   channel?: DocsChannel;
+  switchHrefOverride?: string;
 }
 
 const {
@@ -30,10 +31,11 @@ const {
   lang = 'en',
   currentSlug,
   channel = 'stable',
+  switchHrefOverride,
 } = Astro.props;
 
 const t = UI[lang];
-const switchHref = alternateHref(lang, currentSlug, channel);
+const switchHref = switchHrefOverride ?? alternateHref(lang, currentSlug, channel);
 ---
 
 <!doctype html>

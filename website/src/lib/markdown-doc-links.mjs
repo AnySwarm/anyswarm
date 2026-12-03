@@ -61,8 +61,13 @@ export default function markdownDocLinks({
     try { targetStat = statSync(target); }
     catch { throw new Error(source + ': documentation link has no source file: ' + url); }
     const doc = /^docs\/(en|zh)\/(.+)\.md$/.exec(repoPath);
+    const blogDoc = /^docs\/(en|zh)\/blog\/(.+)\.md$/.exec(repoPath);
     let destination;
-    if (doc) {
+    if (repoPath.startsWith('website/public/blog/')) {
+      destination = local(repoPath.slice('website/public/'.length)) + suffix;
+    } else if (blogDoc) {
+      destination = local((blogDoc[1] === 'zh' ? 'zh/' : '') + 'blog/' + blogDoc[2] + '/') + suffix;
+    } else if (doc) {
       destination = document(doc[1], doc[2].replace(/\/index$/, ''), channel) + suffix;
     } else if (/^examples\/first-harness\/(?:config|handoff|harness|session)\.ts$/.test(repoPath) ||
         repoPath === 'examples/first-harness/tsconfig.json' ||

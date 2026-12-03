@@ -9,6 +9,7 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 - Add manually triggered npm `next` previews with unique versions. Preview packaging leaves the checkout's formal version and npm `latest` unchanged.
 - Separate release-pinned stable documentation from unreleased `next` guides, including bilingual navigation, search, source links and example downloads.
 - Clarify development, contribution and release responsibilities in `AGENTS.md`, the contributor guide, templates and maintenance instructions.
+- Added a bilingual homepage, standalone Blog and Changelog, and a browser Trace replay entry.
 
 ## [0.5.2]
 

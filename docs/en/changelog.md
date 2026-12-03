@@ -13,6 +13,7 @@ All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in t
 - Maintainers can publish explicit `next` previews without advancing npm `latest` or changing the checkout's formal version.
 - The default guides are pinned to a verified release; the `next` documentation follows development, with separate navigation, search and example downloads.
 - Contribution and development guides now explain the PR, candidate, preview and formal release workflow.
+- Added a bilingual homepage, standalone Blog and Changelog, and a browser Trace replay entry.
 
 ## v0.5.2
 

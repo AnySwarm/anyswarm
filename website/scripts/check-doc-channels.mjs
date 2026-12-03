@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -56,7 +56,13 @@ for (const [group, files] of Object.entries({
 }
 assert.deepEqual(JSON.parse(read('docs-metadata.json')), metadata);
 for (const language of ['en', 'zh']) {
-  assert.ok(read(language === 'en' ? 'index.html' : 'zh/index.html')
-    .includes('npm install -g @anyswarm/core@' + metadata.stable.version));
+  const locale = language === 'zh' ? 'zh/' : '';
+  assert.ok(read(locale + 'index.html').includes('npm install -g @anyswarm/core@' + metadata.stable.version));
+  const blog = 'blog/100b-tokens/index.html';
+  assert.ok(read(locale + blog).includes(base + '/blog/anyswarm-system-architecture.png'));
+  for (const channelPath of ['docs/', 'docs/next/']) {
+    assert.ok(!existsSync(resolve(output, locale + channelPath + blog)), 'The essay must use its standalone route.');
+  }
+  assert.ok(read(locale + 'changelog/index.html').includes('/releases/tag/v' + metadata.stable.version));
 }
 console.log('Verified stable/next labels, language switches, navigation, search and exact example downloads across ' + checked + ' guides.');
