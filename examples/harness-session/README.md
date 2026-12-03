@@ -11,7 +11,7 @@ outside the checkout. Copy the example from that SDK.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.1}"
 sdk=node_modules/@anyswarm/core
 cp -R "$sdk"/examples/harness-session demo
 cd demo

@@ -14,9 +14,9 @@ body:
     id: proposal
     attributes:
       label: Proposed design
-      description: How should this work from the CLI, TypeScript SDK, or Harness side?
+      description: Optional. How might this work from the CLI, TypeScript SDK, or Harness side?
     validations:
-      required: true
+      required: false
   - type: textarea
     id: alternatives
     attributes:

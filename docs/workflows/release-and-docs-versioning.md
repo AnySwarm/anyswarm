@@ -1,77 +1,229 @@
-# Release updates and documentation versions
+# Releases and documentation versions
 
-Research as of 2026-12-01 against repository revision `40132bd47c0609b4149a106f1b97d83f277dd6d4`.
+`main`, an installable candidate, npm `next`, and npm `latest` have separate
+purposes. Development can continue without publishing every merged change.
+The [Release workflow](../../.github/workflows/release.yml) owns verification and
+publication; this guide explains when to use each path and how to recover.
 
-`@anyswarm/core@0.5.0` is the first formally supported release. The previous package's release artifacts stay in GitHub history.
+## Channels and version policy
 
-## Observed release and website behavior
+| Surface | Meaning | How it changes |
+| --- | --- | --- |
+| `main` | Current development source | Reviewed PRs merge after required CI |
+| CI candidate archive | Installable bytes from one recorded source revision | Relevant CI or a manual verification run; no public npm publication |
+| npm `next` | Opt-in prerelease for external testing | Authorized manual `publish_next=true` from `main` |
+| npm `latest` | Current supported stable release | Approved release PR, matching stable tag, verification and publication |
+| Stable website guides | Instructions compatible with the published stable package | Reviewed stable manifest inputs; deployment verifies the package exists |
+| Next website guides | Current `main` instructions, possibly ahead of npm `next` | Main documentation changes |
 
-- [Release workflow at the baseline](https://github.com/AnySwarm/anyswarm/blob/40132bd47c0609b4149a106f1b97d83f277dd6d4/.github/workflows/release.yml) accepts stable `vX.Y.Z` tags matching `package.json`. It packs once, tests that archive outside the checkout, verifies an installed First Harness, and uploads checksums and two byte-identical archive names. A tag push publishes those assets as a GitHub Release. A manual workflow dispatch verifies a candidate without publishing it. The npm command is **dry-run only**; the publishing job has no `id-token: write`. Publishing to npm is a separate step.
-- [Website deployment at the baseline](https://github.com/AnySwarm/anyswarm/blob/40132bd47c0609b4149a106f1b97d83f277dd6d4/.github/workflows/deploy-website.yml) runs for relevant main changes and successful tag Release workflows. It checks that a public latest GitHub Release contains the installer archive, then builds the current main checkout. A main-only API change can reach the documentation before the corresponding SDK release.
-- [Top navigation](https://github.com/AnySwarm/anyswarm/blob/40132bd47c0609b4149a106f1b97d83f277dd6d4/website/src/components/TopNav.astro) displays a generic Releases link. [Documentation URL helpers](https://github.com/AnySwarm/anyswarm/blob/40132bd47c0609b4149a106f1b97d83f277dd6d4/website/src/lib/i18n.ts) encode language and page slug.
+A candidate may share its package version with the stable release; identify it
+by source commit and archive SHA-256. A next package has its own prerelease
+version, and its source may lag the moving Next documentation. Pin the exact
+prerelease to reproduce a report, and consult its bundled docs when needed.
 
-## Version policy
+For the current pre-1.0 project, use a patch release for compatible fixes and a
+new minor line for new capabilities or incompatible public API/CLI behavior. Explain incompatible
+changes and migration steps. Do not use the `0.x` label as a reason to silently
+break users in a patch. Move to 1.0 when ready to commit to the stable API contract
+specified by [SemVer](https://semver.org/spec/v2.0.0.html).
 
-“First formal release” is a project support decision. SemVer still treats `0.y.z` as initial development, and reserves the stable public API commitment for `1.0.0`. Published versions must not change. For AnySwarm before 1.0, use `0.5.1` for compatible fixes and `0.6.0` for a new API line. Include migration instructions for incompatible changes. Use `1.0.0` when committing to a stable API contract. [SemVer specification](https://semver.org/spec/v2.0.0.html)
+Ordinary PRs do not bump formal package versions. Add user-visible changes under
+`Unreleased` in the root `CHANGELOG.md`, the canonical pending-change record.
+The release PR consolidates these entries into the English and Chinese changelogs
+and release notes. Ordinary PRs update affected bilingual usage guides, without
+having to maintain three copies of every pending note. Documentation corrections
+and internal changes alone do not require a package release.
 
-## Release procedure
+## 1. Verify a candidate without publishing
 
-1. Prepare one release PR from current main. Update package and lockfile versions, affected examples, Worker compatibility information, README, both languages, and migration notes. Confirm installed examples come from the exact candidate archive. Keep unshipped APIs out of the supported-release guides.
-2. Verify the reviewed head with required Core and website CI. Run the manual Release workflow to verify its package candidate. After approval and merge, the release owner creates the matching stable tag at the approved merged revision under the repository's tag rules.
-3. Wait for the tag Release workflow. Download the **published** GitHub Release archive and `SHA256SUMS`, check the checksum and package name/version, and preserve those bytes as the canonical release candidate. Do not run `npm pack` again to manufacture the npm input.
-4. The tag workflow publishes that exact archive to npm after GitHub publication. To retry the current GitHub Latest release, dispatch the Release workflow from `main` with `publish_npm` enabled. [Release verification](development.md#release-verification)
-5. Poll the public registry for the exact version with a bounded timeout, download its `dist.tarball`, and compare its SHA-256 with the GitHub asset. Verify `dist.integrity`, then install that version by package name in a fresh project and in an isolated global npm prefix. Verify the SDK import, the `anyswarm` executable, install warnings and the production audit. npm scans packages before public availability. If the version is still pending after the verification timeout, resume verification later using the same archive. [npm publish-time scanning](https://github.blog/changelog/2026-07-28-npm-publish-time-malware-scanning-and-dual-use-metadata/)
-6. After the new package is publicly installable, update the bilingual stable guides and version label and verify the Pages deployment. Check npm `latest` and the homepage npm command, and compile the affected examples from the installed SDK. Record the source commit, tag, archive SHA-256, npm version, CI run and deployed Pages revision separately. A GitHub Release, a public npm package and a deployed website are distinct milestones.
+Use Node.js 24 and the locked dependencies. Pack with `npm run pack:release`,
+then verify that exact archive outside the checkout. The pack script stages the
+public manifest and production lockfile while preserving development build
+materials; it does not publish anything.
 
-`npm publish` accepts an existing tarball. The name/version pair cannot be reused, even after unpublishing. Its default distribution tag is `latest`. For maintenance patches on an older line, select a separate dist-tag to preserve the current `latest`. [npm publish reference](https://docs.npmjs.com/cli/v11/commands/npm-publish/)
+```sh
+npm ci --ignore-scripts
+candidate_dir=$(mktemp -d)
+npm run pack:release -- "$candidate_dir"
+sha256sum "$candidate_dir"/*.tgz
+```
 
-## Trusted Publishing configuration and validation
+The [development workflow](development.md#repository-ci-checks)
+describes the full cache preparation and frozen package tests. CI preserves the
+archive, `SHA256SUMS` and `source.json`. The full test shards consume that same
+archive. Record the CI result separately from artifact availability.
 
-Use GitHub-hosted runners, Node ≥22.14 and npm ≥11.5.1. Bind npm's trusted publisher to `AnySwarm` / `anyswarm` / `release.yml`; the optional environment must match the publishing job. Grant that job `id-token: write`, configure the npm registry, and explicitly allow direct `npm publish` in npm's UI. Verify the setup with the next approved release. New configurations need their first successful OIDC publish within **two days** of creation. Recreate an expired configuration before publishing. Independent `npm dist-tag` changes need their own permission and a supported CLI. [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
+For the full release verifier, dispatch the workflow with both publication flags
+off. Select the reviewed branch or use `main`:
+
+```sh
+gh workflow run release.yml --ref main
+```
+
+This performs candidate-only verification. Native setup, controlled-model
+Quickstart and installed SDK checks require the workflow's Docker environment.
+See [CLI acceptance](release-cli-acceptance.md) for manual host and upgrade checks.
+
+## 2. Publish an opt-in next version
+
+After the owner authorizes preview publication, dispatch from `main`:
+
+```sh
+gh workflow run release.yml --ref main -f publish_next=true
+```
+
+`publish_next` and `publish_npm` cannot both be true. The workflow rejects next
+publication from another ref. A normal main push does not publish either channel.
+
+The workflow derives a version from the source's next minor line, run ID and
+source SHA. For example, source version `0.5.1` can produce
+`0.6.0-next.47107907008.g091ec69e3342`. The `g` prefix makes the SHA component a
+valid nonnumeric SemVer identifier. A rerun of the same workflow run retains the
+same version identity. Prefer rerunning the failed publication job so it downloads
+the already verified artifact. Rerunning all jobs can rebuild the candidate; if
+that produces different bytes for an existing version, publication must stop.
+The formal source manifest and lockfile stay unchanged;
+the override is applied only in the packed staging directory. Preview numbering
+does not decide the eventual stable release version.
+
+The next candidate is verified before it is published with `--tag next` through
+the existing trusted publishing workflow. It has no stable Git tag or GitHub
+Latest release. The publication path verifies that npm `latest` is unchanged,
+then downloads the public registry tarball, checks its identity and installs the
+exact version in fresh consumers. Stable and next publication share the
+publication concurrency boundary.
+
+Testers explicitly select this channel:
+
+```sh
+npm install -g @anyswarm/core@next
+anyswarm --version
+```
+
+For a project SDK, use `npm install --save-exact @anyswarm/core@next` and commit
+the lockfile. Report the resolved version rather than just the moving `next`
+tag. Return the CLI to the supported release with
+`npm install -g @anyswarm/core@latest`, using the same npm prefix.
+
+## 3. Prepare and publish a stable release
+
+1. Prepare one release PR from `main`. Update the package and lockfile versions,
+   release notes, affected examples, Worker/backend compatibility information,
+   and migration instructions. Both language guides must describe the resulting
+   behavior. Keep the stable website manifest on the currently published version
+   until the new distribution is verified.
+2. Review the merge candidate with required Core and Website CI. Run the manual
+   Release verifier against the reviewed revision. Preserve its source identity
+   and record any manual host acceptance required for the changed paths.
+3. After approval and merge, the release owner creates a matching `vX.Y.Z` tag at
+   the approved revision under the [tag ruleset](https://github.com/AnySwarm/anyswarm/rules/28373821).
+   The workflow requires a stable tag matching the source package version.
+4. The tag workflow packs and verifies its final candidate. It uploads the
+   versioned tarball, the byte-identical `luna-shi-anyswarm.tgz` alias, and
+   `SHA256SUMS` to the tagged GitHub Release. npm publication uses those public
+   verified bytes; it must not manufacture another tarball with `npm pack`.
+5. The npm job publishes the current GitHub Latest release, then verifies public
+   registry metadata, downloads the actual `dist.tarball`, checks its digest,
+   and installs the exact package by name in an empty project and an isolated
+   global npm prefix. It verifies the root SDK import and CLI version. A registry
+   metadata response alone does not complete this step.
+6. Once both distributions pass, review the stable documentation manifest and
+   deploy the compatible guides. Record the source commit, tag, archive SHA-256,
+   npm version/channel, workflow run and website revision in the release record.
+
+A next prerelease cannot become a stable version just by relabeling its bytes:
+the stable package has a different manifest version and must pass verification
+as its own candidate. Preserve byte identity across the distribution channels
+for each individual version.
+
+An older stable tag can remain a pinned GitHub Release. The current npm workflow
+publishes GitHub Latest and does not automatically backport or promote an older
+API line over it. Any future maintained older npm line needs its own explicit
+channel policy.
+
+## Publication credentials and public verification
+
+The existing npm Trusted Publisher is bound to `AnySwarm/anyswarm` and
+`release.yml`. Both stable and next publication use that workflow and its
+`id-token: write` job; the configured publisher must permit direct `npm publish`.
+Do not copy a long-lived token into the repository or run publication from a PR
+check. Follow [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
+when changing publisher settings.
+
+The post-publication verifier can also check an already public exact package:
+
+```sh
+ARCHIVE=/absolute/path/to/verified.tgz VERSION=0.6.0-next.47107907008.g091ec69e3342 DIST_TAG=next node .github/verify-npm-release.mjs
+```
+
+Use the recorded version, dist-tag and archive for the actual run. This command
+checks a publication; it does not publish a package. Registry availability can
+lag acceptance. Resume verification against the same version and bytes rather
+than creating a new release solely because propagation exceeded a timeout.
 
 ## Failure and retry rules
 
-Use these recovery steps when GitHub publication, npm publication, or verification fails.
-
 | Failure point | Recovery |
 | --- | --- |
-| Verification fails before publication | Fix and review the candidate. Do not claim a release exists. |
-| GitHub Latest exists, npm missing | Rerun the failed npm job or dispatch from `main` with `publish_npm` enabled. The job reuses the public archive and checksum. |
-| npm accepted publication, public registry still pending | Poll within a fixed limit, then report pending. Resume verification later; do not overwrite or increment versions solely for propagation delay. |
-| npm version exists on retry | Download it and compare bytes. If equal, skip publication and resume remaining steps. If different, stop and investigate; never treat matching name/version alone as proof. |
-| Matching npm bytes exist under a different dist-tag | Verify the registry and have an authorized npm maintainer promote the correct version. The release job only grants direct publishing. |
-| npm succeeded, GitHub or Pages failed | Retry finalization/deployment with the same verified package and pinned documentation inputs. Do not republish npm. |
-| Published code is incorrect | Release a new patch or API line with a correction. Do not move the old tag or replace published package bytes. |
-| Older maintenance release finishes later | Keep `latest` on the newest supported line. Serialize promotions and compare semantic versions before changing the dist-tag. |
+| Candidate checks fail before publication | Fix the change and verify another candidate; do not describe it as released |
+| GitHub Latest exists, npm missing | Rerun the npm job or dispatch `publish_npm=true` from `main`; reuse the public GitHub archive |
+| npm accepted the version but it is not public yet | Resume bounded polling and public verification with the same version and bytes |
+| The npm version already exists | Download it and compare bytes; equal bytes can resume verification, different bytes must stop the workflow |
+| A next publication job needs a retry | Rerun that failed job to reuse the verified artifact and version identity; a rerun that rebuilds different bytes must stop for an existing version |
+| Next is published and `latest` changed unexpectedly | Stop and inspect the registry/publishing race; do not report channel isolation as successful |
+| Verified package has the wrong dist-tag | An authorized maintainer restores the intended tag after checking version and bytes; publishing permission does not imply arbitrary tag-management permission |
+| npm succeeds but documentation deployment fails | Retry the tracked documentation deployment; do not republish npm |
+| Published code is wrong | Publish a corrected new version after verification; preserve old tags and package bytes |
+| A stable release finishes after a newer stable release | Preserve GitHub Latest and npm `latest` on the newest intended supported line |
 
-The workflow preserves the original archive across both channels.
+To retry publication or verification for the current GitHub Latest release:
 
-```text
-protected tag → verify archive → publish GitHub Release → publish same archive to npm
-                      main dispatch with publish_npm → reuse GitHub Latest archive
+```sh
+gh workflow run release.yml --ref main -f publish_npm=true
 ```
 
-Keep the GitHub release intact if npm needs a retry. Check the npm registry for
-the published digest and tag before updating the stable version documentation.
+Published name/version pairs cannot be overwritten. The
+[npm publish reference](https://docs.npmjs.com/cli/v11/commands/npm-publish/)
+explains immutable versions and dist-tags. Keep the GitHub assets intact for
+recovery; a successful npm step does not justify replacing them.
 
-## Website recommendation
+## Stable and development documentation
 
-For the current single supported API line, display **v0.5.0**. Before publishing a second API line that needs different guides, add a version selector and freeze each released set of docs. Docusaurus documents the snapshot pattern and its maintenance cost. The existing Astro site can use the same pattern. [Docusaurus versioning](https://docusaurus.io/docs/versioning)
+`website/docs-release.json` is the reviewed link between released software and
+its instructions. It records:
 
-Proposed routes under the site base.
+- `schemaVersion`: manifest format.
+- `version`: exact publicly available stable npm version.
+- `packageRevision`: immutable source revision for that package.
+- `docsRevision`: immutable compatible documentation revision.
+- `corrections`: ordered tracked `website/docs-corrections/*.patch` files applied
+  to that documentation snapshot; the preparation output records their hashes.
 
-| Route before the configured site base | Meaning |
+Package and documentation revisions may differ when instructions were corrected
+after the package release. Both pinned revisions must identify the manifest's
+package name and version. Use a tracked correction when a compatible fix comes
+from a later source line. Each correction remains reviewable and its identity
+is checked by the website preparation process. Updating these inputs does not
+require a package bump.
+
+| Route under the site base | Content |
 | --- | --- |
-| `/docs/<slug>/`, `/zh/docs/<slug>/` | Latest supported released documentation aliases. |
-| `/docs/v0.5.0/<slug>/`, `/zh/docs/v0.5.0/<slug>/` | Frozen exact release snapshot. |
-| `/docs/next/<slug>/`, `/zh/docs/next/<slug>/` | Main documentation, explicitly marked unreleased. |
+| `/docs/<slug>/`, `/zh/docs/<slug>/` | Stable manifest's compatible guides |
+| `/docs/next/<slug>/`, `/zh/docs/next/<slug>/` | Current main guides, explicitly marked Next |
 
-Maintain an explicit release manifest containing package version, immutable package tag/SHA, documentation source SHA and support status. Build each historical route from its pinned documentation revision. The `v0.5.0` tag predates corrections to the npm instructions. Use a reviewed documentation revision compatible with the released package and record both revisions. Publish any correction to a historical snapshot as a tracked documentation revision.
+The website build prepares ignored snapshots from the pinned revisions. Every
+build contains both channels. Navigation, language switching, search and example
+source links preserve the selected channel; the Next label does not claim that
+every main change is already on npm `next`.
 
-Preserve the chosen version in sidebar links, previous/next links, article links, search results and example downloads. Language switching preserves **version and slug**. Version switching preserves **language and slug** when the page exists and goes to the selected version’s overview otherwise. Search uses the selected version by default. The label names the version of the documents being displayed.
+For a stable documentation correction, keep the package version and revision,
+select a reviewed compatible docs revision or add a tracked correction, then
+review the stable and Next outputs. For a new stable release, change the manifest
+only after the exact public npm package passes verification. Pages deployment
+checks the manifest's package rather than using the mere existence of GitHub
+Latest as proof. A main-only CLI/API change therefore updates Next without
+silently changing stable instructions.
 
-Group the menu by API line. A compatible patch can share its line’s guides. Keep the exact tag and docs source in the manifest for each release. If a patch needs materially different instructions, publish a snapshot for it. Keep exact version URLs pinned once published.
-
-Every Pages deployment must include all retained version routes in its uploaded site artifact. Deploying only the newest snapshot would remove older routes from the deployed site. Preserve sources through Git tags/pinned revisions and build inputs; no repository `archive/` directory is needed. The deployment must gate the stable alias on verified release inputs rather than fetching moving main as its source of released API documentation. [GitHub Pages custom workflow and artifact deployment](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
-
-To verify the selector, build both languages for two pinned versions. Open old URLs directly, switch languages and versions on shared and removed pages, and check search and example downloads. Deploy a newer version and confirm old routes and content hashes remain available.
+The current site maintains one supported stable channel and one development
+channel. Historical release source and documents remain in immutable Git refs;
+this workflow does not promise a website route for every old patch release.

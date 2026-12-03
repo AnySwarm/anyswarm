@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "version": "0.5.1",
+  "packageRevision": "9856d2ac811c272a0be6f7c44cc5f9a636426132",
+  "docsRevision": "afe5c160e9ec3aec886dec01794a852017b61aa7",
+  "corrections": [
+    "docs-corrections/v0.5.1-installation.patch"
+  ]
+}

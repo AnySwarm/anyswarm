@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "runtime_baseline": "45775d7312e62a791ab8a097c5e7715dc3c9d548",
-  "reviewed_date": "2026-12-01",
+  "runtime_baseline": "070b025305af5dcb96a9df11b74e91ff5f786964",
+  "reviewed_date": "2026-12-03",
   "scope_roots": [
     "src",
     "scripts",
@@ -40,7 +40,9 @@
     ".github/workflows/release.yml",
     ".github/publish-npm-release.sh",
     "examples/taskpool/.npmignore",
-    "benchmarks/programbench-pastel/pastel-code.ts"
+    "benchmarks/programbench-pastel/pastel-code.ts",
+    ".github/release-plan.mjs",
+    ".github/verify-npm-release.mjs"
   ],
   "excluded": [
     {
@@ -68,8 +70,8 @@
       "reason": "Generated build output and Python bytecode caches. The inventory fingerprints the source inputs."
     },
     {
-      "path": "website/node_modules/, website/.astro/ and website/dist/",
-      "reason": "External npm dependencies, generated Astro metadata and compiled static site output. The inventory tracks site inputs."
+      "path": "website/node_modules/, website/.astro/, website/.generated/ and website/dist/",
+      "reason": "External npm dependencies, generated Astro metadata, pinned documentation snapshots and compiled static site output. The inventory tracks their source inputs."
     }
   ],
   "files": [
@@ -487,7 +489,7 @@
       "chapters": [
         "docs/architecture/07-run-configuration.md"
       ],
-      "role": "Stage the npm allowlist and publish a production-only shrinkwrap while preserving service build inputs"
+      "role": "Stage the npm allowlist, production and development shrinkwraps, and consistent optional preview versions without modifying the checkout"
     },
     {
       "path": "package.json",
@@ -2560,7 +2562,7 @@
       "chapters": [
         "docs/architecture/22-website.md"
       ],
-      "role": "Site navigation, mobile menu, theme and search controls"
+      "role": "Render branding, channel/version selection, channel-preserving locale links, theme and search controls"
     },
     {
       "path": "website/src/content.config.ts",
@@ -2568,7 +2570,7 @@
       "chapters": [
         "docs/architecture/22-website.md"
       ],
-      "role": "Documentation loader and frontmatter schema"
+      "role": "Load and validate stable and next English and Chinese guide collections"
     },
     {
       "path": "website/src/layouts/BaseLayout.astro",
@@ -2665,7 +2667,7 @@
         "docs/architecture/07-run-configuration.md",
         "docs/architecture/22-website.md"
       ],
-      "role": "Run scoped Core and website checks on pull requests and main"
+      "role": "Build one candidate artifact for all Core shards and gate scoped Core and bilingual documentation-channel checks"
     },
     {
       "path": ".github/ci-scope.sh",
@@ -2681,7 +2683,7 @@
       "chapters": [
         "docs/architecture/22-website.md"
       ],
-      "role": "Build, upload and deploy the static website to GitHub Pages from main"
+      "role": "Verify the selected public stable package, build both documentation channels and deploy the complete Pages artifact"
     },
     {
       "path": "src/trace-viewer/server.mjs",
@@ -2872,7 +2874,7 @@
     {
       "path": "website/src/lib/markdown-doc-links.mjs",
       "category": "public documentation website",
-      "role": "Resolve canonical Markdown file links into locale-aware website routes and repository source links.",
+      "role": "Rewrite guide and download links within the selected locale/channel and pin source links to the correct immutable revision",
       "chapters": [
         "docs/architecture/22-website.md"
       ]
@@ -3064,7 +3066,7 @@
       "chapters": [
         "docs/architecture/07-run-configuration.md"
       ],
-      "role": "Verified npm publication, retry integrity and stable distribution tag checks"
+      "role": "Verify npm publication integrity, preserve the opposite dist-tag and recover stable or next uploads idempotently"
     },
     {
       "path": ".github/workflows/release.yml",
@@ -3072,7 +3074,7 @@
       "chapters": [
         "docs/architecture/07-run-configuration.md"
       ],
-      "role": "Release archive verification, stable GitHub publication and npm Trusted Publishing"
+      "role": "Plan and verify candidates, publish stable or opt-in next archives, and verify exact public registry consumers"
     },
     {
       "path": "website/src/pages/latest.astro",
@@ -3168,7 +3170,7 @@
       "chapters": [
         "docs/architecture/22-website.md"
       ],
-      "role": "Bilingual global npm and shell CLI install commands with a separate SDK guide and copy feedback"
+      "role": "Render the manifest-pinned stable npm install command and clipboard feedback on both landing pages"
     },
     {
       "path": "website/src/components/ConceptsDiagram.astro",
@@ -3712,14 +3714,6 @@
       "role": "Shared editable Root and Child collaboration, ownership, work and Runtime reconciliation"
     },
     {
-      "path": "website/src/pages/downloads/first-harness/v2/[file].ts",
-      "category": "website",
-      "chapters": [
-        "docs/architecture/22-website.md"
-      ],
-      "role": "Versioned download of the candidate author definition and Session terminal client"
-    },
-    {
       "path": "scripts/anyswarm-installation.ts",
       "category": "launch and composition",
       "chapters": [
@@ -3771,14 +3765,6 @@
         "docs/architecture/08-prompts.md"
       ],
       "role": "Parallel public SDK author example and report verification"
-    },
-    {
-      "path": "website/src/pages/downloads/parallel-swarm/v1/[file].ts",
-      "category": "website",
-      "chapters": [
-        "docs/architecture/22-website.md"
-      ],
-      "role": "Static parallel author example source downloads from the SDK tree"
     },
     {
       "path": "src/core/service-observation-types.ts",
@@ -4469,6 +4455,118 @@
         "docs/architecture/27-personal.md"
       ],
       "role": "Personal setup, Slash Action and TypeScript export guide"
+    },
+    {
+      "path": ".github/release-plan.mjs",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/07-run-configuration.md"
+      ],
+      "role": "Validate release events, publication authority, mutually exclusive channels and immutable preview version identity"
+    },
+    {
+      "path": ".github/verify-npm-release.mjs",
+      "category": "launch and composition",
+      "chapters": [
+        "docs/architecture/07-run-configuration.md"
+      ],
+      "role": "Compare public registry bytes with the candidate and verify exact-version SDK and CLI installs in isolated consumers"
+    },
+    {
+      "path": "website/README.md",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Explain documentation channel preparation, stable promotion and local website verification"
+    },
+    {
+      "path": "website/docs-corrections/README.md",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Define compatible stable-guide correction review and provenance requirements"
+    },
+    {
+      "path": "website/docs-corrections/v0.5.1-installation.patch",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Correct obsolete installation guidance for the pinned 0.5.1 guides without changing their released CLI behavior"
+    },
+    {
+      "path": "website/docs-release.json",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Select the stable package, immutable source and compatible guide revisions, and correction patches"
+    },
+    {
+      "path": "website/scripts/check-doc-channels.mjs",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Verify built channel labels, navigation, search boundaries, homepage version and example download bytes"
+    },
+    {
+      "path": "website/scripts/docs-channels.test.mjs",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Deterministic verification fixtures for manifest validation, snapshot preparation and channel link rewriting"
+    },
+    {
+      "path": "website/scripts/docs-release.mjs",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Validate stable documentation selections and resolve required immutable Git source objects"
+    },
+    {
+      "path": "website/scripts/prepare-docs.mjs",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Materialize stable sources, apply guide-only corrections, remove stale snapshots and record channel provenance"
+    },
+    {
+      "path": "website/scripts/verify-public-release.mjs",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Gate Pages on exact npm integrity, canonical GitHub release checksum and matching source tag"
+    },
+    {
+      "path": "website/src/lib/docs.ts",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Expose channel metadata, available slugs, content collection selection and source revisions"
+    },
+    {
+      "path": "website/src/pages/docs-metadata.json.ts",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Publish documented versions, immutable revisions, correction hashes and route lists"
+    },
+    {
+      "path": "website/src/pages/downloads/[...path].ts",
+      "category": "public documentation website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Serve stable and next example sources and retain released-source legacy download aliases"
     }
   ]
 }

@@ -11,13 +11,23 @@ const docSchema = z.object({
 });
 
 const docs = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: '../docs/en' }),
+  loader: glob({ pattern: '**/*.md', base: '.generated/stable/docs/en' }),
   schema: docSchema,
 });
 
 const docsZh = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: '.generated/stable/docs/zh' }),
+  schema: docSchema,
+});
+
+const docsNext = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: '../docs/en' }),
+  schema: docSchema,
+});
+
+const docsZhNext = defineCollection({
   loader: glob({ pattern: '**/*.md', base: '../docs/zh' }),
   schema: docSchema,
 });
 
-export const collections = { docs, docsZh };
+export const collections = { docs, docsZh, docsNext, docsZhNext };

@@ -25,12 +25,14 @@ body:
     id: environment
     attributes:
       label: Execution host environment
-      description: Paste relevant versions (`anyswarm --help`, `node -v`, `uname -r`, `docker version`, `anyswarm doctor` sanitized output).
+      description: Use actual output from `anyswarm --version`, `node --version` and `npm --version`. Include Docker/backend details and sanitized `anyswarm doctor` output when relevant; leave unrelated fields blank.
       value: |
-        - anyswarm version / commit: v0.4.0
-        - Node.js version:
-        - Linux distro & kernel (Landlock ABI):
-        - Docker Engine version:
-        - Executor (`pi` or `codex`):
+        - AnySwarm version (`anyswarm --version`):
+        - Install source/channel (npm latest, npm next, or candidate archive):
+        - Candidate commit / archive SHA-256 (if applicable):
+        - OS and architecture:
+        - Node.js / npm versions:
+        - Docker engine / context (if relevant):
+        - Backend and version (if relevant):
     validations:
       required: true

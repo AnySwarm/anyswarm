@@ -21,15 +21,29 @@ test('the homepage install command and both Quickstarts install the CLI globally
   const website = new URL('../../website/src/components/InstallBar.astro', import.meta.url);
   const source = await readFile(website, 'utf8').catch(() => null);
   if (!source) return t.skip('The website is outside the installed package.');
-  const command = source.match(/^const installCommand = '([^']+)';$/m)?.[1];
-  assert.equal(command, 'npm install -g @anyswarm/core');
+  const release: { version: string } = JSON.parse(await readFile(new URL('../../website/docs-release.json', import.meta.url), 'utf8'));
+  assert.match(release.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
+  const homepageCommand = 'npm install -g @anyswarm/core@' + release.version;
   assert.doesNotMatch(source, /install\.sh/);
   await assert.rejects(readFile(new URL('../../website/public/install.sh', import.meta.url)), { code: 'ENOENT' });
   assert.match(source, /docHref\(lang, 'reference\/api'\)/);
   for (const locale of ['en', 'zh']) {
-    const guide = await readFile(new URL(`../../docs/${locale}/quickstart.md`, import.meta.url), 'utf8');
+    // Source guides describe main and can offer latest/next explicitly. The
+    // homepage and stable guides stay pinned to the reviewed release manifest.
+    const guide = await readFile(new URL('../../docs/' + locale + '/quickstart.md', import.meta.url), 'utf8');
     assert.doesNotMatch(guide, /install\.sh/);
-    assert.ok(guide.split('\n').includes(command), `${locale} Quickstart`);
+    assert.ok(guide.split('\n').includes('npm install -g @anyswarm/core'), locale + ' source Quickstart');
+    const output = new URL('../../website/dist/' + (locale === 'zh' ? 'zh/' : '') + 'index.html', import.meta.url);
+    const html = await readFile(output, 'utf8').catch(error => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    });
+    if (html === null) {
+      t.diagnostic(locale + ' rendered homepage is checked by the required Website build.');
+    } else {
+      const renderedCommand = html.match(/<span\b[^>]*\bdata-install-cmd(?:=[^>]*)?>([^<]+)<\/span>/)?.[1]?.trim();
+      assert.equal(renderedCommand, homepageCommand, locale + ' stable homepage');
+    }
   }
 });
 
