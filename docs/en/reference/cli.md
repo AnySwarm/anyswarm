@@ -7,7 +7,7 @@ order: 16
 
 `@anyswarm/core` ships the synonymous host commands **`anyswarm`** and **`anys`**, plus **`swarm`** inside Worker containers for Service calls over the Bridge. Host aliases share installation, update, help and version behavior.
 
-The streaming terminal, generic loader, `run` and `eject` below are available in the [current source build](../quickstart.md#build-and-install-from-source-main). See the [v0.5.0 CLI reference](https://github.com/AnySwarm/anyswarm/blob/v0.5.0/docs/en/reference/cli.md) for the published package.
+AnySwarm v0.5.1 includes the streaming terminal, generic Harness loader, `run` and `eject`. See the [release page](../latest.md#v051) for installation.
 
 ## Host CLI (`anyswarm`)
 
