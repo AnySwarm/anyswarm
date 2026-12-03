@@ -97,6 +97,8 @@ test('Code edits with one Root and integrates a concurrently delegated editor th
             const child = service('collect');
             if (turn === 3) {
               assert.deepEqual(child.paths, ['right.mjs']);
+              assert.equal(child.totalPaths, 1);
+              assert.equal(child.nextOffset, null);
               assert.equal(child.complete, true);
               assert.match(child.output, /editor completed/);
               if (result('integrate')) {

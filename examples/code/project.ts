@@ -20,7 +20,8 @@ type Root = { id: string; digest: CompleteFileDigest | undefined; retainedBytes:
 type Edit = { agentId: string; status: 'completed'; files: FileTree; output: string } |
   { agentId: string | null; status: 'interrupted' | 'failed'; reason: string };
 type Capture = Parameters<Harness['run']>[0]['initial'];
-type Child = { task: string; result: Promise<Edit>; paths?: readonly string[]; resolvedPaths: Set<string> };
+type Child = { task: string; result: Promise<Edit>; review?: ReturnType<typeof summarizeEditor>;
+  paths?: readonly string[]; resolvedPaths: Set<string> };
 type Turn = { number: number; baseline: Capture; controller: AbortController; participants: Set<string>;
   excluded: Set<string>; applying: boolean; launches: Promise<unknown>[]; children: Map<string, Child>;
   sandboxesStarted: number; sent: number; received: number };
@@ -51,6 +52,19 @@ function inputBudget(policy: ReturnType<typeof resolveFilePolicy>): FileBudget {
   const max = (key: keyof FileBudget) => Math.max(...stages.map(stage => stage[key]));
   return { maxBytes: max('maxBytes'), maxFileBytes: max('maxFileBytes'), maxFiles: max('maxFiles'),
     maxEntries: max('maxEntries'), timeoutMs: max('timeoutMs') };
+}
+
+async function summarizeEditor(turn: Turn, edit: Edit, outputDir: string, bounds: FileBudget) {
+  if (edit.status !== 'completed') return edit;
+  const proposal = prepareCodeCandidate(turn.baseline.files, turn.baseline.files, [edit.files], bounds);
+  if (proposal.status !== 'ready') return { agentId: edit.agentId, status: 'conflict' as const, paths: proposal.paths };
+  const directory = await mkdtemp(join(outputDir, '.editor-patch-'));
+  try {
+    const diff = await writeCodeDiff(directory, turn.number, proposal.changes, bounds);
+    const complete = !diff || (await stat(diff.path)).size <= Buffer.byteLength(diff.preview);
+    return { agentId: edit.agentId, status: 'completed' as const, paths: proposal.changes.map(change => change.path),
+      output: edit.output, patch: diff?.preview ?? '', complete };
+  } finally { await rm(directory, { recursive: true, force: true }); }
 }
 
 const harness: Harness = {
@@ -234,21 +248,6 @@ const harness: Harness = {
       return active;
     }
 
-    async function editorResult(turn: Turn, edit: Edit, request: ServiceRequest) {
-      request.assertAuthorized();
-      if (edit.status !== 'completed') return edit;
-      const proposal = prepareCodeCandidate(turn.baseline.files, turn.baseline.files, [edit.files], bounds);
-      if (proposal.status !== 'ready') return { agentId: edit.agentId, status: 'conflict', paths: [...proposal.paths].slice(0, 120) };
-      const directory = await mkdtemp(join(context.outputDir, '.editor-patch-'));
-      try {
-        const diff = await writeCodeDiff(directory, turn.number, proposal.changes, bounds);
-        const complete = !diff || (await stat(diff.path)).size <= Buffer.byteLength(diff.preview);
-        request.assertAuthorized();
-        return { agentId: edit.agentId, status: 'completed', paths: proposal.changes.slice(0, 120).map(change => change.path),
-          output: edit.output, patch: diff?.preview ?? '', complete };
-      } finally { await rm(directory, { recursive: true, force: true }); }
-    }
-
     const ask = context.clientCapabilities.questions;
     services.register('code', inProcessService({ description: 'Code Team delegation, questions and live progress', operations: {
       spawn_agent: { description: 'Start a child editor in an isolated copy and return its Agent ID while it works.',
@@ -259,9 +258,11 @@ const harness: Harness = {
         type: 'object', required: ['agentId', 'message'], additionalProperties: false,
         properties: { agentId: { type: 'string', maxLength: 80 }, message: textSchema },
       } },
-      wait_agent: { description: 'Collect a child editor result, changed paths, and a bounded patch. Use after doing your own concurrent work.',
+      wait_agent: { description: 'Collect a child editor result, changed paths, and a bounded patch. Pass nextOffset to see more paths.',
         timeoutMs: workTimeoutMs + closeTimeoutMs + 15_000, idempotent: true, sideEffect: 'write', inputSchema: {
-          type: 'object', required: ['agentId'], additionalProperties: false, properties: { agentId: { type: 'string', maxLength: 80 } },
+          type: 'object', required: ['agentId'], additionalProperties: false, properties: {
+            agentId: { type: 'string', maxLength: 80 }, offset: { type: 'integer', minimum: 0 },
+          },
         } },
       resolve_agent: { description: 'Use your own workspace version for the given collected child paths that you revised or rejected.',
         idempotent: true, sideEffect: 'write', inputSchema: {
@@ -301,12 +302,18 @@ const harness: Harness = {
       },
       async wait_agent(input, request) {
         const turn = rootTurn(request);
-        const child = turn.children.get((input as { agentId: string }).agentId);
+        const { agentId, offset = 0 } = input as { agentId: string; offset?: number };
+        const child = turn.children.get(agentId);
         if (!child) throw new AnySwarmError('NOT_ALLOWED', 'Choose an Editor from this turn');
-        const result = await editorResult(turn, await child.result, request);
+        const edit = await child.result;
         request.assertAuthorized();
+        child.review ??= summarizeEditor(turn, edit, context.outputDir, bounds);
+        const result = await child.review;
+        request.assertAuthorized();
+        if (!('paths' in result)) return json(result);
         if (result.status === 'completed') child.paths = result.paths;
-        return json(result);
+        return json({ ...result, paths: result.paths.slice(offset, offset + 120), totalPaths: result.paths.length,
+          nextOffset: offset + 120 < result.paths.length ? offset + 120 : null });
       },
       resolve_agent(input, request) {
         const turn = rootTurn(request);
@@ -374,7 +381,7 @@ const harness: Harness = {
         const child = edit.agentId ? turn.children.get(edit.agentId) : undefined;
         const status = edit.agentId && turn.excluded.has(edit.agentId) ? 'interrupted' :
           edit.status === 'completed' && child?.paths === undefined ? 'uncollected' : edit.status;
-        return { agentId: edit.agentId, role: 'editor', task: child?.task, paths: child?.paths,
+          return { agentId: edit.agentId, role: 'editor', task: child?.task, paths: child?.paths?.slice(0, 120), pathCount: child?.paths?.length,
           resolvedPaths: child && [...child.resolvedPaths], status, reason: 'reason' in edit ? edit.reason : undefined };
       })];
       const usable = edits.filter((edit): edit is Extract<Edit, { status: 'completed' }> =>
