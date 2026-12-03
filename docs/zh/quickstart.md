@@ -9,7 +9,7 @@ order: 1
 
 `anyswarm` 将 CLI 与 TypeScript SDK 打包在同一个安装包中，并在 [OpenSandbox](sandbox.md) 隔离沙箱中运行 Agent。本指南使用 Docker 在本机运行 OpenSandbox 和 Worker。
 
-本指南适用于 [AnySwarm v0.5.1](latest.md#v051)。
+本指南适用于 [AnySwarm v0.5.2](latest.md#v052)。
 
 ## 前置要求
 
