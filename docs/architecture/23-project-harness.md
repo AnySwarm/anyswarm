@@ -80,7 +80,7 @@ The Host writes `project-run.json` atomically with private permissions. The repo
 The CLI loads and validates the selected module, then constructs a HarnessSession.
 For a module with a workspace resolver, the CLI resolves any explicit trusted
 configuration early to choose the default workspace and allow time for configured
-cleanup. Explicit `--cwd` wins. Other configuration loads occur during admission.
+cleanup. Explicit `--cwd` wins. The early load uses the same configuration validation and stable error messages as admission. A rejected configuration or resolver exits before the Session starts and before any Run directory is created. Other configuration loads occur during admission.
 RPC takes its workspace from the client's run request.
 
 With terminal stdout, the CLI prints the Harness name and a copyable Trace

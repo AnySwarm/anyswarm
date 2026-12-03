@@ -1,6 +1,5 @@
-import { resolve } from 'node:path';
-import { loadAnySwarmConfig } from '../src/core/sandbox/sandbox-connection.js';
-import { createHarnessSession, loadProjectHarnessModule } from '../src/harness/project-harness.js';
+import { createHarnessSession, loadProjectConfiguration, loadProjectHarnessModule } from '../src/harness/project-harness.js';
+import { ProjectPreflightError } from '../src/harness/project-input.js';
 import type { ProjectCommand } from './anyswarm-arguments.js';
 import { builtins } from './anyswarm-harnesses.js';
 
@@ -12,9 +11,15 @@ export async function prepareProjectLaunch(command: ProjectCommand, launchDirect
   let configuration: unknown;
   let stopTimeoutMs: number | undefined;
   if (command.mode === 'foreground' && typeof module.resolveWorkspace === 'function') {
-    if (command.configPath) configuration = await loadAnySwarmConfig(resolve(launchDirectory, command.configPath));
+    configuration = await loadProjectConfiguration(launchDirectory, command.configPath);
     signal.throwIfAborted();
-    if (cwd === undefined) cwd = module.resolveWorkspace({ cwd: launchDirectory, configuration });
+    if (cwd === undefined) {
+      try { cwd = module.resolveWorkspace({ cwd: launchDirectory, configuration }); }
+      catch { throw new ProjectPreflightError('INVALID_RUN_CONFIGURATION', 'Could not resolve the Harness workspace'); }
+      if (typeof cwd !== 'string' || !cwd.trim()) {
+        throw new ProjectPreflightError('INVALID_RUN_CONFIGURATION', 'The Harness workspace resolver must return a directory');
+      }
+    }
     const config = configuration as Record<string, unknown> | undefined;
     const timeout = config?.closeTimeoutMs ?? config?.cleanupTimeoutMs;
     if (typeof timeout === 'number' && Number.isSafeInteger(timeout) && timeout > 0) {
@@ -22,7 +27,8 @@ export async function prepareProjectLaunch(command: ProjectCommand, launchDirect
     }
   }
   const session = createHarnessSession(definition, {
-    launchDirectory, configuration, stopTimeoutMs, configPath: command.configPath, outputRoot: command.outputRoot,
+    launchDirectory, configuration, stopTimeoutMs,
+    configPath: configuration === undefined ? command.configPath : undefined, outputRoot: command.outputRoot,
     lifetime: command.mode === 'foreground' ? 'task' : command.lifetime,
     clientCapabilities: { questions: command.mode === 'rpc' && command.interaction === 'questions' },
   });

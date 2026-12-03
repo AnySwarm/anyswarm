@@ -75,6 +75,15 @@ test('one-shot package and source launches share results and keep terminal miles
     const explicit = await invoke([...args, '--cwd', directory]);
     assert.equal(JSON.parse(explicit.stdout).result.result.cwd, directory);
   }
+  await writeFile(join(directory, 'invalid.ts'), "throw new Error('private configuration detail');");
+  for (const selection of [['--harness', '@team/example'], ['run', './harness.ts']]) {
+    await assert.rejects(invoke([...selection, '--config', './invalid.ts', '--prompt', 'task']), error => {
+      assert.equal(error.code, 2);
+      assert.equal(JSON.parse(error.stdout).code, 'INVALID_RUN_CONFIGURATION');
+      assert.doesNotMatch(error.stdout + error.stderr, /private configuration detail/);
+      return true;
+    });
+  }
   const child = spawn(process.execPath, [cli, '--harness', '@team/example', '--mode', 'rpc', '--output-dir', output],
     { cwd: directory, env: terminalEnv, stdio: ['pipe', 'pipe', 'ignore'] });
   t.after(() => { child.kill(); });
