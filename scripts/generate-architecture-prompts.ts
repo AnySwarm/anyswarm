@@ -381,16 +381,26 @@ output('11-first-sdk-harness.md', '# First SDK Harness prompts\n\n'
   ].join('\n'), 'Startup discovery includes the purpose and the description for the operation granted to that Agent.'));
 const parallelHost = 'examples/parallel-swarm/harness.ts';
 const parallelService = 'examples/parallel-swarm/board-service.ts';
+const parallelLiteral = (name: string) => evaluate(between(parallelHost, `const ${name} = `, ';\n'));
+const researchFocuses = parallelLiteral('researchFocuses') as string[];
+const researchTemplate = between(parallelHost, 'runInput(runtime, peer.id,\n            `', '`,');
+const synthesisTemplate = between(parallelHost, 'runInput(runtime, synth.id, `', '`,');
+const parallelInput = { input: { prompt: '<ORIGINAL_USER_PROMPT>' } };
 output('16-parallel-swarm.md', '# Parallel Swarm prompts\n\n'
-  + block('Researcher Profile', between(parallelHost, "const researcherPrompt = '", "';"))
-  + block('Synthesizer Profile', between(parallelHost, "const synthesizerPrompt = '", "';"))
-  + block('First research round', '<ORIGINAL_USER_PROMPT>', 'Each researcher receives the prompt supplied in the Run input.')
-  + block('Peer review round', between(parallelHost, "const reviewInput = '", "';"))
-  + block('Synthesis round', between(parallelHost, "const synthesisInput = '", "';"))
+  + block('Researcher Profile', parallelLiteral('researcherPrompt'))
+  + block('Synthesizer Profile', parallelLiteral('synthesizerPrompt'))
+  + researchFocuses.map((_, index) => block(`First research round: researcher ${index + 1}`,
+    evaluate('`' + researchTemplate + '`', { context: parallelInput, researchFocuses, index }),
+    'The user question comes from context.input.prompt; the focus is selected by this researcher’s host-assigned index.')).join('\n')
+  + block('Peer review round', parallelLiteral('reviewInput'),
+    'The host sends this to all three original researchers only after every first-round contribution passes.')
+  + block('Synthesis round', evaluate('`' + synthesisTemplate + '`', {
+    synthesisInput: parallelLiteral('synthesisInput'), context: parallelInput,
+  }))
   + block('Board discovery', [
-    between(parallelService, "purpose: '", "',"),
-    between(parallelService, "description: '", "',", "operation: 'publish',"),
-    between(parallelService, "description: '", "',", "operation: 'search',"),
+    evaluate(between(parallelService, 'purpose: ', ',\n')),
+    evaluate(between(parallelService, 'description: ', ',\n', "operation: 'publish',")),
+    evaluate(between(parallelService, 'description: ', ',\n', "operation: 'search',")),
   ].join('\n'), 'Each Profile receives guidance for the admitted operations. The shared board stores the actual authenticated caller.'));
 const durableBoardPath = 'examples/services/persistent-board/run.ts';
 output('17-persistent-board.md', header('Persistent Board Service example prompts',

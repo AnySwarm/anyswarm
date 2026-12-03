@@ -7,7 +7,8 @@ import firstHarness from './harness.js';
 
 const rpc = process.argv[2] === '--rpc';
 const [cwd = process.cwd(), prompt = 'Prepare a release handoff.'] = process.argv.slice(rpc ? 3 : 2);
-const file = fileURLToPath(new URL('./harness.js', import.meta.url));
+// The source export runs .ts directly; compiled package tests use its .js peer.
+const file = fileURLToPath(new URL(new URL(import.meta.url).pathname.endsWith('.ts') ? './harness.ts' : './harness.js', import.meta.url));
 const child = rpc ? spawn('anyswarm', ['--harness', file, '--mode', 'rpc', '--interaction', 'questions'],
   { stdio: ['pipe', 'pipe', 'inherit'] }) : undefined;
 const session = child ? new HarnessRpcClient(child) : createHarnessSession(firstHarness, { clientCapabilities: { questions: true } });

@@ -8,12 +8,12 @@ const record = {
   required: ['reference', 'question'], additionalProperties: false,
 };
 export const handoffInterface: ServiceInterface = {
-  description: 'Publish a release reference and user question for the next Agent.',
+  description: 'Publish a release reference and an optional client question for the next Agent.',
   operations: {
-    publish: { description: 'Save the release reference and ask the user for a channel.',
+    publish: { description: 'Save the release reference and a question for clients that support channel questions.',
       usage: 'After reading release-data.txt.', inputSchema: record, outputSchema: record, idempotent: true },
     take: { description: 'Fetch the reference and question together.',
-      usage: 'After the Harness gives you the user’s answer.', sideEffect: 'read', outputSchema: record },
+      usage: 'After the Harness supplies the preset or answered release channel.', sideEffect: 'read', outputSchema: record },
   },
 };
 

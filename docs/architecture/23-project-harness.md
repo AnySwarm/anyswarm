@@ -27,13 +27,16 @@ and reuse it across the Run's roles. Scheduling still validates Service results,
 exported files and the original close receipt before accepting the Run.
 
 Public installation instructions first install the published SDK or an explicitly
-selected, checksum-verified source archive, then copy the example source and
-compiler configuration from that installation. The copied standalone project
-uses its parent installation's SDK and compiler. The Parallel Swarm tutorial
-uses the compiler configuration included with the installed First Harness. Its
-Host resolves model and Sandbox settings from the configured environment. An
-edited repository example must use a package built from the same source revision. Matching package version numbers alone cannot establish
-that source/API pairing.
+selected, checksum-verified source archive. Editable collaboration starts with
+`eject parallel-swarm`, `eject subagents` or `eject first-harness` when the package
+contains those manifests; these are new after 0.5.2. Each export contains its own
+complete configuration and collaboration sources, an application-author
+`AGENTS.md`, and a bound local SDK archive. Parallel Swarm does not import a
+sibling example's configuration or require its compiler files. Each normal
+Harness consumes complete `context.configuration` or loads its local default
+through `projectConfiguration`. The older copy/build route remains supported.
+An edited repository example must use a package built from the same source
+revision. Matching package version numbers alone cannot establish that pairing.
 
 Each of the five mechanism directories contains a `package.json`, `tsconfig.json`
 and `project.ts`. `npm run build` emits `dist/project.js` in that directory.
@@ -156,7 +159,15 @@ The server writes `ready` with v1, Harness identity, descriptor and initial stat
 
 The CLI flushes one output record at a time, with a five-second deadline per write. A new state event can replace the last unsent state event. Replies, errors, questions, operation changes, business events and the terminal result keep their place in the same queue. Queued data can total 1 MiB, with a single queued record allowed up to 8 MiB for a large reply or result. A full queue, oversized record or failing pipe stops the foreground Run with `output-failed`, discards unsent records and lets Run cleanup and reporting finish.
 
-Foreground task invocations continue to print one final result. Explicit interactive or question-enabled foreground invocations accept additional JSONL commands after automatic start. The ordinary explicit RPC entry requires a `run` command. The legacy `run-harness` TaskPool and PeerMesh frontends translate their input arguments to the same business handlers, retaining the inner request ID on that wire. Their old PeerMesh kickoff, wait, and project EOF exception keep their existing behavior. Harness RPC stops on EOF and supports one Run per process.
+Foreground task invocations print one final result and do not accept questions
+or interactive lifetimes. Use an explicit SDK client or `--mode rpc` for those
+capabilities; the RPC entry requires a `run` command. First Harness defaults to
+its preset channel and only asks when the client declares question support.
+Its advanced `session.ts` demonstrates both direct SDK and JSONL question clients.
+The legacy `run-harness` TaskPool and PeerMesh frontends translate their input
+arguments to the same business handlers, retaining the inner request ID on that
+wire. Their old PeerMesh kickoff, wait, and project EOF exception keep their
+existing behavior. Harness RPC stops on EOF and supports one Run per process.
 
 ## Built-in owners and handoffs
 
@@ -246,7 +257,7 @@ Source diagnostics and Harness console output go to stderr. Configuration
 loading inside the Host records a stable configuration failure in the Run report.
 In a non-Git author directory, untracked top-level `node_modules`, `.anyswarm-sdk` and Code recovery directories named `.anyswarm-code-recovery-` plus a six-character suffix are excluded from project capture. Explicit Git-tracked files at those paths keep the tracked-file capture behavior.
 
-`anyswarm eject <code|autoresearch|super|example> --dir <target>` selects a packaged
+`anyswarm eject <name> --dir <target>` selects a packaged
 application's `examples/<id>/eject.json`; `example` selects `examples/authoring`.
 The version-1 manifest names its TypeScript entry, an explicit file list and optional additional npm dependencies. The engine
 rejects absolute/traversal paths, private/runtime/build directories, secret-file
@@ -255,6 +266,16 @@ sibling directory, creates the SDK archive and generated package/provenance
 files, and renames the complete export into place. A nonempty target fails before
 writes. Failures remove the temporary export. Applications without a source
 manifest return a reason identifying the missing application source.
+
+The `subagents` manifest lists its project entry, business assembly, config,
+controller, Service adapter, prompts and direct host demonstration. The
+`parallel-swarm` manifest includes the actual phases, Board, evidence/export
+validators and config. The `first-harness` manifest includes the handoff Service,
+config, explicit SDK/RPC client and input directory. Each includes a local README
+and downstream author `AGENTS.md`; the root repository's maintainer instructions
+are not substituted for that guide. No new export wraps another bundled Harness
+or imports a sibling example. Code, Super, AutoResearch and the zero-Runtime
+authoring fixture retain their existing manifests.
 
 The exported package depends on `file:./.anyswarm-sdk/core.tgz`. That archive is
 repacked from the actual invoking SDK with lifecycle scripts disabled. The

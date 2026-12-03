@@ -3660,7 +3660,9 @@
       "path": "examples/first-harness/handoff.ts",
       "category": "SDK example",
       "chapters": [
-        "docs/architecture/07-run-configuration.md"
+        "docs/architecture/07-run-configuration.md",
+        "docs/architecture/17-harness-reporting.md",
+        "docs/architecture/23-project-harness.md"
       ],
       "role": "Registers the first Harness handoff operations and records authorized caller evidence"
     },
@@ -3678,9 +3680,10 @@
       "chapters": [
         "docs/architecture/07-run-configuration.md",
         "docs/architecture/08-prompts.md",
-        "docs/architecture/23-project-harness.md"
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/17-harness-reporting.md"
       ],
-      "role": "Canonical two-Agent release handoff with a trusted Session question and verified file export"
+      "role": "Canonical preset or explicit-question Service handoff with exact byte verification and original cleanup receipts"
     },
     {
       "path": "examples/first-harness/session.ts",
@@ -3750,16 +3753,20 @@
       "path": "examples/parallel-swarm/board.ts",
       "category": "launch and composition",
       "chapters": [
-        "docs/architecture/07-run-configuration.md"
+        "docs/architecture/07-run-configuration.md",
+        "docs/architecture/17-harness-reporting.md",
+        "docs/architecture/23-project-harness.md"
       ],
-      "role": "Parallel tutorial shared findings and citation state"
+      "role": "Authenticated member phases, per-researcher reviews and captured-source reference validation"
     },
     {
       "path": "examples/parallel-swarm/board-service.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/07-run-configuration.md",
-        "docs/architecture/08-prompts.md"
+        "docs/architecture/08-prompts.md",
+        "docs/architecture/17-harness-reporting.md",
+        "docs/architecture/23-project-harness.md"
       ],
       "role": "Authenticated board operations and discovery manifest"
     },
@@ -3768,9 +3775,11 @@
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/07-run-configuration.md",
-        "docs/architecture/08-prompts.md"
+        "docs/architecture/08-prompts.md",
+        "docs/architecture/17-harness-reporting.md",
+        "docs/architecture/23-project-harness.md"
       ],
-      "role": "Parallel public SDK author example and report verification"
+      "role": "Configured two-round repository investigation with bounded Runtime ownership and scoped acceptance"
     },
     {
       "path": "website/src/pages/downloads/parallel-swarm/v1/[file].ts",
@@ -4469,6 +4478,88 @@
         "docs/architecture/27-personal.md"
       ],
       "role": "Personal setup, Slash Action and TypeScript export guide"
+    },
+    {
+      "path": "examples/first-harness/eject.json",
+      "category": "SDK example",
+      "chapters": [
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Explicit complete source export for the Service handoff and question clients"
+    },
+    {
+      "path": "examples/first-harness/AGENTS.md",
+      "category": "SDK example",
+      "chapters": [
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Downstream Harness author instructions shipped in the handoff export"
+    },
+    {
+      "path": "examples/first-harness/README.md",
+      "category": "SDK example",
+      "chapters": [
+        "docs/architecture/07-run-configuration.md",
+        "docs/architecture/17-harness-reporting.md"
+      ],
+      "role": "Preset foreground use, explicit question clients, exact delivery and evidence limits"
+    },
+    {
+      "path": "examples/first-harness/input/README.md",
+      "category": "SDK example",
+      "chapters": [
+        "docs/architecture/07-run-configuration.md"
+      ],
+      "role": "Nonsecret input directory for the self-contained Service handoff tutorial"
+    },
+    {
+      "path": "examples/parallel-swarm/config.ts",
+      "category": "SDK example",
+      "chapters": [
+        "docs/architecture/07-run-configuration.md"
+      ],
+      "role": "Local explicit configuration, saved executor inheritance and model protocol guards"
+    },
+    {
+      "path": "examples/parallel-swarm/report.ts",
+      "category": "SDK example",
+      "chapters": [
+        "docs/architecture/17-harness-reporting.md"
+      ],
+      "role": "Independent report byte checks that preserve pending export and cleanup receipts"
+    },
+    {
+      "path": "examples/parallel-swarm/eject.json",
+      "category": "SDK example",
+      "chapters": [
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Complete editable parallel investigation source export without sibling dependencies"
+    },
+    {
+      "path": "examples/parallel-swarm/AGENTS.md",
+      "category": "SDK example",
+      "chapters": [
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Downstream instructions for changing collaboration, evidence and completion checks"
+    },
+    {
+      "path": "examples/parallel-swarm/README.md",
+      "category": "SDK example",
+      "chapters": [
+        "docs/architecture/07-run-configuration.md",
+        "docs/architecture/17-harness-reporting.md"
+      ],
+      "role": "Real repository investigation recipe, configuration and objective verification limits"
+    },
+    {
+      "path": "examples/subagents/eject.json",
+      "category": "SDK example",
+      "chapters": [
+        "docs/architecture/23-project-harness.md"
+      ],
+      "role": "Complete dynamic delegation controller, Service, prompts and config source export"
     }
   ]
 }
