@@ -86,7 +86,7 @@ export default {
   ...defaults,
   workTimeoutMs: 600_000,
   closeTimeoutMs: 60_000,
-  collect: { paths: ['report.md'], maxBytes: 1024 * 1024, required: true },
+  collect: { paths: ['report.md'], includeGit: false, maxBytes: 1024 * 1024, required: true },
 };
 ```
 
