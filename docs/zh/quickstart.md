@@ -95,7 +95,7 @@ anyswarm setup
 
 setup 自动识别操作系统和 Node 版本，检查本机 Docker，并寻找已保存的配置或已安装的 Pi、Codex。缺依赖时，按提示处理后重试。用 `anyswarm doctor` 可以只读检查本机依赖与 Lifecycle 连接。
 
-如果缺执行器，可用 `npm install -g @earendil-works/pi-coding-agent` 安装 Pi，或用 `npm install -g @openai/codex` 安装 Codex。macOS 也支持独立可执行的 Codex，前提是同版本有 Linux npm 包。两者都存在时，交互式 setup 会提示选择。自动化里可运行 `anyswarm setup --backend pi` 或 `anyswarm setup --backend codex`。
+如果缺执行器，可用 `npm install -g @earendil-works/pi-coding-agent` 安装 Pi，或用 `npm install -g @openai/codex` 安装 Codex。macOS 也支持独立可执行的 Codex，前提是同版本有 Linux npm 包。只找到一种兼容执行器时，setup 会自动选用。两种都兼容时，交互式 setup 会提示选择。自动化里可运行 `anyswarm setup --backend pi` 或 `anyswarm setup --backend codex`。
 
 裸 `setup` 会复用上次保存的可执行文件路径。换一份安装时，用 `--backend pi --backend-path /absolute/path/to/bin/pi` 或相应的 Codex 选项。要固定已安装版本，加 `--backend-version 1.7.0` 并替换为你要使用的版本号。固定版本保存后，如果可执行文件报告其他版本，检查会明确失败。重新显式选择 backend 并省略版本参数，可恢复跟随该安装的升级。
 

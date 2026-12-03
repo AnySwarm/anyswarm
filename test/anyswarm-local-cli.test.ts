@@ -204,6 +204,23 @@ esac
   assert.equal(await readFile(filename, 'utf8'), saved);
   await assert.rejects(readFile(join(directory, 'unexpected')), { code: 'ENOENT' });
   assert.doesNotMatch(stdout, /local-test-key/);
+
+  const unselected = JSON.parse(saved);
+  delete unselected.localExecutor;
+  await writeFile(filename, JSON.stringify(unselected));
+  for (const kind of ['pi', 'codex']) {
+    await writeFile(join(directory, kind), '#!/bin/sh\nexit 1\n', { mode: 0o700 });
+  }
+  for (const configured of [undefined, 'codex']) {
+    const { stdout: output } = await promisify(execFile)(process.execPath, [cli, 'doctor'], {
+      timeout: 5_000, env: { HOME: directory, PATH: directory + ':' + backend,
+        ANYSWARM_CONFIG_DIR: directory, ...(configured ? { ANYSWARM_EXECUTOR: configured } : {}) },
+    });
+    const autodetected = JSON.parse(output);
+    assert.deepEqual(autodetected.configuration.executor, { id: 'codex', entry, version: '0.173.0' });
+    assert.equal(autodetected.infrastructure, 'preflight-passed');
+  }
+  assert.equal(await readFile(filename, 'utf8'), JSON.stringify(unselected));
 });
 
 test('the default Subagents run lists the missing model endpoint before allocation', async t => {

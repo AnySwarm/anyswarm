@@ -110,56 +110,71 @@ const phaseLabels: Record<string, string> = {
   smoke: 'Start Worker and check Bridge, controlled Gateway, files and deletion',
 };
 
+type BackendProbe = {
+  selection: LocalExecutorSelection;
+} & ({ version: string } | { error: string });
+
+async function probeBackend(selection: LocalExecutorSelection, signal: AbortSignal): Promise<BackendProbe> {
+  try {
+    return { selection, version: await checkLocalExecutor(selection, signal) };
+  } catch (error) {
+    signal.throwIfAborted();
+    if ((error as { code?: string }).code !== 'LOCAL_EXECUTOR_UNAVAILABLE') throw error;
+    return { selection, error: (error as Error).message };
+  }
+}
+
+async function backendOnPath(kind: LocalExecutorSelection['kind'], version: string | undefined, signal: AbortSignal) {
+  let firstFailure: BackendProbe | undefined;
+  let available: BackendProbe | undefined;
+  await findExecutorEntry(kind, async entry => {
+    const candidate = await probeBackend({ kind, entry, version }, signal);
+    if ('version' in candidate) {
+      available = candidate;
+      return true;
+    }
+    firstFailure ??= candidate;
+    return false;
+  });
+  return available ?? firstFailure;
+}
+
 async function chooseBackend(
   command: LocalCommand, saved: LocalExecutorSelection | undefined, configured: ExecutorSelection | undefined, signal: AbortSignal,
-): Promise<LocalExecutorSelection | undefined> {
+): Promise<BackendProbe | { issue: string; ambiguous?: boolean }> {
   const explicit = command.command === 'setup' ? command.backend : undefined;
-  const version = command.command === 'setup' ? command.backendVersion : undefined;
-  if (command.command === 'setup' && command.backendPath && explicit) return { kind: explicit, entry: resolve(command.backendPath), version };
-  const preferred = explicit ?? (configured ? selectExecutorDriver(configured).kind : saved?.kind);
-  if (preferred && preferred !== 'pi' && preferred !== 'codex') return;
-  if (saved && (!preferred || preferred === saved.kind) && !explicit) return saved;
-  if (preferred) {
-    const kind = preferred as LocalExecutorSelection['kind'];
-    if (version !== undefined) {
-      const matches = async (entry: string) => {
-        try {
-          await checkLocalExecutor({ kind, entry, version }, signal);
-          return true;
-        } catch (error) {
-          signal.throwIfAborted();
-          if ((error as { code?: string }).code !== 'LOCAL_EXECUTOR_UNAVAILABLE') throw error;
-          return false;
-        }
-      };
-      if (saved?.kind === kind && await matches(saved.entry)) return { kind, entry: saved.entry, version };
-      const entry = await findExecutorEntry(kind, matches) ?? await findExecutorEntry(kind);
-      return entry ? { kind, entry, version } : undefined;
+  const driver = explicit || configured === undefined ? undefined : selectExecutorDriver(configured);
+  const preferred = explicit ?? driver?.kind ?? saved?.kind;
+  const version = explicit && command.command === 'setup' ? command.backendVersion : driver?.version;
+  if (command.command === 'setup' && command.backendPath && explicit) {
+    return probeBackend({ kind: explicit, entry: resolve(command.backendPath), version }, signal);
+  }
+  if (preferred === 'pi' || preferred === 'codex') {
+    if (saved?.kind === preferred && !explicit) return probeBackend({ ...saved, version: version ?? saved.version }, signal);
+    if (saved?.kind === preferred && version !== undefined) {
+      const candidate = await probeBackend({ ...saved, version }, signal);
+      if ('version' in candidate) return candidate;
     }
-    const entry = await findExecutorEntry(kind);
-    return entry ? { kind, entry } : undefined;
+    return await backendOnPath(preferred, version, signal) ??
+      { issue: `Could not find the selected ${preferred} executable on PATH.` };
   }
 
-  const installed = (await Promise.all((['pi', 'codex'] as const).map(async kind => {
-    const entry = await findExecutorEntry(kind);
-    return entry ? { kind, entry } : undefined;
-  }))).filter(value => value !== undefined);
-  if (installed.length <= 1) return installed[0];
-  if (command.command !== 'setup' || !stdin.isTTY || !stderr.isTTY) return;
+  const detected = await Promise.all((['pi', 'codex'] as const).map(kind => backendOnPath(kind, undefined, signal)));
+  const compatible = detected.filter(candidate => candidate !== undefined && 'version' in candidate);
+  if (compatible.length === 0) {
+    const errors = detected.filter(candidate => candidate !== undefined && 'error' in candidate).map(candidate => candidate.error);
+    return { issue: errors.length ? errors.join(' ') : 'Neither Pi nor Codex was found on PATH.' };
+  }
+  if (compatible.length === 1) return compatible[0]!;
+  const selectBackend = { issue: 'Both Pi and Codex have compatible installations. Choose a backend to use.', ambiguous: true };
+  if (command.command !== 'setup' || !stdin.isTTY || !stderr.isTTY) return selectBackend;
   const input = createInterface({ input: stdin, output: stderr });
   try {
-    const probes = await Promise.allSettled(installed.map(candidate => checkLocalExecutor(candidate, signal)));
-    signal.throwIfAborted();
-    const choices = installed.filter(({ kind, entry }, index) => {
-      const probe = probes[index]!;
-      stderr.write(probe.status === 'fulfilled'
-        ? `${kind} ${probe.value} (${entry}) is compatible.\n`
-        : `${probe.reason instanceof Error ? probe.reason.message : `Could not verify ${kind} at ${entry}.`}\n`);
-      return probe.status === 'fulfilled';
-    });
-    if (choices.length <= 1) return choices[0];
-    const answer = (await input.question(`Select a local backend [${choices.map(({ kind }) => kind).join(', ')}] (pi): `, { signal })).trim() || 'pi';
-    return choices.find(candidate => candidate.kind === answer);
+    for (const { selection, version } of compatible) {
+      stderr.write(`${selection.kind} ${version} (${selection.entry}) is compatible.\n`);
+    }
+    const answer = (await input.question('Select a local backend [pi, codex] (pi): ', { signal })).trim() || 'pi';
+    return compatible.find(candidate => candidate.selection.kind === answer) ?? selectBackend;
   } finally {
     input.close();
   }
@@ -286,30 +301,24 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     let localVersion: string | undefined;
     if (mode === 'local' && !environment.image && !driver.adapter) {
       progress?.('Detect an installed Pi or Codex executable…');
-      localExecutor = await chooseBackend(command, environment.localExecutor, configured, signal);
-      if (!localExecutor) {
-        const [pi, codex] = await Promise.all([findExecutorEntry('pi'), findExecutorEntry('codex')]);
-        const selected = command.command === 'setup' && command.backend || (configured ? String(driver.kind) : undefined);
-        checks.push({
-          id: 'config.executor', ok: false,
-          detail: selected ? `Could not find the selected ${selected} executable on PATH.` :
-            pi && codex ? 'Both Pi and Codex are installed. Choose the backend to use.' : 'Neither Pi nor Codex was found on PATH.',
-          remedy: 'For Pi, run npm install -g @earendil-works/pi-coding-agent, then run anyswarm setup --backend pi. For Codex, run npm install -g @openai/codex, then run anyswarm setup --backend codex.',
-        });
+      const detected = await chooseBackend(command, environment.localExecutor, configured, signal);
+      if ('issue' in detected) {
+        const remedy = detected.ambiguous
+          ? 'Run anyswarm setup --backend pi or anyswarm setup --backend codex.'
+          : 'For Pi, run npm install -g @earendil-works/pi-coding-agent, then run anyswarm setup --backend pi. For Codex, run npm install -g @openai/codex, then run anyswarm setup --backend codex.';
+        checks.push({ id: 'config.executor', ok: false, detail: detected.issue, remedy });
       } else {
-        if (driver.version !== undefined) localExecutor = { ...localExecutor, version: driver.version };
+        localExecutor = detected.selection;
         executor = { kind: localExecutor.kind, version: localExecutor.version };
         driver = selectExecutorDriver(executor);
-        try {
-          localVersion = await checkLocalExecutor(localExecutor, signal);
+        if ('error' in detected) {
+          checks.push({ id: 'config.executor', ok: false, detail: detected.error,
+            remedy: 'Restore the saved executable or select a supported installation with anyswarm setup --backend pi or anyswarm setup --backend codex.' });
+        } else {
+          localVersion = detected.version;
           const detail = `Detected ${localExecutor.kind} ${localVersion} at ${localExecutor.entry}.`;
           checks.push({ id: 'config.executor', ok: true, detail });
           progress?.(detail);
-        } catch (error) {
-          signal.throwIfAborted();
-          if ((error as { code?: string }).code !== 'LOCAL_EXECUTOR_UNAVAILABLE') throw error;
-          checks.push({ id: 'config.executor', ok: false, detail: (error as Error).message,
-            remedy: 'Restore the saved executable or select a supported installation with anyswarm setup --backend pi or anyswarm setup --backend codex.' });
         }
       }
     }
