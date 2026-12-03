@@ -9,7 +9,8 @@ All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in t
 
 ## Unreleased
 
-- Both CLI installation methods use npm's global directory. npm owns updates and removal. `anyswarm update` displays the command for the active installation.
+- Install the CLI with npm. The homepage and Quickstart offer one command. npm owns upgrades and removal, and `anyswarm update` displays the command for the active prefix.
+- Setup and doctor default to local OpenSandbox, detect the installed backend and Docker, and reuse saved local settings. Checking a remote service requires explicit existing mode.
 - The host command is `anyswarm`. Replace `anys` in commands and scripts. Worker images supply their internal `swarm` command. Existing script-managed installations can switch after their old links are cleared. [Upgrade instructions](quickstart.md#update-the-cli)
 
 ## v0.5.1

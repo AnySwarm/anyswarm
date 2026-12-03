@@ -115,9 +115,9 @@ jobs:
         run: npm run typecheck
       - name: Check generated references and documentation links
         run: npm run docs:check
-      - name: Check the public installer
+      - name: Check the public npm install command
         if: needs.scope.outputs.full == 'false' && needs.scope.outputs.installer == 'true'
-        run: node --test --test-name-pattern='homepage install command|public installer' dist/test/anyswarm-local-cli.test.js
+        run: node --test --test-name-pattern='homepage install command' dist/test/anyswarm-local-cli.test.js
 
   website:
     name: Website CI
@@ -137,7 +137,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm ci --no-audit --no-fund
-      - name: Build and check both locales and installer
+      - name: Build and check both locales
         env:
           BASE_PATH: /anyswarm
           SITE_URL: https://anyswarm.github.io
@@ -145,5 +145,4 @@ jobs:
           npm run build
           test -s dist/index.html
           test -s dist/zh/index.html
-          cmp public/install.sh dist/install.sh
-          sh -n dist/install.sh
+          test ! -e dist/install.sh

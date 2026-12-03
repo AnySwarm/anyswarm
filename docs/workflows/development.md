@@ -61,7 +61,7 @@ coverage.
 | --- | --- |
 | README, internal Markdown or architecture inventory | Generated references and repository links |
 | Website, bilingual guides or documentation images | Generated references, repository links and website build |
-| Website installer, install command or either Quickstart | Website build, focused installer tests and documentation checks |
+| Homepage npm install command or either Quickstart | Website build, focused npm command checks and documentation checks |
 | Core, tests, workflow or other inputs | Typecheck, full tests, generated references, repository links and website build |
 
 The full suite runs on three parallel Core runners, including the Viewer reader
@@ -110,7 +110,7 @@ executables and `0644` for other files, including files from restrictive checkou
 
 Run the [Release workflow](../../.github/workflows/release.yml) manually with `publish_npm` off to verify a
 candidate and download the two tarball filenames and their SHA-256 checksums from
-the workflow artifact. The verifier installs the exact tarball through the website installer and installs it by package name through a local registry outside the checkout. It runs local setup, the README Quickstart with a controlled model, and the first SDK Harness through the SDK, JSONL RPC and foreground CLI. The README test checks actual file-tool bytes, CLI and installed Viewer agreement, and Sandbox deletion. Manual runs can verify a candidate with the same version as an existing release. After the source repository is
+the workflow artifact. The verifier installs the exact tarball globally with npm and installs it by package name through a local registry outside the checkout. It runs local setup, the README Quickstart with a controlled model, and the first SDK Harness through the SDK, JSONL RPC and foreground CLI. The README test checks actual file-tool bytes, CLI and installed Viewer agreement, and Sandbox deletion. Manual runs can verify a candidate with the same version as an existing release. After the source repository is
 public and the release owner approves the tested revision, `LuNa-shi` pushes a
 `v<version>` tag for the matching stable package version under the
 [version-tag ruleset](https://github.com/AnySwarm/anyswarm/rules/28373821).

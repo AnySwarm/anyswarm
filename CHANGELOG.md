@@ -5,7 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
-- The official installer and direct npm installation use the same global npm prefix. Upgrade and uninstall with npm. `anyswarm update` displays the update command for the active installation.
+- Install the CLI with npm. The homepage and Quickstart offer one command. npm owns upgrades and removal, and `anyswarm update` displays the command for the active prefix.
+- Setup and doctor default to local OpenSandbox, detect the installed backend and Docker, and reuse saved local settings. Checking a remote service requires explicit existing mode.
 - The package registers only `anyswarm` on the host. Use `anyswarm` in place of `anys`. Worker images supply their internal `swarm` command. For an old script-managed install, clear its owned links before reinstalling with npm. [Upgrade instructions](docs/en/quickstart.md#update-the-cli)
 
 ## [0.5.1]

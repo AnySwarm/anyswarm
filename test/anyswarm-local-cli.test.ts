@@ -14,7 +14,6 @@ import { preparePackageArchive } from './fixtures/notes-installed-package.js';
 
 const cli = fileURLToPath(new URL('../scripts/anyswarm.js', import.meta.url));
 const setup = fileURLToPath(new URL('../../scripts/setup', import.meta.url));
-const installer = fileURLToPath(new URL('../../website/public/install.sh', import.meta.url));
 const nativeDockerInfo = JSON.stringify({ OSType: 'linux', Architecture: process.arch === 'x64' ? 'x86_64' : 'aarch64', SecurityOptions: [] });
 const nativeImageArch = process.arch === 'x64' ? 'amd64' : 'arm64';
 
@@ -22,11 +21,14 @@ test('the homepage install command and both Quickstarts install the CLI globally
   const website = new URL('../../website/src/components/InstallBar.astro', import.meta.url);
   const source = await readFile(website, 'utf8').catch(() => null);
   if (!source) return t.skip('The website is outside the installed package.');
-  const command = source.match(/^  npm: (['`])(.+)\1,$/m)?.[2];
+  const command = source.match(/^const installCommand = '([^']+)';$/m)?.[1];
   assert.equal(command, 'npm install -g @anyswarm/core');
+  assert.doesNotMatch(source, /install\.sh/);
+  await assert.rejects(readFile(new URL('../../website/public/install.sh', import.meta.url)), { code: 'ENOENT' });
   assert.match(source, /docHref\(lang, 'reference\/api'\)/);
   for (const locale of ['en', 'zh']) {
     const guide = await readFile(new URL(`../../docs/${locale}/quickstart.md`, import.meta.url), 'utf8');
+    assert.doesNotMatch(guide, /install\.sh/);
     assert.ok(guide.split('\n').includes(command), `${locale} Quickstart`);
   }
 });
@@ -80,10 +82,7 @@ test('the release package installs by name as a global CLI and a project SDK wit
   const { stdout: workerHelp } = await run(process.execPath, [bundledWorkerCli, 'service', '--help'], { cwd: project, env });
   assert.match(workerHelp, /swarm service/);
 
-  const scriptEnv = { ...env, npm_config_prefix: prefix, npm_config_registry: registry };
-  await run('sh', [installer, '--archive', archive], { cwd: project, env: scriptEnv });
-  assert.equal(await realpath(globalEntry), await realpath(npmEntry));
-  await run('sh', [installer], { cwd: project, env: scriptEnv });
+  await run('npm', ['install', '-g', '--prefix', prefix, '--ignore-scripts', '--no-audit', '--no-fund', archive], { cwd: project, env });
   await install(['-g', '--prefix', prefix]);
   assert.equal(await realpath(globalEntry), await realpath(npmEntry));
   assert.deepEqual(await readdir(join(prefix, 'bin')), ['anyswarm']);
@@ -110,42 +109,114 @@ test('the release package installs by name as a global CLI and a project SDK wit
   }
 });
 
-test('the homepage install command reports 404 without executing the response', async t => {
-  const website = new URL('../../website/src/components/InstallBar.astro', import.meta.url);
-  const source = await readFile(website, 'utf8').catch(() => null);
-  if (!source) return t.skip('The website is outside the installed package.');
-  const command = source.match(/^  curl: (['`])(.+)\1,$/m)?.[2];
-  assert.ok(command);
-  for (const locale of ['en', 'zh']) {
-    const guide = await readFile(new URL(`../../docs/${locale}/quickstart.md`, import.meta.url), 'utf8');
-    assert.ok(guide.includes(command));
+test('fresh setup and doctor detect local prerequisites together', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-fresh-local-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  for (const command of ['setup', 'doctor']) {
+    const result = spawnSync(process.execPath, [cli, command], {
+      encoding: 'utf8', timeout: 5_000, env: { HOME: directory, PATH: directory },
+    });
+    assert.equal(result.status, 1, result.stderr);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.mode, 'local');
+    assert.equal(report.lifecycleSource, 'default');
+    assert.ok(report.checks.some(check => check.id.startsWith('host.') && check.detail.includes(process.arch)));
+    const docker = report.checks.find(check => check.id === 'host.docker-engine');
+    assert.equal(docker?.ok, false);
+    assert.match(docker.detail, /Docker CLI.*PATH/);
+    const executor = report.checks.find(check => check.id === 'config.executor');
+    assert.equal(executor?.ok, false);
+    assert.match(executor.remedy, /anyswarm setup --backend pi/);
+    assert.match(executor.remedy, /anyswarm setup --backend codex/);
+    assert.deepEqual(report.tooling.map(check => [check.id, check.ok]), [['host.npm', false], ['host.git', false]]);
+    assert.equal(report.model.configuration, 'missing');
+    assert.match(report.model.remedy, /ANYSWARM_MODEL_URL/);
+    assert.ok(!report.checks.some(check => check.id.startsWith('provider.')));
   }
+  assert.deepEqual(await readdir(directory), []);
+});
+
+test('a saved remote Lifecycle endpoint requires explicit existing mode', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-implicit-remote-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const filename = join(directory, 'opensandbox.json');
+  const saved = JSON.stringify({ schema: 1, endpoint: 'http://192.0.2.1/v1',
+    management: 'existing', apiKey: 'remote-test-key' });
+  await writeFile(filename, saved, { mode: 0o600 });
+  for (const command of ['setup', 'doctor']) {
+    const result = spawnSync(process.execPath, [cli, command], {
+      encoding: 'utf8', timeout: 5_000,
+      env: { HOME: directory, PATH: directory, ANYSWARM_CONFIG_DIR: directory },
+    });
+    assert.equal(result.status, 1, result.stderr);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.mode, 'local');
+    assert.equal(report.lifecycleSource, 'saved');
+    assert.match(report.checks.find(check => check.id === 'config.lifecycle')?.remedy, /--mode existing/);
+    assert.ok(!report.checks.some(check => check.id.startsWith('provider.')));
+    assert.doesNotMatch(result.stdout + result.stderr, /remote-test-key/);
+    assert.equal(await readFile(filename, 'utf8'), saved);
+  }
+});
+
+test('doctor reuses a saved managed connection and verifies its executor without starting resources', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-saved-local-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const filename = join(directory, 'opensandbox.json');
+  const backend = join(directory, 'node_modules/@openai/codex');
+  await mkdir(backend, { recursive: true });
+  await writeFile(join(backend, 'package.json'), JSON.stringify({
+    name: '@openai/codex', version: '0.173.0', bin: { codex: 'codex' },
+  }));
+  const entry = join(backend, 'codex');
+  await writeFile(entry, '#!/bin/sh\nprintf "codex-cli 0.173.0\\n"\n', { mode: 0o700 });
+  await writeFile(join(directory, 'docker'), `#!/bin/sh
+case "$1" in
+  context) printf '[{"Endpoints":{"docker":{"Host":"unix:///dev/null"}}}]';;
+  info) printf '%s' '${nativeDockerInfo}';;
+  network) printf '[]';;
+  *) printf "unexpected docker mutation" > "${directory}/unexpected"; exit 1;;
+esac
+`, { mode: 0o700 });
+  const methods: string[] = [];
   const server = createServer((request, response) => {
-    assert.equal(request.url, '/install.sh');
-    response.writeHead(404).end('printf "404 body executed"');
+    methods.push(request.method!);
+    response.writeHead(request.headers['open-sandbox-api-key'] === 'local-test-key' ? 200 : 401,
+      { 'content-type': 'application/json' });
+    response.end(JSON.stringify({ items: [], pagination: { totalItems: 0, hasNextPage: false } }));
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
   const { port } = server.address() as { port: number };
-  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-download-404-'));
-  t.after(() => rm(directory, { recursive: true, force: true }));
-  const localCommand = command.replace(
-    'https://anyswarm.github.io/anyswarm/install.sh', `http://127.0.0.1:${port}/install.sh`,
-  );
-  const options = { env: { ...process.env, TMPDIR: directory }, timeout: 5_000 };
-  const run = promisify(execFile);
-  const result = await run('/bin/sh', ['-c', localCommand], options);
-  assert.equal(result.stdout, '');
-  assert.match(result.stderr, /404/);
-  await assert.rejects(run('bash', ['-o', 'pipefail', '-c', localCommand], options), error => {
-    const { code, stdout, stderr } = error as { code: number; stdout: string; stderr: string };
-    assert.equal(code, 22);
-    assert.equal(stdout, '');
-    assert.match(stderr, /404/);
-    return true;
+  const saved = JSON.stringify({ schema: 1, endpoint: `http://127.0.0.1:${port}/v1`,
+    management: 'local', apiKey: 'local-test-key', localExecutor: { kind: 'codex', entry, version: '0.173.0' } });
+  await writeFile(filename, saved, { mode: 0o600 });
+  const { stdout } = await promisify(execFile)(process.execPath, [cli, 'doctor'], {
+    timeout: 5_000, env: { HOME: directory, PATH: directory, ANYSWARM_CONFIG_DIR: directory },
   });
-  assert.deepEqual(await readdir(directory), []);
+  const report = JSON.parse(stdout);
+  assert.equal(report.mode, 'local');
+  assert.equal(report.lifecycleSource, 'saved');
+  assert.equal(report.infrastructure, 'preflight-passed');
+  assert.deepEqual(report.configuration.executor, { id: 'codex', entry, version: '0.173.0' });
+  assert.ok(methods.length > 0 && methods.every(method => method === 'GET'));
+  assert.equal(await readFile(filename, 'utf8'), saved);
+  await assert.rejects(readFile(join(directory, 'unexpected')), { code: 'ENOENT' });
+  assert.doesNotMatch(stdout, /local-test-key/);
+});
+
+test('the default Subagents run lists the missing model endpoint before allocation', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-missing-model-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const result = spawnSync(process.execPath, [cli, '--harness', 'subagents', '--prompt', 'Read README.md',
+    '--output-dir', join(directory, 'runs')], {
+    cwd: directory, encoding: 'utf8', timeout: 5_000, env: { HOME: directory, PATH: process.env.PATH },
+  });
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stdout, /INVALID_RUN_CONFIGURATION/);
+  assert.match(result.stdout, /Set ANYSWARM_MODEL_URL/);
+  assert.equal(JSON.parse(result.stdout).result.cleanup.status, 'complete');
 });
 
 test('macOS doctor explains how to start a Docker engine when the CLI has no daemon', {
@@ -166,21 +237,9 @@ printf '%s\\n' '${JSON.stringify([{ Endpoints: { docker: { Host: endpoint } } }]
   assert.equal(result.status, 1, result.stderr);
   const diagnostic = JSON.parse(result.stdout).checks.find((item: { id: string }) => item.id === 'host.docker-engine');
   assert.equal(diagnostic?.ok, false);
-  assert.match(diagnostic.remedy, /Install Docker Desktop for Mac.*open it.*wait for the engine to start/);
+  assert.match(diagnostic.remedy, /Install Docker Desktop for Mac.*open it.*wait for the engine to start|Docker Desktop is installed.*Open Docker Desktop/);
   assert.match(diagnostic.remedy, /If you already use another local Linux engine such as OrbStack, start that instead/);
   assert.match(diagnostic.remedy, /docker context show.*docker info/s);
-});
-
-test('the public installer rejects an old Node before calling npm', async t => {
-  if (!await readFile(installer).catch(() => false)) return t.skip('The website is outside the installed package.');
-  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-install-node-'));
-  t.after(() => rm(directory, { recursive: true, force: true }));
-  await writeFile(join(directory, 'node'), '#!/bin/sh\nexit 1\n', { mode: 0o700 });
-  await writeFile(join(directory, 'npm'), '#!/bin/sh\necho "npm was called"\n', { mode: 0o700 });
-  const result = spawnSync('/bin/sh', [installer], { env: { PATH: directory }, encoding: 'utf8' });
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /Node\.js 22\.19/);
-  assert.doesNotMatch(result.stdout, /npm was called/);
 });
 
 test('the host bin and checkout entry advertise the same setup command', async () => {
@@ -188,8 +247,8 @@ test('the host bin and checkout entry advertise the same setup command', async (
   assert.deepEqual(manifest.bin, { anyswarm: 'dist/scripts/anyswarm.js' });
   const result = execFileSync(process.execPath, [cli, 'setup', '--help'], { encoding: 'utf8' });
   assert.equal(result.trim().split('\n')[0], 'Usage: anyswarm setup [--mode existing|local] [--endpoint <url>] [--public-url <url>] [--backend pi|codex] [--backend-path <executable>] [--backend-version <version>] [--config <module>]');
-  assert.match(result, /reuse a saved managed local service/);
-  assert.match(result, /doctor --smoke/);
+  assert.match(result, /prepare local OpenSandbox and reuse compatible local settings/);
+  assert.match(result, /doctor --mode existing --smoke/);
   assert.equal(execFileSync(setup, ['--help'], { encoding: 'utf8' }), result);
 });
 
@@ -563,7 +622,7 @@ test('existing setup saves a reusable private connection without Docker or alloc
   assert.equal(saved.publicUrl, 'https://runtime.example.test/team');
   const { stat } = await import('node:fs/promises');
   assert.equal((await stat(filename)).mode & 0o777, 0o600);
-  const doctor = await promisify(execFile)(process.execPath, [cli, 'doctor'], {
+  const doctor = await promisify(execFile)(process.execPath, [cli, 'doctor', '--mode', 'existing'], {
     env: { PATH: '/unavailable', HOME: directory },
   });
   assert.equal(JSON.parse(doctor.stdout).lifecycleSource, 'saved');

@@ -63,7 +63,8 @@ export async function projectConfiguration<C>(context: ProjectHarnessContext, de
     if (!value || typeof value !== 'object' || !('sandbox' in value) || !('models' in value) || !('image' in value)) {
       throw new Error('Missing sandbox, models or image');
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof ProjectPreflightError) throw error;
     throw new ProjectPreflightError('INVALID_RUN_CONFIGURATION', 'Configure sandbox, models and image for this Harness');
   }
   context.signal.throwIfAborted();

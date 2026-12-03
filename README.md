@@ -37,13 +37,13 @@ AnySwarm separates **how Agents collaborate** from **how Agents are isolated and
 ## Why AnySwarm
 
 - **One Runtime, any topology** — Swap between recursive Subagents, leased TaskPool, PeerMesh, Substrate, or Lead-Worker without modifying the Runtime.
-- **Sandbox Provider interface** — Run `anyswarm setup --mode local`, or save an existing OpenSandbox endpoint and one Runtime callback with `anyswarm setup --mode existing`. Supply a custom Provider through the root SDK when you need a different Sandbox integration. Model API keys and external Service tokens stay on the trusted Controller.
+- **Sandbox Provider interface** — Run `anyswarm setup` to prepare OpenSandbox on your machine. Supply a custom Provider through the root SDK when you need a different Sandbox integration. Model API keys and external Service tokens stay on the trusted Controller.
 - **Configurable executors, models and file budgets** — Use an installed Pi or Codex, optionally pin its exact version, or select an image-installed adapter. Use Responses with Pi or Codex, Chat Completions with Pi, or a trusted Host transport. Configure import, live file operations and export separately.
 - **Single unified package** — `@anyswarm/core` bundles the TypeScript SDK, `anyswarm` host CLI, internal Worker tooling, built-in Harnesses, and the zero-dependency browser Trace Viewer (`anyswarm trace`).
 
 ## Quick start
 
-Install the current stable CLI with Node.js 22.19+ and npm on Linux or macOS. Local OpenSandbox is separate: the current release requires a Linux Controller, Docker Engine and a supported npm-installed Pi or Codex. For native macOS local setup ([#339](https://github.com/AnySwarm/anyswarm/issues/339)), [install and start Docker Desktop for Mac](docs/en/quickstart.md#docker-on-macos) or start your existing local Linux container engine. The npm command does not install the engine.
+Install the CLI with Node.js 22.19+ and npm. Setup checks the host and looks for a local Docker engine and an installed Pi or Codex. On macOS, start [Docker Desktop or your local container engine](docs/en/quickstart.md#docker-on-macos) before setup.
 
 ```sh
 # 1. Install the released CLI
@@ -51,7 +51,7 @@ npm install -g @anyswarm/core
 anyswarm --version
 
 # 2. Prepare OpenSandbox and save its connection
-anyswarm setup --backend pi
+anyswarm setup
 
 # 3. Point AnySwarm at any streaming OpenAI Responses-compatible endpoint
 export ANYSWARM_MODEL_URL="https://api.openai.com/v1/responses"
@@ -68,7 +68,7 @@ anyswarm --harness subagents --prompt 'Read README.md and report its heading.' -
 anyswarm trace --root ./runs --port 8787
 ```
 
-The [shell installer](docs/en/quickstart.md#1-install-anyswarm) uses the same global npm installation. Update with `npm install -g @anyswarm/core@latest`.
+For npm prefix and PATH help, see the [Quickstart](docs/en/quickstart.md#1-install-anyswarm). Update with `npm install -g @anyswarm/core@latest`.
 
 The installed SDK builds the local Worker using its bundled materials and the selected host executor. Set `ANYSWARM_WORKER_IMAGE` when using a custom Worker image. Use `--harness` to select any built-in (`subagents`, `taskpool`, `peermesh`, `substrate`, `lead-worker`, `notes`, `messages`), a local ESM module, or an installed package. In `--mode rpc`, tasks arrive over JSONL with live `status` and `stop` control.
 

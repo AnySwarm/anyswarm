@@ -20,7 +20,7 @@ npm init -y
 npm install @anyswarm/core@0.5.1
 ```
 
-新建本地 OpenSandbox 时，先按[快速上手](quickstart.md#2-准备-opensandbox-与-worker)安装支持的 Pi，再运行 `./node_modules/.bin/anyswarm setup --mode local --backend pi`。使用已有部署时，[配置其 endpoint、鉴权、回调和 Worker 镜像](quickstart.md#连接已有-opensandbox)，再运行 `./node_modules/.bin/anyswarm setup --mode existing` 和 `./node_modules/.bin/anyswarm doctor --smoke`。
+新建本地 OpenSandbox 时，先按[快速上手](quickstart.md#2-准备-opensandbox-与-worker)安装支持的 Pi，再运行 `./node_modules/.bin/anyswarm setup --mode local --backend pi`。使用已有部署时，[配置其 endpoint、鉴权、回调和 Worker 镜像](sandbox.md)，再运行 `./node_modules/.bin/anyswarm setup --mode existing` 和 `./node_modules/.bin/anyswarm doctor --mode existing --smoke`。
 
 等待 `"infrastructure": "ready"` 和 `"ok": true`。受控自检会验证 Worker 启动、Service、Gateway、文件、导出和删除。示例在同一环境中用 `resolveSandboxConnection()` 读取连接。需要构建镜像时，项目实际导入的 SDK 使用自身包内材料。
 

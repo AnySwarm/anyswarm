@@ -2,7 +2,7 @@ import { execFile, spawn } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { access, lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createConnection, isIP } from 'node:net';
-import { homedir, platform } from 'node:os';
+import { homedir, platform, release } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -75,16 +75,33 @@ export function resolveSubagentsEnvironment(config: Partial<LocalEnvironmentConf
   return resolveLocalEnvironment(config, 'SUBAGENTS');
 }
 
-export function checkSetupHost({ requiresLinux = true }: { requiresLinux?: boolean } = {}): DiagnosticCheck[] {
+export function checkSetupHost(): DiagnosticCheck[] {
   const [major, minor] = process.versions.node.split('.').map(Number);
   const os = platform();
   return [
-    requiresLinux
-      ? check('host.linux', os === 'linux', `Host operating system ${os}`,
-        os === 'darwin' ? 'macOS managed Worker preparation and smoke are not yet available in this build.' : 'Run this command on Linux.')
-      : check('host.platform', os === 'linux' || os === 'darwin', `Host operating system ${os}`, 'Run this command on Linux or macOS.'),
-    check('host.node', major > 22 || major === 22 && minor >= 19, `Node.js ${process.versions.node}`, 'Install Node.js 22.19 or newer.'),
+    check('host.platform', os === 'linux' || os === 'darwin',
+      `Host operating system ${os} ${release()} (${process.arch})`, 'Run this command on Linux or macOS.'),
+    check('host.node', major > 22 || major === 22 && minor >= 19, `Node.js ${process.versions.node} (${process.execPath})`, 'Install Node.js 22.19 or newer.'),
   ];
+}
+
+export async function checkHostTools(signal: AbortSignal) {
+  return Promise.all((['npm', 'git'] as const).map(async tool => {
+    const id = `host.${tool}`;
+    const remedy = tool === 'npm' ? 'Install Node.js with npm and use that installation on PATH.'
+      : 'Install Git before running a project Harness that captures local files.';
+    const options = { signal, timeout: 5_000 };
+    let path: string | undefined;
+    try {
+      path = (await execute('/bin/sh', ['-c', 'command -v "$1"', 'anyswarm', tool], options)).stdout.trim();
+      const version = (await execute(tool, ['--version'], options)).stdout.trim();
+      return check(id, true, `${tool === 'git' ? version : 'npm ' + version} (${path})`);
+    } catch {
+      signal.throwIfAborted();
+      const detail = path ? `Could not verify ${tool} at ${path}.` : `${tool} was not found on PATH.`;
+      return check(id, false, detail, remedy);
+    }
+  }));
 }
 
 async function dockerInstallRemedy(): Promise<string> {
@@ -107,31 +124,63 @@ async function dockerInstallRemedy(): Promise<string> {
 export async function resolveLocalDocker() {
   const socket = await localDockerSocket();
   const info = JSON.parse(await run('docker', ['info', '--format', '{{json .}}']));
-  if (info.OSType !== 'linux') throw new Error('Local setup needs a Linux Docker Engine.');
+  if (info.OSType !== 'linux') {
+    throw Object.assign(new Error('Local setup needs a Linux Docker Engine.'), { code: 'DOCKER_OS' });
+  }
   if (darwin && ![nativeArchitecture, ...(nativeArchitecture === 'arm64' ? ['aarch64'] : ['x86_64'])].includes(info.Architecture)) {
     throw Object.assign(new Error('The Docker daemon does not match the native Mac architecture.'), { code: 'DOCKER_ARCHITECTURE' });
   }
   const bridge = darwin ? undefined : JSON.parse(await run('docker', ['network', 'inspect', 'bridge']).catch(() => '[]'))[0];
   const advertiseHost: string | undefined = bridge?.IPAM?.Config?.find((entry: { Gateway?: string }) => isIP(entry.Gateway ?? '') === 4)?.Gateway;
-  return { socket, advertiseHost, rootless: info.SecurityOptions?.some((value: string) => value.includes('rootless')) === true };
+  return { socket, advertiseHost, rootless: info.SecurityOptions?.some((value: string) => value.includes('rootless')) === true,
+    clientVersion: info.ClientInfo?.Version as string | undefined, context: info.ClientInfo?.Context as string | undefined,
+    engineVersion: info.ServerVersion as string | undefined };
 }
 
 export async function checkLocalDocker() {
   try {
     const docker = await resolveLocalDocker();
-    return { docker, diagnostic: check('host.docker-engine', true, `Linux Docker Engine (${docker.rootless ? 'rootless' : 'rootful'})`) };
+    const engine = [`Linux Docker Engine`, docker.engineVersion, `(${docker.rootless ? 'rootless' : 'rootful'})`].filter(Boolean).join(' ');
+    const client = docker.clientVersion ? `Docker CLI ${docker.clientVersion}` : '';
+    const context = docker.context ? `context ${docker.context}` : '';
+    return { docker, diagnostic: check('host.docker-engine', true, [engine, client, context].filter(Boolean).join(', ')) };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'DOCKER_ARCHITECTURE') {
       return { diagnostic: check('host.docker-engine', false, 'The Docker daemon does not match the native Mac architecture.',
         'Select a native local Docker engine for this Mac and run docker info. AnySwarm does not fall back to emulation.') };
     }
-    const missing = (error as NodeJS.ErrnoException).code === 'ENOENT' &&
-      (error as NodeJS.ErrnoException).syscall === 'spawn docker';
-    const remedy = platform() === 'darwin'
-      ? 'Install Docker Desktop for Mac (https://docs.docker.com/desktop/setup/install/mac-install/), open it, and wait for the engine to start. If you already use another local Linux engine such as OrbStack, start that instead. The Docker CLI alone is not enough. Run docker context show and docker info. If needed, run docker context ls and docker context use <local-context>. Also check any DOCKER_CONTEXT or DOCKER_HOST override.'
-      : missing ? await dockerInstallRemedy() :
-        'Run docker context show and docker info. Start the selected engine or use an authorized local Docker context. For a socket permission error, ask the host administrator to grant access and sign in again after any group change. Then rerun the same anyswarm setup command.';
-    return { diagnostic: check('host.docker-engine', false, 'Could not access a Linux Docker Engine through the selected local Unix Docker context.', remedy) };
+    const { code, syscall, stderr = '' } = error as NodeJS.ErrnoException & { stderr?: string };
+    const missing = code === 'ENOENT' && syscall === 'spawn docker';
+    const contextRemedy = 'Run docker context show and docker info. If needed, run docker context ls and docker context use <local-context>. Check DOCKER_CONTEXT and DOCKER_HOST overrides.';
+    if (code === 'LOCAL_WORKER_UNAVAILABLE') {
+      return { diagnostic: check('host.docker-engine', false, 'The selected Docker context does not use a local Unix socket.', contextRemedy) };
+    }
+    if (code === 'DOCKER_OS') {
+      return { diagnostic: check('host.docker-engine', false, 'The selected Docker daemon is not a Linux engine.', contextRemedy) };
+    }
+    if (code === 'EACCES' || code === 'EPERM' || /permission denied.*(?:socket|docker daemon)|(?:socket|docker daemon).*permission denied/i.test(stderr)) {
+      return { diagnostic: check('host.docker-engine', false, 'Permission denied while accessing the local Docker engine.',
+        'Ask the host administrator to grant socket access. Sign in again after any group change and run docker info as your login user.') };
+    }
+    let desktopRemedy = 'Install Docker Desktop for Mac (https://docs.docker.com/desktop/setup/install/mac-install/), open it, and wait for the engine to start.';
+    if (darwin) {
+      const app = 'Docker.app/Contents/Info.plist';
+      const installed = await Promise.all(['/Applications', join(homedir(), 'Applications')]
+        .map(directory => access(join(directory, app)).then(() => true, () => false)));
+      if (installed.some(Boolean)) {
+        desktopRemedy = 'Docker Desktop is installed. Open Docker Desktop or wait for its engine to finish starting, then check that its CLI is on PATH.';
+      }
+      desktopRemedy += ' If you already use another local Linux engine such as OrbStack, start that instead.';
+    }
+    if (missing) {
+      return { diagnostic: check('host.docker-engine', false, 'The Docker CLI was not found on PATH.',
+        darwin ? desktopRemedy + ' ' + contextRemedy : await dockerInstallRemedy()) };
+    }
+    const unavailable = code === 'ENOENT' || /cannot connect|connection refused|daemon running/i.test(stderr);
+    const detail = unavailable ? 'The Docker CLI is installed, but the local daemon or its Unix socket is unavailable.'
+      : 'Could not verify the selected local Docker engine.';
+    return { diagnostic: check('host.docker-engine', false, detail,
+      (darwin ? desktopRemedy : 'Start the local Docker engine, then verify access as your login user.') + ' ' + contextRemedy) };
   }
 }
 
@@ -244,14 +293,16 @@ async function authenticatedHealth(config: LocalEnvironmentConfig, budget?: Abor
   }
 }
 
-export async function checkLocalProvider(config: LocalEnvironmentConfig, { requireAuth = true } = {}): Promise<DiagnosticCheck[]> {
+export async function checkLocalProvider(config: LocalEnvironmentConfig, { requireAuth = true, managed = false } = {}): Promise<DiagnosticCheck[]> {
   const [healthy, denied] = await Promise.all([providerHealthy(config, true), requireAuth ? providerHealthy(config, false) : true]);
   return [
     check('provider.health', healthy, healthy ? 'OpenSandbox lifecycle listing is reachable with the configured credentials.' : 'OpenSandbox lifecycle listing failed.',
-      'Check ANYSWARM_LIFECYCLE_URL (or sandbox.lifecycleBaseUrl in --config), TLS trust, and the lifecycle API key. Rerun the same command.'),
+      managed ? 'Run anyswarm setup to start or restore the managed OpenSandbox service.'
+        : 'Check ANYSWARM_LIFECYCLE_URL (or sandbox.lifecycleBaseUrl in --config), TLS trust, and the lifecycle API key. Rerun the same command.'),
     ...(requireAuth ? [check('provider.authentication', denied && !!config.apiKey,
       denied && config.apiKey ? 'Lifecycle rejects requests without the configured API key.' : 'Lifecycle authentication could not be confirmed.',
-      'Configure a lifecycle API key on OpenSandbox and pass it through trusted anyswarm configuration.')] : []),
+      managed ? 'Run anyswarm setup to check the managed service and its local credentials.'
+        : 'Configure a lifecycle API key on OpenSandbox and pass it through trusted anyswarm configuration.')] : []),
   ];
 }
 

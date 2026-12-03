@@ -2,15 +2,15 @@ import { parseArgs } from 'node:util';
 
 export const setupUsage = [
   'Usage: anyswarm setup [--mode existing|local] [--endpoint <url>] [--public-url <url>] [--backend pi|codex] [--backend-path <executable>] [--backend-version <version>] [--config <module>]',
-  'Without --mode, reuse a saved managed local service or a configured connection. With no connection, prepare local OpenSandbox.',
-  'Existing mode saves the authenticated connection. Run anyswarm doctor --smoke to verify Worker and Runtime callbacks.',
+  'By default, prepare local OpenSandbox and reuse compatible local settings. Select --mode existing explicitly for a remote service.',
+  'Existing mode saves the authenticated connection. Use anyswarm doctor --mode existing --smoke to verify that service.',
 ].join('\n');
 const updateUsage = [
   'Usage: anyswarm update',
   'Print the update command for this installation. npm manages the installed version.',
 ].join('\n');
 const recoverUsage = 'Usage: anyswarm recover --run-dir <directory> --config <module>';
-export const doctorUsage = 'Usage: anyswarm doctor [--config <module>] [--smoke]';
+export const doctorUsage = 'Usage: anyswarm doctor [--mode local|existing] [--config <module>] [--smoke]';
 const projectUsage = [
   'Usage: anyswarm --harness <module> --prompt <text> [--cwd <directory>] [--config <module>] [--output-dir <directory>] [--lifetime task|interactive] [--interaction none|questions]',
   '       anyswarm --harness <module> --mode rpc [--config <module>] [--output-dir <directory>] [--lifetime task|interactive] [--interaction none|questions]',
@@ -33,7 +33,7 @@ export const anyswarmUsage = [
 
 export type LocalCommand =
   | { command: 'setup'; mode?: 'existing' | 'local'; endpoint?: string; publicUrl?: string; configPath?: string; backend?: 'pi' | 'codex'; backendPath?: string; backendVersion?: string }
-  | { command: 'doctor'; configPath?: string; smoke: boolean };
+  | { command: 'doctor'; mode?: 'existing' | 'local'; configPath?: string; smoke: boolean };
 
 type HarnessOptions = {
   harness: string;
@@ -153,9 +153,12 @@ export function parseAnySwarmCommand(args: string[], registered: Readonly<Record
     }
     if (command === 'doctor') {
       const { values } = parseArgs({
-        args: options, options: { config: { type: 'string' }, smoke: { type: 'boolean' } },
+        args: options, options: { config: { type: 'string' }, smoke: { type: 'boolean' }, mode: { type: 'string' } },
       });
-      if (values.config !== '') return { command, configPath: values.config, smoke: values.smoke === true };
+      const { mode } = values;
+      if (values.config !== '' && (mode === undefined || mode === 'existing' || mode === 'local')) {
+        return { command, mode, configPath: values.config, smoke: values.smoke === true };
+      }
     }
     if (Object.hasOwn(registered, command)) return parseHarnessSelection(options, command);
   } catch {

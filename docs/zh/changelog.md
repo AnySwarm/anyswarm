@@ -9,7 +9,8 @@ order: 16
 
 ## 尚未发布
 
-- 官网脚本和命令行都使用 npm 全局安装。更新和卸载由 npm 管理。`anyswarm update` 显示当前安装对应的更新命令。
+- CLI 统一使用 npm 安装、更新和卸载。官网和快速上手只提供一条 npm 安装命令，`anyswarm update` 会显示当前 prefix 的更新命令。
+- setup 和 doctor 默认走本机 OpenSandbox，自动检测 Docker 与执行器并复用已保存的本机配置。检查远端服务时需显式选择 existing 模式。
 - 宿主机统一使用 `anyswarm`。已有命令和脚本中的 `anys` 改用 `anyswarm`。Worker 镜像继续提供内部命令 `swarm`。旧脚本版可以在清理所属链接后重新用 npm 安装。[升级说明](quickstart.md#更新-cli)
 
 ## v0.5.1

@@ -23,8 +23,8 @@ AnySwarm v0.5.1 includes the streaming terminal, generic Harness loader, `run` a
 | `anyswarm run ./harness.ts [arguments]` | Runs trusted TypeScript source with multi-file imports and SDK dependencies |
 | `anyswarm eject <code\|autoresearch\|super\|example> --dir <target>` | Exports editable TypeScript sources and binds their SDK provenance |
 | `anyswarm --version` | Prints the installed `@anyswarm/core` version |
-| `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--backend pi\|codex] [--backend-path <executable>] [--backend-version <version>] [--config <module>]` | Starts a managed local OpenSandbox with auto-generated credentials (`--mode local`), or validates and saves an existing service (`--mode existing`); local mode also prepares and probes the selected Worker image |
-| `anyswarm doctor [--config <module>] [--smoke]` | Read-only configuration and Lifecycle auth diagnostics; pass `--smoke` for a live Pi/Codex Worker end-to-end probe |
+| `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--backend pi\|codex] [--backend-path <executable>] [--backend-version <version>] [--config <module>]` | Detects local prerequisites, prepares the Worker, and starts or reuses managed local OpenSandbox by default. Select `--mode existing` to validate and save an explicitly configured remote service. |
+| `anyswarm doctor [--mode local\|existing] [--config <module>] [--smoke]` | Read-only configuration and Lifecycle auth diagnostics; pass `--smoke` for a live Pi/Codex Worker end-to-end probe |
 | `anyswarm update` | Prints the update command for the active installation. npm handles global CLI upgrades |
 | `anyswarm --harness <module> --prompt <text> [options]` | Runs a built-in, local TypeScript/ESM, or package Harness in foreground against a project directory |
 | `anyswarm --harness <module> --mode rpc [options]` | Runs a Harness over JSONL `stdin`/`stdout` with `ready`, `run`, `status`, `stop`, and member controls |

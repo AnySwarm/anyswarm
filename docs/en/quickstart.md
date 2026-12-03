@@ -1,13 +1,13 @@
 ---
 title: Quickstart
-description: Prepare Linux prerequisites, install AnySwarm, initialize OpenSandbox and the Worker image, and run a first Sandbox and file-reading check.
+description: Prepare Linux or macOS prerequisites, install AnySwarm, initialize OpenSandbox and the Worker image, and run a first Sandbox and file-reading check.
 section: GET STARTED
 order: 1
 ---
 
 To build an application with the TypeScript SDK, follow [Build your first SDK Harness](first-harness.md).
 
-AnySwarm ships its CLI and TypeScript SDK in one package and runs Agents inside [OpenSandbox](sandbox.md) containers. You can run OpenSandbox locally with Docker Engine or connect to an existing OpenSandbox service.
+AnySwarm ships its CLI and TypeScript SDK in one package and runs Agents inside [OpenSandbox](sandbox.md) containers. This guide runs OpenSandbox and Workers on your machine using Docker.
 
 This guide covers [AnySwarm v0.5.1](latest.md#v051).
 
@@ -19,17 +19,14 @@ This guide covers [AnySwarm v0.5.1](latest.md#v051).
 | **Node.js** | `>= 22.19` (install LTS from [nodejs.org](https://nodejs.org/en/download); Ubuntu 24.04 and Debian 13 repos ship older versions) | `node --version` |
 | **npm** | Install with Node.js | `npm --version` |
 | **Git** | Required for the source checkout and project capture | `git --version` |
-| **curl** | Required to download the installer | `curl --version` |
-| **Docker Engine** | Required for local OpenSandbox only; skip when using an existing service ([install guide](https://docs.docker.com/engine/install/)) | `docker info` |
+| **Docker Engine** | A running local Linux container engine ([install guide](https://docs.docker.com/engine/install/)) | `docker info` |
 
 On Ubuntu or Debian with local Docker, install the system dependencies and start Docker:
 
 ```bash
-sudo apt-get update && sudo apt-get install -y docker.io git curl ca-certificates
+sudo apt-get update && sudo apt-get install -y docker.io git ca-certificates
 sudo systemctl enable --now docker.service
 ```
-
-For an existing OpenSandbox service, install only `git curl ca-certificates` and skip the Docker service and group steps.
 
 If the Docker socket denies access, an administrator can run `sudo usermod -aG docker alice`, replacing `alice` with the account that runs AnySwarm. Sign in again as that account and run `id` and `docker info`. The [`docker` group grants root-equivalent access](https://docs.docker.com/engine/install/linux-postinstall/).
 
@@ -53,7 +50,7 @@ The v0.5.1 release supports native macOS setup with a supported backend. The con
 
 ### Install a published release
 
-Choose one way to install the AnySwarm CLI. Both require Node.js 22.19+ and npm. The npm command is the same on macOS and Linux; npm installs the package dependencies, and a running Docker engine is not required for this step.
+Install the CLI with Node.js 22.19 or newer and npm. The command is the same on Linux and macOS. Docker is needed when you run setup.
 
 ```bash
 npm install -g @anyswarm/core
@@ -62,26 +59,18 @@ anyswarm --version
 
 The `-g` flag installs the command into npm's global bin directory. If your shell cannot find it, check that `$(npm prefix -g)/bin` is on your PATH and that your shell is using the Node.js installation you used to install the CLI.
 
-The shell installer checks Node.js and invokes the same global npm installation.
-
-```bash
-curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
-```
-
-The script prints the installed version and executable path. If needed, add the printed bin directory to PATH and run `anyswarm --version`.
-
 If you are writing a Harness in TypeScript, follow [Install the SDK](reference/api.md#install-the-sdk) to add it as a project dependency.
 
 ### Build and install from source (`main`)
 
-Run these commands from the repository root. `npm run pack:release` builds the distribution archive. The installer stages the CLI under `$HOME/.local`.
+Run these commands from the repository root. `npm run pack:release` builds the distribution archive. The last command installs the archive into the selected npm prefix.
 
 ```bash
 git clone https://github.com/AnySwarm/anyswarm.git && cd anyswarm
 npm ci --no-audit --no-fund
 pack_dir=$(mktemp -d)
 npm run pack:release -- "$pack_dir"
-npm_config_prefix="$HOME/.local" sh website/public/install.sh --archive "$pack_dir"/*.tgz
+npm install -g --prefix "$HOME/.local" "$pack_dir"/*.tgz
 export PATH="$HOME/.local/bin:$PATH"
 anyswarm --version
 ```
@@ -90,7 +79,7 @@ The candidate can share its package version with the release. Record the source 
 
 ### Update the CLI
 
-Both installation commands use npm's global prefix. Run `npm install -g @anyswarm/core@latest` to update or `npm uninstall -g @anyswarm/core` to uninstall. Use the same Node.js installation and npm prefix. If npm reports `EACCES`, select a user-owned Node installation or an explicit writable npm prefix.
+Run `npm install -g @anyswarm/core@latest` to update or `npm uninstall -g @anyswarm/core` to uninstall. Use the same Node.js installation and npm prefix. If npm reports `EACCES`, switch to a user-owned Node installation or install to a writable prefix, for example `npm install -g --prefix "$HOME/.local" @anyswarm/core`. Add `$HOME/.local/bin` to PATH and reuse that prefix for updates and removal.
 
 If you used the old shell installer for v0.5.0 or v0.5.1, check the `anyswarm`, `anys`, and `swarm` links in `$(npm prefix -g)/bin`. Clear only links that point into the old AnySwarm installation under `lib/anyswarm/current`, then install with npm. AnySwarm configuration lives outside the CLI installation.
 
@@ -98,13 +87,15 @@ To update a project's SDK, use its package manager in the project directory.
 
 ## 2. Prepare OpenSandbox and the Worker
 
-Use the Pi or Codex installation you already have. On Linux, use a supported npm package layout. On macOS, setup also accepts the standalone Codex executable when the same release is available for Linux from npm. If you need Pi, install it with `npm install --global @earendil-works/pi-coding-agent`. Then select an installed backend.
+Run setup on the machine where you want OpenSandbox and the Worker to run.
 
 ```bash
-pi --version
-anyswarm setup --backend pi
-anyswarm doctor --smoke
+anyswarm setup
 ```
+
+Setup detects the OS and Node version, checks the local Docker engine, and looks for your saved settings or an installed Pi or Codex backend. If a prerequisite is missing, follow the reported commands and rerun setup. Use `anyswarm doctor` for a read-only check of the same local prerequisites and Lifecycle connection.
+
+If you need a backend, install Pi with `npm install -g @earendil-works/pi-coding-agent` or Codex with `npm install -g @openai/codex`. On macOS, setup also accepts standalone Codex when the same release is available for Linux from npm. When both are installed, terminal setup can ask you to choose. In automation, use `anyswarm setup --backend pi` or `anyswarm setup --backend codex`.
 
 Bare setup reuses the saved executable path. To choose a different installation, supply `--backend pi --backend-path /absolute/path/to/bin/pi` or the corresponding Codex options. To require an installed version, add `--backend-version 1.7.0` (substitute the version you intend to use). A saved version pin rejects an executable that later reports a different version. Repeat explicit backend selection without a pin to follow upgrades to that installation.
 
@@ -112,20 +103,9 @@ On macOS, setup prepares the same release's Linux package inside a native Docker
 
 For a new local configuration, setup defaults to `127.0.0.1:8080`, builds a Worker from the selected installation and SDK package, and pulls the pinned upstream OpenSandbox 1.2.1 components. It saves the managed connection after a controlled smoke verifies Worker, Bridge, Gateway, files, export and deletion. Expect `"ok": true` and `"infrastructure": "ready"`. Repeating setup restores a stopped managed service and reruns the smoke. Test with `ANYSWARM_CONFIG_DIR=/path/to/private-directory` and a free loopback port if needed.
 
-Setup builds AnySwarm Workers locally. A matching Docker image is reused by content identity. Base image, apt and npm dependencies can require Internet access. Model routes and credentials still come from your explicit AnySwarm environment or project configuration. The controlled setup smoke does not verify those model credentials.
+Setup builds AnySwarm Workers locally. A matching Docker image is reused by content identity. Base image, apt and npm dependencies can require Internet access. Model routes and credentials still come from your explicit AnySwarm environment or project configuration. The controlled setup smoke does not verify those model credentials. Use `anyswarm doctor --smoke` to repeat the controlled probe.
 
-### Connect to an existing OpenSandbox
-
-```bash
-export OPEN_SANDBOX_API_KEY='<operator-provided-key>'
-anyswarm setup --mode existing --endpoint https://sandbox.example.net \
-  --public-url https://runtime.example.net/anyswarm
-anyswarm doctor --smoke
-```
-
-Existing setup verifies authentication and saves the endpoint, key and callback in owner-only user configuration. The remote Controller needs Node and network access. Its operator prepares a matching Worker image on the service. Set `ANYSWARM_WORKER_IMAGE` to that image before the probe and your project run. `doctor` performs a read-only configuration and Lifecycle check. `doctor --smoke` allocates a temporary Sandbox and verifies Controller-to-Worker and Sandbox-to-Runtime traffic before confirming export and deletion. An unavailable saved remote connection produces an error for that connection.
-
-`connection.publicUrl` is one callback address for Bridge and model requests. A reverse proxy should forward that path prefix to the Runtime's `bindHost` and fixed `bindPort`. Local setup discovers its reachable host and available port. See [Sandboxes](sandbox.md) and [Host Gateway](gateway.md).
+The local service runs on the same machine as the CLI. To use a service you operate, see [Connect an existing OpenSandbox service](sandbox.md).
 
 ### Diagnose image availability
 

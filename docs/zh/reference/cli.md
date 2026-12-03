@@ -23,8 +23,8 @@ AnySwarm v0.5.1 提供流式终端、通用 Harness 加载器、`run` 和 `eject
 | `anyswarm run ./harness.ts [arguments]` | 直接运行多文件 TypeScript 与公开 SDK 依赖 |
 | `anyswarm eject <code\|autoresearch\|super\|example> --dir <target>` | 导出完整 TypeScript 作者源码并绑定 SDK 来源 |
 | `anyswarm --version` | 输出当前安装的 `@anyswarm/core` 版本 |
-| `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--backend pi\|codex] [--backend-path <executable>] [--backend-version <version>] [--config <module>]` | 本地启动托管 OpenSandbox 并自动生成密钥（`--mode local`），或验证并保存已有 OpenSandbox 连接（`--mode existing`）；`local` 模式同时准备并探测所选 Worker 镜像 |
-| `anyswarm doctor [--config <module>] [--smoke]` | 只读诊断配置与 Lifecycle 鉴权；加 `--smoke` 拉起真实 Pi/Codex Worker 运行端到端冒烟验证 |
+| `anyswarm setup [--mode existing\|local] [--endpoint <url>] [--public-url <url>] [--backend pi\|codex] [--backend-path <executable>] [--backend-version <version>] [--config <module>]` | 默认检查本机依赖、准备 Worker 并启动或复用本机托管 OpenSandbox。用 `--mode existing` 验证并保存显式配置的远端服务。 |
+| `anyswarm doctor [--mode local\|existing] [--config <module>] [--smoke]` | 只读诊断配置与 Lifecycle 鉴权；加 `--smoke` 拉起真实 Pi/Codex Worker 运行端到端冒烟验证 |
 | `anyswarm update` | 显示当前安装对应的更新命令。全局 CLI 由 npm 升级 |
 | `anyswarm --harness <module> --prompt <text> [options]` | 在前台对项目目录运行内置、本地 TypeScript/ESM 或 npm 包 Harness |
 | `anyswarm --harness <module> --mode rpc [options]` | 通过 JSONL `stdin`/`stdout` 以 RPC 模式运行 Harness，支持 `ready`、`run`、`status`、`stop` 与成员控制 |

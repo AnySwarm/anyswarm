@@ -16,7 +16,7 @@ Open [the demo Run](http://127.0.0.1:8787/#run=release-notes). The synthetic Sub
 The Trace Viewer is bundled directly inside `@anyswarm/core` (`src/trace-viewer/`) with zero extra dependencies:
 
 ```bash
-curl -fsSL https://anyswarm.github.io/anyswarm/install.sh | sh
+npm install -g @anyswarm/core
 anyswarm trace /path/to/private/runs --port 8787 --open
 ```
 

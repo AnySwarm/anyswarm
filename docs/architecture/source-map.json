@@ -1880,6 +1880,7 @@
       "path": "examples/subagents/config.ts",
       "category": "Execution and control",
       "chapters": [
+        "docs/architecture/07-run-configuration.md",
         "docs/architecture/17-harness-reporting.md"
       ],
       "role": "Local subagents host model, resource and deadline configuration"
@@ -2427,14 +2428,6 @@
         "docs/architecture/22-website.md"
       ],
       "role": "Public site icon"
-    },
-    {
-      "path": "website/public/install.sh",
-      "category": "public documentation website",
-      "chapters": [
-        "docs/architecture/22-website.md"
-      ],
-      "role": "Global npm installer for the registry package or a local candidate tarball"
     },
     {
       "path": "website/public/licenses/caveat.txt",
