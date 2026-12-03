@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { mkdir, open, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { command, requireSuccess } from './process.js';
@@ -12,6 +13,23 @@ const officialJudgeSeconds = 180;
 const grantCallTimeoutSeconds = 181;
 export const judgeTimeMs = 190_000;
 export const frontierFinalTimeMs = 250_000;
+
+export async function preparePumpkin(source: string, cache: string, signal: AbortSignal) {
+  await mkdir(cache, { recursive: true, mode: 0o700 });
+  // The pinned launcher extracts with the caller's umask. Only the bootstrap
+  // needs 022; prepare and the official evaluation keep the operator's umask.
+  requireSuccess(await command('/bin/sh', ['-c', 'umask 022; exec ./pumpkin --version'], {
+    cwd: source, env: { ...process.env, XDG_CACHE_HOME: cache }, timeoutMs: 240_000, signal,
+  }), 'Initialize pinned Pumpkin tools');
+  // Repair a cache populated by an earlier prepare under a restrictive umask.
+  const checksum = pumpkinPin.split(' ')[2];
+  const binary = await open(join(cache, 'pumpkin', checksum, 'bin', 'sandboxd'), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const info = await binary.stat();
+    if (!info.isFile()) throw new Error('The pinned Pumpkin sandboxd is not a regular file');
+    if ((info.mode & 0o111) !== 0o111) await binary.chmod((info.mode & 0o777) | 0o111);
+  } finally { await binary.close(); }
+}
 
 export function digest(bytes: Uint8Array | string): string {
   return createHash('sha256').update(bytes).digest('hex');

@@ -55,7 +55,7 @@ export function defaultResearchConnection(options: Partial<ResearchConnection> =
   const { sandbox, connection } = options;
   const saved = resolveSandboxConnection({
     ...sandbox, publicUrl: connection?.publicUrl, advertiseHost: connection?.advertiseHost, image: options.image,
-  }, 'AUTORESEARCH');
+  }, 'AUTORESEARCH', { includePreparedImage: true });
   const executor = options.executor ?? saved.executor ?? 'pi';
   const kind = typeof executor === 'string' ? executor : executor.kind;
   return {

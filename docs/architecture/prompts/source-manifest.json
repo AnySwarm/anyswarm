@@ -23,7 +23,7 @@
     },
     {
       "path": "examples/autoresearch/config.ts",
-      "sha256": "09750e25b7d4ae7fe898a4199b5f728acaa40c7d1088d34d29053df83cd20b3c"
+      "sha256": "5a62900f4ab09ba8969ffd3ff565cb5505dd495f83f1f59e9052192c2cf1efcf"
     },
     {
       "path": "examples/services/agent-control/run.ts",

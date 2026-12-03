@@ -4,7 +4,7 @@ import type { FrontierConfiguration } from './demo.js';
 import { cp, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, statfs, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { frontierBudget, frontierHome, modelConfigurationError, type ResearchBudget } from './config.js';
-import { bridgeDockerfile, bridgeWorkflow, digest, FrontierRun, frontierRevision, frontierTask, installBridge, judgeImages, pumpkinPin, type FrontierPaths, type JudgeImages } from './frontiercs2.js';
+import { bridgeDockerfile, bridgeWorkflow, digest, FrontierRun, frontierRevision, frontierTask, installBridge, judgeImages, preparePumpkin, pumpkinPin, type FrontierPaths, type JudgeImages } from './frontiercs2.js';
 import { command, requireSuccess } from './process.js';
 
 const upstream = 'https://github.com/FrontierCS/FrontierCS-2.git';
@@ -151,9 +151,15 @@ async function verifyReference(record: string) {
   const train = actions.find(action => action.kind === 'start_call' && action.grant === 'train');
   const final = actions.find(action => action.kind === 'start_final_call');
   const submission = outcome.agents?.find((agent: { role: string }) => agent.role === 'agent')?.submission;
-  const returned = (job: number) => events.some(({ event }) => event?.job === job && event.kind === 'call_returned');
+  const returned = (job: number) => events.find(({ event }) => event?.job === job && event.kind === 'call_returned')?.event.returned;
+  const measured = (values: { name: string; value: unknown }[] | undefined, name: string) => values?.find(row => row.name === name)?.value;
+  const trainScore = measured(train && returned(train.job), 'raw_score');
+  const finalScore = measured(outcome.verdict?.result?.values, 'score');
+  const verdict = measured(outcome.verdict?.result?.values, 'summary');
   if (outcome.state !== 'finished' || outcome.verdict?.kind !== 'returned' || outcome.usage?.model_requests !== 0 ||
-      !submission?.finalized || !train || !final || !returned(train.job) || !returned(final.job) ||
+      !submission?.finalized || typeof trainScore !== 'number' || !Number.isFinite(trainScore) || trainScore <= 0 ||
+      !final || !returned(final.job) || typeof finalScore !== 'number' || !Number.isFinite(finalScore) ||
+      typeof verdict !== 'string' || (verdict !== 'strict PASS' && !verdict.startsWith('valid;')) ||
       !final.selections?.some((item: { role: string; selection?: { digest?: string } }) =>
         item.role === 'agent' && item.selection?.digest === submission.payload?.digest)) {
     throw new Error(`The reference record does not establish completed no-model train and final: ${record}`);
@@ -200,15 +206,25 @@ export async function prepareFrontier({ signal, progress, configuration, checkOn
     const result = await command(tool as string, args as string[], { timeoutMs: 5000, signal }).catch(() => undefined);
     check(tool as string, result?.code === 0, result?.stdout.trim() || remedy as string);
   }));
+  const installer = await command('/bin/sh', ['-c', 'for tool in sha256sum tar xz flock; do command -v "$tool" >/dev/null || printf "%s " "$tool"; done; command -v curl >/dev/null || command -v wget >/dev/null || printf "curl/wget"'],
+    { timeoutMs: 5000, signal }).catch(() => undefined);
+  const missing = installer?.stdout.trim();
+  check('pumpkin-tools', installer?.code === 0 && !missing, installer?.code === 0 && !missing
+    ? 'Found downloader, SHA-256, tar, xz and flock.'
+    : `Install curl, ca-certificates, coreutils, tar, xz-utils and util-linux.${missing ? ` Missing: ${missing}.` : ''}`);
   const local = await command('docker', ['context', 'show'], { timeoutMs: 5000, signal }).catch(() => undefined);
   const dockerContext = local?.code === 0 ? local.stdout.trim() : '';
   const validContext = /^[a-zA-Z0-9._-]+$/.test(dockerContext);
   check('docker-cli', validContext, validContext ? dockerContext : 'Install Docker CLI and select a local context.');
   const info = validContext ? await command('docker', ['--context', dockerContext, 'info', '--format',
-    '{{.OSType}} {{.Architecture}} {{.NCPU}} {{.MemTotal}}'], { timeoutMs: 8000, signal }).catch(() => undefined) : undefined;
-  const [os, arch, cpu, memory] = info?.stdout.trim().split(/\s+/) ?? [];
+    '{{.OSType}} {{.Architecture}} {{.NCPU}} {{.MemTotal}}\n{{json .DriverStatus}}'], { timeoutMs: 8000, signal }).catch(() => undefined) : undefined;
+  const [platform, driver] = info?.stdout.trim().split('\n', 2) ?? [];
+  const [os, arch, cpu, memory] = platform?.split(/\s+/) ?? [];
   check('docker-daemon', info?.code === 0 && os === 'linux' && ['x86_64', 'amd64'].includes(arch),
     info?.code === 0 ? `${os}/${arch}, ${cpu} CPUs, ${Math.floor(Number(memory) / GiB)} GiB` : 'Start Docker and verify daemon access with docker info.');
+  const imageStore = info?.code === 0 && driver?.includes('"io.containerd.snapshotter.v1"');
+  check('docker-image-store', !!imageStore, imageStore ? 'Docker uses the containerd image store.'
+    : 'Pumpkin requires the containerd image store. Check docker info --format "{{ .DriverStatus }}" and see the Docker setup section of README.md.');
   const availableCpu = Math.min(availableParallelism(), Number(cpu));
   const availableMemory = Math.min(freemem(), Number(memory)) / GiB;
   const disk = await statfs(home);
@@ -287,6 +303,7 @@ export async function prepareFrontier({ signal, progress, configuration, checkOn
       if (cachedImage.code === 0) return { ...report, ok: true, reused: true, prepared: current.saved };
     }
     await writeFile(state.config, pumpkinConfig(dockerContext), { mode: 0o600 });
+    await preparePumpkin(source, state.cache, signal);
     progress('Validating official FrontierCS-2 reference and building pinned judge images.');
     const reference = await referenceRecord(source, state, home, signal);
     await mkdir(state.source, { recursive: true, mode: 0o700 });

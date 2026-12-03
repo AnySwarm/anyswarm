@@ -42,9 +42,12 @@ test('an explicit endpoint can replace a malformed saved connection', async t =>
     const { saveSandboxConnection } = await import(${JSON.stringify(resolver.href)});
     const preparedImage = 'sha256:' + 'a'.repeat(64);
     await saveSandboxConnection({ lifecycleBaseUrl: 'http://127.0.0.1:8080', preparedImage, apiKey: 'stored-local-key' });
-    assert.equal(resolveSandboxConnection().preparedImage, preparedImage);
-    assert.equal(resolveSandboxConnection().image, undefined);
-    const different = resolveSandboxConnection({ endpoint: 'https://replace.example.test' });
+    assert.equal(Object.hasOwn(resolveSandboxConnection(), 'preparedImage'), false);
+    const optIn = { includePreparedImage: true };
+    const selected = resolveSandboxConnection({}, undefined, optIn);
+    assert.equal(selected.preparedImage, preparedImage);
+    assert.equal(selected.image, undefined);
+    const different = resolveSandboxConnection({ endpoint: 'https://replace.example.test' }, undefined, optIn);
     assert.equal(different.preparedImage, undefined);
     assert.equal(different.apiKey, undefined);
   `], { env: { HOME: home }, encoding: 'utf8' });

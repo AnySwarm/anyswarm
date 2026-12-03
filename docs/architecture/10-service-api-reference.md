@@ -52,7 +52,7 @@ This section is generated from executable exports and checked against the source
 | [src/core/sandbox/executor-driver.ts](../../src/core/sandbox/executor-driver.ts) | `6b3a8a1d93c5bbca00f2df00d75d593344cd02d642e563391e58910a70dbe828` |
 | [src/core/backend-config.ts](../../src/core/backend-config.ts) | `be1c5c7db4876f5632f6f855af3e16e8f59c46a5a76b3f27a934508e15cbdf47` |
 | [src/core/sandbox/opensandbox-provider.ts](../../src/core/sandbox/opensandbox-provider.ts) | `eb98901a846c1ce294621d7a173cec46787ba4bf18b4edc65afc5c867e968c37` |
-| [src/core/sandbox/sandbox-connection.ts](../../src/core/sandbox/sandbox-connection.ts) | `d044df0e760cd5b0a0e3e1ace3a5499e93aec1103b223d6ceee9f1e81780d778` |
+| [src/core/sandbox/sandbox-connection.ts](../../src/core/sandbox/sandbox-connection.ts) | `cc0e4d7ae0ed594e012fabd75d571334d6f9809780132c68e60456d156b634cc` |
 
 ### TaskPool command operation surface
 
@@ -4667,7 +4667,10 @@ export declare function resolveSandboxConnectionWithSources(input?: ConnectionIn
         image: string | undefined;
     };
 };
-export declare function resolveSandboxConnection(...settings: Parameters<typeof resolveSandboxConnectionWithSources>): {
+export declare function resolveSandboxConnection(input?: ConnectionInput, scope?: string, { useSaved, includePreparedImage }?: {
+    includePreparedImage?: boolean | undefined;
+    useSaved?: boolean | undefined;
+}): {
     lifecycleBaseUrl: string;
     apiKey: string | undefined;
     advertiseHost: string | undefined;
@@ -4677,8 +4680,8 @@ export declare function resolveSandboxConnection(...settings: Parameters<typeof 
     egressMode: "dns+nft" | undefined;
     endpointHost: undefined;
     endpointSource: string;
-    preparedImage: string | undefined;
     executor: import("../backend-config.js").ExecutorKind | undefined;
+    preparedImage?: string | undefined;
 };
 export declare function saveSandboxConnection(input: ConnectionInput & {
     lifecycleBaseUrl: string;

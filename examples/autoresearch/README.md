@@ -4,16 +4,19 @@ Run a team of independent research peers on the official `binary_fuse_filter` ta
 
 ## 1. Install and choose your backend
 
-Use a Linux x86-64 controller with Node.js 22.19 or newer. Use Node.js 24 LTS for the TypeScript author commands. Install Git, Git LFS, Python 3 and a local Linux x86-64 Docker daemon. On Debian or Ubuntu:
+Use a Linux x86-64 controller with Node.js 24 LTS. Install Git, Git LFS, Python 3, Docker Engine and Docker Buildx. For a new Debian 13 VM:
 
 ```sh
 sudo apt-get update
-sudo apt-get install docker.io git git-lfs python3 ca-certificates
+sudo apt-get install docker.io docker-buildx git git-lfs python3 ca-certificates curl xz-utils util-linux
 sudo systemctl enable --now docker
-docker info
+docker buildx version
+docker info --format '{{ .DriverStatus }}'
 ```
 
 If Docker reports permission denied, see the [AnySwarm setup guide](https://anyswarm.github.io/anyswarm/docs/en/quickstart/) for configuring access. Keep Docker management access on the controller.
+
+Before running AnySwarm setup, verify that the Docker output contains `io.containerd.snapshotter.v1`. Pumpkin needs the containerd image store to resolve pinned images by digest. On a fresh Linux VM where the marker is absent, add `"containerd-snapshotter": true` under `"features"` in `/etc/docker/daemon.json`, run `sudo systemctl restart docker`, and check again. Existing images and containers from the previous store become hidden when switching stores. On a shared host, choose or provision a suitable Docker context first. [Docker image store setup](https://docs.docker.com/engine/storage/containerd/)
 
 Install the CLI from a release that includes this example, or use `npm install -g /path/to/anyswarm-core.tgz` for a supplied candidate archive. Then choose your installed backend:
 

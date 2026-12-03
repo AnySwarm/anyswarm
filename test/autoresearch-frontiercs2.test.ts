@@ -1,6 +1,6 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { appendFile, chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -9,7 +9,40 @@ import { checkBudget, frontierBudget, modelFromEnvironment } from '../examples/a
 import { test } from 'node:test';
 import { checkModelRoute } from '../examples/autoresearch/prepare.js';
 import { frontierFinalEvaluation, frontierTrainEvaluation } from '../examples/autoresearch/demo.js';
-import { digest, FrontierRun, frontierSubmission } from '../examples/autoresearch/frontiercs2.js';
+import { digest, FrontierRun, frontierSubmission, preparePumpkin, pumpkinPin } from '../examples/autoresearch/frontiercs2.js';
+
+test('FrontierCS-2 prepares Pumpkin under an owner-only umask and repairs an earlier install', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'frontier-pumpkin-umask-'));
+  const previousMask = process.umask(0o077);
+  t.after(async () => {
+    process.umask(previousMask);
+    await rm(directory, { recursive: true, force: true });
+  });
+  const cache = join(directory, 'cache');
+  const relative = `pumpkin/${pumpkinPin.split(' ')[2]}/bin`;
+  const sandboxd = join(cache, relative, 'sandboxd');
+  await writeFile(join(directory, 'pumpkin'), `#!/bin/sh
+set -eu
+test "$1" = '--version'
+if [ ! -e "$XDG_CACHE_HOME/${relative}/sandboxd" ]; then
+  mkdir -p "$XDG_CACHE_HOME/${relative}"
+  printf 'official test binary' > "$XDG_CACHE_HOME/${relative}/sandboxd"
+  chmod +x "$XDG_CACHE_HOME/${relative}/sandboxd"
+fi
+`, { mode: 0o700 });
+  const signal = AbortSignal.timeout(5000);
+
+  await preparePumpkin(directory, cache, signal);
+  assert.equal((await stat(cache)).mode & 0o777, 0o700);
+  assert.equal((await stat(sandboxd)).mode & 0o777, 0o755);
+  assert.equal(process.umask(), 0o077);
+
+  await chmod(sandboxd, 0o700);
+  await preparePumpkin(directory, cache, signal);
+  assert.equal((await stat(cache)).mode & 0o777, 0o700);
+  assert.equal((await stat(sandboxd)).mode & 0o777, 0o711);
+  assert.equal(await readFile(sandboxd, 'utf8'), 'official test binary');
+});
 
 test('FrontierCS-2 receives a deterministic tar containing only payload/solution.patch', async () => {
   const patch = Buffer.from('diff --git a/include/a.h b/include/a.h\n');
@@ -96,6 +129,33 @@ fi
   assert.equal(settled, false);
   await appendFile(log, JSON.stringify({ event: { kind: 'call_torn_down', job: 0 } }) + '\n');
   assert.deepEqual(await train, { job: 0, returned: { raw_score: 50 }, payload });
+});
+
+test('FrontierCS-2 retries cleanup and confirms an empty Docker inventory after judge exit', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'frontier-cleanup-retry-'));
+  const originalPath = process.env.PATH;
+  t.after(async () => {
+    process.env.PATH = originalPath;
+    await rm(directory, { recursive: true, force: true });
+  });
+  process.env.PATH = directory + ':' + originalPath;
+  const run = new FrontierRun({ source: directory, cache: directory, config: '', dockerContext: 'example-context' }, directory);
+  run.id = '20261203-141555-d13a2aee';
+  const container = 'a'.repeat(64);
+  const inventory = join(directory, 'inventory');
+  await mkdir(run.record!);
+  await writeFile(join(run.record!, 'outcome.json'), JSON.stringify({ state: 'finished' }));
+  await writeFile(inventory, container + '\n');
+  await writeFile(join(directory, 'docker'), `#!/bin/sh
+test "$*" = '--context example-context container ls -a --no-trunc --filter label=pumpkin.run=${run.id} --format {{.ID}}' || exit 2
+cat '${inventory}'
+`, { mode: 0o700 });
+
+  assert.equal(await run.close(), 'pending');
+  assert.deepEqual(run.cleanupEvidence, { status: 'pending', runIds: [run.id], pendingContainers: [container] });
+  await writeFile(inventory, '');
+  assert.equal(await run.close(), 'complete');
+  assert.deepEqual(run.cleanupEvidence, { status: 'complete', runIds: [run.id], pendingContainers: [] });
 });
 
 test('FrontierCS-2 shares a user-selected two-peer train and model budget', () => {
