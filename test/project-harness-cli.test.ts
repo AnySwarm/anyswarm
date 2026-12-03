@@ -5,7 +5,7 @@ import { EventEmitter, once } from 'node:events';
 import { createInterface } from 'node:readline';
 import { PassThrough } from 'node:stream';
 import { createHarnessSession, HarnessRpcClient } from '@anyswarm/core';
-import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -40,7 +40,7 @@ function rpcClient(t, cwd, args) {
 }
 
 test('the project CLI launches external ESM with the requested prompt and actual project bytes', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-project-cli-'));
+  const directory = await mkdtemp(join(await realpath(tmpdir()), 'anyswarm-project-cli-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const launcher = join(directory, 'launcher');
   const project = join(directory, 'project');

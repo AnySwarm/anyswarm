@@ -85,7 +85,7 @@ PRAGMA journal_mode = WAL;
 
 ### Core Runtime allocation ownership
 
-Source: [src/core/allocation-ledger.ts](../../src/core/allocation-ledger.ts); source SHA-256: `02d3189a3e8706937dfd561be47510a172d20dfccfb454997a1ba55078266297`.
+Source: [src/core/allocation-ledger.ts](../../src/core/allocation-ledger.ts); source SHA-256: `e01591de943cf331f4eea952f55d3631979af3412710a72b36693d8c4c2f63ae`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS allocation_run (id INTEGER PRIMARY KEY CHECK (id = 1), body TEXT NOT NULL);

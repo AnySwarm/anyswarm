@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { stdin, stderr } from 'node:process';
 import { createInterface } from 'node:readline/promises';
 import {
-  checkLinuxHost, checkLocalDocker, checkLocalProvider, ensureLocalProvider, localExecdImage, localEgressImage, localProviderImage, resolveLocalEnvironment,
+  checkSetupHost, checkLocalDocker, checkLocalProvider, discoverMacCallback, ensureLocalProvider, localExecdImage, localEgressImage, localProviderImage, resolveLocalEnvironment,
   type DiagnosticCheck,
 } from './local-environment.js';
 import { runLocalSmoke } from './local-setup-smoke.js';
@@ -113,12 +113,28 @@ async function chooseBackend(
   command: LocalCommand, saved: LocalExecutorSelection | undefined, configured: ExecutorSelection | undefined, signal: AbortSignal,
 ): Promise<LocalExecutorSelection | undefined> {
   const explicit = command.command === 'setup' ? command.backend : undefined;
-  if (command.command === 'setup' && command.backendPath && explicit) return { kind: explicit, entry: resolve(command.backendPath) };
+  const version = command.command === 'setup' ? command.backendVersion : undefined;
+  if (command.command === 'setup' && command.backendPath && explicit) return { kind: explicit, entry: resolve(command.backendPath), version };
   const preferred = explicit ?? (configured ? selectExecutorDriver(configured).kind : saved?.kind);
   if (preferred && preferred !== 'pi' && preferred !== 'codex') return;
   if (saved && (!preferred || preferred === saved.kind) && !explicit) return saved;
   if (preferred) {
     const kind = preferred as LocalExecutorSelection['kind'];
+    if (version !== undefined) {
+      const matches = async (entry: string) => {
+        try {
+          await checkLocalExecutor({ kind, entry, version }, signal);
+          return true;
+        } catch (error) {
+          signal.throwIfAborted();
+          if ((error as { code?: string }).code !== 'LOCAL_EXECUTOR_UNAVAILABLE') throw error;
+          return false;
+        }
+      };
+      if (saved?.kind === kind && await matches(saved.entry)) return { kind, entry: saved.entry, version };
+      const entry = await findExecutorEntry(kind, matches) ?? await findExecutorEntry(kind);
+      return entry ? { kind, entry, version } : undefined;
+    }
     const entry = await findExecutorEntry(kind);
     return entry ? { kind, entry } : undefined;
   }
@@ -169,7 +185,7 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     model?: Model;
     modelUpstreamVerification: 'not-verified';
     configuration?: {
-      executor: { id: string; version: string; compatibleVersions: readonly string[] };
+      executor: { id: string; version?: string; compatibleVersions?: readonly string[] };
       image: string;
       filePolicy: ResolvedFilePolicy;
     };
@@ -210,7 +226,8 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     const config = command.configPath
       ? await loadAnySwarmConfig(command.configPath) as ProjectConfig : undefined;
     const configured = (config?.executor ?? process.env.ANYSWARM_EXECUTOR) as ExecutorSelection | undefined;
-    let executor = (command.command === 'setup' ? command.backend : undefined) ?? configured;
+    let executor = command.command === 'setup' && command.backend
+      ? { kind: command.backend, version: command.backendVersion } : configured;
     const install = command.command === 'setup';
     let localExecutor: LocalExecutorSelection | undefined;
     let driver;
@@ -230,8 +247,14 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     const smoke = install ? mode === 'local' : command.smoke;
     if (command.command === 'setup' && command.backend && mode !== 'local') {
       report.mode = mode;
-      checks.push({ id: 'config.executor', ok: false, detail: 'Installation selection requires --mode local on the same Linux host.',
+      checks.push({ id: 'config.executor', ok: false, detail: 'Installation selection requires --mode local with a local Docker engine.',
         remedy: 'For an existing deployment, use its prepared Worker image.' });
+      return report;
+    }
+    if (command.command === 'setup' && environment.image && (command.backendPath || command.backendVersion)) {
+      report.mode = mode;
+      checks.push({ id: 'config.executor', ok: false, detail: 'An installation path or version pin requires a locally built Worker.',
+        remedy: 'Remove the configured Worker image to select an installation, or pin the version in the project executor configuration.' });
       return report;
     }
     if (smoke && mode === 'existing' && !environment.image && !driver.adapter) {
@@ -250,7 +273,8 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
         });
         return report;
       }
-      executor = localExecutor.kind;
+      if (driver.version !== undefined) localExecutor = { ...localExecutor, version: driver.version };
+      executor = { kind: localExecutor.kind, version: localExecutor.version };
       driver = selectExecutorDriver(executor);
     }
     if (!config && process.env.ANYSWARM_MODEL_URL) {
@@ -281,10 +305,20 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     }
     if (checks.some(check => !check.ok)) return report;
     report.configuration = {
-      executor: { id: driver.kind, version: driver.version, compatibleVersions: driver.compatibleVersions },
+      executor: { id: driver.kind, version: driver.version, compatibleVersions: driver.adapter?.compatibleVersions },
       image: environment.image ?? workerImageFor(executor),
       filePolicy: resolveFilePolicy(config?.filePolicy),
     };
+    if (localExecutor && !smoke) {
+      try {
+        report.configuration.executor.version = await checkLocalExecutor(localExecutor, signal);
+      } catch (error) {
+        signal.throwIfAborted();
+        if ((error as { code?: string }).code !== 'LOCAL_EXECUTOR_UNAVAILABLE') throw error;
+        checks.push({ id: 'config.executor', ok: false, detail: (error as Error).message });
+        return report;
+      }
+    }
     const publicUrl = environment.publicUrl ?? config?.connection?.bridge?.publicUrl ?? config?.connection?.modelGateway?.publicUrl;
     report.mode = mode;
     report.lifecycleSource = environment.endpointSource;
@@ -298,10 +332,12 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
       resolveWith: 'resolveSandboxConnection',
     };
     stage = 'host';
-    checks.push(...checkLinuxHost());
+    const darwin = process.platform === 'darwin';
+    checks.push(...checkSetupHost({ requiresLinux: !darwin }));
     if (checks.some(check => !check.ok)) return report;
     let advertiseHost = environment.advertiseHost;
-    if (mode === 'local' && smoke) {
+    let advertiseHostDiscovery = environment.advertiseHostDiscovery;
+    if (mode === 'local' && (smoke || darwin)) {
       const docker = await timed('host', checkLocalDocker);
       checks.push(docker.diagnostic);
       if (!docker.docker) return report;
@@ -326,8 +362,8 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
       report.connection.image = worker.image.reference;
       report.connection.sources.image = worker.source;
       report.configuration.image = worker.image.reference;
-      if (localExecutor) {
-        executor = { kind: localExecutor.kind, version: worker.image.version };
+      if (!driver.adapter && (worker.image.executor === 'pi' || worker.image.executor === 'codex')) {
+        executor = { kind: worker.image.executor, version: worker.image.version };
         report.configuration.executor.version = worker.image.version;
       }
       progress?.(`Worker image source: ${worker.source}`);
@@ -345,6 +381,20 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     report.infrastructure = 'preflight-passed';
     if (smoke) {
       stage = 'smoke';
+      if (darwin && mode === 'local' && publicUrl === undefined &&
+          (advertiseHost === undefined || advertiseHostDiscovery === 'docker-network')) {
+        const discovered = await discoverMacCallback(image, signal);
+        if (!install && discovered !== advertiseHost) {
+          checks.push({ id: 'config.callback', ok: false, detail: 'The saved Runtime callback needs to be refreshed.',
+            remedy: 'Run anyswarm setup to save and verify the current Docker callback.' });
+          report.infrastructure = 'failed';
+          return report;
+        }
+        advertiseHost = discovered;
+        advertiseHostDiscovery = 'docker-network';
+        report.connection.advertiseHost = advertiseHost;
+        report.connection.sources.advertiseHost = 'docker-network';
+      }
       report.smoke = await timed('smoke', () => runLocalSmoke({
         ...active, image, sandbox: config?.sandbox, connection: {
           ...config?.connection, publicUrl: environment.publicUrl,
@@ -362,7 +412,7 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     signal.throwIfAborted();
     if (install) {
       await saveSandboxConnection({ ...active, publicUrl: environment.publicUrl,
-        advertiseHost, image: environment.image, localExecutor,
+        advertiseHost, advertiseHostDiscovery, image: environment.image, localExecutor,
         management: mode, providerId: provider?.id, preparedImage: report.worker?.id,
         egressMode: mode === 'local' ? 'dns+nft' : environment.egressMode });
       checks.push({ id: 'connection.saved', ok: true, detail: 'OpenSandbox connection saved in the owner-only user configuration.' });
@@ -379,7 +429,10 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
     };
     let [detail, remedy] = failure[stage];
     const code = (error as { code?: string })?.code;
-    if (stage === 'provider' && ['PROVIDER_EXECD_PULL_FAILED', 'PROVIDER_SERVER_PULL_FAILED', 'PROVIDER_EGRESS_PULL_FAILED'].includes(code ?? '')) {
+    if (code === 'DOCKER_CALLBACK_UNAVAILABLE') {
+      detail = 'The Docker container could not resolve a unique Mac callback IPv4 address.';
+      remedy = 'Check host.docker.internal from the selected local engine, or configure a Runtime publicUrl reachable from the Sandbox.';
+    } else if (stage === 'provider' && ['PROVIDER_EXECD_PULL_FAILED', 'PROVIDER_SERVER_PULL_FAILED', 'PROVIDER_EGRESS_PULL_FAILED'].includes(code ?? '')) {
       const execd = code === 'PROVIDER_EXECD_PULL_FAILED';
       const egress = code === 'PROVIDER_EGRESS_PULL_FAILED';
       detail = `Docker could not pull the pinned OpenSandbox ${execd ? 'Execd' : egress ? 'egress' : 'server'} image.`;

@@ -37,7 +37,7 @@ All public values and TypeScript types are imported from the single root entry `
 | `recoverRuntime(options)` | Async function | Reopens a durable Run under verified same-host, same-boot ownership; supports cleanup-only mode and dynamic Service restoration. |
 | `createHarnessSession(harness, options)` / `HarnessRpcClient` | Function / Class | Drives a standard `Harness` in-process or over a JSONL child-process pipe with live events, questions, and member controls. |
 | `runProjectRpc(session, input, write, launchDirectory, initialInput?, options?)` | Function | Serves HarnessSession JSONL over a host-owned stream. `detachOnDisconnect` keeps the Session running when that observer disconnects. |
-| `createPiExecutor({ version })` / `createCodexExecutor({ version })` | Function | Selects a verified built-in executor version (Pi `1.3.0` / `1.4.0`, Codex `0.172.0`); `'pi'` / `'codex'` shorthands remain supported. |
+| `createPiExecutor({ version })` / `createCodexExecutor({ version })` | Function | Pins an exact built-in executor version when supplied; `'pi'` / `'codex'` shorthands remain supported. |
 | `createExecutorAdapter(declaration)` / `EXECUTOR_ADAPTER_PROTOCOL` | Function / Constant | Declares an image-installed external executor adapter (`anyswarm-executor-v1`). |
 | `DEFAULT_WORKER_IMAGE` / `workerImageFor(selection)` | Constant / Function | Select local Worker preparation for the Runtime’s executor, or select a particular executor and optionally pin its version. |
 | `getExecutorCapabilities(selection)` | Function | Static capability lookup for a configured executor (no network side effects). |
@@ -97,7 +97,7 @@ const runtime = await createRuntime({
 
 - **`models`**: defaults to streaming Responses; Pi also supports `protocol: 'chat-completions'` and `capabilities: { contextWindow, maxOutputTokens, tools, reasoning }`; trusted host modules can supply a custom `ModelTransport`. Upstream credentials stay strictly on the host.
 - **`filePolicy`**: independently configure `initial`, `snapshot`, `replace`, `export`, and `session` limits (`maxBytes`, `maxFileBytes`, `maxFiles`, `maxEntries`, `timeoutMs`) plus `controllerSpoolBytes` and `workerSpoolBytes`.
-- **`getExecutorCapabilities(selection)`**: Pi (`1.3.0` / `1.4.0`) supports `contextFork`, `activeSteer`, `followUp`, and `one-at-a-time`; Codex (`0.172.0`) supports `activeSteer`, `followUp`, and `all` without context forking.
+- **`getExecutorCapabilities(selection)`**: Pi supports `contextFork`, `activeSteer`, `followUp`, and `one-at-a-time`; Codex supports `activeSteer`, `followUp`, and `all` without context forking.
 
 ## Agent lifecycle
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { fork, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, rm, rename } from 'node:fs/promises';
+import { mkdtemp, realpath, rm, rename } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -36,7 +36,7 @@ async function availablePort() {
 
 for (const mode of ['recover', 'cleanup', 'missing-storage']) {
   test(`Service ${mode} retains original Run and storage after Controller SIGKILL`, { timeout: 15_000 }, async t => {
-    const directory = await mkdtemp(join(tmpdir(), 'anyswarm-service-recovery-'));
+    const directory = await mkdtemp(join(await realpath(tmpdir()), 'anyswarm-service-recovery-'));
     t.after(() => rm(directory, { recursive: true, force: true }));
     const port = await availablePort();
     const started = await launch('start', directory, port);
@@ -62,7 +62,7 @@ for (const mode of ['recover', 'cleanup', 'missing-storage']) {
 
 for (const mode of ['recover-mcp', 'cleanup-mcp']) {
   test(`Managed MCP ${mode} closes the original subprocess after Controller SIGKILL`, { timeout: 15_000 }, async t => {
-    const directory = await mkdtemp(join(tmpdir(), 'anyswarm-mcp-recovery-'));
+    const directory = await mkdtemp(join(await realpath(tmpdir()), 'anyswarm-mcp-recovery-'));
     t.after(() => rm(directory, { recursive: true, force: true }));
     const port = await availablePort();
     const started = await launch('start-mcp', directory, port);
@@ -101,7 +101,7 @@ for (const mode of ['recover-mcp', 'cleanup-mcp']) {
 
 test('static HTTP write uncertainty survives Controller loss and cleanup waits for trusted convergence', { timeout: 15_000 }, async t => {
   const { createServer: createHttpServer } = await import('node:http');
-  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-remote-write-recovery-'));
+  const directory = await mkdtemp(join(await realpath(tmpdir()), 'anyswarm-remote-write-recovery-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   let writes = 0;
   let pending = true;

@@ -23,7 +23,7 @@ test('executor capabilities are static, immutable, and independent of Sandbox al
   const sandbox = createSandbox(sandboxConfig);
   const selected = claimOpenSandboxBackend(sandbox, { ...runtimeConfig, executor: 'codex' });
   assert.equal(selected.driver.kind, 'codex');
-  assert.equal(selected.driver.version, '0.172.0');
+  assert.equal(selected.driver.version, undefined);
   assert.equal(selected.modelGateway.maxOutputTokens, null);
   assert.equal(claimOpenSandboxBackend(sandbox, runtimeConfig).driver.kind, 'pi');
 });

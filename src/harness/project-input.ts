@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { constants, type BigIntStats } from 'node:fs';
 import { lstat, mkdtemp, open, opendir, realpath, rm, type FileHandle } from 'node:fs/promises';
@@ -13,8 +13,12 @@ const git = promisify(execFile);
 const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 const maxPathBytes = 4095;
 const maxPathDepth = 128;
-const directoryFlags = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_DIRECTORY;
-const fileFlags = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
+// Darwin's sys/fcntl.h O_NOFOLLOW_ANY checks every path component during open.
+// Linux opens children relative to the already validated /proc directory descriptor.
+const darwin = process.platform === 'darwin';
+const noLinks = darwin ? 0x20000000 : constants.O_NOFOLLOW;
+const directoryFlags = constants.O_RDONLY | noLinks | constants.O_DIRECTORY;
+const fileFlags = constants.O_RDONLY | noLinks | constants.O_NONBLOCK;
 
 export function projectError(code: string, message: string) {
   return Object.assign(new Error(message), { code });
@@ -76,8 +80,48 @@ function sourceChanged(path: string) {
   return projectError('PROJECT_SOURCE_CHANGED', `Project source changed while capturing ${JSON.stringify(path)}`);
 }
 
-function accessPath(directory: FileHandle, name: string) {
-  return `/proc/self/fd/${directory.fd}/${name}`;
+async function* directoryNames(directory: FileHandle, label: string, signal: AbortSignal) {
+  if (!darwin) {
+    // Node returns byte names for this option, which the opendir types omit.
+    const listing = await opendir(`/proc/self/fd/${directory.fd}/.`, { encoding: 'buffer' as BufferEncoding });
+    for await (const entry of listing) yield entry.name;
+    return;
+  }
+  // Perl chdir on a filehandle uses fchdir. The helper opens "." relative to
+  // that descriptor, so concurrent path changes cannot redirect enumeration.
+  const listing = spawn('/usr/bin/perl', ['-e', String.raw`
+    open(my $anchor, "<&=3") or exit 1;
+    chdir($anchor) or exit 1;
+    opendir(my $directory, ".") or exit 1;
+    while (defined(my $name = readdir($directory))) {
+      print $name, "\0" unless $name eq "." || $name eq "..";
+    }
+    closedir($directory) or exit 1;
+  `], { stdio: ['ignore', 'pipe', 'ignore', directory.fd], env: { PATH: '/usr/bin:/bin' }, signal });
+  const exit = new Promise<number | null>(resolveExit => {
+    listing.once('error', () => resolveExit(null));
+    listing.once('close', resolveExit);
+  });
+  try {
+    let partial = Buffer.alloc(0);
+    for await (const chunk of listing.stdout!) {
+      signal.throwIfAborted();
+      const data = partial.length ? Buffer.concat([partial, chunk]) : chunk;
+      let offset = 0;
+      for (let end = data.indexOf(0); end !== -1; end = data.indexOf(0, offset)) {
+        yield data.subarray(offset, end);
+        offset = end + 1;
+      }
+      partial = data.subarray(offset);
+      if (partial.length > maxPathBytes) throw sourceChanged(label);
+    }
+    const status = await exit;
+    signal.throwIfAborted();
+    if (status !== 0 || partial.length) throw sourceChanged(label);
+  } finally {
+    if (listing.exitCode === null && listing.signalCode === null) listing.kill();
+    await exit;
+  }
 }
 
 async function gitFiles(cwd: string, signal: AbortSignal, maxEntries: number) {
@@ -150,7 +194,19 @@ export async function captureProject(cwd: string, outputDir: string, signal: Abo
 }
 
 async function readProject(cwd: string, outputDir: string, spool: string, signal: AbortSignal, policy: ResolvedFilePolicy) {
+  if (darwin) {
+    cwd = await resolveProjectDirectory(cwd);
+    outputDir = await realpath(outputDir);
+  }
   const excluded = isInside(cwd, outputDir) ? relative(cwd, outputDir) : null;
+  const directoryPaths = new WeakMap<FileHandle, { path: string; stat: BigIntStats }>();
+  async function accessPath(directory: FileHandle, name: string, label: string) {
+    if (!darwin) return `/proc/self/fd/${directory.fd}/${name}`;
+    const expected = directoryPaths.get(directory)!;
+    const current = await lstat(expected.path, { bigint: true }).catch(() => { throw sourceChanged(label); });
+    if (!sameFile(expected.stat, current)) throw sourceChanged(label);
+    return join(expected.path, name);
+  }
   const entries: SpoolFile[] = [];
   const budget = policy.initial;
   const buffer = Buffer.alloc(MAX_COLLECTION_CHUNK_BYTES);
@@ -165,6 +221,7 @@ async function readProject(cwd: string, outputDir: string, spool: string, signal
     const handle = await open(path, flags).catch(() => { throw sourceChanged(label); });
     try {
       if (!sameFile(before, await handle.stat({ bigint: true }))) throw sourceChanged(label);
+      if (darwin && before.isDirectory()) directoryPaths.set(handle, { path, stat: before });
       return handle;
     } catch (error) {
       await handle.close();
@@ -181,7 +238,7 @@ async function readProject(cwd: string, outputDir: string, spool: string, signal
         info.size > BigInt(Math.min(budget.maxBytes, policy.controllerSpoolBytes) - bytes)) {
       throw projectError('PROJECT_FILE_LIMIT', `Project exceeds the file count or byte limit at ${JSON.stringify(path)}`);
     }
-    const location = accessPath(parent, name);
+    const location = await accessPath(parent, name, path);
     // Check the shared physical filesystem before each file; write failures
     // still take precedence if another process consumes that space meanwhile.
     await checkFileSpace(spool, Number(info.size), 1, 'Controller staging');
@@ -223,7 +280,7 @@ async function readProject(cwd: string, outputDir: string, spool: string, signal
     if (!info.isDirectory()) {
       throw projectError('PROJECT_FILE_UNSUPPORTED', `Project ancestor is not a directory: ${JSON.stringify(path)}`);
     }
-    const location = accessPath(parent, name);
+    const location = await accessPath(parent, name, path);
     const child = await openChecked(location, info, directoryFlags, path);
     try {
       await visit(child);
@@ -240,7 +297,8 @@ async function readProject(cwd: string, outputDir: string, spool: string, signal
     signal.throwIfAborted();
     const name = parts[depth];
     const path = parts.slice(0, depth + 1).join('/');
-    const info = await lstat(accessPath(parent, name), { bigint: true }).catch(error => {
+    const location = await accessPath(parent, name, path);
+    const info = await lstat(location, { bigint: true }).catch(error => {
       if (error.code === 'ENOENT' && tracked) return null;
       if (error.code === 'ENOENT') throw sourceChanged(path);
       throw error;
@@ -255,18 +313,17 @@ async function readProject(cwd: string, outputDir: string, spool: string, signal
   }
 
   async function walk(directory: FileHandle, prefix = '') {
-    // Node returns byte names for this option, which the opendir types omit.
-    const listing = await opendir(accessPath(directory, '.'), { encoding: 'buffer' as BufferEncoding });
-    for await (const entry of listing) {
+    for await (const entry of directoryNames(directory, prefix || '.', signal)) {
       signal.throwIfAborted();
-      const name = decodePath(entry.name);
+      const name = decodePath(entry);
       const path = prefix + name;
       if (++enumerated > budget.maxEntries) {
         throw projectError('PROJECT_FILE_LIMIT', `Project exceeds the directory enumeration limit at ${JSON.stringify(path)}`);
       }
       if (skip(path)) continue;
       normalizedPath(path);
-      const info = await lstat(accessPath(directory, name), { bigint: true }).catch(() => { throw sourceChanged(path); });
+      const location = await accessPath(directory, name, path);
+      const info = await lstat(location, { bigint: true }).catch(() => { throw sourceChanged(path); });
       if (info.isDirectory()) await inDirectory(directory, name, path, info, child => walk(child, path + '/'));
       else await captureFile(directory, name, path, info);
     }

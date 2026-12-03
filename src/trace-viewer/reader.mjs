@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { constants } from "node:fs";
@@ -55,6 +56,32 @@ function failure(message, status = 400) {
   return Object.assign(new Error(message), { status, statusCode: status });
 }
 
+const darwin = process.platform === "darwin";
+
+async function openedFilePath(handle) {
+  if (!darwin) return realpath(`/proc/self/fd/${handle.fd}`);
+  // Use the inherited descriptor, not the original pathname. Darwin fcntl(2)
+  // F_GETPATH is 50, with a MAXPATHLEN (1024-byte) output buffer.
+  return new Promise((resolvePath, reject) => {
+    const helper = spawn("/usr/bin/perl", ["-e", String.raw`
+      open(my $file, "<&=3") or exit 1;
+      my $path = "\0" x 1024;
+      defined fcntl($file, 50, $path) or exit 1;
+      $path =~ s/\x00.*\z//s;
+      print $path;
+    `], { stdio: ["ignore", "pipe", "ignore", handle.fd], env: { PATH: "/usr/bin:/bin" },
+      signal: AbortSignal.timeout(2000) });
+    const chunks = [];
+    helper.stdout.on("data", chunk => chunks.push(chunk));
+    helper.once("error", () => reject(failure("Could not verify the opened file path", 403)));
+    helper.once("close", code => {
+      const path = Buffer.concat(chunks).toString("utf8");
+      if (code !== 0 || !isAbsolute(path)) reject(failure("Could not verify the opened file path", 403));
+      else resolvePath(path);
+    });
+  });
+}
+
 /** Reads only files under a configured root, including after an open races with a rename. */
 async function safeOpen(root, name) {
   if (typeof name !== "string" || name.includes("\0") || isAbsolute(name))
@@ -70,10 +97,10 @@ async function safeOpen(root, name) {
   }
   const handle = await open(
     target,
-    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+    constants.O_RDONLY | constants.O_NONBLOCK | (darwin ? 0x20000000 : constants.O_NOFOLLOW),
   );
   try {
-    const openedPath = await realpath(`/proc/self/fd/${handle.fd}`);
+    const openedPath = await openedFilePath(handle);
     if (!inside(root, openedPath))
       throw failure("Opened file escapes the Run directory", 403);
     const stat = await handle.stat();
