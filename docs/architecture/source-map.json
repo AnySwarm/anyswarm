@@ -2676,7 +2676,7 @@
       "chapters": [
         "docs/architecture/07-run-configuration.md"
       ],
-      "role": "Change classification for Core, website, and public installer verification"
+      "role": "Change classification for Core, website, and public npm command verification"
     },
     {
       "path": ".github/workflows/deploy-website.yml",

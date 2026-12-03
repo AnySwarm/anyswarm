@@ -120,9 +120,7 @@ The workflow verifies that the candidate builds its Worker locally using the pac
 The tag job uploads the verified versioned tarball, the byte-identical
 `luna-shi-anyswarm.tgz` alias and `SHA256SUMS` to the tagged Release before
 publishing it. An older stable tag can still be published as a pinned Release.
-The CLI resolves the latest stable tag once and checks the corresponding versioned archive against its checksum.
-
-v0.5.0 is the first supported release of `@anyswarm/core`. Check global npm installation, shell installation in the same prefix, and npm upgrades from supported releases.
+npm resolves CLI installs and updates using its configured registry. Verify that the candidate installs and upgrades in the same isolated global npm prefix, exposes only `anyswarm` on the host, and can be removed with npm.
 
 After GitHub publication, the npm job downloads and verifies the same public
 archive. It uses [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
