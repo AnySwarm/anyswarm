@@ -34,7 +34,7 @@ Use a real question, such as which modules and tests would be affected by a plan
 
 `--config ./my-config.ts` supplies a complete explicit configuration; otherwise the Harness reads its own `config.ts`. Common `ANYSWARM_*` model/executor settings take precedence over `ANYSWARM_PARALLEL_SWARM_*`. Default input waits are bounded at 120 seconds per turn and close at 60 seconds; these are limits, not a promise of duration or cost.
 
-If your custom Responses endpoint returns reasoning items and you set `ANYSWARM_CONTEXT_WINDOW`, declare `models.default.capabilities.reasoning: true` in `config.ts` or your explicit config. The default capability profile sets it to `false`, which can cause `unsupported_responses_request` when the executor sends the reasoning history in a later request. [Model settings](../../examples/parallel-swarm/README.md#configuration-and-budgets)
+If your custom Responses endpoint returns reasoning items and you set `ANYSWARM_CONTEXT_WINDOW`, declare `models.default.capabilities.reasoning: true` in `config.ts` or your explicit config. The default capability profile sets it to `false`, which can cause `unsupported_responses_request` when the executor sends the reasoning history in a later request.
 
 ## Two rounds and a synthesis
 
