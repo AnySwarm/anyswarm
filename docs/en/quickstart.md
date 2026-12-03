@@ -33,11 +33,27 @@ For an existing OpenSandbox service, install only `git curl ca-certificates` and
 
 If the Docker socket denies access, an administrator can run `sudo usermod -aG docker alice`, replacing `alice` with the account that runs AnySwarm. Sign in again as that account and run `id` and `docker info`. The [`docker` group grants root-equivalent access](https://docs.docker.com/engine/install/linux-postinstall/).
 
+### Docker on macOS
+
+**Before running local setup:** install [Docker Desktop for Mac](https://docs.docker.com/desktop/setup/install/mac-install/), open Docker, and wait for the engine to start. If you already use another local Linux container engine such as [OrbStack](https://orbstack.dev/download), start it instead. The `docker` CLI alone (for example, `brew install docker`) is not enough. AnySwarm installs its npm dependencies, but neither the npm command nor `anyswarm setup` installs or starts Docker Desktop for you.
+
+Check that the running engine is selected in the terminal where you will run AnySwarm:
+
+```bash
+docker context ls
+docker context show
+docker info --format '{{.OSType}}/{{.Architecture}}'
+```
+
+If the wrong context is selected, run `docker context use <local-context>` and check whether `DOCKER_CONTEXT` or `DOCKER_HOST` overrides it. The expected daemon is Linux ARM64 on Apple Silicon, or Linux x86-64 on Intel; setup does not use emulation. If a separately installed Docker client reports `docker-credential-desktop` not found, put Docker Desktop's CLI tools on PATH in its settings, or add `/Applications/Docker.app/Contents/Resources/bin` to PATH. Use Node.js 24 LTS for TypeScript author commands; Node.js 26 removed the transform mode they currently use.
+
+The published v0.5.0 local setup still requires a Linux Controller. To try native macOS setup, build and install the current source candidate below and select a supported backend. The controlled-model macOS checks for [#339](https://github.com/AnySwarm/anyswarm/issues/339) use Apple Silicon and Docker Desktop, with npm Pi 1.3.0 and 1.7.0 and standalone Codex 0.173.0. Intel and other container engines need separate verification.
+
 ## 1. Install AnySwarm
 
 ### Install a published release
 
-Choose one way to install the AnySwarm CLI. Both require Node.js 22.19+ and npm.
+Choose one way to install the AnySwarm CLI. Both require Node.js 22.19+ and npm. The npm command is the same on macOS and Linux; npm installs the package dependencies, and a running Docker engine is not required for this step.
 
 ```bash
 npm install -g @anyswarm/core
@@ -77,19 +93,23 @@ The candidate can share its package version with the release. Record the source 
 - Global npm install. Run `npm install -g @anyswarm/core@latest` with the same Node.js installation and npm prefix.
 - Shell installer. Run `anyswarm update` to check the GitHub Release checksum and validate the new CLI before switching. A failed update leaves the prior CLI available.
 
+For the first upgrade from a managed v0.5.0 installation on macOS, rerun the current shell installer in the same prefix.
+
 To update a project's SDK, use its package manager in the project directory.
 
 ## 2. Prepare OpenSandbox and the Worker
 
-Choose a supported Linux npm installation of Pi or Codex. For example:
+Use the Pi or Codex installation you already have. On Linux, use a supported npm package layout. On macOS, setup also accepts the standalone Codex executable when the same release is available for Linux from npm. If you need Pi, install it with `npm install --global @earendil-works/pi-coding-agent`. Then select an installed backend.
 
 ```bash
-npm install --global @earendil-works/pi-coding-agent@1.3.0
 pi --version
 anyswarm setup --backend pi
+anyswarm doctor --smoke
 ```
 
-Setup accepts Pi 1.3.0 or 1.4.0 and Codex 0.172.0 from the `@openai/codex` npm distribution. Use `--backend codex` to select Codex, or `--backend-path /absolute/path/to/bin/pi` to select a specific npm executable. Without a saved selection, an interactive terminal can choose between two detected installs. Use `--backend` for automation when both are installed.
+Bare setup reuses the saved executable path. To choose a different installation, supply `--backend pi --backend-path /absolute/path/to/bin/pi` or the corresponding Codex options. To require an installed version, add `--backend-version 1.7.0` (substitute the version you intend to use). A saved version pin rejects an executable that later reports a different version. Repeat explicit backend selection without a pin to follow upgrades to that installation.
+
+On macOS, setup prepares the same release's Linux package inside a native Docker container. It verifies the Worker version and runs the executor startup and controlled protocol smoke before saving the connection. Without a saved selection, an interactive terminal prompts when both backends are installed. Use `--backend` in automation when both are present.
 
 For a new local configuration, setup defaults to `127.0.0.1:8080`, builds a Worker from the selected installation and SDK package, and pulls the pinned upstream OpenSandbox 1.2.1 components. It saves the managed connection after a controlled smoke verifies Worker, Bridge, Gateway, files, export and deletion. Expect `"ok": true` and `"infrastructure": "ready"`. Repeating setup restores a stopped managed service and reruns the smoke. Test with `ANYSWARM_CONFIG_DIR=/path/to/private-directory` and a free loopback port if needed.
 

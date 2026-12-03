@@ -64,7 +64,7 @@ const runtime = await createRuntime({
 
 调用成功后，`anyswarm` 会在宿主机自动初始化本次运行的目录、Model Gateway 和 Service Bridge，但**尚未启动任何沙箱**——具体何时启动 Agent 由你的 Harness 调用 `runtime.spawn()` 决定（见下一章 [Agent 与 Profile](agents.md)）。
 
-> **灵活的执行器与模型选项**：除了 `'pi'`（默认 `1.3.0`）和 `'codex'`（`0.172.0`）简写外，还可以用 `createPiExecutor({ version: '1.4.0' })`、`createCodexExecutor(...)` 或 `createExecutorAdapter(...)` 指定执行器版本或镜像内自定义执行器；Pi 同时支持 **Responses** 与 **Chat Completions** 协议（详见 [SDK 与 API 参考](reference/api.md)）。
+> **灵活的执行器与模型选项**：除了 跟随实际安装版本的 `'pi'` 和 `'codex'` 简写外，还可以用 `createPiExecutor({ version: '1.4.0' })`、`createCodexExecutor(...)` 或 `createExecutorAdapter(...)` 指定执行器版本或镜像内自定义执行器；Pi 同时支持 **Responses** 与 **Chat Completions** 协议（详见 [SDK 与 API 参考](reference/api.md)）。
 
 ### 自定义推理模型
 
