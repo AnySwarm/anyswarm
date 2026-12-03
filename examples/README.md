@@ -66,6 +66,36 @@ addition to their services. They are heavy integration references, not
 
 ## Run an example from its directory
 
+Prepare OpenSandbox, the Worker and a model route using
+[Quickstart](../docs/en/quickstart.md). Start in an empty directory outside the
+checkout. Install either the published SDK or a verified candidate archive,
+then copy that installed SDK's example sources into your project. This keeps
+the source and API together even when a candidate and release share a version
+number. The stable example below pins `0.5.2` and uses its supported `run`
+command. Examples checked out from `main` must use a matching source candidate
+rather than an older installed SDK.
+
+```sh
+npm init -y
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.2}"
+sdk=node_modules/@anyswarm/core
+cp -R "$sdk"/examples/subagents demo
+cd demo
+../node_modules/.bin/anyswarm run ./project.ts --cwd /absolute/path/to/project --prompt 'Implement and verify the requested change'
+```
+
+To test a published preview instead, install `@anyswarm/core@next` with
+`--save-exact` in the empty project, then copy the examples from that installed
+package as above. Record the resolved prerelease version and preserve the lockfile.
+The website's Next channel follows `main` and can be ahead of that package; its
+bundled documentation and examples describe the installed revision.
+
+For another collaboration mechanism, replace `subagents` in the copy command
+with `taskpool`, `peermesh`, `lead-worker` or `substrate`. The copied project
+resolves the SDK from its parent installation. The CLI loads TS directly, including multi-file imports and TS configuration.
+
+### Build and eject this checkout’s source
+
 For a released built-in, use the normal CLI alias. For editable examples, install
 a matching SDK candidate outside the checkout. The new `first-harness`,
 `parallel-swarm` and `subagents` eject manifests are **not included in 0.5.2**.

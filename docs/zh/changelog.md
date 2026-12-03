@@ -7,6 +7,14 @@ order: 16
 
 本页同步记录 **AnySwarm**（`@anyswarm/core`）的历次重要变更，与仓库根目录的 [`CHANGELOG.md`](../../CHANGELOG.md) 保持一致。当前安装命令见[发行版本](latest.md)。
 
+## 尚未发布
+
+- CI 与 Release 保留并验证同一份候选安装包，实际运行安装后 CLI 和源码导出检查；npm 发布后另验证公网下载以及独立 SDK/CLI 安装。
+- 维护者可显式发布 `next` 预览版，保持 npm `latest` 和源码中的正式版本号不变。
+- 默认文档固定到已验证的发行版，`next` 文档跟随开发进度；导航、搜索和示例下载区分两个通道。
+- 贡献与开发指南明确 PR、候选包、预览版及正式发布的流程和责任。
+- 更新双语首页，新增独立博客和更新日志页面，并提供浏览器 Trace 回放入口。
+
 ## v0.5.2
 
 - 裸命令显示 Quickstart。原终端入口改用 `anyswarm --harness <name> --prompt <text>` 单次执行，或用 `--mode rpc` 做多轮交互。单次运行在终端显示阶段和 Trace 命令。Code 和 Personal 可导出为 SDK 示例。[CLI 参考](reference/cli.md)

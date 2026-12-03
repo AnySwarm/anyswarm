@@ -3,6 +3,18 @@
 All notable changes to **AnySwarm** (`@anyswarm/core`) are documented in this file.
 For the current install commands, see [Releases](docs/en/latest.md) ([中文版](docs/zh/latest.md)).
 
+## [Unreleased]
+
+- Present the real-repository handoff and AutoResearch use cases on the homepage. The Next guides add a repository Quickstart, editable download sets and a copyable Harness authoring prompt.
+
+- Add complete editable exports for Subagents, First Harness and Parallel Swarm. First Harness defaults to a preset channel, and Parallel Swarm verifies per-researcher contributions, reviews, snapshot citations and report delivery.
+
+- Verify and retain the same candidate archive across CI installation checks. Release verification runs the frozen CLI/export tests, and npm publication verifies the downloaded package and fresh SDK/CLI installations.
+- Add manually triggered npm `next` previews with unique versions. Preview packaging leaves the checkout's formal version and npm `latest` unchanged.
+- Separate release-pinned stable documentation from unreleased `next` guides, including bilingual navigation, search, source links and example downloads.
+- Clarify development, contribution and release responsibilities in `AGENTS.md`, the contributor guide, templates and maintenance instructions.
+- Added a bilingual homepage, standalone Blog and Changelog, and a browser Trace replay entry.
+
 ## [0.5.2]
 
 - The host CLI opens with Quickstart. Replace terminal aliases with `anyswarm --harness <name> --prompt <text>` for one-shot work or `--mode rpc` for multiple turns. One-shot Runs show milestones and a Trace command on a terminal. Code and Personal are available as editable SDK examples.

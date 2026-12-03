@@ -9,14 +9,16 @@ order: 1
 
 `anyswarm` 将 CLI 与 TypeScript SDK 打包在同一个安装包中，并在 [OpenSandbox](sandbox.md) 隔离沙箱中运行 Agent。本指南使用 Docker 在本机运行 OpenSandbox 和 Worker。
 
-本指南适用于 [AnySwarm v0.5.2](latest.md#v052)。
+GitHub 的 `main` 分支与网站 **Next** 频道中的本指南跟随当前开发。
+使用正式发行包时，请阅读[稳定版快速上手](https://anyswarm.github.io/anyswarm/zh/docs/quickstart/)。
+稳定版网站的版本标签对应已发布的包；Next 文档可能领先于最后一次发布的 npm 预览包。
 
 ## 前置要求
 
 | 依赖 | 要求与说明 | 检查命令 |
 | --- | --- | --- |
 | **Linux 或 macOS** | 控制器宿主机（如 Ubuntu、Debian 或运行 Docker Desktop 的 macOS） | `uname -s` |
-| **Node.js** | `>= 22.19`（Ubuntu 24.04、Debian 13 等软件源默认版本偏旧，请从 [nodejs.org](https://nodejs.org/en/download) 安装 LTS） | `node --version` |
+| **Node.js** | `>= 22.19`，推荐 Node.js 24（Ubuntu 24.04、Debian 13 等软件源默认版本偏旧，请从 [nodejs.org](https://nodejs.org/en/download) 安装 LTS） | `node --version` |
 | **npm** | 随 Node.js 安装 | `npm --version` |
 | **Git** | 用于检出源码与捕获项目 | `git --version` |
 | **Docker Engine** | 本机运行的 Linux 容器引擎（[安装指南](https://docs.docker.com/engine/install/)） | `docker info` |
@@ -61,6 +63,21 @@ anyswarm --version
 
 如果你要用 TypeScript 编写 Harness，请按[安装 SDK](reference/api.md#安装-sdk)把它加到项目依赖里。
 
+### 显式试用预览包（`next`）
+
+需要测试尚未正式发布的改动时，选择这个频道：
+
+```bash
+npm install -g @anyswarm/core@next
+anyswarm --version
+```
+
+反馈问题时记录实际安装的预发布版本。项目 SDK 使用
+`npm install --save-exact @anyswarm/core@next`，并保留 lockfile。
+Next 网站跟随 `main`；若它领先于安装包，请以该包自带的示例和文档复现。
+使用同一 npm prefix 执行 `npm install -g @anyswarm/core@latest` 可回到稳定版。
+预览包由维护者显式发布，合入 `main` 的改动不一定已经出现在 `next` 中。
+
 ### 从源码构建并安装（`main`）
 
 在仓库根目录执行以下命令。`npm run pack:release` 构建发行包，最后一条安装命令将归档装入指定的 npm prefix。
@@ -78,6 +95,8 @@ anyswarm --version
 源码专用教程或尚未合并的改动，需要在打包前检出对应已审阅分支或提交；默认检出的 `main` 只包含已合并工作。候选包可能和发行版显示同一个版本号。请记录提交号和 tarball 的 SHA-256。如果要在[独立示例项目](../../examples/README.md)中使用同一份 SDK，请保留生成的候选版 tarball。
 
 ### 更新 CLI
+
+两个通道都沿用安装时的 npm prefix。`anyswarm update` 显示稳定版的更新命令。要继续使用预览版，请再次显式安装 `@anyswarm/core@next`。
 
 用同一套 Node.js 和 npm prefix 执行 `npm install -g @anyswarm/core@latest` 更新，或执行 `npm uninstall -g @anyswarm/core` 卸载。如果 npm 报 `EACCES`，请改用用户目录下的 Node，或用 `npm install -g --prefix "$HOME/.local" @anyswarm/core` 安装到有写权限的目录。将 `$HOME/.local/bin` 加入 PATH，后续更新和卸载继续使用该 prefix。
 

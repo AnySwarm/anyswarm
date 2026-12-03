@@ -55,6 +55,8 @@ No Docker available? **[Open the interactive Trace replay](https://anyswarm.gith
 
 Install the CLI with Node.js 22.19+ and npm. Setup checks for a running local Docker engine and a supported Pi or Codex installation. On macOS, start [Docker Desktop or your local container engine](docs/en/quickstart.md#docker-on-macos) first. Configure a model endpoint that supports streaming and tool calls; setup's controlled smoke does not test your model credentials.
 
+The [stable guides](https://anyswarm.github.io/anyswarm/docs/quickstart/) are pinned to the supported package. The [Next guides](https://anyswarm.github.io/anyswarm/docs/next/quickstart/) follow `main`.
+
 ```sh
 npm install -g @anyswarm/core
 anyswarm setup
@@ -73,6 +75,11 @@ anyswarm trace --root ./runs --port 8787
 Replace the repository path with a project you want to understand. The host captures its initial files; Agents receive private Sandbox copies. Output is exported under `./runs`, not applied to the local repository. Follow the final report's artifact paths rather than assuming Agent IDs or directory names.
 
 Check that the two delegated checks actually occurred, that `report.md` cites the captured files, and that export and cleanup completed. Generic Subagents records `acceptance: not-run`: Agent completion and exported bytes do not prove the report's conclusions. Repository size, model behavior and environment affect runtime. The [Quickstart](docs/en/quickstart.md) covers setup, timeouts and inspection.
+
+To opt into a published preview, install `@anyswarm/core@next` explicitly and
+record `anyswarm --version`. Next documentation follows `main` and may be newer
+than the last preview package. For exact reproduction, use the installed
+package's examples or a candidate archive with its recorded commit and SHA-256.
 
 ## Build with the SDK or your Coding Agent
 
@@ -128,11 +135,13 @@ When started inside an SSH session, `anyswarm trace` prints the matching `ssh -N
 git clone https://github.com/AnySwarm/anyswarm.git
 cd anyswarm
 npm ci --ignore-scripts
-npm run build
-npm test
+npm run typecheck
+npm run test:focus -- test/core-thinking-levels.test.ts
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [Development Workflow](docs/workflows/development.md), and [SECURITY.md](SECURITY.md).
+These deterministic checks do not need a model account or running Sandbox.
+Ordinary PRs merge into `main` without a version bump or npm publication; a
+release PR prepares the stable version. See [CONTRIBUTING.md](CONTRIBUTING.md), [Development Workflow](docs/workflows/development.md), and [SECURITY.md](SECURITY.md).
 
 ## License
 

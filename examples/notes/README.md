@@ -32,7 +32,7 @@ This example requires Node.js 22.19 or newer, an authenticated OpenSandbox servi
 
 ```sh
 npm init -y
-npm install --omit=dev --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.0}"
+npm install --omit=dev --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.2}"
 example=node_modules/@anyswarm/core/examples/notes
 ```
 

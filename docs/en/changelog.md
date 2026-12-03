@@ -7,6 +7,14 @@ order: 16
 
 All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in the repository's [`CHANGELOG.md`](../../CHANGELOG.md). For the current install commands, see [Releases](latest.md).
 
+## Unreleased
+
+- CI and Release verification exercise a preserved candidate archive, including installed CLI and editable-export checks. npm publication also verifies the public download and fresh SDK/CLI installations.
+- Maintainers can publish explicit `next` previews without advancing npm `latest` or changing the checkout's formal version.
+- The default guides are pinned to a verified release; the `next` documentation follows development, with separate navigation, search and example downloads.
+- Contribution and development guides now explain the PR, candidate, preview and formal release workflow.
+- Added a bilingual homepage, standalone Blog and Changelog, and a browser Trace replay entry.
+
 ## v0.5.2
 
 - The host CLI opens with Quickstart. Replace terminal aliases with `anyswarm --harness <name> --prompt <text>` for one-shot work or `--mode rpc` for multiple turns. One-shot Runs show milestones and a Trace command on a terminal. Code and Personal are available as editable SDK examples. [CLI reference](reference/cli.md)

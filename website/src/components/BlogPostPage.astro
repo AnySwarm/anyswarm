@@ -11,7 +11,7 @@ interface Props {
 const { lang = 'en', slug } = Astro.props;
 const isZh = lang === 'zh';
 const otherLang: Lang = isZh ? 'en' : 'zh';
-const collection = isZh ? 'docsZh' : 'docs';
+const collection = isZh ? 'blogZh' : 'blog';
 const entry = await getEntry(collection, `blog/${slug}`);
 if (!entry) {
   throw new Error(`Missing blog entry ${collection}:blog/${slug}`);
