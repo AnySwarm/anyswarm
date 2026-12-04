@@ -9,7 +9,7 @@ order: 10
 
 ## 安装完整源码工程
 
-**修订后的教程需要当前源码候选包，不能使用稳定版 `0.5.2`。** 按[第一个 Harness 的安装步骤](first-harness.md#1-选择匹配的源码包)构建并安装匹配包，准备 Worker 与模型连接。新的 eject 目标、配置与证据检查属于该候选包。
+使用 AnySwarm 0.6.0，或按[第一个 Harness 的安装步骤](first-harness.md#1-选择匹配的源码包)构建匹配版本。该教程也说明了 Worker 与模型的准备步骤。
 
 ```bash
 anyswarm eject parallel-swarm --dir ./my-harness
@@ -61,7 +61,7 @@ npm exec -- anyswarm trace --root ./runs
 这段 Prompt 与仓库 README 的作者要求一致，指向导出工程内的使用者指南与安装类型，不使用 AnySwarm 的维护者说明。
 
 ```text
-请帮我把 AnySwarm 改成适合业务的工作流。先确认已安装的源码候选包支持 `anyswarm eject parallel-swarm --dir ./my-harness`，不要假定稳定版 0.5.2 已支持这个目标。若 ./my-harness 不存在，先导出工程。阅读 ./my-harness/AGENTS.md、README.md 和已安装 @anyswarm/core 类型。业务目标、输入目录和验收标准缺失时先询问我。使用公开 SDK 修改导出 Harness，让团队共享一个 Runtime，各 Agent 使用私有工作区，并通过宿主 Service 共享状态。明确产物导出、证据检查、超时与清理。运行可用的本地检查，说明如何运行以及这些检查验证了什么、没有验证什么。不要覆盖我的源码项目，也不要未经我批准启动付费模型运行。
+请帮我把 AnySwarm 改成适合业务的工作流。先确认已安装的 AnySwarm CLI 支持 `anyswarm eject parallel-swarm --dir ./my-harness`。若 ./my-harness 不存在，先导出工程。阅读 ./my-harness/AGENTS.md、README.md 和已安装 @anyswarm/core 类型。业务目标、输入目录和验收标准缺失时先询问我。使用公开 SDK 修改导出 Harness，让团队共享一个 Runtime，各 Agent 使用私有工作区，并通过宿主 Service 共享状态。明确产物导出、证据检查、超时与清理。运行可用的本地检查，说明如何运行以及这些检查验证了什么、没有验证什么。不要覆盖我的源码项目，也不要未经我批准启动付费模型运行。
 ```
 
 继续阅读 [Services](services.md) 了解共享状态与权限、[Runtime](runtime.md) 了解执行与清理，或从[示例目录](harnesses/index.md)选择其他协作机制。

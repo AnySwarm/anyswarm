@@ -5,6 +5,23 @@ section: RELEASES
 order: 15
 ---
 
+## v0.6.0
+
+这一版提供可编辑的 Harness 源码导出、运行中及已保存 Trace 的改进，以及 Node 26 的 TypeScript 支持。详见 [v0.6.0 更新日志](changelog.md#v060)。版本在公开 npm registry 可用后，运行以下命令：
+
+```sh
+npm install -g @anyswarm/core@0.6.0
+anyswarm --version
+```
+
+在项目目录中安装 SDK：
+
+```sh
+npm install @anyswarm/core@0.6.0
+```
+
+验证发布前的候选包时，按[源码安装说明](quickstart.md#从源码构建并安装main)操作。
+
 ## v0.5.2
 
 v0.5.2 统一使用 npm 安装和升级。直接运行 `anyswarm` 会显示快速上手。单次 Harness 运行会显示进度和用于打开浏览器 Trace 的命令。迁移说明见 [v0.5.2 更新日志](changelog.md#v052)。

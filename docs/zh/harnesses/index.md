@@ -11,7 +11,7 @@ order: 10
 
 | 层级 | 用途 | 示例 |
 | --- | --- | --- |
-| **1 · 使用与教学** | 完成一项有用任务，再分两步学习 SDK。 | [Subagents 仓库交接](../quickstart.md)；[第一个 Harness](../first-harness.md) → [并行 Swarm](../build-your-harness.md)。修订后的 SDK 导出需要匹配源码候选包。 |
+| **1 · 使用与教学** | 完成一项有用任务，再分两步学习 SDK。 | [Subagents 仓库交接](../quickstart.md)；[第一个 Harness](../first-harness.md) → [并行 Swarm](../build-your-harness.md)。SDK 教程使用 0.6.0 或匹配的源码构建包。 |
 | **2 · 应用与参考拓扑** | 了解应用，或定制协作机制。 | [AutoResearch](../autoresearch.md)，使用当前 FrontierCS-2 准备路径；[Subagents](subagents.md)、[TaskPool](taskpool.md)、[Substrate](substrate.md)。 |
 | **3 · 进阶源码与集成** | 学习协议、守护进程或外部服务集成。 | `super`、`code`、`harness-session` 和单点 Service 示例；[PeerMesh](peermesh.md)、[Lead-Worker](lead-worker.md)。Code 开发暂时暂停。 |
 

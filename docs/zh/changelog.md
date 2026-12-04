@@ -9,7 +9,13 @@ order: 16
 
 ## 尚未发布
 
-以下条目记录开发中的变更。
+## v0.6.0
+
+- 可完整导出 Subagents、First Harness 和 Parallel Swarm 源码工程，导出包含匹配的 SDK。Parallel Swarm 检查独立贡献、跨作者互评、输入引用和报告导出。报告的语义正确性由读者判断。
+- Node 26 支持运行 TypeScript Harness 源码，包括 enum。CI 在 Node 22.19、24 和 26 上验证同一归档的安装和运行。
+- 仓库交接示例提供固定的 p-limit 输入和明确的运行预算。浏览器可免安装回放三个 Agent 的实际记录并查看原始导出报告。
+- Trace 保留原文件版本并支持跨页复制，窄屏也能操作检查面板。静态导出会过滤支持识别的凭据字段。
+- Doctor 与 Subagents 统一处理 Pi 的 Responses 和 Chat Completions 配置。Linux 托管安装在准备镜像之前提示不兼容的 rootless Docker 版本。
 
 - AutoResearch 提供可编辑的双 Peer FrontierCS-2 案例，支持检查后端和模型配置、修改共享预算、查看官方终验记录，以及在 Trace Viewer 中校验候选哈希。
 - 源码 Harness 的 RPC 入口可以将缺失的 JavaScript 文件 URL 解析到对应的 TypeScript 源文件，并向客户端保留已识别的启动错误。已有的编译后 JavaScript 文件仍优先加载。

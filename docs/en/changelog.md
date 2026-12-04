@@ -9,7 +9,13 @@ All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in t
 
 ## Unreleased
 
-The entries below describe development changes.
+## v0.6.0
+
+- Export complete, editable Subagents, First Harness and Parallel Swarm projects with the matching SDK. Parallel Swarm checks independent contributions, cross-author review, input citations and report delivery. These checks leave semantic correctness for the reader to assess.
+- Run editable TypeScript Harnesses on Node 26, including enums. CI smoke-tests the same installed archive on Node 22.19, 24 and 26.
+- Reproduce the repository handoff using a pinned p-limit input and explicit limits. The free browser replay shows the three Agents, their recorded activity and the original exported report.
+- Trace keeps file previews and Copy usable across pages, makes inspector controls reachable on small screens and filters supported credential fields in static exports.
+- Doctor and Subagents agree on Pi Responses and Chat Completions configuration. Linux managed setup reports incompatible rootless Docker versions before image preparation.
 
 - AutoResearch ships an editable two-peer FrontierCS-2 case with backend and model setup checks, shared budgets, official final evidence and candidate hash verification in Trace Viewer.
 - Source Harness RPC resolves missing JavaScript file URLs to their TypeScript author files and keeps recognized startup errors visible to clients. Existing compiled JavaScript retains precedence.

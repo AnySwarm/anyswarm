@@ -9,13 +9,13 @@ A publisher reads a unique reference, passes it through a host Service, and a wr
 
 ## 1. Pick the matching source package
 
-**This revised tutorial uses the current source candidate.** Stable `0.5.2` contains the earlier example and does not provide the new `first-harness` eject target or its consumer author guide. Build and install the candidate from the [source instructions in Quickstart](quickstart.md#build-and-install-from-source-main), checking out the revision that contains these tutorial files before packaging. For an unmerged candidate, use its reviewed branch or commit rather than assuming `main` already includes it. Retain the source commit and archive hash. Do not combine these sources with an older installed SDK.
+Use AnySwarm 0.6.0 or a [matching source build](quickstart.md#build-and-install-from-source-main). When using a candidate, retain the source commit and archive hash.
 
 The [example README](../../examples/first-harness/README.md), [author AGENTS.md](../../examples/first-harness/AGENTS.md), [Harness](../../examples/first-harness/harness.ts), [configuration](../../examples/first-harness/config.ts), [Handoff Service](../../examples/first-harness/handoff.ts), [question client](../../examples/first-harness/session.ts), [TypeScript configuration](../../examples/first-harness/tsconfig.json) and [input README](../../examples/first-harness/input/README.md) are available from this site's matching source build. Eject creates the project manifest and includes the exact SDK archive; downloading an individual source file does not install its dependencies.
 
 ## 2. Install and connect
 
-After installing the matching candidate CLI, export the complete project into a new directory:
+After installing the matching CLI, export the complete project into a new directory:
 
 ```bash
 anyswarm eject first-harness --dir ./first-harness
@@ -66,7 +66,7 @@ npm exec -- anyswarm run ./session.ts --rpc ./input 'Prepare a release handoff.'
 
 These clients ask for the channel, such as `beta-east`, and the exported bytes must reflect that answer. Foreground `harness.ts` does not become interactive by adding a questions flag; JSONL question transport is explicit RPC. See the [RPC and CLI reference](reference/cli.md) and the advanced [harness-session source example](../../examples/harness-session/README.md).
 
-The source package for this tutorial runs the four original TypeScript files through either client without a compile step. On stable 0.5.2, use the in-process SDK client for the copied source files or compile the example before running RPC.
+The four TypeScript files run through either client without a compile step.
 
 Running in a terminal displays the final business result once. For the no-question SDK Run, the default Trace root is the standard Harness state directory. Use the printed replay command or the report directory if the Run selected a different path. The current source Viewer can discover saved reports even if Runtime startup failed.
 

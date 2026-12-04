@@ -9,7 +9,7 @@ This second SDK lesson adds parallel work and peer review to the [First Harness]
 
 ## Install the complete source project
 
-**Use the current source candidate, not stable `0.5.2`, for this revised tutorial.** Follow [First Harness setup](first-harness.md#1-pick-the-matching-source-package) to build/install the matching package and prepare its Worker and model connection. The new eject target, configuration and evidence checks are part of that candidate.
+Use AnySwarm 0.6.0 or follow [First Harness setup](first-harness.md#1-pick-the-matching-source-package) for a matching source build. That guide also explains Worker and model setup.
 
 ```bash
 anyswarm eject parallel-swarm --dir ./my-harness
@@ -61,7 +61,7 @@ A failed contribution check stops synthesis. Missing or bad report bytes are a b
 Use the same prompt as the repository README. It directs your coding agent to the exported project's consumer guide and installed types, not AnySwarm's maintainer instructions.
 
 ```text
-Help me adapt AnySwarm to my workflow. First confirm that the installed source candidate supports `anyswarm eject parallel-swarm --dir ./my-harness`; do not assume stable 0.5.2 has this target. Export it if ./my-harness does not already exist. Read ./my-harness/AGENTS.md and README.md, then the installed @anyswarm/core types. Ask me for the business objective, input directory, and acceptance criteria if they are missing. Modify the exported Harness using public SDK APIs, one Runtime for the team, private Agent workspaces, and host Services for shared state. Keep report export, evidence checks, timeouts, and cleanup explicit. Run the available local checks, then explain how to run it and what those checks do and do not verify. Do not overwrite my source project or start a paid model run without my approval.
+Help me adapt AnySwarm to my workflow. First confirm that the installed AnySwarm CLI supports `anyswarm eject parallel-swarm --dir ./my-harness`. Export it if ./my-harness does not already exist. Read ./my-harness/AGENTS.md and README.md, then the installed @anyswarm/core types. Ask me for the business objective, input directory, and acceptance criteria if they are missing. Modify the exported Harness using public SDK APIs, one Runtime for the team, private Agent workspaces, and host Services for shared state. Keep report export, evidence checks, timeouts, and cleanup explicit. Run the available local checks, then explain how to run it and what those checks do and do not verify. Do not overwrite my source project or start a paid model run without my approval.
 ```
 
 Continue with [Services](services.md) for shared state and permissions, [Runtime](runtime.md) for execution and cleanup, or [the example catalog](harnesses/index.md) for other collaboration policies.

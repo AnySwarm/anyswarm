@@ -5,6 +5,23 @@ section: RELEASES
 order: 15
 ---
 
+## v0.6.0
+
+This distribution includes editable Harness exports, live and saved Trace improvements, and Node 26 TypeScript support. See the [v0.6.0 changelog](changelog.md#v060). When the version is available in the public registry, install it with npm:
+
+```sh
+npm install -g @anyswarm/core@0.6.0
+anyswarm --version
+```
+
+In your project directory, install the SDK:
+
+```sh
+npm install @anyswarm/core@0.6.0
+```
+
+For a prepublication candidate, follow the [source installation instructions](quickstart.md#build-and-install-from-source-main).
+
 ## v0.5.2
 
 v0.5.2 makes npm the installation and upgrade path. Running `anyswarm` without arguments prints Quickstart. One-shot Harness runs show progress and a browser Trace command. See the [v0.5.2 changelog](changelog.md#v052) for migration instructions.
