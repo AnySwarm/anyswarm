@@ -16,6 +16,7 @@ import { checkLocalExecutor, findExecutorEntry, type LocalExecutorSelection } fr
 import { resolveFilePolicy, type ResolvedFilePolicy } from '../src/core/file-policy.js';
 import { claimOpenSandboxBackend, createSandbox } from '../src/core/sandbox/opensandbox-backend.js';
 import { snapshotModel } from '../src/core/model/model-access.js';
+import { readSubagentsModel } from '../examples/subagents/model.js';
 import { modelClientProtocol } from '../src/core/model/model-transport.js';
 import type { SandboxConfig } from '../src/core/backend-config.js';
 import { loadAnySwarmConfig, loopbackLifecycle, saveSandboxConnection } from '../src/core/sandbox/sandbox-connection.js';
@@ -325,22 +326,16 @@ export async function runLocalCommand(command: LocalCommand, signal: AbortSignal
         }
       }
     }
-    const modelUrl = process.env.ANYSWARM_MODEL_URL || process.env.ANYSWARM_SUBAGENTS_MODEL_URL;
-    const modelId = process.env.ANYSWARM_MODEL_ID || process.env.ANYSWARM_SUBAGENTS_MODEL_ID;
-    if (!config && modelUrl && (modelId || driver.kind !== 'codex')) {
-      const route = {
-        provider: process.env.ANYSWARM_MODEL_PROVIDER ?? process.env.ANYSWARM_SUBAGENTS_MODEL_PROVIDER ?? 'openai',
-        model: modelId || 'gpt-5.4', protocol: process.env.ANYSWARM_MODEL_PROTOCOL,
-        upstream: { url: modelUrl, headers: {} },
-      };
+    if (config) {
+      report.model = modelState(config, driver.kind);
+    } else {
       try {
-        snapshotModel(route as Parameters<typeof snapshotModel>[0], driver.kind);
-        report.model = { configuration: 'complete', verification: 'not-verified' };
+        const route = readSubagentsModel(driver.kind);
+        if (route) snapshotModel(route, driver.kind);
+        report.model = { configuration: route ? 'complete' : 'missing', verification: 'not-verified' };
       } catch {
         report.model = { configuration: 'invalid', verification: 'not-verified' };
       }
-    } else {
-      report.model = config ? modelState(config, driver.kind) : { configuration: 'missing', verification: 'not-verified' };
     }
     if (report.model.configuration === 'missing') {
       report.model.remedy = config ? 'Set an upstream endpoint for each active model route in the trusted configuration.'

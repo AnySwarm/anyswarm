@@ -123,9 +123,47 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: node --test --test-concurrency=1 --test-shard="$SHARD/3" 'dist/test/**/*.test.js'
 
+  installed-source:
+    name: Installed TypeScript Harness (Node ${{ matrix.node }})
+    needs: [scope, candidate]
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.19.0', '24', '26']
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.0.1
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: anyswarm-candidate
+          path: ${{ runner.temp }}/anyswarm-candidate
+      - name: Install, eject and run from the same archive
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/anyswarm-candidate"
+          sha256sum --check SHA256SUMS
+          tarballs=(./*.tgz)
+          test "${#tarballs[@]}" = 1
+          npm install --ignore-scripts --no-audit --no-fund "${tarballs[0]}"
+          node --input-type=module -e 'import { createHarnessSession } from "@anyswarm/core"; if (typeof createHarnessSession !== "function") process.exit(1)'
+          ./node_modules/.bin/anyswarm eject example --dir ./author
+          npm install --prefix ./author --ignore-scripts --no-audit --no-fund
+          cd author
+          cat > enum.ts <<'EOF'
+          export enum Check { Run = 'TypeScript enum executed' }
+          EOF
+          printf '%s\n' "import { Check } from './enum.js';" 'export default { name: Check.Run };' > config.ts
+          ./node_modules/.bin/anyswarm run ./harness.ts --config ./config.ts --prompt 'Smoke check' > result.json
+          node -e 'const r = require("./result.json").result; if (r.outcome !== "completed" || r.result.message !== "Hello, TypeScript enum executed" || r.cleanup.status !== "complete") process.exit(1)'
+
   core:
     name: Core CI
-    needs: [scope, candidate, core-tests]
+    needs: [scope, candidate, core-tests, installed-source]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -136,11 +174,12 @@ jobs:
           FULL: ${{ needs.scope.outputs.full }}
           TEST_RESULT: ${{ needs.core-tests.result }}
           CANDIDATE_RESULT: ${{ needs.candidate.result }}
+          SOURCE_RESULT: ${{ needs.installed-source.result }}
         run: |
           test "$SCOPE_RESULT" = success
           case "$FULL" in
-            true) test "$CANDIDATE_RESULT" = success && test "$TEST_RESULT" = success ;;
-            false) test "$CANDIDATE_RESULT" = skipped && test "$TEST_RESULT" = skipped ;;
+            true) test "$CANDIDATE_RESULT" = success && test "$TEST_RESULT" = success && test "$SOURCE_RESULT" = success ;;
+            false) test "$CANDIDATE_RESULT" = skipped && test "$TEST_RESULT" = skipped && test "$SOURCE_RESULT" = skipped ;;
             *) exit 1 ;;
           esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

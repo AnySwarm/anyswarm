@@ -13,15 +13,15 @@
 <p>Build teams of isolated Agents that share findings, use host Services, and leave inspectable results. Define the workflow in TypeScript or adapt it with your Coding Agent.</p>
 
 <p>
-  <a href="https://github.com/AnySwarm/anyswarm/releases"><img alt="Releases" src="https://img.shields.io/github/v/release/AnySwarm/anyswarm?style=flat-square&color=111318" /></a>
-  <a href="https://github.com/AnySwarm/anyswarm/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/AnySwarm/anyswarm/ci.yml?branch=main&style=flat-square&label=CI" /></a>
+  <a href="https://github.com/AnySwarm/anyswarm/releases">GitHub Releases</a>
+  <a href="https://github.com/AnySwarm/anyswarm/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/AnySwarm/anyswarm/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" /></a>
   <img alt="Node.js 22.19+" src="https://img.shields.io/badge/node.js-22.19%2B-16a34a?style=flat-square" />
 </p>
 
 <p>
+  <a href="https://anyswarm.github.io/anyswarm/trace-demo/index.html?run=p-limit-handoff">Replay a Real Run (No Install)</a> ·
   <a href="https://anyswarm.github.io/anyswarm/">Website</a> ·
-  <a href="https://anyswarm.github.io/anyswarm/trace-demo/">Interactive Trace Replay (No Install)</a> ·
   <a href="docs/en/blog/100b-tokens.md">100B-Token Essay</a> ·
   <a href="docs/en/quickstart.md">Quickstart</a> ·
   <a href="docs/en/latest.md">Releases</a> ·
@@ -45,34 +45,39 @@ AnySwarm separates **how Agents collaborate (the Harness)** from **how Agents ar
 
 ## Real tasks, inspectable results
 
-**Repository handoff.** Give `subagents` a real project directory. Root delegates entry points and run instructions to one child, modules and tests to another, then combines their file-backed findings into `report.md`. Inspect the member messages, source reads and exported report in the same Run. This is a useful workflow to run on your repository; the browser demo below is a separate test fixture.
+**Repository handoff.** Give `subagents` a real project directory. Root delegates entry points and run instructions to one child, modules and tests to another, then combines their file-backed findings into `report.md`. Inspect the member messages, source reads and exported report in the same Run. The browser replay below shows this workflow on the p-limit repository.
 
-**AutoResearch.** Equal peers develop and review patches in separate Sandboxes. A host-controlled evaluator receives frozen candidates and records training and final results. The current [AutoResearch guide](docs/en/autoresearch.md) explains the FrontierCS-2 setup, candidate identities and evaluation boundary. The compact local configuration is still part of [#337](https://github.com/AnySwarm/anyswarm/issues/337); no new research score is claimed here.
+**AutoResearch.** Equal peers develop and review patches in separate Sandboxes. A host-controlled evaluator receives frozen candidates and records training and final results. The current [AutoResearch guide](docs/en/autoresearch.md) explains the FrontierCS-2 setup, candidate identities and evaluation boundary. The [recorded AutoResearch runs](https://github.com/AnySwarm/anyswarm/pull/359) preserve the real model, review, training and final evaluation evidence.
 
 ## Quick start: hand off a real repository
 
-No Docker available? **[Open the interactive Trace replay](https://anyswarm.github.io/anyswarm/trace-demo/)**. It uses a reproducible `release-notes` test fixture to demonstrate the Viewer, without starting Agents or calling a model.
+[Open the p-limit replay](https://anyswarm.github.io/anyswarm/trace-demo/index.html?run=p-limit-handoff) and choose **Files & Results** to read the original `report.md`.
 
-Install the CLI with Node.js 22.19+ and npm. Setup checks for a running local Docker engine and a supported Pi or Codex installation. On macOS, start [Docker Desktop or your local container engine](docs/en/quickstart.md#docker-on-macos) first. Configure a model endpoint that supports streaming and tool calls; setup's controlled smoke does not test your model credentials.
+Use Node.js 22.19+ with npm. The commands below use the Subagents export from [a package built from this checkout](docs/en/quickstart.md#build-and-install-from-source-main). Stable 0.5.2 predates this source export. For that version, follow the [stable guide](https://anyswarm.github.io/anyswarm/docs/quickstart/) on Node.js 24 LTS.
 
-The [stable guides](https://anyswarm.github.io/anyswarm/docs/quickstart/) are pinned to the supported package. The [Next guides](https://anyswarm.github.io/anyswarm/docs/next/quickstart/) follow `main`.
+Start your local Docker engine and install a supported Pi or Codex backend. Use a streaming, tool-capable model you have access to. Setup checks infrastructure. Your model is exercised by the handoff itself.
 
 ```sh
-npm install -g @anyswarm/core
 anyswarm setup
 
 export ANYSWARM_MODEL_URL='https://api.openai.com/v1/responses'
 export ANYSWARM_MODEL_ID='gpt-5-mini'
 export ANYSWARM_MODEL_TOKEN='<your-api-key>'
 
-anyswarm --harness subagents --cwd /absolute/path/to/your-repository \
-  --prompt 'Prepare an engineering handoff for this repository. Delegate entry points and run commands to one subagent, and core modules and tests to another. Have them work independently and cite file paths with line ranges. Check their evidence, then write report.md with an architecture summary, verified commands, risks, and open questions. Do not modify source files; do not claim a command was run unless you ran it.' \
-  --output-dir ./runs
-
+git clone https://github.com/sindresorhus/p-limit.git ./handoff-input
+git -C ./handoff-input checkout --detach a8a6fbec4e0e866d6d779b10889bb4f5567e70eb
+anyswarm eject subagents --dir ./handoff
+(
+  cd ./handoff
+  npm install
+  npm start -- --config ./handoff-config.ts --cwd ../handoff-input \
+    --prompt 'Prepare an engineering handoff for this repository. Assign two different children: ask one to find its public entry points, exported types and how to run the repository checks, and ask the other to identify scheduling flow, core state and test coverage. Have both return independent concrete findings to Root with file paths and line numbers. Wait for both; cross-check their citations. Write a useful report.md with the architecture, verified commands, risks and open questions. Only create report.md; do not modify source, install dependencies or claim to have run checks you only read about.' \
+    --output-dir ../runs
+)
 anyswarm trace --root ./runs --port 8787
 ```
 
-Replace the repository path with a project you want to understand. The host captures its initial files; Agents receive private Sandbox copies. Output is exported under `./runs`, not applied to the local repository. Follow the final report's artifact paths rather than assuming Agent IDs or directory names.
+The [independent VM runs](https://github.com/AnySwarm/anyswarm/issues/358#issuecomment-7385075753) used these time budgets with GPT-6.1 Sol. The exported configuration allows 360 seconds of work, 70 seconds per model request and 60 seconds for cleanup. It requires `report.md` as the sole collected file. Change the model settings to match your provider. To investigate your own project, replace `../handoff-input` with its path. Agents receive private copies. Look for the archived report in the printed artifact paths under `./runs`.
 
 Check that the two delegated checks actually occurred, that `report.md` cites the captured files, and that export and cleanup completed. Generic Subagents records `acceptance: not-run`: Agent completion and exported bytes do not prove the report's conclusions. Repository size, model behavior and environment affect runtime. The [Quickstart](docs/en/quickstart.md) covers setup, timeouts and inspection.
 

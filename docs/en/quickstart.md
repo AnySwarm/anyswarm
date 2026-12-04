@@ -31,6 +31,8 @@ sudo apt-get update && sudo apt-get install -y docker.io git ca-certificates
 sudo systemctl enable --now docker.service
 ```
 
+Linux rootless Docker needs Engine 29.5 or newer for the host-network port used by managed OpenSandbox. An existing endpoint is also supported. [Docker rootless networking](https://docs.docker.com/engine/security/rootless/troubleshoot/#--nethost-doesnt-listen-ports-on-the-host-network-namespace)
+
 If the Docker socket denies access, an administrator can run `sudo usermod -aG docker alice`, replacing `alice` with the account that runs AnySwarm. Sign in again as that account and run `id` and `docker info`. The [`docker` group grants root-equivalent access](https://docs.docker.com/engine/install/linux-postinstall/).
 
 ### Docker on macOS
@@ -45,7 +47,7 @@ docker context show
 docker info --format '{{.OSType}}/{{.Architecture}}'
 ```
 
-If the wrong context is selected, run `docker context use <local-context>` and check whether `DOCKER_CONTEXT` or `DOCKER_HOST` overrides it. The expected daemon is Linux ARM64 on Apple Silicon, or Linux x86-64 on Intel; setup does not use emulation. If a separately installed Docker client reports `docker-credential-desktop` not found, put Docker Desktop's CLI tools on PATH in its settings, or add `/Applications/Docker.app/Contents/Resources/bin` to PATH. Use Node.js 24 LTS for TypeScript author commands; Node.js 26 removed the transform mode they currently use.
+If the wrong context is selected, run `docker context use <local-context>` and check whether `DOCKER_CONTEXT` or `DOCKER_HOST` overrides it. The expected daemon is Linux ARM64 on Apple Silicon, or Linux x86-64 on Intel; setup does not use emulation. If a separately installed Docker client reports `docker-credential-desktop` not found, put Docker Desktop's CLI tools on PATH in its settings, or add `/Applications/Docker.app/Contents/Resources/bin` to PATH.
 
 The v0.5.1 release supports native macOS setup with a supported backend. The controlled-model macOS checks for [#339](https://github.com/AnySwarm/anyswarm/issues/339) use Apple Silicon and Docker Desktop, with npm Pi 1.3.0 and 1.7.0 and standalone Codex 0.173.0. Intel and other container engines need separate verification.
 
@@ -136,23 +138,28 @@ For a local Worker, read the reported build phase and retry after fixing its pre
 
 ## 3. Prepare an engineering handoff for your repository
 
-Choose an existing code directory that you want to understand. Start with a small real repository or a focused project directory so the team can inspect it within the configured work budget. The task below asks Root to split independent reading across two children and combine their file-backed findings into `report.md`.
+Use the [package built from the matching checkout](#build-and-install-from-source-main) to export the same settings used for the [recorded p-limit run](https://github.com/AnySwarm/anyswarm/issues/358#issuecomment-7385075753). The command uses a small, pinned public repository. Once you have tried it, replace the input path with a focused directory in your own project.
 
-Configure your actual streaming model endpoint and credentials; the controlled setup smoke did not test them. OpenAI Responses is shown below. See the [CLI Reference](reference/cli.md) for other providers and executor options.
+Set your streaming model endpoint and credentials before running. The example below uses OpenAI Responses. The recorded VM Run used GPT-6.1 Sol through its configured Responses provider. See the [CLI Reference](reference/cli.md) for protocol and executor options.
 
 ```bash
 export ANYSWARM_MODEL_URL='https://api.openai.com/v1/responses'
 export ANYSWARM_MODEL_ID='gpt-5-mini'
 export ANYSWARM_MODEL_TOKEN='<your-api-key>'
 
-anyswarm --harness subagents --cwd /absolute/path/to/your-repository \
-  --prompt 'Prepare an engineering handoff for this repository. Delegate entry points and run commands to one subagent, and core modules and tests to another. Have them work independently and cite file paths with line ranges. Check their evidence, then write report.md with an architecture summary, verified commands, risks, and open questions. Do not modify source files; do not claim a command was run unless you ran it.' \
-  --output-dir ./runs
+git clone https://github.com/sindresorhus/p-limit.git ./handoff-input
+git -C ./handoff-input checkout --detach a8a6fbec4e0e866d6d779b10889bb4f5567e70eb
+anyswarm eject subagents --dir ./handoff
+(
+  cd ./handoff
+  npm install
+  npm start -- --config ./handoff-config.ts --cwd ../handoff-input \
+    --prompt 'Prepare an engineering handoff for this repository. Assign two different children: ask one to find its public entry points, exported types and how to run the repository checks, and ask the other to identify scheduling flow, core state and test coverage. Have both return independent concrete findings to Root with file paths and line numbers. Wait for both; cross-check their citations. Write a useful report.md with the architecture, verified commands, risks and open questions. Only create report.md; do not modify source, install dependencies or claim to have run checks you only read about.' \
+    --output-dir ../runs
+)
 ```
 
-Replace `/absolute/path/to/your-repository` with your project. `--cwd` selects the input captured when the Run starts. Agents work in private Sandbox copies, communicate through the collaboration Service, and export results under the selected output directory. Changes made to those copies are not written back to your local source. The command has a finite task lifetime; it finishes and closes the team rather than opening an ongoing chat session.
-
-The prompt requests two independent checks; generic Subagents does not force a fixed team or guarantee parallel execution. Inspect the actual spawn and input records. Its default work timeout is 120 seconds; configure `workTimeoutMs` if the chosen repository and model need longer. Default collection includes the root workspace with a 16 MiB limit. For a larger repository, use a Subagents configuration with a focused, required `report.md` collection. See the [example configuration](../../examples/subagents/config.ts) and [Subagents guide](harnesses/subagents.md).
+The handoff configuration allows 360 seconds of work, 70 seconds per model request and 60 seconds for cleanup. It sets room for Root and two immediate children and requires one `report.md` of up to 1 MiB. These are limits. Running time depends on the model, environment and input. The generic built-in Harness keeps its own shorter defaults. The host captures a snapshot, each Agent works in a private copy, and the result is exported under `./runs`. Follow the printed artifact path to the report.
 
 ## 4. Inspect the report and the work behind it
 

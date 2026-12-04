@@ -76,30 +76,22 @@ local and editable; the export does not call a hidden bundled application.
 candidate that exported it. Run the local `npm start` after installing that
 archive, including when moving the project to another machine.
 
-For a larger report-only investigation, create `handoff-config.ts` beside the
-exported sources:
-
-```ts
-import defaults from './config.js';
-
-export default {
-  ...defaults,
-  workTimeoutMs: 600_000,
-  closeTimeoutMs: 60_000,
-  collect: { paths: ['report.md'], includeGit: false, maxBytes: 1024 * 1024, required: true },
-};
-```
-
-Then append `--config ./handoff-config.ts` to `npm start -- ...`. This limits
-export to the requested report. `required` enforces delivery of those bytes;
-it does not validate the report's conclusions. `--config` supplies the complete
+For a report-only investigation, append `--config ./handoff-config.ts` to the
+exported project's command. The included configuration matches the deadlines in
+the real p-limit acceptance: 360 seconds of work, 70 seconds per model request
+and 60 seconds for close. It limits the team to Root and two direct children and
+requires a `report.md` of up to 1 MiB. The report's source claims remain subject
+to review. To change the budgets, edit that file. `--config` loads a complete
 configuration rather than merging arbitrary partial objects.
+
+[Recorded VM run](https://github.com/AnySwarm/anyswarm/issues/358#issuecomment-7385075753)
 
 | File | Responsibility |
 | --- | --- |
 | `project.ts` | Public Harness, captured input, user input controls, lifecycle and result projection. |
 | `business.ts` | One Runtime, Root/child Profiles, Service registration and final collection. |
-| `config.ts` | Sandbox connection, model route, executor, image, capacity and deadlines. |
+| `config.ts`, `model.ts` | Sandbox connection, model route, executor, image, capacity and deadlines. |
+| `handoff-config.ts` | Reproducible repository handoff budgets and required report collection. |
 | `harness/controller.ts` | Named members, parent relationships, messaging, follow-up, waits and bounded close. |
 | `services/collaboration-service.ts` | Authenticated operations, authorization and observable collaboration state. |
 | `prompts/prompts.ts` | Root and child instructions; no prewritten answer to the user's task. |
@@ -108,8 +100,9 @@ configuration rather than merging arbitrary partial objects.
 Common `ANYSWARM_MODEL_*`, `ANYSWARM_EXECUTOR` and connection settings take
 precedence over the corresponding `ANYSWARM_SUBAGENTS_*` fallbacks. Without an
 explicit image, `workerImageFor(executor)` selects the matching Worker. Codex
-requires an explicit model ID and uses `fork_turns: none`; Pi also supports
-copying parent context. Files remain private in either case.
+requires Responses and an explicit model ID and uses `fork_turns: none`; Pi also supports
+copying parent context and a streaming Chat Completions endpoint via
+`ANYSWARM_MODEL_PROTOCOL=chat-completions`. Files remain private in either case.
 
 ## Advanced host and session example
 

@@ -5,6 +5,10 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Run ejected TypeScript Harnesses and configuration files on Node 26, including TypeScript enums. Core CI runs the installed source example on Node 22.19, 24 and 26.
+- Align doctor and built-in Subagents model protocol settings. Managed Linux setup reports unsupported older rootless Docker engines before pulling or building images.
+- Link the README directly to the real p-limit replay and document the pinned input, runtime limits and expected report for reproducing the repository handoff.
+
 - Replay a recorded p-limit Subagents handoff on the website with three Agent lanes, selected Service events and the original report. The Trace Viewer keeps inspector controls reachable on narrow screens.
 - Trace Viewer retains the recorded file version on open, preserves UTF-8 and Copy across pages, and labels limited static previews. Static export filters supported credential fields in structured previews.
 

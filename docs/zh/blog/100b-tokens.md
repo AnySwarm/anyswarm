@@ -68,7 +68,7 @@ AnySwarm 的默认执行层使用 **OpenSandbox**。生命周期 API 管理沙�
 
 把几十个 Agent 跑几小时产生的几百 MB 数据塞进一个扁平 `events.jsonl`，瞬间就会撑爆 Coding Agent 的上下文。因此 AnySwarm 把每次运行的产物目录（`outputDir/<runId>/`）天然拆成**两层交叉索引的结构**：
 
-1. **按 Agent 分区的执行档案**（`bots/<agentId>/` + 脱敏模型轨迹 `model-trace/`）：Coding Agent 先看全局摘要，精准锁定异常成员后再按需钻取单只 Agent 的轨迹；
+1. **按 Agent 分区的执行档案**（`<runtimeId>/<agentId>/` + 脱敏模型轨迹 `model-trace/`）：Coding Agent 先看全局摘要，精准锁定异常成员后再按需钻取单只 Agent 的轨迹；
 2. **独立的 Service 记录**（`service-calls.jsonl` 与可选状态导出）：Coding Agent 可核对调用、队列和租约。业务状态能否恢复取决于 Service 及其存储。
 
 当人类需要直观复盘时，同一份目录用零依赖内置浏览器 **[Trace Viewer](../trace-viewer.md)**（`anyswarm trace`）即可秒开并行泳道、Service 交接与导出 Diff。

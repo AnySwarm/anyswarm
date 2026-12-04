@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { registerHooks, stripTypeScriptTypes } from 'node:module';
+import { createRequire, registerHooks } from 'node:module';
 import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
 
 let installed = false;
 
@@ -8,8 +10,6 @@ let installed = false;
 export function installSourceLoader() {
   if (installed) return;
   installed = true;
-  // Node 22.19+ supports transformation and inline maps, including enums.
-  const transform = stripTypeScriptTypes as unknown as (source: string, options: { mode: 'transform'; sourceMap: true; sourceUrl: string }) => string;
   const sdk = new URL('../core/index.js', import.meta.url).href;
   registerHooks({
     resolve(specifier, context, nextResolve) {
@@ -31,10 +31,27 @@ export function installSourceLoader() {
     },
     load(url, context, nextLoad) {
       if (!url.startsWith('file:') || !/\.(?:ts|mts)$/.test(new URL(url).pathname)) return nextLoad(url, context);
-      const source = transform(readFileSync(fileURLToPath(url), 'utf8'), {
-        mode: 'transform', sourceMap: true, sourceUrl: url,
-      });
+      const filename = fileURLToPath(url);
+      const source = transformAuthorSource(readFileSync(filename, 'utf8'), filename);
       return { format: 'module', source, shortCircuit: true };
     },
   });
+}
+
+/** Compile author source without lowering the JavaScript syntax supported by the running Node. */
+export function transformAuthorSource(source: string, filename: string): string {
+  const { transformSync }: typeof import('@swc/wasm') = require('@swc/wasm');
+  // The WASM transformer accepts these options even though its declarations lag the runtime.
+  const options = {
+    filename,
+    isModule: true,
+    sourceMaps: 'inline',
+    jsc: {
+      target: 'esnext',
+      parser: { syntax: 'typescript' },
+      transform: { verbatimModuleSyntax: true },
+    },
+    module: { type: 'es6' },
+  } as unknown as import('@swc/wasm').Options;
+  return transformSync(source, options).code;
 }

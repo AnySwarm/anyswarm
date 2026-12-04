@@ -140,6 +140,13 @@ export async function resolveLocalDocker() {
 export async function checkLocalDocker() {
   try {
     const docker = await resolveLocalDocker();
+    const version = /^(\d+)\.(\d+)\./.exec(docker.engineVersion ?? '');
+    if (!darwin && docker.rootless && version &&
+        (Number(version[1]) < 29 || (Number(version[1]) === 29 && Number(version[2]) < 5))) {
+      return { diagnostic: check('host.docker-engine', false,
+        `Rootless Docker Engine ${docker.engineVersion} cannot expose the local OpenSandbox host-network port to this host.`,
+        'Use Docker Engine 29.5 or newer, a rootful local Docker context, or an existing OpenSandbox endpoint.') };
+    }
     const engine = [`Linux Docker Engine`, docker.engineVersion, `(${docker.rootless ? 'rootless' : 'rootful'})`].filter(Boolean).join(' ');
     const client = docker.clientVersion ? `Docker CLI ${docker.clientVersion}` : '';
     const context = docker.context ? `context ${docker.context}` : '';

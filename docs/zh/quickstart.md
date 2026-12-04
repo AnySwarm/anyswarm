@@ -44,7 +44,7 @@ docker context show
 docker info --format '{{.OSType}}/{{.Architecture}}'
 ```
 
-若 context 不正确，执行 `docker context use <本地-context>`，并检查 `DOCKER_CONTEXT` 或 `DOCKER_HOST` 是否覆盖了该选择。Apple Silicon 对应 Linux ARM64，Intel 对应 Linux x86-64；setup 不会切换到模拟执行。若单独安装的 Docker 客户端提示找不到 `docker-credential-desktop`，在 Docker Desktop 设置中把 CLI 工具加入 PATH，或将 `/Applications/Docker.app/Contents/Resources/bin` 加入 PATH。运行 TypeScript 作者命令请用 Node.js 24 LTS；Node.js 26 已移除这些命令使用的 transform 模式。
+若 context 不正确，执行 `docker context use <本地-context>`，并检查 `DOCKER_CONTEXT` 或 `DOCKER_HOST` 是否覆盖了该选择。Apple Silicon 对应 Linux ARM64，Intel 对应 Linux x86-64；setup 不会切换到模拟执行。若单独安装的 Docker 客户端提示找不到 `docker-credential-desktop`，在 Docker Desktop 设置中把 CLI 工具加入 PATH，或将 `/Applications/Docker.app/Contents/Resources/bin` 加入 PATH。
 
 v0.5.1 支持 macOS 原生 setup。请选择兼容的 backend。[#339](https://github.com/AnySwarm/anyswarm/issues/339) 的 macOS 受控模型验证在 Apple Silicon 和 Docker Desktop 上进行，覆盖 npm Pi 1.3.0、1.7.0 及独立 Codex 0.173.0；Intel、其他引擎和其他 backend 版本还没有在 macOS 上验收。
 
@@ -134,23 +134,28 @@ setup 显示正在准备的镜像及当前阶段的等待时间。显式 Worker 
 
 ## 3. 为真实仓库生成工程交接报告
 
-选择一个你想理解的已有代码目录。先使用规模较小的真实仓库或聚焦的项目目录，让成员能在配置的工作预算内完成检查。下面的任务要求 Root 将独立阅读分给两个子 Agent，再把带文件依据的发现汇总为 `report.md`。
+请用[同一源码版本构建的包](#从源码构建并安装main)导出交接示例。下面固定了 [p-limit 真实验收](https://github.com/AnySwarm/anyswarm/issues/358#issuecomment-7385075753)的仓库版本。体验后可把输入路径换成自己仓库中一个聚焦目录。
 
-配置实际使用的流式模型端点与凭据；setup 的受控 smoke 没有验证这些凭据。下面使用 OpenAI Responses，其他提供方与执行器选项见 [CLI 参考](reference/cli.md)。
+先配置支持流式响应和工具调用的模型及凭据。命令以 OpenAI Responses 为例。独立 VM 验收通过配置的 Responses 服务使用 GPT-6.1 Sol。其他协议和执行器可查阅 [CLI 参考](reference/cli.md)。
 
 ```bash
 export ANYSWARM_MODEL_URL='https://api.openai.com/v1/responses'
 export ANYSWARM_MODEL_ID='gpt-5-mini'
 export ANYSWARM_MODEL_TOKEN='<your-api-key>'
 
-anyswarm --harness subagents --cwd /absolute/path/to/your-repository \
-  --prompt '为这个仓库编写工程交接报告。将入口与运行命令交给一个子 Agent，将核心模块与测试交给另一个子 Agent。让他们独立阅读并引用文件路径和行号范围。核对证据后，写出 report.md，包含架构概览、已核实的命令、风险与待确认问题。不要修改源码；没有实际执行的命令不能声称已运行。' \
-  --output-dir ./runs
+git clone https://github.com/sindresorhus/p-limit.git ./handoff-input
+git -C ./handoff-input checkout --detach a8a6fbec4e0e866d6d779b10889bb4f5567e70eb
+anyswarm eject subagents --dir ./handoff
+(
+  cd ./handoff
+  npm install
+  npm start -- --config ./handoff-config.ts --cwd ../handoff-input \
+    --prompt 'Prepare an engineering handoff for this repository. Assign two different children: ask one to find its public entry points, exported types and how to run the repository checks, and ask the other to identify scheduling flow, core state and test coverage. Have both return independent concrete findings to Root with file paths and line numbers. Wait for both; cross-check their citations. Write a useful report.md with the architecture, verified commands, risks and open questions. Only create report.md; do not modify source, install dependencies or claim to have run checks you only read about.' \
+    --output-dir ../runs
+)
 ```
 
-将 `/absolute/path/to/your-repository` 替换为项目目录。`--cwd` 选择运行开始时捕获的输入；各 Agent 在独立 Sandbox 副本中工作，通过 collaboration Service 交接，产物导出到指定输出目录。副本中的修改不会自动回写本地源码。这个命令使用有限任务生命周期，结束后收尾整个团队，不进入持续聊天。
-
-Prompt 请求两个独立检查；通用 Subagents 不强制固定成员数，也不保证实际并行。请查看真正发生的 spawn 和输入记录。默认工作超时为 120 秒，仓库和模型需要更长时间时可配置 `workTimeoutMs`。默认收集 root 工作区，上限 16 MiB。较大仓库可通过 Subagents 配置把必需导出缩小为 `report.md`。见[示例配置](../../examples/subagents/config.ts)与 [Subagents 指南](harnesses/subagents.md)。
+该配置允许 360 秒工作、70 秒单次模型请求和 60 秒清理，最多运行 Root 与两名直属子成员，要求导出不超过 1 MiB 的 `report.md`。实际耗时取决于输入、模型及运行环境。通用内置 Subagents 有自己的较短默认值。宿主捕获输入快照，Agent 在各自的副本工作，结果导出到 `./runs`。按终端给出的产物路径查看报告。
 
 ## 4. 检查报告和背后的协作
 
