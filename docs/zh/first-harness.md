@@ -1,77 +1,179 @@
 ---
 title: 搭建第一个 SDK Harness
-description: 无问答运行双 Agent Service 交接并核验导出字节，再显式选择 SDK 或 RPC 问答协议。
-section: TUTORIALS
-order: 9
+description: 用几十行 TypeScript 写出最小的双 Agent Harness，完整走通宿主机 Service、读写权限隔离与导出字节校验。
+section: GET STARTED
+order: 3
 ---
 
-Publisher 读取唯一引用，通过宿主 Service 交给 Writer；Writer 获取相同引用并生成 `delivery.txt`。宿主核对已鉴权的发布者，以及导出前后的精确字节。默认运行使用渠道 `preview`，全程不提问。
+在深入每个 SDK 构件之前，我们先端到端写出一个最小但完整的双 Agent Harness。
 
-## 1. 选择匹配的源码包
+**工作流目标：**
+1. 只读的 **publisher** Agent 从沙箱内的 `release-data.txt` 读取一段引用码，并发布到宿主机 Service（`handoff.publish`）。
+2. 可写的 **writer** Agent 从同一个 Service 读取该引用码（`handoff.take`），并写出 `delivery.txt`。
+3. 宿主机独立校验真实调用方身份与导出文件的精确字节——绝不轻信任何 Agent 的口头汇报。
 
-使用 AnySwarm 0.6.0，或按[源码安装步骤](quickstart.md#从源码构建并安装main)构建匹配版本。验证候选包时请保留提交号与归档哈希。
+> 前置条件：已完成 [快速上手](quickstart.md) 中的 `anyswarm setup` 与 `ANYSWARM_MODEL_*` 模型配置。
 
-可从本站对应源码构建获取[示例 README](../../examples/first-harness/README.md)、[作者 AGENTS.md](../../examples/first-harness/AGENTS.md)、[Harness](../../examples/first-harness/harness.ts)、[配置](../../examples/first-harness/config.ts)、[Handoff Service](../../examples/first-harness/handoff.ts)、[问答客户端](../../examples/first-harness/session.ts)、[TypeScript 配置](../../examples/first-harness/tsconfig.json)和[输入说明](../../examples/first-harness/input/README.md)。Eject 会生成工程 manifest 并带上准确 SDK 归档；单独下载源码文件不会安装依赖。
-
-## 2. 安装与连接
-
-安装匹配的 CLI 后，导出完整工程到新目录：
+## 1. 导出并运行起始项目
 
 ```bash
 anyswarm eject first-harness --dir ./first-harness
 cd ./first-harness
 npm install
-```
-
-按[快速上手](quickstart.md#2-准备-opensandbox-与-worker)准备 Docker/OpenSandbox 与支持的执行器。使用工程自己的 CLI，让 SDK 与 Worker 构建材料一致：
-
-```bash
-npm exec -- anyswarm setup
-```
-
-示例读取保存的连接、执行器选择与 Worker 镜像。显式 `--config` 使用你提供的配置，否则读取 `config.ts`。`ANYSWARM_EXECUTOR` 可以覆盖保存的执行器选择。配置实际模型端点：
-
-```bash
-export ANYSWARM_MODEL_URL='https://api.openai.com/v1/responses'
-export ANYSWARM_MODEL_ID='gpt-5-mini'
-export ANYSWARM_MODEL_TOKEN='<your-api-key>'
-```
-
-选择执行器支持的模型。Pi 还可通过 `ANYSWARM_MODEL_PROTOCOL=chat-completions` 使用流式 Chat Completions 端点；Codex 要求 Responses。setup 的受控 smoke 验证 Runtime 集成，不验证这些提供方凭据。
-
-## 3. 无问答运行交接
-
-```bash
 npm start -- --cwd ./input --prompt 'Prepare a release handoff.' --output-dir ./runs
-npm exec -- anyswarm trace --root ./runs
+anyswarm trace --root ./runs --port 8787
 ```
 
-导出工程包含 `input/`，让输入捕获与依赖目录、Run 输出分开。默认渠道为 `preview`；设置 `ANYSWARM_FIRST_CHANNEL=beta-east` 可更换无交互渠道。
+下面拆解 `./first-harness` 里真正起作用的三段 TypeScript 代码。
 
-Harness 创建一个 Runtime、Publisher/Writer 两种 Profile 和 Handoff Service。`runInput` 等待回合期间由宿主保留对应 Agent 的输入权。Service 记录已鉴权的发布者，Writer 获准获取引用。宿主检查 `delivery.txt` 中的引用和渠道，请求必需导出，再核对导出后的字节。默认路径不启用客户端提问能力。
+## 2. 定义宿主机 Service（`handoff.ts`）
 
-分别检查 `outcome`、`acceptance`、`export` 与 `cleanup`。完整成功结果包含 `acceptance.status: "verified"`、`export.status: "complete"` 和 `cleanup.status: "complete"`；验收回执指出实际文件与 SHA-256。它核验交接和精确字节，不代表开放式研究结论正确。内容检查成功也不能将 pending 的导出或清理改写成完成。
+与其让容器之间互相传不可信的自然语言，不如在宿主机定义一个带 Schema 校验的 Service。Host Gateway 会自动校验入参，并注入不可伪造的 `caller.agentId`：
 
-## 4. 显式选择 SDK 或 RPC 问答
+```ts
+import { createServiceReplyAdapter, type ServiceDefinition, type ServiceInterface } from '@anyswarm/core';
 
-同一个 Harness 支持显式问答客户端。`session.ts` 开启该能力，监听问题，并使用 `questionId` 提交终端答案。学习协议时运行：
+export const handoffInterface: ServiceInterface = {
+  description: 'Pass a verified release reference from publisher to writer.',
+  operations: {
+    publish: {
+      description: 'Save the release reference.',
+      inputSchema: {
+        type: 'object',
+        properties: { reference: { type: 'string', pattern: '^[a-f0-9]{12}$' } },
+        required: ['reference'],
+        additionalProperties: false,
+      },
+      idempotent: true,
+    },
+    take: {
+      description: 'Read the published release reference.',
+      sideEffect: 'read',
+    },
+  },
+};
 
-```bash
-# 进程内 SDK 客户端
-npm exec -- anyswarm run ./session.ts ./input 'Prepare a release handoff.'
+export function createHandoff() {
+  let note: { reference: string; author: string } | undefined;
+  let reader: string | undefined;
 
-# JSONL RPC 客户端
-npm exec -- anyswarm run ./session.ts --rpc ./input 'Prepare a release handoff.'
+  const service: ServiceDefinition = {
+    interface: handoffInterface,
+    provider: 'in-process',
+    create: () => ({
+      adapter: createServiceReplyAdapter(({ capability, input, caller, assertAuthorized }) => {
+        assertAuthorized();
+        if (capability.operation === 'publish') {
+          const { reference } = input as { reference: string };
+          note ??= { reference, author: caller.agentId };
+        } else {
+          if (!note) return { ok: false, error: { code: 'NO_HANDOFF', message: 'Not published yet' } };
+          reader ??= caller.agentId;
+        }
+        return { ok: true, result: { reference: note.reference } };
+      }),
+    }),
+  };
+
+  return { service, evidence: () => ({ note, reader }) };
+}
 ```
 
-这两种客户端询问渠道，例如 `beta-east`，导出字节必须反映该答案。直接 foreground 运行 `harness.ts` 不通过添加 questions 参数进入交互；JSONL 问答传输明确使用 RPC。见 [RPC 与 CLI 参考](reference/cli.md)和进阶 [harness-session 源码示例](../../examples/harness-session/README.md)。
+## 3. 声明角色 Profile、权限与 Runtime（`harness.ts`）
 
-两个客户端都可直接运行四个 TypeScript 文件。
+注册 Service 后创建 `Runtime`，按最小权限原则为每个角色分配工作区写权限与可调用的 Service 操作：
 
-终端会显示一次最终业务结果。直接启动 Viewer 时默认查看标准 Harness 状态目录。如果 Run 选择其他输出目录，请使用打印的回放命令或传入报告所在目录。当前源码的 Viewer 也能打开 Runtime 启动失败后保存的 Harness 报告。
+```ts
+import { createRuntime, createSandbox, runInput, ServiceRegistry } from '@anyswarm/core';
+import { createHandoff } from './handoff.js';
 
-## 5. 扩展工作流
+const handoff = createHandoff();
+const services = new ServiceRegistry();
+services.register('handoff', handoff.service, { toolMode: 'cli' });
 
-修改 Profile、权限或验收前，先读导出的作者指南。共享状态放在 Service 中，校验调用者身份，宿主检查独立于 Agent 自报成功。为回合与关闭设置时限，失败时也保留导出与清理证据。
+const runtime = await createRuntime({
+  sandbox: createSandbox(config.sandbox),
+  connection: config.connection,
+  executor: config.executor,
+  models: config.models,
+  services,
+  maxAgents: 2,
+  outputDir: context.outputDir,
+  profiles: {
+    publisher: {
+      model: config.model,
+      image: config.image,
+      writable: false,                    // 只读工作区
+      services: { handoff: ['publish'] }, // 只能调用 publish
+      addedSystemPrompt: 'Read release-data.txt and publish its reference via swarm service invoke handoff publish.',
+    },
+    writer: {
+      model: config.model,
+      image: config.image,
+      writable: true,                     // 可写 delivery.txt
+      services: { handoff: ['take'] },    // 只能调用 take
+      addedSystemPrompt: 'Fetch the reference via swarm service invoke handoff take and write delivery.txt.',
+    },
+  },
+});
+```
 
-继续学习[并行 Swarm](build-your-harness.md)：三个研究成员检查真实仓库、互评发现，再把共享看板交给汇总成员。
+## 4. 启动、编排并在宿主机验收
+
+依次拉起隔离沙箱，为每轮输入设置明确超时，在宿主机核验身份与文件字节，最后安全关闭并归档：
+
+```ts
+try {
+  // 1. publisher 读取引用码并发布到宿主机 Service
+  const publisher = await runtime.spawn({
+    requestId: 'spawn-publisher',
+    profile: 'publisher',
+    files: { ...initialFiles, 'release-data.txt': { encoding: 'utf8', data: `${reference}\n` } },
+  });
+  await runInput(runtime, publisher.id, 'Publish the reference from release-data.txt.', {
+    requestId: 'publisher-turn',
+    timeoutMs: 120_000,
+  });
+
+  // 宿主机校验真实发布者身份，不依赖 Agent 文本声称
+  if (handoff.evidence().note?.author !== publisher.id) {
+    throw new Error('Authenticated publisher did not publish the expected reference.');
+  }
+
+  // 2. writer 拉取引用码并写出 delivery.txt（标记为必须导出的产物）
+  const writer = await runtime.spawn({
+    requestId: 'spawn-writer',
+    profile: 'writer',
+    files: initialFiles,
+    collect: { paths: ['delivery.txt'], maxBytes: 4096, required: true },
+  });
+  await runInput(runtime, writer.id, 'Fetch the reference and write delivery.txt.', {
+    requestId: 'writer-turn',
+    timeoutMs: 120_000,
+  });
+
+  // 3. 关闭前在宿主机校验沙箱内精确字节
+  const snap = await runtime.files.snapshot(writer.id, {
+    requestId: 'verify-delivery',
+    paths: ['delivery.txt'],
+    maxBytes: 4096,
+  });
+  // 将 snap.files['delivery.txt'] 与预期字节比对...
+} finally {
+  // Stop → Export → Delete：先归档轨迹与 delivery.txt，再清理容器
+  const receipt = await runtime.close({ timeoutMs: 60_000 });
+}
+```
+
+## 核心要点
+
+你在 AnySwarm 上构建的每一个多智能体 Harness，本质上都遵循这三步骨架：
+1. **Services** 在宿主机保存共享状态，并强约束 Schema 与调用身份。
+2. **Profiles** 隔离每个角色的写权限与可用 Service 操作。
+3. **编排与宿主机验收** 为每轮调用设定超时、独立核验产出，并依靠 `runtime.close()` 安全归档。
+
+> 如果需要基于 SDK 或 JSONL RPC 的人机问答协议，导出目录中还附带了 `session.ts` 示例，详见 [CLI 参考](reference/cli.md)。
+
+---
+
+**下一步：** 按顺序深入了解六大核心构件，从 **[Runtime 运行控制面](runtime.md)** 开始。

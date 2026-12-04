@@ -7,9 +7,9 @@ order: 8
 
 标准 Harness Session 会保存 Run 报告，每个实际创建的 Runtime 则写入自己的结构化轨迹。内置的 **Trace Viewer**（`anyswarm trace`）让你直接在浏览器里检查已记录的 Runtime 活动，**无需安装任何额外前端依赖**。Harness 也可能在创建 Runtime 前完成或失败；这种报告的查看方式见下文版本说明。
 
-上方回放的是在独立 VM 上针对 [p-limit `a8a6fbec`](https://github.com/sindresorhus/p-limit/tree/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb) 完成的一次 Subagents 仓库交接。Root 和两个子成员通过 Pi 与 OpenSandbox 发出了 28 次 GPT-6.1 Sol 请求。公开回放选取同一次运行的输入、模型和 Service 元数据，省略消息正文、提示词、工具事件及私有 Runtime 文件。
+上方回放的是针对 [p-limit `a8a6fbec`](https://github.com/sindresorhus/p-limit/tree/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb) 完成的一次 Subagents 仓库交接。Root 与两个子成员在独立的 OpenSandbox 容器中通过 Pi 运行。公开回放选取该次运行的输入、模型与 Service 元数据，并省略私有 Runtime 文件。
 
-打开 **产物与文件** 可查看原始 `report.md`（12,093 字节）和 SHA-256。独立 VM 核验了导出字节与资源清理。通用 Harness 记录的验收状态是 `not-run`，报告结论仍需对照源码判断。[VM 验收记录](https://github.com/AnySwarm/anyswarm/issues/358#issuecomment-7385075753)
+打开 **产物与文件** 可查看导出的 `report.md` 及其 SHA-256 校验和。通用 Subagents 将验收状态记为 `not-run`，报告结论仍需对照源码判断。
 
 无需安装即可操作。
 
@@ -31,13 +31,11 @@ order: 8
 
 全局安装时，可把 `./node_modules/.bin/anyswarm` 换成 `anyswarm`。CLI 的 `--output-dir` 和 Harness Session 的 `outputRoot` 会覆盖默认值。默认目录不可用或位于被采集的工作区内时，Harness 可能改用私有临时目录；此时使用实际打印的回放命令，或把保存结果中 `reportPath` 所在的目录传给 `--root`。
 
-在浏览器打开 `http://127.0.0.1:8787`。Trace Viewer 读取存盘文件，**不需要 Docker、OpenSandbox 或模型密钥**。`--port 0` 会选择可用端口，以启动时打印的 URL 为准。公开 npm **0.5.2** 要求根目录已经存在；新增 Run 后需要手动刷新列表，发现运行依赖 `runtime.json`。选中的 Runtime 可以通过 SSE 实时更新。若该次 Run 只有 `project-run.json`，在 0.5.2 中请直接读取报告文件。
+在浏览器打开 `http://127.0.0.1:8787`。Trace Viewer 读取存盘文件，**不需要 Docker、OpenSandbox 或模型密钥**。`--port 0` 会选择可用端口，以启动时打印的 URL 为准。选中的 Runtime 会通过 SSE 实时接收最新运行记录。
 
-### 0.6.0 的 Run 发现功能
+### 自动发现 Run 记录
 
-0.6.0 纳入了 [#360](https://github.com/AnySwarm/anyswarm/issues/360) 的 Run 发现和报告查看改进。
-
-- 不传根目录的 `anyswarm trace` 使用标准 Harness 状态目录。目录尚不存在时进入等待状态，页面显示正在读取的实际路径。
+- 不传根目录的 `anyswarm trace` 使用标准 Harness 状态目录。目录尚不存在时进入等待状态，页面显示正在监听的实际路径。
 - 页面可见时约每两秒检查新增 Run。列表更新保留当前 Run、筛选、时间窗口和键盘焦点；读取失败时保留上次成功的列表，并显示错误。
 - 尚未确认匹配的 Runtime 关联时，也可打开有效的 `project-run.json`。**Files & results** 展示报告中已有的业务结果、原因、失败、返回值、验收、导出和清理事实。缺口说明会区分身份缺失、记录不可用和关联无法确认等情况，不代表其他位置一定没有 Runtime。页面不会补出 Agent 数量、时间线、费用或耗时；一致且唯一的 Runtime 关联会提供跳转入口。
 
@@ -76,19 +74,17 @@ ssh -N -L 8787:127.0.0.1:8787 user@your-linux-host
 
 在**文件与结果**中，打开带 SHA-256 的归档文件会核对原记录版本。**加载后续 64 KB**从上一页字节边界续读，**复制**包含已加载的全部文本。网站回放可以只保留部分文件预览，剩余内容可在已安装的 Viewer 中打开原 Run 查看。
 
-打开 **Services** 可查看调用 Agent、Service 操作，以及有证据的接收 Agent 或共享端点。点击操作可进入对应 Events，点击 Agent 可检查配置。Profile 授权与实际观测到的活动分别显示。
-
 ## 4. 在长任务中检索
 
 顶部的 **Model / Service / Tool** 统计覆盖整次 Run，不受当前时间窗口影响。一次模型请求、Service 调用尝试或工具执行各计一次，开始与结束事件不会重复计数。缺少原生工具边界的旧格式 Run 使用归档 Session 中的工具结果计数，结果缺少时间戳也会计入。
 
-在 **Duration** 视图中，密集窗口用密度图覆盖整个所选时段。点击密度条或放大可以查看单条记录，每次最多加载 1,000 条明细。开启 **Raw tracks** 可显示通过记录 ID 关联到 Service 调用的成功工具包装层，密度图仍覆盖整个窗口。在 **Search full Run: names or IDs…** 中搜索工具名称、Service 操作、Agent、模型名称或请求／操作 ID，可以找到当前窗口以外的记录；点击结果即可定位到相应时间并打开原始证据。**Events** 页也在整次 Run 内检索，并先组合 Agent、类型与搜索条件再分页；匹配总数覆盖所有页面。
+时间线一次最多绘制 1,000 条记录，平移或缩放会从完整索引加载相应时间范围。在 **Search full Run: names or IDs…** 中搜索工具名称、Service 操作、Agent、模型名称或请求／操作 ID，可以找到当前窗口以外的记录；点击结果即可定位到相应时间并打开原始证据。**Events** 页也在整次 Run 内检索，并先组合 Agent、类型与搜索条件再分页；匹配总数覆盖所有页面。
 
 搜索不区分大小写，范围为名称与身份标识，也包含通用 Service `invoke` 调用里的 `input.tool` 名称。搜索不会下载或扫描整段提示词、工具参数和 SSE 响应；这些正文在选中原始记录后按需加载。开启 **Follow live** 时，新增记录会更新当前检索页和匹配总数。旧记录即使没有时间戳也能被检索和查看，但不会被推测放到某个时间位置。
 
 ---
 
-**下一步**：进入「动手实战」，先亲手跑通 **[搭建第一个 SDK Harness](first-harness.md)**，再构建并行调研的 **[多智能体 Swarm Harness](build-your-harness.md)**！
+**下一步**：查看六大 SDK 构件如何串联成完整系统——阅读 **[AutoResearch 旗舰案例拆解](autoresearch.md)**！
 
 ## 核对配置、失败和可分享的证据
 

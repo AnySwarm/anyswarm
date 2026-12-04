@@ -76,7 +76,7 @@ for (const language of ['en', 'zh']) {
   assert.ok(landing.includes(href(language, 'stable', 'quickstart')));
   assert.ok(landing.includes(href(language, 'stable', 'first-harness')));
   assert.ok(landing.includes(href(language, 'stable', 'autoresearch')));
-  assert.ok(landing.includes(href(language, 'stable', 'build-your-harness') + '#coding-agent-prompt'));
+  assert.ok(landing.includes(href(language, 'stable', 'harnesses') + '#coding-agent-prompt'));
   const blog = 'blog/100b-tokens/index.html';
   assert.ok(read(locale + blog).includes(base + '/blog/anyswarm-system-architecture.png'));
   for (const channelPath of ['docs/', 'docs/next/']) {

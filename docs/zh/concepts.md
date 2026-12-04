@@ -1,36 +1,32 @@
 ---
 title: 核心概念
-description: 2 分钟看懂 AnySwarm 的六个核心构件，以及一次多智能体运行是如何串联起来的。
-section: 快速开始
+description: 2 分钟了解 AnySwarm 的六大核心构件，以及一次多智能体运行从启动到收尾的完整流程。
+section: GET STARTED
 order: 2
 ---
 
-用 `anyswarm` 搭建多智能体系统，你只需要理解上面这幅图里的 **6 个核心构件**，以及它们怎样配合你的 **Harness** 工作。
+基于 `@anyswarm/core` 构建的每一个多智能体系统，都是围绕你自己的 **Harness** 应用，组合以下 **六个核心构件**。
 
-## 六大核心构件一览
+## 六大核心构件
 
-| 构件 | 一句话说明 | 深入阅读 |
+| 构件 | 一句话定位 | 深入阅读 |
 | --- | --- | --- |
-| **Sandbox（隔离沙箱）** | 基于开源 OpenSandbox 为每个 Agent 分配独立容器、私有工作区与资源上限，互相不会误改文件。 | [Sandbox 隔离沙箱](sandbox.md) |
-| **Runtime（运行控制面）** | 一次运行的总控对象（`createRuntime()`）。管理容器、读写文件快照、推送运行事件，并在结束时归档清理。 | [Runtime 运行控制面](runtime.md) |
-| **Agent 与 Profile** | **Profile** 是角色模板（提示词、模型、镜像、权限）；**Agent** 是按模板启动的持久化会话，干完一轮会保留上下文，随时可继续对话。 | [Agent 与 Profile](agents.md) |
-| **Host Gateway（宿主机网关）** | 沙箱通往外部世界的唯一可信通道：代理模型请求（API 密钥留在宿主机），并核验每次 Service 调用的身份、权限与参数格式。 | [Host Gateway 宿主机网关](gateway.md) |
-| **Services（协作服务）** | 跑在宿主机（或外部 HTTP 后端）上的共享能力，例如黑板、任务池、Git 或验证器。Agent A 写入，Agent B 读取，就能跨容器协作。 | [Services 与权限](services.md) |
-| **Trace Viewer（观测与调试）** | 自动记录模型请求、工具调用、Service 交互和导出文件；执行 `anyswarm trace` 即可在浏览器泳道图里缩放回放。 | [观测与调试](trace-viewer.md) |
+| **Runtime** | 单次运行的实时控制面（`createRuntime()`）：负责管理 Agent、同步文件、推送事件流并安全收尾。 | [Runtime](runtime.md) |
+| **Services** | 宿主机侧的共享能力（任务板、租约队列、评测器、Git 门禁等）：Agent A 通过 Service 写入、Agent B 读取，实现跨沙箱可控协作。 | [Services](services.md) |
+| **Sandbox** | 为每个 Agent 启动独立 OpenSandbox 容器，提供私有工作区与资源上限隔离。 | [Sandbox 隔离沙箱](sandbox.md) |
+| **Agent 与 Profile** | **Profile** 定义角色（系统提示、模型、镜像、权限）；**Agent** 是按 Profile 创建的持久化会话，可跨轮次保留上下文。 | [Agent 与 Profile](agents.md) |
+| **Host Gateway** | 沙箱之外的唯一可信边界：将模型 API Key 严留在宿主机，并在每次 Service 调用时校验不可伪造的身份、权限与 Schema。 | [Host Gateway](gateway.md) |
+| **Trace Viewer** | 记录所有模型请求、工具执行、Service 交接与导出产物；执行 `anyswarm trace` 即可在浏览器中缩放排查时间轴。 | [Trace Viewer](trace-viewer.md) |
 
-而运行在宿主机上的 **Harness**，就是**你编写的编排程序**：它定义角色 Profile、注册需要用到的 Services、启动并调度各个 Agent，最后验收结果并结束运行。
+你的 **Harness** 本质上就是运行在宿主机的一段 TypeScript 代码：它声明共享 Services、配置各角色的 Profile 与权限、编排 Agent 何时行动，并独立判定任务是否完成。
 
-写成标准模块后，同一份 **Harness** 可以无缝运行在进程内 SDK、前台 CLI 与 JSONL RPC 三种模式中，调用方统一通过 **HarnessSession** 控制整次运行的启动、交互与停止；在复杂场景下，一个 Harness 还可以按需组合多个 **Runtime** 来隔离不同阶段的成员与权限（详见[搭建第一个 SDK Harness](first-harness.md)）。
+## 一次典型运行会发生什么
 
-## 一次运行从开始到结束发生了什么？
-
-以一个多人协作研究任务为例，整个过程非常直观：
-
-1. **搭好舞台**：你的 Harness 准备好沙箱配置、角色 Profile 和共享 Services（比如一块共享笔记黑板），调用 `createRuntime()` 启动本次运行。
-2. **拉起成员并派活**：调用 `runtime.spawn()` 启动多个处于独立沙箱中的 Agent，再用 `runtime.send()` 发送任务。Agent 启动后是空闲的，只有你发任务才会开始推理。
-3. **跨沙箱自主协作**：执行中，每个 Agent 在自己沙箱里用本地文件/Shell 工具干活；需要共享成果或发消息时，通过容器内的 `swarm` CLI 调用宿主机 Services，所有请求经由 Host Gateway 验明正身后再把结果返回给它。
-4. **监控、验收与归档收尾**：你的 Harness 通过 `runtime.onEvent()` 感知执行进度，按规则决定是否继续追问或唤醒其他成员。达到目标后调用 `runtime.close()`，Runtime 会先归档所有日志、会话与产出文件，确认保存完毕后再销毁容器；随后用 `anyswarm trace` 即可回放全过程。
+1. **搭好舞台：** Harness 注册共享 Services（如交接存储或研究看板），定义角色 Profile 与 Sandbox 资源限制，然后调用 `createRuntime()`。
+2. **拉起 Agent 并派发任务：** 调用 `runtime.spawn()` 启动隔离沙箱，再用 `runtime.send()`（或 `runInput()`）发送任务。Agent 启动后默认空闲，在收到输入前不会消耗任何 Token。
+3. **跨沙箱受控协作：** 每个 Agent 在独立容器内使用文件和终端工具工作；需要共享发现、领取任务或提交候选 Patch 时，通过 `swarm` CLI 调用宿主机 Service——Host Gateway 校验其不可伪造的 `ServiceCaller` 身份与权限后执行并返回结果。
+4. **观测、验收与安全清理：** Harness 监听 `runtime.onEvent()`，必要时实时介入（`steer` / `interrupt`），在宿主机独立验收结果，最后调用 `runtime.close()`。Runtime 按 `Stop → Export → Delete` 顺序先归档全部轨迹与产物，再删除容器。
 
 ---
 
-**下一步**：从第一个构件开始，按顺序逐一掌握每个模块——**[Sandbox 隔离沙箱](sandbox.md)**。
+**下一步：** 直接动手写代码——阅读 **[搭建第一个 SDK Harness](first-harness.md)**，随后从 **[Runtime](runtime.md)** 开始逐一深入每个核心构件。

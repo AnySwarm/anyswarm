@@ -5,7 +5,7 @@ section: REFERENCE
 order: 13
 ---
 
-The excerpts below cover the main public type families in `@anyswarm/core`. The complete declarations live in [Core types](https://github.com/AnySwarm/anyswarm/blob/main/src/core/types.ts), [Service types](https://github.com/AnySwarm/anyswarm/blob/main/src/core/service-types.ts), [backend configuration](https://github.com/AnySwarm/anyswarm/blob/main/src/core/backend-config.ts), [executor adapters](https://github.com/AnySwarm/anyswarm/blob/main/src/core/executor-adapter.ts), [file policy](https://github.com/AnySwarm/anyswarm/blob/main/src/core/file-policy.ts), [model transport](https://github.com/AnySwarm/anyswarm/blob/main/src/core/model/model-transport.ts), and [default Worker image](https://github.com/AnySwarm/anyswarm/blob/main/src/core/worker-image.ts). For guided walkthroughs, start with [Runtime](../runtime.md) and [Build a Swarm Harness](../build-your-harness.md).
+The excerpts below cover the main public type families in `@anyswarm/core`. The complete declarations live in [Core types](https://github.com/AnySwarm/anyswarm/blob/main/src/core/types.ts), [Service types](https://github.com/AnySwarm/anyswarm/blob/main/src/core/service-types.ts), [backend configuration](https://github.com/AnySwarm/anyswarm/blob/main/src/core/backend-config.ts), [executor adapters](https://github.com/AnySwarm/anyswarm/blob/main/src/core/executor-adapter.ts), [file policy](https://github.com/AnySwarm/anyswarm/blob/main/src/core/file-policy.ts), [model transport](https://github.com/AnySwarm/anyswarm/blob/main/src/core/model/model-transport.ts), and [default Worker image](https://github.com/AnySwarm/anyswarm/blob/main/src/core/worker-image.ts). For guided walkthroughs, start with [Build your first SDK Harness](../first-harness.md) and [AutoResearch](../autoresearch.md).
 
 All public values (see the full list in [SDK & API Reference](./api.md#public-package-exports)) and public types are imported from `@anyswarm/core`. The declarations below cover Runtime, files, receipts, Sandbox, Service, and HarnessSession author boundaries.
 
@@ -356,7 +356,7 @@ export interface RuntimeFiles {
 
 ## Sandbox and Runtime connection
 
-`endpointHost` and `isolation` remain in this migration type so legacy callers receive an explicit validation error. The built-in Provider rejects endpoint rewriting and legacy exact Workspace quotas before allocation. Use the [Sandbox migration table](../sandbox.md#4-resources-and-migration-from-v020) when updating old configurations.
+`endpointHost` and `isolation` remain in this migration type so legacy callers receive an explicit validation error. The built-in Provider rejects endpoint rewriting and legacy exact Workspace quotas before allocation. Use the [Sandbox migration table](../sandbox.md#4-resources-and-compatibility-notes) when updating old configurations.
 
 ```ts
 declare const sandboxBrand: unique symbol;

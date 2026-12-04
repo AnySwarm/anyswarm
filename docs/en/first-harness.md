@@ -1,77 +1,179 @@
 ---
 title: Build your first SDK Harness
-description: Run a two-Agent Service handoff without questions, verify the exported bytes, then opt into SDK or RPC question handling.
-section: TUTORIALS
-order: 9
+description: Write a minimal two-agent Harness in TypeScript with a host-enforced Service, read/write role permissions, and verified file export.
+section: GET STARTED
+order: 3
 ---
 
-A publisher reads a unique reference, passes it through a host Service, and a writer retrieves it to create `delivery.txt`. The host checks the authenticated publisher and the exact bytes before and after export. The default run uses the release channel `preview` and asks no questions.
+Before diving into every SDK primitive, let's build the smallest useful multi-agent Harness from end to end.
 
-## 1. Pick the matching source package
+**The workflow:**
+1. A read-only **publisher** Agent reads a reference from `release-data.txt` inside its sandbox and posts it to a host Service (`handoff.publish`).
+2. A writable **writer** Agent fetches that reference from the same Service (`handoff.take`) and writes `delivery.txt`.
+3. The host verifies the authenticated caller identities and the exact exported bytes — never trusting either Agent's self-reported success.
 
-Use AnySwarm 0.6.0 or a [matching source build](quickstart.md#build-and-install-from-source-main). When using a candidate, retain the source commit and archive hash.
+> Prerequisites: complete [Quickstart](quickstart.md) (`anyswarm setup` and `ANYSWARM_MODEL_*` environment variables).
 
-The [example README](../../examples/first-harness/README.md), [author AGENTS.md](../../examples/first-harness/AGENTS.md), [Harness](../../examples/first-harness/harness.ts), [configuration](../../examples/first-harness/config.ts), [Handoff Service](../../examples/first-harness/handoff.ts), [question client](../../examples/first-harness/session.ts), [TypeScript configuration](../../examples/first-harness/tsconfig.json) and [input README](../../examples/first-harness/input/README.md) are available from this site's matching source build. Eject creates the project manifest and includes the exact SDK archive; downloading an individual source file does not install its dependencies.
-
-## 2. Install and connect
-
-After installing the matching CLI, export the complete project into a new directory:
+## 1. Eject and run the starter project
 
 ```bash
 anyswarm eject first-harness --dir ./first-harness
 cd ./first-harness
 npm install
-```
-
-Prepare Docker/OpenSandbox and a supported executor as described in [Quickstart](quickstart.md#2-prepare-opensandbox-and-the-worker). Use the project's own CLI so the SDK and Worker build materials agree:
-
-```bash
-npm exec -- anyswarm setup
-```
-
-The example reads the saved connection, selected executor and Worker image. Explicit `--config` supplies your own configuration; otherwise it uses `config.ts`. `ANYSWARM_EXECUTOR` can override the saved executor. Configure your actual model endpoint:
-
-```bash
-export ANYSWARM_MODEL_URL='https://api.openai.com/v1/responses'
-export ANYSWARM_MODEL_ID='gpt-5-mini'
-export ANYSWARM_MODEL_TOKEN='<your-api-key>'
-```
-
-Use a model supported by your selected executor. Pi also supports a streaming Chat Completions endpoint with `ANYSWARM_MODEL_PROTOCOL=chat-completions`; Codex requires Responses. The controlled setup smoke verifies the Runtime integration, not these provider credentials.
-
-## 3. Run the handoff without questions
-
-```bash
 npm start -- --cwd ./input --prompt 'Prepare a release handoff.' --output-dir ./runs
-npm exec -- anyswarm trace --root ./runs
+anyswarm trace --root ./runs --port 8787
 ```
 
-`input/` is included in the export and keeps capture separate from the project's dependencies and Run outputs. The preset channel is `preview`; set `ANYSWARM_FIRST_CHANNEL=beta-east` to choose another noninteractive channel.
+Now let's walk through the three pieces of TypeScript inside `./first-harness` that make this work.
 
-The Harness creates one Runtime with publisher and writer Profiles and the Handoff Service. It reserves each Agent's input while `runInput` waits for that turn. The Service records the authenticated publisher; the writer has permission to fetch the reference. The host checks the reference and channel in `delivery.txt`, then requests a required export and checks those exported bytes again. No client question capability is enabled in this default path.
+## 2. Define a host Service (`handoff.ts`)
 
-Inspect `outcome`, `acceptance`, `export` and `cleanup` separately. A complete successful result includes `acceptance.status: "verified"`, `export.status: "complete"` and `cleanup.status: "complete"`. The acceptance receipt identifies the actual file and SHA-256. This verifies the handoff and exact bytes, not an open-ended research conclusion. Pending export or cleanup remains pending even if the content check passed.
+Instead of passing untrusted text between containers, you declare a typed host Service. Host Gateway validates input schemas and attaches an unforgeable `caller.agentId` to every call:
 
-## 4. Opt into SDK or RPC questions
+```ts
+import { createServiceReplyAdapter, type ServiceDefinition, type ServiceInterface } from '@anyswarm/core';
 
-The same Harness supports explicit question clients. `session.ts` enables that capability, listens for a question, and sends the terminal answer using its `questionId`. Use these modes when learning the protocol:
+export const handoffInterface: ServiceInterface = {
+  description: 'Pass a verified release reference from publisher to writer.',
+  operations: {
+    publish: {
+      description: 'Save the release reference.',
+      inputSchema: {
+        type: 'object',
+        properties: { reference: { type: 'string', pattern: '^[a-f0-9]{12}$' } },
+        required: ['reference'],
+        additionalProperties: false,
+      },
+      idempotent: true,
+    },
+    take: {
+      description: 'Read the published release reference.',
+      sideEffect: 'read',
+    },
+  },
+};
 
-```bash
-# In-process SDK client
-npm exec -- anyswarm run ./session.ts ./input 'Prepare a release handoff.'
+export function createHandoff() {
+  let note: { reference: string; author: string } | undefined;
+  let reader: string | undefined;
 
-# JSONL RPC client
-npm exec -- anyswarm run ./session.ts --rpc ./input 'Prepare a release handoff.'
+  const service: ServiceDefinition = {
+    interface: handoffInterface,
+    provider: 'in-process',
+    create: () => ({
+      adapter: createServiceReplyAdapter(({ capability, input, caller, assertAuthorized }) => {
+        assertAuthorized();
+        if (capability.operation === 'publish') {
+          const { reference } = input as { reference: string };
+          note ??= { reference, author: caller.agentId };
+        } else {
+          if (!note) return { ok: false, error: { code: 'NO_HANDOFF', message: 'Not published yet' } };
+          reader ??= caller.agentId;
+        }
+        return { ok: true, result: { reference: note.reference } };
+      }),
+    }),
+  };
+
+  return { service, evidence: () => ({ note, reader }) };
+}
 ```
 
-These clients ask for the channel, such as `beta-east`, and the exported bytes must reflect that answer. Foreground `harness.ts` does not become interactive by adding a questions flag; JSONL question transport is explicit RPC. See the [RPC and CLI reference](reference/cli.md) and the advanced [harness-session source example](../../examples/harness-session/README.md).
+## 3. Declare Profiles, permissions, and Runtime (`harness.ts`)
 
-The four TypeScript files run through either client without a compile step.
+Register the Service, then create a `Runtime` where each role gets **only the filesystem and Service permissions it needs**:
 
-Running in a terminal displays the final business result once. For the no-question SDK Run, the default Trace root is the standard Harness state directory. Use the printed replay command or the report directory if the Run selected a different path. The current source Viewer can discover saved reports even if Runtime startup failed.
+```ts
+import { createRuntime, createSandbox, runInput, ServiceRegistry } from '@anyswarm/core';
+import { createHandoff } from './handoff.js';
 
-## 5. Extend the workflow
+const handoff = createHandoff();
+const services = new ServiceRegistry();
+services.register('handoff', handoff.service, { toolMode: 'cli' });
 
-Read the exported author guide before changing the Profiles, permissions or acceptance. Keep shared state in the Service, validate caller identity, and keep host checks independent of the Agent's own success claim. Bound turns and close time, and keep export and cleanup evidence intact on failure.
+const runtime = await createRuntime({
+  sandbox: createSandbox(config.sandbox),
+  connection: config.connection,
+  executor: config.executor,
+  models: config.models,
+  services,
+  maxAgents: 2,
+  outputDir: context.outputDir,
+  profiles: {
+    publisher: {
+      model: config.model,
+      image: config.image,
+      writable: false,                  // read-only workspace
+      services: { handoff: ['publish'] }, // can ONLY publish
+      addedSystemPrompt: 'Read release-data.txt and publish its reference via swarm service invoke handoff publish.',
+    },
+    writer: {
+      model: config.model,
+      image: config.image,
+      writable: true,                   // can write delivery.txt
+      services: { handoff: ['take'] },  // can ONLY take
+      addedSystemPrompt: 'Fetch the reference via swarm service invoke handoff take and write delivery.txt.',
+    },
+  },
+});
+```
 
-Continue with [Parallel Swarm](build-your-harness.md): three researchers inspect a real repository, review one another's findings, and hand their shared board to a synthesizer.
+## 4. Spawn, orchestrate, and verify on the host
+
+Spawn each Agent into its own isolated sandbox, drive each turn with a bounded timeout, verify the host evidence and exported bytes, and close cleanly:
+
+```ts
+try {
+  // 1. Publisher reads secret reference and posts to host Service
+  const publisher = await runtime.spawn({
+    requestId: 'spawn-publisher',
+    profile: 'publisher',
+    files: { ...initialFiles, 'release-data.txt': { encoding: 'utf8', data: `${reference}\n` } },
+  });
+  await runInput(runtime, publisher.id, 'Publish the reference from release-data.txt.', {
+    requestId: 'publisher-turn',
+    timeoutMs: 120_000,
+  });
+
+  // Host verifies authenticated publisher identity — never trusts agent prose
+  if (handoff.evidence().note?.author !== publisher.id) {
+    throw new Error('Authenticated publisher did not publish the expected reference.');
+  }
+
+  // 2. Writer fetches reference and writes delivery.txt (marked required for export)
+  const writer = await runtime.spawn({
+    requestId: 'spawn-writer',
+    profile: 'writer',
+    files: initialFiles,
+    collect: { paths: ['delivery.txt'], maxBytes: 4096, required: true },
+  });
+  await runInput(runtime, writer.id, 'Fetch the reference and write delivery.txt.', {
+    requestId: 'writer-turn',
+    timeoutMs: 120_000,
+  });
+
+  // 3. Host verifies exact bytes inside the sandbox before closing
+  const snap = await runtime.files.snapshot(writer.id, {
+    requestId: 'verify-delivery',
+    paths: ['delivery.txt'],
+    maxBytes: 4096,
+  });
+  // Compare snap.files['delivery.txt'] against expected bytes...
+} finally {
+  // Stop → Export → Delete: archives traces and delivery.txt before removing containers
+  const receipt = await runtime.close({ timeoutMs: 60_000 });
+}
+```
+
+## Key takeaways
+
+Every multi-agent Harness you build on AnySwarm follows this exact three-step skeleton:
+1. **Services** hold shared state and enforce schemas/identity on the host.
+2. **Profiles** isolate each role's workspace write access and allowed Service operations.
+3. **Orchestration & Host Verification** bound every turn, verify outputs independently of Agent claims, and rely on `runtime.close()` to archive artifacts cleanly.
+
+> Need interactive human-in-the-loop questions over SDK or JSONL RPC? The ejected project also includes `session.ts` demonstrating `askUser` — see [CLI & RPC Reference](reference/cli.md).
+
+---
+
+**Next:** dive into each SDK building block in detail, starting with **[Runtime](runtime.md)**.

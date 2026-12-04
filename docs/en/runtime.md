@@ -145,7 +145,7 @@ const receipt = await runtime.files.replace(reviewer.id, {
 ```
 
 - **Why pass `expectedDigest`?** `files.replace` pauses writer processes inside the target sandbox, checks that the directory has not changed unexpectedly, applies adds/edits/deletes atomically, and keeps the Agent's conversation session intact.
-- **Need to share files across multiple Agents?** The built-in OpenSandbox provider isolates every workspace and rejects live shared mounts (see [Sandbox migration notes](sandbox.md#4-resources-and-migration-from-v020)) — use `runtime.files` snapshots or a shared Service instead. Only when using a custom `SandboxProvider` that declares shared-workspace support can you pass `workspace: { id: 'shared-repo', mode: 'read-write' }` to `runtime.spawn()` (and call `runtime.stop()` on all writers before exporting final artifacts).
+- **Need to share files across multiple Agents?** The built-in OpenSandbox provider isolates every workspace and rejects live shared mounts (see [Sandbox migration notes](sandbox.md#4-resources-and-compatibility-notes)) — use `runtime.files` snapshots or a shared Service instead. Only when using a custom `SandboxProvider` that declares shared-workspace support can you pass `workspace: { id: 'shared-repo', mode: 'read-write' }` to `runtime.spawn()` (and call `runtime.stop()` on all writers before exporting final artifacts).
 
 ## 4. Dynamic updates while a run is live
 

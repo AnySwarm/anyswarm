@@ -1,41 +1,162 @@
 ---
 title: AutoResearch
-description: Independent research peers, shared patch reviews, and official FrontierCS-2 evaluation with a configurable model and budget.
-section: APPLICATIONS
+description: Flagship walkthrough showing how Runtime, Services, Sandboxes, Profiles, Host Gateway, and Trace Viewer combine in an autonomous multi-peer research loop.
+section: FLAGSHIP WALKTHROUGH
 order: 9
 ---
 
-AutoResearch is a finite research application built on the same SDK as the simpler examples. Equal peers work in separate Sandboxes, choose directions, propose patches, and inspect and review one another’s candidates. The host owns the shared research Service, budget and Evaluator. See the [application README](../../examples/autoresearch/README.md) and [implementation manual](../architecture/28-autoresearch.md).
+**AutoResearch** is AnySwarm's flagship end-to-end application. It demonstrates how all six SDK building blocks fit together to run a long-horizon, self-improving coding team **without trusting any Agent's self-reported score**.
 
-## What the application delivers
+**The problem it solves:** You have a codebase, an optimization or correctness goal, a finite time/evaluation budget, and a trusted evaluator. You want multiple autonomous coding peers to explore competing ideas in parallel, review one another's patches, and let the **host** objectively score frozen candidates and export the winner.
 
-The input is a target project, a research goal, a scoring direction and budget, plus trusted evaluation code. Peers receive working copies and can share candidate findings through the research Service. Before evaluation the host freezes the candidate; an evaluator result is attached to that candidate identity rather than accepted from the Agent’s own claimed score.
+[Explore the live 1-hour four-peer Trace replay ↗](/trace-demo/index.html?run=autoresearch-full)
 
-The result retains candidate authors and hashes, reviews, admitted training evaluations, selection and final evaluation records, and cleanup status. Inspect those records together in `anyswarm trace --root ./runs`. A valid low-scoring candidate is different from an invalid candidate or a Run without one. A review comment is not an evaluator result.
+---
 
-## Run the official FrontierCS-2 task
+## The four-stage research loop
 
-The prepared example uses the pinned `binary_fuse_filter` task. Use an AnySwarm build containing [#359](https://github.com/AnySwarm/anyswarm/pull/359), a Linux x86-64 controller, Git LFS, Python 3, Docker Engine and Buildx with the containerd image store, and an authenticated OpenSandbox deployment with `dns+nft` egress. Prepare the Worker for your selected executor and configure a supported model. See the [setup instructions](../../examples/autoresearch/README.md#1-install-and-choose-your-backend) for the Docker, capacity and callback requirements.
+```text
+1. Spawn Isolated Peers    ──▶  N equal peers boot in separate OpenSandbox containers
+                                with private copies of the target codebase
+            │
+            ▼
+2. Propose & Peer-Review   ──▶  Peers edit code locally, share directions & findings,
+                                submit candidate patches, and review peers' patches
+                                through the host ResearchService
+            │
+            ▼
+3. Host Freeze & Evaluate  ──▶  Host snapshots & hashes each submitted patch,
+                                enforces budget limits, and runs the trusted
+                                Evaluator outside the peer sandboxes
+            │
+            ▼
+4. Archive & Export Winner ──▶  On budget/time end, host runs independent final
+                                evaluation and Stop → Export → Delete archives
+                                every patch, review, score, and swimlane trace
+```
+
+---
+
+## How AutoResearch connects all six SDK building blocks
+
+### 1. Sandboxes & Profiles — isolated equal peers
+Each peer gets its own container (`createSandbox`) and private working copy of the target project, so two peers exploring incompatible refactors never clobber each other's files or build caches.
+
+All peers share the same role Profile: writable local workspace, bounded CPU/memory limits, and permission to call only the `research` Service operations:
+
+```ts
+profiles: {
+  peer: {
+    model: 'research',
+    image: config.image,
+    writable: true,
+    services: {
+      research: ['board', 'claim', 'publish', 'message', 'submit_candidate', 'read_candidate'],
+    },
+    addedSystemPrompt: buildPeerInstructions(config.goal, config.direction),
+  },
+}
+```
+
+### 2. Services — shared research board & anti-cheating identity
+Instead of ad-hoc peer-to-peer chat, all collaboration flows through one host-owned `inProcessService` (`research-service.ts`). Its interface defines every legal action with strict JSON Schema validation:
+
+```ts
+const researchInterface: ServiceInterface = {
+  description: 'Shared research directions, peer reviews, candidate patches, and trusted scores.',
+  operations: {
+    board:            { sideEffect: 'read', description: 'Read directions, candidates, reviews, and scores.' },
+    claim:            { inputSchema: directionSchema, idempotent: true },
+    publish:          { inputSchema: findingOrReviewSchema, idempotent: true },
+    message:          { inputSchema: peerMessageSchema, idempotent: true },
+    submit_candidate: { inputSchema: candidateSchema, idempotent: true },
+    read_candidate:   { sideEffect: 'read', inputSchema: candidateIdSchema },
+  },
+};
+```
+
+Because **Host Gateway** injects an unforgeable `caller.agentId` on every request, the Service guarantees:
+- Candidate authorship (`candidate.agentId`) and SHA-256 patch hash are recorded by the host, never self-declared.
+- Peer reviews are tied to the real reviewing peer, preventing self-endorsement.
+- Evaluation admission counts against the host's `ResearchBudget` (`maxEvaluations`, `workMs`, `maxModelRequests`).
+
+### 3. Host Gateway & Trusted Evaluator — why peers cannot game scores
+Model API keys stay strictly on the host inside [Host Gateway](gateway.md). Equally important, **the evaluation code never runs inside a peer's writable sandbox**:
+
+```ts
+export interface Evaluator {
+  // Fast feedback loop called when a peer submits a frozen candidate patch
+  train(candidate: Buffer, signal: AbortSignal, admitted: (ref: string | number) => void): Promise<Evaluation>;
+
+  // Independent final check run once on the selected best candidate
+  final(candidate: Buffer, signal: AbortSignal): Promise<FinalEvaluation | JsonValue>;
+}
+```
+
+When a peer calls `submit_candidate`, the host extracts `.anyswarm-candidate.patch` via `runtime.files.snapshot()`, computes its SHA-256 digest, freezes the exact bytes, and passes that `Buffer` to `evaluator.train()`. The resulting score is attached to that candidate hash on the shared board so all peers can read the real feedback and iterate.
+
+### 4. Runtime — finite budget, live coordination, and crash-safe close
+`createRuntime()` manages all peer sandboxes concurrently under a single control plane:
+- Peers run in parallel inside the configured `workMs` window.
+- When a peer finishes a turn or when `runtime.onEvent()` observes a new score or peer message, the Harness wakes or steers peers as needed without busy-polling.
+- When the time or evaluation budget expires, the Harness runs `evaluator.final()` on the top candidate and calls `runtime.close()` (`Stop → Export → Delete`), preserving every candidate patch, review ledger, and session archive even if a container timed out.
+
+### 5. Trace Viewer — auditing the full lineage
+Open any completed or live AutoResearch run in `anyswarm trace --root ./runs`:
+- Start at **Independent final** to inspect the winning score and exact patch SHA-256.
+- Trace backwards through `research` Service calls to see which peer authored the patch, which parent candidate it derived from (`basedOn`), and which peer reviews influenced it.
+- Open **Files & Results** to inspect candidate diffs, checksums, and cleanup receipts separately from model scores.
+
+---
+
+## Try AutoResearch on your own project
+
+### Quick local mode (ordinary model + lightweight Python evaluator)
+
+You do not need heavy benchmark containers to run AutoResearch. On macOS or Linux, eject the template and wire up any local directory plus a fast scoring script (`eval.py` or shell script):
+
+```bash
+anyswarm eject autoresearch --dir ./research-local
+cd ./research-local
+npm install
+
+export ANYSWARM_MODEL_URL='https://api.openai.com/v1/responses'
+export ANYSWARM_MODEL_ID='gpt-5-mini'
+export ANYSWARM_MODEL_TOKEN='<your-api-key>'
+```
+
+In `config.ts`, set:
+- `targetPath`: the local directory peers should optimize
+- `goal` and `direction` (`'max'` or `'min'`)
+- `budget`: `{ workers: 2, workMs: 10 * 60_000, maxEvaluations: 6 }`
+- `evaluator`: `{ train, final }` callbacks that apply the frozen patch in a clean temp directory and return `{ valid, score, feedback }`
+
+Run the experiment and inspect it in the browser:
+
+```bash
+npm start -- --config ./config.ts --output-dir ./runs
+anyswarm trace --root ./runs --port 8787
+```
+
+### Advanced: Official FrontierCS-2 benchmark
+
+The ejected template also includes a prepared FrontierCS-2 (`binary_fuse_filter`) configuration for Linux x86-64 hosts with Git LFS, Python 3, Docker Buildx, and an OpenSandbox deployment with `dns+nft` egress:
 
 ```bash
 anyswarm eject autoresearch --dir ./research-demo
 cd ./research-demo
 npm install
-# Set your model credentials and edit frontiercs2-config.ts as needed.
+# Check host prerequisites without spending model tokens
 npm exec -- anyswarm run ./prepare-demo.ts --config ./frontiercs2-config.ts --check
+# Build official judge images and verify no-model baseline
 npm exec -- anyswarm run ./prepare-demo.ts --config ./frontiercs2-config.ts
+# Start the research run
 npm run start -- --config ./frontiercs2-config.ts \
   --prompt 'Run the FrontierCS-2 task.' --output-dir ./runs
 ```
 
-The template starts with two peers, a shared 12-minute work window, four training admissions and up to 128 new model requests across the team. `--check` probes dependencies, routing and capacity without model inference. Preparation builds the official judge images and runs an independent no-model reference. Consult the [application README](../../examples/autoresearch/README.md#3-check-and-prepare) for the resource plan and reference requirements.
+See the [AutoResearch example README](../../examples/autoresearch/README.md) for detailed evaluator callbacks and resource tuning.
 
-For another project, supply a `ResearchConfiguration` and trusted `train` and `final` evaluator callbacks. Run candidates in the evaluator's isolation and choose baseline material and scoring rules independently of the peers. [Run your own project](../../examples/autoresearch/README.md#use-your-own-project-and-evaluator)
+---
 
-## Recorded evidence
-
-- A native four-peer GPT-6.1 Sol run reached **53.071242 / strict PASS** on the independent final. The record links exact candidate bytes to official train and final payloads, and confirms cleanup. [Four-peer evidence](https://github.com/AnySwarm/anyswarm/pull/359#issuecomment-7383137655)
-- The native two-peer GPT-6.1 Sol run finished with a valid independent final at **51.564952 / strict FAIL** against the official reference. The record shows cross-peer review, a derived candidate, and separate Runtime and evaluator cleanup. [Two-peer evidence](https://github.com/AnySwarm/anyswarm/pull/359#issuecomment-7384158140)
-- A clean Debian VM reached official reference evaluation after setup and image builds. Train and final reached their time limits under QEMU-TCG. [VM evidence](https://github.com/AnySwarm/anyswarm/pull/359#issuecomment-7384227687)
-
-The public website's `release-notes` fixture illustrates how to navigate Trace. The benchmark results above come from the separately linked Run records. To learn the SDK with fewer dependencies, use [First Harness](first-harness.md) or [Parallel Swarm](build-your-harness.md).
+**Next:** ready to design a custom Harness for your own workflow? Read **[How to Design a Harness](harnesses/index.md)**.
