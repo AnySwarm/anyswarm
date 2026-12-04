@@ -10,6 +10,7 @@ const metadata = JSON.parse(readFileSync(resolve(site, '.generated/docs.json'), 
 const prefix = '/' + (process.env.BASE_PATH || '/').replace(/^\/+|\/+$/g, '');
 const base = prefix === '/' ? '' : prefix;
 const read = path => readFileSync(resolve(output, path), 'utf8');
+const withoutHighlighting = path => read(path).replace(/<\/?span\b[^>]*>/g, '');
 const href = (language, channel, slug) =>
   base + (language === 'zh' ? '/zh' : '') + '/docs/' + (channel === 'next' ? 'next/' : '') + slug + '/';
 let checked = 0;
@@ -31,6 +32,12 @@ for (const channel of ['stable', 'next']) {
       assert.ok(sidebar, path + ': no sidebar');
       for (const match of sidebar.matchAll(/\bhref="([^"]+)"/g)) {
         assert.ok(match[1].startsWith(href(language, channel, '').replace(/\/$/, '')), path + ': sidebar escaped channel');
+      }
+      if (slug === 'trace-viewer') {
+        const iframe = html.match(/<iframe\b[^>]*\bdata-trace-iframe\b[^>]*>/)?.[0];
+        assert.ok(iframe?.includes('?run=p-limit-handoff'), path + ': wrong Trace Run');
+        assert.ok(html.includes(language === 'en' ? 'RECORDED RUN · INTERACTIVE REPLAY' : '真实运行 · 交互式回放'),
+          path + ': missing recorded Run label');
       }
       assert.ok(html.includes('data-search-channel="' + channel + '"'), path + ': search has the wrong channel');
       const results = [...html.matchAll(/"href":"([^"]+)"/g)].map(match => match[1]);
@@ -62,8 +69,14 @@ for (const language of ['en', 'zh']) {
   const locale = language === 'zh' ? 'zh/' : '';
   const landing = read(locale + 'index.html');
   assert.ok(landing.includes('npm install -g @anyswarm/core@' + metadata.stable.version));
-  assert.ok(landing.includes(href(language, 'next', 'autoresearch')));
-  assert.ok(landing.includes(href(language, 'next', 'build-your-harness') + '#coding-agent-prompt'));
+  assert.ok(withoutHighlighting(locale + 'docs/quickstart/index.html')
+    .includes('npm install -g @anyswarm/core@' + metadata.stable.version), locale + ' stable CLI version');
+  assert.ok(withoutHighlighting(locale + 'docs/reference/api/index.html')
+    .includes('npm install @anyswarm/core@' + metadata.stable.version), locale + ' stable SDK version');
+  assert.ok(landing.includes(href(language, 'stable', 'quickstart')));
+  assert.ok(landing.includes(href(language, 'stable', 'first-harness')));
+  assert.ok(landing.includes(href(language, 'stable', 'autoresearch')));
+  assert.ok(landing.includes(href(language, 'stable', 'build-your-harness') + '#coding-agent-prompt'));
   const blog = 'blog/100b-tokens/index.html';
   assert.ok(read(locale + blog).includes(base + '/blog/anyswarm-system-architecture.png'));
   for (const channelPath of ['docs/', 'docs/next/']) {

@@ -1,10 +1,9 @@
 {
   "schemaVersion": 1,
-  "version": "0.5.2",
-  "packageRevision": "070b025305af5dcb96a9df11b74e91ff5f786964",
-  "docsRevision": "2aa972ed94718e87bd00f351cce305adee94bb2e",
+  "version": "0.6.0",
+  "packageRevision": "15e26a33422cec62f67d038eeb10a418df484522",
+  "docsRevision": "15e26a33422cec62f67d038eeb10a418df484522",
   "corrections": [
-    "docs-corrections/v0.5.2-channels.patch",
-    "docs-corrections/v0.5.2-source-rpc-trace.patch"
+    "docs-corrections/v0.6.0-install.patch"
   ]
 }

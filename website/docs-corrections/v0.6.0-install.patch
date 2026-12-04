@@ -1,0 +1,90 @@
+diff --git a/docs/en/quickstart.md b/docs/en/quickstart.md
+--- a/docs/en/quickstart.md
++++ b/docs/en/quickstart.md
+@@ -58,7 +58,7 @@
+ Install the CLI with Node.js 22.19 or newer and npm. The command is the same on Linux and macOS. Docker is needed when you run setup.
+
+ ```bash
+-npm install -g @anyswarm/core
++npm install -g @anyswarm/core@0.6.0
+ anyswarm --version
+ ```
+
+@@ -102,7 +102,7 @@
+
+ Use the same npm prefix for both channels. `anyswarm update` prints the stable update command. To stay on the preview channel, explicitly install `@anyswarm/core@next` again.
+
+-Run `npm install -g @anyswarm/core@latest` to update or `npm uninstall -g @anyswarm/core` to uninstall. Use the same Node.js installation and npm prefix. If npm reports `EACCES`, switch to a user-owned Node installation or install to a writable prefix, for example `npm install -g --prefix "$HOME/.local" @anyswarm/core`. Add `$HOME/.local/bin` to PATH and reuse that prefix for updates and removal.
++Run `npm install -g @anyswarm/core@latest` to update or `npm uninstall -g @anyswarm/core` to uninstall. Use the same Node.js installation and npm prefix. If npm reports `EACCES`, switch to a user-owned Node installation or install to a writable prefix, for example `npm install -g --prefix "$HOME/.local" @anyswarm/core@0.6.0`. Add `$HOME/.local/bin` to PATH and reuse that prefix for updates and removal.
+
+ If you used the old shell installer for v0.5.0 or v0.5.1, check the `anyswarm`, `anys`, and `swarm` links in `$(npm prefix -g)/bin`. Clear only links that point into the old AnySwarm installation under `lib/anyswarm/current`, then install with npm. AnySwarm configuration lives outside the CLI installation.
+
+diff --git a/docs/en/reference/api.md b/docs/en/reference/api.md
+--- a/docs/en/reference/api.md
++++ b/docs/en/reference/api.md
+@@ -12,7 +12,7 @@
+ Run this command in your Node.js project to add the TypeScript SDK as a dependency. Use Node.js 22.19 or later.
+
+ ```bash
+-npm install @anyswarm/core
++npm install @anyswarm/core@0.6.0
+ ```
+
+ Import the SDK from `@anyswarm/core`. The same install exposes the project-local CLI through `npm exec -- anyswarm`. To run `anyswarm` directly from any directory, use a [global CLI install](../quickstart.md#1-install-anyswarm).
+diff --git a/docs/en/latest.md b/docs/en/latest.md
+--- a/docs/en/latest.md
++++ b/docs/en/latest.md
+@@ -7,7 +7,7 @@
+
+ ## v0.6.0
+
+-This distribution includes editable Harness exports, live and saved Trace improvements, and Node 26 TypeScript support. See the [v0.6.0 changelog](changelog.md#v060). When the version is available in the public registry, install it with npm:
++This distribution includes editable Harness exports, live and saved Trace improvements, and Node 26 TypeScript support. See the [v0.6.0 changelog](changelog.md#v060). Install the [v0.6.0 release](https://github.com/AnySwarm/anyswarm/releases/tag/v0.6.0) with npm:
+
+ ```sh
+ npm install -g @anyswarm/core@0.6.0
+diff --git a/docs/zh/quickstart.md b/docs/zh/quickstart.md
+--- a/docs/zh/quickstart.md
++++ b/docs/zh/quickstart.md
+@@ -55,7 +55,7 @@
+ 使用 Node.js 22.19 或更高版本和 npm 安装 CLI。macOS 和 Linux 使用同一条命令。Docker 在运行 setup 时才需要。
+
+ ```bash
+-npm install -g @anyswarm/core
++npm install -g @anyswarm/core@0.6.0
+ anyswarm --version
+ ```
+
+@@ -98,7 +98,7 @@
+
+ 两个通道都沿用安装时的 npm prefix。`anyswarm update` 显示稳定版的更新命令。要继续使用预览版，请再次显式安装 `@anyswarm/core@next`。
+
+-用同一套 Node.js 和 npm prefix 执行 `npm install -g @anyswarm/core@latest` 更新，或执行 `npm uninstall -g @anyswarm/core` 卸载。如果 npm 报 `EACCES`，请改用用户目录下的 Node，或用 `npm install -g --prefix "$HOME/.local" @anyswarm/core` 安装到有写权限的目录。将 `$HOME/.local/bin` 加入 PATH，后续更新和卸载继续使用该 prefix。
++用同一套 Node.js 和 npm prefix 执行 `npm install -g @anyswarm/core@latest` 更新，或执行 `npm uninstall -g @anyswarm/core` 卸载。如果 npm 报 `EACCES`，请改用用户目录下的 Node，或用 `npm install -g --prefix "$HOME/.local" @anyswarm/core@0.6.0` 安装到有写权限的目录。将 `$HOME/.local/bin` 加入 PATH，后续更新和卸载继续使用该 prefix。
+
+ 如果曾用旧版脚本安装 v0.5.0 或 v0.5.1，请检查 `$(npm prefix -g)/bin` 下的 `anyswarm`、`anys` 和 `swarm`。只清理指向旧安装 `lib/anyswarm/current` 的链接，再用 npm 安装。AnySwarm 配置存放在 CLI 安装目录之外。
+
+diff --git a/docs/zh/reference/api.md b/docs/zh/reference/api.md
+--- a/docs/zh/reference/api.md
++++ b/docs/zh/reference/api.md
+@@ -12,7 +12,7 @@
+ 项目需要 Node.js 22.19 或更新版本。
+
+ ```bash
+-npm install @anyswarm/core
++npm install @anyswarm/core@0.6.0
+ ```
+
+ 在代码中从 `@anyswarm/core` 导入 SDK。在项目目录运行 `npm exec -- anyswarm` 可调用随依赖安装的 CLI。要在任意目录直接运行 `anyswarm`，请按[全局 CLI 安装](../quickstart.md#1-安装-anyswarm)操作。
+diff --git a/docs/zh/latest.md b/docs/zh/latest.md
+--- a/docs/zh/latest.md
++++ b/docs/zh/latest.md
+@@ -7,7 +7,7 @@
+
+ ## v0.6.0
+
+-这一版提供可编辑的 Harness 源码导出、运行中及已保存 Trace 的改进，以及 Node 26 的 TypeScript 支持。详见 [v0.6.0 更新日志](changelog.md#v060)。版本在公开 npm registry 可用后，运行以下命令：
++这一版提供可编辑的 Harness 源码导出、运行中及已保存 Trace 的改进，以及 Node 26 的 TypeScript 支持。详见 [v0.6.0 更新日志](changelog.md#v060)。使用 npm 安装 [v0.6.0 正式版](https://github.com/AnySwarm/anyswarm/releases/tag/v0.6.0)：
+
+ ```sh
+ npm install -g @anyswarm/core@0.6.0
