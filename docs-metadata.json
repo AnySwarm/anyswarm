@@ -1,14 +1,13 @@
 {
   "stable": {
-    "version": "0.6.0",
-    "packageRevision": "15e26a33422cec62f67d038eeb10a418df484522",
-    "docsRevision": "15e26a33422cec62f67d038eeb10a418df484522",
+    "version": "0.6.1",
+    "packageRevision": "9670342703644944db0d3c99da832073c053014b",
+    "docsRevision": "9670342703644944db0d3c99da832073c053014b",
     "corrections": [],
     "slugs": {
       "en": [
         "agents",
         "autoresearch",
-        "changelog",
         "concepts",
         "first-harness",
         "gateway",
@@ -18,7 +17,6 @@
         "harnesses/subagents",
         "harnesses/substrate",
         "harnesses/taskpool",
-        "latest",
         "overview",
         "quickstart",
         "reference/api",
@@ -32,7 +30,6 @@
       "zh": [
         "agents",
         "autoresearch",
-        "changelog",
         "concepts",
         "first-harness",
         "gateway",
@@ -42,7 +39,6 @@
         "harnesses/subagents",
         "harnesses/substrate",
         "harnesses/taskpool",
-        "latest",
         "overview",
         "quickstart",
         "reference/api",
@@ -55,14 +51,13 @@
       ]
     }
   },
-  "next": {
-    "revision": "main",
-    "dirty": false,
+  "v0.6.0": {
+    "version": "0.6.0",
+    "packageRevision": "15e26a33422cec62f67d038eeb10a418df484522",
     "slugs": {
       "en": [
         "agents",
         "autoresearch",
-        "changelog",
         "concepts",
         "first-harness",
         "gateway",
@@ -72,7 +67,6 @@
         "harnesses/subagents",
         "harnesses/substrate",
         "harnesses/taskpool",
-        "latest",
         "overview",
         "quickstart",
         "reference/api",
@@ -86,7 +80,6 @@
       "zh": [
         "agents",
         "autoresearch",
-        "changelog",
         "concepts",
         "first-harness",
         "gateway",
@@ -96,7 +89,6 @@
         "harnesses/subagents",
         "harnesses/substrate",
         "harnesses/taskpool",
-        "latest",
         "overview",
         "quickstart",
         "reference/api",
@@ -108,5 +100,17 @@
         "trace-viewer"
       ]
     }
-  }
+  },
+  "versions": [
+    {
+      "channel": "stable",
+      "version": "0.6.1",
+      "latest": true
+    },
+    {
+      "channel": "v0.6.0",
+      "version": "0.6.0",
+      "latest": false
+    }
+  ]
 }

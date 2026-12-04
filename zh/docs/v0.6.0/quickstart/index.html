@@ -1,0 +1,332 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>快速上手 · AnySwarm</title><meta name="description" content="安装 AnySwarm，准备本地 OpenSandbox 容器环境，跑通第一个多智能体任务并在 Trace Viewer 中检查结果。"><link rel="icon" type="image/svg+xml" href="/anyswarm/favicon.svg"><script>
+      (function () {
+        const stored = localStorage.getItem('anyswarm:theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored || (prefersDark ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduced && 'IntersectionObserver' in window) {
+          document.documentElement.classList.add('reveal-ready');
+        }
+      })();
+    </script><link rel="stylesheet" href="/anyswarm/_astro/BaseLayout.BUJCWOyH.css"></head><body data-doc-channel="v0.6.0" data-copy-label="复制" data-copied-label="已复制" data-copy-error-label="失败"><header class="top-nav"><div class="top-nav-inner"><div class="nav-left"><button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-toggle" aria-label="展开或收起目录"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line></svg></button><a class="brand-link" href="/anyswarm/zh/"><svg width="26" height="22" viewBox="0 0 36 30" fill="none" aria-hidden="true"><g fill="currentColor"><path d="M2 18c2-1.5 3.7-1.1 5.1.3-1.7-.1-3.1.5-4.5 1.6-.4.3-.8-.1-.6-.5z" opacity="0.7"></path><path d="M9 13c2.3-1.7 4.3-1.3 6 .4-2.1-.1-3.7.6-5.4 1.9-.5.3-1-.1-.6-.6z"></path><path d="M15 20c2.2-1.6 4.1-1.2 5.6.4-1.9-.1-3.5.6-5 1.8-.4.3-.9-.1-.6-.6z" opacity="0.85"></path><path d="M18 9c2.5-1.8 4.6-1.4 6.4.4-2.2-.1-4 .7-5.7 2-.5.3-1-.1-.7-.6z"></path><path d="M25 14c2.1-1.5 3.9-1.1 5.4.4-1.9-.1-3.4.6-4.9 1.7-.4.3-.9-.1-.5-.6z" opacity="0.9"></path><path d="M28 7c1.8-1.3 3.3-1 4.6.3-1.6-.1-2.9.5-4.1 1.4-.4.3-.8-.1-.5-.5z" opacity="0.65"></path></g></svg><span>AnySwarm</span></a><details class="docs-version-picker"><summary class="nav-version-pill" aria-label="选择文档版本">v0.6.0</summary><div class="docs-version-menu"><a data-channel-link="stable" href="/anyswarm/zh/docs/quickstart/">v0.6.1 · 最新版</a><a data-channel-link="v0.6.0" href="/anyswarm/zh/docs/v0.6.0/quickstart/" aria-current="true">v0.6.0</a></div></details><nav class="top-nav-links" aria-label="主导航"><a class="top-nav-link" href="/anyswarm/zh/docs/v0.6.0/overview/">文档</a><a class="top-nav-link" href="/anyswarm/trace-demo/" target="_blank" rel="noreferrer">Trace 演示</a><a class="top-nav-link" href="/anyswarm/zh/blog/">博客</a><a class="top-nav-link" href="/anyswarm/zh/changelog/">发行与更新</a></nav></div><div class="nav-actions"><button type="button" class="search-trigger" id="search-open-btn" aria-label="搜索文档"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span>搜索</span><kbd>⌘K</kbd></button><a class="lang-switch-btn" href="/anyswarm/docs/v0.6.0/quickstart/" data-lang-switch="en" aria-label="切换到英文 (Switch to English)" title="切换到英文 (Switch to English)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg><span>EN</span></a><button type="button" class="icon-btn" data-theme-toggle aria-label="切换浅色 / 深色主题" title="切换浅色 / 深色主题"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg></button><a class="icon-btn" href="https://github.com/AnySwarm/anyswarm" target="_blank" rel="noreferrer" aria-label="GitHub 仓库" title="GitHub"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path></svg></a></div></div></header><div class="docs-shell"><aside class="docs-sidebar" id="docs-sidebar" aria-label="文档导航"><div class="sidebar-group"><div class="sidebar-label">快速开始</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/zh/docs/v0.6.0/overview/"><span>文档总览</span></a></li><li><a class="sidebar-link active" href="/anyswarm/zh/docs/v0.6.0/quickstart/" aria-current="page"><span>快速上手</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/v0.6.0/concepts/"><span>核心概念</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/v0.6.0/first-harness/"><span>搭建第一个 SDK Harness</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">核心 SDK 与插件接口</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/zh/docs/v0.6.0/runtime/"><span>Runtime 运行控制面</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/v0.6.0/services/"><span>Services 插件接口</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/v0.6.0/sandbox/"><span>Sandbox 隔离沙箱</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/v0.6.0/agents/"><span>Agent 与 Profile</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/v0.6.0/gateway/"><span>Host Gateway 宿主机网关</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/v0.6.0/trace-viewer/"><span>Trace Viewer 观测与调试</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">旗舰案例拆解</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/zh/docs/v0.6.0/autoresearch/"><span>AutoResearch</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">Harness 设计指南</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/zh/docs/v0.6.0/harnesses/"><span>如何设计 Harness</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/v0.6.0/harnesses/subagents/"><span>Subagents（层级委派）</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/v0.6.0/harnesses/taskpool/"><span>TaskPool（租约队列）</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/v0.6.0/harnesses/substrate/"><span>Substrate（共享引文库）</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">参考手册</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/zh/docs/v0.6.0/reference/api/"><span>SDK 与 API 参考</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/v0.6.0/reference/cli/"><span>CLI 参考</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/v0.6.0/reference/types/"><span>类型定义与源码映射</span></a></li></ul></div></aside><main class="docs-main" id="docs-content"><aside class="docs-channel-notice development" data-doc-version="0.6.0"><strong>历史版本文档 · v0.6.0</strong><p>你正在浏览历史版本的归档文档。</p><a href="/anyswarm/zh/docs/overview/">切换至最新版 v0.6.1 →</a></aside><div class="docs-header-row"><div class="docs-eyebrow">GET STARTED</div><button type="button" class="copy-page-btn" id="copy-page-btn" aria-label="复制本页文本" data-copy-page-label="复制本页" data-copied-page-label="已复制" data-error-page-label="失败"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>复制本页</span></button></div><h1 class="docs-title">快速上手</h1><p class="docs-lead">安装 AnySwarm，准备本地 OpenSandbox 容器环境，跑通第一个多智能体任务并在 Trace Viewer 中检查结果。</p><article class="prose" id="docs-article"><blockquote>
+<p><strong>正在使用 Claude Code、Codex 或 Cursor？</strong> 直接把专门为 Coding Agent 编写的纯 Markdown 安装指南交给它：
+<code>请阅读 https://anyswarm.github.io/anyswarm/zh/setup.md，先检测当前机器环境并在征得我同意后安装配置 @anyswarm/core@latest</code>
+它会先只读探测你的环境，在安装 Docker Desktop / Node 等系统依赖前询问你的批准，也不会未经允许发起付费模型调用。</p>
+</blockquote>
+<p>AnySwarm 将 CLI 与 TypeScript SDK 打包在同一个 npm 包（<code>@anyswarm/core</code>）中，并通过本地 Docker 上的 <a href="/anyswarm/zh/docs/v0.6.0/sandbox/">OpenSandbox</a> 容器隔离运行每个 Agent。</p>
+<h2 id="前置依赖">前置依赖</h2>
+<table>
+<thead>
+<tr>
+<th>依赖</th>
+<th>要求</th>
+<th>验证命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>操作系统</strong></td>
+<td>Linux 或 macOS（Apple Silicon / Intel）</td>
+<td><code>uname -sm</code></td>
+</tr>
+<tr>
+<td><strong>Node.js 与 npm</strong></td>
+<td>Node.js <code>&gt;= 22.19</code>（推荐 Node 24 LTS）</td>
+<td><code>node --version &amp;&amp; npm --version</code></td>
+</tr>
+<tr>
+<td><strong>Git</strong></td>
+<td>用于工作区快照捕获与示例运行</td>
+<td><code>git --version</code></td>
+</tr>
+<tr>
+<td><strong>Docker</strong></td>
+<td>正在运行的本地 Linux 容器引擎</td>
+<td><code>docker info</code></td>
+</tr>
+<tr>
+<td><strong>执行器后端</strong></td>
+<td>宿主机至少安装 <strong>Pi</strong> 或 <strong>Codex</strong> 之一</td>
+<td><code>which pi || which codex</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="docker-配置说明">Docker 配置说明</h3>
+<ul>
+<li><strong>macOS：</strong> 请先安装并启动 <a href="https://docs.docker.com/desktop/setup/install/mac-install/">Docker Desktop for Mac</a>（或 <a href="https://orbstack.dev/download">OrbStack</a>）。仅通过 Homebrew 安装 <code>docker</code> CLI 无法运行容器。可用 <code>docker context show</code> 与 <code>docker info --format '{{.OSType}}/{{.Architecture}}'</code> 确认当前上下文正常。</li>
+<li><strong>Linux：</strong> 安装并启动 Docker Engine（<code>sudo apt-get update &amp;&amp; sudo apt-get install -y docker.io git ca-certificates &amp;&amp; sudo systemctl enable --now docker.service</code>）。若提示 Docker socket 无权限，可将当前用户加入 <code>docker</code> 组（<code>sudo usermod -aG docker "$USER"</code>）并重新登录。</li>
+</ul>
+<p><span id="1-安装-anyswarm"></span><span id="更新-cli"></span><span id="从源码构建并安装main"></span></p>
+<h2 id="1-安装-anyswarm-与执行器后端">1. 安装 AnySwarm 与执行器后端</h2>
+<p>全局安装 AnySwarm CLI：</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">npm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> install</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> -g</span><span style="color:#032F62;--shiki-dark:#96D0FF"> @anyswarm/core@latest</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">anyswarm</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --version</span></span></code></pre>
+<p>如果机器上还没有沙箱内执行器后端，请安装 <strong>Pi</strong>（推荐默认项，轻量且同时支持 Responses 与 Chat Completions 协议）或 <strong>Codex</strong>（需 Responses 接口）：</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D;--shiki-dark:#768390"># 方案 A：Pi（推荐默认）</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">npm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> install</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> -g</span><span style="color:#032F62;--shiki-dark:#96D0FF"> @earendil-works/pi-coding-agent</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390"># 方案 B：Codex</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">npm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> install</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> -g</span><span style="color:#032F62;--shiki-dark:#96D0FF"> @openai/codex</span></span></code></pre>
+<blockquote>
+<p>后续升级只需重新执行 <code>npm install -g @anyswarm/core@latest</code>（或运行 <code>anyswarm update</code> 查看升级指令）。如遇 <code>EACCES</code> 权限错误，可改用用户可写前缀安装：<code>npm install -g --prefix "$HOME/.local" @anyswarm/core@latest</code>，并将 <code>$HOME/.local/bin</code> 加入 <code>PATH</code>。</p>
+</blockquote>
+<h2 id="2-初始化-opensandbox-并完成本地自检">2. 初始化 OpenSandbox 并完成本地自检</h2>
+<p>在准备运行容器的机器上执行：</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">anyswarm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> setup</span></span></code></pre>
+<p>若同时安装了 Pi 与 Codex，可显式传入 <code>--backend pi</code> 或 <code>--backend codex</code> 跳过交互选择。</p>
+<p><code>anyswarm setup</code> 会检测操作系统、Node.js 与 Docker，拉起本地 OpenSandbox 服务（默认 <code>127.0.0.1:8080</code>），构建匹配的 Worker 镜像，并运行一次不消耗模型额度的受控冒烟测试，验证 Worker、Service Bridge、Model Gateway、文件导出与容器清理全链路。</p>
+<p>之后可随时运行免费自检：</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">anyswarm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> doctor</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --smoke</span></span></code></pre>
+<p>预期返回 <code>"ok": true</code> 与 <code>"infrastructure": "ready"</code>。如需连接远程 OpenSandbox 或 Kubernetes 集群，请参阅 <a href="/anyswarm/zh/docs/v0.6.0/sandbox/">Sandbox 隔离沙箱</a>。</p>
+<h2 id="3-运行第一个多智能体任务">3. 运行第一个多智能体任务</h2>
+<p>配置模型端点与 API Key（密钥仅留在宿主机的 <a href="/anyswarm/zh/docs/v0.6.0/gateway/">Host Gateway</a> 内，绝不注入沙箱容器）：</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">export</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> ANYSWARM_MODEL_URL</span><span style="color:#D73A49;--shiki-dark:#F47067">=</span><span style="color:#032F62;--shiki-dark:#96D0FF">'https://api.openai.com/v1/responses'</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">export</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> ANYSWARM_MODEL_ID</span><span style="color:#D73A49;--shiki-dark:#F47067">=</span><span style="color:#032F62;--shiki-dark:#96D0FF">'gpt-5-mini'</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">export</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> ANYSWARM_MODEL_TOKEN</span><span style="color:#D73A49;--shiki-dark:#F47067">=</span><span style="color:#032F62;--shiki-dark:#96D0FF">'&lt;your-api-key&gt;'</span></span></code></pre>
+<p>克隆一个轻量仓库，导出内置的 <code>subagents</code> Harness，让主 Agent 委派两个隔离子沙箱并行调研并汇总出 <code>report.md</code>：</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">git</span><span style="color:#032F62;--shiki-dark:#96D0FF"> clone</span><span style="color:#032F62;--shiki-dark:#96D0FF"> https://github.com/sindresorhus/p-limit.git</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./handoff-input</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">anyswarm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> eject</span><span style="color:#032F62;--shiki-dark:#96D0FF"> subagents</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --dir</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./handoff</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">(</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#6CB6FF">  cd</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./handoff</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">  npm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> install</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">  npm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> start</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --config</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./handoff-config.ts</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --cwd</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ../handoff-input</span><span style="color:#005CC5;--shiki-dark:#F47067"> \</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#6CB6FF">    --prompt</span><span style="color:#032F62;--shiki-dark:#96D0FF"> '为该仓库生成一份工程交接报告：分派两个子 Agent，一个负责梳理公开入口、导出类型与校验命令，另一个负责分析核心调度流程、状态与测试覆盖。两者分别返回带文件路径和行号的具体发现，由主 Agent 交叉核验引用后写入 report.md，不要修改源码。'</span><span style="color:#005CC5;--shiki-dark:#F47067"> \</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#6CB6FF">    --output-dir</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ../runs</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">)</span></span></code></pre>
+<p>宿主机在启动时捕获 <code>./handoff-input</code> 快照，每个 Agent 在各自的私有副本中工作，最终只把 <code>report.md</code> 导出到 <code>./runs</code>，不会改动原目录。跑通后可将 <code>--cwd</code> 替换为你自己的代码目录。</p>
+<h2 id="4-在-trace-viewer-中检查运行过程">4. 在 Trace Viewer 中检查运行过程</h2>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">anyswarm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> trace</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --root</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./runs</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --port</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> 8787</span></span></code></pre>
+<p>在浏览器打开输出的本地地址（<code>http://127.0.0.1:8787</code>）。若运行在远程 Linux 服务器上，使用 SSH 端口转发：</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">ssh</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> -N</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> -L</span><span style="color:#032F62;--shiki-dark:#96D0FF"> 8787:127.0.0.1:8787</span><span style="color:#032F62;--shiki-dark:#96D0FF"> user@your-host</span></span></code></pre>
+<p>打开页面后，建议分别核验三件事：</p>
+<ul>
+<li><strong>时间轴泳道：</strong> 确认主 Agent 确实拉起了两个子 Agent 并行调研，且发现通过协作 Service 回传。</li>
+<li><strong>Files &amp; Results：</strong> 打开导出的 <code>report.md</code>，核对引用的文件路径与行号范围。</li>
+<li><strong>生命周期状态：</strong> 分别查看业务结果、产物导出与容器清理回执。</li>
+</ul>
+<h2 id="5-可选进阶-demo在本地试跑-autoresearch">5. 可选进阶 Demo：在本地试跑 AutoResearch</h2>
+<p>跑通基础示例后，你可以用普通模型 API 和一个轻量 Python 评分脚本，在任意本地目录试跑 AnySwarm 的旗舰自主研究闭环（无需重型 Benchmark 镜像）：</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">anyswarm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> eject</span><span style="color:#032F62;--shiki-dark:#96D0FF"> autoresearch</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --dir</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./research-local</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#6CB6FF">cd</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./research-local</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">npm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> install</span></span></code></pre>
+<p>将 <code>config.ts</code> 指向一个待优化的本地目录和确定性评分脚本（<code>eval.py</code>），设好 Peer 数量、时间窗口（如 10–15 分钟）和评测预算，运行后即可在 <code>anyswarm trace --root ./runs</code> 中查看每个候选 Patch、互评记录与宿主机权威打分。</p>
+<blockquote>
+<p>提示：运行真实 Demo 会调用你的模型 API，启动多 Peer 任务前请先确认 <code>config.ts</code> 中的预算与超时上限。</p>
+</blockquote>
+<h2 id="下一步">下一步</h2>
+<ul>
+<li><strong><a href="/anyswarm/zh/docs/v0.6.0/concepts/">核心概念</a></strong> — 2 分钟掌握 AnySwarm 的六大核心构件。</li>
+<li><strong><a href="/anyswarm/zh/docs/v0.6.0/first-harness/">搭建第一个 SDK Harness</a></strong> — 直接用 TypeScript 写一个最小双 Agent 系统。</li>
+<li><strong><a href="/anyswarm/zh/docs/v0.6.0/autoresearch/">AutoResearch 旗舰拆解</a></strong> — 看六大 SDK 构件如何在真实自主研究闭环中协同工作。</li>
+</ul>
+</article><nav class="docs-pager" aria-label="上下页导航"><a class="pager-link prev" href="/anyswarm/zh/docs/v0.6.0/overview/"><span class="pager-dir">← 上一篇</span><span class="pager-title">文档总览</span></a><a class="pager-link next" href="/anyswarm/zh/docs/v0.6.0/concepts/"><span class="pager-dir">下一篇 →</span><span class="pager-title">核心概念</span></a></nav></main><aside class="docs-toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a class="toc-link" href="#前置依赖" data-toc-id="前置依赖">前置依赖</a></li><li><a class="toc-link depth-3" href="#docker-配置说明" data-toc-id="docker-配置说明">Docker 配置说明</a></li><li><a class="toc-link" href="#1-安装-anyswarm-与执行器后端" data-toc-id="1-安装-anyswarm-与执行器后端">1. 安装 AnySwarm 与执行器后端</a></li><li><a class="toc-link" href="#2-初始化-opensandbox-并完成本地自检" data-toc-id="2-初始化-opensandbox-并完成本地自检">2. 初始化 OpenSandbox 并完成本地自检</a></li><li><a class="toc-link" href="#3-运行第一个多智能体任务" data-toc-id="3-运行第一个多智能体任务">3. 运行第一个多智能体任务</a></li><li><a class="toc-link" href="#4-在-trace-viewer-中检查运行过程" data-toc-id="4-在-trace-viewer-中检查运行过程">4. 在 Trace Viewer 中检查运行过程</a></li><li><a class="toc-link" href="#5-可选进阶-demo在本地试跑-autoresearch" data-toc-id="5-可选进阶-demo在本地试跑-autoresearch">5. 可选进阶 Demo：在本地试跑 AutoResearch</a></li><li><a class="toc-link" href="#下一步" data-toc-id="下一步">下一步</a></li></ul></aside></div><script>
+    (function () {
+      const copyBtn = document.getElementById('copy-page-btn');
+      if (copyBtn) {
+        const defaultLabel = copyBtn.dataset.copyPageLabel || 'Copy page';
+        const copiedLabel = copyBtn.dataset.copiedPageLabel || 'Copied';
+        const errorLabel = copyBtn.dataset.errorPageLabel || 'Error';
+        copyBtn.addEventListener('click', async () => {
+          const titleEl = document.querySelector('.docs-title');
+          const leadEl = document.querySelector('.docs-lead');
+          const articleEl = document.getElementById('docs-article');
+          if (!articleEl) return;
+          const clone = articleEl.cloneNode(true);
+          clone.removeAttribute('id');
+          clone.querySelectorAll('.copy-btn').forEach((el) => el.remove());
+          clone.style.position = 'fixed';
+          clone.style.insetInlineStart = '-10000px';
+          clone.setAttribute('aria-hidden', 'true');
+          articleEl.after(clone);
+          const articleText = clone.innerText.trim();
+          clone.remove();
+          const parts = [
+            titleEl ? '# ' + titleEl.textContent.trim() : '',
+            leadEl ? leadEl.textContent.trim() : '',
+            articleText,
+          ].filter(Boolean);
+          const label = copyBtn.querySelector('span');
+          try {
+            await navigator.clipboard.writeText(parts.join('\n\n'));
+            if (label) label.textContent = copiedLabel;
+            setTimeout(() => { if (label) label.textContent = defaultLabel; }, 1500);
+          } catch {
+            if (label) label.textContent = errorLabel;
+          }
+        });
+      }
+
+      const tocLinks = Array.from(document.querySelectorAll('.toc-link[data-toc-id]'));
+      if (!tocLinks.length || !('IntersectionObserver' in window)) return;
+      const headings = tocLinks
+        .map((link) => document.getElementById(link.dataset.tocId))
+        .filter(Boolean);
+      if (!headings.length) return;
+
+      const setActive = (id) => {
+        tocLinks.forEach((link) => {
+          link.classList.toggle('active', link.dataset.tocId === id);
+        });
+      };
+      setActive(headings[0].id);
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((e) => e.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (visible.length) setActive(visible[0].target.id);
+        },
+        { rootMargin: '-72px 0px -70% 0px', threshold: 0 }
+      );
+      headings.forEach((h) => observer.observe(h));
+    })();
+  </script><div data-search-channel="v0.6.0" class="search-backdrop" id="search-modal" role="dialog" aria-modal="true" aria-label="搜索文档"><div class="search-dialog"><div class="search-input-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ink-muted)"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input class="search-input" id="search-input" type="search" aria-label="搜索文档" placeholder="搜索概念、Harness、API..." autocomplete="off"><kbd style="font-family:var(--font-pixel);font-size:10px;color:var(--ink-muted);border:1px solid var(--border);border-radius:4px;padding:1px 6px;">ESC</kbd></div><div class="search-results" id="search-results" aria-live="polite"></div></div></div><script>(function(){const index = [{"title":"文档总览","description":"使用 AnySwarm TypeScript SDK 与 CLI，在隔离沙箱中运行多智能体协作、通过宿主机服务强约束状态，并在浏览器中完整回放每次运行。","section":"快速开始","href":"/anyswarm/zh/docs/v0.6.0/overview/"},{"title":"快速上手","description":"安装 AnySwarm，准备本地 OpenSandbox 容器环境，跑通第一个多智能体任务并在 Trace Viewer 中检查结果。","section":"快速开始","href":"/anyswarm/zh/docs/v0.6.0/quickstart/"},{"title":"核心概念","description":"2 分钟了解 AnySwarm 的六大核心构件，以及一次多智能体运行从启动到收尾的完整流程。","section":"快速开始","href":"/anyswarm/zh/docs/v0.6.0/concepts/"},{"title":"搭建第一个 SDK Harness","description":"用几十行 TypeScript 写出最小的双 Agent Harness，完整走通宿主机 Service、读写权限隔离与导出字节校验。","section":"快速开始","href":"/anyswarm/zh/docs/v0.6.0/first-harness/"},{"title":"Runtime 运行控制面","description":"掌握 createRuntime 的核心能力：基础配置、事件监控、文件同步、动态管理、安全收尾、持久化恢复以及会话控制。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/v0.6.0/runtime/"},{"title":"Services","description":"注册共享能力、授予 Agent 操作权限并管理 Service 实例。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/v0.6.0/services/"},{"title":"Sandbox 隔离沙箱","description":"了解 AnySwarm 如何通过 OpenSandbox（本机、远程或 Kubernetes）与自定义 Sandbox Provider 隔离每个 Agent，以及 createSandbox() 配置和旧版本迁移说明。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/v0.6.0/sandbox/"},{"title":"Agent 与 Profile","description":"学会用 Profile 定义角色、启动持久化 Agent 会话、发送消息与途中纠偏、区分受理与收束，以及处理中断和幂等重试。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/v0.6.0/agents/"},{"title":"Host Gateway 宿主机网关","description":"理解沙箱与宿主机之间的信任边界：Service Bridge 如何核验身份与 Schema，Model Gateway 如何把 API 密钥严格留在宿主机。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/v0.6.0/gateway/"},{"title":"观测与调试（Trace Viewer）","description":"使用内置零依赖浏览器 Trace Viewer（anyswarm trace）缩放回放多 Agent 泳道时间线、跨 Agent 协作交接、模型上下文与导出文件。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/v0.6.0/trace-viewer/"},{"title":"AutoResearch","description":"旗舰案例完整拆解：看 Runtime、Services、Sandboxes、Profiles、Host Gateway 与 Trace Viewer 如何串联成一个自主多 Peer 研究闭环。","section":"旗舰案例拆解","href":"/anyswarm/zh/docs/v0.6.0/autoresearch/"},{"title":"如何设计 Harness","description":"面向多智能体系统的实用四步设计法：先设计 Services，再定 Profile 与权限，最后用编排与事件串联，配三种典型范式。","section":"Harness 设计指南","href":"/anyswarm/zh/docs/v0.6.0/harnesses/"},{"title":"Subagents（层级委派）","description":"层级委派范式：由主 Agent 按需拉起子沙箱，通过邮箱 Service 协作，并由主节点汇总经过核验的成果。","section":"Harness 设计指南","href":"/anyswarm/zh/docs/v0.6.0/harnesses/subagents/"},{"title":"TaskPool（租约队列）","description":"竞争式任务队列范式：只读 Worker 抢占限时独占租约后解锁写权限，并向版本化主干合并经过验证的改动。","section":"Harness 设计指南","href":"/anyswarm/zh/docs/v0.6.0/harnesses/taskpool/"},{"title":"Substrate（共享引文库）","description":"平等 Peer 引文范式：无中心管理者、无任务锁，所有 Peer 并行探索并通过只追加 SQLite 引文库持续累积知识。","section":"Harness 设计指南","href":"/anyswarm/zh/docs/v0.6.0/harnesses/substrate/"},{"title":"SDK 与 API 参考","description":"@anyswarm/core 公开导出、createSandbox、createRuntime、Agent 生命周期、send/onEvent、runtime.files、Runtime 管理、Service 协议与错误码完整查表。","section":"参考手册","href":"/anyswarm/zh/docs/v0.6.0/reference/api/"},{"title":"CLI 参考","description":"宿主机 AnySwarm 命令行、统一环境变量表、容器内 swarm CLI 及源码前台运行器的完整参数参考。","section":"参考手册","href":"/anyswarm/zh/docs/v0.6.0/reference/cli/"},{"title":"类型定义与源码映射","description":"Runtime、输入、观察、收尾、Service 与后端的公共类型，及其权威声明的源码链接。","section":"参考手册","href":"/anyswarm/zh/docs/v0.6.0/reference/types/"},{"title":"PeerMesh","description":"扁平对等研发小组——成员在共享任务板上登记分工、通过 Mattermost 群聊与私信协商，并在个人 Git 分支提 PR 经宿主核验合入。","section":"内置 Harness","href":"/anyswarm/zh/docs/v0.6.0/harnesses/peermesh/"},{"title":"Lead-Worker","description":"主管定方向、执行成员认领子任务并交 Git 代码；系统强制先读反馈再调向、先读新方向再交稿的闭环协作模式。","section":"内置 Harness","href":"/anyswarm/zh/docs/v0.6.0/harnesses/lead-worker/"},{"title":"发行版本","description":"安装当前 AnySwarm SDK 和 CLI，查看发行说明。","section":"RELEASES","href":"/anyswarm/zh/docs/v0.6.0/latest/"},{"title":"更新日志","description":"@anyswarm/core 的版本发布记录，涵盖尚未发布的变更和历次发行版。","section":"版本与更新","href":"/anyswarm/zh/docs/v0.6.0/changelog/"}];
+const emptyPrefix = "未找到匹配页面：";
+
+  const modal = document.getElementById('search-modal');
+  const input = document.getElementById('search-input');
+  const resultsEl = document.getElementById('search-results');
+  const openBtn = document.getElementById('search-open-btn');
+
+  function render(query) {
+    const q = (query || '').trim().toLowerCase();
+    const matches = q
+      ? index.filter((item) =>
+          `${item.title} ${item.description} ${item.section}`.toLowerCase().includes(q)
+        )
+      : index.slice(0, 8);
+
+    if (!matches.length) {
+      const empty = document.createElement('div');
+      empty.className = 'search-empty';
+      const sep = emptyPrefix.endsWith('：') ? '' : ' ';
+      empty.textContent = `${emptyPrefix}${sep}"${query.trim()}"`;
+      resultsEl.replaceChildren(empty);
+      return;
+    }
+
+    const links = matches.map((item) => {
+      const link = document.createElement('a');
+      link.className = 'search-item';
+      link.href = item.href;
+      const title = document.createElement('div');
+      title.className = 'search-item-title';
+      title.textContent = item.title;
+      const section = document.createElement('span');
+      section.className = 'search-item-section';
+      section.textContent = item.section;
+      title.append(section);
+      const description = document.createElement('div');
+      description.className = 'search-item-desc';
+      description.textContent = item.description;
+      link.append(title, description);
+      return link;
+    });
+    resultsEl.replaceChildren(...links);
+  }
+
+  function openSearch() {
+    modal?.classList.add('open');
+    render('');
+    input?.focus();
+  }
+
+  function closeSearch() {
+    modal?.classList.remove('open');
+    if (input) input.value = '';
+    openBtn?.focus();
+  }
+
+  openBtn?.addEventListener('click', openSearch);
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) closeSearch();
+  });
+  input?.addEventListener('input', (e) => render(e.target.value));
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      modal?.classList.contains('open') ? closeSearch() : openSearch();
+    } else if (e.key === 'Escape' && modal?.classList.contains('open')) {
+      closeSearch();
+    }
+  });
+})();</script><script>
+      (function () {
+        document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+            document.documentElement.dataset.theme = next;
+            localStorage.setItem('anyswarm:theme', next);
+          });
+        });
+
+        document.querySelectorAll('[data-lang-switch]').forEach((link) => {
+          link.addEventListener('click', () => {
+            const target = link.getAttribute('data-lang-switch');
+            if (target === 'en' || target === 'zh') {
+              localStorage.setItem('anyswarm:lang', target);
+            }
+          });
+        });
+
+        const menuBtn = document.getElementById('mobile-menu-toggle');
+        const sidebar = document.getElementById('docs-sidebar');
+        menuBtn?.addEventListener('click', () => sidebar?.classList.toggle('open'));
+
+        const copyLabel = document.body.dataset.copyLabel || 'Copy';
+        const copiedLabel = document.body.dataset.copiedLabel || 'Copied';
+        const errorLabel = document.body.dataset.copyErrorLabel || 'Error';
+
+        document.querySelectorAll('.prose pre').forEach((pre) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'copy-btn';
+          btn.textContent = copyLabel;
+          btn.addEventListener('click', async () => {
+            const code = pre.querySelector('code')?.textContent || pre.textContent || '';
+            try {
+              await navigator.clipboard.writeText(code);
+              btn.textContent = copiedLabel;
+              setTimeout(() => (btn.textContent = copyLabel), 1400);
+            } catch {
+              btn.textContent = errorLabel;
+            }
+          });
+          pre.appendChild(btn);
+        });
+
+        // Subtle reading progress hairline on landing
+        const progressEl = document.querySelector('[data-scroll-progress]');
+        if (progressEl) {
+          const updateBar = () => {
+            const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            const pct = Math.max(0, Math.min(1, window.scrollY / max));
+            progressEl.style.transform = 'scaleX(' + pct.toFixed(4) + ')';
+          };
+          window.addEventListener('scroll', updateBar, { passive: true });
+          window.addEventListener('resize', updateBar, { passive: true });
+          updateBar();
+        }
+
+        // Chapter-by-chapter staged scroll reveal
+        const revealEls = document.querySelectorAll('[data-reveal], [data-reveal-line]');
+        if (revealEls.length && document.documentElement.classList.contains('reveal-ready')) {
+          const io = new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) {
+                if (entry.isIntersecting) {
+                  entry.target.classList.add('is-visible');
+                  io.unobserve(entry.target);
+                }
+              }
+            },
+            { threshold: 0.14, rootMargin: '0px 0px -64px 0px' }
+          );
+          revealEls.forEach((el) => io.observe(el));
+        } else {
+          revealEls.forEach((el) => el.classList.add('is-visible'));
+        }
+      })();
+    </script></body></html>

@@ -1,0 +1,341 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AutoResearch · AnySwarm</title><meta name="description" content="Flagship walkthrough showing how Runtime, Services, Sandboxes, Profiles, Host Gateway, and Trace Viewer combine in an autonomous multi-peer research loop."><link rel="icon" type="image/svg+xml" href="/anyswarm/favicon.svg"><script>
+      (function () {
+        const stored = localStorage.getItem('anyswarm:theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored || (prefersDark ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduced && 'IntersectionObserver' in window) {
+          document.documentElement.classList.add('reveal-ready');
+        }
+      })();
+    </script><link rel="stylesheet" href="/anyswarm/_astro/BaseLayout.BUJCWOyH.css"></head><body data-doc-channel="v0.6.0" data-copy-label="Copy" data-copied-label="Copied" data-copy-error-label="Error"><header class="top-nav"><div class="top-nav-inner"><div class="nav-left"><button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-toggle" aria-label="Toggle sidebar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line></svg></button><a class="brand-link" href="/anyswarm/"><svg width="26" height="22" viewBox="0 0 36 30" fill="none" aria-hidden="true"><g fill="currentColor"><path d="M2 18c2-1.5 3.7-1.1 5.1.3-1.7-.1-3.1.5-4.5 1.6-.4.3-.8-.1-.6-.5z" opacity="0.7"></path><path d="M9 13c2.3-1.7 4.3-1.3 6 .4-2.1-.1-3.7.6-5.4 1.9-.5.3-1-.1-.6-.6z"></path><path d="M15 20c2.2-1.6 4.1-1.2 5.6.4-1.9-.1-3.5.6-5 1.8-.4.3-.9-.1-.6-.6z" opacity="0.85"></path><path d="M18 9c2.5-1.8 4.6-1.4 6.4.4-2.2-.1-4 .7-5.7 2-.5.3-1-.1-.7-.6z"></path><path d="M25 14c2.1-1.5 3.9-1.1 5.4.4-1.9-.1-3.4.6-4.9 1.7-.4.3-.9-.1-.5-.6z" opacity="0.9"></path><path d="M28 7c1.8-1.3 3.3-1 4.6.3-1.6-.1-2.9.5-4.1 1.4-.4.3-.8-.1-.5-.5z" opacity="0.65"></path></g></svg><span>AnySwarm</span></a><details class="docs-version-picker"><summary class="nav-version-pill" aria-label="Choose documentation version">v0.6.0</summary><div class="docs-version-menu"><a data-channel-link="stable" href="/anyswarm/docs/autoresearch/">v0.6.1 · Latest</a><a data-channel-link="v0.6.0" href="/anyswarm/docs/v0.6.0/autoresearch/" aria-current="true">v0.6.0</a></div></details><nav class="top-nav-links" aria-label="Primary"><a class="top-nav-link" href="/anyswarm/docs/v0.6.0/overview/">Docs</a><a class="top-nav-link" href="/anyswarm/trace-demo/" target="_blank" rel="noreferrer">Trace Demos</a><a class="top-nav-link" href="/anyswarm/blog/">Blog</a><a class="top-nav-link" href="/anyswarm/changelog/">Releases</a></nav></div><div class="nav-actions"><button type="button" class="search-trigger" id="search-open-btn" aria-label="Search documentation"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span>Search</span><kbd>⌘K</kbd></button><a class="lang-switch-btn" href="/anyswarm/zh/docs/v0.6.0/autoresearch/" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg><span>中文</span></a><button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle color theme" title="Toggle light / dark theme"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg></button><a class="icon-btn" href="https://github.com/AnySwarm/anyswarm" target="_blank" rel="noreferrer" aria-label="GitHub repository" title="GitHub"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path></svg></a></div></div></header><div class="docs-shell"><aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation navigation"><div class="sidebar-group"><div class="sidebar-label">GET STARTED</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/v0.6.0/overview/"><span>Overview</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/v0.6.0/quickstart/"><span>Quickstart</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/v0.6.0/concepts/"><span>Core Concepts</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/v0.6.0/first-harness/"><span>Build your first SDK Harness</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">CORE SDK &amp; PLUGINS</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/v0.6.0/runtime/"><span>Runtime</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/v0.6.0/services/"><span>Services</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/v0.6.0/sandbox/"><span>Sandboxes</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/v0.6.0/agents/"><span>Agents &amp; Profiles</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/v0.6.0/gateway/"><span>Host Gateway</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/v0.6.0/trace-viewer/"><span>Trace Viewer</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">FLAGSHIP WALKTHROUGH</div><ul class="sidebar-list"><li><a class="sidebar-link active" href="/anyswarm/docs/v0.6.0/autoresearch/" aria-current="page"><span>AutoResearch</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">DESIGNING HARNESSES</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/v0.6.0/harnesses/"><span>How to Design a Harness</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/v0.6.0/harnesses/subagents/"><span>Subagents</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/v0.6.0/harnesses/taskpool/"><span>TaskPool</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/v0.6.0/harnesses/substrate/"><span>Substrate</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">REFERENCE</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/v0.6.0/reference/api/"><span>SDK &amp; API Reference</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/v0.6.0/reference/cli/"><span>CLI Reference</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/v0.6.0/reference/types/"><span>Types &amp; Source Map</span></a></li></ul></div></aside><main class="docs-main" id="docs-content"><aside class="docs-channel-notice development" data-doc-version="0.6.0"><strong>Archived documentation · v0.6.0</strong><p>You are viewing archived documentation for a previous release.</p><a href="/anyswarm/docs/overview/">Switch to latest v0.6.1 →</a></aside><div class="docs-header-row"><div class="docs-eyebrow">FLAGSHIP WALKTHROUGH</div><button type="button" class="copy-page-btn" id="copy-page-btn" aria-label="Copy page text" data-copy-page-label="Copy page" data-copied-page-label="Copied" data-error-page-label="Error"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copy page</span></button></div><h1 class="docs-title">AutoResearch</h1><p class="docs-lead">Flagship walkthrough showing how Runtime, Services, Sandboxes, Profiles, Host Gateway, and Trace Viewer combine in an autonomous multi-peer research loop.</p><article class="prose" id="docs-article"><p><strong>AutoResearch</strong> is AnySwarm’s flagship end-to-end application. It demonstrates how all six SDK building blocks fit together to run a long-horizon, self-improving coding team <strong>without trusting any Agent’s self-reported score</strong>.</p>
+<p><strong>The problem it solves:</strong> You have a codebase, an optimization or correctness goal, a finite time/evaluation budget, and a trusted evaluator. You want multiple autonomous coding peers to explore competing ideas in parallel, review one another’s patches, and let the <strong>host</strong> objectively score frozen candidates and export the winner.</p>
+<p><a href="/anyswarm/trace-demo/index.html?run=autoresearch-full">Explore the live 1-hour four-peer Trace replay ↗</a></p>
+<blockquote>
+<p><strong>About this demo:</strong> AutoResearch here is designed as a <strong>quick-to-try, small-scale experiment</strong> showing how the SDK primitives fit together end to end. In a <strong>1-hour</strong> four-peer demo run using <strong>GPT-6.1 Sol</strong> on the <strong>FrontierCS-2 (<code>binary_fuse_filter</code>)</strong> benchmark, peers iterated from stub implementations through competing patches and peer reviews to reach <strong>53.07 (strict PASS)</strong> on the independent host-controlled final evaluator. This is a lightweight workflow demo — it is <strong>not</strong> a formal benchmark evaluation and does <strong>not</strong> represent the absolute capability of any underlying model.</p>
+</blockquote>
+<hr>
+<h2 id="the-four-stage-research-loop">The four-stage research loop</h2>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>1. Spawn Isolated Peers    ──▶  N equal peers boot in separate OpenSandbox containers</span></span>
+<span class="line"><span>                                with private copies of the target codebase</span></span>
+<span class="line"><span>            │</span></span>
+<span class="line"><span>            ▼</span></span>
+<span class="line"><span>2. Propose &amp; Peer-Review   ──▶  Peers edit code locally, share directions &amp; findings,</span></span>
+<span class="line"><span>                                submit candidate patches, and review peers' patches</span></span>
+<span class="line"><span>                                through the host ResearchService</span></span>
+<span class="line"><span>            │</span></span>
+<span class="line"><span>            ▼</span></span>
+<span class="line"><span>3. Host Freeze &amp; Evaluate  ──▶  Host snapshots &amp; hashes each submitted patch,</span></span>
+<span class="line"><span>                                enforces budget limits, and runs the trusted</span></span>
+<span class="line"><span>                                Evaluator outside the peer sandboxes</span></span>
+<span class="line"><span>            │</span></span>
+<span class="line"><span>            ▼</span></span>
+<span class="line"><span>4. Archive &amp; Export Winner ──▶  On budget/time end, host runs independent final</span></span>
+<span class="line"><span>                                evaluation and Stop → Export → Delete archives</span></span>
+<span class="line"><span>                                every patch, review, score, and swimlane trace</span></span></code></pre>
+<hr>
+<h2 id="how-autoresearch-connects-all-six-sdk-building-blocks">How AutoResearch connects all six SDK building blocks</h2>
+<h3 id="1-sandboxes--profiles--isolated-equal-peers">1. Sandboxes &amp; Profiles — isolated equal peers</h3>
+<p>Each peer gets its own container (<code>createSandbox</code>) and private working copy of the target project, so two peers exploring incompatible refactors never clobber each other’s files or build caches.</p>
+<p>All peers share the same role Profile: writable local workspace, bounded CPU/memory limits, and permission to call only the <code>research</code> Service operations:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">profiles</span><span style="color:#24292E;--shiki-dark:#ADBAC7">: {</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">  peer</span><span style="color:#24292E;--shiki-dark:#ADBAC7">: {</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">    model</span><span style="color:#24292E;--shiki-dark:#ADBAC7">: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'research'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">    image</span><span style="color:#24292E;--shiki-dark:#ADBAC7">: config.image,</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">    writable</span><span style="color:#24292E;--shiki-dark:#ADBAC7">: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">true</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">    services</span><span style="color:#24292E;--shiki-dark:#ADBAC7">: {</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">      research</span><span style="color:#24292E;--shiki-dark:#ADBAC7">: [</span><span style="color:#032F62;--shiki-dark:#96D0FF">'board'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, </span><span style="color:#032F62;--shiki-dark:#96D0FF">'claim'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, </span><span style="color:#032F62;--shiki-dark:#96D0FF">'publish'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, </span><span style="color:#032F62;--shiki-dark:#96D0FF">'message'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, </span><span style="color:#032F62;--shiki-dark:#96D0FF">'submit_candidate'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, </span><span style="color:#032F62;--shiki-dark:#96D0FF">'read_candidate'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">],</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    },</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">    addedSystemPrompt</span><span style="color:#24292E;--shiki-dark:#ADBAC7">: </span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">buildPeerInstructions</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(config.goal, config.direction),</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">}</span></span></code></pre>
+<h3 id="2-services--shared-research-board--anti-cheating-identity">2. Services — shared research board &amp; anti-cheating identity</h3>
+<p>Instead of ad-hoc peer-to-peer chat, all collaboration flows through one host-owned <code>inProcessService</code> (<code>research-service.ts</code>). Its interface defines every legal action with strict JSON Schema validation:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> researchInterface</span><span style="color:#D73A49;--shiki-dark:#F47067">:</span><span style="color:#6F42C1;--shiki-dark:#F69D50"> ServiceInterface</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  description: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'Shared research directions, peer reviews, candidate patches, and trusted scores.'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  operations: {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    board:            { sideEffect: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'read'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, description: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'Read directions, candidates, reviews, and scores.'</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    claim:            { inputSchema: directionSchema, idempotent: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">true</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    publish:          { inputSchema: findingOrReviewSchema, idempotent: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">true</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    message:          { inputSchema: peerMessageSchema, idempotent: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">true</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    submit_candidate: { inputSchema: candidateSchema, idempotent: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">true</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    read_candidate:   { sideEffect: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'read'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, inputSchema: candidateIdSchema },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">};</span></span></code></pre>
+<p>Because <strong>Host Gateway</strong> injects an unforgeable <code>caller.agentId</code> on every request, the Service guarantees:</p>
+<ul>
+<li>Candidate authorship (<code>candidate.agentId</code>) and SHA-256 patch hash are recorded by the host, never self-declared.</li>
+<li>Peer reviews are tied to the real reviewing peer, preventing self-endorsement.</li>
+<li>Evaluation admission counts against the host’s <code>ResearchBudget</code> (<code>maxEvaluations</code>, <code>workMs</code>, <code>maxModelRequests</code>).</li>
+</ul>
+<h3 id="3-host-gateway--trusted-evaluator--why-peers-cannot-game-scores">3. Host Gateway &amp; Trusted Evaluator — why peers cannot game scores</h3>
+<p>Model API keys stay strictly on the host inside <a href="/anyswarm/docs/v0.6.0/gateway/">Host Gateway</a>. Equally important, <strong>the evaluation code never runs inside a peer’s writable sandbox</strong>:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">export</span><span style="color:#D73A49;--shiki-dark:#F47067"> interface</span><span style="color:#6F42C1;--shiki-dark:#F69D50"> Evaluator</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> {</span></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">  // Fast feedback loop called when a peer submits a frozen candidate patch</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#DCBDFB">  train</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(</span><span style="color:#E36209;--shiki-dark:#F69D50">candidate</span><span style="color:#D73A49;--shiki-dark:#F47067">:</span><span style="color:#6F42C1;--shiki-dark:#F69D50"> Buffer</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, </span><span style="color:#E36209;--shiki-dark:#F69D50">signal</span><span style="color:#D73A49;--shiki-dark:#F47067">:</span><span style="color:#6F42C1;--shiki-dark:#F69D50"> AbortSignal</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, </span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">admitted</span><span style="color:#D73A49;--shiki-dark:#F47067">:</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> (</span><span style="color:#E36209;--shiki-dark:#F69D50">ref</span><span style="color:#D73A49;--shiki-dark:#F47067">:</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> string</span><span style="color:#D73A49;--shiki-dark:#F47067"> |</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> number</span><span style="color:#24292E;--shiki-dark:#ADBAC7">) </span><span style="color:#D73A49;--shiki-dark:#F47067">=&gt;</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> void</span><span style="color:#24292E;--shiki-dark:#ADBAC7">)</span><span style="color:#D73A49;--shiki-dark:#F47067">:</span><span style="color:#6F42C1;--shiki-dark:#F69D50"> Promise</span><span style="color:#24292E;--shiki-dark:#ADBAC7">&lt;</span><span style="color:#6F42C1;--shiki-dark:#F69D50">Evaluation</span><span style="color:#24292E;--shiki-dark:#ADBAC7">&gt;;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">  // Independent final check run once on the selected best candidate</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#DCBDFB">  final</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(</span><span style="color:#E36209;--shiki-dark:#F69D50">candidate</span><span style="color:#D73A49;--shiki-dark:#F47067">:</span><span style="color:#6F42C1;--shiki-dark:#F69D50"> Buffer</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, </span><span style="color:#E36209;--shiki-dark:#F69D50">signal</span><span style="color:#D73A49;--shiki-dark:#F47067">:</span><span style="color:#6F42C1;--shiki-dark:#F69D50"> AbortSignal</span><span style="color:#24292E;--shiki-dark:#ADBAC7">)</span><span style="color:#D73A49;--shiki-dark:#F47067">:</span><span style="color:#6F42C1;--shiki-dark:#F69D50"> Promise</span><span style="color:#24292E;--shiki-dark:#ADBAC7">&lt;</span><span style="color:#6F42C1;--shiki-dark:#F69D50">FinalEvaluation</span><span style="color:#D73A49;--shiki-dark:#F47067"> |</span><span style="color:#6F42C1;--shiki-dark:#F69D50"> JsonValue</span><span style="color:#24292E;--shiki-dark:#ADBAC7">&gt;;</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">}</span></span></code></pre>
+<p>When a peer calls <code>submit_candidate</code>, the host extracts <code>.anyswarm-candidate.patch</code> via <code>runtime.files.snapshot()</code>, computes its SHA-256 digest, freezes the exact bytes, and passes that <code>Buffer</code> to <code>evaluator.train()</code>. The resulting score is attached to that candidate hash on the shared board so all peers can read the real feedback and iterate.</p>
+<h3 id="4-runtime--finite-budget-live-coordination-and-crash-safe-close">4. Runtime — finite budget, live coordination, and crash-safe close</h3>
+<p><code>createRuntime()</code> manages all peer sandboxes concurrently under a single control plane:</p>
+<ul>
+<li>Peers run in parallel inside the configured <code>workMs</code> window.</li>
+<li>When a peer finishes a turn or when <code>runtime.onEvent()</code> observes a new score or peer message, the Harness wakes or steers peers as needed without busy-polling.</li>
+<li>When the time or evaluation budget expires, the Harness runs <code>evaluator.final()</code> on the top candidate and calls <code>runtime.close()</code> (<code>Stop → Export → Delete</code>), preserving every candidate patch, review ledger, and session archive even if a container timed out.</li>
+</ul>
+<h3 id="5-trace-viewer--auditing-the-full-lineage">5. Trace Viewer — auditing the full lineage</h3>
+<p>Open any completed or live AutoResearch run in <code>anyswarm trace --root ./runs</code>:</p>
+<ul>
+<li>Start at <strong>Independent final</strong> to inspect the winning score and exact patch SHA-256.</li>
+<li>Trace backwards through <code>research</code> Service calls to see which peer authored the patch, which parent candidate it derived from (<code>basedOn</code>), and which peer reviews influenced it.</li>
+<li>Open <strong>Files &amp; Results</strong> to inspect candidate diffs, checksums, and cleanup receipts separately from model scores.</li>
+</ul>
+<hr>
+<h2 id="try-autoresearch-on-your-own-project">Try AutoResearch on your own project</h2>
+<h3 id="quick-local-mode-ordinary-model--lightweight-python-evaluator">Quick local mode (ordinary model + lightweight Python evaluator)</h3>
+<p>You do not need heavy benchmark containers to run AutoResearch. On macOS or Linux, eject the template and wire up any local directory plus a fast scoring script (<code>eval.py</code> or shell script):</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">anyswarm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> eject</span><span style="color:#032F62;--shiki-dark:#96D0FF"> autoresearch</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --dir</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./research-local</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#6CB6FF">cd</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./research-local</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">npm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> install</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">export</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> ANYSWARM_MODEL_URL</span><span style="color:#D73A49;--shiki-dark:#F47067">=</span><span style="color:#032F62;--shiki-dark:#96D0FF">'https://api.openai.com/v1/responses'</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">export</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> ANYSWARM_MODEL_ID</span><span style="color:#D73A49;--shiki-dark:#F47067">=</span><span style="color:#032F62;--shiki-dark:#96D0FF">'gpt-5-mini'</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">export</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> ANYSWARM_MODEL_TOKEN</span><span style="color:#D73A49;--shiki-dark:#F47067">=</span><span style="color:#032F62;--shiki-dark:#96D0FF">'&lt;your-api-key&gt;'</span></span></code></pre>
+<p>In <code>config.ts</code>, set:</p>
+<ul>
+<li><code>targetPath</code>: the local directory peers should optimize</li>
+<li><code>goal</code> and <code>direction</code> (<code>'max'</code> or <code>'min'</code>)</li>
+<li><code>budget</code>: <code>{ workers: 2, workMs: 10 * 60_000, maxEvaluations: 6 }</code></li>
+<li><code>evaluator</code>: <code>{ train, final }</code> callbacks that apply the frozen patch in a clean temp directory and return <code>{ valid, score, feedback }</code></li>
+</ul>
+<p>Run the experiment and inspect it in the browser:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">npm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> start</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --config</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./config.ts</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --output-dir</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./runs</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">anyswarm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> trace</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --root</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./runs</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --port</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> 8787</span></span></code></pre>
+<h3 id="advanced-official-frontiercs-2-benchmark">Advanced: Official FrontierCS-2 benchmark</h3>
+<p>The ejected template also includes a prepared FrontierCS-2 (<code>binary_fuse_filter</code>) configuration for Linux x86-64 hosts with Git LFS, Python 3, Docker Buildx, and an OpenSandbox deployment with <code>dns+nft</code> egress:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">anyswarm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> eject</span><span style="color:#032F62;--shiki-dark:#96D0FF"> autoresearch</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --dir</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./research-demo</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#6CB6FF">cd</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./research-demo</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">npm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> install</span></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390"># Check host prerequisites without spending model tokens</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">npm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> exec</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --</span><span style="color:#032F62;--shiki-dark:#96D0FF"> anyswarm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> run</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./prepare-demo.ts</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --config</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./frontiercs2-config.ts</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --check</span></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390"># Build official judge images and verify no-model baseline</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">npm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> exec</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --</span><span style="color:#032F62;--shiki-dark:#96D0FF"> anyswarm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> run</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./prepare-demo.ts</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --config</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./frontiercs2-config.ts</span></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390"># Start the research run</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">npm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> run</span><span style="color:#032F62;--shiki-dark:#96D0FF"> start</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --config</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./frontiercs2-config.ts</span><span style="color:#005CC5;--shiki-dark:#F47067"> \</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#6CB6FF">  --prompt</span><span style="color:#032F62;--shiki-dark:#96D0FF"> 'Run the FrontierCS-2 task.'</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --output-dir</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./runs</span></span></code></pre>
+<p>See the <a href="https://github.com/AnySwarm/anyswarm/blob/9670342703644944db0d3c99da832073c053014b/versions/examples/autoresearch/README.md">AutoResearch example README</a> for detailed evaluator callbacks and resource tuning.</p>
+<hr>
+<p><strong>Next:</strong> ready to design a custom Harness for your own workflow? Read <strong><a href="/anyswarm/docs/v0.6.0/harnesses/">How to Design a Harness</a></strong>.</p>
+</article><nav class="docs-pager" aria-label="Pagination"><a class="pager-link prev" href="/anyswarm/docs/v0.6.0/trace-viewer/"><span class="pager-dir">← PREVIOUS</span><span class="pager-title">Trace Viewer</span></a><a class="pager-link next" href="/anyswarm/docs/v0.6.0/harnesses/"><span class="pager-dir">NEXT →</span><span class="pager-title">How to Design a Harness</span></a></nav></main><aside class="docs-toc" aria-label="ON THIS PAGE"><div class="toc-title">ON THIS PAGE</div><ul class="toc-list"><li><a class="toc-link" href="#the-four-stage-research-loop" data-toc-id="the-four-stage-research-loop">The four-stage research loop</a></li><li><a class="toc-link" href="#how-autoresearch-connects-all-six-sdk-building-blocks" data-toc-id="how-autoresearch-connects-all-six-sdk-building-blocks">How AutoResearch connects all six SDK building blocks</a></li><li><a class="toc-link depth-3" href="#1-sandboxes--profiles--isolated-equal-peers" data-toc-id="1-sandboxes--profiles--isolated-equal-peers">1. Sandboxes &amp; Profiles — isolated equal peers</a></li><li><a class="toc-link depth-3" href="#2-services--shared-research-board--anti-cheating-identity" data-toc-id="2-services--shared-research-board--anti-cheating-identity">2. Services — shared research board &amp; anti-cheating identity</a></li><li><a class="toc-link depth-3" href="#3-host-gateway--trusted-evaluator--why-peers-cannot-game-scores" data-toc-id="3-host-gateway--trusted-evaluator--why-peers-cannot-game-scores">3. Host Gateway &amp; Trusted Evaluator — why peers cannot game scores</a></li><li><a class="toc-link depth-3" href="#4-runtime--finite-budget-live-coordination-and-crash-safe-close" data-toc-id="4-runtime--finite-budget-live-coordination-and-crash-safe-close">4. Runtime — finite budget, live coordination, and crash-safe close</a></li><li><a class="toc-link depth-3" href="#5-trace-viewer--auditing-the-full-lineage" data-toc-id="5-trace-viewer--auditing-the-full-lineage">5. Trace Viewer — auditing the full lineage</a></li><li><a class="toc-link" href="#try-autoresearch-on-your-own-project" data-toc-id="try-autoresearch-on-your-own-project">Try AutoResearch on your own project</a></li><li><a class="toc-link depth-3" href="#quick-local-mode-ordinary-model--lightweight-python-evaluator" data-toc-id="quick-local-mode-ordinary-model--lightweight-python-evaluator">Quick local mode (ordinary model + lightweight Python evaluator)</a></li><li><a class="toc-link depth-3" href="#advanced-official-frontiercs-2-benchmark" data-toc-id="advanced-official-frontiercs-2-benchmark">Advanced: Official FrontierCS-2 benchmark</a></li></ul></aside></div><script>
+    (function () {
+      const copyBtn = document.getElementById('copy-page-btn');
+      if (copyBtn) {
+        const defaultLabel = copyBtn.dataset.copyPageLabel || 'Copy page';
+        const copiedLabel = copyBtn.dataset.copiedPageLabel || 'Copied';
+        const errorLabel = copyBtn.dataset.errorPageLabel || 'Error';
+        copyBtn.addEventListener('click', async () => {
+          const titleEl = document.querySelector('.docs-title');
+          const leadEl = document.querySelector('.docs-lead');
+          const articleEl = document.getElementById('docs-article');
+          if (!articleEl) return;
+          const clone = articleEl.cloneNode(true);
+          clone.removeAttribute('id');
+          clone.querySelectorAll('.copy-btn').forEach((el) => el.remove());
+          clone.style.position = 'fixed';
+          clone.style.insetInlineStart = '-10000px';
+          clone.setAttribute('aria-hidden', 'true');
+          articleEl.after(clone);
+          const articleText = clone.innerText.trim();
+          clone.remove();
+          const parts = [
+            titleEl ? '# ' + titleEl.textContent.trim() : '',
+            leadEl ? leadEl.textContent.trim() : '',
+            articleText,
+          ].filter(Boolean);
+          const label = copyBtn.querySelector('span');
+          try {
+            await navigator.clipboard.writeText(parts.join('\n\n'));
+            if (label) label.textContent = copiedLabel;
+            setTimeout(() => { if (label) label.textContent = defaultLabel; }, 1500);
+          } catch {
+            if (label) label.textContent = errorLabel;
+          }
+        });
+      }
+
+      const tocLinks = Array.from(document.querySelectorAll('.toc-link[data-toc-id]'));
+      if (!tocLinks.length || !('IntersectionObserver' in window)) return;
+      const headings = tocLinks
+        .map((link) => document.getElementById(link.dataset.tocId))
+        .filter(Boolean);
+      if (!headings.length) return;
+
+      const setActive = (id) => {
+        tocLinks.forEach((link) => {
+          link.classList.toggle('active', link.dataset.tocId === id);
+        });
+      };
+      setActive(headings[0].id);
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((e) => e.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (visible.length) setActive(visible[0].target.id);
+        },
+        { rootMargin: '-72px 0px -70% 0px', threshold: 0 }
+      );
+      headings.forEach((h) => observer.observe(h));
+    })();
+  </script><div data-search-channel="v0.6.0" class="search-backdrop" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation"><div class="search-dialog"><div class="search-input-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ink-muted)"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input class="search-input" id="search-input" type="search" aria-label="Search documentation" placeholder="Search concepts, harnesses, APIs..." autocomplete="off"><kbd style="font-family:var(--font-pixel);font-size:10px;color:var(--ink-muted);border:1px solid var(--border);border-radius:4px;padding:1px 6px;">ESC</kbd></div><div class="search-results" id="search-results" aria-live="polite"></div></div></div><script>(function(){const index = [{"title":"Overview","description":"Run multi-agent workflows in isolated sandboxes, enforce shared contracts on the host, and inspect every step with the AnySwarm TypeScript SDK and CLI.","section":"GET STARTED","href":"/anyswarm/docs/v0.6.0/overview/"},{"title":"Quickstart","description":"Install AnySwarm, prepare local OpenSandbox containers, run your first multi-agent task, and inspect the result in Trace Viewer.","section":"GET STARTED","href":"/anyswarm/docs/v0.6.0/quickstart/"},{"title":"Core Concepts","description":"A 2-minute tour of the six building blocks in AnySwarm and how a multi-agent run flows from start to finish.","section":"GET STARTED","href":"/anyswarm/docs/v0.6.0/concepts/"},{"title":"Build your first SDK Harness","description":"Write a minimal two-agent Harness in TypeScript with a host-enforced Service, read/write role permissions, and verified file export.","section":"GET STARTED","href":"/anyswarm/docs/v0.6.0/first-harness/"},{"title":"Runtime","description":"Goal-oriented guide to the Runtime control plane — setup, live event monitoring, cross-Agent file syncing, dynamic updates, clean shutdown, durable recovery, and session controls.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/v0.6.0/runtime/"},{"title":"Services","description":"Register shared business capabilities, grant Agent operations, and manage Service instances.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/v0.6.0/services/"},{"title":"Sandboxes","description":"Learn how AnySwarm isolates every Agent via OpenSandbox (local Docker, remote service, or Kubernetes) or a custom Sandbox Provider, plus createSandbox() options and migration notes.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/v0.6.0/sandbox/"},{"title":"Agents & Profiles","description":"Define role Profiles, spawn persistent Agent sessions, send tasks and mid-flight steers, handle interrupts, and safely reconcile retries.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/v0.6.0/agents/"},{"title":"Host Gateway","description":"Understand the trust boundary between isolated Sandboxes and the host — how Service Bridge enforces identity and schemas, and how Model Gateway keeps API keys off containers.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/v0.6.0/gateway/"},{"title":"Trace Viewer","description":"Inspect saved or live multi-agent Runs in a zero-dependency browser UI — zoomable swimlanes, Service handoffs, model contexts, and exported files.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/v0.6.0/trace-viewer/"},{"title":"AutoResearch","description":"Flagship walkthrough showing how Runtime, Services, Sandboxes, Profiles, Host Gateway, and Trace Viewer combine in an autonomous multi-peer research loop.","section":"FLAGSHIP WALKTHROUGH","href":"/anyswarm/docs/v0.6.0/autoresearch/"},{"title":"How to Design a Harness","description":"A practical step-by-step guide to designing a multi-agent Harness — Services, Profiles & permissions, orchestration & events, and three core patterns.","section":"DESIGNING HARNESSES","href":"/anyswarm/docs/v0.6.0/harnesses/"},{"title":"Subagents","description":"Hierarchical delegation pattern — a root Agent spawns child sandboxes on demand, coordinates via a mailbox Service, and synthesizes verified findings.","section":"DESIGNING HARNESSES","href":"/anyswarm/docs/v0.6.0/harnesses/subagents/"},{"title":"TaskPool","description":"Competitive task-queue pattern — read-only workers claim exclusive timed leases to unlock workspace writes and merge verified revisions.","section":"DESIGNING HARNESSES","href":"/anyswarm/docs/v0.6.0/harnesses/taskpool/"},{"title":"Substrate","description":"Flat peer citation pattern — equal peers explore in parallel and build cumulative knowledge through an append-only SQLite citation store.","section":"DESIGNING HARNESSES","href":"/anyswarm/docs/v0.6.0/harnesses/substrate/"},{"title":"SDK & API Reference","description":"Complete lookup reference for @anyswarm/core exports, createSandbox, createRuntime, Agent lifecycle, send/onEvent semantics, runtime.files, Runtime management, Service protocol, and error codes.","section":"REFERENCE","href":"/anyswarm/docs/v0.6.0/reference/api/"},{"title":"CLI Reference","description":"Complete command reference for the host AnySwarm CLI, unified environment variables, in-container swarm CLI, and repository foreground runners.","section":"REFERENCE","href":"/anyswarm/docs/v0.6.0/reference/cli/"},{"title":"Types & Source Map","description":"Public Runtime, input, observation, finalization, Service and backend types, with links to their authoritative declarations.","section":"REFERENCE","href":"/anyswarm/docs/v0.6.0/reference/types/"},{"title":"PeerMesh","description":"Peer-to-peer engineering team coordinating through soft Board claims, Mattermost channels and direct messages, and host-verified Gitea pull requests.","section":"HARNESSES","href":"/anyswarm/docs/v0.6.0/harnesses/peermesh/"},{"title":"Lead-Worker","description":"A fixed lead and worker team that revises its direction using worker feedback and verifies delivery against Git.","section":"HARNESSES","href":"/anyswarm/docs/v0.6.0/harnesses/lead-worker/"},{"title":"Releases","description":"Install the current AnySwarm SDK and CLI and find release notes.","section":"RELEASES","href":"/anyswarm/docs/v0.6.0/latest/"},{"title":"Changelog","description":"Release history for @anyswarm/core, including unreleased changes and published versions.","section":"RELEASES","href":"/anyswarm/docs/v0.6.0/changelog/"}];
+const emptyPrefix = "No matching pages for";
+
+  const modal = document.getElementById('search-modal');
+  const input = document.getElementById('search-input');
+  const resultsEl = document.getElementById('search-results');
+  const openBtn = document.getElementById('search-open-btn');
+
+  function render(query) {
+    const q = (query || '').trim().toLowerCase();
+    const matches = q
+      ? index.filter((item) =>
+          `${item.title} ${item.description} ${item.section}`.toLowerCase().includes(q)
+        )
+      : index.slice(0, 8);
+
+    if (!matches.length) {
+      const empty = document.createElement('div');
+      empty.className = 'search-empty';
+      const sep = emptyPrefix.endsWith('：') ? '' : ' ';
+      empty.textContent = `${emptyPrefix}${sep}"${query.trim()}"`;
+      resultsEl.replaceChildren(empty);
+      return;
+    }
+
+    const links = matches.map((item) => {
+      const link = document.createElement('a');
+      link.className = 'search-item';
+      link.href = item.href;
+      const title = document.createElement('div');
+      title.className = 'search-item-title';
+      title.textContent = item.title;
+      const section = document.createElement('span');
+      section.className = 'search-item-section';
+      section.textContent = item.section;
+      title.append(section);
+      const description = document.createElement('div');
+      description.className = 'search-item-desc';
+      description.textContent = item.description;
+      link.append(title, description);
+      return link;
+    });
+    resultsEl.replaceChildren(...links);
+  }
+
+  function openSearch() {
+    modal?.classList.add('open');
+    render('');
+    input?.focus();
+  }
+
+  function closeSearch() {
+    modal?.classList.remove('open');
+    if (input) input.value = '';
+    openBtn?.focus();
+  }
+
+  openBtn?.addEventListener('click', openSearch);
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) closeSearch();
+  });
+  input?.addEventListener('input', (e) => render(e.target.value));
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      modal?.classList.contains('open') ? closeSearch() : openSearch();
+    } else if (e.key === 'Escape' && modal?.classList.contains('open')) {
+      closeSearch();
+    }
+  });
+})();</script><script>
+      (function () {
+        document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+            document.documentElement.dataset.theme = next;
+            localStorage.setItem('anyswarm:theme', next);
+          });
+        });
+
+        document.querySelectorAll('[data-lang-switch]').forEach((link) => {
+          link.addEventListener('click', () => {
+            const target = link.getAttribute('data-lang-switch');
+            if (target === 'en' || target === 'zh') {
+              localStorage.setItem('anyswarm:lang', target);
+            }
+          });
+        });
+
+        const menuBtn = document.getElementById('mobile-menu-toggle');
+        const sidebar = document.getElementById('docs-sidebar');
+        menuBtn?.addEventListener('click', () => sidebar?.classList.toggle('open'));
+
+        const copyLabel = document.body.dataset.copyLabel || 'Copy';
+        const copiedLabel = document.body.dataset.copiedLabel || 'Copied';
+        const errorLabel = document.body.dataset.copyErrorLabel || 'Error';
+
+        document.querySelectorAll('.prose pre').forEach((pre) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'copy-btn';
+          btn.textContent = copyLabel;
+          btn.addEventListener('click', async () => {
+            const code = pre.querySelector('code')?.textContent || pre.textContent || '';
+            try {
+              await navigator.clipboard.writeText(code);
+              btn.textContent = copiedLabel;
+              setTimeout(() => (btn.textContent = copyLabel), 1400);
+            } catch {
+              btn.textContent = errorLabel;
+            }
+          });
+          pre.appendChild(btn);
+        });
+
+        // Subtle reading progress hairline on landing
+        const progressEl = document.querySelector('[data-scroll-progress]');
+        if (progressEl) {
+          const updateBar = () => {
+            const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            const pct = Math.max(0, Math.min(1, window.scrollY / max));
+            progressEl.style.transform = 'scaleX(' + pct.toFixed(4) + ')';
+          };
+          window.addEventListener('scroll', updateBar, { passive: true });
+          window.addEventListener('resize', updateBar, { passive: true });
+          updateBar();
+        }
+
+        // Chapter-by-chapter staged scroll reveal
+        const revealEls = document.querySelectorAll('[data-reveal], [data-reveal-line]');
+        if (revealEls.length && document.documentElement.classList.contains('reveal-ready')) {
+          const io = new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) {
+                if (entry.isIntersecting) {
+                  entry.target.classList.add('is-visible');
+                  io.unobserve(entry.target);
+                }
+              }
+            },
+            { threshold: 0.14, rootMargin: '0px 0px -64px 0px' }
+          );
+          revealEls.forEach((el) => io.observe(el));
+        } else {
+          revealEls.forEach((el) => el.classList.add('is-visible'));
+        }
+      })();
+    </script></body></html>
