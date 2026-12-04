@@ -222,11 +222,15 @@ RPC query or mutation rejection carries the same recognized framework fields bes
 ## TypeScript author entry and source export
 
 `anyswarm run ./harness.ts` starts a child Node process
-with source maps enabled and forward the remaining arguments and standard streams.
+with source maps enabled and forwards the remaining arguments and standard streams.
 The parent forwards SIGINT and SIGTERM and returns the child's exit code. The
 child installs synchronous module hooks before loading the trusted author entry.
-These hooks transform `.ts` and `.mts` to ESM with inline source maps using Node's
-`stripTypeScriptTypes` transform mode, including enum syntax. They override the
+These hooks lazily load the packaged SWC WebAssembly transformer for `.ts` and
+`.mts` files. It compiles TypeScript constructs such as enums, erases explicit
+type-only imports and exports, retains value imports and exports, and returns
+ESM with inline source maps. The transformer preserves modern JavaScript syntax
+and runs independently of Node's native type-stripping modes. Source read and
+transform errors stop module loading before the Harness starts. The hooks override the
 surrounding package's CommonJS interpretation for these source files. A relative
 `.js` or `.mjs` import, absolute path or `file:` URL first resolves normally, then
 falls back to the corresponding `.ts` or `.mts` source when the JavaScript file is

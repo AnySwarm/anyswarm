@@ -1,20 +1,15 @@
 import { workerImageFor, resolveSandboxConnection, ProjectPreflightError } from '@anyswarm/core';
 
-function required(...names: string[]) {
-  for (const name of names) {
-    const value = process.env[name];
-    if (value) return value;
-  }
-  throw new ProjectPreflightError('INVALID_RUN_CONFIGURATION',
-    `Set ${names.join(' or ')} before running the Subagents Harness.`);
-}
+import { readSubagentsModel } from './model.js';
 
 const { image, advertiseHost, publicUrl, endpointSource: _endpointSource, executor: setupExecutor, ...sandbox } = resolveSandboxConnection({}, 'SUBAGENTS');
-const upstream = required('ANYSWARM_MODEL_URL', 'ANYSWARM_SUBAGENTS_MODEL_URL');
-const token = process.env.ANYSWARM_MODEL_TOKEN ?? process.env.ANYSWARM_SUBAGENTS_MODEL_TOKEN;
 const executor = process.env.ANYSWARM_EXECUTOR ?? process.env.ANYSWARM_SUBAGENTS_EXECUTOR ?? setupExecutor ?? 'pi';
-const provider = process.env.ANYSWARM_MODEL_PROVIDER ?? process.env.ANYSWARM_SUBAGENTS_MODEL_PROVIDER ?? 'openai';
-const model = process.env.ANYSWARM_MODEL_ID ?? process.env.ANYSWARM_SUBAGENTS_MODEL_ID ?? (executor === 'codex' ? required('ANYSWARM_MODEL_ID', 'ANYSWARM_SUBAGENTS_MODEL_ID') : 'gpt-5.4');
+const route = readSubagentsModel(executor);
+if (!route) {
+  throw new ProjectPreflightError('INVALID_RUN_CONFIGURATION', executor === 'codex'
+    ? 'Set ANYSWARM_MODEL_URL and ANYSWARM_MODEL_ID (or their ANYSWARM_SUBAGENTS_ equivalents) before running the Subagents Harness with Codex.'
+    : 'Set ANYSWARM_MODEL_URL or ANYSWARM_SUBAGENTS_MODEL_URL before running the Subagents Harness.');
+}
 
 export default {
   model: 'default',
@@ -33,7 +28,5 @@ export default {
   connection: { publicUrl, advertiseHost,
     modelGateway: { requestTimeoutMs: 25_000, maxOutputTokens: executor === 'codex' ? null : 2048 },
   },
-  models: { default: { provider, model, upstream: {
-    url: upstream, headers: token ? { authorization: `Bearer ${token}` } : {},
-  } } },
+  models: { default: route },
 };

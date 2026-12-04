@@ -398,6 +398,60 @@ test('doctor uses the shared lifecycle environment and requires an authenticated
   assert.doesNotMatch(stdout, /doctor-test-key|private-route/);
 });
 
+test('doctor and Subagents agree on environment model protocols', async t => {
+  const server = createServer((request, response) => {
+    response.writeHead(request.headers['open-sandbox-api-key'] === 'test-lifecycle-key' ? 200 : 401,
+      { 'content-type': 'application/json' });
+    response.end(JSON.stringify({ items: [], pagination: { page: 1, pageSize: 1, totalItems: 0, totalPages: 1, hasNextPage: false } }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const { port } = server.address() as { port: number };
+  const config = fileURLToPath(new URL('../examples/subagents/config.js', import.meta.url));
+  for (const protocol of ['responses', 'chat-completions']) {
+    const endpoint = protocol === 'responses' ? 'responses' : 'chat/completions';
+    const env = {
+      PATH: '/does-not-exist', ANYSWARM_EXECUTOR: 'pi', ANYSWARM_ADVERTISE_HOST: '172.17.0.1',
+      ANYSWARM_LIFECYCLE_URL: `http://127.0.0.1:${port}/v1`, ANYSWARM_LIFECYCLE_TOKEN: 'test-lifecycle-key',
+      ANYSWARM_SUBAGENTS_MODEL_URL: `https://model.example.test/v1/${endpoint}`,
+      ANYSWARM_MODEL_PROTOCOL: protocol, ANYSWARM_SUBAGENTS_MODEL_PROTOCOL: 'invalid-scoped-value',
+    };
+    for (const args of [[], ['--config', config]]) {
+      const { stdout } = await promisify(execFile)(process.execPath, [cli, 'doctor', '--mode', 'existing', ...args], { env });
+      assert.deepEqual(JSON.parse(stdout).model, { configuration: 'complete', verification: 'not-verified' }, protocol);
+    }
+  }
+});
+
+test('local setup rejects old Linux rootless Docker before preparing images', { skip: process.platform !== 'linux' }, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-setup-rootless-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const info = { ...JSON.parse(nativeDockerInfo), ServerVersion: '26.1.5', SecurityOptions: ['name=rootless'] };
+  const dockerLog = join(directory, 'docker.log');
+  await writeFile(join(directory, 'docker'), `#!/bin/sh
+printf '%s\n' "$1" >> "${dockerLog}"
+case "$1" in
+  context) printf '[{"Endpoints":{"docker":{"Host":"unix:///dev/null"}}}]';;
+  info) printf '%s' '${JSON.stringify(info)}';;
+  network) printf '[]';;
+  *) exit 1;;
+esac
+`, { mode: 0o700 });
+  const result = spawnSync(process.execPath, [cli, 'setup', '--mode', 'local'], {
+    encoding: 'utf8',
+    env: { HOME: directory, PATH: `${directory}:${process.env.PATH}`,
+      DOCKER_CONTEXT: 'test', ANYSWARM_WORKER_IMAGE: 'test-worker:local', ANYSWARM_ADVERTISE_HOST: '172.17.0.1' },
+  });
+  assert.equal(result.status, 1, result.stderr);
+  const report = JSON.parse(result.stdout);
+  const docker = report.checks.find(check => check.id === 'host.docker-engine');
+  assert.equal(docker.ok, false);
+  assert.match(docker.detail, /Rootless Docker Engine 26\.1\.5/);
+  assert.match(docker.remedy, /29\.5/);
+  assert.doesNotMatch(await readFile(dockerLog, 'utf8'), /^(image|pull|build|run)$/m);
+});
+
 test('doctor smoke preserves the rejected startup operation and its private evidence after cleanup', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'anyswarm-doctor-worker-denied-'));
   t.after(() => rm(directory, { recursive: true, force: true }));

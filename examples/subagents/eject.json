@@ -5,6 +5,8 @@
     "project.ts",
     "business.ts",
     "config.ts",
+    "model.ts",
+    "handoff-config.ts",
     "main.ts",
     "harness/controller.ts",
     "services/collaboration-service.ts",

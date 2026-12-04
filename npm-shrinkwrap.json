@@ -11,6 +11,7 @@
       "dependencies": {
         "@alibaba-group/opensandbox": "1.2.1",
         "@modelcontextprotocol/client": "2.4.0",
+        "@swc/wasm": "1.16.22",
         "ajv": "8.20.0",
         "es-module-lexer": "3.0.5",
         "js-tiktoken": "1.0.21"
@@ -813,6 +814,12 @@
       "integrity": "sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ==",
       "dev": true,
       "license": "MIT"
+    },
+    "node_modules/@swc/wasm": {
+      "version": "1.16.22",
+      "resolved": "https://registry.npmjs.org/@swc/wasm/-/wasm-1.16.22.tgz",
+      "integrity": "sha512-7wFC6rBgXXiNElVvrBokCD7xgNF6QOMyiEDeQyhcvPgIBc+jWW99FU/E4KScd+NPZBAxwEkj3/a7N9xnu1RI+A==",
+      "license": "Apache-2.0"
     },
     "node_modules/@types/node": {
       "version": "26.6.5",

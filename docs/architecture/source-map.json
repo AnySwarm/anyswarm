@@ -1887,6 +1887,22 @@
       "role": "Local subagents host model, resource and deadline configuration"
     },
     {
+      "path": "examples/subagents/handoff-config.ts",
+      "category": "Harness integration",
+      "chapters": [
+        "docs/architecture/17-harness-reporting.md"
+      ],
+      "role": "Opt-in repository handoff work, model request and report collection limits"
+    },
+    {
+      "path": "examples/subagents/model.ts",
+      "category": "Harness integration",
+      "chapters": [
+        "docs/architecture/07-run-configuration.md"
+      ],
+      "role": "Shared environment model route for Subagents and doctor"
+    },
+    {
       "path": "examples/peermesh/harness/router.ts",
       "category": "Harness integration",
       "chapters": [

@@ -105,7 +105,7 @@ Once you design observability for a Coding Agent operating at cluster scale, dum
 
 To make large-scale swarms genuinely debuggable by Coding Agents, AnySwarm structures every run directory (`outputDir/<runId>/`) into **two decoupled, cross-linked layers**:
 
-1. **Per-Agent Partitioned Execution Archives.** Every agent's complete native session history, tool invocations, and exported workspace artifacts are isolated under its own namespace (`bots/<agentId>/`), cross-referenced with sanitized model requests and streaming responses (`model-trace/`). Instead of grepping through gigabytes of interleaved noise, a Coding Agent can inspect high-level run summaries first, pinpoint an anomalous worker, and drill down into that single agent's trajectory on demand.
+1. **Per-Agent Partitioned Execution Archives.** Every agent's complete native session history, tool invocations, and exported workspace artifacts are isolated under its own namespace (`<runtimeId>/<agentId>/`), cross-referenced with sanitized model requests and streaming responses (`model-trace/`). Instead of grepping through gigabytes of interleaved noise, a Coding Agent can inspect high-level run summaries first, pinpoint an anomalous worker, and drill down into that single agent's trajectory on demand.
 2. **Independent Service records.** Service calls are recorded in `service-calls.jsonl`. A Service adapter can export its own state for inspection in Trace. Recovery of business state depends on the Service and its backing store.
 
 Combining **inner per-agent archives** with **outer replayable Service state** unlocks true systems-level diagnostics. Instead of merely checking whether an agent threw a syntax error, a Coding Agent can write a quick script over a run directory to answer structural questions:
@@ -152,6 +152,6 @@ As models grow stronger, writing upper-layer coordination logic is becoming chea
 
 AnySwarm is open-source under the MIT license:
 
-- **Quickstart (3 min):** [Get Started with `@anyswarm/core`](../quickstart.md)
+- **Quickstart:** [Get Started with `@anyswarm/core`](../quickstart.md)
 - **Interactive Trace Viewer (No Install):** [Try the Live Trace Demo](https://anyswarm.github.io/anyswarm/trace-demo/)
 - **GitHub:** [https://github.com/AnySwarm/anyswarm](https://github.com/AnySwarm/anyswarm)

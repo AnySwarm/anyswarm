@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { stripTypeScriptTypes } from 'node:module';
 import { dirname, join, posix } from 'node:path';
 import { test } from 'node:test';
 import { init, parse } from 'es-module-lexer';
+import { transformAuthorSource } from '../src/harness/typescript-loader.js';
 import { execute, installNotesExample } from './fixtures/notes-installed-package.js';
 
 function moduleReferences(filename: string, text: string): string[] {
-  return parse(stripTypeScriptTypes(text, { mode: 'transform', sourceUrl: filename }))[0]
+  return parse(transformAuthorSource(text, filename))[0]
     .flatMap(reference => reference.n === undefined ? [] : [reference.n]);
 }
 
