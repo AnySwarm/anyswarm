@@ -11,7 +11,7 @@ A **Harness** defines how a team divides work, shares information, checks result
 
 | Tier | Purpose | Examples |
 | --- | --- | --- |
-| **1 · Start and learn** | Run one useful task; learn the SDK in two steps. | [Repository handoff with Subagents](../quickstart.md); [First Harness](../first-harness.md) → [Parallel Swarm](../build-your-harness.md). The revised SDK exports need their matching source candidate. |
+| **1 · Start and learn** | Run one useful task; learn the SDK in two steps. | [Repository handoff with Subagents](../quickstart.md); [First Harness](../first-harness.md) → [Parallel Swarm](../build-your-harness.md). The SDK tutorials use 0.6.0 or a matching source build. |
 | **2 · Applications and reference topologies** | Explore an application or adapt a collaboration mechanism. | [AutoResearch](../autoresearch.md), with its current FrontierCS-2 setup; [Subagents](subagents.md), [TaskPool](taskpool.md), [Substrate](substrate.md). |
 | **3 · Advanced source and integrations** | Study a protocol, daemon or external service integration. | `super`, `code`, `harness-session`, focused Service examples; [PeerMesh](peermesh.md) and [Lead-Worker](lead-worker.md). Code development is paused. |
 

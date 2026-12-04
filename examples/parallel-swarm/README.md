@@ -11,7 +11,7 @@ SDK and JSONL RPC. It has no mid-run questions or external business Services.
 
 ## Run your own repository question
 
-Use an installed AnySwarm candidate containing this example's source manifest.
+Use AnySwarm 0.6.0 or a matching source build to export this example.
 Prepare its Worker and OpenSandbox connection with `anyswarm setup`. You also
 need a model endpoint reachable from the host and credentials for that endpoint;
 setup's Sandbox selection does not configure your model account.

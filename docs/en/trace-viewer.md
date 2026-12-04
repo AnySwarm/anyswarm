@@ -33,9 +33,9 @@ With a global installation, use `anyswarm` in place of `./node_modules/.bin/anys
 
 Open `http://127.0.0.1:8787`. Trace Viewer reads saved files and needs **no Docker, OpenSandbox, or model keys**. `--port 0` chooses an available port; use the URL printed at startup. In the published npm **0.5.2**, the root must already exist, new Runs require refreshing the Run list, and discovery requires `runtime.json`. A selected Runtime can receive live updates over SSE. If a Run has only `project-run.json`, read that report directly in 0.5.2.
 
-### Unreleased source candidate: #360
+### Run discovery in 0.6.0
 
-The source candidate for [#360](https://github.com/AnySwarm/anyswarm/issues/360) adds the following behavior. These changes are **not included in the published npm 0.5.2 package**:
+Version 0.6.0 includes the Run discovery and report improvements from [#360](https://github.com/AnySwarm/anyswarm/issues/360).
 
 - `anyswarm trace` without a root uses the standard Harness state directory. A missing directory becomes a waiting state, and the page displays the directory being read.
 - The visible page checks for new Runs about every two seconds. List updates preserve the selected Run, filters, time window and keyboard focus. Read errors keep the last successful list visible with an error message.

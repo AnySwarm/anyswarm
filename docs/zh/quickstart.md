@@ -134,7 +134,7 @@ setup 显示正在准备的镜像及当前阶段的等待时间。显式 Worker 
 
 ## 3. 为真实仓库生成工程交接报告
 
-请用[同一源码版本构建的包](#从源码构建并安装main)导出交接示例。下面固定了 [p-limit 真实验收](https://github.com/AnySwarm/anyswarm/issues/358#issuecomment-7385075753)的仓库版本。体验后可把输入路径换成自己仓库中一个聚焦目录。
+使用 AnySwarm 0.6.0 或[匹配的源码构建包](#从源码构建并安装main)导出交接示例。下面固定了 [p-limit 真实验收](https://github.com/AnySwarm/anyswarm/issues/358#issuecomment-7385075753)的仓库版本。体验后可把输入路径换成自己仓库中一个聚焦目录。
 
 先配置支持流式响应和工具调用的模型及凭据。命令以 OpenAI Responses 为例。独立 VM 验收通过配置的 Responses 服务使用 GPT-6.1 Sol。其他协议和执行器可查阅 [CLI 参考](reference/cli.md)。
 

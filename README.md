@@ -53,7 +53,7 @@ AnySwarm separates **how Agents collaborate (the Harness)** from **how Agents ar
 
 [Open the p-limit replay](https://anyswarm.github.io/anyswarm/trace-demo/index.html?run=p-limit-handoff) and choose **Files & Results** to read the original `report.md`.
 
-Use Node.js 22.19+ with npm. The commands below use the Subagents export from [a package built from this checkout](docs/en/quickstart.md#build-and-install-from-source-main). Stable 0.5.2 predates this source export. For that version, follow the [stable guide](https://anyswarm.github.io/anyswarm/docs/quickstart/) on Node.js 24 LTS.
+Use Node.js 22.19+ with npm. Install [AnySwarm 0.6.0](docs/en/latest.md#v060) for the Subagents export, or use [a matching source build](docs/en/quickstart.md#build-and-install-from-source-main). With an older installation, check the [guide for the current published package](https://anyswarm.github.io/anyswarm/docs/quickstart/).
 
 Start your local Docker engine and install a supported Pi or Codex backend. Use a streaming, tool-capable model you have access to. Setup checks infrastructure. Your model is exercised by the handoff itself.
 
@@ -90,7 +90,7 @@ package's examples or a candidate archive with its recorded commit and SHA-256.
 
 Use the SDK tutorials in order: [First Harness](docs/en/first-harness.md) teaches a two-Agent Service handoff and exact exported-byte checks; [Parallel Swarm](docs/en/build-your-harness.md) adds three researchers, peer review and synthesis. Both use the same public Harness interface and one Runtime for the team.
 
-**Source candidate required for the revised tutorials.** The new `first-harness` and `parallel-swarm` eject targets and their author guides are not part of stable `0.5.2`. Use the [source package instructions](docs/en/quickstart.md#build-and-install-from-source-main) from the matching revision before following these commands. Keep the candidate commit and archive hash with your result. Stable installation remains appropriate for the Subagents Quickstart above.
+Use AnySwarm 0.6.0 or a [matching source build](docs/en/quickstart.md#build-and-install-from-source-main) for these tutorials. When testing a candidate, retain its source commit and archive hash. The two eject targets first ship in 0.6.0.
 
 ```sh
 anyswarm eject parallel-swarm --dir ./my-harness
@@ -103,7 +103,7 @@ npm install
 The exported `AGENTS.md` is written for authors of their own Harness. The repository's [AGENTS.md](AGENTS.md) governs maintenance of AnySwarm itself.
 
 ```text
-Help me adapt AnySwarm to my workflow. First confirm that the installed source candidate supports `anyswarm eject parallel-swarm --dir ./my-harness`; do not assume stable 0.5.2 has this target. Export it if ./my-harness does not already exist. Read ./my-harness/AGENTS.md and README.md, then the installed @anyswarm/core types. Ask me for the business objective, input directory, and acceptance criteria if they are missing. Modify the exported Harness using public SDK APIs, one Runtime for the team, private Agent workspaces, and host Services for shared state. Keep report export, evidence checks, timeouts, and cleanup explicit. Run the available local checks, then explain how to run it and what those checks do and do not verify. Do not overwrite my source project or start a paid model run without my approval.
+Help me adapt AnySwarm to my workflow. First confirm that the installed AnySwarm CLI supports `anyswarm eject parallel-swarm --dir ./my-harness`. Export it if ./my-harness does not already exist. Read ./my-harness/AGENTS.md and README.md, then the installed @anyswarm/core types. Ask me for the business objective, input directory, and acceptance criteria if they are missing. Modify the exported Harness using public SDK APIs, one Runtime for the team, private Agent workspaces, and host Services for shared state. Keep report export, evidence checks, timeouts, and cleanup explicit. Run the available local checks, then explain how to run it and what those checks do and do not verify. Do not overwrite my source project or start a paid model run without my approval.
 ```
 
 ## Three paths through the examples

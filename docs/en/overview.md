@@ -12,13 +12,13 @@ AnySwarm is a TypeScript SDK and CLI for teams of Agents that need isolated work
 | Job | How members work | What to inspect |
 | --- | --- | --- |
 | [Repository handoff](quickstart.md) | Root delegates independent source inspection to children, checks their references and writes `report.md`. | The children’s file reads, returned findings and exported report. Generic Subagents does not independently certify its conclusions. |
-| [AutoResearch](autoresearch.md) | Peers explore and review patches; a host-controlled Evaluator scores frozen candidates. | Candidate identities, reviews, training feedback and final evaluation. The current FrontierCS-2 path has additional requirements; a compact local configuration is still pending. |
+| [AutoResearch](autoresearch.md) | Peers explore and review patches; a host-controlled Evaluator scores frozen candidates. | Candidate identities, reviews, training feedback and final evaluation. The editable two-peer FrontierCS-2 example has its own model, evaluator and resource requirements. |
 
-The [interactive Trace replay](https://anyswarm.github.io/anyswarm/trace-demo/) needs no installation. It uses a reproducible test fixture to demonstrate inspection, not a live model or a validated run of either application above.
+Open the [recorded p-limit handoff](https://anyswarm.github.io/anyswarm/trace-demo/index.html?run=p-limit-handoff) without installing anything. Choose **Files & Results** to read the original report.
 
 ## Three paths through the examples
 
-1. **Tier 1 — run a task or learn the SDK.** Use [Quickstart](quickstart.md) on your repository. To author a Harness, follow [First Harness](first-harness.md) → [Parallel Swarm](build-your-harness.md). The revised SDK tutorials require their matching source candidate; the pages state the package boundary.
+1. **Tier 1 — run a task or learn the SDK.** Use [Quickstart](quickstart.md) on your repository. To author a Harness, follow [First Harness](first-harness.md) → [Parallel Swarm](build-your-harness.md). The SDK tutorials use 0.6.0 or a matching source build.
 2. **Tier 2 — applications and collaboration references.** Read [AutoResearch](autoresearch.md), then study [Subagents](harnesses/subagents.md), [TaskPool](harnesses/taskpool.md) or [Substrate](harnesses/substrate.md). These three topology entrypoints create their business Services locally, on top of the shared Runtime setup.
 3. **Tier 3 — advanced source and integrations.** `super`, `code`, `harness-session` and individual Service examples are developer references. Code development is paused. [PeerMesh](harnesses/peermesh.md) requires Gitea, Mattermost, MySQL and its Board process; [Lead-Worker](harnesses/lead-worker.md) requires Gitea. See the [complete example catalog](../../examples/README.md).
 

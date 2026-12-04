@@ -12,13 +12,13 @@ AnySwarm 是面向多 Agent 团队的 TypeScript SDK 与 CLI，提供独立工�
 | 工作 | 成员如何协作 | 查看什么 |
 | --- | --- | --- |
 | [仓库工程交接](quickstart.md) | Root 将独立源码检查交给子 Agent，核对引用后编写 `report.md`。 | 子 Agent 的文件阅读、交接发现与导出报告；通用 Subagents 不独立认证内容结论。 |
-| [AutoResearch](autoresearch.md) | Peer 探索并 Review Patch，宿主控制的 Evaluator 给冻结候选评分。 | 候选身份、Review、训练反馈与最终评测。当前 FrontierCS-2 路径有额外要求，轻量本地配置仍待实现。 |
+| [AutoResearch](autoresearch.md) | Peer 探索并 Review Patch，宿主控制的 Evaluator 给冻结候选评分。 | 候选身份、Review、训练反馈与最终评测。可编辑的双 Peer FrontierCS-2 示例有单独的模型、评测器和资源要求。 |
 
-无需安装即可打开[交互式 Trace 回放](https://anyswarm.github.io/anyswarm/trace-demo/)。它使用可重复生成的测试素材演示查看方式，不会实时调用模型，也不是上面两项应用的验收记录。
+无需安装即可打开[真实 p-limit 交接回放](https://anyswarm.github.io/anyswarm/trace-demo/index.html?run=p-limit-handoff)。在 **Files & Results** 中可以阅读原始报告。
 
 ## 三层示例路径
 
-1. **Tier 1——运行任务或学习 SDK。** 用[快速上手](quickstart.md)检查自己的仓库；编写 Harness 时按[第一个 Harness](first-harness.md) → [并行 Swarm](build-your-harness.md)学习。修订后的 SDK 教程需要匹配源码候选包，页面会明确版本边界。
+1. **Tier 1——运行任务或学习 SDK。** 用[快速上手](quickstart.md)检查自己的仓库；编写 Harness 时按[第一个 Harness](first-harness.md) → [并行 Swarm](build-your-harness.md)学习。SDK 教程使用 0.6.0 或匹配的源码构建包。
 2. **Tier 2——应用与协作参考。** 了解 [AutoResearch](autoresearch.md)，再按需求研究 [Subagents](harnesses/subagents.md)、[TaskPool](harnesses/taskpool.md)、[Substrate](harnesses/substrate.md)。这三种拓扑在共同 Runtime 环境之上，由宿主创建本地业务 Services。
 3. **Tier 3——进阶源码与集成。** `super`、`code`、`harness-session` 和各个 Service 示例供开发者查阅，Code 开发暂时暂停。[PeerMesh](harnesses/peermesh.md) 需要 Gitea、Mattermost、MySQL 与 Board 进程；[Lead-Worker](harnesses/lead-worker.md) 需要 Gitea。完整清单见[示例目录](../../examples/README.md)。
 

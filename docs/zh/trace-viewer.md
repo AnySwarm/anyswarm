@@ -33,9 +33,9 @@ order: 8
 
 在浏览器打开 `http://127.0.0.1:8787`。Trace Viewer 读取存盘文件，**不需要 Docker、OpenSandbox 或模型密钥**。`--port 0` 会选择可用端口，以启动时打印的 URL 为准。公开 npm **0.5.2** 要求根目录已经存在；新增 Run 后需要手动刷新列表，发现运行依赖 `runtime.json`。选中的 Runtime 可以通过 SSE 实时更新。若该次 Run 只有 `project-run.json`，在 0.5.2 中请直接读取报告文件。
 
-### 尚未发布的源码候选：#360
+### 0.6.0 的 Run 发现功能
 
-[#360](https://github.com/AnySwarm/anyswarm/issues/360) 的源码候选增加以下行为，**公开 npm 0.5.2 包尚不包含这些修复**：
+0.6.0 纳入了 [#360](https://github.com/AnySwarm/anyswarm/issues/360) 的 Run 发现和报告查看改进。
 
 - 不传根目录的 `anyswarm trace` 使用标准 Harness 状态目录。目录尚不存在时进入等待状态，页面显示正在读取的实际路径。
 - 页面可见时约每两秒检查新增 Run。列表更新保留当前 Run、筛选、时间窗口和键盘焦点；读取失败时保留上次成功的列表，并显示错误。

@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+## [0.6.0]
+
 - Run ejected TypeScript Harnesses and configuration files on Node 26, including TypeScript enums. Core CI runs the installed source example on Node 22.19, 24 and 26.
 - Align doctor and built-in Subagents model protocol settings. Managed Linux setup reports unsupported older rootless Docker engines before pulling or building images.
 - Link the README directly to the real p-limit replay and document the pinned input, runtime limits and expected report for reproducing the repository handoff.

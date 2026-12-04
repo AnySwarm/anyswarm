@@ -9,13 +9,13 @@ Publisher 读取唯一引用，通过宿主 Service 交给 Writer；Writer 获�
 
 ## 1. 选择匹配的源码包
 
-**修订后的本教程使用当前源码候选包。** 稳定版 `0.5.2` 包含较早示例，不提供新的 `first-harness` eject 目标及使用者作者指南。按[快速上手的源码安装步骤](quickstart.md#从源码构建并安装main)构建并安装候选包，打包前先检出包含这些教程文件的版本。尚未合并的候选应使用对应已审阅分支或提交，不要假定 `main` 已包含它。保留提交号与归档哈希。不要将这些源码与更旧的 SDK 混用。
+使用 AnySwarm 0.6.0，或按[源码安装步骤](quickstart.md#从源码构建并安装main)构建匹配版本。验证候选包时请保留提交号与归档哈希。
 
 可从本站对应源码构建获取[示例 README](../../examples/first-harness/README.md)、[作者 AGENTS.md](../../examples/first-harness/AGENTS.md)、[Harness](../../examples/first-harness/harness.ts)、[配置](../../examples/first-harness/config.ts)、[Handoff Service](../../examples/first-harness/handoff.ts)、[问答客户端](../../examples/first-harness/session.ts)、[TypeScript 配置](../../examples/first-harness/tsconfig.json)和[输入说明](../../examples/first-harness/input/README.md)。Eject 会生成工程 manifest 并带上准确 SDK 归档；单独下载源码文件不会安装依赖。
 
 ## 2. 安装与连接
 
-安装匹配的候选 CLI 后，导出完整工程到新目录：
+安装匹配的 CLI 后，导出完整工程到新目录：
 
 ```bash
 anyswarm eject first-harness --dir ./first-harness
@@ -66,7 +66,7 @@ npm exec -- anyswarm run ./session.ts --rpc ./input 'Prepare a release handoff.'
 
 这两种客户端询问渠道，例如 `beta-east`，导出字节必须反映该答案。直接 foreground 运行 `harness.ts` 不通过添加 questions 参数进入交互；JSONL 问答传输明确使用 RPC。见 [RPC 与 CLI 参考](reference/cli.md)和进阶 [harness-session 源码示例](../../examples/harness-session/README.md)。
 
-本教程对应的源码包可通过两个客户端直接运行四个 TypeScript 文件。使用稳定版 0.5.2 时，复制的源码可直接走进程内 SDK 客户端，或者先编译示例再运行 RPC。
+两个客户端都可直接运行四个 TypeScript 文件。
 
 终端会显示一次最终业务结果。直接启动 Viewer 时默认查看标准 Harness 状态目录。如果 Run 选择其他输出目录，请使用打印的回放命令或传入报告所在目录。当前源码的 Viewer 也能打开 Runtime 启动失败后保存的 Harness 报告。
 
