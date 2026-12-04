@@ -13,9 +13,15 @@ Follow this complete loop for authorized work. The [development workflow](docs/w
 5. **Merge and accumulate.** After authorized review and merge, `main` may continue receiving changes. A main push updates development documentation and runs CI; it does not publish a stable package. Keep ordinary bug fixes and features independent of a formal release.
 6. **Preview when requested.** With publication authorization, dispatch `release.yml` from `main` with `publish_next=true`. The workflow verifies an immutable candidate and assigns a unique prerelease version in staging, then publishes it to npm `next`. It does not change source package versions, create a stable tag or move npm `latest`. A preview is opt-in; publishing it is a separate action from creating or merging a PR.
 7. **Prepare a stable release.** A release PR updates the package and lockfile versions, consolidates the root pending-change record into the English and Chinese release notes, and updates migration and compatibility information together. Verify the candidate through the manual Release workflow with both publication inputs off. After approval and merge, the release owner creates the matching `vX.Y.Z` tag at the approved revision. The tag workflow verifies and distributes the same archive through GitHub and npm, then checks the public npm bytes and installed SDK/CLI.
-8. **Promote documentation and record evidence.** Once the exact stable package is publicly verified, review `website/docs-release.json` to bind the stable guides to that package and a compatible immutable documentation revision. Development guides follow `main` under `/docs/next/` and `/zh/docs/next/`. Documentation corrections can update the tracked documentation inputs without publishing another package. Record source commit, archive SHA-256, npm version/channel, checks and remaining gaps in the Issue/PR.
+8. **Promote documentation and record evidence.** Once the exact stable package is publicly verified, review the stable documentation manifest through the website workflow below to bind the stable guides to that package and a compatible immutable documentation revision. Development guides follow `main` under `/docs/next/` and `/zh/docs/next/`. Documentation corrections can update the tracked documentation inputs without publishing another package. Record source commit, archive SHA-256, npm version/channel, checks and remaining gaps in the Issue/PR.
 
 Implementation permission does not imply permission to merge, publish npm packages, create release tags, or expand experiment budgets. Continue all authorized preparation and verification before requesting any missing final approval.
+
+## Website ownership and change order
+
+[AnySwarm/anyswarm-website](https://github.com/AnySwarm/anyswarm-website) owns the website. Land changes to pages, layouts, frontend code, public assets, and the web Trace Viewer demo in that repository's `main` branch first.
+
+**Do not edit or regenerate `website/` directly in this repository.** It is a downstream copy. If you are authorized to sync it, import the reviewed revision from `AnySwarm/anyswarm-website` `main` and link the upstream commit or PR. Update SDK and user guide source under `docs/` in this repository as part of ordinary Core changes.
 
 ## Current architecture and work requirements
 
