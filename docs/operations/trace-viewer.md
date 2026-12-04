@@ -68,11 +68,13 @@ Standalone example configurations can choose a different `outputDir`: [Notes](..
 
 Service calls appear across Harnesses. Subagents adds caller and destination links backed by the saved evidence. Read the [Architecture chapter](../architecture/06-observability-experiments.md) for the timing and status semantics.
 
+On **Services**, select an operation to open its Events or select an Agent for recorded Profile grants and observed tools and calls. The diagram counts each Service attempt once. Verified spawn and message evidence can identify a receiving Agent. Other calls lead to shared Service endpoints. Handoff evidence remains available in its own cards.
+
 ## Find activity in a long Run
 
 The header's **Model / Service / Tool** counts cover the entire Run. They count requests, Service attempts and tool executions once each, including recorded open calls; start and end records are not two calls. Historical Runs without native tool boundaries use archived Session tool results for the Tool count, including results without timestamps. The Events count instead counts raw records.
 
-The timeline draws at most 1,000 entries in its requested time range. Zooming or panning loads that range from the full index. A truncation note means additional entries exist in the range; it does not mean the Run contains only the displayed calls. Header counts stay unchanged when the range or Agent filter changes.
+The Duration timeline shows full-window density when more than 1,000 entries match. Click a bar or zoom in for individual evidence. Each time-range query loads up to 1,000 individual entries from the complete index. **Raw tracks** restores successful tool wrappers with a recorded Service link and keeps the same density coverage. Header counts stay unchanged when the range or Agent filter changes.
 
 Use **Search full Run: names or IDs…** on Timeline to find a tool such as `work_checkout`, a Service operation, an Agent, or a request/operation ID outside the current window. Search results are paged separately from the drawing. Selecting a result loads its time range and opens the original evidence. **Events** uses the same full-Run search and combines it with Agent and type filters before pagination; it shows both the matching count and Run total.
 

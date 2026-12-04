@@ -604,6 +604,7 @@ async function main() {
 
   const rawHtml = await readFile(resolve(viewerPublicDir, 'index.html'), 'utf8');
   const demoHtml = rawHtml
+    .replace('<html lang="en">', '<html lang="en" data-static-replay="true">')
     .replace('<title>AnySwarm · Trace Viewer</title>', `<title>AnySwarm · ${replayLabel}</title>\n    <meta name="description" content="${replayDescription}">`)
     .replace('href="/style.css"', 'href="./style.css"')
     .replace(

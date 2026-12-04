@@ -3,6 +3,7 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 
 const REPLAYS = {
   "p-limit-handoff": {
+    runtimeId: "40bbdeda-6470-46f6-bffe-242a50ac367e",
     title: "Subagent Delegation · Codebase Review",
     category: "Multi-agent handoff",
     description: "A lead agent splits an audit of the p-limit repo across two subagents (public API & scheduler) and merges their findings into a report.",
@@ -10,14 +11,8 @@ const REPLAYS = {
     roles: { "/root": "Lead", "/root/public_api": "API subagent", "/root/scheduler_tests": "Scheduler subagent" },
     result: "The lead agent combined the API and scheduler subagent findings into a source-backed handoff report.",
   },
-  "autoresearch-full": {
-    title: "AutoResearch · 4-Peer Optimization",
-    category: "Long-horizon swarm",
-    description: "Four peer agents iteratively propose patches, review each other’s code, run training evals, and send the best candidate to an independent judge.",
-    facts: ["4 peers", "60m 35s", "Strict pass"],
-    result: "Candidate 8 passed the independent final evaluation. Follow its parent patch and peer reviews from the timeline.",
-  },
   "release-notes": {
+    runtimeId: "10000000-0000-4000-8000-000000000001",
     title: "Simple Delegation · Release Check",
     category: "Minimal example",
     description: "A short 2-agent example where a lead agent delegates a release-note check to a single subagent.",
@@ -160,7 +155,9 @@ function readableName(value, fallback) {
 }
 
 function replayInfo(run) {
-  return run ? REPLAYS[run.id] : undefined;
+  if (!run || document.documentElement.dataset.staticReplay !== "true") return undefined;
+  const info = REPLAYS[run.id];
+  return info?.runtimeId === run.runtimeId ? info : undefined;
 }
 
 function runTitle(run) {
@@ -185,8 +182,7 @@ function fileTitle(file) {
   if (file.path === "run-result.json") return "Research result";
   if (file.path === "research-events.jsonl") return "Research and peer reviews";
   if (file.path === "service-calls.jsonl") return "Service call log";
-  if (file.path.endsWith(".patch")) return file.label === "Winning patch" ? "Winning patch · candidate 8" : readableName(file.label, file.path);
-  return file.label || file.path.split("/").at(-1);
+  return file.label || file.path;
 }
 
 function dateValue(value) {
@@ -230,7 +226,8 @@ function statusLabel(value) {
 }
 
 function isErrorStatus(value) {
-  return /fail|error|reject|interrupt|abort/i.test(statusLabel(value));
+  return value !== undefined && value !== null &&
+    /fail|error|unknown|reject|interrupt|abort|timeout|timed.out/i.test(statusLabel(value));
 }
 
 function statusClass(value) {
@@ -498,7 +495,7 @@ function renderRuns() {
     `${runTitle(run)} ${replayInfo(run)?.description ?? ""} ${run.id}`
       .toLowerCase()
       .includes(query),
-  ).sort((a, b) => Number(a.id === "release-notes") - Number(b.id === "release-notes"));
+  );
   $("#run-count").textContent = `RUNS (${runs.length})`;
   const container = $("#runs");
   const scrollTop = container.scrollTop;
@@ -532,10 +529,10 @@ function renderRuns() {
   const featured = $("#featured-replays");
   if (featured) {
     featured.replaceChildren();
-    for (const id of ["p-limit-handoff", "autoresearch-full"]) {
-      if (!state.runs.some(run => run.id === id)) continue;
-      const info = REPLAYS[id];
-      const card = button("", "featured-replay", () => openRun(id).catch(showError));
+    const handoff = state.runs.find(run => run.id === "p-limit-handoff");
+    const info = replayInfo(handoff);
+    if (info) {
+      const card = button("", "featured-replay", () => openRun(handoff.id).catch(showError));
       card.append(
         element("span", "replay-category", info.category),
         element("span", "featured-title", info.title),
@@ -636,46 +633,12 @@ async function openRun(id, navigation) {
 // ============================================================================
 // TIMELINE DATA MODEL (100% Real-Time Spans + Point Observations)
 // ============================================================================
-function dedupeTimelineItems(items) {
-  if (state.rawTracks || !items.length) {
-    return { items, folded: 0 };
-  }
-  const byAgent = new Map();
-  for (const it of items) {
-    if (it.kind !== "service" && it.kind !== "research") continue;
-    if (!byAgent.has(it.agentId)) byAgent.set(it.agentId, { service: [], research: [] });
-    if (it.kind === "service") byAgent.get(it.agentId).service.push([it.startedAt, it.endedAt]);
-    else byAgent.get(it.agentId).research.push(it.startedAt);
-  }
-  const out = [];
-  let folded = 0;
-  for (const it of items) {
-    const g = byAgent.get(it.agentId);
-    if (g && it.kind === "tool") {
-      // Hide tool wrapper when it encloses a service call on the same agent (default shows service).
-      const wrapsService = g.service.some(([ss, se]) => ss >= it.startedAt - 250 && se <= it.endedAt + 250);
-      if (wrapsService) {
-        folded++;
-        continue;
-      }
-    }
-    if (g && it.kind === "service") {
-      // Hide duplicate service call when promoted to a coinciding research domain event.
-      const promotedResearch = g.research.some((rt) => rt >= it.startedAt - 250 && rt <= it.endedAt + 250);
-      if (promotedResearch) {
-        folded++;
-        continue;
-      }
-    }
-    out.push(it);
-  }
-  return { items: out, folded };
-}
-
 function applyTimelineDedupe() {
-  const { items, folded } = dedupeTimelineItems(state.rawTimelineItems);
-  state.timelineItems = items;
-  state.foldedCount = folded;
+  const visible = state.rawTracks
+    ? state.rawTimelineItems
+    : state.rawTimelineItems.filter(item => !item.foldedByService);
+  state.timelineItems = visible;
+  state.foldedCount = state.rawTimelineItems.length - visible.length;
 }
 
 function compactTokens(n) {
@@ -706,7 +669,7 @@ function rebuildTimelineModel(resetWindow = false) {
         ? `${compactTokens(span.usage.inputTokens)}/${compactTokens(span.usage.outputTokens)} tok`
         : "";
       const tokFull = hasTok
-        ? `${span.usage.inputTokens.toLocaleString()} in / ${span.usage.outputTokens.toLocaleString()} out tok`
+        ? `${(span.usage.inputTokens ?? 0).toLocaleString()} in / ${(span.usage.outputTokens ?? 0).toLocaleString()} out tok`
         : "";
       const durText = e > s ? duration(e - s) : "";
       const modelName = span.model || "Model";
@@ -731,6 +694,7 @@ function rebuildTimelineModel(resetWindow = false) {
       isError: isErrorStatus(span.status),
       detail,
       usage: span.usage,
+      foldedByService: span.foldedByService,
     });
   }
   for (const pt of timeline.points ?? []) {
@@ -956,6 +920,8 @@ function renderSummary() {
     [run.replay ? "Peers" : "Agents", run.agents?.length ?? 0],
     ["Duration", Number.isFinite(end) && Number.isFinite(start) ? duration(Math.round((end - start) / 1000) * 1000) : "Open boundary"],
     ["Model requests", modelCnt.toLocaleString()],
+    ["Service calls", run.activityCounts?.service?.toLocaleString() ?? "Not recorded"],
+    ["Tool executions", run.activityCounts?.tool?.toLocaleString() ?? "Not recorded"],
   ];
   const final = run.replay && run.outcome?.result?.final;
   if (final) cells.push(["Independent final", `${final.score.toFixed(6)} · ${final.verdict}`]);
@@ -1026,7 +992,7 @@ function renderSummary() {
       element("div", "gap", `Trace gap · ${gap.message ?? pretty(gap)}`),
     ),
   );
-  const flowCount = run.serviceFlow?.totalCalls ?? run.activityCounts?.service ?? run.relations?.length ?? 0;
+  const flowCount = run.serviceFlow?.totalCalls ?? run.activityCounts?.service ?? deriveServiceFlow(run).totalCalls;
   $("#relation-count").hidden = !flowCount;
   $("#relation-count").textContent = String(flowCount);
   const tabLabel = $("#relation-tab-label");
@@ -1105,7 +1071,7 @@ function buildMinimapBase() {
         "stroke-width": 0.6,
       }),
     );
-    const agSeries = profile?.series?.[ag.id];
+    const agSeries = profileTracks(profile, ag.id);
     if (agSeries) {
       const pSpan = Math.max(1, profile.to - profile.from);
       const bCount = Math.max(1, profile.bucketCount || 120);
@@ -1453,7 +1419,7 @@ function roundRectPath(ctx, x, y, w, h, r) {
 }
 
 function getActiveProfile(run) {
-  if (!run || state.scale !== "duration" || state.rawTracks) return null;
+  if (!run || state.scale !== "duration") return null;
   const page = state.timelinePage;
   if (page?.profile?.series) return page.profile;
   if ((!page || page.overview) && run.timelineProfile?.series && (run.spansTruncated || run.replay)) {
@@ -1462,11 +1428,17 @@ function getActiveProfile(run) {
   return null;
 }
 
+function profileTracks(profile, agentId) {
+  const tracks = profile?.series?.[agentId];
+  const rawTools = state.rawTracks ? profile?.rawToolSeries?.[agentId] : undefined;
+  return rawTools ? { ...tracks, tool: rawTools } : tracks;
+}
+
 function profileLaneKinds(profile, lane) {
   const kinds = new Set();
   const agentIds = lane.instanceIds ? lane.instanceIds : [lane.id];
   for (const id of agentIds) {
-    const agSeries = profile.series?.[id];
+    const agSeries = profileTracks(profile, id);
     if (!agSeries) continue;
     for (const [k, cells] of Object.entries(agSeries)) {
       if (cells && cells.length) kinds.add(k);
@@ -1759,7 +1731,7 @@ function renderSwimlane() {
         const mergedBuckets = new Map();
         let maxCount = 1;
         for (const agId of agentIds) {
-          const cells = activeProfile.series?.[agId]?.[td.key] ?? [];
+          const cells = profileTracks(activeProfile, agId)?.[td.key] ?? [];
           for (const [idx, count, activeMs, errs, tokens] of cells) {
             const prev = mergedBuckets.get(idx) || { idx, count: 0, activeMs: 0, errs: 0, tokens: 0 };
             prev.count += count;
@@ -2239,13 +2211,14 @@ function renderSwimlane() {
 
   const page = state.timelinePage;
   $("#timeline-note").textContent = densityMode
-    ? `Full-range density view (${(activeProfile.totalEntries ?? run.timelineTotal ?? 0).toLocaleString()} entries, wrappers folded). Click any density bar or diamond landmark to zoom into exact spans.`
+    ? `Full-range density view${!state.rawTracks && activeProfile.foldedCount
+      ? ` · ${activeProfile.foldedCount.toLocaleString()} linked tool wrappers folded` : ""}. Click a density bar or diamond landmark to inspect its time range.`
     : (page?.truncated ?? run.spansTruncated)
     ? `Dense time window (${(page?.total ?? run.timelineTotal ?? run.total).toLocaleString()} entries). Zoom in for individual spans or toggle Raw tracks to inspect folded wrappers.`
     : !run.hasNative
       ? "Historical schema: Tools track plots archived Session toolResult timestamps alongside recorded Model and Service intervals."
       : state.foldedCount > 0 && !state.rawTracks
-        ? `Showing deduplicated semantic tracks (${state.foldedCount} underlying tool/service wrappers folded). Enable Raw tracks to view all layers.`
+        ? `${state.foldedCount} linked tool wrappers folded. Enable Raw tracks to show them.`
         : "Execution, Model, Tool, Service and Input tracks use recorded Run boundaries directly.";
 }
 
@@ -2646,52 +2619,38 @@ function relationParticipant(relation, side) {
 }
 
 function deriveServiceFlow(run) {
-  if (run?.serviceFlow && (run.serviceFlow.inbound?.length || run.serviceFlow.outbound?.length)) {
-    return run.serviceFlow;
+  if (run.serviceFlow) return run.serviceFlow;
+  // Older static bundles have no aggregates. Their saved timeline is the available evidence.
+  const receivers = new Map();
+  for (const relation of run.relations ?? []) {
+    if (!relation.toAgentId || !["spawn", "message"].includes(relation.kind)) continue;
+    for (const id of relation.evidenceIds ?? []) receivers.set(id, relation.toAgentId);
   }
-  const inMap = new Map();
-  const outMap = new Map();
+  const inbound = new Map();
+  const outbound = new Map();
   let totalCalls = 0;
-  const addEdge = (from, service, to, toKind, err) => {
+  for (const span of run.spans ?? []) {
+    if (span.kind !== "service" || !span.agentId) continue;
+    const from = span.agentId;
+    const service = span.label || "service";
+    const agent = span.evidenceIds?.map(id => receivers.get(id)).find(Boolean);
+    const to = agent ?? `endpoint:${span.serviceId ?? service.split(".")[0]}`;
+    const toKind = agent ? "agent" : "endpoint";
+    const inKey = JSON.stringify([from, service]);
+    const outKey = JSON.stringify([service, to, toKind]);
+    const i = inbound.get(inKey) ?? { from, service, count: 0, errors: 0 };
+    const o = outbound.get(outKey) ?? { service, to, toKind, count: 0, errors: 0 };
+    i.count++;
+    o.count++;
+    if (isErrorStatus(span.status)) {
+      i.errors++;
+      o.errors++;
+    }
+    inbound.set(inKey, i);
+    outbound.set(outKey, o);
     totalCalls++;
-    const ik = `${from}\0${service}`;
-    const ir = inMap.get(ik) ?? { from, service, count: 0, errors: 0 };
-    ir.count++;
-    if (err) ir.errors++;
-    inMap.set(ik, ir);
-    const ok = `${service}\0${to}`;
-    const or = outMap.get(ok) ?? { service, to, toKind, count: 0, errors: 0 };
-    or.count++;
-    if (err) or.errors++;
-    outMap.set(ok, or);
-  };
-  const relTargets = new Map();
-  for (const rel of run?.relations ?? []) {
-    for (const eid of rel.evidenceIds ?? []) {
-      if (rel.toAgentId) relTargets.set(eid, rel.toAgentId);
-    }
   }
-  const handled = new Set();
-  for (const sp of run?.spans ?? []) {
-    if (sp.kind !== "service" || !sp.agentId) continue;
-    const service = sp.label || "service";
-    let target = null;
-    for (const eid of sp.evidenceIds ?? []) {
-      if (relTargets.has(eid)) { target = relTargets.get(eid); handled.add(eid); break; }
-    }
-    const rootSvc = service.split(".")[0] || service;
-    addEdge(sp.agentId, service, target ?? `endpoint:${rootSvc}`, target ? "agent" : "endpoint", isErrorStatus(sp.status));
-  }
-  for (const rel of run?.relations ?? []) {
-    if (!rel.fromAgentId || !rel.toAgentId) continue;
-    if ((rel.evidenceIds ?? []).some(eid => handled.has(eid))) continue;
-    addEdge(rel.fromAgentId, `collaboration.${rel.kind || "handoff"}`, rel.toAgentId, "agent", false);
-  }
-  return {
-    totalCalls,
-    inbound: [...inMap.values()].sort((a, b) => b.count - a.count),
-    outbound: [...outMap.values()].sort((a, b) => b.count - a.count),
-  };
+  return { totalCalls, inbound: [...inbound.values()], outbound: [...outbound.values()] };
 }
 
 function renderServiceSankey(run, flow) {
@@ -2707,7 +2666,7 @@ function renderServiceSankey(run, flow) {
   card.append(head);
 
   if (!flow.inbound.length) {
-    card.append(element("div", "empty-state", "No service calls or causal handoffs were recorded in this Run."));
+    card.append(element("div", "empty-state", "No Service calls are available for this Run."));
     return card;
   }
 
@@ -2974,48 +2933,26 @@ function renderAgentConfigGrid(run) {
     card.append(top);
 
     const prof = ag.profileDefinition ?? run.configuration?.profiles?.[ag.profile];
-    const modelName = ag.model ?? prof?.model ?? run.outcome?.result?.model;
-    const services = [
-      ...new Set([
-        ...(Array.isArray(prof?.services) ? prof.services : Object.keys(prof?.services ?? {})),
-        ...(ag.observedServices ?? []),
-      ]),
-    ];
-    const tools = [
-      ...new Set([
-        ...(Array.isArray(prof?.tools) ? prof.tools : []),
-        ...(ag.observedTools ?? []),
-      ]),
-    ];
-
     const metaRows = [
-      ["Model", modelName],
+      ["Configured Model", prof?.model],
+      ["Observed Model", ag.model],
       ["Status", [ag.execution, ag.cleanup ? `cleanup: ${ag.cleanup}` : ""].filter(Boolean).join(" · ")],
     ];
     appendMetadata(card, metaRows);
 
-    if (services.length) {
+    for (const [label, values, kind] of [
+      ["Profile Service grants", Array.isArray(prof?.services) ? prof.services : Object.keys(prof?.services ?? {}), "service"],
+      ["Observed Service operations", ag.observedServices ?? [], "service"],
+      ["Profile tools", Array.isArray(prof?.tools) ? prof.tools : [], "tool"],
+      ["Observed tools", ag.observedTools ?? [], "tool"],
+    ]) {
+      if (!values.length) continue;
       const row = element("div", "cap-row");
-      row.append(element("span", "cap-label", "Services"));
       const pills = element("div", "cap-pills");
-      for (const s of services) pills.append(element("span", "pill-badge service", s));
-      row.append(pills);
+      for (const value of new Set(values)) pills.append(element("span", `pill-badge ${kind}`, value));
+      row.append(element("span", "cap-label", label), pills);
       card.append(row);
     }
-    if (tools.length) {
-      const row = element("div", "cap-row");
-      row.append(element("span", "cap-label", "Tools"));
-      const pills = element("div", "cap-pills");
-      for (const t of tools) pills.append(element("span", "pill-badge tool", t));
-      row.append(pills);
-      card.append(row);
-    }
-    if (prof?.instructions || prof?.systemPrompt || prof?.command) {
-      const cmd = prof.command ?? prof.instructions ?? prof.systemPrompt;
-      const preview = typeof cmd === "string" ? cmd.slice(0, 140) : pretty(cmd).slice(0, 140);
-      card.append(element("p", "muted cap-preview", `Initial config: ${preview}${preview.length >= 140 ? "…" : ""}`));
-    }
-
     card.append(button("Inspect config & records ↗", "button", () => inspectAgent(ag)));
     grid.append(card);
   }
@@ -3158,11 +3095,13 @@ function renderFiles() {
       ? `sha256:${file.sha256.toLowerCase()}` : undefined;
     const row = button("", "file-row", () => inspectFile(file.path, 0, false, identity));
     row.dataset.filePath = file.path;
+    const title = fileTitle(file);
     row.append(
-      element("span", "", fileTitle(file)),
+      element("span", "", [title, title !== file.path ? file.path : "",
+        file.availability, file.sha256 ? `SHA-256 ${file.sha256}` : ""].filter(Boolean).join(" · ")),
       element("span", "muted", file.bytes != null ? `${file.bytes.toLocaleString()} B ↗` : "↗"),
     );
-    if (state.run.replay || file.path === "report.md" || state.run.kind === "harness") files.append(row);
+    if (state.run.replay || file.kind === "artifact" || file.path === "report.md" || state.run.kind === "harness") files.append(row);
     else extraFiles.append(row);
   }
   if (extraFiles.childElementCount > 1) files.append(extraFiles);

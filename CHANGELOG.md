@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Trace Viewer shows full-window timeline density, restores linked tool wrappers with Raw tracks, and visualizes recorded Service calls and Agent capabilities in the Services tab.
+
 ## [0.6.0]
 
 - Run ejected TypeScript Harnesses and configuration files on Node 26, including TypeScript enums. Core CI runs the installed source example on Node 22.19, 24 and 26.
