@@ -85,6 +85,8 @@ anyswarm trace --root ./runs --port 8787
 
 See [Quickstart](docs/en/quickstart.md) for full prerequisites, remote SSH port forwarding, and optional local AutoResearch testing.
 
+<span id="three-paths-through-the-examples"></span>
+
 ## Learn & Design Your Own Harness
 
 1. **[Core Concepts](docs/en/concepts.md)** — 2-minute tour of the six building blocks.
