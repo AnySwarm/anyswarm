@@ -39,6 +39,12 @@
       '',
       window.location.pathname + window.location.search + '#run=' + encodeURIComponent(requestedRun),
     );
+  } else if (!requestedRun && !window.location.hash) {
+    window.history.replaceState(
+      null,
+      '',
+      window.location.pathname + window.location.search + '#run=autoresearch-full',
+    );
   }
   if (isEmbed) {
     document.documentElement.classList.add('embed-mode');
@@ -266,7 +272,71 @@
       const summary = await getSummary();
       if (!summary) return jsonResponse({ error: 'Run not found' }, 404);
       const start = (item) => Date.parse(item.time || item.startedAt);
+      const getEnd = (item) => Object.hasOwn(item, 'time')
+        ? start(item)
+        : Date.parse(item.endedAt || summary.latestAt) || start(item);
       const compare = (a, b) => start(a) - start(b) || a.id.localeCompare(b.id);
+      const buildProfile = (items, pFrom, pTo, bucketCount = 140) => {
+        if (!items.length) return null;
+        const minT = pFrom !== undefined ? pFrom : Math.min(...items.map(start));
+        const maxT = pTo !== undefined ? pTo : Math.max(...items.map(getEnd));
+        const span = Math.max(1, maxT - minT);
+        const count = Math.max(24, Math.min(240, bucketCount));
+        const bucketMs = span / count;
+        const byAgent = new Map();
+        for (const item of items) {
+          if (!byAgent.has(item.agentId)) byAgent.set(item.agentId, { service: [], research: [] });
+          if (item.kind === 'service') byAgent.get(item.agentId).service.push([start(item), getEnd(item)]);
+          else if (item.kind === 'research') byAgent.get(item.agentId).research.push(start(item));
+        }
+        const isHidden = (item) => {
+          if (item.kind !== 'tool' && item.kind !== 'service') return false;
+          const g = byAgent.get(item.agentId);
+          if (!g) return false;
+          const s = start(item), e = getEnd(item);
+          if (item.kind === 'tool') return g.service.some(([ss, se]) => ss >= s - 250 && se <= e + 250);
+          return g.research.some((rt) => rt >= s - 250 && rt <= e + 250);
+        };
+        const isErr = (s) => typeof s === 'string' && /fail|error|unknown|reject|interrupt|abort|timeout/i.test(s);
+        const isMilestone = (item) =>
+          isErr(item.status) ||
+          (item.kind === 'research' && /^(?:team\.ready|candidate\.|train\.|final\.|run\.cleanup)/.test(item.operation ?? item.label ?? ''));
+        const grid = new Map();
+        const landmarks = [];
+        for (const item of items) {
+          if (item.kind === 'execution' || isHidden(item)) continue;
+          const s = start(item), e = Math.max(s, getEnd(item));
+          if (e < minT || s > maxT) continue;
+          const bStart = Math.max(0, Math.min(count - 1, Math.floor((s - minT) / bucketMs)));
+          const bEnd = Math.max(bStart, Math.min(count - 1, Math.floor((e - minT) / bucketMs)));
+          if (!grid.has(item.agentId)) grid.set(item.agentId, new Map());
+          const agMap = grid.get(item.agentId);
+          if (!agMap.has(item.kind)) agMap.set(item.kind, new Map());
+          const kMap = agMap.get(item.kind);
+          const err = isErr(item.status) ? 1 : 0;
+          const tokens = Number(item.usage?.inputTokens || 0) + Number(item.usage?.outputTokens || 0);
+          for (let b = bStart; b <= bEnd; b++) {
+            const bLo = minT + b * bucketMs;
+            const bHi = bLo + bucketMs;
+            const overlap = Object.hasOwn(item, 'time') ? 0 : Math.max(0, Math.min(e, bHi) - Math.max(s, bLo));
+            let cell = kMap.get(b);
+            if (!cell) { cell = [b, 0, 0, 0, 0]; kMap.set(b, cell); }
+            if (b === bStart) {
+              cell[1] += 1;
+              cell[3] += err;
+              cell[4] += tokens;
+            }
+            cell[2] += Math.round(overlap);
+          }
+          if (isMilestone(item) && landmarks.length < 250) landmarks.push(item);
+        }
+        const series = {};
+        for (const [agId, agMap] of grid) {
+          series[agId] = {};
+          for (const [k, kMap] of agMap) series[agId][k] = [...kMap.values()].sort((a, b) => a[0] - b[0]);
+        }
+        return { from: minT, to: maxT, bucketCount: count, bucketMs: Math.round(bucketMs), totalEntries: items.length, series, landmarks };
+      };
       let from = parsed.searchParams.has('from') ? Number(parsed.searchParams.get('from')) : undefined;
       let to = parsed.searchParams.has('to') ? Number(parsed.searchParams.get('to')) : undefined;
       const agentId = parsed.searchParams.get('agentId');
@@ -315,18 +385,25 @@
           );
         })
         .sort(compare);
+      const truncated = matches.length > 1000;
       const selected = matches.slice(-1000);
       if (focusedEntry && matches.includes(focusedEntry) && !selected.includes(focusedEntry)) {
         selected[0] = focusedEntry;
         selected.sort(compare);
       }
+      const profile = overview && summary.timelineProfile
+        ? summary.timelineProfile
+        : truncated
+          ? buildProfile(matches, from, to, 140)
+          : null;
       return jsonResponse({
         spans: selected.filter((item) => !Object.hasOwn(item, 'time')),
         points: selected.filter((item) => Object.hasOwn(item, 'time')),
         total: overview ? summary.timelineTotal : matches.length,
         overview: Boolean(overview),
-        truncated: matches.length > 1000,
+        truncated,
         limit: 1000,
+        ...(profile ? { profile } : {}),
         from,
         to,
         ...(focusedEvent

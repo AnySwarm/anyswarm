@@ -1811,3 +1811,119 @@ html.embed-mode .run-diagnostics {
     display: none;
   }
 }
+
+/* Universal Services Sankey & Agent Config Grid */
+.sankey-card,
+.agent-config-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sankey-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.sankey-head h2 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.sankey-head p {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.sankey-readout {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  min-height: 28px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sankey-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  padding: 12px 8px;
+}
+
+.sankey-svg {
+  display: block;
+  min-width: 680px;
+  height: auto;
+}
+
+.agent-config-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.agent-config-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.agent-config-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.agent-config-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+}
+
+.cap-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cap-label {
+  font-family: var(--font-pixel);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.cap-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.cap-preview {
+  margin: 0;
+  font-size: 0.76rem;
+  font-family: var(--font-mono);
+  word-break: break-word;
+}
