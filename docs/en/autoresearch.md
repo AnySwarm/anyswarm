@@ -9,7 +9,7 @@ order: 9
 
 **The problem it solves:** You have a codebase, an optimization or correctness goal, a finite time/evaluation budget, and a trusted evaluator. You want multiple autonomous coding peers to explore competing ideas in parallel, review one another's patches, and let the **host** objectively score frozen candidates and export the winner.
 
-[Explore the live 1-hour four-peer Trace replay ↗](/trace-demo/index.html?run=autoresearch-full)
+[Explore the live 1-hour four-peer Trace replay ↗](https://anyswarm.github.io/anyswarm/trace-demo/index.html?run=autoresearch-full)
 
 ---
 

@@ -9,7 +9,7 @@ order: 9
 
 **解决什么问题：** 给定一个代码库、一个优化或正确性目标、有限的时间与评测预算，以及一套可信的评测脚本，让多个平等的 Peer 在独立沙箱中并行提出 Patch、互相 Review，再由**宿主机**冻结候选代码并运行权威 Evaluator 打分，最终导出最优方案。
 
-[直接打开 1 小时四 Peer 真实运行 Trace 回放 ↗](/trace-demo/index.html?run=autoresearch-full)
+[直接打开 1 小时四 Peer 真实运行 Trace 回放 ↗](https://anyswarm.github.io/anyswarm/trace-demo/index.html?run=autoresearch-full)
 
 ---
 

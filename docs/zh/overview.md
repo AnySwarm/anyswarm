@@ -12,11 +12,11 @@ AnySwarm 是一套面向多智能体系统的 TypeScript SDK 与 CLI（`@anyswar
 
 ## 零安装先看效果
 
-无需配置 Docker 或 API Key，直接在浏览器打开 [在线 Trace 演示](/trace-demo/)，即可交互式缩放查看真实的多智能体并行泳道、鉴权 Service 调用与导出产物。
+无需配置 Docker 或 API Key，直接在浏览器打开 [在线 Trace 演示](https://anyswarm.github.io/anyswarm/trace-demo/)，即可交互式缩放查看真实的多智能体并行泳道、鉴权 Service 调用与导出产物。
 
 ## 推荐阅读路径
 
-1. **[快速上手](quickstart.md)** — 安装 `@anyswarm/core`，初始化本地 OpenSandbox，跑通第一个多沙箱任务并用 `anyswarm trace` 查看结果。（使用 Claude Code / Codex？直接把纯 Markdown 的 [Agent 安装指南](/zh/setup.md) 交给它。）
+1. **[快速上手](quickstart.md)** — 安装 `@anyswarm/core`，初始化本地 OpenSandbox，跑通第一个多沙箱任务并用 `anyswarm trace` 查看结果。（使用 Claude Code / Codex？直接把纯 Markdown 的 [Agent 安装指南](https://anyswarm.github.io/anyswarm/zh/setup.md) 交给它。）
 2. **[核心概念](concepts.md)** — 2 分钟建立对六大核心构件与一次完整运行流程的心智模型。
 3. **[搭建第一个 SDK Harness](first-harness.md)** — 用几十行 TypeScript 写出一个包含宿主 Service、读写权限隔离与字节级验收的最小双 Agent 系统。
 4. **核心 SDK 与插件接口** — 按需深入阅读 [Runtime](runtime.md)、[Services](services.md)、[Sandboxes](sandbox.md)、[Agent 与 Profile](agents.md)、[Host Gateway](gateway.md) 与 [Trace Viewer](trace-viewer.md)。

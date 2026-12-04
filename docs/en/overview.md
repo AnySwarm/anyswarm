@@ -12,11 +12,11 @@ AnySwarm is a TypeScript SDK and CLI (`@anyswarm/core`) for building multi-agent
 
 ## Explore without installing
 
-Open the [Live Trace Demos](/trace-demo/) in your browser to inspect real multi-agent runs — zoomable swimlanes, authenticated Service calls, and exported artifacts — with zero local setup.
+Open the [Live Trace Demos](https://anyswarm.github.io/anyswarm/trace-demo/) in your browser to inspect real multi-agent runs — zoomable swimlanes, authenticated Service calls, and exported artifacts — with zero local setup.
 
 ## Recommended reading path
 
-1. **[Quickstart](quickstart.md)** — Install `@anyswarm/core`, initialize local OpenSandbox, run your first multi-agent task, and inspect it in `anyswarm trace`. (Using Claude Code or Codex? Point it to the dedicated [Agent setup runbook](/setup.md).)
+1. **[Quickstart](quickstart.md)** — Install `@anyswarm/core`, initialize local OpenSandbox, run your first multi-agent task, and inspect it in `anyswarm trace`. (Using Claude Code or Codex? Point it to the dedicated [Agent setup runbook](https://anyswarm.github.io/anyswarm/setup.md).)
 2. **[Core Concepts](concepts.md)** — A 2-minute tour of the six building blocks and how a run flows from start to finish.
 3. **[Build your first SDK Harness](first-harness.md)** — Write a minimal two-agent Harness in TypeScript with a host Service, read/write role permissions, and byte-verified output.
 4. **Core SDK & Plugins** — Deep dive into [Runtime](runtime.md), [Services](services.md), [Sandboxes](sandbox.md), [Agents & Profiles](agents.md), [Host Gateway](gateway.md), and [Trace Viewer](trace-viewer.md).
