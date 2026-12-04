@@ -7,9 +7,9 @@ order: 8
 
 Standard Harness sessions save a Run report, and each Runtime they create writes its own structured trace. The built-in **Trace Viewer** (`anyswarm trace`) lets you inspect recorded Runtime activity right in your browser with **zero extra frontend dependencies**. A Harness can finish or fail before creating a Runtime; see the version note below for viewing that report.
 
-The widget replays a saved Subagents run on [p-limit at `a8a6fbec`](https://github.com/sindresorhus/p-limit/tree/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb). Root and two children made 28 GPT-6.1 Sol requests in an independent VM with Pi and OpenSandbox. The public replay selects input, model and Service metadata from that run. It leaves out message bodies, prompts, tool events, and private Runtime files.
+The widget replays a saved Subagents run on [p-limit at `a8a6fbec`](https://github.com/sindresorhus/p-limit/tree/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb). Root and two children ran in isolated OpenSandbox containers using Pi. The public replay selects input, model, and Service metadata from that run while omitting private Runtime files.
 
-Open **Files & Results** for the original 12,093-byte `report.md` and its SHA-256. The independent VM check confirmed the export bytes and cleanup. The generic Harness recorded acceptance as `not-run`, so assess the report's conclusions against the source. [VM acceptance record](https://github.com/AnySwarm/anyswarm/issues/358#issuecomment-7385075753)
+Open **Files & Results** for the exported `report.md` and its SHA-256 checksum. Generic Subagents records acceptance as `not-run`, so always assess report conclusions against the source.
 
 Try the controls without installing anything.
 
@@ -31,13 +31,11 @@ The standard CLI and `createHarnessSession()` default to `${XDG_STATE_HOME:-$HOM
 
 With a global installation, use `anyswarm` in place of `./node_modules/.bin/anyswarm`. `--output-dir` on the CLI and `outputRoot` on a Harness session override the default. If the default directory is unavailable or falls inside the captured workspace, the Harness may use a private temporary directory. Follow the actual printed replay command, or pass the directory containing the saved `reportPath` as `--root`.
 
-Open `http://127.0.0.1:8787`. Trace Viewer reads saved files and needs **no Docker, OpenSandbox, or model keys**. `--port 0` chooses an available port; use the URL printed at startup. In the published npm **0.5.2**, the root must already exist, new Runs require refreshing the Run list, and discovery requires `runtime.json`. A selected Runtime can receive live updates over SSE. If a Run has only `project-run.json`, read that report directly in 0.5.2.
+Open `http://127.0.0.1:8787`. Trace Viewer reads saved files and needs **no Docker, OpenSandbox, or model keys**. `--port 0` chooses an available port; use the URL printed at startup. A selected Runtime receives live updates over SSE as new records arrive.
 
-### Run discovery in 0.6.0
+### Automatic Run discovery
 
-Version 0.6.0 includes the Run discovery and report improvements from [#360](https://github.com/AnySwarm/anyswarm/issues/360).
-
-- `anyswarm trace` without a root uses the standard Harness state directory. A missing directory becomes a waiting state, and the page displays the directory being read.
+- `anyswarm trace` without a root uses the standard Harness state directory. A missing directory enters a waiting state and displays the path being watched.
 - The visible page checks for new Runs about every two seconds. List updates preserve the selected Run, filters, time window and keyboard focus. Read errors keep the last successful list visible with an error message.
 - A valid `project-run.json` can be opened when no matching Runtime association is confirmed. **Files & results** shows its recorded outcome, reason, failure, result, verification, export and cleanup facts. The gap explains missing identities, unavailable records or an association that cannot be confirmed; it does not imply that no Runtime exists elsewhere. The Viewer does not invent Agent counts, timelines, costs or durations. A consistent, unique Runtime association provides an explicit link.
 
@@ -76,19 +74,17 @@ Open **Service states** in the Run header or select a Service call to inspect it
 
 In **Files & results**, opening an archived file with a recorded SHA-256 checks that version. **Load next 64 KB** continues from the prior byte boundary, and **Copy** includes all currently loaded text. A website replay may end its file preview before the original file ends. Open the original Run in the installed Viewer to inspect the remaining bytes.
 
-Open **Services** for a flow from calling Agents through Service operations to verified receiving Agents or shared endpoints. Select an operation for its Events or an Agent to inspect its configuration. Profile grants and observed activity appear separately.
-
 ## 4. Search a long Run
 
 The header's **Model / Service / Tool** counts cover the full Run, even when the timeline displays a smaller range. Each model request, Service attempt or tool execution counts once; its start and end records are not two calls. Historical Runs without native tool boundaries use archived Session tool results, including results without timestamps.
 
-In **Duration**, dense windows show activity across the full time range. Select a density bar or zoom in to inspect individual records. Each request returns up to 1,000 individual timeline entries. **Raw tracks** reveals successful tool wrappers linked to Service calls by recorded IDs and keeps the full-window density view. Use **Search full Run: names or IDs…** to find a tool, Service operation, Agent, model name, or request/operation ID anywhere in the Run, then select a result to load its time range and inspect its evidence. In **Events**, the same search combines with Agent and type filters before pagination. The matching count covers all pages.
+The timeline draws up to 1,000 entries at a time. Pan or zoom to load a different time range. Use **Search full Run: names or IDs…** to find a tool, Service operation, Agent, model name, or request/operation ID anywhere in the Run, then select a result to load its time range and inspect its evidence. In **Events**, the same search combines with Agent and type filters before pagination. The matching count covers all pages.
 
 Search is case-insensitive and limited to names and IDs, including the `input.tool` name inside a generic Service `invoke` call. It does not download or scan full prompts, tool arguments or SSE responses. Select the original record to inspect those bodies. **Follow live** updates active searches when new records arrive. A record without a timestamp remains searchable and inspectable without being assigned an inferred time.
 
 ---
 
-**Next:** put the building blocks into practice — start with **[Build Your First SDK Harness](first-harness.md)**, then move on to **[Build a Swarm Harness](build-your-harness.md)**!
+**Next:** see all six SDK building blocks come together in the **[AutoResearch Flagship Walkthrough](autoresearch.md)**!
 
 ## Inspect configuration, failures and shared evidence
 

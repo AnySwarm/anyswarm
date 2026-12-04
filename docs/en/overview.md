@@ -1,35 +1,34 @@
 ---
 title: Overview
-description: Run useful multi-agent workflows, inspect their evidence, and adapt collaboration with the AnySwarm TypeScript SDK.
+description: Run multi-agent workflows in isolated sandboxes, enforce shared contracts on the host, and inspect every step with the AnySwarm TypeScript SDK and CLI.
 section: GET STARTED
 order: 0
 ---
 
-AnySwarm is a TypeScript SDK and CLI for teams of Agents that need isolated workspaces, shared state, and inspectable results. A **Harness** defines the roles, collaboration and stopping rules. A **Runtime** runs the team, authenticates its Service calls and collects its records and artifacts.
+AnySwarm is a TypeScript SDK and CLI (`@anyswarm/core`) for building multi-agent systems that need **isolated sandboxes**, **host-enforced shared Services**, and **inspectable traces**.
 
-## Start from a job
+- A **Harness** is the TypeScript program you write: it defines the shared Services, Agent Profiles and permissions, orchestration loop, and acceptance checks.
+- A **Runtime** executes that Harness: it boots isolated OpenSandbox containers, keeps model API keys on the host, authenticates every Service call, and archives traces and artifacts before cleanup.
 
-| Job | How members work | What to inspect |
+## Explore without installing
+
+Open the [Live Trace Demos](https://anyswarm.github.io/anyswarm/trace-demo/) in your browser to inspect real multi-agent runs — zoomable swimlanes, authenticated Service calls, and exported artifacts — with zero local setup.
+
+## Recommended reading path
+
+1. **[Quickstart](quickstart.md)** — Install `@anyswarm/core`, initialize local OpenSandbox, run your first multi-agent task, and inspect it in `anyswarm trace`. (Using Claude Code or Codex? Point it to the dedicated [Agent setup runbook](../../SETUP.md).)
+2. **[Core Concepts](concepts.md)** — A 2-minute tour of the six building blocks and how a run flows from start to finish.
+3. **[Build your first SDK Harness](first-harness.md)** — Write a minimal two-agent Harness in TypeScript with a host Service, read/write role permissions, and byte-verified output.
+4. **Core SDK & Plugins** — Deep dive into [Runtime](runtime.md), [Services](services.md), [Sandboxes](sandbox.md), [Agents & Profiles](agents.md), [Host Gateway](gateway.md), and [Trace Viewer](trace-viewer.md).
+5. **[Flagship Walkthrough: AutoResearch](autoresearch.md)** — See all six SDK building blocks come together in a real autonomous research loop with competing peers and a host-controlled Evaluator.
+6. **[How to Design a Harness](harnesses/index.md)** — A practical design framework for mapping your own problem onto Services, Profiles, orchestration, and events, illustrated by three core topologies ([Subagents](harnesses/subagents.md), [TaskPool](harnesses/taskpool.md), and [Substrate](harnesses/substrate.md)).
+
+## One package: SDK + CLI
+
+`@anyswarm/core` ships both the host CLI and the TypeScript SDK:
+
+| Surface | What it covers | Reference |
 | --- | --- | --- |
-| [Repository handoff](quickstart.md) | Root delegates independent source inspection to children, checks their references and writes `report.md`. | The children’s file reads, returned findings and exported report. Generic Subagents does not independently certify its conclusions. |
-| [AutoResearch](autoresearch.md) | Peers explore and review patches; a host-controlled Evaluator scores frozen candidates. | Candidate identities, reviews, training feedback and final evaluation. The editable two-peer FrontierCS-2 example has its own model, evaluator and resource requirements. |
-
-Open the [recorded p-limit handoff](https://anyswarm.github.io/anyswarm/trace-demo/index.html?run=p-limit-handoff) without installing anything. Choose **Files & Results** to read the original report.
-
-## Three paths through the examples
-
-1. **Tier 1 — run a task or learn the SDK.** Use [Quickstart](quickstart.md) on your repository. To author a Harness, follow [First Harness](first-harness.md) → [Parallel Swarm](build-your-harness.md). The SDK tutorials use 0.6.0 or a matching source build.
-2. **Tier 2 — applications and collaboration references.** Read [AutoResearch](autoresearch.md), then study [Subagents](harnesses/subagents.md), [TaskPool](harnesses/taskpool.md) or [Substrate](harnesses/substrate.md). These three topology entrypoints create their business Services locally, on top of the shared Runtime setup.
-3. **Tier 3 — advanced source and integrations.** `super`, `code`, `harness-session` and individual Service examples are developer references. Code development is paused. [PeerMesh](harnesses/peermesh.md) requires Gitea, Mattermost, MySQL and its Board process; [Lead-Worker](harnesses/lead-worker.md) requires Gitea. See the [complete example catalog](../../examples/README.md).
-
-## Understand the building blocks
-
-Read [Core Concepts](concepts.md), then use the reference you need: [Sandboxes](sandbox.md), [Runtime](runtime.md), [Agents & Profiles](agents.md), [Host Gateway](gateway.md), [Services & Permissions](services.md), or [Trace Viewer](trace-viewer.md). An ordinary multi-agent Harness uses one Runtime for the team; Agents do not require separate host applications.
-
-Local input is captured at the beginning of a Run and copied into private Sandboxes. Collaboration Services make shared state explicit. Exported artifacts and cleanup receipts are separate from business acceptance, and outputs do not automatically overwrite the input directory.
-
-## Customize with your coding agent
-
-The [copyable author prompt](build-your-harness.md#coding-agent-prompt) exports a real `parallel-swarm` project, reads its consumer `AGENTS.md` and installed SDK types, then adapts the workflow to your requirements. It does not use the AnySwarm maintainer instructions as your application guide.
-
-Exact APIs and supported flags are in [SDK & API Reference](reference/api.md), [CLI Reference](reference/cli.md) and [Types & Source Map](reference/types.md). Check [Releases](latest.md) for published behavior. The [Architecture Manual](../architecture/INDEX.md) explains the implementation and its boundaries.
+| **CLI** | `anyswarm setup`, `doctor`, `update`, `run`, `eject`, `trace`, and built-in `--harness` runners | [CLI Reference](reference/cli.md) |
+| **Core SDK** | `createRuntime`, `createSandbox`, `ServiceRegistry`, `runInput`, `runWithReport`, `createHarnessSession` | [SDK & API Reference](reference/api.md) |
+| **Types** | Public Runtime, Service, Profile, event, and verification contracts | [Types & Source Map](reference/types.md) |

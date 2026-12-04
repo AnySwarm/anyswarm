@@ -14,7 +14,7 @@ anyswarm setup --mode local --backend pi
 anyswarm doctor --smoke
 ```
 
-Setup uses the selected host npm installation and the current SDK package to prepare a local Worker. It verifies its identity and the pinned OpenSandbox 1.2.1 services, then saves the managed connection after a real controlled smoke. The Worker handshake remains `anyswarm-core-v2`.
+Setup uses the selected host npm installation and the current SDK package to prepare a local Worker. It verifies the Worker identity and managed OpenSandbox services, then saves the connection after a controlled smoke test. The Worker handshake protocol is `anyswarm-core-v2`.
 
 ## 2. Connect to an existing service
 
@@ -51,7 +51,7 @@ Configuration precedence is: **explicit SDK/CLI options → environment variable
 
 When sandboxes run on a remote host or behind a reverse proxy, pass `connection: { publicUrl: 'https://runtime.example.net/anyswarm' }` to `createRuntime()` to advertise a single reachable callback URL (reverse-proxy path prefixes are preserved; use `bindHost` and `bindPort` only when you need custom listener binding). `anyswarm doctor --mode existing` reports the active callback origin, and `anyswarm doctor --mode existing --smoke` points to the callback address, port, and proxy routes if sandboxes cannot call back. Configure OpenSandbox to publish reachable container endpoints and required headers.
 
-## 4. Resources and migration from v0.2.0
+## 4. Resources and compatibility notes
 
 | Setting or capability | Current behavior |
 | --- | --- |

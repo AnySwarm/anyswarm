@@ -14,7 +14,7 @@ anyswarm setup --mode local --backend pi
 anyswarm doctor --smoke
 ```
 
-setup 用选择的宿主 npm 执行器与实际 SDK 包准备本地 Worker，检查镜像身份与固定版本的 OpenSandbox 1.2.1 服务。受控探测通过后保存托管连接，Worker 握手仍为 `anyswarm-core-v2`。
+setup 用选择的宿主 npm 执行器与当前 SDK 包准备本地 Worker，检查镜像身份与受管 OpenSandbox 服务。受控探测通过后保存托管连接，Worker 握手协议为 `anyswarm-core-v2`。
 
 ## 2. 连接已有 OpenSandbox 服务
 

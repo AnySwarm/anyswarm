@@ -1,105 +1,39 @@
 ---
 title: TaskPool
-description: A shared task pool with exclusive leases, controlled file handoff, durable Materials and versioned Workspace results.
-section: HARNESSES
-order: 11
+description: Competitive task-queue pattern — read-only workers claim exclusive timed leases to unlock workspace writes and merge verified revisions.
+section: DESIGNING HARNESSES
+order: 12
 ---
 
-**TaskPool** keeps a pool of workers making forward progress even as individual Agents finish, time out, or rotate. Each Agent starts read-only to discover ready Tasks, acquires an exclusive lease on one Task, receives host-installed writable files, publishes reusable Materials, and saves verified revisions back into the shared Workspace. Source: [examples/taskpool](https://github.com/AnySwarm/anyswarm/tree/main/examples/taskpool).
+**TaskPool** is the **exclusive-lease queue** pattern. Use it when multiple workers should discover and execute tasks in parallel while strictly preventing two Agents from editing the same target at the same time.
 
-## Quick run (CLI)
+## How it is designed
 
-With `ANYSWARM_MODEL_URL` and `ANYSWARM_MODEL_TOKEN` configured (see [Quickstart](../quickstart.md)), launch TaskPool directly against a project directory:
+### 1. Services
+Three local host Services enforce coordination without external infrastructure:
+- **`task`:** shared task queue with **exclusive, timed leases** (`propose`, `claim`, `complete`, `release`). Only one Agent holds a lease at a time; expired leases return cleanly to the pool.
+- **`context`:** durable shared notes/materials so workers do not repeat dead ends.
+- **`workspace`:** versioned host workspace that accepts verified submissions and advances the canonical revision (with an optional `judge` verifier before merge).
 
-```bash
-cd my-project
-anyswarm --harness taskpool --prompt "Fix the parser using the project tests"
-```
+### 2. Profiles & Permissions
+- Workers start with **`writable: false`** while exploring and proposing tasks.
+- Only when a worker wins an exclusive `task.claim` lease does the Harness grant write access via `runtime.files.replace({ writable: true })` against the latest workspace revision.
+- When the lease finishes or expires, the Harness revokes writes and rotates the worker back to the pool.
 
-TaskPool initializes a Mission and versioned Workspace inside the Run directory using your prompt as the Mission goal. Workers discover from the read-only project snapshot and unlock writable directories upon claiming a Task. The sections below detail session routing, registered Services, lease handoff, and custom host composition.
+### 3. Orchestration & Events
+- The Harness tracks active leases and watches `runtime.onEvent()` for completions, errors, or lease timeouts.
+- If a worker stalls or exceeds its lease window, the host interrupts it, reclaims the task, and lets another worker pick it up without corrupting the canonical workspace.
 
-## Session input and routing
-
-The TaskPool module default-exports a standard `Harness` (see [Your First SDK Harness](../first-harness.md)) shared across SDK `createHarnessSession`, foreground CLI, and RPC, owning both domain orchestration and resource cleanup.
-
-During a Run, `session.input({ taskId, input, mode }, { requestId })` captures the Task's current Execution, owner, and fencing version at admission time. The controller re-verifies that route immediately before dispatch and explicitly reports `not_submitted` when the Task no longer has an active owner. Feedback applies only to that Execution; the Task contract and future retries retain independent state.
-
-## Services available to a researcher
-
-| Registered Service | Agent CLI | Responsibility |
-| --- | --- | --- |
-| `task` | `swarm task list`, `view`, `take`, `revise`, `cancel`, `link`, `finish`, `feedback` | Task contracts, dependencies and exclusive Executions |
-| `context` | `swarm material list`, `view`, `publish`, `consume`, `dispute`, `supersede`, `unsupersede` | Immutable Materials and their provenance; `material` is the CLI alias for this Service |
-| `workspace` | `swarm workspace view`, `files`, `read`, `public-diff`; configured `save`, `status`, `diff`, `apply`, `merge` | Public revisions, live private work and verified integration |
-| `judge` (optional) | `swarm judge check`, `result` | Trusted checks of a fixed saved revision |
-| `mission` (optional) | `swarm mission view`, `submit`, `submission view` | Mission goal and explicit acceptance of a pinned public result |
-| `mathlib-search` (optional) | `swarm mathlib-search search` | Search the pinned Mathlib source |
-
-The host enables `task create` with `autonomousTasks: true`. Dependency replacement, Mission submission and selected Material correction operations also require their domain grants. The workspace manifest only exposes live capture operations when a capture source exists; `apply` requires `workspaceCapture: 'core'`, and `merge` requires the configured merger. Only operations granted to your Profile are active in a given Run; inspect them with `swarm service view`:
+## Try or eject it
 
 ```bash
-swarm service view task --json
-swarm service view context --json
-swarm service view workspace --json
-swarm task list --state ready
-swarm task view TASK_ID_FROM_LIST
-swarm task take TASK_ID_FROM_LIST --request-id take-selected-task
+anyswarm eject taskpool --dir ./my-taskpool
+cd ./my-taskpool
+npm install
+anyswarm --harness taskpool --cwd /path/to/project \
+  --prompt 'Break the work into discrete tasks, claim them exclusively, and merge verified updates.' \
+  --output-dir ./runs
+anyswarm trace --root ./runs --port 8787
 ```
 
-After `take` succeeds, edit the private project, save an enabled Workspace revision, run any required check, publish evidence with `swarm material publish`, and link it to the Task before finishing. Use the returned Task, Material, revision and check IDs. `task finish` records the declared outcome; the host still has to stop the Agent and complete domain cleanup.
-
-## From discovery to writable work
-
-A worker (`researcher` role) starts with `writable: false`. It can read public Task, Material, and Workspace state through Services while its project directory remains read-only. Winning a Task reservation triggers the four-step host handoff in [task-handoff.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/taskpool/harness/task-handoff.ts):
-
-1. **Pin inputs & keep the lease alive**: resolve the public Workspace revision and linked Material inputs while a preparation heartbeat renews the reservation.
-2. **Capture the read-only digest**: call `runtime.files.snapshot(agentId, { paths: ['.'] })` to obtain the Sandbox's current `complete:sha256:...` digest.
-3. **Activate the Execution**: commit `start_execution` in `TaskService` with the computed execution and handoff deadlines.
-4. **Atomically install & unlock writes**: call `runtime.files.replace(agentId, { expectedDigest, files, writable: true })` so the Worker installs the pinned Task files and enables write access in a single CAS-guarded operation while preserving the Agent's session.
-
-All file preparation and write unlocking stay strictly on the trusted host — the Agent requests work through the `task` Service and can never grant itself file access.
-
-If a handoff fails after reservation, the host records the exact failure stage and stops or reconciles the affected Agent. A normal claim conflict does not stop the Agent that lost the race.
-
-## Keep model access tied to the lease
-
-The TaskPool controller watches committed TaskService transitions and arms timers for ownership and deadlines. On loss of authority, expiry or a stop request, it calls `runtime.stop`. Core revokes that Agent's model credentials and aborts live model connections. TaskPool releases the Task owner only on confirmed execution stop and reuses the Slot only after cleanup completes.
-
-The policy complements Service authorization and file access: a stale Agent must not keep using the model while its container is still being stopped. See [controller.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/taskpool/harness/controller.ts) for the complete guards.
-
-## Continue, retire and replace Agents
-
-The [controller](https://github.com/AnySwarm/anyswarm/blob/main/examples/taskpool/harness/controller.ts) observes both Runtime events and domain deadlines. A completed `settled` event ends an Agent turn; it does not finish its Task. An active Execution can receive a continuation, and an unbound Agent can receive more discovery guidance. Failed or aborted turns are handled as failures.
-
-A heartbeat renews current leases and reconciles deadlines, finish requests and open capacity. When a Task enters closeout, the controller stops its Agent, reconciles saved work and finalizes the domain state. A replacement is admitted after capacity is released. Unknown execution or pending cleanup remains explicit instead of silently freeing the Slot.
-
-With `completionPolicy: 'tasks'`, success requires all Tasks to reach terminal states without controller failures. With `completionPolicy: 'mission'`, the host requires trusted Mission acceptance. Completing all currently visible Tasks is not equivalent to satisfying that second policy.
-
-## Running TaskPool
-
-For ordinary project directories, `anyswarm --harness taskpool` loads the shipped [examples/taskpool/config.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/taskpool/config.ts) (which defaults to `DEFAULT_WORKER_IMAGE` and reads `ANYSWARM_MODEL_URL`, `ANYSWARM_MODEL_TOKEN`, and `ANYSWARM_TASKPOOL_*` settings) and initializes the Mission and Workspace automatically.
-
-For custom store compositions via the repository's foreground runner, provide an ESM module whose default export contains `mode: 'taskpool'`, a finite `timeoutMs`, and `options` for `runTaskPoolHarness` (pre-initialized domain stores, Mission/Workspace IDs, worker Profile inputs, and deadlines).
-
-After building the repository and creating that host module:
-
-```bash
-anyswarm run ./scripts/run-harness.ts --config ./my-taskpool-config.ts
-```
-
-The host accepts JSON-line `status`, Task-directed `input`, and `stop` commands. Task-directed input is resolved against the current Execution owner. It is not an arbitrary direct message to an Agent. The final record contains the Runtime identity and report path; the [foreground protocol](../../architecture/17-harness-reporting.md#foreground-harness-control) defines its commands and result codes.
-
-Saved reports can be read without loading model configuration:
-
-```bash
-anyswarm run ./scripts/read-harness-result.ts \
-  --run-directory ./runs/RUNTIME_ID_FROM_RESULT \
-  --runtime-id RUNTIME_ID_FROM_RESULT
-```
-
-## Implementation reference
-
-- [Harness assembly and closeout](https://github.com/AnySwarm/anyswarm/blob/main/examples/taskpool/harness/harness.ts)
-- [Task admission and file handoff](https://github.com/AnySwarm/anyswarm/blob/main/examples/taskpool/services/task/task-service.ts)
-- [Material publication, capture and finishing](https://github.com/AnySwarm/anyswarm/blob/main/examples/taskpool/services/workspace/publication-services.ts)
-- [TaskPool implementation manual](../../architecture/15-core-runtime.md#taskpool-model-authority-and-trusted-identity-startup)
+**Good starting point for:** parallel bug-fixing queues, multi-step refactoring pipelines, formalization/proof subgoals, and any workload requiring single-writer safety.

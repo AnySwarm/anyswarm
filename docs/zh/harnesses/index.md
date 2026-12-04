@@ -1,71 +1,64 @@
 ---
-title: 选择示例
-description: 按任务选择 CLI 首跑、SDK 教学、应用、协作参考或进阶集成，并在运行前了解设施要求。
-section: EXAMPLES
+title: 如何设计 Harness
+description: 面向多智能体系统的实用四步设计法：先设计 Services，再定 Profile 与权限，最后用编排与事件串联，配三种典型范式。
+section: DESIGNING HARNESSES
 order: 10
 ---
 
-**Harness** 定义团队如何分工、共享信息、检查结果与结束。先按工作目标选择示例，再了解它的协作机制。[示例目录](../../../examples/README.md) 维护完整源码、依赖与状态清单。
+在 AnySwarm 上搭建可靠的多智能体系统，不需要学习复杂的图编排 DSL。每个 Harness 都是一段普通的 TypeScript 程序，按**四个清晰的步骤**就能设计出来。
 
-## 三层入口
+## 设计多智能体 Harness 的四个步骤
 
-| 层级 | 用途 | 示例 |
-| --- | --- | --- |
-| **1 · 使用与教学** | 完成一项有用任务，再分两步学习 SDK。 | [Subagents 仓库交接](../quickstart.md)；[第一个 Harness](../first-harness.md) → [并行 Swarm](../build-your-harness.md)。SDK 教程使用 0.6.0 或匹配的源码构建包。 |
-| **2 · 应用与参考拓扑** | 了解应用，或定制协作机制。 | [AutoResearch](../autoresearch.md)，使用当前 FrontierCS-2 准备路径；[Subagents](subagents.md)、[TaskPool](taskpool.md)、[Substrate](substrate.md)。 |
-| **3 · 进阶源码与集成** | 学习协议、守护进程或外部服务集成。 | `super`、`code`、`harness-session` 和单点 Service 示例；[PeerMesh](peermesh.md)、[Lead-Worker](lead-worker.md)。Code 开发暂时暂停。 |
+### 1. 先设计 Services（宿主机托管的共享状态）
+第一步只问一个问题：*哪些信息、锁或协作规则必须超越单个 Agent 的上下文？*把它们做成宿主机上的类型化 [Services](../services.md)：
+- **轻量交接或看板：** 内存或本地文件驱动的 `inProcessService`。
+- **事务型任务队列、独占租约或引文库：** SQLite 驱动的 `inProcessService`。
+- **外部系统或权威评测器：** 包装验证服务、Git 或聊天工具的 `httpService` / `mcpService`。
 
-## 选择前先看设施要求
+因为 Host Gateway 会校验 JSON Schema 并注入不可伪造的 `caller.agentId`，你可以把关键业务约束（如独占租约、禁止自评、评测预算上限）牢牢锁在宿主机。
 
-实际运行 Agent 的示例都需要 OpenSandbox、兼容 Worker/执行器和模型访问。`anyswarm setup` 准备共同 Runtime 环境，不会为各应用部署额外业务设施。
+### 2. 再设计 Agent 的 Profile 与权限（谁能做什么）
+按最小权限原则，将团队中的每个角色映射为一个 [Profile](../agents.md)：
+- **工作区写权限：** 调研、规划、评审角色保持 `writable: false`；只给真正需要产出文件或 Patch 的角色开启 `writable: true`（或在拿到租约时通过 `runtime.files.replace()` 动态解锁写入）。
+- **Service 操作权限：** 每个角色只授予所需的精确操作（例如 `lead` 能发方向，`worker` 只能领任务和提 Patch）。
+- **模型与资源配额：** 按角色分配不同模型、CPU/内存上限或容器镜像。
 
-| 示例 | 额外设施 |
-| --- | --- |
-| First Harness、Parallel Swarm、Subagents、TaskPool、普通 Substrate | 入口创建进程内 Services 和本地存储，无需额外业务服务部署。 |
-| AutoResearch / FrontierCS-2 | Linux x86-64、Git LFS、Python、本地 Docker、准备好的 benchmark/checker 镜像与 K3 路由，见[当前要求](../autoresearch.md)。 |
-| PeerMesh | Gitea、Mattermost、MySQL 与上游 Board 进程。 |
-| Lead-Worker | Gitea；可选动态模式还需检查 Service 与候选验证镜像。 |
-| 可选 Lean 工作负载 | 对应 checker/toolchain，部分配置还需 [Mathlib Search](../../../examples/services/mathlib-search/README.md)。 |
+### 3. 编排团队并处理 Events
+在同一个 `createRuntime()` 中把角色串起来：
+- **串行阶段 vs 并发协作：** 阶段式交接用 `runInput()`，多 Peer 并发用 `Promise.all` / `runtime.send()`。
+- **基于事件（Events）的动态响应：** 订阅 `runtime.onEvent()`，当某个 Agent 完成回合、发布新发现或触发异常时，按需唤醒父节点、用 `send({ mode: 'steer', wakeIfIdle: false })` 纠偏跑偏的 Agent，或在达成目标分时提前终止其余分支。
+- **明确边界：** 为每轮输入设置超时、为全局设置时间/预算上限和清晰的停止条件。
 
-PeerMesh 和 Lead-Worker 要求 OpenSandbox 通过 `dns+nft` 执行 Git 网络 allowlist。见[部署职责](../../../deploy/README.md)。
+### 4. 在宿主机独立验收并安全收尾
+不要把 Agent 的口头汇报当成成功依据。在宿主机执行独立验收（字节核对、测试门禁或隔离 Evaluator），最后调用 `runtime.close()`，按 `Stop → Export → Delete` 归档全部轨迹与必需产物后再删除容器。
 
-## 运行或定制 Harness
+---
 
-按[快速上手](../quickstart.md)，用已有 `subagents` 入口从自己的仓库生成 `report.md`。其他内置名称包括 `autoresearch`、`taskpool`、`peermesh`、`substrate`、`lead-worker`、`notes` 和 `messages`；每个名称加载对应的标准 Harness 模块，仍需相应配置与设施。
+## 三种典型协作范式对比
 
-共享 CLI 负责加载、初始目录捕获、会话生命周期和 RPC 封装。角色、Services 和验收由示例负责。Sandbox 私有副本不会持续同步原目录，导出结果也不会自动覆盖它。
+下面三种范式运行在**完全相同的 Runtime** 上，且零外部基础设施依赖——区别仅仅在于 **Services、Profiles 与编排/事件** 的设计选择：
 
-需要定制时，按 [SDK 教学与作者 Prompt](../build-your-harness.md) 操作，并遵守页面明确的版本边界。普通团队共享一个 Runtime，任务完成、独立业务验收、导出和清理分别记录。
+| 范式 | 适用场景 | 宿主机 Services | Profile 与权限 | 编排与事件处理 |
+| --- | --- | --- | --- | --- |
+| **[Subagents](subagents.md)** | 需要主节点拆分复杂任务、按需派发子任务并汇总结果 | 成员树与邮箱（`collaboration`） | `/root` 负责派发与汇总；子 Agent 只处理指定切片 | 监听子 Agent 完成或邮箱事件，按需唤醒或实时纠偏 |
+| **[TaskPool](taskpool.md)** | 多名 Worker 并行发现与领取任务，且严禁同时修改同一目标 | 独占租约队列（`task`）、共享笔记（`context`）、版本化 `workspace` | Worker 默认**只读**；抢到限时租约后动态解锁写入 | 宿主机追踪租约超时，到期或完成后自动回收并轮转 |
+| **[Substrate](substrate.md)** | 平等 Peer 在开放空间并行探索，通过引用前人成果持续累积 | 只追加 SQLite 引文库（`publish` / `search` / `visit`） | 所有 Peer 共用同一平等 Profile，无中心管理者 | 无锁完全并发，靠显式引文链自然汇聚进展 |
 
-## 五种协作模式一眼看懂
+> **需要对接真实 Git 仓库或团队聊天平台？** 源码仓库中还保留了 `examples/peermesh`（Gitea + Mattermost + MySQL）与 `examples/lead-worker`（Gitea + SQLite 看板）作为进阶外部集成参考。
 
-| Harness | 团队怎么协作 | 核心共享服务 | 最终产出 |
-| --- | --- | --- | --- |
-| **[Subagents](subagents.md)** | **层级分工**：主 Agent（`/root`）拆解任务并按需拉起子 Agent，通过邮箱收发消息、汇报结果 | 成员管理与邮箱服务（`collaboration`） | `/root` 整合后的答复与导出文件 |
-| **[TaskPool](taskpool.md)** | **任务池抢单**：所有成员默认只读看任务，抢到独占任务后解锁写权限；做完或超时自动换新人补位 | 任务池（`task`）、资料库（`context`）、版本化工作区（`workspace`）与可选验证器（`judge`） | 发布的结论资料与合并到主干的代码修订 |
-| **[PeerMesh](peermesh.md)** | **扁平研发小组**：没有管理员，大家在共享任务板上自由登记自己正在做的模块、在群里协商分工，各自开分支提 PR，由宿主核验合入 | 共享任务板、群聊/私信（Mattermost）与代码托管（Gitea） | 核验合入后的主干代码与每位成员的 Git 记录 |
-| **[Substrate](substrate.md)** | **共享成果库**：没有任务表也不发私信，多名成员并行探索并把结论写进只增不改的数据库，通过引用彼此的成果持续迭代 | 不可变成果库（SQLite：`publish` / `search` / `visit`） | 全部研究条目、引用图谱与导出文件（支持 Lean 定理验证） |
-| **[Lead-Worker](lead-worker.md)** | **主管-执行闭环**：一名主管定方向、多名成员认领子任务并交代码；系统强制主管读完一线反馈再发新方向，成员读完新方向再交代码 | 任务与反馈板（SQLite）+ 代码托管（Gitea） | 经核验的 Git 提交与每轮反馈记录 |
+---
 
-## 两个 Agent 同时想做同一件事时会怎样？
+<span id="coding-agent-prompt"></span>
 
-这个问题能立刻看清五种模式最本质的差异：
+## 让你的 Coding Agent 直接按你的问题定制
 
-- **TaskPool**：**严格互斥**。同一任务只允许一人持有，抢到的人才能写代码并继续调用模型；没抢到的人保持只读，继续挑别的任务。
-- **PeerMesh**：**登记不加锁，靠聊天商量**。多人可以同时在板上登记相近的关注区域，遇到重叠就在频道或私信里自行协调。
-- **Lead-Worker**：**先到先得、认领即绑定**。通过数据库事务锁定唯一负责人，认领后不会自动过期或改派。
-- **Substrate**：**自由探索、彼此引用**。没有“抢任务”的概念，大家各自推进并把有价值的结论发到库里，后面的人直接检索并引用。
-- **Subagents**：**由上级统筹划分**。父节点负责拆活、用消息提醒下属或在必要时中断调整，不额外加文件锁。
+挑一个最接近你需求的范式，导出后交给你的 Coding Agent，让它按上述四步帮你改写：
 
-## 从需求出发设计你自己的多智能体系统
-
-如果内置模式不能完全贴合你的场景，可以按下面四个设计问题从需求反推出自己的 Harness：
-
-| 设计问题 | 你的需求特征 | 推荐选择 |
-| --- | --- | --- |
-| **1. 共享状态与 Services** | 轻量实验、单机内存状态 / 需要持久查询与事务防冲突 / 已有 Python·Go·Git 验证后端 | 内存 TS 类（`createInProcessAdapter`） / 宿主机 SQLite Service / 外部 HTTP Service（`createHttpJsonAdapter`） |
-| **2. 成员通信方式** | 开放探索、沉淀共享知识 / 明确上下游派活 / 长任务中途补充约束或提醒 | 共享黑板或引文库（主动读写） / 邮箱与定向消息 / `send({ mode: 'steer', wakeIfIdle: false })` 非唤醒转向 |
-| **3. 分工与防冲突机制** | 写同一代码库需严格互斥 / 扁平团队协商开发 / 开放式并行研究 | 只读起步 + 独占租约 + `files.replace({ writable: true })` / 个人分支 + PR 核验 / 自由探索 + 显式引用汇聚 |
-| **4. 控制循环与验收收尾** | 避免死等、避免空交付、避免容器泄漏 | 给每轮等待加超时并监听 `error` / 意外 `exit`；将 `settled.outcome === 'completed'`、**独立业务产物验收**与 **`receipt.cleanup === 'complete'`** 分开判定 |
-
-> **动手演练**：想从最小双 Agent 模板上手，请先看 **[第一个 SDK Harness](../first-harness.md)**；想把上述四个设计选择落地成完整的多智能体研究团队，请阅读 **[实战：构建 Swarm Harness](../build-your-harness.md)**。
+```text
+帮我针对我的业务场景设计并实现一个自定义 AnySwarm Harness：
+1. 若 ./my-harness 尚不存在，先导出最接近的模板（例如 `anyswarm eject subagents --dir ./my-harness`，或 `taskpool` / `substrate` / `first-harness`）。
+2. 阅读导出目录中的 README.md、AGENTS.md 以及已安装的 @anyswarm/core 类型定义。
+3. 若我尚未提供业务目标、输入目录或客观验收标准，请先向我确认。
+4. 基于公开 SDK 在单个 Runtime 上设计宿主机 Services、各角色 Profile 与权限、事件编排循环和宿主机验收。
+5. 跑通本地校验并说明运行方式——未经我明确批准，不要修改我的原仓库，也不要发起付费模型运行。
+```
