@@ -11,6 +11,9 @@ import { MissionWorkspace } from '../examples/taskpool/services/workspace/missio
 const identity = { checker_ref: 'lean', checker_version: '1', environment_ref: 'locked' };
 const root = { missionId: 'mission:m', workspaceId: 'workspace-m', actorRef: 'agent:first', materialIds: [] };
 
+// Poll real filesystem and database work even when a test controls the Mission clock.
+const pollDelay = delay;
+
 async function fixture(t, options = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'anyswarm-submit-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -33,7 +36,7 @@ async function until(read, condition) {
   for (let attempt = 0; attempt < 200; attempt += 1) {
     const value = await read();
     if (condition(value)) return value;
-    await delay(5);
+    await pollDelay(5);
   }
   assert.fail('condition did not settle');
 }
@@ -63,9 +66,12 @@ test('Mission freezes a fixed tree and observed Material, replays IDs and caches
   assert.equal((await workspace.get({ workspaceId: root.workspaceId })).frozen_submission_id, null);
 });
 
-test('timeout thaws its own freeze and late PASS cannot affect another submission', async t => {
+test('timeout thaws its own freeze and late PASS cannot affect another submission', { timeout: 10_000 }, async t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.now() });
   const { workspace, store, checkerCalls, database } = await fixture(t, { timeoutMs: 500, maxInfrastructureRetries: 1, maxConcurrentFinalChecks: 2 });
   const first = await store.submit({ ...root, requestId: 'check-1' });
+  assert.equal(first.state, 'pending');
+  t.mock.timers.tick(Date.parse(first.deadline) - Date.now());
   await until(() => store.get({ ...root, submissionId: 'check-1' }), row => row.state === 'timed_out' && !row.release_pending);
   const second = await store.submit({ ...root, requestId: 'check-2' });
   assert.ok(second.freeze_epoch > first.freeze_epoch);
@@ -74,7 +80,10 @@ test('timeout thaws its own freeze and late PASS cannot affect another submissio
   assert.equal(store.isAccepted(root.missionId), false);
   assert.equal((await workspace.get({ workspaceId: root.workspaceId })).frozen_submission_id, second.freeze_id);
   checkerCalls[1].resolve({ verdict: 'FAIL' });
-  await until(() => store.get({ ...root, submissionId: 'check-2' }), row => row.state === 'failed' && !row.release_pending);
+  await store.waitForIdle();
+  const settled = await store.get({ ...root, submissionId: 'check-2' });
+  assert.equal(settled.state, 'failed');
+  assert.equal(settled.release_pending, false);
 });
 
 test('recovery retries accepted stop hook, preserves main freeze and does not rerun the checker', async t => {
