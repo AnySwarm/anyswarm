@@ -5,8 +5,11 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
-- Trace Viewer shows full-window timeline density, restores linked tool wrappers with Raw tracks, and visualizes recorded Service calls and Agent capabilities in the Services tab.
-- Allow up to 30 minutes for a local Worker build and report the Docker build deadline explicitly when setup times out.
+## [0.6.1]
+
+- Trace Viewer adds a Canvas 2D multi-scale timeline density view, semantic deduplication with Raw track toggles, and a universal Services Sankey tab visualizing recorded Service calls and Agent capabilities.
+- Allow up to 30 minutes for a local Worker Docker build and report the Docker build deadline explicitly when setup times out.
+- Restructure bilingual documentation around a Coding Agent setup runbook (`SETUP.md` / `SETUP.zh.md`), an earlier First Harness guide, an end-to-end AutoResearch SDK walkthrough, and a four-step Harness Design Guide.
 
 ## [0.6.0]
 

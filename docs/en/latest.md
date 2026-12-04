@@ -5,6 +5,21 @@ section: RELEASES
 order: 15
 ---
 
+## v0.6.1
+
+This patch release adds the Trace Viewer Canvas 2D density view and universal Services Sankey tab, raises the local Worker Docker build timeout to 30 minutes, and includes the restructured bilingual documentation and Coding Agent setup runbooks. See the [v0.6.1 changelog](changelog.md#v061). Install it with npm:
+
+```sh
+npm install -g @anyswarm/core@0.6.1
+anyswarm --version
+```
+
+In your project directory, install the SDK:
+
+```sh
+npm install @anyswarm/core@0.6.1
+```
+
 ## v0.6.0
 
 This distribution includes editable Harness exports, live and saved Trace improvements, and Node 26 TypeScript support. See the [v0.6.0 changelog](changelog.md#v060). When the version is available in the public registry, install it with npm:

@@ -9,6 +9,12 @@ All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in t
 
 ## Unreleased
 
+## v0.6.1
+
+- Trace Viewer adds a Canvas 2D multi-scale timeline density view, semantic deduplication with Raw track toggles, and a universal Services Sankey tab visualizing recorded Service calls and Agent capabilities.
+- Local Worker Docker builds allow up to 30 minutes and report the Docker build deadline explicitly when setup times out.
+- Restructured bilingual documentation with dedicated Coding Agent setup runbooks (`SETUP.md` / `SETUP.zh.md`), an end-to-end AutoResearch SDK walkthrough, and a four-step Harness Design Guide.
+
 ## v0.6.0
 
 - Export complete, editable Subagents, First Harness and Parallel Swarm projects with the matching SDK. Parallel Swarm checks independent contributions, cross-author review, input citations and report delivery. These checks leave semantic correctness for the reader to assess.

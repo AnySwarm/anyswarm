@@ -9,6 +9,12 @@ order: 16
 
 ## 尚未发布
 
+## v0.6.1
+
+- Trace Viewer 新增 Canvas 2D 多尺度时间线密度视图、带 Raw 轨道开关的语义去重，以及可视化展示 Service 调用与 Agent 能力的通用 Services 桑基图（Sankey）页签。
+- 本地 Worker Docker 构建超时上限提升至 30 分钟，并在超时时明确提示复用 Docker 缓存层重试。
+- 重构中英文文档结构，新增面向 Coding Agent 的纯 Markdown 安装指南（`SETUP.md` / `SETUP.zh.md`）、端到端 AutoResearch SDK 拆解与四步 Harness 设计指南。
+
 ## v0.6.0
 
 - 可完整导出 Subagents、First Harness 和 Parallel Swarm 源码工程，导出包含匹配的 SDK。Parallel Swarm 检查独立贡献、跨作者互评、输入引用和报告导出。报告的语义正确性由读者判断。

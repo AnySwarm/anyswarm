@@ -5,6 +5,21 @@ section: RELEASES
 order: 15
 ---
 
+## v0.6.1
+
+本补丁版本新增 Trace Viewer Canvas 2D 密度视图与通用 Services 桑基图页签，将本地 Worker Docker 构建超时上限提升至 30 分钟，并同步了重构后的中英文文档与 Coding Agent 安装指南。详见 [v0.6.1 更新日志](changelog.md#v061)。使用 npm 安装：
+
+```sh
+npm install -g @anyswarm/core@0.6.1
+anyswarm --version
+```
+
+在项目目录中安装 SDK：
+
+```sh
+npm install @anyswarm/core@0.6.1
+```
+
 ## v0.6.0
 
 这一版提供可编辑的 Harness 源码导出、运行中及已保存 Trace 的改进，以及 Node 26 的 TypeScript 支持。详见 [v0.6.0 更新日志](changelog.md#v060)。版本在公开 npm registry 可用后，运行以下命令：
