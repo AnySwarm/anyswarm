@@ -11,6 +11,8 @@ order: 9
 
 [Explore the live 1-hour four-peer Trace replay ↗](https://anyswarm.github.io/anyswarm/trace-demo/index.html?run=autoresearch-full)
 
+> **About this demo:** AutoResearch here is designed as a **quick-to-try, small-scale experiment** showing how the SDK primitives fit together end to end. In a **1-hour** four-peer demo run on the **FrontierCS-2 (`binary_fuse_filter`)** benchmark, peers iterated from stub implementations through competing patches and peer reviews to reach **53.07 (strict PASS)** on the independent host-controlled final evaluator. This is a lightweight workflow demo — it is **not** a formal benchmark evaluation and does **not** represent the absolute capability of any underlying model.
+
 ---
 
 ## The four-stage research loop

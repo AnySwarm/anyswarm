@@ -11,6 +11,8 @@ order: 9
 
 [直接打开 1 小时四 Peer 真实运行 Trace 回放 ↗](https://anyswarm.github.io/anyswarm/trace-demo/index.html?run=autoresearch-full)
 
+> **关于本 Demo 的说明：** 这里的 AutoResearch 旨在提供一个**可快速上手的小型实验 Demo**，用来直观演示 AnySwarm 六大 SDK 构件如何端到端协同工作。在 **FrontierCS-2（`binary_fuse_filter`）** 基准上仅运行 **1 小时** 的四 Peer 小规模实验中，团队从空桩实现出发，经多轮候选 Patch 与 Peer Review 迭代，最终在宿主机独立权威评测中取得了 **53.07（strict PASS）** 的结果。该结果仅作为工作流演示，**并非**完整基准评测，也**不代表**任何底层模型的绝对能力。
+
 ---
 
 ## 四阶段自主研究闭环
