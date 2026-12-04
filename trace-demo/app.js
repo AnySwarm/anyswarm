@@ -1,6 +1,57 @@
 const $ = (selector) => document.querySelector(selector);
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+const REPLAYS = {
+  "p-limit-handoff": {
+    title: "p-limit codebase handoff",
+    category: "Repository walkthrough",
+    description: "Two specialists trace the public API and scheduler. The lead agent combines their findings in a handoff report.",
+    facts: ["3 agents", "5m 16s", "Handoff report"],
+    roles: { "/root": "Lead", "/root/public_api": "API reviewer", "/root/scheduler_tests": "Scheduler reviewer" },
+    result: "The lead agent combined API and scheduler findings into a source-backed handoff report.",
+  },
+  "autoresearch-full": {
+    title: "AutoResearch · Binary Fuse Filter",
+    category: "Research benchmark",
+    description: "Four GPT-6.1 Sol peers propose patches, review each other’s work, and send the best candidate to an independent evaluation.",
+    facts: ["4 peers", "~1 hour", "Strict pass"],
+    result: "Candidate 8 passed the independent final evaluation. Follow its parent patch and peer reviews from the timeline.",
+  },
+  "release-notes": {
+    title: "Release notes walkthrough",
+    category: "Synthetic demo",
+    description: "A short example of a lead agent delegating a release-note check.",
+    facts: ["2 agents", "Sample data"],
+    roles: { "/root": "Lead", "/root/check-notes": "Notes reviewer" },
+  },
+};
+
+const ACTION_LABELS = {
+  agent_start: "Agent started",
+  agent_stop: "Agent stopped",
+  spawn_agent: "Start a teammate",
+  send_message: "Send a message",
+  list_agents: "Check teammate status",
+  wait_agent: "Wait for a teammate",
+  followup_task: "Request a follow-up",
+  spawn: "Start an agent",
+  "peer.read-patch": "Read a candidate patch",
+  "peer.review": "Review a candidate",
+  "peer.review-notice": "Notify a reviewer",
+  "peer.finding": "Publish a finding",
+  "peer.ready": "Peer ready",
+  "team.ready": "Research team ready",
+  "candidate.built-on": "Build on an earlier patch",
+  "candidate.queued": "Queue a candidate",
+  "candidate.best": "Set a new best candidate",
+  "train.admitted": "Admit a training evaluation",
+  "train.started": "Start a training evaluation",
+  "train.returned": "Training score returned",
+  "final.selected": "Select the finalist",
+  "final.returned": "Independent final result",
+  "run.cleanup": "Clean up runtime and evaluator",
+};
+
 const AGENT_COLORS = [
   "var(--accent)",
   "var(--teal)",
@@ -99,8 +150,40 @@ function button(text, className, onClick) {
   return node;
 }
 
-function shortId(value) {
-  return String(value ?? "Unknown").slice(0, 12);
+function readableName(value, fallback) {
+  if (typeof value !== "string" || /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value)) return fallback;
+  const label = value.split("/").filter(Boolean).at(-1)?.replace(/[_-]/g, " ");
+  return label ? label[0].toUpperCase() + label.slice(1) : fallback;
+}
+
+function replayInfo(run) {
+  return run ? REPLAYS[run.id] : undefined;
+}
+
+function runTitle(run) {
+  return replayInfo(run)?.title ?? readableName(run.label, "Recorded run");
+}
+
+function agentName(agent) {
+  const label = replayInfo(state.run)?.roles?.[agent.label];
+  if (label) return label;
+  const index = state.run.agents?.findIndex(item => item.id === agent.id) ?? -1;
+  return readableName(agent.label, index >= 0 ? `Agent ${index + 1}` : "Agent");
+}
+
+function actionTitle(event) {
+  const key = event.label ?? event.type ?? event.kind;
+  const operation = typeof key === "string" && key.startsWith("collaboration.") ? key.split(".").at(-1) : key;
+  return ACTION_LABELS[operation] ?? readableName(key, "Recorded action");
+}
+
+function fileTitle(file) {
+  if (file.path === "report.md") return "Handoff report";
+  if (file.path === "run-result.json") return "Research result";
+  if (file.path === "research-events.jsonl") return "Research and peer reviews";
+  if (file.path === "service-calls.jsonl") return "Service call log";
+  if (file.path.endsWith(".patch")) return file.label === "Winning patch" ? "Winning patch · candidate 8" : readableName(file.label, file.path);
+  return file.label || file.path.split("/").at(-1);
 }
 
 function dateValue(value) {
@@ -184,7 +267,7 @@ function runPath(suffix = "") {
 
 function agentLabel(id) {
   const agent = state.run?.agents?.find((item) => item.id === id);
-  return agent?.label ?? shortId(id);
+  return agent ? agentName(agent) : "Run";
 }
 
 function agentColor(id) {
@@ -279,7 +362,7 @@ async function applyNavigation(params, generation) {
   }
   await loadTimelineWindow();
   if (generation !== state.generation) return;
-  await loadPage(0);
+  if (!state.run.replay || params.get("view") === "events") await loadPage(0);
   if (generation !== state.generation) return;
   if (state.timelineSearch) await loadTimelineSearch(0);
   if (generation !== state.generation) return;
@@ -336,15 +419,9 @@ function renderRunRoot() {
     root.textContent = state.root ?? "";
     root.title = state.root ?? "";
   }
-  const status = $("#run-list-status");
-  if (status) status.textContent = state.rootStatus === "missing"
-    ? "Waiting for the Run directory."
-    : "New Runs appear automatically.";
-  $("#empty-help").textContent = state.runs.length
-    ? "Choose a Run from the sidebar."
-    : state.rootStatus === "missing"
-      ? "The Run directory does not exist yet. Waiting for the first saved Run."
-      : "No Runs found in the configured root. Waiting for saved Run records.";
+  const help = $("#empty-help");
+  help.hidden = state.runs.length > 0;
+  if (!help.hidden) help.textContent = "No replays are available.";
 }
 
 async function refreshHarnessReport() {
@@ -411,11 +488,11 @@ function loadRuns() {
 function renderRuns() {
   const query = $("#run-search").value.trim().toLowerCase();
   const runs = state.runs.filter((run) =>
-    `${run.label ?? ""} ${run.id} ${run.runtimeId ?? ""}`
+    `${runTitle(run)} ${replayInfo(run)?.description ?? ""} ${run.id}`
       .toLowerCase()
       .includes(query),
-  );
-  $("#run-count").textContent = `RUNS (${runs.length})`;
+  ).sort((a, b) => Number(a.id === "release-notes") - Number(b.id === "release-notes"));
+  $("#run-count").textContent = "Replays";
   const container = $("#runs");
   const scrollTop = container.scrollTop;
   const focusedId = document.activeElement?.dataset?.runId;
@@ -433,39 +510,32 @@ function renderRuns() {
       "aria-current",
       state.run?.id === run.id ? "page" : "false",
     );
-    const top = element("div", "run-card-top");
-    const statusText = statusLabel(run.status);
-    const dotClass =
-      statusClass(run.status) ||
-      (/running|active|open/i.test(statusText) ? "active" : "");
-    const statusWrap = element("span", "muted");
-    statusWrap.style.display = "inline-flex";
-    statusWrap.style.alignItems = "center";
-    statusWrap.style.gap = "5px";
-    statusWrap.style.fontSize = "10px";
-    statusWrap.append(
-      element("span", `status-dot ${dotClass}`),
-      document.createTextNode(statusText),
+    const info = replayInfo(run);
+    card.append(
+      element("span", "run-card-top", info?.category ?? "Recorded run"),
+      element("span", "run-card-title", runTitle(run)),
+      element("span", "run-card-meta", info?.facts?.slice(0, 2).join(" · ") ??
+        `${run.agentCount ?? 0} agents`),
     );
-    top.append(
-      element("span", "muted", run.kind === "harness" ? "Harness report" : `${run.agentCount ?? 0} agents`),
-      statusWrap,
-    );
-    const title = element("div", "run-card-title", run.label ?? shortId(run.id));
-    const meta = element("div", "run-card-meta");
-    const counts =
-      run.modelCount != null
-        ? `${run.modelCount} model · ${run.evidenceCount ?? 0} ev`
-        : shortId(run.runtimeId ?? run.id);
-    meta.append(
-      element("span", "", run.id === run.label ? shortId(run.runtimeId) : run.id),
-      element("span", "", counts),
-    );
-    card.append(top, title, meta);
     $("#runs").append(card);
   }
   if (!runs.length) {
-    $("#runs").append(element("p", "empty-state", "No matching Runs."));
+    $("#runs").append(element("p", "empty-state", "No matching replays."));
+  }
+  const featured = $("#featured-replays");
+  featured.replaceChildren();
+  for (const id of ["p-limit-handoff", "autoresearch-full"]) {
+    if (!state.runs.some(run => run.id === id)) continue;
+    const info = REPLAYS[id];
+    const card = button("", "featured-replay", () => openRun(id).catch(showError));
+    card.append(
+      element("span", "replay-category", info.category),
+      element("span", "featured-title", info.title),
+      element("span", "featured-description", info.description),
+      element("span", "replay-facts", info.facts.join(" · ")),
+      element("span", "replay-action", "Open replay →"),
+    );
+    featured.append(card);
   }
   focusedCard?.focus({ preventScroll: true });
   container.scrollTop = scrollTop;
@@ -490,7 +560,14 @@ async function openRun(id, navigation) {
     const run = await api(`/api/runs/${encodeURIComponent(id)}`);
     if (generation !== state.generation) return;
     state.run = run;
+    $("#run-diagnostics").open = false;
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      state.sidebarOpen = false;
+      $("#run-sidebar").hidden = true;
+    }
     state.cursor = 0;
+    state.events = [];
+    state.runTotal = run.replay?.eventCount ?? 0;
     state.history = [];
     state.selected = null;
     state.hovered = null;
@@ -529,6 +606,7 @@ async function openRun(id, navigation) {
       renderSummary();
       renderRuns();
       if (navigation) await applyNavigation(navigation, generation);
+      else if (run.replay) switchView("timeline");
       else await loadPage(0);
     }
     if (generation !== state.generation) return;
@@ -581,7 +659,7 @@ function rebuildTimelineModel(resetWindow = false) {
       evidenceIds: span.evidenceIds ?? [span.id],
       agentId: span.agentId,
       kind: span.kind,
-      label: isModel ? `Model #${modelSeq}` : span.label ?? span.kind,
+      label: isModel ? `Model request ${modelSeq}` : actionTitle(span),
       startedAt: s,
       endedAt: e,
       isPoint: !Number.isFinite(dateValue(span.endedAt)),
@@ -600,7 +678,7 @@ function rebuildTimelineModel(resetWindow = false) {
       evidenceIds: pt.evidenceIds ?? [pt.id],
       agentId: pt.agentId,
       kind: pt.kind,
-      label: pt.label ?? pt.kind,
+      label: actionTitle(pt),
       startedAt: t,
       endedAt: t,
       isPoint: true,
@@ -766,10 +844,31 @@ function renderSummary() {
   }
   $("#follow").hidden = reportOnly;
   $("#cursor-readout").hidden = reportOnly;
-  $("#run-title").textContent = run.label ?? "Run trace";
-  $("#run-harness").textContent = run.harness ?? "Trace";
+  const bookmarks = $("#replay-bookmarks");
+  const milestones = (run.replay?.bookmarks ?? []).map(item =>
+    button(item.label, "button", () => locateRecord(item.recordId).catch(showError)));
+  if (run.id === "p-limit-handoff") {
+    for (const [operation, label] of [["spawn_agent", "Delegation"], ["send_message", "Team messages"], ["followup_task", "Follow-up"]]) {
+      const span = run.spans?.find(item => item.label === "collaboration." + operation);
+      const evidenceId = span?.evidenceIds?.at(-1);
+      if (evidenceId) milestones.push(button(label, "button", () => locateRecord(evidenceId).catch(showError)));
+    }
+    milestones.push(button("Handoff report", "button", () => {
+      switchView("artifacts");
+      inspectFile("report.md").catch(showError);
+    }));
+  }
+  bookmarks.hidden = !milestones.length;
+  bookmarks.replaceChildren(...milestones);
+  const info = replayInfo(run);
+  $("#run-title").textContent = runTitle(run);
+  if (!document.documentElement.classList.contains("embed-mode")) document.title = `${runTitle(run)} · AnySwarm Trace Demos`;
+  $("#run-harness").textContent = info?.category ?? run.harness ?? "Replay";
+  $("#run-subtitle").textContent = info?.description ?? "Recorded run activity";
+  $("#run-identity").replaceChildren();
+  appendMetadata($("#run-identity"), [["Runtime ID", run.runtimeId], ["Started (UTC)", run.startedAt], ["Ended (UTC)", run.endedAt]]);
   if (reportOnly) {
-    $("#run-subtitle").textContent = `HARNESS RUN ${run.runId ?? run.id}`;
+    $("#run-subtitle").textContent = info?.description ?? "Saved Harness result";
     $("#live-state").textContent = "Saved Harness report";
     $("#live-state").classList.remove("connected");
     renderStatusCells([
@@ -793,36 +892,17 @@ function renderSummary() {
     renderFiles();
     return;
   }
-  $("#run-subtitle").textContent =
-    `RUNTIME ${run.runtimeId ?? run.id} · ${
-      Number.isFinite(dateValue(run.startedAt))
-        ? new Date(dateValue(run.startedAt))
-            .toISOString()
-            .replace("T", " ")
-            .replace("Z", " UTC")
-        : "Start time unavailable"
-    }`;
-
   const start = dateValue(run.startedAt);
   const end = dateValue(run.endedAt);
   const modelCnt = run.activityCounts?.model ?? state.timelineItems.filter((i) => i.kind === "model").length;
-  const svcCnt = run.activityCounts?.service ?? state.timelineItems.filter((i) => i.kind === "service").length;
-  const toolCnt = run.activityCounts?.tool ?? state.timelineItems.filter((i) => i.kind === "tool").length;
-
   const cells = [
-    ["Run", run.status],
-    ["Members / Instances", `${run.members?.length ?? "Not recorded"} / ${run.agents?.length ?? 0}`],
-    ["Business outcome", run.outcome?.status ?? "Not recorded"],
-    ["Last recorded activity", run.latestAt ?? "Not recorded"],
-    [
-      "Duration",
-      Number.isFinite(end) && Number.isFinite(start)
-        ? duration(end - start)
-        : "Open boundary",
-    ],
-    ["Model / Service / Tool", `${modelCnt} / ${svcCnt} / ${toolCnt}`],
-    ["Cleanup", run.cleanup],
+    [run.replay ? "Peers" : "Agents", run.agents?.length ?? 0],
+    ["Duration", Number.isFinite(end) && Number.isFinite(start) ? duration(Math.round((end - start) / 1000) * 1000) : "Open boundary"],
+    ["Model requests", modelCnt.toLocaleString()],
   ];
+  const final = run.replay && run.outcome?.result?.final;
+  if (final) cells.push(["Independent final", `${final.score.toFixed(6)} · ${final.verdict}`]);
+  else if (run.id === "p-limit-handoff") cells.push(["Result", "Handoff report"]);
   renderStatusCells(cells);
 
   const serviceStates = $("#service-states");
@@ -845,7 +925,7 @@ function renderSummary() {
   $("#agent-filter").replaceChildren(new Option("All Agents", ""));
   for (const agent of run.agents ?? []) {
     $("#agent-filter").append(
-      new Option(agent.label ?? shortId(agent.id), agent.id),
+      new Option(agentName(agent), agent.id),
     );
   }
   $("#agent-filter").value = prevSelect;
@@ -878,7 +958,7 @@ function renderSummary() {
   };
   addAgentPill("", "All");
   for (const agent of run.agents ?? []) {
-    addAgentPill(agent.id, agent.label ?? shortId(agent.id));
+    addAgentPill(agent.id, agentName(agent));
   }
 
   const hasSpawns = (run.relations ?? []).some((r) => r.kind === "spawn");
@@ -889,8 +969,14 @@ function renderSummary() {
       element("div", "gap", `Trace gap · ${gap.message ?? pretty(gap)}`),
     ),
   );
-  $("#relation-count").textContent = String(run.relations?.length ?? 0);
-  $("#event-total-count").textContent = String(run.total ?? 0);
+  const reviewCount = run.replay && run.outcome?.result?.reviewCount;
+  const relationCount = reviewCount || run.relations?.length || 0;
+  $("#relation-count").hidden = !relationCount;
+  $("#relation-count").textContent = String(relationCount);
+  $("#relation-tab-label").textContent = reviewCount ? "Reviews & lineage" : run.id === "p-limit-handoff" ? "Team" : "Collaboration";
+  const reviewFilter = $("#type-filter").querySelector('option[value="peer.review"]');
+  if (reviewFilter) reviewFilter.hidden = !reviewCount;
+  $("#event-total-count").textContent = (run.replay?.eventCount ?? run.total ?? 0).toLocaleString();
 
   renderTimelineArea();
   renderRelations();
@@ -1220,6 +1306,10 @@ function laneContains(lane, agentId) {
   return lane.instanceIds ? lane.instanceIds.includes(agentId) : lane.id === agentId;
 }
 
+function timelineRail(width) {
+  return width < 540 ? 104 : 172;
+}
+
 function renderSwimlane() {
   const run = state.run;
   const host = $("#timeline");
@@ -1227,8 +1317,8 @@ function renderSwimlane() {
   host.replaceChildren();
 
   const scroller = $("#swimlane-scroll");
-  const availW = Math.max(660, scroller.clientWidth || 960);
-  const railW = 204;
+  const availW = Math.max(310, scroller.clientWidth || 960);
+  const railW = timelineRail(availW);
   const padR = 18;
   const trackW = availW - railW - padR;
   const rulerH = 26;
@@ -1259,7 +1349,7 @@ function renderSwimlane() {
   const geom = [];
   for (const ag of agents) {
     const active = new Set(state.timelineItems.filter(item => laneContains(ag, item.agentId)).map(item => item.kind));
-    const tracks = TRACK_DEFS.filter(track => !["service", "research"].includes(track.key) || active.has(track.key));
+    const tracks = TRACK_DEFS.filter(track => active.has(track.key));
     const startY = curY;
     const rowY = {};
     curY += headH;
@@ -1356,7 +1446,7 @@ function renderSwimlane() {
   );
 
   if (state.scale === "duration") {
-    const ticks = 6;
+    const ticks = availW < 540 ? 3 : 6;
     for (let i = 0; i <= ticks; i++) {
       const ms = state.winStart + (winSpan * i) / ticks;
       const x = xOf(ms);
@@ -1439,7 +1529,7 @@ function renderSwimlane() {
           "font-size": 11,
           "font-weight": 700,
         },
-        (g.ag.label ?? shortId(g.ag.id)).slice(0, 21),
+        (g.ag.memberGroup ? g.ag.label : agentName(g.ag)).slice(0, railW < 120 ? 13 : 24),
       ),
       svgEl(
         "text",
@@ -1451,7 +1541,7 @@ function renderSwimlane() {
           "font-family": "var(--font-pixel)",
           "font-size": 8.5,
         },
-        String(g.ag.profile ?? (g.ag.parentId ? "child" : "agent")).toUpperCase(),
+        "",
       ),
       svgEl("line", {
         x1: 0,
@@ -1788,7 +1878,10 @@ function renderSwimlane() {
       : `${totalOverlaps} OVERLAPS`;
 
   const page = state.timelinePage;
-  $("#timeline-note").textContent = (page?.truncated ?? run.spansTruncated)
+  if (run.replay && (!page || page.overview)) $("#overlap-badge").textContent = "SAMPLED OVERVIEW";
+  $("#timeline-note").textContent = run.replay && (!page || page.overview)
+    ? `Whole-run overview · ${run.timelineTotal.toLocaleString()} recorded entries. Zoom to load the exact events in a time window.`
+    : (page?.truncated ?? run.spansTruncated)
     ? `Showing up to 1,000 of ${(page?.total ?? run.timelineTotal ?? run.total).toLocaleString()} entries in this time range. Zoom to load a smaller range, or search the full Run above. Header counts cover the full Run.`
     : !run.hasNative
       ? "Historical schema: Tools track plots archived Session toolResult timestamps alongside recorded Model and Service intervals."
@@ -2036,7 +2129,7 @@ function renderTimelineSearch() {
     ? `${page.total.toLocaleString()} matching records across the Run${state.agentFilter ? " for this Agent" : ""} · select a record to locate its time and evidence`
     : "Searching the full Run…";
   for (const event of page?.events ?? []) {
-    const label = [event.label, event.toolName].filter((value, index, values) => value && values.indexOf(value) === index).join(" · ");
+    const label = actionTitle(event);
     const row = button("", "event-row", () => locateRecord(event.id).catch(showError));
     row.dataset.recordId = event.id;
     row.append(
@@ -2111,12 +2204,11 @@ function renderEvents() {
 
     const labelWrap = element("span", "event-label");
     labelWrap.append(
-      element("strong", "", [event.label ?? event.type ?? kind, event.toolName]
-        .filter((value, index, values) => value && values.indexOf(value) === index).join(" · ")),
+      element("strong", "", actionTitle(event)),
       element(
         "span",
         "event-detail",
-        ` · ${event.type ?? ""}${event.status ? ` (${statusLabel(event.status)})` : ""}`,
+        event.status && event.status !== "recorded" ? ` · ${statusLabel(event.status)}` : "",
       ),
     );
     row.append(
@@ -2124,7 +2216,7 @@ function renderEvents() {
       agWrap,
       element("span", `pill-badge ${err ? "error" : kind}`, kind),
       labelWrap,
-      element("span", "event-dur", event.source?.path?.split("/").pop() ?? ""),
+      element("span", "event-dur", "↗"),
     );
     container.append(row);
   }
@@ -2146,31 +2238,71 @@ function renderEvents() {
 // ============================================================================
 function relationParticipant(relation, side) {
   const agentId = relation[`${side}AgentId`];
-  if (!relation.explicit) return agentId ? `${agentLabel(agentId)} (${agentId})` : "Unknown";
   const memberId = relation[`${side}MemberId`];
   const member = state.run.members?.find(item => item.id === memberId);
-  const label = member?.label && member.label !== memberId ? `${member.label} (${memberId})` : memberId ?? "Unknown";
-  return agentId ? `${label} · ${agentId}` : label;
+  return agentId ? agentLabel(agentId) : readableName(member?.label, "Run");
 }
 
 function renderRelations() {
   const root = $("#relations");
   root.replaceChildren();
+  const result = state.run.replay && state.run.outcome?.result;
+  if (result?.reviewCount) {
+    const reviews = element("article", "relation-card replay-evidence-card");
+    reviews.append(element("h2", "", `${result.reviewCount} peer reviews`),
+      element("p", "", "Peers read exact candidate patches before reviewing them. Open a review to see its author, text and the patch it refers to."),
+      button("Browse peer reviews", "button", () => {
+        $("#type-filter").value = "peer.review";
+        $("#event-search").value = "";
+        $("#attention-filter").checked = false;
+        $("#agent-filter").value = "";
+        state.history = [];
+        switchView("events", false);
+        loadPage(0).catch(showError);
+      }));
+    const lineage = element("article", "relation-card replay-evidence-card");
+    lineage.append(element("h2", "", "How the winner evolved"),
+      element("p", "", `${readableName(result.selected?.id, "The winning candidate")} built on ${readableName(result.selected?.basedOn, "an earlier patch")} before its independent final.`));
+    const final = state.run.replay.bookmarks.find(item => item.label === "Independent final");
+    if (final) lineage.append(button("Open the final evidence", "button", () => locateRecord(final.recordId).catch(showError)));
+    root.append(reviews, lineage);
+    return;
+  }
+
+  if (state.run.id === "p-limit-handoff") {
+    const team = element("article", "relation-card replay-evidence-card");
+    team.append(element("h2", "", "Who investigated the repo?"));
+    for (const agent of state.run.agents ?? []) {
+      const role = agentName(agent);
+      const scope = role === "API reviewer" ? "Public exports, types and commands"
+        : role === "Scheduler reviewer" ? "Scheduling behavior and test coverage" : "Combines the evidence and checks the report";
+      team.append(button(`${role} · ${scope}`, "file-row", () => inspectAgent(agent)));
+    }
+    const result = element("article", "relation-card replay-evidence-card");
+    result.append(element("h2", "", "Engineering handoff"),
+      element("p", "", REPLAYS["p-limit-handoff"].result),
+      button("Read the handoff report", "button", () => {
+        switchView("artifacts");
+        inspectFile("report.md").catch(showError);
+      }));
+    root.append(team, result);
+    return;
+  }
   for (const member of state.run.members ?? []) {
     const group = element("details", "relation-card");
     group.open = state.memberFilter === member.id;
-    const heading = element("summary", "relation-top", `${member.label} · ${member.instances.length} instances · ${member.id}`);
+    const heading = element("summary", "relation-top", `${readableName(member.label, "Member")} · ${member.instances.length} instances`);
     group.append(heading);
     for (const instance of member.instances) {
       const row = element("div", "inspector-section");
-      row.append(button(instance.agentId, "file-row", () => {
+      row.append(button(agentLabel(instance.agentId), "file-row", () => {
         state.agentFilter = instance.agentId;
         scheduleTimelineWindow();
         switchView("timeline");
         renderSummary();
         inspectAgent(state.run.agents.find(agent => agent.id === instance.agentId));
       }));
-      appendMetadata(row, [["Created", instance.createdAt ?? "Not recorded"], ["Replaced", instance.replacedAt ?? "Not recorded"], ["Reason", instance.reason ?? "Unknown"], ["Evidence references", instance.evidenceRefs]]);
+      appendMetadata(row, [["Created", instance.createdAt ?? "Not recorded"], ["Replaced", instance.replacedAt ?? "Not recorded"], ["Reason", instance.reason ?? "Unknown"], ["Evidence records", instance.evidenceIds?.length]]);
       for (const id of instance.evidenceIds ?? []) row.append(button("Open instance evidence ↗", "file-row", () => inspectRecord(id)));
       group.append(row);
     }
@@ -2261,29 +2393,37 @@ function renderFiles() {
     element("h2", "", "Business result"),
     element("span", `pill-badge ${statusClass(state.run.outcome) === "bad" ? "error" : "service"}`, statusLabel(state.run.outcome)),
   );
-  outcome.append(heading, element("pre", "outcome-body", pretty(state.run.outcome)));
+  const publicResult = replayInfo(state.run)?.result;
+  outcome.append(heading);
+  if (publicResult) outcome.append(element("p", "result-description", publicResult));
+  else outcome.append(element("pre", "outcome-body", pretty(state.run.outcome)));
 
-  outcome.append(rawSection("Recorded verification", state.run.verification ?? "Not recorded", "verification"), rawSection("Pending cleanup resources", state.run.pendingResources ?? "Not recorded", "cleanup"), rawSection("Export status", state.run.export ?? "Not recorded", "export"));
+  const technical = element("details", "technical-details");
+  technical.append(element("summary", "", "Recorded verification and export"));
+  if (publicResult) technical.append(rawSection("Recorded result", state.run.outcome));
+  technical.append(rawSection("Recorded verification", state.run.verification ?? "Not recorded", "verification"),
+    rawSection("Pending cleanup resources", state.run.pendingResources ?? "Not recorded", "cleanup"),
+    rawSection("Export status", state.run.export ?? "Not recorded", "export"));
+  outcome.append(technical);
+
   const files = $("#files");
   files.replaceChildren();
+  const extraFiles = element("details", "technical-details");
+  extraFiles.append(element("summary", "", "Runtime evidence and other files"));
   for (const file of state.run.files ?? []) {
     const identity = typeof file.sha256 === "string" && /^[a-f0-9]{64}$/i.test(file.sha256)
       ? `sha256:${file.sha256.toLowerCase()}` : undefined;
     const row = button("", "file-row", () => inspectFile(file.path, 0, false, identity));
     row.dataset.filePath = file.path;
     row.append(
-      element("span", "", file.path + (file.availability ? ` · ${file.availability}` : "") + (file.sha256 ? ` · SHA-256 ${file.sha256}` : "")),
-      element(
-        "span",
-        "muted",
-        file.bytes != null ? `${file.bytes.toLocaleString()} B ↗` : "↗",
-      ),
+      element("span", "", fileTitle(file)),
+      element("span", "muted", file.bytes != null ? `${file.bytes.toLocaleString()} B ↗` : "↗"),
     );
-    files.append(row);
+    if (state.run.replay || file.path === "report.md" || state.run.kind === "harness") files.append(row);
+    else extraFiles.append(row);
   }
-  if (!files.childElementCount) {
-    files.append(element("div", "empty-state", "No archived files were found."));
-  }
+  if (extraFiles.childElementCount > 1) files.append(extraFiles);
+  if (!files.childElementCount) files.append(element("div", "empty-state", "No archived files were found."));
 }
 
 // ============================================================================
@@ -2471,8 +2611,8 @@ function renderRecordDetail(detail) {
   const title = element("div", "inspector-title");
   title.append(
     element("span", `pill-badge ${isErrorStatus(event.status) ? "error" : kind}`, kind),
-    element("h3", "", event.label ?? event.type),
-    element("p", "muted", event.id),
+    element("h3", "", actionTitle(event)),
+    element("p", "muted", agentLabel(event.agentId)),
   );
 
   const eventTime = dateValue(event.time ?? event.startedAt);
@@ -2491,33 +2631,29 @@ function renderRecordDetail(detail) {
   if (state.inspectorMode === "raw") {
     nodes.push(omittedRecord ? element("p", "gap", omittedMessage) : rawSection("Raw source record", detail.record));
   } else {
-    const metadata = inspectorSection("Recorded identity");
-    appendMetadata(metadata, [
-      ["Agent", `${agentLabel(event.agentId)} (${shortId(event.agentId)})`],
-      ["Event", event.type],
-      ["Time", event.time ?? event.startedAt],
-      ["State", event.status],
-      ["Request", event.requestId],
-      ["Input", event.inputId],
-      ["Operation", event.operationId],
-      ["Source", event.source?.path],
-      ["Line", event.source?.line],
-      ["Byte offset", event.source?.offset],
-    ]);
+    const metadata = inspectorSection("Recorded activity");
+    appendMetadata(metadata, [["Time (UTC)", clock(event.time ?? event.startedAt)], ["State", event.status]]);
     nodes.push(metadata);
+    const ids = element("details", "technical-details");
+    ids.append(element("summary", "", "Technical identifiers"));
+    appendMetadata(ids, [
+      ["Record", event.id], ["Agent ID", event.agentId], ["Request", event.requestId],
+      ["Input", event.inputId], ["Operation", event.operationId], ["Source", event.source?.path],
+      ["Line", event.source?.line], ["Byte offset", event.source?.offset],
+    ]);
 
     if (detail.research) {
       const section = inspectorSection("Research evidence");
       appendMetadata(section, [
-        ["Candidate", (detail.record?.candidate ?? event.candidate)], ["Patch SHA-256", (detail.record?.sha256 ?? event.sha256)],
+        ["Candidate", (detail.record?.candidate ?? event.candidate)],
         ["Parent candidate", (detail.record?.basedOn ?? event.basedOn)], ["Official job", (detail.record?.officialJob ?? event.officialJob)],
-        ["Official payload digest", (detail.record?.payloadDigest ?? event.payloadDigest)], ["Score", (detail.record?.score ?? event.score)],
+        ["Score", (detail.record?.score ?? event.score)],
       ]);
       for (const file of detail.research.files) {
         if (file.status !== "verified") section.append(element("p", "gap", `${file.path}: ${file.status}`));
       }
       for (const related of detail.research.related) {
-        section.append(button(`${related.label} · ${agentLabel(related.agentId)} ↗`, "file-row", () => locateRecord(related.id).catch(showError)));
+        section.append(button(`${actionTitle(related)} · ${agentLabel(related.agentId)} ↗`, "file-row", () => locateRecord(related.id).catch(showError)));
       }
       if (detail.research.relatedTotal > detail.research.related.length) {
         section.append(element("p", "muted", `Showing ${detail.research.related.length} of ${detail.research.relatedTotal} related records. Search the timeline by patch SHA-256 for all matches.`));
@@ -2560,18 +2696,26 @@ function renderRecordDetail(detail) {
       }
       sec.append(stack);
       nodes.push(sec);
-    } else {
-      nodes.push(omittedRecord ? element("p", "gap", omittedMessage) : rawSection("Source record", detail.record));
+    } else if (typeof detail.record?.detail === "string" && kind === "research") {
+      const note = inspectorSection(event.operation === "peer.review" ? "Review" : "Recorded note");
+      note.append(element("p", "review-text", detail.record.detail));
+      nodes.splice(2, 0, note);
+    } else if (kind === "model" && detail.record?.usage) {
+      const usage = inspectorSection("Token usage");
+      appendMetadata(usage, [["Input", detail.record.usage.inputTokens], ["Output", detail.record.usage.outputTokens]]);
+      nodes.push(usage);
     }
-
+    if (!omittedRecord) ids.append(rawSection("Source record", detail.record));
     const relatedFiles = (detail.files ?? []).filter(file => !detail.serviceStates?.some(snapshot => snapshot.path === file.path));
     if (relatedFiles.length) {
       const files = inspectorSection("Related evidence");
       for (const file of relatedFiles) {
-        files.append(button(file.path, "file-row", () => inspectFile(file.path, 0, false, file.identity)));
+        const published = state.run.files?.find(item => item.path === file.path);
+        files.append(button(fileTitle(published ?? file), "file-row", () => inspectFile(file.path, 0, false, file.identity)));
       }
-      nodes.push(files);
+      nodes.splice(2, 0, files);
     }
+    nodes.push(ids);
   }
 
   $("#inspector-content").replaceChildren(...nodes);
@@ -2611,21 +2755,21 @@ function inspectAgent(agent) {
   const title = element("div", "inspector-title");
   title.append(
     element("span", "pill-badge input", "Agent"),
-    element("h3", "", agent.label ?? shortId(agent.id)),
+    element("h3", "", agentName(agent)),
   );
-  const identity = inspectorSection("Agent identity");
+  const identity = inspectorSection("Agent role");
   appendMetadata(identity, [
-    ["Agent ID", agent.id],
-    ["Parent", agent.parentId],
+    ["Reports to", agent.parentId ? agentLabel(agent.parentId) : undefined],
     ["Profile", agent.profile],
     ["Execution", agent.execution],
     ["Outcome", agent.outcome],
     ["Cleanup", agent.cleanup],
   ]);
-  $("#inspector-content").replaceChildren(
-    title,
-    identity,
-    rawSection("Profile configuration intent", agent.profileDefinition ?? "Not recorded"),
+  const technical = element("details", "technical-details");
+  technical.append(element("summary", "", "Technical details"));
+  appendMetadata(technical, [["Agent ID", agent.id], ["Parent ID", agent.parentId]]);
+  technical.append(
+    rawSection("Profile configuration", agent.profileDefinition ?? "Not recorded"),
     rawSection("Runtime executor and build identity", { executor: state.run.configuration?.executor ?? state.run.configuration?.backend ?? "Not recorded", coreVersion: state.run.format?.coreVersion ?? "Not recorded", worker: state.run.localWorker ?? state.run.configuration?.worker ?? "Not recorded" }),
     ...((agent.configurationRecords ?? []).map(observation => {
       const section = rawSection(observation.type === "session-configuration"
@@ -2637,6 +2781,7 @@ function inspectAgent(agent) {
     element("p", "muted", `Showing ${(agent.configurationRecords ?? []).length} of ${agent.configurationRecordTotal ?? 0} configuration records, including pinned startup evidence when recorded and up to 100 recent other records. Request payloads retain their own evidence.`),
     rawSection("Agent summary", agent),
   );
+  $("#inspector-content").replaceChildren(title, identity, technical);
 }
 
 async function inspectRelation(relation) {
@@ -2668,7 +2813,6 @@ async function inspectRelation(relation) {
     ["From", relationParticipant(relation, "from")],
     ["To", relationParticipant(relation, "to")],
     ["Time", relation.time],
-    ["Relation", relation.id],
     ["Object / version", relation.object],
     ["Declared fact", relation.explicit ? relation.kind : undefined],
     ["Recorded check", relation.check],
@@ -2708,6 +2852,66 @@ async function inspectRelation(relation) {
   }
 }
 
+function reportInline(node, value) {
+  for (const part of value.split(/(`[^`]+`|\*\*[^*]+\*\*)/)) {
+    if (part.startsWith("`") && part.endsWith("`")) node.append(element("code", "", part.slice(1, -1)));
+    else if (part.startsWith("**") && part.endsWith("**")) node.append(element("strong", "", part.slice(2, -2)));
+    else node.append(document.createTextNode(part));
+  }
+}
+
+function formatHandoffReport(text) {
+  const article = element("article", "handoff-report");
+  const lines = text.split(/\r?\n/);
+  let index = 0;
+  const inline = (tag, value) => {
+    const node = element(tag);
+    reportInline(node, value);
+    return node;
+  };
+  while (index < lines.length) {
+    const line = lines[index++].trim();
+    if (!line) continue;
+    const heading = /^(#{1,6}) (.+)$/.exec(line);
+    if (heading) {
+      article.append(inline(heading[1].length < 3 ? "h4" : "h5", heading[2]));
+    } else if (line.startsWith("```")) {
+      const body = [];
+      while (index < lines.length && !lines[index].startsWith("```")) body.push(lines[index++]);
+      index++;
+      article.append(element("pre", "", body.join("\n")));
+    } else if (line.startsWith("|")) {
+      const table = element("table");
+      const body = element("tbody");
+      const head = element("thead");
+      let rowText = line;
+      let first = true;
+      while (rowText?.startsWith("|")) {
+        if (!/^\|[\s|:-]+$/.test(rowText)) {
+          const row = element("tr");
+          for (const cell of rowText.split("|").slice(1, -1)) row.append(inline(first ? "th" : "td", cell.trim()));
+          (first ? head : body).append(row);
+          first = false;
+        }
+        rowText = lines[index]?.trim();
+        if (rowText?.startsWith("|")) index++;
+      }
+      table.append(head, body);
+      const wrapper = element("div", "report-table");
+      wrapper.append(table);
+      article.append(wrapper);
+    } else if (/^[-*] /.test(line)) {
+      const list = element("ul");
+      list.append(inline("li", line.slice(2)));
+      while (/^[-*] /.test(lines[index]?.trim() ?? "")) list.append(inline("li", lines[index++].trim().slice(2)));
+      article.append(list);
+    } else {
+      article.append(inline("p", line));
+    }
+  }
+  return article;
+}
+
 async function inspectFile(path, offset = 0, append = false, identity) {
   identity ??= append && state.inspection?.kind === "file" ? state.inspection.identity : undefined;
   const generation = ++state.inspectorGeneration;
@@ -2731,12 +2935,17 @@ async function inspectFile(path, offset = 0, append = false, identity) {
       const title = element("div", "inspector-title");
       title.append(
         element("span", "pill-badge service", "recorded file"),
-        element("h3", "", path),
-        element("p", "muted", "Raw text · loaded on demand"),
+        element("h3", "", fileTitle(state.run.files?.find(item => item.path === path) ?? { path })),
+        element("p", "muted", file.identityVerified ? "SHA-256 verified" : "Archived text"),
       );
-      const section = rawSection("File content", file.text);
+      const handoff = path === "report.md" && !file.truncated && !file.previewLimited;
+      const section = handoff ? formatHandoffReport(file.text) : rawSection("File content", file.text);
       section.id = "file-content";
-      $("#inspector-content").replaceChildren(title, section);
+      const provenance = element("details", "technical-details");
+      provenance.append(element("summary", "", "File provenance"));
+      appendMetadata(provenance, [["Path", path], ["Identity", file.identity]]);
+      if (handoff) provenance.append(rawSection("Original Markdown", file.text));
+      $("#inspector-content").replaceChildren(title, section, provenance);
     } else {
       $("#file-content pre").append(document.createTextNode(file.text));
       $("#load-file-more")?.remove();
@@ -2837,7 +3046,6 @@ function connectLive(cursor) {
 // ============================================================================
 {
   const scroller = $("#swimlane-scroll");
-  const railW = 204;
   const padR = 18;
 
   scroller.addEventListener(
@@ -2846,9 +3054,10 @@ function connectLive(cursor) {
       if (state.scale !== "duration" || !state.run) return;
       const rect = scroller.getBoundingClientRect();
       const localX = e.clientX - rect.left;
+      const railW = timelineRail(rect.width);
       if (localX < railW) return;
       e.preventDefault();
-      const trackW = Math.max(200, rect.width - railW - padR - 16);
+      const trackW = Math.max(1, rect.width - railW - padR - 16);
       const frac = Math.max(0, Math.min(1, (localX - (railW + 8)) / trackW));
       const winSpan = state.winEnd - state.winStart;
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.15) {
@@ -2870,7 +3079,7 @@ function connectLive(cursor) {
     if (state.scale !== "duration" || e.button !== 0 || !state.run) return;
     const dur = totalDurationMs();
     const rect = scroller.getBoundingClientRect();
-    if (e.clientX - rect.left < railW) return;
+    if (e.clientX - rect.left < timelineRail(rect.width)) return;
     if (state.winEnd - state.winStart >= dur * 0.995) {
       swimlaneDragged = false;
       return;
@@ -2892,7 +3101,7 @@ function connectLive(cursor) {
     }
     if (!swimlaneDragged) return;
     const rect = scroller.getBoundingClientRect();
-    const trackW = Math.max(200, rect.width - railW - padR - 16);
+    const trackW = Math.max(1, rect.width - timelineRail(rect.width) - padR - 16);
     const span = panInitE - panInitS;
     const dur = totalDurationMs();
     const ns = Math.max(0, Math.min(dur - span, panInitS - (dx / trackW) * span));
@@ -2914,7 +3123,7 @@ function connectLive(cursor) {
   scroller.addEventListener("pointercancel", stopPan);
 }
 
-function switchView(view) {
+function switchView(view, loadEvents = true) {
   if (state.run?.kind === "harness") view = "artifacts";
   state.view = view;
   saveNavigation();
@@ -2925,6 +3134,9 @@ function switchView(view) {
     panel.hidden = panel.id !== `${view}-panel`;
   }
   if (view === "timeline") renderTimelineArea();
+  if (loadEvents && view === "events" && state.run?.replay && !state.events.length && !state.restoring) {
+    loadPage(0).catch(showError);
+  }
 }
 
 $("#toggle-sidebar").addEventListener("click", () => {

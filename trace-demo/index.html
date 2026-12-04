@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>AnySwarm · STATIC REPLAY</title>
+    <title>AnySwarm · Trace Demos</title>
     <meta name="description" content="Saved Run records and labeled fixtures. Replays require no Agents or model connection.">
     <link rel="stylesheet" href="./style.css" />
     <script src="./demo-shim.js"></script>
@@ -25,7 +25,7 @@
             <line x1="9" y1="4" x2="9" y2="20"></line>
           </svg>
         </button>
-        <a class="brand" href="./index.html" aria-label="AnySwarm Trace Viewer">
+        <a class="brand" href="../" aria-label="AnySwarm homepage">
           <svg class="brand-flock" width="24" height="20" viewBox="0 0 36 30" fill="none" aria-hidden="true">
             <g fill="currentColor">
               <path d="M2 18c2-1.5 3.7-1.1 5.1.3-1.7-.1-3.1.5-4.5 1.6-.4.3-.8-.1-.6-.5z" opacity="0.7"></path>
@@ -39,10 +39,10 @@
           <span class="brand-word">AnySwarm</span>
         </a>
         <span class="brand-sep" aria-hidden="true">/</span>
-        <span class="pixel-badge">TRACE VIEWER</span>
+        <a class="gallery-link" href="./index.html">Trace Demos</a>
       </div>
       <div class="header-actions">
-        <span class="read-only" title="Saved Run records and labeled fixtures. Replays require no Agents or model connection.">STATIC REPLAY</span>
+        <span class="read-only" title="Saved Run records and labeled fixtures. Replays require no Agents or model connection.">Recorded replays</span>
         <button
           id="theme"
           type="button"
@@ -61,7 +61,7 @@
     <div class="workspace">
       <aside id="run-sidebar" class="run-sidebar" aria-label="Runs">
         <div class="sidebar-heading">
-          <h2 id="run-count">RUNS</h2>
+          <h2 id="run-count">Replays</h2>
           <button
             id="refresh"
             type="button"
@@ -83,34 +83,26 @@
           <input
             id="run-search"
             type="search"
-            placeholder="Find a Run…"
-            aria-label="Find a Run"
+            placeholder="Find a replay…"
+            aria-label="Find a replay"
           />
         </label>
         <div class="run-root-info">
           <code id="run-root" hidden></code>
-          <span id="run-list-status">New Runs appear automatically.</span>
+          <span id="run-list-status" hidden></span>
           <span id="run-list-error" role="status" hidden></span>
         </div>
         <nav id="runs" aria-label="Choose a Run">
           <p class="muted empty-state">Loading Runs…</p>
         </nav>
-        <div class="sidebar-footer">
-          <span class="status-dot good"></span>
-          <span>Local evidence</span>
-          <span class="muted">HTTP / SSE</span>
-        </div>
       </aside>
 
       <main id="main" class="main-content">
         <div id="welcome" class="welcome">
-          <span class="eyebrow">RUN EXPLORER</span>
-          <h1>Follow the work.<br />Inspect the evidence.</h1>
-          <p>
-            Open a Run to inspect Agent swimlanes, model requests, tool calls
-            and the exact evidence passed between them.
-          </p>
-          <p id="empty-help" class="muted">Choose a Run from the sidebar.</p>
+          <h1>Trace Demos</h1>
+          <p>Replay real AnySwarm work. Follow the timeline, then open the evidence behind the result.</p>
+          <div id="featured-replays" class="featured-replays"></div>
+          <p id="empty-help" class="muted">Loading replays…</p>
         </div>
 
         <section id="run-view" class="run-container" hidden>
@@ -131,10 +123,6 @@
           </div>
 
           <div id="status-strip" class="status-strip"></div>
-          <div id="service-states"></div>
-          <div id="gaps" class="gaps"></div>
-          <div id="attention"></div>
-
           <div class="view-toolbar">
             <div class="tabs" role="tablist" aria-label="Run views">
               <button type="button" role="tab" aria-selected="true" data-view="timeline">
@@ -144,7 +132,7 @@
                 Events <span id="event-total-count">0</span>
               </button>
               <button type="button" role="tab" aria-selected="false" data-view="collaboration">
-                Collaboration <span id="relation-count">0</span>
+                <span id="relation-tab-label">Collaboration</span> <span id="relation-count">0</span>
               </button>
               <button type="button" role="tab" aria-selected="false" data-view="artifacts">
                 Files &amp; results
@@ -157,6 +145,7 @@
 
           <!-- TIMELINE PANEL: Minimap Navigator + Zero-Overlap Sub-Track Swimlane + Window-Synced Trajectory -->
           <section id="timeline-panel" class="view-panel blueprint-frame" aria-label="Agent timeline">
+            <nav id="replay-bookmarks" aria-label="Recorded milestones" hidden></nav>
             <div class="timeline-toolbar">
               <div class="toolbar-group">
                 <div class="segmented" role="group" aria-label="Timeline scale">
@@ -187,7 +176,7 @@
                   id="timeline-search"
                   type="search"
                   maxlength="256"
-                  placeholder="Search full Run: names or IDs…"
+                  placeholder="Search actions or members…"
                   aria-label="Search all Run records by name or ID"
                 />
               </label>
@@ -241,6 +230,7 @@
               <label class="filter-label">
                 Event
                 <select id="type-filter">
+                  <option value="peer.review" hidden>Peer reviews</option>
                   <option value="">All events</option>
                   <option value="model">Model</option>
                   <option value="service">Service</option>
@@ -254,8 +244,8 @@
                   id="event-search"
                   type="search"
                   maxlength="256"
-                  placeholder="Search full Run: names or IDs…"
-                  aria-label="Search all Run event names and IDs"
+                  placeholder="Search actions or members…"
+                  aria-label="Search all actions and members"
                 />
               </label>
               <label class="filter-label">
@@ -287,6 +277,13 @@
               <div id="files"></div>
             </div>
           </section>
+          <details id="run-diagnostics" class="run-diagnostics">
+            <summary>Run details</summary>
+            <div id="run-identity"></div>
+            <div id="service-states"></div>
+            <div id="gaps" class="gaps"></div>
+            <div id="attention"></div>
+          </details>
         </section>
 
         <div id="error" class="error-banner" role="alert" hidden></div>
