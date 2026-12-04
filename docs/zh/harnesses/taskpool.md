@@ -24,16 +24,17 @@ order: 12
 - Harness 跟踪所有活跃租约，并通过 `runtime.onEvent()` 监听完成、报错与超时事件。
 - 一旦某名 Worker 卡死或超时，宿主机立即中断并回收任务，既不阻塞其他 Worker，也不污染主干代码。
 
-## 试用与导出
+## 运行内置示例
+
+直接用内置 `taskpool` 入口在任意项目目录运行：
 
 ```bash
-anyswarm eject taskpool --dir ./my-taskpool
-cd ./my-taskpool
-npm install
 anyswarm --harness taskpool --cwd /path/to/project \
   --prompt '将目标拆分为离散任务，独占领取并合并经过验证的改动。' \
   --output-dir ./runs
 anyswarm trace --root ./runs --port 8787
 ```
+
+> **如何基于源码定制：** 当前 `anyswarm eject` 提供 `subagents`、`first-harness` 与 `autoresearch` 三个可导出模板。如需修改 `TaskPool` 源码，可直接复制仓库中的 [`examples/taskpool`](../../../examples/taskpool/README.md) 目录，改完后用 `anyswarm run` 运行自己的入口文件。
 
 **适合用于：** 并行修 Bug 队列、多步重构流水线、形式化证明子目标拆解，以及任何需要单写者强一致性的场景。

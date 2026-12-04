@@ -23,16 +23,17 @@ order: 13
 - Harness 在同一个 `Runtime` 中并发拉起 `N` 个 Peer，共享全局时间或轮次预算。
 - 由于引文库无锁且只追加，Peer 之间互不阻塞；Harness 监听 `runtime.onEvent()` 关注完成信号、可选领域检查器或预算耗尽，最后调用 `runtime.close()` 收尾。
 
-## 试用与导出
+## 运行内置示例
+
+直接用内置 `substrate` 入口在任意项目目录运行：
 
 ```bash
-anyswarm eject substrate --dir ./my-substrate
-cd ./my-substrate
-npm install
 anyswarm --harness substrate --cwd /path/to/project \
   --prompt '并行探索该问题，发布经过核验的阶段性发现并引用前序结论。' \
   --output-dir ./runs
 anyswarm trace --root ./runs --port 8787
 ```
+
+> **如何基于源码定制：** 当前 `anyswarm eject` 提供 `subagents`、`first-harness` 与 `autoresearch` 三个可导出模板。如需修改 `Substrate` 源码，可直接复制仓库中的 [`examples/substrate`](../../../examples/substrate/README.md) 目录，改完后用 `anyswarm run` 运行自己的入口文件。
 
 **适合用于：** 数学/定理证明探索、开放式研究综合、多假设生成，以及无需加锁的并行知识发现。

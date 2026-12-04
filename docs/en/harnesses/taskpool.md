@@ -24,16 +24,17 @@ Three local host Services enforce coordination without external infrastructure:
 - The Harness tracks active leases and watches `runtime.onEvent()` for completions, errors, or lease timeouts.
 - If a worker stalls or exceeds its lease window, the host interrupts it, reclaims the task, and lets another worker pick it up without corrupting the canonical workspace.
 
-## Try or eject it
+## Run the built-in Harness
+
+Run the built-in `taskpool` Harness directly against any project directory:
 
 ```bash
-anyswarm eject taskpool --dir ./my-taskpool
-cd ./my-taskpool
-npm install
 anyswarm --harness taskpool --cwd /path/to/project \
   --prompt 'Break the work into discrete tasks, claim them exclusively, and merge verified updates.' \
   --output-dir ./runs
 anyswarm trace --root ./runs --port 8787
 ```
+
+> **Customizing the source:** `anyswarm eject` currently ships editable starter templates for `subagents`, `first-harness`, and `autoresearch`. To adapt `TaskPool` in TypeScript, copy [`examples/taskpool`](../../../examples/taskpool/README.md) from the repository and run your edited entry file with `anyswarm run`.
 
 **Good starting point for:** parallel bug-fixing queues, multi-step refactoring pipelines, formalization/proof subgoals, and any workload requiring single-writer safety.

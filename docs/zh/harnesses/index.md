@@ -56,7 +56,7 @@ order: 10
 
 ```text
 帮我针对我的业务场景设计并实现一个自定义 AnySwarm Harness：
-1. 若 ./my-harness 尚不存在，先导出最接近的模板（例如 `anyswarm eject subagents --dir ./my-harness`，或 `taskpool` / `substrate` / `first-harness`）。
+1. 若 ./my-harness 尚不存在，先导出最接近的可编辑模板（`anyswarm eject subagents --dir ./my-harness`、`first-harness` 或 `autoresearch`）。
 2. 阅读导出目录中的 README.md、AGENTS.md 以及已安装的 @anyswarm/core 类型定义。
 3. 若我尚未提供业务目标、输入目录或客观验收标准，请先向我确认。
 4. 基于公开 SDK 在单个 Runtime 上设计宿主机 Services、各角色 Profile 与权限、事件编排循环和宿主机验收。
