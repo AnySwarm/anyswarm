@@ -677,6 +677,62 @@ esac
   }
 });
 
+test('local setup distinguishes the Worker build deadline from a Docker build error', {
+  skip: process.platform !== 'linux',
+}, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'anyswarm-worker-deadline-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const piDirectory = join(directory, 'node_modules', '@earendil-works', 'pi-coding-agent');
+  const pi = join(piDirectory, 'pi');
+  await mkdir(piDirectory, { recursive: true });
+  await writeFile(join(piDirectory, 'package.json'), JSON.stringify({
+    name: '@earendil-works/pi-coding-agent', version: '1.8.0', bin: { pi: 'pi' },
+  }));
+  await writeFile(pi, '#!/bin/sh\necho 1.8.0\n', { mode: 0o700 });
+  await writeFile(join(directory, 'docker'), `#!/bin/sh
+case "$1" in
+  context) printf '[{"Endpoints":{"docker":{"Host":"unix:///dev/null"}}}]';;
+  info)
+    case "$3" in
+      '{{json .}}') printf '%s' '${nativeDockerInfo}';;
+      *) printf 'linux/${process.arch === 'x64' ? 'x86_64' : 'aarch64'}';;
+    esac;;
+  network) printf '[]';;
+  image) echo 'No such image' >&2; exit 1;;
+  build)
+    if [ "$TEST_BUILD_RESULT" = timeout ]; then exec node -e 'setTimeout(() => process.exit(1), 1_000)'; fi
+    echo 'ERROR: failed to solve: apt package unavailable' >&2; exit 1;;
+  *) exit 1;;
+esac
+`, { mode: 0o700 });
+  const clock = join(directory, 'clock.mjs');
+  await writeFile(clock, `const timeout = AbortSignal.timeout.bind(AbortSignal);
+AbortSignal.timeout = ms => timeout(ms === 1_800_000 ? 25 : ms);
+`);
+  for (const [name, detail] of [
+    ['timeout', /timed out after 30 minutes.*Rerun anyswarm setup/],
+    ['failure', /Docker could not build.*apt package unavailable/],
+  ] as const) {
+    await t.test(name, async () => {
+      const args = ['--import', clock, cli, 'setup', '--backend', 'pi', '--backend-path', pi];
+      await assert.rejects(promisify(execFile)(process.execPath, args, {
+        env: { PATH: `${directory}:${process.env.PATH}`, HOME: directory, DOCKER_CONTEXT: 'test',
+          ANYSWARM_CONFIG_DIR: directory, TEST_BUILD_RESULT: name },
+        timeout: 10_000,
+      }), error => {
+        const { stdout, code } = error as { stdout: string; code: number };
+        assert.equal(code, 1);
+        const report = JSON.parse(stdout);
+        assert.equal(report.interrupted, false);
+        const failed = report.checks.find(check => !check.ok);
+        assert.equal(failed.id, 'worker-prepare');
+        assert.match(failed.detail, detail);
+        return true;
+      });
+    });
+  }
+});
+
 test('existing setup saves a reusable private connection without Docker or allocating a Sandbox', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'anyswarm-existing-connection-'));
   t.after(() => rm(directory, { recursive: true, force: true }));

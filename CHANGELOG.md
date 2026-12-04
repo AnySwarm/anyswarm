@@ -6,6 +6,7 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 ## [Unreleased]
 
 - Trace Viewer shows full-window timeline density, restores linked tool wrappers with Raw tracks, and visualizes recorded Service calls and Agent capabilities in the Services tab.
+- Allow up to 30 minutes for a local Worker build and report the Docker build deadline explicitly when setup times out.
 
 ## [0.6.0]
 

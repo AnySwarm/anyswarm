@@ -14,6 +14,8 @@ const execute = promisify(execFile);
 const sdkRoot = fileURLToPath(new URL('../../../..', import.meta.url));
 const imageId = /^sha256:[a-f0-9]{64}$/;
 const label = 'org.anyswarm.opensandbox.';
+const workerBuildTimeoutMinutes = 30;
+const workerBuildTimeoutMs = workerBuildTimeoutMinutes * 60_000;
 const workerInputs = [
   'package.json', 'npm-shrinkwrap.json', 'dist/src', 'dist/scripts',
   'deploy/worker/Dockerfile', 'deploy/worker/pi-models.json', 'dist/examples/taskpool/cli.js',
@@ -87,7 +89,7 @@ async function inspect(reference: string, expected: Record<string, string>, sign
 }
 
 export async function prepareLocalWorker(selection: LocalExecutorSelection,
-  { signal = AbortSignal.timeout(900_000), build = true, progress, requiredVersion }: {
+  { signal = AbortSignal.timeout(workerBuildTimeoutMs), build = true, progress, requiredVersion }: {
     signal?: AbortSignal; build?: boolean; requiredVersion?: string; progress?: (message: string) => void;
   } = {}): Promise<LocalWorker> {
   if (requiredVersion !== undefined) selection = { ...selection, version: requiredVersion };
@@ -156,10 +158,16 @@ export async function prepareLocalWorker(selection: LocalExecutorSelection,
       ...Object.entries(verifiedLabels).flatMap(([key, value]) => ['--label', `${label}${key}=${value}`]),
       context,
     ];
+    const buildDeadline = AbortSignal.timeout(workerBuildTimeoutMs);
     try {
-      await execute('docker', args, { signal, timeout: 900_000, killSignal: 'SIGKILL', maxBuffer: 16 * 1024 * 1024 });
+      await execute('docker', args, {
+        signal: AbortSignal.any([signal, buildDeadline]), killSignal: 'SIGKILL', maxBuffer: 16 * 1024 * 1024,
+      });
     } catch (error) {
       signal.throwIfAborted();
+      if (buildDeadline.aborted && (error as NodeJS.ErrnoException).code === 'ABORT_ERR') {
+        throw workerFailure(`Docker build for Worker ${reference} timed out after ${workerBuildTimeoutMinutes} minutes. Rerun anyswarm setup to reuse any completed Docker layers.`);
+      }
       const cause = String((error as { stderr?: string }).stderr ?? '');
       const diagnostic = cause.split('\n').filter(line => /(?:ERROR:|returned a non-zero code|failed to solve|Unable to|no space left|denied:)/i.test(line)).slice(-1)[0];
       throw workerFailure(`Docker could not build ${reference}.${diagnostic ? ` ${diagnostic.slice(0, 500)}` : ''} Check build dependencies, Docker access and free disk space, then retry.`);

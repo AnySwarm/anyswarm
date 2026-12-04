@@ -136,6 +136,8 @@ Setup prints the image it is preparing and reports elapsed time while a phase is
 
 For a local Worker, read the reported build phase and retry after fixing its prerequisite. Setup reports the SDK version and content, the selected executable and its identity, the Worker image ID, and whether it built or reused the image.
 
+Setup allows up to 30 minutes for the local Docker build. If it times out, rerun `anyswarm setup` to reuse any completed layers in Docker's build cache.
+
 ## 3. Prepare an engineering handoff for your repository
 
 Use AnySwarm 0.6.0 or a [matching source build](#build-and-install-from-source-main) to export the same settings used for the [recorded p-limit run](https://github.com/AnySwarm/anyswarm/issues/358#issuecomment-7385075753). The command uses a small, pinned public repository. Once you have tried it, replace the input path with a focused directory in your own project.

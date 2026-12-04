@@ -132,6 +132,8 @@ setup 显示正在准备的镜像及当前阶段的等待时间。显式 Worker 
 
 本地构建失败时可根据报告定位阶段并修复对应依赖。setup 会报告 SDK 的版本与内容、所选执行器及其身份、Worker 镜像 ID 和构建或复用结果。
 
+setup 为本地 Docker 构建预留最多 30 分钟。若构建超时，重新运行 `anyswarm setup` 可复用 Docker 已缓存的镜像层。
+
 ## 3. 为真实仓库生成工程交接报告
 
 使用 AnySwarm 0.6.0 或[匹配的源码构建包](#从源码构建并安装main)导出交接示例。下面固定了 [p-limit 真实验收](https://github.com/AnySwarm/anyswarm/issues/358#issuecomment-7385075753)的仓库版本。体验后可把输入路径换成自己仓库中一个聚焦目录。
