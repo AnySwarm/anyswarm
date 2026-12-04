@@ -754,6 +754,8 @@ class RunIndex {
       const errDetail = record.error
         ? String(record.error.code ?? record.error.message ?? "error").slice(0, 120)
         : undefined;
+      const rawTarget = start.input?.peer ?? start.input?.to ?? start.input?.agentId ?? start.input?.target ?? start.input?.recipient ?? record.output?.agentId;
+      const target = typeof rawTarget === "string" && rawTarget.trim() ? rawTarget.trim().slice(0, 120) : undefined;
       this.spans.push({
         id: start.event.id,
         agentId: event.agentId,
@@ -762,6 +764,7 @@ class RunIndex {
         startedAt: record.startedAt,
         endedAt: record.endedAt,
         status: event.status,
+        ...(target ? { target } : {}),
         ...(errDetail ? { detail: errDetail } : {}),
         ...attribution,
         evidenceIds: [start.event.id, event.id],
@@ -1355,10 +1358,174 @@ class RunIndex {
     ];
   }
 
+  buildServiceFlow() {
+    const byLabel = new Map();
+    for (const ag of this.agents.values()) {
+      byLabel.set(ag.id, ag.id);
+      if (ag.label) {
+        byLabel.set(ag.label, ag.id);
+        byLabel.set(ag.label.toLowerCase(), ag.id);
+        const tail = ag.label.split("/").filter(Boolean).at(-1);
+        if (tail) byLabel.set(tail.toLowerCase(), ag.id);
+      }
+    }
+    const resolveTargetAgent = (raw) => {
+      if (typeof raw !== "string" || !raw) return null;
+      return byLabel.get(raw) ?? byLabel.get(raw.toLowerCase()) ?? null;
+    };
+    const isErr = (s) => typeof s === "string" && /fail|error|unknown|reject|interrupt|abort|timeout/i.test(s);
+    const inMap = new Map();
+    const outMap = new Map();
+    let totalCalls = 0;
+
+    const addEdge = (from, service, to, toKind, err) => {
+      totalCalls++;
+      const inKey = `${from}\0${service}`;
+      const inRow = inMap.get(inKey) ?? { from, service, count: 0, errors: 0 };
+      inRow.count++;
+      if (err) inRow.errors++;
+      inMap.set(inKey, inRow);
+
+      const outKey = `${service}\0${to}`;
+      const outRow = outMap.get(outKey) ?? { service, to, toKind, count: 0, errors: 0 };
+      outRow.count++;
+      if (err) outRow.errors++;
+      outMap.set(outKey, outRow);
+    };
+
+    const relationTargets = new Map();
+    for (const rel of this.relations) {
+      for (const eid of rel.evidenceIds ?? []) {
+        if (rel.toAgentId) relationTargets.set(eid, rel.toAgentId);
+      }
+    }
+
+    const handledRelationIds = new Set();
+    for (const sp of this.spans) {
+      if (sp.kind !== "service" || !sp.agentId) continue;
+      const service = sp.label || "service";
+      let targetAgent = resolveTargetAgent(sp.target);
+      if (!targetAgent) {
+        for (const eid of sp.evidenceIds ?? []) {
+          if (relationTargets.has(eid)) {
+            targetAgent = relationTargets.get(eid);
+            handledRelationIds.add(eid);
+            break;
+          }
+        }
+      }
+      const svcRoot = service.split(".")[0] || service;
+      const to = targetAgent ?? `endpoint:${svcRoot}`;
+      const toKind = targetAgent ? "agent" : "endpoint";
+      addEdge(sp.agentId, service, to, toKind, isErr(sp.status));
+    }
+
+    for (const rel of this.relations) {
+      if (!rel.fromAgentId || !rel.toAgentId) continue;
+      if ((rel.evidenceIds ?? []).some(eid => handledRelationIds.has(eid))) continue;
+      const service = `collaboration.${rel.kind || "handoff"}`;
+      addEdge(rel.fromAgentId, service, rel.toAgentId, "agent", false);
+    }
+
+    return {
+      totalCalls,
+      inbound: [...inMap.values()].sort((a, b) => b.count - a.count),
+      outbound: [...outMap.values()].sort((a, b) => b.count - a.count),
+    };
+  }
+
   timelineEntries() {
     // Undated observations still count as activity, but cannot be placed on a clock.
     return this.activityEntries().filter((item) =>
       !Object.hasOwn(item, "time") || Number.isFinite(timestamp(item.time)));
+  }
+
+  buildTimelineProfile(entries, { from, to, bucketCount = 120, endOfOpen } = {}) {
+    if (!entries.length) return null;
+    const getStart = (item) => timelineStart(item);
+    const getEnd = (item) => Object.hasOwn(item, "time") ? getStart(item) : (timestamp(item.endedAt) || endOfOpen || getStart(item));
+    const minT = from !== undefined ? from : Math.min(...entries.map(getStart));
+    const maxT = to !== undefined ? to : Math.max(...entries.map(getEnd));
+    const span = Math.max(1, maxT - minT);
+    const count = Math.max(24, Math.min(240, bucketCount));
+    const bucketMs = span / count;
+
+    // Semantic deduplication: hide tool wrappers around service calls, and service calls promoted to research events.
+    const byAgent = new Map();
+    for (const item of entries) {
+      if (!byAgent.has(item.agentId)) byAgent.set(item.agentId, { service: [], research: [] });
+      if (item.kind === "service") byAgent.get(item.agentId).service.push([getStart(item), getEnd(item)]);
+      else if (item.kind === "research") byAgent.get(item.agentId).research.push(getStart(item));
+    }
+    const isHiddenWrapper = (item) => {
+      if (item.kind !== "tool" && item.kind !== "service") return false;
+      const g = byAgent.get(item.agentId);
+      if (!g) return false;
+      const s = getStart(item), e = getEnd(item);
+      if (item.kind === "tool") {
+        return g.service.some(([ss, se]) => ss >= s - 250 && se <= e + 250);
+      }
+      return g.research.some((rt) => rt >= s - 250 && rt <= e + 250);
+    };
+
+    const isErr = (s) => typeof s === "string" && /fail|error|unknown|reject|interrupt|abort|timeout/i.test(s);
+    const isMilestone = (item) =>
+      isErr(item.status) ||
+      (item.kind === "research" && /^(?:team\.ready|candidate\.|train\.|final\.|run\.cleanup)/.test(item.operation ?? item.label ?? ""));
+
+    // Accumulate sparse buckets per agent -> kind -> bucketIdx
+    const grid = new Map();
+    const landmarks = [];
+    for (const item of entries) {
+      if (item.kind === "execution") continue;
+      if (isHiddenWrapper(item)) continue;
+      const s = getStart(item), e = Math.max(s, getEnd(item));
+      if (e < minT || s > maxT) continue;
+      const bStart = Math.max(0, Math.min(count - 1, Math.floor((s - minT) / bucketMs)));
+      const bEnd = Math.max(bStart, Math.min(count - 1, Math.floor((e - minT) / bucketMs)));
+      if (!grid.has(item.agentId)) grid.set(item.agentId, new Map());
+      const agMap = grid.get(item.agentId);
+      if (!agMap.has(item.kind)) agMap.set(item.kind, new Map());
+      const kMap = agMap.get(item.kind);
+      const err = isErr(item.status) ? 1 : 0;
+      const tokens = Number(item.usage?.inputTokens || 0) + Number(item.usage?.outputTokens || 0);
+      for (let b = bStart; b <= bEnd; b++) {
+        const bLo = minT + b * bucketMs;
+        const bHi = bLo + bucketMs;
+        const overlap = Object.hasOwn(item, "time") ? 0 : Math.max(0, Math.min(e, bHi) - Math.max(s, bLo));
+        let cell = kMap.get(b);
+        if (!cell) {
+          cell = [b, 0, 0, 0, 0];
+          kMap.set(b, cell);
+        }
+        if (b === bStart) {
+          cell[1] += 1;
+          cell[3] += err;
+          cell[4] += tokens;
+        }
+        cell[2] += Math.round(overlap);
+      }
+      if (isMilestone(item) && landmarks.length < 250) {
+        landmarks.push(item);
+      }
+    }
+
+    const series = {};
+    for (const [agentId, agMap] of grid) {
+      series[agentId] = {};
+      for (const [kind, kMap] of agMap) {
+        series[agentId][kind] = [...kMap.values()].sort((a, b) => a[0] - b[0]);
+      }
+    }
+    return {
+      from: minT,
+      to: maxT,
+      bucketCount: count,
+      bucketMs: Math.round(bucketMs),
+      totalEntries: entries.length,
+      series,
+      landmarks,
+    };
   }
 
   timeline({ from, to, agentId, memberId, focus } = {}) {
@@ -1399,18 +1566,23 @@ class RunIndex {
       return (!agentId || item.agentId === agentId) && (!memberId || this.agents.get(item.agentId)?.memberId === memberId) &&
         (from === undefined || end >= from) && (to === undefined || start <= to);
     }).sort(compareTimeline);
+    const truncated = matches.length > timelineLimit;
     const selected = matches.slice(-timelineLimit);
     // A searched boundary is always visible, even in a window with >1,000 entries.
     if (focusedEntry && matches.includes(focusedEntry) && !selected.includes(focusedEntry)) {
       selected[0] = focusedEntry;
       selected.sort(compareTimeline);
     }
+    const profile = truncated
+      ? this.buildTimelineProfile(matches, { from, to, bucketCount: 140, endOfOpen })
+      : null;
     return {
       spans: selected.filter((item) => !Object.hasOwn(item, "time")),
       points: selected.filter((item) => Object.hasOwn(item, "time")),
       total: matches.length,
-      truncated: matches.length > timelineLimit,
+      truncated,
       limit: timelineLimit,
+      ...(profile ? { profile } : {}),
       ...(from === undefined ? {} : { from }),
       ...(to === undefined ? {} : { to }),
       ...(focusedEvent ? { focus: {
@@ -1602,10 +1774,30 @@ class RunIndex {
         message: `${report.evidence.pending} lifecycle records await persistence`,
       });
     const activityCounts = { model: 0, service: 0, tool: 0, input: 0 };
+    const agentTools = new Map();
+    const agentServices = new Map();
+    const agentModels = new Map();
     for (const item of this.activityEntries()) {
       if (Object.hasOwn(activityCounts, item.kind)) activityCounts[item.kind]++;
+      if (!item.agentId) continue;
+      if (item.kind === "tool" && item.label) {
+        if (!agentTools.has(item.agentId)) agentTools.set(item.agentId, new Set());
+        agentTools.get(item.agentId).add(item.label);
+      } else if (item.kind === "service" && item.label) {
+        if (!agentServices.has(item.agentId)) agentServices.set(item.agentId, new Set());
+        agentServices.get(item.agentId).add(item.label);
+      } else if (item.kind === "model" && item.model) {
+        agentModels.set(item.agentId, item.model);
+      }
     }
+    const serviceFlow = this.buildServiceFlow();
     const timeline = this.timeline();
+    const timelineProfile = timeline.profile ?? this.buildTimelineProfile(this.timelineEntries(), {
+      from: Number.isFinite(timestamp(this.startedAt)) ? timestamp(this.startedAt) : undefined,
+      to: Number.isFinite(timestamp(this.endedAt)) ? timestamp(this.endedAt) : undefined,
+      bucketCount: 140,
+      endOfOpen: timestamp(this.endedAt),
+    });
     const attention = [...this.byId.values()].filter(needsAttention);
     const harnessName = this.project?.harness ?? this.harness?.harness ?? (
       this.harnessReportPath === "handoff-report.json" ? "Messages" :
@@ -1621,9 +1813,13 @@ class RunIndex {
       endedAt: report.status === "closed" ? this.endedAt : undefined,
       latestAt: this.endedAt,
       agents: [...this.agents.values()].map(agent => ({ ...agent,
+        ...(agentModels.get(agent.id) ? { model: agentModels.get(agent.id) } : {}),
+        observedTools: [...(agentTools.get(agent.id) ?? [])].sort(),
+        observedServices: [...(agentServices.get(agent.id) ?? [])].sort(),
         profileDefinition: this.profileDefinitions.get(agent.profile) ?? report.config?.profiles?.[agent.profile],
         configurationRecords: configurationSummary(this.configurationRecords.get(agent.id)),
         configurationRecordTotal: this.configurationRecords.get(agent.id)?.length ?? 0 })),
+      serviceFlow,
       members: this.members,
       configuration: report.config,
       serviceStates: this.serviceStates.map(({ state, ...metadata }) => metadata),
@@ -1649,6 +1845,7 @@ class RunIndex {
       activityCounts,
       spansTruncated: timeline.truncated,
       timelineTotal: timeline.total,
+      ...(timelineProfile ? { timelineProfile } : {}),
       spans: timeline.spans,
       points: timeline.points,
       outcome: this.project?.outcome ?? (this.harness?.business?.status ? { status: this.harness.business.status, report: this.harnessReportPath } : this.harness

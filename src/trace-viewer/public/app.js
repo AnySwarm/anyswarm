@@ -1,6 +1,57 @@
 const $ = (selector) => document.querySelector(selector);
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+const REPLAYS = {
+  "p-limit-handoff": {
+    title: "Subagent Delegation · Codebase Review",
+    category: "Multi-agent handoff",
+    description: "A lead agent splits an audit of the p-limit repo across two subagents (public API & scheduler) and merges their findings into a report.",
+    facts: ["3 agents", "5m 16s", "Subagent handoff"],
+    roles: { "/root": "Lead", "/root/public_api": "API subagent", "/root/scheduler_tests": "Scheduler subagent" },
+    result: "The lead agent combined the API and scheduler subagent findings into a source-backed handoff report.",
+  },
+  "autoresearch-full": {
+    title: "AutoResearch · 4-Peer Optimization",
+    category: "Long-horizon swarm",
+    description: "Four peer agents iteratively propose patches, review each other’s code, run training evals, and send the best candidate to an independent judge.",
+    facts: ["4 peers", "60m 35s", "Strict pass"],
+    result: "Candidate 8 passed the independent final evaluation. Follow its parent patch and peer reviews from the timeline.",
+  },
+  "release-notes": {
+    title: "Simple Delegation · Release Check",
+    category: "Minimal example",
+    description: "A short 2-agent example where a lead agent delegates a release-note check to a single subagent.",
+    facts: ["2 agents", "Sample fixture"],
+    roles: { "/root": "Lead", "/root/check-notes": "Notes subagent" },
+  },
+};
+
+const ACTION_LABELS = {
+  agent_start: "Agent started",
+  agent_stop: "Agent stopped",
+  spawn_agent: "Start a teammate",
+  send_message: "Send a message",
+  list_agents: "Check teammate status",
+  wait_agent: "Wait for a teammate",
+  followup_task: "Request a follow-up",
+  spawn: "Start an agent",
+  "peer.read-patch": "Read a candidate patch",
+  "peer.review": "Review a candidate",
+  "peer.review-notice": "Notify a reviewer",
+  "peer.finding": "Publish a finding",
+  "peer.ready": "Peer ready",
+  "team.ready": "Research team ready",
+  "candidate.built-on": "Build on an earlier patch",
+  "candidate.queued": "Queue a candidate",
+  "candidate.best": "Set a new best candidate",
+  "train.admitted": "Admit a training evaluation",
+  "train.started": "Start a training evaluation",
+  "train.returned": "Training score returned",
+  "final.selected": "Select the finalist",
+  "final.returned": "Independent final result",
+  "run.cleanup": "Clean up runtime and evaluator",
+};
+
 const AGENT_COLORS = [
   "var(--accent)",
   "var(--teal)",
@@ -19,7 +70,10 @@ const TRACK_DEFS = [
 const state = {
   runs: [],
   run: null,
+  rawTimelineItems: [],
   timelineItems: [],
+  foldedCount: 0,
+  rawTracks: false,
   domainStart: 0,
   domainEnd: 1000,
   winStart: 0,
@@ -99,8 +153,40 @@ function button(text, className, onClick) {
   return node;
 }
 
-function shortId(value) {
-  return String(value ?? "Unknown").slice(0, 12);
+function readableName(value, fallback) {
+  if (typeof value !== "string" || /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value)) return fallback;
+  const label = value.split("/").filter(Boolean).at(-1)?.replace(/[_-]/g, " ");
+  return label ? label[0].toUpperCase() + label.slice(1) : fallback;
+}
+
+function replayInfo(run) {
+  return run ? REPLAYS[run.id] : undefined;
+}
+
+function runTitle(run) {
+  return replayInfo(run)?.title ?? readableName(run.label, "Recorded run");
+}
+
+function agentName(agent) {
+  const label = replayInfo(state.run)?.roles?.[agent.label];
+  if (label) return label;
+  const index = state.run.agents?.findIndex(item => item.id === agent.id) ?? -1;
+  return readableName(agent.label, index >= 0 ? `Agent ${index + 1}` : "Agent");
+}
+
+function actionTitle(event) {
+  const key = event.label ?? event.type ?? event.kind;
+  const operation = typeof key === "string" && key.startsWith("collaboration.") ? key.split(".").at(-1) : key;
+  return ACTION_LABELS[operation] ?? readableName(key, "Recorded action");
+}
+
+function fileTitle(file) {
+  if (file.path === "report.md") return "Handoff report";
+  if (file.path === "run-result.json") return "Research result";
+  if (file.path === "research-events.jsonl") return "Research and peer reviews";
+  if (file.path === "service-calls.jsonl") return "Service call log";
+  if (file.path.endsWith(".patch")) return file.label === "Winning patch" ? "Winning patch · candidate 8" : readableName(file.label, file.path);
+  return file.label || file.path.split("/").at(-1);
 }
 
 function dateValue(value) {
@@ -184,7 +270,7 @@ function runPath(suffix = "") {
 
 function agentLabel(id) {
   const agent = state.run?.agents?.find((item) => item.id === id);
-  return agent?.label ?? shortId(id);
+  return agent ? agentName(agent) : "Run";
 }
 
 function agentColor(id) {
@@ -279,7 +365,7 @@ async function applyNavigation(params, generation) {
   }
   await loadTimelineWindow();
   if (generation !== state.generation) return;
-  await loadPage(0);
+  if (!state.run.replay || params.get("view") === "events") await loadPage(0);
   if (generation !== state.generation) return;
   if (state.timelineSearch) await loadTimelineSearch(0);
   if (generation !== state.generation) return;
@@ -336,15 +422,13 @@ function renderRunRoot() {
     root.textContent = state.root ?? "";
     root.title = state.root ?? "";
   }
-  const status = $("#run-list-status");
-  if (status) status.textContent = state.rootStatus === "missing"
-    ? "Waiting for the Run directory."
-    : "New Runs appear automatically.";
-  $("#empty-help").textContent = state.runs.length
-    ? "Choose a Run from the sidebar."
-    : state.rootStatus === "missing"
+  const help = $("#empty-help");
+  help.hidden = state.runs.length > 0;
+  if (!help.hidden) {
+    help.textContent = state.rootStatus === "missing"
       ? "The Run directory does not exist yet. Waiting for the first saved Run."
       : "No Runs found in the configured root. Waiting for saved Run records.";
+  }
 }
 
 async function refreshHarnessReport() {
@@ -411,10 +495,10 @@ function loadRuns() {
 function renderRuns() {
   const query = $("#run-search").value.trim().toLowerCase();
   const runs = state.runs.filter((run) =>
-    `${run.label ?? ""} ${run.id} ${run.runtimeId ?? ""}`
+    `${runTitle(run)} ${replayInfo(run)?.description ?? ""} ${run.id}`
       .toLowerCase()
       .includes(query),
-  );
+  ).sort((a, b) => Number(a.id === "release-notes") - Number(b.id === "release-notes"));
   $("#run-count").textContent = `RUNS (${runs.length})`;
   const container = $("#runs");
   const scrollTop = container.scrollTop;
@@ -433,39 +517,34 @@ function renderRuns() {
       "aria-current",
       state.run?.id === run.id ? "page" : "false",
     );
-    const top = element("div", "run-card-top");
-    const statusText = statusLabel(run.status);
-    const dotClass =
-      statusClass(run.status) ||
-      (/running|active|open/i.test(statusText) ? "active" : "");
-    const statusWrap = element("span", "muted");
-    statusWrap.style.display = "inline-flex";
-    statusWrap.style.alignItems = "center";
-    statusWrap.style.gap = "5px";
-    statusWrap.style.fontSize = "10px";
-    statusWrap.append(
-      element("span", `status-dot ${dotClass}`),
-      document.createTextNode(statusText),
+    const info = replayInfo(run);
+    card.append(
+      element("span", "run-card-top", info?.category ?? "Recorded run"),
+      element("span", "run-card-title", runTitle(run)),
+      element("span", "run-card-meta", info?.facts?.slice(0, 2).join(" · ") ??
+        `${run.agentCount ?? 0} agents`),
     );
-    top.append(
-      element("span", "muted", run.kind === "harness" ? "Harness report" : `${run.agentCount ?? 0} agents`),
-      statusWrap,
-    );
-    const title = element("div", "run-card-title", run.label ?? shortId(run.id));
-    const meta = element("div", "run-card-meta");
-    const counts =
-      run.modelCount != null
-        ? `${run.modelCount} model · ${run.evidenceCount ?? 0} ev`
-        : shortId(run.runtimeId ?? run.id);
-    meta.append(
-      element("span", "", run.id === run.label ? shortId(run.runtimeId) : run.id),
-      element("span", "", counts),
-    );
-    card.append(top, title, meta);
     $("#runs").append(card);
   }
   if (!runs.length) {
-    $("#runs").append(element("p", "empty-state", "No matching Runs."));
+    $("#runs").append(element("p", "empty-state", "No matching replays."));
+  }
+  const featured = $("#featured-replays");
+  if (featured) {
+    featured.replaceChildren();
+    for (const id of ["p-limit-handoff", "autoresearch-full"]) {
+      if (!state.runs.some(run => run.id === id)) continue;
+      const info = REPLAYS[id];
+      const card = button("", "featured-replay", () => openRun(id).catch(showError));
+      card.append(
+        element("span", "replay-category", info.category),
+        element("span", "featured-title", info.title),
+        element("span", "featured-description", info.description),
+        element("span", "replay-facts", info.facts.join(" · ")),
+        element("span", "replay-action", "Open replay →"),
+      );
+      featured.append(card);
+    }
   }
   focusedCard?.focus({ preventScroll: true });
   container.scrollTop = scrollTop;
@@ -490,7 +569,15 @@ async function openRun(id, navigation) {
     const run = await api(`/api/runs/${encodeURIComponent(id)}`);
     if (generation !== state.generation) return;
     state.run = run;
+    const diag = $("#run-diagnostics");
+    if (diag) diag.open = false;
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      state.sidebarOpen = false;
+      $("#run-sidebar").hidden = true;
+    }
     state.cursor = 0;
+    state.events = [];
+    state.runTotal = run.replay?.eventCount ?? 0;
     state.history = [];
     state.selected = null;
     state.hovered = null;
@@ -529,6 +616,7 @@ async function openRun(id, navigation) {
       renderSummary();
       renderRuns();
       if (navigation) await applyNavigation(navigation, generation);
+      else if (run.replay) switchView("timeline");
       else await loadPage(0);
     }
     if (generation !== state.generation) return;
@@ -548,12 +636,60 @@ async function openRun(id, navigation) {
 // ============================================================================
 // TIMELINE DATA MODEL (100% Real-Time Spans + Point Observations)
 // ============================================================================
+function dedupeTimelineItems(items) {
+  if (state.rawTracks || !items.length) {
+    return { items, folded: 0 };
+  }
+  const byAgent = new Map();
+  for (const it of items) {
+    if (it.kind !== "service" && it.kind !== "research") continue;
+    if (!byAgent.has(it.agentId)) byAgent.set(it.agentId, { service: [], research: [] });
+    if (it.kind === "service") byAgent.get(it.agentId).service.push([it.startedAt, it.endedAt]);
+    else byAgent.get(it.agentId).research.push(it.startedAt);
+  }
+  const out = [];
+  let folded = 0;
+  for (const it of items) {
+    const g = byAgent.get(it.agentId);
+    if (g && it.kind === "tool") {
+      // Hide tool wrapper when it encloses a service call on the same agent (default shows service).
+      const wrapsService = g.service.some(([ss, se]) => ss >= it.startedAt - 250 && se <= it.endedAt + 250);
+      if (wrapsService) {
+        folded++;
+        continue;
+      }
+    }
+    if (g && it.kind === "service") {
+      // Hide duplicate service call when promoted to a coinciding research domain event.
+      const promotedResearch = g.research.some((rt) => rt >= it.startedAt - 250 && rt <= it.endedAt + 250);
+      if (promotedResearch) {
+        folded++;
+        continue;
+      }
+    }
+    out.push(it);
+  }
+  return { items: out, folded };
+}
+
+function applyTimelineDedupe() {
+  const { items, folded } = dedupeTimelineItems(state.rawTimelineItems);
+  state.timelineItems = items;
+  state.foldedCount = folded;
+}
+
+function compactTokens(n) {
+  if (!Number.isFinite(n) || n <= 0) return "0";
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(n >= 10_000 ? 0 : 1)}k`;
+  return String(n);
+}
+
 function rebuildTimelineModel(resetWindow = false) {
   const run = state.run;
   if (!run) return;
   const timeline = state.timelinePage ?? run;
   const items = [];
-  let modelSeq = 0;
   for (const span of timeline.spans ?? []) {
     if (span.kind === "execution") continue;
     const s = dateValue(span.startedAt);
@@ -562,14 +698,20 @@ function rebuildTimelineModel(resetWindow = false) {
       ? Math.max(s, dateValue(span.endedAt))
       : s;
     const isModel = span.kind === "model";
-    if (isModel) modelSeq++;
     let detail = span.detail ?? "";
+    let label = actionTitle(span);
     if (isModel) {
-      const tok =
-        span.usage && (span.usage.inputTokens || span.usage.outputTokens)
-          ? `${span.usage.inputTokens.toLocaleString()} in / ${span.usage.outputTokens.toLocaleString()} out tok`
-          : "";
-      detail = [tok, span.model, span.status !== "completed" ? span.status : ""]
+      const hasTok = span.usage && (span.usage.inputTokens || span.usage.outputTokens);
+      const tokShort = hasTok
+        ? `${compactTokens(span.usage.inputTokens)}/${compactTokens(span.usage.outputTokens)} tok`
+        : "";
+      const tokFull = hasTok
+        ? `${span.usage.inputTokens.toLocaleString()} in / ${span.usage.outputTokens.toLocaleString()} out tok`
+        : "";
+      const durText = e > s ? duration(e - s) : "";
+      const modelName = span.model || "Model";
+      label = [modelName, durText, tokShort].filter(Boolean).join(" · ");
+      detail = [tokFull, span.model, span.status !== "completed" ? span.status : ""]
         .filter(Boolean)
         .join(" · ");
     } else if (!detail) {
@@ -581,7 +723,7 @@ function rebuildTimelineModel(resetWindow = false) {
       evidenceIds: span.evidenceIds ?? [span.id],
       agentId: span.agentId,
       kind: span.kind,
-      label: isModel ? `Model #${modelSeq}` : span.label ?? span.kind,
+      label,
       startedAt: s,
       endedAt: e,
       isPoint: !Number.isFinite(dateValue(span.endedAt)),
@@ -600,7 +742,7 @@ function rebuildTimelineModel(resetWindow = false) {
       evidenceIds: pt.evidenceIds ?? [pt.id],
       agentId: pt.agentId,
       kind: pt.kind,
-      label: pt.label ?? pt.kind,
+      label: actionTitle(pt),
       startedAt: t,
       endedAt: t,
       isPoint: true,
@@ -640,7 +782,8 @@ function rebuildTimelineModel(resetWindow = false) {
     state.winEnd - state.winStart >= prevDur * 0.99 ||
     state.winEnd === 0;
 
-  state.timelineItems = items;
+  state.rawTimelineItems = items;
+  applyTimelineDedupe();
   state.domainStart = minT;
   state.domainEnd = maxT;
   if (wasFull) {
@@ -766,10 +909,23 @@ function renderSummary() {
   }
   $("#follow").hidden = reportOnly;
   $("#cursor-readout").hidden = reportOnly;
-  $("#run-title").textContent = run.label ?? "Run trace";
-  $("#run-harness").textContent = run.harness ?? "Trace";
+  const bookmarks = $("#replay-bookmarks");
+  if (bookmarks) {
+    bookmarks.hidden = true;
+    bookmarks.replaceChildren();
+  }
+  const info = replayInfo(run);
+  $("#run-title").textContent = runTitle(run);
+  if (!document.documentElement.classList?.contains("embed-mode")) document.title = `${runTitle(run)} · AnySwarm Trace Viewer`;
+  $("#run-harness").textContent = info?.category ?? run.harness ?? "Run";
+  $("#run-subtitle").textContent = info?.description ?? "Recorded run activity";
+  const identityEl = $("#run-identity");
+  if (identityEl) {
+    identityEl.replaceChildren();
+    appendMetadata(identityEl, [["Runtime ID", run.runtimeId], ["Started (UTC)", run.startedAt], ["Ended (UTC)", run.endedAt]]);
+  }
   if (reportOnly) {
-    $("#run-subtitle").textContent = `HARNESS RUN ${run.runId ?? run.id}`;
+    $("#run-subtitle").textContent = info?.description ?? `HARNESS RUN ${run.runId ?? run.id}`;
     $("#live-state").textContent = "Saved Harness report";
     $("#live-state").classList.remove("connected");
     renderStatusCells([
@@ -793,36 +949,17 @@ function renderSummary() {
     renderFiles();
     return;
   }
-  $("#run-subtitle").textContent =
-    `RUNTIME ${run.runtimeId ?? run.id} · ${
-      Number.isFinite(dateValue(run.startedAt))
-        ? new Date(dateValue(run.startedAt))
-            .toISOString()
-            .replace("T", " ")
-            .replace("Z", " UTC")
-        : "Start time unavailable"
-    }`;
-
   const start = dateValue(run.startedAt);
   const end = dateValue(run.endedAt);
   const modelCnt = run.activityCounts?.model ?? state.timelineItems.filter((i) => i.kind === "model").length;
-  const svcCnt = run.activityCounts?.service ?? state.timelineItems.filter((i) => i.kind === "service").length;
-  const toolCnt = run.activityCounts?.tool ?? state.timelineItems.filter((i) => i.kind === "tool").length;
-
   const cells = [
-    ["Run", run.status],
-    ["Members / Instances", `${run.members?.length ?? "Not recorded"} / ${run.agents?.length ?? 0}`],
-    ["Business outcome", run.outcome?.status ?? "Not recorded"],
-    ["Last recorded activity", run.latestAt ?? "Not recorded"],
-    [
-      "Duration",
-      Number.isFinite(end) && Number.isFinite(start)
-        ? duration(end - start)
-        : "Open boundary",
-    ],
-    ["Model / Service / Tool", `${modelCnt} / ${svcCnt} / ${toolCnt}`],
-    ["Cleanup", run.cleanup],
+    [run.replay ? "Peers" : "Agents", run.agents?.length ?? 0],
+    ["Duration", Number.isFinite(end) && Number.isFinite(start) ? duration(Math.round((end - start) / 1000) * 1000) : "Open boundary"],
+    ["Model requests", modelCnt.toLocaleString()],
   ];
+  const final = run.replay && run.outcome?.result?.final;
+  if (final) cells.push(["Independent final", `${final.score.toFixed(6)} · ${final.verdict}`]);
+  else if (run.id === "p-limit-handoff") cells.push(["Result", "Handoff report"]);
   renderStatusCells(cells);
 
   const serviceStates = $("#service-states");
@@ -845,7 +982,7 @@ function renderSummary() {
   $("#agent-filter").replaceChildren(new Option("All Agents", ""));
   for (const agent of run.agents ?? []) {
     $("#agent-filter").append(
-      new Option(agent.label ?? shortId(agent.id), agent.id),
+      new Option(agentName(agent), agent.id),
     );
   }
   $("#agent-filter").value = prevSelect;
@@ -878,7 +1015,7 @@ function renderSummary() {
   };
   addAgentPill("", "All");
   for (const agent of run.agents ?? []) {
-    addAgentPill(agent.id, agent.label ?? shortId(agent.id));
+    addAgentPill(agent.id, agentName(agent));
   }
 
   const hasSpawns = (run.relations ?? []).some((r) => r.kind === "spawn");
@@ -889,8 +1026,14 @@ function renderSummary() {
       element("div", "gap", `Trace gap · ${gap.message ?? pretty(gap)}`),
     ),
   );
-  $("#relation-count").textContent = String(run.relations?.length ?? 0);
-  $("#event-total-count").textContent = String(run.total ?? 0);
+  const flowCount = run.serviceFlow?.totalCalls ?? run.activityCounts?.service ?? run.relations?.length ?? 0;
+  $("#relation-count").hidden = !flowCount;
+  $("#relation-count").textContent = String(flowCount);
+  const tabLabel = $("#relation-tab-label");
+  if (tabLabel) tabLabel.textContent = "Services";
+  const reviewFilter = $("#type-filter").querySelector('option[value="peer.review"]');
+  if (reviewFilter) reviewFilter.hidden = !(run.replay && run.outcome?.result?.reviewCount);
+  $("#event-total-count").textContent = (run.replay?.eventCount ?? run.total ?? 0).toLocaleString();
 
   renderTimelineArea();
   renderRelations();
@@ -916,7 +1059,8 @@ function renderStatusCells(cells) {
 function buildMinimapBase() {
   const run = state.run;
   const sec = $("#minimap-section");
-  const show = state.scale === "duration" && state.timelineItems.length > 0;
+  const hasProfile = Boolean(run?.timelineProfile?.series);
+  const show = state.scale === "duration" && (state.timelineItems.length > 0 || hasProfile);
   sec.hidden = !show;
   if (!show || !run) return;
 
@@ -924,7 +1068,7 @@ function buildMinimapBase() {
   const W = Math.max(520, wrap.clientWidth || 960);
   const H = 46;
   const dur = totalDurationMs();
-  const buildKey = `${run.id}:${state.timelineItems.length}:${Math.round(W)}`;
+  const buildKey = `${run.id}:${hasProfile ? run.timelineProfile.totalEntries : state.timelineItems.length}:${Math.round(W)}`;
   if (mmBuiltKey === buildKey && $("#mm-svg")) {
     syncMinimapSelection();
     return;
@@ -946,6 +1090,7 @@ function buildMinimapBase() {
   svg.append(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: "var(--bg)" }));
 
   const barsG = svgEl("g", { style: "pointer-events:none;" });
+  const profile = run.timelineProfile;
   agents.forEach((ag, ai) => {
     const y = 4 + ai * laneH;
     const h = Math.max(3, laneH - 2.5);
@@ -960,21 +1105,57 @@ function buildMinimapBase() {
         "stroke-width": 0.6,
       }),
     );
-    for (const it of state.timelineItems) {
-      if (it.agentId !== ag.id || (it.kind !== "model" && !it.isError)) continue;
-      const x1 = xFull(it.startedAt - state.domainStart);
-      const x2 = xFull(it.endedAt - state.domainStart);
-      barsG.append(
-        svgEl("rect", {
-          x: x1.toFixed(1),
-          y: y.toFixed(1),
-          width: Math.max(1.2, x2 - x1).toFixed(1),
-          height: h.toFixed(1),
-          rx: 1,
-          fill: it.isError ? "var(--red)" : col,
-          opacity: it.isError ? 0.95 : 0.65,
-        }),
-      );
+    const agSeries = profile?.series?.[ag.id];
+    if (agSeries) {
+      const pSpan = Math.max(1, profile.to - profile.from);
+      const bCount = Math.max(1, profile.bucketCount || 120);
+      const bw = Math.max(1.5, (pSpan / bCount / dur) * W);
+      const byBucket = new Map();
+      let maxCnt = 1;
+      for (const [kind, cells] of Object.entries(agSeries)) {
+        for (const [idx, count, activeMs, errs] of cells) {
+          const prev = byBucket.get(idx) || { count: 0, activeMs: 0, errs: 0 };
+          prev.count += count;
+          prev.activeMs += activeMs;
+          prev.errs += errs;
+          if (prev.count > maxCnt) maxCnt = prev.count;
+          byBucket.set(idx, prev);
+        }
+      }
+      for (const [idx, cell] of byBucket) {
+        const bStart = profile.from + (idx / bCount) * pSpan - state.domainStart;
+        const x1 = xFull(bStart);
+        const intensity = Math.min(1, Math.max(0.25, Math.sqrt(cell.count / maxCnt)));
+        const bh = Math.max(2, h * intensity);
+        barsG.append(
+          svgEl("rect", {
+            x: x1.toFixed(1),
+            y: (y + (h - bh)).toFixed(1),
+            width: Math.max(1.5, bw - 0.5).toFixed(1),
+            height: bh.toFixed(1),
+            rx: 0.8,
+            fill: cell.errs > 0 ? "var(--red)" : col,
+            opacity: cell.errs > 0 ? 0.92 : (0.35 + intensity * 0.55).toFixed(2),
+          }),
+        );
+      }
+    } else {
+      for (const it of state.timelineItems) {
+        if (it.agentId !== ag.id || (it.kind !== "model" && !it.isError)) continue;
+        const x1 = xFull(it.startedAt - state.domainStart);
+        const x2 = xFull(it.endedAt - state.domainStart);
+        barsG.append(
+          svgEl("rect", {
+            x: x1.toFixed(1),
+            y: y.toFixed(1),
+            width: Math.max(1.2, x2 - x1).toFixed(1),
+            height: h.toFixed(1),
+            rx: 1,
+            fill: it.isError ? "var(--red)" : col,
+            opacity: it.isError ? 0.95 : 0.65,
+          }),
+        );
+      }
     }
   });
   svg.append(barsG);
@@ -1220,25 +1401,102 @@ function laneContains(lane, agentId) {
   return lane.instanceIds ? lane.instanceIds.includes(agentId) : lane.id === agentId;
 }
 
+function timelineRail(width) {
+  return width < 540 ? 104 : 172;
+}
+
+function resolveThemeTokens() {
+  const cs = getComputedStyle(document.documentElement);
+  const v = (name, fb) => cs.getPropertyValue(name).trim() || fb;
+  return {
+    surface: v("--surface", "#ffffff"),
+    subtle: v("--subtle", "#f5f6f8"),
+    border: v("--border", "#e2e5ea"),
+    strong: v("--strong", "#cfd5de"),
+    grid: v("--grid-svg", "#eceff3"),
+    ink: v("--ink", "#111827"),
+    secondary: v("--secondary", "#4b5563"),
+    muted: v("--muted", "#6b7280"),
+    accent: v("--accent", "#2563eb"),
+    accentSoft: v("--accent-soft", "#dbeafe"),
+    teal: v("--teal", "#0d9488"),
+    purple: v("--purple", "#7c3aed"),
+    amber: v("--amber", "#d97706"),
+    red: v("--red", "#dc2626"),
+    green: v("--green", "#059669"),
+    fontMono: v("--font-mono", "ui-monospace, SFMono-Regular, Menlo, monospace"),
+    fontPixel: v("--font-pixel", "ui-monospace, SFMono-Regular, Menlo, monospace"),
+  };
+}
+
+function resolveColorVar(colorExpr, T) {
+  const map = {
+    "var(--accent)": T.accent,
+    "var(--teal)": T.teal,
+    "var(--purple)": T.purple,
+    "var(--amber)": T.amber,
+    "var(--red)": T.red,
+    "var(--green)": T.green,
+  };
+  return map[colorExpr] || colorExpr;
+}
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+function getActiveProfile(run) {
+  if (!run || state.scale !== "duration" || state.rawTracks) return null;
+  const page = state.timelinePage;
+  if (page?.profile?.series) return page.profile;
+  if ((!page || page.overview) && run.timelineProfile?.series && (run.spansTruncated || run.replay)) {
+    return run.timelineProfile;
+  }
+  return null;
+}
+
+function profileLaneKinds(profile, lane) {
+  const kinds = new Set();
+  const agentIds = lane.instanceIds ? lane.instanceIds : [lane.id];
+  for (const id of agentIds) {
+    const agSeries = profile.series?.[id];
+    if (!agSeries) continue;
+    for (const [k, cells] of Object.entries(agSeries)) {
+      if (cells && cells.length) kinds.add(k);
+    }
+  }
+  for (const lm of profile.landmarks ?? []) {
+    if (laneContains(lane, lm.agentId) && lm.kind) kinds.add(lm.kind);
+  }
+  return kinds;
+}
+
 function renderSwimlane() {
   const run = state.run;
   const host = $("#timeline");
-  if (!run) return;
-  host.replaceChildren();
+  if (!run || !host) return;
 
   const scroller = $("#swimlane-scroll");
-  const availW = Math.max(660, scroller.clientWidth || 960);
-  const railW = 204;
+  const availW = Math.max(310, scroller.clientWidth || 960);
+  const railW = timelineRail(availW);
   const padR = 18;
   const trackW = availW - railW - padR;
   const rulerH = 26;
   const headH = 24;
-  const subH = 20;
+  const subH = 22;
   const laneGap = 8;
 
   const agents = timelineLanes();
-  if (!agents.length || !state.timelineItems.length) {
-    host.append(
+  const activeProfile = getActiveProfile(run);
+  if (!agents.length || (!state.timelineItems.length && !activeProfile)) {
+    host.replaceChildren(
       element(
         "div",
         "empty-state",
@@ -1258,8 +1516,10 @@ function renderSwimlane() {
   let curY = rulerH;
   const geom = [];
   for (const ag of agents) {
-    const active = new Set(state.timelineItems.filter(item => laneContains(ag, item.agentId)).map(item => item.kind));
-    const tracks = TRACK_DEFS.filter(track => !["service", "research"].includes(track.key) || active.has(track.key));
+    const active = activeProfile
+      ? profileLaneKinds(activeProfile, ag)
+      : new Set(state.timelineItems.filter(item => laneContains(ag, item.agentId)).map(item => item.kind));
+    const tracks = TRACK_DEFS.filter(track => active.has(track.key));
     const startY = curY;
     const rowY = {};
     curY += headH;
@@ -1270,14 +1530,13 @@ function renderSwimlane() {
     curY += laneGap;
     geom.push({ ag, tracks, startY, rowY });
   }
-  const totalH = curY;
+  const totalH = Math.max(80, curY);
 
   let seqItems = null;
   let totalW = availW;
   if (state.scale === "sequence") {
     seqItems = state.timelineItems.filter(
-      (it) =>
-        !state.agentFilter || it.agentId === state.agentFilter,
+      (it) => !state.agentFilter || it.agentId === state.agentFilter,
     );
     const slotW = Math.max(
       10,
@@ -1287,193 +1546,141 @@ function renderSwimlane() {
   }
 
   const isZoomed = state.scale === "duration" && winSpan < dur * 0.995;
-  const svg = svgEl("svg", {
-    id: "sl-svg",
-    viewBox: `0 0 ${totalW} ${totalH}`,
-    width: totalW,
-    height: totalH,
-    style: `cursor:${isZoomed ? "grab" : "default"};`,
-  });
+  const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+  const T = resolveThemeTokens();
 
-  // Defs: spawn arrow marker + diagonal hatch for sequential merged clusters
-  const defs = svgEl("defs");
-  const marker = svgEl("marker", {
-    id: "arr-sp",
-    viewBox: "0 0 10 10",
-    refX: 8,
-    refY: 5,
-    markerWidth: 6,
-    markerHeight: 6,
-    orient: "auto",
-  });
-  marker.append(
-    svgEl("path", {
-      d: "M 1 1.5 L 8 5 L 1 8.5",
-      fill: "none",
-      stroke: "var(--teal)",
-      "stroke-width": 1.8,
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-    }),
-  );
-  const hatch = svgEl("pattern", {
-    id: "dense-hatch",
-    width: 6,
-    height: 6,
-    patternTransform: "rotate(45)",
-    patternUnits: "userSpaceOnUse",
-  });
-  hatch.append(
-    svgEl("line", {
-      x1: 0,
-      y1: 0,
-      x2: 0,
-      y2: 6,
-      stroke: "rgba(255,255,255,0.24)",
-      "stroke-width": 2,
-    }),
-  );
-  defs.append(marker, hatch);
-  svg.append(defs);
+  // Reuse or create Canvas + CSS crosshair overlay
+  const wrap = element("div", "sl-canvas-wrap");
+  wrap.style.position = "relative";
+  wrap.style.width = `${totalW}px`;
+  wrap.style.height = `${totalH}px`;
+
+  const canvas = document.createElement("canvas");
+  canvas.id = "sl-canvas";
+  canvas.width = Math.ceil(totalW * dpr);
+  canvas.height = Math.ceil(totalH * dpr);
+  canvas.style.width = `${totalW}px`;
+  canvas.style.height = `${totalH}px`;
+  canvas.style.display = "block";
+  canvas.style.cursor = isZoomed ? "grab" : "default";
+
+  const crosshairEl = element("div", "sl-crosshair");
+  crosshairEl.id = "sl-ch";
+  crosshairEl.style.cssText =
+    `position:absolute;top:${rulerH}px;height:${totalH - rulerH}px;width:1px;` +
+    `border-left:1px dashed ${T.ink};opacity:0.35;pointer-events:none;display:none;left:0;`;
+
+  wrap.append(canvas, crosshairEl);
+  host.replaceChildren(wrap);
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.scale(dpr, dpr);
 
   // Background & Ruler
-  svg.append(
-    svgEl("rect", { x: 0, y: 0, width: totalW, height: totalH, fill: "var(--surface)" }),
-    svgEl("rect", { x: 0, y: 0, width: totalW, height: rulerH, fill: "var(--subtle)" }),
-    svgEl("line", { x1: 0, y1: rulerH, x2: totalW, y2: rulerH, stroke: "var(--border)", "stroke-width": 1 }),
-    svgEl("line", { x1: railW, y1: 0, x2: railW, y2: totalH, stroke: "var(--strong)", "stroke-width": 1 }),
-    svgEl(
-      "text",
-      {
-        x: 14,
-        y: 17,
-        fill: "var(--muted)",
-        "font-family": "var(--font-pixel)",
-        "font-size": 9,
-      },
-      "AGENT / TRACK",
-    ),
-  );
+  ctx.fillStyle = T.surface;
+  ctx.fillRect(0, 0, totalW, totalH);
+  ctx.fillStyle = T.subtle;
+  ctx.fillRect(0, 0, totalW, rulerH);
+
+  ctx.strokeStyle = T.border;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, rulerH + 0.5);
+  ctx.lineTo(totalW, rulerH + 0.5);
+  ctx.stroke();
+
+  ctx.strokeStyle = T.strong;
+  ctx.beginPath();
+  ctx.moveTo(railW + 0.5, 0);
+  ctx.lineTo(railW + 0.5, totalH);
+  ctx.stroke();
+
+  ctx.fillStyle = T.muted;
+  ctx.font = `9px ${T.fontPixel}`;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillText("AGENT / TRACK", 14, rulerH / 2);
 
   if (state.scale === "duration") {
-    const ticks = 6;
+    const ticks = availW < 540 ? 3 : 6;
+    ctx.font = `9.5px ${T.fontPixel}`;
     for (let i = 0; i <= ticks; i++) {
       const ms = state.winStart + (winSpan * i) / ticks;
-      const x = xOf(ms);
-      svg.append(
-        svgEl("line", {
-          x1: x,
-          y1: rulerH,
-          x2: x,
-          y2: totalH,
-          stroke: "var(--grid-svg)",
-          "stroke-width": 1,
-        }),
-        svgEl(
-          "text",
-          {
-            x,
-            y: 17,
-            "text-anchor": i === 0 ? "start" : i === ticks ? "end" : "middle",
-            fill: "var(--muted)",
-            "font-family": "var(--font-pixel)",
-            "font-size": 9.5,
-          },
-          formatRel(ms),
-        ),
-      );
+      const x = Math.round(xOf(ms)) + 0.5;
+      ctx.strokeStyle = T.grid;
+      ctx.beginPath();
+      ctx.moveTo(x, rulerH);
+      ctx.lineTo(x, totalH);
+      ctx.stroke();
+
+      ctx.fillStyle = T.muted;
+      ctx.textAlign = i === 0 ? "left" : i === ticks ? "right" : "center";
+      ctx.fillText(formatRel(ms), x, rulerH / 2);
     }
   } else {
-    svg.append(
-      svgEl(
-        "text",
-        {
-          x: railW + 10,
-          y: 17,
-          fill: "var(--muted)",
-          "font-family": "var(--font-pixel)",
-          "font-size": 9.5,
-        },
-        `EQUAL-WIDTH SEQUENCE (${seqItems.length} RECORDS · SCROLL HORIZONTALLY)`,
-      ),
+    ctx.fillStyle = T.muted;
+    ctx.font = `9.5px ${T.fontPixel}`;
+    ctx.textAlign = "left";
+    ctx.fillText(
+      `EQUAL-WIDTH SEQUENCE (${seqItems.length} RECORDS · SCROLL HORIZONTALLY)`,
+      railW + 10,
+      rulerH / 2,
     );
   }
 
-  // Lanes & Explicit Left Sub-Track Labels
+  const hitBoxes = [];
+
+  // Lanes & Left Sub-Track Labels
   geom.forEach((g, idx) => {
     if (idx > 0) {
-      svg.append(
-        svgEl("line", {
-          x1: 0,
-          y1: g.startY,
-          x2: totalW,
-          y2: g.startY,
-          stroke: "var(--strong)",
-          "stroke-width": 1,
-        }),
-      );
+      ctx.strokeStyle = T.strong;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, g.startY + 0.5);
+      ctx.lineTo(totalW, g.startY + 0.5);
+      ctx.stroke();
     }
-    const headerGroup = svgEl("g", { style: "cursor:pointer;" });
-    headerGroup.append(
-      svgEl("rect", {
-        x: 0,
-        y: g.startY,
-        width: totalW,
-        height: headH,
-        fill: "var(--subtle)",
-        opacity: 0.72,
-      }),
-      svgEl("circle", {
-        cx: 15,
-        cy: g.startY + headH / 2,
-        r: 3.5,
-        fill: agentColor(g.ag.id),
-      }),
-      svgEl(
-        "text",
-        {
-          x: 24,
-          y: g.startY + 15.5,
-          fill: "var(--ink)",
-          "font-family": "var(--font-mono)",
-          "font-size": 11,
-          "font-weight": 700,
-        },
-        (g.ag.label ?? shortId(g.ag.id)).slice(0, 21),
-      ),
-      svgEl(
-        "text",
-        {
-          x: railW - 8,
-          y: g.startY + 15,
-          "text-anchor": "end",
-          fill: "var(--muted)",
-          "font-family": "var(--font-pixel)",
-          "font-size": 8.5,
-        },
-        String(g.ag.profile ?? (g.ag.parentId ? "child" : "agent")).toUpperCase(),
-      ),
-      svgEl("line", {
-        x1: 0,
-        y1: g.startY + headH,
-        x2: totalW,
-        y2: g.startY + headH,
-        stroke: "var(--border)",
-        "stroke-width": 1,
-      }),
+
+    ctx.save();
+    ctx.globalAlpha = 0.72;
+    ctx.fillStyle = T.subtle;
+    ctx.fillRect(0, g.startY, totalW, headH);
+    ctx.restore();
+
+    ctx.fillStyle = resolveColorVar(agentColor(g.ag.id), T);
+    ctx.beginPath();
+    ctx.arc(15, g.startY + headH / 2, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = T.ink;
+    ctx.font = `700 11px ${T.fontMono}`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    const laneTitle = (g.ag.memberGroup ? g.ag.label : agentName(g.ag)).slice(
+      0,
+      railW < 120 ? 13 : 24,
     );
-    headerGroup.addEventListener("click", () => {
-      if (g.ag.memberGroup) {
-        state.memberFilter = g.ag.memberId;
-        state.memberView = "instances";
-        renderSummary();
-        scheduleTimelineWindow();
-      } else inspectAgent(g.ag);
+    ctx.fillText(laneTitle, 24, g.startY + headH / 2);
+
+    ctx.strokeStyle = T.border;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, g.startY + headH + 0.5);
+    ctx.lineTo(totalW, g.startY + headH + 0.5);
+    ctx.stroke();
+
+    hitBoxes.push({
+      type: "laneHeader",
+      x1: 0,
+      y1: g.startY,
+      x2: railW,
+      y2: g.startY + headH,
+      ag: g.ag,
     });
-    svg.append(headerGroup);
 
     // Subtle execution bracket behind tracks when native execution spans exist
-    if (state.scale === "duration") {
+    if (state.scale === "duration" && !activeProfile) {
       const execSpans = (run.spans ?? []).filter(
         (sp) => sp.kind === "execution" && laneContains(g.ag, sp.agentId),
       );
@@ -1487,95 +1694,173 @@ function renderSwimlane() {
         if (e < state.winStart || s > state.winEnd) continue;
         const bx1 = Math.max(railW + 4, xOf(s));
         const bx2 = Math.min(totalW - 6, xOf(e));
-        if (bx2 > bx1 + 2) {
-          svg.append(
-            svgEl("rect", {
-              x: bx1.toFixed(1),
-              y: trackTop,
-              width: (bx2 - bx1).toFixed(1),
-              height: trackH,
-              rx: 4,
-              fill: "var(--accent-soft)",
-              opacity: 0.32,
-              style: "pointer-events:none;",
-            }),
-          );
+        if (bx2 > bx1 + 2 && trackH > 0) {
+          ctx.save();
+          ctx.globalAlpha = 0.28;
+          ctx.fillStyle = T.accentSoft;
+          roundRectPath(ctx, bx1, trackTop, bx2 - bx1, trackH, 4);
+          ctx.fill();
+          ctx.restore();
         }
       }
     }
 
     for (const td of g.tracks) {
       const y = g.rowY[td.key];
-      svg.append(
-        svgEl("line", {
-          x1: railW,
-          y1: y + subH,
-          x2: totalW,
-          y2: y + subH,
-          stroke: "var(--border)",
-          "stroke-width": 0.6,
-          opacity: 0.55,
-        }),
-        svgEl("rect", {
-          x: 24,
-          y: y + 6,
-          width: 5.5,
-          height: 8,
-          rx: 1.5,
-          fill: td.color,
-          opacity: 0.9,
-        }),
-        svgEl(
-          "text",
-          {
-            x: railW - 10,
-            y: y + 14,
-            "text-anchor": "end",
-            fill: "var(--secondary)",
-            "font-family": "var(--font-mono)",
-            "font-size": 10.5,
-            "font-weight": 500,
-          },
-          td.label,
-        ),
-      );
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.strokeStyle = T.border;
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(railW, y + subH + 0.5);
+      ctx.lineTo(totalW, y + subH + 0.5);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = resolveColorVar(td.color, T);
+      roundRectPath(ctx, 24, y + 7, 5.5, 8, 1.5);
+      ctx.fill();
+
+      ctx.fillStyle = T.secondary;
+      ctx.font = `500 10.5px ${T.fontMono}`;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillText(td.label, railW - 10, y + subH / 2);
     }
   });
 
-  // Render Zero-Overlap Bars
+  // Clip drawing area to track region
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(railW + 1, rulerH, totalW - railW - 1, totalH - rulerH);
+  ctx.clip();
+
   let totalMerged = 0;
   let totalOverlaps = 0;
-  const blocksLayer = svgEl("g");
-  const attachBlockEvents = (gNode, items, kind) => {
-    const isCluster = items.length > 1;
-    gNode.addEventListener("mouseenter", (e) => {
-      if (!isCluster) setHovered(items[0].id);
-      showTooltip(items, kind, e);
-    });
-    gNode.addEventListener("mousemove", moveTooltip);
-    gNode.addEventListener("mouseleave", () => {
-      setHovered(null);
-      hideTooltip();
-    });
-    gNode.addEventListener("click", () => {
-      if (swimlaneDragged) return;
-      hideTooltip();
-      if (isCluster) {
-        const s = items[0].startedAt - state.domainStart;
-        const e = items[items.length - 1].endedAt - state.domainStart;
-        const pad = Math.max(2500, (e - s) * 0.45);
-        setWindow(s - pad, e + pad, true);
-      } else {
-        inspectRecord(items[0].evidenceId);
-      }
-    });
-  };
+  let densityMode = false;
 
-  if (state.scale === "duration") {
+  if (activeProfile) {
+    // MODE A: Full-coverage Multi-Scale Density Profile + Salient Landmarks
+    densityMode = true;
+    const pFrom = activeProfile.from;
+    const pTo = activeProfile.to;
+    const pSpan = Math.max(1, pTo - pFrom);
+    const bCount = Math.max(1, activeProfile.bucketCount || 120);
+    const bDur = pSpan / bCount;
+
+    for (const g of geom) {
+      const agentIds = g.ag.instanceIds ? g.ag.instanceIds : [g.ag.id];
+      for (const td of g.tracks) {
+        const y = g.rowY[td.key] + 3;
+        const h = subH - 6;
+        const baseColor = resolveColorVar(td.color, T);
+
+        // Merge buckets across member instances if grouped
+        const mergedBuckets = new Map();
+        let maxCount = 1;
+        for (const agId of agentIds) {
+          const cells = activeProfile.series?.[agId]?.[td.key] ?? [];
+          for (const [idx, count, activeMs, errs, tokens] of cells) {
+            const prev = mergedBuckets.get(idx) || { idx, count: 0, activeMs: 0, errs: 0, tokens: 0 };
+            prev.count += count;
+            prev.activeMs += activeMs;
+            prev.errs += errs;
+            prev.tokens += tokens || 0;
+            if (prev.count > maxCount) maxCount = prev.count;
+            mergedBuckets.set(idx, prev);
+          }
+        }
+
+        for (const cell of mergedBuckets.values()) {
+          const bStartAbs = pFrom + cell.idx * bDur;
+          const bEndAbs = bStartAbs + bDur;
+          const relS = bStartAbs - state.domainStart;
+          const relE = bEndAbs - state.domainStart;
+          if (relE < state.winStart || relS > state.winEnd) continue;
+          const bx1 = Math.max(railW + 4, xOf(relS));
+          const bx2 = Math.min(totalW - 6, xOf(relE));
+          const bw = Math.max(2.5, bx2 - bx1 - 1);
+
+          // Height strictly reflects how many requests/events occur in this bin.
+          const countFrac = cell.count > 0
+            ? Math.max(0.22, cell.count / maxCount)
+            : 0.16; // continuation of a long span that started in an earlier bin
+          const barH = Math.max(3, Math.round(h * countFrac));
+          const barY = y + (h - barH);
+
+          ctx.save();
+          ctx.globalAlpha = cell.errs > 0 ? 0.92 : cell.count > 0 ? 0.48 + countFrac * 0.46 : 0.28;
+          ctx.fillStyle = cell.errs > 0 ? T.red : baseColor;
+          roundRectPath(ctx, bx1, barY, bw, barH, 1.5);
+          ctx.fill();
+          if (cell.errs > 0) {
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = T.red;
+            ctx.fillRect(bx1, y, bw, 2.5);
+          }
+          ctx.restore();
+
+          hitBoxes.push({
+            type: "bucket",
+            x1: bx1,
+            y1: y,
+            x2: bx1 + bw,
+            y2: y + h,
+            kind: td.key,
+            agentLabel: g.ag.memberGroup ? g.ag.label : agentName(g.ag),
+            bucket: { ...cell, startAbs: bStartAbs, endAbs: bEndAbs, relS, relE },
+          });
+        }
+      }
+    }
+
+    // Draw salient landmarks (milestones & errors) on top of density bars
+    for (const lm of activeProfile.landmarks ?? []) {
+      const g = geom.find((x) => laneContains(x.ag, lm.agentId));
+      if (!g) continue;
+      const trackKey = g.rowY[lm.kind] !== undefined ? lm.kind : g.tracks[0]?.key;
+      if (!trackKey || g.rowY[trackKey] === undefined) continue;
+      const lmAbs = dateValue(lm.time ?? lm.startedAt);
+      if (!Number.isFinite(lmAbs)) continue;
+      const relMs = lmAbs - state.domainStart;
+      if (relMs < state.winStart || relMs > state.winEnd) continue;
+      const cx = xOf(relMs);
+      const cy = g.rowY[trackKey] + subH / 2;
+      const err = isErrorStatus(lm.status);
+      const isWin = /final\.|candidate\.best|train\.returned/.test(lm.operation ?? lm.label ?? "");
+      const r = isWin ? 5.2 : 4.2;
+
+      ctx.save();
+      ctx.fillStyle = err ? T.red : isWin ? T.green : T.teal;
+      ctx.strokeStyle = T.surface;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx + r, cy);
+      ctx.lineTo(cx, cy + r);
+      ctx.lineTo(cx - r, cy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      hitBoxes.push({
+        type: "landmark",
+        x1: cx - 7,
+        y1: cy - 7,
+        x2: cx + 7,
+        y2: cy + 7,
+        kind: lm.kind,
+        landmark: lm,
+      });
+    }
+  } else if (state.scale === "duration") {
+    // MODE B: Atomic Spans + Parallel Sub-Row Stacking + True Dense-Only Binned Histograms
     for (const g of geom) {
       for (const td of g.tracks) {
-        const y = g.rowY[td.key] + 3.5;
-        const h = subH - 7;
+        const y = g.rowY[td.key] + 3;
+        const h = subH - 6;
+        const baseColor = resolveColorVar(td.color, T);
         const trackItems = state.timelineItems.filter(
           (it) =>
             laneContains(g.ag, it.agentId) &&
@@ -1583,98 +1868,193 @@ function renderSwimlane() {
             it.endedAt - state.domainStart >= state.winStart &&
             it.startedAt - state.domainStart <= state.winEnd,
         );
+        if (!trackItems.length) continue;
         const isPointTrack =
           td.key === "input" || td.key === "research" || (td.key === "tool" && !run.hasNative);
+
+        // Helper to draw a single atomic span bar cleanly
+        const drawAtomicSpan = (it, sx1, sx2, sy, sh) => {
+          const bx1 = Math.max(railW + 4, sx1);
+          const bx2 = Math.min(totalW - 6, sx2);
+          const bw = Math.max(2, bx2 - bx1);
+          const fill = it.isError ? T.red : baseColor;
+          const isSel = isSelectedTimelineItem(it);
+          const isHov = state.hovered === it.id;
+
+          ctx.save();
+          ctx.fillStyle = fill;
+          ctx.globalAlpha = 0.88;
+          roundRectPath(ctx, bx1, sy, bw, sh, isPointTrack ? 2 : 2.5);
+          ctx.fill();
+          if (isSel || isHov) {
+            ctx.globalAlpha = 1;
+            ctx.strokeStyle = T.ink;
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+          }
+          if (bw >= 38 && sh >= 10 && (td.key === "tool" || td.key === "service" || td.key === "research")) {
+            const shortName = it.label.split(".").pop();
+            const maxChars = Math.max(3, Math.floor((bw - 8) / 5.6));
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = "#ffffff";
+            ctx.font = `700 8.5px ${T.fontMono}`;
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillText(shortName.slice(0, maxChars), bx1 + 4, sy + sh / 2 + 0.5);
+          }
+          ctx.restore();
+
+          hitBoxes.push({
+            type: "items",
+            x1: bx1,
+            y1: sy,
+            x2: bx1 + bw,
+            y2: sy + sh,
+            kind: td.key,
+            items: [it],
+          });
+        };
+
         const { rects, merged, overlaps } = layoutTrackBars(
           trackItems,
           xOf,
           isPointTrack,
         );
-        totalMerged += merged;
         totalOverlaps += overlaps;
 
+        // Pass 1: Precompute true dense histogram clusters so we normalize bin heights consistently across the track
+        const denseBinPlans = new Map();
+        let trackMaxBinCount = 1;
         for (const r of rects) {
           const bx1 = Math.max(railW + 4, r.x1);
           const bx2 = Math.min(totalW - 6, r.x2);
-          const bw = Math.max(1.5, bx2 - bx1);
-          const isCluster = r.items.length > 1;
-          const first = r.items[0];
-          const fill = r.hasError ? "var(--red)" : td.color;
-          const isSel = r.items.some(isSelectedTimelineItem);
-          const isHov = !isCluster && state.hovered === first.id;
-
-          const bGroup = svgEl("g", {
-            class: `sl-block${isSel ? " active" : ""}${isHov ? " hovered" : ""}`,
-            ...(isCluster ? {} : { "data-item-id": first.id }),
-          });
-          bGroup.append(
-            svgEl("rect", {
-              class: "sl-rect",
-              x: bx1.toFixed(1),
-              y,
-              width: bw.toFixed(1),
-              height: h,
-              rx: isPointTrack && !isCluster ? 2 : 2.5,
-              fill,
-              "fill-opacity": isCluster ? 0.94 : 0.85,
-              stroke: isSel || isHov ? "var(--ink)" : isCluster ? "var(--ink)" : "transparent",
-              "stroke-width": isSel || isHov ? 1.8 : isCluster ? 0.75 : 0,
-            }),
-          );
-          if (isCluster) {
-            bGroup.append(
-              svgEl("rect", {
-                x: bx1.toFixed(1),
-                y,
-                width: bw.toFixed(1),
-                height: h,
-                rx: 2.5,
-                fill: "url(#dense-hatch)",
-                style: "pointer-events:none;",
-              }),
-            );
-            if (bw >= 22) {
-              bGroup.append(
-                svgEl(
-                  "text",
-                  {
-                    x: (bx1 + bw / 2).toFixed(1),
-                    y: y + 9.8,
-                    "text-anchor": "middle",
-                    fill: "#ffffff",
-                    "font-family": "var(--font-pixel)",
-                    "font-size": 8,
-                    style: "pointer-events:none;",
-                  },
-                  bw >= 44 ? `${r.items.length} seq` : String(r.items.length),
-                ),
-              );
+          const bw = Math.max(2, bx2 - bx1);
+          const avgW = bw / Math.max(1, r.items.length);
+          // Only bin into a histogram when items are genuinely crammed (< 6px per item on average & >= 4 items)
+          if (r.items.length >= 4 && avgW < 6 && bw >= 16) {
+            const targetBinW = Math.max(8, Math.min(14, bw / Math.min(r.items.length, Math.floor(bw / 8))));
+            const numBins = Math.max(2, Math.min(r.items.length, Math.floor(bw / targetBinW)));
+            const binW = bw / numBins;
+            const cStart = r.items[0].startedAt;
+            const cEnd = Math.max(cStart + 1, r.items[r.items.length - 1].endedAt);
+            const binSpan = (cEnd - cStart) / numBins;
+            const bins = Array.from({ length: numBins }, (_, bi) => ({ bi, items: [], errs: 0 }));
+            for (const it of r.items) {
+              // Count each atomic request ONCE (in its start bin) so height = exact request count in bin
+              const bi = Math.max(0, Math.min(numBins - 1, Math.floor((it.startedAt - cStart) / binSpan)));
+              bins[bi].items.push(it);
+              if (it.isError) bins[bi].errs++;
+              if (bins[bi].items.length > trackMaxBinCount) trackMaxBinCount = bins[bi].items.length;
             }
-          } else if (bw >= 38 && (td.key === "tool" || td.key === "service")) {
-            const shortName = first.label.split(".").pop();
-            const maxChars = Math.max(3, Math.floor((bw - 8) / 5.6));
-            bGroup.append(
-              svgEl(
-                "text",
-                {
-                  x: (bx1 + 4).toFixed(1),
-                  y: y + 9.8,
-                  fill: "#ffffff",
-                  "font-family": "var(--font-mono)",
-                  "font-size": 8.8,
-                  "font-weight": 700,
-                  style: "pointer-events:none;",
-                },
-                shortName.slice(0, maxChars),
-              ),
-            );
+            denseBinPlans.set(r, { bx1, bw, binW, bins });
           }
-          attachBlockEvents(bGroup, r.items, td.key);
-          blocksLayer.append(bGroup);
+        }
+
+        // Pass 2: Draw each rect cleanly
+        for (const r of rects) {
+          const bx1 = Math.max(railW + 4, r.x1);
+          const bx2 = Math.min(totalW - 6, r.x2);
+          const bw = Math.max(2, bx2 - bx1);
+          const isCluster = r.items.length > 1;
+          const densePlan = denseBinPlans.get(r);
+
+          if (densePlan) {
+            // Truly dense crammed region: draw count-proportional histogram bins
+            totalMerged += r.items.length - 1;
+            for (const bin of densePlan.bins) {
+              if (!bin.items.length) continue;
+              const cx = densePlan.bx1 + bin.bi * densePlan.binW;
+              const cw = Math.max(3, densePlan.binW - 1.5);
+              const frac = Math.max(0.22, bin.items.length / trackMaxBinCount);
+              const ch = Math.max(3, Math.round(h * frac));
+              const cy = y + (h - ch);
+              ctx.save();
+              ctx.fillStyle = bin.errs > 0 ? T.red : baseColor;
+              ctx.globalAlpha = bin.errs > 0 ? 0.94 : 0.48 + frac * 0.46;
+              roundRectPath(ctx, cx, cy, cw, ch, 1.5);
+              ctx.fill();
+              ctx.restore();
+
+              hitBoxes.push({
+                type: "items",
+                x1: cx,
+                y1: y,
+                x2: cx + cw,
+                y2: y + h,
+                kind: td.key,
+                items: bin.items,
+              });
+            }
+          } else if (isCluster && !isPointTrack && bw / r.items.length >= 6) {
+            // Wide individual spans that touched or ran in parallel:
+            // keep every request atomic! Stack genuinely overlapping spans into sub-rows; separate touching spans with 1.2px gaps.
+            const subRows = [];
+            for (const it of r.items) {
+              const ix1 = xOf(it.startedAt - state.domainStart);
+              const ix2 = Math.max(ix1 + 3, xOf(it.endedAt - state.domainStart));
+              let placed = false;
+              for (const row of subRows) {
+                const prev = row[row.length - 1];
+                if (ix1 >= prev.x2 - 1.5) {
+                  if (ix1 < prev.x2 + 1.2 && prev.x2 - prev.x1 > 3.5) {
+                    prev.x2 = Math.max(prev.x1 + 2, ix1 - 1.2);
+                  }
+                  row.push({ it, x1: ix1, x2: ix2 });
+                  placed = true;
+                  break;
+                }
+              }
+              if (!placed) subRows.push([{ it, x1: ix1, x2: ix2 }]);
+            }
+            const rowCount = Math.min(3, subRows.length);
+            const gapY = rowCount > 1 ? 1.5 : 0;
+            const rowH = Math.max(4, (h - gapY * (rowCount - 1)) / rowCount);
+            subRows.forEach((row, ri) => {
+              const sy = y + Math.min(ri, rowCount - 1) * (rowH + gapY);
+              for (const seg of row) {
+                drawAtomicSpan(seg.it, seg.x1, seg.x2, sy, rowH);
+              }
+            });
+          } else if (!isCluster) {
+            drawAtomicSpan(r.items[0], r.x1, r.x2, y, h);
+          } else {
+            // Compact sub-pixel cluster (narrower than 16px or <4 items tightly packed)
+            totalMerged += r.items.length - 1;
+            const fill = r.hasError ? T.red : baseColor;
+            const isSel = r.items.some(isSelectedTimelineItem);
+            ctx.save();
+            ctx.fillStyle = fill;
+            ctx.globalAlpha = 0.92;
+            roundRectPath(ctx, bx1, y, bw, h, 2.5);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            ctx.strokeStyle = T.ink;
+            ctx.lineWidth = isSel ? 1.8 : 0.75;
+            ctx.stroke();
+            if (bw >= 14) {
+              ctx.fillStyle = "#ffffff";
+              ctx.font = `8px ${T.fontPixel}`;
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText(String(r.items.length), bx1 + bw / 2, y + h / 2 + 0.5);
+            }
+            ctx.restore();
+
+            hitBoxes.push({
+              type: "items",
+              x1: bx1,
+              y1: y,
+              x2: bx1 + bw,
+              y2: y + h,
+              kind: td.key,
+              items: r.items,
+            });
+          }
         }
       }
     }
   } else {
+    // MODE C: Equal-Width Sequence Scale
     const slotW = Math.max(
       10,
       Math.min(28, (trackW - 16) / Math.max(1, seqItems.length)),
@@ -1687,112 +2067,227 @@ function renderSwimlane() {
       const w = Math.max(6, slotW - 2);
       const y = g.rowY[it.kind] + 3.5;
       const h = subH - 7;
-      const fill = it.isError ? "var(--red)" : td.color;
+      const fill = it.isError ? T.red : resolveColorVar(td.color, T);
       const isSel = isSelectedTimelineItem(it);
-      const bGroup = svgEl("g", {
-        class: `sl-block${isSel ? " active" : ""}`,
-        "data-item-id": it.id,
+      ctx.save();
+      ctx.fillStyle = fill;
+      ctx.globalAlpha = 0.86;
+      roundRectPath(ctx, x, y, w, h, 2.5);
+      ctx.fill();
+      if (isSel) {
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = T.ink;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      ctx.restore();
+      hitBoxes.push({
+        type: "items",
+        x1: x,
+        y1: y,
+        x2: x + w,
+        y2: y + h,
+        kind: it.kind,
+        items: [it],
       });
-      bGroup.append(
-        svgEl("rect", {
-          class: "sl-rect",
-          x: x.toFixed(1),
-          y,
-          width: w.toFixed(1),
-          height: h,
-          rx: 2.5,
-          fill,
-          "fill-opacity": 0.86,
-          stroke: isSel ? "var(--ink)" : "transparent",
-          "stroke-width": isSel ? 1.6 : 0,
-        }),
-      );
-      attachBlockEvents(bGroup, [it], it.kind);
-      blocksLayer.append(bGroup);
     });
   }
-  svg.append(blocksLayer);
 
   // Spawn-only arrows (clear causal spawns only)
   if (state.scale === "duration" && state.showSpawn && !state.agentFilter) {
     for (const rel of run.relations ?? []) {
       if (rel.kind !== "spawn") continue;
       const relMs = dateValue(rel.time) - state.domainStart;
-      if (!Number.isFinite(relMs) || relMs < state.winStart || relMs > state.winEnd)
-        continue;
+      if (!Number.isFinite(relMs) || relMs < state.winStart || relMs > state.winEnd) continue;
       const g1 = geom.find((g) => laneContains(g.ag, rel.fromAgentId));
       const g2 = geom.find((g) => laneContains(g.ag, rel.toAgentId));
       if (!g1 || !g2) continue;
       const x = xOf(relMs);
-      const y1 = (g1.rowY.service ?? g1.rowY.model) + subH / 2;
-      const y2 = g2.rowY.input + subH / 2;
-      const d = `M ${x} ${y1} C ${x + 14} ${y1 + 14}, ${x - 14} ${y2 - 14}, ${x} ${y2}`;
-      const path = svgEl("path", {
-        d,
-        fill: "none",
-        stroke: "var(--teal)",
-        "stroke-width": 1.5,
-        "stroke-dasharray": "4 3",
-        "marker-end": "url(#arr-sp)",
-        opacity: 0.85,
-        style: "cursor:pointer;",
-      });
-      path.addEventListener("click", () => inspectRelation(rel));
-      svg.append(path);
+      const y1 = (g1.rowY.service ?? g1.rowY.model ?? g1.startY + headH) + subH / 2;
+      const y2 = (g2.rowY.input ?? g2.rowY.model ?? g2.startY + headH) + subH / 2;
+      ctx.save();
+      ctx.strokeStyle = T.teal;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(x, y1);
+      ctx.bezierCurveTo(x + 14, y1 + 14, x - 14, y2 - 14, x, y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = T.teal;
+      ctx.beginPath();
+      ctx.moveTo(x, y2);
+      ctx.lineTo(x - 4, y2 - 6);
+      ctx.lineTo(x + 4, y2 - 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
   }
 
-  // Hover vertical crosshair
-  const crosshair = svgEl("line", {
-    id: "sl-ch",
-    x1: 0,
-    y1: rulerH,
-    x2: 0,
-    y2: totalH,
-    stroke: "var(--ink)",
-    "stroke-width": 1,
-    "stroke-dasharray": "3 3",
-    opacity: 0.35,
-    style: "display:none; pointer-events:none;",
-  });
-  svg.append(crosshair);
+  ctx.restore(); // end track clip
 
-  svg.addEventListener("mousemove", (e) => {
-    if (state.scale !== "duration") return;
-    const rect = svg.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * totalW;
-    if (x < railW + 4 || x > totalW - 6) {
-      crosshair.style.display = "none";
-      return;
+  // Fast O(N) Canvas hit-testing for hover, tooltip, and click
+  const findHit = (mx, my) => {
+    for (let i = hitBoxes.length - 1; i >= 0; i--) {
+      const b = hitBoxes[i];
+      if (mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2) return b;
     }
-    crosshair.style.display = "block";
-    crosshair.setAttribute("x1", x);
-    crosshair.setAttribute("x2", x);
-    const ms =
-      state.winStart +
-      Math.max(0, Math.min(1, (x - (railW + 8)) / (trackW - 16))) * winSpan;
-    $("#cursor-readout").textContent =
-      `${formatRel(ms)} · ${clock(state.domainStart + ms)}`;
+    return null;
+  };
+
+  let lastHit = null;
+  canvas.addEventListener("mousemove", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = ((e.clientX - rect.left) / rect.width) * totalW;
+    const my = ((e.clientY - rect.top) / rect.height) * totalH;
+
+    if (state.scale === "duration" && mx >= railW + 4 && mx <= totalW - 6) {
+      crosshairEl.style.display = "block";
+      crosshairEl.style.transform = `translateX(${mx.toFixed(1)}px)`;
+      const ms =
+        state.winStart +
+        Math.max(0, Math.min(1, (mx - (railW + 8)) / (trackW - 16))) * winSpan;
+      $("#cursor-readout").textContent =
+        `${formatRel(ms)} · ${clock(state.domainStart + ms)}`;
+    } else {
+      crosshairEl.style.display = "none";
+    }
+
+    const hit = findHit(mx, my);
+    canvas.style.cursor = hit
+      ? "pointer"
+      : isZoomed
+        ? "grab"
+        : "default";
+
+    if (hit !== lastHit) {
+      lastHit = hit;
+      if (!hit || hit.type === "laneHeader") {
+        setHovered(null);
+        hideTooltip();
+      } else if (hit.type === "bucket") {
+        setHovered(null);
+        showBucketTooltip(hit, e);
+      } else if (hit.type === "landmark") {
+        setHovered(null);
+        showLandmarkTooltip(hit.landmark, e);
+      } else if (hit.type === "items") {
+        setHovered(hit.items.length === 1 ? hit.items[0].id : null);
+        showTooltip(hit.items, hit.kind, e);
+      }
+    } else if (hit && hit.type !== "laneHeader") {
+      moveTooltip(e);
+    }
   });
-  svg.addEventListener("mouseleave", () => {
-    crosshair.style.display = "none";
+
+  canvas.addEventListener("mouseleave", () => {
+    lastHit = null;
+    crosshairEl.style.display = "none";
+    setHovered(null);
+    hideTooltip();
     $("#cursor-readout").textContent =
       "Wheel to zoom · Drag or swipe to pan · W/S/A/D/0";
   });
 
-  host.append(svg);
+  canvas.addEventListener("click", (e) => {
+    if (swimlaneDragged) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = ((e.clientX - rect.left) / rect.width) * totalW;
+    const my = ((e.clientY - rect.top) / rect.height) * totalH;
+    const hit = findHit(mx, my);
+    if (!hit) return;
+    hideTooltip();
+    if (hit.type === "laneHeader") {
+      if (hit.ag.memberGroup) {
+        state.memberFilter = hit.ag.memberId;
+        state.memberView = "instances";
+        renderSummary();
+        scheduleTimelineWindow();
+      } else inspectAgent(hit.ag);
+    } else if (hit.type === "bucket") {
+      const pad = Math.max(15000, (hit.bucket.relE - hit.bucket.relS) * 1.2);
+      setWindow(hit.bucket.relS - pad, hit.bucket.relE + pad, true);
+    } else if (hit.type === "landmark") {
+      const recId = hit.landmark.evidenceIds?.[0] ?? hit.landmark.id;
+      locateRecord(recId).catch(showError);
+    } else if (hit.type === "items") {
+      if (hit.items.length > 1) {
+        const s = hit.items[0].startedAt - state.domainStart;
+        const end = hit.items[hit.items.length - 1].endedAt - state.domainStart;
+        const pad = Math.max(2500, (end - s) * 0.45);
+        setWindow(s - pad, end + pad, true);
+      } else {
+        inspectRecord(hit.items[0].evidenceId);
+      }
+    }
+  });
 
-  $("#overlap-badge").textContent =
-    totalMerged > 0
-      ? `${totalOverlaps} OVERLAPS · ${totalMerged} MERGED AT THIS ZOOM`
-      : `${totalOverlaps} OVERLAPS`;
+  const foldedHint = !state.rawTracks && state.foldedCount > 0
+    ? ` · ${state.foldedCount} WRAPPERS FOLDED`
+    : "";
+  if (densityMode) {
+    $("#overlap-badge").textContent =
+      `DENSITY VIEW · ${(activeProfile.totalEntries ?? run.timelineTotal ?? 0).toLocaleString()} ENTRIES · FULL COVERAGE`;
+  } else {
+    $("#overlap-badge").textContent =
+      totalMerged > 0
+        ? `${totalOverlaps} OVERLAPS · ${totalMerged} HISTOGRAM-GROUPED${foldedHint}`
+        : `${totalOverlaps} OVERLAPS${foldedHint}`;
+  }
 
   const page = state.timelinePage;
-  $("#timeline-note").textContent = (page?.truncated ?? run.spansTruncated)
-    ? `Showing up to 1,000 of ${(page?.total ?? run.timelineTotal ?? run.total).toLocaleString()} entries in this time range. Zoom to load a smaller range, or search the full Run above. Header counts cover the full Run.`
+  $("#timeline-note").textContent = densityMode
+    ? `Full-range density view (${(activeProfile.totalEntries ?? run.timelineTotal ?? 0).toLocaleString()} entries, wrappers folded). Click any density bar or diamond landmark to zoom into exact spans.`
+    : (page?.truncated ?? run.spansTruncated)
+    ? `Dense time window (${(page?.total ?? run.timelineTotal ?? run.total).toLocaleString()} entries). Zoom in for individual spans or toggle Raw tracks to inspect folded wrappers.`
     : !run.hasNative
       ? "Historical schema: Tools track plots archived Session toolResult timestamps alongside recorded Model and Service intervals."
-      : "Execution, Model, Tool, Service and Input tracks use recorded Run boundaries directly.";
+      : state.foldedCount > 0 && !state.rawTracks
+        ? `Showing deduplicated semantic tracks (${state.foldedCount} underlying tool/service wrappers folded). Enable Raw tracks to view all layers.`
+        : "Execution, Model, Tool, Service and Input tracks use recorded Run boundaries directly.";
+}
+
+function showBucketTooltip(hit, e) {
+  const tip = $("#tooltip");
+  tip.replaceChildren();
+  const { bucket, kind, agentLabel: agName } = hit;
+  const head = element("div", "tip-head");
+  head.append(
+    element("span", `pill-badge ${bucket.errs > 0 ? "error" : kind}`, `${bucket.count} ${kind.toUpperCase()} IN SLICE`),
+    element("span", "event-dur", `${formatRel(bucket.relS)} → ${formatRel(bucket.relE)}`),
+  );
+  tip.append(head);
+  const details = [];
+  if (bucket.activeMs > 0) details.push(`Active: ${duration(bucket.activeMs)}`);
+  if (bucket.tokens > 0) details.push(`Tokens: ${bucket.tokens.toLocaleString()}`);
+  if (bucket.errs > 0) details.push(`${bucket.errs} error / failed`);
+  if (details.length) tip.append(element("div", "tip-detail", details.join(" · ")));
+  const foot = element("div", "tip-foot");
+  foot.append(element("span", "", agName), element("span", "", "CLICK TO ZOOM IN →"));
+  tip.append(foot);
+  tip.classList.add("visible");
+  moveTooltip(e);
+}
+
+function showLandmarkTooltip(lm, e) {
+  const tip = $("#tooltip");
+  tip.replaceChildren();
+  const err = isErrorStatus(lm.status);
+  const head = element("div", "tip-head");
+  head.append(
+    element("span", `pill-badge ${err ? "error" : lm.kind}`, err ? `${lm.kind} · ${lm.status}` : "MILESTONE"),
+    element("span", "event-dur", formatRel(dateValue(lm.time ?? lm.startedAt) - state.domainStart)),
+  );
+  tip.append(
+    head,
+    element("div", "tip-title", actionTitle(lm)),
+    element("div", "tip-detail", `${agentLabel(lm.agentId)} · ${lm.candidate ?? lm.label ?? lm.status}`),
+    element("div", "tip-action", "CLICK TO INSPECT & ZOOM →"),
+  );
+  tip.classList.add("visible");
+  moveTooltip(e);
 }
 
 function showTooltip(items, kind, e) {
@@ -2036,7 +2531,7 @@ function renderTimelineSearch() {
     ? `${page.total.toLocaleString()} matching records across the Run${state.agentFilter ? " for this Agent" : ""} · select a record to locate its time and evidence`
     : "Searching the full Run…";
   for (const event of page?.events ?? []) {
-    const label = [event.label, event.toolName].filter((value, index, values) => value && values.indexOf(value) === index).join(" · ");
+    const label = actionTitle(event);
     const row = button("", "event-row", () => locateRecord(event.id).catch(showError));
     row.dataset.recordId = event.id;
     row.append(
@@ -2111,12 +2606,11 @@ function renderEvents() {
 
     const labelWrap = element("span", "event-label");
     labelWrap.append(
-      element("strong", "", [event.label ?? event.type ?? kind, event.toolName]
-        .filter((value, index, values) => value && values.indexOf(value) === index).join(" · ")),
+      element("strong", "", actionTitle(event)),
       element(
         "span",
         "event-detail",
-        ` · ${event.type ?? ""}${event.status ? ` (${statusLabel(event.status)})` : ""}`,
+        event.status && event.status !== "recorded" ? ` · ${statusLabel(event.status)}` : "",
       ),
     );
     row.append(
@@ -2124,7 +2618,7 @@ function renderEvents() {
       agWrap,
       element("span", `pill-badge ${err ? "error" : kind}`, kind),
       labelWrap,
-      element("span", "event-dur", event.source?.path?.split("/").pop() ?? ""),
+      element("span", "event-dur", "↗"),
     );
     container.append(row);
   }
@@ -2146,31 +2640,412 @@ function renderEvents() {
 // ============================================================================
 function relationParticipant(relation, side) {
   const agentId = relation[`${side}AgentId`];
-  if (!relation.explicit) return agentId ? `${agentLabel(agentId)} (${agentId})` : "Unknown";
   const memberId = relation[`${side}MemberId`];
   const member = state.run.members?.find(item => item.id === memberId);
-  const label = member?.label && member.label !== memberId ? `${member.label} (${memberId})` : memberId ?? "Unknown";
-  return agentId ? `${label} · ${agentId}` : label;
+  return agentId ? agentLabel(agentId) : readableName(member?.label, "Run");
+}
+
+function deriveServiceFlow(run) {
+  if (run?.serviceFlow && (run.serviceFlow.inbound?.length || run.serviceFlow.outbound?.length)) {
+    return run.serviceFlow;
+  }
+  const inMap = new Map();
+  const outMap = new Map();
+  let totalCalls = 0;
+  const addEdge = (from, service, to, toKind, err) => {
+    totalCalls++;
+    const ik = `${from}\0${service}`;
+    const ir = inMap.get(ik) ?? { from, service, count: 0, errors: 0 };
+    ir.count++;
+    if (err) ir.errors++;
+    inMap.set(ik, ir);
+    const ok = `${service}\0${to}`;
+    const or = outMap.get(ok) ?? { service, to, toKind, count: 0, errors: 0 };
+    or.count++;
+    if (err) or.errors++;
+    outMap.set(ok, or);
+  };
+  const relTargets = new Map();
+  for (const rel of run?.relations ?? []) {
+    for (const eid of rel.evidenceIds ?? []) {
+      if (rel.toAgentId) relTargets.set(eid, rel.toAgentId);
+    }
+  }
+  const handled = new Set();
+  for (const sp of run?.spans ?? []) {
+    if (sp.kind !== "service" || !sp.agentId) continue;
+    const service = sp.label || "service";
+    let target = null;
+    for (const eid of sp.evidenceIds ?? []) {
+      if (relTargets.has(eid)) { target = relTargets.get(eid); handled.add(eid); break; }
+    }
+    const rootSvc = service.split(".")[0] || service;
+    addEdge(sp.agentId, service, target ?? `endpoint:${rootSvc}`, target ? "agent" : "endpoint", isErrorStatus(sp.status));
+  }
+  for (const rel of run?.relations ?? []) {
+    if (!rel.fromAgentId || !rel.toAgentId) continue;
+    if ((rel.evidenceIds ?? []).some(eid => handled.has(eid))) continue;
+    addEdge(rel.fromAgentId, `collaboration.${rel.kind || "handoff"}`, rel.toAgentId, "agent", false);
+  }
+  return {
+    totalCalls,
+    inbound: [...inMap.values()].sort((a, b) => b.count - a.count),
+    outbound: [...outMap.values()].sort((a, b) => b.count - a.count),
+  };
+}
+
+function renderServiceSankey(run, flow) {
+  const card = element("section", "relation-card sankey-card");
+  const head = element("div", "sankey-head");
+  const titleWrap = element("div", "");
+  titleWrap.append(
+    element("h2", "", "Service call flow"),
+    element("p", "muted", "Calling agents (left) → Services (center) → Receiving agents & shared endpoints (right). Click a service to filter events, or an agent to inspect its config."),
+  );
+  const readout = element("span", "sankey-readout muted", `${flow.totalCalls.toLocaleString()} total service calls`);
+  head.append(titleWrap, readout);
+  card.append(head);
+
+  if (!flow.inbound.length) {
+    card.append(element("div", "empty-state", "No service calls or causal handoffs were recorded in this Run."));
+    return card;
+  }
+
+  // Build ordered node lists for the 3 columns
+  const leftTotals = new Map();
+  const midTotals = new Map();
+  const rightTotals = new Map();
+  const rightKinds = new Map();
+  for (const e of flow.inbound) {
+    leftTotals.set(e.from, (leftTotals.get(e.from) ?? 0) + e.count);
+    midTotals.set(e.service, (midTotals.get(e.service) ?? 0) + e.count);
+  }
+  for (const e of flow.outbound) {
+    rightTotals.set(e.to, (rightTotals.get(e.to) ?? 0) + e.count);
+    rightKinds.set(e.to, e.toKind);
+  }
+
+  const leftIds = [...leftTotals.keys()].sort((a, b) => (leftTotals.get(b) - leftTotals.get(a)) || agentLabel(a).localeCompare(agentLabel(b)));
+  const midIds = [...midTotals.keys()].sort((a, b) => (midTotals.get(b) - midTotals.get(a)) || a.localeCompare(b));
+  const rightIds = [...rightTotals.keys()].sort((a, b) => {
+    const ka = rightKinds.get(a) === "agent" ? 0 : 1;
+    const kb = rightKinds.get(b) === "agent" ? 0 : 1;
+    return ka - kb || (rightTotals.get(b) - rightTotals.get(a));
+  });
+
+  const W = 960;
+  const topPad = 34;
+  const botPad = 18;
+  const nodeW = 14;
+  const gap = 12;
+  const minNodeH = 22;
+  const colX = { left: 168, mid: 473, right: 778 };
+
+  const maxRows = Math.max(leftIds.length, midIds.length, rightIds.length);
+  const availH = Math.max(220, maxRows * 38 + 40);
+  const totalH = topPad + availH + botPad;
+
+  const layoutColumn = (ids, totals) => {
+    const sum = Math.max(1, [...totals.values()].reduce((a, b) => a + b, 0));
+    const usable = Math.max(60, availH - gap * Math.max(0, ids.length - 1));
+    const rawHeights = ids.map(id => Math.max(minNodeH, (totals.get(id) / sum) * usable));
+    const rawSum = rawHeights.reduce((a, b) => a + b, 0);
+    const scale = rawSum > usable ? usable / rawSum : 1;
+    const heights = rawHeights.map(h => Math.max(14, h * scale));
+    const usedH = heights.reduce((a, b) => a + b, 0) + gap * Math.max(0, ids.length - 1);
+    let y = topPad + Math.max(0, (availH - usedH) / 2);
+    const map = new Map();
+    ids.forEach((id, i) => {
+      const h = heights[i];
+      map.set(id, { id, y, h, total: totals.get(id), outOffset: 0, inOffset: 0 });
+      y += h + gap;
+    });
+    return map;
+  };
+
+  const leftNodes = layoutColumn(leftIds, leftTotals);
+  const midNodes = layoutColumn(midIds, midTotals);
+  const rightNodes = layoutColumn(rightIds, rightTotals);
+
+  const svg = svgEl("svg", {
+    class: "sankey-svg",
+    viewBox: `0 0 ${W} ${totalH}`,
+    width: "100%",
+    role: "img",
+    "aria-label": "Service call flow Sankey diagram",
+  });
+
+  // Column headers
+  for (const [text, x, anchor] of [
+    ["CALLING AGENTS", colX.left + nodeW, "end"],
+    ["SERVICES", colX.mid + nodeW / 2, "middle"],
+    ["RECEIVING AGENTS / ENDPOINTS", colX.right, "start"],
+  ]) {
+    svg.append(svgEl("text", {
+      x, y: 16, "text-anchor": anchor,
+      fill: "var(--muted)", "font-family": "var(--font-pixel)", "font-size": 9,
+    }, text));
+  }
+
+  const ribbonsG = svgEl("g", { class: "sankey-ribbons" });
+  const nodesG = svgEl("g", { class: "sankey-nodes" });
+  const ribbonEls = [];
+
+  const ribbonPath = (x0, y0, h0, x1, y1, h1) => {
+    const cx = (x0 + x1) / 2;
+    return [
+      `M ${x0} ${y0}`,
+      `C ${cx} ${y0}, ${cx} ${y1}, ${x1} ${y1}`,
+      `L ${x1} ${y1 + h1}`,
+      `C ${cx} ${y1 + h1}, ${cx} ${y0 + h0}, ${x0} ${y0 + h0}`,
+      "Z",
+    ].join(" ");
+  };
+
+  const setHighlight = (predicate, labelText) => {
+    for (const r of ribbonEls) {
+      const match = !predicate || predicate(r.meta);
+      r.el.style.opacity = predicate ? (match ? "0.82" : "0.1") : "0.42";
+    }
+    readout.textContent = labelText ?? `${flow.totalCalls.toLocaleString()} total service calls`;
+  };
+
+  // Inbound ribbons: Calling Agent -> Service
+  const sortedIn = [...flow.inbound].sort((a, b) => (leftNodes.get(a.from).y - leftNodes.get(b.from).y) || (midNodes.get(a.service).y - midNodes.get(b.service).y));
+  for (const e of sortedIn) {
+    const src = leftNodes.get(e.from);
+    const dst = midNodes.get(e.service);
+    const h0 = Math.max(1.5, (e.count / src.total) * src.h);
+    const h1 = Math.max(1.5, (e.count / dst.total) * dst.h);
+    const y0 = src.y + src.outOffset;
+    const y1 = dst.y + dst.inOffset;
+    src.outOffset += h0;
+    dst.inOffset += h1;
+
+    const path = svgEl("path", {
+      d: ribbonPath(colX.left + nodeW, y0, h0, colX.mid, y1, h1),
+      fill: e.errors > 0 ? "var(--red)" : agentColor(e.from),
+      style: "opacity:0.42; transition:opacity 120ms ease; cursor:pointer;",
+    });
+    const meta = { side: "in", from: e.from, service: e.service, count: e.count, errors: e.errors };
+    path.addEventListener("mouseenter", () =>
+      setHighlight(m => m === meta, `${agentLabel(e.from)} → ${e.service} · ${e.count} call${e.count === 1 ? "" : "s"}${e.errors ? ` (${e.errors} err)` : ""}`));
+    path.addEventListener("mouseleave", () => setHighlight(null));
+    path.addEventListener("click", () => filterEventsByService(e.service, e.from));
+    ribbonsG.append(path);
+    ribbonEls.push({ el: path, meta });
+  }
+
+  // Outbound ribbons: Service -> Receiving Agent / Endpoint
+  const sortedOut = [...flow.outbound].sort((a, b) => (midNodes.get(a.service).y - midNodes.get(b.service).y) || (rightNodes.get(a.to).y - rightNodes.get(b.to).y));
+  for (const e of sortedOut) {
+    const src = midNodes.get(e.service);
+    const dst = rightNodes.get(e.to);
+    const h0 = Math.max(1.5, (e.count / src.total) * src.h);
+    const h1 = Math.max(1.5, (e.count / dst.total) * dst.h);
+    const y0 = src.y + src.outOffset;
+    const y1 = dst.y + dst.inOffset;
+    src.outOffset += h0;
+    dst.inOffset += h1;
+
+    const toLabel = e.toKind === "agent" ? agentLabel(e.to) : `Shared · ${e.to.replace(/^endpoint:/, "")}`;
+    const path = svgEl("path", {
+      d: ribbonPath(colX.mid + nodeW, y0, h0, colX.right, y1, h1),
+      fill: e.errors > 0 ? "var(--red)" : e.toKind === "agent" ? agentColor(e.to) : "var(--teal)",
+      style: "opacity:0.42; transition:opacity 120ms ease; cursor:pointer;",
+    });
+    const meta = { side: "out", service: e.service, to: e.to, count: e.count, errors: e.errors };
+    path.addEventListener("mouseenter", () =>
+      setHighlight(m => m === meta, `${e.service} → ${toLabel} · ${e.count} call${e.count === 1 ? "" : "s"}${e.errors ? ` (${e.errors} err)` : ""}`));
+    path.addEventListener("mouseleave", () => setHighlight(null));
+    path.addEventListener("click", () => filterEventsByService(e.service));
+    ribbonsG.append(path);
+    ribbonEls.push({ el: path, meta });
+  }
+
+  const filterEventsByService = (serviceName, agentId = "") => {
+    $("#type-filter").value = "service";
+    $("#event-search").value = serviceName;
+    $("#attention-filter").checked = false;
+    $("#agent-filter").value = agentId;
+    state.history = [];
+    switchView("events", false);
+    loadPage(0).catch(showError);
+  };
+
+  // Draw Left Column Nodes (Calling Agents)
+  for (const node of leftNodes.values()) {
+    const g = svgEl("g", { style: "cursor:pointer;" });
+    g.append(
+      svgEl("rect", { x: colX.left, y: node.y, width: nodeW, height: node.h, rx: 3, fill: agentColor(node.id) }),
+      svgEl("text", {
+        x: colX.left - 8, y: node.y + node.h / 2 + 3.5, "text-anchor": "end",
+        fill: "var(--ink)", "font-family": "var(--font-mono)", "font-size": 11, "font-weight": 700,
+      }, `${agentLabel(node.id)} (${node.total})`),
+    );
+    g.addEventListener("mouseenter", () => setHighlight(m => m.from === node.id, `${agentLabel(node.id)} made ${node.total} service calls`));
+    g.addEventListener("mouseleave", () => setHighlight(null));
+    g.addEventListener("click", () => {
+      const ag = (run.agents ?? []).find(a => a.id === node.id);
+      if (ag) inspectAgent(ag);
+    });
+    nodesG.append(g);
+  }
+
+  // Draw Middle Column Nodes (Services)
+  for (const node of midNodes.values()) {
+    const g = svgEl("g", { style: "cursor:pointer;" });
+    g.append(
+      svgEl("rect", { x: colX.mid, y: node.y, width: nodeW, height: node.h, rx: 3, fill: "var(--teal)" }),
+      svgEl("text", {
+        x: colX.mid + nodeW / 2, y: node.y - 4, "text-anchor": "middle",
+        fill: "var(--ink)", "font-family": "var(--font-mono)", "font-size": 10, "font-weight": 600,
+      }, `${node.id} (${node.total})`),
+    );
+    g.addEventListener("mouseenter", () => setHighlight(m => m.service === node.id, `${node.id} · ${node.total} calls`));
+    g.addEventListener("mouseleave", () => setHighlight(null));
+    g.addEventListener("click", () => filterEventsByService(node.id));
+    nodesG.append(g);
+  }
+
+  // Draw Right Column Nodes (Receiving Agents & Shared Endpoints)
+  for (const node of rightNodes.values()) {
+    const isAg = rightKinds.get(node.id) === "agent";
+    const label = isAg ? agentLabel(node.id) : `Shared · ${node.id.replace(/^endpoint:/, "")}`;
+    const g = svgEl("g", { style: isAg ? "cursor:pointer;" : "cursor:default;" });
+    g.append(
+      svgEl("rect", {
+        x: colX.right, y: node.y, width: nodeW, height: node.h, rx: 3,
+        fill: isAg ? agentColor(node.id) : "var(--muted)",
+      }),
+      svgEl("text", {
+        x: colX.right + nodeW + 8, y: node.y + node.h / 2 + 3.5, "text-anchor": "start",
+        fill: isAg ? "var(--ink)" : "var(--secondary)", "font-family": "var(--font-mono)", "font-size": 11, "font-weight": isAg ? 700 : 500,
+      }, `${label} (${node.total})`),
+    );
+    g.addEventListener("mouseenter", () => setHighlight(m => m.to === node.id, `${label} received ${node.total} calls`));
+    g.addEventListener("mouseleave", () => setHighlight(null));
+    if (isAg) {
+      g.addEventListener("click", () => {
+        const ag = (run.agents ?? []).find(a => a.id === node.id);
+        if (ag) inspectAgent(ag);
+      });
+    }
+    nodesG.append(g);
+  }
+
+  svg.append(ribbonsG, nodesG);
+  const wrap = element("div", "sankey-wrap");
+  wrap.append(svg);
+  card.append(wrap);
+  return card;
+}
+
+function renderAgentConfigGrid(run) {
+  const agents = run?.agents ?? [];
+  if (!agents.length) return null;
+  const section = element("section", "relation-card agent-config-section");
+  const backend = run.configuration?.backend;
+  const runtimeBits = [
+    backend?.type,
+    backend?.cpu ? `${backend.cpu} CPU` : "",
+    backend?.memory,
+    backend?.network ? `net:${backend.network}` : "",
+  ].filter(Boolean).join(" · ");
+
+  const head = element("div", "sankey-head");
+  const titleWrap = element("div", "");
+  titleWrap.append(
+    element("h2", "", `Agents, tools & service permissions (${agents.length})`),
+    element("p", "muted", runtimeBits ? `Runtime sandbox: ${runtimeBits}` : "Recorded agent profiles, observed tools, and service capabilities."),
+  );
+  head.append(titleWrap);
+  section.append(head);
+
+  const grid = element("div", "agent-config-grid");
+  for (const ag of agents) {
+    const card = element("article", "agent-config-card");
+    const top = element("div", "agent-config-top");
+    const nameWrap = element("div", "agent-config-name");
+    const dot = element("span", "status-dot");
+    dot.style.background = agentColor(ag.id);
+    nameWrap.append(dot, element("strong", "", agentName(ag)));
+    top.append(nameWrap, element("span", "pill-badge service", ag.profile ?? "agent"));
+    card.append(top);
+
+    const prof = ag.profileDefinition ?? run.configuration?.profiles?.[ag.profile];
+    const modelName = ag.model ?? prof?.model ?? run.outcome?.result?.model;
+    const services = [
+      ...new Set([
+        ...(Array.isArray(prof?.services) ? prof.services : Object.keys(prof?.services ?? {})),
+        ...(ag.observedServices ?? []),
+      ]),
+    ];
+    const tools = [
+      ...new Set([
+        ...(Array.isArray(prof?.tools) ? prof.tools : []),
+        ...(ag.observedTools ?? []),
+      ]),
+    ];
+
+    const metaRows = [
+      ["Model", modelName],
+      ["Status", [ag.execution, ag.cleanup ? `cleanup: ${ag.cleanup}` : ""].filter(Boolean).join(" · ")],
+    ];
+    appendMetadata(card, metaRows);
+
+    if (services.length) {
+      const row = element("div", "cap-row");
+      row.append(element("span", "cap-label", "Services"));
+      const pills = element("div", "cap-pills");
+      for (const s of services) pills.append(element("span", "pill-badge service", s));
+      row.append(pills);
+      card.append(row);
+    }
+    if (tools.length) {
+      const row = element("div", "cap-row");
+      row.append(element("span", "cap-label", "Tools"));
+      const pills = element("div", "cap-pills");
+      for (const t of tools) pills.append(element("span", "pill-badge tool", t));
+      row.append(pills);
+      card.append(row);
+    }
+    if (prof?.instructions || prof?.systemPrompt || prof?.command) {
+      const cmd = prof.command ?? prof.instructions ?? prof.systemPrompt;
+      const preview = typeof cmd === "string" ? cmd.slice(0, 140) : pretty(cmd).slice(0, 140);
+      card.append(element("p", "muted cap-preview", `Initial config: ${preview}${preview.length >= 140 ? "…" : ""}`));
+    }
+
+    card.append(button("Inspect config & records ↗", "button", () => inspectAgent(ag)));
+    grid.append(card);
+  }
+  section.append(grid);
+  return section;
 }
 
 function renderRelations() {
   const root = $("#relations");
   root.replaceChildren();
+  const flow = deriveServiceFlow(state.run);
+  root.append(renderServiceSankey(state.run, flow));
+  const agentGrid = renderAgentConfigGrid(state.run);
+  if (agentGrid) root.append(agentGrid);
+
   for (const member of state.run.members ?? []) {
     const group = element("details", "relation-card");
     group.open = state.memberFilter === member.id;
-    const heading = element("summary", "relation-top", `${member.label} · ${member.instances.length} instances · ${member.id}`);
+    const heading = element("summary", "relation-top", `${readableName(member.label, "Member")} · ${member.instances.length} instances`);
     group.append(heading);
     for (const instance of member.instances) {
       const row = element("div", "inspector-section");
-      row.append(button(instance.agentId, "file-row", () => {
+      row.append(button(agentLabel(instance.agentId), "file-row", () => {
         state.agentFilter = instance.agentId;
         scheduleTimelineWindow();
         switchView("timeline");
         renderSummary();
         inspectAgent(state.run.agents.find(agent => agent.id === instance.agentId));
       }));
-      appendMetadata(row, [["Created", instance.createdAt ?? "Not recorded"], ["Replaced", instance.replacedAt ?? "Not recorded"], ["Reason", instance.reason ?? "Unknown"], ["Evidence references", instance.evidenceRefs]]);
+      appendMetadata(row, [["Created", instance.createdAt ?? "Not recorded"], ["Replaced", instance.replacedAt ?? "Not recorded"], ["Reason", instance.reason ?? "Unknown"], ["Evidence records", instance.evidenceIds?.length]]);
       for (const id of instance.evidenceIds ?? []) row.append(button("Open instance evidence ↗", "file-row", () => inspectRecord(id)));
       group.append(row);
     }
@@ -2261,29 +3136,37 @@ function renderFiles() {
     element("h2", "", "Business result"),
     element("span", `pill-badge ${statusClass(state.run.outcome) === "bad" ? "error" : "service"}`, statusLabel(state.run.outcome)),
   );
-  outcome.append(heading, element("pre", "outcome-body", pretty(state.run.outcome)));
+  const publicResult = replayInfo(state.run)?.result;
+  outcome.append(heading);
+  if (publicResult) outcome.append(element("p", "result-description", publicResult));
+  else outcome.append(element("pre", "outcome-body", pretty(state.run.outcome)));
 
-  outcome.append(rawSection("Recorded verification", state.run.verification ?? "Not recorded", "verification"), rawSection("Pending cleanup resources", state.run.pendingResources ?? "Not recorded", "cleanup"), rawSection("Export status", state.run.export ?? "Not recorded", "export"));
+  const technical = element("details", "technical-details");
+  technical.append(element("summary", "", "Recorded verification and export"));
+  if (publicResult) technical.append(rawSection("Recorded result", state.run.outcome));
+  technical.append(rawSection("Recorded verification", state.run.verification ?? "Not recorded", "verification"),
+    rawSection("Pending cleanup resources", state.run.pendingResources ?? "Not recorded", "cleanup"),
+    rawSection("Export status", state.run.export ?? "Not recorded", "export"));
+  outcome.append(technical);
+
   const files = $("#files");
   files.replaceChildren();
+  const extraFiles = element("details", "technical-details");
+  extraFiles.append(element("summary", "", "Runtime evidence and other files"));
   for (const file of state.run.files ?? []) {
     const identity = typeof file.sha256 === "string" && /^[a-f0-9]{64}$/i.test(file.sha256)
       ? `sha256:${file.sha256.toLowerCase()}` : undefined;
     const row = button("", "file-row", () => inspectFile(file.path, 0, false, identity));
     row.dataset.filePath = file.path;
     row.append(
-      element("span", "", file.path + (file.availability ? ` · ${file.availability}` : "") + (file.sha256 ? ` · SHA-256 ${file.sha256}` : "")),
-      element(
-        "span",
-        "muted",
-        file.bytes != null ? `${file.bytes.toLocaleString()} B ↗` : "↗",
-      ),
+      element("span", "", fileTitle(file)),
+      element("span", "muted", file.bytes != null ? `${file.bytes.toLocaleString()} B ↗` : "↗"),
     );
-    files.append(row);
+    if (state.run.replay || file.path === "report.md" || state.run.kind === "harness") files.append(row);
+    else extraFiles.append(row);
   }
-  if (!files.childElementCount) {
-    files.append(element("div", "empty-state", "No archived files were found."));
-  }
+  if (extraFiles.childElementCount > 1) files.append(extraFiles);
+  if (!files.childElementCount) files.append(element("div", "empty-state", "No archived files were found."));
 }
 
 // ============================================================================
@@ -2471,8 +3354,8 @@ function renderRecordDetail(detail) {
   const title = element("div", "inspector-title");
   title.append(
     element("span", `pill-badge ${isErrorStatus(event.status) ? "error" : kind}`, kind),
-    element("h3", "", event.label ?? event.type),
-    element("p", "muted", event.id),
+    element("h3", "", actionTitle(event)),
+    element("p", "muted", agentLabel(event.agentId)),
   );
 
   const eventTime = dateValue(event.time ?? event.startedAt);
@@ -2491,33 +3374,29 @@ function renderRecordDetail(detail) {
   if (state.inspectorMode === "raw") {
     nodes.push(omittedRecord ? element("p", "gap", omittedMessage) : rawSection("Raw source record", detail.record));
   } else {
-    const metadata = inspectorSection("Recorded identity");
-    appendMetadata(metadata, [
-      ["Agent", `${agentLabel(event.agentId)} (${shortId(event.agentId)})`],
-      ["Event", event.type],
-      ["Time", event.time ?? event.startedAt],
-      ["State", event.status],
-      ["Request", event.requestId],
-      ["Input", event.inputId],
-      ["Operation", event.operationId],
-      ["Source", event.source?.path],
-      ["Line", event.source?.line],
-      ["Byte offset", event.source?.offset],
-    ]);
+    const metadata = inspectorSection("Recorded activity");
+    appendMetadata(metadata, [["Time (UTC)", clock(event.time ?? event.startedAt)], ["State", event.status]]);
     nodes.push(metadata);
+    const ids = element("details", "technical-details");
+    ids.append(element("summary", "", "Technical identifiers"));
+    appendMetadata(ids, [
+      ["Record", event.id], ["Agent ID", event.agentId], ["Request", event.requestId],
+      ["Input", event.inputId], ["Operation", event.operationId], ["Source", event.source?.path],
+      ["Line", event.source?.line], ["Byte offset", event.source?.offset],
+    ]);
 
     if (detail.research) {
       const section = inspectorSection("Research evidence");
       appendMetadata(section, [
-        ["Candidate", (detail.record?.candidate ?? event.candidate)], ["Patch SHA-256", (detail.record?.sha256 ?? event.sha256)],
+        ["Candidate", (detail.record?.candidate ?? event.candidate)],
         ["Parent candidate", (detail.record?.basedOn ?? event.basedOn)], ["Official job", (detail.record?.officialJob ?? event.officialJob)],
-        ["Official payload digest", (detail.record?.payloadDigest ?? event.payloadDigest)], ["Score", (detail.record?.score ?? event.score)],
+        ["Score", (detail.record?.score ?? event.score)],
       ]);
       for (const file of detail.research.files) {
         if (file.status !== "verified") section.append(element("p", "gap", `${file.path}: ${file.status}`));
       }
       for (const related of detail.research.related) {
-        section.append(button(`${related.label} · ${agentLabel(related.agentId)} ↗`, "file-row", () => locateRecord(related.id).catch(showError)));
+        section.append(button(`${actionTitle(related)} · ${agentLabel(related.agentId)} ↗`, "file-row", () => locateRecord(related.id).catch(showError)));
       }
       if (detail.research.relatedTotal > detail.research.related.length) {
         section.append(element("p", "muted", `Showing ${detail.research.related.length} of ${detail.research.relatedTotal} related records. Search the timeline by patch SHA-256 for all matches.`));
@@ -2560,18 +3439,26 @@ function renderRecordDetail(detail) {
       }
       sec.append(stack);
       nodes.push(sec);
-    } else {
-      nodes.push(omittedRecord ? element("p", "gap", omittedMessage) : rawSection("Source record", detail.record));
+    } else if (typeof detail.record?.detail === "string" && kind === "research") {
+      const note = inspectorSection(event.operation === "peer.review" ? "Review" : "Recorded note");
+      note.append(element("p", "review-text", detail.record.detail));
+      nodes.splice(2, 0, note);
+    } else if (kind === "model" && detail.record?.usage) {
+      const usage = inspectorSection("Token usage");
+      appendMetadata(usage, [["Input", detail.record.usage.inputTokens], ["Output", detail.record.usage.outputTokens]]);
+      nodes.push(usage);
     }
-
+    if (!omittedRecord) ids.append(rawSection("Source record", detail.record));
     const relatedFiles = (detail.files ?? []).filter(file => !detail.serviceStates?.some(snapshot => snapshot.path === file.path));
     if (relatedFiles.length) {
       const files = inspectorSection("Related evidence");
       for (const file of relatedFiles) {
-        files.append(button(file.path, "file-row", () => inspectFile(file.path, 0, false, file.identity)));
+        const published = state.run.files?.find(item => item.path === file.path);
+        files.append(button(fileTitle(published ?? file), "file-row", () => inspectFile(file.path, 0, false, file.identity)));
       }
-      nodes.push(files);
+      nodes.splice(2, 0, files);
     }
+    nodes.push(ids);
   }
 
   $("#inspector-content").replaceChildren(...nodes);
@@ -2611,21 +3498,21 @@ function inspectAgent(agent) {
   const title = element("div", "inspector-title");
   title.append(
     element("span", "pill-badge input", "Agent"),
-    element("h3", "", agent.label ?? shortId(agent.id)),
+    element("h3", "", agentName(agent)),
   );
-  const identity = inspectorSection("Agent identity");
+  const identity = inspectorSection("Agent role");
   appendMetadata(identity, [
-    ["Agent ID", agent.id],
-    ["Parent", agent.parentId],
+    ["Reports to", agent.parentId ? agentLabel(agent.parentId) : undefined],
     ["Profile", agent.profile],
     ["Execution", agent.execution],
     ["Outcome", agent.outcome],
     ["Cleanup", agent.cleanup],
   ]);
-  $("#inspector-content").replaceChildren(
-    title,
-    identity,
-    rawSection("Profile configuration intent", agent.profileDefinition ?? "Not recorded"),
+  const technical = element("details", "technical-details");
+  technical.append(element("summary", "", "Technical details"));
+  appendMetadata(technical, [["Agent ID", agent.id], ["Parent ID", agent.parentId]]);
+  technical.append(
+    rawSection("Profile configuration", agent.profileDefinition ?? "Not recorded"),
     rawSection("Runtime executor and build identity", { executor: state.run.configuration?.executor ?? state.run.configuration?.backend ?? "Not recorded", coreVersion: state.run.format?.coreVersion ?? "Not recorded", worker: state.run.localWorker ?? state.run.configuration?.worker ?? "Not recorded" }),
     ...((agent.configurationRecords ?? []).map(observation => {
       const section = rawSection(observation.type === "session-configuration"
@@ -2637,6 +3524,7 @@ function inspectAgent(agent) {
     element("p", "muted", `Showing ${(agent.configurationRecords ?? []).length} of ${agent.configurationRecordTotal ?? 0} configuration records, including pinned startup evidence when recorded and up to 100 recent other records. Request payloads retain their own evidence.`),
     rawSection("Agent summary", agent),
   );
+  $("#inspector-content").replaceChildren(title, identity, technical);
 }
 
 async function inspectRelation(relation) {
@@ -2668,7 +3556,6 @@ async function inspectRelation(relation) {
     ["From", relationParticipant(relation, "from")],
     ["To", relationParticipant(relation, "to")],
     ["Time", relation.time],
-    ["Relation", relation.id],
     ["Object / version", relation.object],
     ["Declared fact", relation.explicit ? relation.kind : undefined],
     ["Recorded check", relation.check],
@@ -2708,6 +3595,66 @@ async function inspectRelation(relation) {
   }
 }
 
+function reportInline(node, value) {
+  for (const part of value.split(/(`[^`]+`|\*\*[^*]+\*\*)/)) {
+    if (part.startsWith("`") && part.endsWith("`")) node.append(element("code", "", part.slice(1, -1)));
+    else if (part.startsWith("**") && part.endsWith("**")) node.append(element("strong", "", part.slice(2, -2)));
+    else node.append(document.createTextNode(part));
+  }
+}
+
+function formatHandoffReport(text) {
+  const article = element("article", "handoff-report");
+  const lines = text.split(/\r?\n/);
+  let index = 0;
+  const inline = (tag, value) => {
+    const node = element(tag);
+    reportInline(node, value);
+    return node;
+  };
+  while (index < lines.length) {
+    const line = lines[index++].trim();
+    if (!line) continue;
+    const heading = /^(#{1,6}) (.+)$/.exec(line);
+    if (heading) {
+      article.append(inline(heading[1].length < 3 ? "h4" : "h5", heading[2]));
+    } else if (line.startsWith("```")) {
+      const body = [];
+      while (index < lines.length && !lines[index].startsWith("```")) body.push(lines[index++]);
+      index++;
+      article.append(element("pre", "", body.join("\n")));
+    } else if (line.startsWith("|")) {
+      const table = element("table");
+      const body = element("tbody");
+      const head = element("thead");
+      let rowText = line;
+      let first = true;
+      while (rowText?.startsWith("|")) {
+        if (!/^\|[\s|:-]+$/.test(rowText)) {
+          const row = element("tr");
+          for (const cell of rowText.split("|").slice(1, -1)) row.append(inline(first ? "th" : "td", cell.trim()));
+          (first ? head : body).append(row);
+          first = false;
+        }
+        rowText = lines[index]?.trim();
+        if (rowText?.startsWith("|")) index++;
+      }
+      table.append(head, body);
+      const wrapper = element("div", "report-table");
+      wrapper.append(table);
+      article.append(wrapper);
+    } else if (/^[-*] /.test(line)) {
+      const list = element("ul");
+      list.append(inline("li", line.slice(2)));
+      while (/^[-*] /.test(lines[index]?.trim() ?? "")) list.append(inline("li", lines[index++].trim().slice(2)));
+      article.append(list);
+    } else {
+      article.append(inline("p", line));
+    }
+  }
+  return article;
+}
+
 async function inspectFile(path, offset = 0, append = false, identity) {
   identity ??= append && state.inspection?.kind === "file" ? state.inspection.identity : undefined;
   const generation = ++state.inspectorGeneration;
@@ -2731,12 +3678,17 @@ async function inspectFile(path, offset = 0, append = false, identity) {
       const title = element("div", "inspector-title");
       title.append(
         element("span", "pill-badge service", "recorded file"),
-        element("h3", "", path),
-        element("p", "muted", "Raw text · loaded on demand"),
+        element("h3", "", fileTitle(state.run.files?.find(item => item.path === path) ?? { path })),
+        element("p", "muted", file.identityVerified ? "SHA-256 verified" : "Archived text"),
       );
-      const section = rawSection("File content", file.text);
+      const handoff = path === "report.md" && !file.truncated && !file.previewLimited;
+      const section = handoff ? formatHandoffReport(file.text) : rawSection("File content", file.text);
       section.id = "file-content";
-      $("#inspector-content").replaceChildren(title, section);
+      const provenance = element("details", "technical-details");
+      provenance.append(element("summary", "", "File provenance"));
+      appendMetadata(provenance, [["Path", path], ["Identity", file.identity]]);
+      if (handoff) provenance.append(rawSection("Original Markdown", file.text));
+      $("#inspector-content").replaceChildren(title, section, provenance);
     } else {
       $("#file-content pre").append(document.createTextNode(file.text));
       $("#load-file-more")?.remove();
@@ -2837,7 +3789,6 @@ function connectLive(cursor) {
 // ============================================================================
 {
   const scroller = $("#swimlane-scroll");
-  const railW = 204;
   const padR = 18;
 
   scroller.addEventListener(
@@ -2846,9 +3797,10 @@ function connectLive(cursor) {
       if (state.scale !== "duration" || !state.run) return;
       const rect = scroller.getBoundingClientRect();
       const localX = e.clientX - rect.left;
+      const railW = timelineRail(rect.width);
       if (localX < railW) return;
       e.preventDefault();
-      const trackW = Math.max(200, rect.width - railW - padR - 16);
+      const trackW = Math.max(1, rect.width - railW - padR - 16);
       const frac = Math.max(0, Math.min(1, (localX - (railW + 8)) / trackW));
       const winSpan = state.winEnd - state.winStart;
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.15) {
@@ -2870,7 +3822,7 @@ function connectLive(cursor) {
     if (state.scale !== "duration" || e.button !== 0 || !state.run) return;
     const dur = totalDurationMs();
     const rect = scroller.getBoundingClientRect();
-    if (e.clientX - rect.left < railW) return;
+    if (e.clientX - rect.left < timelineRail(rect.width)) return;
     if (state.winEnd - state.winStart >= dur * 0.995) {
       swimlaneDragged = false;
       return;
@@ -2887,12 +3839,12 @@ function connectLive(cursor) {
     const dx = e.clientX - startX;
     if (Math.abs(dx) > 4) {
       swimlaneDragged = true;
-      const svg = $("#sl-svg");
-      if (svg) svg.style.cursor = "grabbing";
+      const surface = $("#sl-canvas") || $("#sl-svg");
+      if (surface) surface.style.cursor = "grabbing";
     }
     if (!swimlaneDragged) return;
     const rect = scroller.getBoundingClientRect();
-    const trackW = Math.max(200, rect.width - railW - padR - 16);
+    const trackW = Math.max(1, rect.width - timelineRail(rect.width) - padR - 16);
     const span = panInitE - panInitS;
     const dur = totalDurationMs();
     const ns = Math.max(0, Math.min(dur - span, panInitS - (dx / trackW) * span));
@@ -2901,8 +3853,8 @@ function connectLive(cursor) {
   const stopPan = () => {
     if (!panning) return;
     panning = false;
-    const svg = $("#sl-svg");
-    if (svg) svg.style.cursor = "grab";
+    const surface = $("#sl-canvas") || $("#sl-svg");
+    if (surface) surface.style.cursor = "grab";
     if (swimlaneDragged) {
       renderTrajectory();
       setTimeout(() => {
@@ -2914,7 +3866,7 @@ function connectLive(cursor) {
   scroller.addEventListener("pointercancel", stopPan);
 }
 
-function switchView(view) {
+function switchView(view, loadEvents = true) {
   if (state.run?.kind === "harness") view = "artifacts";
   state.view = view;
   saveNavigation();
@@ -2925,6 +3877,9 @@ function switchView(view) {
     panel.hidden = panel.id !== `${view}-panel`;
   }
   if (view === "timeline") renderTimelineArea();
+  if (loadEvents && view === "events" && state.run?.replay && !state.events.length && !state.restoring) {
+    loadPage(0).catch(showError);
+  }
 }
 
 $("#toggle-sidebar").addEventListener("click", () => {
@@ -2970,6 +3925,12 @@ $("#timeline-search-next").addEventListener("click", () => {
 $("#spawn-toggle").addEventListener("change", (e) => {
   state.showSpawn = e.target.checked;
   renderSwimlane();
+});
+$("#raw-tracks-toggle")?.addEventListener("change", (e) => {
+  state.rawTracks = e.target.checked;
+  applyTimelineDedupe();
+  mmBuiltKey = "";
+  renderTimelineArea();
 });
 $("#traj-more").addEventListener("click", () => {
   state.trajLimit += 80;
@@ -3064,7 +4025,13 @@ $("#theme").addEventListener("click", () => {
   } catch {
     /* Active theme still applies. */
   }
+  if (state.run && state.view === "timeline") renderSwimlane();
 });
+if (typeof MutationObserver === "function") {
+  new MutationObserver(() => {
+    if (state.run && state.view === "timeline") renderSwimlane();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+}
 
 window.addEventListener("resize", () => {
   mmBuiltKey = "";
