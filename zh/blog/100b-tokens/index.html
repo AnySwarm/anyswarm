@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>烧掉 1000 亿 Token 后，我们在多智能体集群上踩过的坑与解法 · AnySwarm Blog</title><meta name="description" content="为什么大规模多智能体系统总在运行 1 小时后崩盘？以及为什么 AnySwarm 选择将最小沙箱 Runtime 与用户空间 Harness、宿主管控 Service 及面向 Coding Agent 的可观测性彻底解耦。"><link rel="icon" type="image/svg+xml" href="/anyswarm/favicon.svg"><script>
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>在多智能体集群上烧掉 100B Token 之后：AnySwarm 的极简运行时设计 · AnySwarm Blog</title><meta name="description" content="复盘大规模多智能体集群在 1 小时后崩盘的系统级原因，以及 AnySwarm 如何通过 Runtime 与 Harness 分离、统一 Service 抽象、计算/工作区/服务解耦与面向 Coding Agent 的可观测性解决这些问题。"><link rel="icon" type="image/svg+xml" href="/anyswarm/favicon.svg"><script>
       (function () {
         const stored = localStorage.getItem('anyswarm:theme');
         const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -9,95 +9,139 @@
           document.documentElement.classList.add('reveal-ready');
         }
       })();
-    </script><link rel="stylesheet" href="/anyswarm/_astro/BaseLayout.BUJCWOyH.css"></head><body data-doc-channel="stable" data-copy-label="复制" data-copied-label="已复制" data-copy-error-label="失败"><header class="top-nav"><div class="top-nav-inner"><div class="nav-left"><a class="brand-link" href="/anyswarm/zh/"><svg width="26" height="22" viewBox="0 0 36 30" fill="none" aria-hidden="true"><g fill="currentColor"><path d="M2 18c2-1.5 3.7-1.1 5.1.3-1.7-.1-3.1.5-4.5 1.6-.4.3-.8-.1-.6-.5z" opacity="0.7"></path><path d="M9 13c2.3-1.7 4.3-1.3 6 .4-2.1-.1-3.7.6-5.4 1.9-.5.3-1-.1-.6-.6z"></path><path d="M15 20c2.2-1.6 4.1-1.2 5.6.4-1.9-.1-3.5.6-5 1.8-.4.3-.9-.1-.6-.6z" opacity="0.85"></path><path d="M18 9c2.5-1.8 4.6-1.4 6.4.4-2.2-.1-4 .7-5.7 2-.5.3-1-.1-.7-.6z"></path><path d="M25 14c2.1-1.5 3.9-1.1 5.4.4-1.9-.1-3.4.6-4.9 1.7-.4.3-.9-.1-.5-.6z" opacity="0.9"></path><path d="M28 7c1.8-1.3 3.3-1 4.6.3-1.6-.1-2.9.5-4.1 1.4-.4.3-.8-.1-.5-.5z" opacity="0.65"></path></g></svg><span>AnySwarm</span></a><details class="docs-version-picker"><summary class="nav-version-pill" aria-label="选择文档版本">v0.6.0</summary><div class="docs-version-menu"><a data-channel-link="stable" href="/anyswarm/zh/docs/overview/" aria-current="true">v0.6.0 · 稳定版</a><a data-channel-link="next" href="/anyswarm/zh/docs/next/overview/">Next · 预览版</a></div></details><nav class="top-nav-links" aria-label="主导航"><a class="top-nav-link" href="/anyswarm/zh/docs/overview/">文档</a><a class="top-nav-link" href="/anyswarm/trace-demo/" target="_blank" rel="noreferrer">Trace 演示</a><a class="top-nav-link" href="/anyswarm/zh/blog/">博客</a><a class="top-nav-link" href="/anyswarm/zh/changelog/">更新日志</a></nav></div><div class="nav-actions"><button type="button" class="search-trigger" id="search-open-btn" aria-label="搜索文档"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span>搜索</span><kbd>⌘K</kbd></button><a class="lang-switch-btn" href="/anyswarm/blog/100b-tokens/" data-lang-switch="en" aria-label="切换到英文 (Switch to English)" title="切换到英文 (Switch to English)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg><span>EN</span></a><button type="button" class="icon-btn" data-theme-toggle aria-label="切换浅色 / 深色主题" title="切换浅色 / 深色主题"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg></button><a class="icon-btn" href="https://github.com/AnySwarm/anyswarm" target="_blank" rel="noreferrer" aria-label="GitHub 仓库" title="GitHub"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path></svg></a></div></div></header><main class="editorial-shell editorial-article"><div class="editorial-back"><a href="/anyswarm/zh/blog/">← 返回博客列表</a></div><header class="editorial-header"><div class="blog-card-meta"><span class="pixel-badge">深度文章</span><time datetime="2026-12-03">2026-12-03</time></div><h1 class="editorial-title">烧掉 1000 亿 Token 后，我们在多智能体集群上踩过的坑与解法</h1><p class="editorial-sub">为什么大规模多智能体系统总在运行 1 小时后崩盘？以及为什么 AnySwarm 选择将最小沙箱 Runtime 与用户空间 Harness、宿主管控 Service 及面向 Coding Agent 的可观测性彻底解耦。</p></header><article class="prose editorial-prose"><blockquote>
-<p><strong>核心观点：</strong> 让你的 Coding Agent 去写协作 <strong>Harness</strong>；永远不要让它从零手搓底层 <strong>Runtime</strong>。</p>
+    </script><link rel="stylesheet" href="/anyswarm/_astro/BaseLayout.BUJCWOyH.css"></head><body data-doc-channel="stable" data-copy-label="复制" data-copied-label="已复制" data-copy-error-label="失败"><header class="top-nav"><div class="top-nav-inner"><div class="nav-left"><a class="brand-link" href="/anyswarm/zh/"><svg width="26" height="22" viewBox="0 0 36 30" fill="none" aria-hidden="true"><g fill="currentColor"><path d="M2 18c2-1.5 3.7-1.1 5.1.3-1.7-.1-3.1.5-4.5 1.6-.4.3-.8-.1-.6-.5z" opacity="0.7"></path><path d="M9 13c2.3-1.7 4.3-1.3 6 .4-2.1-.1-3.7.6-5.4 1.9-.5.3-1-.1-.6-.6z"></path><path d="M15 20c2.2-1.6 4.1-1.2 5.6.4-1.9-.1-3.5.6-5 1.8-.4.3-.9-.1-.6-.6z" opacity="0.85"></path><path d="M18 9c2.5-1.8 4.6-1.4 6.4.4-2.2-.1-4 .7-5.7 2-.5.3-1-.1-.7-.6z"></path><path d="M25 14c2.1-1.5 3.9-1.1 5.4.4-1.9-.1-3.4.6-4.9 1.7-.4.3-.9-.1-.5-.6z" opacity="0.9"></path><path d="M28 7c1.8-1.3 3.3-1 4.6.3-1.6-.1-2.9.5-4.1 1.4-.4.3-.8-.1-.5-.5z" opacity="0.65"></path></g></svg><span>AnySwarm</span></a><details class="docs-version-picker"><summary class="nav-version-pill" aria-label="选择文档版本">v0.6.0</summary><div class="docs-version-menu"><a data-channel-link="stable" href="/anyswarm/zh/docs/overview/" aria-current="true">v0.6.0 · 稳定版</a><a data-channel-link="next" href="/anyswarm/zh/docs/next/overview/">Next · 预览版</a></div></details><nav class="top-nav-links" aria-label="主导航"><a class="top-nav-link" href="/anyswarm/zh/docs/overview/">文档</a><a class="top-nav-link" href="/anyswarm/trace-demo/" target="_blank" rel="noreferrer">Trace 演示</a><a class="top-nav-link" href="/anyswarm/zh/blog/">博客</a><a class="top-nav-link" href="/anyswarm/zh/changelog/">更新日志</a></nav></div><div class="nav-actions"><button type="button" class="search-trigger" id="search-open-btn" aria-label="搜索文档"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span>搜索</span><kbd>⌘K</kbd></button><a class="lang-switch-btn" href="/anyswarm/blog/100b-tokens/" data-lang-switch="en" aria-label="切换到英文 (Switch to English)" title="切换到英文 (Switch to English)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg><span>EN</span></a><button type="button" class="icon-btn" data-theme-toggle aria-label="切换浅色 / 深色主题" title="切换浅色 / 深色主题"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg></button><a class="icon-btn" href="https://github.com/AnySwarm/anyswarm" target="_blank" rel="noreferrer" aria-label="GitHub 仓库" title="GitHub"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path></svg></a></div></div></header><main class="editorial-shell editorial-article"><div class="editorial-back"><a href="/anyswarm/zh/blog/">← 返回博客列表</a></div><header class="editorial-header"><div class="blog-card-meta"><span class="pixel-badge">深度文章</span><time datetime="2026-12-03">2026-12-03</time></div><h1 class="editorial-title">在多智能体集群上烧掉 100B Token 之后：AnySwarm 的极简运行时设计</h1><p class="editorial-sub">复盘大规模多智能体集群在 1 小时后崩盘的系统级原因，以及 AnySwarm 如何通过 Runtime 与 Harness 分离、统一 Service 抽象、计算/工作区/服务解耦与面向 Coding Agent 的可观测性解决这些问题。</p></header><article class="prose editorial-prose"><p><img src="/anyswarm/blog/cover.png" alt="在多智能体集群上烧掉 100B Token 之后：AnySwarm 的极简运行时设计"></p>
+<h2 id="1-背景与问题">1. 背景与问题</h2>
+<p>过去一年里，以 Coding Agent 为代表的单智能体工程实践已经高度收敛。无论是只保留 <code>read / write / edit / bash</code> 极简核心的 Pi，还是采用插件微内核设计的 <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a>，都已经表明：运行一个能力较强的单会话 Agent，并不需要臃肿的框架。</p>
+<p>随着单任务能力趋于成熟，一个自然的延伸方向是组织多只 Agent 并行协作，去处理单个会话在合理时间内难以完成的大型工程任务。费马大定理（Fermat’s Last Theorem）完成形式化后不久，我们团队也尝试用大规模 Agent Swarm（多智能体集群）去攻坚更复杂的代码库与形式化证明项目。当时的设想很直接：既然单个 Coding Agent 和定理证明 Agent 已经具备较强的求解能力，那么并行派出几十只 Agent 协同推进，理应能突破单会话的效率上限。</p>
+<p>然而，实际运行的结果远不如预期。在最终中止这批实验时，我们已经消耗了约 100B（千亿）Token，任务仍以失败告终。</p>
+<p>复盘这些长程运行后，我们发现真正导致失败的，往往不是单个模型写不出某段 Lean 证明或改不好某个函数。在编译证明树、跑完整套重型单测动辄耗时数分钟的场景下，一旦几十只 Agent 并行运行超过一小时，问题便集中在 Agent 之间的协作与执行底座上爆发：在一次持续六小时的运行中，五只 Agent 各自耗费四十分钟，用不同命名重复证明了同一个辅助引理，而真正阻塞整体进度的关键子目标无人认领；另一只 Agent 为了让局部文件通过编译修改了上游定义，无意间破坏了其余同伴正在修改的六个下游模块；还有一些 Worker 在运行中途触发超时，阶段性产物尚未导出便随容器一并销毁。</p>
+<p>除了执行层面的失效，协作方案本身的迭代成本同样高昂。每当需要调整团队结构——例如从扁平的 <code>sorry</code> 待证目标池，切换为“主拆解者 + 叶子证明者 + 独立验证者”的层级结构——我们都不得不耗费数天去修改 Docker 封装脚本、目录挂载逻辑、临时拼凑的 JSON 状态文件以及各类胶水提示词，真正用于验证协作思路的时间反而很少。而当任务在运行数小时后出现吞吐停滞时，留下的往往是数 GB 交错混杂的原始日志，很难快速判断停滞究竟源于任务拆解不合理、某个慢容器长期占锁，还是大量节点正在无效分支上空转。</p>
+<p>这一困境并非个例。当前多智能体生态之所以碎片化严重，很大程度上是因为每个团队在尝试新的协作模式时，都被迫从零搭建一套脆弱的分布式基础设施——这与早期缺乏操作系统抽象时、每个程序都必须自行管理内存和进程调度的处境十分相似。</p>
+<p>AnySwarm 正是基于这一背景设计的。我们无意再提供一个将编排流程写死的重型框架，而是希望把两件本质不同的事情解耦：<strong>如何隔离、调度并运行一批 Coding Agent（Runtime）</strong>，以及<strong>如何为它们配备共享工具并组织协作流程（Harness）</strong>。</p>
+<p>下文将围绕这一分层思路展开：首先通过拆解几个代表性开源项目说明为何可以将 Runtime 与 Harness 分离（第 2 节）；接着讨论为何以统一 Service 抽象替代点对点通信（第 3 节），以及如何通过计算、工作区与服务的解耦让沙箱化的 Coding Agent 平滑扩展（第 4 节）；随后介绍面向 Coding Agent 与人类设计的可观测性方案（第 5 节），并以 <code>AutoResearch</code> 为例展示如何在同一底座上快速构建并切换不同拓扑（第 6 节）；最后讨论当前仍待探索的开放问题（第 7 节）。</p>
+<hr>
+<h2 id="2-runtime-与-harness-的分离">2. Runtime 与 Harness 的分离</h2>
+<p>多智能体系统在产品形态和协作范式上差异巨大，一套极简运行时凭什么能支撑起形态迥异的架构？与其停留在概念对比，不如直接拆解近期几个风格反差明显的开源实现。</p>
+<h3 id="21-表层差异下的共性结构">2.1 表层差异下的共性结构</h3>
+<p>以过去一年里三个颇具代表性的开源项目为例：<a href="https://github.com/Pranjal2041/swarmchat">SwarmChat</a>、<a href="https://arxiv.org/abs/2610.16120">ScaleMAS</a> 与 <a href="https://github.com/deepseek-ai/dsh-superagent-prototype">DeepSeek Super-agent</a>。</p>
+<p>从表层形态看，三者几乎代表了三种截然不同的协作思路：SwarmChat 为 Agent 构建了类似 Slack 的工作区，支持频道、讨论串（Thread）与 <code>@</code> 提及；来自 FAIR 与哈佛团队的 ScaleMAS 彻底取消了群聊与中心协调者，让 128 只异步 Agent 互不直接通信，仅通过共享引用库（Citation Store）进行演进式协作；DeepSeek 的 Super-agent 则通过一个轻量的常驻 Router 会话承接 GitHub 与 IM 事件，再将具体任务分派给后台隔离的 Worker 并行执行。</p>
+<p>但如果剥离上层的产品与协作概念，这三套系统在底层都会自然地收敛到相同的两层结构。</p>
+<p>最底层运行着高度一致的执行单元：一个相互隔离、有状态、自带本地 Shell 与文件系统工具的 Coding Agent 会话。三者都需要解决完全相同的底层问题——按需拉起会话、在空闲等待时保持上下文且不消耗 Token（SwarmChat 为此专门实现了阻塞式的 <code>swarmchat wait</code> 命令）、在运行中途向偏离方向的 Agent 发送纠偏信息或安全打断、在不将 API Key 暴露给容器的前提下代理模型请求，以及在任务结束时完整回收工作区产物。</p>
+<p>真正决定三者行为差异的，其实是位于其上薄薄的一层协作策略：</p>
+<ul>
+<li><strong>SwarmChat</strong>：维护频道与已读游标，在相关消息到达时唤醒等待中的 Agent；</li>
+<li><strong>ScaleMAS</strong>：维护一个只追加（append-only）的共享引用库，仅暴露 <code>Publish</code>（带引用关系）、<code>Search</code> 与 <code>Visit</code> 三个操作，并按轮次驱动各节点异步演进；</li>
+<li><strong>Super-agent</strong>：由常驻 Router 会话负责全局路由，将外部 Issue 与消息事件分发给按任务隔离的 Worker。</li>
+</ul>
+<p>现有项目之所以反复造轮子，正是因为这层原本轻量的协作策略，往往与底层的容器生命周期管理、通信桥接、鉴权代理和日志采集深度耦合在了一起。</p>
+<h3 id="22-runtime-与-harness-的边界">2.2 Runtime 与 Harness 的边界</h3>
+<p>AnySwarm 沿着上述边界将系统切分为两层。所有跨项目共用的基础设施能力——沙箱生命周期管理、非阻塞会话控制（<code>spawn</code>、<code>send</code>、<code>interrupt</code>、<code>stop</code>）、凭据隔离的模型代理与产物导出——全部下沉至 <strong>Runtime</strong>；而真正体现业务与算法差异的协作规则——提供哪些共享服务、不同角色拥有什么权限、集群何时收敛与终止——则以轻量 TypeScript 代码的形式作为 <strong>Harness</strong> 留在用户工程中。</p>
+<blockquote>
+<p>关于术语的说明：在单智能体语境下，agent harness 通常指包裹在单个模型外层的工具执行循环（如 <code>read / edit / bash</code> 与上下文管理）。AnySwarm 在每个沙箱内完整保留 Pi、Codex 这类单 Agent 执行器，并将 Harness 的语义上移了一层：在这里，多智能体 Harness 指的是在外层串联共享 Service 与协作规则、协调多只隔离 Agent 会话运行的编排程序。</p>
 </blockquote>
-<h2 id="1-烧掉-1000-亿-token-换来的教训">1. 烧掉 1000 亿 Token 换来的教训</h2>
-<p>在费马大定理形式化验证完成后不久，我们团队尝试用大规模多智能体集群（Agent Swarms）去冲击更难的形式化数学与工程问题。当时的直觉很自然：单个编码和推理 Agent 已经足够强了，只要把几十个 Agent 并行堆上去，理应能突破单会话的能力上限。</p>
-<p>结果我们一路撞墙。叫停时，已经烧掉了 <strong>1000 亿（100B）Token</strong>——依然失败。</p>
-<p>击垮我们的并不是单个模型写不出证明策略或改不好模块，而是当一次运行拉长到 1 小时以上时，<strong>发生在 Agent 之间的所有系统级失控</strong>：三只 Agent 读着同一份共享状态，却各自独立花二十分钟提交了字节级一模一样的错误方案；一只 Agent 证伪了某个诱人假设，一小时后下游 Agent 仍在沿着过时上下文继续构建；容器在清理阶段超时，直接抹掉了几小时尚未落盘的成果。</p>
-<p>更痛苦的是迭代成本。每当我们发现协作策略不对——比如想从平级抢单改成“拆解 + 集成”分工——就不得不把底层的容器胶水、会话生命周期、工具权限和状态同步整套推倒重写。而当多小时运行陷入停滞，面对几百 MB 混杂在一起的日志，不管是人还是 Coding Agent 都答不出最基本的问题：<em>集群卡死是因为任务拆分太粗，还是队列锁死了？海量跨 Agent 对话到底产出了有效进展，还是只是在原地空转烧 Token？</em></p>
-<p>回看过去一年的开源生态：单智能体架构已经高度收敛——像 <strong>Pi</strong>（极简 <code>read / write / edit / bash</code> 内核）与 <strong>DeepSeek Harness</strong> 证明了跑好一个 Agent 不需要臃肿框架。但只要迈入<strong>多智能体集群</strong>，整个生态瞬间碎裂，每个人都在为测试一个协作想法而从零重造一套脆弱的分布式运行时。</p>
-<p><strong>AnySwarm</strong> 正是从这些伤疤里长出来的。它不是又一个“大一统编排框架”，而是沿最清晰的边界切开两层：<strong>怎么隔离与运行一群 Agent（Runtime）</strong>，以及<strong>怎么组织它们协作（Harness）</strong>。</p>
-<p><img src="/anyswarm/blog/anyswarm-system-architecture.png" alt="图 1：Harness 定义协作策略，Runtime 统一管理隔离 Agent 会话与宿主管控 Services"></p>
-<p><em>图 1：Harness 定义协作策略，同一套 Runtime 管理隔离的 Agent 会话并管控共享 Services 访问。Agent 档案与 Service 状态各自独立可查，沙箱销毁严格发生在导出确认之后。</em></p>
+<p>在这一分层下，将一套集群从“群聊式协作”切换为“引用库式异步演进”，不再意味着重写整套分布式基础设施，而只是替换几十行 TypeScript 编排代码。</p>
+<p><img src="/anyswarm/blog/figure-01-harness-runtime.png" alt="图 1. Subagents、TaskPool 与 Substrate 在同一套 Runtime 接口之上自由切换协作策略"></p>
+<p><em>图 1. Subagents 由主节点向子节点层级委派任务，TaskPool 为单个 Worker 授予独占租约，Substrate 则让各节点在彼此可引用的阶段性发现上持续迭代。每次运行都在同一套隔离会话 Runtime 接口之上，自由选用其中一种协作策略。</em></p>
 <hr>
-<h2 id="2-拆解开源多智能体系统runtime-与-harness-的天然分界线">2. 拆解开源多智能体系统：Runtime 与 Harness 的天然分界线</h2>
-<p>过去一年最受关注的三个多智能体系统——<strong>SwarmChat</strong>、<strong>ScaleMAS</strong> 与 <strong>DeepSeek Super-agent</strong>——表面上南辕北辙：</p>
+<h2 id="3-用统一-service-替代点对点-a2a">3. 用统一 Service 替代点对点 A2A</h2>
+<p>当多只 Agent 各自运行在隔离沙箱中后，下一个核心问题是它们之间应当如何交互。</p>
+<h3 id="31-点对点直连的工程代价">3.1 点对点直连的工程代价</h3>
+<p>最直观的做法，是直接为每只 Agent 暴露一个点对点的 Agent-to-Agent（A2A）工具——例如将 <code>send_to_agent(peer_id, message)</code> 直接桥接到另一只 Agent 的会话中——让它们通过自然语言自行协商分工。</p>
+<p>需要说明的是，我们并不排斥 Agent 之间通过自然语言沟通。在 AnySwarm 中，私信、群聊频道或辩论室都可以很快搭建出来，只需将其实现为一个普通的 <code>Message Service</code>。真正带来长期维护困难的，是在缺乏结构化服务层的情况下，直接把点对点通信工具硬编码在各个会话之间。在真实的长程任务中，点对点直连主要会引发三类工程问题：</p>
 <ul>
-<li><strong>SwarmChat</strong> 把协作建模成给 Agent 用的 Slack 频道、线程与角色策略；</li>
-<li><strong>ScaleMAS</strong>（FAIR &amp; Harvard）彻底抛弃群聊和中心协调者，让 128 个异步 Agent 只通过共享引文库（<code>Publish</code> / top-<em>k</em> <code>Search</code> / <code>Visit</code>）交互；</li>
-<li><strong>Super-agent</strong> 面向持续的人机与 GitHub 协作，用常驻 Router 会话按需派发静默的后台 Worker。</li>
+<li><strong>脆弱的生命周期耦合</strong>：当 Agent A 直接持有 Agent B 的会话引用时，任何进程崩溃、超时或 Worker 重建都会穿透到上层交互逻辑中。B 重启期间的消息由谁暂存、某个角色从 1 个实例扩容到 10 个实例时如何路由，都需要上层逐一处理。</li>
+<li><strong>状态分散，难以排障与回放</strong>：点对点对话会将关键的状态变更打散在数十份私有聊天记录中。一旦持续数小时的任务产出了有缺陷的补丁，系统里没有一份统一的账本能说明谁认领了哪项工作、谁做了评审、团队为何收敛到错误方向，更无法对共享状态打快照并从中间节点恢复。</li>
+<li><strong>高昂的规则迭代成本</strong>：每当需要增加限流、要求任务交接前必须通过单测，或将一对一交接改为共享任务队列时，开发者不得不逐一修改各个角色的提示词与工具定义。</li>
 </ul>
-<p>但剥开表层抽象，它们底层依赖的是<strong>完全相同的执行原语</strong>：每个参与者本质上都是一个<strong>拥有本地基础工具、运行在独立环境中的有状态单 Agent 会话</strong>，需要按需拉起（<code>spawn</code>）、空闲时不烧 Token 的长会话保持、执行中途纠偏或中断（<code>send</code> / <code>interrupt</code> / <code>stop</code>）、不泄露凭据的模型与工具网关，以及防丢产物的可靠导出清理。</p>
-<p>真正让它们形态迥异的魔法，全部位于上层——即<strong>共享状态如何建模</strong>与<strong>外层循环如何调度回合</strong>。AnySwarm 正是沿着这条缝把系统切开：把同质化的基础设施沉入 <strong>Runtime</strong>，把富有表达力的协作契约留在用户空间的百行 <strong>Harness</strong> 里。从群聊协作切换到引文图谱，不再意味着重写一套分布式系统，而是替换几百行 TypeScript 宿主代码。</p>
-<hr>
-<h2 id="3-用宿主-service-取代裸-a2a未来的软件是写给-agent-用的-app">3. 用宿主 Service 取代裸 A2A：未来的软件是写给 Agent 用的 App</h2>
-<p>很多人的第一直觉是给沙箱里的 Agent 一个 <code>send_message(peer_id)</code> 工具，让它们用自然语言自由协商（裸 A2A）。但在长程运行中，无结构 A2A 恰恰是集群失控的温床：并发一高，聊天记录迅速撑爆上下文，更致命的是<strong>自然语言无法强制执行确定性不变量</strong>。Agent A 说“我修好了并且测试通过”，靠自然语言既锁不住共享资源，也校验不了 Schema，更无法保证测试真的跑过。</p>
-<p>这促使我们形成了一个核心判断：<strong>未来我们编写的大多数软件，本质上都是写给 Agent 使用的微应用（Agent-Native Apps）。</strong> 当几百个并发 Agent 成为软件的 24/7 主用户时，事务、独占租约、乐观并发、分页限流、权限隔离与客观验证门禁比人类时代更加重要。</p>
-<p>因此，AnySwarm 的 Runtime 内核刻意不包含裸 A2A 消息。所有共享状态与外部能力，都抽象为运行在宿主侧的强类型 <strong>Service</strong>（任务池、排行榜、引文库、验证器，甚至聊天室本身）。沙箱内所有调用经过 <strong>Service Bridge</strong>，先验证容器 Token、校验输入输出 JSON Schema、按 Profile 执行 ACL 权限检查，并注入<strong>不可伪造的 <code>caller</code> 身份（<code>agentId</code>、<code>profile</code>、<code>runtimeId</code>）</strong>。Agent 无法冒充队友、无法越权写入，也无法靠口头宣言绕过宿主机的真实编译与测试门禁。</p>
-<hr>
-<h2 id="4-面向规模演进为什么选择-opensandbox-与增量工作区">4. 面向规模演进：为什么选择 OpenSandbox 与增量工作区</h2>
-<p>AnySwarm 的默认执行层使用 <strong>OpenSandbox</strong>。生命周期 API 管理沙箱，容器内的 <strong><code>execd</code></strong> 执行命令和文件操作。本地 setup 使用 Docker，也可连接已有的 OpenSandbox 部署。隔离与出口网络策略由所用部署决定。</p>
-<p>在工作区与产物安全上，AnySwarm 在每个沙箱内配对特权轻量监管者（<strong>Worker</strong>）与非特权 <strong>Agent</strong> 进程：</p>
+<h3 id="32-面向-agent-的软件与-service-抽象">3.2 面向 Agent 的软件与 Service 抽象</h3>
+<p>上述问题指向一个更本质的变化：在多智能体协作场景下，我们需要构建的其实是面向 Agent 的软件。</p>
+<p>过去几十年，GitHub、Jira、Slack 等协作工具都是围绕“人在执行环路中操作界面”设计的。当成百上千只 Agent 成为 7×24 小时读写状态、认领任务和提交产物的主力用户，而人类退居外层负责制定目标、控制预算与最终验收时，图形界面不再是核心，但经典软件工程的基本约束反而更加重要——用原子租约避免并发覆盖，用有界查询防止共享状态撑爆上下文窗口，用基于角色的访问控制（RBAC）隔离权限边界，以及用客观验证门禁兜底交付质量。</p>
+<p>为此，AnySwarm 用一套统一的 <strong>Service 插件接口</strong>取代零散的点对点直连。Runtime 内核默认只注册 <code>agent</code> 生命周期服务，其余协作设施——无论是任务板、引用库、基准排行榜还是聊天频道——均在用户的 Harness 中通过 <code>services.register(name, definition)</code> 注册：</p>
 <ul>
-<li>Profile 可使用只读工作区（<code>writable: false</code>）。宿主 Service 分配任务后，Harness 可通过 <code>runtime.files.replace</code> 授予可写工作区。</li>
-<li>清理阶段严格执行 <strong>Stop → Export → Delete</strong>：先停 Agent、导出完整会话与指定产物并落盘核验，确认无误才删沙箱；若导出失败则保留在 <code>cleanup: pending</code> 状态等待 <code>anyswarm recover</code> 恢复，绝不静默销毁数小时算力。</li>
+<li><strong>按角色暴露接口</strong>：在沙箱内部，每只 Agent 运行标准的编码会话（<code>Pi</code> 或 <code>Codex</code>），且仅能看到其 <code>Profile.services</code> 中显式授权的 Service 操作。这些操作可按需以原生工具（<code>toolMode: 'direct'</code>）、带类型的代码接口（<code>'code'</code>）或命令行（<code>'cli'</code>，即 <code>swarm service invoke</code>）的形式注入。</li>
+<li><strong>经由 Service Bridge 统一鉴权与校验</strong>：每一次跨沙箱调用都会经过 AnySwarm 的 Service Bridge，依次完成沙箱令牌校验、输入输出 JSON Schema 验证与 Profile 权限核对，并自动注入不可伪造的 <code>caller</code> 身份（包含 <code>agentId</code>、<code>profile</code> 与 <code>runtimeId</code>）。</li>
 </ul>
+<p>在这一机制下，Agent 无法冒充同伴身份，只读评审角色无法修改任务板状态，任何节点也不能绕过 Service 内置的编译器或评测器检查直接将任务标记为完成。即便是自然语言聊天本身，也因此成为一个边界清晰、全程可观测且可回放的标准 Service 插件。</p>
 <hr>
-<h2 id="5-为-coding-agent-而生的双层可观测性">5. 为 Coding Agent 而生的双层可观测性</h2>
-<p>当今绝大多数可观测工具都默认“读日志的是人类”。但在高频迭代 Swarm 的真实日常里，排查失败、定位瓶颈、修改 Harness 的主力工程师其实是你手里的 <strong>Coding Agent</strong>。</p>
-<p>把几十个 Agent 跑几小时产生的几百 MB 数据塞进一个扁平 <code>events.jsonl</code>，瞬间就会撑爆 Coding Agent 的上下文。因此 AnySwarm 把每次运行的产物目录（<code>outputDir/&lt;runId&gt;/</code>）天然拆成<strong>两层交叉索引的结构</strong>：</p>
+<h2 id="4-计算工作区与服务的解耦">4. 计算、工作区与服务的解耦</h2>
+<p>赋予每只 Coding Agent 完整的 Bash 与文件系统权限，能显著拓展其问题求解能力——模型可以自行调用编译器、进行性能剖析、检索 Git 历史并运行完整测试套件。但在几十乃至上百只 Agent 并发执行的规模下，如果共享同一套宿主机文件系统，文件踩踏、凭据泄露与异常退出导致的产物丢失几乎不可避免。</p>
+<p>要让沙箱化的多智能体运行平滑扩展，需要将<strong>计算执行面</strong>、<strong>工作区状态</strong>与<strong>服务后端</strong>三者解耦，使其能够各自独立演进。</p>
+<h3 id="41-基于-opensandbox-的计算执行面">4.1 基于 OpenSandbox 的计算执行面</h3>
+<p>AnySwarm 没有自行维护一套复杂的 Docker 脚本，而是将沙箱执行层构建在开源的 OpenSandbox 之上。OpenSandbox 将负责环境创建、暂停与销毁的<strong>生命周期控制面（Lifecycle Control Plane）</strong>，与负责命令执行和文件传输的**数据执行面（Data Plane，<code>execd</code>）**清晰分离：每个沙箱内部运行一个轻量的 Go 守护进程，直接处理命令流式输出与文件 I/O，从而避免宿主机控制器在高并发下成为瓶颈。</p>
+<p>借助这层抽象，开发者可以在 macOS 或 Linux 上使用本地 Docker 快速完成开发调试，随后无需修改 Harness 代码，直接将运行目标切换至远端 OpenSandbox 集群（例如启用 <code>gVisor</code> 或 MicroVM 隔离及严格出站策略的 Kubernetes 集群），同时将模型 API Key 始终隔离在容器外部。</p>
+<h3 id="42-工作区隔离与生命周期管理">4.2 工作区隔离与生命周期管理</h3>
+<p>在多节点并发读写代码的场景中，为每只只做探索阅读的 Agent 全量克隆数 GB 仓库开销过高，而允许多个写入者并发修改同一目录又极易引入冲突。在每个沙箱内部，AnySwarm 采用轻量监管进程（Worker）与受限 Agent 进程配对协同的方式管理工作区生命周期：</p>
+<ul>
+<li><strong>按需授写</strong>：探索型与评审型角色默认以只读模式启动（<code>writable: false</code>），仅在成功获取任务租约后，才通过 <code>runtime.files.replace</code> 获得对应工作区的写权限。</li>
+<li><strong>非阻塞干预</strong>：运行期间，Runtime 可随时通过 <code>runtime.send</code> 与 <code>runtime.interrupt</code> 对单只偏离方向的 Agent 进行纠偏或打断，同时保留其会话上下文与工作区文件，不干扰其他节点继续推进。</li>
+<li><strong>确定性回收</strong>：停机与清理严格遵循 <strong>Stop → Export → Delete</strong> 顺序——先停止 Agent 进程，再将会话记录与工作区产物完整导出至宿主机，确认归档完成后才销毁容器，并以 <code>cleanup: complete | pending</code> 显式标记回收状态，避免超时强杀导致长时间计算成果丢失。</li>
+</ul>
+<h3 id="43-可插拔的-service-后端">4.3 可插拔的 Service 后端</h3>
+<p>由于 <code>ServiceRegistry</code> 将“Agent 如何调用 Service”与“Service 运行在哪里”完全解耦，共享服务并不局限于单机进程内的内存对象，而是可以按需接入三类后端：</p>
+<ul>
+<li><strong><code>inProcessService</code></strong>：用少量代码封装本地 TypeScript 模块或 SQLite 存储，适合快速原型验证；</li>
+<li><strong><code>httpService</code></strong>：对接任意独立 HTTP API 或微服务（如内部代码检索服务、Python 评测集群或分布式任务队列），并自动透传经过鉴权的 <code>caller</code> 身份；</li>
+<li><strong><code>mcpService</code></strong>：直接导入远端 HTTP 或托管 stdio MCP Server 的工具与 Schema，敏感凭据仍由宿主机保管。</li>
+</ul>
+<p>由此，一个在本地验证阶段仅 30 行的进程内排行榜，可以平滑演进为独立的分布式 HTTP 服务，期间无需改动一行 Agent 提示词或 Runtime 代码。</p>
+<hr>
+<h2 id="5-面向-coding-agent-的可观测性">5. 面向 Coding Agent 的可观测性</h2>
+<p>目前大多数多智能体追踪工具都有一个隐含前提：查看日志、分析故障的主体是人。但在我们持续迭代 Swarm 的实际工作流中，一线排查任务卡顿、定位协作缺陷并调整 Harness 规则的主力，往往已经是 Coding Agent 本身。</p>
+<p>将长程运行中产生的数 GB 模型轮次与命令行输出直接写入单个扁平的 <code>events.jsonl</code> 文件，不仅人类难以翻阅，也会迅速撑爆 Coding Agent 的上下文窗口。更重要的是，多智能体系统中最棘手的问题通常不是单点报错，而是动态的群体协作退化——例如多只节点在同一死胡同里反复试错，或整个集群被一个迟迟未释放的租约阻塞。</p>
+<p>为此，AnySwarm 将每次运行的产物目录（<code>&lt;outputDir&gt;/&lt;runtimeId&gt;/</code>）组织为相互关联的双层结构：</p>
 <ol>
-<li><strong>按 Agent 分区的执行档案</strong>（<code>&lt;runtimeId&gt;/&lt;agentId&gt;/</code> + 脱敏模型轨迹 <code>model-trace/</code>）：Coding Agent 先看全局摘要，精准锁定异常成员后再按需钻取单只 Agent 的轨迹；</li>
-<li><strong>独立的 Service 记录</strong>（<code>service-calls.jsonl</code> 与可选状态导出）：Coding Agent 可核对调用、队列和租约。业务状态能否恢复取决于 Service 及其存储。</li>
+<li><strong>按 Agent 分片的独立归档（<code>&lt;agentId&gt;/</code> 与 <code>model-trace/</code>）</strong>：每只 Agent 的完整会话记录、工具调用、导出文件与模型请求均单独存放在各自子目录中，顶层则提供紧凑的全局摘要账本（<code>runtime.json</code>、<code>evidence.jsonl</code>）。Coding Agent 可以先扫描顶层账本定位异常节点，再按需精准读取对应 Agent 的局部轨迹。</li>
+<li><strong>独立且可回放的 Service 记录（<code>service-calls.jsonl</code> 与 <code>service-state.*.json</code>）</strong>：所有跨 Agent 的 Service 调用——包含调用者身份、校验后的参数、执行耗时以及导出的状态快照——均与 Agent 内部推理日志分离存储，便于直接分析协作瓶颈或逐轮核对状态演进。</li>
 </ol>
-<p>当人类需要直观复盘时，同一份目录用零依赖内置浏览器 <strong><a href="/anyswarm/zh/docs/trace-viewer/">Trace Viewer</a></strong>（<code>anyswarm trace</code>）即可秒开并行泳道、Service 交接与导出 Diff。</p>
-<p><img src="/anyswarm/blog/anyswarm-run-observability.png" alt="图 2：按 Agent 分区的执行档案与独立 Service 记录提供互补的双层运行视角"></p>
-<p><em>图 2：按 Agent 分区的执行档案与独立 Service 记录提供互补的双层视角，支持从运行总览精准钻取到单只 Agent 及其关联证据。</em></p>
+<p>基于这两层结构化数据，Coding Agent（或一段简单的分析脚本）就能直接回答系统级的排障问题：例如进度放缓究竟源于任务粒度不均导致的任务池饥饿，还是某个 Worker 持锁超时；哪些节点的改动真正经过评审、引用并合入了最终方案，哪些节点只是在孤立空转。</p>
+<p>当人类需要直观审视全局时间线时，只需运行 <code>anyswarm trace</code>，即可在零依赖的本地浏览器 Trace Viewer 中打开同一份运行目录，统一查看并行沙箱泳道、Service 调用、运行中干预事件以及导出文件的 Diff。</p>
+<p><img src="/anyswarm/blog/auto-research-timeline.png" alt="图 2. 四只 Agent 在 FrontierCS-2 的 binary fuse filter 任务上并行协作了 60 分 35 秒"></p>
+<p><em>图 2. 四只 Agent 在 FrontierCS-2 的 binary fuse filter 任务上并行协作了 60 分 35 秒。橙色 Tools 轨道显示 Peer 2 在前期最活跃，Peer 1 在后三分之一阶段再次密集调用工具，四条泳道的模型请求全程持续推进。</em></p>
+<p><a href="/anyswarm/trace-demo/index.html?run=autoresearch-full">在线回放完整四节点并行时间线 →</a></p>
 <hr>
-<h2 id="6-同一套未改动-runtime-上的参考-harness">6. 同一套未改动 Runtime 上的参考 Harness</h2>
-<p>为了验证 Runtime 与 Harness 解耦的表达力，我们在同一套未改动的 <code>@anyswarm/core</code> Runtime 上构建了多组正交参考 Harness（通过确定性 CLI、TypeScript SDK 或 JSONL RPC 驱动，不绑定重型终端 UI）：</p>
-<table>
-<thead>
-<tr>
-<th>参考 Harness</th>
-<th>输入</th>
-<th>协作拓扑</th>
-<th>宿主职责</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong><code>autoresearch</code></strong>（头牌无交互 Showcase）</td>
-<td>目标代码 + 评分器</td>
-<td>无中心 Peer 集群围绕客观指标并行演化</td>
-<td>候选归属、成员互评与评测</td>
-</tr>
-<tr>
-<td><strong><code>code</code></strong></td>
-<td>代码仓库 + 任务 Spec</td>
-<td>隔离委派 + 宿主机确定性测试门禁</td>
-<td>工作区捕获、按配置执行检查和应用补丁</td>
-</tr>
-<tr>
-<td><strong><code>super</code></strong></td>
-<td>GitHub / 外部事件流</td>
-<td>宿主机常驻 Router + 最小权限短生命周期沙箱</td>
-<td>限定 GitHub 访问范围和批准 Draft PR</td>
-</tr>
-</tbody>
-</table>
-<p>此外仓库还内置了 5 种精简参考拓扑——<a href="/anyswarm/zh/docs/harnesses/subagents/">Subagents</a>、<a href="/anyswarm/zh/docs/harnesses/taskpool/">TaskPool</a>、<a href="/anyswarm/zh/docs/harnesses/peermesh/">PeerMesh</a>、<a href="/anyswarm/zh/docs/harnesses/substrate/">Substrate</a> 与 <a href="/anyswarm/zh/docs/harnesses/lead-worker/">Lead-Worker</a>——全部共用同一底座。</p>
-<hr>
-<h2 id="7-开始上手">7. 开始上手</h2>
-<p>随着模型越来越强，让你的 Coding Agent 读取 <code>@anyswarm/core</code> 与内置 <code>AGENTS.md</code> 去编写和迭代上层 Harness 已经足够便宜；真正不该每次从零重写的，是底层的隔离运行与可观测底座。</p>
+<h2 id="6-实践案例autoresearch-与多拓扑复用">6. 实践案例：AutoResearch 与多拓扑复用</h2>
+<h3 id="61-三步构建-autoresearch">6.1 三步构建 AutoResearch</h3>
+<p>基于 <code>@anyswarm/core</code> 构建一套可运行的多智能体系统，通常遵循相同的三个步骤：</p>
+<ol>
+<li><strong>定义共享服务（Services）</strong>：注册 Agent 协作所需的共享状态、任务板或评测器；</li>
+<li><strong>定义团队角色（Profiles）</strong>：声明各 Agent 的角色定位、沙箱写权限以及允许调用的 Service 操作；</li>
+<li><strong>并发运行与收敛（Run together）</strong>：并行拉起隔离沙箱，通过控制循环进行引导或门禁校验，最终导出经验证的产物。</li>
+</ol>
+<p>仓库内置的 <code>AutoResearch</code>（<code>examples/autoresearch</code>）完整展示了这三步如何支撑一个开放式的代码与算法优化任务。在这类任务中，没有预先确定的求解路径，各节点需要围绕客观基准持续提出并改进候选方案：</p>
 <ul>
-<li><strong>快速上手：</strong> <a href="/anyswarm/zh/docs/quickstart/">安装与首次运行指南</a></li>
-<li><strong>免安装体验：</strong> <a href="/anyswarm/trace-demo/">在线交互式 Trace Viewer 演示</a></li>
-<li><strong>GitHub 仓库：</strong> <a href="https://github.com/AnySwarm/anyswarm">https://github.com/AnySwarm/anyswarm</a></li>
+<li><strong>共享服务（<code>research</code> 与宿主机 <code>evaluator</code>）</strong>：各节点不依赖自由群聊，而是通过 <code>research</code> Service 完成候选补丁提交、查看他人方案与撰写评审（<code>submit</code>、<code>inspect</code>、<code>review</code>）。每当候选方案进入评分流程，宿主机都会冻结其精确的文件字节，在沙箱外运行受信任的 <code>evaluator</code> 回调，并将客观得分与方案哈希绑定，从机制上避免自报成绩或刷分作弊（reward hacking）。</li>
+<li><strong>对等角色（Profiles）</strong>：每只节点在各自独立的沙箱（<code>Pi</code> 或 <code>Codex</code>）中启动，持有目标代码库的私有副本与 <code>research</code> Service 的显式调用权限，而评测脚本与权威打分逻辑始终隔离在沙箱之外。</li>
+<li><strong>并行探索与收敛</strong>：在设定的时间与模型调用预算内，各节点并行提出补丁、交叉检查边界条件，并基于已有高分方案继续迭代；运行结束后，完整导出候选哈希、互评记录、训练与终测回执以及最终胜出的补丁。</li>
 </ul>
-</article></main><div data-search-channel="stable" class="search-backdrop" id="search-modal" role="dialog" aria-modal="true" aria-label="搜索文档"><div class="search-dialog"><div class="search-input-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ink-muted)"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input class="search-input" id="search-input" type="search" aria-label="搜索文档" placeholder="搜索概念、Harness、API..." autocomplete="off"><kbd style="font-family:var(--font-pixel);font-size:10px;color:var(--ink-muted);border:1px solid var(--border);border-radius:4px;padding:1px 6px;">ESC</kbd></div><div class="search-results" id="search-results" aria-live="polite"></div></div></div><script>(function(){const index = [{"title":"文档总览","description":"使用 AnySwarm 运行有实际用途的多 Agent 工作流、检查证据，并用 TypeScript SDK 定制协作。","section":"快速开始","href":"/anyswarm/zh/docs/overview/"},{"title":"快速上手","description":"准备共同运行环境，再用 Subagents 检查真实仓库，导出带文件依据的工程交接报告。","section":"快速开始","href":"/anyswarm/zh/docs/quickstart/"},{"title":"核心概念","description":"2 分钟看懂 AnySwarm 的六个核心构件，以及一次多智能体运行是如何串联起来的。","section":"快速开始","href":"/anyswarm/zh/docs/concepts/"},{"title":"AutoResearch","description":"独立 Peer 协作研究、共享补丁互评，并使用可配置的模型与预算完成 FrontierCS-2 官方评测。","section":"旗舰案例拆解","href":"/anyswarm/zh/docs/autoresearch/"},{"title":"Runtime 运行控制面","description":"掌握 createRuntime 的核心能力：基础配置、事件监控、文件同步、动态管理、安全收尾、持久化恢复以及会话控制。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/runtime/"},{"title":"Services","description":"注册共享能力、授予 Agent 操作权限并管理 Service 实例。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/services/"},{"title":"Sandbox 隔离沙箱","description":"了解 AnySwarm 如何通过 OpenSandbox（本机、远程或 Kubernetes）与自定义 Sandbox Provider 隔离每个 Agent，以及 createSandbox() 配置和旧版本迁移说明。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/sandbox/"},{"title":"Agent 与 Profile","description":"学会用 Profile 定义角色、启动持久化 Agent 会话、发送消息与途中纠偏、区分受理与收束，以及处理中断和幂等重试。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/agents/"},{"title":"Host Gateway 宿主机网关","description":"理解沙箱与宿主机之间的信任边界：Service Bridge 如何核验身份与 Schema，Model Gateway 如何把 API 密钥严格留在宿主机。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/gateway/"},{"title":"观测与调试（Trace Viewer）","description":"使用内置零依赖浏览器 Trace Viewer（anyswarm trace）缩放回放多 Agent 泳道时间线、跨 Agent 协作交接、模型上下文与导出文件。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/trace-viewer/"},{"title":"搭建第一个 SDK Harness","description":"无问答运行双 Agent Service 交接并核验导出字节，再显式选择 SDK 或 RPC 问答协议。","section":"动手实战","href":"/anyswarm/zh/docs/first-harness/"},{"title":"构建并行 Swarm Harness","description":"三名研究成员检查真实仓库并互评带源码依据的发现，再交给汇总成员导出 report.md。","section":"动手实战","href":"/anyswarm/zh/docs/build-your-harness/"},{"title":"选择示例","description":"按任务选择 CLI 首跑、SDK 教学、应用、协作参考或进阶集成，并在运行前了解设施要求。","section":"可 Eject 参考范例","href":"/anyswarm/zh/docs/harnesses/"},{"title":"Subagents","description":"主 Agent 按需拆解任务并派生子 Agent，通过邮箱异步沟通、中途纠偏并汇总成果的层级协作模式。","section":"可 Eject 参考范例","href":"/anyswarm/zh/docs/harnesses/subagents/"},{"title":"TaskPool","description":"同构成员默认只读浏览共享任务池、抢单后解锁写入权限、超时自动回收并把验证后的成果合并回主干。","section":"可 Eject 参考范例","href":"/anyswarm/zh/docs/harnesses/taskpool/"},{"title":"Substrate","description":"对等成员通过不可变成果库交流；提供简单通用运行器与独立的 FATE 定理证明配置。","section":"可 Eject 参考范例","href":"/anyswarm/zh/docs/harnesses/substrate/"},{"title":"PeerMesh","description":"扁平对等研发小组——成员在共享任务板上登记分工、通过 Mattermost 群聊与私信协商，并在个人 Git 分支提 PR 经宿主核验合入。","section":"可 Eject 参考范例","href":"/anyswarm/zh/docs/harnesses/peermesh/"},{"title":"Lead-Worker","description":"主管定方向、执行成员认领子任务并交 Git 代码；系统强制先读反馈再调向、先读新方向再交稿的闭环协作模式。","section":"可 Eject 参考范例","href":"/anyswarm/zh/docs/harnesses/lead-worker/"},{"title":"SDK 与 API 参考","description":"@anyswarm/core 公开导出、createSandbox、createRuntime、Agent 生命周期、send/onEvent、runtime.files、Runtime 管理、Service 协议与错误码完整查表。","section":"参考与发布","href":"/anyswarm/zh/docs/reference/api/"},{"title":"CLI 参考","description":"宿主机 AnySwarm 命令行、统一环境变量表、容器内 swarm CLI 及源码前台运行器的完整参数参考。","section":"参考与发布","href":"/anyswarm/zh/docs/reference/cli/"},{"title":"类型定义与源码映射","description":"Runtime、输入、观察、收尾、Service 与后端的公共类型，及其权威声明的源码链接。","section":"参考与发布","href":"/anyswarm/zh/docs/reference/types/"},{"title":"发行版本","description":"安装当前 AnySwarm SDK 和 CLI，查看发行说明。","section":"参考与发布","href":"/anyswarm/zh/docs/latest/"},{"title":"更新日志","description":"@anyswarm/core 的版本发布记录，涵盖尚未发布的变更和历次发行版。","section":"参考与发布","href":"/anyswarm/zh/docs/changelog/"}];
+<h3 id="62-1-小时小规模-demo-实测与同底座下的其他拓扑">6.2 1 小时小规模 Demo 实测与同底座下的其他拓扑</h3>
+<p>作为一个可快速上手的工作流 Demo 实验，我们使用 <strong>GPT-6.1 Sol</strong> 模型在 FrontierCS-2（<code>binary_fuse_filter</code>）基准上仅运行了 <strong>1 小时</strong>，4 只对等 Agent 自主完成了多路线假设探索、交叉评审与补丁迭代，最终在独立终测中取得 <strong>53.071242 / strict PASS</strong> 的结果。运行过程中的每一版候选代码字节、评审意见与评测回执均完整留档，随时可复核（<a href="/anyswarm/trace-demo/index.html?run=autoresearch-full">在浏览器中回放此次 1 小时 4 节点实跑记录</a>）。需要说明的是，这只是一个轻量级小实验 Demo，并非正式模型评测，也不代表任何底层模型的绝对能力。本地复现也只需一个模型 API Key、一个本地目录以及一份轻量的 <code>eval.py</code> 评测脚本。</p>
+<p><img src="/anyswarm/blog/figure-03-candidate-verdict.png" alt="图 3. Peer 1 基于 Peer 4 的 candidate-7 构建出了 candidate-8 并通过独立终测"></p>
+<p><em>图 3. Peer 1 基于 Peer 4 的 candidate-7 构建出了 candidate-8。research Service 精确记录了每个补丁的父节点与哈希值。在训练阶段评分的八个候选方案中，candidate-8 晋级独立终测并获得 53.071242（strict PASS）。</em></p>
+<p>正因为协作逻辑完全独立于 Runtime，在同一套 <code>@anyswarm/core</code> 底座上只需替换上述三步配置，即可构建出形态迥异的多智能体架构。仓库内置了多套可直接导出改写（<code>anyswarm eject &lt;name&gt;</code>）的 TypeScript 参考模板：</p>
+<ul>
+<li><strong><a href="/anyswarm/zh/docs/harnesses/subagents/">Subagents</a></strong>：主从层级委派（Lead → Child），支持运行中实时纠偏（<code>wakeIfIdle: false</code>）与带文件引用校验的结果汇总；</li>
+<li><strong><a href="/anyswarm/zh/docs/harnesses/taskpool/">TaskPool</a></strong>：默认只读探索（<code>writable: false</code>）、独占任务租约、动态授写以及受控门禁合入 <code>main</code>；</li>
+<li><strong><a href="/anyswarm/zh/docs/harnesses/substrate/">Substrate</a></strong>：类 ScaleMAS 的只追加 SQLite 共享底板，异步节点通过 <code>publish</code>、<code>search</code>、<code>visit</code> 与显式引用持续沉淀不可变发现；</li>
+<li><strong><a href="/anyswarm/zh/docs/harnesses/peermesh/">PeerMesh</a> 与 <a href="/anyswarm/zh/docs/harnesses/lead-worker/">Lead-Worker</a></strong>：外部 HTTP / CLI Service 集成示例，直接将 Agent 接入真实的 Gitea 代码仓与 Mattermost 频道。</li>
+</ul>
+<hr>
+<h2 id="7-开放问题">7. 开放问题</h2>
+<p>将 Runtime 与 Harness 分离，并不能直接解决多智能体协作中的推理难题，但它将反复出现的基础设施工程沉淀到了底层，使验证一种新协作思路的周期得以从数周缩短至数小时。</p>
+<p>在上层 Harness 设计中，仍有许多值得继续探索的问题。例如，当某个 Worker 的阶段性发现直接证伪了一整条正在推进的技术路线时，任务拓扑应如何动态收缩与重排；当并发规模进一步扩大到数百只节点时，怎样的共享状态与激励抽象才能避免隐蔽的“收敛塌缩”（大量节点过早趋同于局部次优解）；以及如何将 Runtime 采集到的结构化 Trace 反馈给 Coding Agent，使其能够自动诊断并迭代 Harness 本身的规则。</p>
+<p>我们并不认为某一套固定拓扑可以覆盖所有场景。相反，提供一个边界清晰、强隔离且易于观测的运行时底座，让开发者和 Coding Agent 能够低成本地探索不同协作范式，或许是当前更务实的路径。</p>
+<hr>
+<h2 id="8-结语">8. 结语</h2>
+<p>回顾 AnySwarm 的整体设计，我们并没有引入复杂的新理论，而是将计算机系统中经典的工程原则——分层解耦、服务化抽象、最小权限与结构化可观测性——应用到了多智能体运行时的构建中。</p>
+<p>随着 Coding Agent 的能力持续提升，由人类反复手写大量编排胶水代码的必要性正在下降。更合理的分工或许是：将上层 Harness 的编写、调试与迭代交给 Coding Agent 自身去快速试错，而由一套稳定、极简的运行时在底层接管沙箱隔离、会话控制、服务鉴权与轨迹归档，避免每次尝试新想法都要重造一遍分布式底座。</p>
+<p>AnySwarm（<code>@anyswarm/core</code>）目前已在 MIT 协议下开源，欢迎试用与反馈：</p>
+<ul>
+<li><strong>通过 Coding Agent 一键配置（粘贴给 Codex、Claude Code 或 Cursor）</strong>：
+<code>请阅读 https://anyswarm.github.io/anyswarm/zh/setup.md，先检测当前机器环境并在征得我同意后安装配置 @anyswarm/core@latest</code></li>
+<li><strong>项目官网与文档</strong>：<a href="/anyswarm/zh/docs/overview/">AnySwarm 中文文档</a></li>
+<li><strong>在线交互式 Trace 演示（免安装）</strong>：<a href="/anyswarm/trace-demo/">Trace Demos</a></li>
+<li><strong>GitHub 仓库</strong>：<a href="https://github.com/AnySwarm/anyswarm">https://github.com/AnySwarm/anyswarm</a></li>
+</ul>
+</article></main><div data-search-channel="stable" class="search-backdrop" id="search-modal" role="dialog" aria-modal="true" aria-label="搜索文档"><div class="search-dialog"><div class="search-input-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ink-muted)"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input class="search-input" id="search-input" type="search" aria-label="搜索文档" placeholder="搜索概念、Harness、API..." autocomplete="off"><kbd style="font-family:var(--font-pixel);font-size:10px;color:var(--ink-muted);border:1px solid var(--border);border-radius:4px;padding:1px 6px;">ESC</kbd></div><div class="search-results" id="search-results" aria-live="polite"></div></div></div><script>(function(){const index = [{"title":"文档总览","description":"使用 AnySwarm TypeScript SDK 与 CLI，在隔离沙箱中运行多智能体协作、通过宿主机服务强约束状态，并在浏览器中完整回放每次运行。","section":"快速开始","href":"/anyswarm/zh/docs/overview/"},{"title":"快速上手","description":"安装 AnySwarm，准备本地 OpenSandbox 容器环境，跑通第一个多智能体任务并在 Trace Viewer 中检查结果。","section":"快速开始","href":"/anyswarm/zh/docs/quickstart/"},{"title":"核心概念","description":"2 分钟了解 AnySwarm 的六大核心构件，以及一次多智能体运行从启动到收尾的完整流程。","section":"快速开始","href":"/anyswarm/zh/docs/concepts/"},{"title":"搭建第一个 SDK Harness","description":"用几十行 TypeScript 写出最小的双 Agent Harness，完整走通宿主机 Service、读写权限隔离与导出字节校验。","section":"快速开始","href":"/anyswarm/zh/docs/first-harness/"},{"title":"Runtime 运行控制面","description":"掌握 createRuntime 的核心能力：基础配置、事件监控、文件同步、动态管理、安全收尾、持久化恢复以及会话控制。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/runtime/"},{"title":"Services","description":"注册共享能力、授予 Agent 操作权限并管理 Service 实例。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/services/"},{"title":"Sandbox 隔离沙箱","description":"了解 AnySwarm 如何通过 OpenSandbox（本机、远程或 Kubernetes）与自定义 Sandbox Provider 隔离每个 Agent，以及 createSandbox() 配置和旧版本迁移说明。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/sandbox/"},{"title":"Agent 与 Profile","description":"学会用 Profile 定义角色、启动持久化 Agent 会话、发送消息与途中纠偏、区分受理与收束，以及处理中断和幂等重试。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/agents/"},{"title":"Host Gateway 宿主机网关","description":"理解沙箱与宿主机之间的信任边界：Service Bridge 如何核验身份与 Schema，Model Gateway 如何把 API 密钥严格留在宿主机。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/gateway/"},{"title":"观测与调试（Trace Viewer）","description":"使用内置零依赖浏览器 Trace Viewer（anyswarm trace）缩放回放多 Agent 泳道时间线、跨 Agent 协作交接、模型上下文与导出文件。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/trace-viewer/"},{"title":"AutoResearch","description":"旗舰案例完整拆解：看 Runtime、Services、Sandboxes、Profiles、Host Gateway 与 Trace Viewer 如何串联成一个自主多 Peer 研究闭环。","section":"旗舰案例拆解","href":"/anyswarm/zh/docs/autoresearch/"},{"title":"如何设计 Harness","description":"面向多智能体系统的实用四步设计法：先设计 Services，再定 Profile 与权限，最后用编排与事件串联，配三种典型范式。","section":"Harness 设计指南","href":"/anyswarm/zh/docs/harnesses/"},{"title":"Subagents（层级委派）","description":"层级委派范式：由主 Agent 按需拉起子沙箱，通过邮箱 Service 协作，并由主节点汇总经过核验的成果。","section":"Harness 设计指南","href":"/anyswarm/zh/docs/harnesses/subagents/"},{"title":"TaskPool（租约队列）","description":"竞争式任务队列范式：只读 Worker 抢占限时独占租约后解锁写权限，并向版本化主干合并经过验证的改动。","section":"Harness 设计指南","href":"/anyswarm/zh/docs/harnesses/taskpool/"},{"title":"Substrate（共享引文库）","description":"平等 Peer 引文范式：无中心管理者、无任务锁，所有 Peer 并行探索并通过只追加 SQLite 引文库持续累积知识。","section":"Harness 设计指南","href":"/anyswarm/zh/docs/harnesses/substrate/"},{"title":"SDK 与 API 参考","description":"@anyswarm/core 公开导出、createSandbox、createRuntime、Agent 生命周期、send/onEvent、runtime.files、Runtime 管理、Service 协议与错误码完整查表。","section":"参考与发布","href":"/anyswarm/zh/docs/reference/api/"},{"title":"CLI 参考","description":"宿主机 AnySwarm 命令行、统一环境变量表、容器内 swarm CLI 及源码前台运行器的完整参数参考。","section":"参考与发布","href":"/anyswarm/zh/docs/reference/cli/"},{"title":"类型定义与源码映射","description":"Runtime、输入、观察、收尾、Service 与后端的公共类型，及其权威声明的源码链接。","section":"参考与发布","href":"/anyswarm/zh/docs/reference/types/"},{"title":"发行版本","description":"安装当前 AnySwarm SDK 和 CLI，查看发行说明。","section":"参考与发布","href":"/anyswarm/zh/docs/latest/"},{"title":"更新日志","description":"@anyswarm/core 的版本发布记录，涵盖尚未发布的变更和历次发行版。","section":"参考与发布","href":"/anyswarm/zh/docs/changelog/"},{"title":"PeerMesh","description":"扁平对等研发小组——成员在共享任务板上登记分工、通过 Mattermost 群聊与私信协商，并在个人 Git 分支提 PR 经宿主核验合入。","section":"内置 Harness","href":"/anyswarm/zh/docs/harnesses/peermesh/"},{"title":"Lead-Worker","description":"主管定方向、执行成员认领子任务并交 Git 代码；系统强制先读反馈再调向、先读新方向再交稿的闭环协作模式。","section":"内置 Harness","href":"/anyswarm/zh/docs/harnesses/lead-worker/"}];
 const emptyPrefix = "未找到匹配页面：";
 
   const modal = document.getElementById('search-modal');
