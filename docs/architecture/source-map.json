@@ -4751,6 +4751,14 @@
       "role": "Pin 0.5.2 installation commands and direct main-source instructions to Next without changing released CLI behavior"
     },
     {
+      "path": "website/docs-corrections/v0.6.0-install.patch",
+      "category": "Website",
+      "chapters": [
+        "docs/architecture/22-website.md"
+      ],
+      "role": "Pin stable 0.6.0 CLI and SDK installation commands in both locales"
+    },
+    {
       "path": "website/docs-release.json",
       "category": "public documentation website",
       "chapters": [

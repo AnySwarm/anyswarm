@@ -4,38 +4,36 @@ import type { Lang } from '../lib/i18n';
 
 interface Props {
   lang?: Lang;
-  recordedHandoff?: boolean;
 }
 
-const { lang = 'en', recordedHandoff = false } = Astro.props;
+const { lang = 'en' } = Astro.props;
 const isZh = lang === 'zh';
 
-const runId = recordedHandoff ? 'p-limit-handoff' : 'release-notes';
-const fullHref = withBase(`/trace-demo/index.html?run=${runId}`);
+const fullHref = withBase('/trace-demo/index.html?run=p-limit-handoff');
 const embedHref = `${fullHref}&embed=1`;
 
 const copy = isZh
   ? {
-      badge: recordedHandoff ? '真实运行 · 交互式回放' : '测试素材 · 交互式回放',
+      badge: '真实运行 · 交互式回放',
       tabs: [
         { view: 'timeline', label: '泳道时间线' },
-        recordedHandoff ? { view: 'events', label: '运行事件' } : { view: 'collaboration', label: '协作交接 (2)' },
+        { view: 'events', label: '运行事件' },
         { view: 'artifacts', label: '产物与文件' },
       ],
       hint: '滚轮缩放 · 拖拽平移 · 悬浮查看耗时 · 点击色块打开 Evidence Inspector',
       openNew: '打开完整版 ↗',
-      iframeTitle: recordedHandoff ? 'p-limit 仓库交接的 Trace 回放' : 'AnySwarm Trace Viewer 交互式演示（release-notes 测试素材）',
+      iframeTitle: 'p-limit 仓库交接的 Trace 回放',
     }
   : {
-      badge: recordedHandoff ? 'RECORDED RUN · INTERACTIVE REPLAY' : 'TEST FIXTURE · INTERACTIVE REPLAY',
+      badge: 'RECORDED RUN · INTERACTIVE REPLAY',
       tabs: [
         { view: 'timeline', label: 'Swimlane Timeline' },
-        recordedHandoff ? { view: 'events', label: 'Recorded Events' } : { view: 'collaboration', label: 'Collaboration (2)' },
+        { view: 'events', label: 'Recorded Events' },
         { view: 'artifacts', label: 'Files & Results' },
       ],
       hint: 'Wheel to zoom · Drag to pan · Hover for timing · Click any span to inspect',
       openNew: 'Open full viewer ↗',
-      iframeTitle: recordedHandoff ? 'Trace replay of the p-limit repository handoff' : 'Interactive AnySwarm Trace Viewer demo (release-notes test fixture)',
+      iframeTitle: 'Trace replay of the p-limit repository handoff',
     };
 ---
 
@@ -76,7 +74,7 @@ const copy = isZh
 
   <div class="trace-embed-foot">
     <span>{copy.hint}</span>
-    <code>{recordedHandoff ? 'p-limit · Subagents' : 'release-notes · fixture'}</code>
+    <code>p-limit · Subagents</code>
   </div>
 </section>
 
