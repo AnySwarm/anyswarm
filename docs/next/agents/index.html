@@ -1,0 +1,392 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Agents &amp; Profiles · AnySwarm</title><meta name="description" content="Define role Profiles, spawn persistent Agent sessions, send tasks and mid-flight steers, handle interrupts, and safely reconcile retries."><link rel="icon" type="image/svg+xml" href="/anyswarm/favicon.svg"><script>
+      (function () {
+        const stored = localStorage.getItem('anyswarm:theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored || (prefersDark ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduced && 'IntersectionObserver' in window) {
+          document.documentElement.classList.add('reveal-ready');
+        }
+      })();
+    </script><link rel="stylesheet" href="/anyswarm/_astro/BaseLayout.BUJCWOyH.css"></head><body data-doc-channel="next" data-copy-label="Copy" data-copied-label="Copied" data-copy-error-label="Error"><header class="top-nav"><div class="top-nav-inner"><div class="nav-left"><button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-toggle" aria-label="Toggle sidebar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line></svg></button><a class="brand-link" href="/anyswarm/"><svg width="26" height="22" viewBox="0 0 36 30" fill="none" aria-hidden="true"><g fill="currentColor"><path d="M2 18c2-1.5 3.7-1.1 5.1.3-1.7-.1-3.1.5-4.5 1.6-.4.3-.8-.1-.6-.5z" opacity="0.7"></path><path d="M9 13c2.3-1.7 4.3-1.3 6 .4-2.1-.1-3.7.6-5.4 1.9-.5.3-1-.1-.6-.6z"></path><path d="M15 20c2.2-1.6 4.1-1.2 5.6.4-1.9-.1-3.5.6-5 1.8-.4.3-.9-.1-.6-.6z" opacity="0.85"></path><path d="M18 9c2.5-1.8 4.6-1.4 6.4.4-2.2-.1-4 .7-5.7 2-.5.3-1-.1-.7-.6z"></path><path d="M25 14c2.1-1.5 3.9-1.1 5.4.4-1.9-.1-3.4.6-4.9 1.7-.4.3-.9-.1-.5-.6z" opacity="0.9"></path><path d="M28 7c1.8-1.3 3.3-1 4.6.3-1.6-.1-2.9.5-4.1 1.4-.4.3-.8-.1-.5-.5z" opacity="0.65"></path></g></svg><span>AnySwarm</span></a><details class="docs-version-picker"><summary class="nav-version-pill" aria-label="Choose documentation version">Next</summary><div class="docs-version-menu"><a data-channel-link="stable" href="/anyswarm/docs/agents/">v0.6.0 · Stable</a><a data-channel-link="next" href="/anyswarm/docs/next/agents/" aria-current="true">Next · Preview</a></div></details><nav class="top-nav-links" aria-label="Primary"><a class="top-nav-link" href="/anyswarm/docs/next/overview/">Docs</a><a class="top-nav-link" href="/anyswarm/trace-demo/" target="_blank" rel="noreferrer">Trace Demos</a><a class="top-nav-link" href="/anyswarm/blog/">Blog</a><a class="top-nav-link" href="/anyswarm/docs/next/changelog/">Changelog</a></nav></div><div class="nav-actions"><button type="button" class="search-trigger" id="search-open-btn" aria-label="Search documentation"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span>Search</span><kbd>⌘K</kbd></button><a class="lang-switch-btn" href="/anyswarm/zh/docs/next/agents/" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg><span>中文</span></a><button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle color theme" title="Toggle light / dark theme"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg></button><a class="icon-btn" href="https://github.com/AnySwarm/anyswarm" target="_blank" rel="noreferrer" aria-label="GitHub repository" title="GitHub"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path></svg></a></div></div></header><div class="docs-shell"><aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation navigation"><div class="sidebar-group"><div class="sidebar-label">GET STARTED</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/next/overview/"><span>Overview</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/quickstart/"><span>Quickstart</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/concepts/"><span>Core Concepts</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">FLAGSHIP WALKTHROUGH</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/next/autoresearch/"><span>AutoResearch</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">CORE SDK &amp; PLUGINS</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/next/runtime/"><span>Runtime</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/services/"><span>Services</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/sandbox/"><span>Sandboxes</span></a></li><li><a class="sidebar-link active" href="/anyswarm/docs/next/agents/" aria-current="page"><span>Agents &amp; Profiles</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/gateway/"><span>Host Gateway</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/trace-viewer/"><span>Trace Viewer</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">TUTORIALS</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/next/first-harness/"><span>Build your first SDK Harness</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/build-your-harness/"><span>Build a parallel Swarm Harness</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">REFERENCE HARNESSES</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/next/harnesses/"><span>Choose an example</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/harnesses/subagents/"><span>Subagents</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/harnesses/taskpool/"><span>TaskPool</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/harnesses/substrate/"><span>Substrate</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/harnesses/peermesh/"><span>PeerMesh</span><span class="sidebar-badge">Gitea + more</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/harnesses/lead-worker/"><span>Lead-Worker</span><span class="sidebar-badge">Gitea</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">REFERENCE &amp; RELEASES</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/next/reference/api/"><span>SDK &amp; API Reference</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/reference/cli/"><span>CLI Reference</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/reference/types/"><span>Types &amp; Source Map</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/latest/"><span>Releases</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/changelog/"><span>Changelog</span></a></li></ul></div></aside><main class="docs-main" id="docs-content"><aside class="docs-channel-notice development" data-doc-version="next"><strong>Next · Unreleased</strong><p>These guides follow development sources and may be ahead of the last published npm next package. Record the package version and source commit when reproducing a run.</p><a href="https://github.com/AnySwarm/anyswarm/tree/main">main</a></aside><div class="docs-header-row"><div class="docs-eyebrow">CORE BUILDING BLOCKS</div><button type="button" class="copy-page-btn" id="copy-page-btn" aria-label="Copy page text" data-copy-page-label="Copy page" data-copied-page-label="Copied" data-error-page-label="Error"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copy page</span></button></div><h1 class="docs-title">Agents &amp; Profiles</h1><p class="docs-lead">Define role Profiles, spawn persistent Agent sessions, send tasks and mid-flight steers, handle interrupts, and safely reconcile retries.</p><article class="prose" id="docs-article"><p>A <strong>Profile</strong> is a role blueprint; an <strong>Agent</strong> is a persistent executor session spawned from that blueprint. This page covers how you define roles, run multi-turn Agents, send messages, and recover cleanly from interrupts or timeouts.</p>
+<h2 id="1-defining-roles-with-profiles">1. Defining roles with Profiles</h2>
+<p>Declare your roles in <code>createRuntime({ profiles })</code>:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> profiles</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  researcher: {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    addedSystemPrompt: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'Investigate performance bottlenecks in the codebase and publish verified findings to the board.'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    model: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'default'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, </span><span style="color:#6A737D;--shiki-dark:#768390">// Alias from runtime.models</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    image: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">DEFAULT_WORKER_IMAGE</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, </span><span style="color:#6A737D;--shiki-dark:#768390">// Container image for this role</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    writable: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">false</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, </span><span style="color:#6A737D;--shiki-dark:#768390">// Whether /workspace/project starts writable</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    services: { board: [</span><span style="color:#032F62;--shiki-dark:#96D0FF">'publish'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, </span><span style="color:#032F62;--shiki-dark:#96D0FF">'search'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">] }, </span><span style="color:#6A737D;--shiki-dark:#768390">// Least-privilege Service allowlist</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    collect: { paths: [</span><span style="color:#032F62;--shiki-dark:#96D0FF">'notes.md'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">], includeGit: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">false</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, maxBytes: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">1_048_576</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, required: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">false</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> }, </span><span style="color:#6A737D;--shiki-dark:#768390">// Artifacts exported before close</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">};</span></span></code></pre>
+<blockquote>
+<p><strong>Why is <code>image</code> on Profile instead of Runtime?</strong>
+Different roles in one swarm often need different toolchains — for example, general researchers can use the locally prepared Worker (<code>workerImageFor(executor)</code> or <code>DEFAULT_WORKER_IMAGE</code>), while a formal-verification specialist uses an image with Lean or custom compilers preinstalled. When every role uses the same environment, simply pass the same image constant on each Profile.</p>
+</blockquote>
+<p>Other optional fields include <code>spawnProfiles</code> and <code>allowContextFork</code> (for delegating child Agents via the built-in <code>agent</code> Service) and <code>network: { allow: [...] }</code> (to permit specific internal IPv4 endpoints).</p>
+<p>A Profile always needs <code>image</code>. <code>resolveSandboxConnection()</code> resolves connection settings and can return no image; use <code>connection.image ?? workerImageFor(executor)</code> when constructing the Profile. A missing image reports <code>profiles.&lt;name&gt;.image</code> and the helper to use, before any Sandbox allocation.</p>
+<h3 id="local-tools-and-service-tools">Local tools and Service tools</h3>
+<p><code>tools</code> belongs to the Profile. Omission uses the backend’s supported local defaults, an explicit array replaces the defaults, and <code>tools: []</code> disables local tools. Pi defaults to <code>read</code>, <code>bash</code>, <code>edit</code> and <code>write</code>. Host-selected extensions can register custom local tools that the Profile explicitly selects. Unknown or unloaded names fail startup.</p>
+<p>Service permissions belong to <code>services</code>. Omission and <code>{}</code> grant no operations, including the automatically registered <code>agent</code> Service. Service tools are added after authorization and survive <code>tools: []</code>. Choose <code>serviceToolMode: 'direct'</code>, <code>'code'</code> or <code>'cli'</code>. A Profile override takes precedence over a registration’s <code>toolMode</code>, followed by the SDK default <code>direct</code>. Pi supports all three. CLI requires an enabled Bash tool. Codex requires explicit CLI mode and rejects direct/code or explicit local tool selection.</p>
+<p><code>addedSystemPrompt</code> appends role instructions after the backend’s base prompt, tool instructions and AnySwarm context. Existing <code>prompt</code> and <code>session.tools</code> configuration receives an explicit migration error. Session controls such as thinking, retry and compaction remain in <code>session</code>. Profile changes apply to new Agents. Change existing Agents’ Service grants through Runtime access management. The Host checks every call immediately; Pi refreshes declarations at the next run boundary without automatically waking the Agent. Inspect <code>runtime.session.getState(agent.id)</code> for the effective tools and the applied directory version.</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> reader</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  model: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'default'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, image: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">DEFAULT_WORKER_IMAGE</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, writable: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">false</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  tools: [], services: { board: [</span><span style="color:#032F62;--shiki-dark:#96D0FF">'list'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">] }, serviceToolMode: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'direct'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  addedSystemPrompt: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'Read the shared Board through its Service tool.'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">};</span></span></code></pre>
+<h2 id="2-persistent-session-lifecycle-and-capacity-slots">2. Persistent session lifecycle and capacity slots</h2>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>spawn() ──► starting ──► idle ◄──► running ──► stop() / close() ──► closing ──► closed</span></span>
+<span class="line"><span>                          │           │</span></span>
+<span class="line"><span>                          └───────────┴──► unexpected exit ──► exited ──► stop() / close()</span></span></code></pre>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#6A737D;--shiki-dark:#768390">// Boot an Agent (optionally seeding private files into /workspace/project)</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> researcher</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#D73A49;--shiki-dark:#F47067"> await</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> runtime.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">spawn</span><span style="color:#24292E;--shiki-dark:#ADBAC7">({</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  requestId: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'spawn-researcher-1'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  profile: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'researcher'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  files: {</span></span>
+<span class="line"><span style="color:#032F62;--shiki-dark:#96D0FF">    'brief.txt'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">: { encoding: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'utf8'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, data: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'Focus on memory allocation and cache invalidation.'</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">});</span></span></code></pre>
+<p>Three practical things to remember:</p>
+<ol>
+<li><strong>Agents start <code>idle</code></strong>: <code>spawn()</code> prepares the container and executor session without making any model calls until you call <code>runtime.send()</code>.</li>
+<li><strong>Context and files persist across turns</strong>: when a turn finishes and returns to <code>idle</code>, the Agent retains its conversation history and local files so you can keep asking follow-up questions.</li>
+<li><strong>Slots are freed only on <code>stop()</code> / <code>close()</code></strong>: every open Agent (including <code>idle</code> and <code>exited</code>) occupies one slot out of <code>maxAgents</code>. Call <code>runtime.stop(agent.id)</code> when a member is no longer needed to archive its session, remove its container, and free the slot.</li>
+</ol>
+<h2 id="3-sending-messages-runtimesend">3. Sending messages: <code>runtime.send()</code></h2>
+<p>Pick the delivery mode that matches your coordination style:</p>
+<table>
+<thead>
+<tr>
+<th>Options</th>
+<th>Behavior</th>
+<th>Common use case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mode: 'steer'</code> <em>(default)</em></td>
+<td>Injects guidance into an active turn at a safe boundary (or starts a turn if idle)</td>
+<td>Mid-flight requirement updates or pushing urgent peer notices</td>
+</tr>
+<tr>
+<td><code>mode: 'followUp'</code></td>
+<td>Queues behind the current turn and runs next (or starts immediately if idle)</td>
+<td>Sequential multi-step instructions</td>
+</tr>
+<tr>
+<td><code>wakeIfIdle: false</code></td>
+<td><strong>Delivers only if busy</strong>; if idle, returns <code>not-accepted</code> (<code>idle</code>) without waking the Agent</td>
+<td>Non-waking mailboxes that avoid spending tokens on minor notices</td>
+</tr>
+</tbody>
+</table>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> receipt</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#D73A49;--shiki-dark:#F47067"> await</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> runtime.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">send</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  researcher.id,</span></span>
+<span class="line"><span style="color:#032F62;--shiki-dark:#96D0FF">  'Inspect the caching layer and publish verified findings to the board.'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  { requestId: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'task-1'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, mode: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'followUp'</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">);</span></span></code></pre>
+<h2 id="4-admission-vs-completion-and-safe-retries">4. Admission vs. completion, and safe retries</h2>
+<p><code>runtime.send()</code> returns an <strong>admission receipt</strong> — it tells you whether the executor accepted the message, not whether the turn finished:</p>
+<ul>
+<li><strong><code>accepted</code></strong> (<code>started</code> / <code>queued</code> / <code>handled</code>): wait for the <code>settled</code> event on <code>runtime.onEvent()</code> to know when the turn ends.</li>
+<li><strong><code>not-accepted</code></strong>: e.g., <code>wakeIfIdle: false</code> found the Agent idle — keep the message in your Harness mailbox for later.</li>
+<li><strong><code>unknown</code></strong>: if a timeout or disconnect makes delivery ambiguous, <strong>never switch to a new <code>requestId</code></strong> (that could execute the task twice). Retry <code>send()</code> with the exact same <code>requestId</code> and payload to reconcile whether it was accepted.</li>
+</ul>
+<blockquote>
+<p>Likewise, a <code>settled</code> event only proves the model stopped its turn — verify real success against your Service state and exported files.</p>
+</blockquote>
+<h2 id="5-interrupting-work-without-losing-context-runtimeinterrupt">5. Interrupting work without losing context: <code>runtime.interrupt()</code></h2>
+<p>To stop a running Agent mid-turn while keeping its container, workspace, and conversation history intact:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> result</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#D73A49;--shiki-dark:#F47067"> await</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> runtime.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">interrupt</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(researcher.id, {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  requestId: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'interrupt-1'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">});</span></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">// If queued messages were cleared before running, result.discardedInputHashes</span></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">// lists their SHA-256 digests so your Harness mailbox can restore them cleanly.</span></span></code></pre>
+<p><code>interrupt()</code> aborts active inference and in-flight Bridge calls, clears queued inputs, and leaves the Agent ready for fresh <code>send()</code> calls.</p>
+<h2 id="6-session-controls-and-structured-context">6. Session controls and structured context</h2>
+<p>Explicit thinking levels must be supported by the selected model. Configure custom levels with the <a href="/anyswarm/docs/runtime/#custom-reasoning-models">model capability mapping</a>; unsupported startup or dynamic values are rejected instead of clamped.</p>
+<p>Add <code>session</code> to a Profile or an individual <code>runtime.spawn()</code> call to configure thinking level, compaction and retry behavior, queue modes and explicit sandbox resources. Select local tools through <code>Profile.tools</code>. Nested fields passed at spawn override the Profile’s defaults while omitted fields inherit them. Call <code>runtime.session.getState(agent.id)</code> to inspect the executor’s active settings.</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> agent</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#D73A49;--shiki-dark:#F47067"> await</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> runtime.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">spawn</span><span style="color:#24292E;--shiki-dark:#ADBAC7">({</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  profile: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'researcher'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  requestId: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'researcher-session'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  session: { thinkingLevel: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'low'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, retry: { enabled: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">true</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> } },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">});</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">// Update session settings while the Agent is alive</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">await</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> runtime.session.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">configure</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  agent.id,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  { thinkingLevel: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'medium'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, compaction: { enabled: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">true</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> } },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  { requestId: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'configure-researcher'</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">// Inject structured context without triggering a model turn</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">await</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> runtime.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">send</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  agent.id,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    type: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'context'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    customType: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'project-reference'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    content: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'Use the reviewed revision.'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    display: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">false</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    details: { revision: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'reviewed'</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  { requestId: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'reference'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, delivery: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'append'</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">// Inspect live session state, usage statistics, and messages</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> state</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#D73A49;--shiki-dark:#F47067"> await</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> runtime.session.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">getState</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(agent.id);</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> stats</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#D73A49;--shiki-dark:#F47067"> await</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> runtime.session.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">getStats</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(agent.id);</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> messages</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#D73A49;--shiki-dark:#F47067"> await</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> runtime.session.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">getMessages</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(agent.id, { limit: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">50</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, maxBytes: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">65_536</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> });</span></span></code></pre>
+<h3 id="structured-context-delivery-modes">Structured context delivery modes</h3>
+<p>Every structured context message (<code>type: 'context'</code>) sent via <code>runtime.send()</code> requires an explicit <code>delivery</code> mode:</p>
+<table>
+<thead>
+<tr>
+<th><code>delivery</code> mode</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>'append'</code></td>
+<td>Appends context at a safe executor boundary <strong>without</strong> starting a new model turn.</td>
+</tr>
+<tr>
+<td><code>'nextTurn'</code></td>
+<td>Holds the context until the next turn starts.</td>
+</tr>
+<tr>
+<td><code>'steer'</code> / <code>'followUp'</code></td>
+<td>Uses the same mid-turn or queued timing as text inputs and accepts <code>wakeIfIdle</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Calling <code>interrupt()</code>, <code>clearQueue()</code>, or <code>stop()</code> discards pending <code>nextTurn</code> and queued context, while context already committed to history remains available. Receipts and events record the assigned <code>inputId</code> and delivery outcome.</p>
+<h3 id="session-management-operations">Session management operations</h3>
+<ul>
+<li><strong><code>runtime.session.compact(agentId, { requestId })</code></strong>: Triggers manual context compaction. Requires the Agent to be <code>idle</code> with no turn starting (returns <code>'busy'</code> while active); pause your Harness scheduler for that Agent while compacting.</li>
+<li><strong><code>runtime.session.abortRetry(agentId, { requestId })</code></strong>: Cancels an active executor retry, which may cause the current turn to fail.</li>
+<li><strong><code>runtime.session.clearQueue(agentId, { requestId })</code></strong>: Clears unconsumed inputs queued inside the executor and returns discarded text hashes and context IDs so your Harness can reconcile its own mailboxes or batches.</li>
+<li><strong>Idempotency &amp; capabilities</strong>: Session mutations follow the same <code>requestId</code> rules as <code>runtime.send()</code> — if a response is lost or returns <code>'unknown'</code>, retry with the <strong>exact same <code>requestId</code> and payload</strong> (changing arguments throws <code>CONFLICT</code>). Available operations depend on the executor’s advertised capabilities and startup handshake; unsupported or unavailable queries return <code>'unsupported'</code> or <code>'unavailable'</code>. <code>getMessages()</code> defaults to 100 messages / 64 KiB (configurable up to 1,000 messages / 256 KiB) and flags truncation when exceeded.</li>
+</ul>
+<h3 id="guarding-automatic-compaction-with-hooksbeforecompact">Guarding automatic compaction with <code>hooks.beforeCompact</code></h3>
+<p>To cap automatic context compactions (for example, stopping an Agent before a 4th automatic compaction), register <code>hooks.beforeCompact</code> in <code>createRuntime()</code> and return <code>'stop'</code> when <code>request.reason !== 'manual' &amp;&amp; request.successfulAutoCompactions &gt;= 3</code> (return <code>'allow'</code> otherwise). The Runtime awaits your hook within a bounded timeout before compacting; returning <code>'stop'</code> runs the Agent’s normal archival, required artifact export, and cleanup flow. Your hook receives an <code>AbortSignal</code> and should treat cancellation as final for that decision.</p>
+<h3 id="session-events-and-runnable-example">Session events and runnable example</h3>
+<ul>
+<li><strong>Session event stream</strong>: Subscribe to <code>runtime.onEvent()</code> before sending work. Session events arrive as <code>{ type: 'session', agentId, event }</code>. Streaming <code>messageStart</code>, <code>textDelta</code>, and <code>messageEnd</code> events share a <code>messageId</code> (accumulate deltas per message and content block, then replace with the final <code>messageEnd</code> payload); <code>toolActivity</code> lists currently running tool calls. Session totals and current context usage are reported separately (forked history can contribute to session totals), and cost is <code>null</code> when model pricing is unconfigured.</li>
+<li><strong>Runnable example</strong>: See <code>examples/agent-session.ts</code> for a complete program demonstrating the 3-compaction stop policy, <code>append</code>/<code>nextTurn</code> context injection, state/stats/message inspection, and shutdown receipts. Run <code>anyswarm run ./examples/agent-session.ts /absolute/config.ts worker 'Your prompt'</code> (the config module default-exports <code>CreateRuntimeOptions</code> with a 120s work window and 30s cleanup window).</li>
+</ul>
+<hr>
+<p><strong>Next:</strong> see how Agents talk safely to models and shared Services across the <strong><a href="/anyswarm/docs/gateway/">Host Gateway</a></strong>.</p>
+</article><nav class="docs-pager" aria-label="Pagination"><a class="pager-link prev" href="/anyswarm/docs/next/sandbox/"><span class="pager-dir">← PREVIOUS</span><span class="pager-title">Sandboxes</span></a><a class="pager-link next" href="/anyswarm/docs/next/gateway/"><span class="pager-dir">NEXT →</span><span class="pager-title">Host Gateway</span></a></nav></main><aside class="docs-toc" aria-label="ON THIS PAGE"><div class="toc-title">ON THIS PAGE</div><ul class="toc-list"><li><a class="toc-link" href="#1-defining-roles-with-profiles" data-toc-id="1-defining-roles-with-profiles">1. Defining roles with Profiles</a></li><li><a class="toc-link depth-3" href="#local-tools-and-service-tools" data-toc-id="local-tools-and-service-tools">Local tools and Service tools</a></li><li><a class="toc-link" href="#2-persistent-session-lifecycle-and-capacity-slots" data-toc-id="2-persistent-session-lifecycle-and-capacity-slots">2. Persistent session lifecycle and capacity slots</a></li><li><a class="toc-link" href="#3-sending-messages-runtimesend" data-toc-id="3-sending-messages-runtimesend">3. Sending messages: runtime.send()</a></li><li><a class="toc-link" href="#4-admission-vs-completion-and-safe-retries" data-toc-id="4-admission-vs-completion-and-safe-retries">4. Admission vs. completion, and safe retries</a></li><li><a class="toc-link" href="#5-interrupting-work-without-losing-context-runtimeinterrupt" data-toc-id="5-interrupting-work-without-losing-context-runtimeinterrupt">5. Interrupting work without losing context: runtime.interrupt()</a></li><li><a class="toc-link" href="#6-session-controls-and-structured-context" data-toc-id="6-session-controls-and-structured-context">6. Session controls and structured context</a></li><li><a class="toc-link depth-3" href="#structured-context-delivery-modes" data-toc-id="structured-context-delivery-modes">Structured context delivery modes</a></li><li><a class="toc-link depth-3" href="#session-management-operations" data-toc-id="session-management-operations">Session management operations</a></li><li><a class="toc-link depth-3" href="#guarding-automatic-compaction-with-hooksbeforecompact" data-toc-id="guarding-automatic-compaction-with-hooksbeforecompact">Guarding automatic compaction with hooks.beforeCompact</a></li><li><a class="toc-link depth-3" href="#session-events-and-runnable-example" data-toc-id="session-events-and-runnable-example">Session events and runnable example</a></li></ul></aside></div><script>
+    (function () {
+      const copyBtn = document.getElementById('copy-page-btn');
+      if (copyBtn) {
+        const defaultLabel = copyBtn.dataset.copyPageLabel || 'Copy page';
+        const copiedLabel = copyBtn.dataset.copiedPageLabel || 'Copied';
+        const errorLabel = copyBtn.dataset.errorPageLabel || 'Error';
+        copyBtn.addEventListener('click', async () => {
+          const titleEl = document.querySelector('.docs-title');
+          const leadEl = document.querySelector('.docs-lead');
+          const articleEl = document.getElementById('docs-article');
+          if (!articleEl) return;
+          const clone = articleEl.cloneNode(true);
+          clone.removeAttribute('id');
+          clone.querySelectorAll('.copy-btn').forEach((el) => el.remove());
+          clone.style.position = 'fixed';
+          clone.style.insetInlineStart = '-10000px';
+          clone.setAttribute('aria-hidden', 'true');
+          articleEl.after(clone);
+          const articleText = clone.innerText.trim();
+          clone.remove();
+          const parts = [
+            titleEl ? '# ' + titleEl.textContent.trim() : '',
+            leadEl ? leadEl.textContent.trim() : '',
+            articleText,
+          ].filter(Boolean);
+          const label = copyBtn.querySelector('span');
+          try {
+            await navigator.clipboard.writeText(parts.join('\n\n'));
+            if (label) label.textContent = copiedLabel;
+            setTimeout(() => { if (label) label.textContent = defaultLabel; }, 1500);
+          } catch {
+            if (label) label.textContent = errorLabel;
+          }
+        });
+      }
+
+      const tocLinks = Array.from(document.querySelectorAll('.toc-link[data-toc-id]'));
+      if (!tocLinks.length || !('IntersectionObserver' in window)) return;
+      const headings = tocLinks
+        .map((link) => document.getElementById(link.dataset.tocId))
+        .filter(Boolean);
+      if (!headings.length) return;
+
+      const setActive = (id) => {
+        tocLinks.forEach((link) => {
+          link.classList.toggle('active', link.dataset.tocId === id);
+        });
+      };
+      setActive(headings[0].id);
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((e) => e.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (visible.length) setActive(visible[0].target.id);
+        },
+        { rootMargin: '-72px 0px -70% 0px', threshold: 0 }
+      );
+      headings.forEach((h) => observer.observe(h));
+    })();
+  </script><div data-search-channel="next" class="search-backdrop" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation"><div class="search-dialog"><div class="search-input-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ink-muted)"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input class="search-input" id="search-input" type="search" aria-label="Search documentation" placeholder="Search concepts, harnesses, APIs..." autocomplete="off"><kbd style="font-family:var(--font-pixel);font-size:10px;color:var(--ink-muted);border:1px solid var(--border);border-radius:4px;padding:1px 6px;">ESC</kbd></div><div class="search-results" id="search-results" aria-live="polite"></div></div></div><script>(function(){const index = [{"title":"Overview","description":"Run useful multi-agent workflows, inspect their evidence, and adapt collaboration with the AnySwarm TypeScript SDK.","section":"GET STARTED","href":"/anyswarm/docs/next/overview/"},{"title":"Quickstart","description":"Prepare the shared Runtime, then use Subagents to inspect a real repository and export an engineering handoff report.","section":"GET STARTED","href":"/anyswarm/docs/next/quickstart/"},{"title":"Core Concepts","description":"A 2-minute tour of the six building blocks in AnySwarm and how a multi-agent run flows from start to finish.","section":"GET STARTED","href":"/anyswarm/docs/next/concepts/"},{"title":"AutoResearch","description":"Independent research peers, shared patch reviews, and official FrontierCS-2 evaluation with a configurable model and budget.","section":"FLAGSHIP WALKTHROUGH","href":"/anyswarm/docs/next/autoresearch/"},{"title":"Runtime","description":"Goal-oriented guide to the Runtime control plane — setup, live event monitoring, cross-Agent file syncing, dynamic updates, clean shutdown, durable recovery, and session controls.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/next/runtime/"},{"title":"Services","description":"Register shared business capabilities, grant Agent operations, and manage Service instances.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/next/services/"},{"title":"Sandboxes","description":"Learn how AnySwarm isolates every Agent via OpenSandbox (local Docker, remote service, or Kubernetes) or a custom Sandbox Provider, plus createSandbox() options and migration notes.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/next/sandbox/"},{"title":"Agents & Profiles","description":"Define role Profiles, spawn persistent Agent sessions, send tasks and mid-flight steers, handle interrupts, and safely reconcile retries.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/next/agents/"},{"title":"Host Gateway","description":"Understand the trust boundary between isolated Sandboxes and the host — how Service Bridge enforces identity and schemas, and how Model Gateway keeps API keys off containers.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/next/gateway/"},{"title":"Trace Viewer","description":"Inspect saved or live multi-agent Runs in a zero-dependency browser UI — zoomable swimlanes, Service handoffs, model contexts, and exported files.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/next/trace-viewer/"},{"title":"Build your first SDK Harness","description":"Run a two-Agent Service handoff without questions, verify the exported bytes, then opt into SDK or RPC question handling.","section":"TUTORIALS","href":"/anyswarm/docs/next/first-harness/"},{"title":"Build a parallel Swarm Harness","description":"Three researchers inspect a real repository, review source-backed findings, and hand off to a synthesizer that exports report.md.","section":"TUTORIALS","href":"/anyswarm/docs/next/build-your-harness/"},{"title":"Choose an example","description":"Choose a useful first task, SDK tutorial, application, collaboration reference, or advanced integration with explicit prerequisites.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/next/harnesses/"},{"title":"Subagents","description":"Hierarchical recursive delegation, session context forking, non-waking mailbox messaging, and interrupt recovery built on one custom collaboration Service.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/next/harnesses/subagents/"},{"title":"TaskPool","description":"A shared task pool with exclusive leases, controlled file handoff, durable Materials and versioned Workspace results.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/next/harnesses/taskpool/"},{"title":"Substrate","description":"Equal peers share immutable publications, with a small generic runner and separate FATE theorem-proving configurations.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/next/harnesses/substrate/"},{"title":"PeerMesh","description":"Peer-to-peer engineering team coordinating through soft Board claims, Mattermost channels and direct messages, and host-verified Gitea pull requests.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/next/harnesses/peermesh/"},{"title":"Lead-Worker","description":"A fixed lead and worker team that revises its direction using worker feedback and verifies delivery against Git.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/next/harnesses/lead-worker/"},{"title":"SDK & API Reference","description":"Complete lookup reference for @anyswarm/core exports, createSandbox, createRuntime, Agent lifecycle, send/onEvent semantics, runtime.files, Runtime management, Service protocol, and error codes.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/next/reference/api/"},{"title":"CLI Reference","description":"Complete command reference for the host AnySwarm CLI, unified environment variables, in-container swarm CLI, and repository foreground runners.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/next/reference/cli/"},{"title":"Types & Source Map","description":"Public Runtime, input, observation, finalization, Service and backend types, with links to their authoritative declarations.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/next/reference/types/"},{"title":"Releases","description":"Install the current AnySwarm SDK and CLI and find release notes.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/next/latest/"},{"title":"Changelog","description":"Release history for @anyswarm/core, including unreleased changes and published versions.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/next/changelog/"}];
+const emptyPrefix = "No matching pages for";
+
+  const modal = document.getElementById('search-modal');
+  const input = document.getElementById('search-input');
+  const resultsEl = document.getElementById('search-results');
+  const openBtn = document.getElementById('search-open-btn');
+
+  function render(query) {
+    const q = (query || '').trim().toLowerCase();
+    const matches = q
+      ? index.filter((item) =>
+          `${item.title} ${item.description} ${item.section}`.toLowerCase().includes(q)
+        )
+      : index.slice(0, 8);
+
+    if (!matches.length) {
+      const empty = document.createElement('div');
+      empty.className = 'search-empty';
+      const sep = emptyPrefix.endsWith('：') ? '' : ' ';
+      empty.textContent = `${emptyPrefix}${sep}"${query.trim()}"`;
+      resultsEl.replaceChildren(empty);
+      return;
+    }
+
+    const links = matches.map((item) => {
+      const link = document.createElement('a');
+      link.className = 'search-item';
+      link.href = item.href;
+      const title = document.createElement('div');
+      title.className = 'search-item-title';
+      title.textContent = item.title;
+      const section = document.createElement('span');
+      section.className = 'search-item-section';
+      section.textContent = item.section;
+      title.append(section);
+      const description = document.createElement('div');
+      description.className = 'search-item-desc';
+      description.textContent = item.description;
+      link.append(title, description);
+      return link;
+    });
+    resultsEl.replaceChildren(...links);
+  }
+
+  function openSearch() {
+    modal?.classList.add('open');
+    render('');
+    input?.focus();
+  }
+
+  function closeSearch() {
+    modal?.classList.remove('open');
+    if (input) input.value = '';
+    openBtn?.focus();
+  }
+
+  openBtn?.addEventListener('click', openSearch);
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) closeSearch();
+  });
+  input?.addEventListener('input', (e) => render(e.target.value));
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      modal?.classList.contains('open') ? closeSearch() : openSearch();
+    } else if (e.key === 'Escape' && modal?.classList.contains('open')) {
+      closeSearch();
+    }
+  });
+})();</script><script>
+      (function () {
+        document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+            document.documentElement.dataset.theme = next;
+            localStorage.setItem('anyswarm:theme', next);
+          });
+        });
+
+        document.querySelectorAll('[data-lang-switch]').forEach((link) => {
+          link.addEventListener('click', () => {
+            const target = link.getAttribute('data-lang-switch');
+            if (target === 'en' || target === 'zh') {
+              localStorage.setItem('anyswarm:lang', target);
+            }
+          });
+        });
+
+        const menuBtn = document.getElementById('mobile-menu-toggle');
+        const sidebar = document.getElementById('docs-sidebar');
+        menuBtn?.addEventListener('click', () => sidebar?.classList.toggle('open'));
+
+        const copyLabel = document.body.dataset.copyLabel || 'Copy';
+        const copiedLabel = document.body.dataset.copiedLabel || 'Copied';
+        const errorLabel = document.body.dataset.copyErrorLabel || 'Error';
+
+        document.querySelectorAll('.prose pre').forEach((pre) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'copy-btn';
+          btn.textContent = copyLabel;
+          btn.addEventListener('click', async () => {
+            const code = pre.querySelector('code')?.textContent || pre.textContent || '';
+            try {
+              await navigator.clipboard.writeText(code);
+              btn.textContent = copiedLabel;
+              setTimeout(() => (btn.textContent = copyLabel), 1400);
+            } catch {
+              btn.textContent = errorLabel;
+            }
+          });
+          pre.appendChild(btn);
+        });
+
+        // Subtle reading progress hairline on landing
+        const progressEl = document.querySelector('[data-scroll-progress]');
+        if (progressEl) {
+          const updateBar = () => {
+            const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            const pct = Math.max(0, Math.min(1, window.scrollY / max));
+            progressEl.style.transform = 'scaleX(' + pct.toFixed(4) + ')';
+          };
+          window.addEventListener('scroll', updateBar, { passive: true });
+          window.addEventListener('resize', updateBar, { passive: true });
+          updateBar();
+        }
+
+        // Chapter-by-chapter staged scroll reveal
+        const revealEls = document.querySelectorAll('[data-reveal], [data-reveal-line]');
+        if (revealEls.length && document.documentElement.classList.contains('reveal-ready')) {
+          const io = new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) {
+                if (entry.isIntersecting) {
+                  entry.target.classList.add('is-visible');
+                  io.unobserve(entry.target);
+                }
+              }
+            },
+            { threshold: 0.14, rootMargin: '0px 0px -64px 0px' }
+          );
+          revealEls.forEach((el) => io.observe(el));
+        } else {
+          revealEls.forEach((el) => el.classList.add('is-visible'));
+        }
+      })();
+    </script></body></html>

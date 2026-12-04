@@ -1,0 +1,358 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trace Viewer · AnySwarm</title><meta name="description" content="Inspect saved or live multi-agent Runs in a zero-dependency browser UI — zoomable swimlanes, Service handoffs, model contexts, and exported files."><link rel="icon" type="image/svg+xml" href="/anyswarm/favicon.svg"><script>
+      (function () {
+        const stored = localStorage.getItem('anyswarm:theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored || (prefersDark ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduced && 'IntersectionObserver' in window) {
+          document.documentElement.classList.add('reveal-ready');
+        }
+      })();
+    </script><link rel="stylesheet" href="/anyswarm/_astro/BaseLayout.BUJCWOyH.css"></head><body data-doc-channel="next" data-copy-label="Copy" data-copied-label="Copied" data-copy-error-label="Error"><header class="top-nav"><div class="top-nav-inner"><div class="nav-left"><button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-toggle" aria-label="Toggle sidebar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line></svg></button><a class="brand-link" href="/anyswarm/"><svg width="26" height="22" viewBox="0 0 36 30" fill="none" aria-hidden="true"><g fill="currentColor"><path d="M2 18c2-1.5 3.7-1.1 5.1.3-1.7-.1-3.1.5-4.5 1.6-.4.3-.8-.1-.6-.5z" opacity="0.7"></path><path d="M9 13c2.3-1.7 4.3-1.3 6 .4-2.1-.1-3.7.6-5.4 1.9-.5.3-1-.1-.6-.6z"></path><path d="M15 20c2.2-1.6 4.1-1.2 5.6.4-1.9-.1-3.5.6-5 1.8-.4.3-.9-.1-.6-.6z" opacity="0.85"></path><path d="M18 9c2.5-1.8 4.6-1.4 6.4.4-2.2-.1-4 .7-5.7 2-.5.3-1-.1-.7-.6z"></path><path d="M25 14c2.1-1.5 3.9-1.1 5.4.4-1.9-.1-3.4.6-4.9 1.7-.4.3-.9-.1-.5-.6z" opacity="0.9"></path><path d="M28 7c1.8-1.3 3.3-1 4.6.3-1.6-.1-2.9.5-4.1 1.4-.4.3-.8-.1-.5-.5z" opacity="0.65"></path></g></svg><span>AnySwarm</span></a><details class="docs-version-picker"><summary class="nav-version-pill" aria-label="Choose documentation version">Next</summary><div class="docs-version-menu"><a data-channel-link="stable" href="/anyswarm/docs/trace-viewer/">v0.6.0 · Stable</a><a data-channel-link="next" href="/anyswarm/docs/next/trace-viewer/" aria-current="true">Next · Preview</a></div></details><nav class="top-nav-links" aria-label="Primary"><a class="top-nav-link" href="/anyswarm/docs/next/overview/">Docs</a><a class="top-nav-link" href="/anyswarm/trace-demo/" target="_blank" rel="noreferrer">Trace Demos</a><a class="top-nav-link" href="/anyswarm/blog/">Blog</a><a class="top-nav-link" href="/anyswarm/docs/next/changelog/">Changelog</a></nav></div><div class="nav-actions"><button type="button" class="search-trigger" id="search-open-btn" aria-label="Search documentation"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span>Search</span><kbd>⌘K</kbd></button><a class="lang-switch-btn" href="/anyswarm/zh/docs/next/trace-viewer/" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg><span>中文</span></a><button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle color theme" title="Toggle light / dark theme"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg></button><a class="icon-btn" href="https://github.com/AnySwarm/anyswarm" target="_blank" rel="noreferrer" aria-label="GitHub repository" title="GitHub"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path></svg></a></div></div></header><div class="docs-shell"><aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation navigation"><div class="sidebar-group"><div class="sidebar-label">GET STARTED</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/next/overview/"><span>Overview</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/quickstart/"><span>Quickstart</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/concepts/"><span>Core Concepts</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">FLAGSHIP WALKTHROUGH</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/next/autoresearch/"><span>AutoResearch</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">CORE SDK &amp; PLUGINS</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/next/runtime/"><span>Runtime</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/services/"><span>Services</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/sandbox/"><span>Sandboxes</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/agents/"><span>Agents &amp; Profiles</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/gateway/"><span>Host Gateway</span></a></li><li><a class="sidebar-link active" href="/anyswarm/docs/next/trace-viewer/" aria-current="page"><span>Trace Viewer</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">TUTORIALS</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/next/first-harness/"><span>Build your first SDK Harness</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/build-your-harness/"><span>Build a parallel Swarm Harness</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">REFERENCE HARNESSES</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/next/harnesses/"><span>Choose an example</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/harnesses/subagents/"><span>Subagents</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/harnesses/taskpool/"><span>TaskPool</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/harnesses/substrate/"><span>Substrate</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/harnesses/peermesh/"><span>PeerMesh</span><span class="sidebar-badge">Gitea + more</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/harnesses/lead-worker/"><span>Lead-Worker</span><span class="sidebar-badge">Gitea</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">REFERENCE &amp; RELEASES</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/next/reference/api/"><span>SDK &amp; API Reference</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/reference/cli/"><span>CLI Reference</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/reference/types/"><span>Types &amp; Source Map</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/latest/"><span>Releases</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/changelog/"><span>Changelog</span></a></li></ul></div></aside><main class="docs-main" id="docs-content"><aside class="docs-channel-notice development" data-doc-version="next"><strong>Next · Unreleased</strong><p>These guides follow development sources and may be ahead of the last published npm next package. Record the package version and source commit when reproducing a run.</p><a href="https://github.com/AnySwarm/anyswarm/tree/main">main</a></aside><div class="docs-header-row"><div class="docs-eyebrow">CORE BUILDING BLOCKS</div><button type="button" class="copy-page-btn" id="copy-page-btn" aria-label="Copy page text" data-copy-page-label="Copy page" data-copied-page-label="Copied" data-error-page-label="Error"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copy page</span></button></div><h1 class="docs-title">Trace Viewer</h1><p class="docs-lead">Inspect saved or live multi-agent Runs in a zero-dependency browser UI — zoomable swimlanes, Service handoffs, model contexts, and exported files.</p><section class="trace-embed-shell" id="live-demo" data-trace-demo-embed><div class="trace-embed-bar"><div class="trace-embed-meta"><span class="pixel-badge">RECORDED RUN · INTERACTIVE REPLAY</span><div class="trace-outer-tabs" role="tablist" aria-label="Switch Trace Viewer panel"><button type="button" class="trace-outer-tab active" role="tab" aria-selected="true" data-trace-outer-tab="timeline">Swimlane Timeline</button><button type="button" class="trace-outer-tab" role="tab" aria-selected="false" data-trace-outer-tab="events">Recorded Events</button><button type="button" class="trace-outer-tab" role="tab" aria-selected="false" data-trace-outer-tab="artifacts">Files &amp; Results</button></div></div><div class="trace-embed-actions"><a class="trace-embed-btn trace-embed-link" href="/anyswarm/trace-demo/index.html?run=p-limit-handoff" target="_blank" rel="noreferrer">Open full viewer ↗</a></div></div><div class="trace-embed-frame-wrap" data-trace-frame-wrap><iframe class="trace-embed-iframe" src="/anyswarm/trace-demo/index.html?run=p-limit-handoff&amp;embed=1" title="Trace replay of the p-limit repository handoff" scrolling="no" data-trace-iframe></iframe></div><div class="trace-embed-foot"><span>Wheel to zoom · Drag to pan · Hover for timing · Click any span to inspect</span><code>p-limit · Subagents</code></div></section><script>
+  (function initTraceDemoEmbed() {
+    document.querySelectorAll('[data-trace-demo-embed]').forEach((wrap) => {
+      if (wrap.dataset.bound === '1') return;
+      wrap.dataset.bound = '1';
+
+      const iframe = wrap.querySelector('[data-trace-iframe]');
+      const frameWrap = wrap.querySelector('[data-trace-frame-wrap]');
+      const tabs = wrap.querySelectorAll('[data-trace-outer-tab]');
+
+      function syncTheme() {
+        if (!iframe || !iframe.contentWindow) return;
+        const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+        iframe.contentWindow.postMessage({ type: 'anyswarm:theme', theme }, window.location.origin);
+      }
+
+      tabs.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const view = btn.getAttribute('data-trace-outer-tab');
+          tabs.forEach((t) => {
+            const active = t === btn;
+            t.classList.toggle('active', active);
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          if (iframe && iframe.contentWindow && view) {
+            iframe.contentWindow.postMessage({ type: 'anyswarm:trace-view', view }, window.location.origin);
+          }
+        });
+      });
+
+      window.addEventListener('message', (event) => {
+        if (event.origin !== window.location.origin) return;
+        if (event.data && event.data.type === 'anyswarm:trace-height' && typeof event.data.height === 'number') {
+          if (frameWrap && iframe && event.source === iframe.contentWindow) {
+            frameWrap.style.height = Math.max(380, Math.min(860, event.data.height)) + 'px';
+          }
+        }
+      });
+
+      if (iframe) {
+        iframe.addEventListener('load', syncTheme);
+        const obs = new MutationObserver(syncTheme);
+        obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      }
+    });
+  })();
+</script><article class="prose" id="docs-article"><p>Standard Harness sessions save a Run report, and each Runtime they create writes its own structured trace. The built-in <strong>Trace Viewer</strong> (<code>anyswarm trace</code>) lets you inspect recorded Runtime activity right in your browser with <strong>zero extra frontend dependencies</strong>. A Harness can finish or fail before creating a Runtime; see the version note below for viewing that report.</p>
+<p>The widget replays a saved Subagents run on <a href="https://github.com/sindresorhus/p-limit/tree/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb">p-limit at <code>a8a6fbec</code></a>. Root and two children made 28 GPT-6.1 Sol requests in an independent VM with Pi and OpenSandbox. The public replay selects input, model and Service metadata from that run. It leaves out message bodies, prompts, tool events, and private Runtime files.</p>
+<p>Open <strong>Files &amp; Results</strong> for the original 12,093-byte <code>report.md</code> and its SHA-256. The independent VM check confirmed the export bytes and cleanup. The generic Harness recorded acceptance as <code>not-run</code>, so assess the report’s conclusions against the source. <a href="https://github.com/AnySwarm/anyswarm/issues/358#issuecomment-7385075753">VM acceptance record</a></p>
+<p>Try the controls without installing anything.</p>
+<ul>
+<li><strong>Switch panels cleanly</strong>: use the outer bar above to switch between <strong>Swimlane Timeline</strong>, <strong>Recorded Events</strong>, and <strong>Files &amp; Results</strong>, or click <strong>Open full viewer ↗</strong> for the Run sidebar and search.</li>
+<li><strong>Zoom &amp; pan</strong>: scroll your mouse wheel over the swimlanes to zoom around your cursor, drag the swimlanes or overview minimap to pan, or press <code>W</code>/<code>S</code> (zoom), <code>A</code>/<code>D</code> (pan), and <code>0</code> (fit).</li>
+<li><strong>Hover &amp; inspect</strong>: hover any span for recorded timing and metadata; click any bar to open the slide-over <strong>Evidence Inspector</strong> (<strong>Structured</strong> or <strong>Raw JSON</strong>).</li>
+</ul>
+<h2 id="1-launch-anyswarm-trace-locally">1. Launch <code>anyswarm trace</code> locally</h2>
+<p>The standard CLI and <code>createHarnessSession()</code> default to <code>${XDG_STATE_HOME:-$HOME/.local/state}/anyswarm/runs</code>. From a project with the SDK installed, point its local CLI at that directory:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D;--shiki-dark:#768390"># Inspect the standard Harness output root</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">./node_modules/.bin/anyswarm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> trace</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --root</span><span style="color:#032F62;--shiki-dark:#96D0FF"> "${</span><span style="color:#24292E;--shiki-dark:#ADBAC7">XDG_STATE_HOME</span><span style="color:#D73A49;--shiki-dark:#F47067">:-</span><span style="color:#24292E;--shiki-dark:#ADBAC7">$HOME</span><span style="color:#D73A49;--shiki-dark:#F47067">/</span><span style="color:#032F62;--shiki-dark:#96D0FF">.</span><span style="color:#24292E;--shiki-dark:#ADBAC7">local</span><span style="color:#D73A49;--shiki-dark:#F47067">/</span><span style="color:#24292E;--shiki-dark:#ADBAC7">state</span><span style="color:#032F62;--shiki-dark:#96D0FF">}/anyswarm/runs"</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --port</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> 8787</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --open</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390"># If the Run explicitly used --output-dir ./runs or outputRoot: './runs'</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">./node_modules/.bin/anyswarm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> trace</span><span style="color:#032F62;--shiki-dark:#96D0FF"> ./runs</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --port</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> 8787</span></span></code></pre>
+<p>With a global installation, use <code>anyswarm</code> in place of <code>./node_modules/.bin/anyswarm</code>. <code>--output-dir</code> on the CLI and <code>outputRoot</code> on a Harness session override the default. If the default directory is unavailable or falls inside the captured workspace, the Harness may use a private temporary directory. Follow the actual printed replay command, or pass the directory containing the saved <code>reportPath</code> as <code>--root</code>.</p>
+<p>Open <code>http://127.0.0.1:8787</code>. Trace Viewer reads saved files and needs <strong>no Docker, OpenSandbox, or model keys</strong>. <code>--port 0</code> chooses an available port; use the URL printed at startup. A selected Runtime receives live updates over SSE as new records arrive.</p>
+<h3 id="run-discovery-in-060">Run discovery in 0.6.0</h3>
+<p>Version 0.6.0 includes the Run discovery and report improvements from <a href="https://github.com/AnySwarm/anyswarm/issues/360">#360</a>.</p>
+<ul>
+<li><code>anyswarm trace</code> without a root uses the standard Harness state directory. A missing directory becomes a waiting state, and the page displays the directory being read.</li>
+<li>The visible page checks for new Runs about every two seconds. List updates preserve the selected Run, filters, time window and keyboard focus. Read errors keep the last successful list visible with an error message.</li>
+<li>A valid <code>project-run.json</code> can be opened when no matching Runtime association is confirmed. <strong>Files &amp; results</strong> shows its recorded outcome, reason, failure, result, verification, export and cleanup facts. The gap explains missing identities, unavailable records or an association that cannot be confirmed; it does not imply that no Runtime exists elsewhere. The Viewer does not invent Agent counts, timelines, costs or durations. A consistent, unique Runtime association provides an explicit link.</li>
+</ul>
+<h2 id="2-viewing-runs-on-a-remote-linux-server-ssh">2. Viewing runs on a remote Linux server (SSH)</h2>
+<p>Because sandboxes run on a Linux host while your browser is usually on a laptop, bind to loopback (<code>127.0.0.1</code>) and forward over SSH:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D;--shiki-dark:#768390"># On the Linux host</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">anyswarm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> trace</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --root</span><span style="color:#032F62;--shiki-dark:#96D0FF"> /path/to/runs</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --port</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> 8787</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390"># On your laptop, reuse your normal SSH destination and options</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">ssh</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> -N</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> -L</span><span style="color:#032F62;--shiki-dark:#96D0FF"> 8787:127.0.0.1:8787</span><span style="color:#032F62;--shiki-dark:#96D0FF"> user@your-linux-host</span></span></code></pre>
+<p>Then open <code>http://127.0.0.1:8787</code> locally. Keep Run traces private behind SSH — they contain prompts, code, and full transcripts.</p>
+<h2 id="3-saved-reports-and-runtime-files">3. Saved reports and Runtime files</h2>
+<p>A standard Harness saves <code>project-run.json</code> at <code>&lt;root&gt;/&lt;runId&gt;/</code>. When it uses that directory as its Runtime output root, the Runtime files are under <code>&lt;root&gt;/&lt;runId&gt;/&lt;runtimeId&gt;/</code>.</p>
+<p>Direct SDK calls to <code>createRuntime()</code> still require an explicit <code>outputDir</code> and write to <code>&lt;outputDir&gt;/&lt;runtimeId&gt;/</code>. Open those records with <code>./node_modules/.bin/anyswarm trace --root &lt;outputDir&gt;</code>; the Harness state-directory default does not choose a direct SDK output directory. The following paths are relative to a Runtime directory:</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>runtime.json</code></td>
+<td>Effective configuration, Agent summary, and final <code>CloseReceipt</code> (<code>cleanup: complete | pending</code>)</td>
+</tr>
+<tr>
+<td><code>evidence.jsonl</code></td>
+<td>Ordered host lifecycle ledger (spawn, input, settled, interrupt, stop, management)</td>
+</tr>
+<tr>
+<td><code>service-calls.jsonl</code></td>
+<td>Every Bridge-authenticated Service call with validated input, reply, timing, and errors</td>
+</tr>
+<tr>
+<td><code>service-states.jsonl</code></td>
+<td>Service export identities, framework export windows, statuses and file references</td>
+</tr>
+<tr>
+<td><code>service-state.&lt;id&gt;.&lt;uuid&gt;.json</code></td>
+<td>Optional public state exported on close or retirement, plus Service-provided capture facts and display hints</td>
+</tr>
+<tr>
+<td><code>model-trace/</code></td>
+<td>Raw forwarded Responses or Chat Completions requests and streamed responses from Model Gateway</td>
+</tr>
+<tr>
+<td><code>&lt;agentId&gt;/session/</code> &amp; <code>artifacts/</code></td>
+<td>Archived Pi / Codex native sessions and files collected via <code>Profile.collect</code></td>
+</tr>
+<tr>
+<td><code>harness-report.json</code></td>
+<td>Business outcome and verification report, when written by the Harness</td>
+</tr>
+</tbody>
+</table>
+<p>Open <strong>Service states</strong> in the Run header or select a Service call to inspect its exported state. The inspector shows export status, instance identity and the framework export window. Service capture time and business revision appear only when the Service supplies them. Missing hooks, failed exports, truncated content and missing files have distinct statuses. The recorded close/retirement snapshot retains its own observation window beside an earlier call. A Service can provide a data-only summary or table, and the original JSON remains available. The persistent Board example supplies a count and an Entries table. <a href="https://github.com/AnySwarm/anyswarm/blob/15e26a33422cec62f67d038eeb10a418df484522/examples/services/persistent-board/README.md">Run the Board example</a>.</p>
+<p>In <strong>Files &amp; results</strong>, opening an archived file with a recorded SHA-256 checks that version. <strong>Load next 64 KB</strong> continues from the prior byte boundary, and <strong>Copy</strong> includes all currently loaded text. A website replay may end its file preview before the original file ends. Open the original Run in the installed Viewer to inspect the remaining bytes.</p>
+<h2 id="4-search-a-long-run">4. Search a long Run</h2>
+<p>The header’s <strong>Model / Service / Tool</strong> counts cover the full Run, even when the timeline displays a smaller range. Each model request, Service attempt or tool execution counts once; its start and end records are not two calls. Historical Runs without native tool boundaries use archived Session tool results, including results without timestamps.</p>
+<p>The timeline draws up to 1,000 entries at a time. Pan or zoom to load a different time range. Use <strong>Search full Run: names or IDs…</strong> to find a tool, Service operation, Agent, model name, or request/operation ID anywhere in the Run, then select a result to load its time range and inspect its evidence. In <strong>Events</strong>, the same search combines with Agent and type filters before pagination. The matching count covers all pages.</p>
+<p>Search is case-insensitive and limited to names and IDs, including the <code>input.tool</code> name inside a generic Service <code>invoke</code> call. It does not download or scan full prompts, tool arguments or SSE responses. Select the original record to inspect those bodies. <strong>Follow live</strong> updates active searches when new records arrive. A record without a timestamp remains searchable and inspectable without being assigned an inferred time.</p>
+<hr>
+<p><strong>Next:</strong> put the building blocks into practice — start with <strong><a href="/anyswarm/docs/first-harness/">Build Your First SDK Harness</a></strong>, then move on to <strong><a href="/anyswarm/docs/build-your-harness/">Build a Swarm Harness</a></strong>!</p>
+<h2 id="inspect-configuration-failures-and-shared-evidence">Inspect configuration, failures and shared evidence</h2>
+<p>Open an Agent to inspect its Profile intent, recorded spawn overrides, resource hashes and executor configuration observations. Each observation links to its original record. Startup evidence remains visible alongside the 100 most recent other configuration records. The startup prompt hash identifies the parameter submitted for that Agent. If the Runtime recorded a local Worker build, the Agent inspector also shows its image ID, executor version and build fingerprint. Saved model requests have their own evidence. Open a model request to see Responses instructions/input or Chat messages, reasoning, tool schemas, actual token-limit fields and before/after differences. Large records show a truncation notice and offer the original file in bounded ranges.</p>
+<p>The header keeps application outcome, Runtime state, cleanup and the last recorded activity visible. Expand the failed/unknown list to jump to original evidence across pages and time windows. In <strong>Files &amp; results</strong>, inspect application verification, export status, pending cleanup receipts and artifact availability separately.</p>
+<p>When the Harness explicitly supplies member mapping, <strong>Member groups</strong> merges instance activity into stable member lanes. Click a group to expand its instance lanes or switch to <strong>Instances</strong>. <strong>Collaboration</strong> retains original UUIDs, creation/replacement observations, known reasons and evidence. Application-declared publication, reading, adoption and acceptance keep their own fact labels and object versions. Missing evidence appears as a gap.</p>
+<p>Use <strong>Copy link</strong> in the inspector to share the selected evidence with its Run, panel, filters and time window. Refresh, Back and Forward restore that position. The recipient needs access to the same Viewer and Run files. Free-text searches stay in your browser history for refresh, Back and Forward. The shared address carries the structured filters and evidence identity. When a handoff file is opened, the Viewer checks its current SHA-256. Missing files and changed versions appear as evidence gaps alongside the historical acceptance.</p>
+</article><nav class="docs-pager" aria-label="Pagination"><a class="pager-link prev" href="/anyswarm/docs/next/gateway/"><span class="pager-dir">← PREVIOUS</span><span class="pager-title">Host Gateway</span></a><a class="pager-link next" href="/anyswarm/docs/next/first-harness/"><span class="pager-dir">NEXT →</span><span class="pager-title">Build your first SDK Harness</span></a></nav></main><aside class="docs-toc" aria-label="ON THIS PAGE"><div class="toc-title">ON THIS PAGE</div><ul class="toc-list"><li><a class="toc-link" href="#1-launch-anyswarm-trace-locally" data-toc-id="1-launch-anyswarm-trace-locally">1. Launch anyswarm trace locally</a></li><li><a class="toc-link depth-3" href="#run-discovery-in-060" data-toc-id="run-discovery-in-060">Run discovery in 0.6.0</a></li><li><a class="toc-link" href="#2-viewing-runs-on-a-remote-linux-server-ssh" data-toc-id="2-viewing-runs-on-a-remote-linux-server-ssh">2. Viewing runs on a remote Linux server (SSH)</a></li><li><a class="toc-link" href="#3-saved-reports-and-runtime-files" data-toc-id="3-saved-reports-and-runtime-files">3. Saved reports and Runtime files</a></li><li><a class="toc-link" href="#4-search-a-long-run" data-toc-id="4-search-a-long-run">4. Search a long Run</a></li><li><a class="toc-link" href="#inspect-configuration-failures-and-shared-evidence" data-toc-id="inspect-configuration-failures-and-shared-evidence">Inspect configuration, failures and shared evidence</a></li></ul></aside></div><script>
+    (function () {
+      const copyBtn = document.getElementById('copy-page-btn');
+      if (copyBtn) {
+        const defaultLabel = copyBtn.dataset.copyPageLabel || 'Copy page';
+        const copiedLabel = copyBtn.dataset.copiedPageLabel || 'Copied';
+        const errorLabel = copyBtn.dataset.errorPageLabel || 'Error';
+        copyBtn.addEventListener('click', async () => {
+          const titleEl = document.querySelector('.docs-title');
+          const leadEl = document.querySelector('.docs-lead');
+          const articleEl = document.getElementById('docs-article');
+          if (!articleEl) return;
+          const clone = articleEl.cloneNode(true);
+          clone.removeAttribute('id');
+          clone.querySelectorAll('.copy-btn').forEach((el) => el.remove());
+          clone.style.position = 'fixed';
+          clone.style.insetInlineStart = '-10000px';
+          clone.setAttribute('aria-hidden', 'true');
+          articleEl.after(clone);
+          const articleText = clone.innerText.trim();
+          clone.remove();
+          const parts = [
+            titleEl ? '# ' + titleEl.textContent.trim() : '',
+            leadEl ? leadEl.textContent.trim() : '',
+            articleText,
+          ].filter(Boolean);
+          const label = copyBtn.querySelector('span');
+          try {
+            await navigator.clipboard.writeText(parts.join('\n\n'));
+            if (label) label.textContent = copiedLabel;
+            setTimeout(() => { if (label) label.textContent = defaultLabel; }, 1500);
+          } catch {
+            if (label) label.textContent = errorLabel;
+          }
+        });
+      }
+
+      const tocLinks = Array.from(document.querySelectorAll('.toc-link[data-toc-id]'));
+      if (!tocLinks.length || !('IntersectionObserver' in window)) return;
+      const headings = tocLinks
+        .map((link) => document.getElementById(link.dataset.tocId))
+        .filter(Boolean);
+      if (!headings.length) return;
+
+      const setActive = (id) => {
+        tocLinks.forEach((link) => {
+          link.classList.toggle('active', link.dataset.tocId === id);
+        });
+      };
+      setActive(headings[0].id);
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((e) => e.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (visible.length) setActive(visible[0].target.id);
+        },
+        { rootMargin: '-72px 0px -70% 0px', threshold: 0 }
+      );
+      headings.forEach((h) => observer.observe(h));
+    })();
+  </script><div data-search-channel="next" class="search-backdrop" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation"><div class="search-dialog"><div class="search-input-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ink-muted)"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input class="search-input" id="search-input" type="search" aria-label="Search documentation" placeholder="Search concepts, harnesses, APIs..." autocomplete="off"><kbd style="font-family:var(--font-pixel);font-size:10px;color:var(--ink-muted);border:1px solid var(--border);border-radius:4px;padding:1px 6px;">ESC</kbd></div><div class="search-results" id="search-results" aria-live="polite"></div></div></div><script>(function(){const index = [{"title":"Overview","description":"Run useful multi-agent workflows, inspect their evidence, and adapt collaboration with the AnySwarm TypeScript SDK.","section":"GET STARTED","href":"/anyswarm/docs/next/overview/"},{"title":"Quickstart","description":"Prepare the shared Runtime, then use Subagents to inspect a real repository and export an engineering handoff report.","section":"GET STARTED","href":"/anyswarm/docs/next/quickstart/"},{"title":"Core Concepts","description":"A 2-minute tour of the six building blocks in AnySwarm and how a multi-agent run flows from start to finish.","section":"GET STARTED","href":"/anyswarm/docs/next/concepts/"},{"title":"AutoResearch","description":"Independent research peers, shared patch reviews, and official FrontierCS-2 evaluation with a configurable model and budget.","section":"FLAGSHIP WALKTHROUGH","href":"/anyswarm/docs/next/autoresearch/"},{"title":"Runtime","description":"Goal-oriented guide to the Runtime control plane — setup, live event monitoring, cross-Agent file syncing, dynamic updates, clean shutdown, durable recovery, and session controls.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/next/runtime/"},{"title":"Services","description":"Register shared business capabilities, grant Agent operations, and manage Service instances.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/next/services/"},{"title":"Sandboxes","description":"Learn how AnySwarm isolates every Agent via OpenSandbox (local Docker, remote service, or Kubernetes) or a custom Sandbox Provider, plus createSandbox() options and migration notes.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/next/sandbox/"},{"title":"Agents & Profiles","description":"Define role Profiles, spawn persistent Agent sessions, send tasks and mid-flight steers, handle interrupts, and safely reconcile retries.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/next/agents/"},{"title":"Host Gateway","description":"Understand the trust boundary between isolated Sandboxes and the host — how Service Bridge enforces identity and schemas, and how Model Gateway keeps API keys off containers.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/next/gateway/"},{"title":"Trace Viewer","description":"Inspect saved or live multi-agent Runs in a zero-dependency browser UI — zoomable swimlanes, Service handoffs, model contexts, and exported files.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/next/trace-viewer/"},{"title":"Build your first SDK Harness","description":"Run a two-Agent Service handoff without questions, verify the exported bytes, then opt into SDK or RPC question handling.","section":"TUTORIALS","href":"/anyswarm/docs/next/first-harness/"},{"title":"Build a parallel Swarm Harness","description":"Three researchers inspect a real repository, review source-backed findings, and hand off to a synthesizer that exports report.md.","section":"TUTORIALS","href":"/anyswarm/docs/next/build-your-harness/"},{"title":"Choose an example","description":"Choose a useful first task, SDK tutorial, application, collaboration reference, or advanced integration with explicit prerequisites.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/next/harnesses/"},{"title":"Subagents","description":"Hierarchical recursive delegation, session context forking, non-waking mailbox messaging, and interrupt recovery built on one custom collaboration Service.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/next/harnesses/subagents/"},{"title":"TaskPool","description":"A shared task pool with exclusive leases, controlled file handoff, durable Materials and versioned Workspace results.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/next/harnesses/taskpool/"},{"title":"Substrate","description":"Equal peers share immutable publications, with a small generic runner and separate FATE theorem-proving configurations.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/next/harnesses/substrate/"},{"title":"PeerMesh","description":"Peer-to-peer engineering team coordinating through soft Board claims, Mattermost channels and direct messages, and host-verified Gitea pull requests.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/next/harnesses/peermesh/"},{"title":"Lead-Worker","description":"A fixed lead and worker team that revises its direction using worker feedback and verifies delivery against Git.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/next/harnesses/lead-worker/"},{"title":"SDK & API Reference","description":"Complete lookup reference for @anyswarm/core exports, createSandbox, createRuntime, Agent lifecycle, send/onEvent semantics, runtime.files, Runtime management, Service protocol, and error codes.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/next/reference/api/"},{"title":"CLI Reference","description":"Complete command reference for the host AnySwarm CLI, unified environment variables, in-container swarm CLI, and repository foreground runners.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/next/reference/cli/"},{"title":"Types & Source Map","description":"Public Runtime, input, observation, finalization, Service and backend types, with links to their authoritative declarations.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/next/reference/types/"},{"title":"Releases","description":"Install the current AnySwarm SDK and CLI and find release notes.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/next/latest/"},{"title":"Changelog","description":"Release history for @anyswarm/core, including unreleased changes and published versions.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/next/changelog/"}];
+const emptyPrefix = "No matching pages for";
+
+  const modal = document.getElementById('search-modal');
+  const input = document.getElementById('search-input');
+  const resultsEl = document.getElementById('search-results');
+  const openBtn = document.getElementById('search-open-btn');
+
+  function render(query) {
+    const q = (query || '').trim().toLowerCase();
+    const matches = q
+      ? index.filter((item) =>
+          `${item.title} ${item.description} ${item.section}`.toLowerCase().includes(q)
+        )
+      : index.slice(0, 8);
+
+    if (!matches.length) {
+      const empty = document.createElement('div');
+      empty.className = 'search-empty';
+      const sep = emptyPrefix.endsWith('：') ? '' : ' ';
+      empty.textContent = `${emptyPrefix}${sep}"${query.trim()}"`;
+      resultsEl.replaceChildren(empty);
+      return;
+    }
+
+    const links = matches.map((item) => {
+      const link = document.createElement('a');
+      link.className = 'search-item';
+      link.href = item.href;
+      const title = document.createElement('div');
+      title.className = 'search-item-title';
+      title.textContent = item.title;
+      const section = document.createElement('span');
+      section.className = 'search-item-section';
+      section.textContent = item.section;
+      title.append(section);
+      const description = document.createElement('div');
+      description.className = 'search-item-desc';
+      description.textContent = item.description;
+      link.append(title, description);
+      return link;
+    });
+    resultsEl.replaceChildren(...links);
+  }
+
+  function openSearch() {
+    modal?.classList.add('open');
+    render('');
+    input?.focus();
+  }
+
+  function closeSearch() {
+    modal?.classList.remove('open');
+    if (input) input.value = '';
+    openBtn?.focus();
+  }
+
+  openBtn?.addEventListener('click', openSearch);
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) closeSearch();
+  });
+  input?.addEventListener('input', (e) => render(e.target.value));
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      modal?.classList.contains('open') ? closeSearch() : openSearch();
+    } else if (e.key === 'Escape' && modal?.classList.contains('open')) {
+      closeSearch();
+    }
+  });
+})();</script><script>
+      (function () {
+        document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+            document.documentElement.dataset.theme = next;
+            localStorage.setItem('anyswarm:theme', next);
+          });
+        });
+
+        document.querySelectorAll('[data-lang-switch]').forEach((link) => {
+          link.addEventListener('click', () => {
+            const target = link.getAttribute('data-lang-switch');
+            if (target === 'en' || target === 'zh') {
+              localStorage.setItem('anyswarm:lang', target);
+            }
+          });
+        });
+
+        const menuBtn = document.getElementById('mobile-menu-toggle');
+        const sidebar = document.getElementById('docs-sidebar');
+        menuBtn?.addEventListener('click', () => sidebar?.classList.toggle('open'));
+
+        const copyLabel = document.body.dataset.copyLabel || 'Copy';
+        const copiedLabel = document.body.dataset.copiedLabel || 'Copied';
+        const errorLabel = document.body.dataset.copyErrorLabel || 'Error';
+
+        document.querySelectorAll('.prose pre').forEach((pre) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'copy-btn';
+          btn.textContent = copyLabel;
+          btn.addEventListener('click', async () => {
+            const code = pre.querySelector('code')?.textContent || pre.textContent || '';
+            try {
+              await navigator.clipboard.writeText(code);
+              btn.textContent = copiedLabel;
+              setTimeout(() => (btn.textContent = copyLabel), 1400);
+            } catch {
+              btn.textContent = errorLabel;
+            }
+          });
+          pre.appendChild(btn);
+        });
+
+        // Subtle reading progress hairline on landing
+        const progressEl = document.querySelector('[data-scroll-progress]');
+        if (progressEl) {
+          const updateBar = () => {
+            const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            const pct = Math.max(0, Math.min(1, window.scrollY / max));
+            progressEl.style.transform = 'scaleX(' + pct.toFixed(4) + ')';
+          };
+          window.addEventListener('scroll', updateBar, { passive: true });
+          window.addEventListener('resize', updateBar, { passive: true });
+          updateBar();
+        }
+
+        // Chapter-by-chapter staged scroll reveal
+        const revealEls = document.querySelectorAll('[data-reveal], [data-reveal-line]');
+        if (revealEls.length && document.documentElement.classList.contains('reveal-ready')) {
+          const io = new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) {
+                if (entry.isIntersecting) {
+                  entry.target.classList.add('is-visible');
+                  io.unobserve(entry.target);
+                }
+              }
+            },
+            { threshold: 0.14, rootMargin: '0px 0px -64px 0px' }
+          );
+          revealEls.forEach((el) => io.observe(el));
+        } else {
+          revealEls.forEach((el) => el.classList.add('is-visible'));
+        }
+      })();
+    </script></body></html>

@@ -1,0 +1,425 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Runtime 运行控制面 · AnySwarm</title><meta name="description" content="掌握 createRuntime 的核心能力：基础配置、事件监控、文件同步、动态管理、安全收尾、持久化恢复以及会话控制。"><link rel="icon" type="image/svg+xml" href="/anyswarm/favicon.svg"><script>
+      (function () {
+        const stored = localStorage.getItem('anyswarm:theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored || (prefersDark ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduced && 'IntersectionObserver' in window) {
+          document.documentElement.classList.add('reveal-ready');
+        }
+      })();
+    </script><link rel="stylesheet" href="/anyswarm/_astro/BaseLayout.BUJCWOyH.css"></head><body data-doc-channel="next" data-copy-label="复制" data-copied-label="已复制" data-copy-error-label="失败"><header class="top-nav"><div class="top-nav-inner"><div class="nav-left"><button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-toggle" aria-label="展开或收起目录"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line></svg></button><a class="brand-link" href="/anyswarm/zh/"><svg width="26" height="22" viewBox="0 0 36 30" fill="none" aria-hidden="true"><g fill="currentColor"><path d="M2 18c2-1.5 3.7-1.1 5.1.3-1.7-.1-3.1.5-4.5 1.6-.4.3-.8-.1-.6-.5z" opacity="0.7"></path><path d="M9 13c2.3-1.7 4.3-1.3 6 .4-2.1-.1-3.7.6-5.4 1.9-.5.3-1-.1-.6-.6z"></path><path d="M15 20c2.2-1.6 4.1-1.2 5.6.4-1.9-.1-3.5.6-5 1.8-.4.3-.9-.1-.6-.6z" opacity="0.85"></path><path d="M18 9c2.5-1.8 4.6-1.4 6.4.4-2.2-.1-4 .7-5.7 2-.5.3-1-.1-.7-.6z"></path><path d="M25 14c2.1-1.5 3.9-1.1 5.4.4-1.9-.1-3.4.6-4.9 1.7-.4.3-.9-.1-.5-.6z" opacity="0.9"></path><path d="M28 7c1.8-1.3 3.3-1 4.6.3-1.6-.1-2.9.5-4.1 1.4-.4.3-.8-.1-.5-.5z" opacity="0.65"></path></g></svg><span>AnySwarm</span></a><details class="docs-version-picker"><summary class="nav-version-pill" aria-label="选择文档版本">Next</summary><div class="docs-version-menu"><a data-channel-link="stable" href="/anyswarm/zh/docs/runtime/">v0.6.0 · 稳定版</a><a data-channel-link="next" href="/anyswarm/zh/docs/next/runtime/" aria-current="true">Next · 预览版</a></div></details><nav class="top-nav-links" aria-label="主导航"><a class="top-nav-link" href="/anyswarm/zh/docs/next/overview/">文档</a><a class="top-nav-link" href="/anyswarm/trace-demo/" target="_blank" rel="noreferrer">Trace 演示</a><a class="top-nav-link" href="/anyswarm/zh/blog/">博客</a><a class="top-nav-link" href="/anyswarm/zh/docs/next/changelog/">更新日志</a></nav></div><div class="nav-actions"><button type="button" class="search-trigger" id="search-open-btn" aria-label="搜索文档"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span>搜索</span><kbd>⌘K</kbd></button><a class="lang-switch-btn" href="/anyswarm/docs/next/runtime/" data-lang-switch="en" aria-label="切换到英文 (Switch to English)" title="切换到英文 (Switch to English)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg><span>EN</span></a><button type="button" class="icon-btn" data-theme-toggle aria-label="切换浅色 / 深色主题" title="切换浅色 / 深色主题"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg></button><a class="icon-btn" href="https://github.com/AnySwarm/anyswarm" target="_blank" rel="noreferrer" aria-label="GitHub 仓库" title="GitHub"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path></svg></a></div></div></header><div class="docs-shell"><aside class="docs-sidebar" id="docs-sidebar" aria-label="文档导航"><div class="sidebar-group"><div class="sidebar-label">快速开始</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/overview/"><span>文档总览</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/quickstart/"><span>快速上手</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/concepts/"><span>核心概念</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">旗舰案例拆解</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/autoresearch/"><span>AutoResearch</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">核心 SDK 与插件接口</div><ul class="sidebar-list"><li><a class="sidebar-link active" href="/anyswarm/zh/docs/next/runtime/" aria-current="page"><span>Runtime 运行控制面</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/services/"><span>Services 插件接口</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/sandbox/"><span>Sandbox 隔离沙箱</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/agents/"><span>Agent 与 Profile</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/gateway/"><span>Host Gateway 宿主机网关</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/trace-viewer/"><span>Trace Viewer 观测与调试</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">动手实战</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/first-harness/"><span>搭建第一个 SDK Harness</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/build-your-harness/"><span>构建并行 Swarm Harness</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">可 Eject 参考范例</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/harnesses/"><span>选择参考示例</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/harnesses/subagents/"><span>Subagents</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/harnesses/taskpool/"><span>TaskPool</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/harnesses/substrate/"><span>Substrate</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/harnesses/peermesh/"><span>PeerMesh</span><span class="sidebar-badge">Gitea 等设施</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/harnesses/lead-worker/"><span>Lead-Worker</span><span class="sidebar-badge">Gitea</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">参考与发布</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/reference/api/"><span>SDK 与 API 参考</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/reference/cli/"><span>CLI 参考</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/reference/types/"><span>类型定义与源码映射</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/latest/"><span>发行版本</span></a></li><li><a class="sidebar-link" href="/anyswarm/zh/docs/next/changelog/"><span>更新日志</span></a></li></ul></div></aside><main class="docs-main" id="docs-content"><aside class="docs-channel-notice development" data-doc-version="next"><strong>Next · 尚未发布</strong><p>这是当前开发源码的文档，可能领先于最后发布的 npm next 包。复现问题时请同时记录包版本和源码提交。</p><a href="https://github.com/AnySwarm/anyswarm/tree/main">main</a></aside><div class="docs-header-row"><div class="docs-eyebrow">核心构件</div><button type="button" class="copy-page-btn" id="copy-page-btn" aria-label="复制本页文本" data-copy-page-label="复制本页" data-copied-page-label="已复制" data-error-page-label="失败"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>复制本页</span></button></div><h1 class="docs-title">Runtime 运行控制面</h1><p class="docs-lead">掌握 createRuntime 的核心能力：基础配置、事件监控、文件同步、动态管理、安全收尾、持久化恢复以及会话控制。</p><article class="prose" id="docs-article"><p><strong>Runtime</strong> 是一次多智能体运行的总控对象。准备好 <a href="/anyswarm/zh/docs/sandbox/">Sandbox</a>、角色和 Services 之后，所有运行级操作——创建运行、监听事件、跨沙箱同步文件、动态调整配置以及最后归档收尾——都通过 <code>runtime</code> 完成。</p>
+<blockquote>
+<p>完整参数类型与错误码请查 <a href="/anyswarm/zh/docs/reference/api/">SDK 与 API 参考</a>。</p>
+</blockquote>
+<h2 id="1-创建-runtime基础配置">1. 创建 Runtime（基础配置）</h2>
+<p>当你希望启动一次新的多智能体运行，调用 <code>createRuntime()</code> 传入核心配置：</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">import</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  DEFAULT_WORKER_IMAGE,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  ServiceRegistry,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  createRuntime,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">} </span><span style="color:#D73A49;--shiki-dark:#F47067">from</span><span style="color:#032F62;--shiki-dark:#96D0FF"> '@anyswarm/core'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> runtime</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#D73A49;--shiki-dark:#F47067"> await</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB"> createRuntime</span><span style="color:#24292E;--shiki-dark:#ADBAC7">({</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  sandbox, </span><span style="color:#6A737D;--shiki-dark:#768390">// 上一章用 createSandbox() 创建的隔离配置</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  executor: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'pi'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, </span><span style="color:#6A737D;--shiki-dark:#768390">// 执行器：默认 'pi'，也可切换为 'codex'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">  // 可选：本地 Docker 模式会自动解析；远程部署或经过反向代理时显式指定统一回调地址</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">  ...</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(process.env.</span><span style="color:#005CC5;--shiki-dark:#6CB6FF">ANYSWARM_RUNTIME_PUBLIC_URL</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">    ?</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> { connection: { publicUrl: process.env.</span><span style="color:#005CC5;--shiki-dark:#6CB6FF">ANYSWARM_RUNTIME_PUBLIC_URL</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> } }</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">    :</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> {}),</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">  // 模型别名表：上游 URL 和 API Key 只留在宿主机 Model Gateway，绝不进入沙箱</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  models: {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    default: {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">      provider: process.env.</span><span style="color:#005CC5;--shiki-dark:#6CB6FF">ANYSWARM_MODEL_PROVIDER</span><span style="color:#D73A49;--shiki-dark:#F47067"> ??</span><span style="color:#032F62;--shiki-dark:#96D0FF"> 'openai'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">      model: process.env.</span><span style="color:#005CC5;--shiki-dark:#6CB6FF">ANYSWARM_MODEL_ID</span><span style="color:#D73A49;--shiki-dark:#F47067"> ??</span><span style="color:#032F62;--shiki-dark:#96D0FF"> 'gpt-5.4'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">      // protocol 默认 'responses'；使用 Pi 时也可设为 'chat-completions'</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">      upstream: {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">        url: process.env.</span><span style="color:#005CC5;--shiki-dark:#6CB6FF">ANYSWARM_MODEL_URL</span><span style="color:#D73A49;--shiki-dark:#F47067">!</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">        headers: process.env.</span><span style="color:#005CC5;--shiki-dark:#6CB6FF">ANYSWARM_MODEL_TOKEN</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">          ?</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> { authorization: </span><span style="color:#032F62;--shiki-dark:#96D0FF">`Bearer ${</span><span style="color:#24292E;--shiki-dark:#ADBAC7">process</span><span style="color:#032F62;--shiki-dark:#96D0FF">.</span><span style="color:#24292E;--shiki-dark:#ADBAC7">env</span><span style="color:#032F62;--shiki-dark:#96D0FF">.</span><span style="color:#005CC5;--shiki-dark:#6CB6FF">ANYSWARM_MODEL_TOKEN</span><span style="color:#032F62;--shiki-dark:#96D0FF">}`</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> }</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">          :</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> {},</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">      },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  },</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">  // 可选：大项目可按阶段单独调整文件传输与导出预算（initial / snapshot / replace / export / session）</span></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">  // filePolicy: { initial: { maxBytes: 64 * 1024 ** 2 } },</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  services: </span><span style="color:#D73A49;--shiki-dark:#F47067">new</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB"> ServiceRegistry</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(), </span><span style="color:#6A737D;--shiki-dark:#768390">// 预注册的共享 Services（见 Services 与权限）</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  profiles: {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    researcher: {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">      prompt: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'分析项目代码并记录关键发现。'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">      model: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'default'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">      image: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">DEFAULT_WORKER_IMAGE</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">      writable: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">false</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">      services: {},</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  maxAgents: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">4</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, </span><span style="color:#6A737D;--shiki-dark:#768390">// 同一时刻最多活跃的 Agent 数量上限</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  outputDir: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'./runs'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, </span><span style="color:#6A737D;--shiki-dark:#768390">// 本次运行轨迹与产物的落盘根目录（实际写入 outputDir/&lt;runtime.id&gt;/）</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">});</span></span></code></pre>
+<p>调用成功后，<code>anyswarm</code> 会在宿主机自动初始化本次运行的目录、Model Gateway 和 Service Bridge，但<strong>尚未启动任何沙箱</strong>——具体何时启动 Agent 由你的 Harness 调用 <code>runtime.spawn()</code> 决定（见下一章 <a href="/anyswarm/zh/docs/agents/">Agent 与 Profile</a>）。</p>
+<blockquote>
+<p><strong>灵活的执行器与模型选项</strong>：除了 跟随实际安装版本的 <code>'pi'</code> 和 <code>'codex'</code> 简写外，还可以用 <code>createPiExecutor({ version: '1.4.0' })</code>、<code>createCodexExecutor(...)</code> 或 <code>createExecutorAdapter(...)</code> 指定执行器版本或镜像内自定义执行器；Pi 同时支持 <strong>Responses</strong> 与 <strong>Chat Completions</strong> 协议（详见 <a href="/anyswarm/zh/docs/reference/api/">SDK 与 API 参考</a>）。</p>
+</blockquote>
+<h3 id="自定义推理模型">自定义推理模型</h3>
+<p>在 <code>models.&lt;alias&gt;.capabilities</code> 中声明自定义模型的窗口、输出上限和推理档位。如果 Pi 使用的上游支持 <code>xhigh</code>，可以配置：</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">capabilities</span><span style="color:#24292E;--shiki-dark:#ADBAC7">: {</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">  contextWindow</span><span style="color:#24292E;--shiki-dark:#ADBAC7">: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">128000</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">  maxOutputTokens</span><span style="color:#24292E;--shiki-dark:#ADBAC7">: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">16384</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">  tools</span><span style="color:#24292E;--shiki-dark:#ADBAC7">: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">true</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">  reasoning</span><span style="color:#24292E;--shiki-dark:#ADBAC7">: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">true</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">  thinkingLevelMap</span><span style="color:#24292E;--shiki-dark:#ADBAC7">: { </span><span style="color:#6F42C1;--shiki-dark:#F69D50">xhigh</span><span style="color:#24292E;--shiki-dark:#ADBAC7">: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'xhigh'</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">}</span></span></code></pre>
+<p>映射值是发送给上游的 effort 字符串；<code>null</code> 表示不支持该档位。省略的项保留 Pi 的模型默认值，自定义推理模型的 <code>xhigh</code> 需要明确映射。框架档位保持为 <code>off</code>、<code>minimal</code>、<code>low</code>、<code>medium</code>、<code>high</code>、<code>xhigh</code>；如果上游把最高档位称为 <code>max</code>，配置 <code>xhigh: 'max'</code>，调用时仍使用 <code>thinkingLevel: 'xhigh'</code>。请使用上游实际支持的名称和容量。Runtime 会复制并冻结映射，将其写入生成的 Pi 模型目录及模型能力记录。</p>
+<p>通过 <code>Profile.session.thinkingLevel</code>、spawn 覆盖项或 <code>runtime.session.configure()</code> 选择档位。显式指定不支持的档位时，启动会在首次模型请求前失败，动态配置会在任何 setter 执行前拒绝整个 patch，不再静默换成其他档位。不填写 <code>thinkingLevel</code> 时保持执行器默认行为；<code>runtime.session.getState()</code> 返回实际值和可选档位。已有配置只在显式要求自定义模型尚未声明的扩展档位时需要补充映射。</p>
+<h2 id="2-监控运行过程runtimeonevent">2. 监控运行过程：<code>runtime.onEvent()</code></h2>
+<p>请务必在调用 <code>spawn()</code> 或 <code>send()</code> 之前注册事件监听，以免漏掉早期生命周期事件。最常用的事件对应四类需求：</p>
+<table>
+<thead>
+<tr>
+<th>你想做什么</th>
+<th>监听的事件类型</th>
+<th>何时产生</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>实时打印 Agent 的回复流</td>
+<td><code>output</code></td>
+<td>Agent 在推理过程中输出文本片段时</td>
+</tr>
+<tr>
+<td>知道某轮任务干完了，触发下一步</td>
+<td><code>settled</code></td>
+<td>Agent 结束当前一轮执行时（附带 <code>outcome: 'completed' | 'failed' | 'aborted'</code>）</td>
+</tr>
+<tr>
+<td>捕获异常或沙箱意外崩溃</td>
+<td><code>error</code> / <code>exit</code></td>
+<td>发生执行错误或容器进程退出时（<code>fatal</code> / <code>expected</code> 标明严重程度）</td>
+</tr>
+<tr>
+<td>同步刷新 UI、会话流或内部状态表</td>
+<td><code>agentChanged</code> / <code>runtimeChanged</code> / <code>management</code> / <code>session</code></td>
+<td>Agent 状态变化、会话事件、Runtime 关闭或动态管理操作完成时</td>
+</tr>
+<tr>
+<td>感知慢回调导致的事件丢弃</td>
+<td><code>subscriberGap</code></td>
+<td>监听器异步回调积压超限时补发，携带丢失事件计数</td>
+</tr>
+</tbody>
+</table>
+<p>一个典型的宿主用法——用 <code>settled</code> 驱动流程流转：</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> completed</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#D73A49;--shiki-dark:#F47067"> new</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB"> Set</span><span style="color:#24292E;--shiki-dark:#ADBAC7">&lt;</span><span style="color:#005CC5;--shiki-dark:#6CB6FF">string</span><span style="color:#24292E;--shiki-dark:#ADBAC7">&gt;();</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> unsubscribe</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> runtime.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">onEvent</span><span style="color:#24292E;--shiki-dark:#ADBAC7">((</span><span style="color:#E36209;--shiki-dark:#F69D50">event</span><span style="color:#24292E;--shiki-dark:#ADBAC7">) </span><span style="color:#D73A49;--shiki-dark:#F47067">=&gt;</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> {</span></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">  // 1. 实时把模型回复打印到宿主终端</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">  if</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> (event.type </span><span style="color:#D73A49;--shiki-dark:#F47067">===</span><span style="color:#032F62;--shiki-dark:#96D0FF"> 'output'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">) {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    process.stdout.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">write</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(</span><span style="color:#032F62;--shiki-dark:#96D0FF">`[${</span><span style="color:#24292E;--shiki-dark:#ADBAC7">event</span><span style="color:#032F62;--shiki-dark:#96D0FF">.</span><span style="color:#24292E;--shiki-dark:#ADBAC7">agentId</span><span style="color:#032F62;--shiki-dark:#96D0FF">.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">slice</span><span style="color:#032F62;--shiki-dark:#96D0FF">(</span><span style="color:#005CC5;--shiki-dark:#6CB6FF">0</span><span style="color:#032F62;--shiki-dark:#96D0FF">, </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">8</span><span style="color:#032F62;--shiki-dark:#96D0FF">)</span><span style="color:#032F62;--shiki-dark:#96D0FF">}] ${</span><span style="color:#24292E;--shiki-dark:#ADBAC7">event</span><span style="color:#032F62;--shiki-dark:#96D0FF">.</span><span style="color:#24292E;--shiki-dark:#ADBAC7">text</span><span style="color:#032F62;--shiki-dark:#96D0FF">}`</span><span style="color:#24292E;--shiki-dark:#ADBAC7">);</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">    return</span><span style="color:#24292E;--shiki-dark:#ADBAC7">;</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">  // 2. 某个 Agent 这一轮执行结束了 → 标记完成并检查是否满足推进条件</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">  if</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> (event.type </span><span style="color:#D73A49;--shiki-dark:#F47067">===</span><span style="color:#032F62;--shiki-dark:#96D0FF"> 'settled'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">) {</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">    if</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> (event.outcome </span><span style="color:#D73A49;--shiki-dark:#F47067">===</span><span style="color:#032F62;--shiki-dark:#96D0FF"> 'completed'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">) completed.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">add</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(event.agentId);</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    console.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">log</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(</span><span style="color:#032F62;--shiki-dark:#96D0FF">`Agent ${</span><span style="color:#24292E;--shiki-dark:#ADBAC7">event</span><span style="color:#032F62;--shiki-dark:#96D0FF">.</span><span style="color:#24292E;--shiki-dark:#ADBAC7">agentId</span><span style="color:#032F62;--shiki-dark:#96D0FF">.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">slice</span><span style="color:#032F62;--shiki-dark:#96D0FF">(</span><span style="color:#005CC5;--shiki-dark:#6CB6FF">0</span><span style="color:#032F62;--shiki-dark:#96D0FF">, </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">8</span><span style="color:#032F62;--shiki-dark:#96D0FF">)</span><span style="color:#032F62;--shiki-dark:#96D0FF">} 本轮结束: ${</span><span style="color:#24292E;--shiki-dark:#ADBAC7">event</span><span style="color:#032F62;--shiki-dark:#96D0FF">.</span><span style="color:#24292E;--shiki-dark:#ADBAC7">outcome</span><span style="color:#032F62;--shiki-dark:#96D0FF">}`</span><span style="color:#24292E;--shiki-dark:#ADBAC7">);</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">    return</span><span style="color:#24292E;--shiki-dark:#ADBAC7">;</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">  // 3. 容器意外退出或出现错误 → 记录告警，必要时决定重试或提前终止</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">  if</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> (event.type </span><span style="color:#D73A49;--shiki-dark:#F47067">===</span><span style="color:#032F62;--shiki-dark:#96D0FF"> 'error'</span><span style="color:#D73A49;--shiki-dark:#F47067"> ||</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> (event.type </span><span style="color:#D73A49;--shiki-dark:#F47067">===</span><span style="color:#032F62;--shiki-dark:#96D0FF"> 'exit'</span><span style="color:#D73A49;--shiki-dark:#F47067"> &amp;&amp;</span><span style="color:#D73A49;--shiki-dark:#F47067"> !</span><span style="color:#24292E;--shiki-dark:#ADBAC7">event.expected)) {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    console.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">error</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(</span><span style="color:#032F62;--shiki-dark:#96D0FF">'运行异常:'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, event);</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  }</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">});</span></span></code></pre>
+<blockquote>
+<p><strong>异步回调背压</strong>：为防止慢监听器拖垮内存，每个监听器最多同时积压 <strong>32</strong> 个未完成的异步回调；超出上限时新事件会被丢弃，等积压排空后会向该监听器发送一条携带丢失计数的 <code>subscriberGap</code> 事件。收到该事件时，调用 <code>runtime.get()</code>、<code>runtime.list()</code> 或 <code>runtime.management.get()</code> 即可重新同步最新状态。</p>
+</blockquote>
+<h2 id="3-操作沙箱里的文件runtimefiles">3. 操作沙箱里的文件：<code>runtime.files</code></h2>
+<p>每个 Agent 的 <code>/workspace/project</code> 相互隔离。如果宿主需要读取某个 Agent 写出的文件，或者把 A 的成果安全同步给 B，使用 <code>runtime.files</code>：</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#6A737D;--shiki-dark:#768390">// 1. 从 coder 的私有工作区拍一份完整快照（返回文件树和 SHA-256 摘要）</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> coderSnap</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#D73A49;--shiki-dark:#F47067"> await</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> runtime.files.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">snapshot</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(coder.id, {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  requestId: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'snap-coder-1'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  paths: [</span><span style="color:#032F62;--shiki-dark:#96D0FF">'.'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">],</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">});</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">// 2. 把快照原子写入目标 Agent 的工作区（传 expectedDigest 防止并发修改覆盖）</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> receipt</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#D73A49;--shiki-dark:#F47067"> await</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> runtime.files.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">replace</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(reviewer.id, {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  requestId: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'sync-to-reviewer-1'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  expectedDigest: reviewerInitialDigest, </span><span style="color:#6A737D;--shiki-dark:#768390">// 来自目标 Agent 先前的一次 snapshot.digest</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  files: coderSnap.files,</span></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">  // 可选：如果目标原本是只读（writable: false），传入 writable: true 可同时解锁写入</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">});</span></span></code></pre>
+<ul>
+<li><strong>为什么替换时要传 <code>expectedDigest</code>？</strong> <code>files.replace</code> 会先暂停沙箱内写进程、校验目标目录摘要未被中途改动，再原子替换全部文件（同时完整保留 Agent 原有的对话会话）。</li>
+<li><strong>多个 Agent 需要共享工作区？</strong> 内置 OpenSandbox Provider 会强制隔离每个 Agent 的工作区并拒绝实时共享挂载（见 <a href="/anyswarm/zh/docs/sandbox/#4-%E8%B5%84%E6%BA%90%E4%B8%8E%E6%97%A7%E9%85%8D%E7%BD%AE%E8%BF%81%E7%A7%BB">Sandbox 迁移说明</a>），跨 Agent 交接文件请使用 <code>runtime.files</code> 或共享 Service。仅当你接入明确声明支持共享工作区的自定义 <code>SandboxProvider</code> 时，才可在 <code>runtime.spawn()</code> 中传入 <code>workspace: { id: 'shared-repo', mode: 'read-write' }</code>（并在最终导出前先对所有写者调用 <code>runtime.stop()</code>）。</li>
+</ul>
+<h2 id="4-运行中动态调整配置">4. 运行中动态调整配置</h2>
+<p>Runtime 启动后会自动锁定初始配置，避免外部误改普通对象。若你的 Harness 需要在运行中途扩展团队或调整工具权限，可以使用三组带审计记录的管理接口：</p>
+<ul>
+<li><code>runtime.profiles.register(...)</code>：运行中新增一种角色 Profile。</li>
+<li><code>runtime.services.register(...)</code> / <code>retire(...)</code>：动态挂载新 Service，或平滑下线已有 Service。</li>
+<li><code>runtime.access.get(...)</code> / <code>grant(...)</code> / <code>revoke(...)</code>：实时查询、授予或撤销某个活跃 Agent 的 Service 权限。</li>
+</ul>
+<h2 id="5-结束运行与清理回执runtimeclose">5. 结束运行与清理回执：<code>runtime.close()</code></h2>
+<p>任务结束或达到预算上限时，调用 <code>runtime.close()</code> 安全收尾：</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> receipt</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#D73A49;--shiki-dark:#F47067"> await</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> runtime.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">close</span><span style="color:#24292E;--shiki-dark:#ADBAC7">({ timeoutMs: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">60_000</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> });</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#DCBDFB">unsubscribe</span><span style="color:#24292E;--shiki-dark:#ADBAC7">();</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">if</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> (receipt.cleanup </span><span style="color:#D73A49;--shiki-dark:#F47067">!==</span><span style="color:#032F62;--shiki-dark:#96D0FF"> 'complete'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">) {</span></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">  // 例如必选产物导出受阻或沙箱删除超时，查看 receipt.pending 排障后重试 close()</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  console.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">warn</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(</span><span style="color:#032F62;--shiki-dark:#96D0FF">'存在尚未清理完成的项:'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, receipt.pending);</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">}</span></span></code></pre>
+<p><code>runtime.close()</code> 严格执行<strong>先归档、再销毁</strong>：停止所有执行器 → 导出会话、Service 状态与 <code>Profile.collect</code> 声明的产物 → 确认保存完毕后再删除沙箱。如果中途有必选产物导出失败或沙箱删除超时，<code>receipt.cleanup</code> 会返回 <code>'pending'</code> 并在 <code>receipt.pending</code> 列出精确项；处理完问题后在同一个 <code>runtime</code> 上再次调用 <code>close()</code> 即可恢复清理。</p>
+<h2 id="6-持久化恢复与-kubernetes">6. 持久化恢复与 Kubernetes</h2>
+<p>如果你的应用希望在控制进程意外退出后接管仍在运行的沙箱，可在 <code>createRuntime()</code> 中显式开启持久化恢复模式：</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> options</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> {</span></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#768390">  // 传入原有的 sandbox、models、profiles、services 和 outputDir</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">  ...</span><span style="color:#24292E;--shiki-dark:#ADBAC7">applicationOptions,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  connection: {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    publicUrl: process.env.</span><span style="color:#005CC5;--shiki-dark:#6CB6FF">ANYSWARM_RUNTIME_PUBLIC_URL</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    bindHost: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'0.0.0.0'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">    bindPort: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">3100</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  persistence: { deploymentId: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'cluster-a'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, contract: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'harness-v1'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, retainForMs: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">900_000</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  operationLimits: { prepare: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">8</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, stop: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">8</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, transfer: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">4</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, queued: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">1024</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, waitMs: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">60_000</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">};</span></span></code></pre>
+<p>开启该模式需满足三个前提：<strong>回调地址固定且所有 Worker 都能访问</strong>、<strong>运行目录（<code>outputDir</code>）位于私有持久化存储</strong>、<strong>恢复时传入的持久化配置与创建时一致</strong>。在 Kubernetes 部署中，可将 Runtime Service 的 ClusterIP 写入 <code>publicUrl</code>，使沙箱直接按精确的 IPv4 与端口规则回连而无需依赖 DNS。<code>operationLimits</code> 分别限制沙箱准备（<code>prepare</code>）、停止（<code>stop</code>）与文件传输（<code>transfer</code>）三类操作的并发与排队上限；持久化模式下沙箱默认保留 15 分钟（<code>retainForMs</code>）。</p>
+<p>原控制进程退出后，可通过 <code>recoverRuntime()</code> 重新接管同一批仍在存活的 Worker：</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">import</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> { recoverRuntime } </span><span style="color:#D73A49;--shiki-dark:#F47067">from</span><span style="color:#032F62;--shiki-dark:#96D0FF"> '@anyswarm/core'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> runtime</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#D73A49;--shiki-dark:#F47067"> await</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB"> recoverRuntime</span><span style="color:#24292E;--shiki-dark:#ADBAC7">({</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">  ...</span><span style="color:#24292E;--shiki-dark:#ADBAC7">options,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  runDirectory: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'/private/runs/original-runtime-id'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#DCBDFB">  restoreService</span><span style="color:#24292E;--shiki-dark:#ADBAC7">: </span><span style="color:#D73A49;--shiki-dark:#F47067">async</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> (</span><span style="color:#E36209;--shiki-dark:#F69D50">definition</span><span style="color:#24292E;--shiki-dark:#ADBAC7">) </span><span style="color:#D73A49;--shiki-dark:#F47067">=&gt;</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB"> trustedServiceResolver</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(definition),</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">});</span></span></code></pre>
+<ul>
+<li><strong>恢复动态 Service</strong>。<code>trustedServiceResolver</code> 由应用实现，按持久化业务状态返回合同匹配的 Service 注册；无法恢复时返回 <code>undefined</code>。配置中重新提供原始选项和受信宿主凭据。动态注册且不在初始配置内的 Service 必须通过此入口解析。未解析的 Service 会阻止 Agent 恢复权限。Harness 调度和 Service 业务恢复需要各自的持久化合同。Core 对账原输入 ID 和 Worker 游标，不会重新发送初始 prompt。</li>
+<li><strong>接管边界</strong>：当前仅支持在<strong>同一台 Linux 宿主机且未重启</strong>的前提下获取本地 SQLite 状态库的独占写入锁进行接管（Kubernetes 模板通过 Downward API 注入节点身份，因此同一节点未重启时更换 Pod 名称仍可恢复；切换节点或重启节点后会拒绝接管）。暂不支持控制端自动故障转移或替换已崩溃的 Worker；若原运行已进入关闭阶段，恢复后只会继续完成收尾。</li>
+<li><strong>纯清理恢复（CLI）</strong>：如果只需要把中断遗留的沙箱归档并清理干净，可传入 <code>cleanupOnly: true</code> 或直接运行：</li>
+</ul>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1;--shiki-dark:#F69D50">anyswarm</span><span style="color:#032F62;--shiki-dark:#96D0FF"> recover</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --run-dir</span><span style="color:#032F62;--shiki-dark:#96D0FF"> /private/runs/original-runtime-id</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> --config</span><span style="color:#032F62;--shiki-dark:#96D0FF"> /private/recovery.ts</span></span></code></pre>
+<p>配置模块的默认导出可以是原始 <code>options</code> 对象或返回该对象的无参异步函数。<code>anyswarm recover</code> 只接管清理权限、调用 <code>close()</code> 并打印回执（全部清理完成退出码为 <code>0</code>，仍有未清理项则为 <code>1</code>，未清理资源继续留在待处理清单中）。如果必选产物导出失败，沙箱会暂留至 <code>expiresAt</code>，请在到期前排查重试；若输出标记 <code>retain-at-risk</code>，说明底层服务未能确认预期的保留时长。</p>
+<ul>
+<li><strong>事件链路探测</strong>：调用 <code>runtime.probeWorkerEvent(agentId, { requestId, timeoutMs })</code> 可在不触发模型调用的情况下，通过真实鉴权事件通道测量 Worker 事件送达 Runtime 的端到端耗时。Worker 使用带游标的长轮询推送事件；一旦检测到事件序列缺口，Runtime 会暂停向该 Agent 派发新任务并保留状态不确定的资源以便排查。</li>
+</ul>
+<p><a href="https://github.com/AnySwarm/anyswarm/blob/15e26a33422cec62f67d038eeb10a418df484522/deploy/opensandbox-kubernetes/README.md">Kubernetes 部署配置</a> 固定官方组件并生成私有部署输入。<a href="https://github.com/AnySwarm/anyswarm/blob/15e26a33422cec62f67d038eeb10a418df484522/benchmarks/kubernetes/README.md">容量工作负载</a> 默认只输出 <code>not-run</code> 计划。同一物理主机上的两台 worker VM 完成了 2 档和 8 档真实沙箱工作负载，均使用受控模型端点。8 档持续工作 15 分钟。另有一轮 2 个 Sandbox 的交接使用真实 Kimi K3。32、128 和 1,024 档各通过三轮本机 mock Agent API 验证，覆盖正式 SDK 的接纳、持久归属、事件、导出与回收。这三个档位的真实集群容量仍未验证。工作负载通过后仍需独立完成故障与恢复矩阵，才能声明容量。大规模实验开始前必须得到 owner 批准。完整归属、重试和回收流程见 <a href="https://github.com/AnySwarm/anyswarm/blob/15e26a33422cec62f67d038eeb10a418df484522/docs/architecture/24-runtime-recovery.md">Architecture</a>。</p>
+<h2 id="7-会话控制与-harness-收尾">7. 会话控制与 Harness 收尾</h2>
+<p>通过 <code>runtime.session</code> 命名空间，你可以按 Agent 粒度精细控制底层执行器会话（提供 <code>configure</code>、<code>compact</code>、<code>abortRetry</code>、<code>clearQueue</code>、<code>getState</code>、<code>getStats</code> 和 <code>getMessages</code>），也可以通过 <code>runtime.send()</code> 注入带显式投递方式（<code>append</code> / <code>nextTurn</code> / <code>steer</code> / <code>followUp</code>）的结构化上下文。完整示例见下一章 <strong><a href="/anyswarm/zh/docs/agents/#6-%E4%BC%9A%E8%AF%9D%E6%8E%A7%E5%88%B6%E4%B8%8E%E7%BB%93%E6%9E%84%E5%8C%96%E4%B8%8A%E4%B8%8B%E6%96%87">Agent 与 Profile · 会话控制与结构化上下文</a></strong>。</p>
+<p>当 Runtime 通过 <code>HarnessSession</code> 托管运行时（见 <a href="/anyswarm/zh/docs/reference/api/#harnesssession">SDK 与 API 参考</a>），停止整次运行会同步关闭新的任务受理，同时保留在途操作供状态对账；注册该 Runtime 的 Harness 仍负责后续的 <code>stop()</code> / <code>close()</code>、会话归档、必选产物导出与最终清理。</p>
+<hr>
+<p><strong>下一步</strong>：学习如何定义角色 Profile、启动持久 Agent 会话、发消息、中断以及使用会话控制与压缩策略——<strong><a href="/anyswarm/zh/docs/agents/">Agent 与 Profile</a></strong>。</p>
+</article><nav class="docs-pager" aria-label="上下页导航"><a class="pager-link prev" href="/anyswarm/zh/docs/next/autoresearch/"><span class="pager-dir">← 上一篇</span><span class="pager-title">AutoResearch</span></a><a class="pager-link next" href="/anyswarm/zh/docs/next/services/"><span class="pager-dir">下一篇 →</span><span class="pager-title">Services 插件接口</span></a></nav></main><aside class="docs-toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a class="toc-link" href="#1-创建-runtime基础配置" data-toc-id="1-创建-runtime基础配置">1. 创建 Runtime（基础配置）</a></li><li><a class="toc-link depth-3" href="#自定义推理模型" data-toc-id="自定义推理模型">自定义推理模型</a></li><li><a class="toc-link" href="#2-监控运行过程runtimeonevent" data-toc-id="2-监控运行过程runtimeonevent">2. 监控运行过程：runtime.onEvent()</a></li><li><a class="toc-link" href="#3-操作沙箱里的文件runtimefiles" data-toc-id="3-操作沙箱里的文件runtimefiles">3. 操作沙箱里的文件：runtime.files</a></li><li><a class="toc-link" href="#4-运行中动态调整配置" data-toc-id="4-运行中动态调整配置">4. 运行中动态调整配置</a></li><li><a class="toc-link" href="#5-结束运行与清理回执runtimeclose" data-toc-id="5-结束运行与清理回执runtimeclose">5. 结束运行与清理回执：runtime.close()</a></li><li><a class="toc-link" href="#6-持久化恢复与-kubernetes" data-toc-id="6-持久化恢复与-kubernetes">6. 持久化恢复与 Kubernetes</a></li><li><a class="toc-link" href="#7-会话控制与-harness-收尾" data-toc-id="7-会话控制与-harness-收尾">7. 会话控制与 Harness 收尾</a></li></ul></aside></div><script>
+    (function () {
+      const copyBtn = document.getElementById('copy-page-btn');
+      if (copyBtn) {
+        const defaultLabel = copyBtn.dataset.copyPageLabel || 'Copy page';
+        const copiedLabel = copyBtn.dataset.copiedPageLabel || 'Copied';
+        const errorLabel = copyBtn.dataset.errorPageLabel || 'Error';
+        copyBtn.addEventListener('click', async () => {
+          const titleEl = document.querySelector('.docs-title');
+          const leadEl = document.querySelector('.docs-lead');
+          const articleEl = document.getElementById('docs-article');
+          if (!articleEl) return;
+          const clone = articleEl.cloneNode(true);
+          clone.removeAttribute('id');
+          clone.querySelectorAll('.copy-btn').forEach((el) => el.remove());
+          clone.style.position = 'fixed';
+          clone.style.insetInlineStart = '-10000px';
+          clone.setAttribute('aria-hidden', 'true');
+          articleEl.after(clone);
+          const articleText = clone.innerText.trim();
+          clone.remove();
+          const parts = [
+            titleEl ? '# ' + titleEl.textContent.trim() : '',
+            leadEl ? leadEl.textContent.trim() : '',
+            articleText,
+          ].filter(Boolean);
+          const label = copyBtn.querySelector('span');
+          try {
+            await navigator.clipboard.writeText(parts.join('\n\n'));
+            if (label) label.textContent = copiedLabel;
+            setTimeout(() => { if (label) label.textContent = defaultLabel; }, 1500);
+          } catch {
+            if (label) label.textContent = errorLabel;
+          }
+        });
+      }
+
+      const tocLinks = Array.from(document.querySelectorAll('.toc-link[data-toc-id]'));
+      if (!tocLinks.length || !('IntersectionObserver' in window)) return;
+      const headings = tocLinks
+        .map((link) => document.getElementById(link.dataset.tocId))
+        .filter(Boolean);
+      if (!headings.length) return;
+
+      const setActive = (id) => {
+        tocLinks.forEach((link) => {
+          link.classList.toggle('active', link.dataset.tocId === id);
+        });
+      };
+      setActive(headings[0].id);
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((e) => e.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (visible.length) setActive(visible[0].target.id);
+        },
+        { rootMargin: '-72px 0px -70% 0px', threshold: 0 }
+      );
+      headings.forEach((h) => observer.observe(h));
+    })();
+  </script><div data-search-channel="next" class="search-backdrop" id="search-modal" role="dialog" aria-modal="true" aria-label="搜索文档"><div class="search-dialog"><div class="search-input-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ink-muted)"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input class="search-input" id="search-input" type="search" aria-label="搜索文档" placeholder="搜索概念、Harness、API..." autocomplete="off"><kbd style="font-family:var(--font-pixel);font-size:10px;color:var(--ink-muted);border:1px solid var(--border);border-radius:4px;padding:1px 6px;">ESC</kbd></div><div class="search-results" id="search-results" aria-live="polite"></div></div></div><script>(function(){const index = [{"title":"文档总览","description":"使用 AnySwarm 运行有实际用途的多 Agent 工作流、检查证据，并用 TypeScript SDK 定制协作。","section":"快速开始","href":"/anyswarm/zh/docs/next/overview/"},{"title":"快速上手","description":"准备共同运行环境，再用 Subagents 检查真实仓库，导出带文件依据的工程交接报告。","section":"快速开始","href":"/anyswarm/zh/docs/next/quickstart/"},{"title":"核心概念","description":"2 分钟看懂 AnySwarm 的六个核心构件，以及一次多智能体运行是如何串联起来的。","section":"快速开始","href":"/anyswarm/zh/docs/next/concepts/"},{"title":"AutoResearch","description":"独立 Peer 协作研究、共享补丁互评，并使用可配置的模型与预算完成 FrontierCS-2 官方评测。","section":"旗舰案例拆解","href":"/anyswarm/zh/docs/next/autoresearch/"},{"title":"Runtime 运行控制面","description":"掌握 createRuntime 的核心能力：基础配置、事件监控、文件同步、动态管理、安全收尾、持久化恢复以及会话控制。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/next/runtime/"},{"title":"Services","description":"注册共享能力、授予 Agent 操作权限并管理 Service 实例。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/next/services/"},{"title":"Sandbox 隔离沙箱","description":"了解 AnySwarm 如何通过 OpenSandbox（本机、远程或 Kubernetes）与自定义 Sandbox Provider 隔离每个 Agent，以及 createSandbox() 配置和旧版本迁移说明。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/next/sandbox/"},{"title":"Agent 与 Profile","description":"学会用 Profile 定义角色、启动持久化 Agent 会话、发送消息与途中纠偏、区分受理与收束，以及处理中断和幂等重试。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/next/agents/"},{"title":"Host Gateway 宿主机网关","description":"理解沙箱与宿主机之间的信任边界：Service Bridge 如何核验身份与 Schema，Model Gateway 如何把 API 密钥严格留在宿主机。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/next/gateway/"},{"title":"观测与调试（Trace Viewer）","description":"使用内置零依赖浏览器 Trace Viewer（anyswarm trace）缩放回放多 Agent 泳道时间线、跨 Agent 协作交接、模型上下文与导出文件。","section":"核心 SDK 与插件接口","href":"/anyswarm/zh/docs/next/trace-viewer/"},{"title":"搭建第一个 SDK Harness","description":"无问答运行双 Agent Service 交接并核验导出字节，再显式选择 SDK 或 RPC 问答协议。","section":"动手实战","href":"/anyswarm/zh/docs/next/first-harness/"},{"title":"构建并行 Swarm Harness","description":"三名研究成员检查真实仓库并互评带源码依据的发现，再交给汇总成员导出 report.md。","section":"动手实战","href":"/anyswarm/zh/docs/next/build-your-harness/"},{"title":"选择示例","description":"按任务选择 CLI 首跑、SDK 教学、应用、协作参考或进阶集成，并在运行前了解设施要求。","section":"可 Eject 参考范例","href":"/anyswarm/zh/docs/next/harnesses/"},{"title":"Subagents","description":"主 Agent 按需拆解任务并派生子 Agent，通过邮箱异步沟通、中途纠偏并汇总成果的层级协作模式。","section":"可 Eject 参考范例","href":"/anyswarm/zh/docs/next/harnesses/subagents/"},{"title":"TaskPool","description":"同构成员默认只读浏览共享任务池、抢单后解锁写入权限、超时自动回收并把验证后的成果合并回主干。","section":"可 Eject 参考范例","href":"/anyswarm/zh/docs/next/harnesses/taskpool/"},{"title":"Substrate","description":"对等成员通过不可变成果库交流；提供简单通用运行器与独立的 FATE 定理证明配置。","section":"可 Eject 参考范例","href":"/anyswarm/zh/docs/next/harnesses/substrate/"},{"title":"PeerMesh","description":"扁平对等研发小组——成员在共享任务板上登记分工、通过 Mattermost 群聊与私信协商，并在个人 Git 分支提 PR 经宿主核验合入。","section":"可 Eject 参考范例","href":"/anyswarm/zh/docs/next/harnesses/peermesh/"},{"title":"Lead-Worker","description":"主管定方向、执行成员认领子任务并交 Git 代码；系统强制先读反馈再调向、先读新方向再交稿的闭环协作模式。","section":"可 Eject 参考范例","href":"/anyswarm/zh/docs/next/harnesses/lead-worker/"},{"title":"SDK 与 API 参考","description":"@anyswarm/core 公开导出、createSandbox、createRuntime、Agent 生命周期、send/onEvent、runtime.files、Runtime 管理、Service 协议与错误码完整查表。","section":"参考与发布","href":"/anyswarm/zh/docs/next/reference/api/"},{"title":"CLI 参考","description":"宿主机 AnySwarm 命令行、统一环境变量表、容器内 swarm CLI 及源码前台运行器的完整参数参考。","section":"参考与发布","href":"/anyswarm/zh/docs/next/reference/cli/"},{"title":"类型定义与源码映射","description":"Runtime、输入、观察、收尾、Service 与后端的公共类型，及其权威声明的源码链接。","section":"参考与发布","href":"/anyswarm/zh/docs/next/reference/types/"},{"title":"发行版本","description":"安装当前 AnySwarm SDK 和 CLI，查看发行说明。","section":"参考与发布","href":"/anyswarm/zh/docs/next/latest/"},{"title":"更新日志","description":"@anyswarm/core 的版本发布记录，涵盖尚未发布的变更和历次发行版。","section":"参考与发布","href":"/anyswarm/zh/docs/next/changelog/"}];
+const emptyPrefix = "未找到匹配页面：";
+
+  const modal = document.getElementById('search-modal');
+  const input = document.getElementById('search-input');
+  const resultsEl = document.getElementById('search-results');
+  const openBtn = document.getElementById('search-open-btn');
+
+  function render(query) {
+    const q = (query || '').trim().toLowerCase();
+    const matches = q
+      ? index.filter((item) =>
+          `${item.title} ${item.description} ${item.section}`.toLowerCase().includes(q)
+        )
+      : index.slice(0, 8);
+
+    if (!matches.length) {
+      const empty = document.createElement('div');
+      empty.className = 'search-empty';
+      const sep = emptyPrefix.endsWith('：') ? '' : ' ';
+      empty.textContent = `${emptyPrefix}${sep}"${query.trim()}"`;
+      resultsEl.replaceChildren(empty);
+      return;
+    }
+
+    const links = matches.map((item) => {
+      const link = document.createElement('a');
+      link.className = 'search-item';
+      link.href = item.href;
+      const title = document.createElement('div');
+      title.className = 'search-item-title';
+      title.textContent = item.title;
+      const section = document.createElement('span');
+      section.className = 'search-item-section';
+      section.textContent = item.section;
+      title.append(section);
+      const description = document.createElement('div');
+      description.className = 'search-item-desc';
+      description.textContent = item.description;
+      link.append(title, description);
+      return link;
+    });
+    resultsEl.replaceChildren(...links);
+  }
+
+  function openSearch() {
+    modal?.classList.add('open');
+    render('');
+    input?.focus();
+  }
+
+  function closeSearch() {
+    modal?.classList.remove('open');
+    if (input) input.value = '';
+    openBtn?.focus();
+  }
+
+  openBtn?.addEventListener('click', openSearch);
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) closeSearch();
+  });
+  input?.addEventListener('input', (e) => render(e.target.value));
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      modal?.classList.contains('open') ? closeSearch() : openSearch();
+    } else if (e.key === 'Escape' && modal?.classList.contains('open')) {
+      closeSearch();
+    }
+  });
+})();</script><script>
+      (function () {
+        document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+            document.documentElement.dataset.theme = next;
+            localStorage.setItem('anyswarm:theme', next);
+          });
+        });
+
+        document.querySelectorAll('[data-lang-switch]').forEach((link) => {
+          link.addEventListener('click', () => {
+            const target = link.getAttribute('data-lang-switch');
+            if (target === 'en' || target === 'zh') {
+              localStorage.setItem('anyswarm:lang', target);
+            }
+          });
+        });
+
+        const menuBtn = document.getElementById('mobile-menu-toggle');
+        const sidebar = document.getElementById('docs-sidebar');
+        menuBtn?.addEventListener('click', () => sidebar?.classList.toggle('open'));
+
+        const copyLabel = document.body.dataset.copyLabel || 'Copy';
+        const copiedLabel = document.body.dataset.copiedLabel || 'Copied';
+        const errorLabel = document.body.dataset.copyErrorLabel || 'Error';
+
+        document.querySelectorAll('.prose pre').forEach((pre) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'copy-btn';
+          btn.textContent = copyLabel;
+          btn.addEventListener('click', async () => {
+            const code = pre.querySelector('code')?.textContent || pre.textContent || '';
+            try {
+              await navigator.clipboard.writeText(code);
+              btn.textContent = copiedLabel;
+              setTimeout(() => (btn.textContent = copyLabel), 1400);
+            } catch {
+              btn.textContent = errorLabel;
+            }
+          });
+          pre.appendChild(btn);
+        });
+
+        // Subtle reading progress hairline on landing
+        const progressEl = document.querySelector('[data-scroll-progress]');
+        if (progressEl) {
+          const updateBar = () => {
+            const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            const pct = Math.max(0, Math.min(1, window.scrollY / max));
+            progressEl.style.transform = 'scaleX(' + pct.toFixed(4) + ')';
+          };
+          window.addEventListener('scroll', updateBar, { passive: true });
+          window.addEventListener('resize', updateBar, { passive: true });
+          updateBar();
+        }
+
+        // Chapter-by-chapter staged scroll reveal
+        const revealEls = document.querySelectorAll('[data-reveal], [data-reveal-line]');
+        if (revealEls.length && document.documentElement.classList.contains('reveal-ready')) {
+          const io = new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) {
+                if (entry.isIntersecting) {
+                  entry.target.classList.add('is-visible');
+                  io.unobserve(entry.target);
+                }
+              }
+            },
+            { threshold: 0.14, rootMargin: '0px 0px -64px 0px' }
+          );
+          revealEls.forEach((el) => io.observe(el));
+        } else {
+          revealEls.forEach((el) => el.classList.add('is-visible'));
+        }
+      })();
+    </script></body></html>

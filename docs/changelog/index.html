@@ -1,0 +1,417 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Changelog · AnySwarm</title><meta name="description" content="Release history for @anyswarm/core, including unreleased changes and published versions."><link rel="icon" type="image/svg+xml" href="/anyswarm/favicon.svg"><script>
+      (function () {
+        const stored = localStorage.getItem('anyswarm:theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored || (prefersDark ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduced && 'IntersectionObserver' in window) {
+          document.documentElement.classList.add('reveal-ready');
+        }
+      })();
+    </script><link rel="stylesheet" href="/anyswarm/_astro/BaseLayout.BUJCWOyH.css"></head><body data-doc-channel="stable" data-copy-label="Copy" data-copied-label="Copied" data-copy-error-label="Error"><header class="top-nav"><div class="top-nav-inner"><div class="nav-left"><button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-toggle" aria-label="Toggle sidebar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line></svg></button><a class="brand-link" href="/anyswarm/"><svg width="26" height="22" viewBox="0 0 36 30" fill="none" aria-hidden="true"><g fill="currentColor"><path d="M2 18c2-1.5 3.7-1.1 5.1.3-1.7-.1-3.1.5-4.5 1.6-.4.3-.8-.1-.6-.5z" opacity="0.7"></path><path d="M9 13c2.3-1.7 4.3-1.3 6 .4-2.1-.1-3.7.6-5.4 1.9-.5.3-1-.1-.6-.6z"></path><path d="M15 20c2.2-1.6 4.1-1.2 5.6.4-1.9-.1-3.5.6-5 1.8-.4.3-.9-.1-.6-.6z" opacity="0.85"></path><path d="M18 9c2.5-1.8 4.6-1.4 6.4.4-2.2-.1-4 .7-5.7 2-.5.3-1-.1-.7-.6z"></path><path d="M25 14c2.1-1.5 3.9-1.1 5.4.4-1.9-.1-3.4.6-4.9 1.7-.4.3-.9-.1-.5-.6z" opacity="0.9"></path><path d="M28 7c1.8-1.3 3.3-1 4.6.3-1.6-.1-2.9.5-4.1 1.4-.4.3-.8-.1-.5-.5z" opacity="0.65"></path></g></svg><span>AnySwarm</span></a><details class="docs-version-picker"><summary class="nav-version-pill" aria-label="Choose documentation version">v0.6.0</summary><div class="docs-version-menu"><a data-channel-link="stable" href="/anyswarm/docs/changelog/" aria-current="true">v0.6.0 · Stable</a><a data-channel-link="next" href="/anyswarm/docs/next/changelog/">Next · Preview</a></div></details><nav class="top-nav-links" aria-label="Primary"><a class="top-nav-link" href="/anyswarm/docs/overview/">Docs</a><a class="top-nav-link" href="/anyswarm/trace-demo/" target="_blank" rel="noreferrer">Trace Demos</a><a class="top-nav-link" href="/anyswarm/blog/">Blog</a><a class="top-nav-link" href="/anyswarm/changelog/">Changelog</a></nav></div><div class="nav-actions"><button type="button" class="search-trigger" id="search-open-btn" aria-label="Search documentation"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span>Search</span><kbd>⌘K</kbd></button><a class="lang-switch-btn" href="/anyswarm/zh/docs/changelog/" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg><span>中文</span></a><button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle color theme" title="Toggle light / dark theme"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg></button><a class="icon-btn" href="https://github.com/AnySwarm/anyswarm" target="_blank" rel="noreferrer" aria-label="GitHub repository" title="GitHub"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path></svg></a></div></div></header><div class="docs-shell"><aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation navigation"><div class="sidebar-group"><div class="sidebar-label">GET STARTED</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/overview/"><span>Overview</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/quickstart/"><span>Quickstart</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/concepts/"><span>Core Concepts</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">FLAGSHIP WALKTHROUGH</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/autoresearch/"><span>AutoResearch</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">CORE SDK &amp; PLUGINS</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/runtime/"><span>Runtime</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/services/"><span>Services</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/sandbox/"><span>Sandboxes</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/agents/"><span>Agents &amp; Profiles</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/gateway/"><span>Host Gateway</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/trace-viewer/"><span>Trace Viewer</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">TUTORIALS</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/first-harness/"><span>Build your first SDK Harness</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/build-your-harness/"><span>Build a parallel Swarm Harness</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">REFERENCE HARNESSES</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/harnesses/"><span>Choose an example</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/harnesses/subagents/"><span>Subagents</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/harnesses/taskpool/"><span>TaskPool</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/harnesses/substrate/"><span>Substrate</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/harnesses/peermesh/"><span>PeerMesh</span><span class="sidebar-badge">Gitea + more</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/harnesses/lead-worker/"><span>Lead-Worker</span><span class="sidebar-badge">Gitea</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">REFERENCE &amp; RELEASES</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/reference/api/"><span>SDK &amp; API Reference</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/reference/cli/"><span>CLI Reference</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/reference/types/"><span>Types &amp; Source Map</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/latest/"><span>Releases</span></a></li><li><a class="sidebar-link active" href="/anyswarm/docs/changelog/" aria-current="page"><span>Changelog</span></a></li></ul></div></aside><main class="docs-main" id="docs-content"><aside class="docs-channel-notice" data-doc-version="0.6.0"><strong>Released documentation · v0.6.0</strong><a href="https://github.com/AnySwarm/anyswarm/tree/15e26a33422cec62f67d038eeb10a418df484522">Release source</a></aside><div class="docs-header-row"><div class="docs-eyebrow">RELEASES</div><button type="button" class="copy-page-btn" id="copy-page-btn" aria-label="Copy page text" data-copy-page-label="Copy page" data-copied-page-label="Copied" data-error-page-label="Error"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copy page</span></button></div><h1 class="docs-title">Changelog</h1><p class="docs-lead">Release history for @anyswarm/core, including unreleased changes and published versions.</p><article class="prose" id="docs-article"><p>All notable changes to <strong>AnySwarm</strong> (<code>@anyswarm/core</code>) are tracked here and in the repository’s <a href="https://github.com/AnySwarm/anyswarm/blob/15e26a33422cec62f67d038eeb10a418df484522/CHANGELOG.md"><code>CHANGELOG.md</code></a>. For the current install commands, see <a href="/anyswarm/docs/latest/">Releases</a>.</p>
+<h2 id="unreleased">Unreleased</h2>
+<h2 id="v060">v0.6.0</h2>
+<ul>
+<li>
+<p>Export complete, editable Subagents, First Harness and Parallel Swarm projects with the matching SDK. Parallel Swarm checks independent contributions, cross-author review, input citations and report delivery. These checks leave semantic correctness for the reader to assess.</p>
+</li>
+<li>
+<p>Run editable TypeScript Harnesses on Node 26, including enums. CI smoke-tests the same installed archive on Node 22.19, 24 and 26.</p>
+</li>
+<li>
+<p>Reproduce the repository handoff using a pinned p-limit input and explicit limits. The free browser replay shows the three Agents, their recorded activity and the original exported report.</p>
+</li>
+<li>
+<p>Trace keeps file previews and Copy usable across pages, makes inspector controls reachable on small screens and filters supported credential fields in static exports.</p>
+</li>
+<li>
+<p>Doctor and Subagents agree on Pi Responses and Chat Completions configuration. Linux managed setup reports incompatible rootless Docker versions before image preparation.</p>
+</li>
+<li>
+<p>AutoResearch ships an editable two-peer FrontierCS-2 case with backend and model setup checks, shared budgets, official final evidence and candidate hash verification in Trace Viewer.</p>
+</li>
+<li>
+<p>Source Harness RPC resolves missing JavaScript file URLs to their TypeScript author files and keeps recognized startup errors visible to clients. Existing compiled JavaScript retains precedence.</p>
+</li>
+<li>
+<p>One-shot terminals show the final business string or JSON result once, with safe multiline rendering and a bounded preview; piped JSON and saved reports retain their existing contract.</p>
+</li>
+<li>
+<p>Trace defaults to the standard Harness state directory, waits for a missing root, discovers saved Harness reports without Runtime traces, and refreshes the Run list automatically. A uniquely matching Runtime replaces the list row while existing report links and complete recorded results remain readable.</p>
+</li>
+<li>
+<p><code>createSandbox()</code> snapshots connection settings without enumerating host interfaces. Runtime creation applies explicit callback options and that snapshot before automatic discovery. Setup and doctor honor supported callback addresses and report unavailable network inspection separately from configuration import failures.</p>
+</li>
+<li>
+<p>CI and Release verification exercise a preserved candidate archive, including installed CLI and editable-export checks. npm publication also verifies the public download and fresh SDK/CLI installations.</p>
+</li>
+<li>
+<p>Maintainers can publish explicit <code>next</code> previews without advancing npm <code>latest</code> or changing the checkout’s formal version.</p>
+</li>
+<li>
+<p>The default guides are pinned to a verified release; the <code>next</code> documentation follows development, with separate navigation, search and example downloads.</p>
+</li>
+<li>
+<p>Contribution and development guides now explain the PR, candidate, preview and formal release workflow.</p>
+</li>
+<li>
+<p>Added a bilingual homepage, standalone Blog and Changelog, and a browser Trace replay entry.</p>
+</li>
+</ul>
+<h2 id="v052">v0.5.2</h2>
+<ul>
+<li>The host CLI opens with Quickstart. Replace terminal aliases with <code>anyswarm --harness &lt;name&gt; --prompt &lt;text&gt;</code> for one-shot work or <code>--mode rpc</code> for multiple turns. One-shot Runs show milestones and a Trace command on a terminal. Code and Personal are available as editable SDK examples. <a href="/anyswarm/docs/reference/cli/">CLI reference</a></li>
+<li>Install the CLI with npm. The homepage and Quickstart offer one command. npm owns upgrades and removal, and <code>anyswarm update</code> displays the command for the active prefix.</li>
+<li>Setup and doctor default to local OpenSandbox, detect the installed backend and Docker, and reuse saved local settings. Checking a remote service requires explicit existing mode.</li>
+<li>The host command is <code>anyswarm</code>. Replace <code>anys</code> in commands and scripts. Worker images supply their internal <code>swarm</code> command. Existing script-managed installations can switch after their old links are cleared. <a href="/anyswarm/docs/quickstart/#update-the-cli">Upgrade instructions</a></li>
+</ul>
+<h2 id="v051">v0.5.1</h2>
+<ul>
+<li>AutoResearch runs four equal Kimi K3 peers on the official FrontierCS-2 demo and shows research activity in the terminal stream and in live Trace. Configure a trusted evaluator for your project or export the editable Harness. <a href="/anyswarm/docs/reference/cli/#autoresearch">CLI reference</a>. See <a href="https://github.com/AnySwarm/anyswarm/issues/337">#337</a> for real-model acceptance with GPT-6.1 Sol.</li>
+<li>Personal receives GitHub requests in a detached Router-led Harness with inline decisions and per-work Draft PR approval.</li>
+<li>Native macOS setup with Docker Desktop uses the selected Pi or Codex installation and supports exact version pins.</li>
+<li>On Linux, run <code>anys -u code</code> to edit the current project with one Agent and delegate in chat when needed. Inspect patches and answer questions in the shared terminal, or export the application with <code>anys eject code</code>. <a href="/anyswarm/docs/reference/cli/">CLI reference</a></li>
+<li>The installed <code>anys</code> alias opens the same streaming composer as <code>anyswarm</code>, with generic Harness selection, inline decisions and per-member controls. <code>anys run</code> loads TypeScript sources and <code>anys eject example</code> exports an editable Harness with its SDK candidate. <a href="/anyswarm/docs/reference/cli/">CLI reference</a>.</li>
+<li>The homepage offers global npm and shell installation for the CLI and links to SDK installation separately. The public package lock excludes checkout-only dependencies. <a href="/anyswarm/docs/quickstart/#1-install-anyswarm">Quickstart</a>.</li>
+</ul>
+<h2 id="v050">v0.5.0</h2>
+<ul>
+<li>The SDK is available on npm as <a href="https://www.npmjs.com/package/@anyswarm/core/v/0.5.0"><code>@anyswarm/core@0.5.0</code></a>. Update the project dependency and imports together. The first managed CLI upgrade across the package rename uses the official installer with the existing prefix.</li>
+<li>Register operation interfaces backed by in-process, HTTP, MCP or external CLI providers. Pi supports direct, code and CLI tool modes. Move Profile <code>prompt</code> to <code>addedSystemPrompt</code> and <code>session.tools</code> to <code>tools</code>. Runtime manages a single Service instance and Trace Viewer shows exported state. <a href="/anyswarm/docs/services/">Services guide</a>.</li>
+</ul>
+<h2 id="v041">v0.4.1</h2>
+<ul>
+<li>
+<p>The <a href="https://github.com/AnySwarm/anyswarm/releases/tag/v0.4.1">GitHub release archive</a> contains the v0.4.1 SDK under its original name, <code>@anyswarm/anyswarm</code>. Existing v0.4.0 CLI installations can migrate once through the official installer.</p>
+</li>
+<li>
+<p>Add atomic <code>anyswarm update</code> for managed CLI installations. Global npm users can switch once with the official installer. SDK projects select their own dependencies.</p>
+</li>
+<li>
+<p>Linux setup and the SDK build Workers locally from the selected installed Pi or Codex. Repeated setup reuses or restarts its managed OpenSandbox service.</p>
+</li>
+<li>
+<p>Remove <code>anyswarm init</code>. Running <code>anyswarm</code> without arguments displays help. Both author tutorials use the shared SDK turn helper.</p>
+</li>
+<li>
+<p>Trace Viewer separates recorded configuration and request payloads, locates failures and artifacts, groups explicit logical members and instances, links handoff evidence, and restores shareable navigation. The Messages example records member, publication, read and byte-verification evidence; older Runs keep missing evidence explicit.</p>
+</li>
+<li>
+<p>Run evidence retains each Agent’s startup prompt hash, observed Pi startup configuration, and configure operation IDs and Worker ordering. Ready configuration observations require a Worker built with this change.</p>
+</li>
+<li>
+<p>SDK, Harness, CLI, RPC and Run evidence retain Host model and turn diagnostics, including known upstream status and request identity, and independent stop, protocol and delivery observations.</p>
+</li>
+</ul>
+<h2 id="v040">v0.4.0</h2>
+<ul>
+<li>
+<p>AnySwarm has a new SDK package, host CLI and Worker namespace. See the <a href="https://github.com/AnySwarm/anyswarm/blob/v0.5.0/docs/en/latest.md#migrate-from-v030">migration guide</a>.</p>
+</li>
+<li>
+<p>Custom Pi models can map AnySwarm thinking levels to provider values. Startup and session configuration reject explicit unsupported levels.</p>
+</li>
+<li>
+<p>Trace Viewer counts activity across the entire Run and supports cross-page event search and timeline navigation to matching evidence.</p>
+</li>
+</ul>
+<h2 id="v030">v0.3.0</h2>
+<p><a href="https://github.com/AnySwarm/anyswarm/releases/tag/v0.3.0">GitHub Release</a> · <a href="https://github.com/AnySwarm/anyswarm/releases/download/v0.3.0/SHA256SUMS">SHA256SUMS</a></p>
+<p>v0.3.0 includes OpenSandbox SDK 1.2.1, the <code>HarnessSession</code> contract, per-Agent session controls, and opt-in durable recovery.</p>
+<h3 id="added">Added</h3>
+<ul>
+<li><strong>Unified <code>Harness</code> &amp; <code>HarnessSession</code> contract</strong>: Exported <code>createHarnessSession</code>, <code>HarnessRpcClient</code>, <code>runInput</code>, and the <code>Harness</code> / <code>HarnessContext</code> author contract from <code>@luna-shi/murm</code>, enabling the same Harness definition to run in-process, in the foreground CLI, and over JSONL RPC.</li>
+<li><strong>Interactive sessions &amp; user questions</strong>: Added <code>--lifetime interactive</code>, <code>--interaction questions</code>, and <code>context.askUser()</code> across built-in and custom Harnesses — Subagents supports multi-turn Root sessions, TaskPool routes feedback to the active fenced Execution, and PeerMesh accepts directed user batches and controlled per-member stop.</li>
+<li><strong>Per-Agent session controls &amp; compaction guard</strong>: Native Pi workers now expose <code>runtime.session</code> (<code>configure</code>, <code>compact</code>, <code>abortRetry</code>, <code>clearQueue</code>, <code>getState</code>, <code>getStats</code>, <code>getMessages</code>), structured context delivery (<code>append</code>, <code>nextTurn</code>, <code>steer</code>, <code>followUp</code>), and <code>hooks.beforeCompact</code> to stop an Agent before unwanted automatic compactions.</li>
+<li><strong>Opt-in durable recovery &amp; <code>murm recover</code></strong>: Added persistent same-host Runtime ownership, <code>recoverRuntime()</code> with dynamic Service restoration (<code>restoreService</code>), cleanup-only <code>murm recover</code>, epoch-fenced Worker control, bounded cursor long polling, operation queues, and <code>runtime.probeWorkerEvent()</code>.</li>
+<li><strong>Custom Sandbox Providers &amp; Kubernetes guide</strong>: Added external <code>SandboxProvider</code> support via <code>createSandbox({ provider })</code>, plus a pinned official OpenSandbox Kubernetes deployment guide and capacity benchmark tooling.</li>
+<li><strong>Expanded executors &amp; model protocols</strong>: Added image-installed custom executor adapters, verified Pi version selection (<code>1.3.0</code> / <code>1.4.0</code>), streaming <strong>Chat Completions</strong> for Pi, custom trusted host model transports, and staged disk-backed project file transfers for larger repositories.</li>
+<li><strong>New SDK walkthrough &amp; CLI diagnostics</strong>: Added <a href="/anyswarm/docs/first-harness/">Build Your First SDK Harness</a>, <code>murm --version</code>, structured setup timing and connection reports, and schema-derived <code>swarm service invoke ... --help</code> examples and input diagnostics.</li>
+</ul>
+<h3 id="changed">Changed</h3>
+<ul>
+<li>
+<p><strong>OpenSandbox SDK 1.2.1 &amp; unified callbacks</strong>: Local and remote OpenSandbox connections now use the official OpenSandbox SDK 1.2.1. <code>murm setup</code> persists connection settings shared by <code>setup</code>, <code>doctor</code>, and built-in Harnesses, and each Runtime serves both Service Bridge and Model Gateway through a single <code>connection.publicUrl</code>.</p>
+</li>
+<li>
+<p><strong>Standalone Harness modules</strong>: Subagents, TaskPool, PeerMesh, Lead-Worker, and Substrate can now be installed and built independently in their own directories against <code>@luna-shi/murm</code>. Fixed Lead-Worker and FATE benchmark entrypoints moved under <code>dist/benchmarks/</code>.</p>
+</li>
+<li>
+<p><strong>Service CLI &amp; installer improvements</strong>: Startup prompts now advertise <code>swarm service invoke &lt;service&gt; &lt;operation&gt;</code> (TaskPool keeps its shorthand commands). The CLI installer automatically falls back to <code>$HOME/.local</code> when the global npm prefix is unwritable, and local <code>murm setup</code> builds missing Worker images from the bundled Dockerfile and prints actionable pull/mirror guidance on failure.</p>
+</li>
+<li>
+<p>The <a href="/anyswarm/docs/quickstart/">Quickstart</a> installer reports its actual package root and returns download errors. Local setup builds missing or incompatible built-in Workers and preserves failed probe evidence. Trace Viewer shows the matching project Run’s business outcome and cleanup.</p>
+</li>
+<li>
+<p>Harness operation timeouts retain the failure code and confirmed Runtime cleanup in the Run report.</p>
+</li>
+</ul>
+<h3 id="breaking-changes">Breaking Changes</h3>
+<ul>
+<li><strong>Removed built-in <code>local-docker</code>, exact disk quotas, and live shared host mounts</strong>: Removed the legacy Landlock ABI 5+ / rootful <code>sudo</code> <code>local-docker</code> backend, exact byte/inode workspace quotas, and host shared workspace mounts from the built-in provider. IP/port egress allowlists now require OpenSandbox <code>egressMode: 'dns+nft'</code>.</li>
+<li><strong>Worker protocol <code>murm-core-v2</code></strong>: Host and Worker images must upgrade together to Worker protocol v2 (<code>murm-core-v2</code>); older Worker images fail fast with a version mismatch error.</li>
+<li><strong>Deprecated legacy connection options</strong>: <code>lifecycleBaseUrl</code>, <code>isolation.network: 'api'</code>, and dual <code>{port}</code> callback templates are deprecated in favor of <code>endpoint</code> and <code>connection.publicUrl</code>.</li>
+</ul>
+<hr>
+<h2 id="v020--2026-11-27">v0.2.0 — 2026-11-27</h2>
+<p><a href="https://github.com/AnySwarm/anyswarm/releases/tag/v0.2.0">GitHub Release</a> · <a href="https://github.com/AnySwarm/anyswarm/releases/download/v0.2.0/SHA256SUMS">SHA256SUMS</a> · <code>ghcr.io/luna-shi/murm-worker:0.2.0</code></p>
+<p>First public open-source release of <code>murm</code> as a single unified TypeScript SDK, CLI, and Trace Viewer package.</p>
+<h3 id="added-1">Added</h3>
+<ul>
+<li><strong>Unified <code>@luna-shi/murm</code> public SDK</strong>: Narrow root entry exporting <code>createRuntime</code>, <code>createSandbox</code>, <code>DEFAULT_WORKER_IMAGE</code>, <code>getExecutorCapabilities</code>, <code>ServiceRegistry</code>, <code>createInProcessAdapter</code>, and <code>createHttpJsonAdapter</code> with full TypeScript declarations (<a href="/anyswarm/docs/reference/api/">SDK &amp; API Reference</a>).</li>
+<li><strong>Live observation &amp; runtime management</strong>: <code>runtime.onEvent</code> real-time stream (<code>output</code>, <code>settled</code>, <code>error</code>, <code>exit</code>, <code>agentChanged</code>, <code>runtimeChanged</code>, <code>management</code>), live <code>runtime.profiles</code> / <code>runtime.services</code> / <code>runtime.access</code> management APIs, and <code>runtime.files</code> (<code>snapshot</code> / <code>replace</code> with SHA-256 digest CAS).</li>
+<li><strong>Dual executors &amp; open Pi model catalog</strong>: Supports <strong>Pi (<code>1.3.0</code>)</strong> (with session <code>forkFrom</code> context forking) and <strong>Codex CLI (<code>0.172.0</code>)</strong> behind the host Model Gateway. Pi ships a built-in <code>openai</code> Responses catalog (<code>gpt-5.4</code>, <code>gpt-5</code>, <code>gpt-5-mini</code>, <code>gpt-4.1</code>, <code>gpt-4.1-mini</code>, <code>o4-mini</code>) and accepts any custom streaming OpenAI Responses-compatible <code>provider</code> + <code>model</code> via host-synthesized, SHA-256-attested catalogs.</li>
+<li><strong>Unified host CLI (<code>murm</code>)</strong>:
+<ul>
+<li><code>murm --harness &lt;builtin|file|pkg&gt; --prompt &lt;text&gt;</code> (foreground and JSONL <code>--mode rpc</code>)</li>
+<li><code>murm setup</code> (transparent host preflight, local OpenSandbox <code>release-1.2.0</code> container, GHCR-first Worker image pull with local Dockerfile build fallback, and live loopback smoke probe)</li>
+<li><code>murm doctor [--config &lt;config.js&gt;] [--smoke]</code></li>
+<li><code>murm init --template subagents --dir &lt;directory&gt;</code></li>
+</ul>
+</li>
+<li><strong>Built-in Trace Viewer (<code>murm trace</code>)</strong>: Folded directly into <code>src/trace-viewer/</code> inside <code>@luna-shi/murm</code> with zero extra dependencies — swimlane timeline, collaboration handoff links, model/service/session inspectors, resumable SSE live tailing, and automatic SSH forwarding hints.</li>
+<li><strong>Five reference Harnesses</strong>: <code>Subagents</code>, <code>TaskPool</code>, <code>PeerMesh</code>, <code>Substrate</code>, and <code>Lead-Worker</code> built on the shared Runtime (<a href="/anyswarm/docs/harnesses/">Choose a Harness</a>).</li>
+<li><strong>Public distribution &amp; release automation</strong>:
+<ul>
+<li>One-line CLI installer hosted on GitHub Pages (<code>https://luna-shi.github.io/murm/install.sh</code>)</li>
+<li>Versioned (<code>luna-shi-murm-0.2.0.tgz</code>), latest (<code>luna-shi-murm.tgz</code>), and <code>SHA256SUMS</code> GitHub Release assets</li>
+<li>Multi-arch (<code>linux/amd64</code>, <code>linux/arm64</code>) prebuilt Worker image at <code>ghcr.io/luna-shi/murm-worker:0.2.0</code></li>
+<li>Bilingual EN/ZH Astro documentation site deployed to GitHub Pages</li>
+</ul>
+</li>
+</ul>
+<h3 id="changed-1">Changed</h3>
+<ul>
+<li>Renamed package from <code>@murm/core</code> to <code>@luna-shi/murm</code> and merged the standalone Trace Viewer package into <code>@luna-shi/murm</code> (eliminating global <code>murm</code> binary collisions).</li>
+<li>Built-in CLI Harnesses (<code>subagents</code>, <code>taskpool</code>, <code>notes</code>, <code>messages</code>) now default to <code>DEFAULT_WORKER_IMAGE</code> and accept unified <code>MURM_MODEL_*</code> / <code>MURM_WORKER_IMAGE</code> environment variables alongside per-Harness overrides.</li>
+<li>Rewrote EN/ZH <a href="/anyswarm/docs/quickstart/">Quickstart</a> and <a href="/anyswarm/docs/reference/api/">SDK &amp; API Reference</a> guides with transparent Linux host prerequisites (Landlock ABI 5+, rootful Docker Engine, host utilities, least-privilege <code>sudoers</code>) and self-contained TypeScript SDK examples.</li>
+</ul>
+<h3 id="security--isolation">Security &amp; Isolation</h3>
+<ul>
+<li>Same-host Linux Docker isolation with per-sandbox <code>tmpfs</code> byte/inode quotas, Landlock ABI 5+ filesystem policy (<code>agent-filesystem-policy</code>), and per-UID <code>nftables</code> egress rules permitting only the host Bridge and Model Gateway.</li>
+<li>Revocable per-Agent gateway tokens; upstream model API keys and external Service credentials stay on the trusted host.</li>
+</ul>
+<hr>
+<h2 id="v012--2026-11-12">v0.1.2 — 2026-11-12</h2>
+<p><a href="https://github.com/AnySwarm/anyswarm/releases/tag/v0.1.2">GitHub Tag</a></p>
+<ul>
+<li>Mission-scoped flat Task flow with exclusive leases, fencing versions, Material publication, immutable Mission Workspace Git revisions, and centralized Judge checking.</li>
+<li>Independent Service peer hosts and durable SQLite ledgers.</li>
+</ul>
+<hr>
+<h2 id="v010--2026-11-11">v0.1.0 — 2026-11-11</h2>
+<p><a href="https://github.com/AnySwarm/anyswarm/releases/tag/v0.1.0">GitHub Tag</a></p>
+<ul>
+<li>Initial SwarmEnv real-Agent acceptance milestone running isolated Pi Agents on OpenSandbox.</li>
+</ul>
+</article><nav class="docs-pager" aria-label="Pagination"><a class="pager-link prev" href="/anyswarm/docs/latest/"><span class="pager-dir">← PREVIOUS</span><span class="pager-title">Releases</span></a></nav></main><aside class="docs-toc" aria-label="ON THIS PAGE"><div class="toc-title">ON THIS PAGE</div><ul class="toc-list"><li><a class="toc-link" href="#unreleased" data-toc-id="unreleased">Unreleased</a></li><li><a class="toc-link" href="#v060" data-toc-id="v060">v0.6.0</a></li><li><a class="toc-link" href="#v052" data-toc-id="v052">v0.5.2</a></li><li><a class="toc-link" href="#v051" data-toc-id="v051">v0.5.1</a></li><li><a class="toc-link" href="#v050" data-toc-id="v050">v0.5.0</a></li><li><a class="toc-link" href="#v041" data-toc-id="v041">v0.4.1</a></li><li><a class="toc-link" href="#v040" data-toc-id="v040">v0.4.0</a></li><li><a class="toc-link" href="#v030" data-toc-id="v030">v0.3.0</a></li><li><a class="toc-link depth-3" href="#added" data-toc-id="added">Added</a></li><li><a class="toc-link depth-3" href="#changed" data-toc-id="changed">Changed</a></li><li><a class="toc-link depth-3" href="#breaking-changes" data-toc-id="breaking-changes">Breaking Changes</a></li><li><a class="toc-link" href="#v020--2026-11-27" data-toc-id="v020--2026-11-27">v0.2.0 — 2026-11-27</a></li><li><a class="toc-link depth-3" href="#added-1" data-toc-id="added-1">Added</a></li><li><a class="toc-link depth-3" href="#changed-1" data-toc-id="changed-1">Changed</a></li><li><a class="toc-link depth-3" href="#security--isolation" data-toc-id="security--isolation">Security &amp; Isolation</a></li><li><a class="toc-link" href="#v012--2026-11-12" data-toc-id="v012--2026-11-12">v0.1.2 — 2026-11-12</a></li><li><a class="toc-link" href="#v010--2026-11-11" data-toc-id="v010--2026-11-11">v0.1.0 — 2026-11-11</a></li></ul></aside></div><script>
+    (function () {
+      const copyBtn = document.getElementById('copy-page-btn');
+      if (copyBtn) {
+        const defaultLabel = copyBtn.dataset.copyPageLabel || 'Copy page';
+        const copiedLabel = copyBtn.dataset.copiedPageLabel || 'Copied';
+        const errorLabel = copyBtn.dataset.errorPageLabel || 'Error';
+        copyBtn.addEventListener('click', async () => {
+          const titleEl = document.querySelector('.docs-title');
+          const leadEl = document.querySelector('.docs-lead');
+          const articleEl = document.getElementById('docs-article');
+          if (!articleEl) return;
+          const clone = articleEl.cloneNode(true);
+          clone.removeAttribute('id');
+          clone.querySelectorAll('.copy-btn').forEach((el) => el.remove());
+          clone.style.position = 'fixed';
+          clone.style.insetInlineStart = '-10000px';
+          clone.setAttribute('aria-hidden', 'true');
+          articleEl.after(clone);
+          const articleText = clone.innerText.trim();
+          clone.remove();
+          const parts = [
+            titleEl ? '# ' + titleEl.textContent.trim() : '',
+            leadEl ? leadEl.textContent.trim() : '',
+            articleText,
+          ].filter(Boolean);
+          const label = copyBtn.querySelector('span');
+          try {
+            await navigator.clipboard.writeText(parts.join('\n\n'));
+            if (label) label.textContent = copiedLabel;
+            setTimeout(() => { if (label) label.textContent = defaultLabel; }, 1500);
+          } catch {
+            if (label) label.textContent = errorLabel;
+          }
+        });
+      }
+
+      const tocLinks = Array.from(document.querySelectorAll('.toc-link[data-toc-id]'));
+      if (!tocLinks.length || !('IntersectionObserver' in window)) return;
+      const headings = tocLinks
+        .map((link) => document.getElementById(link.dataset.tocId))
+        .filter(Boolean);
+      if (!headings.length) return;
+
+      const setActive = (id) => {
+        tocLinks.forEach((link) => {
+          link.classList.toggle('active', link.dataset.tocId === id);
+        });
+      };
+      setActive(headings[0].id);
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((e) => e.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (visible.length) setActive(visible[0].target.id);
+        },
+        { rootMargin: '-72px 0px -70% 0px', threshold: 0 }
+      );
+      headings.forEach((h) => observer.observe(h));
+    })();
+  </script><div data-search-channel="stable" class="search-backdrop" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation"><div class="search-dialog"><div class="search-input-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ink-muted)"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input class="search-input" id="search-input" type="search" aria-label="Search documentation" placeholder="Search concepts, harnesses, APIs..." autocomplete="off"><kbd style="font-family:var(--font-pixel);font-size:10px;color:var(--ink-muted);border:1px solid var(--border);border-radius:4px;padding:1px 6px;">ESC</kbd></div><div class="search-results" id="search-results" aria-live="polite"></div></div></div><script>(function(){const index = [{"title":"Overview","description":"Run useful multi-agent workflows, inspect their evidence, and adapt collaboration with the AnySwarm TypeScript SDK.","section":"GET STARTED","href":"/anyswarm/docs/overview/"},{"title":"Quickstart","description":"Prepare the shared Runtime, then use Subagents to inspect a real repository and export an engineering handoff report.","section":"GET STARTED","href":"/anyswarm/docs/quickstart/"},{"title":"Core Concepts","description":"A 2-minute tour of the six building blocks in AnySwarm and how a multi-agent run flows from start to finish.","section":"GET STARTED","href":"/anyswarm/docs/concepts/"},{"title":"AutoResearch","description":"Independent research peers, shared patch reviews, and official FrontierCS-2 evaluation with a configurable model and budget.","section":"FLAGSHIP WALKTHROUGH","href":"/anyswarm/docs/autoresearch/"},{"title":"Runtime","description":"Goal-oriented guide to the Runtime control plane — setup, live event monitoring, cross-Agent file syncing, dynamic updates, clean shutdown, durable recovery, and session controls.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/runtime/"},{"title":"Services","description":"Register shared business capabilities, grant Agent operations, and manage Service instances.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/services/"},{"title":"Sandboxes","description":"Learn how AnySwarm isolates every Agent via OpenSandbox (local Docker, remote service, or Kubernetes) or a custom Sandbox Provider, plus createSandbox() options and migration notes.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/sandbox/"},{"title":"Agents & Profiles","description":"Define role Profiles, spawn persistent Agent sessions, send tasks and mid-flight steers, handle interrupts, and safely reconcile retries.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/agents/"},{"title":"Host Gateway","description":"Understand the trust boundary between isolated Sandboxes and the host — how Service Bridge enforces identity and schemas, and how Model Gateway keeps API keys off containers.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/gateway/"},{"title":"Trace Viewer","description":"Inspect saved or live multi-agent Runs in a zero-dependency browser UI — zoomable swimlanes, Service handoffs, model contexts, and exported files.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/trace-viewer/"},{"title":"Build your first SDK Harness","description":"Run a two-Agent Service handoff without questions, verify the exported bytes, then opt into SDK or RPC question handling.","section":"TUTORIALS","href":"/anyswarm/docs/first-harness/"},{"title":"Build a parallel Swarm Harness","description":"Three researchers inspect a real repository, review source-backed findings, and hand off to a synthesizer that exports report.md.","section":"TUTORIALS","href":"/anyswarm/docs/build-your-harness/"},{"title":"Choose an example","description":"Choose a useful first task, SDK tutorial, application, collaboration reference, or advanced integration with explicit prerequisites.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/harnesses/"},{"title":"Subagents","description":"Hierarchical recursive delegation, session context forking, non-waking mailbox messaging, and interrupt recovery built on one custom collaboration Service.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/harnesses/subagents/"},{"title":"TaskPool","description":"A shared task pool with exclusive leases, controlled file handoff, durable Materials and versioned Workspace results.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/harnesses/taskpool/"},{"title":"Substrate","description":"Equal peers share immutable publications, with a small generic runner and separate FATE theorem-proving configurations.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/harnesses/substrate/"},{"title":"PeerMesh","description":"Peer-to-peer engineering team coordinating through soft Board claims, Mattermost channels and direct messages, and host-verified Gitea pull requests.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/harnesses/peermesh/"},{"title":"Lead-Worker","description":"A fixed lead and worker team that revises its direction using worker feedback and verifies delivery against Git.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/harnesses/lead-worker/"},{"title":"SDK & API Reference","description":"Complete lookup reference for @anyswarm/core exports, createSandbox, createRuntime, Agent lifecycle, send/onEvent semantics, runtime.files, Runtime management, Service protocol, and error codes.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/reference/api/"},{"title":"CLI Reference","description":"Complete command reference for the host AnySwarm CLI, unified environment variables, in-container swarm CLI, and repository foreground runners.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/reference/cli/"},{"title":"Types & Source Map","description":"Public Runtime, input, observation, finalization, Service and backend types, with links to their authoritative declarations.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/reference/types/"},{"title":"Releases","description":"Install the current AnySwarm SDK and CLI and find release notes.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/latest/"},{"title":"Changelog","description":"Release history for @anyswarm/core, including unreleased changes and published versions.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/changelog/"}];
+const emptyPrefix = "No matching pages for";
+
+  const modal = document.getElementById('search-modal');
+  const input = document.getElementById('search-input');
+  const resultsEl = document.getElementById('search-results');
+  const openBtn = document.getElementById('search-open-btn');
+
+  function render(query) {
+    const q = (query || '').trim().toLowerCase();
+    const matches = q
+      ? index.filter((item) =>
+          `${item.title} ${item.description} ${item.section}`.toLowerCase().includes(q)
+        )
+      : index.slice(0, 8);
+
+    if (!matches.length) {
+      const empty = document.createElement('div');
+      empty.className = 'search-empty';
+      const sep = emptyPrefix.endsWith('：') ? '' : ' ';
+      empty.textContent = `${emptyPrefix}${sep}"${query.trim()}"`;
+      resultsEl.replaceChildren(empty);
+      return;
+    }
+
+    const links = matches.map((item) => {
+      const link = document.createElement('a');
+      link.className = 'search-item';
+      link.href = item.href;
+      const title = document.createElement('div');
+      title.className = 'search-item-title';
+      title.textContent = item.title;
+      const section = document.createElement('span');
+      section.className = 'search-item-section';
+      section.textContent = item.section;
+      title.append(section);
+      const description = document.createElement('div');
+      description.className = 'search-item-desc';
+      description.textContent = item.description;
+      link.append(title, description);
+      return link;
+    });
+    resultsEl.replaceChildren(...links);
+  }
+
+  function openSearch() {
+    modal?.classList.add('open');
+    render('');
+    input?.focus();
+  }
+
+  function closeSearch() {
+    modal?.classList.remove('open');
+    if (input) input.value = '';
+    openBtn?.focus();
+  }
+
+  openBtn?.addEventListener('click', openSearch);
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) closeSearch();
+  });
+  input?.addEventListener('input', (e) => render(e.target.value));
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      modal?.classList.contains('open') ? closeSearch() : openSearch();
+    } else if (e.key === 'Escape' && modal?.classList.contains('open')) {
+      closeSearch();
+    }
+  });
+})();</script><script>
+      (function () {
+        document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+            document.documentElement.dataset.theme = next;
+            localStorage.setItem('anyswarm:theme', next);
+          });
+        });
+
+        document.querySelectorAll('[data-lang-switch]').forEach((link) => {
+          link.addEventListener('click', () => {
+            const target = link.getAttribute('data-lang-switch');
+            if (target === 'en' || target === 'zh') {
+              localStorage.setItem('anyswarm:lang', target);
+            }
+          });
+        });
+
+        const menuBtn = document.getElementById('mobile-menu-toggle');
+        const sidebar = document.getElementById('docs-sidebar');
+        menuBtn?.addEventListener('click', () => sidebar?.classList.toggle('open'));
+
+        const copyLabel = document.body.dataset.copyLabel || 'Copy';
+        const copiedLabel = document.body.dataset.copiedLabel || 'Copied';
+        const errorLabel = document.body.dataset.copyErrorLabel || 'Error';
+
+        document.querySelectorAll('.prose pre').forEach((pre) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'copy-btn';
+          btn.textContent = copyLabel;
+          btn.addEventListener('click', async () => {
+            const code = pre.querySelector('code')?.textContent || pre.textContent || '';
+            try {
+              await navigator.clipboard.writeText(code);
+              btn.textContent = copiedLabel;
+              setTimeout(() => (btn.textContent = copyLabel), 1400);
+            } catch {
+              btn.textContent = errorLabel;
+            }
+          });
+          pre.appendChild(btn);
+        });
+
+        // Subtle reading progress hairline on landing
+        const progressEl = document.querySelector('[data-scroll-progress]');
+        if (progressEl) {
+          const updateBar = () => {
+            const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            const pct = Math.max(0, Math.min(1, window.scrollY / max));
+            progressEl.style.transform = 'scaleX(' + pct.toFixed(4) + ')';
+          };
+          window.addEventListener('scroll', updateBar, { passive: true });
+          window.addEventListener('resize', updateBar, { passive: true });
+          updateBar();
+        }
+
+        // Chapter-by-chapter staged scroll reveal
+        const revealEls = document.querySelectorAll('[data-reveal], [data-reveal-line]');
+        if (revealEls.length && document.documentElement.classList.contains('reveal-ready')) {
+          const io = new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) {
+                if (entry.isIntersecting) {
+                  entry.target.classList.add('is-visible');
+                  io.unobserve(entry.target);
+                }
+              }
+            },
+            { threshold: 0.14, rootMargin: '0px 0px -64px 0px' }
+          );
+          revealEls.forEach((el) => io.observe(el));
+        } else {
+          revealEls.forEach((el) => el.classList.add('is-visible'));
+        }
+      })();
+    </script></body></html>

@@ -1,0 +1,368 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Services · AnySwarm</title><meta name="description" content="Register shared business capabilities, grant Agent operations, and manage Service instances."><link rel="icon" type="image/svg+xml" href="/anyswarm/favicon.svg"><script>
+      (function () {
+        const stored = localStorage.getItem('anyswarm:theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored || (prefersDark ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduced && 'IntersectionObserver' in window) {
+          document.documentElement.classList.add('reveal-ready');
+        }
+      })();
+    </script><link rel="stylesheet" href="/anyswarm/_astro/BaseLayout.BUJCWOyH.css"></head><body data-doc-channel="next" data-copy-label="Copy" data-copied-label="Copied" data-copy-error-label="Error"><header class="top-nav"><div class="top-nav-inner"><div class="nav-left"><button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-toggle" aria-label="Toggle sidebar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line></svg></button><a class="brand-link" href="/anyswarm/"><svg width="26" height="22" viewBox="0 0 36 30" fill="none" aria-hidden="true"><g fill="currentColor"><path d="M2 18c2-1.5 3.7-1.1 5.1.3-1.7-.1-3.1.5-4.5 1.6-.4.3-.8-.1-.6-.5z" opacity="0.7"></path><path d="M9 13c2.3-1.7 4.3-1.3 6 .4-2.1-.1-3.7.6-5.4 1.9-.5.3-1-.1-.6-.6z"></path><path d="M15 20c2.2-1.6 4.1-1.2 5.6.4-1.9-.1-3.5.6-5 1.8-.4.3-.9-.1-.6-.6z" opacity="0.85"></path><path d="M18 9c2.5-1.8 4.6-1.4 6.4.4-2.2-.1-4 .7-5.7 2-.5.3-1-.1-.7-.6z"></path><path d="M25 14c2.1-1.5 3.9-1.1 5.4.4-1.9-.1-3.4.6-4.9 1.7-.4.3-.9-.1-.5-.6z" opacity="0.9"></path><path d="M28 7c1.8-1.3 3.3-1 4.6.3-1.6-.1-2.9.5-4.1 1.4-.4.3-.8-.1-.5-.5z" opacity="0.65"></path></g></svg><span>AnySwarm</span></a><details class="docs-version-picker"><summary class="nav-version-pill" aria-label="Choose documentation version">Next</summary><div class="docs-version-menu"><a data-channel-link="stable" href="/anyswarm/docs/services/">v0.6.0 · Stable</a><a data-channel-link="next" href="/anyswarm/docs/next/services/" aria-current="true">Next · Preview</a></div></details><nav class="top-nav-links" aria-label="Primary"><a class="top-nav-link" href="/anyswarm/docs/next/overview/">Docs</a><a class="top-nav-link" href="/anyswarm/trace-demo/" target="_blank" rel="noreferrer">Trace Demos</a><a class="top-nav-link" href="/anyswarm/blog/">Blog</a><a class="top-nav-link" href="/anyswarm/docs/next/changelog/">Changelog</a></nav></div><div class="nav-actions"><button type="button" class="search-trigger" id="search-open-btn" aria-label="Search documentation"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span>Search</span><kbd>⌘K</kbd></button><a class="lang-switch-btn" href="/anyswarm/zh/docs/next/services/" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg><span>中文</span></a><button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle color theme" title="Toggle light / dark theme"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg></button><a class="icon-btn" href="https://github.com/AnySwarm/anyswarm" target="_blank" rel="noreferrer" aria-label="GitHub repository" title="GitHub"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path></svg></a></div></div></header><div class="docs-shell"><aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation navigation"><div class="sidebar-group"><div class="sidebar-label">GET STARTED</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/next/overview/"><span>Overview</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/quickstart/"><span>Quickstart</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/concepts/"><span>Core Concepts</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">FLAGSHIP WALKTHROUGH</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/next/autoresearch/"><span>AutoResearch</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">CORE SDK &amp; PLUGINS</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/next/runtime/"><span>Runtime</span></a></li><li><a class="sidebar-link active" href="/anyswarm/docs/next/services/" aria-current="page"><span>Services</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/sandbox/"><span>Sandboxes</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/agents/"><span>Agents &amp; Profiles</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/gateway/"><span>Host Gateway</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/trace-viewer/"><span>Trace Viewer</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">TUTORIALS</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/next/first-harness/"><span>Build your first SDK Harness</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/build-your-harness/"><span>Build a parallel Swarm Harness</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">REFERENCE HARNESSES</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/next/harnesses/"><span>Choose an example</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/harnesses/subagents/"><span>Subagents</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/harnesses/taskpool/"><span>TaskPool</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/harnesses/substrate/"><span>Substrate</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/harnesses/peermesh/"><span>PeerMesh</span><span class="sidebar-badge">Gitea + more</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/harnesses/lead-worker/"><span>Lead-Worker</span><span class="sidebar-badge">Gitea</span></a></li></ul></div><div class="sidebar-group"><div class="sidebar-label">REFERENCE &amp; RELEASES</div><ul class="sidebar-list"><li><a class="sidebar-link" href="/anyswarm/docs/next/reference/api/"><span>SDK &amp; API Reference</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/reference/cli/"><span>CLI Reference</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/reference/types/"><span>Types &amp; Source Map</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/latest/"><span>Releases</span></a></li><li><a class="sidebar-link" href="/anyswarm/docs/next/changelog/"><span>Changelog</span></a></li></ul></div></aside><main class="docs-main" id="docs-content"><aside class="docs-channel-notice development" data-doc-version="next"><strong>Next · Unreleased</strong><p>These guides follow development sources and may be ahead of the last published npm next package. Record the package version and source commit when reproducing a run.</p><a href="https://github.com/AnySwarm/anyswarm/tree/main">main</a></aside><div class="docs-header-row"><div class="docs-eyebrow">CORE BUILDING BLOCKS</div><button type="button" class="copy-page-btn" id="copy-page-btn" aria-label="Copy page text" data-copy-page-label="Copy page" data-copied-page-label="Copied" data-error-page-label="Error"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copy page</span></button></div><h1 class="docs-title">Services</h1><p class="docs-lead">Register shared business capabilities, grant Agent operations, and manage Service instances.</p><article class="prose" id="docs-article"><p>A Service gives Agents a shared business capability. The business module owns its rules and state. Its operation interface describes what callers can do, and its AnySwarm adapter maps calls to the business module or an external provider. The Runtime manages the Service instance and the Host Bridge checks the Agent’s identity, access and input on every call.</p>
+<h2 id="register-and-grant-an-operation">Register and grant an operation</h2>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="background-color:#fff;--shiki-dark-bg:#22272e;color:#24292e;--shiki-dark:#adbac7; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">import</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> { inProcessService, ServiceRegistry } </span><span style="color:#D73A49;--shiki-dark:#F47067">from</span><span style="color:#032F62;--shiki-dark:#96D0FF"> '@anyswarm/core'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> services</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#D73A49;--shiki-dark:#F47067"> new</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB"> ServiceRegistry</span><span style="color:#24292E;--shiki-dark:#ADBAC7">();</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> catalog</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> { title: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'Release checklist'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, entries: [</span><span style="color:#032F62;--shiki-dark:#96D0FF">'Verify package'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, </span><span style="color:#032F62;--shiki-dark:#96D0FF">'Check cleanup'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">] };</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">services.</span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">register</span><span style="color:#24292E;--shiki-dark:#ADBAC7">(</span><span style="color:#032F62;--shiki-dark:#96D0FF">'checklist'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, </span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">inProcessService</span><span style="color:#24292E;--shiki-dark:#ADBAC7">({</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  description: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'Read the release checklist'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  operations: { read: { description: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'Read all checklist entries'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, sideEffect: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'read'</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> } },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">}, { </span><span style="color:#6F42C1;--shiki-dark:#DCBDFB">read</span><span style="color:#24292E;--shiki-dark:#ADBAC7">: () </span><span style="color:#D73A49;--shiki-dark:#F47067">=&gt;</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> catalog }), { toolMode: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'direct'</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> });</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F47067">const</span><span style="color:#005CC5;--shiki-dark:#6CB6FF"> reader</span><span style="color:#D73A49;--shiki-dark:#F47067"> =</span><span style="color:#24292E;--shiki-dark:#ADBAC7"> {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  model: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'default'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, image: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'your-worker-image'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">, writable: </span><span style="color:#005CC5;--shiki-dark:#6CB6FF">false</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  tools: [],</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  services: { checklist: [</span><span style="color:#032F62;--shiki-dark:#96D0FF">'read'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">] },</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">  addedSystemPrompt: </span><span style="color:#032F62;--shiki-dark:#96D0FF">'Read the checklist before reporting release readiness.'</span><span style="color:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#ADBAC7">};</span></span></code></pre>
+<p>Pass <code>services</code> and <code>profiles: { reader }</code> to <code>createRuntime()</code>. A registration has one name, and the keys in <code>operations</code> are its operation names. Each name has 1 to 128 characters, starts with a lowercase ASCII letter, and can also contain lowercase ASCII letters, digits, hyphens and underscores. Omitted <code>inputSchema</code> accepts only <code>{}</code>. An optional <code>outputSchema</code> validates the successful business value. Omitted <code>sideEffect</code> takes the conservative write default. <code>idempotent</code> and <code>timeoutMs</code> describe the operation. The Bridge dispatches each call once.</p>
+<p><code>register()</code> captures the definition and checks static schemas. The Runtime creates the adapter and runs any preparation and readiness hooks. All authorized Agents in a Run share the same instance. Use a factory to create state for that Run, or bind an existing system explicitly. The example above shares an existing in-memory object. The <a href="https://github.com/AnySwarm/anyswarm/tree/15e26a33422cec62f67d038eeb10a418df484522/examples/services/persistent-board">persistent Board example</a> keeps its business library, schema and adapters separate and commits entries to SQLite.</p>
+<h2 id="choose-the-provider-and-the-agent-tool-mode">Choose the provider and the Agent tool mode</h2>
+<table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Registration</th>
+<th>Where it runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>In-process</td>
+<td><code>inProcessService(interface, handlers)</code></td>
+<td>Inside the Host process. The Host owns execution and its resource limits.</td>
+</tr>
+<tr>
+<td>HTTP</td>
+<td><code>httpService(interface, { url, operations, mapResponse, token })</code></td>
+<td>A separately running API. The Host maps method, path, headers and JSON in each operation, and supplies the authentic caller from the Bridge context. See the Python Board example.</td>
+</tr>
+<tr>
+<td>MCP</td>
+<td><code>mcpService({ url, token })</code> or <code>mcpService({ command, args })</code></td>
+<td>A remote Streamable HTTP server or an owned Linux stdio subprocess. The Host discovers tools, imports their schemas and connects using its own credentials.</td>
+</tr>
+<tr>
+<td>External CLI</td>
+<td>For example <code>ghIssuesService({ repository, token })</code></td>
+<td>A Host adapter builds a restricted argument vector, starts a subprocess and interprets its result. See the <a href="https://github.com/AnySwarm/anyswarm/tree/15e26a33422cec62f67d038eeb10a418df484522/examples/services/github-issues">GitHub Issues example</a>.</td>
+</tr>
+</tbody>
+</table>
+<p>For a copyable Linux example, <a href="https://github.com/AnySwarm/anyswarm/tree/15e26a33422cec62f67d038eeb10a418df484522/examples/services/mcp-managed">Managed MCP and process</a> uses root SDK exports to run a stdio MCP server and a managed Host process. It checks the original structured result and rich content. Separate commands verify attached shutdown and clean up the recorded process after a Controller crash. <a href="https://github.com/AnySwarm/anyswarm/tree/15e26a33422cec62f67d038eeb10a418df484522/examples/services/agent-control">Agent Control</a> prints the lead’s turn separately from the original Runtime close receipt.</p>
+<p>Use <code>Profile.serviceToolMode</code> to override a registration’s <code>toolMode</code>. If both are omitted, the mode is <code>direct</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Agent entry point</th>
+<th>Backend</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>direct</code></td>
+<td>One named native tool per authorized operation</td>
+<td>Pi</td>
+</tr>
+<tr>
+<td><code>code</code></td>
+<td><code>tool_search</code> and Pi’s <code>codemode</code> with authorized proxies. Each proxy call goes to the Bridge.</td>
+<td>Pi</td>
+</tr>
+<tr>
+<td><code>cli</code></td>
+<td><code>swarm service list</code>, <code>swarm service view &lt;id&gt;</code>, and <code>swarm service invoke &lt;id&gt; &lt;operation&gt;</code></td>
+<td>Pi and Codex with a usable shell</td>
+</tr>
+</tbody>
+</table>
+<p><code>Profile.tools</code> controls local backend tools. Omit it for backend defaults, pass an array to select tools, or pass <code>[]</code> to disable local tools. With a tool-capable Pi model, direct and code Service tools work with <code>tools: []</code>. For CLI on Pi, the effective local tools must include <code>bash</code>. Models configured with <code>capabilities.tools: false</code> cannot receive Service access in any mode. For Codex explicitly select <code>serviceToolMode: 'cli'</code> and leave <code>tools</code> omitted. Sandbox file and network policy controls the other ways a process can access data.</p>
+<p>Live grants and revocations use <code>runtime.access</code>. The Host checks current authority even while the Agent still holds an older description or script. Pi reports the access revision and the directory version it applied at a safe turn boundary. MCP additions appear for explicit grant. If a remote tool is removed, a later reappearance needs a new grant.</p>
+<h2 id="default-services-and-agent-control">Default Services and Agent control</h2>
+<p><strong>Core registers only <code>agent</code> by default.</strong> A new user <code>ServiceRegistry</code> is empty. <code>createRuntime()</code> assembles the built-in <code>agent</code> entry. Board, TaskPool’s task/context/judge/catalog, and other domain Services are provided by their Harness or application.</p>
+<p><strong>Registration and authorization are separate.</strong> An Agent with <code>services: {}</code> or no <code>services</code> receives no Service operation grants. To manage direct children, grant <code>services: { agent: ['spawn', 'get', 'send', 'stop'] }</code> and set <code>spawnProfiles</code> to the allowed child Profiles. For example use <code>tools: []</code> and <code>serviceToolMode: 'direct'</code> or <code>'code'</code> on Pi, or use the CLI Profile in the <a href="https://github.com/AnySwarm/anyswarm/tree/15e26a33422cec62f67d038eeb10a418df484522/examples/services/agent-control">agent-control example</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Model-side parameters and defaults</th>
+<th>Target and further permission</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spawn</code></td>
+<td>Required <code>profile</code>. Optional text <code>input</code>, <code>mode</code> (<code>steer</code> by default, also <code>followUp</code>), <code>fork</code> (false by default).</td>
+<td>Creates a direct child from <code>spawnProfiles</code>. Forking also requires <code>allowContextFork</code> and backend support.</td>
+<td>Agent identity plus <code>initialInput</code>, which is null, an input receipt, or an explicit rejection.</td>
+</tr>
+<tr>
+<td><code>get</code></td>
+<td>Required <code>agent_id</code>.</td>
+<td>Self or a direct child.</td>
+<td>Current Agent status and public result information.</td>
+</tr>
+<tr>
+<td><code>send</code></td>
+<td>Required <code>agent_id</code> and text <code>input</code>. <code>mode</code> defaults to <code>steer</code>, also accepts <code>followUp</code>. <code>wake_if_idle</code> defaults to true.</td>
+<td>Self or a direct child.</td>
+<td>Input receipt with <code>accepted</code> (started/queued/handled), <code>not-accepted</code> (idle), or <code>unknown</code>.</td>
+</tr>
+<tr>
+<td><code>stop</code></td>
+<td>Required <code>agent_id</code>.</td>
+<td>Direct child.</td>
+<td>Stop receipt with execution, cleanup, artifacts and public errors.</td>
+</tr>
+<tr>
+<td><code>access_get</code></td>
+<td>Required <code>agent_id</code>.</td>
+<td>Host <code>agentAccessPolicy</code> must permit the query.</td>
+<td>Current operation grants and access version.</td>
+</tr>
+<tr>
+<td><code>grant</code> / <code>revoke</code></td>
+<td>Required <code>agent_id</code>, <code>service_id</code>, and a nonempty, unique <code>operations</code> array.</td>
+<td>The Host <code>agentAccessPolicy</code> must allow every operation. Self-mutation is denied.</td>
+<td>Updated grants and access version.</td>
+</tr>
+</tbody>
+</table>
+<p>Run the bundled <a href="https://github.com/AnySwarm/anyswarm/blob/15e26a33422cec62f67d038eeb10a418df484522/examples/services/agent-control/flow.sh"><code>flow.sh</code></a> in a lead Agent using the sample Profile. It takes the child ID from the spawn response, queries that child, sends text and stops it.</p>
+<p><code>agent.send</code> delegates text delivery to the same Runtime machinery as Host <code>runtime.send()</code>. The Host API also supports structured context and trusted delivery controls. Input acceptance confirms delivery or queue admission. Observe the child’s execution and business result separately. For <code>spawn</code> and <code>send</code>, the built-in operation identity lets an authorized caller reconcile identical input using the original ID. Changing the parameters under that ID returns <code>CONFLICT</code>. The CLI takes the logical ID from <code>--request-id</code>. Target scope or policy failures return <code>NOT_ALLOWED</code>; input schema rejection occurs before dispatch.</p>
+<h2 id="interpret-replies-and-inspect-evidence">Interpret replies and inspect evidence</h2>
+<p><code>swarm service invoke</code>, Pi native tools and Pi code proxies expose <code>ServiceReply</code>. Inspect <code>ok</code>. Read <code>result</code> on success or <code>error.code</code>, <code>message</code>, optional <code>details</code> and <code>retryable</code> on failure. A provider can add serializable text, image or other content blocks. The generic CLI exits 0 on success and 1 when the reply has <code>ok: false</code>. Existing named commands such as <code>swarm agent get</code> preserve their older result view.</p>
+<p>Bridge <code>meta.operationId</code> correlates a logical operation; <code>attemptId</code> identifies one dispatch. <code>requestOutcome</code> is <code>not_executed</code> for a pre-dispatch rejection, <code>returned</code> for a usable provider reply (including a business failure), or <code>unknown</code> when the execution result cannot be established. <code>failureSource</code> identifies Service, Bridge or transport. When no Bridge response arrives, record the logical ID and use any check the Service provides. Treat replay and idempotency as properties of the specific Service. The Trace Viewer uses the corresponding dispatch record.</p>
+<p>An MCP tool’s <code>structuredContent</code> becomes the result. If a successful tool declares an output schema, it must supply valid structured content. Its original content blocks remain available. <code>isError</code> becomes <code>MCP_TOOL_ERROR</code> with public structured details. Interactive MCP continuation has an explicit unsupported result.</p>
+<h2 id="manage-and-observe-an-instance">Manage and observe an instance</h2>
+<p>Use <code>runtime.services.get/list</code> to inspect readiness, ownership and available management state. A lifecycle-enabled Service supports Host <code>start</code>, <code>stop</code>, <code>restart</code> and <code>retire</code> as permitted, using a request ID. <code>health</code> calls a provider health hook when available. The Host owns managed resources. An attached lifecycle releases local connections and leaves the external server running. An ordinary HTTP mapping provides calls to an existing API. It has no implicit authority to stop or restart that API.</p>
+<p>Close and retire fence new calls and drain in-flight work. The optional <code>exportState</code> hook supplies public observation JSON for <a href="/anyswarm/docs/trace-viewer/">Trace Viewer</a>. Optional metadata can give a capture timestamp, business revision, field descriptions, summary values and table columns. The state export is separate from business durability. The Service owns its original database and successful commit. <a href="/anyswarm/docs/runtime/">Runtime recovery</a> explains the retained Run and storage requirements.</p>
+<p>To display business state during a Run, implement <code>ServiceAdapter.readState({ signal })</code>. Its return value is <code>{ state, capturedAt, revision?, presentation? }</code>. Select public fields explicitly and use the signal for any I/O. Supply an ISO capture timestamp and use JSON Pointer paths for summary fields and table columns. SDK and RPC clients can use optional presentation hints to render the returned state.</p>
+<p>The Runtime owner can call <code>runtime.services.listState()</code> and <code>runtime.services.readState(name)</code>. A HarnessSession client uses <code>session.services.list()</code> and <code>session.services.read(runtimeId, name)</code>. Reads are limited to one second and 64 KiB each. A read can return <code>unsupported</code>, <code>unavailable</code>, <code>timeout</code>, or <code>error</code>, with the previous capture time when available. The adapter hook is host-only. See the <a href="https://github.com/AnySwarm/anyswarm/blob/15e26a33422cec62f67d038eeb10a418df484522/examples/services/persistent-board/README.md#watch-a-live-board">Persistent Board example</a> for a package-root Service adapter and Harness.</p>
+<h2 id="migrate-existing-sdk-code">Migrate existing SDK code</h2>
+<p>Replace <code>registerService({ manifest, adapter })</code> with <code>register(name, definition)</code>. Integrations that still use a legacy hosted manifest can adapt it with <code>services.register(...serviceFromManifest({ manifest, adapter }))</code>. Move <code>Profile.session.tools</code> to <code>Profile.tools</code> and <code>Profile.prompt</code> to <code>Profile.addedSystemPrompt</code>. Read <code>.result</code> from a successful generic CLI reply and use stderr for local usage errors. Existing Trace files remain readable.</p>
+<p>For recovery of an HTTP mapping, set <code>recoveryIdentity</code> to a stable JSON value covering configuration captured by its request/response mapping functions. The helper fingerprints the endpoint, authentication, limits, mapping functions and this value. Change it when closure-held routes, methods, headers or response interpretation change. Fresh Runs work without this pin. Recovery then stays blocked because those closures cannot be verified. Managed process helpers capture and fingerprint executable, arguments, working directory and effective environment. Runtime get/list exposes the resulting configuration fingerprint.</p>
+</article><nav class="docs-pager" aria-label="Pagination"><a class="pager-link prev" href="/anyswarm/docs/next/runtime/"><span class="pager-dir">← PREVIOUS</span><span class="pager-title">Runtime</span></a><a class="pager-link next" href="/anyswarm/docs/next/sandbox/"><span class="pager-dir">NEXT →</span><span class="pager-title">Sandboxes</span></a></nav></main><aside class="docs-toc" aria-label="ON THIS PAGE"><div class="toc-title">ON THIS PAGE</div><ul class="toc-list"><li><a class="toc-link" href="#register-and-grant-an-operation" data-toc-id="register-and-grant-an-operation">Register and grant an operation</a></li><li><a class="toc-link" href="#choose-the-provider-and-the-agent-tool-mode" data-toc-id="choose-the-provider-and-the-agent-tool-mode">Choose the provider and the Agent tool mode</a></li><li><a class="toc-link" href="#default-services-and-agent-control" data-toc-id="default-services-and-agent-control">Default Services and Agent control</a></li><li><a class="toc-link" href="#interpret-replies-and-inspect-evidence" data-toc-id="interpret-replies-and-inspect-evidence">Interpret replies and inspect evidence</a></li><li><a class="toc-link" href="#manage-and-observe-an-instance" data-toc-id="manage-and-observe-an-instance">Manage and observe an instance</a></li><li><a class="toc-link" href="#migrate-existing-sdk-code" data-toc-id="migrate-existing-sdk-code">Migrate existing SDK code</a></li></ul></aside></div><script>
+    (function () {
+      const copyBtn = document.getElementById('copy-page-btn');
+      if (copyBtn) {
+        const defaultLabel = copyBtn.dataset.copyPageLabel || 'Copy page';
+        const copiedLabel = copyBtn.dataset.copiedPageLabel || 'Copied';
+        const errorLabel = copyBtn.dataset.errorPageLabel || 'Error';
+        copyBtn.addEventListener('click', async () => {
+          const titleEl = document.querySelector('.docs-title');
+          const leadEl = document.querySelector('.docs-lead');
+          const articleEl = document.getElementById('docs-article');
+          if (!articleEl) return;
+          const clone = articleEl.cloneNode(true);
+          clone.removeAttribute('id');
+          clone.querySelectorAll('.copy-btn').forEach((el) => el.remove());
+          clone.style.position = 'fixed';
+          clone.style.insetInlineStart = '-10000px';
+          clone.setAttribute('aria-hidden', 'true');
+          articleEl.after(clone);
+          const articleText = clone.innerText.trim();
+          clone.remove();
+          const parts = [
+            titleEl ? '# ' + titleEl.textContent.trim() : '',
+            leadEl ? leadEl.textContent.trim() : '',
+            articleText,
+          ].filter(Boolean);
+          const label = copyBtn.querySelector('span');
+          try {
+            await navigator.clipboard.writeText(parts.join('\n\n'));
+            if (label) label.textContent = copiedLabel;
+            setTimeout(() => { if (label) label.textContent = defaultLabel; }, 1500);
+          } catch {
+            if (label) label.textContent = errorLabel;
+          }
+        });
+      }
+
+      const tocLinks = Array.from(document.querySelectorAll('.toc-link[data-toc-id]'));
+      if (!tocLinks.length || !('IntersectionObserver' in window)) return;
+      const headings = tocLinks
+        .map((link) => document.getElementById(link.dataset.tocId))
+        .filter(Boolean);
+      if (!headings.length) return;
+
+      const setActive = (id) => {
+        tocLinks.forEach((link) => {
+          link.classList.toggle('active', link.dataset.tocId === id);
+        });
+      };
+      setActive(headings[0].id);
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((e) => e.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (visible.length) setActive(visible[0].target.id);
+        },
+        { rootMargin: '-72px 0px -70% 0px', threshold: 0 }
+      );
+      headings.forEach((h) => observer.observe(h));
+    })();
+  </script><div data-search-channel="next" class="search-backdrop" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation"><div class="search-dialog"><div class="search-input-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ink-muted)"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input class="search-input" id="search-input" type="search" aria-label="Search documentation" placeholder="Search concepts, harnesses, APIs..." autocomplete="off"><kbd style="font-family:var(--font-pixel);font-size:10px;color:var(--ink-muted);border:1px solid var(--border);border-radius:4px;padding:1px 6px;">ESC</kbd></div><div class="search-results" id="search-results" aria-live="polite"></div></div></div><script>(function(){const index = [{"title":"Overview","description":"Run useful multi-agent workflows, inspect their evidence, and adapt collaboration with the AnySwarm TypeScript SDK.","section":"GET STARTED","href":"/anyswarm/docs/next/overview/"},{"title":"Quickstart","description":"Prepare the shared Runtime, then use Subagents to inspect a real repository and export an engineering handoff report.","section":"GET STARTED","href":"/anyswarm/docs/next/quickstart/"},{"title":"Core Concepts","description":"A 2-minute tour of the six building blocks in AnySwarm and how a multi-agent run flows from start to finish.","section":"GET STARTED","href":"/anyswarm/docs/next/concepts/"},{"title":"AutoResearch","description":"Independent research peers, shared patch reviews, and official FrontierCS-2 evaluation with a configurable model and budget.","section":"FLAGSHIP WALKTHROUGH","href":"/anyswarm/docs/next/autoresearch/"},{"title":"Runtime","description":"Goal-oriented guide to the Runtime control plane — setup, live event monitoring, cross-Agent file syncing, dynamic updates, clean shutdown, durable recovery, and session controls.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/next/runtime/"},{"title":"Services","description":"Register shared business capabilities, grant Agent operations, and manage Service instances.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/next/services/"},{"title":"Sandboxes","description":"Learn how AnySwarm isolates every Agent via OpenSandbox (local Docker, remote service, or Kubernetes) or a custom Sandbox Provider, plus createSandbox() options and migration notes.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/next/sandbox/"},{"title":"Agents & Profiles","description":"Define role Profiles, spawn persistent Agent sessions, send tasks and mid-flight steers, handle interrupts, and safely reconcile retries.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/next/agents/"},{"title":"Host Gateway","description":"Understand the trust boundary between isolated Sandboxes and the host — how Service Bridge enforces identity and schemas, and how Model Gateway keeps API keys off containers.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/next/gateway/"},{"title":"Trace Viewer","description":"Inspect saved or live multi-agent Runs in a zero-dependency browser UI — zoomable swimlanes, Service handoffs, model contexts, and exported files.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/next/trace-viewer/"},{"title":"Build your first SDK Harness","description":"Run a two-Agent Service handoff without questions, verify the exported bytes, then opt into SDK or RPC question handling.","section":"TUTORIALS","href":"/anyswarm/docs/next/first-harness/"},{"title":"Build a parallel Swarm Harness","description":"Three researchers inspect a real repository, review source-backed findings, and hand off to a synthesizer that exports report.md.","section":"TUTORIALS","href":"/anyswarm/docs/next/build-your-harness/"},{"title":"Choose an example","description":"Choose a useful first task, SDK tutorial, application, collaboration reference, or advanced integration with explicit prerequisites.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/next/harnesses/"},{"title":"Subagents","description":"Hierarchical recursive delegation, session context forking, non-waking mailbox messaging, and interrupt recovery built on one custom collaboration Service.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/next/harnesses/subagents/"},{"title":"TaskPool","description":"A shared task pool with exclusive leases, controlled file handoff, durable Materials and versioned Workspace results.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/next/harnesses/taskpool/"},{"title":"Substrate","description":"Equal peers share immutable publications, with a small generic runner and separate FATE theorem-proving configurations.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/next/harnesses/substrate/"},{"title":"PeerMesh","description":"Peer-to-peer engineering team coordinating through soft Board claims, Mattermost channels and direct messages, and host-verified Gitea pull requests.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/next/harnesses/peermesh/"},{"title":"Lead-Worker","description":"A fixed lead and worker team that revises its direction using worker feedback and verifies delivery against Git.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/next/harnesses/lead-worker/"},{"title":"SDK & API Reference","description":"Complete lookup reference for @anyswarm/core exports, createSandbox, createRuntime, Agent lifecycle, send/onEvent semantics, runtime.files, Runtime management, Service protocol, and error codes.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/next/reference/api/"},{"title":"CLI Reference","description":"Complete command reference for the host AnySwarm CLI, unified environment variables, in-container swarm CLI, and repository foreground runners.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/next/reference/cli/"},{"title":"Types & Source Map","description":"Public Runtime, input, observation, finalization, Service and backend types, with links to their authoritative declarations.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/next/reference/types/"},{"title":"Releases","description":"Install the current AnySwarm SDK and CLI and find release notes.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/next/latest/"},{"title":"Changelog","description":"Release history for @anyswarm/core, including unreleased changes and published versions.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/next/changelog/"}];
+const emptyPrefix = "No matching pages for";
+
+  const modal = document.getElementById('search-modal');
+  const input = document.getElementById('search-input');
+  const resultsEl = document.getElementById('search-results');
+  const openBtn = document.getElementById('search-open-btn');
+
+  function render(query) {
+    const q = (query || '').trim().toLowerCase();
+    const matches = q
+      ? index.filter((item) =>
+          `${item.title} ${item.description} ${item.section}`.toLowerCase().includes(q)
+        )
+      : index.slice(0, 8);
+
+    if (!matches.length) {
+      const empty = document.createElement('div');
+      empty.className = 'search-empty';
+      const sep = emptyPrefix.endsWith('：') ? '' : ' ';
+      empty.textContent = `${emptyPrefix}${sep}"${query.trim()}"`;
+      resultsEl.replaceChildren(empty);
+      return;
+    }
+
+    const links = matches.map((item) => {
+      const link = document.createElement('a');
+      link.className = 'search-item';
+      link.href = item.href;
+      const title = document.createElement('div');
+      title.className = 'search-item-title';
+      title.textContent = item.title;
+      const section = document.createElement('span');
+      section.className = 'search-item-section';
+      section.textContent = item.section;
+      title.append(section);
+      const description = document.createElement('div');
+      description.className = 'search-item-desc';
+      description.textContent = item.description;
+      link.append(title, description);
+      return link;
+    });
+    resultsEl.replaceChildren(...links);
+  }
+
+  function openSearch() {
+    modal?.classList.add('open');
+    render('');
+    input?.focus();
+  }
+
+  function closeSearch() {
+    modal?.classList.remove('open');
+    if (input) input.value = '';
+    openBtn?.focus();
+  }
+
+  openBtn?.addEventListener('click', openSearch);
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) closeSearch();
+  });
+  input?.addEventListener('input', (e) => render(e.target.value));
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      modal?.classList.contains('open') ? closeSearch() : openSearch();
+    } else if (e.key === 'Escape' && modal?.classList.contains('open')) {
+      closeSearch();
+    }
+  });
+})();</script><script>
+      (function () {
+        document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+            document.documentElement.dataset.theme = next;
+            localStorage.setItem('anyswarm:theme', next);
+          });
+        });
+
+        document.querySelectorAll('[data-lang-switch]').forEach((link) => {
+          link.addEventListener('click', () => {
+            const target = link.getAttribute('data-lang-switch');
+            if (target === 'en' || target === 'zh') {
+              localStorage.setItem('anyswarm:lang', target);
+            }
+          });
+        });
+
+        const menuBtn = document.getElementById('mobile-menu-toggle');
+        const sidebar = document.getElementById('docs-sidebar');
+        menuBtn?.addEventListener('click', () => sidebar?.classList.toggle('open'));
+
+        const copyLabel = document.body.dataset.copyLabel || 'Copy';
+        const copiedLabel = document.body.dataset.copiedLabel || 'Copied';
+        const errorLabel = document.body.dataset.copyErrorLabel || 'Error';
+
+        document.querySelectorAll('.prose pre').forEach((pre) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'copy-btn';
+          btn.textContent = copyLabel;
+          btn.addEventListener('click', async () => {
+            const code = pre.querySelector('code')?.textContent || pre.textContent || '';
+            try {
+              await navigator.clipboard.writeText(code);
+              btn.textContent = copiedLabel;
+              setTimeout(() => (btn.textContent = copyLabel), 1400);
+            } catch {
+              btn.textContent = errorLabel;
+            }
+          });
+          pre.appendChild(btn);
+        });
+
+        // Subtle reading progress hairline on landing
+        const progressEl = document.querySelector('[data-scroll-progress]');
+        if (progressEl) {
+          const updateBar = () => {
+            const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            const pct = Math.max(0, Math.min(1, window.scrollY / max));
+            progressEl.style.transform = 'scaleX(' + pct.toFixed(4) + ')';
+          };
+          window.addEventListener('scroll', updateBar, { passive: true });
+          window.addEventListener('resize', updateBar, { passive: true });
+          updateBar();
+        }
+
+        // Chapter-by-chapter staged scroll reveal
+        const revealEls = document.querySelectorAll('[data-reveal], [data-reveal-line]');
+        if (revealEls.length && document.documentElement.classList.contains('reveal-ready')) {
+          const io = new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) {
+                if (entry.isIntersecting) {
+                  entry.target.classList.add('is-visible');
+                  io.unobserve(entry.target);
+                }
+              }
+            },
+            { threshold: 0.14, rootMargin: '0px 0px -64px 0px' }
+          );
+          revealEls.forEach((el) => io.observe(el));
+        } else {
+          revealEls.forEach((el) => el.classList.add('is-visible'));
+        }
+      })();
+    </script></body></html>

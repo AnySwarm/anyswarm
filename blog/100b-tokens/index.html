@@ -1,0 +1,278 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>What Burning 100B Tokens on Agent Swarms Taught Us · AnySwarm Blog</title><meta name="description" content="Why large-scale multi-agent swarms break past hour one — and why AnySwarm separates the minimal Sandbox Runtime from user-space Harnesses, host-governed Services, and Coding-Agent observability."><link rel="icon" type="image/svg+xml" href="/anyswarm/favicon.svg"><script>
+      (function () {
+        const stored = localStorage.getItem('anyswarm:theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored || (prefersDark ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduced && 'IntersectionObserver' in window) {
+          document.documentElement.classList.add('reveal-ready');
+        }
+      })();
+    </script><link rel="stylesheet" href="/anyswarm/_astro/BaseLayout.BUJCWOyH.css"></head><body data-doc-channel="stable" data-copy-label="Copy" data-copied-label="Copied" data-copy-error-label="Error"><header class="top-nav"><div class="top-nav-inner"><div class="nav-left"><a class="brand-link" href="/anyswarm/"><svg width="26" height="22" viewBox="0 0 36 30" fill="none" aria-hidden="true"><g fill="currentColor"><path d="M2 18c2-1.5 3.7-1.1 5.1.3-1.7-.1-3.1.5-4.5 1.6-.4.3-.8-.1-.6-.5z" opacity="0.7"></path><path d="M9 13c2.3-1.7 4.3-1.3 6 .4-2.1-.1-3.7.6-5.4 1.9-.5.3-1-.1-.6-.6z"></path><path d="M15 20c2.2-1.6 4.1-1.2 5.6.4-1.9-.1-3.5.6-5 1.8-.4.3-.9-.1-.6-.6z" opacity="0.85"></path><path d="M18 9c2.5-1.8 4.6-1.4 6.4.4-2.2-.1-4 .7-5.7 2-.5.3-1-.1-.7-.6z"></path><path d="M25 14c2.1-1.5 3.9-1.1 5.4.4-1.9-.1-3.4.6-4.9 1.7-.4.3-.9-.1-.5-.6z" opacity="0.9"></path><path d="M28 7c1.8-1.3 3.3-1 4.6.3-1.6-.1-2.9.5-4.1 1.4-.4.3-.8-.1-.5-.5z" opacity="0.65"></path></g></svg><span>AnySwarm</span></a><details class="docs-version-picker"><summary class="nav-version-pill" aria-label="Choose documentation version">v0.6.0</summary><div class="docs-version-menu"><a data-channel-link="stable" href="/anyswarm/docs/overview/" aria-current="true">v0.6.0 · Stable</a><a data-channel-link="next" href="/anyswarm/docs/next/overview/">Next · Preview</a></div></details><nav class="top-nav-links" aria-label="Primary"><a class="top-nav-link" href="/anyswarm/docs/overview/">Docs</a><a class="top-nav-link" href="/anyswarm/trace-demo/" target="_blank" rel="noreferrer">Trace Demos</a><a class="top-nav-link" href="/anyswarm/blog/">Blog</a><a class="top-nav-link" href="/anyswarm/changelog/">Changelog</a></nav></div><div class="nav-actions"><button type="button" class="search-trigger" id="search-open-btn" aria-label="Search documentation"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span>Search</span><kbd>⌘K</kbd></button><a class="lang-switch-btn" href="/anyswarm/zh/blog/100b-tokens/" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg><span>中文</span></a><button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle color theme" title="Toggle light / dark theme"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg></button><a class="icon-btn" href="https://github.com/AnySwarm/anyswarm" target="_blank" rel="noreferrer" aria-label="GitHub repository" title="GitHub"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path></svg></a></div></div></header><main class="editorial-shell editorial-article"><div class="editorial-back"><a href="/anyswarm/blog/">← All posts</a></div><header class="editorial-header"><div class="blog-card-meta"><span class="pixel-badge">ESSAY</span><time datetime="2026-12-03">2026-12-03</time></div><h1 class="editorial-title">What Burning 100B Tokens on Agent Swarms Taught Us</h1><p class="editorial-sub">Why large-scale multi-agent swarms break past hour one — and why AnySwarm separates the minimal Sandbox Runtime from user-space Harnesses, host-governed Services, and Coding-Agent observability.</p></header><article class="prose editorial-prose"><blockquote>
+<p><strong>TL;DR:</strong> Let your Coding Agent write the <strong>Harness</strong>. Never let it improvise the <strong>Runtime</strong>.</p>
+</blockquote>
+<h2 id="1-lessons-from-burning-100b-tokens">1. Lessons from Burning 100B Tokens</h2>
+<p>Shortly after the formalization of Fermat’s Last Theorem was completed, our team tried to push the frontier further using large-scale agent swarms. The intuition felt obvious at the time: single coding and reasoning agents had already gotten remarkably capable, so if we threw enough parallel compute at hard formalization and engineering problems, a swarm of dozens of agents ought to break through walls a single session never could.</p>
+<p>We hit wall after wall. By the time we called it, we had burned through <strong>100 billion tokens</strong>—and failed.</p>
+<p>What broke us wasn’t that an individual model couldn’t write a proof tactic or edit a module. What broke us was everything that happens <em>between</em> agents once a run stretches past the first hour. Three agents would read the same shared state and still independently spend twenty minutes constructing and submitting the exact same flawed approach, byte for byte. One agent would disprove a tempting assumption, yet an hour later, downstream agents were still building on the invalidated premise because stale context lingered alongside new receipts. Containers that timed out during teardown wiped uncommitted work.</p>
+<p>Worst of all was trying to iterate. Every time we realized our coordination structure was wrong—say, shifting from flat peer claims to explicit decomposition and integration roles—we had to rip up and rewrite the underlying container plumbing, session lifecycles, tool permissions, and state synchronization all over again. And when a multi-hour run plateaued, staring at massive, tangled trace files left both us and our coding agents unable to answer basic questions: <em>Did the swarm stall because the task model was flawed, or because our queue locked up? Did all that inter-agent chatter produce useful progress, or just burn millions of tokens in circles?</em></p>
+<p>Looking across the open-source ecosystem over the past year, it became clear this wasn’t just our pain. Single-agent architecture has largely converged—projects like <strong>Pi</strong> (with its minimal <code>read / write / edit / bash</code> core) and <strong>DeepSeek Harness</strong> (with its plugin microkernel) proved you don’t need a bloated framework to run one capable agent. Yet the moment you step into <strong>multi-agent swarms</strong>, the ecosystem fractures completely, and everyone goes right back to reinventing infrastructure from scratch.</p>
+<p>Like early applications written before operating systems existed—where every program had to manage its own memory, disk I/O, and scheduling—today’s multi-agent projects keep rebuilding a fragile distributed runtime just to test a new coordination idea.</p>
+<p>We built <strong>AnySwarm</strong> out of those scars. Instead of proposing yet another “one true orchestration framework,” AnySwarm cleanly separates <strong>how you run and isolate a fleet of agents (the Runtime)</strong> from <strong>how you organize them to collaborate (the Harness)</strong>.</p>
+<p><img src="/anyswarm/blog/anyswarm-system-architecture.png" alt="Figure 1. A Harness defines coordination policy, while one Runtime manages isolated agent sessions and governs access to shared Services."></p>
+<p><em>Figure 1. A Harness defines coordination policy, while one Runtime manages isolated agent sessions and governs access to shared Services. Agent archives and Service state remain independently inspectable; sandbox deletion follows confirmed export.</em></p>
+<hr>
+<h2 id="2-decoupling-runtime-from-harness-looking-beneath-todays-open-source-systems">2. Decoupling Runtime from Harness: Looking Beneath Today’s Open-Source Systems</h2>
+<p>Why hasn’t the community converged on a single multi-agent standard—and how can a minimal foundation unify systems that look nothing alike? Rather than repeating how existing projects describe themselves, it is much more revealing to dissect what they actually do under the hood.</p>
+<p>Take three of the most compelling multi-agent designs from the past year: <strong>SwarmChat</strong>, <strong>ScaleMAS</strong>, and <strong>DeepSeek’s Super-agent</strong>.</p>
+<p>On the surface, they couldn’t be more different. SwarmChat models collaboration as a Slack workspace for agents, complete with channels, threads, and role policies. ScaleMAS (from FAIR and Harvard) throws out peer-to-peer chat and central coordinators altogether: 128 asynchronous agents never speak to each other, interacting solely with a shared citation datastore. DeepSeek’s Super-agent optimizes for continuous human interaction across IM and GitHub, pairing a persistent lightweight Router session with silent, isolated background Workers.</p>
+<p>Strip away the surface abstractions, however, and every one of these systems is built from the exact same two layers.</p>
+<p>At the bottom sits an identical execution primitive. Whether an agent is waiting in a SwarmChat channel, exploring hypotheses in ScaleMAS, or executing a ticket as a Super-agent Worker, each participant is simply <strong>an isolated, stateful single-agent session equipped with basic local tools</strong>. Every system needs a way to spawn that session on demand, keep its context alive across turns without burning tokens while idle (the exact reason SwarmChat built its blocking <code>swarmchat wait</code> command), inject course-corrections or interrupt a runaway turn mid-flight, proxy model requests without leaking credentials, and safely extract files when the work ends.</p>
+<p>All the magic that makes these systems behave differently lives strictly in the layer above—specifically, in <strong>how shared state is modeled</strong> and <strong>how the outer loop schedules turns</strong>:</p>
+<ul>
+<li><strong>SwarmChat</strong> models shared state as rooms and read cursors, waking agents when matching messages arrive.</li>
+<li><strong>ScaleMAS</strong> models shared state as an immutable graph exposing just three operations—<code>Publish</code> with explicit citations, <code>Search</code> capped at top-<em>k</em> results (ranked by relevance and citation count so context reading burden stays bounded as the group grows), and <code>Visit</code>—while its outer loop simply drives peers through parallel rounds.</li>
+<li><strong>Super-agent</strong> models shared state as event triggers and thread subscriptions, using a persistent Router session for cold-start dispatch while routing follow-up events on subscribed threads directly to Workers.</li>
+</ul>
+<p>Once you see this seam, the reason everyone keeps reinventing the wheel becomes obvious: existing implementations fuse a thin, task-specific coordination contract together with heavy execution, isolation, bridging, and logging plumbing.</p>
+<p>AnySwarm splits the stack right along that seam. Everything homogeneous—sandbox lifecycle, persistent non-blocking session control (<code>spawn</code>, <code>send</code>, <code>interrupt</code>, <code>stop</code>), credential-free model and tool gateways, and artifact recovery—is pushed down into the <strong>Runtime</strong>. Everything expressive—what shared services exist, who talks to whom, and when a run finishes—stays in user-space as a lightweight <strong>Harness</strong>. Switching from a chat-driven team to a citation substrate no longer means building a new distributed system; it means swapping a few hundred lines of host control code.</p>
+<hr>
+<h2 id="3-unified-services-over-a2a-future-software-will-be-apps-built-for-agents">3. Unified Services Over A2A: Future Software Will Be Apps Built for Agents</h2>
+<p>Once agents run in separate sandboxes, how should they coordinate?</p>
+<p>The most common instinct is to wire up direct <strong>Agent-to-Agent (A2A)</strong> messaging—giving agents a <code>send_message(peer_id)</code> tool and letting them negotiate in natural language. In our own long-horizon runs, unstructured A2A was consistently where swarms fell apart. As concurrency grows, peer-to-peer chatter floods context windows, dilutes signal, and leaves the group without a single source of truth. Worse, <strong>natural language cannot enforce deterministic invariants</strong>. When Agent A tells Agent B <em>“I fixed the parser and tests pass,”</em> prose alone cannot enforce an atomic lock, validate a schema, check permissions, or verify that the test suite actually ran.</p>
+<p>This led us to a broader conviction that shapes AnySwarm’s core design: <strong>in the future, most software we build will be apps written for agents.</strong></p>
+<p>For decades, software like GitHub, Jira, Slack, and internal dashboards was built with humans in the inner loop—clicking buttons, claiming tickets, reviewing diffs, and resolving conflicts. As agents take over execution, humans are moving to the outermost loop: specifying an objective, a budget, or an evaluator. Inside the system, the primary users reading state, coordinating work, and producing artifacts 24/7 are hundreds or thousands of concurrent agents.</p>
+<p>The interface changes from GUIs to structured calls, <strong>but the classical fundamentals of software engineering matter more than ever</strong>. When hundreds of agents collaborate, they still need transactions, leases, and optimistic concurrency control so they don’t overwrite each other’s work; they need caching and bounded pagination so shared state doesn’t blow up context windows; and they need strict access control and objective verification gates so hallucinations don’t poison the mainline.</p>
+<p>That is why AnySwarm deliberately omits raw A2A messaging from the Runtime core. Instead, <strong>every shared state mechanism and external capability is built as a host-governed Service—essentially a micro-app for agents.</strong></p>
+<p>Inside its sandbox, an agent holds only basic local tools (<code>read</code>, <code>write</code>, <code>edit</code>, <code>bash</code>) and a unified <code>swarm</code> CLI. On the host side, a Harness registers typed Services—whether that’s a lease-backed task pool, a citation substrate, an authoritative benchmark leaderboard, or even a Slack-style chat room—defined by a JSON Schema <code>ServiceManifest</code> and an adapter.</p>
+<p>Every call from a sandbox passes through AnySwarm’s <strong>Service Bridge</strong>. Before touching business logic, the Bridge authenticates the container’s token, validates input/output schemas, enforces per-profile ACLs, and injects an <strong>unforgeable <code>caller</code> identity (<code>agentId</code>, <code>profile</code>, <code>runtimeId</code>)</strong>. An agent cannot spoof a teammate’s identity, bypass a read-only role, or declare victory by assertion—a submission Service can deterministically run the compiler or test suite on the host and reject broken work at the gate. Even chat becomes just another pluggable Service rather than a privileged runtime backdoor.</p>
+<hr>
+<h2 id="4-designing-for-true-scale-compute-workspaces-and-why-we-chose-opensandbox">4. Designing for True Scale: Compute, Workspaces, and Why We Chose OpenSandbox</h2>
+<p>Isolating each agent in its own container while keeping API keys and external secrets strictly on the host is table stakes. The far harder systems question is <strong>scale</strong>.</p>
+<p>If we look slightly ahead, serious engineering and research workloads won’t stop at four or eight agents—they will orchestrate tens of thousands, hundreds of thousands, or eventually <strong>millions of agent sessions and sandbox lifecycles</strong>. At that scale, naive container wrappers hit brutal physical walls: <em>Where does compute run? Where do massive codebases and intermediate workspaces live? How do you schedule, snapshot, and tear down thousands of environments across machines without losing work or choking a central controller?</em></p>
+<p>Answering this requires decoupling control, execution, workspace data, and service state so each scales along its own axis.</p>
+<p>On the compute plane, rather than maintaining custom Docker shell scripts, we built AnySwarm’s execution backend on top of <strong>OpenSandbox</strong>. What made OpenSandbox the right foundation is its clean architectural split between the <strong>Lifecycle Control Plane</strong> and the <strong>Data Plane (<code>execd</code>)</strong>. Provisioning, pausing, renewing, and destroying sandboxes go through the lifecycle API; once a sandbox is live, command execution, PTY streaming, and file operations talk directly to a lightweight Go daemon (<code>execd</code>) inside the environment, preventing the orchestrator from becoming an I/O bottleneck under heavy concurrency.</p>
+<p>Local setup provisions OpenSandbox through Docker. Controllers can also use an existing OpenSandbox endpoint, with isolation and egress policy determined by that deployment. The Harness API stays the same when a trusted Sandbox Provider supplies the execution environment.</p>
+<p>Managing <strong>workspaces and data</strong> across thousands of agents requires equal care. Cloning multi-gigabyte repositories from scratch for every exploratory agent—or mounting one mutable directory across dozens of concurrent writers—collapses quickly. Inside each sandbox, AnySwarm pairs a privileged lightweight supervisor (<strong>Worker</strong>) with the unprivileged <strong>Agent</strong> process to make file state explicit and incremental:</p>
+<ul>
+<li>Profiles can start with a read-only workspace (<code>writable: false</code>). A Harness can grant a writable mount through <code>runtime.files.replace</code> after a host Service has assigned work.</li>
+<li>Mid-run, the Worker can briefly pause local writers to capture consistent file snapshots.</li>
+<li>At teardown, AnySwarm strictly decouples <strong>Stop → Export → Delete</strong>: the Worker halts the Agent process first, exports full session transcripts and required artifacts back to the host, and deletes the sandbox <em>only</em> after archival is confirmed—preserving failed exports in a <code>cleanup: pending</code> state for recovery instead of silently destroying hours of compute.</li>
+</ul>
+<p>Finally, Service state itself isn’t trapped in host memory. Because AnySwarm abstracts Services behind clean adapters, a prototype can run a Service in-process (<code>inProcessService</code>) backed by SQLite, and later scale out to standalone HTTP microservices (<code>httpService</code>) backed by distributed databases, caches, or message queues—without changing a single line of agent prompt or Runtime code.</p>
+<hr>
+<h2 id="5-observability-built-for-coding-agents">5. Observability Built for Coding Agents</h2>
+<p>There is a blind spot in almost every multi-agent observability tool today: <strong>they assume a human is the one reading the logs.</strong></p>
+<p>In practice, as we iterated on swarms day after day, the primary engineer inspecting failed runs, hunting down bottlenecks, and patching Harness code wasn’t a human squinting at browser tabs—<strong>it was our Coding Agent</strong>.</p>
+<p>Once you design observability for a Coding Agent operating at cluster scale, dumping everything into a single flat <code>events.jsonl</code> file breaks down immediately. A large swarm run generates tens of thousands of model turns, bash outputs, and state transitions totaling hundreds of megabytes. Handing a monolithic JSONL dump to a Coding Agent blows through its context window before it can even form a hypothesis.</p>
+<p>To make large-scale swarms genuinely debuggable by Coding Agents, AnySwarm structures every run directory (<code>outputDir/&lt;runId&gt;/</code>) into <strong>two decoupled, cross-linked layers</strong>:</p>
+<ol>
+<li><strong>Per-Agent Partitioned Execution Archives.</strong> Every agent’s complete native session history, tool invocations, and exported workspace artifacts are isolated under its own namespace (<code>&lt;runtimeId&gt;/&lt;agentId&gt;/</code>), cross-referenced with sanitized model requests and streaming responses (<code>model-trace/</code>). Instead of grepping through gigabytes of interleaved noise, a Coding Agent can inspect high-level run summaries first, pinpoint an anomalous worker, and drill down into that single agent’s trajectory on demand.</li>
+<li><strong>Independent Service records.</strong> Service calls are recorded in <code>service-calls.jsonl</code>. A Service adapter can export its own state for inspection in Trace. Recovery of business state depends on the Service and its backing store.</li>
+</ol>
+<p>Combining <strong>inner per-agent archives</strong> with <strong>outer replayable Service state</strong> unlocks true systems-level diagnostics. Instead of merely checking whether an agent threw a syntax error, a Coding Agent can write a quick script over a run directory to answer structural questions:</p>
+<ul>
+<li><em>Did throughput flatten because task decomposition was too coarse, leaving the queue starved while agents sat idle—or because a slow worker held onto a critical lease?</em></li>
+<li><em>Did the shared Message Board or Substrate Service become a lock-contention bottleneck under bursty writes?</em></li>
+<li><em>Agents exchanged ten thousand messages and search queries—did that communication actually get cited in accepted downstream work, or did the swarm just burn tokens talking to itself?</em></li>
+</ul>
+<p>And whenever a human <em>does</em> want to inspect a run visually, the exact same directory opens instantly in AnySwarm’s zero-dependency browser <strong><a href="/anyswarm/docs/trace-viewer/">Trace Viewer</a></strong> (<code>anyswarm trace</code>), rendering parallel agent swimlanes, Service handoffs, and exported diffs side by side.</p>
+<p><img src="/anyswarm/blog/anyswarm-run-observability.png" alt="Figure 2. Per-agent archives and independent Service records provide complementary views of a run."></p>
+<p><em>Figure 2. Per-agent archives and independent Service records provide complementary views of a run. This conceptual view shows how an investigation moves from a run overview to a selected agent and its related evidence.</em></p>
+<hr>
+<h2 id="6-putting-it-together-reference-harnesses-on-one-unmodified-runtime">6. Putting It Together: Reference Harnesses on One Unmodified Runtime</h2>
+<p>To test how far this separation of Runtime and Harness stretches in practice, we built orthogonal reference Harnesses on top of the exact same, unmodified <code>@anyswarm/core</code> Runtime—each targeting a distinct problem shape, topology, and stopping condition, driven through a deterministic CLI, TypeScript SDK, or programmatic JSONL RPC rather than a monolithic terminal UI.</p>
+<p><strong><code>AutoResearch</code> (<code>examples/autoresearch</code> — Leaderless Metric-Driven Optimization)</strong> lets peers investigate a target, share candidate patches and review each other through the research Service. A trusted evaluator scores candidates. The Harness records the candidate identity and evaluation receipts for later inspection.</p>
+<p><strong><code>Code</code> (<code>examples/code</code> — Patch Delivery)</strong> runs repository work in an isolated workspace. The Harness can run configured host checks before applying a patch. When checks are disabled or there is no applicable verifier, the result records the verification status separately.</p>
+<p><strong><code>Personal / Router</code> (<code>examples/super</code> — Least-Privilege Scoped Delegation)</strong> demonstrates how a persistent host Router can delegate background GitHub Issue/PR subtasks to short-lived, isolated sandboxes, granting each sandbox only the narrow Service permissions its subtask requires while keeping raw credentials and the host filesystem strictly outside worker containers.</p>
+<table>
+<thead>
+<tr>
+<th>Reference Harness</th>
+<th>Input</th>
+<th>Harness Topology</th>
+<th>Host responsibilities</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>autoresearch</code></strong></td>
+<td>Target Code + Evaluator</td>
+<td>Leaderless Peer Swarm Converging on Objective Scores</td>
+<td>Candidate ownership, peer review and evaluation</td>
+</tr>
+<tr>
+<td><strong><code>code</code></strong></td>
+<td>Repo + Task / Spec</td>
+<td>Isolated Delegation + Deterministic Host Verification</td>
+<td>Workspace capture, configured checks and patch application</td>
+</tr>
+<tr>
+<td><strong><code>super</code></strong></td>
+<td>Scoped GitHub / Inbox Events</td>
+<td>Persistent Host Router + Least-Privilege Sandboxes</td>
+<td>Scoped GitHub access and Draft PR approval</td>
+</tr>
+</tbody>
+</table>
+<p>Alongside these prototypes, the repository ships five focused reference topologies—<a href="/anyswarm/docs/harnesses/subagents/">Subagents</a>, <a href="/anyswarm/docs/harnesses/taskpool/">TaskPool</a>, <a href="/anyswarm/docs/harnesses/peermesh/">PeerMesh</a>, <a href="/anyswarm/docs/harnesses/substrate/">Substrate</a>, and <a href="/anyswarm/docs/harnesses/lead-worker/">Lead-Worker</a>—all running on the same Runtime.</p>
+<hr>
+<h2 id="7-open-questions--getting-started">7. Open Questions &amp; Getting Started</h2>
+<p>Separating the Runtime from the Harness doesn’t magically solve multi-agent intelligence—it clears away the infrastructure rubble so we can finally study the real problems cleanly.</p>
+<p>Hard open questions remain in the layer above. How should task graphs reshape themselves dynamically when a local discovery invalidates upstream assumptions—the exact failure mode that haunted our 100B-token formalization runs? How should multi-tier storage and cross-swarm authentication work when runs span weeks across distributed clusters? We don’t pretend AnySwarm answers those policy questions out of the box; our goal is to make testing a new answer take an afternoon of writing a Harness rather than a month of debugging container glue.</p>
+<p>As models grow stronger, writing upper-layer coordination logic is becoming cheap enough that your Coding Agent can draft and iterate on a custom Harness directly from <code>@anyswarm/core</code> and <code>AGENTS.md</code>. What shouldn’t be improvised from scratch every time is the runtime underneath.</p>
+<p>AnySwarm is open-source under the MIT license:</p>
+<ul>
+<li><strong>Quickstart:</strong> <a href="/anyswarm/docs/quickstart/">Get Started with <code>@anyswarm/core</code></a></li>
+<li><strong>Interactive Trace Viewer (No Install):</strong> <a href="/anyswarm/trace-demo/">Try the Live Trace Demo</a></li>
+<li><strong>GitHub:</strong> <a href="https://github.com/AnySwarm/anyswarm">https://github.com/AnySwarm/anyswarm</a></li>
+</ul>
+</article></main><div data-search-channel="stable" class="search-backdrop" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation"><div class="search-dialog"><div class="search-input-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ink-muted)"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input class="search-input" id="search-input" type="search" aria-label="Search documentation" placeholder="Search concepts, harnesses, APIs..." autocomplete="off"><kbd style="font-family:var(--font-pixel);font-size:10px;color:var(--ink-muted);border:1px solid var(--border);border-radius:4px;padding:1px 6px;">ESC</kbd></div><div class="search-results" id="search-results" aria-live="polite"></div></div></div><script>(function(){const index = [{"title":"Overview","description":"Run useful multi-agent workflows, inspect their evidence, and adapt collaboration with the AnySwarm TypeScript SDK.","section":"GET STARTED","href":"/anyswarm/docs/overview/"},{"title":"Quickstart","description":"Prepare the shared Runtime, then use Subagents to inspect a real repository and export an engineering handoff report.","section":"GET STARTED","href":"/anyswarm/docs/quickstart/"},{"title":"Core Concepts","description":"A 2-minute tour of the six building blocks in AnySwarm and how a multi-agent run flows from start to finish.","section":"GET STARTED","href":"/anyswarm/docs/concepts/"},{"title":"AutoResearch","description":"Independent research peers, shared patch reviews, and official FrontierCS-2 evaluation with a configurable model and budget.","section":"FLAGSHIP WALKTHROUGH","href":"/anyswarm/docs/autoresearch/"},{"title":"Runtime","description":"Goal-oriented guide to the Runtime control plane — setup, live event monitoring, cross-Agent file syncing, dynamic updates, clean shutdown, durable recovery, and session controls.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/runtime/"},{"title":"Services","description":"Register shared business capabilities, grant Agent operations, and manage Service instances.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/services/"},{"title":"Sandboxes","description":"Learn how AnySwarm isolates every Agent via OpenSandbox (local Docker, remote service, or Kubernetes) or a custom Sandbox Provider, plus createSandbox() options and migration notes.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/sandbox/"},{"title":"Agents & Profiles","description":"Define role Profiles, spawn persistent Agent sessions, send tasks and mid-flight steers, handle interrupts, and safely reconcile retries.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/agents/"},{"title":"Host Gateway","description":"Understand the trust boundary between isolated Sandboxes and the host — how Service Bridge enforces identity and schemas, and how Model Gateway keeps API keys off containers.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/gateway/"},{"title":"Trace Viewer","description":"Inspect saved or live multi-agent Runs in a zero-dependency browser UI — zoomable swimlanes, Service handoffs, model contexts, and exported files.","section":"CORE SDK & PLUGINS","href":"/anyswarm/docs/trace-viewer/"},{"title":"Build your first SDK Harness","description":"Run a two-Agent Service handoff without questions, verify the exported bytes, then opt into SDK or RPC question handling.","section":"TUTORIALS","href":"/anyswarm/docs/first-harness/"},{"title":"Build a parallel Swarm Harness","description":"Three researchers inspect a real repository, review source-backed findings, and hand off to a synthesizer that exports report.md.","section":"TUTORIALS","href":"/anyswarm/docs/build-your-harness/"},{"title":"Choose an example","description":"Choose a useful first task, SDK tutorial, application, collaboration reference, or advanced integration with explicit prerequisites.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/harnesses/"},{"title":"Subagents","description":"Hierarchical recursive delegation, session context forking, non-waking mailbox messaging, and interrupt recovery built on one custom collaboration Service.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/harnesses/subagents/"},{"title":"TaskPool","description":"A shared task pool with exclusive leases, controlled file handoff, durable Materials and versioned Workspace results.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/harnesses/taskpool/"},{"title":"Substrate","description":"Equal peers share immutable publications, with a small generic runner and separate FATE theorem-proving configurations.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/harnesses/substrate/"},{"title":"PeerMesh","description":"Peer-to-peer engineering team coordinating through soft Board claims, Mattermost channels and direct messages, and host-verified Gitea pull requests.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/harnesses/peermesh/"},{"title":"Lead-Worker","description":"A fixed lead and worker team that revises its direction using worker feedback and verifies delivery against Git.","section":"REFERENCE HARNESSES","href":"/anyswarm/docs/harnesses/lead-worker/"},{"title":"SDK & API Reference","description":"Complete lookup reference for @anyswarm/core exports, createSandbox, createRuntime, Agent lifecycle, send/onEvent semantics, runtime.files, Runtime management, Service protocol, and error codes.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/reference/api/"},{"title":"CLI Reference","description":"Complete command reference for the host AnySwarm CLI, unified environment variables, in-container swarm CLI, and repository foreground runners.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/reference/cli/"},{"title":"Types & Source Map","description":"Public Runtime, input, observation, finalization, Service and backend types, with links to their authoritative declarations.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/reference/types/"},{"title":"Releases","description":"Install the current AnySwarm SDK and CLI and find release notes.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/latest/"},{"title":"Changelog","description":"Release history for @anyswarm/core, including unreleased changes and published versions.","section":"REFERENCE & RELEASES","href":"/anyswarm/docs/changelog/"}];
+const emptyPrefix = "No matching pages for";
+
+  const modal = document.getElementById('search-modal');
+  const input = document.getElementById('search-input');
+  const resultsEl = document.getElementById('search-results');
+  const openBtn = document.getElementById('search-open-btn');
+
+  function render(query) {
+    const q = (query || '').trim().toLowerCase();
+    const matches = q
+      ? index.filter((item) =>
+          `${item.title} ${item.description} ${item.section}`.toLowerCase().includes(q)
+        )
+      : index.slice(0, 8);
+
+    if (!matches.length) {
+      const empty = document.createElement('div');
+      empty.className = 'search-empty';
+      const sep = emptyPrefix.endsWith('：') ? '' : ' ';
+      empty.textContent = `${emptyPrefix}${sep}"${query.trim()}"`;
+      resultsEl.replaceChildren(empty);
+      return;
+    }
+
+    const links = matches.map((item) => {
+      const link = document.createElement('a');
+      link.className = 'search-item';
+      link.href = item.href;
+      const title = document.createElement('div');
+      title.className = 'search-item-title';
+      title.textContent = item.title;
+      const section = document.createElement('span');
+      section.className = 'search-item-section';
+      section.textContent = item.section;
+      title.append(section);
+      const description = document.createElement('div');
+      description.className = 'search-item-desc';
+      description.textContent = item.description;
+      link.append(title, description);
+      return link;
+    });
+    resultsEl.replaceChildren(...links);
+  }
+
+  function openSearch() {
+    modal?.classList.add('open');
+    render('');
+    input?.focus();
+  }
+
+  function closeSearch() {
+    modal?.classList.remove('open');
+    if (input) input.value = '';
+    openBtn?.focus();
+  }
+
+  openBtn?.addEventListener('click', openSearch);
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) closeSearch();
+  });
+  input?.addEventListener('input', (e) => render(e.target.value));
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      modal?.classList.contains('open') ? closeSearch() : openSearch();
+    } else if (e.key === 'Escape' && modal?.classList.contains('open')) {
+      closeSearch();
+    }
+  });
+})();</script><script>
+      (function () {
+        document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+            document.documentElement.dataset.theme = next;
+            localStorage.setItem('anyswarm:theme', next);
+          });
+        });
+
+        document.querySelectorAll('[data-lang-switch]').forEach((link) => {
+          link.addEventListener('click', () => {
+            const target = link.getAttribute('data-lang-switch');
+            if (target === 'en' || target === 'zh') {
+              localStorage.setItem('anyswarm:lang', target);
+            }
+          });
+        });
+
+        const menuBtn = document.getElementById('mobile-menu-toggle');
+        const sidebar = document.getElementById('docs-sidebar');
+        menuBtn?.addEventListener('click', () => sidebar?.classList.toggle('open'));
+
+        const copyLabel = document.body.dataset.copyLabel || 'Copy';
+        const copiedLabel = document.body.dataset.copiedLabel || 'Copied';
+        const errorLabel = document.body.dataset.copyErrorLabel || 'Error';
+
+        document.querySelectorAll('.prose pre').forEach((pre) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'copy-btn';
+          btn.textContent = copyLabel;
+          btn.addEventListener('click', async () => {
+            const code = pre.querySelector('code')?.textContent || pre.textContent || '';
+            try {
+              await navigator.clipboard.writeText(code);
+              btn.textContent = copiedLabel;
+              setTimeout(() => (btn.textContent = copyLabel), 1400);
+            } catch {
+              btn.textContent = errorLabel;
+            }
+          });
+          pre.appendChild(btn);
+        });
+
+        // Subtle reading progress hairline on landing
+        const progressEl = document.querySelector('[data-scroll-progress]');
+        if (progressEl) {
+          const updateBar = () => {
+            const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            const pct = Math.max(0, Math.min(1, window.scrollY / max));
+            progressEl.style.transform = 'scaleX(' + pct.toFixed(4) + ')';
+          };
+          window.addEventListener('scroll', updateBar, { passive: true });
+          window.addEventListener('resize', updateBar, { passive: true });
+          updateBar();
+        }
+
+        // Chapter-by-chapter staged scroll reveal
+        const revealEls = document.querySelectorAll('[data-reveal], [data-reveal-line]');
+        if (revealEls.length && document.documentElement.classList.contains('reveal-ready')) {
+          const io = new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) {
+                if (entry.isIntersecting) {
+                  entry.target.classList.add('is-visible');
+                  io.unobserve(entry.target);
+                }
+              }
+            },
+            { threshold: 0.14, rootMargin: '0px 0px -64px 0px' }
+          );
+          revealEls.forEach((el) => io.observe(el));
+        } else {
+          revealEls.forEach((el) => el.classList.add('is-visible'));
+        }
+      })();
+    </script></body></html>
