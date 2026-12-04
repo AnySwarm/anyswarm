@@ -166,7 +166,11 @@ test('a report-only deep link stays open after Runtime deduplication and shows r
     kind: 'harness', id, runId: 'saved-report', label: 'Editable example', harness: 'editable-example', status: 'failed',
     outcome: { status: 'failed', reason: 'validation-failed', result: { message: '<b>literal result</b>' }, failure: { code: 'CHECK_FAILED', message: 'Validation failed' } },
     cleanup: 'pending', export: { status: 'complete' }, verification: { acceptance: { status: 'failed' } },
-    pendingResources: { pending: ['unconfirmed-sandbox'] }, files: [{ path: 'project-run.json', bytes: 100 }],
+    pendingResources: { pending: ['unconfirmed-sandbox'] },
+    files: [{ path: 'project-run.json', bytes: 100 }, {
+      path: 'candidates/candidate-42.patch', label: 'Winning patch', kind: 'artifact',
+      availability: 'available', sha256: 'a'.repeat(64),
+    }],
     agents: [], members: [], spans: [], points: [], relations: [],
   };
   const requests: string[] = [];
@@ -187,6 +191,9 @@ test('a report-only deep link stays open after Runtime deduplication and shows r
   assert.match(fixture.nodes.get('#outcome').textContent, /<b>literal result<\/b>/);
   assert.match(fixture.nodes.get('#outcome').textContent, /CHECK_FAILED/);
   assert.match(fixture.nodes.get('#outcome').textContent, /unconfirmed-sandbox/);
+  const files = fixture.nodes.get('#files').textContent;
+  assert.ok(files.includes('Winning patch · candidates/candidate-42.patch · available · SHA-256 ' + 'a'.repeat(64)));
+  assert.doesNotMatch(files, /candidate 8/);
   assert.equal(fixture.nodes.get('#follow').hidden, true);
   assert.equal(fixture.tabs.filter(tab => !tab.hidden).map(tab => tab.dataset.view).join(','), 'artifacts');
   assert.equal(requests.some(path => /\/(events|timeline|live)(?:\?|$)/.test(path)), false);

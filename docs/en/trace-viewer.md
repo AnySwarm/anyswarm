@@ -76,11 +76,13 @@ Open **Service states** in the Run header or select a Service call to inspect it
 
 In **Files & results**, opening an archived file with a recorded SHA-256 checks that version. **Load next 64 KB** continues from the prior byte boundary, and **Copy** includes all currently loaded text. A website replay may end its file preview before the original file ends. Open the original Run in the installed Viewer to inspect the remaining bytes.
 
+Open **Services** for a flow from calling Agents through Service operations to verified receiving Agents or shared endpoints. Select an operation for its Events or an Agent to inspect its configuration. Profile grants and observed activity appear separately.
+
 ## 4. Search a long Run
 
 The header's **Model / Service / Tool** counts cover the full Run, even when the timeline displays a smaller range. Each model request, Service attempt or tool execution counts once; its start and end records are not two calls. Historical Runs without native tool boundaries use archived Session tool results, including results without timestamps.
 
-The timeline draws up to 1,000 entries at a time. Pan or zoom to load a different time range. Use **Search full Run: names or IDs…** to find a tool, Service operation, Agent, model name, or request/operation ID anywhere in the Run, then select a result to load its time range and inspect its evidence. In **Events**, the same search combines with Agent and type filters before pagination. The matching count covers all pages.
+In **Duration**, dense windows show activity across the full time range. Select a density bar or zoom in to inspect individual records. Each request returns up to 1,000 individual timeline entries. **Raw tracks** reveals successful tool wrappers linked to Service calls by recorded IDs and keeps the full-window density view. Use **Search full Run: names or IDs…** to find a tool, Service operation, Agent, model name, or request/operation ID anywhere in the Run, then select a result to load its time range and inspect its evidence. In **Events**, the same search combines with Agent and type filters before pagination. The matching count covers all pages.
 
 Search is case-insensitive and limited to names and IDs, including the `input.tool` name inside a generic Service `invoke` call. It does not download or scan full prompts, tool arguments or SSE responses. Select the original record to inspect those bodies. **Follow live** updates active searches when new records arrive. A record without a timestamp remains searchable and inspectable without being assigned an inferred time.
 

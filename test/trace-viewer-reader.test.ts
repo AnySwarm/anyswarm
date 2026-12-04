@@ -68,6 +68,10 @@ test("the offline demo links a child result to the Root request and exported not
   assert.ok(first.startedAt < second.endedAt && second.startedAt < first.endedAt);
   assert.ok(summary.spans.some((span) => span.kind === "tool"));
   assert.equal(summary.spans.filter((span) => span.kind === "model").length, 6);
+  assert.equal(summary.serviceFlow.totalCalls, 1);
+  assert.deepEqual(summary.serviceFlow.inbound.map(call => call.service), ["collaboration.spawn_agent"]);
+  assert.equal(summary.serviceFlow.outbound[0].to, summary.relations.find(rel => rel.kind === "spawn").toAgentId);
+  assert.ok(summary.relations.some(rel => rel.kind === "result"), "non-call result handoff remains inspectable");
 
   assert.ok(summary.relations.some((relation) => relation.kind === "spawn"));
   const result = summary.relations.find((relation) => relation.kind === "result");
@@ -343,6 +347,55 @@ test("full Run counts and time-window lookup retain early and late activity beyo
   assert.equal((await reader.events(id, { query: "not-indexed-prompt" })).total, 0);
   await assert.rejects(reader.timeline(id, { from: 2, to: 1 }), /from must not exceed/);
   await assert.rejects(reader.timeline(id, { focus: "missing" }), { status: 404 });
+});
+
+test("density preserves unrelated and failed activity and includes linked wrappers on raw tracks", async t => {
+  const root = await fixture(t, { runtimeId: "density", agents: [{ agentId: "a" }] });
+  const at = (second: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISOString();
+  const tools = [
+    { id: "wrapper", name: "as__board__read", isError: false },
+    { id: "unrelated", name: "bash", isError: false },
+    { id: "failed", name: "write", isError: true },
+  ];
+  await jsonLines(root, "evidence.jsonl", [
+    ...tools.flatMap(({ id, name, isError }) => [
+      { type: "native", agentId: "a", eventType: "tool_execution_start", workerAt: at(0),
+        event: { toolCallId: id, toolName: name } },
+      { type: "native", agentId: "a", eventType: "tool_execution_end", workerAt: at(3),
+        event: { toolCallId: id, toolName: name, isError } },
+    ]),
+    ...Array.from({ length: 1002 }, (_, index) => ({
+      type: "input", agentId: "a", state: "accepted", at: at(index + 4),
+    })),
+  ]);
+  await jsonLines(root, "service-calls.jsonl", ["wrapper", "failed"].flatMap(parentOperationId => {
+    const entry = { agentId: "a", service: "my.board", operation: "read",
+      operationId: parentOperationId + "-service", parentOperationId };
+    return [
+      { ...entry, phase: "started", at: at(1) },
+      { ...entry, phase: "settled", at: at(2), startedAt: at(1), endedAt: at(2) },
+    ];
+  }));
+  await jsonLines(root, "research-events.jsonl", [
+    { type: "research", agentId: "a", operation: "team.ready", at: at(2), seq: 1 },
+  ]);
+  const reader = await createTraceReader({ root });
+  const [{ id }] = await reader.listRuns();
+  const summary = await reader.summary(id);
+  const profile = summary.timelineProfile;
+  const count = (buckets: number[][]) => buckets.reduce((sum, cell) => sum + cell[1], 0);
+  assert.equal(summary.spansTruncated, true);
+  assert.equal(profile.from, Date.parse(at(0)));
+  assert.equal(profile.foldedCount, 1);
+  assert.equal(count(profile.series.a.tool), 2);
+  assert.equal(count(profile.rawToolSeries.a), 3);
+  assert.equal(count(profile.series.a.service), 2);
+  assert.ok(profile.landmarks.some((item) => item.label === "write" && item.status === "failed"));
+  assert.equal(summary.serviceFlow.outbound[0].to, "endpoint:my.board");
+  const early = await reader.timeline(id, { from: Date.parse(at(0)), to: Date.parse(at(3)) });
+  assert.deepEqual(early.spans.filter(span => span.foldedByService).map(span => span.label), ["as__board__read"]);
+  assert.equal(early.spans.length, 5);
+  assert.equal(early.points.length, 1);
 });
 
 test("metadata query filters before pagination, counts matches, and finds appended nested tool names", async (t) => {

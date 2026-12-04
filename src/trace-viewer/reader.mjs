@@ -31,7 +31,7 @@ function localWorkerSummary(worker) {
     .map(key => [key, worker[key]]));
 }
 
-const needsAttention = (event) => /fail|error|unknown|reject|interrupt|abort/i.test(event.status);
+const needsAttention = (event) => /fail|error|unknown|reject|interrupt|abort|timeout|timed.out/i.test(event.status);
 const lifecycleKinds = new Set(["spawn", "stop", "event", "runtime", "session-archive", "lifecycle"]);
 const searchName = (value) => typeof value === "string" ? value.slice(0, searchFieldLimit) : undefined;
 const timestamp = (value) => typeof value === "number" ? value : Date.parse(value);
@@ -706,6 +706,8 @@ class RunIndex {
                 ? "failed"
                 : "settled",
           ...(start.detail ? { detail: start.detail } : {}),
+          ...(type === "tool_execution_end" && typeof record.event?.toolCallId === "string"
+            ? { toolCallId: record.event.toolCallId } : {}),
           evidenceIds: [start.id, event.id],
         });
         this.nativeStarts.delete(key);
@@ -759,6 +761,7 @@ class RunIndex {
         agentId: event.agentId,
         kind: "service",
         label: `${record.service}.${record.operation}`,
+        serviceId: record.service,
         startedAt: record.startedAt,
         endedAt: record.endedAt,
         status: event.status,
@@ -1329,6 +1332,7 @@ class RunIndex {
         agentId: event.agentId,
         kind: "service",
         label: `${event.service}.${event.operation}`,
+        serviceId: event.service,
         startedAt: event.time,
         status: "open",
         evidenceIds: [event.id],
@@ -1355,10 +1359,145 @@ class RunIndex {
     ];
   }
 
+  buildServiceFlow(entries) {
+    const receivers = new Map();
+    for (const relation of this.relations) {
+      if (!relation.toAgentId || !["spawn", "message"].includes(relation.kind)) continue;
+      for (const id of relation.evidenceIds ?? []) receivers.set(id, relation.toAgentId);
+    }
+
+    const inbound = new Map();
+    const outbound = new Map();
+    let totalCalls = 0;
+    for (const item of entries) {
+      if (item.kind !== "service" || !item.agentId) continue;
+      const from = item.agentId;
+      const service = item.label;
+      const agent = item.evidenceIds?.map(id => receivers.get(id)).find(Boolean);
+      const to = agent ?? `endpoint:${item.serviceId}`;
+      const toKind = agent ? "agent" : "endpoint";
+      const error = Number(needsAttention(item));
+      const inKey = JSON.stringify([from, service]);
+      const outKey = JSON.stringify([service, to, toKind]);
+      const inRow = inbound.get(inKey) ?? { from, service, count: 0, errors: 0 };
+      const outRow = outbound.get(outKey) ?? { service, to, toKind, count: 0, errors: 0 };
+      inRow.count++;
+      inRow.errors += error;
+      outRow.count++;
+      outRow.errors += error;
+      inbound.set(inKey, inRow);
+      outbound.set(outKey, outRow);
+      totalCalls++;
+    }
+    return {
+      totalCalls,
+      inbound: [...inbound.values()].sort((a, b) => b.count - a.count),
+      outbound: [...outbound.values()].sort((a, b) => b.count - a.count),
+    };
+  }
+
   timelineEntries() {
     // Undated observations still count as activity, but cannot be placed on a clock.
-    return this.activityEntries().filter((item) =>
+    const entries = this.activityEntries().filter(item =>
       !Object.hasOwn(item, "time") || Number.isFinite(timestamp(item.time)));
+    const byTool = new Map();
+    for (const item of entries) {
+      if (item.kind !== "service" || item.status !== "settled" || !item.parentOperationId) continue;
+      const key = JSON.stringify([item.agentId, item.parentOperationId]);
+      if (!byTool.has(key)) byTool.set(key, []);
+      byTool.get(key).push(item);
+    }
+    return entries.map(item => {
+      if (item.kind !== "tool" || item.status !== "settled" || !item.toolCallId) return item;
+      const calls = byTool.get(JSON.stringify([item.agentId, item.toolCallId]));
+      const service = calls?.find(call => timelineStart(call) >= timelineStart(item) &&
+        timestamp(call.endedAt) <= timestamp(item.endedAt));
+      return service ? { ...item, foldedByService: service.id } : item;
+    });
+  }
+
+  buildTimelineProfile(entries, { from, to, bucketCount = 140, endOfOpen } = {}) {
+    const timed = entries.filter(item => Number.isFinite(timelineStart(item)));
+    if (!timed.length) return null;
+    const getStart = (item) => timelineStart(item);
+    const getEnd = (item) => Object.hasOwn(item, "time") ? getStart(item) : (timestamp(item.endedAt) || endOfOpen || getStart(item));
+    let minT = from ?? Infinity;
+    let maxT = to ?? -Infinity;
+    for (const item of timed) {
+      if (from === undefined) minT = Math.min(minT, getStart(item));
+      if (to === undefined) maxT = Math.max(maxT, getEnd(item));
+    }
+    const span = Math.max(1, maxT - minT);
+    const count = Math.max(24, Math.min(240, bucketCount));
+    const bucketMs = span / count;
+
+    const isMilestone = (item) =>
+      needsAttention(item) ||
+      (item.kind === "research" && /^(?:team\.ready|candidate\.|train\.|final\.|run\.cleanup)/.test(item.operation ?? item.label ?? ""));
+
+    // Accumulate sparse buckets per agent -> kind -> bucketIdx
+    const grid = new Map();
+    const rawTools = new Map();
+    const landmarks = [];
+    let foldedCount = 0;
+    for (const item of timed) {
+      if (item.kind === "execution") continue;
+      const s = getStart(item), e = Math.max(s, getEnd(item));
+      if (e < minT || s > maxT) continue;
+      const bStart = Math.max(0, Math.min(count - 1, Math.floor((s - minT) / bucketMs)));
+      const bEnd = Math.max(bStart, Math.min(count - 1, Math.floor((e - minT) / bucketMs)));
+      const target = item.foldedByService ? rawTools : grid;
+      if (item.foldedByService) foldedCount++;
+      if (!target.has(item.agentId)) target.set(item.agentId, new Map());
+      const agMap = target.get(item.agentId);
+      if (!agMap.has(item.kind)) agMap.set(item.kind, new Map());
+      const kMap = agMap.get(item.kind);
+      const err = Number(needsAttention(item));
+      const tokens = Number(item.usage?.inputTokens || 0) + Number(item.usage?.outputTokens || 0);
+      for (let b = bStart; b <= bEnd; b++) {
+        const bLo = minT + b * bucketMs;
+        const bHi = bLo + bucketMs;
+        const overlap = Object.hasOwn(item, "time") ? 0 : Math.max(0, Math.min(e, bHi) - Math.max(s, bLo));
+        let cell = kMap.get(b);
+        if (!cell) {
+          cell = [b, 0, 0, 0, 0];
+          kMap.set(b, cell);
+        }
+        if (b === bStart) {
+          cell[1] += 1;
+          cell[3] += err;
+          cell[4] += tokens;
+        }
+        cell[2] += Math.round(overlap);
+      }
+      if (isMilestone(item) && landmarks.length < 250) {
+        landmarks.push(item);
+      }
+    }
+
+    const sortedCells = cells => [...cells.values()].sort((a, b) => a[0] - b[0]);
+    const series = Object.fromEntries([...grid].map(([agentId, tracks]) =>
+      [agentId, Object.fromEntries([...tracks].map(([kind, cells]) => [kind, sortedCells(cells)]))]));
+    const rawToolSeries = Object.fromEntries([...rawTools].map(([agentId, tracks]) => {
+      const tools = new Map(grid.get(agentId)?.get("tool"));
+      for (const [bucket, folded] of tracks.get("tool")) {
+        const visible = tools.get(bucket) ?? [bucket, 0, 0, 0, 0];
+        tools.set(bucket, [bucket, visible[1] + folded[1], visible[2] + folded[2],
+          visible[3] + folded[3], visible[4] + folded[4]]);
+      }
+      return [agentId, sortedCells(tools)];
+    }));
+    return {
+      from: minT,
+      to: maxT,
+      bucketCount: count,
+      bucketMs: Math.round(bucketMs),
+      totalEntries: timed.length,
+      foldedCount,
+      series,
+      ...(foldedCount ? { rawToolSeries } : {}),
+      landmarks,
+    };
   }
 
   timeline({ from, to, agentId, memberId, focus } = {}) {
@@ -1399,18 +1538,23 @@ class RunIndex {
       return (!agentId || item.agentId === agentId) && (!memberId || this.agents.get(item.agentId)?.memberId === memberId) &&
         (from === undefined || end >= from) && (to === undefined || start <= to);
     }).sort(compareTimeline);
+    const truncated = matches.length > timelineLimit;
     const selected = matches.slice(-timelineLimit);
     // A searched boundary is always visible, even in a window with >1,000 entries.
     if (focusedEntry && matches.includes(focusedEntry) && !selected.includes(focusedEntry)) {
       selected[0] = focusedEntry;
       selected.sort(compareTimeline);
     }
+    const profile = truncated
+      ? this.buildTimelineProfile(matches, { from, to, bucketCount: 140, endOfOpen })
+      : null;
     return {
       spans: selected.filter((item) => !Object.hasOwn(item, "time")),
       points: selected.filter((item) => Object.hasOwn(item, "time")),
       total: matches.length,
-      truncated: matches.length > timelineLimit,
+      truncated,
       limit: timelineLimit,
+      ...(profile ? { profile } : {}),
       ...(from === undefined ? {} : { from }),
       ...(to === undefined ? {} : { to }),
       ...(focusedEvent ? { focus: {
@@ -1602,10 +1746,31 @@ class RunIndex {
         message: `${report.evidence.pending} lifecycle records await persistence`,
       });
     const activityCounts = { model: 0, service: 0, tool: 0, input: 0 };
-    for (const item of this.activityEntries()) {
+    const agentTools = new Map();
+    const agentServices = new Map();
+    const agentModels = new Map();
+    const activity = this.activityEntries();
+    for (const item of activity) {
       if (Object.hasOwn(activityCounts, item.kind)) activityCounts[item.kind]++;
+      if (!item.agentId) continue;
+      if (item.kind === "tool" && item.label) {
+        if (!agentTools.has(item.agentId)) agentTools.set(item.agentId, new Set());
+        agentTools.get(item.agentId).add(item.label);
+      } else if (item.kind === "service" && item.label) {
+        if (!agentServices.has(item.agentId)) agentServices.set(item.agentId, new Set());
+        agentServices.get(item.agentId).add(item.label);
+      } else if (item.kind === "model" && item.model) {
+        agentModels.set(item.agentId, item.model);
+      }
     }
+    const serviceFlow = this.buildServiceFlow(activity);
     const timeline = this.timeline();
+    const timelineProfile = timeline.profile ?? this.buildTimelineProfile(this.timelineEntries(), {
+      from: Number.isFinite(timestamp(this.startedAt)) ? timestamp(this.startedAt) : undefined,
+      to: Number.isFinite(timestamp(this.endedAt)) ? timestamp(this.endedAt) : undefined,
+      bucketCount: 140,
+      endOfOpen: timestamp(this.endedAt),
+    });
     const attention = [...this.byId.values()].filter(needsAttention);
     const harnessName = this.project?.harness ?? this.harness?.harness ?? (
       this.harnessReportPath === "handoff-report.json" ? "Messages" :
@@ -1621,9 +1786,13 @@ class RunIndex {
       endedAt: report.status === "closed" ? this.endedAt : undefined,
       latestAt: this.endedAt,
       agents: [...this.agents.values()].map(agent => ({ ...agent,
+        ...(agentModels.get(agent.id) ? { model: agentModels.get(agent.id) } : {}),
+        observedTools: [...(agentTools.get(agent.id) ?? [])].sort(),
+        observedServices: [...(agentServices.get(agent.id) ?? [])].sort(),
         profileDefinition: this.profileDefinitions.get(agent.profile) ?? report.config?.profiles?.[agent.profile],
         configurationRecords: configurationSummary(this.configurationRecords.get(agent.id)),
         configurationRecordTotal: this.configurationRecords.get(agent.id)?.length ?? 0 })),
+      serviceFlow,
       members: this.members,
       configuration: report.config,
       serviceStates: this.serviceStates.map(({ state, ...metadata }) => metadata),
@@ -1649,6 +1818,7 @@ class RunIndex {
       activityCounts,
       spansTruncated: timeline.truncated,
       timelineTotal: timeline.total,
+      ...(timelineProfile ? { timelineProfile } : {}),
       spans: timeline.spans,
       points: timeline.points,
       outcome: this.project?.outcome ?? (this.harness?.business?.status ? { status: this.harness.business.status, report: this.harnessReportPath } : this.harness

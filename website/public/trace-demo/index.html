@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-static-replay="true">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -144,7 +144,7 @@
                 Events <span id="event-total-count">0</span>
               </button>
               <button type="button" role="tab" aria-selected="false" data-view="collaboration">
-                Collaboration <span id="relation-count">0</span>
+                <span id="relation-tab-label">Services</span> <span id="relation-count">0</span>
               </button>
               <button type="button" role="tab" aria-selected="false" data-view="artifacts">
                 Files &amp; results
@@ -175,6 +175,10 @@
                 <label id="spawn-wrap" class="spawn-toggle" hidden>
                   <input id="spawn-toggle" type="checkbox" checked />
                   <span>Spawn link</span>
+                </label>
+                <label id="raw-tracks-wrap" class="spawn-toggle" title="Show linked tool wrappers that are folded by default">
+                  <input id="raw-tracks-toggle" type="checkbox" />
+                  <span>Raw tracks</span>
                 </label>
               </div>
 
