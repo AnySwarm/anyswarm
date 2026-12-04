@@ -650,7 +650,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [scripts/local-setup-upstream.ts](../../scripts/local-setup-upstream.ts) | Loopback controlled Responses server and fixed probe tool sequence | [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md), [08-prompts](08-prompts.md) | `633f6474a54160d965672fe93af213bd976b6fefcddca2b713e6ec8e8ebeb497` |
 | [scripts/local-setup-worker.ts](../../scripts/local-setup-worker.ts) | Worker image selection, identity and compatibility checks, local build and pull | [07-run-configuration](07-run-configuration.md), [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md) | `cd309b07807d9a54d951b29a5272867710c503fc9cea757582d5031c97a2af73` |
 | [src/core/sandbox/local-executor.ts](../../src/core/sandbox/local-executor.ts) | Host executable discovery and immutable npm program snapshot | [07-run-configuration](07-run-configuration.md), [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md) | `53f8889a2190ef519eacc2d5fc1c6ef30d4ec2c36834a44909e86466c5098900` |
-| [src/core/sandbox/local-worker.ts](../../src/core/sandbox/local-worker.ts) | Installed SDK Worker context, content identity, local build and cache verification | [07-run-configuration](07-run-configuration.md), [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md) | `d786bad4a94c22199c2c7e91396b8e7ff508de3eeb6885f4919cd7f877124d5c` |
+| [src/core/sandbox/local-worker.ts](../../src/core/sandbox/local-worker.ts) | Installed SDK Worker context, content identity, local build and cache verification | [07-run-configuration](07-run-configuration.md), [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md) | `a395dc5843f68b00bf33e0e64ba40e5bca2123799fe1d6c801cd37ff916bb8e8` |
 
 ### public documentation website (82)
 

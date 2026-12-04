@@ -59,7 +59,7 @@ anyswarm setup
 
 If both Pi and Codex are installed, pass `--backend pi` or `--backend codex` to skip the interactive choice.
 
-`anyswarm setup` detects your OS, Node.js, and Docker daemon, prepares the local OpenSandbox service (default `127.0.0.1:8080`), builds the matching Worker image, and runs a controlled smoke test verifying Worker, Service Bridge, Model Gateway, file export, and container cleanup.
+`anyswarm setup` detects your OS, Node.js, and Docker daemon, prepares the local OpenSandbox service (default `127.0.0.1:8080`), builds the matching Worker image (allowing up to 30 minutes; rerunning reuses cached Docker layers), and runs a controlled smoke test verifying Worker, Service Bridge, Model Gateway, file export, and container cleanup.
 
 You can re-run the free verification check at any time without spending model tokens:
 

@@ -59,7 +59,7 @@ anyswarm setup
 
 若同时安装了 Pi 与 Codex，可显式传入 `--backend pi` 或 `--backend codex` 跳过交互选择。
 
-`anyswarm setup` 会检测操作系统、Node.js 与 Docker，拉起本地 OpenSandbox 服务（默认 `127.0.0.1:8080`），构建匹配的 Worker 镜像，并运行一次不消耗模型额度的受控冒烟测试，验证 Worker、Service Bridge、Model Gateway、文件导出与容器清理全链路。
+`anyswarm setup` 会检测操作系统、Node.js 与 Docker，拉起本地 OpenSandbox 服务（默认 `127.0.0.1:8080`），构建匹配的 Worker 镜像（预留最多 30 分钟，超时重试可复用 Docker 缓存层），并运行一次不消耗模型额度的受控冒烟测试，验证 Worker、Service Bridge、Model Gateway、文件导出与容器清理全链路。
 
 之后可随时运行免费自检：
 
