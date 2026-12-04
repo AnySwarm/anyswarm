@@ -53,7 +53,7 @@ profiles: {
     image: config.image,
     writable: true,
     services: {
-      research: ['board', 'claim', 'publish', 'message', 'submit_candidate', 'read_candidate'],
+      research: ['board', 'claim', 'publish', 'message', 'submit', 'read_patch'],
     },
     addedSystemPrompt: buildPeerInstructions(config.goal, config.direction),
   },
@@ -70,9 +70,9 @@ const researchInterface: ServiceInterface = {
     board:            { sideEffect: 'read', description: 'Read directions, candidates, reviews, and scores.' },
     claim:            { inputSchema: directionSchema, idempotent: true },
     publish:          { inputSchema: findingOrReviewSchema, idempotent: true },
-    message:          { inputSchema: peerMessageSchema, idempotent: true },
-    submit_candidate: { inputSchema: candidateSchema, idempotent: true },
-    read_candidate:   { sideEffect: 'read', inputSchema: candidateIdSchema },
+    message:    { inputSchema: peerMessageSchema, idempotent: true },
+    submit:     { inputSchema: submitSchema, idempotent: true },
+    read_patch: { sideEffect: 'read', inputSchema: readPatchSchema },
   },
 };
 ```
@@ -95,7 +95,7 @@ export interface Evaluator {
 }
 ```
 
-When a peer calls `submit_candidate`, the host extracts `.anyswarm-candidate.patch` via `runtime.files.snapshot()`, computes its SHA-256 digest, freezes the exact bytes, and passes that `Buffer` to `evaluator.train()`. The resulting score is attached to that candidate hash on the shared board so all peers can read the real feedback and iterate.
+When a peer calls `submit`, the host extracts `.anyswarm-candidate.patch` via `runtime.files.snapshot()`, computes its SHA-256 digest, freezes the exact bytes, and passes that `Buffer` to `evaluator.train()`. The resulting score is attached to that candidate hash on the shared board so all peers can read the real feedback and iterate.
 
 ### 4. Runtime — finite budget, live coordination, and crash-safe close
 `createRuntime()` manages all peer sandboxes concurrently under a single control plane:
@@ -127,16 +127,35 @@ export ANYSWARM_MODEL_ID='gpt-5-mini'
 export ANYSWARM_MODEL_TOKEN='<your-api-key>'
 ```
 
-In `config.ts`, set:
-- `targetPath`: the local directory peers should optimize
-- `goal` and `direction` (`'max'` or `'min'`)
-- `budget`: `{ workers: 2, workMs: 10 * 60_000, maxEvaluations: 6 }`
-- `evaluator`: `{ train, final }` callbacks that apply the frozen patch in a clean temp directory and return `{ valid, score, feedback }`
+The ejected `config.ts` exports `undefined` as a placeholder so you can supply your own project configuration. Create a `local-config.ts` that default-exports a `ResearchConfiguration` pointing at your local target directory and evaluator callback:
 
-Run the experiment and inspect it in the browser:
+```ts
+// local-config.ts
+import { defaultResearchConnection, modelFromEnvironment, type ResearchConfiguration } from './config.js';
+
+export default {
+  ...defaultResearchConnection(),
+  model: modelFromEnvironment(),
+  targetPath: './my-target-dir',
+  goal: 'Optimize the target module while keeping all tests green.',
+  direction: 'max',
+  budget: { workers: 2, workMs: 10 * 60_000, maxEvaluations: 6 },
+  evaluator: {
+    async train(patch) {
+      // Apply `patch` in a clean temp copy and run your eval.py / test script
+      return { valid: true, score: 0, feedback: 'replace with your evaluator output' };
+    },
+    async final(patch) {
+      return { status: 'valid', score: 0, meetsObjective: true, evidence: {} };
+    },
+  },
+} satisfies ResearchConfiguration;
+```
+
+Run the experiment with `--config ./local-config.ts` and inspect it in the browser:
 
 ```bash
-npm start -- --config ./config.ts --output-dir ./runs
+npm start -- --config ./local-config.ts --output-dir ./runs
 anyswarm trace --root ./runs --port 8787
 ```
 

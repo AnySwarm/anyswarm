@@ -56,7 +56,7 @@ Pick the pattern closest to your problem, eject it, and let your coding agent ad
 
 ```text
 Help me design and build a custom AnySwarm Harness for my workflow.
-1. Eject the closest starting template (e.g. `anyswarm eject subagents --dir ./my-harness`, or `taskpool` / `substrate` / `first-harness`) if ./my-harness does not exist.
+1. Eject the closest editable starting template (`anyswarm eject subagents --dir ./my-harness`, `first-harness`, or `autoresearch`) if ./my-harness does not exist.
 2. Read the exported README.md, AGENTS.md, and installed @anyswarm/core types.
 3. Ask me for my goal, input directory, and objective acceptance criteria if missing.
 4. Design the host Services, Agent Profiles & permissions, event/orchestration loop, and host verification using public SDK APIs on one Runtime.

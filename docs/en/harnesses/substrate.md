@@ -23,16 +23,17 @@ One host-owned, append-only SQLite Service exposes three simple primitives:
 - The Harness spawns `N` peers concurrently inside one `Runtime` with a shared time or turn budget.
 - Because the citation store is append-only and lock-free, peers never block on each other; the Harness monitors `runtime.onEvent()` for completion signals, optional domain checkers, or budget expiry before calling `runtime.close()`.
 
-## Try or eject it
+## Run the built-in Harness
+
+Run the built-in `substrate` Harness directly against any project directory:
 
 ```bash
-anyswarm eject substrate --dir ./my-substrate
-cd ./my-substrate
-npm install
 anyswarm --harness substrate --cwd /path/to/project \
   --prompt 'Explore the problem in parallel, publish verified intermediate findings, and cite earlier results.' \
   --output-dir ./runs
 anyswarm trace --root ./runs --port 8787
 ```
+
+> **Customizing the source:** `anyswarm eject` currently ships editable starter templates for `subagents`, `first-harness`, and `autoresearch`. To adapt `Substrate` in TypeScript, copy [`examples/substrate`](../../../examples/substrate/README.md) from the repository and run your edited entry file with `anyswarm run`.
 
 **Good starting point for:** mathematical/theorem-proving exploration, open-ended research synthesis, hypothesis generation, and lock-free parallel discovery.

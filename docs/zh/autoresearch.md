@@ -50,7 +50,7 @@ profiles: {
     image: config.image,
     writable: true,
     services: {
-      research: ['board', 'claim', 'publish', 'message', 'submit_candidate', 'read_candidate'],
+      research: ['board', 'claim', 'publish', 'message', 'submit', 'read_patch'],
     },
     addedSystemPrompt: buildPeerInstructions(config.goal, config.direction),
   },
@@ -67,9 +67,9 @@ const researchInterface: ServiceInterface = {
     board:            { sideEffect: 'read', description: 'Read directions, candidates, reviews, and scores.' },
     claim:            { inputSchema: directionSchema, idempotent: true },
     publish:          { inputSchema: findingOrReviewSchema, idempotent: true },
-    message:          { inputSchema: peerMessageSchema, idempotent: true },
-    submit_candidate: { inputSchema: candidateSchema, idempotent: true },
-    read_candidate:   { sideEffect: 'read', inputSchema: candidateIdSchema },
+    message:    { inputSchema: peerMessageSchema, idempotent: true },
+    submit:     { inputSchema: submitSchema, idempotent: true },
+    read_patch: { sideEffect: 'read', inputSchema: readPatchSchema },
   },
 };
 ```
@@ -92,7 +92,7 @@ export interface Evaluator {
 }
 ```
 
-当 Peer 调用 `submit_candidate` 时，宿主机通过 `runtime.files.snapshot()` 提取 `.anyswarm-candidate.patch` 并计算 SHA-256 冻结字节，再将这份 `Buffer` 交给 `evaluator.train()`。评测分数直接绑定到该候选哈希并公开到看板，其他 Peer 据此继续迭代或评审。
+当 Peer 调用 `submit` 时，宿主机通过 `runtime.files.snapshot()` 提取 `.anyswarm-candidate.patch` 并计算 SHA-256 冻结字节，再将这份 `Buffer` 交给 `evaluator.train()`。评测分数直接绑定到该候选哈希并公开到看板，其他 Peer 据此继续迭代或评审。
 
 ### 4. Runtime —— 有限预算、事件驱动与防崩溃收尾
 `createRuntime()` 在同一控制面下并发调度所有 Peer 沙箱：
@@ -124,16 +124,35 @@ export ANYSWARM_MODEL_ID='gpt-5-mini'
 export ANYSWARM_MODEL_TOKEN='<your-api-key>'
 ```
 
-在 `config.ts` 中配置：
-- `targetPath`：待优化的本地代码目录
-- `goal` 与 `direction`（`'max'` 或 `'min'`）
-- `budget`：例如 `{ workers: 2, workMs: 10 * 60_000, maxEvaluations: 6 }`
-- `evaluator`：`{ train, final }` 回调——在干净的临时目录应用冻结 Patch，运行评分脚本并返回 `{ valid, score, feedback }`
+导出的 `config.ts` 默认导出 `undefined` 作为占位。新建一个 `local-config.ts`，默认导出完整的 `ResearchConfiguration` 对象并接入你的本地目录与评测回调：
 
-启动实验并在浏览器查看泳道：
+```ts
+// local-config.ts
+import { defaultResearchConnection, modelFromEnvironment, type ResearchConfiguration } from './config.js';
+
+export default {
+  ...defaultResearchConnection(),
+  model: modelFromEnvironment(),
+  targetPath: './my-target-dir',
+  goal: '在保持所有测试通过的前提下优化目标模块性能。',
+  direction: 'max',
+  budget: { workers: 2, workMs: 10 * 60_000, maxEvaluations: 6 },
+  evaluator: {
+    async train(patch) {
+      // 在干净临时副本中应用 patch 并运行你的 eval.py / 测试脚本
+      return { valid: true, score: 0, feedback: '替换为你的实际评测输出' };
+    },
+    async final(patch) {
+      return { status: 'valid', score: 0, meetsObjective: true, evidence: {} };
+    },
+  },
+} satisfies ResearchConfiguration;
+```
+
+使用 `--config ./local-config.ts` 启动实验并在浏览器查看泳道：
 
 ```bash
-npm start -- --config ./config.ts --output-dir ./runs
+npm start -- --config ./local-config.ts --output-dir ./runs
 anyswarm trace --root ./runs --port 8787
 ```
 
