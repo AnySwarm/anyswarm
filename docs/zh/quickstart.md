@@ -33,7 +33,7 @@ AnySwarm 将 CLI 与 TypeScript SDK 打包在同一个 npm 包（`@anyswarm/core
 全局安装 AnySwarm CLI：
 
 ```bash
-npm install -g @anyswarm/core@latest
+npm install -g @anyswarm/core
 anyswarm --version
 ```
 

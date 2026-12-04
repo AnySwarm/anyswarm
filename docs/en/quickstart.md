@@ -33,7 +33,7 @@ AnySwarm ships its CLI and TypeScript SDK in one package (`@anyswarm/core`) and 
 Install the AnySwarm CLI globally:
 
 ```bash
-npm install -g @anyswarm/core@latest
+npm install -g @anyswarm/core
 anyswarm --version
 ```
 
