@@ -2,7 +2,7 @@ export const rootExports = [
   'AnySwarmError', 'DEFAULT_WORKER_IMAGE', 'EXECUTOR_ADAPTER_PROTOCOL', 'HarnessRpcClient', 'ProjectPreflightError',
   'ServiceRegistry', 'checkGitProject', 'commitGitTree', 'completeFileTreeDigest',
   'createCodexExecutor', 'createExecutorAdapter', 'createHarnessSession', 'createHttpJsonAdapter', 'createInProcessAdapter',
-  'createInputAdmission', 'createOwnedResources', 'createPiExecutor', 'createRuntime',
+  'createInputAdmission', 'createOpenSandboxManager', 'createOwnedResources', 'createPiExecutor', 'createRuntime',
   'createSandbox', 'createServiceReplyAdapter', 'decodeFileTree', 'getExecutorCapabilities', 'httpClient', 'httpService',
   'importGitTree', 'inProcessService', 'initializeGitRepository', 'isGitTreePath', 'managedProcessLifecycle', 'mcpService', 'observeProjectRuntime',
   'projectConfiguration', 'projectResult', 'readHarnessResult', 'recoverRuntime', 'requestHttp',
