@@ -19,11 +19,11 @@
     },
     {
       "path": "examples/autoresearch/project.ts",
-      "sha256": "e4bd23e5168e8dcdb70e9b095085cc10f424634309ce317321e81541b3cf02ec"
+      "sha256": "375681a9eeae58f0afbf19d5c2071466abd1114e6b7ae08726b6b1f15f935614"
     },
     {
       "path": "examples/autoresearch/config.ts",
-      "sha256": "5a62900f4ab09ba8969ffd3ff565cb5505dd495f83f1f59e9052192c2cf1efcf"
+      "sha256": "b1486ca28ab71cc151e644442b1618f2d873249eb61fbd2b3e7e2fdb73edb5df"
     },
     {
       "path": "examples/services/agent-control/run.ts",
@@ -75,7 +75,7 @@
     },
     {
       "path": "src/core/index.ts",
-      "sha256": "29736fc683275f3df70b1766af60185d36a453a0e69a3eefbbd20578963d1495"
+      "sha256": "bd8571987faff427b85a9ae67196112509c4bd0f08780fde2da6cdfafebbb1b4"
     },
     {
       "path": "src/core/bridge.ts",
@@ -320,19 +320,19 @@
     {
       "path": "examples/autoresearch/project.ts",
       "anchor": "? `",
-      "line": 351,
+      "line": 353,
       "sha256": "d6dd74e7a80cd89685befe2a715c6fa092fedde92ee4d4365376576ee8dce32e"
     },
     {
       "path": "examples/autoresearch/project.ts",
       "anchor": ": '",
-      "line": 349,
+      "line": 351,
       "sha256": "bf91b7aaaf231d0ba9c6e805bd6bc2adf6bedb8db2e39acd94baba14b25f4ae6"
     },
     {
       "path": "examples/autoresearch/project.ts",
       "anchor": "? '",
-      "line": 348,
+      "line": 350,
       "sha256": "94f4c98c8d1fcbaa6d5e514aed0392310dcfbcb974d43af2e16068194ffbc6c3"
     },
     {
@@ -344,7 +344,7 @@
     {
       "path": "examples/autoresearch/config.ts",
       "anchor": "export const demoGoal = '",
-      "line": 44,
+      "line": 45,
       "sha256": "7d89f3c7b930c66cdbf0d103d9d1537fe8562cbddfdfc39241657c3786f5771a"
     },
     {

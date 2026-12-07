@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- AutoResearch exports a two-machine OpenSandbox example and supports up to 32 peers. Custom Sandbox Providers can reuse the authenticated transport through `createOpenSandboxManager()`.
+
 ## [0.6.1]
 
 - Trace Viewer adds a Canvas 2D multi-scale timeline density view, semantic deduplication with Raw track toggles, and a universal Services Sankey tab visualizing recorded Service calls and Agent capabilities.

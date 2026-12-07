@@ -178,6 +178,8 @@ npm run start -- --config ./frontiercs2-config.ts \
 
 See the [AutoResearch example README](../../examples/autoresearch/README.md) for detailed evaluator callbacks and resource tuning.
 
+The [two-machine example](../../examples/autoresearch/multi-machine/README.md) configures Worker placement across two Docker hosts with one Runtime and one official evaluator.
+
 ---
 
 **Next:** ready to design a custom Harness for your own workflow? Read **[How to Design a Harness](harnesses/index.md)**.

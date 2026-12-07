@@ -1,5 +1,5 @@
 import { ProjectPreflightError, resolveSandboxConnection, workerImageFor, type ExecutorSelection, type HarnessContext,
-  type ModelConfig, type RuntimeConnectionOptions, type SandboxConfig } from '@anyswarm/core';
+  type ModelConfig, type RuntimeConnectionOptions, type SandboxConfig, type SandboxProvider } from '@anyswarm/core';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { Evaluator } from './research-service.js';
@@ -24,6 +24,7 @@ export interface ResearchConfiguration {
   image: string;
   model: ModelConfig;
   sandbox: SandboxConfig;
+  sandboxProvider?: SandboxProvider;
   connection: RuntimeConnectionOptions;
   evaluationTimeoutMs?: number;
   closeTimeoutMs?: number;
@@ -117,10 +118,10 @@ export function modelConfigurationError(model: ModelConfig | undefined, executor
 
 export function checkBudget(budget: ResearchBudget, minimum = 1): ResearchBudget {
   const bounded = (value: number, min: number, max: number) => Number.isSafeInteger(value) && value >= min && value <= max;
-  if (!budget || !bounded(budget.workers, minimum, 8) || !bounded(budget.workMs, 10_000, 18_000_000) ||
+  if (!budget || !bounded(budget.workers, minimum, 32) || !bounded(budget.workMs, 10_000, 18_000_000) ||
       !bounded(budget.maxEvaluations, 1, 100) ||
       (budget.maxModelRequests !== undefined && !bounded(budget.maxModelRequests, budget.workers, 10_000))) {
-    throw new ProjectPreflightError('AUTORESEARCH_BUDGET_INVALID', 'Set a valid shared worker, time and evaluation budget, and a valid model-request cap if supplied.');
+    throw new ProjectPreflightError('AUTORESEARCH_BUDGET_INVALID', `Set workers between ${minimum} and 32, a valid shared time and evaluation budget, and a valid model-request cap if supplied.`);
   }
   const { workers, workMs, maxEvaluations, maxModelRequests } = budget;
   return { workers, workMs, maxEvaluations, ...(maxModelRequests === undefined ? {} : { maxModelRequests }) };

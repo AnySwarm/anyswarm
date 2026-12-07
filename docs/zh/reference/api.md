@@ -24,6 +24,7 @@ npm install @anyswarm/core
 | 导出符号 | 类型 | 职责 |
 | --- | --- | --- |
 | `createSandbox(config)` | 函数 | 创建不可变、可复用的 OpenSandbox 连接配置句柄，或接入自定义 `{ provider }` `SandboxProvider`。 |
+| `createOpenSandboxManager(options)` | 函数 | 为自定义 Sandbox Provider 提供指定端点和镜像的 OpenSandbox Lifecycle 与 Worker 鉴权传输。 |
 | `resolveSandboxConnection(overrides?)` | 函数 | 按与 CLI 一致的优先级解析 Lifecycle 地址、本地密钥与默认镜像（仅在可信宿主配置中使用）。 |
 | `createRuntime(options)` | 异步函数 | 启动单次 Run 的控制面（`outputDir/<runtimeId>/`、Service Bridge、Model Gateway），支持 `executor`、`filePolicy` 与持久化恢复选项。 |
 | `resolveFilePolicy(policy?)` | 函数 | 校验文件预算并补齐 Runtime 和项目宿主使用的默认值。Harness 作者可用解析后的上限检查本地候选。 |

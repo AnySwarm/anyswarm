@@ -15,7 +15,9 @@ Runtime.stop
   manager.close → release owned client transport
 ```
 
-The built-in Provider is `opensandbox` with version `sdk-1.2.1`. Trusted custom Providers retain their own identity, capabilities and lifecycle operations. An internal multi-target seam exercises original-owner routing. The public path uses one configured OpenSandbox service. Every operation after allocation uses the original Provider and resource key.
+The built-in Provider is `opensandbox` with version `sdk-1.2.1`. Its default connection uses one configured OpenSandbox service. Trusted custom Providers retain their own identity, capabilities and lifecycle operations. Every operation after allocation uses the original Provider, manager and resource key.
+
+A custom Provider can construct a manager using the public `createOpenSandboxManager({ endpoint, apiKey, image, useServerProxy, egressMode, resourceLimits })` factory. The factory uses the explicit endpoint and credentials, normalizes the Lifecycle URL, requires management authentication and constructs the same Lifecycle and Worker transport as the default Provider. A preflight manager checks authenticated listing and confirms anonymous access is denied. The Provider closes that manager after the check. For an Agent, the Provider returns a manager from `openManager(image)`; Core retains the manager for allocation, Worker I/O, renewal and confirmed deletion. The Provider supplies its network policy on allocation and validates callback/workspace requirements during preparation. [AutoResearch placement across two services](28-autoresearch.md)
 
 ## Lifetime and renewal
 

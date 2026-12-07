@@ -39,17 +39,23 @@ export function frontierFinalEvaluation(result: Awaited<ReturnType<FrontierRun['
 export interface FrontierConfiguration extends ResearchConfiguration {
   frontierStateDir: string;
   preparedWorker?: string;
+  controllerWorkers?: number;
 }
 
 type FrontierOptions = Partial<Pick<ResearchConfiguration,
-  'budget' | 'model' | 'goal' | 'executor' | 'image' | 'sandbox' | 'connection' | 'continueAfterTrainBudget' | 'targetScore'>> &
-  { home?: string };
+  'budget' | 'model' | 'goal' | 'executor' | 'image' | 'sandbox' | 'sandboxProvider' | 'connection' | 'continueAfterTrainBudget' | 'targetScore'>> &
+  { home?: string; controllerWorkers?: number };
 
 export function frontierDemo(options: FrontierOptions = {}): FrontierConfiguration {
   const { home: stateDir = frontierHome(), executor, image, sandbox: worker, connection, ...settings } = options;
   const home = resolve(stateDir);
   const defaults = defaultResearchConnection({ executor, image, sandbox: worker, connection });
   const budget = frontierBudget(settings.budget);
+  const { controllerWorkers } = settings;
+  if (controllerWorkers !== undefined &&
+    (!Number.isSafeInteger(controllerWorkers) || controllerWorkers < 0 || controllerWorkers > budget.workers)) {
+    throw new TypeError('controllerWorkers must be a whole number between 0 and budget.workers');
+  }
   const model = settings.model ?? modelFromEnvironment();
   const { sandbox } = defaults;
   // The official bridge starts before the Workers. Budget startup, one active
@@ -100,7 +106,8 @@ export function frontierDemo(options: FrontierOptions = {}): FrontierConfigurati
         return {
           reference: ready?.saved.referenceRecord ?? null, record: frontier?.record ?? null, bridgeImage: frontier?.imageId ?? null,
           judges: frontier?.judges ?? null, grants: frontier?.grants ?? null, cleanup: frontier?.cleanupEvidence ?? null,
-          benchmark: ready?.saved.revision ?? null, pumpkin: ready?.saved.pumpkin ?? null, resources: resourcePlan(budget, sandbox),
+          benchmark: ready?.saved.revision ?? null, pumpkin: ready?.saved.pumpkin ?? null,
+          resources: resourcePlan(budget, sandbox, controllerWorkers),
         };
       },
     },

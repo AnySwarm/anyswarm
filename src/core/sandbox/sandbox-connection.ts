@@ -61,7 +61,7 @@ function connectionError(message: string) {
   return Object.assign(new Error(message), { code: 'INVALID_CONTRACT' });
 }
 
-function lifecycleUrl(value: string, field: string): string {
+export function lifecycleUrl(value: string, field: string): string {
   let url: URL;
   try { url = new URL(value); }
   catch { throw connectionError(`${field} requires an absolute HTTP(S) URL`); }

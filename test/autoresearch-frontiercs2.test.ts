@@ -7,9 +7,19 @@ import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { checkBudget, frontierBudget, modelFromEnvironment } from '../examples/autoresearch/config.js';
 import { test } from 'node:test';
-import { checkModelRoute } from '../examples/autoresearch/prepare.js';
+import { checkModelRoute, resourcePlan } from '../examples/autoresearch/prepare.js';
 import { frontierFinalEvaluation, frontierTrainEvaluation } from '../examples/autoresearch/demo.js';
 import { digest, FrontierRun, frontierSubmission, preparePumpkin, pumpkinPin } from '../examples/autoresearch/frontiercs2.js';
+
+test('FrontierCS-2 budgets the configured controller share even if the remote API is SSH-forwarded', () => {
+  const plan = resourcePlan({ workers: 32, workMs: 900_000, maxEvaluations: 100 },
+    { endpoint: 'http://127.0.0.1:18538/v1' }, 24);
+  const workers = plan.run.roles.filter(role => role.role === 'AnySwarm Workers');
+  assert.deepEqual(workers.map(({ count, placement }) => [placement, count]), [['controller', 24], ['opensandbox', 8]]);
+  assert.equal(plan.run.cpu, 70);
+  assert.equal(plan.run.memoryGiB, 138);
+  assert.equal(plan.localWorkers, true);
+});
 
 test('FrontierCS-2 prepares Pumpkin under an owner-only umask and repairs an earlier install', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'frontier-pumpkin-umask-'));
@@ -163,6 +173,13 @@ test('FrontierCS-2 shares a user-selected two-peer train and model budget', () =
   assert.deepEqual(frontierBudget({ workers: 2, workMs: 720_000, maxEvaluations: 4, maxModelRequests: 128 }),
     { workers: 2, workMs: 720_000, maxEvaluations: 4, maxModelRequests: 128 });
   assert.equal(checkBudget({ workers: 1, workMs: 10_000, maxEvaluations: 1, maxModelRequests: 2 }).maxModelRequests, 2);
+});
+
+test('FrontierCS-2 accepts 32 peers with a shared bounded budget', () => {
+  const budget = { workers: 32, workMs: 900_000, maxEvaluations: 8, maxModelRequests: 1200 };
+  assert.deepEqual(frontierBudget(budget), budget);
+  assert.throws(() => frontierBudget({ ...budget, workers: 33 }), /workers between 2 and 32/);
+  assert.throws(() => frontierBudget({ ...budget, maxModelRequests: 31 }), /valid model-request cap/);
 });
 
 test('model preflight distinguishes invalid configuration, route reachability and HEAD denial', async t => {
