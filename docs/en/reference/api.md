@@ -24,6 +24,7 @@ All public values and TypeScript types are imported from the single root entry `
 | Export | Kind | Purpose |
 | --- | --- | --- |
 | `createSandbox(config)` | Function | Creates a reusable OpenSandbox connection handle or plugs in a custom `{ provider }` `SandboxProvider`. |
+| `createOpenSandboxManager(options)` | Function | Gives a custom Sandbox Provider the authenticated OpenSandbox Lifecycle and Worker transport for an explicit endpoint and image. |
 | `resolveSandboxConnection(overrides?)` | Function | Resolves Lifecycle URL, local token, and image defaults matching the CLI (use only in trusted host config). |
 | `createRuntime(options)` | Async function | Opens a Run control plane (`outputDir/<runtimeId>/`, Service Bridge, Model Gateway) with configurable `executor`, `filePolicy`, and durable persistence options. |
 | `resolveFilePolicy(policy?)` | Function | Validates and fills file budgets with the defaults used by Runtime and the project host. Harness authors can use the resolved limits for local candidate checks. |

@@ -63,6 +63,8 @@ You can supply an ordinary `ModelConfig` in the TypeScript file instead. For a r
 
 The template reserves two peers, a shared 12-minute search window, four train admissions and 128 new model requests across the team. You can edit `goal` and `budget`. An omitted `maxModelRequests` leaves the Gateway's request count uncapped. Set `continueAfterTrainBudget: true` if peers should keep reviewing and testing locally until another stop condition. The app budget and Pumpkin's official grant are reported independently.
 
+The configuration accepts up to 32 peers. The [two-machine example](multi-machine/README.md) uses two Docker OpenSandbox deployments with an explicit Worker split. On a multi-node Kubernetes deployment, point the configuration at its single Lifecycle endpoint and Kubernetes places the Sandbox Pods. In either case the controller keeps the team's research state, model budget and official Pumpkin evaluation.
+
 ## 3. Check and prepare
 
 ```sh

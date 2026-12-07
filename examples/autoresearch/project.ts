@@ -245,7 +245,9 @@ export default {
       }
       runtimeAttempted = true;
       runtime = await createRuntime({
-        sandbox: createSandbox(config.sandbox), connection: { ...config.connection, modelGateway: {
+        sandbox: createSandbox(config.sandboxProvider
+          ? { provider: config.sandboxProvider, timeoutSeconds: config.sandbox.timeoutSeconds }
+          : config.sandbox), connection: { ...config.connection, modelGateway: {
           ...config.connection.modelGateway,
           requestTimeoutMs: config.connection.modelGateway?.requestTimeoutMs ?? Math.min(budget.workMs, 180_000),
           maxRequests: budget.maxModelRequests,

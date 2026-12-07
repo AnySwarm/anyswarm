@@ -7,6 +7,7 @@ import { test, type TestContext } from 'node:test';
 import { claimOpenSandboxBackend, openOpenSandboxBackend } from '../src/core/sandbox/opensandbox-backend.js';
 import { OpenSandboxManager } from '../src/core/sandbox/opensandbox-manager.js';
 import { getExecutorCapabilities } from '../src/core/sandbox/executor-driver.js';
+import { createOpenSandboxManager } from '../src/core/index.js';
 
 async function endpoint(t: TestContext, id: string, version: number,
   rpc?: (message: Record<string, unknown>) => Promise<unknown>,
@@ -75,7 +76,7 @@ async function endpoint(t: TestContext, id: string, version: number,
   origin = `http://127.0.0.1:${address.port}`;
   return { id, origin, apiKey, calls, occupied: () => Boolean(metadata), loseCreate: () => { loseCreateResponse = true; },
     exhaustFileSpace: () => { loseCreateResponse = false; rejectStart = true; },
-    openManager: (image: string) => new OpenSandboxManager({ image, apiKey, requireManagementAuth: true, lifecycleBaseUrl: `${origin}/v1` }),
+    openManager: (image: string) => createOpenSandboxManager({ image, apiKey, endpoint: origin }),
     async prepareSandbox() {},
     async createSharedWorkspace() { assert.fail('The fixture only supports private directories'); },
     async deleteSharedWorkspace() { assert.fail('The fixture only supports private directories'); },

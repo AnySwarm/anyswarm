@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { frontierBudget, frontierHome, modelConfigurationError, type ResearchBudget } from './config.js';
 import { bridgeDockerfile, bridgeWorkflow, digest, FrontierRun, frontierRevision, frontierTask, installBridge, judgeImages, preparePumpkin, pumpkinPin, type FrontierPaths, type JudgeImages } from './frontiercs2.js';
 import { command, requireSuccess } from './process.js';
+import { withDeadline } from './research-service.js';
 
 const upstream = 'https://github.com/FrontierCS/FrontierCS-2.git';
 const taskPackage = 'tasks/binary_fuse_filter';
@@ -14,14 +15,16 @@ const GiB = 1024 ** 3;
 const prepareTimeout = 2_700_000;
 const pinFiles = ['.pumpkinversion', 'PUMPKIN.star', 'pumpkin', ...shared];
 
-export function resourcePlan(budget: ResearchBudget, sandbox: SandboxConfig) {
+export function resourcePlan(budget: ResearchBudget, sandbox: SandboxConfig, controllerWorkers?: number) {
   const lifecycle = URL.parse(sandbox.endpoint ?? sandbox.lifecycleBaseUrl ?? 'http://127.0.0.1');
-  const localWorkers = lifecycle !== null && ['localhost', '127.0.0.1', '[::1]'].includes(lifecycle.hostname);
+  const localCount = controllerWorkers ?? (lifecycle !== null && ['localhost', '127.0.0.1', '[::1]'].includes(lifecycle.hostname) ? budget.workers : 0);
   const bridge = { role: 'Pumpkin submission role', count: 1, cpu: 2, memoryGiB: 4, placement: 'controller' };
   const judge = { role: 'Active official judge', count: 1, cpu: 2, memoryGiB: 4, placement: 'controller' };
   const controller = { role: 'Controller, services and headroom', count: 1, cpu: 2, memoryGiB: 2, placement: 'controller' };
-  const worker = { role: 'AnySwarm Workers', count: budget.workers, cpu: 2, memoryGiB: 4,
-    placement: localWorkers ? 'controller' : 'opensandbox' };
+  const workers = [
+    { role: 'AnySwarm Workers', count: localCount, cpu: 2, memoryGiB: 4, placement: 'controller' },
+    { role: 'AnySwarm Workers', count: budget.workers - localCount, cpu: 2, memoryGiB: 4, placement: 'opensandbox' },
+  ].filter(role => role.count > 0);
   const totals = (roles: (typeof controller)[]) => ({
     roles, cpu: roles.reduce((sum, role) => sum + role.count * role.cpu, 0),
     memoryGiB: roles.reduce((sum, role) => sum + role.count * role.memoryGiB, 0),
@@ -29,8 +32,8 @@ export function resourcePlan(budget: ResearchBudget, sandbox: SandboxConfig) {
   });
   return {
     prepare: totals([bridge, judge, controller, { role: 'Image build headroom', count: 1, cpu: 2, memoryGiB: 4, placement: 'controller' }]),
-    run: totals([worker, bridge, judge, controller]),
-    localWorkers,
+    run: totals([...workers, bridge, judge, controller]),
+    localWorkers: localCount > 0,
   };
 }
 
@@ -194,7 +197,7 @@ export async function prepareFrontier({ signal, progress, configuration, checkOn
 }) {
   const { frontierStateDir: home, executor, image, model, sandbox, connection, preparedWorker } = configuration;
   const budget = frontierBudget(configuration.budget);
-  const resources = resourcePlan(budget, sandbox);
+  const resources = resourcePlan(budget, sandbox, configuration.controllerWorkers);
   const checks: Check[] = [];
   const check = (name: string, ok: boolean, detail: string) => checks.push({ name, ok, detail });
   await mkdir(home, { recursive: true, mode: 0o700 });
@@ -256,7 +259,17 @@ export async function prepareFrontier({ signal, progress, configuration, checkOn
   const limits = sandbox.resourceLimits;
   check('worker-spec', limits?.cpu === '2' && limits.memory === '4Gi',
     'FrontierCS-2 reserves 2 vCPU and 4 GiB per Worker. Keep sandbox.resourceLimits.cpu=2 and memory=4Gi.');
-  try {
+  if (configuration.sandboxProvider) {
+    const provider = configuration.sandboxProvider;
+    try {
+      await withDeadline(AbortSignal.any([signal, AbortSignal.timeout(20_000)]), () => provider.preflight());
+      check('opensandbox', provider.capabilities.networkAllowlist === true,
+        'Sandbox Provider preflight returned. FrontierCS-2 requires the Provider to enforce a network allowlist.');
+    } catch {
+      signal.throwIfAborted();
+      check('opensandbox', false, 'Sandbox Provider preflight failed. Check the endpoints, Lifecycle keys and SSH forwards for both machines.');
+    }
+  } else try {
     const base = sandbox.endpoint ?? sandbox.lifecycleBaseUrl;
     if (!base) throw new Error('Lifecycle endpoint is required');
     const url = base.replace(/\/$/, '') + '/sandboxes?page=1&pageSize=1';

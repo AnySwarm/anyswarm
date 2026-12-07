@@ -4308,6 +4308,30 @@
       "role": "AutoResearch quickstart and evaluator contract"
     },
     {
+      "path": "examples/autoresearch/multi-machine/README.md",
+      "category": "Harness",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "Two-machine OpenSandbox setup, AutoResearch invocation and placement checks"
+    },
+    {
+      "path": "examples/autoresearch/multi-machine/config.ts",
+      "category": "Harness",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "AutoResearch composition using a shared callback and two authenticated Lifecycle endpoints"
+    },
+    {
+      "path": "examples/autoresearch/multi-machine/provider.ts",
+      "category": "Harness",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "Proportional Worker placement, callback-only egress and per-Sandbox placement evidence"
+    },
+    {
       "path": "examples/code/project.ts",
       "category": "launch and composition",
       "chapters": [

@@ -67,6 +67,7 @@ export { requestHttp } from '../protocol/http-request.js';
 export { stableStringify } from '../protocol/stable-json.js';
 
 export { createSandbox } from './sandbox/opensandbox-backend.js';
+export { createOpenSandboxManager, type OpenSandboxManagerOptions } from './sandbox/opensandbox-provider.js';
 export { resolveSandboxConnection } from './sandbox/sandbox-connection.js';
 export { createCodexExecutor, createExecutorAdapter, createPiExecutor, getExecutorCapabilities } from './sandbox/executor-driver.js';
 export { EXECUTOR_ADAPTER_PROTOCOL } from './executor-adapter.js';

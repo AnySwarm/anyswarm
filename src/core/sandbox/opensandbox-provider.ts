@@ -1,7 +1,26 @@
-import type { OpenSandboxBackendConfig } from '../backend-config.js';
+import type { OpenSandboxBackendConfig, SandboxConfig } from '../backend-config.js';
 import type { SandboxManager } from './opensandbox-backend.js';
 import { DEFAULT_WORKER_IMAGE } from '../worker-image.js';
 import { OpenSandboxManager } from './opensandbox-manager.js';
+import { lifecycleUrl } from './sandbox-connection.js';
+
+export interface OpenSandboxManagerOptions extends Pick<SandboxConfig, 'useServerProxy' | 'egressMode' | 'resourceLimits'> {
+  endpoint: string;
+  apiKey: string;
+  image: string;
+}
+
+/** Reuse the authenticated OpenSandbox transport inside a custom Sandbox Provider. */
+export function createOpenSandboxManager({ endpoint, apiKey, image, useServerProxy, egressMode, resourceLimits }: OpenSandboxManagerOptions):
+  SandboxManager & { preflight(): Promise<unknown>; close(): Promise<void> } {
+  if (typeof endpoint !== 'string' || !endpoint.trim() || typeof apiKey !== 'string' || !apiKey.trim()) {
+    throw new TypeError('An OpenSandbox Lifecycle endpoint and API key are required');
+  }
+  return new OpenSandboxManager({
+    lifecycleBaseUrl: lifecycleUrl(endpoint, 'endpoint'), apiKey, image, useServerProxy, egressMode,
+    resourceLimits, requireManagementAuth: true,
+  }) as unknown as ReturnType<typeof createOpenSandboxManager>;
+}
 
 export interface SandboxPreparation {
   sandboxId: string;

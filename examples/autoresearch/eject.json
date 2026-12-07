@@ -12,6 +12,9 @@
     "prepare-demo.ts",
     "frontiercs2-config.ts",
     "frontiercs2.ts",
-    "process.ts"
+    "process.ts",
+    "multi-machine/README.md",
+    "multi-machine/config.ts",
+    "multi-machine/provider.ts"
   ]
 }

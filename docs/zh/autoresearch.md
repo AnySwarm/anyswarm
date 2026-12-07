@@ -175,6 +175,8 @@ npm run start -- --config ./frontiercs2-config.ts \
 
 更多评测回调接口与资源参数请参阅 [AutoResearch 示例 README](../../examples/autoresearch/README.md)。
 
+[双机示例](../../examples/autoresearch/multi-machine/README.md) 用一个 Runtime 和一个官方评测器运行同一任务，演示如何把 Worker 分配到两台 Docker 主机。
+
 ---
 
 **下一步：** 想针对自己的业务场景设计专属多智能体系统？继续阅读 **[如何设计 Harness](harnesses/index.md)**。
