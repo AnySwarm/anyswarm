@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { inProcessService, type JsonValue, type Runtime, type ServiceInterface } from '@anyswarm/core';
 
 export const candidatePath = '.anyswarm-candidate.patch';
-const maxPatch = 1024 * 1024 - 1536;
+export const defaultMaxPatchBytes = 1024 * 1024 - 1536;
 const patchChunk = 24 * 1024;
 const maxMutations = 16_384;
 
@@ -14,6 +14,7 @@ export interface Evaluation {
   score: number | null;
   feedback: JsonValue;
   payload?: { digest: string; size: number };
+  quotaExhausted?: true;
 }
 
 export type FinalEvaluation = {
@@ -104,11 +105,13 @@ export function createResearch(options: {
   outputDir: string;
   direction: 'max' | 'min';
   maxEvaluations: number;
+  maxPatchBytes?: number;
   targetScore?: number;
   deadlineAt: number;
   evaluationTimeoutMs: number;
   signal: AbortSignal;
   trainSignal?: AbortSignal;
+  acquireJudge?: (signal: AbortSignal) => Promise<() => void>;
   evaluator: Evaluator;
   traceEvent: (event: ResearchEvent) => void;
   statusChanged: () => void;
@@ -124,6 +127,7 @@ export function createResearch(options: {
   const claims = new Map<string, string>();
   let best: Candidate | undefined;
   let reserved = 0;
+  let officialQuotaExhausted = false;
   let nextCandidate = 0;
   let storing = Promise.resolve();
   const mutations = new Map<string, { fingerprint: string; receipt: Promise<JsonValue> }>();
@@ -140,7 +144,7 @@ export function createResearch(options: {
     options.statusChanged();
   }
   function admit() {
-    if (closed || stopReason || options.signal.aborted) throw new Error('Research admissions are closed');
+    if (closed || stopReason || options.signal.aborted || Date.now() >= options.deadlineAt) throw new Error('Research admissions are closed');
   }
   type Handler = Parameters<typeof inProcessService>[1][string];
   function mutation(operation: string, handler: Handler): Handler {
@@ -164,7 +168,8 @@ export function createResearch(options: {
     return {
       peers: [...peers].map(([agentId, label]) => ({ agentId, label })),
       best: best ? { id: best.id, score: best.evaluation?.score, author: peers.get(best.agentId) } : null,
-      budget: { evaluations: reserved, maxEvaluations: options.maxEvaluations, deadlineAt: options.deadlineAt },
+      budget: { evaluations: reserved, maxEvaluations: options.maxEvaluations, deadlineAt: options.deadlineAt,
+        ...(officialQuotaExhausted ? { officialQuotaExhausted } : {}) },
       recent: events.slice(-12).map(entry => ({ ...entry, peer: entry.agentId ? peers.get(entry.agentId) : 'host' })),
     };
   }
@@ -173,21 +178,38 @@ export function createResearch(options: {
     return bytes !== undefined && reads.get(agentId)?.get(id) === bytes.length;
   }
   async function evaluate(candidate: Candidate, bytes: Buffer) {
-    if (closed || stopReason || options.signal.aborted || Date.now() >= options.deadlineAt) {
+    const stopped = () => closed || stopReason || officialQuotaExhausted || options.signal.aborted || Date.now() >= options.deadlineAt;
+    const cancel = () => {
       candidate.state = 'cancelled';
       event('candidate.cancelled', { agentId: candidate.agentId, candidate: candidate.id });
-      return;
-    }
-    candidate.state = 'evaluating';
-    event('train.started', { agentId: candidate.agentId, candidate: candidate.id });
+    };
+    if (stopped()) return cancel();
+    let release: (() => void) | undefined;
     try {
+      if (options.acquireJudge) {
+        event('train.waiting', { agentId: candidate.agentId, candidate: candidate.id });
+        release = await options.acquireJudge(options.signal).catch(error => {
+          if (!stopped()) throw error;
+          return undefined;
+        });
+        if (stopped()) { release?.(); return cancel(); }
+      }
+      candidate.state = 'evaluating';
+      event('train.started', { agentId: candidate.agentId, candidate: candidate.id });
       const signal = AbortSignal.any([options.trainSignal ?? options.signal, AbortSignal.timeout(options.evaluationTimeoutMs)]);
       const evaluation = await withDeadline(signal, () => options.evaluator.train(Buffer.from(bytes), signal, reference => {
         if (signal.aborted || candidate.state !== 'evaluating') return;
         candidate.officialJob = reference;
         event('train.admitted', { agentId: candidate.agentId, candidate: candidate.id, officialJob: reference });
       }));
+      release?.();
       candidate.evaluation = evaluation;
+      if (evaluation.quotaExhausted && candidate.officialJob === undefined) {
+        officialQuotaExhausted = true;
+        candidate.state = 'cancelled';
+        event('train.quota-exhausted', { agentId: candidate.agentId, candidate: candidate.id });
+        return;
+      }
       candidate.state = validScore(evaluation) ? 'scored' : 'invalid';
       event('train.returned', { agentId: candidate.agentId, candidate: candidate.id, score: evaluation.score,
         officialJob: candidate.officialJob, payloadDigest: evaluation.payload?.digest });
@@ -276,7 +298,9 @@ export function createResearch(options: {
         throw new Error('Read the referenced peer candidate before building on it');
       }
       const bytes = await options.readPatch(caller.agentId, envelope.operation_id);
-      if (!bytes.length || bytes.length > maxPatch) throw new Error('Candidate patch is empty or exceeds the size limit');
+      if (!bytes.length || bytes.length > (options.maxPatchBytes ?? defaultMaxPatchBytes)) {
+        throw new Error('Candidate patch is empty or exceeds the size limit');
+      }
       const sha256 = createHash('sha256').update(bytes).digest('hex');
       // Serialize the host file commit and quota admission, once the private
       // workspace snapshot is available. No duplicate can observe a half write.
@@ -285,7 +309,7 @@ export function createResearch(options: {
         admit();
         const previous = known.get(sha256);
         if (previous) return { candidate: previous.id, status: previous.state, duplicate: true, sha256 };
-        if (reserved >= options.maxEvaluations) throw new Error('Shared evaluation budget is exhausted');
+        if (officialQuotaExhausted || reserved >= options.maxEvaluations) throw new Error('Shared evaluation budget is exhausted');
         const id = `candidate-${++nextCandidate}`;
         const path = join(options.outputDir, 'candidates', `${id}.patch`);
         const candidate: Candidate = { id, agentId: caller.agentId, summary, basedOn: basedOn ?? null, path,
@@ -295,6 +319,7 @@ export function createResearch(options: {
         try {
           assertAuthorized();
           admit();
+          if (officialQuotaExhausted) throw new Error('Official evaluation budget is exhausted');
         } catch (error) {
           await unlink(path);
           throw error;

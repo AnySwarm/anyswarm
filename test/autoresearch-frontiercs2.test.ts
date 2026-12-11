@@ -9,7 +9,7 @@ import { checkBudget, frontierBudget, modelFromEnvironment } from '../examples/a
 import { test } from 'node:test';
 import { checkModelRoute, resourcePlan } from '../examples/autoresearch/prepare.js';
 import { frontierFinalEvaluation, frontierTrainEvaluation } from '../examples/autoresearch/demo.js';
-import { digest, FrontierRun, frontierSubmission, preparePumpkin, pumpkinPin } from '../examples/autoresearch/frontiercs2.js';
+import { digest, FrontierRun, frontierSubmission, frontierTaskContract, preparePumpkin, pumpkinPin } from '../examples/autoresearch/frontiercs2.js';
 
 test('FrontierCS-2 budgets the configured controller share even if the remote API is SSH-forwarded', () => {
   const plan = resourcePlan({ workers: 32, workMs: 900_000, maxEvaluations: 100 },
@@ -68,6 +68,17 @@ test('FrontierCS-2 construction failure scores zero even without a rejection fie
   assert.equal(frontierTrainEvaluation({ raw_score: 0, score_unbounded: 0 }).valid, false);
   assert.equal(frontierTrainEvaluation({ raw_score: 35.2, rejected: true }).valid, false);
   assert.equal(frontierTrainEvaluation({ raw_score: 35.2 }).valid, true);
+});
+
+test('FrontierCS-2 comparison eligibility follows the selected task contract', () => {
+  const babble = frontierTaskContract('babble_anti_unification');
+  assert.deepEqual([babble.trainCalls, babble.trainSeconds, babble.judgeSeconds, babble.submissionBytes],
+    [100, 1800, 600, 256 * 1024]);
+  assert.equal(frontierTrainEvaluation({ raw_score: 0, compression_ratio: [], runtime_seconds: [] }, babble.id).valid, false);
+  assert.equal(frontierTrainEvaluation({ raw_score: 0, compression_ratio: [1, 1, 1, 1, 1], runtime_seconds: [1, 1, 1, 1, 1] }, babble.id).valid, true);
+  const bbq = frontierTaskContract('bbq_packet_scheduling');
+  assert.equal(frontierTrainEvaluation({ raw_score: 60, dev_valid_fraction: 0.5 }, bbq.id).valid, false);
+  assert.equal(frontierTrainEvaluation({ raw_score: 60, dev_valid_fraction: 1 }, bbq.id).valid, true);
 });
 
 test('FrontierCS-2 reports judge validity, score, target and reference independently', () => {

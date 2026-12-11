@@ -110,6 +110,10 @@ export function createRedactor(values: readonly unknown[] = []) {
     };
   }
 
+  function session(path: string) {
+    return path.endsWith('.jsonl') ? jsonl() : stream();
+  }
+
   function error(caught: unknown, fallback = 'SERVICE_UNAVAILABLE'): ErrorInfo {
     const failure = caught as { code?: unknown; message?: unknown; retryable?: unknown } | null | undefined;
     const diagnostic = errorDiagnostic(caught);
@@ -122,7 +126,7 @@ export function createRedactor(values: readonly unknown[] = []) {
   }
 
   add(values);
-  return { add, text, value, stream, jsonl, error };
+  return { add, text, value, stream, jsonl, session, error };
 }
 
 export function runtimeConfiguration({ config, profiles, registrations, maxAgents, defaultTimeoutMs }: {

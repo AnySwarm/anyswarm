@@ -65,6 +65,12 @@ The template reserves two peers, a shared 12-minute search window, four train ad
 
 The configuration accepts up to 32 peers. The [two-machine example](multi-machine/README.md) uses two Docker OpenSandbox deployments with an explicit Worker split. On a multi-node Kubernetes deployment, point the configuration at its single Lifecycle endpoint and Kubernetes places the Sandbox Pods. In either case the controller keeps the team's research state, model budget and official Pumpkin evaluation.
 
+### Use the pinned comparison tasks
+
+Set `task` to `binary_fuse_filter`, `babble_anti_unification`, `parallel_dbscan` or `bbq_packet_scheduling` in `frontierDemo()`. Use a separate `home` for each task. Also supply `pumpkinContainerd: { socket, namespace, buildkit }` for a dedicated local containerd namespace and its BuildKit containerd worker. Run both services and put `ctr`, `buildctl`, and `zstd` on the Host's path. Preparation verifies the no-model reference with each task's own judge and grants. OpenSandbox continues to use its configured Worker deployment.
+
+For a matched executor comparison, use `reviewDelivery: 'turn-boundary'` in both configurations. The [FreeHand example](freehand/README.md) builds the pinned ACP Worker and shows how to supply a Responses model to it. Use the same image and task materials in both arms.
+
 ## 3. Check and prepare
 
 ```sh

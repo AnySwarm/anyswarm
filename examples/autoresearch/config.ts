@@ -1,4 +1,4 @@
-import { ProjectPreflightError, resolveSandboxConnection, workerImageFor, type ExecutorSelection, type HarnessContext,
+import { ProjectPreflightError, resolveSandboxConnection, workerImageFor, type AgentSessionConfig, type ExecutorSelection, type FilePolicy, type HarnessContext,
   type ModelConfig, type RuntimeConnectionOptions, type SandboxConfig, type SandboxProvider } from '@anyswarm/core';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -9,6 +9,11 @@ export interface ResearchBudget {
   workMs: number;
   maxModelRequests?: number;
   maxEvaluations: number;
+}
+
+export interface ResearchRound {
+  ready(signal: AbortSignal): Promise<number>;
+  acquireJudge(kind: 'train' | 'final', signal: AbortSignal): Promise<() => void>;
 }
 
 export interface ResearchConfiguration {
@@ -30,6 +35,11 @@ export interface ResearchConfiguration {
   closeTimeoutMs?: number;
   restrictNetwork?: boolean;
   continueAfterTrainBudget?: boolean;
+  reviewDelivery?: 'turn-boundary';
+  piThinkingLevel?: AgentSessionConfig['thinkingLevel'];
+  filePolicy?: FilePolicy;
+  maxPatchBytes?: number;
+  round?: ResearchRound;
 }
 
 export const demoBudget: Readonly<ResearchBudget> = Object.freeze({

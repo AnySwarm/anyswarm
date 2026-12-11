@@ -185,6 +185,22 @@ test('Codex can continue after a provider reasoning summary omits content', asyn
   assert.equal(requests.length, 1);
 });
 
+test('Responses continuation accepts replayed output text with empty log probabilities', async t => {
+  const { gateway, call, requests } = await fixture(t);
+  const token = gateway.issueToken({ runtimeId: 'r', agentId: 'peer' });
+  const text = { type: 'output_text', text: 'I will check the board.', annotations: [] };
+  const replay = { type: 'message', role: 'assistant', content: [text] };
+  const callItem = { type: 'function_call', call_id: 'call_1', name: 'bash', arguments: '{}' };
+  const result = { type: 'function_call_output', call_id: 'call_1', output: 'board checked' };
+  const input = logprobs => [{ ...replay, content: [{ ...text, logprobs }] }, callItem, result];
+  const response = await call(token, 'continue', { model, input: input([]), reasoning: { effort: 'medium' } });
+  assert.equal(response.status, 200);
+  await response.text();
+  assert.deepEqual(requests[0].body.input, [replay, callItem, result]);
+  assert.equal((await call(token, 'unsupported', { model, input: input([{ token: 'check', logprob: -1 }]) })).status, 400);
+  assert.equal(requests.length, 1);
+});
+
 test('rejects alternate routes, tools, remote inputs, tier and stateful Responses modes', async t => {
   const { gateway, call, requests } = await fixture(t);
   const token = gateway.issueToken({ runtimeId: 'r', agentId: 'b' });

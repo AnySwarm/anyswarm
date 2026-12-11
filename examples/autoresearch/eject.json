@@ -13,6 +13,10 @@
     "frontiercs2-config.ts",
     "frontiercs2.ts",
     "process.ts",
+    "freehand/README.md",
+    "freehand/Dockerfile",
+    "freehand/adapter.mjs",
+    "freehand/executor.json",
     "multi-machine/README.md",
     "multi-machine/config.ts",
     "multi-machine/provider.ts"

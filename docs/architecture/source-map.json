@@ -4244,6 +4244,38 @@
       "role": "Pinned official workflow overlay, authorization, payload serialization and final verification"
     },
     {
+      "path": "examples/autoresearch/freehand/adapter.mjs",
+      "category": "Harness",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "FreeHand ACP lifecycle and native Worker event adapter"
+    },
+    {
+      "path": "examples/autoresearch/freehand/Dockerfile",
+      "category": "Build",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "FreeHand image build from a prepared Worker and the pinned upstream distribution"
+    },
+    {
+      "path": "examples/autoresearch/freehand/executor.json",
+      "category": "Harness",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "Trusted Worker protocol, command and FreeHand capability declaration"
+    },
+    {
+      "path": "examples/autoresearch/freehand/README.md",
+      "category": "Harness",
+      "chapters": [
+        "docs/architecture/28-autoresearch.md"
+      ],
+      "role": "Building the pinned FreeHand Worker and selecting the adapter"
+    },
+    {
       "path": "examples/autoresearch/prepare.ts",
       "category": "Harness",
       "chapters": [
