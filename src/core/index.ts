@@ -823,7 +823,7 @@ async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runti
             durable(owner => owner.transition(info.id, 'exporting'));
             [agent.sessionArchive] = await transferQueue.run(() => saveAgentArtifacts({ outputDir, agentId: info.id, collect,
               bounds, records: () => backend.collectSession(info.id), recoverPublished: Boolean(ledger),
-              destination: 'session', redactStream: redactor.jsonl, privateFiles: true }));
+              destination: 'session', redactStream: redactor.session, privateFiles: true }));
             durable(owner => owner.checkpoint(info.id, { archive: agent.sessionArchive }));
             records.record('session-archive', { agentId: info.id, manifestPath: agent.sessionArchive });
           }

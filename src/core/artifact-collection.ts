@@ -90,7 +90,7 @@ export async function saveAgentArtifacts({ outputDir, agentId, collect, records,
   records: () => AsyncIterable<ArtifactRecord>;
   bounds: { bytes: number; inodes: number; maxFiles?: number; maxFileBytes?: number; timeoutMs?: number };
   destination?: string;
-  redactStream?: ReturnType<typeof createRedactor>['stream'];
+  redactStream?: ReturnType<typeof createRedactor>['session'];
   privateFiles?: boolean;
   recoverPublished?: boolean;
 }) {
@@ -139,7 +139,7 @@ export async function saveAgentArtifacts({ outputDir, agentId, collect, records,
           'Artifact file exceeds its declared mode or byte bounds');
           const target = join(tree, path);
           await mkdir(dirname(target), { recursive: true, mode: 0o700 });
-          file = { path, mode: privateFiles ? 0o600 : mode, bytes, received: 0, written: 0, redact: redactStream?.(),
+          file = { path, mode: privateFiles ? 0o600 : mode, bytes, received: 0, written: 0, redact: redactStream?.(path),
             outputHash: createHash('sha256'), hash: createHash('sha256'), handle: await open(target, 'wx', 0o600), target };
         }
       } else if (record?.type === 'chunk') {

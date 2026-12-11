@@ -18,11 +18,12 @@ test('native Session archive retains uncompacted history in private files with c
   ];
   const history = records.map(row => JSON.stringify(row)).join('\n') + '\n';
   await writeFile(join(sourceDir, 'native.jsonl'), history);
+  await writeFile(join(sourceDir, 'AGENTS.md'), '# Instructions\nOmit credential-marker from the archive.\n');
   const collect = { paths: ['.'], includeGit: false, required: true, maxBytes: 1000000 };
   const paths = await saveAgentArtifacts({ outputDir, agentId: 'agent-one', collect,
     records: () => collectCoreWorkDir(sourceDir, collect), bounds: { bytes: Number.MAX_SAFE_INTEGER, inodes: 1000 },
     destination: 'session', privateFiles: true,
-    redactStream: createRedactor(['credential-marker', '"']).jsonl,
+    redactStream: createRedactor(['credential-marker', '"']).session,
   });
   assert.equal(paths[0], join(outputDir, 'agent-one', 'session', 'manifest.json'));
   const archive = await readFile(join(paths[1], 'native.jsonl'), 'utf8');
@@ -31,7 +32,8 @@ test('native Session archive retains uncompacted history in private files with c
   assert.deepEqual(archivedRecords, records);
   assert.equal(archive.includes('credential-marker'), false);
   const manifest = JSON.parse(await readFile(paths[0], 'utf8'));
-  assert.equal(manifest.files[0].bytes, Buffer.byteLength(archive));
+  assert.equal(manifest.files.find(file => file.path === 'native.jsonl').bytes, Buffer.byteLength(archive));
+  assert.equal(await readFile(join(paths[1], 'AGENTS.md'), 'utf8'), '# Instructions\nOmit [redacted] from the archive.\n');
   assert.equal((await stat(join(paths[1], 'native.jsonl'))).mode & 0o777, 0o600);
 });
 
