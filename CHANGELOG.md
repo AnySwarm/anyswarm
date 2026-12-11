@@ -7,6 +7,7 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 - AutoResearch can use the same review turns and official host-side train queue with Pi or the pinned FreeHand ACP adapter. The FrontierCS-2 example supports Binary Fuse Filter, BABBLE, Parallel DBSCAN and BBQ Packet Scheduling at the comparison revision, with each task’s own grants and verdict rules.
 - Core archives native session text files such as FreeHand's Markdown context with credential redaction before deleting the Worker.
+- The Responses gateway accepts replayed assistant text carrying an empty provider `logprobs` array, so native executor sessions can continue after a tool call.
 - AutoResearch exports a two-machine OpenSandbox example and supports up to 32 peers. Custom Sandbox Providers can reuse the authenticated transport through `createOpenSandboxManager()`.
 
 ## [0.6.1]

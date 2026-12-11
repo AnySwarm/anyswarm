@@ -414,12 +414,20 @@ export class ResponsesBudgetGateway {
   }
 
   #prepareResponses(body: any) {
-    if (this.#executor === 'codex' && Array.isArray(body?.input)) {
-      // Codex serializes omitted reasoning content as null when replaying a provider summary.
+    if (Array.isArray(body?.input)) {
       body = { ...body, input: body.input.map((item: any) => {
-        if (item?.type !== 'reasoning' || item.content !== null) return item;
-        const { content: _content, ...summary } = item;
-        return summary;
+        // Codex serializes omitted reasoning content as null when replaying a provider summary.
+        if (this.#executor === 'codex' && item?.type === 'reasoning' && item.content === null) {
+          const { content: _content, ...summary } = item;
+          return summary;
+        }
+        if ((item?.type && item.type !== 'message') || !Array.isArray(item?.content)) return item;
+        return { ...item, content: item.content.map((part: any) => {
+          // Native Responses clients may replay an empty provider logprobs array.
+          if (part?.type !== 'output_text' || !Array.isArray(part.logprobs) || part.logprobs.length !== 0) return part;
+          const { logprobs: _logprobs, ...text } = part;
+          return text;
+        }) };
       }) };
     }
     if (!validPayload(body, this.policy.model, this.#executor)) return null;
