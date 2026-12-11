@@ -19,7 +19,7 @@
     },
     {
       "path": "examples/autoresearch/project.ts",
-      "sha256": "b6f89c7214b6995fdc30de533ff8cdc4fb6c0ab126c68d36fd545330a2d8cdf9"
+      "sha256": "05f01becca02b400304f330f1d5fbdb29a6d36d27bd4a62a5cad208302fa044b"
     },
     {
       "path": "examples/autoresearch/config.ts",
@@ -324,19 +324,19 @@
     {
       "path": "examples/autoresearch/project.ts",
       "anchor": "? `",
-      "line": 383,
+      "line": 384,
       "sha256": "d6dd74e7a80cd89685befe2a715c6fa092fedde92ee4d4365376576ee8dce32e"
     },
     {
       "path": "examples/autoresearch/project.ts",
       "anchor": ": '",
-      "line": 381,
+      "line": 382,
       "sha256": "bf91b7aaaf231d0ba9c6e805bd6bc2adf6bedb8db2e39acd94baba14b25f4ae6"
     },
     {
       "path": "examples/autoresearch/project.ts",
       "anchor": "? '",
-      "line": 380,
+      "line": 381,
       "sha256": "94f4c98c8d1fcbaa6d5e514aed0392310dcfbcb974d43af2e16068194ffbc6c3"
     },
     {

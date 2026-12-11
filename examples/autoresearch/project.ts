@@ -184,8 +184,9 @@ export default {
     let initFailure: { runtimeId?: string; reportPath?: string; cleanup?: CloseReceipt['cleanup']; details?: JsonValue } | undefined;
     let runtime: Runtime;
     const peerLabels = Array.from({ length: budget.workers }, (_, index) => `peer-${index + 1}`);
+    const executorKind = typeof config.executor === 'string' ? config.executor : config.executor.kind;
     const profile: Profile = { model: 'research', image: config.image, writable: true, services: { research: researchOperations }, addedSystemPrompt: instructions,
-      ...(config.piThinkingLevel === undefined ? {} : { session: { thinkingLevel: config.piThinkingLevel } }),
+      ...(executorKind === 'pi' && config.piThinkingLevel !== undefined ? { session: { thinkingLevel: config.piThinkingLevel } } : {}),
       ...(config.restrictNetwork ? { network: { allow: [] } } : {}) };
     let journalError = false;
     let status = 'starting';
@@ -499,7 +500,7 @@ export default {
       schemaVersion: 1, runId: context.runId, runtimeId: runtime!?.id ?? initFailure?.runtimeId ?? null, goal: config.goal, budget, searchEnd,
       timing: { startingAt, peersReadyAt, workScheduledAt, workStartedAt, deadlineAt, workEndedAt, finalStartedAt, finalEndedAt,
         cleanupStartedAt, completedAt: Date.now() },
-      executor: typeof config.executor === 'string' ? config.executor : config.executor.kind,
+      executor: executorKind,
       initial: { digest: context.initial.digest, files: context.initial.fileCount },
       model: { provider: config.model.provider, id: config.model.model, usage, trace: runtimeReport?.modelTrace ?? null, cost: 'unknown' },
       peers, candidates: research.candidates(), best: best ?? null, selected: selected ?? null, final, finalEvaluation: finalEvaluation ?? null, journalError, error,
