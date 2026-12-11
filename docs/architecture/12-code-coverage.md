@@ -4,7 +4,7 @@
 
 Runtime baseline: `45775d7312e62a791ab8a097c5e7715dc3c9d548`; review date: 2026-12-01. Runtime, configuration and documentation-tooling files are fingerprinted from the current tree. The baseline identifies the runtime tree used for this integration review; documentation-tooling fingerprints also include changes in the reviewed documentation branch. This is not a claim that every runtime branch was executed or semantically verified.
 
-The declared inventory contains **557 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
+The declared inventory contains **561 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
 
 This is file-level coverage, not a claim of 100% branch verification. A matching hash says the referenced bytes are unchanged. It does not prove that prose is correct, tests passed, a provider launched, or collaboration succeeded. Maintain the narrative and review the whole affected flow before accepting regenerated fingerprints.
 
@@ -39,6 +39,12 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [scripts/pi-session-controller.ts](../../scripts/pi-session-controller.ts) | Guest SDK Session settings, native input queues, retry, compaction, events and export | [08-prompts](08-prompts.md), [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md), [17-harness-reporting](17-harness-reporting.md) | `59f0579a2e4f02154ca9b17ac201066b094c2976f7026ffc49b907b0496a4586` |
 | [scripts/pi-session-diagnostics.ts](../../scripts/pi-session-diagnostics.ts) | Bounded Pi stdout-overflow diagnostics and private stderr filtering | [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md) | `4d7ca76c941edd7ab156e0a1d60d6e441d7220b747aba1c99ef873490d4f3eb5` |
 | [src/protocol/session-queries.ts](../../src/protocol/session-queries.ts) | Native query classification used by the Host and Worker correlation paths | [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md) | `3e500dbad0555f78823b9b2be1ad564945b610aedced1f1009e0f5310d62ff09` |
+
+### Build (1)
+
+| Source | Responsibility | Architecture chapters | SHA-256 |
+|---|---|---|---|
+| [examples/autoresearch/freehand/Dockerfile](../../examples/autoresearch/freehand/Dockerfile) | FreeHand image build from a prepared Worker and the pinned upstream distribution | [28-autoresearch](28-autoresearch.md) | `06c9a19481f39a2940be370d8162787fa30f19f7496ef74d48e1f0503cb1ee1a` |
 
 ### Configuration and build (9)
 
@@ -162,25 +168,28 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [test-support/subagents/communication-fixture.ts](../../test-support/subagents/communication-fixture.ts) | Fixed communication fixture with text adoption and whole-tree reporting | [17-harness-reporting](17-harness-reporting.md), [08-prompts](08-prompts.md) | `65b442ee477ad0b32177b41840497bb2c03eaabd4e51fafa50183f932c577650` |
 | [test-support/subagents/stages.ts](../../test-support/subagents/stages.ts) | Optional four-group original-child identity and cumulative text adoption gate over actual controller admissions | [17-harness-reporting](17-harness-reporting.md) | `56186c410e13fb60f4cd518387fbea12a42d9061336ed0f9e8427d9d7517189b` |
 
-### Harness (15)
+### Harness (18)
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
-| [examples/autoresearch/config.ts](../../examples/autoresearch/config.ts) | Typed evaluator configuration, model and executor compatibility, and shared budgets | [28-autoresearch](28-autoresearch.md) | `b1486ca28ab71cc151e644442b1618f2d873249eb61fbd2b3e7e2fdb73edb5df` |
-| [examples/autoresearch/demo.ts](../../examples/autoresearch/demo.ts) | Prepared FrontierCS-2 demo and public train / private final adapter | [28-autoresearch](28-autoresearch.md) | `56a439864ed42231bfe907d6b0eedd2698f03cbea4ea9a2b61821955c23b90f4` |
-| [examples/autoresearch/eject.json](../../examples/autoresearch/eject.json) | AutoResearch source export inventory | [28-autoresearch](28-autoresearch.md) | `25543117953803f76ac5e0723b6325e92d340ba6c38f808e8af7187b0893c0f7` |
+| [examples/autoresearch/config.ts](../../examples/autoresearch/config.ts) | Typed evaluator configuration, model and executor compatibility, and shared budgets | [28-autoresearch](28-autoresearch.md) | `768b1374ff0be4fe554c3e9d5d8dc0dfa8942552ee746604052a51d090dbca09` |
+| [examples/autoresearch/demo.ts](../../examples/autoresearch/demo.ts) | Prepared FrontierCS-2 demo and public train / private final adapter | [28-autoresearch](28-autoresearch.md) | `591af53f9abf46db6074a82e3d32e643015f599b09a33994924897a882f8cd3c` |
+| [examples/autoresearch/eject.json](../../examples/autoresearch/eject.json) | AutoResearch source export inventory | [28-autoresearch](28-autoresearch.md) | `e5a4d3b2c87f98132ebab5423e3f76a564f31738466364b413719f1d4b599b57` |
+| [examples/autoresearch/freehand/adapter.mjs](../../examples/autoresearch/freehand/adapter.mjs) | FreeHand ACP lifecycle and native Worker event adapter | [28-autoresearch](28-autoresearch.md) | `d2605b225db93a7d8ef23b047d87d8d8893fc907f0752a40b3f2fece69c1157b` |
+| [examples/autoresearch/freehand/executor.json](../../examples/autoresearch/freehand/executor.json) | Trusted Worker protocol, command and FreeHand capability declaration | [28-autoresearch](28-autoresearch.md) | `e2da02907d59d2741cd561e726682b888651768e192df151211e8d4090cc46e0` |
+| [examples/autoresearch/freehand/README.md](../../examples/autoresearch/freehand/README.md) | Building the pinned FreeHand Worker and selecting the adapter | [28-autoresearch](28-autoresearch.md) | `4a7ed4a0da7fc2687e12e76844b016a9d8925c222533a7b5c8fa48a5f480bb91` |
 | [examples/autoresearch/frontiercs2-config.ts](../../examples/autoresearch/frontiercs2-config.ts) | Trusted configuration for the prepared FrontierCS-2 Run | [28-autoresearch](28-autoresearch.md) | `042ee1a3db2a8c741cdfe3bc43932e48e2da914fe60fe981c811259ca417729f` |
-| [examples/autoresearch/frontiercs2.ts](../../examples/autoresearch/frontiercs2.ts) | Pinned official workflow overlay, authorization, payload serialization and final verification | [28-autoresearch](28-autoresearch.md) | `9b9203f01e4771e19b52bfd2c178c62f1f834ea6e238ecbf69ad16dd1c44e64c` |
+| [examples/autoresearch/frontiercs2.ts](../../examples/autoresearch/frontiercs2.ts) | Pinned official workflow overlay, authorization, payload serialization and final verification | [28-autoresearch](28-autoresearch.md) | `caf43bd8f024f728981b6f331139cdc024809ab1306aaa9117431095cf9760df` |
 | [examples/autoresearch/multi-machine/config.ts](../../examples/autoresearch/multi-machine/config.ts) | AutoResearch composition using a shared callback and two authenticated Lifecycle endpoints | [28-autoresearch](28-autoresearch.md) | `598b25a146730d3bcb372597e1684a1ebbe7d5abd15fe3169951c1fb780244c3` |
 | [examples/autoresearch/multi-machine/provider.ts](../../examples/autoresearch/multi-machine/provider.ts) | Proportional Worker placement, callback-only egress and per-Sandbox placement evidence | [28-autoresearch](28-autoresearch.md) | `fe5727c7e8f4b06076980a4368c20abbd4181866b63915d4575550e41ad92cad` |
 | [examples/autoresearch/multi-machine/README.md](../../examples/autoresearch/multi-machine/README.md) | Two-machine OpenSandbox setup, AutoResearch invocation and placement checks | [28-autoresearch](28-autoresearch.md) | `a7695003f56f1c98d4522077da34f394f64432fa64fc77071e5c1aa3b59fc585` |
 | [examples/autoresearch/prepare-demo.ts](../../examples/autoresearch/prepare-demo.ts) | Example source command for trusted FrontierCS-2 preparation | [28-autoresearch](28-autoresearch.md) | `af07bb52a0e15e6e130305fcac50f700174440cba8b85ac6e7246d79b98af039` |
-| [examples/autoresearch/prepare.ts](../../examples/autoresearch/prepare.ts) | FrontierCS-2 environment probes, reference run, image preparation and prepared manifest | [28-autoresearch](28-autoresearch.md) | `46d0baba6e93aeb242292e5394ae9a8478adc568e822a007e7c802b0cea29722` |
+| [examples/autoresearch/prepare.ts](../../examples/autoresearch/prepare.ts) | FrontierCS-2 environment probes, reference run, image preparation and prepared manifest | [28-autoresearch](28-autoresearch.md) | `13199d984d1c84a33d27455427a866ed94784a88e9fea0d69070b305f5efc6b0` |
 | [examples/autoresearch/process.ts](../../examples/autoresearch/process.ts) | Bounded subprocess and CLI output handling for official evaluator operations | [28-autoresearch](28-autoresearch.md) | `3a011427c2a6bab0adde2300ef0b6193dfb4c1a6000df848b2d163d45edb74ce` |
-| [examples/autoresearch/project.ts](../../examples/autoresearch/project.ts) | Flat research team lifecycle, Runtime composition, budget and reporting | [28-autoresearch](28-autoresearch.md) | `375681a9eeae58f0afbf19d5c2071466abd1114e6b7ae08726b6b1f15f935614` |
-| [examples/autoresearch/README.md](../../examples/autoresearch/README.md) | AutoResearch quickstart and evaluator contract | [28-autoresearch](28-autoresearch.md) | `bd7b6e66eeddcdb3c8cf3ea3654cb26e8ce9dd4f874a7733ca5f389185cfbe74` |
+| [examples/autoresearch/project.ts](../../examples/autoresearch/project.ts) | Flat research team lifecycle, Runtime composition, budget and reporting | [28-autoresearch](28-autoresearch.md) | `b6f89c7214b6995fdc30de533ff8cdc4fb6c0ab126c68d36fd545330a2d8cdf9` |
+| [examples/autoresearch/README.md](../../examples/autoresearch/README.md) | AutoResearch quickstart and evaluator contract | [28-autoresearch](28-autoresearch.md) | `b27dde37ab8e74374621a411db37b19ac6247084e2d716656efdc676f47b888a` |
 | [examples/autoresearch/REQUIREMENTS.zh.md](../../examples/autoresearch/REQUIREMENTS.zh.md) | AutoResearch acceptance requirements | [28-autoresearch](28-autoresearch.md) | `3c4b0e28ec91e3b4f404c2ad95098af0b8bc1cb374afe825d68fd3e1708187d1` |
-| [examples/autoresearch/research-service.ts](../../examples/autoresearch/research-service.ts) | Run-scoped research Board, peer messages and immutable candidate evaluation | [28-autoresearch](28-autoresearch.md) | `145c38cbe92f16abf403608807bfc363595b573d72b28414abe0eeea07700d92` |
+| [examples/autoresearch/research-service.ts](../../examples/autoresearch/research-service.ts) | Run-scoped research Board, peer messages and immutable candidate evaluation | [28-autoresearch](28-autoresearch.md) | `d7f63b95a0d25dcdd1d0a61bbe7ee4724af9ba45e032e4ccedd935b87efcd37c` |
 
 ### Harness composition (3)
 
@@ -459,7 +468,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [scripts/check-architecture.ts](../../scripts/check-architecture.ts) | Offline documentation gate and local-link/anchor verification | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `b4b4f315da809da4c074730ac8288a65178a9f42eb36a1b27188f100b5f7a39a` |
 | [scripts/generate-architecture-api.ts](../../scripts/generate-architecture-api.ts) | Offline exact API/schema/SDK extraction and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `0e16e74398b9abcc0183aa857e375fa45551a031735e12e2a4de17e2cd45c9db` |
 | [scripts/generate-architecture-coverage.ts](../../scripts/generate-architecture-coverage.ts) | Explicit source inventory, file fingerprints and coverage drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `7aedfa6f6f515a38ca0c3a76cc03f5bb85bd3c0ab41594551c326fd27b7efeb5` |
-| [scripts/generate-architecture-prompts.ts](../../scripts/generate-architecture-prompts.ts) | Offline exact prompt extraction, synthetic composition and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `3b673c6a778abaf226901a32831dbdf97d0d365fd84d792e9da4bee26084bae3` |
+| [scripts/generate-architecture-prompts.ts](../../scripts/generate-architecture-prompts.ts) | Offline exact prompt extraction, synthetic composition and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `76b6b1b1cf10e35190e7c0fc710cdaaec1fbb253bc99c1b3b5275ec28f2231c7` |
 
 ### durable storage (3)
 

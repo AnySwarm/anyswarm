@@ -4,22 +4,22 @@ import type { FrontierConfiguration } from './demo.js';
 import { cp, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, statfs, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { frontierBudget, frontierHome, modelConfigurationError, type ResearchBudget } from './config.js';
-import { bridgeDockerfile, bridgeWorkflow, digest, FrontierRun, frontierRevision, frontierTask, installBridge, judgeImages, preparePumpkin, pumpkinPin, type FrontierPaths, type JudgeImages } from './frontiercs2.js';
+import { bbqFinalCorrectness, bridgeDockerfile, bridgeWorkflow, defaultFrontierTask, digest, FrontierRun, frontierTaskFile, frontierValidFinalSummary, installBridge, judgeImages, preparePumpkin,
+  type FrontierPaths, type FrontierTaskContract, type JudgeImages } from './frontiercs2.js';
 import { command, requireSuccess } from './process.js';
 import { withDeadline } from './research-service.js';
 
 const upstream = 'https://github.com/FrontierCS/FrontierCS-2.git';
-const taskPackage = 'tasks/binary_fuse_filter';
-const shared = ['fetch', 'lib', 'shared', taskPackage];
+const directories = (task: FrontierTaskContract) => ['fetch', 'lib', 'shared', `tasks/${task.id}`];
 const GiB = 1024 ** 3;
 const prepareTimeout = 2_700_000;
-const pinFiles = ['.pumpkinversion', 'PUMPKIN.star', 'pumpkin', ...shared];
+const pinFiles = (task: FrontierTaskContract) => ['.pumpkinversion', 'PUMPKIN.star', 'pumpkin', ...directories(task)];
 
-export function resourcePlan(budget: ResearchBudget, sandbox: SandboxConfig, controllerWorkers?: number) {
+export function resourcePlan(budget: ResearchBudget, sandbox: SandboxConfig, controllerWorkers?: number, task = defaultFrontierTask) {
   const lifecycle = URL.parse(sandbox.endpoint ?? sandbox.lifecycleBaseUrl ?? 'http://127.0.0.1');
   const localCount = controllerWorkers ?? (lifecycle !== null && ['localhost', '127.0.0.1', '[::1]'].includes(lifecycle.hostname) ? budget.workers : 0);
-  const bridge = { role: 'Pumpkin submission role', count: 1, cpu: 2, memoryGiB: 4, placement: 'controller' };
-  const judge = { role: 'Active official judge', count: 1, cpu: 2, memoryGiB: 4, placement: 'controller' };
+  const bridge = { role: 'Pumpkin submission role', count: 1, cpu: task.bridgeCpu, memoryGiB: task.bridgeMemoryGiB, placement: 'controller' };
+  const judge = { role: 'Active official judge', count: 1, cpu: task.judgeCpu, memoryGiB: task.judgeMemoryGiB, placement: 'controller' };
   const controller = { role: 'Controller, services and headroom', count: 1, cpu: 2, memoryGiB: 2, placement: 'controller' };
   const workers = [
     { role: 'AnySwarm Workers', count: localCount, cpu: 2, memoryGiB: 4, placement: 'controller' },
@@ -72,39 +72,42 @@ interface Prepared {
   judges: JudgeImages;
   dockerContext: string;
   referenceRecord: string;
+  task?: string;
 }
 
-function paths(home: string, dockerContext: string): FrontierPaths {
-  return { source: join(home, 'bridge'), config: join(home, 'pumpkin.toml'), dockerContext, cache: join(home, 'cache') };
+function paths(home: string, dockerContext: string, task: FrontierTaskContract, containerd?: FrontierPaths['containerd']): FrontierPaths {
+  return { source: join(home, 'bridge'), config: join(home, 'pumpkin.toml'), dockerContext, cache: join(home, 'cache'), task, containerd };
 }
 
-export const starterPath = (home: string) => join(home, 'reference', taskPackage, 'repo');
+export const starterPath = (home: string, task = defaultFrontierTask) => join(home, 'reference', 'tasks', task.id, 'repo');
 
-export async function loadPrepared(home = frontierHome()) {
+export async function loadPrepared(home = frontierHome(), task = defaultFrontierTask, containerd?: FrontierPaths['containerd']) {
   const saved = await readFile(join(home, 'prepared.json'), 'utf8')
     .then(raw => JSON.parse(raw) as Prepared)
     .catch(() => { throw new Error('Prepare this state directory first with anyswarm run ./prepare-demo.ts --config ./frontiercs2-config.ts.'); });
-  if (saved.version !== 2 || saved.revision !== frontierRevision || saved.pumpkin !== pumpkinPin ||
+  if (saved.version !== 2 || saved.revision !== task.revision || saved.pumpkin !== task.pumpkin ||
+      (saved.task ?? defaultFrontierTask.id) !== task.id ||
       !/^[a-zA-Z0-9._-]+$/.test(saved.dockerContext)) throw new Error('Run anyswarm run ./prepare-demo.ts with the same --config to refresh this demo.');
-  const locations = paths(home, saved.dockerContext);
+  const locations = paths(home, saved.dockerContext, task, containerd);
   const reference = join(home, 'reference');
-  const [bridgeDigest, sourceDigest] = await Promise.all([treeDigest(locations.source), treeDigest(reference)]);
+  const [bridgeDigest, sourceDigest] = await Promise.all([treeDigest(locations.source, task), treeDigest(reference, task)]);
   const activeWorkflow = await readFile(join(locations.source, 'lib', 'fcs.star'), 'utf8');
   const officialWorkflow = await readFile(join(reference, 'lib', 'fcs.star'), 'utf8');
   const roleDockerfile = await readFile(join(locations.source, 'lib', 'anyswarm-bridge', 'Dockerfile'), 'utf8');
   const activeConfig = await readFile(locations.config, 'utf8');
   if (saved.bridgeDigest !== bridgeDigest || saved.sourceDigest !== sourceDigest || activeWorkflow !== bridgeWorkflow(officialWorkflow) ||
-    roleDockerfile !== bridgeDockerfile || activeConfig !== pumpkinConfig(saved.dockerContext)) throw new Error('Prepared FrontierCS-2 materials changed. Run prepare-demo.ts with your configuration to refresh it.');
-  const starter = starterPath(home);
-  const tracked = requireSuccess(await command('git', ['ls-files', '--', 'README.md', 'include/binaryfusefilter.h'],
+    roleDockerfile !== bridgeDockerfile || activeConfig !== pumpkinConfig(locations)) throw new Error('Prepared FrontierCS-2 materials changed. Run prepare-demo.ts with your configuration to refresh it.');
+  const starter = starterPath(home, task);
+  const required = task.id === defaultFrontierTask.id ? ['README.md', 'include/binaryfusefilter.h'] : ['README.md'];
+  const tracked = requireSuccess(await command('git', ['ls-files', '--', ...required],
     { cwd: starter, timeoutMs: 5000 }), 'Validate tracked FrontierCS-2 starter');
-  if (!tracked.split('\n').includes('README.md') || !tracked.split('\n').includes('include/binaryfusefilter.h')) {
+  if (required.some(file => !tracked.split('\n').includes(file))) {
     throw new Error('The pinned Git starter is missing required tracked files. Run prepare-demo.ts with your configuration to refresh it.');
   }
   return { saved, paths: locations, starter };
 }
 
-async function treeDigest(root: string) {
+async function treeDigest(root: string, task: FrontierTaskContract) {
   const hashes: { relative: string; digest: string }[] = [];
   async function visit(relative: string) {
     const absolute = join(root, relative);
@@ -115,16 +118,16 @@ async function treeDigest(root: string) {
       hashes.push({ relative, digest: digest(await readFile(absolute)) });
     } else throw new Error('Unexpected link or special file in pinned task materials');
   }
-  for (const relative of pinFiles) await visit(relative);
+  for (const relative of pinFiles(task)) await visit(relative);
   return digest(JSON.stringify(hashes));
 }
 
-async function sourceAt(home: string, signal: AbortSignal) {
+async function sourceAt(home: string, task: FrontierTaskContract, signal: AbortSignal) {
   const cached = join(home, 'reference');
-  if (await readFile(join(cached, '.pumpkinversion'), 'utf8').catch(() => '') === pumpkinPin + '\n') {
+  if (await readFile(join(cached, '.pumpkinversion'), 'utf8').catch(() => '') === task.pumpkin + '\n') {
     const head = await command('git', ['rev-parse', 'HEAD'], { cwd: cached, timeoutMs: 5000, signal });
     const status = await command('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: cached, timeoutMs: 10_000, signal });
-    if (head.stdout.trim() === frontierRevision && status.code === 0 && !status.stdout.trim()) return cached;
+    if (head.stdout.trim() === task.revision && status.code === 0 && !status.stdout.trim()) return cached;
     throw new Error('Prepared reference source has local changes. Move it aside and run prepare-demo.ts again with your configuration.');
   }
   const temp = await mkdtemp(join(home, 'source-'));
@@ -133,11 +136,12 @@ async function sourceAt(home: string, signal: AbortSignal) {
   try {
     await git(['init', '--quiet'], 5000);
     await git(['remote', 'add', 'origin', upstream], 5000);
-    await git(['fetch', '--quiet', '--filter=blob:none', '--depth=1', 'origin', frontierRevision], 240_000);
+    const shared = directories(task);
+    await git(['fetch', '--quiet', '--filter=blob:none', '--depth=1', 'origin', task.revision], 240_000);
     await git(['sparse-checkout', 'set', '--cone', ...shared], 30_000);
-    await git(['checkout', '--quiet', '--detach', frontierRevision], 240_000);
+    await git(['checkout', '--quiet', '--detach', task.revision], 240_000);
     await git(['lfs', 'pull', '--include', shared.map(item => item + '/**').join(',')], 240_000);
-    if ((await readFile(join(temp, '.pumpkinversion'), 'utf8')).trim() !== pumpkinPin) throw new Error('Unexpected Pumpkin release pin');
+    if ((await readFile(join(temp, '.pumpkinversion'), 'utf8')).trim() !== task.pumpkin) throw new Error('Unexpected Pumpkin release pin');
     await rename(temp, cached);
     return cached;
   } finally {
@@ -145,9 +149,12 @@ async function sourceAt(home: string, signal: AbortSignal) {
   }
 }
 
-const pumpkinConfig = (context: string) => `[docker]\ncontext = ${JSON.stringify(context)}\n\n[providers.local.docker]\n`;
+function pumpkinConfig({ containerd, dockerContext }: FrontierPaths) {
+  if (!containerd) return `[docker]\ncontext = ${JSON.stringify(dockerContext)}\n\n[providers.local.docker]\n`;
+  return `[buildkit]\nhost = ${JSON.stringify(containerd.buildkit)}\n\n[containerd]\nsocket = ${JSON.stringify(containerd.socket)}\nnamespace = ${JSON.stringify(containerd.namespace)}\n\n[providers.local.containerd]\n`;
+}
 
-async function verifyReference(record: string) {
+async function verifyReference(record: string, task: FrontierTaskContract, signal: AbortSignal) {
   const outcome = JSON.parse(await readFile(join(record, 'outcome.json'), 'utf8'));
   const events = (await readFile(join(record, 'log.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
   const actions = events.flatMap(entry => entry.actions ?? []);
@@ -162,28 +169,31 @@ async function verifyReference(record: string) {
   if (outcome.state !== 'finished' || outcome.verdict?.kind !== 'returned' || outcome.usage?.model_requests !== 0 ||
       !submission?.finalized || typeof trainScore !== 'number' || !Number.isFinite(trainScore) || trainScore <= 0 ||
       !final || !returned(final.job) || typeof finalScore !== 'number' || !Number.isFinite(finalScore) ||
-      typeof verdict !== 'string' || (verdict !== 'strict PASS' && !verdict.startsWith('valid;')) ||
+      !frontierValidFinalSummary(task.id, verdict) ||
       !final.selections?.some((item: { role: string; selection?: { digest?: string } }) =>
         item.role === 'agent' && item.selection?.digest === submission.payload?.digest)) {
     throw new Error(`The reference record does not establish completed no-model train and final: ${record}`);
   }
+  if (task.id === 'bbq_packet_scheduling' && !await bbqFinalCorrectness(record, final.job, submission.payload.digest, signal)) {
+    throw new Error('The official BBQ reference failed a correctness check');
+  }
   return await judgeImages(record);
 }
 
-async function referenceRecord(source: string, state: FrontierPaths, home: string, signal: AbortSignal) {
+async function referenceRecord(source: string, state: FrontierPaths, home: string, task: FrontierTaskContract, signal: AbortSignal) {
   const runs = await mkdtemp(join(home, 'reference-'));
   const reference = new FrontierRun({ ...state, source }, runs);
   try {
-    const result = await command('./pumpkin', ['run', frontierTask, '--arg', 'agent=reference', '--arg', 'deadline_seconds=360',
+    const result = await command('./pumpkin', ['run', frontierTaskFile(task), '--arg', 'agent=reference', '--arg', `deadline_seconds=${task.judgeSeconds + 180}`,
       '--config', state.config, '--runs', runs, '--wait', '--outcome'], {
-      cwd: source, signal, timeoutMs: prepareTimeout, env: { ...process.env, XDG_CACHE_HOME: state.cache },
+      cwd: source, signal, timeoutMs: prepareTimeout + 2000 * task.judgeSeconds, env: { ...process.env, XDG_CACHE_HOME: state.cache },
     });
     await writeFile(join(runs, 'launcher.log'), result.stdout + '\n' + result.stderr, { mode: 0o600 });
     requireSuccess(result, 'Official no-model reference self-check');
     for (const entry of await readdir(runs, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
       const record = join(runs, entry.name);
-      const judges = await verifyReference(record);
+      const judges = await verifyReference(record, task, signal);
       return { record, judges };
     }
     throw new Error(`The reference record does not establish completed train and final: ${runs}`);
@@ -196,8 +206,10 @@ export async function prepareFrontier({ signal, progress, configuration, checkOn
   signal: AbortSignal; progress: (message: string) => void; configuration: FrontierConfiguration; checkOnly?: boolean;
 }) {
   const { frontierStateDir: home, executor, image, model, sandbox, connection, preparedWorker } = configuration;
+  const task = configuration.taskContract ?? defaultFrontierTask;
+  const containerd = configuration.pumpkinContainerd;
   const budget = frontierBudget(configuration.budget);
-  const resources = resourcePlan(budget, sandbox, configuration.controllerWorkers);
+  const resources = resourcePlan(budget, sandbox, configuration.controllerWorkers, task);
   const checks: Check[] = [];
   const check = (name: string, ok: boolean, detail: string) => checks.push({ name, ok, detail });
   await mkdir(home, { recursive: true, mode: 0o700 });
@@ -230,8 +242,22 @@ export async function prepareFrontier({ signal, progress, configuration, checkOn
   check('docker-daemon', info?.code === 0 && os === 'linux' && ['x86_64', 'amd64'].includes(arch),
     info?.code === 0 ? `${os}/${arch}, ${cpu} CPUs, ${Math.floor(Number(memory) / GiB)} GiB` : 'Start Docker and verify daemon access with docker info.');
   const imageStore = info?.code === 0 && driver?.includes('"io.containerd.snapshotter.v1"');
-  check('docker-image-store', !!imageStore, imageStore ? 'Docker uses the containerd image store.'
-    : 'Pumpkin requires the containerd image store. Check docker info --format "{{ .DriverStatus }}" and see the Docker setup section of README.md.');
+  if (containerd) {
+    const [runner, builder] = await Promise.all([
+      command('ctr', ['--address', containerd.socket, '--namespace', containerd.namespace, 'version'], { timeoutMs: 5000, signal }).catch(() => undefined),
+      command('buildctl', ['--addr', containerd.buildkit, 'debug', 'workers'], { timeoutMs: 5000, signal }).catch(() => undefined),
+    ]);
+    const available = runner?.code === 0 && builder?.code === 0;
+    check('pumpkin-containerd', available, available ? 'The dedicated containerd and BuildKit endpoints responded.'
+      : 'Start an accessible containerd namespace and standalone BuildKit containerd worker for that namespace.');
+    if (task.id === 'bbq_packet_scheduling') {
+      const zstd = await command('zstd', ['--version'], { timeoutMs: 5000, signal }).catch(() => undefined);
+      check('zstd', zstd?.code === 0, zstd?.code === 0 ? 'Found zstd for BBQ final evidence.' : 'Install zstd to read official BBQ final evidence.');
+    }
+  } else {
+    check('docker-image-store', !!imageStore, imageStore ? 'Docker uses the containerd image store.'
+      : 'Pumpkin requires the containerd image store. Check docker info --format "{{ .DriverStatus }}" and see the Docker setup section of README.md.');
+  }
   const availableCpu = Math.min(availableParallelism(), Number(cpu));
   const availableMemory = Math.min(freemem(), Number(memory)) / GiB;
   const disk = await statfs(home);
@@ -299,32 +325,36 @@ export async function prepareFrontier({ signal, progress, configuration, checkOn
     !savedManifest ? 'The pinned task will be downloaded and checked during prepare.'
       : savedManifest.dockerContext === dockerContext ? 'Prepared manifest found. Prepare verifies its material and image identities before reuse.'
       : 'The state directory belongs to another Docker context. Set ANYSWARM_AUTORESEARCH_STATE_DIR to a fresh directory for this context.');
-  const report = { ok: checks.every(row => row.ok), benchmark: frontierRevision, pumpkin: pumpkinPin, budget, resources, checks, home,
+  const report = { ok: checks.every(row => row.ok), benchmark: task.revision, task: task.id, pumpkin: task.pumpkin, budget, resources, checks, home,
     model: { provider: model?.provider || null, id: model?.model || null }, modelInference: 'not-attempted' as const };
   if (!report.ok || checkOnly) return report;
   signal.throwIfAborted();
-  const state = paths(home, dockerContext);
+  const state = paths(home, dockerContext, task, containerd);
   const lock = join(home, 'preparing');
   await mkdir(lock, { mode: 0o700 }).catch(() => { throw new Error('FrontierCS-2 preparation is already active. Inspect the preparing directory before retrying.'); });
   try {
     progress('Checking pinned FrontierCS-2 source and Git LFS material.');
-    const source = await sourceAt(home, signal);
-    const sourceDigest = await treeDigest(source);
-    const current = await loadPrepared(home).catch(() => undefined);
+    const source = await sourceAt(home, task, signal);
+    const sourceDigest = await treeDigest(source, task);
+    const current = await loadPrepared(home, task, containerd).catch(() => undefined);
     if (current?.saved.sourceDigest === sourceDigest && current.saved.dockerContext === dockerContext &&
         await readFile(join(current.saved.referenceRecord, 'outcome.json'), 'utf8').catch(() => '')) {
-      const judges = await verifyReference(current.saved.referenceRecord);
+      const judges = await verifyReference(current.saved.referenceRecord, task, signal);
       if (JSON.stringify(judges) !== JSON.stringify(current.saved.judges)) throw new Error('Prepared judge identity changed.');
-      const cachedImage = await command('docker', ['--context', dockerContext, 'image', 'inspect', current.saved.bridgeImage, ...Object.values(judges)],
-        { timeoutMs: 8000, signal });
-      if (cachedImage.code === 0) return { ...report, ok: true, reused: true, prepared: current.saved };
+      const images = [current.saved.bridgeImage, ...Object.values(judges)];
+      const cached = containerd
+        ? await command('ctr', ['--address', containerd.socket, '--namespace', containerd.namespace, 'images', 'ls'], { timeoutMs: 8000, signal })
+        : await command('docker', ['--context', dockerContext, 'image', 'inspect', ...images], { timeoutMs: 8000, signal });
+      if (cached.code === 0 && (!containerd || images.every(image => cached.stdout.split(/\s+/).includes(image)))) {
+        return { ...report, ok: true, reused: true, prepared: current.saved };
+      }
     }
-    await writeFile(state.config, pumpkinConfig(dockerContext), { mode: 0o600 });
-    await preparePumpkin(source, state.cache, signal);
+    await writeFile(state.config, pumpkinConfig(state), { mode: 0o600 });
+    await preparePumpkin(source, state.cache, signal, task);
     progress('Validating official FrontierCS-2 reference and building pinned judge images.');
-    const reference = await referenceRecord(source, state, home, signal);
+    const reference = await referenceRecord(source, state, home, task, signal);
     await mkdir(state.source, { recursive: true, mode: 0o700 });
-    for (const relative of pinFiles) await cp(join(source, relative), join(state.source, relative), { recursive: true });
+    for (const relative of pinFiles(task)) await cp(join(source, relative), join(state.source, relative), { recursive: true });
     await installBridge(state.source);
     progress('Preparing the authorized AnySwarm submission role and checking its grants.');
     const bridgeRuns = await mkdtemp(join(home, 'bridge-check-'));
@@ -336,8 +366,8 @@ export async function prepareFrontier({ signal, progress, configuration, checkOn
     finally {
       if (await bridge.close() !== 'complete') throw new Error(`Pumpkin submission role cleanup is pending: ${bridge.record}`);
     }
-    const manifest: Prepared = { version: 2, revision: frontierRevision, pumpkin: pumpkinPin, sourceDigest,
-      bridgeDigest: await treeDigest(state.source), bridgeImage: bridge.imageId!, dockerContext, referenceRecord: reference.record, judges: reference.judges };
+    const manifest: Prepared = { version: 2, revision: task.revision, pumpkin: task.pumpkin, task: task.id, sourceDigest,
+      bridgeDigest: await treeDigest(state.source, task), bridgeImage: bridge.imageId!, dockerContext, referenceRecord: reference.record, judges: reference.judges };
     const pending = join(lock, 'prepared.json');
     await writeFile(pending, JSON.stringify(manifest, null, 2) + '\n', { mode: 0o600 });
     await rename(pending, join(home, 'prepared.json'));

@@ -5,6 +5,7 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- AutoResearch can use the same review turns and official host-side train queue with Pi or the pinned FreeHand ACP adapter. The FrontierCS-2 example supports Binary Fuse Filter, BABBLE, Parallel DBSCAN and BBQ Packet Scheduling at the comparison revision, with each task’s own grants and verdict rules.
 - AutoResearch exports a two-machine OpenSandbox example and supports up to 32 peers. Custom Sandbox Providers can reuse the authenticated transport through `createOpenSandboxManager()`.
 
 ## [0.6.1]

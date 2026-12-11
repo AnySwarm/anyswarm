@@ -17,6 +17,8 @@ order: 9
 
 ## The four-stage research loop
 
+The example also supports four pinned FrontierCS-2 tasks and the FreeHand ACP executor. Matched runs can use the same Responses model and deliver research reminders on regular turns in both Pi and FreeHand. [Task preparation](../../examples/autoresearch/README.md#use-the-pinned-comparison-tasks) · [FreeHand Worker](../../examples/autoresearch/freehand/README.md)
+
 ```text
 1. Spawn Isolated Peers    ──▶  N equal peers boot in separate OpenSandbox containers
                                 with private copies of the target codebase

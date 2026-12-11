@@ -19,11 +19,15 @@
     },
     {
       "path": "examples/autoresearch/project.ts",
-      "sha256": "375681a9eeae58f0afbf19d5c2071466abd1114e6b7ae08726b6b1f15f935614"
+      "sha256": "b6f89c7214b6995fdc30de533ff8cdc4fb6c0ab126c68d36fd545330a2d8cdf9"
     },
     {
       "path": "examples/autoresearch/config.ts",
-      "sha256": "b1486ca28ab71cc151e644442b1618f2d873249eb61fbd2b3e7e2fdb73edb5df"
+      "sha256": "768b1374ff0be4fe554c3e9d5d8dc0dfa8942552ee746604052a51d090dbca09"
+    },
+    {
+      "path": "examples/autoresearch/demo.ts",
+      "sha256": "591af53f9abf46db6074a82e3d32e643015f599b09a33994924897a882f8cd3c"
     },
     {
       "path": "examples/services/agent-control/run.ts",
@@ -320,19 +324,19 @@
     {
       "path": "examples/autoresearch/project.ts",
       "anchor": "? `",
-      "line": 353,
+      "line": 383,
       "sha256": "d6dd74e7a80cd89685befe2a715c6fa092fedde92ee4d4365376576ee8dce32e"
     },
     {
       "path": "examples/autoresearch/project.ts",
       "anchor": ": '",
-      "line": 351,
+      "line": 381,
       "sha256": "bf91b7aaaf231d0ba9c6e805bd6bc2adf6bedb8db2e39acd94baba14b25f4ae6"
     },
     {
       "path": "examples/autoresearch/project.ts",
       "anchor": "? '",
-      "line": 350,
+      "line": 380,
       "sha256": "94f4c98c8d1fcbaa6d5e514aed0392310dcfbcb974d43af2e16068194ffbc6c3"
     },
     {
@@ -344,8 +348,14 @@
     {
       "path": "examples/autoresearch/config.ts",
       "anchor": "export const demoGoal = '",
-      "line": 45,
+      "line": 55,
       "sha256": "7d89f3c7b930c66cdbf0d103d9d1537fe8562cbddfdfc39241657c3786f5771a"
+    },
+    {
+      "path": "examples/autoresearch/demo.ts",
+      "anchor": ": `",
+      "line": 91,
+      "sha256": "f637391cfbf76ba1b22c2768bdfe52444c357845b807fb1b253a23c36eaf94c5"
     },
     {
       "path": "scripts/pi-service-tools.ts",
@@ -1083,7 +1093,7 @@
   "generated_bodies": [
     {
       "path": "docs/architecture/prompts/22-autoresearch.md",
-      "sha256": "34d4c3bf9b7570d4a6229b38e8c1f5077217bb4705bb24cb20df20a0db7d1c37"
+      "sha256": "4e2081187157812e4a431d025b2b881afd4ca54bada6838b9b46578962655c78"
     },
     {
       "path": "docs/architecture/prompts/02-task-loop-and-tools.md",

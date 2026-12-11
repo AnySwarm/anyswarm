@@ -17,6 +17,8 @@ order: 9
 
 ## 四阶段自主研究闭环
 
+示例还支持四个固定版本的 FrontierCS-2 任务和 FreeHand ACP 执行器。配对运行可让 Pi 与 FreeHand 使用同一个 Responses 模型，并在下一个常规轮次收到评审提醒。[任务准备](../../examples/autoresearch/README.md#use-the-pinned-comparison-tasks) · [FreeHand Worker](../../examples/autoresearch/freehand/README.md)
+
 ```text
 1. 拉起隔离 Peer 沙箱      ──▶  N 个平等 Peer 在独立 OpenSandbox 容器中启动，
                                 各自持有目标代码库的私有副本

@@ -50,6 +50,9 @@ function configuration(value: unknown): ResearchConfiguration {
   }
   const problem = modelConfigurationError(config.model, config.executor);
   if (problem) throw new ProjectPreflightError('AUTORESEARCH_MODEL_REQUIRED', problem);
+  if (config.maxPatchBytes !== undefined && (!Number.isSafeInteger(config.maxPatchBytes) || config.maxPatchBytes <= 0)) {
+    throw new ProjectPreflightError('AUTORESEARCH_CONFIG_INVALID', 'The candidate patch limit must be a positive byte count.');
+  }
   return { ...config, budget: checkBudget(config.budget) };
 }
 
@@ -67,7 +70,8 @@ type PeerWork = {
 
 const streamedEvents = new Set([
   'peer.ready', 'peer.claim', 'peer.steer', 'peer.interrupt', 'peer.stop', 'peer.turn-ended', 'team.ready',
-  'peer.review-notice', 'peer.read-patch', 'peer.review', 'candidate.queued', 'candidate.built-on', 'candidate.best', 'train.returned', 'train.unknown', 'final.selected', 'final.returned',
+  'peer.review-notice', 'peer.read-patch', 'peer.review', 'peer.turn-retry', 'candidate.queued', 'candidate.built-on', 'candidate.best', 'train.returned', 'train.unknown',
+  'train.waiting', 'train.quota-exhausted', 'final.waiting', 'final.selected', 'final.returned',
 ]);
 
 async function modelUsage(directory: string, peers: { agentId: string; label: string }[]) {
@@ -162,13 +166,27 @@ export default {
     const registry = new ServiceRegistry();
     let deadlineAt = 0;
     let workStartedAt: number | null = null;
+    let workScheduledAt: number | null = null;
+    let peersReadyAt: number | null = null;
     let workEndedAt: number | null = null;
     const startingAt = Date.now();
+    let releaseJudge: (() => void) | undefined;
+    async function acquireJudge(kind: 'train' | 'final', operationSignal: AbortSignal) {
+      const release = await config.round!.acquireJudge(kind, operationSignal);
+      releaseJudge = release;
+      return dropJudge;
+    }
+    function dropJudge() {
+      releaseJudge?.();
+      releaseJudge = undefined;
+    }
     let runtimeAttempted = false;
     let initFailure: { runtimeId?: string; reportPath?: string; cleanup?: CloseReceipt['cleanup']; details?: JsonValue } | undefined;
     let runtime: Runtime;
     const peerLabels = Array.from({ length: budget.workers }, (_, index) => `peer-${index + 1}`);
-    const profile: Profile = { model: 'research', image: config.image, writable: true, services: { research: researchOperations }, addedSystemPrompt: instructions, ...(config.restrictNetwork ? { network: { allow: [] } } : {}) };
+    const profile: Profile = { model: 'research', image: config.image, writable: true, services: { research: researchOperations }, addedSystemPrompt: instructions,
+      ...(config.piThinkingLevel === undefined ? {} : { session: { thinkingLevel: config.piThinkingLevel } }),
+      ...(config.restrictNetwork ? { network: { allow: [] } } : {}) };
     let journalError = false;
     let status = 'starting';
     const members = new Map<string, PeerWork>();
@@ -180,7 +198,7 @@ export default {
       for (const [agentId, peer] of members) {
         if (agentId === author || peer.review || peer.reviewOfferedInTurn || peer.controller.signal.aborted) continue;
         peer.review = candidate;
-        if (!native.activeSteer || peer.interrupt) continue;
+        if (config.reviewDelivery === 'turn-boundary' || !native.activeSteer || peer.interrupt) continue;
         void runtime.send(agentId, reviewNotice(candidate), {
           mode: 'steer', wakeIfIdle: false, requestId: `review-${candidate.candidate}`,
         }).then(receipt => {
@@ -192,7 +210,9 @@ export default {
     }
     const research = createResearch({
       get outputDir() { return join(context.outputDir, runtime.id); }, direction: config.direction, maxEvaluations: budget.maxEvaluations, targetScore: config.targetScore,
+      maxPatchBytes: config.maxPatchBytes,
       get deadlineAt() { return deadlineAt; }, signal, trainSignal: context.signal, evaluator: config.evaluator, evaluationTimeoutMs: config.evaluationTimeoutMs ?? 190_000,
+      ...(config.round ? { acquireJudge: (waitSignal: AbortSignal) => acquireJudge('train', waitSignal) } : {}),
       stopWork: reason => controller.abort(reason),
       statusChanged: () => {
         const { best, budget: shared } = research.state();
@@ -222,7 +242,7 @@ export default {
         }
       },
       async readPatch(agentId, requestId) {
-        const result = await runtime.files.snapshot(agentId, { requestId, paths: [candidatePath], maxBytes: 1024 * 1024 });
+        const result = await runtime.files.snapshot(agentId, { requestId, paths: [candidatePath], maxBytes: config.maxPatchBytes ?? 1024 * 1024 });
         const file = result.files[candidatePath];
         if (!file) throw new Error(`Save a patch to ${candidatePath} before submitting`);
         return Buffer.from(file.data, file.encoding);
@@ -253,7 +273,7 @@ export default {
           maxRequests: budget.maxModelRequests,
         } },
         executor: config.executor, models: { research: config.model }, services: registry, maxAgents: budget.workers,
-        outputDir: context.outputDir, profiles: Object.fromEntries(peerLabels.map(label => [label, profile])),
+        outputDir: context.outputDir, filePolicy: config.filePolicy, profiles: Object.fromEntries(peerLabels.map(label => [label, profile])),
       });
       function member(agentId: string) {
         signal.throwIfAborted();
@@ -325,15 +345,24 @@ export default {
         throw new Error(`Only ${peers.length} of ${budget.workers} research peers started${failed?.status === 'rejected' ? `: ${String(failed.reason).slice(0, 240)}` : ''}`);
       }
       signal.throwIfAborted();
+      peersReadyAt = Date.now();
+      if (config.round) {
+        status = 'waiting for paired start';
+        research.event('team.waiting');
+        workScheduledAt = await config.round.ready(AbortSignal.any([signal, AbortSignal.timeout(360_000)]));
+        if (!Number.isSafeInteger(workScheduledAt) || workScheduledAt < peersReadyAt) throw new Error('Invalid paired research start time');
+        if (workScheduledAt > Date.now()) await delay(workScheduledAt - Date.now(), undefined, { signal });
+      }
       status = 'researching';
       workStartedAt = Date.now();
-      deadlineAt = workStartedAt + budget.workMs;
-      deadline = setTimeout(() => controller.abort('work-deadline'), budget.workMs);
+      deadlineAt = (workScheduledAt ?? workStartedAt) + budget.workMs;
+      deadline = setTimeout(() => controller.abort('work-deadline'), Math.max(0, deadlineAt - workStartedAt));
       context.markRunning();
       research.event('team.ready');
       await Promise.all(peers.map(async ({ peer, label, member }) => {
         const peerSignal = AbortSignal.any([signal, member.controller.signal]);
         let turn = 0;
+        let settledFailures = 0;
         try {
           while (!peerSignal.aborted && !research.stopReason()) {
             if (member.interrupt) {
@@ -344,7 +373,8 @@ export default {
             const remaining = deadlineAt - Date.now();
             if (remaining <= 0) break;
             const review = member.reviewOfferedInTurn ? undefined : member.review;
-            const trainExhausted = research.state().budget.evaluations >= budget.maxEvaluations;
+            const shared = research.state().budget;
+            const trainExhausted = shared.officialQuotaExhausted || shared.evaluations >= budget.maxEvaluations;
             if (turn > 0 && !review && trainExhausted && !config.continueAfterTrainBudget) break;
             const remainingWork = trainExhausted
               ? 'Train capacity is exhausted. Review another peer’s candidate, run local checks and publish concrete findings.'
@@ -361,8 +391,17 @@ export default {
                   if (review) member.reviewOfferedInTurn = true;
                 },
               });
+              settledFailures = 0;
+              if (review && config.reviewDelivery === 'turn-boundary') {
+                research.event('peer.review-notice', { agentId: peer.id, ...review, detail: `regular turn ${turn} settled` });
+              }
             } catch (error) {
-              if (!member.interrupt || (error !== interrupting && (error as { code?: string }).code !== 'input_aborted')) throw error;
+              const code = (error as { code?: string }).code;
+              if (config.round && code === 'input_failed' && settledFailures < 2 && !peerSignal.aborted) {
+                settledFailures++;
+                research.event('peer.turn-retry', { agentId: peer.id, detail: `regular turn ${turn} failed; continuing the native session` });
+                await delay(settledFailures * 1000, undefined, { signal: peerSignal });
+              } else if (!member.interrupt || (error !== interrupting && code !== 'input_aborted')) throw error;
             }
             if (!peerSignal.aborted && !research.stopReason()) await delay(750, undefined, { signal: peerSignal });
           }
@@ -371,8 +410,9 @@ export default {
         }
       }));
       workEndedAt = Date.now();
+      const shared = research.state().budget;
       searchEnd = research.stopReason() ?? (context.signal.aborted ? 'stopped' : controller.signal.aborted ? 'deadline' :
-        !config.continueAfterTrainBudget && research.state().budget.evaluations >= budget.maxEvaluations ? 'evaluation-budget' : 'workers-settled');
+        !config.continueAfterTrainBudget && (shared.officialQuotaExhausted || shared.evaluations >= budget.maxEvaluations) ? 'evaluation-budget' : 'workers-settled');
       if (searchEnd === 'workers-settled' && budget.maxModelRequests !== undefined) {
         const attempts = await readdir(join(context.outputDir, runtime.id, 'model-trace')).catch(() => []);
         if (attempts.length >= budget.maxModelRequests) searchEnd = 'model-request-budget';
@@ -393,10 +433,16 @@ export default {
       selected = research.selection();
       if (selected && !context.signal.aborted) {
         status = 'final evaluation';
+        if (config.round) {
+          research.event('final.waiting', { agentId: selected.agentId, candidate: selected.id });
+          const waitSignal = AbortSignal.any([context.signal, AbortSignal.timeout((config.evaluationTimeoutMs ?? 190_000) + (config.closeTimeoutMs ?? 240_000) + 35_000)]);
+          await acquireJudge('final', waitSignal);
+        }
         finalStartedAt = Date.now();
         research.event('final.selected', { agentId: selected.agentId, candidate: selected.id });
         const finalSignal = AbortSignal.any([context.signal, AbortSignal.timeout(config.closeTimeoutMs ?? 240_000)]);
         final = await withDeadline(finalSignal, () => config.evaluator.final(research.patch(selected!), finalSignal));
+        dropJudge();
         finalEndedAt = Date.now();
         const verdict = readFinalEvaluation(final);
         const evidence = verdict?.evidence as { payload?: { digest?: string }; summary?: string } | undefined;
@@ -426,6 +472,7 @@ export default {
       }
       observation?.close();
       judgeCleanup = await cleanupJudge();
+      if (judgeCleanup === 'complete') dropJudge();
       if (runtime!) research.event('run.cleanup', {
         detail: `Runtime ${close?.cleanup ?? 'pending'}; evaluator ${judgeCleanup}`,
       });
@@ -450,7 +497,8 @@ export default {
     const record = join(context.outputDir, 'research-result.json');
     const result = {
       schemaVersion: 1, runId: context.runId, runtimeId: runtime!?.id ?? initFailure?.runtimeId ?? null, goal: config.goal, budget, searchEnd,
-      timing: { startingAt, workStartedAt, workEndedAt, finalStartedAt, finalEndedAt, cleanupStartedAt, completedAt: Date.now() },
+      timing: { startingAt, peersReadyAt, workScheduledAt, workStartedAt, deadlineAt, workEndedAt, finalStartedAt, finalEndedAt,
+        cleanupStartedAt, completedAt: Date.now() },
       executor: typeof config.executor === 'string' ? config.executor : config.executor.kind,
       initial: { digest: context.initial.digest, files: context.initial.fileCount },
       model: { provider: config.model.provider, id: config.model.model, usage, trace: runtimeReport?.modelTrace ?? null, cost: 'unknown' },

@@ -1,0 +1,16 @@
+{
+  "kind": "freehand",
+  "protocol": "anyswarm-executor-v1",
+  "version": "0.1.5",
+  "capabilities": {
+    "activeSteer": false,
+    "followUp": false,
+    "conditionalInput": false,
+    "queuedInputCancellation": false,
+    "contextFork": false,
+    "steeringModes": ["all"]
+  },
+  "command": "/opt/anyswarm/executors/freehand.mjs",
+  "args": [],
+  "versionArgs": ["--version"]
+}
