@@ -46,4 +46,4 @@ const executor = createExecutorAdapter({
 export default frontierDemo({ image, executor, reviewDelivery: 'turn-boundary' });
 ```
 
-Supply the same Responses model configuration to prepare and run. The adapter requests medium reasoning effort and uses one ACP session per peer. The Worker gets a scoped model gateway token. Upstream credentials stay in the Host's model configuration. For a Pi run on the same image, select Pi and set `piThinkingLevel: 'medium'` and `reviewDelivery: 'turn-boundary'` in its configuration as well.
+Supply the same Responses model configuration to prepare and run. The adapter requests medium reasoning effort and uses one ACP session per peer. Its private FreeHand configuration sets `session_titles: 'off'` to suppress the separate low-effort model call that would otherwise generate a display title outside the session. FreeHand keeps its native tool and context behavior. The Worker gets a scoped model gateway token. Upstream credentials stay in the Host's model configuration. For a Pi run on the same image, select Pi and set `piThinkingLevel: 'medium'` and `reviewDelivery: 'turn-boundary'` in its configuration as well.

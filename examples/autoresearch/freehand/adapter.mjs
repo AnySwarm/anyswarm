@@ -20,7 +20,9 @@ if (protocol !== 'responses' || !endpoint || !model || !sessionDir || !profilePr
 
 await mkdir(sessionDir, { recursive: true, mode: 0o700 });
 await writeFile(join(sessionDir, 'AGENTS.md'), await readFile(profilePrompt), { mode: 0o600 });
-await writeFile(join(sessionDir, 'config.json'), JSON.stringify({ auth: 'api_key', max_turns: null }), { mode: 0o600 });
+await writeFile(join(sessionDir, 'config.json'), JSON.stringify({
+  auth: 'api_key', max_turns: null, session_titles: 'off',
+}), { mode: 0o600 });
 const child = spawn(freehand, ['--provider', 'openai-responses', '--model', model, '--api-base', endpoint,
   '--api-key-env', 'ANYSWARM_MODEL_API_KEY', '--effort', 'medium', 'acp'], {
   stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, FREEHAND_HOME: sessionDir },
