@@ -8,9 +8,9 @@
 
 <h1>AnySwarm</h1>
 
-<p><strong>Build your own multi-agent Harness.</strong></p>
+<p><strong>Give your coding agent a swarm.</strong></p>
 
-<p>Build teams of isolated Agents that share findings, use host Services, and leave inspectable results. Define the workflow in TypeScript or adapt it with your Coding Agent.</p>
+<p>Call peers from your current session, keep working and change direction as you learn. Start with FreeSwarm or build a custom Harness with the TypeScript SDK.</p>
 
 <p>
   <a href="https://github.com/AnySwarm/anyswarm/releases">GitHub Releases</a>
@@ -31,6 +31,26 @@
 </div>
 
 ---
+
+## Call a swarm from your current project
+
+**Development preview** · [Setup and walkthrough](docs/en/reference/cli.md#freeswarm-from-an-existing-session) · [中文上手](docs/zh/reference/cli.md#在当前会话里调用-freeswarm)
+
+Ask Codex to start two peers on a stubborn parser regression. Keep using your original chat. Add an isolated attempt when you need to try a riskier fix. All peers share one goal and decide how to collaborate. Local peers can change your working files and consume model quota.
+
+```sh
+# With the development CLI and a configured local Codex
+anyswarm start --agents 2 --time 15m "Reproduce and fix the parser regression. Preserve my edits."
+anyswarm list
+# Use the returned run ID in place of RUN
+anyswarm spawn RUN --workspace worktree "Try a second approach using the same test."
+anyswarm send RUN "Keep the public API unchanged."
+anyswarm close RUN
+```
+
+Codex and Pi can run locally without Docker. See [host integrations](docs/en/reference/cli.md#choosing-a-host) for the Codex plugin, Pi extension and DSH bundle. The Orca backend uses the issue coordinator's own workers.
+
+## Building an isolated Harness
 
 AnySwarm separates **how Agents collaborate (the Harness)** from **how Agents are isolated, supervised, and observed (the Runtime)**. You write a lightweight TypeScript Harness — host-governed Services, Agent Profiles & permissions, orchestration & events, and independent acceptance checks. The Runtime owns isolated OpenSandbox execution, host-gated model & credential access, authenticated Service bridging, partitioned archives, and verified `Stop → Export → Delete` cleanup.
 

@@ -1,0 +1,11 @@
+{
+  "name": "@anyswarm/dsh-freeswarm",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "files": ["index.js", "tools.js", "cordis.patch.yml", "skills"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
+  "engines": { "dsh": "0.3.0-rc.2" },
+  "peerDependencies": { "@deepseek-ai/dsh-tools": "0.3.0-rc.2" }
+}

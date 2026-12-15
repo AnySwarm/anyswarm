@@ -28,6 +28,7 @@ export const anyswarmUsage = [
   '',
   'Configure your model endpoint before running a model-backed Harness.',
   '',
+  '  swarm                     Run FreeSwarm in your current project (see swarm --help)',
   '  setup / doctor [--smoke]   Prepare and verify local execution',
   '  update                    Show the npm upgrade command',
   '  run <entry.ts>             Run an editable Harness',

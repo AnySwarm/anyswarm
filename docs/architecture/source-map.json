@@ -17,7 +17,9 @@
     "examples/parallel-swarm",
     "examples/autoresearch",
     "examples/code",
-    "examples/super"
+    "examples/super",
+    "plugins",
+    ".agents/plugins"
   ],
   "scope_root_files": [
     "package.json",
@@ -497,7 +499,8 @@
       "chapters": [
         "docs/architecture/00-overview.md",
         "docs/architecture/07-run-configuration.md",
-        "docs/architecture/15-core-runtime.md"
+        "docs/architecture/15-core-runtime.md",
+        "docs/architecture/29-native-swarm.md"
       ],
       "role": "Node support, dependency requirements and executable package scripts"
     },
@@ -2107,7 +2110,8 @@
       "category": "harness-support",
       "chapters": [
         "docs/architecture/17-harness-reporting.md",
-        "docs/architecture/23-project-harness.md"
+        "docs/architecture/23-project-harness.md",
+        "docs/architecture/29-native-swarm.md"
       ],
       "role": "Bounded capture of the selected host project and canonical initial file digest"
     },
@@ -2839,7 +2843,8 @@
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/07-run-configuration.md",
-        "docs/architecture/24-runtime-recovery.md"
+        "docs/architecture/24-runtime-recovery.md",
+        "docs/architecture/29-native-swarm.md"
       ],
       "role": "Host CLI dispatch, current-project interactive entry, signal handling and exit status"
     },
@@ -2847,7 +2852,8 @@
       "path": "scripts/anyswarm-arguments.ts",
       "category": "launch and composition",
       "chapters": [
-        "docs/architecture/07-run-configuration.md"
+        "docs/architecture/07-run-configuration.md",
+        "docs/architecture/29-native-swarm.md"
       ],
       "role": "Shared host command syntax and setup wrapper arguments"
     },
@@ -4861,6 +4867,214 @@
         "docs/architecture/22-website.md"
       ],
       "role": "Stable 0.5.2 source RPC and Trace compatibility corrections"
+    },
+    {
+      "path": ".agents/plugins/marketplace.json",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Codex local plugin marketplace registration"
+    },
+    {
+      "path": "plugins/anyswarm/.codex-plugin/plugin.json",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Codex plugin installation and FreeSwarm invocation guidance"
+    },
+    {
+      "path": "plugins/anyswarm/.mcp.json",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Codex plugin installation and FreeSwarm invocation guidance"
+    },
+    {
+      "path": "plugins/anyswarm/skills/swarm/SKILL.md",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Codex plugin installation and FreeSwarm invocation guidance"
+    },
+    {
+      "path": "plugins/anyswarm/skills/swarm/references/strategies.md",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Codex plugin installation and FreeSwarm invocation guidance"
+    },
+    {
+      "path": "plugins/dsh/README.md",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "DSH native peer integration and profile bundle"
+    },
+    {
+      "path": "plugins/dsh/cordis.patch.yml",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "DSH native peer integration and profile bundle"
+    },
+    {
+      "path": "plugins/dsh/index.js",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "DSH native peer integration and profile bundle"
+    },
+    {
+      "path": "plugins/dsh/package.json",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "DSH native peer integration and profile bundle"
+    },
+    {
+      "path": "plugins/dsh/skills/freeswarm/SKILL.md",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "DSH native peer integration and profile bundle"
+    },
+    {
+      "path": "plugins/dsh/tools.js",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "DSH native peer integration and profile bundle"
+    },
+    {
+      "path": "plugins/pi/index.ts",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Pi extension command and tool registration"
+    },
+    {
+      "path": "src/native/cli.ts",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Normalize action arguments and render watch responses"
+    },
+    {
+      "path": "src/native/client.ts",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Launch or authenticate to one project-local run and inspect retained state"
+    },
+    {
+      "path": "src/native/codex.ts",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Manage one local Codex app-server thread and its turns"
+    },
+    {
+      "path": "src/native/contracts.ts",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Shared request, event and native session shapes"
+    },
+    {
+      "path": "src/native/controller.ts",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Reserve members, deliver revisions, enforce limits and reconcile stop receipts"
+    },
+    {
+      "path": "src/native/mcp.ts",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Negotiate MCP stdio and expose the nine host control tools"
+    },
+    {
+      "path": "src/native/orca.ts",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Start, observe and stop the issuing Orca session’s Codex workers"
+    },
+    {
+      "path": "src/native/pi.ts",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Manage a persistent Pi RPC peer and observe usage and settlement"
+    },
+    {
+      "path": "src/native/sandbox.ts",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Capture tracked files and run isolated members through Core"
+    },
+    {
+      "path": "src/native/server.ts",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Detach the host controller and accept authenticated loopback calls"
+    },
+    {
+      "path": "src/native/store.ts",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Private run paths, endpoint proofs and atomic state replacement"
+    },
+    {
+      "path": "src/native/transport.ts",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Frame native JSONL and stop owned process groups"
+    },
+    {
+      "path": "src/native/validate.ts",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Restrict control inputs and unsupported backend options"
+    },
+    {
+      "path": "src/native/workspace.ts",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Prepare detached worktree candidates and inspect working changes"
     }
   ]
 }

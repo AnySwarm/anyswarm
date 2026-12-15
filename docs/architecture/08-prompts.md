@@ -1,5 +1,9 @@
 # Prompts and model-visible instructions
 
+## Native FreeSwarm
+
+The [native host](29-native-swarm.md) composes member identity, current roster, workspace instructions, goal and any additional assignment before the first send. Runtime goal updates fan out as plain text. Targeted inputs are delivered only to their addressee. The [native prompt appendix](prompts/29-native-swarm.md) records the actual composition and host guidance. The local providers use their own instructions and keep separate session history. A DSH profile uses its own peer prompt and native delivery. Provider output, user requests and model-authored notes are outside the repository-controlled text.
+
 ## Core startup
 
 Core resolves `Profile.tools` before spawning an Agent. Omission selects the backend's supported default local tools. An explicit array replaces that selection, and an empty array disables local tools. A model with `capabilities.tools: false` receives an empty local tool list, and Core rejects Service grants for it. Pi separately receives the granted Service directory from the authenticated Host Bridge. Its effective tools combine the selected local tools, the Service projections and the selected mode's required meta tools. `Profile.serviceToolMode` overrides each registration's `toolMode`; the final default is `direct`. Codex supports the CLI path and rejects unsupported direct/code modes and explicit local tool control before allocation.

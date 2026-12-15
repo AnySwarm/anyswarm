@@ -124,7 +124,7 @@ async function* directoryNames(directory: FileHandle, label: string, signal: Abo
   }
 }
 
-async function gitFiles(cwd: string, signal: AbortSignal, maxEntries: number) {
+async function gitFiles(cwd: string, signal: AbortSignal, maxEntries: number, trackedOnly: boolean) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
   const options = {
     cwd, signal, timeout: 10_000, env: { ...env, LC_ALL: 'C', GIT_OPTIONAL_LOCKS: '0' },
@@ -146,7 +146,7 @@ async function gitFiles(cwd: string, signal: AbortSignal, maxEntries: number) {
   try {
     [{ stdout: tracked }, { stdout: untracked }] = await Promise.all([
       git('git', ['ls-files', '--stage', '-z', '--', '.'], options),
-      git('git', ['ls-files', '--others', '--exclude-standard', '-z', '--', '.'], options),
+      trackedOnly ? { stdout: Buffer.alloc(0) } : git('git', ['ls-files', '--others', '--exclude-standard', '-z', '--', '.'], options),
     ]);
   } catch {
     signal.throwIfAborted();
@@ -175,12 +175,13 @@ export async function resolveProjectDirectory(cwd: string) {
   throw projectError('INVALID_PROJECT_DIRECTORY', `Project directory is unavailable: ${JSON.stringify(cwd)}`);
 }
 
-export async function captureProject(cwd: string, outputDir: string, signal: AbortSignal, policy: ResolvedFilePolicy = DEFAULT_FILE_POLICY) {
+export async function captureProject(cwd: string, outputDir: string, signal: AbortSignal, policy: ResolvedFilePolicy = DEFAULT_FILE_POLICY,
+    trackedOnly = false) {
   const deadline = AbortSignal.timeout(policy.initial.timeoutMs);
   const bounded = AbortSignal.any([signal, deadline]);
   const directory = await mkdtemp(join(outputDir, '.initial-files-'));
   try {
-    return await readProject(cwd, outputDir, directory, bounded, policy);
+    return await readProject(cwd, outputDir, directory, bounded, policy, trackedOnly);
   } catch (error) {
     await rm(directory, { recursive: true, force: true });
     if (bounded.aborted && bounded.reason === deadline.reason) {
@@ -193,7 +194,7 @@ export async function captureProject(cwd: string, outputDir: string, signal: Abo
   }
 }
 
-async function readProject(cwd: string, outputDir: string, spool: string, signal: AbortSignal, policy: ResolvedFilePolicy) {
+async function readProject(cwd: string, outputDir: string, spool: string, signal: AbortSignal, policy: ResolvedFilePolicy, trackedOnly: boolean) {
   if (darwin) {
     cwd = await resolveProjectDirectory(cwd);
     outputDir = await realpath(outputDir);
@@ -334,7 +335,8 @@ async function readProject(cwd: string, outputDir: string, spool: string, signal
   const root = await openChecked(cwd, before, directoryFlags, '.');
   let selection: 'git-working-tree' | 'directory';
   try {
-    const paths = await gitFiles(cwd, signal, budget.maxEntries);
+    const paths = await gitFiles(cwd, signal, budget.maxEntries, trackedOnly);
+    if (trackedOnly && !paths) throw projectError('PROJECT_GIT_REQUIRED', 'A tracked snapshot requires a Git working tree');
     selection = paths ? 'git-working-tree' : 'directory';
     if (paths) {
       if (paths.size > budget.maxEntries) throw projectError('PROJECT_FILE_LIMIT', 'Project exceeds its Git enumeration limit');

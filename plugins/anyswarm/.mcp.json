@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "anyswarm": {
+      "command": "anyswarm",
+      "args": ["swarm", "mcp"]
+    }
+  }
+}

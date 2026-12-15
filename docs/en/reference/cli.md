@@ -22,6 +22,58 @@ The host command is `anyswarm`. Run it without arguments for Quickstart, or add
 
 `anyswarm --version` prints the installed package version. See [Quickstart](../quickstart.md) for local setup, explicit existing OpenSandbox connections and npm installation.
 
+## FreeSwarm from an existing session
+
+Available in the development checkout. Use a trusted project on Linux or macOS and Node 22.19+ (24 recommended). Local Codex and Pi use the corresponding executable and its configured login. These modes do not require Docker or the AnySwarm model gateway. Each member can use model quota and edit files immediately. Check your working changes first.
+
+From the source checkout, build once and put the CLI on PATH. Keep that PATH when starting your editor. The optional plugin commands install only for Codex.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+mkdir -p "$PWD/node_modules/.bin"
+ln -sf ../../dist/scripts/anyswarm.js "$PWD/node_modules/.bin/anyswarm"
+export PATH="$PWD/node_modules/.bin:$PATH"
+codex plugin marketplace add "$PWD"
+codex plugin add anyswarm@anyswarm-local
+```
+
+Open Codex in the project and ask the swarm skill to “start two peers for the parser regression, leave tokenizer files alone and stop after 15 minutes”. The plugin supplies the skill, reference strategies and nine tools via `anyswarm swarm mcp`. Check the directory from `swarm_list` first. If an editor starts MCP in a different directory, use the CLI from the intended one. Never put credentials in a goal.
+
+### Try a run
+
+```sh
+# In the project. Requires a working Codex installation and jq for this example.
+run=$(anyswarm start --agents 2 --max-agents 4 --time 15m "Reproduce and fix parser regressions. Preserve my changes." | jq -er .run)
+anyswarm list "$run"
+anyswarm send "$run" "Leave the tokenizer to me. Recheck any earlier edits there."
+anyswarm spawn "$run" --workspace worktree "Try the alternative fix. Run the parser suite."
+anyswarm inspect "$run" --member a3
+anyswarm send "$run" --member a1 "Share the failing test in the scratch directory."
+# Interrupt only if this turn is still running. Send again to continue.
+anyswarm interrupt "$run" --member a1
+anyswarm stop "$run" --member a3
+anyswarm close "$run"
+```
+
+Commands also accept the explicit `anyswarm swarm <action>` form. Each command prints JSON. Keep the run ID. Use `anyswarm list` in the same directory for discovery and `anyswarm list "$run" --watch` for a live view. Ctrl-C on the watcher leaves the run alive. A start receipt shows reserved slots. Check for failed admissions and use inspect for the latest member output. A received message or idle session says nothing about test success. Check the actual diff and rerun validation before accepting a candidate.
+
+- `create "goal"` starts empty. `start` defaults to two peers, `spawn` adds one by default. Use `--agents N` to change either count. `--max-agents N` sets a ceiling on open slots (default 6, maximum 32). Explicitly stop idle or failed peers to free slots.
+- Choose the backend, `--model`, optional `--time 30m` (ms, s, m or h) and `--max-tokens N` on start/create. Only Codex and Pi support token thresholds. Usage arrives after model work, so parallel turns can overshoot. This provides no currency guarantee. Without a deadline or threshold the controller stays open until closed. Set a deadline for unattended work.
+- Set `--workspace shared|worktree` at start/create or override it per spawn on Codex and Pi. The default shared directory is live, including uncommitted edits. There are no edit locks or automatic resets. An isolated worktree copies ordinary tracked and nonignored untracked working files at each spawn, including dirty edits. It requires a commit and a complete checkout without links or conflicts. It excludes ignored untracked files and submodule contents. Copies made at different times can differ. Review the candidate in the returned directory, including pre-existing changes. Keep wanted work before manually removing a candidate with `git worktree remove <path>`.
+- A broadcast updates `coordination/GOAL.md` for future peers and sends an instruction to current peers. Check each delivery and its accepted revision. A targeted send keeps the common goal intact. Use `--request-id <key>` on spawn, send, interrupt, stop or close to replay the same control request during a run. Reconcile uncertain outcomes with list/inspect before trying a different key. After a failed stop check cleanup and retry with a new key.
+- Local state under `~/.anyswarm/native/<run>/` includes goals, output excerpts and private controller metadata. Treat it as sensitive. The controller is local to this OS account. Do not share the private directory. `unreachable` means the record is stale. Check owned processes and external workers before starting over. Closing preserves working files, candidate trees and the record. No automatic merge, rollback, parent-chat notification or restart is implied.
+
+### Choosing a host
+
+| Host | How to use it | Limits |
+| --- | --- | --- |
+| Codex | Default. Fresh app-server threads use local configuration. Specify a model to override the local default. | No parent history or guaranteed entry in the parent subagent UI. Read-only or workspace-write required. Approval requests are declined. |
+| Pi | Start Pi with `pi -e /absolute/path/to/plugins/pi/index.ts` then use `/swarm <goal>` or the `anyswarm` tool. CLI also supports `--backend pi`. | Extension passes the current model and thinking level when available. The CLI alone uses Pi defaults. |
+| Orca | From the issue coordinator in Orca, start with `--backend orca`. It creates Orca-managed Codex workers. | Current worktree only. Use send or stop. No turn-only interrupt or token threshold. |
+| DSH | From the checkout run `dsh plugin --profile web add ./plugins/dsh`, then restart that profile. Use `swarm_start`, `list_agents`, `send_message` and `swarm_stop`. | Separate DSH session tree and native capacity rules. No CLI run ID, worktree isolation, time or token limits. Stop targets an active invocation. |
+| OpenSandbox | Explicit `--backend sandbox` with [configured provider](../sandbox.md), Git checkout and gateway environment below. | Sends tracked working files to private snapshots. Review them for secrets first. Omit workspace and token limits. Inspect the exported project after stop. No live sharing. |
+
 ## Run a Harness
 
 Pick a built-in name, an explicit TypeScript or ESM module, or an installed npm
