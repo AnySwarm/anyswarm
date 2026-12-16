@@ -4941,6 +4941,14 @@
       "role": "DSH native peer integration and profile bundle"
     },
     {
+      "path": "plugins/dsh/market.json",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "DSH Discover index pinned to the bundle commit"
+    },
+    {
       "path": "plugins/dsh/package.json",
       "category": "Native FreeSwarm",
       "chapters": [

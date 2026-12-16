@@ -4,7 +4,7 @@
 
 Runtime baseline: `45775d7312e62a791ab8a097c5e7715dc3c9d548`; review date: 2026-12-01. Runtime, configuration and documentation-tooling files are fingerprinted from the current tree. The baseline identifies the runtime tree used for this integration review; documentation-tooling fingerprints also include changes in the reviewed documentation branch. This is not a claim that every runtime branch was executed or semantically verified.
 
-The declared inventory contains **591 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
+The declared inventory contains **592 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
 
 This is file-level coverage, not a claim of 100% branch verification. A matching hash says the referenced bytes are unchanged. It does not prove that prose is correct, tests passed, a provider launched, or collaboration succeeded. Maintain the narrative and review the whole affected flow before accepting regenerated fingerprints.
 
@@ -246,7 +246,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [examples/taskpool/services/workspace/mission-workspace.ts](../../examples/taskpool/services/workspace/mission-workspace.ts) | Runtime-owned Mission Workspace repository with immutable public revisions, fixed-file reads, materialization, and whole-revision merge | [00-overview](00-overview.md), [03-mission-task](03-mission-task.md), [05-workspace-continuity](05-workspace-continuity.md), [10-service-api-reference](10-service-api-reference.md), [13-historical-resume](13-historical-resume.md) | `e358b1520fe605f3db6d95d653c27362b1a58a5fb77978253bda437d9da83677` |
 | [examples/taskpool/services/workspace/workspace-repository.ts](../../examples/taskpool/services/workspace/workspace-repository.ts) | Workspace Git object creation, single-writer OS locking, immutable revision refs, durable request results and ref/index recovery barrier | [05-workspace-continuity](05-workspace-continuity.md), [11-storage-reference](11-storage-reference.md), [13-historical-resume](13-historical-resume.md) | `44b89ae74c05feecec9d2747009b66133690909e2b02592e3286f065be1e236f` |
 
-### Native FreeSwarm (34)
+### Native FreeSwarm (35)
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
@@ -258,6 +258,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [plugins/anyswarm/skills/swarm/SKILL.md](../../plugins/anyswarm/skills/swarm/SKILL.md) | Codex plugin installation and FreeSwarm invocation guidance | [29-native-swarm](29-native-swarm.md) | `244dbe9fd66e75bd6bb368d8d48fd1f8d00a4764608cee4f17dfc03b00e080bb` |
 | [plugins/dsh/cordis.patch.yml](../../plugins/dsh/cordis.patch.yml) | DSH native peer integration and profile bundle | [29-native-swarm](29-native-swarm.md) | `8dc7952c6d2164d29cedd57e3977b49e1fe844d7348053c2c57bae3a8d9394c9` |
 | [plugins/dsh/index.js](../../plugins/dsh/index.js) | DSH native peer integration and profile bundle | [29-native-swarm](29-native-swarm.md) | `b839af3f316517c0a2041eae202c621434a58f461abc6b38c9f3f759d524447e` |
+| [plugins/dsh/market.json](../../plugins/dsh/market.json) | DSH Discover index pinned to the bundle commit | [29-native-swarm](29-native-swarm.md) | `3789d35be68efe2fc5002f7f7c909a976f7f4df65f399f23599568e70b207635` |
 | [plugins/dsh/package.json](../../plugins/dsh/package.json) | DSH native peer integration and profile bundle | [29-native-swarm](29-native-swarm.md) | `bf67d084fb12b355996a6642c56c163b865a0bf374372f9f959ddda680d0d004` |
 | [plugins/dsh/README.md](../../plugins/dsh/README.md) | DSH native peer integration and profile bundle | [29-native-swarm](29-native-swarm.md) | `a63499f5ab934e1a49069e55d1e2f2d0a4cf14db65b06a18789aa5c240f78db7` |
 | [plugins/dsh/skills/freeswarm/SKILL.md](../../plugins/dsh/skills/freeswarm/SKILL.md) | DSH native peer integration and profile bundle | [29-native-swarm](29-native-swarm.md) | `8f839446a5149e290bb4937816ab782cba9a0f79eb15b10fe7a50acb8ab3af12` |
