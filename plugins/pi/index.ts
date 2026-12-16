@@ -51,7 +51,7 @@ export default function (pi: ExtensionAPI) {
   pi.registerTool({
     name: 'anyswarm',
     label: 'AnySwarm',
-    description: 'Control background Pi peers for an explicit swarm request. Start launches two by default, create starts empty. Shared peers edit live files and use the current model. Use run to list progress or spawn, send, interrupt, stop, inspect or close. Send without member updates all. Close when finished.',
+    description: 'Control background Pi peers for an explicit swarm request. Select free (shared exploration), repair (reproduce then assign one writer), compare (separate worktrees) or review (distinct no-edit checks) as described in the swarm skill. Start launches two by default, create starts empty. Shared peers edit live files and use the current model. Use run to list progress or spawn, send, interrupt, stop, inspect or close. Send without member updates all. Close when finished.',
     parameters,
     async execute(_id, input, signal, _update, ctx) {
       const details = await invoke(ctx, input, signal);

@@ -64,6 +64,16 @@ Commands also accept the explicit `anyswarm swarm <action>` form. Each command p
 - A broadcast updates `coordination/GOAL.md` for future peers and sends an instruction to current peers. Check each delivery and its accepted revision. A targeted send keeps the common goal intact. Use `--request-id <key>` on spawn, send, interrupt, stop or close to replay the same control request during a run. Reconcile uncertain outcomes with list/inspect before trying a different key. After a failed stop check cleanup and retry with a new key.
 - Local state under `~/.anyswarm/native/<run>/` includes goals, output excerpts and private controller metadata. Treat it as sensitive. The controller is local to this OS account. Do not share the private directory. `unreachable` means the record is stale. Check owned processes and external workers before starting over. Closing preserves working files, candidate trees and the record. No automatic merge, rollback, parent-chat notification or restart is implied.
 
+### Let the host select a strategy
+
+Ask the swarm skill to review a change with two peers, or name a strategy. **free** shares an open goal. **repair** separates reproduction from diagnosis before choosing one writer. **compare** uses separate worktrees and identical checks. **review** asks different readers to check the contract and failure handling without edits. These are recipes for existing calls. A request to avoid edits does not restrict filesystem access.
+
+With the CLI on PATH, run `pi install ./plugins/pi` from the source checkout and restart Pi. In the target project try `/skill:swarm Review this diff with two peers for ten minutes`. The shorter `/swarm` always starts two shared peers. If a model is rejected, select an available model in Pi before launching.
+
+For Claude Code, launch `claude --plugin-dir /absolute/path/to/plugins/anyswarm` in the target project and use `/anyswarm:swarm`. It uses the same MCP tools as Codex. Claude Code needs its own login or a compatible Messages gateway. A Pi Responses endpoint alone does not provide this.
+
+For an optional Orca status panel, review `orca plugin inspect ./plugins/orca`, then run `orca plugin install ./plugins/orca` and follow its fingerprint approval instructions. Refresh after switching workspaces. It displays all workspace agents and strategy guidance. Launch workers from the coordinator.
+
 ### Choosing a host
 
 | Host | How to use it | Limits |

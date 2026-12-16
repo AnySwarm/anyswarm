@@ -7,6 +7,17 @@ description: Start or manage an AnySwarm run when the user asks for a swarm of c
 
 Use the AnySwarm tools from the original conversation. Never start another swarm from a member session. Starting or adding peers can incur model usage and change files. Stay within the user's scope, permission limits and budget.
 
+## Choose a strategy
+
+Follow an explicit choice. Otherwise pick the best fit for the authorized task and name it. These recipes use ordinary tool arguments. Do not send a mode field.
+
+- **free** for open exploration. Start peers together with the same goal.
+- **repair** for a bug. Create an empty run, then spawn a reproducer and a reader tracing the cause. Assign one writer after reproducing the failure.
+- **compare** for competing solutions. Create a run and spawn each hypothesis in a separate worktree with the same verification command.
+- **review** for an audit. Create a no-edits goal and spawn separate reviewers for contract compliance and failure recovery. Request file references and reproduction steps. A no-edits prompt does not constrain permissions.
+
+In Claude Code use the plugin-prefixed MCP tools with these suffixes. Claude Code is the caller. Its model and login do not transfer to peers. For Orca-managed workers use backend `orca` from the current coordinator with shared files only.
+
 ## Launch
 
 1. Check the working directory and current changes. Call `swarm_list` without arguments first. Confirm its `cwd` matches the intended directory and check for a previous launch before retrying. If the paths differ, avoid mutating tools on that connection. Use `anyswarm swarm --help` and the CLI in the intended directory instead.

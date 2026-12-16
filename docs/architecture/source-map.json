@@ -4877,6 +4877,14 @@
       "role": "Codex local plugin marketplace registration"
     },
     {
+      "path": "plugins/anyswarm/.claude-plugin/plugin.json",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Claude Code plugin manifest for the shared skill and MCP server"
+    },
+    {
       "path": "plugins/anyswarm/.codex-plugin/plugin.json",
       "category": "Native FreeSwarm",
       "chapters": [
@@ -4957,12 +4965,68 @@
       "role": "DSH native peer integration and profile bundle"
     },
     {
+      "path": "plugins/orca/README.md",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Orca read-only workspace panel and strategy guide"
+    },
+    {
+      "path": "plugins/orca/orca-plugin.json",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Orca read-only workspace panel and strategy guide"
+    },
+    {
+      "path": "plugins/orca/panel.test.tsx",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Orca read-only workspace panel and strategy guide"
+    },
+    {
+      "path": "plugins/orca/panel.tsx",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Orca read-only workspace panel and strategy guide"
+    },
+    {
+      "path": "plugins/pi/README.md",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Pi extension packaging and host strategy selection"
+    },
+    {
       "path": "plugins/pi/index.ts",
       "category": "Native FreeSwarm",
       "chapters": [
         "docs/architecture/29-native-swarm.md"
       ],
       "role": "Pi extension command and tool registration"
+    },
+    {
+      "path": "plugins/pi/package.json",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Pi extension packaging and host strategy selection"
+    },
+    {
+      "path": "plugins/pi/skills/swarm/SKILL.md",
+      "category": "Native FreeSwarm",
+      "chapters": [
+        "docs/architecture/29-native-swarm.md"
+      ],
+      "role": "Pi extension packaging and host strategy selection"
     },
     {
       "path": "src/native/cli.ts",

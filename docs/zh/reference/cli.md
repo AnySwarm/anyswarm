@@ -62,6 +62,16 @@ anyswarm close "$run"
 - 广播会更新 `coordination/GOAL.md`，给当前成员发指令，后续新成员也能看到。核对每个成员的回执和已接收版本。定向消息不改全局目标。spawn、send、interrupt、stop、close 支持 `--request-id <标识>`，在同一次运行内用相同参数重试。结果不明时先查询，确认清理失败后用新标识再次 stop 或 close。
 - 本地 `~/.anyswarm/native/<run>/` 保存目标、输出片段和控制进程的私有信息，不要公开。控制权限限定在本机账户内。若显示 `unreachable`，记录可能过期，检查进程和外部成员再重开。关闭会保留工作文件、候选工作树与运行记录。不会自动合并、回滚、推送回父对话或重启。
 
+### 让宿主选择协作方式
+
+调用 swarm 技能时，可以指定模式，也可以让宿主根据任务选择。**free** 共享一个开放目标。**repair** 分开复现和定位，再指定一人改代码。**compare** 用独立工作树尝试不同方案，执行相同验收。**review** 分别检查需求和异常处理，要求成员不修改文件。模式由宿主组合现有工具实现，没有新增 CLI 参数。只读要求靠提示词传达，不限制文件权限。
+
+先确保 PATH 上有支持 swarm 的 CLI。在源码目录执行 `pi install ./plugins/pi`，重启 Pi，在目标项目输入 `/skill:swarm 用两个同伴审查当前改动，限时十分钟`。快捷命令 `/swarm` 固定启动两名共享目录的成员。如果模型被拒绝，先在 Pi 中选择有权限的模型。
+
+在目标项目执行 `claude --plugin-dir /绝对路径/plugins/anyswarm`，用 `/anyswarm:swarm` 调用与 Codex 相同的 MCP 工具。Claude Code 是控制者，成员仍使用所选后端。Claude Code 需要独立登录或兼容 Messages 的网关，仅提供 Pi 的 Responses 接口不够。
+
+可选的 Orca 侧栏先用 `orca plugin inspect ./plugins/orca` 检查权限，再执行 `orca plugin install ./plugins/orca`，按提示核对并确认指纹。切换工作区后手动刷新。面板展示整个工作区的成员状态和策略说明，启动任务仍由协调会话负责。
+
 ### 宿主选择
 
 | 宿主 | 入口 | 边界 |

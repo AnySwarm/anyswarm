@@ -33,7 +33,7 @@ const check = args[0] === '--check';
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 const nativeGuidance = [
   'plugins/anyswarm/skills/swarm/SKILL.md', 'plugins/anyswarm/skills/swarm/references/strategies.md',
-  'plugins/dsh/skills/freeswarm/SKILL.md',
+  'plugins/dsh/skills/freeswarm/SKILL.md', 'plugins/pi/skills/swarm/SKILL.md',
 ];
 const sourcePaths = [
   ...nativeGuidance, 'src/native/controller.ts', 'src/native/mcp.ts', 'src/native/pi.ts',

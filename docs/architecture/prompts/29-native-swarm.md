@@ -188,7 +188,7 @@ export function swarmTools(subagents) {
 ````
 ## Pi command and tool guidance
 
-Body SHA-256: `46e8115cb39bfec918841203f03ea49e7de6f0998850be58d4845f2731ffb35f`
+Body SHA-256: `13611fe741d3748c612343b4ca2baa9b5cea87939d0d1baf727b57dea8e9ec70`
 
 ````text
 import { type Static, StringEnum, Type } from '@earendil-works/pi-ai';
@@ -244,7 +244,7 @@ export default function (pi: ExtensionAPI) {
   pi.registerTool({
     name: 'anyswarm',
     label: 'AnySwarm',
-    description: 'Control background Pi peers for an explicit swarm request. Start launches two by default, create starts empty. Shared peers edit live files and use the current model. Use run to list progress or spawn, send, interrupt, stop, inspect or close. Send without member updates all. Close when finished.',
+    description: 'Control background Pi peers for an explicit swarm request. Select free (shared exploration), repair (reproduce then assign one writer), compare (separate worktrees) or review (distinct no-edit checks) as described in the swarm skill. Start launches two by default, create starts empty. Shared peers edit live files and use the current model. Use run to list progress or spawn, send, interrupt, stop, inspect or close. Send without member updates all. Close when finished.',
     parameters,
     async execute(_id, input, signal, _update, ctx) {
       const details = await invoke(ctx, input, signal);
@@ -256,7 +256,7 @@ export default function (pi: ExtensionAPI) {
 ````
 ## plugins/anyswarm/skills/swarm/SKILL.md
 
-Body SHA-256: `ee7fffc78d7ae8f0e7cc54c84b331d5ca5276df69114c0a1dba9997a2f1a4bf7`
+Body SHA-256: `244dbe9fd66e75bd6bb368d8d48fd1f8d00a4764608cee4f17dfc03b00e080bb`
 
 ````text
 ---
@@ -267,6 +267,17 @@ description: Start or manage an AnySwarm run when the user asks for a swarm of c
 # Run FreeSwarm in this project
 
 Use the AnySwarm tools from the original conversation. Never start another swarm from a member session. Starting or adding peers can incur model usage and change files. Stay within the user's scope, permission limits and budget.
+
+## Choose a strategy
+
+Follow an explicit choice. Otherwise pick the best fit for the authorized task and name it. These recipes use ordinary tool arguments. Do not send a mode field.
+
+- **free** for open exploration. Start peers together with the same goal.
+- **repair** for a bug. Create an empty run, then spawn a reproducer and a reader tracing the cause. Assign one writer after reproducing the failure.
+- **compare** for competing solutions. Create a run and spawn each hypothesis in a separate worktree with the same verification command.
+- **review** for an audit. Create a no-edits goal and spawn separate reviewers for contract compliance and failure recovery. Request file references and reproduction steps. A no-edits prompt does not constrain permissions.
+
+In Claude Code use the plugin-prefixed MCP tools with these suffixes. Claude Code is the caller. Its model and login do not transfer to peers. For Orca-managed workers use backend `orca` from the current coordinator with shared files only.
 
 ## Launch
 
@@ -321,5 +332,29 @@ description: Start native DSH sessions for a shared task when the user asks for 
 4. Use `swarm_stop` with one returned name to release its live activation. Recheck the actual files and run the relevant tests before reporting success.
 
 This integration uses the current shared directory. It cannot enforce separate worktrees, deadlines or token budgets. If those constraints matter, explain the limitation before starting.
+
+````
+## plugins/pi/skills/swarm/SKILL.md
+
+Body SHA-256: `79532efd7097a7729911e36a1d1144734a7c158379a24793db0b211953a2336d`
+
+````text
+---
+name: swarm
+description: Choose a collaboration strategy and manage Pi peers using AnySwarm when the user asks for a swarm or parallel work.
+---
+
+Use the `anyswarm` tool in the original Pi session. Never delegate from a member. Call `list` first to verify the project and avoid duplicate starts. Respect the user's scope, timeMs, maxAgents and maxTokens. Peers use the current model and may spend tokens and edit files.
+
+## Choose a strategy
+
+Use the user's choice when specified. Otherwise name the strategy and explain why it fits. Apply it through tool calls. Do not pass a mode field.
+
+- **free** for exploratory work. Use `start` with the common goal in `text`. Peers share files by default.
+- **repair** for a reproducible bug. Use `create`, then `spawn` separately with the same run ID. Ask one peer to reproduce the failure and another to trace the cause without edits. Use `send` to assign a single writer after confirming the failure.
+- **compare** for incompatible solutions. Use `create`, then separate `spawn` calls with `workspace: "worktree"`, one hypothesis each in `text`. Verify identical starting files and run the same checks before choosing a candidate. Keep candidates for review.
+- **review** for an audit. Use `create` with a no-edits goal. Spawn separate readers for contract violations and failure recovery. Require file references and a reproduction. This instruction does not enforce read-only permissions.
+
+Use `inspect` with run and member to collect evidence. Broadcast changes with `send` or specify one member. Check delivery separately from completion. Use `interrupt` to halt a turn, `stop` to release a slot and `close` to end a run. Verify outputs yourself and report remaining work. Avoid busy polling.
 
 ````

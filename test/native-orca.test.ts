@@ -16,12 +16,19 @@ switch (args[1]) {
   case 'worker-start':
     if (body === 'lost') { console.log('malformed'); break; }
     if (body === 'uncertain') { answer({state:'outcome_unknown',dispatchId:'d4'}); process.exitCode = 1; break; }
-    answer({state:'starting',dispatchId:body==='unknown'?'d3':'d1'});
+    answer({state:'starting',dispatchId:body==='unknown'?'d3':body==='modern'?'d5':body==='missing'?'d6':body==='mismatch'?'d7':'d1'});
     // A starting worker may be live even before it reports ready.
     process.exitCode = 1;
     break;
   case 'worker-show':
-    answer({dispatch:{id:dispatchId,status:'completed'},lastReport:'checked'});
+    if (['d5','d6','d7'].includes(dispatchId)) answer({dispatch:{id:dispatchId,status:'completed',runId:'run_'+dispatchId,taskId:'task_1',assigneeHandle:'term_1'}});
+    else answer({dispatch:{id:dispatchId,status:'completed'},lastReport:'checked'});
+    break;
+  case 'task-list':
+    if (args.includes('run_d6')) process.exit(1);
+    answer({tasks:['other','task_1'].map(id => ({id, result: JSON.stringify({
+      provenance:'worker_report', reportedBy:args.includes('run_d7')?'term_other':'term_1', body:id === 'task_1' ? 'observed' : 'unrelated',
+    })}))});
     break;
   case 'send':
     if (body === 'lost') { answer({followUpOf:'d1', delivery:'follow_up',state:'starting'}); break; }
@@ -108,3 +115,24 @@ test('Orca stops the known worker but keeps a lost follow-up unconfirmed', async
   assert.equal(events.at(-1)?.type, 'failed');
   assert.deepEqual((await logs()).filter(row => row.args[1] === 'worker-stop').map(row => row.args[3]), ['d1']);
 });
+
+test('Orca reads the matching worker report when worker-show omits the body', async t => {
+  const { events, session, logs } = await fixture(t);
+  await session.send('modern');
+  for (let n = 0; n < 250 && events.at(-1)?.type !== 'idle'; n++)
+    await new Promise(resolve => setTimeout(resolve, 20));
+  await session.stop();
+  assert.deepEqual(events.filter(e => e.type === 'output'), [{ type: 'output', text: 'observed' }]);
+  assert.ok((await logs()).some(r => r.args.join(' ') === 'orchestration task-list --run run_d5 --full --json'));
+});
+
+for (const scenario of ['missing', 'mismatch']) {
+  test('Orca keeps completion without exposing a ' + scenario + ' report', async t => {
+    const { events, session } = await fixture(t);
+    await session.send(scenario);
+    for (let n = 0; n < 250 && events.at(-1)?.type !== 'idle'; n++)
+      await new Promise(resolve => setTimeout(resolve, 20));
+    await session.stop();
+    assert.deepEqual(events.map(e => e.type), ['started', 'idle']);
+  });
+}

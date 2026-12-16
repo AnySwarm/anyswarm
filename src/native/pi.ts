@@ -19,10 +19,8 @@ export async function openPi(options: SessionOptions): Promise<NativeSession> {
       if (Number.isSafeInteger(tokens) && tokens > 0) options.event({ type: 'usage', tokens });
       lastAttemptFailed = stopReason === 'error';
       if (!lastAttemptFailed && Array.isArray(content)) {
-        for (const item of content) {
-          if (item?.type === 'text' && typeof item.text === 'string')
-            options.event({ type: 'output', text: item.text });
-        }
+        const blocks = content.filter(item => item?.type === 'text' && typeof item.text === 'string');
+        if (blocks.length) options.event({ type: 'output', text: blocks.map(item => item.text).join('\n') });
       }
     } else if (record.type === 'agent_settled') {
       // agent_end can be followed by an automatic retry, compaction or queued input.

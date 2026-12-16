@@ -22,7 +22,7 @@ require('node:readline').createInterface({input: process.stdin}).on('line', requ
     emit({type:'extension_ui_request', id:'ask', method:'confirm'});
     emit({type:'message_end',message:{role:'assistant',stopReason:r.message === 'error'?'error':'stop',
       errorMessage:'private', usage:{totalTokens:17},
-      content:[{type:'thinking',thinking:'private'}, {type:'text',text:'hello\\u2028there'}]}});
+      content:[{type:'thinking',thinking:'private'}, {type:'text',text:'hello\\u2028there'}, {type:'thinking',thinking:'private'}, {type:'text',text:42}, {type:'text',text:'done'}]}});
     emit({type:'agent_end'});
     if (r.message === 'error') emit({type:'agent_settled',aborted:false});
   }
@@ -65,7 +65,7 @@ test('Pi preserves a session, steers, reports per-message usage and waits for se
   assert.deepEqual(requests.filter(r => r.type !== 'extension_ui_response').slice(-2).map(r => r.type), ['clear_queue', 'abort']);
   assert.deepEqual(events[0], { type: 'started', session: 'pi-s1' });
   assert.deepEqual(events.filter(r => r.type === 'usage').map(r => r.tokens), [17, 17]);
-  assert.deepEqual(events.filter(r => r.type === 'output').map(r => r.text), ['hello\u2028there', 'hello\u2028there']);
+  assert.deepEqual(events.filter(r => r.type === 'output').map(r => r.text), ['hello\u2028there\ndone', 'hello\u2028there\ndone']);
   assert.equal(events.filter(r => r.type === 'idle').length, 1);
   await session.stop();
   assert.throws(() => process.kill(requests[0].pid, 0), { code: 'ESRCH' });

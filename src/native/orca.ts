@@ -6,8 +6,9 @@ interface Receipt {
   followUpOf?: string;
   messageId?: string;
   state?: string;
-  dispatch?: { id: string; status: string; progressNote?: string };
+  dispatch?: { id: string; status: string; progressNote?: string; runId?: string; taskId?: string; assigneeHandle?: string };
   lastReport?: string;
+  tasks?: { id: string; result?: string }[];
   helperStopError?: string;
   helpers?: { outcome: string }[];
 }
@@ -37,6 +38,21 @@ function call(cwd: string, operation: string, args: string[], input?: string): P
   });
 }
 
+// Recent Orca builds keep the report in the run's task record. Reading it
+// does not acknowledge any inbox messages. Ignore results from other attempts.
+async function workerReport(cwd: string, dispatch: NonNullable<Receipt['dispatch']>) {
+  const { runId, taskId, assigneeHandle } = dispatch;
+  if (!runId || !taskId || !assigneeHandle) return;
+  try {
+    const { tasks } = await call(cwd, 'task-list', ['--run', runId, '--full']);
+    const raw = tasks?.find(task => task.id === taskId)?.result;
+    if (typeof raw !== 'string') return;
+    const report = JSON.parse(raw);
+    if (report?.provenance === 'worker_report' && report.reportedBy === assigneeHandle &&
+        typeof report.body === 'string') return report.body as string;
+  } catch { /* A missing report must not change a confirmed terminal status. */ }
+}
+
 /** Orca creates the worker and starts its first turn in the same operation. */
 export async function openOrca(options: SessionOptions): Promise<NativeSession> {
   const { cwd, event } = options;
@@ -63,7 +79,9 @@ export async function openOrca(options: SessionOptions): Promise<NativeSession> 
         event({ type: 'output', text: progress });
       }
       if (['completed', 'failed', 'cancelled', 'stopped', 'abandoned'].includes(status.status)) {
-        if (typeof result.lastReport === 'string') event({ type: 'output', text: result.lastReport });
+        const report = result.lastReport ?? await workerReport(cwd, status);
+        if (version !== revision) return;
+        if (typeof report === 'string') event({ type: 'output', text: report });
         event(status.status === 'completed' ? { type: 'idle' } : { type: 'failed', error: 'Orca dispatch failed' });
         return;
       }

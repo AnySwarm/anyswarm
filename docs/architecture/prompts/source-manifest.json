@@ -3,7 +3,7 @@
   "sources": [
     {
       "path": "plugins/anyswarm/skills/swarm/SKILL.md",
-      "sha256": "ee7fffc78d7ae8f0e7cc54c84b331d5ca5276df69114c0a1dba9997a2f1a4bf7"
+      "sha256": "244dbe9fd66e75bd6bb368d8d48fd1f8d00a4764608cee4f17dfc03b00e080bb"
     },
     {
       "path": "plugins/anyswarm/skills/swarm/references/strategies.md",
@@ -12,6 +12,10 @@
     {
       "path": "plugins/dsh/skills/freeswarm/SKILL.md",
       "sha256": "b00b606eabd0f8fc3254175ef218f607ae7b7819733ccb585a0a8d7d941fb5a7"
+    },
+    {
+      "path": "plugins/pi/skills/swarm/SKILL.md",
+      "sha256": "79532efd7097a7729911e36a1d1144734a7c158379a24793db0b211953a2336d"
     },
     {
       "path": "src/native/controller.ts",
@@ -23,11 +27,11 @@
     },
     {
       "path": "src/native/pi.ts",
-      "sha256": "9698973e6a438bd7c26f5587307c34e0ad219abe1acf48da8406d02780086ab5"
+      "sha256": "a2be4abbed143ba804bedbe7aabd0f248f07e57da836966429fa3ec9bf32eeae"
     },
     {
       "path": "plugins/pi/index.ts",
-      "sha256": "46e8115cb39bfec918841203f03ea49e7de6f0998850be58d4845f2731ffb35f"
+      "sha256": "13611fe741d3748c612343b4ca2baa9b5cea87939d0d1baf727b57dea8e9ec70"
     },
     {
       "path": "plugins/dsh/tools.js",
@@ -964,7 +968,7 @@
     {
       "path": "src/native/pi.ts",
       "anchor": "const input = ",
-      "line": 52,
+      "line": 50,
       "sha256": "23c4f693f281c28b3732b56d532ea762970396b47dd1797903db041b0fb28208"
     },
     {
@@ -1228,7 +1232,7 @@
     },
     {
       "path": "docs/architecture/prompts/29-native-swarm.md",
-      "sha256": "95672cd5f17f1b7c8e9278f45c4cb7df360d39c784503f1a260bab23c6b6e7a5"
+      "sha256": "11ab521b0af3a6afe8a773627b428b15183d468dde6b1d392057066b6b831952"
     }
   ]
 }

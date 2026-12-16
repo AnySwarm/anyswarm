@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Choose free exploration, joint repair, independent candidates or split review in Codex, Claude Code and Pi. Package the Pi extension separately and inspect workspace agents in an optional Orca panel. Pi preserves multiple reply blocks, and Orca can recover worker reports from matching task records.
+
 - Start and steer a local FreeSwarm from the CLI, Codex plugin or Pi extension. Add members in the current checkout or a separate Git worktree, monitor usage and keep candidates after closing. Codex peers honor local `read-only`, `workspace-write` and `danger-full-access` settings. Includes an Orca worker adapter, a DSH profile bundle and opt-in OpenSandbox snapshots.
 
 - AutoResearch exports a two-machine OpenSandbox example and supports up to 32 peers. Custom Sandbox Providers can reuse the authenticated transport through `createOpenSandboxManager()`.
