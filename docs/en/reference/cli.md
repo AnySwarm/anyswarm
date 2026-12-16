@@ -67,6 +67,8 @@ A new send clears the prior answer. Check `outcome` for interruption or settleme
 
 Ask the swarm skill to review a change with two peers, or name a strategy. **free** shares an open goal. **repair** separates reproduction from diagnosis before choosing one writer. **compare** uses separate worktrees and identical checks. **review** asks different readers to check the contract and failure handling without edits. These are recipes for existing calls. A request to avoid edits does not restrict filesystem access.
 
+In the updated Pi extension, `/swarm-status [run]` refreshes the footer and shows peer states, failures and reported token usage. The DSH bundle adds `swarm_status` for live peers, batch numbers and elapsed time in your root. Use `list_agents` after a reload. See [Pi package](../../../plugins/pi/README.md) and [DSH Discover](../../../plugins/dsh/README.md) for installation options.
+
 With the CLI on PATH, run `pi install "$core/plugins/pi"` in the shell where you set `core` above and restart Pi. In the target project try `/skill:swarm Review this diff with two peers for ten minutes`. The shorter `/swarm` always starts two shared peers. If a model is rejected, select an available model in Pi before launching.
 
 For Claude Code, launch `claude --plugin-dir "$core/plugins/anyswarm"` in the target project and use `/anyswarm:swarm`. It uses the same MCP tools as Codex. Claude Code needs its own login or a compatible Messages gateway. A Pi Responses endpoint alone does not provide this.

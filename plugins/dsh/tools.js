@@ -42,8 +42,10 @@ export function swarmTools(subagents) {
       }
       const maxDepth = subagents.resolveMaxDepth();
       if (maxDepth === 0) throw new Error('DSH delegation is disabled.');
-      const members = byOwner.get(parent) ?? new Map();
-      byOwner.set(parent, members);
+      const state = byOwner.get(parent) ?? { members: new Map(), sequence: 0 };
+      byOwner.set(parent, state);
+      const { members } = state;
+      const batchId = ++state.sequence;
       const batch = [];
       try {
         for (let i = 0; i < count; i++) {
@@ -59,9 +61,9 @@ export function swarmTools(subagents) {
             ].join('\n') }],
           });
           batch.push(peer);
-          members.set(peer.name, peer);
+          members.set(peer.name, { peer, batch: batchId, started: performance.now() });
           const forget = () => {
-            if (members.get(peer.name) === peer) members.delete(peer.name);
+            if (members.get(peer.name)?.peer === peer) members.delete(peer.name);
           };
           void peer.result.then(forget, forget);
         }
@@ -76,6 +78,26 @@ export function swarmTools(subagents) {
       }
     },
   }, {
+    name: 'swarm_status',
+    host: 'independent',
+    description: 'List live FreeSwarm peers this root can stop, grouped by launch batch. Use list_agents for host history after reload.',
+    parameters: {},
+    output: {
+      schema: { type: 'array', items: { type: 'object', properties: {
+        name: { type: 'string', required: true }, batch: { type: 'integer', required: true }, elapsedMs: { type: 'integer', required: true },
+      }, additionalProperties: false } },
+      render: (_, rows) => [{ type: 'text', text: rows.length
+        ? rows.map(row => 'Batch ' + row.batch + ' · ' + row.name + ' · ' + Math.floor(row.elapsedMs / 1000) + 's · stoppable').join('\n')
+        : 'No live peers tracked here. Check list_agents for other sessions and history.' }],
+    },
+    async execute(_, exec) {
+      const members = byOwner.get(owner(exec))?.members;
+      if (!members) return [];
+      const now = performance.now();
+      return Array.from(members, ([name, { batch, started }]) =>
+        ({ name, batch, elapsedMs: Math.floor(now - started) }));
+    },
+  }, {
     name: 'swarm_stop',
     host: 'independent',
     description: 'Stop the live activation launched by swarm_start from this DSH root. Existing files and session history remain.',
@@ -85,11 +107,11 @@ export function swarmTools(subagents) {
       render: (_, name) => [{ type: 'text', text: 'Released DSH activation: ' + name }],
     },
     async execute({ name }, exec) {
-      const members = byOwner.get(owner(exec));
-      const peer = members?.get(name);
+      const members = byOwner.get(owner(exec))?.members;
+      const peer = members?.get(name)?.peer;
       if (!peer) throw new Error('No live FreeSwarm activation for that peer in this root. Check list_agents.');
       await peer.dispose();
-      if (members.get(name) === peer) members.delete(name);
+      if (members.get(name)?.peer === peer) members.delete(name);
       return name;
     },
   }];

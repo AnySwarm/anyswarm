@@ -11,11 +11,11 @@
     },
     {
       "path": "plugins/dsh/skills/freeswarm/SKILL.md",
-      "sha256": "b00b606eabd0f8fc3254175ef218f607ae7b7819733ccb585a0a8d7d941fb5a7"
+      "sha256": "8f839446a5149e290bb4937816ab782cba9a0f79eb15b10fe7a50acb8ab3af12"
     },
     {
       "path": "plugins/pi/skills/swarm/SKILL.md",
-      "sha256": "79532efd7097a7729911e36a1d1144734a7c158379a24793db0b211953a2336d"
+      "sha256": "3c1b739e3c27a797a9f8791f4b2de2c716d0248c406b64f1c3977eddae9da9ad"
     },
     {
       "path": "src/native/controller.ts",
@@ -31,11 +31,11 @@
     },
     {
       "path": "plugins/pi/index.ts",
-      "sha256": "13611fe741d3748c612343b4ca2baa9b5cea87939d0d1baf727b57dea8e9ec70"
+      "sha256": "c19214b212150c65c03e219851b51ec2ef0d0eb77e2a350edc15f5773f79c342"
     },
     {
       "path": "plugins/dsh/tools.js",
-      "sha256": "0acb4a0b9335853e2260491c68ef7148bb725e57eebf8d918d8d901f178b8809"
+      "sha256": "b9cf232b494d7c48abb9e2ee520efa23020a4ddedd89186ea198083a781dabda"
     },
     {
       "path": "examples/super/prompts.ts",
@@ -1232,7 +1232,7 @@
     },
     {
       "path": "docs/architecture/prompts/29-native-swarm.md",
-      "sha256": "4494e047e248f1373dd4cc7eac29c632fe8a6951017a429ff34d7a4cbcc6cde7"
+      "sha256": "bc4bb6068d40b76638cd80ce5cff88569a916db8c3f73b59ef8baf3a8ef32f4d"
     }
   ]
 }

@@ -110,7 +110,7 @@ test('Pi extension launches with the selected model and hides orchestration in m
   const requests: string[][] = [];
   const pi = {
     registerTool(input: NonNullable<typeof tool>) { tool = input; },
-    registerCommand(name: string, input: NonNullable<typeof command>) { assert.equal(name, 'swarm'); command = input; },
+    registerCommand(name: string, input: NonNullable<typeof command>) { if (name === 'swarm') command = input; },
     getThinkingLevel() { return 'high'; },
     sendMessage(message: { content: string }) { assert.match(message.content, /fake-run/); },
     async exec(name: string, args: string[], { cwd }: { cwd: string }) {
@@ -159,4 +159,34 @@ test('Pi ignores prior generation output until queued steering is consumed', asy
   await session.send('delivered');
   await session.interrupt();
   assert.ok(events.some(e => e.type === 'output' && e.text === 'fresh'));
+});
+
+test('Pi status shows a safe run snapshot and clears stale counts on failure', async t => {
+  const prior = process.env.ANYSWARM_MEMBER;
+  delete process.env.ANYSWARM_MEMBER;
+  t.after(() => { if (prior !== undefined) process.env.ANYSWARM_MEMBER = prior; });
+  const { default: register } = await import((await import('node:url')).pathToFileURL('plugins/pi/index.ts').href);
+  const run = 'a'.repeat(24);
+  const messages: string[] = [];
+  const footer: string[] = [];
+  let status;
+  let fail = false;
+  register({
+    registerTool() {},
+    registerCommand(name, command) { if (name === 'swarm-status') status = command; },
+    async exec(_, args) {
+      assert.deepEqual(args, ['swarm', 'list', '--', run]);
+      if (fail) return { code: 1, stderr: 'unavailable' };
+      return { code: 0, stdout: JSON.stringify({ run, status: 'open', tokens: 42,
+        members: [{ id: 'a1', status: 'failed', tokens: 42, output: 'private' }] }) };
+    },
+  });
+  const ctx = { ui: { notify: text => messages.push(text), setStatus: (_, text) => footer.push(text) } };
+  await status.handler(run, ctx);
+  assert.match(messages[0], /a1.*failed.*42/);
+  assert.doesNotMatch(messages[0], /private/);
+  assert.match(footer[0], /1 failed.*42/);
+  fail = true;
+  await status.handler(run, ctx);
+  assert.match(footer.at(-1), /unavailable/);
 });

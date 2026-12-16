@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Add Pi `/swarm-status` and footer snapshots, package the CLI dependency for Pi gallery installs, and expose root-scoped DSH `swarm_status` with batch and elapsed time. DSH Discover can install the bundle from a pinned Git index.
+
 ## [0.7.0]
 
 - Keep cleanup ownership after failed starts, cancel pending sandbox preparation, and surface unavailable controllers, interrupted turns and Orca session replacements.
