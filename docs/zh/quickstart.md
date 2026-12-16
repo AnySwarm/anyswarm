@@ -5,6 +5,8 @@ section: GET STARTED
 order: 1
 ---
 
+在现有项目中使用 Codex 或 Pi 时，可直接启动 [FreeSwarm](reference/cli.md#在当前会话里调用-freeswarm)，无需 Docker。需要隔离执行和回放时，请使用下方的 OpenSandbox 工作流。
+
 > **正在使用 Claude Code、Codex 或 Cursor？** 直接把专门为 Coding Agent 编写的纯 Markdown 安装指南交给它：
 > `请阅读 https://anyswarm.github.io/anyswarm/zh/setup.md，先检测当前机器环境并在征得我同意后安装配置 @anyswarm/core@latest`
 > 它会先只读探测你的环境，在安装 Docker Desktop / Node 等系统依赖前询问你的批准，也不会未经允许发起付费模型调用。

@@ -3,6 +3,8 @@
 > **Audience:** Coding Agents (Claude Code, Codex, Cursor, Antigravity, etc.) setting up `@anyswarm/core` on a user's machine.
 > **Core rule:** Never install system software, modify global PATH/shell configs, or start a paid LLM run without explaining what is needed and getting the user's explicit approval first.
 
+Check which path the user wants first. For local FreeSwarm only, verify Node.js 22.19+ and a configured Codex or Pi. With approval run `npm install -g @anyswarm/core@latest`, verify `anyswarm swarm --help` and follow the [host guide](https://github.com/AnySwarm/anyswarm/blob/main/docs/en/reference/cli.md) as needed. Stop there without installing Docker. The steps below prepare an isolated Harness.
+
 ---
 
 ## Phase 1 — Read-Only Environment Probe

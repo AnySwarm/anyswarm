@@ -5,6 +5,17 @@ section: RELEASES
 order: 15
 ---
 
+## v0.7.0
+
+在现有对话中启动 [FreeSwarm](reference/cli.md#在当前会话里调用-freeswarm)。默认用本地 Codex，也可指定 Pi。支持运行中扩容、消息广播及独立工作树。详见[更新日志](changelog.md#v070)。
+
+```sh
+npm install -g @anyswarm/core@0.7.0
+anyswarm --version
+```
+
+升级现有 CLI 后重启宿主，按指南加载插件。使用 SDK 时在项目内执行 `npm install @anyswarm/core@0.7.0`。原 Harness 工作流不需要迁移。新建的本地会话可直接修改项目并使用模型额度。
+
 ## v0.6.1
 
 本补丁版本新增 Trace Viewer Canvas 2D 密度视图与通用 Services 桑基图页签，将本地 Worker Docker 构建超时上限提升至 30 分钟，并同步了重构后的中英文文档与 Coding Agent 安装指南。详见 [v0.6.1 更新日志](changelog.md#v061)。使用 npm 安装：

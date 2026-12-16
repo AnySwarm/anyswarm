@@ -9,6 +9,14 @@ order: 16
 
 ## 尚未发布
 
+## v0.7.0
+
+- 成员启动失败后仍跟踪资源回收。取消沙箱准备，标记无法连接的控制器、中断的轮次与 Orca 新开的会话。
+
+- 用当前对话或 CLI 启动 FreeSwarm，运行中可追加成员、广播需求、定向发消息和中断。Codex 与 Pi 支持共享工作目录或独立 Git 工作树，关闭后保留修改。Codex 沿用本地权限设置。
+- Codex、Claude Code 和 Pi 的技能可按任务选择自由协作、联合修复、方案对比或分工审查。新增 Pi 扩展、Orca Worker 与可选侧栏、DSH 原生插件和 OpenSandbox 独立快照。Claude Code 可作为控制端。
+- AutoResearch 增加双机 OpenSandbox 示例，最多支持 32 个成员。自定义 Sandbox Provider 可用 `createOpenSandboxManager()` 复用认证传输。
+
 ## v0.6.1
 
 - Trace Viewer 新增 Canvas 2D 多尺度时间线密度视图、带 Raw 轨道开关的语义去重，以及可视化展示 Service 调用与 Agent 能力的通用 Services 桑基图（Sankey）页签。

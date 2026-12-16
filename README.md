@@ -34,21 +34,28 @@
 
 ## Call a swarm from your current project
 
-**Development preview** · [Setup and walkthrough](docs/en/reference/cli.md#freeswarm-from-an-existing-session) · [中文上手](docs/zh/reference/cli.md#在当前会话里调用-freeswarm)
-
-Ask Codex to start two peers on a stubborn parser regression. Keep using your original chat. Add an isolated attempt when you need to try a riskier fix. All peers share one goal and decide how to collaborate. Local peers can change your working files and consume model quota.
+Install the CLI on Linux or macOS with Node.js 22.19+ and a configured Codex or Pi. Local peers work in your checkout and consume model quota. No Docker setup is needed for this path.
 
 ```sh
-# With the development CLI and a configured local Codex
-anyswarm start --agents 2 --time 15m "Reproduce and fix the parser regression. Preserve my edits."
+npm install -g @anyswarm/core@latest
+anyswarm start --agents 2 --time 15m "Reproduce the parser failure. Preserve my edits."
 anyswarm list
-# Use the returned run ID in place of RUN
-anyswarm spawn RUN --workspace worktree "Try a second approach using the same test."
+```
+
+Use the returned run ID in place of `RUN`. Add `--backend pi` to the start command to use Pi instead of the default Codex.
+
+```sh
 anyswarm send RUN "Keep the public API unchanged."
+anyswarm spawn RUN --workspace worktree "Try an alternative fix with the same tests."
+anyswarm inspect RUN --member a3
 anyswarm close RUN
 ```
 
-Codex and Pi can run locally without Docker. See [host integrations](docs/en/reference/cli.md#choosing-a-host) for the Codex plugin, Pi extension and DSH bundle. The Orca backend uses the issue coordinator's own workers.
+**Prefer to stay in chat?** [Connect your coding agent](docs/en/reference/cli.md#freeswarm-from-an-existing-session) · [中文安装和使用](docs/zh/reference/cli.md#在当前会话里调用-freeswarm)
+
+> Ask two peers to review my diff for ten minutes. Have one check API compatibility and the other check failure recovery. Leave my files alone.
+
+The Codex, Claude Code and Pi skills can choose **free**, **repair**, **compare** or **review**. DSH uses native sessions. An Orca coordinator can start managed workers and an optional panel shows workspace activity. Shared peers can overwrite each other's edits. Review instructions are advisory. Closing stops members and preserves changes, including candidate worktrees.
 
 ## Building an isolated Harness
 
@@ -64,6 +71,8 @@ AnySwarm separates **how Agents collaborate (the Harness)** from **how Agents ar
 - **One Runtime, any coordination contract** — Swap between hierarchical Subagents, leased TaskPool, open-ended Substrate, or leaderless AutoResearch in plain TypeScript without changing the Runtime.
 
 ## Quick Start
+
+For local FreeSwarm, use the [short setup above](#call-a-swarm-from-your-current-project). The options below prepare OpenSandbox for isolated Harness runs.
 
 ### Option A — Set up with your Coding Agent (Recommended)
 

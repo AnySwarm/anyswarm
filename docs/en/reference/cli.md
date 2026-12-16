@@ -24,17 +24,14 @@ The host command is `anyswarm`. Run it without arguments for Quickstart, or add
 
 ## FreeSwarm from an existing session
 
-Available in the development checkout. Use a trusted project on Linux or macOS and Node 22.19+ (24 recommended). Local Codex and Pi use the corresponding executable and its configured login. These modes do not require Docker or the AnySwarm model gateway. Each member can use model quota and edit files immediately. Check your working changes first.
+Use a trusted project on Linux or macOS and Node 22.19+ (24 recommended). Local Codex and Pi use the corresponding executable and its configured login. These modes do not require Docker or the AnySwarm model gateway. Each member can use model quota and edit files immediately. Check your working changes first.
 
-From the source checkout, build once and put the CLI on PATH. Keep that PATH when starting your editor. The optional plugin commands install only for Codex.
+Install the CLI once. Run the last two commands only to add the Codex skill and tools.
 
 ```sh
-npm ci --ignore-scripts
-npm run build
-mkdir -p "$PWD/node_modules/.bin"
-ln -sf ../../dist/scripts/anyswarm.js "$PWD/node_modules/.bin/anyswarm"
-export PATH="$PWD/node_modules/.bin:$PATH"
-codex plugin marketplace add "$PWD"
+npm install -g @anyswarm/core@latest
+core="$(npm root -g)/@anyswarm/core"
+codex plugin marketplace add "$core"
 codex plugin add anyswarm@anyswarm-local
 ```
 
@@ -70,20 +67,20 @@ A new send clears the prior answer. Check `outcome` for interruption or settleme
 
 Ask the swarm skill to review a change with two peers, or name a strategy. **free** shares an open goal. **repair** separates reproduction from diagnosis before choosing one writer. **compare** uses separate worktrees and identical checks. **review** asks different readers to check the contract and failure handling without edits. These are recipes for existing calls. A request to avoid edits does not restrict filesystem access.
 
-With the CLI on PATH, run `pi install ./plugins/pi` from the source checkout and restart Pi. In the target project try `/skill:swarm Review this diff with two peers for ten minutes`. The shorter `/swarm` always starts two shared peers. If a model is rejected, select an available model in Pi before launching.
+With the CLI on PATH, run `pi install "$core/plugins/pi"` in the shell where you set `core` above and restart Pi. In the target project try `/skill:swarm Review this diff with two peers for ten minutes`. The shorter `/swarm` always starts two shared peers. If a model is rejected, select an available model in Pi before launching.
 
-For Claude Code, launch `claude --plugin-dir /absolute/path/to/plugins/anyswarm` in the target project and use `/anyswarm:swarm`. It uses the same MCP tools as Codex. Claude Code needs its own login or a compatible Messages gateway. A Pi Responses endpoint alone does not provide this.
+For Claude Code, launch `claude --plugin-dir "$core/plugins/anyswarm"` in the target project and use `/anyswarm:swarm`. It uses the same MCP tools as Codex. Claude Code needs its own login or a compatible Messages gateway. A Pi Responses endpoint alone does not provide this.
 
-For an optional Orca status panel, review `orca plugin inspect ./plugins/orca`, then run `orca plugin install ./plugins/orca` and follow its fingerprint approval instructions. Refresh after switching workspaces. It displays all workspace agents and strategy guidance. Launch workers from the coordinator.
+For an optional Orca status panel, review `orca plugin inspect "$core/plugins/orca"`, then run `orca plugin install "$core/plugins/orca"` and follow its fingerprint approval instructions. Refresh after switching workspaces. It displays all workspace agents and strategy guidance. Launch workers from the coordinator.
 
 ### Choosing a host
 
 | Host | How to use it | Limits |
 | --- | --- | --- |
 | Codex | Default. Fresh app-server threads use local configuration. Specify a model to override the local default. | No parent history or guaranteed entry in the parent subagent UI. Honors local `read-only`, `workspace-write` or `danger-full-access`. With full access, each peer can access files outside its worktree. Use only in trusted projects. Approval requests are declined. |
-| Pi | Start Pi with `pi -e /absolute/path/to/plugins/pi/index.ts` then use `/swarm <goal>` or the `anyswarm` tool. CLI also supports `--backend pi`. | Extension passes the current model and thinking level when available. The CLI alone uses Pi defaults. |
+| Pi | Start Pi with `pi -e "$core/plugins/pi/index.ts"` then use `/swarm <goal>` or the `anyswarm` tool. CLI also supports `--backend pi`. | Extension passes the current model and thinking level when available. The CLI alone uses Pi defaults. |
 | Orca | From the issue coordinator in Orca, start with `--backend orca`. It creates Orca-managed Codex workers. | Current worktree only. Use send or stop. No turn-only interrupt or token threshold. |
-| DSH 0.2.2-rc.5 or 0.3.0-rc.2 | From the checkout run `dsh plugin --profile web add ./plugins/dsh`, then restart that profile. Use `swarm_start`, `list_agents`, `send_message` and `swarm_stop`. | Separate DSH session tree and native capacity rules. No CLI run ID, worktree isolation, time or token limits. Stop targets an active invocation. |
+| DSH 0.2.2-rc.5 or 0.3.0-rc.2 | Run `dsh plugin --profile web add "$core/plugins/dsh"`, then restart that profile. Use `swarm_start`, `list_agents`, `send_message` and `swarm_stop`. | Separate DSH session tree and native capacity rules. No CLI run ID, worktree isolation, time or token limits. Stop targets an active invocation. |
 | OpenSandbox | Explicit `--backend sandbox` with [configured provider](../sandbox.md), Git checkout and gateway environment below. Set `ANYSWARM_MODEL_ID` or `--model` even for Pi. Inspect the export path in the stopped member’s output under `coordination/sandbox-<member>/`. | Sends tracked working files to private snapshots. Review them for secrets first. Omit workspace and token limits. Inspect the exported project after stop. No live sharing. |
 
 ## Run a Harness

@@ -22,17 +22,14 @@ order: 16
 
 ## 在当前会话里调用 FreeSwarm
 
-此功能随开发分支提供。使用 Linux 或 macOS、Node 22.19 及以上版本，推荐 Node 24。仅在可信项目内运行。本机模式需要已登录且可用的 Codex 或 Pi，无需 Docker 或 AnySwarm 模型网关。每名成员都会消耗模型额度，且可能直接改动现有文件。先看一眼当前的 Git 修改。
+使用 Linux 或 macOS、Node 22.19 及以上版本，推荐 Node 24。仅在可信项目内运行。本机模式需要已登录且可用的 Codex 或 Pi，无需 Docker 或 AnySwarm 模型网关。每名成员都会消耗模型额度，且可能直接改动现有文件。先看一眼当前的 Git 修改。
 
-在源码仓库中构建 CLI，将它加入 PATH。从同一终端启动编辑器。最后两条命令只用于安装 Codex 插件。
+安装 CLI 后即可使用。需要 Codex 的技能和工具时，再执行最后两条命令。
 
 ```sh
-npm ci --ignore-scripts
-npm run build
-mkdir -p "$PWD/node_modules/.bin"
-ln -sf ../../dist/scripts/anyswarm.js "$PWD/node_modules/.bin/anyswarm"
-export PATH="$PWD/node_modules/.bin:$PATH"
-codex plugin marketplace add "$PWD"
+npm install -g @anyswarm/core@latest
+core="$(npm root -g)/@anyswarm/core"
+codex plugin marketplace add "$core"
 codex plugin add anyswarm@anyswarm-local
 ```
 
@@ -68,20 +65,20 @@ anyswarm close "$run"
 
 调用 swarm 技能时，可以指定模式，也可以让宿主根据任务选择。**free** 共享一个开放目标。**repair** 分开复现和定位，再指定一人改代码。**compare** 用独立工作树尝试不同方案，执行相同验收。**review** 分别检查需求和异常处理，要求成员不修改文件。模式由宿主组合现有工具实现，没有新增 CLI 参数。只读要求靠提示词传达，不限制文件权限。
 
-先确保 PATH 上有支持 swarm 的 CLI。在源码目录执行 `pi install ./plugins/pi`，重启 Pi，在目标项目输入 `/skill:swarm 用两个同伴审查当前改动，限时十分钟`。快捷命令 `/swarm` 固定启动两名共享目录的成员。如果模型被拒绝，先在 Pi 中选择有权限的模型。
+先确保 PATH 上有支持 swarm 的 CLI。在上面定义了 `core` 的终端执行 `pi install "$core/plugins/pi"`，重启 Pi，在目标项目输入 `/skill:swarm 用两个同伴审查当前改动，限时十分钟`。快捷命令 `/swarm` 固定启动两名共享目录的成员。如果模型被拒绝，先在 Pi 中选择有权限的模型。
 
-在目标项目执行 `claude --plugin-dir /绝对路径/plugins/anyswarm`，用 `/anyswarm:swarm` 调用与 Codex 相同的 MCP 工具。Claude Code 是控制者，成员仍使用所选后端。Claude Code 需要独立登录或兼容 Messages 的网关，仅提供 Pi 的 Responses 接口不够。
+在目标项目执行 `claude --plugin-dir "$core/plugins/anyswarm"`，用 `/anyswarm:swarm` 调用与 Codex 相同的 MCP 工具。Claude Code 是控制者，成员仍使用所选后端。Claude Code 需要独立登录或兼容 Messages 的网关，仅提供 Pi 的 Responses 接口不够。
 
-可选的 Orca 侧栏先用 `orca plugin inspect ./plugins/orca` 检查权限，再执行 `orca plugin install ./plugins/orca`，按提示核对并确认指纹。切换工作区后手动刷新。面板展示整个工作区的成员状态和策略说明，启动任务仍由协调会话负责。
+可选的 Orca 侧栏先用 `orca plugin inspect "$core/plugins/orca"` 检查权限，再执行 `orca plugin install "$core/plugins/orca"`，按提示核对并确认指纹。切换工作区后手动刷新。面板展示整个工作区的成员状态和策略说明，启动任务仍由协调会话负责。
 
 ### 宿主选择
 
 | 宿主 | 入口 | 边界 |
 | --- | --- | --- |
 | Codex | 默认创建独立 App Server 线程，读取本机配置，可显式指定模型 | 不复制父对话，无法保证出现在父会话的子代理列表。沿用本地 Codex 的 `read-only`、`workspace-write` 或 `danger-full-access`，拒绝额外审批请求。完全访问模式下，每名成员都能访问工作树以外的文件，仅在可信项目中使用。 |
-| Pi | `pi -e /绝对路径/plugins/pi/index.ts`，再用 `/swarm <目标>` 或 `anyswarm` 工具。CLI 可选 `--backend pi` | 扩展尽可能传递当前模型和推理强度，单独使用 CLI 则读取 Pi 默认配置。 |
+| Pi | `pi -e "$core/plugins/pi/index.ts"`，再用 `/swarm <目标>` 或 `anyswarm` 工具。CLI 可选 `--backend pi` | 扩展尽可能传递当前模型和推理强度，单独使用 CLI 则读取 Pi 默认配置。 |
 | Orca | 在负责 Issue 的会话里用 `--backend orca` 创建 Orca 管理的 Codex Worker | 仅当前工作区，可 send 和 stop，不支持只中断本轮或用量阈值。 |
-| DSH 0.2.2-rc.5 或 0.3.0-rc.2 | 在源码仓库执行 `dsh plugin --profile web add ./plugins/dsh`，重启该配置，用 `swarm_start`、`list_agents`、`send_message`、`swarm_stop` | 使用 DSH 会话树和原生容量限制。没有 CLI 运行 ID、独立工作树、时限或用量阈值。停止仅针对活跃调用。 |
+| DSH 0.2.2-rc.5 或 0.3.0-rc.2 | 执行 `dsh plugin --profile web add "$core/plugins/dsh"`，重启该配置，用 `swarm_start`、`list_agents`、`send_message`、`swarm_stop` | 使用 DSH 会话树和原生容量限制。没有 CLI 运行 ID、独立工作树、时限或用量阈值。停止仅针对活跃调用。 |
 | OpenSandbox | 显式选 `--backend sandbox`，需 Git 项目、[已配置的沙箱](../sandbox.md) 和下文的网关环境。即便使用 Pi，也必须设置 `ANYSWARM_MODEL_ID` 或 `--model`。停止后用 inspect 查看 `coordination/sandbox-<成员编号>/` 下的导出路径。 | 每名成员单独接收已跟踪文件当前内容。运行前检查敏感文件。不能指定 workspace 或用量阈值。停止后查看导出目录，不实时共享。 |
 
 ## 运行 Harness

@@ -5,6 +5,8 @@ section: GET STARTED
 order: 0
 ---
 
+在现有项目中使用 Codex 或 Pi 时，可直接启动 [FreeSwarm](reference/cli.md#在当前会话里调用-freeswarm)，无需 Docker。需要隔离执行和回放时，请使用下方的 OpenSandbox 工作流。
+
 AnySwarm 是一套面向多智能体系统的 TypeScript SDK 与 CLI（`@anyswarm/core`），核心解决三件事：**独立容器沙箱隔离**、**宿主机强管控的共享 Services**、以及**零依赖本地可观测 Trace**。
 
 - **Harness（编排层）**：你编写的 TypeScript 程序，负责定义共享 Services、Agent 角色 Profile 与权限、任务编排循环以及宿主机验收规则。

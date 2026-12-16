@@ -5,6 +5,8 @@ section: GET STARTED
 order: 0
 ---
 
+Use [FreeSwarm](reference/cli.md#freeswarm-from-an-existing-session) to start Codex or Pi peers in an existing project without Docker. For isolated execution and replay, follow the OpenSandbox workflow below.
+
 AnySwarm is a TypeScript SDK and CLI (`@anyswarm/core`) for building multi-agent systems that need **isolated sandboxes**, **host-enforced shared Services**, and **inspectable traces**.
 
 - A **Harness** is the TypeScript program you write: it defines the shared Services, Agent Profiles and permissions, orchestration loop, and acceptance checks.
