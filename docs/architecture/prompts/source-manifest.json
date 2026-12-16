@@ -35,7 +35,7 @@
     },
     {
       "path": "plugins/dsh/tools.js",
-      "sha256": "801f87efdc940f3033305c9cbb942f2b2af283f0eb0ab300560ff30dc230f6fe"
+      "sha256": "0acb4a0b9335853e2260491c68ef7148bb725e57eebf8d918d8d901f178b8809"
     },
     {
       "path": "examples/super/prompts.ts",
@@ -1232,7 +1232,7 @@
     },
     {
       "path": "docs/architecture/prompts/29-native-swarm.md",
-      "sha256": "11ab521b0af3a6afe8a773627b428b15183d468dde6b1d392057066b6b831952"
+      "sha256": "4494e047e248f1373dd4cc7eac29c632fe8a6951017a429ff34d7a4cbcc6cde7"
     }
   ]
 }

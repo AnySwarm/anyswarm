@@ -4,7 +4,7 @@ Give an existing DSH root session a group of native DSH peers in the same workin
 
 ## Install
 
-This local bundle targets **DSH 0.3.0-rc.2** with the base profile's in-process `spawn` provider and subagent controls. From the AnySwarm checkout, add it to the profile you use. For example, to use Web:
+This local bundle targets **DSH 0.2.2-rc.5 and 0.3.0-rc.2** with the base profile's in-process `spawn` provider and subagent controls. From the AnySwarm checkout, add it to the profile you use. For example, to use Web:
 
 ```sh
 dsh plugin --profile web add ./plugins/dsh
@@ -22,7 +22,7 @@ Optionally copy the [FreeSwarm skill](skills/freeswarm/SKILL.md) to `.dsh/skills
 - `swarm_start({goal, count: 2})` returns the DSH names once the peers start. They receive the same goal with fresh context and no assigned roles. Omitted `count` defaults to two. Call again to add 1–6 new peers with the latest goal, within DSH's shared capacity and depth limits.
 - Use native `list_agents({})` to see the tree, including unrelated sessions. Use `send_message({agent, message})` to steer a named peer or resume it. Delivery confirms inbox acceptance. Check actual files and test results before reporting completion.
 - `swarm_stop({name})` releases one live activation started by this plugin in this root. A later resumption has its own lifetime. Reloading the plugin drops its local handles. DSH keeps session history. The separate `interrupt_agent` tool depends on host settings and is disabled in the base profile.
-- If a batch fails to start, the plugin requests disposal of previously admitted peers in that batch. A running peer may already have edited files. Review the working tree after stopping. There is no automatic rollback.
+- DSH 0.3 supports a capacity check before the batch. Both versions enforce capacity on individual admissions. If a batch fails to start, the plugin requests disposal of previously admitted peers in that batch. A running peer may already have edited files. Review the working tree after stopping. There is no automatic rollback.
 
 This integration is scoped to DSH's local session tree. It uses no separate daemon or CLI run ID. Worktree creation, token limits, deadlines and sandbox selection are unavailable through these two tools. Use a trusted project and the appropriate DSH permissions. Each peer can consume additional model usage.
 

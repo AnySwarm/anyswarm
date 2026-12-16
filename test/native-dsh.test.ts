@@ -87,3 +87,18 @@ test('DSH refuses a disabled depth policy or a provider that would fork private 
   await assert.rejects(swarm_start({ goal: 'Check tests' }, exec), /fresh sessions/);
   assert.equal(requests.length, 0);
 });
+
+test('DSH 0.2 uses its local spawn provider and enforces capacity on each admission', async () => {
+  const { host, swarm_start, exec, requests, stopped } = harness();
+  host.getProvider = () => ({ prepareContinuable() {}, inheritsParentContext: false });
+  delete host.capacityOf;
+  const start = host.startActivation;
+  host.startActivation = async request => {
+    if (requests.length) throw new Error('host capacity exhausted');
+    return start(request);
+  };
+  await assert.rejects(swarm_start({ goal: 'Review' }, exec), /host capacity exhausted/);
+  assert.deepEqual(stopped, ['agent-1']);
+  host.getProvider = () => ({ prepareContinuable() {}, inheritsParentContext: true });
+  await assert.rejects(swarm_start({ goal: 'Review' }, exec), /fresh sessions/);
+});

@@ -89,7 +89,7 @@ const tools = [
 ````
 ## DSH tool instructions and member input
 
-Body SHA-256: `801f87efdc940f3033305c9cbb942f2b2af283f0eb0ab300560ff30dc230f6fe`
+Body SHA-256: `0acb4a0b9335853e2260491c68ef7148bb725e57eebf8d918d8d901f178b8809`
 
 ````text
 // DSH owns the sessions, completion notices, admission, permissions and model.
@@ -125,11 +125,15 @@ export function swarmTools(subagents) {
         throw new Error('Expected only a nonempty goal and optional count from 1 to 6.');
       }
       const provider = subagents.getProvider('spawn');
-      if (!provider?.continuable || provider.inheritsParentContext !== false) {
+      const local = provider?.continuable ?? (typeof provider?.prepareContinuable === 'function');
+      if (!local || provider.inheritsParentContext !== false) {
         throw new Error('Enable the DSH in-process spawn provider for fresh sessions.');
       }
-      const { running, limit } = subagents.capacityOf(parent);
-      if (running + count > limit) throw new Error('Insufficient DSH capacity. Check list_agents before adding peers.');
+      // 0.2 checks capacity inside startActivation. 0.3 also exposes a batch preflight.
+      if (typeof subagents.capacityOf === 'function') {
+        const { running, limit } = subagents.capacityOf(parent);
+        if (running + count > limit) throw new Error('Insufficient DSH capacity. Check list_agents before adding peers.');
+      }
       const maxDepth = subagents.resolveMaxDepth();
       if (maxDepth === 0) throw new Error('DSH delegation is disabled.');
       const members = byOwner.get(parent) ?? new Map();
