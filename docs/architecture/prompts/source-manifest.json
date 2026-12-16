@@ -2,6 +2,42 @@
   "description": "Offline source fingerprints and prompt extraction anchors; no actual run data. A hash match establishes source alignment, not delivery to an Agent.",
   "sources": [
     {
+      "path": "plugins/anyswarm/skills/swarm/SKILL.md",
+      "sha256": "244dbe9fd66e75bd6bb368d8d48fd1f8d00a4764608cee4f17dfc03b00e080bb"
+    },
+    {
+      "path": "plugins/anyswarm/skills/swarm/references/strategies.md",
+      "sha256": "c6794529dbc0721484f02a8c25cdf61c97adbf869b2475bbb9ec367317aa783e"
+    },
+    {
+      "path": "plugins/dsh/skills/freeswarm/SKILL.md",
+      "sha256": "b00b606eabd0f8fc3254175ef218f607ae7b7819733ccb585a0a8d7d941fb5a7"
+    },
+    {
+      "path": "plugins/pi/skills/swarm/SKILL.md",
+      "sha256": "79532efd7097a7729911e36a1d1144734a7c158379a24793db0b211953a2336d"
+    },
+    {
+      "path": "src/native/controller.ts",
+      "sha256": "35f6fa8673fdcfc254e8fa7c14f67507a9272ebb4eb91028177de1bcbd88ce00"
+    },
+    {
+      "path": "src/native/mcp.ts",
+      "sha256": "c2e189ac61246ced43519a07c8d8a93bcd1be1abcf179d04ee2af2244c840dff"
+    },
+    {
+      "path": "src/native/pi.ts",
+      "sha256": "a95648c937f61b8fa7e38e8169b67a29be22df18ec3c27b21f5388b2650da853"
+    },
+    {
+      "path": "plugins/pi/index.ts",
+      "sha256": "13611fe741d3748c612343b4ca2baa9b5cea87939d0d1baf727b57dea8e9ec70"
+    },
+    {
+      "path": "plugins/dsh/tools.js",
+      "sha256": "0acb4a0b9335853e2260491c68ef7148bb725e57eebf8d918d8d901f178b8809"
+    },
+    {
       "path": "examples/super/prompts.ts",
       "sha256": "94ac770c1123aa86a261e9430d259dedef7eaaeb7ad8e2fa00f55a8bede08598"
     },
@@ -916,9 +952,38 @@
       "anchor": "export const reviewerPrompt = ",
       "line": 24,
       "sha256": "ee517b167fb591767b9e8b3963977d857f75cee8df4474eb385f4e2bfe2796f0"
+    },
+    {
+      "path": "src/native/controller.ts",
+      "anchor": "private goal() {",
+      "line": 75,
+      "sha256": "0d70f92e4ffea10140c11d55b29e2c675d4b1cc42813e15231c62ab3d0b1cd31"
+    },
+    {
+      "path": "src/native/controller.ts",
+      "anchor": "private prompt(member: Member, message?: string) {",
+      "line": 146,
+      "sha256": "db925731e3d4a9b1544de70c6b7f34af12ea3e261e6532c7cb37e5c50fdf5e83"
+    },
+    {
+      "path": "src/native/pi.ts",
+      "anchor": "const input = ",
+      "line": 57,
+      "sha256": "23c4f693f281c28b3732b56d532ea762970396b47dd1797903db041b0fb28208"
+    },
+    {
+      "path": "src/native/mcp.ts",
+      "anchor": "const run = ",
+      "line": 7,
+      "sha256": "f0408b54b2bb3c43957b793dd3340f357a7127918145ef95bd33a5a3fe5cbdcc"
     }
   ],
   "prompt_send_sites": [
+    {
+      "path": "src/native/controller.ts",
+      "line": 179,
+      "expression": "await slot.session.send(this.prompt(m, message));"
+    },
     {
       "path": "examples/subagents/harness/controller.ts",
       "line": 193,
@@ -1164,6 +1229,10 @@
     {
       "path": "docs/architecture/prompts/21-personal.md",
       "sha256": "612d578b15f0a5247aef51e04b5c2d52fcc7577c93ec36dc11840a63af0f9cc4"
+    },
+    {
+      "path": "docs/architecture/prompts/29-native-swarm.md",
+      "sha256": "4494e047e248f1373dd4cc7eac29c632fe8a6951017a429ff34d7a4cbcc6cde7"
     }
   ]
 }

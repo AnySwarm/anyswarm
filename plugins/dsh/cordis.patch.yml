@@ -1,0 +1,3 @@
+- insert:
+    - id: anyswarm-freeswarm
+      name: '@anyswarm/dsh-freeswarm'

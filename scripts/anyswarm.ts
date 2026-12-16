@@ -9,6 +9,14 @@ const args = process.argv.slice(2);
 if (args.length === 1 && args[0] === '--version') {
   const manifest = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
   console.log(manifest.version);
+} else if (['swarm', 'start', 'create', 'spawn', 'list', 'inspect', 'send', 'interrupt', 'stop', 'close'].includes(args[0])) {
+  try {
+    const { runSwarm } = await import('../src/native/cli.js');
+    await runSwarm(args[0] === 'swarm' ? args.slice(1) : args);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : 'Swarm command failed');
+    process.exitCode = 1;
+  }
 } else if (args[0] === 'trace') {
   const viewerCommand = '../src/trace-viewer/command.mjs';
   try {

@@ -1,0 +1,15 @@
+{
+  "name": "anyswarm",
+  "version": "0.1.0",
+  "description": "Start a FreeSwarm in your project, steer its members and review their work from Codex.",
+  "author": { "name": "AnySwarm" },
+  "homepage": "https://github.com/AnySwarm/anyswarm",
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "AnySwarm",
+    "shortDescription": "Run peer coding sessions in the background",
+    "defaultPrompt": ["Start a two-member FreeSwarm to reproduce this bug and verify the fix."]
+  }
+}
