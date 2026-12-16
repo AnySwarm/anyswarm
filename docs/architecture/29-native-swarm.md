@@ -1,6 +1,6 @@
 # 29. Native FreeSwarm sessions
 
-The development CLI and host integrations implement [#389](https://github.com/AnySwarm/anyswarm/issues/389) alongside the [existing Core design](../designs/core-harness/README.md). The entry point is a user-controlled conversation in a trusted project. The controller owns capacity, delivery and cleanup. Peers choose how to collaborate. A native run has a different persistence format from a Core Harness report.
+The CLI and host integrations implement [#389](https://github.com/AnySwarm/anyswarm/issues/389) alongside the [existing Core design](../designs/core-harness/README.md). The entry point is a user-controlled conversation in a trusted project. The controller owns capacity, delivery and cleanup. Peers choose how to collaborate. A native run has a different persistence format from a Core Harness report.
 
 ## Entry and authority
 

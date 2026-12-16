@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+## [0.7.0]
+
 - Keep cleanup ownership after failed starts, cancel pending sandbox preparation, and surface unavailable controllers, interrupted turns and Orca session replacements.
 
 - Choose free exploration, joint repair, independent candidates or split review in Codex, Claude Code and Pi. Support DSH 0.2.2-rc.5 and 0.3.0-rc.2. Package the Pi extension separately and inspect workspace agents in an optional Orca panel. Pi preserves multiple reply blocks, and Orca can recover worker reports from matching task records.

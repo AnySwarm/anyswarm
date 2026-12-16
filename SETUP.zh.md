@@ -3,6 +3,8 @@
 > **适用对象：** 帮用户在本地或服务器上安装配置 `@anyswarm/core` 的 Coding Agent（Claude Code、Codex、Cursor、Antigravity 等）。
 > **核心原则：** 在安装任何系统级软件、修改全局 PATH/Shell 配置，或发起需要消耗模型 API 额度的试跑前，**必须先向用户说明需要装什么、为什么装，并获得用户的明确批准**。
 
+先确认用户要使用哪种模式。若只需要本地 FreeSwarm，检查 Node.js 22.19+ 和已配置的 Codex 或 Pi，征得同意后执行 `npm install -g @anyswarm/core@latest`，用 `anyswarm swarm --help` 验证。按需参考[宿主接入](https://github.com/AnySwarm/anyswarm/blob/main/docs/zh/reference/cli.md)。此时结束，不安装 Docker。下方流程用于隔离的 Harness。
+
 ---
 
 ## 阶段一：只读环境探测

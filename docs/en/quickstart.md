@@ -5,6 +5,8 @@ section: GET STARTED
 order: 1
 ---
 
+Use [FreeSwarm](reference/cli.md#freeswarm-from-an-existing-session) to start Codex or Pi peers in an existing project without Docker. For isolated execution and replay, follow the OpenSandbox workflow below.
+
 > **Using Claude Code, Codex, or Cursor?** Give your coding agent the dedicated pure-Markdown setup runbook:
 > `Read https://anyswarm.github.io/anyswarm/setup.md and guide me through setting up @anyswarm/core@latest on this machine.`
 > It probes your environment first, asks your approval before installing system dependencies (such as Docker Desktop or Node), and asks before starting any paid model run.

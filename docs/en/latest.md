@@ -5,6 +5,17 @@ section: RELEASES
 order: 15
 ---
 
+## v0.7.0
+
+Launch [FreeSwarm](reference/cli.md#freeswarm-from-an-existing-session) from your existing session. Start with local Codex or select Pi, add peers and broadcast updates, then try a separate worktree. See the [changelog](changelog.md#v070).
+
+```sh
+npm install -g @anyswarm/core@0.7.0
+anyswarm --version
+```
+
+Restart the host after upgrading the CLI and load the plugin as described in the guide. For the SDK, run `npm install @anyswarm/core@0.7.0` in your project. Existing Harnesses require no migration. Local peers can edit your checkout and use model quota.
+
 ## v0.6.1
 
 This patch release adds the Trace Viewer Canvas 2D density view and universal Services Sankey tab, raises the local Worker Docker build timeout to 30 minutes, and includes the restructured bilingual documentation and Coding Agent setup runbooks. See the [v0.6.1 changelog](changelog.md#v061). Install it with npm:
