@@ -63,7 +63,17 @@ export async function openSandbox(options: SessionOptions): Promise<NativeSessio
         } },
       });
       options.signal?.throwIfAborted();
-      id = (await runtime.spawn({ profile: 'peer', requestId: randomUUID(), files })).id;
+      // Core owns the spawn signal. Start its normal close path immediately
+      // so a pending provider preflight cannot continue into allocation.
+      const starting = runtime;
+      const cancel = () => { void close(starting).catch(() => {}); };
+      options.signal?.addEventListener('abort', cancel, { once: true });
+      try {
+        id = (await starting.spawn({ profile: 'peer', requestId: randomUUID(), files })).id;
+        options.signal?.throwIfAborted();
+      } finally {
+        options.signal?.removeEventListener('abort', cancel);
+      }
     } finally {
       await rm(spool.directory, { recursive: true, force: true });
     }

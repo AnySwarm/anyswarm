@@ -19,8 +19,20 @@ require('node:readline').createInterface({input: process.stdin}).on('line', requ
   if (r.type === 'prompt') {
     if (r.message === 'reject') return emit({id:r.id,type:'response',command:r.type,success:false,error:'private'});
     if (r.message === 'handled') return answer({disposition:'handled'});
+    if (r.message === 'queued') {
+      answer({disposition:'queued'});
+      emit({type:'message_end',message:{role:'assistant',content:[{type:'text',text:'stale'}]}});
+      return;
+    }
+    if (r.message === 'delivered') {
+      answer({disposition:'queued'});
+      emit({type:'message_start',message:{role:'user',content:[{type:'text',text:'delivered'}]}});
+      emit({type:'message_end',message:{role:'assistant',content:[{type:'text',text:'fresh'}]}});
+      return;
+    }
     streaming = true;
     answer({disposition:'started'});
+    emit({type:'message_start',message:{role:'user',content:[{type:'text',text:r.message}]}});
     emit({type:'extension_ui_request', id:'ask', method:'confirm'});
     emit({type:'message_end',message:{role:'assistant',stopReason:r.message === 'error'?'error':'stop',
       errorMessage:'private', usage:{totalTokens:17},
@@ -130,4 +142,16 @@ test('Pi handling a steer locally cannot settle a streaming turn', async t => {
   assert.equal(events.some(e => e.type === 'idle'), false);
   await session.interrupt();
   assert.equal(events.at(-1)?.type, 'idle');
+});
+
+test('Pi ignores prior generation output until queued steering is consumed', async t => {
+  const { session, events } = await fixture(t);
+  await session.send('first');
+  await session.send('queued');
+  await session.interrupt();
+  assert.ok(!events.some(e => e.type === 'output' && e.text === 'stale'));
+  await session.send('second');
+  await session.send('delivered');
+  await session.interrupt();
+  assert.ok(events.some(e => e.type === 'output' && e.text === 'fresh'));
 });

@@ -124,3 +124,17 @@ test('cancelling snapshot preparation prevents remote allocation', async t => {
   await assert.rejects(opening, { name: 'AbortError' });
   assert.equal(provider.allocations(), 0);
 });
+
+test('stopping during a remote create fences subsequent project transfer', { timeout: 30000 }, async t => {
+  const cancel = new AbortController();
+  const { options, git, starts, provider } = await fixture(t, {
+    onCreate() { cancel.abort(); },
+  });
+  git('init', '-q');
+  await writeFile(join(options.cwd, 'source.txt'), 'private working bytes');
+  git('add', 'source.txt');
+  const session = await openSandbox({ ...options, signal: cancel.signal }).catch(() => undefined);
+  await session?.stop();
+  assert.equal(provider.allocations(), 1);
+  assert.equal(starts.length, 0);
+});

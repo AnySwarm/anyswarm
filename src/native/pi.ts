@@ -6,19 +6,26 @@ export async function openPi(options: SessionOptions): Promise<NativeSession> {
   const args = ['--mode', 'rpc'];
   if (options.model) args.push('--model', options.model);
   let lastAttemptFailed = false;
+  let pendingInput: string | undefined;
   const transport = openTransport('pi', args, options, record => {
     if (record.type === 'extension_ui_request') {
       // Never implicitly consent to a worker extension's interactive request.
       if (['confirm', 'input', 'select', 'editor'].includes(record.method)) {
         transport.write({ type: 'extension_ui_response', id: record.id, cancelled: true });
       }
+    } else if (record.type === 'message_start' && record.message?.role === 'user') {
+      // Pi can finish an earlier generation after acknowledging a steer.
+      // Only the matching user message establishes consumption of this input.
+      const content = record.message.content;
+      if (content === pendingInput || (Array.isArray(content) &&
+          content.some(item => item?.type === 'text' && item.text === pendingInput))) pendingInput = undefined;
     } else if (record.type === 'message_end' && record.message?.role === 'assistant') {
       const { usage, content, stopReason } = record.message;
       // Pi reports usage per completed message, including retries.
       const tokens = usage?.totalTokens;
       if (Number.isSafeInteger(tokens) && tokens > 0) options.event({ type: 'usage', tokens });
       lastAttemptFailed = stopReason === 'error';
-      if (!lastAttemptFailed && Array.isArray(content)) {
+      if (pendingInput === undefined && !lastAttemptFailed && Array.isArray(content)) {
         const blocks = content.filter(item => item?.type === 'text' && typeof item.text === 'string');
         if (blocks.length) options.event({ type: 'output', text: blocks.map(item => item.text).join('\n') });
       }
@@ -48,6 +55,7 @@ export async function openPi(options: SessionOptions): Promise<NativeSession> {
     async send(message) {
       // Avoid running slash commands embedded in a steering message.
       const input = message.trimStart().startsWith('/') ? `User update\n${message}` : message;
+      pendingInput = input;
       const result = await command('prompt', { message: input, streamingBehavior: 'steer' });
       if (result?.disposition === 'handled' && !(await command('get_state'))?.isStreaming)
         options.event({ type: 'idle' });

@@ -27,7 +27,7 @@
     },
     {
       "path": "src/native/pi.ts",
-      "sha256": "5f598dbe9884b200465afec51f2587f0774be1939da0ac9c23d7fbb3082d6afc"
+      "sha256": "a95648c937f61b8fa7e38e8169b67a29be22df18ec3c27b21f5388b2650da853"
     },
     {
       "path": "plugins/pi/index.ts",
@@ -968,7 +968,7 @@
     {
       "path": "src/native/pi.ts",
       "anchor": "const input = ",
-      "line": 50,
+      "line": 57,
       "sha256": "23c4f693f281c28b3732b56d532ea762970396b47dd1797903db041b0fb28208"
     },
     {

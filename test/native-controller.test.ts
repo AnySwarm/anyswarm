@@ -188,9 +188,10 @@ test('discovery retains stale runs without disclosing a control request', async 
   const endpoint = join(directory, 'endpoint.json');
   const saved = await readFile(endpoint, 'utf8');
   let received = '';
+  let greeting = 'unrelated service\n';
   const server = createServer(socket => socket.on('data', chunk => {
     received += chunk;
-    socket.end('unrelated service\n');
+    socket.end(greeting);
   }));
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   try {
@@ -199,6 +200,10 @@ test('discovery retains stale runs without disclosing a control request', async 
     assert.match(received, /^[a-f0-9]{64}\n$/);
     await assert.rejects(command('send', run, 'private'), /Unrecognized/);
     assert.ok(!received.includes('private'));
+    greeting = '{"result":{"status":"closed"}}';
+    await assert.rejects(command('close', run), /authentication/);
+    greeting = '{}';
+    assert.equal((await command('list')).runs[0].status, 'unreachable');
   } finally {
     server.close();
     await writeFile(endpoint, saved);

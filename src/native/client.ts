@@ -56,10 +56,13 @@ function query(request: Request): Promise<Result> {
       socket.write(JSON.stringify({ secret, request }) + '\n');
     });
     socket.once('end', () => {
+      if (!authenticated) return reject(new Error('Controller disconnected before authentication'));
       try {
         const reply: Response = JSON.parse(data);
-        if ('error' in reply) reject(new Error(reply.error));
-        else resolve(reply.result);
+        if ('error' in reply && typeof reply.error === 'string') return reject(new Error(reply.error));
+        if (!('result' in reply) || !reply.result || typeof reply.result !== 'object' ||
+            reply.result.run !== request.run) throw new Error('Invalid controller response');
+        resolve(reply.result);
       } catch { reject(new Error('Incomplete controller response. Inspect this run before retrying.')); }
     });
   });
