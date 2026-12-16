@@ -1,9 +1,59 @@
 {
   "stable": {
+    "version": "0.7.0",
+    "packageRevision": "f96ddd45f00a3b21e11d6025b4af1e9422993e65",
+    "docsRevision": "f96ddd45f00a3b21e11d6025b4af1e9422993e65",
+    "corrections": [],
+    "slugs": {
+      "en": [
+        "agents",
+        "autoresearch",
+        "concepts",
+        "first-harness",
+        "gateway",
+        "harnesses",
+        "harnesses/lead-worker",
+        "harnesses/peermesh",
+        "harnesses/subagents",
+        "harnesses/substrate",
+        "harnesses/taskpool",
+        "overview",
+        "quickstart",
+        "reference/api",
+        "reference/cli",
+        "reference/types",
+        "runtime",
+        "sandbox",
+        "services",
+        "trace-viewer"
+      ],
+      "zh": [
+        "agents",
+        "autoresearch",
+        "concepts",
+        "first-harness",
+        "gateway",
+        "harnesses",
+        "harnesses/lead-worker",
+        "harnesses/peermesh",
+        "harnesses/subagents",
+        "harnesses/substrate",
+        "harnesses/taskpool",
+        "overview",
+        "quickstart",
+        "reference/api",
+        "reference/cli",
+        "reference/types",
+        "runtime",
+        "sandbox",
+        "services",
+        "trace-viewer"
+      ]
+    }
+  },
+  "v0.6.1": {
     "version": "0.6.1",
     "packageRevision": "9670342703644944db0d3c99da832073c053014b",
-    "docsRevision": "9670342703644944db0d3c99da832073c053014b",
-    "corrections": [],
     "slugs": {
       "en": [
         "agents",
@@ -104,8 +154,13 @@
   "versions": [
     {
       "channel": "stable",
-      "version": "0.6.1",
+      "version": "0.7.0",
       "latest": true
+    },
+    {
+      "channel": "v0.6.1",
+      "version": "0.6.1",
+      "latest": false
     },
     {
       "channel": "v0.6.0",
