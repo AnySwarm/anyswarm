@@ -24,7 +24,7 @@ createInterface({ input: process.stdin }).on('line', line => {
   if (method === 'thread/start') {
     if (params.model === 'invalid') return console.log('private malformed data');
     if (params.model === 'bad') return send({ id, error: { message: 'raw secret from provider' } });
-    answer({ thread: {id: threadId}, sandbox:{type: params.model === 'unsafe' ? 'dangerFullAccess' : 'workspaceWrite'} });
+    answer({ thread: {id: threadId}, sandbox:{type: params.model ?? 'workspaceWrite'} });
   }
   if (method === 'turn/start') {
     const text = params.input[0].text;
@@ -69,45 +69,48 @@ async function fixture(t: TestContext) {
   return { options, events, requests };
 }
 
-test('Codex uses native config, admits and steers one turn, then waits for interruption before reuse', async t => {
-  const { options, events, requests } = await fixture(t);
-  const session = await openCodex({ ...options, model: 'test-model' });
-  try {
-    await session.send('start');
-    await session.send('adjust');
-    await session.interrupt();
-    assert.deepEqual(events, [
-      { type: 'started', session: 'test-thread' },
-      { type: 'usage', tokens: 10 }, { type: 'usage', tokens: 8 }, { type: 'idle' },
-    ]);
-    await session.send('fast');
-    await session.send('again');
-    assert.deepEqual(events.slice(-2), [{ type: 'output', text: 'finished' }, { type: 'idle' }]);
-  } finally {
-    await session.stop();
-  }
-  const rows = await requests();
-  assert.equal(rows[0].argv[0], 'app-server');
-  assert.equal(rows[0].member, 'A');
-  const config = rows.find(r => r.method === 'thread/start').params;
-  assert.equal(config.model, 'test-model');
-  assert.equal(config.cwd, options.cwd);
-  assert.equal(config.modelProvider, undefined);
-  assert.equal(config.sandbox, undefined);
-  assert.equal(config.approvalPolicy, undefined);
-  assert.equal(config.config['features.plugins'], false);
-  assert.deepEqual(config.config['sandbox_workspace_write.writable_roots'], [join(options.shared, 'shared')]);
-  assert.equal(rows.find(r => r.id === 100).result.decision, 'decline');
-  assert.equal(rows.find(r => r.method === 'turn/steer').params.expectedTurnId, '1');
-  assert.equal(rows.find(r => r.method === 'turn/interrupt').params.turnId, '1');
-  assert.equal(rows.filter(r => r.method === 'turn/start').length, 3);
-  assert.throws(() => process.kill(rows[0].pid, 0), { code: 'ESRCH' });
-  await assert.rejects(session.send('late'));
-});
+for (const mode of ['readOnly', 'workspaceWrite', 'dangerFullAccess']) {
+  test('Codex preserves ' + mode + ' through turn admission, steering and interruption', async t => {
+    const { options, events, requests } = await fixture(t);
+    const session = await openCodex({ ...options, model: mode });
+    try {
+      await session.send('start');
+      await session.send('adjust');
+      await session.interrupt();
+      assert.deepEqual(events, [
+        { type: 'started', session: 'test-thread' },
+        { type: 'usage', tokens: 10 }, { type: 'usage', tokens: 8 }, { type: 'idle' },
+      ]);
+      await session.send('fast');
+      await session.send('again');
+      assert.deepEqual(events.slice(-2), [{ type: 'output', text: 'finished' }, { type: 'idle' }]);
+    } finally {
+      await session.stop();
+    }
+    const rows = await requests();
+    assert.deepEqual(rows[0].argv, ['app-server']);
+    assert.equal(rows[0].member, 'A');
+    const config = rows.find(r => r.method === 'thread/start').params;
+    assert.equal(config.model, mode);
+    assert.equal(config.cwd, options.cwd);
+    assert.equal(config.modelProvider, undefined);
+    assert.equal(config.sandbox, undefined);
+    assert.equal(config.config.sandbox_mode, undefined);
+    assert.equal(config.approvalPolicy, undefined);
+    assert.equal(config.config['features.plugins'], false);
+    assert.deepEqual(config.config['sandbox_workspace_write.writable_roots'], [join(options.shared, 'shared')]);
+    assert.equal(rows.find(r => r.id === 100).result.decision, 'decline');
+    assert.equal(rows.find(r => r.method === 'turn/steer').params.expectedTurnId, '1');
+    assert.equal(rows.find(r => r.method === 'turn/interrupt').params.turnId, '1');
+    assert.equal(rows.filter(r => r.method === 'turn/start').length, 3);
+    assert.throws(() => process.kill(rows[0].pid, 0), { code: 'ESRCH' });
+    await assert.rejects(session.send('late'));
+  });
+}
 
-test('Codex rejects unconfined threads and redacts server failures before any turn', async t => {
+test('Codex rejects unknown sandbox policies and redacts server failures before any turn', async t => {
   const { options, requests } = await fixture(t);
-  await assert.rejects(openCodex({ ...options, model: 'unsafe' }), /sandbox/i);
+  await assert.rejects(openCodex({ ...options, model: 'unknown' }), /sandbox/i);
   await assert.rejects(openCodex({ ...options, model: 'invalid' }), /codex returned malformed JSON/);
   await assert.rejects(openCodex({ ...options, model: 'bad' }), error =>
     error instanceof Error && error.message.includes('thread/start') && !error.message.includes('raw secret'));

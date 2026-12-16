@@ -68,7 +68,7 @@ Commands also accept the explicit `anyswarm swarm <action>` form. Each command p
 
 | Host | How to use it | Limits |
 | --- | --- | --- |
-| Codex | Default. Fresh app-server threads use local configuration. Specify a model to override the local default. | No parent history or guaranteed entry in the parent subagent UI. Read-only or workspace-write required. Approval requests are declined. |
+| Codex | Default. Fresh app-server threads use local configuration. Specify a model to override the local default. | No parent history or guaranteed entry in the parent subagent UI. Honors local `read-only`, `workspace-write` or `danger-full-access`. With full access, each peer can access files outside its worktree. Use only in trusted projects. Approval requests are declined. |
 | Pi | Start Pi with `pi -e /absolute/path/to/plugins/pi/index.ts` then use `/swarm <goal>` or the `anyswarm` tool. CLI also supports `--backend pi`. | Extension passes the current model and thinking level when available. The CLI alone uses Pi defaults. |
 | Orca | From the issue coordinator in Orca, start with `--backend orca`. It creates Orca-managed Codex workers. | Current worktree only. Use send or stop. No turn-only interrupt or token threshold. |
 | DSH | From the checkout run `dsh plugin --profile web add ./plugins/dsh`, then restart that profile. Use `swarm_start`, `list_agents`, `send_message` and `swarm_stop`. | Separate DSH session tree and native capacity rules. No CLI run ID, worktree isolation, time or token limits. Stop targets an active invocation. |

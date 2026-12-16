@@ -81,8 +81,8 @@ export async function openCodex(options: SessionOptions): Promise<NativeSession>
         'sandbox_workspace_write.writable_roots': [join(options.shared, 'shared')],
       },
     });
-    if (!['readOnly', 'workspaceWrite'].includes(session.sandbox?.type))
-      throw new Error('Codex requires a read-only or workspace-write sandbox');
+    if (!['readOnly', 'workspaceWrite', 'dangerFullAccess'].includes(session.sandbox?.type))
+      throw new Error('Codex returned an unsupported sandbox policy. Use read-only, workspace-write or danger-full-access.');
     threadId = session.thread?.id;
     if (!threadId || typeof threadId !== 'string') throw new Error('Codex did not return a thread ID');
     options.event({ type: 'started', session: threadId });

@@ -66,7 +66,7 @@ anyswarm close "$run"
 
 | 宿主 | 入口 | 边界 |
 | --- | --- | --- |
-| Codex | 默认创建独立 App Server 线程，读取本机配置，可显式指定模型 | 不复制父对话，无法保证出现在父会话的子代理列表。只接受只读或工作区可写权限，拒绝额外审批请求。 |
+| Codex | 默认创建独立 App Server 线程，读取本机配置，可显式指定模型 | 不复制父对话，无法保证出现在父会话的子代理列表。沿用本地 Codex 的 `read-only`、`workspace-write` 或 `danger-full-access`，拒绝额外审批请求。完全访问模式下，每名成员都能访问工作树以外的文件，仅在可信项目中使用。 |
 | Pi | `pi -e /绝对路径/plugins/pi/index.ts`，再用 `/swarm <目标>` 或 `anyswarm` 工具。CLI 可选 `--backend pi` | 扩展尽可能传递当前模型和推理强度，单独使用 CLI 则读取 Pi 默认配置。 |
 | Orca | 在负责 Issue 的会话里用 `--backend orca` 创建 Orca 管理的 Codex Worker | 仅当前工作区，可 send 和 stop，不支持只中断本轮或用量阈值。 |
 | DSH | 在源码仓库执行 `dsh plugin --profile web add ./plugins/dsh`，重启该配置，用 `swarm_start`、`list_agents`、`send_message`、`swarm_stop` | 使用 DSH 会话树和原生容量限制。没有 CLI 运行 ID、独立工作树、时限或用量阈值。停止仅针对活跃调用。 |
