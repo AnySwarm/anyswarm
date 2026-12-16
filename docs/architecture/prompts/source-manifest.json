@@ -19,7 +19,7 @@
     },
     {
       "path": "src/native/controller.ts",
-      "sha256": "364385ea717e0f29a425e8e97262f6fbbfe74e277c81ad9abc43a258200240fd"
+      "sha256": "35f6fa8673fdcfc254e8fa7c14f67507a9272ebb4eb91028177de1bcbd88ce00"
     },
     {
       "path": "src/native/mcp.ts",
@@ -27,7 +27,7 @@
     },
     {
       "path": "src/native/pi.ts",
-      "sha256": "a2be4abbed143ba804bedbe7aabd0f248f07e57da836966429fa3ec9bf32eeae"
+      "sha256": "5f598dbe9884b200465afec51f2587f0774be1939da0ac9c23d7fbb3082d6afc"
     },
     {
       "path": "plugins/pi/index.ts",
@@ -956,13 +956,13 @@
     {
       "path": "src/native/controller.ts",
       "anchor": "private goal() {",
-      "line": 70,
+      "line": 75,
       "sha256": "0d70f92e4ffea10140c11d55b29e2c675d4b1cc42813e15231c62ab3d0b1cd31"
     },
     {
       "path": "src/native/controller.ts",
       "anchor": "private prompt(member: Member, message?: string) {",
-      "line": 128,
+      "line": 146,
       "sha256": "db925731e3d4a9b1544de70c6b7f34af12ea3e261e6532c7cb37e5c50fdf5e83"
     },
     {
@@ -981,7 +981,7 @@
   "prompt_send_sites": [
     {
       "path": "src/native/controller.ts",
-      "line": 159,
+      "line": 179,
       "expression": "await slot.session.send(this.prompt(m, message));"
     },
     {

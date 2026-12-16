@@ -64,8 +64,8 @@ export async function openCodex(options: SessionOptions): Promise<NativeSession>
     if (params.turn?.id !== active) return;
     active = undefined;
     if (!['completed', 'interrupted'].includes(params.turn.status)) return transport.fail('Codex turn failed');
-    if (output) options.event({ type: 'output', text: output });
-    options.event({ type: 'idle' });
+    if (output && params.turn.status === 'completed') options.event({ type: 'output', text: output });
+    options.event({ type: 'idle', ...(params.turn.status === 'interrupted' && { interrupted: true }) });
     interrupt?.resolve();
   }
 
@@ -102,13 +102,13 @@ export async function openCodex(options: SessionOptions): Promise<NativeSession>
   return {
     send: message => ordered(async () => {
       const input = [{ type: 'text', text: message, text_elements: [] }];
+      output = '';
       if (active) {
         const expectedTurnId = active;
         const reply = await rpc('turn/steer', { threadId, expectedTurnId, input });
         if (reply.turnId !== expectedTurnId) throw new Error('Codex did not confirm the steer target');
         return;
       }
-      output = '';
       const early: any[] = [];
       starting = early;
       try {

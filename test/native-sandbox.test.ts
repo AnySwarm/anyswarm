@@ -88,7 +88,7 @@ test('sandbox uses the SDK to seed tracked edits and export an isolated result w
   const [agent] = JSON.parse(await readFile(join(directory, run, 'runtime.json'), 'utf8')).agents;
   const artifact = join(directory, run, agent.agentId, 'artifacts', 'files');
   assert.equal(await readFile(join(artifact, 'source.txt'), 'utf8'), 'isolated result');
-  assert.equal(events.at(-1).text, `done\nIsolated project exported to ${artifact}`);
+  assert.equal(events.at(-1).text, `Isolated project exported to ${artifact}`);
   assert.equal(await readFile(source, 'utf8'), 'local edit');
 });
 
@@ -113,4 +113,14 @@ test('sandbox keeps its Core handle until cleanup succeeds', { timeout: 30000 },
     stopped = true;
     await session.stop();
   }
+});
+
+test('cancelling snapshot preparation prevents remote allocation', async t => {
+  const { options, git, provider } = await fixture(t);
+  git('init', '-q');
+  const cancel = new AbortController();
+  const opening = openSandbox({ ...options, signal: cancel.signal });
+  cancel.abort();
+  await assert.rejects(opening, { name: 'AbortError' });
+  assert.equal(provider.allocations(), 0);
 });

@@ -6,6 +6,8 @@ interface Receipt {
   followUpOf?: string;
   messageId?: string;
   state?: string;
+  delivery?: string;
+  alreadySettled?: boolean;
   dispatch?: { id: string; status: string; progressNote?: string; runId?: string; taskId?: string; assigneeHandle?: string };
   lastReport?: string;
   tasks?: { id: string; result?: string }[];
@@ -29,6 +31,10 @@ function call(cwd: string, operation: string, args: string[], input?: string): P
         try { reply = JSON.parse(stdout); } catch { /* command lost or old client */ }
         const knownStart = ['worker-start', 'send'].includes(operation) &&
           ['starting', 'outcome_unknown'].includes(reply?.result?.state);
+        if (['worker-start', 'send'].includes(operation) && reply?.result?.dispatchId &&
+            (reply.ok !== true || (error && !knownStart))) {
+          return resolve({ ...reply.result, state: 'outcome_unknown' });
+        }
         if (reply?.ok !== true || typeof reply.result !== 'object' || !reply.result || (error && !knownStart))
           return reject(new Error(`Orca ${operation} unconfirmed. Inspect the coordinator before retrying.`));
         resolve(reply.result);
@@ -61,7 +67,7 @@ export async function openOrca(options: SessionOptions): Promise<NativeSession> 
   let revision = 0;
   let stopped = false;
   let closing = false;
-  let sending: Promise<void> | undefined;
+  let sending: ReturnType<typeof send> | undefined;
   let progress: string | undefined;
   let uncertain = false;
   const reconcile = 'Orca dispatch unconfirmed. Inspect worker-list in the original coordinator and reconcile outstanding workers.';
@@ -100,6 +106,7 @@ export async function openOrca(options: SessionOptions): Promise<NativeSession> 
     if (!dispatch || result.followUpOf === dispatch) {
       if (typeof result.dispatchId !== 'string' || !/^[a-zA-Z0-9._:-]+$/.test(result.dispatchId))
         throw new Error(reconcile);
+      const previousSession = dispatch;
       dispatch = result.dispatchId;
       uncertain = false;
       progress = undefined;
@@ -108,8 +115,10 @@ export async function openOrca(options: SessionOptions): Promise<NativeSession> 
         // Keep the dispatch handle for stop, but never claim admission on an uncertain start.
         throw new Error('Orca start unconfirmed. Check worker-show before retrying.');
       }
+      if (previousSession && result.delivery === 'started_fresh')
+        return { delivery: 'started_fresh' as const, previousSession, session: dispatch };
     } else {
-      if (!result.messageId || result.followUpOf || (result.dispatchId && result.dispatchId !== dispatch))
+      if (result.state === 'outcome_unknown' || !result.messageId || result.followUpOf || (result.dispatchId && result.dispatchId !== dispatch))
         throw new Error(reconcile);
       uncertain = false;
     }
@@ -127,7 +136,7 @@ export async function openOrca(options: SessionOptions): Promise<NativeSession> 
       // Neither retrying blindly nor observing the old ID resolves that ambiguity.
       uncertain = true;
       sending = send(message);
-      try { await sending; }
+      try { return await sending; }
       catch (error) {
         if (error instanceof OrcaUnavailable) uncertain = false;
         if (uncertain) event({ type: 'failed', error: reconcile });
@@ -153,6 +162,13 @@ export async function openOrca(options: SessionOptions): Promise<NativeSession> 
         if (result.dispatchId !== dispatch || !result.state || result.state === 'stop_unknown' ||
             result.helperStopError || result.helpers?.some(h => !['stopped', 'already_finished'].includes(h.outcome)))
           throw new Error('Orca stop unconfirmed. Check worker-show.');
+        if (result.alreadySettled || ['succeeded', 'failed', 'completed'].includes(result.state)) {
+          const release = await call(cwd, 'worker-release', ['--dispatch', dispatch]);
+          if (release.dispatchId !== dispatch || !['released', 'already_released'].includes(release.state ?? ''))
+            throw new Error('Orca release unconfirmed. Check worker-show and retry stop.');
+        } else if (result.state !== 'stopped') {
+          throw new Error('Orca stop unconfirmed. Check worker-show.');
+        }
         dispatch = undefined;
       }
       if (uncertain) throw new Error(reconcile);

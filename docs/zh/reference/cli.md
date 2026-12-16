@@ -62,6 +62,8 @@ anyswarm close "$run"
 - 广播会更新 `coordination/GOAL.md`，给当前成员发指令，后续新成员也能看到。核对每个成员的回执和已接收版本。定向消息不改全局目标。spawn、send、interrupt、stop、close 支持 `--request-id <标识>`，在同一次运行内用相同参数重试。结果不明时先查询，确认清理失败后用新标识再次 stop 或 close。
 - 本地 `~/.anyswarm/native/<run>/` 保存目标、输出片段和控制进程的私有信息，不要公开。控制权限限定在本机账户内。若显示 `unreachable`，记录可能过期，检查进程和外部成员再重开。关闭会保留工作文件、候选工作树与运行记录。不会自动合并、回滚、推送回父对话或重启。
 
+新指令会清除上次回复。用 `outcome` 区分中断和结束，另行验收结果。Orca 无法恢复原会话时会返回 `delivery: "started_fresh"` 以及新旧会话 ID，此时需补发关键约束。遇到 `storageError`，请直接在宿主确认清理结果。若 Orca 仍保留终端或无法确认停止，先核实资源状态，再重试关闭。
+
 ### 让宿主选择协作方式
 
 调用 swarm 技能时，可以指定模式，也可以让宿主根据任务选择。**free** 共享一个开放目标。**repair** 分开复现和定位，再指定一人改代码。**compare** 用独立工作树尝试不同方案，执行相同验收。**review** 分别检查需求和异常处理，要求成员不修改文件。模式由宿主组合现有工具实现，没有新增 CLI 参数。只读要求靠提示词传达，不限制文件权限。
@@ -80,7 +82,7 @@ anyswarm close "$run"
 | Pi | `pi -e /绝对路径/plugins/pi/index.ts`，再用 `/swarm <目标>` 或 `anyswarm` 工具。CLI 可选 `--backend pi` | 扩展尽可能传递当前模型和推理强度，单独使用 CLI 则读取 Pi 默认配置。 |
 | Orca | 在负责 Issue 的会话里用 `--backend orca` 创建 Orca 管理的 Codex Worker | 仅当前工作区，可 send 和 stop，不支持只中断本轮或用量阈值。 |
 | DSH 0.2.2-rc.5 或 0.3.0-rc.2 | 在源码仓库执行 `dsh plugin --profile web add ./plugins/dsh`，重启该配置，用 `swarm_start`、`list_agents`、`send_message`、`swarm_stop` | 使用 DSH 会话树和原生容量限制。没有 CLI 运行 ID、独立工作树、时限或用量阈值。停止仅针对活跃调用。 |
-| OpenSandbox | 显式选 `--backend sandbox`，需 Git 项目、[已配置的沙箱](../sandbox.md) 和下文的网关环境 | 每名成员单独接收已跟踪文件当前内容。运行前检查敏感文件。不能指定 workspace 或用量阈值。停止后查看导出目录，不实时共享。 |
+| OpenSandbox | 显式选 `--backend sandbox`，需 Git 项目、[已配置的沙箱](../sandbox.md) 和下文的网关环境。即便使用 Pi，也必须设置 `ANYSWARM_MODEL_ID` 或 `--model`。停止后用 inspect 查看 `coordination/sandbox-<成员编号>/` 下的导出路径。 | 每名成员单独接收已跟踪文件当前内容。运行前检查敏感文件。不能指定 workspace 或用量阈值。停止后查看导出目录，不实时共享。 |
 
 ## 运行 Harness
 

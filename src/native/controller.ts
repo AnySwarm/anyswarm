@@ -14,10 +14,14 @@ interface Member {
   tokens: number;
   acceptedRevision?: number;
   output?: string;
+  outcome?: 'interrupted' | 'settled';
+  previousSession?: string;
   error?: string;
 }
 interface Slot {
   member: Member;
+  cancellation: AbortController;
+  cleanup?: () => Promise<void>;
   session?: NativeSession;
   ready: Promise<void>;
   admission?: Promise<void>;
@@ -42,6 +46,7 @@ export class Controller {
   private readonly updates: string[] = [];
   private status: 'open' | 'closing' | 'closed' | 'cleanup-pending' = 'open';
   private reason?: string;
+  private storageError?: string;
   private timer?: NodeJS.Timeout;
   private tokens = 0;
   private closing?: Promise<unknown>;
@@ -77,7 +82,7 @@ export class Controller {
 
   private summary(includeOutput = false) {
     return {
-      run: this.run, cwd: this.cwd, status: this.status, reason: this.reason,
+      run: this.run, cwd: this.cwd, status: this.status, reason: this.reason, storageError: this.storageError,
       backend: this.backend, model: this.config.model, createdAt: this.createdAt,
       deadline: this.config.timeMs && this.createdAt + this.config.timeMs,
       maxAgents: this.maxAgents, tokens: this.tokens, maxTokens: this.config.maxTokens,
@@ -90,11 +95,21 @@ export class Controller {
   }
 
   private record(event: string, member?: Member) {
-    persist(this.files.state, JSON.stringify(this.summary(true)) + '\n');
-    appendFileSync(join(this.files.dir, 'events.jsonl'), JSON.stringify({
-      at: Date.now(), event, id: member?.id, status: member?.status ?? this.status,
-      revision: this.updates.length, tokens: this.tokens,
-    }) + '\n', { mode: 0o600 });
+    try {
+      persist(this.files.state, JSON.stringify(this.summary(true)) + '\n');
+      appendFileSync(join(this.files.dir, 'events.jsonl'), JSON.stringify({
+        at: Date.now(), event, id: member?.id, status: member?.status ?? this.status,
+        revision: this.updates.length, tokens: this.tokens,
+      }) + '\n', { mode: 0o600 });
+    } catch (error) {
+      if (event === 'created') throw error;
+      this.storageError = 'Run record incomplete. Check storage and verify member cleanup.';
+      // Never let a recording error prevent stopping live processes or turn
+      // a provider callback into an uncaught exception.
+      if (this.status === 'open') queueMicrotask(() => {
+        if (this.status === 'open') void this.close('storage');
+      });
+    }
   }
 
   private observe(member: Member, event: SessionEvent) {
@@ -105,7 +120,10 @@ export class Controller {
       this.tokens += event.tokens;
     }
     if (['running', 'starting', 'idle'].includes(member.status)) {
-      if (event.type === 'idle') member.status = 'idle';
+      if (event.type === 'idle') {
+        member.status = 'idle';
+        member.outcome = event.interrupted ? 'interrupted' : 'settled';
+      }
       if (event.type === 'failed') {
         member.status = 'failed';
         member.error = event.error.slice(0, 500);
@@ -148,12 +166,14 @@ export class Controller {
       if (m.workspace === 'worktree') {
         m.cwd = await prepareWorkspace(this.cwd, join(this.files.dir, 'candidate-' + m.id));
       }
-      if (m.status !== 'starting') return;
+      if (m.status !== 'starting' || this.storageError) return;
       slot.session = await this.open({
         cwd: m.cwd, shared: this.coordination, run: this.run, member: m.id, model: this.config.model,
+        signal: slot.cancellation.signal,
+        retainCleanup: stop => { slot.cleanup = stop; },
         event: event => this.observe(m, event),
       });
-      if (m.status !== 'starting') return;
+      if (m.status !== 'starting' || this.storageError) return;
       const revision = this.updates.length;
       m.status = 'running';
       await slot.session.send(this.prompt(m, message));
@@ -178,7 +198,7 @@ export class Controller {
         id: 'a' + (this.members.length + 1), status: 'starting', tokens: 0, cwd: this.cwd,
         workspace: this.backend === 'sandbox' ? 'snapshot' : input.workspace ?? this.workspace,
       };
-      const slot = { member, ready: Promise.resolve() };
+      const slot = { member, cancellation: new AbortController(), ready: Promise.resolve() };
       this.members.push(slot);
       added.push(slot);
     }
@@ -215,15 +235,18 @@ export class Controller {
     const delivery = await Promise.all(targets.map(slot => this.enqueue(slot, async () => {
       const m = slot.member;
       const id = m.id;
-      if (!slot.session || !['running', 'idle'].includes(m.status)) return { id, status: 'unavailable' };
+      if (this.storageError || !slot.session || !['running', 'idle'].includes(m.status)) return { id, status: 'unavailable' };
       if (!input.member && (m.acceptedRevision ?? -1) >= revision) return { id, status: 'accepted' };
       const previous = m.status;
       try {
         m.status = 'running';
-        await slot.session.send(input.message!);
+        delete m.output;
+        delete m.outcome;
+        const receipt = await slot.session.send(input.message!);
+        if (receipt) m.previousSession = receipt.previousSession;
         if (!input.member) m.acceptedRevision = Math.max(m.acceptedRevision ?? 0, revision);
         this.record('admitted', m);
-        return { id, status: 'accepted' };
+        return { id, status: 'accepted', ...receipt };
       } catch (error) {
         if (m.status === 'running') m.status = previous;
         this.record('delivery-unknown', m);
@@ -238,11 +261,14 @@ export class Controller {
     if (m.status === 'stopped') return;
     if (slot.stopping) return slot.stopping;
     m.status = 'stopping';
+    slot.cancellation.abort();
     this.record('stopping', m);
     slot.stopping = (async () => {
       if (!slot.session) await slot.ready;
       try {
-        await slot.session?.stop();
+        if (slot.session) await slot.session.stop();
+        else await slot.cleanup?.();
+        slot.cleanup = undefined;
         slot.session = undefined;
         m.status = 'stopped';
       } catch (error) {
@@ -287,7 +313,7 @@ export class Controller {
       }
       case 'close': return this.close('requested');
     }
-    if (this.status !== 'open') throw new Error('Controller is closing');
+    if (this.status !== 'open' || this.storageError) throw new Error('Controller is closing');
     switch (input.action) {
       case 'spawn': return this.spawn(input);
       case 'send': return this.send(input);

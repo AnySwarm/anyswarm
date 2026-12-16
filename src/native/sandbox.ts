@@ -32,7 +32,10 @@ export async function openSandbox(options: SessionOptions): Promise<NativeSessio
   if (!/^[a-zA-Z0-9_-]+$/.test(options.member)) throw new Error('Invalid sandbox member.');
   const outputDir = join(options.shared, `sandbox-${options.member}`);
   await mkdir(outputDir, { mode: 0o700 });
-  const { files } = await captureProject(options.cwd, outputDir, AbortSignal.timeout(30_000), undefined, true);
+  const deadline = AbortSignal.timeout(30_000);
+  const capture = options.signal ? AbortSignal.any([deadline, options.signal]) : deadline;
+  capture.throwIfAborted();
+  const { files } = await captureProject(options.cwd, outputDir, capture, undefined, true);
   const spool = fileSpool(files)!;
   let runtime: Runtime | undefined;
   let unsubscribe: (() => void) | undefined;
@@ -40,12 +43,14 @@ export async function openSandbox(options: SessionOptions): Promise<NativeSessio
     let id: string;
     try {
       for (const entry of spool.entries) {
+        options.signal?.throwIfAborted();
         const bytes = await readFile(join(spool.directory, entry.file));
         if (sensitive.test(entry.path) || /-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----/.test(bytes.toString()) ||
             [token, settings.apiKey].some(key => key && bytes.includes(key))) {
           throw new Error('Sandbox snapshot contains a potentially sensitive tracked file. Review the project before exporting it.');
         }
       }
+      options.signal?.throwIfAborted();
       runtime = await createRuntime({
         executor, sandbox: createSandbox(settings), connection: { advertiseHost, publicUrl },
         models: { default: { provider: provider ?? 'openai', model, upstream: {
@@ -57,6 +62,7 @@ export async function openSandbox(options: SessionOptions): Promise<NativeSessio
           collect: { paths: ['.'], includeGit: false, required: true, maxBytes: 256 * 1024 ** 2 },
         } },
       });
+      options.signal?.throwIfAborted();
       id = (await runtime.spawn({ profile: 'peer', requestId: randomUUID(), files })).id;
     } finally {
       await rm(spool.directory, { recursive: true, force: true });
@@ -81,6 +87,7 @@ export async function openSandbox(options: SessionOptions): Promise<NativeSessio
     return {
       async send(message) {
         if (pendingInterrupt) throw new Error('Retry the pending sandbox interruption before sending input.');
+        lastOutput = '';
         const requestId = randomUUID();
         let receipt = await core.send(id, message, { requestId });
         if (receipt.status === 'unknown') receipt = await core.send(id, message, { requestId });
@@ -91,7 +98,7 @@ export async function openSandbox(options: SessionOptions): Promise<NativeSessio
         const receipt = await core.interrupt(id, { requestId: pendingInterrupt, timeoutMs: 10_000 });
         if (receipt.status !== 'interrupted') throw new Error('Sandbox interruption unconfirmed. Retry interrupt.');
         pendingInterrupt = undefined;
-        options.event({ type: 'idle' });
+        options.event({ type: 'idle', interrupted: true });
       },
       async stop() {
         unsubscribe?.();

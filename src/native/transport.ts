@@ -23,7 +23,10 @@ export function openTransport(command: string, args: string[], options: SessionO
   });
   const pending = new Map<string, Pending>();
   const closed = Promise.withResolvers<void>();
+  void closed.promise.catch(() => {}); // A failed group cleanup remains observable to stop.
   let stopping: Promise<void> | undefined;
+  let shuttingDown = false;
+  let exited = false;
   let failure: string | undefined;
 
   function signal(name: NodeJS.Signals) {
@@ -38,6 +41,7 @@ export function openTransport(command: string, args: string[], options: SessionO
 
   function stop(): Promise<void> {
     if (stopping) return stopping;
+    shuttingDown = true;
     stopping = (async () => {
       for (const entry of pending.values()) {
         clearTimeout(entry.timer);
@@ -45,25 +49,28 @@ export function openTransport(command: string, args: string[], options: SessionO
       }
       pending.clear();
       child.stdin.destroy();
+      if (exited) return closed.promise;
+      const attempt = Promise.withResolvers<never>();
       const kill = setTimeout(() => {
-        try { signal('SIGKILL'); } catch (error) { closed.reject(error); }
+        try { signal('SIGKILL'); } catch (error) { attempt.reject(error); }
       }, 1_000);
-      const limit = setTimeout(() => closed.reject(new Error(command + ' shutdown unconfirmed')), 3_000);
+      const limit = setTimeout(() => attempt.reject(new Error(command + ' shutdown unconfirmed')), 3_000);
       try {
         signal('SIGTERM');
-        await closed.promise;
-        // A child tool can outlive the group's leader.
-        if (group) signal('SIGKILL');
+        await Promise.race([closed.promise, attempt.promise]);
       } finally {
         clearTimeout(kill);
         clearTimeout(limit);
       }
-    })();
+    })().catch(error => {
+      stopping = undefined;
+      throw error;
+    });
     return stopping;
   }
 
   function fail(reason: string) {
-    if (stopping) return;
+    if (shuttingDown) return;
     failure = reason;
     void stop().catch(() => {}); // A later explicit stop still observes cleanup failure.
     options.event({ type: 'failed', error: reason });
@@ -72,7 +79,14 @@ export function openTransport(command: string, args: string[], options: SessionO
   child.once('error', () => fail('Could not launch ' + command + '. Check installation and PATH.'));
   child.stdin.on('error', () => fail(command + ' input closed'));
   child.once('close', () => {
-    closed.resolve();
+    exited = true;
+    // Signal remaining tools at group closure, never by a stale PID on retry.
+    try {
+      if (group) signal('SIGKILL');
+      closed.resolve();
+    } catch (error) {
+      closed.reject(error);
+    }
     fail(command + ' exited unexpectedly');
   });
 
@@ -81,12 +95,12 @@ export function openTransport(command: string, args: string[], options: SessionO
   child.stdout.setEncoding('utf8');
   let partial = '';
   child.stdout.on('data', (chunk: string) => {
-    if (stopping) return;
+    if (shuttingDown) return;
     const lines = (partial + chunk).split('\n');
     partial = lines.pop()!;
     if (partial.length > maxFrameChars) return fail(command + ' response too large');
     for (const line of lines) {
-      if (stopping) return;
+      if (shuttingDown) return;
       if (line.length > maxFrameChars) return fail(command + ' response too large');
       if (!line.trim()) continue;
       let record;
@@ -105,7 +119,7 @@ export function openTransport(command: string, args: string[], options: SessionO
   child.stdout.once('end', () => fail(command + ' output closed'));
 
   function write(message: Record<string, unknown>) {
-    if (stopping) throw new Error(command + ' session closed');
+    if (shuttingDown) throw new Error(command + ' session closed');
     child.stdin.write(JSON.stringify(message) + '\n');
   }
 
@@ -122,5 +136,6 @@ export function openTransport(command: string, args: string[], options: SessionO
       pending.set(id, { resolve, reject, timer });
     });
   }
+  options.retainCleanup?.(stop);
   return { request, write, fail, stop };
 }

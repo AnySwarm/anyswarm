@@ -22,16 +22,18 @@ export interface SessionOptions {
   run: string;
   member: string;
   model?: string;
+  signal?: AbortSignal;
+  retainCleanup?(stop: () => Promise<void>): void;
   event(event: SessionEvent): void;
 }
 export type SessionEvent =
   | { type: 'started'; session: string }
   | { type: 'output'; text: string }
   | { type: 'usage'; tokens: number }
-  | { type: 'idle' }
+  | { type: 'idle'; interrupted?: boolean }
   | { type: 'failed'; error: string };
 export interface NativeSession {
-  send(message: string): Promise<void>;
+  send(message: string): Promise<void | { delivery: 'started_fresh'; previousSession: string; session: string }>;
   interrupt(): Promise<void>;
   stop(): Promise<void>;
 }

@@ -79,7 +79,7 @@ for (const mode of ['readOnly', 'workspaceWrite', 'dangerFullAccess']) {
       await session.interrupt();
       assert.deepEqual(events, [
         { type: 'started', session: 'test-thread' },
-        { type: 'usage', tokens: 10 }, { type: 'usage', tokens: 8 }, { type: 'idle' },
+        { type: 'usage', tokens: 10 }, { type: 'usage', tokens: 8 }, { type: 'idle', interrupted: true },
       ]);
       await session.send('fast');
       await session.send('again');

@@ -31,6 +31,10 @@ require('node:readline').createInterface({input:process.stdin}).on('line', line 
     fs.appendFileSync(process.env.HOME + '/' + threadId, JSON.stringify(params.input[0].text) + '\\n');
     if (method === 'turn/start') answer({turn:{id:'t'}});
     else answer({turnId:'t'});
+    if (params.input[0].text.includes('initial-output'))
+      event('item/completed',{turnId:'t',item:{type:'agentMessage',text:'first answer'}});
+    if (/initial-output|finish-empty/.test(params.input[0].text))
+      event('turn/completed',{turn:{id:'t',status:'completed'}});
     event('thread/tokenUsage/updated',{tokenUsage:{total:{totalTokens:50}}});
   }
   if (method === 'turn/interrupt') {
@@ -142,6 +146,84 @@ test('local control is project scoped and a stale endpoint is never treated as a
     await assert.rejects(command('spawn', run), /unreachable/);
   } finally {
     await writeFile(endpoint, saved, { mode: 0o600 });
+  }
+  assert.equal((await command('close', run)).status, 'closed');
+});
+
+test('a journal write failure cannot prevent member shutdown', async t => {
+  const { command, until } = await fixture(t);
+  const { run, directory } = await command('start', '--agents', '1', '--time', '25s', 'start');
+  await until(run, state => state.tokens > 0);
+  const journal = join(directory, 'events.jsonl');
+  await rm(journal);
+  await mkdir(journal);
+  try {
+    const result = await command('close', run);
+    assert.equal(result.status, 'closed');
+    assert.equal(result.members[0].status, 'stopped');
+    assert.match(result.storageError, /record/i);
+    await assert.rejects(readFile(join(directory, 'endpoint.json')), { code: 'ENOENT' });
+  } finally {
+    await rm(journal, { recursive: true });
+  }
+});
+
+test('an empty follow-up does not relabel old output with the new goal revision', async t => {
+  const { command, until } = await fixture(t);
+  const { run } = await command('start', '--agents', '1', '--time', '25s', 'initial-output');
+  const inspect = async () => (await command('inspect', run, '--member', 'a1')).member;
+  await until(run, s => s.members[0].status === 'idle');
+  assert.equal((await inspect()).output, 'first answer');
+  await command('send', run, 'finish-empty');
+  await until(run, s => s.members[0].status === 'idle');
+  const member = await inspect();
+  assert.equal(member.acceptedRevision, 1);
+  assert.equal(member.output, undefined);
+});
+
+test('discovery retains stale runs without disclosing a control request', async t => {
+  const { createServer } = await import('node:net');
+  const { command } = await fixture(t);
+  const { run, directory } = await command('create', '--time', '25s', 'goal');
+  const endpoint = join(directory, 'endpoint.json');
+  const saved = await readFile(endpoint, 'utf8');
+  let received = '';
+  const server = createServer(socket => socket.on('data', chunk => {
+    received += chunk;
+    socket.end('unrelated service\n');
+  }));
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    await writeFile(endpoint, JSON.stringify({ ...JSON.parse(saved), port: server.address().port }));
+    assert.equal((await command('list')).runs[0].status, 'unreachable');
+    assert.match(received, /^[a-f0-9]{64}\n$/);
+    await assert.rejects(command('send', run, 'private'), /Unrecognized/);
+    assert.ok(!received.includes('private'));
+  } finally {
+    server.close();
+    await writeFile(endpoint, saved);
+  }
+});
+
+test('failed initialization keeps cleanup ownership until transport closure is observed', { timeout: 25_000 }, async t => {
+  const { home, command, until } = await fixture(t);
+  // Hold the stdout pipe open independently of the failed app-server group.
+  // The holder also self-expires if the test is interrupted.
+  await writeFile(join(home, 'codex'), `#!/usr/bin/env node
+const holder = require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(()=>{},15000)'],
+  { detached: true, stdio: ['ignore','inherit','ignore'] });
+require('node:fs').writeFileSync(process.env.HOME + '/holder', String(holder.pid));
+holder.unref();
+console.log('malformed');
+`, { mode: 0o700 });
+  const { run } = await command('start', '--agents', '1', '--time', '20s', 'start');
+  const state = await until(run, s => s.members[0].error?.includes('shutdown unconfirmed'));
+  const pid = Number(await readFile(join(home, 'holder'), 'utf8'));
+  try {
+    assert.equal(state.members[0].status, 'failed');
+    assert.equal((await command('close', run)).status, 'cleanup-pending');
+  } finally {
+    process.kill(pid, 'SIGTERM');
   }
   assert.equal((await command('close', run)).status, 'closed');
 });

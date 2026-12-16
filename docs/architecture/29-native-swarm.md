@@ -24,6 +24,16 @@ The optional deadline is relative to launch. A token limit compares aggregate po
 
 [Storage](../../src/native/store.ts) uses an owner-only directory under `~/.anyswarm/native/<run>`. Atomic state.json replacement records current status, usage, member identity, output excerpts, directory and admission revisions. events.jsonl appends timestamps and transition metadata. coordination/GOAL.md holds the current objective history. coordination/shared/ begins empty. Keep the record private, including local paths, user prompts, exports and model text. These records remain after close. If the endpoint disappears, closed records remain inspectable and missing/unreachable controllers return last-known information with an unreachable flag. Check any surviving tools or remote workers manually. The controller cannot reconstruct a running session from this record.
 
+## Failure handling and session continuity
+
+A failed initial record prevents launch. Later snapshot or event-log errors set `storageError`, block new work and schedule closure. Cleanup continues even if no more records can be written. An older on-disk record may therefore outlive a closed controller. Discovery keeps a matching record visible as unreachable when authentication fails, the socket resets or the request times out. Mutations still require the authenticated connection.
+
+Sending clears the previous output and outcome before admission. A new reply replaces that output. A terminal event records settled or interrupted when the host distinguishes them. An interrupted Codex turn discards buffered text. A Pi prompt handled by an extension checks streaming state before reporting idle. A failed admission can leave an empty result. Inspect the actual files and receipt before using any result.
+
+The controller retains each local transport's stop function before initialization. If initialization fails after a process starts, stop still has to confirm cleanup. A three-second timeout ends one attempt. A later attempt can observe a late close and cannot resume input. Stop aborts sandbox capture and checks cancellation during scanning, before creating the Runtime and again before spawning. A spawn already handed to Core may finish. The controller waits for the handle and closes it through Core.
+
+Orca retains a validated dispatch ID from a failed launch envelope for scoped cleanup. A follow-up that starts fresh exposes `delivery`, `previousSession` and `session` on the send receipt, and the member retains the prior ID. For a settled worker, stop also requests worker-release. Only a matching released or already_released receipt confirms release. Retained, pending and unknown resources leave cleanup pending for inspection and retry.
+
 ## Host strategy selection and visibility
 
 Codex and Claude Code load the same `plugins/anyswarm` skill and stdio MCP configuration through separate manifests. Claude Code exposes plugin-prefixed tools. It acts as a caller and does not become a new worker backend. Its credentials, model and permission settings are never selected by the controller for peers. The CLI must be on the host PATH. An incompatible model gateway fails at the host independently of MCP startup.

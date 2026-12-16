@@ -73,7 +73,7 @@ async function current(request: Request, cwd: string): Promise<Result> {
   if (record.status !== 'closed') {
     try { return await query(request); }
     catch (error) {
-      if (!['ECONNREFUSED', 'ENOENT'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
+      if (request.action !== 'list' && !['ECONNREFUSED', 'ENOENT'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
       record = readState(run);
       if (record.status !== 'closed') record.status = 'unreachable';
     }

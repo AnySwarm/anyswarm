@@ -9,15 +9,17 @@ import type { SessionEvent } from '../src/native/contracts.js';
 const fakePi = `#!/usr/bin/env node
 const log = request => require('node:fs').appendFileSync('log', JSON.stringify(request) + '\\n');
 const emit = record => console.log(JSON.stringify(record));
+let streaming = false;
 log({ args: process.argv.slice(2), member: process.env.ANYSWARM_MEMBER, pid: process.pid });
 require('node:readline').createInterface({input: process.stdin}).on('line', request => {
   const r = JSON.parse(request);
   log(r);
   const answer = data => emit({type:'response', id:r.id, command:r.type, success:true, data});
-  if (r.type === 'get_state') answer({sessionId:'pi-s1'});
+  if (r.type === 'get_state') answer({sessionId:'pi-s1',isStreaming:streaming});
   if (r.type === 'prompt') {
     if (r.message === 'reject') return emit({id:r.id,type:'response',command:r.type,success:false,error:'private'});
     if (r.message === 'handled') return answer({disposition:'handled'});
+    streaming = true;
     answer({disposition:'started'});
     emit({type:'extension_ui_request', id:'ask', method:'confirm'});
     emit({type:'message_end',message:{role:'assistant',stopReason:r.message === 'error'?'error':'stop',
@@ -119,4 +121,13 @@ test('Pi extension launches with the selected model and hides orchestration in m
     ['swarm', 'start', '--backend', 'pi', '--model', 'local/demo:high', '--', '--unsafe'],
     ['swarm', 'send', '--member', 'a1', '--', 'r1', '--hello'],
   ]);
+});
+
+test('Pi handling a steer locally cannot settle a streaming turn', async t => {
+  const { session, events } = await fixture(t);
+  await session.send('working');
+  await session.send('handled');
+  assert.equal(events.some(e => e.type === 'idle'), false);
+  await session.interrupt();
+  assert.equal(events.at(-1)?.type, 'idle');
 });

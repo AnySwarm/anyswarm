@@ -25,7 +25,7 @@ export async function openPi(options: SessionOptions): Promise<NativeSession> {
     } else if (record.type === 'agent_settled') {
       // agent_end can be followed by an automatic retry, compaction or queued input.
       options.event(lastAttemptFailed && !record.aborted
-        ? { type: 'failed', error: 'Pi model request failed' } : { type: 'idle' });
+        ? { type: 'failed', error: 'Pi model request failed' } : { type: 'idle', ...(record.aborted && { interrupted: true }) });
       lastAttemptFailed = false;
     }
   });
@@ -49,7 +49,8 @@ export async function openPi(options: SessionOptions): Promise<NativeSession> {
       // Avoid running slash commands embedded in a steering message.
       const input = message.trimStart().startsWith('/') ? `User update\n${message}` : message;
       const result = await command('prompt', { message: input, streamingBehavior: 'steer' });
-      if (result?.disposition === 'handled') options.event({ type: 'idle' });
+      if (result?.disposition === 'handled' && !(await command('get_state'))?.isStreaming)
+        options.event({ type: 'idle' });
     },
     async interrupt() {
       // An abort on its own allows queued inputs to resume the run.

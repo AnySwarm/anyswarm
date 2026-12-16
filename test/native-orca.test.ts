@@ -15,7 +15,8 @@ const answer = result => console.log(JSON.stringify({ok:true,result}));
 switch (args[1]) {
   case 'worker-start':
     if (body === 'lost') { console.log('malformed'); break; }
-    if (body === 'uncertain') { answer({state:'outcome_unknown',dispatchId:'d4'}); process.exitCode = 1; break; }
+    if (body === 'settled') return answer({state:'ready',dispatchId:'d8'});
+    if (body === 'uncertain') { console.log(JSON.stringify({ok:false,result:{state:'outcome_unknown',dispatchId:'d4'}})); process.exitCode = 1; break; }
     answer({state:'starting',dispatchId:body==='unknown'?'d3':body==='modern'?'d5':body==='missing'?'d6':body==='mismatch'?'d7':'d1'});
     // A starting worker may be live even before it reports ready.
     process.exitCode = 1;
@@ -31,10 +32,16 @@ switch (args[1]) {
     })}))});
     break;
   case 'send':
+    if (body === 'fresh') return answer({followUpOf:'d1',delivery:'started_fresh',state:'ready',dispatchId:'d9'});
     if (body === 'lost') { answer({followUpOf:'d1', delivery:'follow_up',state:'starting'}); break; }
     answer({followUpOf:'d1', delivery:'follow_up',state:'ready',dispatchId:'d2'});
     break;
+  case 'worker-release':
+    answer({dispatchId,state:require('node:fs').existsSync('retry')?'already_released':'release_pending'});
+    require('node:fs').writeFileSync('retry','');
+    break;
   case 'worker-stop':
+    if (dispatchId === 'd8') return answer({dispatchId,state:'succeeded',alreadySettled:true,processAction:'none'});
     answer({state:dispatchId==='d3'?'stop_unknown':'stopped',dispatchId});
     break;
   default: process.exitCode = 1;
@@ -136,3 +143,18 @@ for (const scenario of ['missing', 'mismatch']) {
     assert.deepEqual(events.map(e => e.type), ['started', 'idle']);
   });
 }
+
+test('Orca settled workers require confirmed release', async t => {
+  const { session } = await fixture(t);
+  await session.send('settled');
+  await assert.rejects(session.stop(), /release/i);
+  await session.stop();
+});
+
+test('Orca discloses replacement when a follow-up starts fresh', async t => {
+  const { session } = await fixture(t);
+  await session.send('initial');
+  const receipt = await session.send('fresh');
+  await session.stop();
+  assert.deepEqual(receipt, { delivery: 'started_fresh', previousSession: 'd1', session: 'd9' });
+});
