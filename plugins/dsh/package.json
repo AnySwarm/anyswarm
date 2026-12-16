@@ -1,6 +1,10 @@
 {
   "name": "@anyswarm/dsh-freeswarm",
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "description": "Launch and monitor native DeepSeek Harness peers from your current session.",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/AnySwarm/anyswarm.git", "directory": "plugins/dsh" },
+  "keywords": ["dsh-plugin", "anyswarm", "multi-agent", "swarm"],
   "private": true,
   "type": "module",
   "main": "index.js",

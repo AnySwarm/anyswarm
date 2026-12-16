@@ -1,7 +1,18 @@
 # AnySwarm for Pi
 
-Install a build of the AnySwarm CLI with native swarm support and check `anyswarm swarm --help` on your PATH. Use a configured Pi model in a trusted project. From the repository root, run `pi install ./plugins/pi` and restart Pi. For a temporary session use `pi -e ./plugins/pi/index.ts --skill ./plugins/pi/skills/swarm/SKILL.md`.
+Run two background Pi peers from your current conversation. Check their progress, steer one peer or compare separate worktrees. Peers use your Pi model configuration and consume additional tokens. Use a trusted project on Linux or macOS.
 
-Try `/skill:swarm Review the current diff with two peers. Do not edit files. Stop after ten minutes.` The host chooses free, repair, compare or review and operates the tool. The shortcut `/swarm <goal>` always launches two shared peers. Check `anyswarm list` and close remaining runs with `anyswarm close <run>`. Closing preserves edits. Remove with `pi remove ./plugins/pi` from the same directory.
+## Install
 
-This package contains a Pi extension and skill. It does not install the CLI, supply credentials or replace Pi's model configuration.
+For a published gallery version use `pi install npm:@anyswarm/pi-freeswarm`. The npm package includes a dependency on the AnySwarm CLI. Restart Pi and run `/swarm-status` to check discovery without starting a model.
+
+From a source checkout, put the AnySwarm CLI on PATH and run `pi install ./plugins/pi`. Keep the directory in place. Use one installation at a time.
+
+## Try it
+
+- `/swarm Investigate the flaky parser test. Preserve my changes.` starts two peers sharing your files.
+- `/skill:swarm Review this diff with two peers for ten minutes. Do not edit files.` lets Pi plan the work. A prompt cannot enforce read-only access.
+- `/swarm-status` refreshes the footer snapshot and shows per-peer states and reported tokens for the newest active Pi run. If none are active it shows the latest closed run. Use `/swarm-status <run>` to select another run. Unreachable runs show recorded data.
+- Ask Pi to send a correction, inspect replies and close the run. Verify the changes before accepting them. Closing preserves edits.
+
+Remove with `pi remove npm:@anyswarm/pi-freeswarm` or use the original source path for a checkout install.

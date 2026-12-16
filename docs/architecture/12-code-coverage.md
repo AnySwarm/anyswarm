@@ -4,7 +4,7 @@
 
 Runtime baseline: `45775d7312e62a791ab8a097c5e7715dc3c9d548`; review date: 2026-12-01. Runtime, configuration and documentation-tooling files are fingerprinted from the current tree. The baseline identifies the runtime tree used for this integration review; documentation-tooling fingerprints also include changes in the reviewed documentation branch. This is not a claim that every runtime branch was executed or semantically verified.
 
-The declared inventory contains **591 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
+The declared inventory contains **592 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
 
 This is file-level coverage, not a claim of 100% branch verification. A matching hash says the referenced bytes are unchanged. It does not prove that prose is correct, tests passed, a provider launched, or collaboration succeeded. Maintain the narrative and review the whole affected flow before accepting regenerated fingerprints.
 
@@ -246,7 +246,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [examples/taskpool/services/workspace/mission-workspace.ts](../../examples/taskpool/services/workspace/mission-workspace.ts) | Runtime-owned Mission Workspace repository with immutable public revisions, fixed-file reads, materialization, and whole-revision merge | [00-overview](00-overview.md), [03-mission-task](03-mission-task.md), [05-workspace-continuity](05-workspace-continuity.md), [10-service-api-reference](10-service-api-reference.md), [13-historical-resume](13-historical-resume.md) | `e358b1520fe605f3db6d95d653c27362b1a58a5fb77978253bda437d9da83677` |
 | [examples/taskpool/services/workspace/workspace-repository.ts](../../examples/taskpool/services/workspace/workspace-repository.ts) | Workspace Git object creation, single-writer OS locking, immutable revision refs, durable request results and ref/index recovery barrier | [05-workspace-continuity](05-workspace-continuity.md), [11-storage-reference](11-storage-reference.md), [13-historical-resume](13-historical-resume.md) | `44b89ae74c05feecec9d2747009b66133690909e2b02592e3286f065be1e236f` |
 
-### Native FreeSwarm (34)
+### Native FreeSwarm (35)
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
@@ -258,18 +258,19 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [plugins/anyswarm/skills/swarm/SKILL.md](../../plugins/anyswarm/skills/swarm/SKILL.md) | Codex plugin installation and FreeSwarm invocation guidance | [29-native-swarm](29-native-swarm.md) | `244dbe9fd66e75bd6bb368d8d48fd1f8d00a4764608cee4f17dfc03b00e080bb` |
 | [plugins/dsh/cordis.patch.yml](../../plugins/dsh/cordis.patch.yml) | DSH native peer integration and profile bundle | [29-native-swarm](29-native-swarm.md) | `8dc7952c6d2164d29cedd57e3977b49e1fe844d7348053c2c57bae3a8d9394c9` |
 | [plugins/dsh/index.js](../../plugins/dsh/index.js) | DSH native peer integration and profile bundle | [29-native-swarm](29-native-swarm.md) | `b839af3f316517c0a2041eae202c621434a58f461abc6b38c9f3f759d524447e` |
-| [plugins/dsh/package.json](../../plugins/dsh/package.json) | DSH native peer integration and profile bundle | [29-native-swarm](29-native-swarm.md) | `aacd52c6971db96df4a2cc567a0f6fadc372380181a838170c5361d30da039c0` |
-| [plugins/dsh/README.md](../../plugins/dsh/README.md) | DSH native peer integration and profile bundle | [29-native-swarm](29-native-swarm.md) | `edd2fdf1c02ecc74638bb1ee62fdf9a77d83cf01e4796c72a465b3f492415674` |
-| [plugins/dsh/skills/freeswarm/SKILL.md](../../plugins/dsh/skills/freeswarm/SKILL.md) | DSH native peer integration and profile bundle | [29-native-swarm](29-native-swarm.md) | `b00b606eabd0f8fc3254175ef218f607ae7b7819733ccb585a0a8d7d941fb5a7` |
-| [plugins/dsh/tools.js](../../plugins/dsh/tools.js) | DSH native peer integration and profile bundle | [29-native-swarm](29-native-swarm.md) | `0acb4a0b9335853e2260491c68ef7148bb725e57eebf8d918d8d901f178b8809` |
+| [plugins/dsh/market.json](../../plugins/dsh/market.json) | DSH Discover index pinned to the bundle commit | [29-native-swarm](29-native-swarm.md) | `3789d35be68efe2fc5002f7f7c909a976f7f4df65f399f23599568e70b207635` |
+| [plugins/dsh/package.json](../../plugins/dsh/package.json) | DSH native peer integration and profile bundle | [29-native-swarm](29-native-swarm.md) | `bf67d084fb12b355996a6642c56c163b865a0bf374372f9f959ddda680d0d004` |
+| [plugins/dsh/README.md](../../plugins/dsh/README.md) | DSH native peer integration and profile bundle | [29-native-swarm](29-native-swarm.md) | `54038dedbeac0e33ae79ffc1e9286514257f8b2ac36630628756035f7854079c` |
+| [plugins/dsh/skills/freeswarm/SKILL.md](../../plugins/dsh/skills/freeswarm/SKILL.md) | DSH native peer integration and profile bundle | [29-native-swarm](29-native-swarm.md) | `8f839446a5149e290bb4937816ab782cba9a0f79eb15b10fe7a50acb8ab3af12` |
+| [plugins/dsh/tools.js](../../plugins/dsh/tools.js) | DSH native peer integration and profile bundle | [29-native-swarm](29-native-swarm.md) | `b9cf232b494d7c48abb9e2ee520efa23020a4ddedd89186ea198083a781dabda` |
 | [plugins/orca/orca-plugin.json](../../plugins/orca/orca-plugin.json) | Orca read-only workspace panel and strategy guide | [29-native-swarm](29-native-swarm.md) | `aa2d02e5022f9dd50cff0a756420eed61eb7bf4787d9a1aa5e690d985f583bac` |
 | [plugins/orca/panel.test.tsx](../../plugins/orca/panel.test.tsx) | Orca read-only workspace panel and strategy guide | [29-native-swarm](29-native-swarm.md) | `6e607c58fe9ed3c062ec92017f3ff1c27da7281a60e26931161c4ba9b874e29e` |
 | [plugins/orca/panel.tsx](../../plugins/orca/panel.tsx) | Orca read-only workspace panel and strategy guide | [29-native-swarm](29-native-swarm.md) | `67f657b92cc220bc2bd9502d3c13eacf4b5f8df36d59294ef0ef25823cc442e8` |
 | [plugins/orca/README.md](../../plugins/orca/README.md) | Orca read-only workspace panel and strategy guide | [29-native-swarm](29-native-swarm.md) | `beae33ee86d5e33180a7d3424f0d6acaa2d34a992a368f988bdc642b3a48d0bc` |
-| [plugins/pi/index.ts](../../plugins/pi/index.ts) | Pi extension command and tool registration | [29-native-swarm](29-native-swarm.md) | `13611fe741d3748c612343b4ca2baa9b5cea87939d0d1baf727b57dea8e9ec70` |
-| [plugins/pi/package.json](../../plugins/pi/package.json) | Pi extension packaging and host strategy selection | [29-native-swarm](29-native-swarm.md) | `d668f679da9222633713bee009886e9b3c9dc8bbc153b4102acd1492b7d4f18f` |
-| [plugins/pi/README.md](../../plugins/pi/README.md) | Pi extension packaging and host strategy selection | [29-native-swarm](29-native-swarm.md) | `6ba906aa19e828fedbcc33ad166949ad748b8c119163fa25ce754b8ce21025e7` |
-| [plugins/pi/skills/swarm/SKILL.md](../../plugins/pi/skills/swarm/SKILL.md) | Pi extension packaging and host strategy selection | [29-native-swarm](29-native-swarm.md) | `79532efd7097a7729911e36a1d1144734a7c158379a24793db0b211953a2336d` |
+| [plugins/pi/index.ts](../../plugins/pi/index.ts) | Pi extension command and tool registration | [29-native-swarm](29-native-swarm.md) | `c19214b212150c65c03e219851b51ec2ef0d0eb77e2a350edc15f5773f79c342` |
+| [plugins/pi/package.json](../../plugins/pi/package.json) | Pi extension packaging and host strategy selection | [29-native-swarm](29-native-swarm.md) | `d112e8b425bf0130f83a2969e11030918645b14b3b2bd0dbe8aaa163d7fbe2f0` |
+| [plugins/pi/README.md](../../plugins/pi/README.md) | Pi extension packaging and host strategy selection | [29-native-swarm](29-native-swarm.md) | `e437e3cac5658a46cc5a88bac59c2ffa5d84bb4411605f2505ee8de97c1dfc4c` |
+| [plugins/pi/skills/swarm/SKILL.md](../../plugins/pi/skills/swarm/SKILL.md) | Pi extension packaging and host strategy selection | [29-native-swarm](29-native-swarm.md) | `3c1b739e3c27a797a9f8791f4b2de2c716d0248c406b64f1c3977eddae9da9ad` |
 | [src/native/cli.ts](../../src/native/cli.ts) | Normalize action arguments and render watch responses | [29-native-swarm](29-native-swarm.md) | `b406d5c6f730a0cc804a38c6b9637bf15f9e8723988c03436cc21142cead4b6a` |
 | [src/native/client.ts](../../src/native/client.ts) | Launch or authenticate to one project-local run and inspect retained state | [29-native-swarm](29-native-swarm.md) | `9fc45bc37c49552e82534796d8ea23f728a07967ec859d87600737c8b70207e4` |
 | [src/native/codex.ts](../../src/native/codex.ts) | Manage one local Codex app-server thread and its turns | [29-native-swarm](29-native-swarm.md) | `3a956b656f8a1d42a0f5f72cf63def7d3b6c6177832e0ede128d7caaf60228ed` |

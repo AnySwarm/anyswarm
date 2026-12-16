@@ -1,12 +1,14 @@
 {
   "name": "@anyswarm/pi-freeswarm",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Coordinate local Pi peers from your current Pi session using the AnySwarm CLI.",
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/AnySwarm/anyswarm.git", "directory": "plugins/pi" },
-  "keywords": ["pi-package", "anyswarm"],
+  "keywords": ["pi-package", "anyswarm", "multi-agent", "swarm", "code-review"],
   "type": "module",
   "files": ["index.ts", "skills"],
   "pi": { "extensions": ["./index.ts"], "skills": ["./skills"] },
+  "publishConfig": { "access": "public" },
+  "dependencies": { "@anyswarm/core": "0.7.0" },
   "peerDependencies": { "@earendil-works/pi-ai": "*", "@earendil-works/pi-coding-agent": "*" }
 }

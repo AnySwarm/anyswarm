@@ -102,3 +102,19 @@ test('DSH 0.2 uses its local spawn provider and enforces capacity on each admiss
   host.getProvider = () => ({ prepareContinuable() {}, inheritsParentContext: true });
   await assert.rejects(swarm_start({ goal: 'Review' }, exec), /fresh sessions/);
 });
+
+test('DSH status scopes batches and elapsed time to live activations of one root', async () => {
+  const { swarm_start, swarm_status, swarm_stop, exec, peers } = harness();
+  const first = await swarm_start({ goal: 'private' }, exec);
+  await swarm_start({ goal: 'other', count: 1 }, exec);
+  await assert.rejects(swarm_status({}, { ...exec, agent: { parent: exec.agent } }), /root/);
+  assert.deepEqual(await swarm_status({}, { ...exec, agent: {} }), []);
+  const rows = await swarm_status({}, exec);
+  assert.deepEqual(rows.map(row => row.batch), [1, 1, 2]);
+  assert.ok(rows.every(row => row.elapsedMs >= 0));
+  assert.doesNotMatch(JSON.stringify(rows), /private/);
+  await swarm_stop({ name: first[0] }, exec);
+  peers[1].reject(new Error('failed'));
+  await Promise.resolve();
+  assert.deepEqual((await swarm_status({}, exec)).map(row => row.name), ['agent-3']);
+});

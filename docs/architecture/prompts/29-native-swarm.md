@@ -89,7 +89,7 @@ const tools = [
 ````
 ## DSH tool instructions and member input
 
-Body SHA-256: `0acb4a0b9335853e2260491c68ef7148bb725e57eebf8d918d8d901f178b8809`
+Body SHA-256: `b9cf232b494d7c48abb9e2ee520efa23020a4ddedd89186ea198083a781dabda`
 
 ````text
 // DSH owns the sessions, completion notices, admission, permissions and model.
@@ -136,8 +136,10 @@ export function swarmTools(subagents) {
       }
       const maxDepth = subagents.resolveMaxDepth();
       if (maxDepth === 0) throw new Error('DSH delegation is disabled.');
-      const members = byOwner.get(parent) ?? new Map();
-      byOwner.set(parent, members);
+      const state = byOwner.get(parent) ?? { members: new Map(), sequence: 0 };
+      byOwner.set(parent, state);
+      const { members } = state;
+      const batchId = ++state.sequence;
       const batch = [];
       try {
         for (let i = 0; i < count; i++) {
@@ -153,9 +155,9 @@ export function swarmTools(subagents) {
             ].join('\n') }],
           });
           batch.push(peer);
-          members.set(peer.name, peer);
+          members.set(peer.name, { peer, batch: batchId, started: performance.now() });
           const forget = () => {
-            if (members.get(peer.name) === peer) members.delete(peer.name);
+            if (members.get(peer.name)?.peer === peer) members.delete(peer.name);
           };
           void peer.result.then(forget, forget);
         }
@@ -170,6 +172,26 @@ export function swarmTools(subagents) {
       }
     },
   }, {
+    name: 'swarm_status',
+    host: 'independent',
+    description: 'List live FreeSwarm peers this root can stop, grouped by launch batch. Use list_agents for host history after reload.',
+    parameters: {},
+    output: {
+      schema: { type: 'array', items: { type: 'object', properties: {
+        name: { type: 'string', required: true }, batch: { type: 'integer', required: true }, elapsedMs: { type: 'integer', required: true },
+      }, additionalProperties: false } },
+      render: (_, rows) => [{ type: 'text', text: rows.length
+        ? rows.map(row => 'Batch ' + row.batch + ' · ' + row.name + ' · ' + Math.floor(row.elapsedMs / 1000) + 's · stoppable').join('\n')
+        : 'No live peers tracked here. Check list_agents for other sessions and history.' }],
+    },
+    async execute(_, exec) {
+      const members = byOwner.get(owner(exec))?.members;
+      if (!members) return [];
+      const now = performance.now();
+      return Array.from(members, ([name, { batch, started }]) =>
+        ({ name, batch, elapsedMs: Math.floor(now - started) }));
+    },
+  }, {
     name: 'swarm_stop',
     host: 'independent',
     description: 'Stop the live activation launched by swarm_start from this DSH root. Existing files and session history remain.',
@@ -179,11 +201,11 @@ export function swarmTools(subagents) {
       render: (_, name) => [{ type: 'text', text: 'Released DSH activation: ' + name }],
     },
     async execute({ name }, exec) {
-      const members = byOwner.get(owner(exec));
-      const peer = members?.get(name);
+      const members = byOwner.get(owner(exec))?.members;
+      const peer = members?.get(name)?.peer;
       if (!peer) throw new Error('No live FreeSwarm activation for that peer in this root. Check list_agents.');
       await peer.dispose();
-      if (members.get(name) === peer) members.delete(name);
+      if (members.get(name)?.peer === peer) members.delete(name);
       return name;
     },
   }];
@@ -192,9 +214,11 @@ export function swarmTools(subagents) {
 ````
 ## Pi command and tool guidance
 
-Body SHA-256: `13611fe741d3748c612343b4ca2baa9b5cea87939d0d1baf727b57dea8e9ec70`
+Body SHA-256: `c19214b212150c65c03e219851b51ec2ef0d0eb77e2a350edc15f5773f79c342`
 
 ````text
+import { createRequire } from 'node:module';
+import { dirname, resolve } from 'node:path';
 import { type Static, StringEnum, Type } from '@earendil-works/pi-ai';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 
@@ -211,9 +235,21 @@ const parameters = Type.Object({
   requestId: Type.Optional(Type.String({ description: 'Reuse only for an identical mutation within a run.' })),
 });
 
-/** Load with pi -e /path/to/plugins/pi/index.ts and put anyswarm and pi on PATH. */
+// The gallery package installs Core beside the extension. A checkout uses the CLI on PATH.
+function packagedCli() {
+  const local = createRequire(import.meta.url);
+  try {
+    const core = local.resolve('@anyswarm/core');
+    if (core.replaceAll('\\', '/').includes('/node_modules/@anyswarm/core/')) {
+      return resolve(dirname(core), '../../scripts/anyswarm.js');
+    }
+  } catch { /* Standalone source installation. */ }
+}
+
 export default function (pi: ExtensionAPI) {
   if (process.env.ANYSWARM_MEMBER) return;
+
+  const cli = packagedCli();
 
   async function invoke(ctx: ExtensionContext, input: Static<typeof parameters>, signal?: AbortSignal) {
     const args = ['swarm', input.action];
@@ -231,18 +267,64 @@ export default function (pi: ExtensionAPI) {
     args.push('--');
     if (input.run) args.push(input.run);
     if (input.text !== undefined) args.push(input.text);
-    const result = await pi.exec('anyswarm', args, { cwd: ctx.cwd, signal, timeout: 65_000 });
+    const result = await pi.exec(cli ? process.execPath : 'anyswarm', cli ? [cli, ...args] : args, { cwd: ctx.cwd, signal, timeout: 65_000 });
     if (result.code !== 0 || result.killed) throw new Error(result.stderr.trim() ||
       'AnySwarm request unconfirmed. Check PATH and run anyswarm swarm list before retrying.');
     return JSON.parse(result.stdout);
   }
 
+  type Snapshot = {
+    run: string; status: string; tokens: number; backend: string;
+    members?: { id: string; status: string; tokens: number; outcome?: string }[];
+  };
+
+  function display(ctx: ExtensionContext, snapshot: Snapshot) {
+    const { run, status, members, tokens } = snapshot;
+    const failures = members?.filter(m => m.status === 'failed').length;
+    const count = members ? members.length + ' peers · ' + failures + ' failed · ' : '';
+    const summary = (status === 'unreachable' ? 'unreachable (last recorded)' : status) + ' · ' + count + tokens + ' tokens';
+    ctx.ui?.setStatus('anyswarm', 'Swarm snapshot ' + run.slice(0, 6) + ' · ' + summary + ' · /swarm-status');
+    return [run + ' · ' + summary, ...(members ?? []).map(m =>
+      [m.id, m.status, m.outcome, m.tokens + ' tokens'].filter(Boolean).join(' · '))].join('\n');
+  }
+
+  pi.registerCommand('swarm-status', {
+    description: 'Refresh the latest active Pi swarm or inspect a specific run. Usage /swarm-status [run]',
+    async handler(text, ctx) {
+      let run = text.trim();
+      if (run && !/^[a-f0-9]{24}$/.test(run)) return ctx.ui.notify('Usage /swarm-status [run]', 'warning');
+      try {
+        let others: Snapshot[] = [];
+        if (!run) {
+          const { runs } = await invoke(ctx, { action: 'list' }) as { runs: Snapshot[] };
+          const local = runs.filter(r => r.backend === 'pi');
+          const active = local.filter(r => r.status !== 'closed');
+          const selected = active[0] ?? local[0];
+          if (!selected) {
+            ctx.ui.setStatus('anyswarm', undefined);
+            return ctx.ui.notify('No Pi swarms in this project.', 'info');
+          }
+          run = selected.run;
+          others = active.slice(1);
+        }
+        const snapshot = await invoke(ctx, { action: 'list', run });
+        const lines = others.map(r => r.run + ' · ' + r.status + ' · ' + r.tokens + ' tokens');
+        ctx.ui.notify([display(ctx, snapshot), ...lines].join('\n'), 'info');
+      } catch {
+        ctx.ui.setStatus('anyswarm', 'Swarm · unavailable');
+        ctx.ui.notify('Cannot refresh Swarm. Check anyswarm swarm list in this project.', 'error');
+      }
+    },
+  });
+
   pi.registerCommand('swarm', {
     description: 'Start two background Pi peers in the current worktree. Usage /swarm <goal>',
     async handler(text, ctx) {
       if (!text.trim()) return ctx.ui.notify('Usage /swarm <goal>', 'warning');
-      const { run } = await invoke(ctx, { action: 'start', text });
-      pi.sendMessage({ customType: 'anyswarm', content: 'Started AnySwarm run ' + run, display: true });
+      const snapshot = await invoke(ctx, { action: 'start', text });
+      const { run } = snapshot;
+      display(ctx, snapshot);
+      pi.sendMessage({ customType: 'anyswarm', content: 'Started AnySwarm run ' + run + ' · /swarm-status to refresh', display: true });
     },
   });
   pi.registerTool({
@@ -252,6 +334,7 @@ export default function (pi: ExtensionAPI) {
     parameters,
     async execute(_id, input, signal, _update, ctx) {
       const details = await invoke(ctx, input, signal);
+      if (details.run && details.members) display(ctx, details);
       return { content: [{ type: 'text', text: JSON.stringify(details) }], details };
     },
   });
@@ -322,7 +405,7 @@ Use `swarm_create` with a measurable objective, a time limit and `maxAgents: 2`.
 ````
 ## plugins/dsh/skills/freeswarm/SKILL.md
 
-Body SHA-256: `b00b606eabd0f8fc3254175ef218f607ae7b7819733ccb585a0a8d7d941fb5a7`
+Body SHA-256: `8f839446a5149e290bb4937816ab782cba9a0f79eb15b10fe7a50acb8ab3af12`
 
 ````text
 ---
@@ -332,7 +415,7 @@ description: Start native DSH sessions for a shared task when the user asks for 
 
 1. Work from the root session. Confirm that the current directory is the intended shared project.
 2. Use `list_agents` for remaining capacity. Call `swarm_start` once with the user's goal, constraints and acceptance checks in `goal`. Set `count` to the requested number of new peers, or let it default to two.
-3. Keep the returned names. The peers work independently and DSH delivers completion notices. Continue other useful work. Use `send_message` to change requirements for each affected peer. Call `swarm_start` again to add peers with the latest goal.
+3. Keep the returned names. Use swarm_status to check live peers, batch and elapsed time. After reload, use list_agents to check the session tree even if swarm_status is empty. The peers work independently and DSH delivers completion notices. Continue other useful work. Use `send_message` to change requirements for each affected peer. Call `swarm_start` again to add peers with the latest goal.
 4. Use `swarm_stop` with one returned name to release its live activation. Recheck the actual files and run the relevant tests before reporting success.
 
 This integration uses the current shared directory. It cannot enforce separate worktrees, deadlines or token budgets. If those constraints matter, explain the limitation before starting.
@@ -340,7 +423,7 @@ This integration uses the current shared directory. It cannot enforce separate w
 ````
 ## plugins/pi/skills/swarm/SKILL.md
 
-Body SHA-256: `79532efd7097a7729911e36a1d1144734a7c158379a24793db0b211953a2336d`
+Body SHA-256: `3c1b739e3c27a797a9f8791f4b2de2c716d0248c406b64f1c3977eddae9da9ad`
 
 ````text
 ---
@@ -359,6 +442,6 @@ Use the user's choice when specified. Otherwise name the strategy and explain wh
 - **compare** for incompatible solutions. Use `create`, then separate `spawn` calls with `workspace: "worktree"`, one hypothesis each in `text`. Verify identical starting files and run the same checks before choosing a candidate. Keep candidates for review.
 - **review** for an audit. Use `create` with a no-edits goal. Spawn separate readers for contract violations and failure recovery. Require file references and a reproduction. This instruction does not enforce read-only permissions.
 
-Use `inspect` with run and member to collect evidence. Broadcast changes with `send` or specify one member. Check delivery separately from completion. Use `interrupt` to halt a turn, `stop` to release a slot and `close` to end a run. Verify outputs yourself and report remaining work. Avoid busy polling.
+Users can refresh the status snapshot with `/swarm-status [run]`. Use `inspect` with run and member to collect evidence. Broadcast changes with `send` or specify one member. Check delivery separately from completion. Use `interrupt` to halt a turn, `stop` to release a slot and `close` to end a run. Verify outputs yourself and report remaining work. Avoid busy polling.
 
 ````
