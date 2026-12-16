@@ -69,6 +69,11 @@ async function fixture(t: TestContext) {
 test('Pi preserves a session, steers, reports per-message usage and waits for settlement', async t => {
   const { session, events, logs } = await fixture(t);
   await session.send('first');
+  // An RPC acknowledgement can arrive before message_end in another chunk.
+  // Observe the first answer before intentionally superseding it with a steer.
+  for (let n = 0; n < 200 && !events.some(e => e.type === 'output'); n++)
+    await new Promise(resolve => setTimeout(resolve, 10));
+  assert.ok(events.some(e => e.type === 'output'));
   await session.send('second');
   await session.interrupt();
   const requests = await logs();
