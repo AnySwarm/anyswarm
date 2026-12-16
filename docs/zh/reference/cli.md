@@ -65,7 +65,7 @@ anyswarm close "$run"
 
 调用 swarm 技能时，可以指定模式，也可以让宿主根据任务选择。**free** 共享一个开放目标。**repair** 分开复现和定位，再指定一人改代码。**compare** 用独立工作树尝试不同方案，执行相同验收。**review** 分别检查需求和异常处理，要求成员不修改文件。模式由宿主组合现有工具实现，没有新增 CLI 参数。只读要求靠提示词传达，不限制文件权限。
 
-新版 Pi 扩展可用 `/swarm-status [run]` 刷新状态栏，查看成员、失败数和已上报的 token 用量。新版 DSH 插件可用 `swarm_status` 查看当前根会话仍能停止的成员、启动批次和耗时。重载后请用 `list_agents` 核对宿主会话树。安装方式见 [Pi 包](../../../plugins/pi/README.md) 和 [DSH Discover](../../../plugins/dsh/README.md)。
+新版 Pi 扩展可用 `/swarm-status [run]` 刷新状态栏，查看成员、失败数和已上报的 token 用量。新版 DSH 插件可用 `swarm_status` 查看当前根会话仍能停止的成员、启动批次和耗时。重载后请用 `list_agents` 核对宿主会话树。安装方式见 [Pi 包](https://github.com/AnySwarm/anyswarm/tree/6bb4729542219d96642f38c4983724b5abde3373/plugins/pi) 和 [DSH Discover](https://raw.githubusercontent.com/AnySwarm/anyswarm/4e728db8899c84bb7c3fb367d20df2ee2a0d356a/plugins/dsh/market.json)。
 
 先确保 PATH 上有支持 swarm 的 CLI。在上面定义了 `core` 的终端执行 `pi install "$core/plugins/pi"`，重启 Pi，在目标项目输入 `/skill:swarm 用两个同伴审查当前改动，限时十分钟`。快捷命令 `/swarm` 固定启动两名共享目录的成员。如果模型被拒绝，先在 Pi 中选择有权限的模型。
 

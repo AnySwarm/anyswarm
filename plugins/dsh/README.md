@@ -4,7 +4,7 @@ Give an existing DSH root session a group of native DSH peers in the same workin
 
 ## Discover
 
-In DSH 0.3.0-rc.2, enable **Custom plugin indexes** under **Experimental plugins**. Open **Plugins → Discover → Add index source** and paste the HTTPS address of the AnySwarm index. Search for AnySwarm and confirm the Git commit and package directory. Restart the profile. Use only one installation source.
+In DSH 0.3.0-rc.2, enable **Custom plugin indexes** under **Experimental plugins**. Open **Plugins → Discover → Add index source** and paste the [AnySwarm index URL](https://raw.githubusercontent.com/AnySwarm/anyswarm/4e728db8899c84bb7c3fb367d20df2ee2a0d356a/plugins/dsh/market.json). Search for AnySwarm and confirm the Git commit and package directory. Restart the profile. Use only one installation source.
 
 ## Install from source
 
