@@ -31,13 +31,8 @@ const args = process.argv.slice(2);
 assert.ok(args.length === 0 || (args.length === 1 && args[0] === '--check'), 'Usage: node dist/scripts/generate-architecture-prompts.js [--check]');
 const check = args[0] === '--check';
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
-const nativeGuidance = [
-  'plugins/anyswarm/skills/swarm/SKILL.md', 'plugins/anyswarm/skills/swarm/references/strategies.md',
-  'plugins/dsh/skills/freeswarm/SKILL.md', 'plugins/pi/skills/swarm/SKILL.md',
-];
 const sourcePaths = [
-  ...nativeGuidance, 'src/native/controller.ts', 'src/native/mcp.ts', 'src/native/pi.ts',
-  'plugins/pi/index.ts', 'plugins/dsh/tools.js',
+  'src/native/controller.ts', 'src/native/mcp.ts', 'src/native/pi.ts',
   'examples/super/prompts.ts', 'examples/super/execution.ts', 'examples/super/coordinator.ts',
   'examples/taskpool/prompts/agent-contract.ts',
   'examples/autoresearch/project.ts', 'examples/autoresearch/config.ts',
@@ -439,15 +434,12 @@ for (const path of [candidateFirstHarnessPath, parallelHost, durableBoardPath, a
     if (line.includes('runInput(runtime,')) sendSites.push({ path, line: index + 1, expression: line.trim() });
   }
 }
-output('29-native-swarm.md', header('FreeSwarm prompts and host guidance',
-  'Controller.prompt joins the roster, selected workspace instructions, goal history and optional user assignment. The sandbox branch never references the local scratch path. The other branches receive the actual coordination directory. Broadcasts and targeted follow-ups forward user text. Pi quotes leading slash inputs. The DSH bundle and plugin skills are loaded only by their respective hosts.')
+output('29-native-swarm.md', header('Native session prompts and MCP tools',
+  'Controller.prompt joins the roster, selected workspace instructions, goal history and optional user assignment. The sandbox branch never references the local scratch path. The other branches receive the actual coordination directory. Broadcasts and targeted follow-ups forward user text. Pi quotes leading slash inputs.')
   + block('Current goal composition', between('src/native/controller.ts', 'private goal() {', '\n  }'))
   + block('Initial member input', between('src/native/controller.ts', 'private prompt(member: Member, message?: string) {', '\n  }'))
   + block('Pi follow-up quoting', between('src/native/pi.ts', 'const input = ', ';\n'))
-  + block('MCP tool guidance', between('src/native/mcp.ts', 'const run = ', 'const versions = '))
-  + block('DSH tool instructions and member input', sources.get('plugins/dsh/tools.js')!)
-  + block('Pi command and tool guidance', sources.get('plugins/pi/index.ts')!)
-  + nativeGuidance.map(path => block(path, sources.get(path)!)).join(''));
+  + block('MCP tool guidance', between('src/native/mcp.ts', 'const run = ', 'const versions = ')));
 const manifest = {
   description: 'Offline source fingerprints and prompt extraction anchors; no actual run data. A hash match establishes source alignment, not delivery to an Agent.',
   sources: sourcePaths.map((path: any) => ({ path, sha256: sha256(sources.get(path)!) })),

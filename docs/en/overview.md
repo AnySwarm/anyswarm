@@ -1,13 +1,13 @@
 ---
 title: Overview
-description: Run multi-agent workflows in isolated sandboxes, enforce shared contracts on the host, and inspect every step with the AnySwarm TypeScript SDK and CLI.
+description: Run local multi-agent tasks, build isolated Harnesses with the TypeScript SDK, and inspect existing run records.
 section: GET STARTED
 order: 0
 ---
 
-Use [FreeSwarm](reference/cli.md#freeswarm-from-an-existing-session) to start Codex or Pi peers in an existing project without Docker. For isolated execution and replay, follow the OpenSandbox workflow below.
+Use the [AnySwarm CLI](reference/cli.md#freeswarm-from-an-existing-session) to start Codex or Pi peers on a task in an existing project without Docker. For isolated execution and replay, follow the OpenSandbox workflow below.
 
-AnySwarm is a TypeScript SDK and CLI (`@anyswarm/core`) for building multi-agent systems that need **isolated sandboxes**, **host-enforced shared Services**, and **inspectable traces**.
+AnySwarm provides a CLI for local multi-agent tasks and a TypeScript SDK for custom Harnesses in one package (`@anyswarm/core`). The isolated Harness path provides **OpenSandbox execution**, **host-enforced shared Services**, and **inspectable traces**.
 
 - A **Harness** is the TypeScript program you write: it defines the shared Services, Agent Profiles and permissions, orchestration loop, and acceptance checks.
 - A **Runtime** executes that Harness: it boots isolated OpenSandbox containers, keeps model API keys on the host, authenticates every Service call, and archives traces and artifacts before cleanup.
@@ -21,7 +21,7 @@ Open the [Live Trace Demos](https://anyswarm.github.io/anyswarm/trace-demo/) in 
 1. **[Quickstart](quickstart.md)** — Install `@anyswarm/core`, initialize local OpenSandbox, run your first multi-agent task, and inspect it in `anyswarm trace`. (Using Claude Code or Codex? Point it to the dedicated [Agent setup runbook](../../SETUP.md).)
 2. **[Core Concepts](concepts.md)** — A 2-minute tour of the six building blocks and how a run flows from start to finish.
 3. **[Build your first SDK Harness](first-harness.md)** — Write a minimal two-agent Harness in TypeScript with a host Service, read/write role permissions, and byte-verified output.
-4. **Core SDK & Plugins** — Deep dive into [Runtime](runtime.md), [Services](services.md), [Sandboxes](sandbox.md), [Agents & Profiles](agents.md), [Host Gateway](gateway.md), and [Trace Viewer](trace-viewer.md).
+4. **Core SDK reference** — Deep dive into [Runtime](runtime.md), [Services](services.md), [Sandboxes](sandbox.md), [Agents & Profiles](agents.md), [Host Gateway](gateway.md), and [Trace Viewer](trace-viewer.md).
 5. **[Flagship Walkthrough: AutoResearch](autoresearch.md)** — See all six SDK building blocks come together in a real autonomous research loop with competing peers and a host-controlled Evaluator.
 6. **[How to Design a Harness](harnesses/index.md)** — A practical design framework for mapping your own problem onto Services, Profiles, orchestration, and events, illustrated by three core topologies ([Subagents](harnesses/subagents.md), [TaskPool](harnesses/taskpool.md), and [Substrate](harnesses/substrate.md)).
 
@@ -31,6 +31,6 @@ Open the [Live Trace Demos](https://anyswarm.github.io/anyswarm/trace-demo/) in 
 
 | Surface | What it covers | Reference |
 | --- | --- | --- |
-| **CLI** | `anyswarm setup`, `doctor`, `update`, `run`, `eject`, `trace`, and built-in `--harness` runners | [CLI Reference](reference/cli.md) |
+| **CLI** | Local `anyswarm start`, `send`, `list` and `close`, plus `setup`, `doctor`, `update`, `run`, `eject`, `trace` and built-in `--harness` runners | [CLI Reference](reference/cli.md) |
 | **Core SDK** | `createRuntime`, `createSandbox`, `ServiceRegistry`, `runInput`, `runWithReport`, `createHarnessSession` | [SDK & API Reference](reference/api.md) |
 | **Types** | Public Runtime, Service, Profile, event, and verification contracts | [Types & Source Map](reference/types.md) |

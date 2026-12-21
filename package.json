@@ -37,8 +37,6 @@
     "examples/",
     "!examples/**/__pycache__/**",
     "docs/",
-    "plugins/",
-    ".agents/plugins/marketplace.json",
     "test-support/*.ts",
     "test-support/subagents/",
     "AGENTS.md",

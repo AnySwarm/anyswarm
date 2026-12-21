@@ -102,44 +102,6 @@ test('Pi handles no-turn prompts and sanitizes rejected and asynchronously faile
   assert.ok(!JSON.stringify(events).includes('private'));
 });
 
-test('Pi extension launches with the selected model and hides orchestration in member sessions', async t => {
-  const { pathToFileURL } = await import('node:url');
-  const { default: register } = await import(pathToFileURL('plugins/pi/index.ts').href);
-  let tool: { execute(...args: unknown[]): Promise<unknown> } | undefined;
-  let command: { handler(...args: unknown[]): Promise<void> } | undefined;
-  const requests: string[][] = [];
-  const pi = {
-    registerTool(input: NonNullable<typeof tool>) { tool = input; },
-    registerCommand(name: string, input: NonNullable<typeof command>) { if (name === 'swarm') command = input; },
-    getThinkingLevel() { return 'high'; },
-    sendMessage(message: { content: string }) { assert.match(message.content, /fake-run/); },
-    async exec(name: string, args: string[], { cwd }: { cwd: string }) {
-      assert.equal(name, 'anyswarm');
-      assert.equal(cwd, '/project');
-      requests.push(args);
-      return { code: 0, stdout: '{"run":"fake-run"}' };
-    },
-  };
-  const prior = process.env.ANYSWARM_MEMBER;
-  t.after(() => {
-    if (prior === undefined) delete process.env.ANYSWARM_MEMBER;
-    else process.env.ANYSWARM_MEMBER = prior;
-  });
-  process.env.ANYSWARM_MEMBER = 'a1';
-  register(pi);
-  assert.deepEqual([command, tool], [undefined, undefined]);
-  delete process.env.ANYSWARM_MEMBER;
-  register(pi);
-  const ctx = { cwd: '/project', model: { provider: 'local', id: 'demo' } };
-  assert.ok(command && tool);
-  await command.handler('--unsafe', ctx);
-  await tool.execute('call', { action: 'send', run: 'r1', member: 'a1', text: '--hello' }, undefined, undefined, ctx);
-  assert.deepEqual(requests, [
-    ['swarm', 'start', '--backend', 'pi', '--model', 'local/demo:high', '--', '--unsafe'],
-    ['swarm', 'send', '--member', 'a1', '--', 'r1', '--hello'],
-  ]);
-});
-
 test('Pi handling a steer locally cannot settle a streaming turn', async t => {
   const { session, events } = await fixture(t);
   await session.send('working');
@@ -159,34 +121,4 @@ test('Pi ignores prior generation output until queued steering is consumed', asy
   await session.send('delivered');
   await session.interrupt();
   assert.ok(events.some(e => e.type === 'output' && e.text === 'fresh'));
-});
-
-test('Pi status shows a safe run snapshot and clears stale counts on failure', async t => {
-  const prior = process.env.ANYSWARM_MEMBER;
-  delete process.env.ANYSWARM_MEMBER;
-  t.after(() => { if (prior !== undefined) process.env.ANYSWARM_MEMBER = prior; });
-  const { default: register } = await import((await import('node:url')).pathToFileURL('plugins/pi/index.ts').href);
-  const run = 'a'.repeat(24);
-  const messages: string[] = [];
-  const footer: string[] = [];
-  let status;
-  let fail = false;
-  register({
-    registerTool() {},
-    registerCommand(name, command) { if (name === 'swarm-status') status = command; },
-    async exec(_, args) {
-      assert.deepEqual(args, ['swarm', 'list', '--', run]);
-      if (fail) return { code: 1, stderr: 'unavailable' };
-      return { code: 0, stdout: JSON.stringify({ run, status: 'open', tokens: 42,
-        members: [{ id: 'a1', status: 'failed', tokens: 42, output: 'private' }] }) };
-    },
-  });
-  const ctx = { ui: { notify: text => messages.push(text), setStatus: (_, text) => footer.push(text) } };
-  await status.handler(run, ctx);
-  assert.match(messages[0], /a1.*failed.*42/);
-  assert.doesNotMatch(messages[0], /private/);
-  assert.match(footer[0], /1 failed.*42/);
-  fail = true;
-  await status.handler(run, ctx);
-  assert.match(footer.at(-1), /unavailable/);
 });

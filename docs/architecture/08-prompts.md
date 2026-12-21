@@ -1,8 +1,8 @@
 # Prompts and model-visible instructions
 
-## Native FreeSwarm
+## Native sessions
 
-The [native host](29-native-swarm.md) composes member identity, current roster, workspace instructions, goal and any additional assignment before the first send. Runtime goal updates fan out as plain text. Targeted inputs are delivered only to their addressee. The [native prompt appendix](prompts/29-native-swarm.md) records the actual composition and host guidance. The local providers use their own instructions and keep separate session history. A DSH profile uses its own peer prompt and native delivery. Provider output, user requests and model-authored notes are outside the repository-controlled text.
+The [native host](29-native-swarm.md) composes member identity, current roster, workspace instructions, goal and any additional assignment before the first send. Runtime goal updates fan out as plain text. Targeted inputs are delivered only to their addressee. The [native prompt appendix](prompts/29-native-swarm.md) records the actual composition and the MCP tool descriptions. The retained member prompt and MCP description use the original FreeSwarm name. The local providers use their own instructions and keep separate session history. Provider output, user requests and model-authored notes are outside the repository-controlled text.
 
 ## Core startup
 

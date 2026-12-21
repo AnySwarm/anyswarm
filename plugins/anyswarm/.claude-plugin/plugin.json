@@ -1,7 +1,0 @@
-{
-  "name": "anyswarm",
-  "author": { "name": "AnySwarm" },
-  "version": "0.1.0",
-  "description": "Coordinate AnySwarm peers from Claude Code with the swarm skill and local MCP tools.",
-  "license": "MIT"
-}

@@ -7,14 +7,14 @@ order: 15
 
 ## v0.7.0
 
-在现有对话中启动 [FreeSwarm](reference/cli.md#在当前会话里调用-freeswarm)。默认用本地 Codex，也可指定 Pi。支持运行中扩容、消息广播及独立工作树。详见[更新日志](changelog.md#v070)。
+v0.7.0 引入本地 Codex 和 Pi 成员。当前用法见[本地执行参考](reference/cli.md#在当前会话里调用-freeswarm)。默认用本地 Codex，也可指定 Pi。支持运行中扩容、消息广播及独立工作树。详见[更新日志](changelog.md#v070)。
 
 ```sh
 npm install -g @anyswarm/core@0.7.0
 anyswarm --version
 ```
 
-升级现有 CLI 后重启宿主，按指南加载插件。使用 SDK 时在项目内执行 `npm install @anyswarm/core@0.7.0`。原 Harness 工作流不需要迁移。新建的本地会话可直接修改项目并使用模型额度。
+当前本地工作流直接使用 CLI。使用 SDK 时在项目内执行 `npm install @anyswarm/core@0.7.0`。原 Harness 工作流不需要迁移。新建的本地会话可直接修改项目并使用模型额度。
 
 ## v0.6.1
 
