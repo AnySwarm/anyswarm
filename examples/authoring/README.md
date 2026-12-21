@@ -17,7 +17,7 @@ the exact candidate SDK. Direct `anyswarm run` can also resolve the invoking CLI
 Use the same candidate CLI recorded in `anyswarm-source.json`.
 
 Application authors use the same export mechanism by providing `eject.json` in
-`examples/code`, `examples/autoresearch`, or `examples/super`. Its `apiVersion`
+`examples/code` or `examples/autoresearch`. Its `apiVersion`
 is `1`, `entry` names the runnable TS entry, and `files` explicitly lists every
 relative source, prompt, Service, public config and README needed by that app.
 Credentials, `.env`, runtime records, dependencies and build directories are

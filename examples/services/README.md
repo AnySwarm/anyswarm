@@ -22,7 +22,8 @@ For a smaller two-Agent handoff, see
 grants, an in-process adapter and an existing HTTP JSON v2 service.
 
 The Mathlib example retains the older HTTP JSON v1 service-bundle protocol.
-Its implementation and recipe are grouped here, but extracting its private
-server dependencies is part of the [remaining migration](../../docs/designs/repository-layout.md).
+Run it from a checkout. The [search service](mathlib-search/service.ts) still
+imports error types from `src/errors.ts`. Copying the example directory alone
+omits this dependency.
 
 See [Services](../../docs/en/services.md) for the supported public SDK contract.

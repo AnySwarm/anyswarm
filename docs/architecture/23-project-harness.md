@@ -161,7 +161,7 @@ Clients enable the answer channel with `clientCapabilities.questions`, or with `
 
 ## JSONL RPC
 
-An application can call SDK `runProjectRpc(session, input, write, launchDirectory, initialInput?, options?)` to serve the same wire protocol over a caller-owned stream. The default transport owns its foreground Run and closes it on loss of input. `detachOnDisconnect: true` releases that client subscription on EOF or error and leaves the Session running. Explicit stop remains available, and the client can receive the final result while attached. The host application owns authentication, transport permissions and shutdown. Personal uses an owner-only Unix socket.
+An application can call SDK `runProjectRpc(session, input, write, launchDirectory, initialInput?, options?)` to serve the same wire protocol over a caller-owned stream. The default transport owns its foreground Run and closes it on loss of input. `detachOnDisconnect: true` releases that client subscription on EOF or error and leaves the Session running. Explicit stop remains available, and the client can receive the final result while attached. The host application owns authentication, transport permissions and shutdown.
 
 The project RPC server consumes the same Session as the process-local SDK. It reads strict UTF-8 lines separated by LF, with a command bound of 64 KiB. The wire record has `id`, `operation`, optional `input` and an optional mutation `requestId`. Existing clients use `id` as the mutation identity. Typed clients can choose a fresh transport ID while reusing the business request ID after an uncertain reply. `run`, `status`, `input` and `stop` retain their operation names. `describe`, `answer` and the fixed `agent.*` operations delegate to the corresponding Session methods. Status queries capture and write the current state synchronously. Other queries share an in-flight reply for matching IDs, reject changed arguments while that ID is pending, and release one of the 128 slots when the reply arrives or after 30 seconds. A reused read ID after release starts a fresh query. Answer, stop and mutation replay use independent admission. Dependencies, queues and mutation reconciliation belong to HarnessSession.
 
@@ -293,6 +293,12 @@ files, and renames the complete export into place. A nonempty target fails befor
 writes. Failures remove the temporary export. Applications without a source
 manifest return a reason identifying the missing application source.
 
+The [export command](../../scripts/anyswarm-eject.ts) rejects the retired
+`super` template before reading a manifest or creating a directory. The CLI
+writes migration guidance to stderr and exits with status 1. Use the SDK
+bundled with an existing export. For a new Harness, export `example`.
+This command does not inspect or modify Personal state, sockets or processes.
+
 The `subagents` manifest lists its project entry, business assembly, config,
 controller, Service adapter, prompts and direct host demonstration. The
 `parallel-swarm` manifest includes the actual phases, Board, evidence/export
@@ -300,7 +306,7 @@ validators and config. The `first-harness` manifest includes the handoff Service
 config, explicit SDK/RPC client and input directory. Each includes a local README
 and downstream author `AGENTS.md`; the root repository's maintainer instructions
 are not substituted for that guide. No new export wraps another bundled Harness
-or imports a sibling example. Code, Super, AutoResearch and the zero-Runtime
+or imports a sibling example. Code, AutoResearch and the zero-Runtime
 authoring fixture retain their existing manifests.
 
 The exported package depends on `file:./.anyswarm-sdk/core.tgz`. That archive is

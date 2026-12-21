@@ -124,19 +124,24 @@ And whenever a human *does* want to inspect a run visually, the exact same direc
 
 ## 6. Putting It Together: Reference Harnesses on One Unmodified Runtime
 
+This section describes the reference applications at
+[revision 8aa851b](https://github.com/AnySwarm/anyswarm/blob/8aa851b147978e0a4ff610a7623cfbedaed471e1/examples/README.md).
+The project later retired Personal (`super`) in
+[#395](https://github.com/AnySwarm/anyswarm/issues/395). New Harnesses can start with `anyswarm eject example --dir ./my-harness`.
+
 To test how far this separation of Runtime and Harness stretches in practice, we built orthogonal reference Harnesses on top of the exact same, unmodified `@anyswarm/core` Runtime—each targeting a distinct problem shape, topology, and stopping condition, driven through a deterministic CLI, TypeScript SDK, or programmatic JSONL RPC rather than a monolithic terminal UI.
 
 **`AutoResearch` (`examples/autoresearch` — Leaderless Metric-Driven Optimization)** lets peers investigate a target, share candidate patches and review each other through the research Service. A trusted evaluator scores candidates. The Harness records the candidate identity and evaluation receipts for later inspection.
 
 **`Code` (`examples/code` — Patch Delivery)** runs repository work in an isolated workspace. The Harness can run configured host checks before applying a patch. When checks are disabled or there is no applicable verifier, the result records the verification status separately.
 
-**`Personal / Router` (`examples/super` — Least-Privilege Scoped Delegation)** demonstrates how a persistent host Router can delegate background GitHub Issue/PR subtasks to short-lived, isolated sandboxes, granting each sandbox only the narrow Service permissions its subtask requires while keeping raw credentials and the host filesystem strictly outside worker containers.
+**[Historical `Personal / Router`](https://github.com/AnySwarm/anyswarm/blob/8aa851b147978e0a4ff610a7623cfbedaed471e1/examples/super/README.md) (Least-Privilege Scoped Delegation)** demonstrated how a persistent host Router can delegate background GitHub Issue/PR subtasks to short-lived, isolated sandboxes, granting each sandbox only the narrow Service permissions its subtask requires while keeping raw credentials and the host filesystem strictly outside worker containers.
 
 | Reference Harness | Input | Harness Topology | Host responsibilities |
 | --- | --- | --- | --- |
 | **`autoresearch`** | Target Code + Evaluator | Leaderless Peer Swarm Converging on Objective Scores | Candidate ownership, peer review and evaluation |
 | **`code`** | Repo + Task / Spec | Isolated Delegation + Deterministic Host Verification | Workspace capture, configured checks and patch application |
-| **`super`** | Scoped GitHub / Inbox Events | Persistent Host Router + Least-Privilege Sandboxes | Scoped GitHub access and Draft PR approval |
+| **[Historical `super`](https://github.com/AnySwarm/anyswarm/blob/8aa851b147978e0a4ff610a7623cfbedaed471e1/examples/super/README.md)** | Scoped GitHub / Inbox Events | Persistent Host Router + Least-Privilege Sandboxes | Scoped GitHub access and Draft PR approval |
 
 Alongside these prototypes, the repository ships five focused reference topologies—[Subagents](../harnesses/subagents.md), [TaskPool](../harnesses/taskpool.md), [PeerMesh](../harnesses/peermesh.md), [Substrate](../harnesses/substrate.md), and [Lead-Worker](../harnesses/lead-worker.md)—all running on the same Runtime.
 

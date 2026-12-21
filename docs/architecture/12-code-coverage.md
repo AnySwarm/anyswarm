@@ -4,13 +4,13 @@
 
 Runtime baseline: `45775d7312e62a791ab8a097c5e7715dc3c9d548`; review date: 2026-12-01. Runtime, configuration and documentation-tooling files are fingerprinted from the current tree. The baseline identifies the runtime tree used for this integration review; documentation-tooling fingerprints also include changes in the reviewed documentation branch. This is not a claim that every runtime branch was executed or semantically verified.
 
-The declared inventory contains **571 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
+The declared inventory contains **555 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
 
 This is file-level coverage, not a claim of 100% branch verification. A matching hash says the referenced bytes are unchanged. It does not prove that prose is correct, tests passed, a provider launched, or collaboration succeeded. Maintain the narrative and review the whole affected flow before accepting regenerated fingerprints.
 
 ## Scope and explicit boundaries
 
-In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `website/`, `examples/services/`, `examples/taskpool/deploy/`, `examples/taskpool/services/judge/`, `test-support/taskpool-legacy/`, `benchmarks/kubernetes/`, `examples/first-harness/`, `examples/parallel-swarm/`, `examples/autoresearch/`, `examples/code/`, `examples/super/`. Root files: `package.json`, `npm-shrinkwrap.json`, `.env.example`, `.gitignore`, `.gitmodules`, `examples/notes/.npmignore`, `examples/subagents/.npmignore`, `examples/lead-worker/.npmignore`, `examples/substrate/.npmignore`, `examples/peermesh/.npmignore`, `tsconfig.json`, `tsconfig.tests.json`, `.dockerignore`, `benchmarks/fate/FateProofGuard.lean`, `benchmarks/fate/VerifyFateProof.lean`, `.github/workflows/ci.yml`, `.github/workflows/deploy-website.yml`, `.github/workflows/release.yml`, `.github/publish-npm-release.sh`, `examples/taskpool/.npmignore`, `benchmarks/programbench-pastel/pastel-code.ts`, `.github/release-plan.mjs`, `.github/verify-npm-release.mjs`. Additional code/JSON files discovered outside excluded roots also fail the check until mapped.
+In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `website/`, `examples/services/`, `examples/taskpool/deploy/`, `examples/taskpool/services/judge/`, `test-support/taskpool-legacy/`, `benchmarks/kubernetes/`, `examples/first-harness/`, `examples/parallel-swarm/`, `examples/autoresearch/`, `examples/code/`. Root files: `package.json`, `npm-shrinkwrap.json`, `.env.example`, `.gitignore`, `.gitmodules`, `examples/notes/.npmignore`, `examples/subagents/.npmignore`, `examples/lead-worker/.npmignore`, `examples/substrate/.npmignore`, `examples/peermesh/.npmignore`, `tsconfig.json`, `tsconfig.tests.json`, `.dockerignore`, `benchmarks/fate/FateProofGuard.lean`, `benchmarks/fate/VerifyFateProof.lean`, `.github/workflows/ci.yml`, `.github/workflows/deploy-website.yml`, `.github/workflows/release.yml`, `.github/publish-npm-release.sh`, `examples/taskpool/.npmignore`, `benchmarks/programbench-pastel/pastel-code.ts`, `.github/release-plan.mjs`, `.github/verify-npm-release.mjs`. Additional code/JSON files discovered outside excluded roots also fail the check until mapped.
 
 | Outside production coverage | Reason |
 |---|---|
@@ -271,27 +271,6 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 |---|---|---|---|
 | [.gitmodules](../../.gitmodules) | Pinned external PeerMesh source location and board schema attribution | [18-peermesh-harness](18-peermesh-harness.md) | `6160616b42057b75949236480e7505e9500561fd4d11194bb07bd5933b4d7a6c` |
 
-### Personal (16)
-
-| Source | Responsibility | Architecture chapters | SHA-256 |
-|---|---|---|---|
-| [examples/super/actions.ts](../../examples/super/actions.ts) | Operator commands and background process admission | [27-personal](27-personal.md) | `17832bd448aecad64b3aaeebb08f1b7162de6f946ccfb2e169ba337453d2d24a` |
-| [examples/super/artifact.ts](../../examples/super/artifact.ts) | Validates project blobs and writes verified cumulative patches | [27-personal](27-personal.md) | `44dd2e94c6be57e1a75388fbee9476caab10f63893fecffbdb6250f124257652` |
-| [examples/super/config.ts](../../examples/super/config.ts) | Personal backend selection and runtime limits | [27-personal](27-personal.md) | `9cfea59fc9edd1f486e46eaa8195459686b284924b14e543f842328da39dec1a` |
-| [examples/super/coordinator.ts](../../examples/super/coordinator.ts) | Routes user turns and applies the Router’s scoped member decisions | [27-personal](27-personal.md) | `82912fa5c33ca5531a56869c45c14aeb69cf3084da9f66fcde2225d465e72a62` |
-| [examples/super/daemon.ts](../../examples/super/daemon.ts) | Private RPC observer transport, daemon lifecycle and disconnect semantics | [27-personal](27-personal.md) | `64c57976ca7acd58fa9be048382847e7c2679ee25788df66d6a61623d2f614c1` |
-| [examples/super/decisions.ts](../../examples/super/decisions.ts) | Durable owner decisions projected into inline Session cards | [27-personal](27-personal.md) | `c0d911fb051989ae0a5b24d54a838eedcb0e4914138fa659b1b9599e7c013b8f` |
-| [examples/super/eject.json](../../examples/super/eject.json) | TypeScript export manifest | [27-personal](27-personal.md) | `78f33f3172532f860286cd45f455838dd988a6dace3c8b44f5fe8c61bbab3754` |
-| [examples/super/execution.ts](../../examples/super/execution.ts) | Shared Runtime profiles, member lifecycle and live status | [27-personal](27-personal.md) | `0be4e436e2f53dc943e826ab9ae75832a8bf9c736ffd1e2bcf27a79d0d26a668` |
-| [examples/super/github.ts](../../examples/super/github.ts) | GitHub polling, repository reads, writes and reconciliation | [27-personal](27-personal.md) | `a48a18fd13da546630c2f641b2ed65dd353ff9a483e344fe28e99f609bbc83e6` |
-| [examples/super/inbox.ts](../../examples/super/inbox.ts) | SQLite receipt, work, payload and delivery state | [27-personal](27-personal.md) | `501f767c001a5d981aa000c26c2eaf1f9ed30a960ba98114b788ad11f7945f65` |
-| [examples/super/location.ts](../../examples/super/location.ts) | Private state paths, settings and SQLite ownership lock | [27-personal](27-personal.md) | `d973a3472c963e5b55dee731e69f76dd7585c191d74ca7d0781981122e47d835` |
-| [examples/super/operator.ts](../../examples/super/operator.ts) | Example source command for daemon operations and signal handling | [27-personal](27-personal.md) | `4ef0dfb7d364db3a3bcef1079fe6b035963698f652c437f692fd966e3e8eed77` |
-| [examples/super/outbox.ts](../../examples/super/outbox.ts) | Checkpointed publication and conversation delivery | [27-personal](27-personal.md) | `bd1db91206e4179ea86846d3371615dd425f5528ac8d32b715e4fa708bd83dcf` |
-| [examples/super/project.ts](../../examples/super/project.ts) | Personal Harness, background observation and owner controls | [27-personal](27-personal.md) | `f28f10095fc1a916ec6ab46db1a7022d5010180c18e897f0dbe4530ae7f745a6` |
-| [examples/super/prompts.ts](../../examples/super/prompts.ts) | Router, Worker and Reviewer prompts | [27-personal](27-personal.md), [08-prompts](08-prompts.md) | `94ac770c1123aa86a261e9430d259dedef7eaaeb7ad8e2fa00f55a8bede08598` |
-| [examples/super/README.md](../../examples/super/README.md) | Personal setup, Slash Action and TypeScript export guide | [27-personal](27-personal.md) | `6b67dcff4db6b81f824187001561a50cb28a31ad4eba7f4ad5a7599703b3363b` |
-
 ### Pi and sandbox execution (3)
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
@@ -476,9 +455,9 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [scripts/check-architecture.ts](../../scripts/check-architecture.ts) | Offline documentation gate and local-link/anchor verification | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `b4b4f315da809da4c074730ac8288a65178a9f42eb36a1b27188f100b5f7a39a` |
-| [scripts/generate-architecture-api.ts](../../scripts/generate-architecture-api.ts) | Offline exact API/schema/SDK extraction and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `0e16e74398b9abcc0183aa857e375fa45551a031735e12e2a4de17e2cd45c9db` |
+| [scripts/generate-architecture-api.ts](../../scripts/generate-architecture-api.ts) | Offline exact API/schema/SDK extraction and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `d291a4ff70f7ff4e752ed0d56378c691cb3d034d9207e80fb5b0980e5289cc54` |
 | [scripts/generate-architecture-coverage.ts](../../scripts/generate-architecture-coverage.ts) | Explicit source inventory, file fingerprints and coverage drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `7aedfa6f6f515a38ca0c3a76cc03f5bb85bd3c0ab41594551c326fd27b7efeb5` |
-| [scripts/generate-architecture-prompts.ts](../../scripts/generate-architecture-prompts.ts) | Offline exact prompt extraction, synthetic composition and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `0032de016219eaa14eb641a3d6d8dad9874a39042f99343e8b085c8b7a721a21` |
+| [scripts/generate-architecture-prompts.ts](../../scripts/generate-architecture-prompts.ts) | Offline exact prompt extraction, synthetic composition and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `f12091d8d92aa390186b9b5637f448fc5fbd126b931a1e0f7216e96512e3cda5` |
 
 ### durable storage (3)
 
@@ -529,7 +508,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [src/harness/project-git.ts](../../src/harness/project-git.ts) | Exact Git seed, authenticated push and populated checkout instructions | [23-project-harness](23-project-harness.md) | `44f9d29495d6a536b65d15f774edaea1addf29b1d608d1bb9d48778e6b97ac05` |
 | [src/harness/project-harness.ts](../../src/harness/project-harness.ts) | ESM Harness module loading, application Run admission, lifecycle and result persistence | [17-harness-reporting](17-harness-reporting.md), [23-project-harness](23-project-harness.md) | `aceedc869568eb4d952c45de28f6ce133cab781b90f6ed2a74efc2bd0e7a5a2f` |
 | [src/harness/project-input.ts](../../src/harness/project-input.ts) | Bounded capture of the selected host project and canonical initial file digest | [17-harness-reporting](17-harness-reporting.md), [23-project-harness](23-project-harness.md), [29-native-swarm](29-native-swarm.md) | `811ddbee53dab34f22fdfcddb60488e01bbccdb12e823a8c58ed01ad1f4bcd3b` |
-| [src/harness/project-rpc.ts](../../src/harness/project-rpc.ts) | Project Run JSONL protocol, request replay, bounded input queue and priority stop | [17-harness-reporting](17-harness-reporting.md), [23-project-harness](23-project-harness.md), [27-personal](27-personal.md) | `8dea4a887d23d2866fc8ba7a435838a487aaa8dc7be5697c31d09725163a34c0` |
+| [src/harness/project-rpc.ts](../../src/harness/project-rpc.ts) | Project Run JSONL protocol, request replay, bounded input queue and priority stop | [17-harness-reporting](17-harness-reporting.md), [23-project-harness](23-project-harness.md) | `8dea4a887d23d2866fc8ba7a435838a487aaa8dc7be5697c31d09725163a34c0` |
 | [src/harness/project-runtime.ts](../../src/harness/project-runtime.ts) | Ordered Runtime event observation, configuration loading and result projection | [23-project-harness](23-project-harness.md), [28-autoresearch](28-autoresearch.md) | `a9d530fa1f44438a8042b453e198ef7a0dbad876417fb4a346bcc590ff401664` |
 | [src/harness/read-result.ts](../../src/harness/read-result.ts) | Read saved Harness and Core receipts with expected identity and bounded normal-output projection | [17-harness-reporting](17-harness-reporting.md) | `ea2f38e3aa129a96ff5165c384e4247d66b8c8c367c46e7261b8cc9af37b8ffe` |
 | [src/harness/run-input.ts](../../src/harness/run-input.ts) | Harness-owned exclusive idle Agent input wait and uncertain submission guard | [15-core-runtime](15-core-runtime.md) | `b7c96401d2b1f596cd48e04b2d9a6b9dc30541f1e0b1da85d4a2f57f4ad5555f` |
@@ -584,7 +563,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [package.json](../../package.json) | Node support, dependency requirements and executable package scripts | [00-overview](00-overview.md), [07-run-configuration](07-run-configuration.md), [15-core-runtime](15-core-runtime.md), [29-native-swarm](29-native-swarm.md) | `be6f7546abf1fcb1c75eb2b6d0d7b5487530241878b31d8ee3db7b9bd5ff2c5e` |
 | [scripts/anyswarm-arguments.ts](../../scripts/anyswarm-arguments.ts) | Shared host command syntax and setup wrapper arguments | [07-run-configuration](07-run-configuration.md), [29-native-swarm](29-native-swarm.md) | `4135822128cb464d491b3e42f40a56d961944ba450f854c74fe9252b862acf0e` |
 | [scripts/anyswarm-author.ts](../../scripts/anyswarm-author.ts) | Source CLI child launch, signal forwarding and eject dispatch | [23-project-harness](23-project-harness.md), [07-run-configuration](07-run-configuration.md) | `6d77310ee4d7f4c220aff6d9058f7f3a4268e356fb0b2a502f556f7e114fcb0e` |
-| [scripts/anyswarm-eject.ts](../../scripts/anyswarm-eject.ts) | Source allowlist, exact SDK dependency and atomic export activation | [23-project-harness](23-project-harness.md), [07-run-configuration](07-run-configuration.md) | `9a30118bbdb318e7c2ba584ca8c80d3a90a4d9d30b529b08bdca3c3b33947b8c` |
+| [scripts/anyswarm-eject.ts](../../scripts/anyswarm-eject.ts) | Source allowlist, exact SDK dependency and atomic export activation | [23-project-harness](23-project-harness.md), [07-run-configuration](07-run-configuration.md) | `6c57bbb03145be2d8cbb90cb7385fdc7c6934f67926512d5e1fff9f463ea6854` |
 | [scripts/anyswarm-harnesses.ts](../../scripts/anyswarm-harnesses.ts) | Installed built-in Harness aliases | [23-project-harness](23-project-harness.md) | `1b140b95a500afd832883a46676d7cb389dccd986b94a5942174220bb2240d00` |
 | [scripts/anyswarm-installation.ts](../../scripts/anyswarm-installation.ts) | Installed CLI ownership checks and package-manager update guidance | [07-run-configuration](07-run-configuration.md), [22-website](22-website.md) | `384e8dfe1381d6f0002ed3b7299950b51b22c3392f1f75a5bd2fa31b0cc184ce` |
 | [scripts/anyswarm-launch.ts](../../scripts/anyswarm-launch.ts) | Trusted Harness module loading, workspace selection and Session creation | [23-project-harness](23-project-harness.md), [28-autoresearch](28-autoresearch.md) | `59ed59db6d1bd75b1d08243cf6edfedff90f6656c4ca677b6a452fd3338fc537` |
@@ -843,7 +822,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [examples/services/github-issues/README.md](../../examples/services/github-issues/README.md) | Public SDK authoring guide for a scoped host GitHub CLI adapter | [04-services](04-services.md) | `bae7a4f0c8cf0bb97562a884dce50af6a0be87bbc88108121c678ade08304135` |
-| [examples/services/README.md](../../examples/services/README.md) | Optional Service examples and protocol boundaries | [04-services](04-services.md) | `363ab7e47d17bf60248f0906e00f3f0b916239d27bc170a729980a637da53807` |
+| [examples/services/README.md](../../examples/services/README.md) | Optional Service examples and protocol boundaries | [04-services](04-services.md) | `8cf54c7bdc53a7ba40023e7870f166dcf4a69d10d9854a26e8ef61a677dfa098` |
 
 ### services and contracts (18)
 

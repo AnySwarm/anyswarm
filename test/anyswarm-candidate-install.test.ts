@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 import { execute, installNativeNotesExample, installNotesExample } from './fixtures/notes-installed-package.js';
@@ -23,6 +23,15 @@ test('the frozen installed CLI runs an editable and SDK-bound TypeScript export 
   const bare = await execute(cli, [], { cwd, env, timeout: 3000 });
   assert.equal(bare.stdout, help.stdout);
   assert.equal(bare.stderr, '');
+  const retired = join(cwd, 'retired');
+  await assert.rejects(execute(cli, ['eject', 'super', '--dir', join(retired, 'copy')], { cwd, env }), error => {
+    assert.equal(error.code, 1);
+    assert.equal(error.stdout, '');
+    assert.match(error.stderr, /super.*retired/i);
+    assert.match(error.stderr, /anyswarm eject example --dir/);
+    return true;
+  });
+  await assert.rejects(lstat(retired), { code: 'ENOENT' });
   const target = join(cwd, 'editable');
   await execute(cli, ['eject', 'example', '--dir', target], { cwd, env, timeout: 60_000 });
   const provenance = JSON.parse(await readFile(join(target, 'anyswarm-source.json'), 'utf8'));

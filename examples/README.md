@@ -32,11 +32,17 @@ and original cleanup receipt. A finished model turn is not a quality verdict.
 | --- | --- | --- |
 | 1: first use and SDK learning | [subagents](subagents/README.md), then [first-harness](first-harness/README.md) and [parallel-swarm](parallel-swarm/README.md) | A useful repository task; authenticated Service handoff and exact bytes; fixed parallel investigation and peer review. Saved Sandbox/executor plus a model endpoint, with no additional business services. |
 | 2: applications and built-in coordination | [autoresearch](autoresearch/README.md); [subagents](subagents/README.md), [taskpool](taskpool/README.md), [substrate](substrate/README.md) | AutoResearch's research/evaluator application; dynamic delegation, exclusive Task leases and Workspace integration, or an immutable citation DAG. FrontierCS-2 has substantial judge/build resources; see #337 for the configurable example and real-model evidence. |
-| 3: advanced source and integrations | [super](super/README.md), [code](code/README.md), [harness-session](harness-session/README.md), [peermesh](peermesh/README.md), [lead-worker](lead-worker/README.md) | Background routing, candidate patches and SDK/RPC questions; heavy Git/chat/database integrations. These are not equivalent first-run choices. Code core development is paused. |
+| 3: advanced source and integrations | [code](code/README.md), [harness-session](harness-session/README.md), [peermesh](peermesh/README.md), [lead-worker](lead-worker/README.md) | Explore candidate patches, SDK and RPC questions, or integrations with Git, chat and databases. Code core development is paused. |
 
 AutoResearch's complete application and new real-model acceptance are owned by
 [#337](https://github.com/AnySwarm/anyswarm/issues/337). This examples update does
 not change its evaluator, provider, resources or acceptance criteria.
+
+Personal (`super`) is retired under [#395](https://github.com/AnySwarm/anyswarm/issues/395).
+It is no longer a bundled source export. See the
+[historical README](https://github.com/AnySwarm/anyswarm/blob/8aa851b147978e0a4ff610a7623cfbedaed471e1/examples/super/README.md)
+for the former application. Existing exports keep their recorded SDK and local
+entry point. Start a new Harness with `anyswarm eject example --dir ./my-harness`.
 
 ## Source and verification inventory
 
@@ -58,7 +64,7 @@ failure-path coverage, not an assertion that a new real-model run succeeded.
 | [agent-session.ts](agent-session.ts): retain direct Runtime script | Explicit Runtime configuration, Profile and prompt → session observations and raw stop/close receipts. | `agent-session.ts` | Demonstrates configuration, context delivery, message/stat reads and bounded waits. It is not a business acceptance Harness. |
 | [services](services/README.md): retain individual adapters | Operation-specific input → Service responses/state or controlled process lifecycle. | Each directory's `host.ts`, `run.ts`, adapters and manifests | Persistent Board, Agent Control and MCP have distinct lifecycle/authorization checks. GitHub Issues needs authenticated `gh`; Mathlib Search needs its explicit provider. |
 | [harness-session](harness-session/README.md), [authoring](authoring/README.md): retain fixtures | Questions/input or simple configuration → deterministic local result. | `harness.ts` and SDK/RPC clients; authoring `business.ts` | Zero Runtime: protocol and source-authoring examples, not evidence of multi-Agent execution. |
-| [super](super/README.md), [code](code/README.md): retain advanced applications | GitHub routing or bounded patch work with application-specific facilities. | Local README and source manifests | Core product changes are outside this ticket; no interactive Code first-run promotion. |
+| [code](code/README.md): retain advanced application | Bounded patch work with application-specific facilities. | Local README and source manifest | Code remains an advanced SDK example. |
 
 PeerMesh and Lead-Worker need the documented native-Git network policy in
 addition to their services. They are heavy integration references, not
@@ -156,7 +162,7 @@ business source and test the changed behavior with a real question. The root
 repository's maintainer `AGENTS.md` is not the downstream author guide.
 
 `anyswarm eject example --dir ./protocol-example` continues to export the
-zero-Runtime authoring fixture. Code, Super and AutoResearch retain their own
+zero-Runtime authoring fixture. Code and AutoResearch retain their own
 application manifests and dependency requirements.
 
 ## Evidence handoff and remaining real runs
