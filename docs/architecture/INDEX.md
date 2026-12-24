@@ -17,7 +17,6 @@ Start with [00 System overview](00-overview.md). For an SDK application, continu
 | [17 Runtime evidence and Harness reports](17-harness-reporting.md) | How do SDK finalization, Messages, Notes, Subagents and foreground hosts record inputs, outputs, errors and cleanup? |
 | [23 Project Harness entry](23-project-harness.md) | How does the installed CLI load a Harness, capture a project, run or stop it, and report results? |
 | [26 Code](26-code.md) | How do the Root and editors have multiple turns, propose changes, verify the candidate and write it to the local project? |
-| [27 Personal GitHub inbox](27-personal.md) | How does Personal run the Router, GitHub delivery and operator approvals through its example operator and SDK? |
 | [07 Launch and configuration](07-run-configuration.md) | How are the package, Worker, host, model endpoints, CLI, local setup and optional Services configured? |
 | [06 Trace Viewer and evidence](06-observability-experiments.md) | How are saved and active Runs inspected, and what do those records establish? |
 | [09 Known boundaries](09-known-boundaries.md) | Which current limitations would otherwise make the SDK or architecture misleading? |
@@ -63,7 +62,7 @@ Current behavior is maintained here and in the user guides. Human-approved Issue
 
 Superseded phase plans and migration requirements are retained in Git history, rather than beside this manual as competing current contracts. Documentation cleanup does not change an ongoing Issue's approved acceptance or resource budget.
 
-The [repository migration](../designs/repository-layout.md) records the ownership changes and acceptance scope. The five applications use the [public Harness author contract](23-project-harness.md#authoring-an-example) and own their concrete coordination and Services under `examples/`. See the [example index](../../examples/README.md) and [deployment guide](../../deploy/README.md) for their required facilities.
+The collaboration examples use the [public Harness author contract](23-project-harness.md#authoring-an-example) and own their concrete coordination and Services under `examples/`. See the [example index](../../examples/README.md) and [deployment guide](../../deploy/README.md) for their required facilities.
 
 ## Updating and checking the manual
 

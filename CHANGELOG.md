@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Retire the Personal application. `anyswarm eject super` now exits with migration guidance before creating any files. Existing exports can keep their pinned SDK. Use `anyswarm eject example --dir ./my-harness` for a new Harness.
+
 - Remove the bundled Codex, Claude Code, Pi, DSH and Orca host integrations and marketplace metadata. The native CLI, stdio MCP server and local Codex and Pi execution remain available. This change leaves existing host installations and run records untouched.
 
 ## [0.7.0]

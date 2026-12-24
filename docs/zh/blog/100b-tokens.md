@@ -81,13 +81,17 @@ AnySwarm 的默认执行层使用 **OpenSandbox**。生命周期 API 管理沙�
 
 ## 6. 同一套未改动 Runtime 上的参考 Harness
 
+本节记录 [8aa851b 版本的参考应用](https://github.com/AnySwarm/anyswarm/blob/8aa851b147978e0a4ff610a7623cfbedaed471e1/examples/README.md)。
+Personal（`super`）随后按 [#395](https://github.com/AnySwarm/anyswarm/issues/395) 退役，已不是当前包的入口。
+新建 Harness 可从 `anyswarm eject example --dir ./my-harness` 开始。
+
 为了验证 Runtime 与 Harness 解耦的表达力，我们在同一套未改动的 `@anyswarm/core` Runtime 上构建了多组正交参考 Harness（通过确定性 CLI、TypeScript SDK 或 JSONL RPC 驱动，不绑定重型终端 UI）：
 
 | 参考 Harness | 输入 | 协作拓扑 | 宿主职责 |
 | --- | --- | --- | --- |
 | **`autoresearch`**（头牌无交互 Showcase） | 目标代码 + 评分器 | 无中心 Peer 集群围绕客观指标并行演化 | 候选归属、成员互评与评测 |
 | **`code`** | 代码仓库 + 任务 Spec | 隔离委派 + 宿主机确定性测试门禁 | 工作区捕获、按配置执行检查和应用补丁 |
-| **`super`** | GitHub / 外部事件流 | 宿主机常驻 Router + 最小权限短生命周期沙箱 | 限定 GitHub 访问范围和批准 Draft PR |
+| **[历史 `super`](https://github.com/AnySwarm/anyswarm/blob/8aa851b147978e0a4ff610a7623cfbedaed471e1/examples/super/README.md)** | GitHub / 外部事件流 | 宿主机常驻 Router + 最小权限短生命周期沙箱 | 限定 GitHub 访问范围和批准 Draft PR |
 
 此外仓库还内置了 5 种精简参考拓扑——[Subagents](../harnesses/subagents.md)、[TaskPool](../harnesses/taskpool.md)、[PeerMesh](../harnesses/peermesh.md)、[Substrate](../harnesses/substrate.md) 与 [Lead-Worker](../harnesses/lead-worker.md)——全部共用同一底座。
 

@@ -77,7 +77,14 @@ anyswarm close "$run"
 
 多轮客户端使用 `--mode rpc`。收到 JSONL 的 `ready` 后，发送带 `cwd` 和 `prompt` 的 `run` 请求。Harness 支持交互生命周期时可传 `--lifetime interactive`，客户端能回答问题时可传 `--interaction questions`。回应、事件和最终结果写到标准输出。用 `describe` 查询控制能力，用 `stop` 开始清理。[HarnessSession 示例](../../../examples/harness-session/README.md)
 
-导出后，在导出目录执行 `npm install`，再用项目本地 CLI 启动可编辑入口，例如 `npm run start -- --prompt "检查项目"`。[Code](../../../examples/code/README.md) 和 [Personal](../../../examples/super/README.md) 展示进阶 SDK 用法。
+导出后，在导出目录执行 `npm install`，再用项目本地 CLI 启动可编辑入口，例如 `npm run start -- --prompt "检查项目"`。[Code](../../../examples/code/README.md) 展示进阶 SDK 用法。
+
+按 [#395](https://github.com/AnySwarm/anyswarm/issues/395)，本包已退役 Personal（`super`）。
+`anyswarm eject super --dir ./my-super` 会在创建目标目录及其父目录之前失败。
+已导出的 Personal 项目应保留原先记录的 SDK archive，并使用项目本地 CLI。
+本次清理不迁移这些项目的源码、SDK 或保存的状态。
+新建 Harness 请用 `anyswarm eject example --dir ./my-harness`。
+[历史 Personal 源码](https://github.com/AnySwarm/anyswarm/blob/8aa851b147978e0a4ff610a7623cfbedaed471e1/examples/super/README.md)仅供参考。
 
 ### AutoResearch
 

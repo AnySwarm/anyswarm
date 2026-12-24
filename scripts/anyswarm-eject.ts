@@ -32,6 +32,10 @@ async function installationSource() {
 /** Export an application's explicit source allowlist and its installed SDK identity. */
 export async function ejectSourceCommand(command: { application: string; directory: string }, cwd: string) {
   if (!/^[a-z0-9][a-z0-9_.-]*$/i.test(command.application)) throw new TypeError('Expected a bundled application name');
+  if (command.application === 'super') {
+    throw new Error('The super (Personal) template was retired. Keep the pinned SDK for existing exports. '
+      + 'For a new Harness, run anyswarm eject example --dir <dir>.');
+  }
   const application = command.application === 'example' ? 'authoring' : command.application;
   const sourceRoot = join(packageRoot, 'examples', application);
   const manifest = await readFile(join(sourceRoot, 'eject.json'), 'utf8').then(JSON.parse).catch(error => {

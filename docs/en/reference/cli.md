@@ -95,8 +95,17 @@ The stream carries replies, events and the final result on stdout. Use
 
 After ejecting, run `npm install` inside the export and start the editable
 entry with its local CLI, for example `npm run start -- --prompt "Inspect the project"`.
-See [Code](../../../examples/code/README.md) and [Personal](../../../examples/super/README.md)
-for advanced SDK examples.
+See [Code](../../../examples/code/README.md) for an advanced SDK example.
+
+Personal (`super`) has been retired from this package under
+[#395](https://github.com/AnySwarm/anyswarm/issues/395).
+`anyswarm eject super --dir ./my-super` fails before creating the target directory
+or any parent directory. Existing exported Personal projects must retain their
+recorded SDK archive and use their project-local CLI. This cleanup does not
+migrate their source, SDK, or saved state. For a new Harness, use
+`anyswarm eject example --dir ./my-harness`. The
+[historical Personal source](https://github.com/AnySwarm/anyswarm/blob/8aa851b147978e0a4ff610a7623cfbedaed471e1/examples/super/README.md)
+is available for reference.
 
 ### AutoResearch
 

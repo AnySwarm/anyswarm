@@ -119,7 +119,7 @@ One-shot foreground output selects the human progress renderer only when stdout 
 
 ## Entry points
 
-`src/harness/` contains common project input, host/RPC, reporting and cleanup support. Concrete mechanisms live in their owning example directories. `scripts/anyswarm-harnesses.ts` maps installed CLI names to Harness and application entrypoints. The legacy TaskPool/PeerMesh foreground switch is CLI-specific code in `src/cli/foreground-harnesses.ts`. The [repository implementation plan](../designs/repository-layout.md) records the remaining private-helper and TaskPool domain extraction.
+`src/harness/` contains common project input, host/RPC, reporting and cleanup support. Concrete mechanisms live in their owning example directories. `scripts/anyswarm-harnesses.ts` maps installed CLI names to Harness and application entrypoints. The legacy TaskPool/PeerMesh foreground switch is CLI-specific code in `src/cli/foreground-harnesses.ts`. TaskPool still owns its domain logic and persistence in [its example](../../examples/taskpool/README.md). The Worker image also copies its CLI. Removing this example requires changes to [the image inputs](../../deploy/worker/Dockerfile) and their [cache identity](../../src/core/sandbox/local-worker.ts).
 
 For the saved Lifecycle endpoint, `resolveSandboxConnection` can include `preparedImage` when a managed local setup recorded an immutable Worker image. Host preflight calls opt in with `{ includePreparedImage: true }` as the third argument. Existing callers can continue projecting the default fields into their sandbox configuration. The configured image override remains in `image`, and the Runtime still resolves and validates any local Worker selector when it starts.
 
