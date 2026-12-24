@@ -8,9 +8,9 @@
 
 <h1>AnySwarm</h1>
 
-<p><strong>Give your coding agent a swarm.</strong></p>
+<p><strong>Run multi-agent tasks and inspect the results.</strong></p>
 
-<p>Call peers from your current session, keep working and change direction as you learn. Start with FreeSwarm or build a custom Harness with the TypeScript SDK.</p>
+<p>Run local Codex or Pi peers on a task, inspect existing run records, or build a custom Harness with the TypeScript SDK.</p>
 
 <p>
   <a href="https://github.com/AnySwarm/anyswarm/releases">GitHub Releases</a>
@@ -51,11 +51,7 @@ anyswarm inspect RUN --member a3
 anyswarm close RUN
 ```
 
-**Prefer to stay in chat?** [Connect your coding agent](docs/en/reference/cli.md#freeswarm-from-an-existing-session) · [中文安装和使用](docs/zh/reference/cli.md#在当前会话里调用-freeswarm)
-
-> Ask two peers to review my diff for ten minutes. Have one check API compatibility and the other check failure recovery. Leave my files alone.
-
-The Codex, Claude Code and Pi skills can choose **free**, **repair**, **compare** or **review**. DSH uses native sessions. An Orca coordinator can start managed workers and an optional panel shows workspace activity. Shared peers can overwrite each other's edits. Review instructions are advisory. Closing stops members and preserves changes, including candidate worktrees.
+See the [local execution reference](docs/en/reference/cli.md#freeswarm-from-an-existing-session) ([中文](docs/zh/reference/cli.md#在当前会话里调用-freeswarm)) for backend selection, control commands and cleanup. Shared peers can overwrite each other's edits. Review instructions are advisory. Closing stops members and preserves changes, including candidate worktrees. Check the actual diff and tests before accepting a result.
 
 ## Building an isolated Harness
 
@@ -72,7 +68,7 @@ AnySwarm separates **how Agents collaborate (the Harness)** from **how Agents ar
 
 ## Quick Start
 
-For local FreeSwarm, use the [short setup above](#call-a-swarm-from-your-current-project). The options below prepare OpenSandbox for isolated Harness runs.
+For local peers, use the [short setup above](#call-a-swarm-from-your-current-project). The options below prepare OpenSandbox for isolated Harness runs.
 
 ### Option A — Set up with your Coding Agent (Recommended)
 
@@ -120,7 +116,7 @@ See [Quickstart](docs/en/quickstart.md) for full prerequisites, remote SSH port 
 
 1. **[Core Concepts](docs/en/concepts.md)** — 2-minute tour of the six building blocks.
 2. **[Build your first SDK Harness](docs/en/first-harness.md)** — Write a minimal two-agent Harness in TypeScript with a host Service, read/write role permissions, and byte-verified output.
-3. **Core SDK & Plugins** — [Runtime](docs/en/runtime.md) · [Services](docs/en/services.md) · [Sandboxes](docs/en/sandbox.md) · [Agents & Profiles](docs/en/agents.md) · [Host Gateway](docs/en/gateway.md) · [Trace Viewer](docs/en/trace-viewer.md).
+3. **Core SDK reference** — [Runtime](docs/en/runtime.md) · [Services](docs/en/services.md) · [Sandboxes](docs/en/sandbox.md) · [Agents & Profiles](docs/en/agents.md) · [Host Gateway](docs/en/gateway.md) · [Trace Viewer](docs/en/trace-viewer.md).
 4. **[Flagship Walkthrough: AutoResearch](docs/en/autoresearch.md)** — See all six SDK building blocks combined in an autonomous multi-peer research loop with a host-controlled Evaluator ([live 1-hour replay](https://anyswarm.github.io/anyswarm/trace-demo/index.html?run=autoresearch-full)).
 5. **[How to Design a Harness](docs/en/harnesses/index.md)** — Step-by-step design recipe (Services → Profiles & permissions → Orchestration & Events → Host Verification) with three core patterns:
    - **[Subagents](docs/en/harnesses/subagents.md)** — Hierarchical delegation with a member tree and mailbox Service.

@@ -22,20 +22,17 @@ The host command is `anyswarm`. Run it without arguments for Quickstart, or add
 
 `anyswarm --version` prints the installed package version. See [Quickstart](../quickstart.md) for local setup, explicit existing OpenSandbox connections and npm installation.
 
-## FreeSwarm from an existing session
+<span id="freeswarm-from-an-existing-session"></span>
+
+## Run local agents on a task
 
 Use a trusted project on Linux or macOS and Node 22.19+ (24 recommended). Local Codex and Pi use the corresponding executable and its configured login. These modes do not require Docker or the AnySwarm model gateway. Each member can use model quota and edit files immediately. Check your working changes first.
 
-Install the CLI once. Run the last two commands only to add the Codex skill and tools.
+Install the CLI once, then run commands from the intended project directory. Never put credentials in a goal.
 
 ```sh
 npm install -g @anyswarm/core@latest
-core="$(npm root -g)/@anyswarm/core"
-codex plugin marketplace add "$core"
-codex plugin add anyswarm@anyswarm-local
 ```
-
-Open Codex in the project and ask the swarm skill to “start two peers for the parser regression, leave tokenizer files alone and stop after 15 minutes”. The plugin supplies the skill, reference strategies and nine tools via `anyswarm swarm mcp`. Check the directory from `swarm_list` first. If an editor starts MCP in a different directory, use the CLI from the intended one. Never put credentials in a goal.
 
 ### Try a run
 
@@ -63,27 +60,16 @@ Commands also accept the explicit `anyswarm swarm <action>` form. Each command p
 
 A new send clears the prior answer. Check `outcome` for interruption or settlement and verify actual work. Orca may return `delivery: "started_fresh"` with the old and new session IDs when it cannot resume. Treat this as lost context and resend essential constraints. If `storageError` appears, verify cleanup directly in the host. A retained Orca terminal or unconfirmed shutdown requires reconciliation before retrying close.
 
-### Let the host select a strategy
+### Execution backends and control endpoint
 
-Ask the swarm skill to review a change with two peers, or name a strategy. **free** shares an open goal. **repair** separates reproduction from diagnosis before choosing one writer. **compare** uses separate worktrees and identical checks. **review** asks different readers to check the contract and failure handling without edits. These are recipes for existing calls. A request to avoid edits does not restrict filesystem access.
-
-In the updated Pi extension, `/swarm-status [run]` refreshes the footer and shows peer states, failures and reported token usage. The DSH bundle adds `swarm_status` for live peers, batch numbers and elapsed time in your root. Use `list_agents` after a reload. See [Pi package](https://github.com/AnySwarm/anyswarm/tree/6bb4729542219d96642f38c4983724b5abde3373/plugins/pi) and [DSH Discover](https://raw.githubusercontent.com/AnySwarm/anyswarm/4e728db8899c84bb7c3fb367d20df2ee2a0d356a/plugins/dsh/market.json) for installation options.
-
-With the CLI on PATH, run `pi install "$core/plugins/pi"` in the shell where you set `core` above and restart Pi. In the target project try `/skill:swarm Review this diff with two peers for ten minutes`. The shorter `/swarm` always starts two shared peers. If a model is rejected, select an available model in Pi before launching.
-
-For Claude Code, launch `claude --plugin-dir "$core/plugins/anyswarm"` in the target project and use `/anyswarm:swarm`. It uses the same MCP tools as Codex. Claude Code needs its own login or a compatible Messages gateway. A Pi Responses endpoint alone does not provide this.
-
-For an optional Orca status panel, review `orca plugin inspect "$core/plugins/orca"`, then run `orca plugin install "$core/plugins/orca"` and follow its fingerprint approval instructions. Refresh after switching workspaces. It displays all workspace agents and strategy guidance. Launch workers from the coordinator.
-
-### Choosing a host
-
-| Host | How to use it | Limits |
+| Backend | How to use it | Limits |
 | --- | --- | --- |
 | Codex | Default. Fresh app-server threads use local configuration. Specify a model to override the local default. | No parent history or guaranteed entry in the parent subagent UI. Honors local `read-only`, `workspace-write` or `danger-full-access`. With full access, each peer can access files outside its worktree. Use only in trusted projects. Approval requests are declined. |
-| Pi | Start Pi with `pi -e "$core/plugins/pi/index.ts"` then use `/swarm <goal>` or the `anyswarm` tool. CLI also supports `--backend pi`. | Extension passes the current model and thinking level when available. The CLI alone uses Pi defaults. |
+| Pi | Add `--backend pi` to start or create. The CLI uses Pi's local configuration. | Requires a working Pi installation. Select `--model` explicitly when you need a specific model. |
 | Orca | From the issue coordinator in Orca, start with `--backend orca`. It creates Orca-managed Codex workers. | Current worktree only. Use send or stop. No turn-only interrupt or token threshold. |
-| DSH 0.2.2-rc.5 or 0.3.0-rc.2 | Run `dsh plugin --profile web add "$core/plugins/dsh"`, then restart that profile. Use `swarm_start`, `list_agents`, `send_message` and `swarm_stop`. | Separate DSH session tree and native capacity rules. No CLI run ID, worktree isolation, time or token limits. Stop targets an active invocation. |
 | OpenSandbox | Explicit `--backend sandbox` with [configured provider](../sandbox.md), Git checkout and gateway environment below. Set `ANYSWARM_MODEL_ID` or `--model` even for Pi. Inspect the export path in the stopped member’s output under `coordination/sandbox-<member>/`. | Sends tracked working files to private snapshots. Review them for secrets first. Omit workspace and token limits. Inspect the exported project after stop. No live sharing. |
+
+Advanced clients can connect to the standalone stdio MCP control endpoint with `anyswarm swarm mcp`. It exposes the local lifecycle controls independently of any packaged host integration. Start it in the intended project directory and check the directory returned by `swarm_list` before starting a run. The same workspace, permission and quota limits apply.
 
 ## Run a Harness
 

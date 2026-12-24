@@ -2,22 +2,6 @@
   "description": "Offline source fingerprints and prompt extraction anchors; no actual run data. A hash match establishes source alignment, not delivery to an Agent.",
   "sources": [
     {
-      "path": "plugins/anyswarm/skills/swarm/SKILL.md",
-      "sha256": "244dbe9fd66e75bd6bb368d8d48fd1f8d00a4764608cee4f17dfc03b00e080bb"
-    },
-    {
-      "path": "plugins/anyswarm/skills/swarm/references/strategies.md",
-      "sha256": "c6794529dbc0721484f02a8c25cdf61c97adbf869b2475bbb9ec367317aa783e"
-    },
-    {
-      "path": "plugins/dsh/skills/freeswarm/SKILL.md",
-      "sha256": "8f839446a5149e290bb4937816ab782cba9a0f79eb15b10fe7a50acb8ab3af12"
-    },
-    {
-      "path": "plugins/pi/skills/swarm/SKILL.md",
-      "sha256": "3c1b739e3c27a797a9f8791f4b2de2c716d0248c406b64f1c3977eddae9da9ad"
-    },
-    {
       "path": "src/native/controller.ts",
       "sha256": "35f6fa8673fdcfc254e8fa7c14f67507a9272ebb4eb91028177de1bcbd88ce00"
     },
@@ -28,14 +12,6 @@
     {
       "path": "src/native/pi.ts",
       "sha256": "a95648c937f61b8fa7e38e8169b67a29be22df18ec3c27b21f5388b2650da853"
-    },
-    {
-      "path": "plugins/pi/index.ts",
-      "sha256": "c19214b212150c65c03e219851b51ec2ef0d0eb77e2a350edc15f5773f79c342"
-    },
-    {
-      "path": "plugins/dsh/tools.js",
-      "sha256": "b9cf232b494d7c48abb9e2ee520efa23020a4ddedd89186ea198083a781dabda"
     },
     {
       "path": "examples/super/prompts.ts",
@@ -1232,7 +1208,7 @@
     },
     {
       "path": "docs/architecture/prompts/29-native-swarm.md",
-      "sha256": "bc4bb6068d40b76638cd80ce5cff88569a916db8c3f73b59ef8baf3a8ef32f4d"
+      "sha256": "4d8f861189a8cd5820280d7d69bc8c0e097159ffc202abfd84f9d88e8899f8e6"
     }
   ]
 }

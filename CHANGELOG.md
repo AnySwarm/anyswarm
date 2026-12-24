@@ -5,7 +5,7 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
-- Add Pi `/swarm-status` and footer snapshots, package the CLI dependency for Pi gallery installs, and expose root-scoped DSH `swarm_status` with batch and elapsed time. DSH Discover can install the bundle from a pinned Git index.
+- Remove the bundled Codex, Claude Code, Pi, DSH and Orca host integrations and marketplace metadata. The native CLI, stdio MCP server and local Codex and Pi execution remain available. This change leaves existing host installations and run records untouched.
 
 ## [0.7.0]
 

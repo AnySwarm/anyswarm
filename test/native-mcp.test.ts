@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -11,28 +11,6 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 const args = [fileURLToPath(new URL('../scripts/anyswarm.js', import.meta.url)), 'swarm', 'mcp'];
 const server = (home: string) => new StdioClientTransport({
   command: process.execPath, args, cwd: join(home, 'project'), env: { HOME: home },
-});
-
-test('Codex, Claude Code and Pi expose the same swarm strategies and share host entry points', async () => {
-  const json = async (path: string) => JSON.parse(await readFile(path, 'utf8'));
-  const catalog = await json('.agents/plugins/marketplace.json');
-  const entry = catalog.plugins.find(p => p.name === 'anyswarm');
-  const folder = entry.source.path;
-  const plugin = await json(join(folder, '.codex-plugin/plugin.json'));
-  const claude = await json(join(folder, '.claude-plugin/plugin.json'));
-  assert.equal(claude.name, entry.name);
-  const pi = await json('plugins/pi/package.json');
-  assert.ok(pi.keywords.includes('pi-package'));
-  assert.deepEqual(pi.pi, { extensions: ['./index.ts'], skills: ['./skills'] });
-  assert.equal(plugin.name, entry.name);
-  const skill = await readFile(join(folder, plugin.skills, 'swarm/SKILL.md'), 'utf8');
-  assert.match(skill, /^---\nname: swarm\n/);
-  const piSkill = await readFile('plugins/pi/skills/swarm/SKILL.md', 'utf8');
-  for (const recipe of ['free', 'review', 'repair', 'compare']) {
-    for (const body of [skill, piSkill]) assert.ok(body.includes('**' + recipe + '**'));
-  }
-  const mcp = await json(join(folder, plugin.mcpServers));
-  assert.deepEqual(mcp.mcpServers.anyswarm, { command: 'anyswarm', args: args.slice(1) });
 });
 
 test('MCP advertises lifecycle tools and rejects privilege or action overrides', { timeout: 15_000 }, async t => {

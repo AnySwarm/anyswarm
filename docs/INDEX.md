@@ -6,7 +6,7 @@ Start with the user guides to set up AnySwarm, learn the SDK, or design your own
 
 | Goal | English | 中文 |
 | --- | --- | --- |
-| Run FreeSwarm from your current project | [Local sessions](en/reference/cli.md#freeswarm-from-an-existing-session) | [本地会话](zh/reference/cli.md#在当前会话里调用-freeswarm) |
+| Run local agents on a task | [Local sessions](en/reference/cli.md#freeswarm-from-an-existing-session) | [本地会话](zh/reference/cli.md#在当前会话里调用-freeswarm) |
 | Set up with a Coding Agent (Claude Code / Codex) | [SETUP.md](../SETUP.md) | [SETUP.zh.md](../SETUP.zh.md) |
 | Understand what AnySwarm provides | [Overview](en/overview.md) | [文档总览](zh/overview.md) |
 | Install, run a first task, and open Trace Viewer | [Quickstart](en/quickstart.md) | [快速上手](zh/quickstart.md) |
