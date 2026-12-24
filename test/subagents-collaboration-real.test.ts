@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
-import { runSubagentsHarness } from '../examples/subagents/main.js';
+import { runSubagentsHarness } from '../use-cases/subagents/main.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
 import { streamResponse } from './fixtures/core-controlled-upstream.js';
 

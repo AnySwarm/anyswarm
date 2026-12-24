@@ -6,11 +6,14 @@
 
 ## Run from the installed SDK
 
-Run these commands in an empty directory. To use a source build, set `ANYSWARM_SDK_ARCHIVE` to the absolute path of its verified archive. The build puts `flow.sh` beside the compiled runner so the lead can receive it as an initial file.
+Build and pack this checkout using
+[SDK preparation](../../README.md#run-an-example-from-its-directory). Set
+`ANYSWARM_SDK_ARCHIVE` to the candidate archive's absolute path and run these
+commands in an empty directory. The build puts `flow.sh` beside the compiled runner so the lead can receive it as an initial file.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.2}"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:?Set this to the absolute path of the archive built from this checkout}"
 npm install --save-dev typescript @types/node
 cp -R node_modules/@anyswarm/core/examples/services/agent-control demo
 cd demo
@@ -20,4 +23,4 @@ npm start
 
 Before starting, configure OpenSandbox and the Pi Worker using the [Quickstart](../../../docs/en/quickstart.md). Set `ANYSWARM_MODEL_URL` and `ANYSWARM_MODEL_ID` for a Responses endpoint, plus `ANYSWARM_MODEL_TOKEN` if it requires authentication.
 
-The result includes `turn` on a successful round, the original Runtime `close` receipt, and `reportPath` when available. If spawning or input execution fails after Runtime creation, `failure` records the stage, error code and a public message. The runner still closes the Runtime and returns that same result shape. The CLI prints the result and exits with status 1 for a business failure or pending cleanup. Verify the four Service results in `service-calls.jsonl` or the Trace Viewer with `npx anyswarm trace --root ./runs`. For a completed Run, the receipt reports `close.cleanup: "complete"`. Keep the Run directory and inspect the linked report and pending resources.
+The result includes `turn` on a successful round, the original Runtime `close` receipt, and `reportPath` when available. If spawning or input execution fails after Runtime creation, `failure` records the stage, error code and a public message. The runner still closes the Runtime and returns that same result shape. The CLI prints the result and exits with status 1 for a business failure or pending cleanup. Verify the four Service results in `service-calls.jsonl` or the Trace Viewer with `npm exec -- anyswarm trace --root ./runs`. For a completed Run, the receipt reports `close.cleanup: "complete"`. Keep the Run directory and inspect the linked report and pending resources.

@@ -8,7 +8,7 @@ import { once } from 'node:events';
 import { mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
-import { createPeerMeshHarness } from '../examples/peermesh/harness/index.js';
+import { createPeerMeshHarness } from '../use-cases/peermesh/harness/index.js';
 import { httpClient } from '../src/harness/http.js';
 import { createLocalPeerMeshStack } from './fixtures/peermesh-local-stack.js';
 import { createPeerUpstream, peerInputs } from './fixtures/peermesh-peer-upstream.js';

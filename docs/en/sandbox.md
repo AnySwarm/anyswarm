@@ -1,11 +1,11 @@
 ---
 title: Sandboxes
-description: Learn how AnySwarm isolates every Agent via OpenSandbox (local Docker, remote service, or Kubernetes) or a custom Sandbox Provider, plus createSandbox() options and migration notes.
+description: Configure the isolated SDK path with OpenSandbox or a custom Sandbox Provider, and inspect resource and compatibility limits.
 section: CORE BUILDING BLOCKS
 order: 3
 ---
 
-Each Agent runs inside an isolated **OpenSandbox** container with its own private `/workspace/project` workspace. Inside the sandbox, the AnySwarm worker supervisor launches your chosen executor (Pi, Codex, or an image-installed custom adapter), verifies file transfers, and exports the Agent's session and artifacts once execution has cleanly stopped.
+The current isolated SDK backend gives each Agent an **OpenSandbox** container with `/workspace/project` as its default private working directory. Explicit shared workspace mounts depend on the Provider. The local peer CLI uses a separate execution path. Inside the sandbox, the AnySwarm worker supervisor launches your chosen executor (Pi, Codex, or an image-installed custom adapter), verifies file transfers, and exports the Agent's session and artifacts once execution has cleanly stopped.
 
 ## 1. Local setup
 

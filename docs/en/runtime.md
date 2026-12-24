@@ -169,7 +169,7 @@ if (receipt.cleanup !== 'complete') {
 }
 ```
 
-`runtime.close()` strictly follows **archive-before-delete**: stop executors → export sessions, Service states, and declared `Profile.collect` artifacts → delete sandboxes only after archiving succeeds. If a required export or delete fails, `receipt.cleanup` stays `'pending'` with exact entries in `receipt.pending`, and retrying `close()` on the same Runtime safely resumes cleanup.
+`runtime.close()` confirms execution stop, archives Sessions and declared `Profile.collect` artifacts, and deletes owned sandboxes. Required export failures retain the affected sandbox. Service state export depends on its hook, and an optional state or artifact export can fail while cleanup proceeds. If a required export or delete fails, `receipt.cleanup` stays `'pending'` with exact entries in `receipt.pending`, and retrying `close()` on the same Runtime safely resumes cleanup.
 
 ## 6. Durable recovery and Kubernetes
 

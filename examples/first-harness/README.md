@@ -12,8 +12,10 @@ questions. Explicit SDK and RPC question clients are available below.
 
 ## Prepare and run the exported source
 
-Use Node.js 22.19 or later, an AnySwarm installation, a working OpenSandbox and a
-compatible Worker prepared with `anyswarm setup`. The example inherits setup's
+Use Node.js 22.19 or later and the candidate archive built from this checkout
+with [SDK preparation](../README.md#run-an-example-from-its-directory).
+Use that candidate CLI to prepare OpenSandbox and a compatible Worker with
+`anyswarm setup`. Published versions retain their own bundled documentation. The example inherits setup's
 executor, image and connection. Local setup needs Docker and the selected Pi or
 Codex installation; an existing OpenSandbox needs its authenticated connection
 and a callback address reachable by its Workers. No additional business service

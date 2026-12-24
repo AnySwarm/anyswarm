@@ -1,17 +1,17 @@
 ---
 title: AutoResearch
-description: 旗舰案例完整拆解：看 Runtime、Services、Sandboxes、Profiles、Host Gateway 与 Trace Viewer 如何串联成一个自主多 Peer 研究闭环。
-section: FLAGSHIP WALKTHROUGH
+description: 现有优化应用如何组合隔离成员、候选补丁、互评与宿主机验收。
+section: USE CASES
 order: 9
 ---
 
-**AutoResearch** 是 AnySwarm 的旗舰端到端应用，用来展示前面介绍的六大 SDK 构件如何协同工作——让多个自治 Coding Agent 并行探索、互评代码，同时**绝不轻信任何 Agent 的口头打分**。
+**AutoResearch** 是一个已有的并行代码优化应用。它组合隔离成员、带版本的候选补丁、互评和宿主机评测，分数与实际被检查的候选关联。
 
 **解决什么问题：** 给定一个代码库、一个优化或正确性目标、有限的时间与评测预算，以及一套可信的评测脚本，让多个平等的 Peer 在独立沙箱中并行提出 Patch、互相 Review，再由**宿主机**冻结候选代码并运行权威 Evaluator 打分，最终导出最优方案。
 
 [直接打开 1 小时四 Peer 真实运行 Trace 回放 ↗](https://anyswarm.github.io/anyswarm/trace-demo/index.html?run=autoresearch-full)
 
-> **关于本 Demo 的说明：** 这里的 AutoResearch 旨在提供一个**可快速上手的小型实验 Demo**，用来直观演示 AnySwarm 六大 SDK 构件如何端到端协同工作。我们使用 **GPT-6.1 Sol** 模型，在 **FrontierCS-2（`binary_fuse_filter`）** 基准上仅运行 **1 小时** 的四 Peer 小规模实验中，团队从空桩实现出发，经多轮候选 Patch 与 Peer Review 迭代，最终在宿主机独立权威评测中取得了 **53.07（strict PASS）** 的结果。该结果仅作为工作流演示，**并非**完整基准评测，也**不代表**任何底层模型的绝对能力。
+> **关于本 Demo 的说明：** 这里的 AutoResearch 旨在提供一个**可快速上手的小型实验 Demo**，用来展示一个具体的并行优化流程。我们使用 **GPT-6.1 Sol** 模型，在 **FrontierCS-2（`binary_fuse_filter`）** 基准上仅运行 **1 小时** 的四 Peer 小规模实验中，团队从空桩实现出发，经多轮候选 Patch 与 Peer Review 迭代，最终在宿主机独立权威评测中取得了 **53.07（strict PASS）** 的结果。该结果仅作为工作流演示，**并非**完整基准评测，也**不代表**任何底层模型的绝对能力。
 
 ---
 
@@ -36,7 +36,7 @@ order: 9
 
 ---
 
-## 六大 SDK 构件如何在 AutoResearch 中串起来
+## 应用结构
 
 ### 1. Sandboxes 与 Profiles —— 隔离的平等 Peer
 每个 Peer 拥有独立容器（`createSandbox`）与私有工作区副本，多个 Peer 同时尝试互不兼容的算法或重构方案时，不会互相覆盖文件或污染构建缓存。
@@ -173,9 +173,9 @@ npm run start -- --config ./frontiercs2-config.ts \
   --prompt 'Run the FrontierCS-2 task.' --output-dir ./runs
 ```
 
-更多评测回调接口与资源参数请参阅 [AutoResearch 示例 README](../../examples/autoresearch/README.md)。
+更多评测回调接口与资源参数请参阅 [AutoResearch 示例 README](../../use-cases/autoresearch/README.md)。
 
-[双机示例](../../examples/autoresearch/multi-machine/README.md) 用一个 Runtime 和一个官方评测器运行同一任务，演示如何把 Worker 分配到两台 Docker 主机。
+[双机示例](../../use-cases/autoresearch/multi-machine/README.md) 用一个 Runtime 和一个官方评测器运行同一任务，演示如何把 Worker 分配到两台 Docker 主机。
 
 ---
 

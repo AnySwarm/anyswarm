@@ -84,7 +84,7 @@ Search is case-insensitive and limited to names and IDs, including the `input.to
 
 ---
 
-**Next:** see all six SDK building blocks come together in the **[AutoResearch Flagship Walkthrough](autoresearch.md)**!
+Continue with the [AutoResearch application](autoresearch.md) to inspect candidate patches and their evaluation records.
 
 ## Inspect configuration, failures and shared evidence
 

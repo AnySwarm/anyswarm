@@ -1,4 +1,4 @@
-import { leadWorkerConfig } from '../../examples/lead-worker/project-config.js';
+import { leadWorkerConfig } from '../../use-cases/lead-worker/project-config.js';
 
 const runId = process.env.ANYSWARM_LEAD_WORKER_RUN;
 if (!runId) throw new Error('Set ANYSWARM_LEAD_WORKER_RUN for the legacy fixed-team fixture');

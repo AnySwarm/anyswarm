@@ -37,7 +37,8 @@ export async function ejectSourceCommand(command: { application: string; directo
       + 'For a new Harness, run anyswarm eject example --dir <dir>.');
   }
   const application = command.application === 'example' ? 'authoring' : command.application;
-  const sourceRoot = join(packageRoot, 'examples', application);
+  const group = ['autoresearch', 'code', 'subagents'].includes(application) ? 'use-cases' : 'examples';
+  const sourceRoot = join(packageRoot, group, application);
   const manifest = await readFile(join(sourceRoot, 'eject.json'), 'utf8').then(JSON.parse).catch(error => {
     if (error.code === 'ENOENT') throw new Error(`The ${command.application} application has no source export in this package. Install a package containing its application manifest.`);
     throw error;

@@ -5,16 +5,16 @@ import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { TaskService } from '../examples/taskpool/services/task/task-service.js';
-import { makeEnvelope } from '../examples/taskpool/persistence/envelope.js';
+import { TaskService } from '../use-cases/taskpool/services/task/task-service.js';
+import { makeEnvelope } from '../use-cases/taskpool/persistence/envelope.js';
 import { Runtime } from '../test-support/taskpool-legacy/runtime.js';
-import { MissionWorkspace } from '../examples/taskpool/services/workspace/mission-workspace.js';
-import { WorkspaceManager } from '../examples/taskpool/services/workspace/workspace-manager.js';
+import { MissionWorkspace } from '../use-cases/taskpool/services/workspace/mission-workspace.js';
+import { WorkspaceManager } from '../use-cases/taskpool/services/workspace/workspace-manager.js';
 import { createOpenSandboxManager as createSdkManager } from '../src/core/sandbox/opensandbox-manager.js';
 
 import { ServicesBridge } from '../test-support/taskpool-legacy/services-bridge.js';
-import { ContextService } from '../examples/taskpool/services/material/context-service.js';
-import { createBuiltinServiceRegistry } from '../examples/taskpool/services/builtin-registry.js';
+import { ContextService } from '../use-cases/taskpool/services/material/context-service.js';
+import { createBuiltinServiceRegistry } from '../use-cases/taskpool/services/builtin-registry.js';
 
 
 function createOpenSandboxManager(options) {

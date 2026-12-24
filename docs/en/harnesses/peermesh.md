@@ -5,11 +5,11 @@ section: HARNESSES
 order: 12
 ---
 
-**PeerMesh** (`examples/peermesh/harness/`) models a flat team of 2–8 peer engineers with no central dispatcher and no exclusive task locks. Each peer has its own Gitea account, Mattermost account, persistent Pi session, and Git checkout. Peers choose work on personal branches, post advisory `CLAIM` notes and updates on a shared Board, discuss in team chat and DMs, and land PRs into protected `main` through host verification.
+**PeerMesh** (`use-cases/peermesh/harness/`) models a flat team of 2–8 peer engineers with no central dispatcher and no exclusive task locks. Each peer has its own Gitea account, Mattermost account, persistent Pi session, and Git checkout. Peers choose work on personal branches, post advisory `CLAIM` notes and updates on a shared Board, discuss in team chat and DMs, and land PRs into protected `main` through host verification.
 
 ## Quick run (CLI)
 
-Configure your Gitea, Mattermost, Board, and model host variables (see [examples/peermesh/README.md](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/README.md)), then launch against any project directory:
+Configure your Gitea, Mattermost, Board, and model host variables (see [use-cases/peermesh/README.md](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/README.md)), then launch against any project directory:
 
 ```bash
 cd my-project
@@ -26,7 +26,7 @@ During a Run, `session.input({ recipient, input }, { requestId })` queues a dire
 
 ## 1. Registered Services
 
-[examples/peermesh/services/services.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/services/services.ts) registers three Services per run, binding every peer's container identity to its own provisioned accounts while keeping facility administrator and Service-adapter tokens on the host. Native Git uses a separate per-peer token supplied through `secretEnv`, as described below:
+[use-cases/peermesh/services/services.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/services/services.ts) registers three Services per run, binding every peer's container identity to its own provisioned accounts while keeping facility administrator and Service-adapter tokens on the host. Native Git uses a separate per-peer token supplied through `secretEnv`, as described below:
 
 | Service | Operations | Purpose |
 | --- | --- | --- |
@@ -51,11 +51,11 @@ swarm gitea pull_request_merge \
   --request-id merge-pr-3
 ```
 
-When a peer calls `pull_request_merge`, [delivery.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/harness/delivery.ts) verifies the caller, repository, PR number, and pinned `head_sha` before merging into protected `main`. A stale commit SHA is rejected and requires a fresh merge check.
+When a peer calls `pull_request_merge`, [delivery.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/harness/delivery.ts) verifies the caller, repository, PR number, and pinned `head_sha` before merging into protected `main`. A stale commit SHA is rejected and requires a fresh merge check.
 
 ## 2. Per-peer router & mid-turn steering
 
-In [team.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/harness/team.ts) and [router.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/harness/router.ts), each peer gets an independent serial router. Event subscriptions poll Mattermost and Gitea; successful Board writes also enqueue notices. The router delivers these events into the peer's persistent Pi session (`runInput` is the SDK helper for an exclusive Agent turn). This excerpt shows the project-run configuration; the complete factory also installs failure fencing and shutdown handlers:
+In [team.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/harness/team.ts) and [router.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/harness/router.ts), each peer gets an independent serial router. Event subscriptions poll Mattermost and Gitea; successful Board writes also enqueue notices. The router delivers these events into the peer's persistent Pi session (`runInput` is the SDK helper for an exclusive Agent turn). This excerpt shows the project-run configuration; the complete factory also installs failure fencing and shutdown handlers:
 
 ```ts
 const router = createPeerMeshRouter({
@@ -102,7 +102,7 @@ Create a project JSON file describing the shared issue and optional seeded files
 }
 ```
 
-Configure the host environment variables (see [examples/peermesh/config.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/config.ts) and [examples/peermesh/README.md](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/README.md)) and launch via the foreground CLI:
+Configure the host environment variables (see [use-cases/peermesh/config.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/config.ts) and [use-cases/peermesh/README.md](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/README.md)) and launch via the foreground CLI:
 
 ```bash
 export ANYSWARM_PEERMESH_PROJECT_FILE=./project.json
@@ -113,7 +113,7 @@ export ANYSWARM_PEERMESH_MODEL_URL='https://your-model-endpoint/v1/responses'
 export ANYSWARM_PEERMESH_PEERS=4
 # Plus Gitea, Mattermost, and Board MySQL DSN host variables
 
-anyswarm run ./scripts/run-harness.ts --config ./examples/peermesh/config.ts
+anyswarm run ./scripts/run-harness.ts --config ./use-cases/peermesh/config.ts
 ```
 
 Once `ready` is emitted, send JSON-line commands over `stdin` to observe or steer peers, or let the team run to its configured `durationMs`:
@@ -135,8 +135,8 @@ anyswarm run ./scripts/read-harness-result.ts \
 
 ## Source files
 
-- Team assembly & lifecycle: [examples/peermesh/harness/team.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/harness/team.ts)
-- Per-peer router, steering & nudges: [examples/peermesh/harness/router.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/harness/router.ts)
-- Service wrappers (`peermesh-context`, `message`, `gitea`): [examples/peermesh/services/services.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/services/services.ts)
-- Host PR merge verification & archive export: [examples/peermesh/harness/delivery.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/harness/delivery.ts)
-- Example config & guide: [examples/peermesh/config.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/config.ts) · [examples/peermesh/README.md](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/README.md)
+- Team assembly & lifecycle: [use-cases/peermesh/harness/team.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/harness/team.ts)
+- Per-peer router, steering & nudges: [use-cases/peermesh/harness/router.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/harness/router.ts)
+- Service wrappers (`peermesh-context`, `message`, `gitea`): [use-cases/peermesh/services/services.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/services/services.ts)
+- Host PR merge verification & archive export: [use-cases/peermesh/harness/delivery.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/harness/delivery.ts)
+- Example config & guide: [use-cases/peermesh/config.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/config.ts) · [use-cases/peermesh/README.md](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/README.md)

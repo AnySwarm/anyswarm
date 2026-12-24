@@ -34,7 +34,7 @@ Start with [00 System overview](00-overview.md). For an SDK application, continu
 | [19 Substrate](19-substrate-harness.md) | How do fixed peers publish, search and reuse contributions? How do generic and FATE configurations differ? |
 | [20 Lead-Worker](20-lead-worker-harness.md) | How do fixed and dynamic lead/helper teams use Board transactions, direction, feedback, scoped management and Git deliveries? |
 | [28 AutoResearch](28-autoresearch.md) | How do equal research peers share candidates and train results, and how does the trusted evaluator complete FrontierCS-2? |
-| [21 Native acceptance and benchmark registration](21-hour-matrix.md) | Where is version-bound evidence retained, and how do current formal benchmarks enforce private registration and pinned source/image checks? |
+| [21 Native acceptance and benchmark registration](21-benchmark-registration.md) | Where is version-bound evidence retained, and how do current formal benchmarks enforce private registration and pinned source/image checks? |
 
 Subagents is explained in chapter 17 and its [user guide](../en/harnesses/subagents.md). The [five-Harness comparison](../en/harnesses/index.md) is the short route for choosing a mechanism.
 
@@ -58,11 +58,11 @@ Generated references and fingerprints are coverage aids. They reproduce code-con
 
 ## Current architecture and future changes
 
-Current behavior is maintained here and in the user guides. Human-approved Issues and explicit user instructions define intended changes and their acceptance. A linked design describes a future target until implementation and validation establish it. The [dynamic Lead-Worker design](../designs/dynamic-lead-worker.md) describes the target requirements. The [implemented dynamic and project paths](20-lead-worker-harness.md) document the current enablement and permissions.
+Current behavior is maintained here and in the user guides. Human-approved Issues and explicit user instructions define intended changes and their acceptance. A linked design describes a future target until implementation and validation establish it. The [versioned Lead-Worker design](https://github.com/AnySwarm/anyswarm/blob/c79f36d101bbe09d4264bd3ab4ccb129f7731945/docs/designs/dynamic-lead-worker.md) describes the target requirements. The [implemented dynamic and project paths](20-lead-worker-harness.md) document the current enablement and permissions.
 
 Superseded phase plans and migration requirements are retained in Git history, rather than beside this manual as competing current contracts. Documentation cleanup does not change an ongoing Issue's approved acceptance or resource budget.
 
-The collaboration examples use the [public Harness author contract](23-project-harness.md#authoring-an-example) and own their concrete coordination and Services under `examples/`. See the [example index](../../examples/README.md) and [deployment guide](../../deploy/README.md) for their required facilities.
+The collaboration examples use the [public Harness author contract](23-project-harness.md#authoring-an-example) and own their coordination and Services under [use-cases/](../../use-cases/README.md). Individual concepts remain under `examples/`. See the [example index](../../examples/README.md) and [deployment guide](../../deploy/README.md) for their required facilities.
 
 ## Updating and checking the manual
 

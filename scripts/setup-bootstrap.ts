@@ -26,6 +26,7 @@ async function buildFingerprint(lock: string) {
     const entries = await readdir(join(root, directory), { withFileTypes: true });
     for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
       const path = join(directory, entry.name);
+      if (/^(?:examples|use-cases)\/[^/]+$/.test(directory) && (entry.name.endsWith('-runs') || entry.name === 'experiments')) continue;
       if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
       if (entry.isDirectory()) await walk(path);
       else if (entry.isFile()) await add(path);
@@ -33,7 +34,7 @@ async function buildFingerprint(lock: string) {
   }
   await add('tsconfig.json');
   await add('tsconfig.tests.json');
-  for (const path of ['src', 'scripts', 'deploy', 'examples', 'test', 'test-support']) await walk(path);
+  for (const path of ['src', 'scripts', 'deploy', 'examples', 'use-cases', 'test', 'test-support']) await walk(path);
   return hash.digest('hex');
 }
 

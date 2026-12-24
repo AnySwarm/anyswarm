@@ -10,7 +10,7 @@ order: 0
 AnySwarm 将本地多智能体任务的 CLI 与自定义 Harness 的 TypeScript SDK 放在一个包（`@anyswarm/core`）中。隔离 Harness 路径提供 **OpenSandbox 执行**、**宿主机强管控的共享 Services** 和 **可检查的运行轨迹**。
 
 - **Harness（编排层）**：你编写的 TypeScript 程序，负责定义共享 Services、Agent 角色 Profile 与权限、任务编排循环以及宿主机验收规则。
-- **Runtime（运行时）**：执行 Harness 的控制面，负责拉起独立 OpenSandbox 容器、将模型 API Key 严留在宿主机网关、校验每次 Service 调用的身份与 Schema，并在清理容器前完整归档轨迹与产物。
+- **Runtime（运行时）**　管理应用创建的 Agent。隔离路径负责分配 OpenSandbox 执行资源，保留宿主凭据，认证 Service 调用并收集指定产物。关闭回执分别报告证据与清理状态。
 
 ## 零安装先看效果
 
@@ -19,10 +19,10 @@ AnySwarm 将本地多智能体任务的 CLI 与自定义 Harness 的 TypeScript 
 ## 推荐阅读路径
 
 1. **[快速上手](quickstart.md)** — 安装 `@anyswarm/core`，初始化本地 OpenSandbox，跑通第一个多沙箱任务并用 `anyswarm trace` 查看结果。（使用 Claude Code / Codex？直接把纯 Markdown 的 [Agent 安装指南](../../SETUP.zh.md) 交给它。）
-2. **[核心概念](concepts.md)** — 2 分钟建立对六大核心构件与一次完整运行流程的心智模型。
+2. **[当前 SDK 概念](concepts.md)** — 了解 Runtime、Profile、Agent Session、Service 和运行记录。
 3. **[搭建第一个 SDK Harness](first-harness.md)** — 用几十行 TypeScript 写出一个包含宿主 Service、读写权限隔离与字节级验收的最小双 Agent 系统。
 4. **核心 SDK 参考** — 按需深入阅读 [Runtime](runtime.md)、[Services](services.md)、[Sandboxes](sandbox.md)、[Agent 与 Profile](agents.md)、[Host Gateway](gateway.md) 与 [Trace Viewer](trace-viewer.md)。
-5. **[旗舰案例拆解：AutoResearch](autoresearch.md)** — 看上述六大构件如何串联成一个完整的多 Peer 自主研究与宿主机权威评测闭环。
+5. **[AutoResearch 应用](autoresearch.md)** — 查看已有应用如何发布候选、组织互评并调用宿主机验收。
 6. **[如何设计 Harness](harnesses/index.md)** — 一套实用的设计框架：先设计 Services，再定 Profile 与权限，最后用事件与编排把它们串起来；并配三种典型范式（[Subagents](harnesses/subagents.md)、[TaskPool](harnesses/taskpool.md)、[Substrate](harnesses/substrate.md)）。
 
 ## 一个包同时提供 SDK 与 CLI

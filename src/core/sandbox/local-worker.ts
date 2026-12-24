@@ -18,7 +18,7 @@ const workerBuildTimeoutMinutes = 30;
 const workerBuildTimeoutMs = workerBuildTimeoutMinutes * 60_000;
 const workerInputs = [
   'package.json', 'npm-shrinkwrap.json', 'dist/src', 'dist/scripts',
-  'deploy/worker/Dockerfile', 'deploy/worker/pi-models.json', 'dist/examples/taskpool/cli.js',
+  'deploy/worker/Dockerfile', 'deploy/worker/pi-models.json', 'dist/use-cases/taskpool/cli.js',
 ];
 
 export type LocalWorker = {

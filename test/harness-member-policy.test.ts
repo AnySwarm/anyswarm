@@ -8,7 +8,7 @@ import test, { type TestContext } from 'node:test';
 import { transport } from './fixtures/core-agent-service-backend.js';
 import { backendHooks } from './fixtures/member-policy-backend.js';
 import { decodeFileSeed, partialDigest } from '../src/core/files/core-file-seed.js';
-import type { ResearchConfiguration } from '../examples/autoresearch/config.js';
+import type { ResearchConfiguration } from '../use-cases/autoresearch/config.js';
 
 const hooks = registerHooks({ resolve(specifier, context, next) {
   if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) {
@@ -17,9 +17,9 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   return next(specifier, context);
 } });
 const { createHarnessSession } = await import('../src/core/index.js');
-const { default: substrate } = await import('../examples/substrate/project.js');
-const { default: leadWorker } = await import('../examples/lead-worker/project.js');
-const { default: autoResearch } = await import('../examples/autoresearch/project.js');
+const { default: substrate } = await import('../use-cases/substrate/project.js');
+const { default: leadWorker } = await import('../use-cases/lead-worker/project.js');
+const { default: autoResearch } = await import('../use-cases/autoresearch/project.js');
 hooks.deregister();
 
 async function until(work) {
@@ -90,7 +90,7 @@ test('Lead Worker owner intervention preserves Board ownership and leaves unrela
 test('Substrate owner stop cancels only the selected host cycle wait', { timeout: 15000 }, async t => {
   transport.reset(); transport.collectable = true;
   const directory = await mkdtemp(join(tmpdir(), 'substrate-owner-wait-'));
-  const { runSubstrate } = await import('../examples/substrate/harness/index.js');
+  const { runSubstrate } = await import('../use-cases/substrate/harness/index.js');
   const { observeProjectRuntime } = await import('../src/core/index.js');
   let selected, selectedSignal;
   function accept(inputId) {

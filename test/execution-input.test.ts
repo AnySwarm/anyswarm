@@ -6,8 +6,8 @@ import { promisify } from 'node:util';
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MissionWorkspace } from '../examples/taskpool/services/workspace/mission-workspace.js';
-import { WorkspaceManager } from '../examples/taskpool/services/workspace/workspace-manager.js';
+import { MissionWorkspace } from '../use-cases/taskpool/services/workspace/mission-workspace.js';
+import { WorkspaceManager } from '../use-cases/taskpool/services/workspace/workspace-manager.js';
 import { createOpenSandboxManager as createSdkManager } from '../src/core/sandbox/opensandbox-manager.js';
 
 

@@ -121,7 +121,7 @@ test('two clean installed-package Lead-Worker Runs against the approved real pro
   const [oracle, specification, rolePrompts] = await Promise.all([
     readFile(join(packageDir, 'fixtures/oracle.mjs')),
     readFile(join(packageDir, 'fixtures/spec.md')),
-    readFile(join(packagedFiles, 'dist/examples/lead-worker/harness/prompts.js')),
+    readFile(join(packagedFiles, 'dist/use-cases/lead-worker/harness/prompts.js')),
   ]);
   const host = process.env.ANYSWARM_CORE_TEST_ADVERTISE_HOST ?? '172.17.0.1';
 

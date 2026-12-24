@@ -4,7 +4,7 @@
 
 `main.ts` and `config.ts` retain a deterministic two-stage text-report exercise
 for verification. Build its pinned checkout with `npm ci --ignore-scripts` and
-`npm run build`. It is separate from the [project example](../../examples/lead-worker/README.md) and requires
+`npm run build`. It is separate from the [project example](../../use-cases/lead-worker/README.md) and requires
 `ANYSWARM_LEAD_WORKER_RUN`:
 
 ```sh
@@ -60,7 +60,7 @@ After a successful Run, execute the offline verifier from the checkout using its
 node dist/benchmarks/lead-worker-orders/verify-orders.js <harness-report.json> <orders-candidate.json>
 ```
 
-The command verifies the frozen candidate and saved cleanup receipts, then reruns the nine independent orders cases. It exits nonzero for a missing or mismatched artifact, incomplete saved cleanup, or a failed case. Full L4 collaboration replay remains a follow-up for [Issue #235](https://github.com/AnySwarm/anyswarm/issues/235). It must verify grant/revoke, original Worker Session continuity and checker feedback adoption from frozen Run evidence. The [acceptance design](../../docs/designs/dynamic-lead-worker.md) specifies these requirements.
+The command verifies the frozen candidate and saved cleanup receipts, then reruns the nine independent orders cases. It exits nonzero for a missing or mismatched artifact, incomplete saved cleanup, or a failed case. Full L4 collaboration replay remains a follow-up for [Issue #235](https://github.com/AnySwarm/anyswarm/issues/235). It must verify grant/revoke, original Worker Session continuity and checker feedback adoption from frozen Run evidence. The [acceptance design](https://github.com/AnySwarm/anyswarm/blob/c79f36d101bbe09d4264bd3ab4ccb129f7731945/docs/designs/dynamic-lead-worker.md) specifies these requirements.
 
 The installed native scripted gate can be run with `ANYSWARM_LEAD_WORKER_DYNAMIC_NATIVE_TEST=1` and the immutable `ANYSWARM_CORE_TEST_IMAGE` and `ANYSWARM_LEAD_WORKER_SERVICE_IMAGE` IDs. Build the Checkout first, then run `node --test dist/test/lead-worker-dynamic-native.test.js`. The gate provisions a fresh private Gitea facility, runs the packaged example at an external installation, and reruns its oracle offline.
 

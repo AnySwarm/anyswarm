@@ -17,7 +17,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   return next(specifier, context);
 } });
 const { createHarnessSession } = await import('../src/core/index.js');
-const { default: project } = await import('../examples/lead-worker/project.js');
+const { default: project } = await import('../use-cases/lead-worker/project.js');
 hooks.deregister();
 const execute = promisify(execFile);
 

@@ -77,7 +77,9 @@ anyswarm close "$run"
 
 多轮客户端使用 `--mode rpc`。收到 JSONL 的 `ready` 后，发送带 `cwd` 和 `prompt` 的 `run` 请求。Harness 支持交互生命周期时可传 `--lifetime interactive`，客户端能回答问题时可传 `--interaction questions`。回应、事件和最终结果写到标准输出。用 `describe` 查询控制能力，用 `stop` 开始清理。[HarnessSession 示例](../../../examples/harness-session/README.md)
 
-导出后，在导出目录执行 `npm install`，再用项目本地 CLI 启动可编辑入口，例如 `npm run start -- --prompt "检查项目"`。[Code](../../../examples/code/README.md) 展示进阶 SDK 用法。
+可以用 `anyswarm eject` 导出的模板有 `example`（authoring）、`first-harness`、`parallel-swarm`、`subagents`、`code` 和 `autoresearch`。其他应用的源码和运行方式见[完整应用目录](../../../use-cases/README.md)。
+
+导出后，在导出目录执行 `npm install`，再用项目本地 CLI 启动可编辑入口，例如 `npm run start -- --prompt "检查项目"`。[Code](../../../use-cases/code/README.md) 展示进阶 SDK 用法。
 
 按 [#395](https://github.com/AnySwarm/anyswarm/issues/395)，本包已退役 Personal（`super`）。
 `anyswarm eject super --dir ./my-super` 会在创建目标目录及其父目录之前失败。
@@ -94,7 +96,7 @@ AutoResearch 是非交互研究示例。在独立 Sandbox 中启动平级成员�
 anyswarm --harness autoresearch --config ./research.ts --prompt "研究目标" --output-dir ./runs
 ```
 
-[AutoResearch 指南](../../../examples/autoresearch/README.md)包含固定版本的 FrontierCS-2 demo 准备步骤及源码导出方式。
+[AutoResearch 指南](../../../use-cases/autoresearch/README.md)包含固定版本的 FrontierCS-2 demo 准备步骤及源码导出方式。
 
 ## 统一环境变量清单
 

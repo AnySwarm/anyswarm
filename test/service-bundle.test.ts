@@ -3,11 +3,11 @@ import test from 'node:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ERROR_CODES, AnySwarmError } from '../examples/taskpool/errors.js';
-import { ServiceRegistry } from '../examples/taskpool/deploy/service-hosts/service-registry.js';
-import { createBuiltinServiceRegistry } from '../examples/taskpool/services/builtin-registry.js';
-import { makeEnvelope } from '../examples/taskpool/persistence/envelope.js';
-import { loadServiceBundle, resolveBundleDocument } from '../examples/taskpool/deploy/service-hosts/service-bundle.js';
+import { ERROR_CODES, AnySwarmError } from '../use-cases/taskpool/errors.js';
+import { ServiceRegistry } from '../use-cases/taskpool/deploy/service-hosts/service-registry.js';
+import { createBuiltinServiceRegistry } from '../use-cases/taskpool/services/builtin-registry.js';
+import { makeEnvelope } from '../use-cases/taskpool/persistence/envelope.js';
+import { loadServiceBundle, resolveBundleDocument } from '../use-cases/taskpool/deploy/service-hosts/service-bundle.js';
 
 const schema = {
   type: 'object',

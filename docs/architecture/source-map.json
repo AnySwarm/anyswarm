@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "runtime_baseline": "45775d7312e62a791ab8a097c5e7715dc3c9d548",
-  "reviewed_date": "2026-12-01",
+  "runtime_baseline": "c79f36d101bbe09d4264bd3ab4ccb129f7731945",
+  "reviewed_date": "2026-12-24",
   "scope_roots": [
     "src",
     "scripts",
@@ -9,14 +9,14 @@
     "test-support/subagents",
     "website",
     "examples/services",
-    "examples/taskpool/deploy",
-    "examples/taskpool/services/judge",
+    "use-cases/taskpool/deploy",
+    "use-cases/taskpool/services/judge",
     "test-support/taskpool-legacy",
     "benchmarks/kubernetes",
     "examples/first-harness",
     "examples/parallel-swarm",
-    "examples/autoresearch",
-    "examples/code"
+    "use-cases/autoresearch",
+    "use-cases/code"
   ],
   "scope_root_files": [
     "package.json",
@@ -25,10 +25,10 @@
     ".gitignore",
     ".gitmodules",
     "examples/notes/.npmignore",
-    "examples/subagents/.npmignore",
-    "examples/lead-worker/.npmignore",
-    "examples/substrate/.npmignore",
-    "examples/peermesh/.npmignore",
+    "use-cases/subagents/.npmignore",
+    "use-cases/lead-worker/.npmignore",
+    "use-cases/substrate/.npmignore",
+    "use-cases/peermesh/.npmignore",
     "tsconfig.json",
     "tsconfig.tests.json",
     ".dockerignore",
@@ -38,7 +38,7 @@
     ".github/workflows/deploy-website.yml",
     ".github/workflows/release.yml",
     ".github/publish-npm-release.sh",
-    "examples/taskpool/.npmignore",
+    "use-cases/taskpool/.npmignore",
     "benchmarks/programbench-pastel/pastel-code.ts",
     ".github/release-plan.mjs",
     ".github/verify-npm-release.mjs"
@@ -65,7 +65,7 @@
       "reason": "Pinned external PeerMesh source. The public-Core Harness documents the native board protocol and schema provenance at its local integration boundary."
     },
     {
-      "path": "dist/ and examples/**/__pycache__/",
+      "path": "dist/, examples/**/__pycache__/ and use-cases/**/__pycache__/",
       "reason": "Generated build output and Python bytecode caches. The inventory fingerprints the source inputs."
     },
     {
@@ -511,7 +511,7 @@
       "role": "Offline documentation gate and local-link/anchor verification"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/start-context-service-peer.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/start-context-service-peer.ts",
       "category": "service deployment",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -548,7 +548,7 @@
       "role": "Offline exact prompt extraction, synthetic composition and drift check"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/start-judge-service-peer.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/start-judge-service-peer.ts",
       "category": "service deployment",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -558,7 +558,7 @@
       "role": "Independent service transport, authorization, lifecycle and deployment"
     },
     {
-      "path": "examples/taskpool/services/judge/lock-final-tree-checker.ts",
+      "path": "use-cases/taskpool/services/judge/lock-final-tree-checker.ts",
       "category": "Mission acceptance and checker",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -621,7 +621,7 @@
       "role": "Immutable same-UID process inspection before changing paused project paths"
     },
     {
-      "path": "examples/taskpool/services/mission/review-mission.ts",
+      "path": "use-cases/taskpool/services/mission/review-mission.ts",
       "category": "Mission and Task",
       "chapters": [
         "docs/architecture/03-mission-task.md",
@@ -641,7 +641,7 @@
       "role": "Trusted worker-owned project directory preparation, manifest validation, grant and revocation"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/service-host-entrypoint.sh",
+      "path": "use-cases/taskpool/deploy/service-hosts/service-host-entrypoint.sh",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -650,7 +650,7 @@
       "role": "Explicit Judge checker prebuild gate and persistent volume marker"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/start-service-host.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/start-service-host.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/00-overview.md",
@@ -668,7 +668,7 @@
       "role": "Executable swarm CLI entry point and exit-code boundary"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/compose.yaml",
+      "path": "use-cases/taskpool/deploy/service-hosts/compose.yaml",
       "category": "provider deployment and instructions",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -677,7 +677,7 @@
       "role": "Four-process isolated service deployment with independent persistent volumes"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/Dockerfile",
+      "path": "use-cases/taskpool/deploy/service-hosts/Dockerfile",
       "category": "provider deployment and instructions",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -688,7 +688,7 @@
       "role": "Built-in service image recipe and persisted database mount"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/judge-peer-entrypoint.sh",
+      "path": "use-cases/taskpool/deploy/service-hosts/judge-peer-entrypoint.sh",
       "category": "service deployment",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -698,7 +698,7 @@
       "role": "Independent service transport, authorization, lifecycle and deployment"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/README.md",
+      "path": "use-cases/taskpool/deploy/service-hosts/README.md",
       "category": "provider deployment and instructions",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -784,7 +784,7 @@
       "role": "Native Pi compatible-provider catalog with runtime environment interpolation"
     },
     {
-      "path": "examples/taskpool/prompts/agent-contract.ts",
+      "path": "use-cases/taskpool/prompts/agent-contract.ts",
       "category": "Agent and prompts",
       "chapters": [
         "docs/architecture/01-agent-core.md",
@@ -825,7 +825,7 @@
       "role": "Authenticated per-Core tool endpoint, binding and lifecycle orchestration"
     },
     {
-      "path": "examples/taskpool/cli.ts",
+      "path": "use-cases/taskpool/cli.ts",
       "category": "service and Agent integration",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -845,7 +845,7 @@
       "role": "Non-interactive Bash CLI parser, local discovery help and HTTP JSON invocation"
     },
     {
-      "path": "examples/taskpool/services/material/context-service.ts",
+      "path": "use-cases/taskpool/services/material/context-service.ts",
       "category": "services and contracts",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -866,7 +866,7 @@
       "role": "Shared structured error vocabulary and normalization"
     },
     {
-      "path": "examples/taskpool/services/judge/check-result.ts",
+      "path": "use-cases/taskpool/services/judge/check-result.ts",
       "category": "services and contracts",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -876,7 +876,7 @@
       "role": "Check outcome/diagnostic classification and caller-safe result projections"
     },
     {
-      "path": "examples/taskpool/services/judge/checker-owner.ts",
+      "path": "use-cases/taskpool/services/judge/checker-owner.ts",
       "category": "service deployment",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -885,7 +885,7 @@
       "role": "Durable checker resource ownership and confirmed systemd cleanup"
     },
     {
-      "path": "examples/taskpool/services/judge/checker-process-limits.ts",
+      "path": "use-cases/taskpool/services/judge/checker-process-limits.ts",
       "category": "Mission acceptance and checker",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -894,7 +894,7 @@
       "role": "Verified systemd cgroup limits and process-tree cleanup ownership"
     },
     {
-      "path": "examples/taskpool/services/judge/final-tree-deployment.ts",
+      "path": "use-cases/taskpool/services/judge/final-tree-deployment.ts",
       "category": "Mission acceptance and checker",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -903,7 +903,7 @@
       "role": "Pinned source/artifact lock and production checker startup gate"
     },
     {
-      "path": "examples/taskpool/services/judge/final-tree-proof.lean",
+      "path": "use-cases/taskpool/services/judge/final-tree-proof.lean",
       "category": "Mission acceptance and checker",
       "chapters": [
         "docs/architecture/04-services.md"
@@ -911,7 +911,7 @@
       "role": "Trusted Comparator harness consuming inert proof exports"
     },
     {
-      "path": "examples/taskpool/services/judge/fixture.ts",
+      "path": "use-cases/taskpool/services/judge/fixture.ts",
       "category": "services and contracts",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -921,7 +921,7 @@
       "role": "Locked fixture metadata and Candidate identity validation"
     },
     {
-      "path": "examples/taskpool/services/judge/judge-service.ts",
+      "path": "use-cases/taskpool/services/judge/judge-service.ts",
       "category": "services and contracts",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -932,7 +932,7 @@
       "role": "Idempotent checks, preflight health, retries and durable CheckResults"
     },
     {
-      "path": "examples/taskpool/services/judge/lean-adapter.ts",
+      "path": "use-cases/taskpool/services/judge/lean-adapter.ts",
       "category": "services and contracts",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -942,7 +942,7 @@
       "role": "Independent Lean preflight/compiler process and diagnostic extraction"
     },
     {
-      "path": "examples/taskpool/services/judge/lean-final-tree-verifier.ts",
+      "path": "use-cases/taskpool/services/judge/lean-final-tree-verifier.ts",
       "category": "Mission acceptance and checker",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -952,7 +952,7 @@
       "role": "Locked offline Lake project builds, isolated proof export, theorem comparison and kernel replay"
     },
     {
-      "path": "examples/taskpool/services/judge/lean-module-build.lean",
+      "path": "use-cases/taskpool/services/judge/lean-module-build.lean",
       "category": "services and contracts",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -961,7 +961,7 @@
       "role": "Pinned Lean frontend driver recording completed fixed-source elaboration before module serialization"
     },
     {
-      "path": "examples/taskpool/services/judge/lean-module-checker.ts",
+      "path": "use-cases/taskpool/services/judge/lean-module-checker.ts",
       "category": "services and contracts",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -970,7 +970,7 @@
       "role": "Isolated module dependency compilation and Mission-scoped immutable artifact cache"
     },
     {
-      "path": "examples/taskpool/services/judge/lean-source-policy.ts",
+      "path": "use-cases/taskpool/services/judge/lean-source-policy.ts",
       "category": "Mission acceptance and checker",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -979,7 +979,7 @@
       "role": "Shared Lean comment handling and source locations for diagnostic and final policy rejections"
     },
     {
-      "path": "examples/taskpool/services/judge/lean-module-verify.lean",
+      "path": "use-cases/taskpool/services/judge/lean-module-verify.lean",
       "category": "services and contracts",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -988,7 +988,7 @@
       "role": "Isolated module identity/completion verification and kernel replay of new safe declarations without candidate initializers"
     },
     {
-      "path": "examples/taskpool/persistence/envelope.ts",
+      "path": "use-cases/taskpool/persistence/envelope.ts",
       "category": "services and contracts",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1008,7 +1008,7 @@
       "role": "Direct HTTP(S) transport with caller cancellation across headers and body for CLI, extension and service peers"
     },
     {
-      "path": "examples/taskpool/persistence/service-history.ts",
+      "path": "use-cases/taskpool/persistence/service-history.ts",
       "category": "private history",
       "chapters": [
         "docs/architecture/13-historical-resume.md"
@@ -1016,7 +1016,7 @@
       "role": "Automatic transaction-aware private SQLite before/after row history and committed write boundaries"
     },
     {
-      "path": "examples/taskpool/services/workspace/execution-workspace.ts",
+      "path": "use-cases/taskpool/services/workspace/execution-workspace.ts",
       "category": "runtime and execution",
       "chapters": [
         "docs/architecture/05-workspace-continuity.md",
@@ -1025,7 +1025,7 @@
       "role": "Authenticated guest snapshot, durable E save lineage, save reconciliation and recovery-only pre-retirement install acknowledgement"
     },
     {
-      "path": "examples/taskpool/services/mission/manual-mission-review.ts",
+      "path": "use-cases/taskpool/services/mission/manual-mission-review.ts",
       "category": "Mission and Task",
       "chapters": [
         "docs/architecture/03-mission-task.md",
@@ -1035,7 +1035,7 @@
       "role": "Explicit bounded manual Mission checker and immutable operator decision ledger"
     },
     {
-      "path": "examples/taskpool/services/mathlib/mathlib-service.ts",
+      "path": "use-cases/taskpool/services/mathlib/mathlib-service.ts",
       "category": "runtime implementation",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1044,7 +1044,7 @@
       "role": "Core-authorized same-version Mathlib search for the current TaskPool Execution"
     },
     {
-      "path": "examples/taskpool/services/mission/mission-service.ts",
+      "path": "use-cases/taskpool/services/mission/mission-service.ts",
       "category": "Mission acceptance and checker",
       "chapters": [
         "docs/architecture/03-mission-task.md",
@@ -1053,7 +1053,7 @@
       "role": "Optional Core Bridge Mission reads and explicit-grant submission to caller-owned coordination"
     },
     {
-      "path": "examples/taskpool/services/mission/mission-coordination.ts",
+      "path": "use-cases/taskpool/services/mission/mission-coordination.ts",
       "category": "Mission acceptance and checker",
       "chapters": [
         "docs/architecture/03-mission-task.md",
@@ -1062,7 +1062,7 @@
       "role": "TaskPool assembly of Task and Context authority for Mission acceptance"
     },
     {
-      "path": "examples/taskpool/services/mission/mission-submission.ts",
+      "path": "use-cases/taskpool/services/mission/mission-submission.ts",
       "category": "Mission and Task",
       "chapters": [
         "docs/architecture/00-overview.md",
@@ -1073,7 +1073,7 @@
       "role": "Durable Mission submission snapshot, single active freeze, and late-result fencing"
     },
     {
-      "path": "examples/taskpool/services/workspace/mission-workspace.ts",
+      "path": "use-cases/taskpool/services/workspace/mission-workspace.ts",
       "category": "Mission and Task",
       "chapters": [
         "docs/architecture/00-overview.md",
@@ -1116,7 +1116,7 @@
       "role": "Registered Agent binding, physical resource ownership, process failure cleanup and fencing"
     },
     {
-      "path": "examples/taskpool/services/workspace/workspace-contract.ts",
+      "path": "use-cases/taskpool/services/workspace/workspace-contract.ts",
       "category": "Workspace and Sandbox",
       "chapters": [
         "docs/architecture/05-workspace-continuity.md",
@@ -1125,7 +1125,7 @@
       "role": "Workspace path normalization, input/output contracts and required-input validation"
     },
     {
-      "path": "examples/taskpool/services/workspace/workspace-manager.ts",
+      "path": "use-cases/taskpool/services/workspace/workspace-manager.ts",
       "category": "Workspace and Sandbox",
       "chapters": [
         "docs/architecture/05-workspace-continuity.md",
@@ -1134,7 +1134,7 @@
       "role": "Execution-owned filesystem, manifests, revisions, local Git and snapshots"
     },
     {
-      "path": "examples/taskpool/services/workspace/workspace-publication.ts",
+      "path": "use-cases/taskpool/services/workspace/workspace-publication.ts",
       "category": "runtime and execution",
       "chapters": [
         "docs/architecture/05-workspace-continuity.md"
@@ -1142,7 +1142,7 @@
       "role": "Synchronous lifecycle SQLite lock around Git publication and unknown-result classification"
     },
     {
-      "path": "examples/taskpool/services/workspace/workspace-repository.ts",
+      "path": "use-cases/taskpool/services/workspace/workspace-repository.ts",
       "category": "Mission and Task",
       "chapters": [
         "docs/architecture/05-workspace-continuity.md",
@@ -1152,7 +1152,7 @@
       "role": "Workspace Git object creation, single-writer OS locking, immutable revision refs, durable request results and ref/index recovery barrier"
     },
     {
-      "path": "examples/taskpool/services/builtin-registry.ts",
+      "path": "use-cases/taskpool/services/builtin-registry.ts",
       "category": "services and contracts",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1162,7 +1162,7 @@
       "role": "Built-in registered manifests and local/remote provider composition"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/context-service-peer.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/context-service-peer.ts",
       "category": "service deployment",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1172,7 +1172,7 @@
       "role": "Independent service transport, authorization, lifecycle and deployment"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/coordinator-peer-client.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/coordinator-peer-client.ts",
       "category": "service deployment",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1182,7 +1182,7 @@
       "role": "Independent service transport, authorization, lifecycle and deployment"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/coordinator-peer-host.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/coordinator-peer-host.ts",
       "category": "service deployment",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1192,7 +1192,7 @@
       "role": "Independent service transport, authorization, lifecycle and deployment"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/independent-services.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/independent-services.ts",
       "category": "service deployment",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1202,7 +1202,7 @@
       "role": "Independent service transport, authorization, lifecycle and deployment"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/judge-service-peer.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/judge-service-peer.ts",
       "category": "service deployment",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1212,7 +1212,7 @@
       "role": "Independent service transport, authorization, lifecycle and deployment"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/peer-process-lifetime.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/peer-process-lifetime.ts",
       "category": "service deployment",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1222,7 +1222,7 @@
       "role": "Independent service transport, authorization, lifecycle and deployment"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/remote-context-service.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/remote-context-service.ts",
       "category": "service deployment",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1232,7 +1232,7 @@
       "role": "Independent service transport, authorization, lifecycle and deployment"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/remote-judge-service.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/remote-judge-service.ts",
       "category": "service deployment",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1242,7 +1242,7 @@
       "role": "Independent service transport, authorization, lifecycle and deployment"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/service-adapter.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/service-adapter.ts",
       "category": "services and contracts",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1252,7 +1252,7 @@
       "role": "In-process and HTTP adapters, readiness, timeout and transport errors"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/service-authority-snapshot.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/service-authority-snapshot.ts",
       "category": "service deployment",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1262,7 +1262,7 @@
       "role": "Independent service transport, authorization, lifecycle and deployment"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/service-bundle.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/service-bundle.ts",
       "category": "services and contracts",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1272,7 +1272,7 @@
       "role": "Manifest and Service documentation loading with containment/hash checks"
     },
     {
-      "path": "examples/taskpool/services/service-catalog.ts",
+      "path": "use-cases/taskpool/services/service-catalog.ts",
       "category": "services and contracts",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1282,7 +1282,7 @@
       "role": "Operation schemas/help, discoverability and retained compatibility catalog"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/service-commit-gate.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/service-commit-gate.ts",
       "category": "service deployment",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1292,7 +1292,7 @@
       "role": "Independent service transport, authorization, lifecycle and deployment"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/service-host.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/service-host.ts",
       "category": "services and contracts",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1302,7 +1302,7 @@
       "role": "HTTP manifest/readiness/invocation server and token/role/binding checks"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/service-manifest.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/service-manifest.ts",
       "category": "services and contracts",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1312,7 +1312,7 @@
       "role": "Manifest/capability normalization, endpoint and schema metadata validation"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/service-registry.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/service-registry.ts",
       "category": "services and contracts",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1332,7 +1332,7 @@
       "role": "Upstream or local lexical Mathlib provider, cache, limits and fallback"
     },
     {
-      "path": "examples/taskpool/services/material/context-schema.ts",
+      "path": "use-cases/taskpool/services/material/context-schema.ts",
       "category": "durable storage",
       "chapters": [
         "docs/architecture/11-storage-reference.md",
@@ -1342,7 +1342,7 @@
       "role": "Material/consumption/operation SQL schema"
     },
     {
-      "path": "examples/taskpool/services/judge/judge-schema.ts",
+      "path": "use-cases/taskpool/services/judge/judge-schema.ts",
       "category": "durable storage",
       "chapters": [
         "docs/architecture/11-storage-reference.md",
@@ -1352,7 +1352,7 @@
       "role": "Checker health/request/result/operation SQL schema"
     },
     {
-      "path": "examples/taskpool/services/task/schema.ts",
+      "path": "use-cases/taskpool/services/task/schema.ts",
       "category": "durable storage",
       "chapters": [
         "docs/architecture/11-storage-reference.md",
@@ -1362,7 +1362,7 @@
       "role": "Mission/Task/Execution/dependency/notification/operation SQL schema"
     },
     {
-      "path": "examples/taskpool/persistence/service-peer-schema.ts",
+      "path": "use-cases/taskpool/persistence/service-peer-schema.ts",
       "category": "service deployment",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -1371,7 +1371,7 @@
       "role": "Independent service gate, receipt and phase storage definitions"
     },
     {
-      "path": "examples/taskpool/services/task/execution-budget.ts",
+      "path": "use-cases/taskpool/services/task/execution-budget.ts",
       "category": "task and lifecycle authority",
       "chapters": [
         "docs/architecture/02-execution.md",
@@ -1381,7 +1381,7 @@
       "role": "Shared durable soft-closeout boundary for Task, Workspace and actual Agent continuation dispatch"
     },
     {
-      "path": "examples/taskpool/services/task/task-service.ts",
+      "path": "use-cases/taskpool/services/task/task-service.ts",
       "category": "Mission and Task",
       "chapters": [
         "docs/architecture/03-mission-task.md",
@@ -1392,7 +1392,7 @@
       "role": "Authoritative Task/Execution transactions, admission, projections and lifecycle"
     },
     {
-      "path": "examples/taskpool/services/task/task-types.ts",
+      "path": "use-cases/taskpool/services/task/task-types.ts",
       "category": "Mission and Task",
       "chapters": [
         "docs/architecture/03-mission-task.md",
@@ -1595,7 +1595,7 @@
       "role": "Harness-owned exclusive idle Agent input wait and uncertain submission guard"
     },
     {
-      "path": "examples/taskpool/harness/agent-coordinator.ts",
+      "path": "use-cases/taskpool/harness/agent-coordinator.ts",
       "category": "Execution and control",
       "chapters": [
         "docs/architecture/02-execution.md",
@@ -1688,7 +1688,7 @@
       "role": "Compatibility Harness reporting and shared atomic persistence for application outcome reports"
     },
     {
-      "path": "examples/taskpool/services/mission/coordination-permissions.ts",
+      "path": "use-cases/taskpool/services/mission/coordination-permissions.ts",
       "category": "Execution and control",
       "chapters": [
         "docs/architecture/02-execution.md",
@@ -1697,7 +1697,7 @@
       "role": "TaskPool host-only validation and immutable copy of existing Task dependency, Material revocation and Mission submission grants"
     },
     {
-      "path": "examples/taskpool/services/task/agent-service.ts",
+      "path": "use-cases/taskpool/services/task/agent-service.ts",
       "category": "Execution and control",
       "chapters": [
         "docs/architecture/02-execution.md",
@@ -1706,7 +1706,7 @@
       "role": "TaskPool trusted Service-v2 discovery and idempotent Task handoff entry"
     },
     {
-      "path": "examples/taskpool/harness/task-handoff.ts",
+      "path": "use-cases/taskpool/harness/task-handoff.ts",
       "category": "Execution and control",
       "chapters": [
         "docs/architecture/02-execution.md",
@@ -1715,7 +1715,7 @@
       "role": "Preparation heartbeat, Core file handoff and stop-confirmed domain compensation"
     },
     {
-      "path": "examples/taskpool/harness/prepare-inputs.ts",
+      "path": "use-cases/taskpool/harness/prepare-inputs.ts",
       "category": "Execution and control",
       "chapters": [
         "docs/architecture/02-execution.md",
@@ -1732,7 +1732,7 @@
       "role": "Single-peer PeerMesh ownership, trusted facility identity and Git integration"
     },
     {
-      "path": "examples/peermesh/services/board-process.ts",
+      "path": "use-cases/peermesh/services/board-process.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/18-peermesh-harness.md"
@@ -1748,7 +1748,7 @@
       "role": "Shared host HTTP policy: bounded responses, no redirect/retry and sanitized failures"
     },
     {
-      "path": "examples/peermesh/harness/index.ts",
+      "path": "use-cases/peermesh/harness/index.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/18-peermesh-harness.md",
@@ -1757,7 +1757,7 @@
       "role": "Single-peer PeerMesh ownership, trusted facility identity and Git integration"
     },
     {
-      "path": "examples/peermesh/harness/provision.ts",
+      "path": "use-cases/peermesh/harness/provision.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/18-peermesh-harness.md"
@@ -1773,7 +1773,7 @@
       "role": "Shared application resource ownership and bounded cleanup with retained/pending receipts"
     },
     {
-      "path": "examples/peermesh/services/services.ts",
+      "path": "use-cases/peermesh/services/services.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/18-peermesh-harness.md"
@@ -1781,7 +1781,7 @@
       "role": "Single-peer PeerMesh ownership, trusted facility identity and Git integration"
     },
     {
-      "path": "examples/substrate/harness/index.ts",
+      "path": "use-cases/substrate/harness/index.ts",
       "category": "Harness composition",
       "chapters": [
         "docs/architecture/19-substrate-harness.md",
@@ -1790,7 +1790,7 @@
       "role": "Fixed three-peer Harness drivers, serial exclusive inputs, independent stop and persistent content reporting"
     },
     {
-      "path": "examples/substrate/services/substrate.ts",
+      "path": "use-cases/substrate/services/substrate.ts",
       "category": "Harness composition",
       "chapters": [
         "docs/architecture/19-substrate-harness.md",
@@ -1799,7 +1799,7 @@
       "role": "Run-scoped SQLite immutable content, trusted author identity, atomic references, replay and bounded search ranking"
     },
     {
-      "path": "examples/substrate/harness/collaboration-evidence.ts",
+      "path": "use-cases/substrate/harness/collaboration-evidence.ts",
       "category": "Harness composition",
       "chapters": [
         "docs/architecture/19-substrate-harness.md"
@@ -1807,7 +1807,7 @@
       "role": "Host-only verification of ordered immutable collaboration checkpoints and separate publisher stop evidence"
     },
     {
-      "path": "examples/subagents/services/collaboration-service.ts",
+      "path": "use-cases/subagents/services/collaboration-service.ts",
       "category": "Execution and control",
       "chapters": [
         "docs/architecture/17-harness-reporting.md",
@@ -1843,7 +1843,7 @@
       "role": "Fixed fixture parent and child instructions and enumerated initial goals"
     },
     {
-      "path": "examples/subagents/main.ts",
+      "path": "use-cases/subagents/main.ts",
       "category": "Execution and control",
       "chapters": [
         "docs/architecture/17-harness-reporting.md",
@@ -1852,7 +1852,7 @@
       "role": "Editable Subagents compatibility entry for argv, readline, signals and the standalone report"
     },
     {
-      "path": "examples/subagents/harness/controller.ts",
+      "path": "use-cases/subagents/harness/controller.ts",
       "category": "Execution and control",
       "chapters": [
         "docs/architecture/17-harness-reporting.md",
@@ -1869,7 +1869,7 @@
       "role": "Optional four-group original-child identity and cumulative text adoption gate over actual controller admissions"
     },
     {
-      "path": "examples/subagents/prompts/prompts.ts",
+      "path": "use-cases/subagents/prompts/prompts.ts",
       "category": "Execution and control",
       "chapters": [
         "docs/architecture/17-harness-reporting.md",
@@ -1878,7 +1878,7 @@
       "role": "Production Root and Child instructions for the discovered collaboration Service"
     },
     {
-      "path": "examples/subagents/config.ts",
+      "path": "use-cases/subagents/config.ts",
       "category": "Execution and control",
       "chapters": [
         "docs/architecture/07-run-configuration.md",
@@ -1887,7 +1887,7 @@
       "role": "Local subagents host model, resource and deadline configuration"
     },
     {
-      "path": "examples/subagents/handoff-config.ts",
+      "path": "use-cases/subagents/handoff-config.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/17-harness-reporting.md"
@@ -1895,7 +1895,7 @@
       "role": "Opt-in repository handoff work, model request and report collection limits"
     },
     {
-      "path": "examples/subagents/model.ts",
+      "path": "use-cases/subagents/model.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/07-run-configuration.md"
@@ -1903,7 +1903,7 @@
       "role": "Shared environment model route for Subagents and doctor"
     },
     {
-      "path": "examples/peermesh/harness/router.ts",
+      "path": "use-cases/peermesh/harness/router.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/18-peermesh-harness.md",
@@ -1912,7 +1912,7 @@
       "role": "Single-peer serial routing, trusted external subscriptions and bounded batch lifecycle"
     },
     {
-      "path": "examples/peermesh/harness/routed.ts",
+      "path": "use-cases/peermesh/harness/routed.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/18-peermesh-harness.md",
@@ -1921,7 +1921,7 @@
       "role": "Single-peer serial routing, trusted external subscriptions and bounded batch lifecycle"
     },
     {
-      "path": "examples/peermesh/services/event-source.ts",
+      "path": "use-cases/peermesh/services/event-source.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/18-peermesh-harness.md"
@@ -1929,7 +1929,7 @@
       "role": "Single-peer serial routing, trusted external subscriptions and bounded batch lifecycle"
     },
     {
-      "path": "examples/lead-worker/services/board.ts",
+      "path": "use-cases/lead-worker/services/board.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/20-lead-worker-harness.md"
@@ -1937,7 +1937,7 @@
       "role": "Transactional durable Board, trusted caller ownership and proof acceptance"
     },
     {
-      "path": "examples/lead-worker/harness/git.ts",
+      "path": "use-cases/lead-worker/harness/git.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/20-lead-worker-harness.md"
@@ -1945,7 +1945,7 @@
       "role": "Run-scoped fixed-team Git provisioning, PR authorization, head and pinned byte verification"
     },
     {
-      "path": "examples/lead-worker/harness/index.ts",
+      "path": "use-cases/lead-worker/harness/index.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/20-lead-worker-harness.md"
@@ -1953,7 +1953,7 @@
       "role": "Public Core fixed-team Harness, exclusive short or four-stage workflow and pending cleanup ownership"
     },
     {
-      "path": "examples/lead-worker/harness/prompts.ts",
+      "path": "use-cases/lead-worker/harness/prompts.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/20-lead-worker-harness.md",
@@ -1962,7 +1962,7 @@
       "role": "Lead/helper role and finite continuation instructions"
     },
     {
-      "path": "examples/lead-worker/harness/team.ts",
+      "path": "use-cases/lead-worker/harness/team.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/20-lead-worker-harness.md"
@@ -1994,7 +1994,7 @@
       "role": "Frozen host-side JSONL task cases and candidate transcript checks for #235"
     },
     {
-      "path": "examples/peermesh/harness/team.ts",
+      "path": "use-cases/peermesh/harness/team.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/18-peermesh-harness.md",
@@ -2004,7 +2004,7 @@
       "role": "One Runtime with independently bound peers, exclusive routers and shared cleanup"
     },
     {
-      "path": "examples/peermesh/harness/delivery.ts",
+      "path": "use-cases/peermesh/harness/delivery.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/18-peermesh-harness.md"
@@ -2012,7 +2012,7 @@
       "role": "Trusted scoped fixed-head merge receipts and immutable main-file verification"
     },
     {
-      "path": "examples/taskpool/services/workspace/workspace-public-reads.ts",
+      "path": "use-cases/taskpool/services/workspace/workspace-public-reads.ts",
       "category": "Execution and control",
       "chapters": [
         "docs/architecture/02-execution.md"
@@ -2020,7 +2020,7 @@
       "role": "Shared public Workspace read argument mapping shared by v1 Registry and Core TaskPool adapters"
     },
     {
-      "path": "examples/taskpool/services/workspace/publication-services.ts",
+      "path": "use-cases/taskpool/services/workspace/publication-services.ts",
       "category": "Execution and control",
       "chapters": [
         "docs/architecture/02-execution.md",
@@ -2031,7 +2031,7 @@
       "role": "TaskPool trusted publication, notification handling, optional fixed-revision Judge and checked merge with actual Core/Task authority"
     },
     {
-      "path": "examples/taskpool/services/judge/workspace-check-source.ts",
+      "path": "use-cases/taskpool/services/judge/workspace-check-source.ts",
       "category": "Execution and control",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -2040,7 +2040,7 @@
       "role": "Shared fixed-public-revision Judge source preparation with caller-owned before/after authority guards"
     },
     {
-      "path": "examples/taskpool/harness/controller.ts",
+      "path": "use-cases/taskpool/harness/controller.ts",
       "category": "Execution and control",
       "chapters": [
         "docs/architecture/02-execution.md",
@@ -2050,7 +2050,7 @@
       "role": "TaskPool serial discovery, continuation, directed feedback and stop-confirmed replacement policy"
     },
     {
-      "path": "examples/taskpool/harness/harness.ts",
+      "path": "use-cases/taskpool/harness/harness.ts",
       "category": "Execution and control",
       "chapters": [
         "docs/architecture/02-execution.md",
@@ -2084,7 +2084,7 @@
       "role": "Foreground host CLI for explicit local Harness configuration and bounded control"
     },
     {
-      "path": "examples/taskpool/services/mission/mission-submission-access.ts",
+      "path": "use-cases/taskpool/services/mission/mission-submission-access.ts",
       "category": "Mission acceptance and checker",
       "chapters": [
         "docs/architecture/03-mission-task.md",
@@ -2155,7 +2155,7 @@
       "role": "Exclude the example default private run-output directory from npm distribution"
     },
     {
-      "path": "examples/subagents/.npmignore",
+      "path": "use-cases/subagents/.npmignore",
       "category": "Configuration and build",
       "chapters": [
         "docs/architecture/07-run-configuration.md"
@@ -2163,7 +2163,7 @@
       "role": "Exclude the example default private run-output directory from npm distribution"
     },
     {
-      "path": "examples/lead-worker/.npmignore",
+      "path": "use-cases/lead-worker/.npmignore",
       "category": "Configuration and build",
       "chapters": [
         "docs/architecture/07-run-configuration.md"
@@ -2171,7 +2171,7 @@
       "role": "Exclude the example default private run-output directory from npm distribution"
     },
     {
-      "path": "examples/taskpool/services/judge/lean-module-verify.LICENSE.txt",
+      "path": "use-cases/taskpool/services/judge/lean-module-verify.LICENSE.txt",
       "category": "Configuration and build",
       "chapters": [
         "docs/architecture/07-run-configuration.md",
@@ -2180,7 +2180,7 @@
       "role": "Pinned third-party license or provenance attachment distributed with identified Lean material"
     },
     {
-      "path": "examples/taskpool/services/judge/lean-module-verify.NOTICE.md",
+      "path": "use-cases/taskpool/services/judge/lean-module-verify.NOTICE.md",
       "category": "Configuration and build",
       "chapters": [
         "docs/architecture/07-run-configuration.md",
@@ -2189,7 +2189,7 @@
       "role": "Pinned third-party license or provenance attachment distributed with identified Lean material"
     },
     {
-      "path": "examples/substrate/main.ts",
+      "path": "use-cases/substrate/main.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/19-substrate-harness.md"
@@ -2197,7 +2197,7 @@
       "role": "Editable installed Substrate host, public backend assembly and saved result CLI"
     },
     {
-      "path": "examples/substrate/config.ts",
+      "path": "use-cases/substrate/config.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/19-substrate-harness.md"
@@ -2205,7 +2205,7 @@
       "role": "Host-only Kimi K3 Substrate configuration and finite resource defaults"
     },
     {
-      "path": "examples/substrate/.npmignore",
+      "path": "use-cases/substrate/.npmignore",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/19-substrate-harness.md"
@@ -2213,7 +2213,7 @@
       "role": "Exclude default Substrate run evidence from packaged examples"
     },
     {
-      "path": "examples/peermesh/config.ts",
+      "path": "use-cases/peermesh/config.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/17-harness-reporting.md",
@@ -2222,7 +2222,7 @@
       "role": "Installed foreground PeerMesh configuration with host-owned prerequisites and finite defaults"
     },
     {
-      "path": "examples/peermesh/.npmignore",
+      "path": "use-cases/peermesh/.npmignore",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/18-peermesh-harness.md"
@@ -2230,7 +2230,7 @@
       "role": "Exclude default PeerMesh run evidence from packaged examples"
     },
     {
-      "path": "examples/taskpool/services/workspace/workspace-merge.ts",
+      "path": "use-cases/taskpool/services/workspace/workspace-merge.ts",
       "category": "Mission acceptance and checker",
       "chapters": [
         "docs/architecture/05-workspace-continuity.md",
@@ -2935,7 +2935,7 @@
       "role": "Run-owned Profile and Service registration, retirement, access generations and management receipts"
     },
     {
-      "path": "examples/lead-worker/harness/dynamic.ts",
+      "path": "use-cases/lead-worker/harness/dynamic.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/20-lead-worker-harness.md"
@@ -2943,7 +2943,7 @@
       "role": "Lead delegation, source and deployment receipts, and four-Agent membership admission"
     },
     {
-      "path": "examples/lead-worker/harness/dynamic-scheduler.ts",
+      "path": "use-cases/lead-worker/harness/dynamic-scheduler.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/20-lead-worker-harness.md"
@@ -2951,7 +2951,7 @@
       "role": "Board-triggered exclusive input scheduling with ready-member gating"
     },
     {
-      "path": "examples/lead-worker/dynamic-container.ts",
+      "path": "use-cases/lead-worker/dynamic-container.ts",
       "category": "Harness integration",
       "chapters": [
         "docs/architecture/20-lead-worker-harness.md"
@@ -3008,7 +3008,7 @@
       "role": "Messages project dispatch, source installation and handoff result"
     },
     {
-      "path": "examples/lead-worker/project-config.ts",
+      "path": "use-cases/lead-worker/project-config.ts",
       "category": "Configuration and build",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3016,7 +3016,7 @@
       "role": "Lead–Worker project resource, provider and Gitea defaults"
     },
     {
-      "path": "examples/lead-worker/project.ts",
+      "path": "use-cases/lead-worker/project.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3032,7 +3032,7 @@
       "role": "Notes project roles, note retrieval and exact export check"
     },
     {
-      "path": "examples/peermesh/project-config.ts",
+      "path": "use-cases/peermesh/project-config.ts",
       "category": "Configuration and build",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3040,7 +3040,7 @@
       "role": "PeerMesh project provider, Gitea, Mattermost and Board defaults"
     },
     {
-      "path": "examples/peermesh/project.ts",
+      "path": "use-cases/peermesh/project.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3048,7 +3048,7 @@
       "role": "PeerMesh project issue, installed files, work limit and main export"
     },
     {
-      "path": "examples/subagents/project.ts",
+      "path": "use-cases/subagents/project.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3056,7 +3056,7 @@
       "role": "Subagents project dispatch, frozen child input and Root RPC input"
     },
     {
-      "path": "examples/substrate/project-config.ts",
+      "path": "use-cases/substrate/project-config.ts",
       "category": "Configuration and build",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3064,7 +3064,7 @@
       "role": "Substrate project connection, resource and peer defaults"
     },
     {
-      "path": "examples/substrate/project.ts",
+      "path": "use-cases/substrate/project.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3072,7 +3072,7 @@
       "role": "Substrate project question, peer FileTree and Run observation"
     },
     {
-      "path": "examples/taskpool/config.ts",
+      "path": "use-cases/taskpool/config.ts",
       "category": "Configuration and build",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3080,7 +3080,7 @@
       "role": "TaskPool project resources, provider, work windows and capacity"
     },
     {
-      "path": "examples/taskpool/project.ts",
+      "path": "use-cases/taskpool/project.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3350,7 +3350,7 @@
       "category": "benchmark-support",
       "role": "Private Putnam registration parsing, model matching and pinned-code launch checks",
       "chapters": [
-        "docs/architecture/21-hour-matrix.md"
+        "docs/architecture/21-benchmark-registration.md"
       ]
     },
     {
@@ -3358,11 +3358,11 @@
       "category": "benchmark-verification",
       "role": "Offline validation of private Putnam registration gates",
       "chapters": [
-        "docs/architecture/21-hour-matrix.md"
+        "docs/architecture/21-benchmark-registration.md"
       ]
     },
     {
-      "path": "examples/subagents/package.json",
+      "path": "use-cases/subagents/package.json",
       "category": "project harness",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3370,7 +3370,7 @@
       "role": "Declares the independently installed SDK, compiler and local project commands"
     },
     {
-      "path": "examples/subagents/tsconfig.json",
+      "path": "use-cases/subagents/tsconfig.json",
       "category": "project harness",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3378,7 +3378,7 @@
       "role": "Compiles the project entry and local modules against the installed SDK"
     },
     {
-      "path": "examples/taskpool/package.json",
+      "path": "use-cases/taskpool/package.json",
       "category": "project harness",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3386,7 +3386,7 @@
       "role": "Declares the independently installed SDK, compiler and local project commands"
     },
     {
-      "path": "examples/taskpool/tsconfig.json",
+      "path": "use-cases/taskpool/tsconfig.json",
       "category": "project harness",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3394,7 +3394,7 @@
       "role": "Compiles the project entry and local modules against the installed SDK"
     },
     {
-      "path": "examples/peermesh/package.json",
+      "path": "use-cases/peermesh/package.json",
       "category": "project harness",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3402,7 +3402,7 @@
       "role": "Declares the independently installed SDK, compiler and local project commands"
     },
     {
-      "path": "examples/peermesh/tsconfig.json",
+      "path": "use-cases/peermesh/tsconfig.json",
       "category": "project harness",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3410,7 +3410,7 @@
       "role": "Compiles the project entry and local modules against the installed SDK"
     },
     {
-      "path": "examples/lead-worker/package.json",
+      "path": "use-cases/lead-worker/package.json",
       "category": "project harness",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3418,7 +3418,7 @@
       "role": "Declares the independently installed SDK, compiler and local project commands"
     },
     {
-      "path": "examples/lead-worker/tsconfig.json",
+      "path": "use-cases/lead-worker/tsconfig.json",
       "category": "project harness",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3426,7 +3426,7 @@
       "role": "Compiles the project entry and local modules against the installed SDK"
     },
     {
-      "path": "examples/substrate/package.json",
+      "path": "use-cases/substrate/package.json",
       "category": "project harness",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3434,7 +3434,7 @@
       "role": "Declares the independently installed SDK, compiler and local project commands"
     },
     {
-      "path": "examples/substrate/tsconfig.json",
+      "path": "use-cases/substrate/tsconfig.json",
       "category": "project harness",
       "chapters": [
         "docs/architecture/23-project-harness.md"
@@ -3442,7 +3442,7 @@
       "role": "Compiles the project entry and local modules against the installed SDK"
     },
     {
-      "path": "examples/taskpool/errors.ts",
+      "path": "use-cases/taskpool/errors.ts",
       "category": "project harness",
       "chapters": [
         "docs/architecture/04-services.md"
@@ -3450,7 +3450,7 @@
       "role": "Preserves legacy TaskPool service error codes and receipts"
     },
     {
-      "path": "examples/taskpool/services/mathlib/search-contract.ts",
+      "path": "use-cases/taskpool/services/mathlib/search-contract.ts",
       "category": "project harness",
       "chapters": [
         "docs/architecture/04-services.md"
@@ -3483,7 +3483,7 @@
       "role": "Runs the explicit FATE benchmark preparation, scoring and execution entry points"
     },
     {
-      "path": "examples/taskpool/.npmignore",
+      "path": "use-cases/taskpool/.npmignore",
       "category": "distribution and build",
       "chapters": [
         "docs/architecture/07-run-configuration.md"
@@ -3499,7 +3499,7 @@
       "role": "Compiles Worker-only entry points and their dependency graph for the image"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/tsconfig.json",
+      "path": "use-cases/taskpool/deploy/service-hosts/tsconfig.json",
       "category": "distribution and build",
       "chapters": [
         "docs/architecture/04-services.md",
@@ -3760,7 +3760,7 @@
       "role": "Notes Service schema and authenticated writer and reader evidence"
     },
     {
-      "path": "examples/subagents/business.ts",
+      "path": "use-cases/subagents/business.ts",
       "category": "Execution and control",
       "chapters": [
         "docs/architecture/08-prompts.md",
@@ -4214,7 +4214,7 @@
       "role": "Public source export allowlist for the lightweight example"
     },
     {
-      "path": "examples/autoresearch/config.ts",
+      "path": "use-cases/autoresearch/config.ts",
       "category": "Harness",
       "chapters": [
         "docs/architecture/28-autoresearch.md"
@@ -4222,7 +4222,7 @@
       "role": "Typed evaluator configuration, model and executor compatibility, and shared budgets"
     },
     {
-      "path": "examples/autoresearch/demo.ts",
+      "path": "use-cases/autoresearch/demo.ts",
       "category": "Harness",
       "chapters": [
         "docs/architecture/28-autoresearch.md"
@@ -4230,7 +4230,7 @@
       "role": "Prepared FrontierCS-2 demo and public train / private final adapter"
     },
     {
-      "path": "examples/autoresearch/frontiercs2-config.ts",
+      "path": "use-cases/autoresearch/frontiercs2-config.ts",
       "category": "Harness",
       "chapters": [
         "docs/architecture/28-autoresearch.md"
@@ -4238,7 +4238,7 @@
       "role": "Trusted configuration for the prepared FrontierCS-2 Run"
     },
     {
-      "path": "examples/autoresearch/frontiercs2.ts",
+      "path": "use-cases/autoresearch/frontiercs2.ts",
       "category": "Harness",
       "chapters": [
         "docs/architecture/28-autoresearch.md"
@@ -4246,7 +4246,7 @@
       "role": "Pinned official workflow overlay, authorization, payload serialization and final verification"
     },
     {
-      "path": "examples/autoresearch/prepare.ts",
+      "path": "use-cases/autoresearch/prepare.ts",
       "category": "Harness",
       "chapters": [
         "docs/architecture/28-autoresearch.md"
@@ -4254,7 +4254,7 @@
       "role": "FrontierCS-2 environment probes, reference run, image preparation and prepared manifest"
     },
     {
-      "path": "examples/autoresearch/prepare-demo.ts",
+      "path": "use-cases/autoresearch/prepare-demo.ts",
       "category": "Harness",
       "chapters": [
         "docs/architecture/28-autoresearch.md"
@@ -4262,7 +4262,7 @@
       "role": "Example source command for trusted FrontierCS-2 preparation"
     },
     {
-      "path": "examples/autoresearch/process.ts",
+      "path": "use-cases/autoresearch/process.ts",
       "category": "Harness",
       "chapters": [
         "docs/architecture/28-autoresearch.md"
@@ -4270,7 +4270,7 @@
       "role": "Bounded subprocess and CLI output handling for official evaluator operations"
     },
     {
-      "path": "examples/autoresearch/project.ts",
+      "path": "use-cases/autoresearch/project.ts",
       "category": "Harness",
       "chapters": [
         "docs/architecture/28-autoresearch.md"
@@ -4278,7 +4278,7 @@
       "role": "Flat research team lifecycle, Runtime composition, budget and reporting"
     },
     {
-      "path": "examples/autoresearch/research-service.ts",
+      "path": "use-cases/autoresearch/research-service.ts",
       "category": "Harness",
       "chapters": [
         "docs/architecture/28-autoresearch.md"
@@ -4286,7 +4286,7 @@
       "role": "Run-scoped research Board, peer messages and immutable candidate evaluation"
     },
     {
-      "path": "examples/autoresearch/eject.json",
+      "path": "use-cases/autoresearch/eject.json",
       "category": "Harness",
       "chapters": [
         "docs/architecture/28-autoresearch.md"
@@ -4294,7 +4294,7 @@
       "role": "AutoResearch source export inventory"
     },
     {
-      "path": "examples/autoresearch/REQUIREMENTS.zh.md",
+      "path": "use-cases/autoresearch/REQUIREMENTS.zh.md",
       "category": "Harness",
       "chapters": [
         "docs/architecture/28-autoresearch.md"
@@ -4302,7 +4302,7 @@
       "role": "AutoResearch acceptance requirements"
     },
     {
-      "path": "examples/autoresearch/README.md",
+      "path": "use-cases/autoresearch/README.md",
       "category": "Harness",
       "chapters": [
         "docs/architecture/28-autoresearch.md"
@@ -4310,7 +4310,7 @@
       "role": "AutoResearch quickstart and evaluator contract"
     },
     {
-      "path": "examples/autoresearch/multi-machine/README.md",
+      "path": "use-cases/autoresearch/multi-machine/README.md",
       "category": "Harness",
       "chapters": [
         "docs/architecture/28-autoresearch.md"
@@ -4318,7 +4318,7 @@
       "role": "Two-machine OpenSandbox setup, AutoResearch invocation and placement checks"
     },
     {
-      "path": "examples/autoresearch/multi-machine/config.ts",
+      "path": "use-cases/autoresearch/multi-machine/config.ts",
       "category": "Harness",
       "chapters": [
         "docs/architecture/28-autoresearch.md"
@@ -4326,7 +4326,7 @@
       "role": "AutoResearch composition using a shared callback and two authenticated Lifecycle endpoints"
     },
     {
-      "path": "examples/autoresearch/multi-machine/provider.ts",
+      "path": "use-cases/autoresearch/multi-machine/provider.ts",
       "category": "Harness",
       "chapters": [
         "docs/architecture/28-autoresearch.md"
@@ -4334,7 +4334,7 @@
       "role": "Proportional Worker placement, callback-only egress and per-Sandbox placement evidence"
     },
     {
-      "path": "examples/code/project.ts",
+      "path": "use-cases/code/project.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/26-code.md"
@@ -4342,7 +4342,7 @@
       "role": "Continuous Code turns, Root and editor ownership, Service control and writeback order"
     },
     {
-      "path": "examples/code/candidate.ts",
+      "path": "use-cases/code/candidate.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/26-code.md"
@@ -4350,7 +4350,7 @@
       "role": "Per-path integration and versioned candidate construction"
     },
     {
-      "path": "examples/code/worktree.ts",
+      "path": "use-cases/code/worktree.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/26-code.md"
@@ -4358,7 +4358,7 @@
       "role": "Conflict-aware host writeback, rollback and recovery artifacts"
     },
     {
-      "path": "examples/code/verification.ts",
+      "path": "use-cases/code/verification.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/26-code.md"
@@ -4366,7 +4366,7 @@
       "role": "Candidate diff, command selection and bounded host checks"
     },
     {
-      "path": "examples/code/config.ts",
+      "path": "use-cases/code/config.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/26-code.md"
@@ -4374,7 +4374,7 @@
       "role": "Installed Code execution, model and Sandbox defaults"
     },
     {
-      "path": "examples/code/prompts.ts",
+      "path": "use-cases/code/prompts.ts",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/26-code.md"
@@ -4382,7 +4382,7 @@
       "role": "Code Root, editor, CLI and check confirmation prompts"
     },
     {
-      "path": "examples/code/eject.json",
+      "path": "use-cases/code/eject.json",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/26-code.md"
@@ -4398,7 +4398,7 @@
       "role": "One-shot ProgramBench adapter through the Code application"
     },
     {
-      "path": "examples/code/README.md",
+      "path": "use-cases/code/README.md",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/26-code.md"
@@ -4406,7 +4406,7 @@
       "role": "Installed and exported Code quickstart"
     },
     {
-      "path": "examples/code/REQUIREMENTS.zh.md",
+      "path": "use-cases/code/REQUIREMENTS.zh.md",
       "category": "launch and composition",
       "chapters": [
         "docs/architecture/26-code.md"
@@ -4488,7 +4488,7 @@
       "role": "Real repository investigation recipe, configuration and objective verification limits"
     },
     {
-      "path": "examples/subagents/eject.json",
+      "path": "use-cases/subagents/eject.json",
       "category": "SDK example",
       "chapters": [
         "docs/architecture/23-project-harness.md"

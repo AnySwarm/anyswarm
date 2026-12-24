@@ -408,7 +408,7 @@ test('doctor and Subagents agree on environment model protocols', async t => {
   await once(server, 'listening');
   t.after(() => server.close());
   const { port } = server.address() as { port: number };
-  const config = fileURLToPath(new URL('../examples/subagents/config.js', import.meta.url));
+  const config = fileURLToPath(new URL('../use-cases/subagents/config.js', import.meta.url));
   for (const protocol of ['responses', 'chat-completions']) {
     const endpoint = protocol === 'responses' ? 'responses' : 'chat/completions';
     const env = {

@@ -1,6 +1,6 @@
 # 29. Native AnySwarm sessions
 
-The CLI and its stdio MCP server retain the session controls from [#389](https://github.com/AnySwarm/anyswarm/issues/389) alongside the [existing Core design](../designs/core-harness/README.md). A terminal or coding agent issues commands in a trusted project. The controller owns capacity, delivery and cleanup. Peers choose how to collaborate. A native run has a different persistence format from a Core Harness report.
+The CLI and its stdio MCP server retain the session controls from [#389](https://github.com/AnySwarm/anyswarm/issues/389) alongside the [versioned Core design](https://github.com/AnySwarm/anyswarm/blob/c79f36d101bbe09d4264bd3ab4ccb129f7731945/docs/designs/core-harness/README.md). A terminal or coding agent issues commands in a trusted project. The controller owns capacity, delivery and cleanup. Peers choose how to collaborate. A native run has a different persistence format from a Core Harness report.
 
 ## Entry and authority
 

@@ -169,7 +169,7 @@ if (receipt.cleanup !== 'complete') {
 }
 ```
 
-`runtime.close()` 严格执行**先归档、再销毁**：停止所有执行器 → 导出会话、Service 状态与 `Profile.collect` 声明的产物 → 确认保存完毕后再删除沙箱。如果中途有必选产物导出失败或沙箱删除超时，`receipt.cleanup` 会返回 `'pending'` 并在 `receipt.pending` 列出精确项；处理完问题后在同一个 `runtime` 上再次调用 `close()` 即可恢复清理。
+`runtime.close()` 确认执行停止，归档会话和 `Profile.collect` 指定的产物，再删除自有沙箱。必选导出失败会保留对应沙箱。Service 状态导出取决于其钩子，可选状态或产物导出失败时清理仍可能继续。若必选产物导出失败或沙箱删除超时，`receipt.cleanup` 会返回 `'pending'` 并在 `receipt.pending` 列出精确项；处理完问题后在同一个 `runtime` 上再次调用 `close()` 即可恢复清理。
 
 ## 6. 持久化恢复与 Kubernetes
 

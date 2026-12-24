@@ -5,11 +5,11 @@ section: 内置 Harness
 order: 15
 ---
 
-**Lead-Worker**（`examples/lead-worker/harness/`）适合需要一人统筹方向、同时确保一线执行反馈真正落入下一轮规划的团队。1 名主管（`lead`）与 2–7 名执行成员（`helper1..helperN`）通过本地 SQLite 任务板（`board`）和 Gitea 协作：系统在数据库层强制**先读后写**——主管必须先读完一线反馈才能发布新方向，成员必须先读完新方向才能提交交付。除固定团队外，还支持运行中动态扩编与新增检查 Service（见 [examples/lead-worker/README.md](../../../examples/lead-worker/README.md)）。
+**Lead-Worker**（`use-cases/lead-worker/harness/`）适合需要一人统筹方向、同时确保一线执行反馈真正落入下一轮规划的团队。1 名主管（`lead`）与 2–7 名执行成员（`helper1..helperN`）通过本地 SQLite 任务板（`board`）和 Gitea 协作：系统在数据库层强制**先读后写**——主管必须先读完一线反馈才能发布新方向，成员必须先读完新方向才能提交交付。除固定团队外，还支持运行中动态扩编与新增检查 Service（见 [use-cases/lead-worker/README.md](../../../use-cases/lead-worker/README.md)）。
 
 ## 快速运行（CLI）
 
-先按 [examples/lead-worker/README.md](../../../examples/lead-worker/README.md) 配置 Gitea 与模型环境变量，再在项目目录启动：
+先按 [use-cases/lead-worker/README.md](../../../use-cases/lead-worker/README.md) 配置 Gitea 与模型环境变量，再在项目目录启动：
 
 ```bash
 cd my-project
@@ -27,7 +27,7 @@ Lead-Worker 模块默认导出标准 `Harness`（编写规范见 [第一个 SDK 
 
 ## 1. 注册的 Services 与非对称权限
 
-[examples/lead-worker/services/board.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/services/board.ts) 在 Service Bridge（`Profile.services`）与适配器内部双重执行非对称角色权限：
+[use-cases/lead-worker/services/board.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/lead-worker/services/board.ts) 在 Service Bridge（`Profile.services`）与适配器内部双重执行非对称角色权限：
 
 ```ts
 export const boardPermissions = Object.freeze({
@@ -47,7 +47,7 @@ export const boardPermissions = Object.freeze({
 3. **字节级实时 Git 核验**：提交 `landed` 或 `complete` 前，适配器调用 `git.verifyDelivery()` 实时请求 Gitea 核对提交分支、commit SHA、文件路径、字节长度与精确 SHA-256（并在后续轮次校验产物中是否真正包含更新后的方向文本）。
 
 ```ts
-// 节选自 examples/lead-worker/services/board.ts
+// 节选自 use-cases/lead-worker/services/board.ts
 if (['landed', 'complete'].includes(operation)) {
   const subtask = deliveryGuard(state, caller, input, role);
   delivery = await verifyDelivery({
@@ -72,7 +72,7 @@ swarm board complete --input complete.json --request-id helper1-done
 
 ## 2. 分阶段控制循环与故障围栏
 
-在 [examples/lead-worker/harness/index.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/harness/index.ts) 中，`createLeadWorkerHarness()` 一次性启动固定团队（`maxAgents: 1 + helperCount`），把团队成员绑定到 `board` 与 `git`，并订阅 `runtime.onEvent()`——一旦任何成员出现 `fatal` 错误、非 `completed` 收束或意外退出，立即调用 `board.fence()` 冻结后续写操作，同时完整保留所有证据与归属状态。
+在 [use-cases/lead-worker/harness/index.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/lead-worker/harness/index.ts) 中，`createLeadWorkerHarness()` 一次性启动固定团队（`maxAgents: 1 + helperCount`），把团队成员绑定到 `board` 与 `git`，并订阅 `runtime.onEvent()`——一旦任何成员出现 `fatal` 错误、非 `completed` 收束或意外退出，立即调用 `board.fence()` 冻结后续写操作，同时完整保留所有证据与归属状态。
 
 默认工作流交替执行两轮。SDK 辅助函数 `runInput` 先订阅收束事件，再投递一个由宿主独占管理的输入。下面的流程省略了每个阶段共用的取消信号与结果验证：
 
@@ -109,7 +109,7 @@ await Promise.all(
 
 ## 3. 运行示例
 
-从已构建的仓库运行前，需要准备 OpenSandbox、兼容的 Pi Worker 镜像、Gitea 和 Responses 模型端点。[示例 README](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/README.md) 说明宿主设置和已安装包的启动方式。
+从已构建的仓库运行前，需要准备 OpenSandbox、兼容的 Pi Worker 镜像、Gitea 和 Responses 模型端点。[示例 README](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/lead-worker/README.md) 说明宿主设置和已安装包的启动方式。
 
 ```bash
 # 配置 run ID、不可变 Worker 镜像、OpenSandbox 地址、Gitea 管理员凭证与模型端点
@@ -120,7 +120,7 @@ anyswarm run ./benchmarks/lead-worker-orders/main.ts ./benchmarks/lead-worker-or
 
 ## 源码索引
 
-- 编排器（`runWorkflow`、`prepareStages`、`runStage`）：[examples/lead-worker/harness/index.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/harness/index.ts)
-- SQLite `board` Service 与因果门控：[examples/lead-worker/services/board.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/services/board.ts)
-- Gitea 资源准备与 SHA-256 交付核验：[examples/lead-worker/harness/git.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/harness/git.ts)
-- 示例配置与说明：[examples/lead-worker/README.md](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/README.md)
+- 编排器（`runWorkflow`、`prepareStages`、`runStage`）：[use-cases/lead-worker/harness/index.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/lead-worker/harness/index.ts)
+- SQLite `board` Service 与因果门控：[use-cases/lead-worker/services/board.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/lead-worker/services/board.ts)
+- Gitea 资源准备与 SHA-256 交付核验：[use-cases/lead-worker/harness/git.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/lead-worker/harness/git.ts)
+- 示例配置与说明：[use-cases/lead-worker/README.md](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/lead-worker/README.md)

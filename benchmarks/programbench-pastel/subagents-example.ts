@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
-import { runSubagentsHarness } from '../../dist/examples/subagents/main.js';
+import { runSubagentsHarness } from '../../dist/use-cases/subagents/main.js';
 
 const exec = promisify(execFile);
 const referenceImage = 'programbench/sharkdp_1776_pastel.b60e899@sha256:e75597f4307bf02746598d2b7eb8ae136b9978f0c2551e04b065b14e9e5f9c4e';

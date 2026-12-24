@@ -5,11 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
-import { checkBudget, frontierBudget, modelFromEnvironment } from '../examples/autoresearch/config.js';
+import { checkBudget, frontierBudget, modelFromEnvironment } from '../use-cases/autoresearch/config.js';
 import { test } from 'node:test';
-import { checkModelRoute, resourcePlan } from '../examples/autoresearch/prepare.js';
-import { frontierFinalEvaluation, frontierTrainEvaluation } from '../examples/autoresearch/demo.js';
-import { digest, FrontierRun, frontierSubmission, preparePumpkin, pumpkinPin } from '../examples/autoresearch/frontiercs2.js';
+import { checkModelRoute, resourcePlan } from '../use-cases/autoresearch/prepare.js';
+import { frontierFinalEvaluation, frontierTrainEvaluation } from '../use-cases/autoresearch/demo.js';
+import { digest, FrontierRun, frontierSubmission, preparePumpkin, pumpkinPin } from '../use-cases/autoresearch/frontiercs2.js';
 
 test('FrontierCS-2 budgets the configured controller share even if the remote API is SSH-forwarded', () => {
   const plan = resourcePlan({ workers: 32, workMs: 900_000, maxEvaluations: 100 },

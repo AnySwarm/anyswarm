@@ -9,7 +9,7 @@ test('external installed subagents example imports only package exports and adja
   for (const name of ['main.js', 'project.js', 'business.js', 'harness/controller.js', 'services/collaboration-service.js', 'prompts/prompts.js']) {
     const target = join(installed.directory, name);
     await mkdir(dirname(target), { recursive: true });
-    await copyFile(join(installed.directory, 'node_modules/@anyswarm/core/dist/examples/subagents', name), target);
+    await copyFile(join(installed.directory, 'node_modules/@anyswarm/core/dist/use-cases/subagents', name), target);
   }
   await writeFile(join(installed.directory, 'smoke.mjs'), `
 import assert from 'node:assert/strict';

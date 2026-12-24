@@ -284,7 +284,7 @@ loading inside the Host records a stable configuration failure in the Run report
 In a non-Git author directory, untracked top-level `node_modules`, `.anyswarm-sdk` and Code recovery directories named `.anyswarm-code-recovery-` plus a six-character suffix are excluded from project capture. Explicit Git-tracked files at those paths keep the tracked-file capture behavior.
 
 `anyswarm eject <name> --dir <target>` selects a packaged
-application's `examples/<id>/eject.json`; `example` selects `examples/authoring`.
+application's source manifest. `example` selects `examples/authoring`. First Harness and Parallel Swarm use `examples/<id>/eject.json`. AutoResearch, Code and Subagents use `use-cases/<id>/eject.json`. Both trees are included in the SDK archive. The project compiler emits their modules under the matching `dist/` paths. Standalone package manifests stay in the source tree so the bundled modules run in the SDK package scope.
 The version-1 manifest names its TypeScript entry, an explicit file list and optional additional npm dependencies. The engine
 rejects absolute/traversal paths, private/runtime/build directories, secret-file
 extensions and symlinks. It copies only regular listed files into a temporary

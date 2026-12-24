@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { chmod, cp, readdir, rm, stat, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -19,7 +19,7 @@ compile('tsconfig.json');
 
 // Preserve the relative locations used by runtime scripts and compiled tests.
 // The Docker build supplies the production trees only.
-for (const directory of ['src', 'scripts', 'deploy', 'examples', 'benchmarks/fate', 'benchmarks/lead-worker-orders', 'benchmarks/kubernetes', 'test']) {
+for (const directory of ['src', 'scripts', 'deploy', 'examples', 'use-cases', 'benchmarks/fate', 'benchmarks/lead-worker-orders', 'benchmarks/kubernetes', 'test']) {
   const source = resolve(root, directory);
   if (!(await stat(source).catch(error => {
     if (error.code === 'ENOENT') return null;
@@ -28,18 +28,28 @@ for (const directory of ['src', 'scripts', 'deploy', 'examples', 'benchmarks/fat
   if (directory === 'test') compile('tsconfig.tests.json');
   await cp(source, resolve(dist, directory), {
     recursive: true,
-    filter: path => (!/\.[cm]?[jt]s$/.test(path) || path.includes('/lead-worker-orders/fixtures/')) &&
-      !/\/(?:dist|node_modules|\.anyswarm|__pycache__)(?:\/|$)/.test(path.slice(root.length)) &&
-      !/\/examples\/(?:[^/]+\/)+(?:package(?:-lock)?|tsconfig)\.json$/.test(path.slice(root.length)),
+    filter: path => {
+      const name = relative(root, path).split(sep).join('/');
+      if (/^(?:examples|use-cases)\/[^/]+\/(?:[^/]+-runs|experiments)(?:\/|$)/.test(name)) return false;
+      if (/(?:^|\/)(?:dist|node_modules|\.anyswarm|__pycache__)(?:\/|$)/.test(name)) return false;
+      if (/^(?:examples|use-cases)\/(?:[^/]+\/)+(?:package(?:-lock)?|tsconfig)\.json$/.test(name)) return false;
+      return !/\.[cm]?[jt]s$/.test(name) || name.startsWith('benchmarks/lead-worker-orders/fixtures/');
+    },
   });
 }
 
 // TypeScript emits package boundaries for separately installable examples.
 // The bundled CLI resolves those same modules inside the SDK package scope.
-const bundledExamples = resolve(dist, 'examples');
-for (const path of await readdir(bundledExamples, { recursive: true, withFileTypes: true })) {
-  if (path.isFile() && path.name === 'package.json') {
-    await rm(resolve(path.parentPath, path.name), { force: true });
+for (const group of ['examples', 'use-cases']) {
+  const directory = resolve(dist, group);
+  if (!(await stat(directory).catch(error => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }))) continue;
+  for (const path of await readdir(directory, { recursive: true, withFileTypes: true })) {
+    if (path.isFile() && path.name === 'package.json') {
+      await rm(resolve(path.parentPath, path.name), { force: true });
+    }
   }
 }
 

@@ -4,11 +4,11 @@ node_modules/
 # Private experiment evidence and reports remain local. Historical runs are on research.
 /experiments/
 /reports/
-/examples/notes/notes-runs/
-/examples/subagents/subagents-runs/
-/examples/lead-worker/lead-worker-runs/
-/examples/peermesh/peermesh-runs/
-/examples/substrate/substrate-runs/
+# Existing checkouts may still hold private Run output at the pre-split paths.
+/examples/*/*-runs/
+/use-cases/*/*-runs/
+/examples/*/experiments/
+/use-cases/*/experiments/
 
 # Linked development checkouts live inside the primary repository.
 /.worktree/
@@ -20,6 +20,7 @@ __pycache__/
 /dist/
 
 # Editable collaboration example build and run outputs
+/use-cases/*/dist/
+/use-cases/*/.anyswarm/
 /examples/*/dist/
 /examples/*/.anyswarm/
-/examples/taskpool/taskpool-runs/

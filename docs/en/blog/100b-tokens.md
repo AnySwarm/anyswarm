@@ -1,9 +1,19 @@
 ---
 title: What Burning 100B Tokens on Agent Swarms Taught Us
-description: Why large-scale multi-agent swarms break past hour one — and why AnySwarm separates the minimal Sandbox Runtime from user-space Harnesses, host-governed Services, and Coding-Agent observability.
+description: A versioned account of early AnySwarm architecture and author experience with long-running multi-agent workloads.
 section: ESSAYS
 order: 1
 ---
+
+This essay records the architecture and author experience at
+[revision 8aa851b](https://github.com/AnySwarm/anyswarm/tree/8aa851b147978e0a4ff610a7623cfbedaed471e1).
+Its reference applications and isolation choices describe that revision. The
+100B-token figure is the authors' account, without a public per-run cost audit
+in this article. It is not a controlled comparison of collaboration strategies.
+For current behavior, use the [SDK guide](../concepts.md) and
+[implementation manual](../../architecture/INDEX.md). The next Core resource
+model is under review.
+
 
 > **TL;DR:** Let your Coding Agent write the **Harness**. Never let it improvise the **Runtime**.
 
@@ -39,9 +49,9 @@ On the surface, they couldn't be more different. SwarmChat models collaboration 
 
 Strip away the surface abstractions, however, and every one of these systems is built from the exact same two layers.
 
-At the bottom sits an identical execution primitive. Whether an agent is waiting in a SwarmChat channel, exploring hypotheses in ScaleMAS, or executing a ticket as a Super-agent Worker, each participant is simply **an isolated, stateful single-agent session equipped with basic local tools**. Every system needs a way to spawn that session on demand, keep its context alive across turns without burning tokens while idle (the exact reason SwarmChat built its blocking `swarmchat wait` command), inject course-corrections or interrupt a runaway turn mid-flight, proxy model requests without leaking credentials, and safely extract files when the work ends.
+These systems share several execution needs, though their actual process and isolation models differ. Whether an agent is waiting in a SwarmChat channel, exploring hypotheses in ScaleMAS, or executing a ticket as a Super-agent Worker, participants use **stateful Agent sessions with local tools**. Our SDK implementation at the referenced revision supplies a way to create those sessions on demand, keep its context alive across turns without burning tokens while idle (the exact reason SwarmChat built its blocking `swarmchat wait` command), inject course-corrections or interrupt a runaway turn mid-flight, proxy model requests without leaking credentials, and safely extract files when the work ends.
 
-All the magic that makes these systems behave differently lives strictly in the layer above—specifically, in **how shared state is modeled** and **how the outer loop schedules turns**:
+Important differences include **how shared state is modeled** and **how the outer loop schedules turns**:
 
 - **SwarmChat** models shared state as rooms and read cursors, waking agents when matching messages arrive.
 - **ScaleMAS** models shared state as an immutable graph exposing just three operations—`Publish` with explicit citations, `Search` capped at top-*k* results (ranked by relevance and citation count so context reading burden stays bounded as the group grows), and `Visit`—while its outer loop simply drives peers through parallel rounds.
@@ -49,7 +59,7 @@ All the magic that makes these systems behave differently lives strictly in the 
 
 Once you see this seam, the reason everyone keeps reinventing the wheel becomes obvious: existing implementations fuse a thin, task-specific coordination contract together with heavy execution, isolation, bridging, and logging plumbing.
 
-AnySwarm splits the stack right along that seam. Everything homogeneous—sandbox lifecycle, persistent non-blocking session control (`spawn`, `send`, `interrupt`, `stop`), credential-free model and tool gateways, and artifact recovery—is pushed down into the **Runtime**. Everything expressive—what shared services exist, who talks to whom, and when a run finishes—stays in user-space as a lightweight **Harness**. Switching from a chat-driven team to a citation substrate no longer means building a new distributed system; it means swapping a few hundred lines of host control code.
+AnySwarm splits the stack right along that seam. Everything homogeneous—sandbox lifecycle, persistent non-blocking session control (`spawn`, `send`, `interrupt`, `stop`), credential-free model and tool gateways, and artifact recovery—is pushed down into the **Runtime**. Everything expressive—what shared services exist, who talks to whom, and when a run finishes—stays in user-space as a lightweight **Harness**. Switching from a chat-driven team to a citation substrate no longer means building a new distributed system; it means swapping application-specific host control code. The required changes depend on the selected state and execution contracts.
 
 ---
 
@@ -65,11 +75,11 @@ For decades, software like GitHub, Jira, Slack, and internal dashboards was buil
 
 The interface changes from GUIs to structured calls, **but the classical fundamentals of software engineering matter more than ever**. When hundreds of agents collaborate, they still need transactions, leases, and optimistic concurrency control so they don't overwrite each other's work; they need caching and bounded pagination so shared state doesn't blow up context windows; and they need strict access control and objective verification gates so hallucinations don't poison the mainline.
 
-That is why AnySwarm deliberately omits raw A2A messaging from the Runtime core. Instead, **every shared state mechanism and external capability is built as a host-governed Service—essentially a micro-app for agents.**
+This version exposes shared applications through **host-governed Services**. A chat adapter can implement peer messaging. Local files, Git credentials and allowed network endpoints still follow the selected execution and access policy.
 
-Inside its sandbox, an agent holds only basic local tools (`read`, `write`, `edit`, `bash`) and a unified `swarm` CLI. On the host side, a Harness registers typed Services—whether that's a lease-backed task pool, a citation substrate, an authoritative benchmark leaderboard, or even a Slack-style chat room—defined by a JSON Schema `ServiceManifest` and an adapter.
+In the CLI tool mode described here, the sandbox executor has selected local tools and a `swarm` command for permitted Service calls. On the host side, a Harness registers typed Services—whether that's a lease-backed task pool, a citation substrate, an authoritative benchmark leaderboard, or even a Slack-style chat room—defined by a JSON Schema `ServiceManifest` and an adapter.
 
-Every call from a sandbox passes through AnySwarm's **Service Bridge**. Before touching business logic, the Bridge authenticates the container's token, validates input/output schemas, enforces per-profile ACLs, and injects an **unforgeable `caller` identity (`agentId`, `profile`, `runtimeId`)**. An agent cannot spoof a teammate's identity, bypass a read-only role, or declare victory by assertion—a submission Service can deterministically run the compiler or test suite on the host and reject broken work at the gate. Even chat becomes just another pluggable Service rather than a privileged runtime backdoor.
+Every call from a sandbox passes through AnySwarm's **Service Bridge**. Before touching business logic, the Bridge authenticates the container's token, validates input/output schemas, enforces per-profile ACLs, and injects an **unforgeable `caller` identity (`agentId`, `profile`, `runtimeId`)**. Payload fields cannot replace the authenticated caller on this route. Service grants control registered operations; filesystem and network policy govern other access paths. A submission Service can run the compiler or test suite against a captured candidate and reject broken work. Even chat becomes just another pluggable Service rather than a privileged runtime backdoor.
 
 ---
 
@@ -77,7 +87,7 @@ Every call from a sandbox passes through AnySwarm's **Service Bridge**. Before t
 
 Isolating each agent in its own container while keeping API keys and external secrets strictly on the host is table stakes. The far harder systems question is **scale**.
 
-If we look slightly ahead, serious engineering and research workloads won't stop at four or eight agents—they will orchestrate tens of thousands, hundreds of thousands, or eventually **millions of agent sessions and sandbox lifecycles**. At that scale, naive container wrappers hit brutal physical walls: *Where does compute run? Where do massive codebases and intermediate workspaces live? How do you schedule, snapshot, and tear down thousands of environments across machines without losing work or choking a central controller?*
+Larger workloads raise capacity questions that require independent testing. This essay does not establish an accepted scale for AnySwarm: *Where does compute run? Where do massive codebases and intermediate workspaces live? How do you schedule, snapshot, and tear down thousands of environments across machines without losing work or choking a central controller?*
 
 Answering this requires decoupling control, execution, workspace data, and service state so each scales along its own axis.
 
@@ -87,11 +97,11 @@ Local setup provisions OpenSandbox through Docker. Controllers can also use an e
 
 Managing **workspaces and data** across thousands of agents requires equal care. Cloning multi-gigabyte repositories from scratch for every exploratory agent—or mounting one mutable directory across dozens of concurrent writers—collapses quickly. Inside each sandbox, AnySwarm pairs a privileged lightweight supervisor (**Worker**) with the unprivileged **Agent** process to make file state explicit and incremental:
 
-- Profiles can start with a read-only workspace (`writable: false`). A Harness can grant a writable mount through `runtime.files.replace` after a host Service has assigned work.
+- Profiles can start with a read-only workspace (`writable: false`). A Harness can install a private file tree and enable writes through `runtime.files.replace` after a host Service has assigned work. This operation requires the expected complete tree digest and does not replace shared mounts.
 - Mid-run, the Worker can briefly pause local writers to capture consistent file snapshots.
-- At teardown, AnySwarm strictly decouples **Stop → Export → Delete**: the Worker halts the Agent process first, exports full session transcripts and required artifacts back to the host, and deletes the sandbox *only* after archival is confirmed—preserving failed exports in a `cleanup: pending` state for recovery instead of silently destroying hours of compute.
+- At teardown, AnySwarm strictly decouples **Stop → Export → Delete**: the Worker halts the Agent process first, exports Session transcripts and declared required artifacts back to the host, and deletes the sandbox after the required archival is confirmed—preserving failed exports in a `cleanup: pending` state for recovery instead of silently destroying hours of compute.
 
-Finally, Service state itself isn't trapped in host memory. Because AnySwarm abstracts Services behind clean adapters, a prototype can run a Service in-process (`inProcessService`) backed by SQLite, and later scale out to standalone HTTP microservices (`httpService`) backed by distributed databases, caches, or message queues—without changing a single line of agent prompt or Runtime code.
+Finally, Service state itself isn't trapped in host memory. Because AnySwarm abstracts Services behind clean adapters, a prototype can run a Service in-process (`inProcessService`) backed by SQLite, and later scale out to standalone HTTP microservices (`httpService`) backed by distributed databases, caches, or message queues—through another adapter. The provider interface, credentials, state and failure semantics must remain compatible; deployments and model-visible tool descriptions can still change.
 
 ---
 
@@ -103,18 +113,18 @@ In practice, as we iterated on swarms day after day, the primary engineer inspec
 
 Once you design observability for a Coding Agent operating at cluster scale, dumping everything into a single flat `events.jsonl` file breaks down immediately. A large swarm run generates tens of thousands of model turns, bash outputs, and state transitions totaling hundreds of megabytes. Handing a monolithic JSONL dump to a Coding Agent blows through its context window before it can even form a hypothesis.
 
-To make large-scale swarms genuinely debuggable by Coding Agents, AnySwarm structures every run directory (`outputDir/<runId>/`) into **two decoupled, cross-linked layers**:
+To make large-scale swarms genuinely debuggable by Coding Agents, This version stores application results and Runtime records separately. Runtime files live under `outputDir/<runtimeId>/`, and the application report identifies the associated Runtime. Records include:
 
-1. **Per-Agent Partitioned Execution Archives.** Every agent's complete native session history, tool invocations, and exported workspace artifacts are isolated under its own namespace (`<runtimeId>/<agentId>/`), cross-referenced with sanitized model requests and streaming responses (`model-trace/`). Instead of grepping through gigabytes of interleaved noise, a Coding Agent can inspect high-level run summaries first, pinpoint an anomalous worker, and drill down into that single agent's trajectory on demand.
+1. **Per-Agent Partitioned Execution Archives.** Available native session history, tool invocations and declared exported workspace artifacts are stored under the corresponding namespace (`<runtimeId>/<agentId>/`), cross-referenced with sanitized model requests and streaming responses (`model-trace/`). Instead of grepping through gigabytes of interleaved noise, a Coding Agent can inspect high-level run summaries first, pinpoint an anomalous worker, and drill down into that single agent's trajectory on demand.
 2. **Independent Service records.** Service calls are recorded in `service-calls.jsonl`. A Service adapter can export its own state for inspection in Trace. Recovery of business state depends on the Service and its backing store.
 
-Combining **inner per-agent archives** with **outer replayable Service state** unlocks true systems-level diagnostics. Instead of merely checking whether an agent threw a syntax error, a Coding Agent can write a quick script over a run directory to answer structural questions:
+Combining **per-agent archives** with **Service records** can support systems-level diagnosis where the required observations were saved. Instead of merely checking whether an agent threw a syntax error, a Coding Agent can write a quick script over a run directory to answer structural questions:
 
 - *Did throughput flatten because task decomposition was too coarse, leaving the queue starved while agents sat idle—or because a slow worker held onto a critical lease?*
 - *Did the shared Message Board or Substrate Service become a lock-contention bottleneck under bursty writes?*
 - *Agents exchanged ten thousand messages and search queries—did that communication actually get cited in accepted downstream work, or did the swarm just burn tokens talking to itself?*
 
-And whenever a human *does* want to inspect a run visually, the exact same directory opens instantly in AnySwarm's zero-dependency browser **[Trace Viewer](../trace-viewer.md)** (`anyswarm trace`), rendering parallel agent swimlanes, Service handoffs, and exported diffs side by side.
+And whenever a human *does* want to inspect a run visually, the exact same directory can be opened in AnySwarm's zero-dependency browser **[Trace Viewer](../trace-viewer.md)** (`anyswarm trace`), rendering parallel agent swimlanes, Service handoffs, and exported diffs side by side.
 
 ![Figure 2. Per-agent archives and independent Service records provide complementary views of a run.](../../../website/public/blog/anyswarm-run-observability.png)
 
@@ -131,9 +141,9 @@ The project later retired Personal (`super`) in
 
 To test how far this separation of Runtime and Harness stretches in practice, we built orthogonal reference Harnesses on top of the exact same, unmodified `@anyswarm/core` Runtime—each targeting a distinct problem shape, topology, and stopping condition, driven through a deterministic CLI, TypeScript SDK, or programmatic JSONL RPC rather than a monolithic terminal UI.
 
-**`AutoResearch` (`examples/autoresearch` — Leaderless Metric-Driven Optimization)** lets peers investigate a target, share candidate patches and review each other through the research Service. A trusted evaluator scores candidates. The Harness records the candidate identity and evaluation receipts for later inspection.
+**`AutoResearch` (`use-cases/autoresearch` — Leaderless Metric-Driven Optimization)** lets peers investigate a target, share candidate patches and review each other through the research Service. A trusted evaluator scores candidates. The Harness records the candidate identity and evaluation receipts for later inspection.
 
-**`Code` (`examples/code` — Patch Delivery)** runs repository work in an isolated workspace. The Harness can run configured host checks before applying a patch. When checks are disabled or there is no applicable verifier, the result records the verification status separately.
+**`Code` (`use-cases/code` — Patch Delivery)** runs repository work in an isolated workspace. The Harness can run configured host checks before applying a patch. When checks are disabled or there is no applicable verifier, the result records the verification status separately.
 
 **[Historical `Personal / Router`](https://github.com/AnySwarm/anyswarm/blob/8aa851b147978e0a4ff610a7623cfbedaed471e1/examples/super/README.md) (Least-Privilege Scoped Delegation)** demonstrated how a persistent host Router can delegate background GitHub Issue/PR subtasks to short-lived, isolated sandboxes, granting each sandbox only the narrow Service permissions its subtask requires while keeping raw credentials and the host filesystem strictly outside worker containers.
 
@@ -143,7 +153,7 @@ To test how far this separation of Runtime and Harness stretches in practice, we
 | **`code`** | Repo + Task / Spec | Isolated Delegation + Deterministic Host Verification | Workspace capture, configured checks and patch application |
 | **[Historical `super`](https://github.com/AnySwarm/anyswarm/blob/8aa851b147978e0a4ff610a7623cfbedaed471e1/examples/super/README.md)** | Scoped GitHub / Inbox Events | Persistent Host Router + Least-Privilege Sandboxes | Scoped GitHub access and Draft PR approval |
 
-Alongside these prototypes, the repository ships five focused reference topologies—[Subagents](../harnesses/subagents.md), [TaskPool](../harnesses/taskpool.md), [PeerMesh](../harnesses/peermesh.md), [Substrate](../harnesses/substrate.md), and [Lead-Worker](../harnesses/lead-worker.md)—all running on the same Runtime.
+The referenced revision also contains five focused reference topologies—[Subagents](../harnesses/subagents.md), [TaskPool](../harnesses/taskpool.md), [PeerMesh](../harnesses/peermesh.md), [Substrate](../harnesses/substrate.md), and [Lead-Worker](../harnesses/lead-worker.md)—all running on the same Runtime.
 
 ---
 

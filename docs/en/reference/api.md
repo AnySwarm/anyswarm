@@ -48,7 +48,7 @@ All public values and TypeScript types are imported from the single root entry `
 | `checkGitProject`, `seedTeamRepository`, `seededCheckoutInstruction`, `initializeGitRepository`, `importGitTree`, `commitGitTree`, `isGitTreePath` | Functions | Validate and seed a Git project from a captured FileTree, and generate its initial checkout instructions. |
 | `decodeFileTree`, `snapshotFileTree`, `completeFileTreeDigest`, `stableStringify`, `AnySwarmError`, `requestHttp`, `httpClient` | Functions / Class | Work with bounded file bytes and stable digests, retain structured error codes, or connect to a trusted Service. |
 
-All five [reference Harness applications](../../../examples/README.md) build directly against this root entry. Lifecycle and file-handling rules are specified in the [Harness author contract](../../architecture/23-project-harness.md#authoring-an-example), and built-in aliases load the bundled entries.
+The [reference applications](../../../use-cases/README.md) build against this root entry. Lifecycle and file-handling rules are specified in the [Harness author contract](../../architecture/23-project-harness.md#authoring-an-example), and built-in aliases load the bundled entries.
 
 Runtime starts its own Service Bridge, Model Gateway, and built-in `agent` Service. In-process Services created by an example need no separate container; external collaboration facilities and optional [Mathlib Search](../../../examples/services/mathlib-search/README.md) are deployed and owned by each example, and registering a Service with the SDK does not start or destroy them. See the [deployment guide](../../../deploy/README.md).
 

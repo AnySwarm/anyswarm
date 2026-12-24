@@ -9,7 +9,7 @@ Use the [AnySwarm CLI](reference/cli.md#freeswarm-from-an-existing-session) to s
 
 > **Using Claude Code, Codex, or Cursor?** Give your coding agent the dedicated pure-Markdown setup runbook:
 > `Read https://anyswarm.github.io/anyswarm/setup.md and guide me through setting up @anyswarm/core@latest on this machine.`
-> It probes your environment first, asks your approval before installing system dependencies (such as Docker Desktop or Node), and asks before starting any paid model run.
+> It probes the environment first and works within your authorized system changes and model budget.
 
 AnySwarm ships its CLI and TypeScript SDK in one package (`@anyswarm/core`). The isolated workflow below runs Agents inside [OpenSandbox](sandbox.md) containers on your machine using Docker.
 
@@ -116,7 +116,7 @@ In the browser, verify three things separately:
 
 ## 5. Optional advanced demo: try AutoResearch locally
 
-Once the basic handoff works, you can test AnySwarm's flagship autonomous research loop on a local directory with an ordinary LLM and a lightweight Python evaluator script (no heavy benchmark images required):
+Once the handoff works, you can inspect the AutoResearch application on a local directory with a configured model and Python evaluator script:
 
 ```bash
 anyswarm eject autoresearch --dir ./research-local
@@ -130,6 +130,6 @@ Point `config.ts` at a local target folder and a deterministic scoring script (`
 
 ## Next steps
 
-- **[Core Concepts](concepts.md)** — Understand the six building blocks behind every Harness.
+- **[Current SDK concepts](concepts.md)** — Understand Runtime, Agent instances, Services and execution records.
 - **[Build your first SDK Harness](first-harness.md)** — Write a minimal two-agent Harness directly in TypeScript.
-- **[AutoResearch Walkthrough](autoresearch.md)** — See how all six SDK building blocks connect in an end-to-end research system.
+- **[AutoResearch application](autoresearch.md)** — Inspect a complete candidate-evaluation workflow.

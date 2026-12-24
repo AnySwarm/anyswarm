@@ -31,7 +31,7 @@ test('the three collaboration exports contain their dependency graph and execute
 
   for (const name of ['subagents', 'first-harness', 'parallel-swarm']) {
     await t.test(name, async () => {
-      const source = join(directory, 'node_modules/@anyswarm/core/examples', name);
+      const source = join(directory, 'node_modules/@anyswarm/core', name === 'subagents' ? 'use-cases' : 'examples', name);
       const manifest = JSON.parse(await readFile(join(source, 'eject.json'), 'utf8'));
       const target = join(directory, `export-${name}`);
       await execute(cli, ['eject', name, '--dir', target], { cwd: directory, env, timeout: 60_000 });

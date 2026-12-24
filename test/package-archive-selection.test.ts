@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { execute } from './fixtures/notes-installed-package.js';
 
 for (const [file, missing] of [
-  ['package-third-party-notices.test.js', 'examples/taskpool/services/judge/lean-module-verify.LICENSE.txt'],
-  ['shipped-image-build-inputs.test.js', 'examples/taskpool/deploy/service-hosts/compose.yaml'],
+  ['package-third-party-notices.test.js', 'use-cases/taskpool/services/judge/lean-module-verify.LICENSE.txt'],
+  ['shipped-image-build-inputs.test.js', 'use-cases/taskpool/deploy/service-hosts/compose.yaml'],
 ]) {
   test(`archive audit ${file} consumes the selected frozen bytes instead of repacking the checkout`, { timeout: 30_000 }, async t => {
     const directory = await mkdtemp(join(tmpdir(), 'archive-audit-selection-'));

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { createSwarmCli } from '../src/cli/swarm-cli.js';
-import { taskPoolCommands } from '../examples/taskpool/cli.js';
+import { taskPoolCommands } from '../use-cases/taskpool/cli.js';
 
 const { runSwarmCli } = createSwarmCli(taskPoolCommands);
 

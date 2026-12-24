@@ -39,7 +39,7 @@ The optional TaskPool and Mathlib Search images use the source build recipes bel
 
 ## Optional example deployments
 
-The [Task/Context/Judge/Catalog standalone recipe](../examples/taskpool/deploy/service-hosts/README.md) is a compatibility host for the
+The [Task/Context/Judge/Catalog standalone recipe](../use-cases/taskpool/deploy/service-hosts/README.md) is a compatibility host for the
 TaskPool domain. Its isolated Context/Judge processes do not implement the
 complete coordinator protocol; see its README before using it. [Mathlib search](../examples/services/mathlib-search/README.md)
 is a separately configured optional Service for Lean workloads. Neither is part

@@ -7,7 +7,7 @@ exported file independently.
 
 The `messages` CLI alias loads this example. Its purpose is to demonstrate Service
 registration, separate Profile permissions, host observation and file handoff.
-For the five larger collaboration mechanisms, see [the examples index](../README.md).
+For complete collaboration systems, see [the use-case index](../../use-cases/README.md).
 
 ## Run against a project
 
@@ -36,13 +36,15 @@ directory and returns its report path; `--output-dir` chooses another location.
 
 ## Install and build matching sources
 
-Run these commands in an empty directory. To use a source build, set
-`ANYSWARM_SDK_ARCHIVE` to the absolute path of its verified archive. Copy the
+Build a candidate archive from this checkout using
+[SDK preparation](../README.md#run-an-example-from-its-directory). Set
+`ANYSWARM_SDK_ARCHIVE` to its absolute path and run these commands in an empty
+directory. Use the bundled documentation for an already published version. Copy the
 example sources from the SDK you installed.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.2}"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:?Set this to the absolute path of the archive built from this checkout}"
 npm install --save-dev typescript @types/node
 cp -R node_modules/@anyswarm/core/examples/messages demo
 cd demo

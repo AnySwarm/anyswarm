@@ -6,8 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ServiceRegistry, createRuntime } from '@anyswarm/core';
 
-import { substratePeerProfile } from '../examples/substrate/harness/index.js';
-import { createSubstrateService } from '../examples/substrate/services/substrate.js';
+import { substratePeerProfile } from '../use-cases/substrate/harness/index.js';
+import { createSubstrateService } from '../use-cases/substrate/services/substrate.js';
 import { substrateBackendConfiguration } from './fixtures/substrate-configuration.js';
 import { createSubstrateUpstream } from './fixtures/substrate-upstream.js';
 

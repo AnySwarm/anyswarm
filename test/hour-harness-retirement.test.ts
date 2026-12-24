@@ -13,9 +13,9 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const root=new URL('./node_modules/@anyswarm/core/',import.meta.url).pathname;
 for(const path of ['src/harnesses/endurance','src/harnesses/taskpool','src/harness/hour-window.js','examples/hour-matrix',
- 'examples/subagents/hour.mjs','examples/subagents/hour-config.mjs','examples/subagents/hour-artifacts.mjs',
- 'examples/subagents/communication-fixture.js','examples/subagents/communication-fixture-controller.js',
- 'examples/subagents/communication-fixture-prompts.js','examples/subagents/stages.js',
+ 'use-cases/subagents/hour.mjs','use-cases/subagents/hour-config.mjs','use-cases/subagents/hour-artifacts.mjs',
+ 'use-cases/subagents/communication-fixture.js','use-cases/subagents/communication-fixture-controller.js',
+ 'use-cases/subagents/communication-fixture-prompts.js','use-cases/subagents/stages.js',
  'test/core-endurance-quota.test.js','test/fixtures/hour-quota-owner.js','test/fixtures/subagents-hour-backend.js','docs/architecture/prompts/13-hour-matrix.md']) {
  await assert.rejects(access(join(root,path)),{code:'ENOENT'});
  await assert.rejects(access(join(root,'dist',path)),{code:'ENOENT'});
@@ -23,13 +23,13 @@ for(const path of ['src/harnesses/endurance','src/harnesses/taskpool','src/harne
 for(const path of ['dist/test','dist/benchmarks','dist/test-support/taskpool-legacy']) {
  await assert.rejects(access(join(root,path)),{code:'ENOENT'});
 }
-for(const path of ['examples/taskpool/harness/harness.js','examples/peermesh/harness/index.js','examples/substrate/harness/index.js','examples/lead-worker/harness/index.js',
+for(const path of ['use-cases/taskpool/harness/harness.js','use-cases/peermesh/harness/index.js','use-cases/substrate/harness/index.js','use-cases/lead-worker/harness/index.js',
  'test-support/subagents/stages.js',
- 'examples/substrate/main.js']) await import(pathToFileURL(join(root,'dist',path)));
+ 'use-cases/substrate/main.js']) await import(pathToFileURL(join(root,'dist',path)));
 for(const name of ['drop-peer-response','judge-peer-fixture','project-install-rollback-probe','sandbox-project-probe']) await access(join(root,'dist/test-support',name+'.js'));
 // Notes and Subagents are editable adjacent-module examples; assemble their documented layout.
 await import('./main.mjs');
-await cp(join(root,'dist/examples/subagents'),'subagents',{recursive:true});
+await cp(join(root,'dist/use-cases/subagents'),'subagents',{recursive:true});
 await import('./subagents/main.js');
 assert.ok(import.meta.resolve('@anyswarm/core').includes('/node_modules/@anyswarm/core/'));
 console.log(JSON.stringify({contained:true,ordinary:true,staged:true}));

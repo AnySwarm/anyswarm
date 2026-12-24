@@ -1,6 +1,8 @@
 # Editable TypeScript Harness
 
-Run this complete example with the installed AnySwarm CLI.
+Run this source example with the CLI from the same candidate archive. Prepare
+it using [SDK preparation](../README.md#run-an-example-from-its-directory).
+Published versions retain their own bundled documentation.
 
 ```sh
 anyswarm run ./harness.ts
@@ -17,7 +19,7 @@ the exact candidate SDK. Direct `anyswarm run` can also resolve the invoking CLI
 Use the same candidate CLI recorded in `anyswarm-source.json`.
 
 Application authors use the same export mechanism by providing `eject.json` in
-`examples/code` or `examples/autoresearch`. Its `apiVersion`
+`use-cases/code` or `use-cases/autoresearch`. Its `apiVersion`
 is `1`, `entry` names the runnable TS entry, and `files` explicitly lists every
 relative source, prompt, Service, public config and README needed by that app.
 Credentials, `.env`, runtime records, dependencies and build directories are

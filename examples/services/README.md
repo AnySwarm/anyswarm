@@ -1,8 +1,9 @@
 # Optional Service examples
 
 These directories show how an application supplies an additional capability.
-They are separate from the five collaboration mechanisms listed in
-[the examples index](../README.md), and none is required by default SDK setup.
+Complete collaboration systems are listed in
+[the use-case index](../../use-cases/README.md). Add these Services when an
+application needs their operations.
 
 | Example | What it demonstrates | Deployment |
 | --- | --- | --- |

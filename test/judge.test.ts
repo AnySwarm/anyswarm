@@ -5,12 +5,12 @@ import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ERROR_CODES, AnySwarmError } from '../examples/taskpool/errors.js';
-import { JudgeService } from '../examples/taskpool/services/judge/judge-service.js';
-import { LeanChecker } from '../examples/taskpool/services/judge/lean-adapter.js';
-import { agentCheckResult } from '../examples/taskpool/services/judge/check-result.js';
-import { makeEnvelope } from '../examples/taskpool/persistence/envelope.js';
-import { validateFixtureManifest, createFixtureManifest } from '../examples/taskpool/services/judge/fixture.js';
+import { ERROR_CODES, AnySwarmError } from '../use-cases/taskpool/errors.js';
+import { JudgeService } from '../use-cases/taskpool/services/judge/judge-service.js';
+import { LeanChecker } from '../use-cases/taskpool/services/judge/lean-adapter.js';
+import { agentCheckResult } from '../use-cases/taskpool/services/judge/check-result.js';
+import { makeEnvelope } from '../use-cases/taskpool/persistence/envelope.js';
+import { validateFixtureManifest, createFixtureManifest } from '../use-cases/taskpool/services/judge/fixture.js';
 
 const fixtureSource = 'theorem fixture_truth : True := by trivial\n';
 

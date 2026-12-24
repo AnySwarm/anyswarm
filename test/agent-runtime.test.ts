@@ -1,5 +1,5 @@
 import { sdkFixtureFetch } from '../test-support/opensandbox-sdk-fixture.js';
-import { createWorkspaceMergeService } from '../examples/taskpool/services/workspace/workspace-merge.js';
+import { createWorkspaceMergeService } from '../use-cases/taskpool/services/workspace/workspace-merge.js';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
@@ -7,26 +7,26 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { TaskService } from '../examples/taskpool/services/task/task-service.js';
-import { ACTIVE_EXECUTION_STATES } from '../examples/taskpool/services/task/task-types.js';
+import { TaskService } from '../use-cases/taskpool/services/task/task-service.js';
+import { ACTIVE_EXECUTION_STATES } from '../use-cases/taskpool/services/task/task-types.js';
 import { Runtime } from '../test-support/taskpool-legacy/runtime.js';
-import { WorkspaceManager } from '../examples/taskpool/services/workspace/workspace-manager.js';
-import { MissionWorkspace } from '../examples/taskpool/services/workspace/mission-workspace.js';
-import { createMissionCoordination } from '../examples/taskpool/services/mission/mission-coordination.js';
-import { createMissionSubmissionAccess } from '../examples/taskpool/services/mission/mission-submission-access.js';
+import { WorkspaceManager } from '../use-cases/taskpool/services/workspace/workspace-manager.js';
+import { MissionWorkspace } from '../use-cases/taskpool/services/workspace/mission-workspace.js';
+import { createMissionCoordination } from '../use-cases/taskpool/services/mission/mission-coordination.js';
+import { createMissionSubmissionAccess } from '../use-cases/taskpool/services/mission/mission-submission-access.js';
 import { createOpenSandboxManager as createSdkManager } from '../src/core/sandbox/opensandbox-manager.js';
 
-import { makeEnvelope } from '../examples/taskpool/persistence/envelope.js';
-import { stableStringify } from '../examples/taskpool/persistence/envelope.js';
+import { makeEnvelope } from '../use-cases/taskpool/persistence/envelope.js';
+import { stableStringify } from '../use-cases/taskpool/persistence/envelope.js';
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { listTools } from '../examples/taskpool/services/service-catalog.js';
+import { listTools } from '../use-cases/taskpool/services/service-catalog.js';
 import { ServicesBridge } from '../test-support/taskpool-legacy/services-bridge.js';
-import { ContextService } from '../examples/taskpool/services/material/context-service.js';
-import { createBuiltinServiceRegistry } from '../examples/taskpool/services/builtin-registry.js';
-import { startIndependentServices } from '../examples/taskpool/deploy/service-hosts/independent-services.js';
-import { AnySwarmError, ERROR_CODES } from '../examples/taskpool/errors.js';
+import { ContextService } from '../use-cases/taskpool/services/material/context-service.js';
+import { createBuiltinServiceRegistry } from '../use-cases/taskpool/services/builtin-registry.js';
+import { startIndependentServices } from '../use-cases/taskpool/deploy/service-hosts/independent-services.js';
+import { AnySwarmError, ERROR_CODES } from '../use-cases/taskpool/errors.js';
 
 
 function createOpenSandboxManager(options) {
@@ -1011,7 +1011,7 @@ test('save still resolves inherited persisted conflict metadata without an apply
 });
 
 test('registered Judge CLI checks only a fixed public file and scopes durable results to its Mission', async t => {
-  const { JudgeService } = await import('../examples/taskpool/services/judge/judge-service.js');
+  const { JudgeService } = await import('../use-cases/taskpool/services/judge/judge-service.js');
   const checked = [];
   let judge;
   const createJudgeService = service => (judge = new JudgeService(service.db, { taskService: service, fixtureManifest: { fixture_id: 'public-source', putnambench_commit: 'a'.repeat(40), problem_file: 'input.txt', problem_file_hash: 'b'.repeat(64), lean_toolchain: 'leanprover/lean4:v4.33.1', mathlib_version: 'test', checker_ref: 'lean', checker_version: 'test', environment_ref: 'test' }, checker: {
@@ -1084,8 +1084,8 @@ test('registered Judge CLI checks only a fixed public file and scopes durable re
 });
 
 test('registered Judge CLI forwards module mode and fences a late response while preserving its domain receipt', async t => {
-  const { JudgeService } = await import('../examples/taskpool/services/judge/judge-service.js');
-  const { LeanChecker } = await import('../examples/taskpool/services/judge/lean-adapter.js');
+  const { JudgeService } = await import('../use-cases/taskpool/services/judge/judge-service.js');
+  const { LeanChecker } = await import('../use-cases/taskpool/services/judge/lean-adapter.js');
   const checkerIdentity = { checker_ref: 'lean', checker_version: 'test', environment_ref: 'test-project' };
   let holdBuild;
   let judge;

@@ -9,7 +9,7 @@ import { createNativeEvidenceDirectory, installNativeNotesExample, execute, stag
 import { createTeamUpstream, teamInputs, teamFact, foregroundInput } from './fixtures/peermesh-team-upstream.js';
 import { createDeadline, createCleanupBudget } from './fixtures/peermesh-deadline.js';
 import { httpClient } from '../src/harness/http.js';
-import { createPeerMeshDelivery } from '../examples/peermesh/harness/delivery.js';
+import { createPeerMeshDelivery } from '../use-cases/peermesh/harness/delivery.js';
 import { ownedContainers } from './fixtures/core-runtime-containers.js';
 import { closeInstalledForeground } from './fixtures/peermesh-installed-cleanup.js';
 import { sessionEvidence } from './fixtures/core-session-evidence.js';

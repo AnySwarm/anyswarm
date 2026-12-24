@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { makeEnvelope } from '../examples/taskpool/persistence/envelope.js';
-import { AnySwarmError, ERROR_CODES } from '../examples/taskpool/errors.js';
-import { TaskService } from '../examples/taskpool/services/task/task-service.js';
+import { makeEnvelope } from '../use-cases/taskpool/persistence/envelope.js';
+import { AnySwarmError, ERROR_CODES } from '../use-cases/taskpool/errors.js';
+import { TaskService } from '../use-cases/taskpool/services/task/task-service.js';
 
 function env() {
   const service = new TaskService(new DatabaseSync(':memory:'));

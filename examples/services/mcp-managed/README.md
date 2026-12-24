@@ -6,11 +6,14 @@ This example registers an MCP stdio provider with `mcpService()` and an ordinary
 
 ## Install and build outside the checkout
 
-Use Linux with Node 24 or later. Run these commands in an empty directory. To use a source build, set `ANYSWARM_SDK_ARCHIVE` to the absolute path of its verified archive.
+Use Linux with Node 24 or later. Build and pack this checkout using
+[SDK preparation](../../README.md#run-an-example-from-its-directory). Set
+`ANYSWARM_SDK_ARCHIVE` to the candidate archive's absolute path and run these
+commands in an empty directory.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.2}"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:?Set this to the absolute path of the archive built from this checkout}"
 npm install --save-dev typescript @types/node
 cp -R node_modules/@anyswarm/core/examples/services/mcp-managed demo
 cd demo

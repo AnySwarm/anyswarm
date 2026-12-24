@@ -93,9 +93,11 @@ the Harness supports it and `--interaction questions` if the client can answer.
 The stream carries replies, events and the final result on stdout. Use
 `describe` for available controls and `stop` to initiate cleanup. [HarnessSession example](../../../examples/harness-session/README.md)
 
+The editable templates are `example` (authoring), `first-harness`, `parallel-swarm`, `subagents`, `code` and `autoresearch`. See [complete use cases](../../../use-cases/README.md) for applications distributed as source directories.
+
 After ejecting, run `npm install` inside the export and start the editable
 entry with its local CLI, for example `npm run start -- --prompt "Inspect the project"`.
-See [Code](../../../examples/code/README.md) for an advanced SDK example.
+See [Code](../../../use-cases/code/README.md) for an advanced SDK example.
 
 Personal (`super`) has been retired from this package under
 [#395](https://github.com/AnySwarm/anyswarm/issues/395).
@@ -117,7 +119,7 @@ and records train, candidate and final evidence for [Trace Viewer](../trace-view
 anyswarm --harness autoresearch --config ./research.ts --prompt "Your objective" --output-dir ./runs
 ```
 
-Use [the AutoResearch guide](../../../examples/autoresearch/README.md) to prepare the
+Use [the AutoResearch guide](../../../use-cases/autoresearch/README.md) to prepare the
 pinned FrontierCS-2 demo or export and edit the Harness.
 
 ## Unified environment variables

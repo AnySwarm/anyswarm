@@ -195,22 +195,26 @@ test('candidate package admits only declared distribution roots and retains exec
     'dist/src/core/sandbox/opensandbox-backend.js', 'dist/src/core/backend-config.d.ts',
     'dist/scripts/swarm.js', 'dist/scripts/opensandbox-agent-worker.js',
     'deploy/worker/pi-models.json', 'dist/src/harness/run-report.js',
-    'dist/examples/substrate/main.js', 'dist/examples/substrate/config.js',
+    'dist/use-cases/substrate/main.js', 'dist/use-cases/substrate/config.js',
     'dist/examples/notes/main.js', 'dist/test-support/subagents/communication-fixture-controller.js',
-    'dist/examples/peermesh/config.js', 'examples/peermesh/README.md',
+    'dist/use-cases/peermesh/config.js', 'use-cases/peermesh/README.md',
     'docs/architecture/source-map.json',
   ];
   const exampleRuns = { notes: 'notes-runs', subagents: 'subagents-runs', 'lead-worker': 'lead-worker-runs',
     substrate: 'substrate-runs', peermesh: 'peermesh-runs' };
   const privatePaths = ['dist/test/fixtures/foreground-host-configuration.js', 'test/foreground-host.test.ts', '.env.production', 'local-credentials.json', 'runtime.json', 'notes-runs/run/secret.txt',
     'local-artifacts/run/private.bin', 'experiments/run/private.bin', 'reports/run/private.bin', '.worktree/other/private.txt',
-    ...Object.entries(exampleRuns).map(([example, runs]) => `examples/${example}/${runs}/run/runtime.json`)];
+    // A checkout can retain private files under the old location without its old .npmignore.
+    ...['examples', 'use-cases', 'dist/examples', 'dist/use-cases'].flatMap(tree => [
+      ...Object.entries(exampleRuns).map(([example, runs]) => `${tree}/${example}/${runs}/run/runtime.json`),
+      `${tree}/taskpool/taskpool-runs/runtime.json`, `${tree}/taskpool/experiments/receipt.json`,
+    ])];
   for (const path of [...resources, ...privatePaths]) {
     await mkdir(join(root, path, '..'), { recursive: true });
     await writeFile(join(root, path), resources.includes(path) ? 'distribution fixture\n' : 'PRIVATE_PACKAGE_PROBE\n');
   }
   for (const example of Object.keys(exampleRuns)) {
-    const path = `examples/${example}/.npmignore`;
+    const path = `${example === 'notes' ? 'examples' : 'use-cases'}/${example}/.npmignore`;
     await writeFile(join(root, path), await readFile(new URL(`../${path}`, import.meta.url)));
   }
   const packed = await execute('npm', ['pack', '--json', '--ignore-scripts'], { cwd: root, timeout: 15_000 });
@@ -221,4 +225,32 @@ test('candidate package admits only declared distribution roots and retains exec
   const archive = join(root, manifest.filename);
   const contents = await execute('tar', ['-xOf', archive], { timeout: 15_000 });
   assert.ok(!contents.stdout.includes('PRIVATE_PACKAGE_PROBE'));
+});
+
+test('source builds exclude private runs left in both layouts before packaging', { timeout: 30_000 }, async t => {
+  const root = await mkdtemp(join(tmpdir(), 'anyswarm-build-layout-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const source = new URL('../../', import.meta.url);
+  await mkdir(join(root, 'scripts'));
+  await mkdir(join(root, 'node_modules'));
+  await symlink(new URL('node_modules/typescript', source), join(root, 'node_modules/typescript'), 'dir');
+  await writeFile(join(root, 'scripts/build.ts'), await readFile(new URL('scripts/build.ts', source)));
+  for (const name of ['anyswarm', 'swarm']) await writeFile(join(root, 'scripts', name + '.ts'), 'export {}');
+  await writeFile(join(root, 'tsconfig.json'), JSON.stringify({
+    compilerOptions: { rootDir: '.', outDir: 'dist', types: [] },
+    files: ['scripts/anyswarm.ts', 'scripts/swarm.ts'],
+  }));
+  const privatePaths = ['examples/subagents/subagents-runs/receipt.json', 'examples/taskpool/experiments/report.json',
+    'use-cases/peermesh/peermesh-runs/receipt.json', 'use-cases/taskpool/experiments/report.json'];
+  const publicPaths = ['examples/first-harness/eject.json', 'use-cases/subagents/eject.json'];
+  for (const path of [...privatePaths, ...publicPaths]) {
+    await mkdir(join(root, path, '..'), { recursive: true });
+    await writeFile(join(root, path), '{}');
+  }
+  await execute(process.execPath, ['scripts/build.ts'], { cwd: root, timeout: 25_000 });
+  for (const path of publicPaths) await stat(join(root, 'dist', path));
+  for (const path of privatePaths) {
+    await stat(join(root, path));
+    await assert.rejects(stat(join(root, 'dist', path)), { code: 'ENOENT' });
+  }
 });

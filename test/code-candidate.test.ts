@@ -4,8 +4,8 @@ import { mkdir, mkdtemp, readFile, rm, symlink, truncate, writeFile } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { prepareCodeCandidate, selectEditorFiles } from '../examples/code/candidate.js';
-import { verifyCodeCandidate } from '../examples/code/verification.js';
+import { prepareCodeCandidate, selectEditorFiles } from '../use-cases/code/candidate.js';
+import { verifyCodeCandidate } from '../use-cases/code/verification.js';
 
 const text = (data: string) => ({ encoding: 'utf8' as const, data });
 

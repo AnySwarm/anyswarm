@@ -1,14 +1,18 @@
 # Test suite
 
-The executable suite covers the Mission-scoped Task model: Mission and Task registration, canonical `task_take`, concurrent Executions of distinct Tasks within one Mission, ordinary Task exclusivity, typed dependencies, Material delivery, Judge iteration, Workspace continuity, Runtime fencing, capability profiles, and deterministic fixture execution.
+The suite covers the public Core SDK, the local peer CLI, user-authored Harnesses, [concept examples](../examples/README.md), [complete use cases](../use-cases/README.md) and installed package behavior. Start with the [focused test workflow](../docs/workflows/development.md). Native and external acceptance tests require their documented prerequisites.
 
-Lifecycle tests use the canonical Mission and Task fixtures. New behavior should use `createMission` and `createTask`, then exercise the public Task lifecycle through `task_take`, the Task mutation operations, and `task_finish`.
+## TaskPool
+
+TaskPool tests cover the Mission-scoped Task model including Mission and Task registration, canonical `task_take`, concurrent Executions of distinct Tasks within one Mission, ordinary Task exclusivity, typed dependencies, Material delivery, Judge iteration, Workspace continuity, Runtime fencing, capability profiles, and deterministic fixture execution.
+
+Lifecycle tests use the canonical Mission and Task fixtures. New TaskPool behavior should use `createMission` and `createTask`, then exercise the public Task lifecycle through `task_take`, the Task mutation operations, and `task_finish`.
 
 The [ProgramBench Pastel benchmark](../benchmarks/programbench-pastel/README.md) is an opt-in case with its own Docker, OpenSandbox and evaluation requirements. Run its local checks from a source checkout.
 
 ## Subagents verification
 
-The [Subagents example](../examples/subagents/README.md) accepts an arbitrary task. The regression suite exercises its controller and the installed example entry point. Set `ANYSWARM_SUBAGENTS_COLLABORATION_TEST=1` for the native recursive delegation, interruption and continued-work checks in `subagents-collaboration-real.test.ts`. These checks require a local Pi/OpenSandbox installation and `ANYSWARM_CORE_TEST_IMAGE` set to the immutable Worker image ID.
+The [Subagents example](../use-cases/subagents/README.md) accepts an arbitrary task. The regression suite exercises its controller and the installed example entry point. Set `ANYSWARM_SUBAGENTS_COLLABORATION_TEST=1` for the native recursive delegation, interruption and continued-work checks in `subagents-collaboration-real.test.ts`. These checks require a local Pi/OpenSandbox installation and `ANYSWARM_CORE_TEST_IMAGE` set to the immutable Worker image ID.
 
 The fixed communication CLI and four-stage text-adoption adapter live in `test-support/subagents/`. The former verifies exact child output provenance from two original children by default. The latter takes three existing child IDs and verifies cumulative results across four host-driven stages. `subagents-harness.test.ts`, `subagents-controller.test.ts` and `subagents-stages.test.ts` cover those fixture contracts. Set `ANYSWARM_SUBAGENTS_REAL_TEST=1` to exercise the installed communication fixture on the same native backend. See the [implementation manual](../docs/architecture/17-harness-reporting.md#optional-four-group-text-adoption-seam) for the fixture input and evidence contracts.
 

@@ -5,7 +5,7 @@ section: 核心构件
 order: 3
 ---
 
-在 `anyswarm` 中，每个 Agent 都运行在独立的 **OpenSandbox** 沙箱里，拥有彼此隔离的 `/workspace/project` 工作区。容器内的 Worker 监督进程负责拉起并托管 Pi、Codex 或镜像内自定义执行器，校验进出沙箱的文件传输，并在确认执行停止后归档会话与导出成果。
+在当前隔离 SDK 的标准后端中，每个 Agent 使用独立的 **OpenSandbox** 沙箱，工作目录默认为 `/workspace/project`。显式共享工作区由 Provider 能力决定。本地成员 CLI 使用另一条执行路径。容器内的 Worker 监督进程负责拉起并托管 Pi、Codex 或镜像内自定义执行器，校验进出沙箱的文件传输，并在确认执行停止后归档会话与导出成果。
 
 ## 1. 本机运行
 

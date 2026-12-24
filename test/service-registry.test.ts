@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
-import { ContextService } from '../examples/taskpool/services/material/context-service.js';
-import { ERROR_CODES, AnySwarmError } from '../examples/taskpool/errors.js';
-import { JudgeService } from '../examples/taskpool/services/judge/judge-service.js';
-import { ServiceRegistry } from '../examples/taskpool/deploy/service-hosts/service-registry.js';
-import { TaskService } from '../examples/taskpool/services/task/task-service.js';
-import { builtInServiceManifest, createBuiltinServiceRegistry } from '../examples/taskpool/services/builtin-registry.js';
-import { createHttpJsonAdapter } from '../examples/taskpool/deploy/service-hosts/service-adapter.js';
-import { createServiceHost } from '../examples/taskpool/deploy/service-hosts/service-host.js';
-import { createServiceManifest } from '../examples/taskpool/deploy/service-hosts/service-manifest.js';
-import { makeEnvelope } from '../examples/taskpool/persistence/envelope.js';
+import { ContextService } from '../use-cases/taskpool/services/material/context-service.js';
+import { ERROR_CODES, AnySwarmError } from '../use-cases/taskpool/errors.js';
+import { JudgeService } from '../use-cases/taskpool/services/judge/judge-service.js';
+import { ServiceRegistry } from '../use-cases/taskpool/deploy/service-hosts/service-registry.js';
+import { TaskService } from '../use-cases/taskpool/services/task/task-service.js';
+import { builtInServiceManifest, createBuiltinServiceRegistry } from '../use-cases/taskpool/services/builtin-registry.js';
+import { createHttpJsonAdapter } from '../use-cases/taskpool/deploy/service-hosts/service-adapter.js';
+import { createServiceHost } from '../use-cases/taskpool/deploy/service-hosts/service-host.js';
+import { createServiceManifest } from '../use-cases/taskpool/deploy/service-hosts/service-manifest.js';
+import { makeEnvelope } from '../use-cases/taskpool/persistence/envelope.js';
 
 function schema(properties = {}) {
   return { type: 'object', properties, additionalProperties: false };

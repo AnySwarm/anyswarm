@@ -1,11 +1,11 @@
 ---
 title: Agent 与 Profile
-description: 学会用 Profile 定义角色、启动持久化 Agent 会话、发送消息与途中纠偏、区分受理与收束，以及处理中断和幂等重试。
+description: 定义 Profile、创建 Agent 实例、提交输入、干预执行，并处理中断与重试。
 section: 核心构件
 order: 5
 ---
 
-在 `anyswarm` 中，**Profile** 是角色蓝图，**Agent** 是按蓝图启动的持久化执行器会话。理解这一页，你就能自如地控制每个成员何时启动、怎么接任务、怎样中途纠偏以及何时回收资源。
+**Profile** 定义启动配置。**Agent** 是 Runtime 据此创建的运行实例，持有身份、状态、操作权限、工作文件和执行器 Session。理解这一页，你就能自如地控制每个成员何时启动、怎么接任务、怎样中途纠偏以及何时回收资源。
 
 ## 1. 用 Profile 定义角色
 

@@ -1,26 +1,43 @@
-# Research context
+# Project scope
 
-AnySwarm studies how groups of Agents turn additional computation into useful, accumulated work. Its engineering goal is a reusable SDK for changing collaboration mechanisms while keeping Agent execution, isolation, Service access and Run records on a common foundation.
+AnySwarm provides open-source tools for developers who build, run and inspect
+multi-agent systems. The goal is that users can bring their models, change
+collaboration mechanisms, and understand the resulting execution without
+rewriting an Agent loop.
 
-## What the toolkit contributes
+## Current implementation
 
-A Harness composes Agent Profiles, Services and a control loop. The Runtime supplies the execution primitives. A Service can hold a task pool, a mailbox, a shared knowledge store, a Board or access to an existing application. This makes coordination explicit and changeable without rebuilding the Agent loop.
+The package contains a local peer CLI and an isolated SDK execution path. The
+local CLI starts configured Codex or Pi processes. The SDK uses a Runtime,
+Profiles and authenticated Services to assemble a host application, currently
+named Harness in the public API. Services can implement messaging, shared
+artifacts, task ownership or evaluation. They retain their own business rules.
 
-The five included Harnesses make different choices about responsibility and sharing. TaskPool uses exclusive task ownership and a shared Workspace; Subagents gives a parent scoped control over children; PeerMesh uses peer communication and Git; Substrate organizes reusable contributions; Lead-Worker combines direction, a Board and fixed or dynamically added helpers. These mechanisms are applications of the Core, not universal requirements for every multi-agent system.
+Use the [documentation index](INDEX.md) for supported commands and SDK contracts.
+The [architecture manual](architecture/INDEX.md) explains the code that runs.
+Current APIs and reviewed proposals have different status. The next Core design
+uses Controller for the user-authored control program; its resource model and
+new interfaces require review before implementation and release.
 
-## Questions to investigate
+## Product goals
 
-- When do Agents choose useful complementary work instead of repeatedly exploring the same objective?
-- When does a published contribution become an actual input to another Agent's work?
-- When does feedback change the approach rather than produce another iteration of the same attempt?
-- How do extra time and parallel capacity affect accumulated results, integration delay and total cost?
-- Can later Agents continue useful work through explicit artifacts, and what context reconstruction does this require?
-- Which task structures benefit from a leader, exclusive ownership or peer coordination?
+- Core supplies reusable execution and management semantics.
+- Build lets developers provide their models, tools, collaboration media and
+  Controller.
+- Run exposes a usable whole-system entry point.
+- Analysis helps users inspect individual work and interactions, identify costs,
+  and improve their system with evidence.
 
-The SDK exposes operations needed to investigate these questions. Successful execution or a high message count does not answer them. Comparisons need fixed task inputs, model and resource settings, explicit result checks and observations of actual collaboration.
+Published evaluations and public examples demonstrate these capabilities. They
+are evidence for their stated task and configuration. They do not establish a
+universal advantage from adding Agents. A comparison must account for task
+inputs, context, execution resources, cost and independent result checks.
 
-## Current evaluation and documentation
+## Evaluation work
 
-The repository includes [ProgramBench Pastel](../benchmarks/programbench-pastel/README.md), [PutnamBench TaskPool](../benchmarks/putnambench-taskpool/README.md), and [Substrate FATE configurations](../examples/substrate/README.md). These are opt-in evaluation paths with their own inputs, limits and result checks. Earlier embedded datasets and dedicated mathematical runners remain in the [fixed research revision](https://github.com/AnySwarm/anyswarm/tree/dc011003fa0354a881b7a3ba9ba901fe36cbcac9).
-
-Use the [Runtime](en/runtime.md) and [How to Design a Harness](en/harnesses/index.md) guides to build a Harness and the [architecture manual](architecture/INDEX.md) to inspect the implementation. Proposed research and engineering work belongs in the relevant human-approved Issue. [Historical experiment reports](https://github.com/AnySwarm/anyswarm/blob/207be6356c16e5fb60c4b3c5b236d7a98383f991/docs/experiments/INDEX.md) preserve version-specific observations; the [experiment workflow](workflows/experiment.md) defines their evidence and resource requirements.
+Existing [ProgramBench Pastel](../benchmarks/programbench-pastel/README.md) and
+[PutnamBench TaskPool](../benchmarks/putnambench-taskpool/README.md) paths remain
+opt-in workloads. Their dependencies and acceptance are defined with each
+workload. The [experiment workflow](workflows/experiment.md) governs formal runs,
+including resource approval, fixed inputs and evidence. An SDK example or passing
+software test does not establish a scientific result.

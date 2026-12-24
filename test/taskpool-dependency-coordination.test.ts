@@ -14,9 +14,9 @@ const hooks=registerHooks({resolve(specifier,context,next) {
   return next(specifier,context);
 }});
 const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.js');
-const { createTaskPoolAgentCoordinator } = await import('../examples/taskpool/harness/agent-coordinator.js');
-const { createTaskPoolTaskService, taskPoolResearcherProfile } = await import('../examples/taskpool/services/task/agent-service.js');
-const { makeEnvelope } = await import('../examples/taskpool/persistence/envelope.js');
+const { createTaskPoolAgentCoordinator } = await import('../use-cases/taskpool/harness/agent-coordinator.js');
+const { createTaskPoolTaskService, taskPoolResearcherProfile } = await import('../use-cases/taskpool/services/task/agent-service.js');
+const { makeEnvelope } = await import('../use-cases/taskpool/persistence/envelope.js');
 const {createRuntime}=await import('@anyswarm/core');hooks.deregister();
 const execute=promisify(execFile);
 async function fixture(t, { coordinationPermissions = ['task_dependency_replace'], registeredPermissions = coordinationPermissions, profileAllows = true } = {}) {
@@ -131,7 +131,7 @@ test('dependency repair keeps Mission, target ownership and latest execution fen
 });
 
 test('actual TaskPool host threads only explicit grants into frozen Profile, Service and registered Agents',async t=>{
-  const {runTaskPoolHarness}=await import('../examples/taskpool/harness/harness.js');
+  const {runTaskPoolHarness}=await import('../use-cases/taskpool/harness/harness.js');
   for(const coordinationPermissions of [[],['task_dependency_replace']]) {
     const root=await mkdtemp(join(tmpdir(),'taskpool-host-coordination-'));
     const stores=await createTaskPoolStores(root);

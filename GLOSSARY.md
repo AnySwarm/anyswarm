@@ -6,6 +6,7 @@ These terms describe the current implementation. Read [How AnySwarm works](docs/
 
 | Term | Meaning |
 | --- | --- |
+| **Controller** | The application code that decides how Agents start, receive work, exchange results and finish. In the current SDK the Harness hosts this logic. |
 | **Harness** | The host application that composes Profiles, Services and a collaboration policy. It chooses when to create Agents, route work, check results and finish. |
 | **HarnessContext** | The SDK-supplied argument to `Harness.run`. It carries captured input, the Run signal, and the registration callbacks for business input, observations and questions. |
 | **HarnessSession** | The public handle for one foreground Harness Run. SDK and RPC clients share its admission, member controls, questions, live state and completion. |

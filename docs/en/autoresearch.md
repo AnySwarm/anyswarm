@@ -1,11 +1,11 @@
 ---
 title: AutoResearch
-description: Flagship walkthrough showing how Runtime, Services, Sandboxes, Profiles, Host Gateway, and Trace Viewer combine in an autonomous multi-peer research loop.
-section: FLAGSHIP WALKTHROUGH
+description: An existing optimization application combining isolated peers, candidate patches, peer review and host-controlled evaluation.
+section: USE CASES
 order: 9
 ---
 
-**AutoResearch** is AnySwarm's flagship end-to-end application. It demonstrates how all six SDK building blocks fit together to run a long-horizon, self-improving coding team **without trusting any Agent's self-reported score**.
+**AutoResearch** is an existing application for parallel code optimization. It combines isolated peers, versioned candidate patches, peer review and a host-controlled evaluator. Scores are tied to evaluated candidates rather than member claims.
 
 **The problem it solves:** You have a codebase, an optimization or correctness goal, a finite time/evaluation budget, and a trusted evaluator. You want multiple autonomous coding peers to explore competing ideas in parallel, review one another's patches, and let the **host** objectively score frozen candidates and export the winner.
 
@@ -39,7 +39,7 @@ order: 9
 
 ---
 
-## How AutoResearch connects all six SDK building blocks
+## Application structure
 
 ### 1. Sandboxes & Profiles — isolated equal peers
 Each peer gets its own container (`createSandbox`) and private working copy of the target project, so two peers exploring incompatible refactors never clobber each other's files or build caches.
@@ -176,9 +176,9 @@ npm run start -- --config ./frontiercs2-config.ts \
   --prompt 'Run the FrontierCS-2 task.' --output-dir ./runs
 ```
 
-See the [AutoResearch example README](../../examples/autoresearch/README.md) for detailed evaluator callbacks and resource tuning.
+See the [AutoResearch example README](../../use-cases/autoresearch/README.md) for detailed evaluator callbacks and resource tuning.
 
-The [two-machine example](../../examples/autoresearch/multi-machine/README.md) configures Worker placement across two Docker hosts with one Runtime and one official evaluator.
+The [two-machine example](../../use-cases/autoresearch/multi-machine/README.md) configures Worker placement across two Docker hosts with one Runtime and one official evaluator.
 
 ---
 

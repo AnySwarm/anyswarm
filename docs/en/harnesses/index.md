@@ -44,7 +44,7 @@ All three patterns below run on the **same unmodified Runtime** with zero extern
 | **[TaskPool](taskpool.md)** | Multiple workers should compete to discover and execute tasks without overwriting each other | Task queue (`task`), shared notes (`context`), versioned `workspace` | Workers start **read-only**; winning an exclusive timed lease unlocks writes | Host enforces lease timeouts and rotates workers cleanly on finish/expiry |
 | **[Substrate](substrate.md)** | Equal peers should explore an open-ended space and build cumulatively on each other's findings | Append-only SQLite citation store (`publish` / `search` / `visit`) | All peers share one equal Profile with no central manager | Fully parallel exploration with no locks; progress emerges via explicit citations |
 
-> **Need external Git or team chat infrastructure?** The repository also includes `examples/peermesh` (Gitea + Mattermost + MySQL) and `examples/lead-worker` (Gitea + transactional SQLite board) as advanced integration references.
+> **Need external Git or team chat infrastructure?** The repository also includes `use-cases/peermesh` (Gitea + Mattermost + MySQL) and `use-cases/lead-worker` (Gitea + transactional SQLite board) as advanced integration references.
 
 ---
 

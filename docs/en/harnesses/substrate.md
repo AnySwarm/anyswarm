@@ -34,6 +34,6 @@ anyswarm --harness substrate --cwd /path/to/project \
 anyswarm trace --root ./runs --port 8787
 ```
 
-> **Customizing the source:** `anyswarm eject` currently ships editable starter templates for `subagents`, `first-harness`, and `autoresearch`. To adapt `Substrate` in TypeScript, copy [`examples/substrate`](../../../examples/substrate/README.md) from the repository and run your edited entry file with `anyswarm run`.
+> **Customizing the source:** To adapt `Substrate` in TypeScript, copy [`use-cases/substrate`](../../../use-cases/substrate/README.md) from the repository and run your edited entry file with `anyswarm run`.
 
 **Good starting point for:** mathematical/theorem-proving exploration, open-ended research synthesis, hypothesis generation, and lock-free parallel discovery.

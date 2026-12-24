@@ -1,9 +1,9 @@
 import { join } from 'node:path';
-import { TaskService } from '../../examples/taskpool/services/task/task-service.js';
-import { ContextService } from '../../examples/taskpool/services/material/context-service.js';
-import { MissionWorkspace } from '../../examples/taskpool/services/workspace/mission-workspace.js';
-import { WorkspaceManager } from '../../examples/taskpool/services/workspace/workspace-manager.js';
-import { makeEnvelope } from '../../examples/taskpool/persistence/envelope.js';
+import { TaskService } from '../../use-cases/taskpool/services/task/task-service.js';
+import { ContextService } from '../../use-cases/taskpool/services/material/context-service.js';
+import { MissionWorkspace } from '../../use-cases/taskpool/services/workspace/mission-workspace.js';
+import { WorkspaceManager } from '../../use-cases/taskpool/services/workspace/workspace-manager.js';
+import { makeEnvelope } from '../../use-cases/taskpool/persistence/envelope.js';
 
 export async function createTaskPoolStores(root, { mergeRequiredCheck, persistent = false } = {}) {
   const tasks = new TaskService(persistent ? join(root, 'state.sqlite') : undefined);

@@ -15,9 +15,9 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   }
   return next(specifier, context);
 } });
-const { makeEnvelope, stableStringify } = await import('../examples/taskpool/persistence/envelope.js');
+const { makeEnvelope, stableStringify } = await import('../use-cases/taskpool/persistence/envelope.js');
 const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.js');
-const { runTaskPoolHarness } = await import('../examples/taskpool/harness/harness.js');
+const { runTaskPoolHarness } = await import('../use-cases/taskpool/harness/harness.js');
 hooks.deregister();
 const execute = promisify(execFile);
 const hash = value => createHash('sha256').update(value).digest('hex');

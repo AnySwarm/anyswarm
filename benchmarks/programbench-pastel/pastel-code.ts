@@ -16,7 +16,7 @@ const reports = join(run, 'reports');
 await mkdir(project, { mode: 0o700 });
 const installed = process.env.PROGRAMBENCH_ANYS;
 const cli = installed ? await realpath(installed) : fileURLToPath(new URL('../../dist/scripts/anyswarm.js', import.meta.url));
-const harness = fileURLToPath(new URL('../examples/code/project.js', pathToFileURL(cli)));
+const harness = fileURLToPath(new URL('../use-cases/code/project.js', pathToFileURL(cli)));
 const child = spawn(process.execPath, [cli, '--harness', harness,
   '--cwd', project, '--config', configuration, '--output-dir', reports, '--prompt', goal], { stdio: 'inherit' });
 console.error(JSON.stringify({ project, reports, deadlineMs: timeout }));

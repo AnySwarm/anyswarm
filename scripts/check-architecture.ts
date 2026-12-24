@@ -18,6 +18,7 @@ async function markdownFiles(directory: string): Promise<string[]>  {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     if (entry.isDirectory() && ['node_modules', 'dist', '.anyswarm'].includes(entry.name)) continue;
     const path = resolve(directory, entry.name);
+    if (/^(?:examples|use-cases)\/[^/]+\/(?:[^/]+-runs|experiments)$/.test(relative(root, path))) continue;
     if (entry.isDirectory()) files.push(...await markdownFiles(path));
     else if (entry.isFile() && entry.name.endsWith('.md')) files.push(path);
   }
@@ -55,6 +56,7 @@ const files = [
   ...await markdownFiles(resolve(root, 'docs')),
   ...await markdownFiles(resolve(root, 'deploy')),
   ...await markdownFiles(resolve(root, 'examples')),
+  ...await markdownFiles(resolve(root, 'use-cases')),
   ...await markdownFiles(resolve(root, 'benchmarks')),
   ...await markdownFiles(resolve(root, '.codex/skills')).catch((error: any) => {
     if (error.code === 'ENOENT') return [];

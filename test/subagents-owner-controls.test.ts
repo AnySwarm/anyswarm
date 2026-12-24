@@ -7,9 +7,9 @@ import test from 'node:test';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { createHarnessSession, getExecutorCapabilities, HarnessRpcClient } from '@anyswarm/core';
-import { createSubagentsController } from '../examples/subagents/harness/controller.js';
+import { createSubagentsController } from '../use-cases/subagents/harness/controller.js';
 import { runProjectRpc } from '../src/harness/project-rpc.js';
-import { subagentsAgentControls } from '../examples/subagents/project.js';
+import { subagentsAgentControls } from '../use-cases/subagents/project.js';
 
 function executorBoundary() {
   const listeners = new Set<(event: any) => void>();

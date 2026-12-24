@@ -1,9 +1,16 @@
 ---
 title: 烧掉 1000 亿 Token 后，我们在多智能体集群上踩过的坑与解法
-description: 为什么大规模多智能体系统总在运行 1 小时后崩盘？以及为什么 AnySwarm 选择将最小沙箱 Runtime 与用户空间 Harness、宿主管控 Service 及面向 Coding Agent 的可观测性彻底解耦。
+description: 以固定版本为背景，回顾 AnySwarm 早期架构与长程多智能体运行经验。
 section: 深度文章
 order: 1
 ---
+
+本文记录 [8aa851b 版本](https://github.com/AnySwarm/anyswarm/tree/8aa851b147978e0a4ff610a7623cfbedaed471e1)
+的架构与作者经验。文中参考应用和隔离选择以该版本为背景。
+100B Token 是作者回顾，本文未提供公开的逐次运行费用核对，不能据此判定某种协作策略的收益。
+当前用法见 [SDK 指南](../concepts.md) 和[实现手册](../../architecture/INDEX.md)。
+下一版 Core 资源模型仍在评审。
+
 
 > **核心观点：** 让你的 Coding Agent 去写协作 **Harness**；永远不要让它从零手搓底层 **Runtime**。
 
@@ -35,9 +42,9 @@ order: 1
 - **ScaleMAS**（FAIR & Harvard）彻底抛弃群聊和中心协调者，让 128 个异步 Agent 只通过共享引文库（`Publish` / top-*k* `Search` / `Visit`）交互；
 - **Super-agent** 面向持续的人机与 GitHub 协作，用常驻 Router 会话按需派发静默的后台 Worker。
 
-但剥开表层抽象，它们底层依赖的是**完全相同的执行原语**：每个参与者本质上都是一个**拥有本地基础工具、运行在独立环境中的有状态单 Agent 会话**，需要按需拉起（`spawn`）、空闲时不烧 Token 的长会话保持、执行中途纠偏或中断（`send` / `interrupt` / `stop`）、不泄露凭据的模型与工具网关，以及防丢产物的可靠导出清理。
+这些系统有共同的执行需求，但实际的进程与隔离模型各有差异。所述版本的 SDK 为**拥有本地工具的有状态 Agent 会话**提供按需拉起（`spawn`）、空闲时不烧 Token 的长会话保持、执行中途纠偏或中断（`send` / `interrupt` / `stop`）、不泄露凭据的模型与工具网关，以及防丢产物的可靠导出清理。
 
-真正让它们形态迥异的魔法，全部位于上层——即**共享状态如何建模**与**外层循环如何调度回合**。AnySwarm 正是沿着这条缝把系统切开：把同质化的基础设施沉入 **Runtime**，把富有表达力的协作契约留在用户空间的百行 **Harness** 里。从群聊协作切换到引文图谱，不再意味着重写一套分布式系统，而是替换几百行 TypeScript 宿主代码。
+它们的重要差异包括**共享状态如何建模**与**外层循环如何调度回合**。AnySwarm 正是沿着这条缝把系统切开：把同质化的基础设施沉入 **Runtime**，把富有表达力的协作契约留在用户空间的百行 **Harness** 里。从群聊协作切换到引文图谱，不再意味着重写一套分布式系统，可以由应用侧替换宿主控制代码。具体改动量取决于执行方式和状态契约。
 
 ---
 
@@ -47,7 +54,7 @@ order: 1
 
 这促使我们形成了一个核心判断：**未来我们编写的大多数软件，本质上都是写给 Agent 使用的微应用（Agent-Native Apps）。** 当几百个并发 Agent 成为软件的 24/7 主用户时，事务、独占租约、乐观并发、分页限流、权限隔离与客观验证门禁比人类时代更加重要。
 
-因此，AnySwarm 的 Runtime 内核刻意不包含裸 A2A 消息。所有共享状态与外部能力，都抽象为运行在宿主侧的强类型 **Service**（任务池、排行榜、引文库、验证器，甚至聊天室本身）。沙箱内所有调用经过 **Service Bridge**，先验证容器 Token、校验输入输出 JSON Schema、按 Profile 执行 ACL 权限检查，并注入**不可伪造的 `caller` 身份（`agentId`、`profile`、`runtimeId`）**。Agent 无法冒充队友、无法越权写入，也无法靠口头宣言绕过宿主机的真实编译与测试门禁。
+该版本通过宿主侧的强类型 **Service** 暴露共享应用，可以实现任务池、排行榜、引文库、验证器和聊天。文件、Git 账户和允许的网络访问仍需按具体执行策略管理。沙箱内所有调用经过 **Service Bridge**，先验证容器 Token、校验输入输出 JSON Schema、按 Profile 执行 ACL 权限检查，并注入**不可伪造的 `caller` 身份（`agentId`、`profile`、`runtimeId`）**。该入口不接受调用参数替换认证身份。Service 授权约束其注册操作，文件与网络的其他访问路径由实际隔离策略约束。提交 Service 可以检查捕获的候选，并根据真实编译与测试结果作出判断。
 
 ---
 
@@ -57,8 +64,8 @@ AnySwarm 的默认执行层使用 **OpenSandbox**。生命周期 API 管理沙�
 
 在工作区与产物安全上，AnySwarm 在每个沙箱内配对特权轻量监管者（**Worker**）与非特权 **Agent** 进程：
 
-- Profile 可使用只读工作区（`writable: false`）。宿主 Service 分配任务后，Harness 可通过 `runtime.files.replace` 授予可写工作区。
-- 清理阶段严格执行 **Stop → Export → Delete**：先停 Agent、导出完整会话与指定产物并落盘核验，确认无误才删沙箱；若导出失败则保留在 `cleanup: pending` 状态等待 `anyswarm recover` 恢复，绝不静默销毁数小时算力。
+- Profile 可使用只读工作区（`writable: false`）。宿主 Service 分配任务后，Harness 可通过 `runtime.files.replace` 安装私有文件树并允许写入，前提是完整原始摘要仍然匹配。该操作不用于替换共享挂载。
+- 清理阶段严格执行 **Stop → Export → Delete**：先停 Agent、导出完整会话与指定产物并落盘核验，确认无误才删沙箱；必选导出失败时保留在 `cleanup: pending`，由原 Runtime 重试，或在已配置持久恢复且满足同机同次启动条件时使用 `anyswarm recover`。可选导出失败不一定阻止清理。
 
 ---
 
@@ -66,12 +73,12 @@ AnySwarm 的默认执行层使用 **OpenSandbox**。生命周期 API 管理沙�
 
 当今绝大多数可观测工具都默认“读日志的是人类”。但在高频迭代 Swarm 的真实日常里，排查失败、定位瓶颈、修改 Harness 的主力工程师其实是你手里的 **Coding Agent**。
 
-把几十个 Agent 跑几小时产生的几百 MB 数据塞进一个扁平 `events.jsonl`，瞬间就会撑爆 Coding Agent 的上下文。因此 AnySwarm 把每次运行的产物目录（`outputDir/<runId>/`）天然拆成**两层交叉索引的结构**：
+把几十个 Agent 跑几小时产生的几百 MB 数据塞进一个扁平 `events.jsonl`，瞬间就会撑爆 Coding Agent 的上下文。因此所述版本分别保存应用结果与 Runtime 记录。Runtime 文件位于 `outputDir/<runtimeId>/`，可以从应用报告查到对应运行，包含两类记录：
 
 1. **按 Agent 分区的执行档案**（`<runtimeId>/<agentId>/` + 脱敏模型轨迹 `model-trace/`）：Coding Agent 先看全局摘要，精准锁定异常成员后再按需钻取单只 Agent 的轨迹；
 2. **独立的 Service 记录**（`service-calls.jsonl` 与可选状态导出）：Coding Agent 可核对调用、队列和租约。业务状态能否恢复取决于 Service 及其存储。
 
-当人类需要直观复盘时，同一份目录用零依赖内置浏览器 **[Trace Viewer](../trace-viewer.md)**（`anyswarm trace`）即可秒开并行泳道、Service 交接与导出 Diff。
+当人类需要直观复盘时，同一份目录用零依赖内置浏览器 **[Trace Viewer](../trace-viewer.md)**（`anyswarm trace`）可以查看已有的并行活动、Service 调用与导出文件。缺失或未保存的记录不能由 Viewer 补齐。
 
 ![图 2：按 Agent 分区的执行档案与独立 Service 记录提供互补的双层运行视角](../../../website/public/blog/anyswarm-run-observability.png)
 
@@ -89,11 +96,11 @@ Personal（`super`）随后按 [#395](https://github.com/AnySwarm/anyswarm/issue
 
 | 参考 Harness | 输入 | 协作拓扑 | 宿主职责 |
 | --- | --- | --- | --- |
-| **`autoresearch`**（头牌无交互 Showcase） | 目标代码 + 评分器 | 无中心 Peer 集群围绕客观指标并行演化 | 候选归属、成员互评与评测 |
+| **`autoresearch`**（代码优化应用） | 目标代码 + 评分器 | 无中心 Peer 集群围绕客观指标并行演化 | 候选归属、成员互评与评测 |
 | **`code`** | 代码仓库 + 任务 Spec | 隔离委派 + 宿主机确定性测试门禁 | 工作区捕获、按配置执行检查和应用补丁 |
 | **[历史 `super`](https://github.com/AnySwarm/anyswarm/blob/8aa851b147978e0a4ff610a7623cfbedaed471e1/examples/super/README.md)** | GitHub / 外部事件流 | 宿主机常驻 Router + 最小权限短生命周期沙箱 | 限定 GitHub 访问范围和批准 Draft PR |
 
-此外仓库还内置了 5 种精简参考拓扑——[Subagents](../harnesses/subagents.md)、[TaskPool](../harnesses/taskpool.md)、[PeerMesh](../harnesses/peermesh.md)、[Substrate](../harnesses/substrate.md) 与 [Lead-Worker](../harnesses/lead-worker.md)——全部共用同一底座。
+该历史版本还包含 5 种参考拓扑——[Subagents](../harnesses/subagents.md)、[TaskPool](../harnesses/taskpool.md)、[PeerMesh](../harnesses/peermesh.md)、[Substrate](../harnesses/substrate.md) 与 [Lead-Worker](../harnesses/lead-worker.md)——全部共用同一底座。
 
 ---
 

@@ -7,9 +7,9 @@ import { join } from 'node:path';
 import { createRuntime } from '@anyswarm/core';
 
 import { ServiceRegistry } from '@anyswarm/core';
-import { createTaskPoolTaskService, taskPoolResearcherProfile } from '../examples/taskpool/services/task/agent-service.js';
-import { createTaskPoolAgentCoordinator } from '../examples/taskpool/harness/agent-coordinator.js';
-import { executionEnvelope } from '../examples/taskpool/harness/prepare-inputs.js';
+import { createTaskPoolTaskService, taskPoolResearcherProfile } from '../use-cases/taskpool/services/task/agent-service.js';
+import { createTaskPoolAgentCoordinator } from '../use-cases/taskpool/harness/agent-coordinator.js';
+import { executionEnvelope } from '../use-cases/taskpool/harness/prepare-inputs.js';
 import { createTaskPoolStores } from './fixtures/taskpool-task-stores.js';
 import { createTaskPoolTakeUpstream } from './fixtures/taskpool-task-upstream.js';
 import { createAcceptanceDeadline } from './fixtures/taskpool-model-acceptance.js';

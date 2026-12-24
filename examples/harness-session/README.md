@@ -6,12 +6,14 @@ captures a supplied project, asks two independent business questions, records
 subsequent text input, and saves answers before returning its cleanup result.
 It demonstrates the protocol with local work and zero Runtimes. See [first-harness](../../docs/en/first-harness.md) for a publisher and writer exchanging data through a real Service and exporting a verified result.
 
-Install the published SDK or a matching source archive in an empty directory
-outside the checkout. Copy the example from that SDK.
+Build a candidate archive from this checkout using
+[SDK preparation](../README.md#run-an-example-from-its-directory), then install
+it in an empty directory outside the checkout. Copy this candidate's sources.
+Published packages retain their own versioned documentation and source layout.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.2}"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:?Set this to the absolute path of the archive built from this checkout}"
 sdk=node_modules/@anyswarm/core
 cp -R "$sdk"/examples/harness-session demo
 cd demo

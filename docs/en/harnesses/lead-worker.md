@@ -5,11 +5,11 @@ section: HARNESSES
 order: 14
 ---
 
-**Lead-Worker** (`examples/lead-worker/harness/`) fits teams that want one explicit owner of direction while enforcing that worker feedback discovered during execution actually reaches the next round of planning. One `lead` and 2–7 workers (`helper1..helperN`) run in persistent sessions with separate Gitea accounts, personal Git branches, and a local SQLite **`board` Service**. It supports both a fixed team (default) and a **dynamic team** mode where the Lead can deploy a checking Service, register a Profile, admit a new member, and update Worker grants mid-Run (see [examples/lead-worker/README.md](../../../examples/lead-worker/README.md)).
+**Lead-Worker** (`use-cases/lead-worker/harness/`) fits teams that want one explicit owner of direction while enforcing that worker feedback discovered during execution actually reaches the next round of planning. One `lead` and 2–7 workers (`helper1..helperN`) run in persistent sessions with separate Gitea accounts, personal Git branches, and a local SQLite **`board` Service**. It supports both a fixed team (default) and a **dynamic team** mode where the Lead can deploy a checking Service, register a Profile, admit a new member, and update Worker grants mid-Run (see [use-cases/lead-worker/README.md](../../../use-cases/lead-worker/README.md)).
 
 ## Quick run (CLI)
 
-Configure your Gitea and model host variables (see [examples/lead-worker/README.md](../../../examples/lead-worker/README.md)), then launch against any project directory:
+Configure your Gitea and model host variables (see [use-cases/lead-worker/README.md](../../../use-cases/lead-worker/README.md)), then launch against any project directory:
 
 ```bash
 cd my-project
@@ -27,7 +27,7 @@ The Lead-Worker module default-exports a standard `Harness` (see [Your First SDK
 
 ## 1. Registered Services & asymmetric permissions
 
-[examples/lead-worker/services/board.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/services/board.ts) enforces distinct operations per role at both the Service Bridge (`Profile.services`) and inside the adapter:
+[use-cases/lead-worker/services/board.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/lead-worker/services/board.ts) enforces distinct operations per role at both the Service Bridge (`Profile.services`) and inside the adapter:
 
 ```ts
 export const boardPermissions = Object.freeze({
@@ -47,7 +47,7 @@ Inside the Board's SQLite `BEGIN IMMEDIATE` transaction, three strict invariants
 3. **Live byte-level Git verification**: before committing `landed` or `complete`, the adapter calls `git.verifyDelivery()` against Gitea to confirm the helper's own branch commit SHA, file path, byte length, and exact SHA-256 digest (and on later rounds, verifies the artifact contains the revised direction text).
 
 ```ts
-// Excerpt from examples/lead-worker/services/board.ts
+// Excerpt from use-cases/lead-worker/services/board.ts
 if (['landed', 'complete'].includes(operation)) {
   const subtask = deliveryGuard(state, caller, input, role);
   delivery = await verifyDelivery({
@@ -72,7 +72,7 @@ swarm board complete --input complete.json --request-id helper1-done
 
 ## 2. Staged control loop & failure fencing
 
-In [examples/lead-worker/harness/index.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/harness/index.ts), `createLeadWorkerHarness()` spawns the fixed team upfront (`maxAgents: 1 + helperCount`), binds their IDs into `board` and `git`, and subscribes to `runtime.onEvent()` so any fatal error, non-completed settlement, or unexpected exit immediately calls `board.fence()` — freezing further Board mutations while preserving all records for inspection.
+In [use-cases/lead-worker/harness/index.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/lead-worker/harness/index.ts), `createLeadWorkerHarness()` spawns the fixed team upfront (`maxAgents: 1 + helperCount`), binds their IDs into `board` and `git`, and subscribes to `runtime.onEvent()` so any fatal error, non-completed settlement, or unexpected exit immediately calls `board.fence()` — freezing further Board mutations while preserving all records for inspection.
 
 The default workflow runs two alternating rounds. The SDK helper `runInput` sends one host-owned input after subscribing to settlement events. The following sketch omits the shared cancellation signal and validation around each stage:
 
@@ -109,7 +109,7 @@ The read gates establish which feedback and direction were observed. Delivery ve
 
 ## 3. Running the example
 
-From a built checkout, prepare OpenSandbox, a compatible Pi Worker image, a Gitea instance and a Responses endpoint. The [example README](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/README.md) lists host settings and the installed-package invocation.
+From a built checkout, prepare OpenSandbox, a compatible Pi Worker image, a Gitea instance and a Responses endpoint. The [example README](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/lead-worker/README.md) lists host settings and the installed-package invocation.
 
 ```bash
 # Set run ID, immutable worker image, OpenSandbox URL, Gitea admin credentials, and model URL
@@ -120,7 +120,7 @@ On close, the host fences new Board writes and calls `runtime.close()`. It close
 
 ## Source files
 
-- Harness orchestrator (`runWorkflow`, `prepareStages`, `runStage`): [examples/lead-worker/harness/index.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/harness/index.ts)
-- SQLite `board` Service & causal gates: [examples/lead-worker/services/board.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/services/board.ts)
-- Gitea provisioning & SHA-256 delivery verification: [examples/lead-worker/harness/git.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/harness/git.ts)
-- Example config & guide: [examples/lead-worker/README.md](https://github.com/AnySwarm/anyswarm/blob/main/examples/lead-worker/README.md)
+- Harness orchestrator (`runWorkflow`, `prepareStages`, `runStage`): [use-cases/lead-worker/harness/index.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/lead-worker/harness/index.ts)
+- SQLite `board` Service & causal gates: [use-cases/lead-worker/services/board.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/lead-worker/services/board.ts)
+- Gitea provisioning & SHA-256 delivery verification: [use-cases/lead-worker/harness/git.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/lead-worker/harness/git.ts)
+- Example config & guide: [use-cases/lead-worker/README.md](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/lead-worker/README.md)
