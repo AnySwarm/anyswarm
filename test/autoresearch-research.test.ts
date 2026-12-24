@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createResearch, researchOperations, withDeadline } from '../examples/autoresearch/research-service.js';
+import { createResearch, researchOperations, withDeadline } from '../use-cases/autoresearch/research-service.js';
 import { createCoreBridge } from '../src/core/bridge.js';
 import { ServiceRegistry, snapshotServiceRegistry } from '../src/core/services.js';
 

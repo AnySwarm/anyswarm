@@ -1,7 +1,7 @@
 # AnySwarm — Coding Agent 自动安装配置指南
 
 > **适用对象：** 帮用户在本地或服务器上安装配置 `@anyswarm/core` 的 Coding Agent（Claude Code、Codex、Cursor、Antigravity 等）。
-> **核心原则：** 在安装任何系统级软件、修改全局 PATH/Shell 配置，或发起需要消耗模型 API 额度的试跑前，**必须先向用户说明需要装什么、为什么装，并获得用户的明确批准**。
+> **授权范围**　说明所需系统变更和模型费用。同一会话已批准的动作和范围可继续执行。新增系统变更或模型开销需要取得尚未授予的授权。
 
 先确认用户要使用哪种模式。若只需要本地 Codex 或 Pi 成员，检查 Node.js 22.19+ 和已配置的 Codex 或 Pi，征得同意后执行 `npm install -g @anyswarm/core@latest`，用 `anyswarm swarm --help` 验证。按需参考[本地执行参考](https://github.com/AnySwarm/anyswarm/blob/main/docs/zh/reference/cli.md)。此时结束，不安装 Docker。下方流程用于隔离的 Harness。
 
@@ -17,9 +17,9 @@ node --version 2>/dev/null || echo "node: missing"
 npm --version 2>/dev/null || echo "npm: missing"
 git --version 2>/dev/null || echo "git: missing"
 docker info --format '{{.OSType}}/{{.Architecture}}' 2>/dev/null || echo "docker: unavailable"
-which pi 2>/dev/null || echo "pi: missing"
-which codex 2>/dev/null || echo "codex: missing"
-which anyswarm 2>/dev/null || echo "anyswarm: missing"
+command -v pi 2>/dev/null || echo "pi: missing"
+command -v codex 2>/dev/null || echo "codex: missing"
+command -v anyswarm 2>/dev/null || echo "anyswarm: missing"
 ```
 
 同时检查模型环境变量是否已存在（切勿打印密钥明文）：
@@ -47,12 +47,12 @@ done
    - **Pi**（`npm install -g @earendil-works/pi-coding-agent`）—— 轻量默认项，同时支持 Responses 和 Chat Completions 协议。
    - **Codex**（`npm install -g @openai/codex`）—— 需要 OpenAI Responses 兼容接口。
 
-### 审批门控（必须执行）
+### 处理缺失依赖
 
-如果上述任何依赖缺失或未启动，**必须先停下来询问用户**：
+依赖缺失或未启动时，先核对会话中已有的授权范围：
 - 逐项告知用户缺少什么、为什么需要安装；
 - 给出对应系统的建议安装方式（例如 macOS 请用户安装并启动 Docker Desktop/OrbStack；Node 询问用 `nvm`/`fnm` 还是 Homebrew 升级；询问安装 Pi 还是 Codex）；
-- 等用户确认批准（或手动启动 Docker Desktop）后再继续执行。
+- 缺少授权或确需人工操作时才询问，等待期间继续独立的准备工作。
 
 ---
 
@@ -89,10 +89,9 @@ ssh -N -L 8787:127.0.0.1:8787 <user>@<host>
 
 ---
 
-## 阶段四：可选试跑 Demo（发起付费模型调用前必须询问）
+## 阶段四：可选模型试跑
 
-`anyswarm doctor --smoke` 通过后，**不要擅自调用用户的模型 API**。
-向用户汇报安装已完成，并给出以下选项请用户决定：
+`anyswarm doctor --smoke` 通过后，报告安装和基础设施检查结果。模型试跑需要获准的端点、模型、任务和预算，缺少这些信息时给出以下选项：
 
 > AnySwarm 已安装并完成本地免费自检（`doctor --smoke` 通过）。要不要现在跑一个真实 Demo 试试看？（会调用你的模型 API）
 >
@@ -100,7 +99,7 @@ ssh -N -L 8787:127.0.0.1:8787 <user>@<host>
 > 2. **进阶 Demo — AutoResearch 本地轻量版（约 10–15 分钟）：** 启动多个隔离 Peer 沙箱并行提 Patch、互评，并由宿主机权威 Evaluator 打分。
 > 3. **暂不试跑：** 到此结束，环境已就绪。
 
-仅在用户批准并确认模型配置（`ANYSWARM_MODEL_URL`、`ANYSWARM_MODEL_ID`、`ANYSWARM_MODEL_TOKEN`）后，再执行对应命令：
+在已授权的模型配置与预算内运行选定示例。复用现有凭据，不打印其值。下方示例使用 `ANYSWARM_MODEL_URL`、`ANYSWARM_MODEL_ID` 和 `ANYSWARM_MODEL_TOKEN`。
 
 ### 选项 1：快速 Subagents 仓库调研 Demo
 

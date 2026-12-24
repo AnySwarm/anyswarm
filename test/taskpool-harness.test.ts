@@ -15,8 +15,8 @@ const hooks=registerHooks({resolve(specifier,context,next){
   return next(specifier,context);
 }});
 const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.js');
-const { stableStringify } = await import('../examples/taskpool/persistence/envelope.js');
-const {runTaskPoolHarness}=await import('../examples/taskpool/harness/harness.js');hooks.deregister();
+const { stableStringify } = await import('../use-cases/taskpool/persistence/envelope.js');
+const {runTaskPoolHarness}=await import('../use-cases/taskpool/harness/harness.js');hooks.deregister();
 
 test('TaskPool can finish with a public Material when no live Workspace capture is configured', async t => {
   const root=await mkdtemp(join(tmpdir(),'taskpool-environment-'));

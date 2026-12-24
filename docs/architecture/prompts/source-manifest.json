@@ -14,15 +14,15 @@
       "sha256": "a95648c937f61b8fa7e38e8169b67a29be22df18ec3c27b21f5388b2650da853"
     },
     {
-      "path": "examples/taskpool/prompts/agent-contract.ts",
+      "path": "use-cases/taskpool/prompts/agent-contract.ts",
       "sha256": "726c9242d9662c63c0c66d64327744326f04051dc4259540dd8944393d036304"
     },
     {
-      "path": "examples/autoresearch/project.ts",
+      "path": "use-cases/autoresearch/project.ts",
       "sha256": "375681a9eeae58f0afbf19d5c2071466abd1114e6b7ae08726b6b1f15f935614"
     },
     {
-      "path": "examples/autoresearch/config.ts",
+      "path": "use-cases/autoresearch/config.ts",
       "sha256": "b1486ca28ab71cc151e644442b1618f2d873249eb61fbd2b3e7e2fdb73edb5df"
     },
     {
@@ -59,18 +59,18 @@
     },
     {
       "path": "test-support/taskpool-legacy/capability-profile.ts",
-      "sha256": "8ff9b1fdcdb4a31421dbb59939a09d381db4de84c13a1b417593b46a533b65c5"
+      "sha256": "61e16c8ce73b18d657e13b42d230776fe0fa94f6f4698dcc751f704d4158b7ea"
     },
     {
       "path": "test-support/taskpool-legacy/services-bridge.ts",
-      "sha256": "7bb38b8ef1d8930a89accbf2cdd72695c4c27f5754ab3b85ee43d3f44ada5ebd"
+      "sha256": "c63d2f005ff8b803c3af27ef9589e8de05455838c818c0faa688159441ca92a1"
     },
     {
       "path": "src/cli/swarm-cli.ts",
       "sha256": "46a5a2786e43f813a2b2366b18c0103d4b4bd983336807d0162baaed3a05374d"
     },
     {
-      "path": "examples/taskpool/cli.ts",
+      "path": "use-cases/taskpool/cli.ts",
       "sha256": "a3ed54b4987ad86854516341dd9b6182c21394e3b42627f74020bbc02bdbc751"
     },
     {
@@ -130,7 +130,7 @@
       "sha256": "ff90191ba141993857293bc0cc944d2e791ad2fe8e282549c8ab2af5f8584477"
     },
     {
-      "path": "examples/taskpool/project.ts",
+      "path": "use-cases/taskpool/project.ts",
       "sha256": "d68377303c02955305fee12e3edf863f3791dd493ea1e3d5f690ffeef43b9abf"
     },
     {
@@ -142,23 +142,23 @@
       "sha256": "b7c96401d2b1f596cd48e04b2d9a6b9dc30541f1e0b1da85d4a2f57f4ad5555f"
     },
     {
-      "path": "examples/substrate/harness/index.ts",
+      "path": "use-cases/substrate/harness/index.ts",
       "sha256": "a111745bf0bd60de06d1b6aec8a7a40bce1a10203e3e3389ab08b597c5ee9009"
     },
     {
-      "path": "examples/substrate/services/substrate.ts",
+      "path": "use-cases/substrate/services/substrate.ts",
       "sha256": "8da1e9473827602757a21277450af9b0fd071f707f150cb05bf9fcd38016ab19"
     },
     {
-      "path": "examples/code/prompts.ts",
+      "path": "use-cases/code/prompts.ts",
       "sha256": "bb135b03a72fdd730f3f2f95fc2441a7e7b901b5a2ee2921c98943a6a85caaa3"
     },
     {
-      "path": "examples/taskpool/harness/controller.ts",
+      "path": "use-cases/taskpool/harness/controller.ts",
       "sha256": "9e06284846df981f043387cbde7b7b3878e5472be851e1e1dfde27aebb3f8214"
     },
     {
-      "path": "examples/taskpool/harness/harness.ts",
+      "path": "use-cases/taskpool/harness/harness.ts",
       "sha256": "3a9035d44126fb239d171d6672fb563d0688207a71d2d3b5486ca2bd840b3315"
     },
     {
@@ -175,26 +175,26 @@
     },
     {
       "path": "benchmarks/putnambench-taskpool/run.ts",
-      "sha256": "9197471d62002e28e1c77c03c19e6b24758b20a48fe970c1105d8b2036af4d31"
+      "sha256": "016f9b0f5ef447541545dbe1835a3b3e52648ca3bb9123c4357f457540ace736"
     },
     {
       "path": "benchmarks/programbench-pastel/subagents-example.ts",
-      "sha256": "a307149976a1bab31067975e0c5d79f101cff04177d7a1aed8d89b8889e2e3c0"
+      "sha256": "5d13500f6c935d1ec8d55c3924fa6310188927bf7aa6fe6b77a971b1abd17f1f"
     },
     {
-      "path": "examples/subagents/business.ts",
+      "path": "use-cases/subagents/business.ts",
       "sha256": "f7a7e3f6ae9d282648b0a425f0d23950f7076ceb4bf535598e221b0e6104053b"
     },
     {
-      "path": "examples/subagents/harness/controller.ts",
+      "path": "use-cases/subagents/harness/controller.ts",
       "sha256": "7f9f38f583e8b733e2dfae2f85f3a1e6de907c45898d7d466407285145608d37"
     },
     {
-      "path": "examples/subagents/prompts/prompts.ts",
+      "path": "use-cases/subagents/prompts/prompts.ts",
       "sha256": "8c0169c335273040b8c3cbdfe98a7ad8c51dfa527cd4db3f16b6c0641a4ad53f"
     },
     {
-      "path": "examples/subagents/services/collaboration-service.ts",
+      "path": "use-cases/subagents/services/collaboration-service.ts",
       "sha256": "69c92c1593399ef08977682ec59f4fc8ff76d9fd8b8e34b3ca8a215da405d88c"
     },
     {
@@ -210,19 +210,19 @@
       "sha256": "81318484855ba6f82bc090213586455b56f9cb5c6223084d5f4ffea6cd742e8c"
     },
     {
-      "path": "examples/peermesh/harness/index.ts",
+      "path": "use-cases/peermesh/harness/index.ts",
       "sha256": "5ddc6cd063363c54e95c11e2e466d5affa7a2742d64e7e3ee1a2cbe2a54ca72e"
     },
     {
-      "path": "examples/peermesh/harness/router.ts",
+      "path": "use-cases/peermesh/harness/router.ts",
       "sha256": "533ae4e2ae6776b6f0302ada3bddc836c10524b2f5f1a7ad75243efb22cee293"
     },
     {
-      "path": "examples/peermesh/harness/routed.ts",
+      "path": "use-cases/peermesh/harness/routed.ts",
       "sha256": "8ccdf1bab52c7896d560d4a4ce37caeac55d7e302ac7408cb0733dc1b26f23a9"
     },
     {
-      "path": "examples/peermesh/harness/team.ts",
+      "path": "use-cases/peermesh/harness/team.ts",
       "sha256": "ad837eddfa34ce0a1e71b7455320c7e0936b618eb7781d1b7e704943e38e2f7d"
     },
     {
@@ -231,70 +231,70 @@
     },
     {
       "path": "test/peermesh-team-kimi-real.test.ts",
-      "sha256": "fee82dcfe951f48af083934397aa902e9b5a9d22990a961c04da984023f0a4cf"
+      "sha256": "cfa4106bde5e69cacb0646a5639987a7a669a20efb4c3a88f153b62ec0c3a413"
     },
     {
-      "path": "examples/lead-worker/harness/prompts.ts",
+      "path": "use-cases/lead-worker/harness/prompts.ts",
       "sha256": "b333ec442a14647f09be51513502e0a063e42e2d82c334390556bedf100d8ea3"
     },
     {
-      "path": "examples/lead-worker/harness/index.ts",
+      "path": "use-cases/lead-worker/harness/index.ts",
       "sha256": "9d786f1be42ab8209cf9adccc65e26babcd248d59560a36aa5211261e89f1699"
     },
     {
-      "path": "examples/lead-worker/harness/dynamic-scheduler.ts",
+      "path": "use-cases/lead-worker/harness/dynamic-scheduler.ts",
       "sha256": "e2dad64e4af862826e85f28b6dca66871a7edf760c46ac2abd265c5edc6a9e77"
     },
     {
-      "path": "examples/lead-worker/harness/dynamic.ts",
+      "path": "use-cases/lead-worker/harness/dynamic.ts",
       "sha256": "8d8d34a10fa6670b14c8f2a6ff83f1243d54b76761832e4fd48ae1f6d00fc6b8"
     },
     {
       "path": "benchmarks/lead-worker-orders/dynamic-orders.ts",
-      "sha256": "add4382c63a7f66accd8b0f94c1035132d87d7080973f8aa649640cf8652d1a8"
+      "sha256": "92d09edab252c3b590a6877e8a269645a8c290d1028cb0cedcf1176572cf09ef"
     },
     {
       "path": "test-support/taskpool-legacy/runtime.ts",
-      "sha256": "61006ac66a63f87741f3c8ba90f302386b24eb0823138db318595d7fbfaf8942"
+      "sha256": "7ad08befc084f5eb23d444d4f47866c5352ff8cf2a7dcdcf0a6f7cf354d6a2c1"
     },
     {
-      "path": "examples/taskpool/services/workspace/workspace-contract.ts",
+      "path": "use-cases/taskpool/services/workspace/workspace-contract.ts",
       "sha256": "bbe5b3a2c82ff8241249ca966aec2dbafeb1da857316cf2c2382f75572610eb3"
     },
     {
-      "path": "examples/taskpool/services/workspace/mission-workspace.ts",
+      "path": "use-cases/taskpool/services/workspace/mission-workspace.ts",
       "sha256": "e358b1520fe605f3db6d95d653c27362b1a58a5fb77978253bda437d9da83677"
     },
     {
-      "path": "examples/taskpool/services/service-catalog.ts",
+      "path": "use-cases/taskpool/services/service-catalog.ts",
       "sha256": "95a40ad4932aef8b5a1183d8b57e91bf514d19c089a43cbf1e0d8b93d3fdd2c6"
     },
     {
-      "path": "examples/taskpool/services/builtin-registry.ts",
+      "path": "use-cases/taskpool/services/builtin-registry.ts",
       "sha256": "095a61e9242fcc37d88bf18758881b280317b8040a8c38a0fc8cac41aa894306"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/service-bundle.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/service-bundle.ts",
       "sha256": "56b6dc79568376a4b015f605454cc186559e39d8cc60fddfad8f861a51a44845"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/service-registry.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/service-registry.ts",
       "sha256": "749b0915a83a09813f07b926a129be6948e80bb2cb9763c83bba0771929484d5"
     },
     {
-      "path": "examples/taskpool/deploy/service-hosts/service-manifest.ts",
+      "path": "use-cases/taskpool/deploy/service-hosts/service-manifest.ts",
       "sha256": "abfe35f57736c2722982d0c20b7fb84d5e17826e5a08e53d675edccefea0ab4e"
     },
     {
-      "path": "examples/taskpool/persistence/envelope.ts",
+      "path": "use-cases/taskpool/persistence/envelope.ts",
       "sha256": "f8b86f25fe15dc71f877ab49931d86bf0fa0672e63d4b082d6ab67452bce7ade"
     },
     {
-      "path": "examples/taskpool/services/task/task-service.ts",
+      "path": "use-cases/taskpool/services/task/task-service.ts",
       "sha256": "46f9a5374721e90911a2cf58f811be9fe53b62af3a8ffd03c23c79ba9435a73a"
     },
     {
-      "path": "examples/taskpool/services/task/task-types.ts",
+      "path": "use-cases/taskpool/services/task/task-types.ts",
       "sha256": "fe71c025f6236adde42d949cf7cc70b788a76dbf2a152384e4d6520d771dd722"
     },
     {
@@ -312,37 +312,37 @@
   ],
   "extracted_spans": [
     {
-      "path": "examples/autoresearch/project.ts",
+      "path": "use-cases/autoresearch/project.ts",
       "anchor": "const instructions = `",
       "line": 11,
       "sha256": "2f161c47284693d2dd415481a96d5de010b254e87cf9dfc977a6a07b7b9f151c"
     },
     {
-      "path": "examples/autoresearch/project.ts",
+      "path": "use-cases/autoresearch/project.ts",
       "anchor": "? `",
       "line": 353,
       "sha256": "d6dd74e7a80cd89685befe2a715c6fa092fedde92ee4d4365376576ee8dce32e"
     },
     {
-      "path": "examples/autoresearch/project.ts",
+      "path": "use-cases/autoresearch/project.ts",
       "anchor": ": '",
       "line": 351,
       "sha256": "bf91b7aaaf231d0ba9c6e805bd6bc2adf6bedb8db2e39acd94baba14b25f4ae6"
     },
     {
-      "path": "examples/autoresearch/project.ts",
+      "path": "use-cases/autoresearch/project.ts",
       "anchor": "? '",
       "line": 350,
       "sha256": "94f4c98c8d1fcbaa6d5e514aed0392310dcfbcb974d43af2e16068194ffbc6c3"
     },
     {
-      "path": "examples/autoresearch/project.ts",
+      "path": "use-cases/autoresearch/project.ts",
       "anchor": "return `",
       "line": 30,
       "sha256": "adb341b2f26bf63f341fc67f54ea94d6137fe5af09777bfc5211c8f3d261d191"
     },
     {
-      "path": "examples/autoresearch/config.ts",
+      "path": "use-cases/autoresearch/config.ts",
       "anchor": "export const demoGoal = '",
       "line": 45,
       "sha256": "7d89f3c7b930c66cdbf0d103d9d1537fe8562cbddfdfc39241657c3786f5771a"
@@ -354,31 +354,31 @@
       "sha256": "a0ad713b7c2459d905f9bcd3dfe6b37ef582a5191cb68da52020401d068d16ea"
     },
     {
-      "path": "examples/code/prompts.ts",
+      "path": "use-cases/code/prompts.ts",
       "anchor": "export const codeRootPrompt = `",
       "line": 1,
       "sha256": "2dc29931486ee76ea420aa922151e9d36a1bae4ea5ad114013892f780523507f"
     },
     {
-      "path": "examples/code/prompts.ts",
+      "path": "use-cases/code/prompts.ts",
       "anchor": "export const codeEditorPrompt = `",
       "line": 6,
       "sha256": "12b0706f766345fa80addd829418298c64c930f227d51a7c5e2d90db4de3cfb3"
     },
     {
-      "path": "examples/code/prompts.ts",
+      "path": "use-cases/code/prompts.ts",
       "anchor": "export const codeCliHint = `",
       "line": 8,
       "sha256": "69327d306082b63b52eb1c256271f82ae5c169415ae3d89031d9a4abe0b11c9b"
     },
     {
-      "path": "examples/code/prompts.ts",
+      "path": "use-cases/code/prompts.ts",
       "anchor": "task: string) => `",
       "line": 12,
       "sha256": "72074158fc87cd18a6c5893c587cbceed47eafa87b21c1f6d25936d0cc2e2681"
     },
     {
-      "path": "examples/code/prompts.ts",
+      "path": "use-cases/code/prompts.ts",
       "anchor": "=> `Run ",
       "line": 10,
       "sha256": "951076df185438126417608bb0f950ac8729aa9682f17ead9919e35d40b0c1b5"
@@ -492,43 +492,43 @@
       "sha256": "05c26ed53c67fbb7695f75540d677abf442593c7cc128144dedd0a612098d4f2"
     },
     {
-      "path": "examples/substrate/harness/index.ts",
+      "path": "use-cases/substrate/harness/index.ts",
       "anchor": "export const peerPrompt = '",
       "line": 5,
       "sha256": "80f964edecba1ce3c7c40cfb732799bdfb7ae96699d39185e2f6635555a6daeb"
     },
     {
-      "path": "examples/substrate/services/substrate.ts",
+      "path": "use-cases/substrate/services/substrate.ts",
       "anchor": "purpose: '",
       "line": 92,
       "sha256": "0a5954f75ed9fac077a64924acfeeb5b9d0871937b25133d43f17756ab349700"
     },
     {
-      "path": "examples/substrate/services/substrate.ts",
+      "path": "use-cases/substrate/services/substrate.ts",
       "anchor": "capability('publish', '",
       "line": 94,
       "sha256": "6467664b40aa318b9471d337f8aff53a5ae1306c1371c6c623bfe4eb3559b5a8"
     },
     {
-      "path": "examples/substrate/services/substrate.ts",
+      "path": "use-cases/substrate/services/substrate.ts",
       "anchor": "capability('visit', '",
       "line": 95,
       "sha256": "2ba12cb0a0ff3527b9894ca1582cb29e63d19a6f5e65441a21161867a5adadc8"
     },
     {
-      "path": "examples/substrate/services/substrate.ts",
+      "path": "use-cases/substrate/services/substrate.ts",
       "anchor": "capability('search', '",
       "line": 96,
       "sha256": "fbf343059b480fcf7250e0cfe40d58971d1f9151239e1416fa224c4f05973d5d"
     },
     {
-      "path": "examples/substrate/harness/index.ts",
+      "path": "use-cases/substrate/harness/index.ts",
       "anchor": "export const cyclePrompt = '",
       "line": 6,
       "sha256": "c783b6377a748f73ae5b941513f362f67a9ef7155f6da56671047e8af5182df4"
     },
     {
-      "path": "examples/substrate/harness/index.ts",
+      "path": "use-cases/substrate/harness/index.ts",
       "anchor": "                  const text = ",
       "line": 151,
       "sha256": "b3e9b0b92a6fbc3eec0a9e5903b3944b28a194009884d169e9fcc163a769f877"
@@ -540,13 +540,13 @@
       "sha256": "6430a48b9dce088568b31fe6d537888fd59bcfa9bedf8308434285d4759ccf24"
     },
     {
-      "path": "examples/peermesh/harness/index.ts",
+      "path": "use-cases/peermesh/harness/index.ts",
       "anchor": "export const peerPrompt = `",
       "line": 5,
       "sha256": "c595b9fea0f91a1967a914c7f9a5b27bf69626995e9aac6ba3f2824edfb6fe20"
     },
     {
-      "path": "examples/peermesh/harness/index.ts",
+      "path": "use-cases/peermesh/harness/index.ts",
       "anchor": "export const projectPeerPrompt = `",
       "line": 7,
       "sha256": "9f7bb83c8e59fc4859bb8a422ca2443597d425c4c2723567b951b796b187e139"
@@ -558,43 +558,43 @@
       "sha256": "913610c10d4bab6c0d9b8d266577bbdaea47272a39f7be7226a4b86518d7b737"
     },
     {
-      "path": "examples/peermesh/harness/team.ts",
+      "path": "use-cases/peermesh/harness/team.ts",
       "anchor": "router.kickoff(",
       "line": 213,
       "sha256": "44a86c7b2af129d1bc52061deff91cd39283d1e6b62f805dcb688a5e4997e936"
     },
     {
-      "path": "examples/peermesh/harness/router.ts",
+      "path": "use-cases/peermesh/harness/router.ts",
       "anchor": "const input = `",
       "line": 124,
       "sha256": "af43c6bff137ff9e10f45f78dee5898ff864fba2101f83793f42c5e08db2d079"
     },
     {
-      "path": "examples/peermesh/harness/router.ts",
+      "path": "use-cases/peermesh/harness/router.ts",
       "anchor": "export const routerInstruction = '",
       "line": 8,
       "sha256": "0549b9edb487efe012477936229c3cf7135a1b8d918b20829727733f1be07310"
     },
     {
-      "path": "examples/peermesh/harness/router.ts",
+      "path": "use-cases/peermesh/harness/router.ts",
       "anchor": "export const projectRouterInstruction = '",
       "line": 10,
       "sha256": "dd7597be74cad79f3c9f16695773803c092324f3dbfe36c31f188db6847ea355"
     },
     {
-      "path": "examples/peermesh/harness/router.ts",
+      "path": "use-cases/peermesh/harness/router.ts",
       "anchor": "export const noticeInstruction = '",
       "line": 11,
       "sha256": "c6b65d41480fc2ca7a3183492509b000eb210a712ad8d6a6c4149a7e0b449a7f"
     },
     {
-      "path": "examples/peermesh/harness/router.ts",
+      "path": "use-cases/peermesh/harness/router.ts",
       "anchor": "const steerText = `",
       "line": 53,
       "sha256": "6095e708b6735ad9e9f79414129a7c29efbc9fed340ed4d90ad1920ae80f4f77"
     },
     {
-      "path": "examples/peermesh/harness/router.ts",
+      "path": "use-cases/peermesh/harness/router.ts",
       "anchor": "export const idleNudgeInput = '",
       "line": 7,
       "sha256": "4434a9725ae7dfe349ef64dbbacf6d10b80cc11e06828ee222e0c76f4eb33b0f"
@@ -630,97 +630,97 @@
       "sha256": "8f943ea32b0291bed1fdbb8ecd6c55761fd81fb047587040bff06c185d1e063c"
     },
     {
-      "path": "examples/lead-worker/harness/prompts.ts",
+      "path": "use-cases/lead-worker/harness/prompts.ts",
       "anchor": "export const leadPrompt = `",
       "line": 1,
       "sha256": "66c233e655bf948d04a594d7f4d63567941f8f466ea2fae9e431618ac77c9ed9"
     },
     {
-      "path": "examples/lead-worker/harness/prompts.ts",
+      "path": "use-cases/lead-worker/harness/prompts.ts",
       "anchor": "export const helperPrompt = `",
       "line": 2,
       "sha256": "8db6a32be12a5f1837aa6130ce8f0689f8f9a68d05b5fe3a234dd727c1e62684"
     },
     {
-      "path": "examples/lead-worker/harness/prompts.ts",
+      "path": "use-cases/lead-worker/harness/prompts.ts",
       "anchor": "export const initializeInstruction = '",
       "line": 3,
       "sha256": "0bb76cfd2a5782258de1f2c0ac5304b1ab3761c2e5c59c5dbf9133267d6dccf2"
     },
     {
-      "path": "examples/lead-worker/harness/prompts.ts",
+      "path": "use-cases/lead-worker/harness/prompts.ts",
       "anchor": "export const helperInitialInstruction = '",
       "line": 4,
       "sha256": "655a5ce3f8cca7a5a32fa0cc01c843d16df7d1f622e2a4464151c67cd162cfc3"
     },
     {
-      "path": "examples/lead-worker/harness/prompts.ts",
+      "path": "use-cases/lead-worker/harness/prompts.ts",
       "anchor": "export const leadAdjustmentInstruction = '",
       "line": 5,
       "sha256": "b87643bf5ec03c1de13086039f771375d845f9ea0a81a6fb21b41ebd4b98bbde"
     },
     {
-      "path": "examples/lead-worker/harness/prompts.ts",
+      "path": "use-cases/lead-worker/harness/prompts.ts",
       "anchor": "export const helperFollowupInstruction = '",
       "line": 6,
       "sha256": "0045a458adf415fb6e61371af1a6e0031af98fe1e8df8ee5f9cfd9cb78379e85"
     },
     {
-      "path": "examples/lead-worker/harness/prompts.ts",
+      "path": "use-cases/lead-worker/harness/prompts.ts",
       "anchor": "export const dynamicLeadPrompt = `",
       "line": 8,
       "sha256": "0b2857905c23f7bd6ed84b4c07c59d653c6f68dd81f9c0cf47f8d76bbf10b86e"
     },
     {
-      "path": "examples/lead-worker/harness/prompts.ts",
+      "path": "use-cases/lead-worker/harness/prompts.ts",
       "anchor": "export const dynamicWorkerPrompt = `",
       "line": 16,
       "sha256": "50f148705ee19eadd67d4ef431c0cdf2dca0c7af53805dcb40c84993c90319f0"
     },
     {
-      "path": "examples/lead-worker/harness/prompts.ts",
+      "path": "use-cases/lead-worker/harness/prompts.ts",
       "anchor": "export const projectLeadPrompt = `",
       "line": 20,
       "sha256": "72b916f95994e8c593c8346ae66117ff23824a373fd62acf890be90d2ab3a69e"
     },
     {
-      "path": "examples/lead-worker/harness/prompts.ts",
+      "path": "use-cases/lead-worker/harness/prompts.ts",
       "anchor": "export const projectStaticWorkerPrompt = `",
       "line": 21,
       "sha256": "112dda5447f989d9f05ac8a39b5bfa86c90b72bafe76d79401aa72ce6ec2d863"
     },
     {
-      "path": "examples/lead-worker/harness/prompts.ts",
+      "path": "use-cases/lead-worker/harness/prompts.ts",
       "anchor": "export const projectDynamicLeadPrompt = `",
       "line": 22,
       "sha256": "c701759dfe633e15be0519a77a8f1da559ccc8f1ab1cc26bf48980293424d59f"
     },
     {
-      "path": "examples/lead-worker/harness/prompts.ts",
+      "path": "use-cases/lead-worker/harness/prompts.ts",
       "anchor": "export const projectDynamicWorkerPrompt = `",
       "line": 23,
       "sha256": "a18f1dff55528bda10ed49f142980ef5893b5ef397110fc19f7a9e6a8868fbd8"
     },
     {
-      "path": "examples/lead-worker/harness/prompts.ts",
+      "path": "use-cases/lead-worker/harness/prompts.ts",
       "anchor": "export const projectIntegrationInstruction = '",
       "line": 25,
       "sha256": "da5842e79b67ce1190525c5c2f842f942ee4a67f616beace1dbc531bfcbac2c1"
     },
     {
-      "path": "examples/lead-worker/harness/index.ts",
+      "path": "use-cases/lead-worker/harness/index.ts",
       "anchor": "                  const nextPath =",
       "line": 306,
       "sha256": "d899bf6da9a12ab775120db5f1068857fe565eb414938a7dc3d584039e096f28"
     },
     {
-      "path": "examples/lead-worker/harness/dynamic-scheduler.ts",
+      "path": "use-cases/lead-worker/harness/dynamic-scheduler.ts",
       "anchor": "    send(lead, { type: 'dynamic-goal'",
       "line": 50,
       "sha256": "05bea6514fffc5b38b824afda8aa889e35b4525024ee5956feb34cf17799e6b1"
     },
     {
-      "path": "examples/lead-worker/harness/dynamic.ts",
+      "path": "use-cases/lead-worker/harness/dynamic.ts",
       "anchor": "                model, image, writable: true, serviceToolMode: 'cli', addedSystemPrompt:",
       "line": 251,
       "sha256": "1554c54d99e2089de7dbf2fd4c4ffdee1f0310288d36a608b7685b1f8d294f83"
@@ -744,19 +744,19 @@
       "sha256": "c236cd4fe778f55e16abfa19b269c43350dee5da9dc51ef5d48b24dd122136bf"
     },
     {
-      "path": "examples/taskpool/project.ts",
+      "path": "use-cases/taskpool/project.ts",
       "anchor": "discoveryWorkflow: '",
       "line": 90,
       "sha256": "73ab49e2d714b512d60b202d907d936aeef6878330a345eaf517063aaf7849ae"
     },
     {
-      "path": "examples/taskpool/harness/harness.ts",
+      "path": "use-cases/taskpool/harness/harness.ts",
       "anchor": "export const TASKPOOL_WITHOUT_WORKSPACE_SAVE_PROMPT = '",
       "line": 10,
       "sha256": "598459c8887bdd36cec17afedecb8d7dff907b55cc2ca51ffb23c9efcb6fddb7"
     },
     {
-      "path": "examples/taskpool/harness/controller.ts",
+      "path": "use-cases/taskpool/harness/controller.ts",
       "anchor": "export const TASKPOOL_DISCOVERY_MESSAGE='",
       "line": 30,
       "sha256": "6d7ca4f8f3cea518e14e04e880e364dda393b6346b39942805c5939f5958e9a8"
@@ -931,17 +931,17 @@
       "expression": "await slot.session.send(this.prompt(m, message));"
     },
     {
-      "path": "examples/subagents/harness/controller.ts",
+      "path": "use-cases/subagents/harness/controller.ts",
       "line": 193,
       "expression": "receipt = await runtime.send(member.id!, body, {"
     },
     {
-      "path": "examples/subagents/harness/controller.ts",
+      "path": "use-cases/subagents/harness/controller.ts",
       "line": 299,
       "expression": "receipt = await runtime.send(member.id!, body, { source: from, wakeIfIdle: true, ...options, requestId });"
     },
     {
-      "path": "examples/subagents/harness/controller.ts",
+      "path": "use-cases/subagents/harness/controller.ts",
       "line": 430,
       "expression": "const receipt = await runtime.send(root.id, input, options);"
     },
@@ -951,7 +951,7 @@
       "expression": "entry.receipt = await runtime.send(parentId, input, { requestId, mode: 'followUp' });"
     },
     {
-      "path": "examples/taskpool/harness/controller.ts",
+      "path": "use-cases/taskpool/harness/controller.ts",
       "line": 196,
       "expression": "const receipt=await runtime.send(row.agentId,text,{requestId:operationId,mode});"
     },
@@ -1008,67 +1008,67 @@
   ],
   "fixed_instruction_fields": [
     {
-      "path": "examples/taskpool/services/task/task-service.ts",
+      "path": "use-cases/taskpool/services/task/task-service.ts",
       "line": 1501,
       "field": "guidance",
       "sha256": "7e00a9a0673a67a15ea3cc67a3ce0331614bdf9a024122bbf2821ad7cb98844f"
     },
     {
-      "path": "examples/taskpool/services/task/task-service.ts",
+      "path": "use-cases/taskpool/services/task/task-service.ts",
       "line": 1619,
       "field": "action",
       "sha256": "70a498eddce49593102846ed8118dedcdecf655b005c16de55ca82d1e39c4c9f"
     },
     {
-      "path": "examples/taskpool/services/task/task-service.ts",
+      "path": "use-cases/taskpool/services/task/task-service.ts",
       "line": 1769,
       "field": "guidance",
       "sha256": "0c29e58c66dcf4acc44d132fc797f70b6ecbf208337c14f45e8bfe0b5717385b"
     },
     {
-      "path": "examples/taskpool/services/workspace/mission-workspace.ts",
+      "path": "use-cases/taskpool/services/workspace/mission-workspace.ts",
       "line": 10,
       "field": "guidance",
       "sha256": "18cebaa7bc8bb2d860f6fbfb457f2ff28866d9c9935ea78da8ef4c317c3e32db"
     },
     {
-      "path": "examples/taskpool/services/workspace/workspace-contract.ts",
+      "path": "use-cases/taskpool/services/workspace/workspace-contract.ts",
       "line": 36,
       "field": "remediation",
       "sha256": "24bc9dbf3b8d5cd7bd18049833a304b79a170672842e9a2883a885e95d31aa6f"
     },
     {
-      "path": "examples/taskpool/services/workspace/workspace-contract.ts",
+      "path": "use-cases/taskpool/services/workspace/workspace-contract.ts",
       "line": 44,
       "field": "remediation",
       "sha256": "c84511b74f73e8f7c67f20a2e7bc0b05ea5faf82d1ece7929c9868e6780ea2f1"
     },
     {
-      "path": "examples/taskpool/services/workspace/workspace-contract.ts",
+      "path": "use-cases/taskpool/services/workspace/workspace-contract.ts",
       "line": 52,
       "field": "remediation",
       "sha256": "5f9f97c1ee95ef8dcfc2a716dde395f69419e44fad0b056099e9eb1853ac50c2"
     },
     {
-      "path": "examples/taskpool/services/workspace/workspace-contract.ts",
+      "path": "use-cases/taskpool/services/workspace/workspace-contract.ts",
       "line": 147,
       "field": "remediation",
       "sha256": "a8e576ad724ea7364d2e597ce43a8cba8de5bde747fe3f82553feb360a11235e"
     },
     {
-      "path": "examples/taskpool/services/workspace/workspace-contract.ts",
+      "path": "use-cases/taskpool/services/workspace/workspace-contract.ts",
       "line": 155,
       "field": "remediation",
       "sha256": "7549e00a45aaaa09ee3b7bde2a9fa7595021c7f545f54c4cc9767e31c2b109ed"
     },
     {
-      "path": "examples/taskpool/services/workspace/workspace-contract.ts",
+      "path": "use-cases/taskpool/services/workspace/workspace-contract.ts",
       "line": 169,
       "field": "remediation",
       "sha256": "60e282eebd16082cc7e18cef63bb5f8671a6c643ff02ee47789a9e8170c76c16"
     },
     {
-      "path": "examples/taskpool/services/workspace/workspace-contract.ts",
+      "path": "use-cases/taskpool/services/workspace/workspace-contract.ts",
       "line": 177,
       "field": "remediation",
       "sha256": "f54f33ecfd41745a310aa5c249667ade5e1fb31f77528b4b0bb1843188745631"
@@ -1105,7 +1105,7 @@
     },
     {
       "path": "docs/architecture/prompts/06-tool-return-guidance.md",
-      "sha256": "8303f92f56e4a0296310e369c505fe94d0e0c7148593d2348f02ed078e4a747c"
+      "sha256": "39ecb286e06da194ff792c6c283863b32b06753e19898844a8ec9f15a5d70321"
     },
     {
       "path": "docs/architecture/prompts/10-local-setup-probe.md",

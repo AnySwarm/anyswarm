@@ -9,15 +9,15 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { SETUP_PROFILE_PROMPT, SETUP_FOLLOW_UP } from './local-setup-smoke.js';
 import { SETUP_BASH, SETUP_READ, SETUP_RESULT } from './local-setup-upstream.js';
-import { rootPrompt, childPrompt, ownerInterventionText } from '../examples/subagents/prompts/prompts.js';
+import { rootPrompt, childPrompt, ownerInterventionText } from '../use-cases/subagents/prompts/prompts.js';
 import { parentPromptFor, initialGoalFor } from '../test-support/subagents/communication-fixture-prompts.js';
 import { AGENT_ROLES, buildCapabilityProfile } from '../test-support/taskpool-legacy/capability-profile.js';
-import { AGENT_CONTINUATION_MESSAGE, AGENT_SOFT_CLOSEOUT_MESSAGE, AGENT_MATERIAL_CONTINUATION_MESSAGE, AGENT_MATERIAL_SOFT_CLOSEOUT_MESSAGE, buildAgentSoftCloseoutNotice, buildAgentNotification, agentServiceDirectory } from '../examples/taskpool/prompts/agent-contract.js';
+import { AGENT_CONTINUATION_MESSAGE, AGENT_SOFT_CLOSEOUT_MESSAGE, AGENT_MATERIAL_CONTINUATION_MESSAGE, AGENT_MATERIAL_SOFT_CLOSEOUT_MESSAGE, buildAgentSoftCloseoutNotice, buildAgentNotification, agentServiceDirectory } from '../use-cases/taskpool/prompts/agent-contract.js';
 import { createSwarmCli } from '../src/cli/swarm-cli.js';
-import { taskPoolCommands } from '../examples/taskpool/cli.js';
-import { createBuiltinServiceRegistry } from '../examples/taskpool/services/builtin-registry.js';
-import { loadServiceBundle } from '../examples/taskpool/deploy/service-hosts/service-bundle.js';
-import { buildTaskPoolAutonomousDiscoveryMessage } from '../examples/taskpool/harness/controller.js';
+import { taskPoolCommands } from '../use-cases/taskpool/cli.js';
+import { createBuiltinServiceRegistry } from '../use-cases/taskpool/services/builtin-registry.js';
+import { loadServiceBundle } from '../use-cases/taskpool/deploy/service-hosts/service-bundle.js';
+import { buildTaskPoolAutonomousDiscoveryMessage } from '../use-cases/taskpool/harness/controller.js';
 import { renderStartupPrompt } from '../src/core/startup-prompt.js';
 import { fateServiceManifest } from '../benchmarks/fate/fate-service.js';
 import { fateVerificationContinuation, fateVerifiedInput } from '../benchmarks/fate/fate-run.js';
@@ -33,35 +33,35 @@ const check = args[0] === '--check';
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 const sourcePaths = [
   'src/native/controller.ts', 'src/native/mcp.ts', 'src/native/pi.ts',
-  'examples/taskpool/prompts/agent-contract.ts',
-  'examples/autoresearch/project.ts', 'examples/autoresearch/config.ts',
+  'use-cases/taskpool/prompts/agent-contract.ts',
+  'use-cases/autoresearch/project.ts', 'use-cases/autoresearch/config.ts',
   'examples/services/agent-control/run.ts', 'examples/services/agent-control/flow.sh', 'examples/services/persistent-board/run.ts',
   'examples/services/mcp-managed/run.ts', 'examples/first-harness/harness.ts', 'examples/first-harness/handoff.ts',
   'examples/parallel-swarm/harness.ts', 'examples/parallel-swarm/board-service.ts',
   'test-support/taskpool-legacy/capability-profile.ts',
   'test-support/taskpool-legacy/services-bridge.ts',
-  'src/cli/swarm-cli.ts', 'examples/taskpool/cli.ts',
+  'src/cli/swarm-cli.ts', 'use-cases/taskpool/cli.ts',
   'src/core/index.ts', 'src/core/bridge.ts', 'src/core/startup-prompt.ts', 'src/core/sandbox/opensandbox-backend.ts', 'scripts/opensandbox-agent-worker.ts', 'scripts/codex-app-server-driver.ts', 'scripts/pi-session-bridge.ts', 'scripts/pi-service-tools.ts',
   'scripts/local-setup-smoke.ts', 'scripts/local-setup-upstream.ts',
   'examples/messages/handoff.ts',
-  'examples/notes/main.ts', 'examples/notes/notes.ts', 'examples/notes/project.ts', 'examples/taskpool/project.ts', 'src/harness/project-git.ts', 'src/harness/run-input.ts', 'examples/substrate/harness/index.ts', 'examples/substrate/services/substrate.ts',
-  'examples/code/prompts.ts',
-  'examples/taskpool/harness/controller.ts', 'examples/taskpool/harness/harness.ts',
+  'examples/notes/main.ts', 'examples/notes/notes.ts', 'examples/notes/project.ts', 'use-cases/taskpool/project.ts', 'src/harness/project-git.ts', 'src/harness/run-input.ts', 'use-cases/substrate/harness/index.ts', 'use-cases/substrate/services/substrate.ts',
+  'use-cases/code/prompts.ts',
+  'use-cases/taskpool/harness/controller.ts', 'use-cases/taskpool/harness/harness.ts',
   'benchmarks/fate/fate-run.ts', 'benchmarks/fate/fate-service.ts', 'benchmarks/fate/paper-substrate.ts',
   'benchmarks/putnambench-taskpool/run.ts',
   'benchmarks/programbench-pastel/subagents-example.ts',
-  'examples/subagents/business.ts', 'examples/subagents/harness/controller.ts',
-  'examples/subagents/prompts/prompts.ts', 'examples/subagents/services/collaboration-service.ts',
+  'use-cases/subagents/business.ts', 'use-cases/subagents/harness/controller.ts',
+  'use-cases/subagents/prompts/prompts.ts', 'use-cases/subagents/services/collaboration-service.ts',
   'test-support/subagents/communication-fixture.ts', 'test-support/subagents/communication-fixture-controller.ts', 'test-support/subagents/communication-fixture-prompts.ts',
-  'examples/peermesh/harness/index.ts', 'examples/peermesh/harness/router.ts', 'examples/peermesh/harness/routed.ts', 'examples/peermesh/harness/team.ts',
+  'use-cases/peermesh/harness/index.ts', 'use-cases/peermesh/harness/router.ts', 'use-cases/peermesh/harness/routed.ts', 'use-cases/peermesh/harness/team.ts',
   'test/fixtures/peermesh-team-kimi.ts', 'test/peermesh-team-kimi-real.test.ts',
-  'examples/lead-worker/harness/prompts.ts', 'examples/lead-worker/harness/index.ts',
-  'examples/lead-worker/harness/dynamic-scheduler.ts', 'examples/lead-worker/harness/dynamic.ts', 'benchmarks/lead-worker-orders/dynamic-orders.ts',
+  'use-cases/lead-worker/harness/prompts.ts', 'use-cases/lead-worker/harness/index.ts',
+  'use-cases/lead-worker/harness/dynamic-scheduler.ts', 'use-cases/lead-worker/harness/dynamic.ts', 'benchmarks/lead-worker-orders/dynamic-orders.ts',
   'test-support/taskpool-legacy/runtime.ts',
-  'examples/taskpool/services/workspace/workspace-contract.ts', 'examples/taskpool/services/workspace/mission-workspace.ts',
-  'examples/taskpool/services/service-catalog.ts', 'examples/taskpool/services/builtin-registry.ts', 'examples/taskpool/deploy/service-hosts/service-bundle.ts',
-  'examples/taskpool/deploy/service-hosts/service-registry.ts', 'examples/taskpool/deploy/service-hosts/service-manifest.ts', 'examples/taskpool/persistence/envelope.ts',
-  'examples/taskpool/services/task/task-service.ts', 'examples/taskpool/services/task/task-types.ts',
+  'use-cases/taskpool/services/workspace/workspace-contract.ts', 'use-cases/taskpool/services/workspace/mission-workspace.ts',
+  'use-cases/taskpool/services/service-catalog.ts', 'use-cases/taskpool/services/builtin-registry.ts', 'use-cases/taskpool/deploy/service-hosts/service-bundle.ts',
+  'use-cases/taskpool/deploy/service-hosts/service-registry.ts', 'use-cases/taskpool/deploy/service-hosts/service-manifest.ts', 'use-cases/taskpool/persistence/envelope.ts',
+  'use-cases/taskpool/services/task/task-service.ts', 'use-cases/taskpool/services/task/task-types.ts',
   'examples/services/mathlib-search/service.json', 'examples/services/mathlib-search/SKILL.md',
   'examples/services/mathlib-search/references/loogle.md',
 ];
@@ -96,7 +96,7 @@ function header(title: string, description: string) {
 const outputs = new Map<string, string>();
 function output(file: string, text: string) { outputs.set(`${outputDir}/${file}`, `${text.trimEnd()}\n`); }
 
-const researchSource = 'examples/autoresearch/project.ts';
+const researchSource = 'use-cases/autoresearch/project.ts';
 let researchDoc = header('AutoResearch peer instructions', 'All peers receive the same Profile instructions. Their first native input uses the peer label, trusted configuration goal and the Run input. Later native inputs choose a fixed nudge based on the shared train allowance. An immutable patch can trigger a review notice by active steer or appended to the next regular input. The demo objective is also the default Run input.');
 researchDoc += block('Shared Profile instruction', evaluate('`' + between(researchSource, 'const instructions = `', '`;') + '`', { candidatePath: '.anyswarm-candidate.patch' }));
 researchDoc += block('Initial peer input', evaluate('`' + between(researchSource, '? `', '`\n', 'const prompt = turn === 0') + '`',
@@ -105,7 +105,7 @@ researchDoc += block('Follow-up peer input while train is available', between(re
 researchDoc += block('Follow-up peer input after the train budget is used', between(researchSource, "? '", "'\n", 'const remainingWork = trainExhausted'));
 researchDoc += block('Candidate review notice', evaluate('`' + between(researchSource, 'return `', '`;', 'function reviewNotice') + '`',
   { candidate: '<CANDIDATE_ID>', sha256: '<CANDIDATE_SHA256>' }));
-researchDoc += block('FrontierCS-2 demo objective', between('examples/autoresearch/config.ts', "export const demoGoal = '", "';"));
+researchDoc += block('FrontierCS-2 demo objective', between('use-cases/autoresearch/config.ts', "export const demoGoal = '", "';"));
 output('22-autoresearch.md', researchDoc);
 
 const registry = createBuiltinServiceRegistry();
@@ -150,7 +150,7 @@ const instructionActions = new Set([
 ]);
 let guidanceDoc = header('Complete fixed guidance in tool results and notification data', 'This appendix records complete literal hint, remediation and guidance fields in executable sources, plus instructional action values. These are individual response fields, not fabricated full error responses or actual run transcripts. Dynamic IDs, versions, paths, provider diagnostics and complete error envelopes follow the contracts in [Services](../04-services.md) and [the API reference](../10-service-api-reference.md).');
 guidanceDoc += '\n## Delivery conditions\n\n| Source | When the fixed field can be visible |\n|---|---|\n| services-bridge.ts | Capability-admission errors, invalid capability blocking, unavailable operation or malformed payload; the protected CLI prints the structured response into the native Bash result |\n| workspace-contract.ts remediation | Path normalization, forbidden/undeclared output, locked-input writes, missing required input or input-hash mismatch; setup-time failures are not guaranteed to reach an Agent tool call |\n| task-service.ts action | Material-available notification payload, or invalid typed dependency error. The payload action is visible when notification data is read/composed; the retained Runtime no longer renders or sends a notification user message. |\n\nThe action values integration and task are consumption/contract enums, and continue_until_boundary is an operator log event field; neither is a separate instructional tool-result string. The actions execute and queue_status are private Judge authorization protocol enums, never Agent instructions. Arbitrary runtime Task/Material/provider text is outside this fixed-field inventory.\n';
-for (const path of (await Promise.all(['src', 'examples/taskpool', 'test-support/taskpool-legacy'].map(listSourceFiles))).flat()) {
+for (const path of (await Promise.all(['src', 'use-cases/taskpool', 'test-support/taskpool-legacy'].map(listSourceFiles))).flat()) {
   const original = await readFile(resolve(root, path), 'utf8');
   // Strip type-only fields while preserving line and column positions.
   const source = path.endsWith('.ts') ? stripTypeScriptTypes(original) : original;
@@ -171,7 +171,7 @@ for (const path of (await Promise.all(['src', 'examples/taskpool', 'test-support
     // OpenSandbox's create policy uses a provider-side enum, outside the Agent prompt.
     if (key === 'action' && path === 'src/core/sandbox/opensandbox-backend.ts' && value === 'allow') continue;
     if (key === 'action' && path === 'src/core/runtime-management.ts' && value === 'retire-service') continue;
-    if (key === 'action' && ['src/core/index.ts', 'src/core/model/model-access.ts', 'examples/lead-worker/harness/index.ts'].includes(path) && cleanupActions.has(value)) continue;
+    if (key === 'action' && ['src/core/index.ts', 'src/core/model/model-access.ts', 'use-cases/lead-worker/harness/index.ts'].includes(path) && cleanupActions.has(value)) continue;
     if (key === 'action') assert.ok(instructionActions.has(value), `review new literal action field for prompt delivery: ${path}: ${value}`);
     assert.ok(sourcePaths.includes(path), `new instruction-field source requires documented ownership: ${path}`);
     const line = source.slice(0, match.index).split('\n').length;
@@ -190,7 +190,7 @@ output('10-local-setup-probe.md', header('Complete local setup probe texts',
   + block('Controlled final text', SETUP_RESULT));
 
 const notesPath = 'examples/notes/main.ts';
-const codePrompts = 'examples/code/prompts.ts';
+const codePrompts = 'use-cases/code/prompts.ts';
 output('26-code.md', header('Code application prompts',
   'The installed Code Harness stages a role prompt for the writable Root and each delegated editor. User inputs go to Root via runInput. The task property in the authenticated spawn_agent request supplies the child input. Starting with the second task, both receive the previous turn envelope. Root receives child results through wait_agent. The host sends the verification question only for a suggested command and an interactive owner client.')
   + block('Code Root Profile prompt', between(codePrompts, 'export const codeRootPrompt = `', '`;'))
@@ -239,13 +239,13 @@ output('08-subagents-harness.md', header('Subagents Harness prompts',
   + block('Default initial goal', evaluate(between(subagentsPath, 'export const initialGoal = ', ';\n')))
   + [3, 4, 5, 6, 7].map((childCount: any) => block(`Parent Profile prompt: ${childCount + 1} Agents`, parentPromptFor(childCount))
     + block(`Default initial goal: ${childCount + 1} Agents`, initialGoalFor(childCount))).join(''));
-for (const path of ['examples/subagents/harness/controller.ts', 'test-support/subagents/communication-fixture-controller.ts']) {
+for (const path of ['use-cases/subagents/harness/controller.ts', 'test-support/subagents/communication-fixture-controller.ts']) {
   for (const [index, line] of sources.get(path)!.split('\n').entries()) {
     if (line.includes('await runtime.send(')) sendSites.push({ path, line: index + 1, expression: line.trim() });
   }
 }
-const substrateIndexPath = 'examples/substrate/harness/index.ts';
-const substratePath = 'examples/substrate/services/substrate.ts';
+const substrateIndexPath = 'use-cases/substrate/harness/index.ts';
+const substratePath = 'use-cases/substrate/services/substrate.ts';
 const fatePath = 'benchmarks/fate/fate-run.ts';
 output('01-core-startup.md', header('Core startup system prompt',
   'The backend stages this file. Pi appends it through DefaultResourceLoader.appendSystemPrompt while retaining its backend foundation and tool instructions. Codex receives it as thread/start baseInstructions and can add its own context. Services are rendered from the registered manifest purpose and operation descriptions after Bridge permission filtering. An optional nonblank Profile.addedSystemPrompt is included verbatim inside added_system_prompt.')
@@ -279,27 +279,27 @@ output('09-substrate-harness.md', header('Substrate peer prompts',
     'A verified-completion peer receives this followUp through runInput in the same Session after a known natural settlement without a verified finish, while the work window remains open and the peer can still check and submit, or can submit an already passing proof. Eligibility is checked again before dispatch. The input uses a fresh continuation request ID. The final scorer sends no prompt.'));
 output('08-peermesh-harness.md', header('PeerMesh peer, batch and notice prompts',
   'The Profile prompt is installed before peer startup. The routed entrypoint composes one instruction line plus JSON batch data and shared-board context, then calls the sole exclusive input helper. The project path uses Core start for ordinary batches and Core steer for eligible peer notices during an active batch. The compatibility paths use explicit followUp.')
-  + block('Compatibility peer Profile prompt', between('examples/peermesh/harness/index.ts', 'export const peerPrompt = `', '`;'))
-  + block('Project fixture peer Profile prompt', between('examples/peermesh/harness/index.ts', 'export const projectPeerPrompt = `', '`;'))
+  + block('Compatibility peer Profile prompt', between('use-cases/peermesh/harness/index.ts', 'export const peerPrompt = `', '`;'))
+  + block('Project fixture peer Profile prompt', between('use-cases/peermesh/harness/index.ts', 'export const projectPeerPrompt = `', '`;'))
   + block('Seeded checkout instruction', between('src/harness/project-git.ts', "export const seededCheckoutInstruction = '", "';"),
     'In the project command this replaces the clone clause in the PeerMesh Profile and is appended to all project Lead–Worker Profiles. The host sets RUN_INITIAL_COMMIT to the commit of the fixed FileTree.')
-  + block('Project kickoff text', between('examples/peermesh/harness/team.ts', 'router.kickoff(', ');'),
+  + block('Project kickoff text', between('use-cases/peermesh/harness/team.ts', 'router.kickoff(', ');'),
     'All peers receive the same trusted project body as the kickoff user input. The provisioned Gitea issue stores the same body and its title.')
-  + block('Exact serial input composition', between('examples/peermesh/harness/router.ts', 'const input = `', '`;'),
+  + block('Exact serial input composition', between('use-cases/peermesh/harness/router.ts', 'const input = `', '`;'),
     'The Router owns the batch identity and source metadata. Context is the current Board read for the mapped viewer. Kickoff, external input and nudges travel through this same composition.')
-  + block('Compatibility batch instruction', between('examples/peermesh/harness/router.ts', "export const routerInstruction = '", "';"))
-  + block('Project batch instruction', between('examples/peermesh/harness/router.ts', "export const projectRouterInstruction = '", "';"))
-  + block('Project peer notice instruction', between('examples/peermesh/harness/router.ts', "export const noticeInstruction = '", "';"))
-  + block('Exact steer input composition', between('examples/peermesh/harness/router.ts', 'const steerText = `', '`;'),
+  + block('Compatibility batch instruction', between('use-cases/peermesh/harness/router.ts', "export const routerInstruction = '", "';"))
+  + block('Project batch instruction', between('use-cases/peermesh/harness/router.ts', "export const projectRouterInstruction = '", "';"))
+  + block('Project peer notice instruction', between('use-cases/peermesh/harness/router.ts', "export const noticeInstruction = '", "';"))
+  + block('Exact steer input composition', between('use-cases/peermesh/harness/router.ts', 'const steerText = `', '`;'),
     'The same router selects an eligible DM or admitted Board entry. Its event metadata comes from the authorized Mattermost source or Board admission. Core sends steer as a separate same-Session prompt at the next Pi execution boundary. It appears in model context when Pi consumes the queued input, separately from the ordinary batch JSON.')
-  + block('Configured idle nudge', between('examples/peermesh/harness/router.ts', "export const idleNudgeInput = '", "';"))
+  + block('Configured idle nudge', between('use-cases/peermesh/harness/router.ts', "export const idleNudgeInput = '", "';"))
   + block('Opt-in hosted acceptance common instructions', between('test/fixtures/peermesh-team-kimi.ts', 'export const liveCommon = `', '`;'))
   + block('Opt-in hosted A initial instructions', between('test/fixtures/peermesh-team-kimi.ts', 'export const liveAInitial = `', '`;'))
   + block('Opt-in hosted B initial instructions', between('test/fixtures/peermesh-team-kimi.ts', 'export const liveBInitial = `', '`;'))
   + block('Opt-in hosted A external comment instructions', between('test/fixtures/peermesh-team-kimi.ts', 'export const liveAUser = `', '`;'))
   + block('Exact hosted initial composition', between('test/fixtures/peermesh-team-kimi.ts', '  return [`', '];'),
     'The host supplies two distinct provisioned peer usernames and a fresh 24-character seed. Only A receives the seed. The user comment names only A and appends liveAUser. Negotiation and agreement text are actual model-authored Mattermost posts, delivered by the normal authenticated subscription. The fixture injects no model tool program or terminal response.'));
-const leadWorkerPath = 'examples/lead-worker/harness/prompts.ts';
+const leadWorkerPath = 'use-cases/lead-worker/harness/prompts.ts';
 let leadWorkerDoc = header('Lead-Worker role and turn instructions', 'The Harness serializes the selected instruction or Board update before exclusive followUp delivery. The output quotes source templates and composition paths.');
 for (const name of ['leadPrompt', 'helperPrompt', 'initializeInstruction', 'helperInitialInstruction', 'leadAdjustmentInstruction', 'helperFollowupInstruction', 'dynamicLeadPrompt', 'dynamicWorkerPrompt', 'projectLeadPrompt', 'projectStaticWorkerPrompt', 'projectDynamicLeadPrompt', 'projectDynamicWorkerPrompt', 'projectIntegrationInstruction']) {
   const source = sources.get(leadWorkerPath)!;
@@ -308,12 +308,12 @@ for (const name of ['leadPrompt', 'helperPrompt', 'initializeInstruction', 'help
   const delimiter = source[from + start.length];
   leadWorkerDoc += block(name, between(leadWorkerPath, start + delimiter, delimiter + ';'));
 }
-leadWorkerDoc += block('Staged corrective input composition and send', between('examples/lead-worker/harness/index.ts', '                  const nextPath =', '\n                  final = board.snapshot();'), 'The trusted host checker must explicitly return STAGE_CANDIDATE_REJECTED. Actual stage, helper role and attempt derive the fresh path and request ID; the original task and monotonic deadline remain fixed. No reference answer or new permission is supplied.');
-leadWorkerDoc += block('Dynamic goal and dispatch', between('examples/lead-worker/harness/dynamic-scheduler.ts', "    send(lead, { type: 'dynamic-goal'", '\n  } finally'), 'The ordinary project path sends the original user prompt in goal. The Orders fixture uses its frozen task specification and selected public JSONL data. Later inputs contain committed Board sequence numbers, member and task identities, and the current revision. Each ready recipient receives an exclusive followUp in its original Session.');
-leadWorkerDoc += block('Dynamic checker Profile composition', between('examples/lead-worker/harness/dynamic.ts', "                model, image, writable: true, serviceToolMode: 'cli', addedSystemPrompt:", '\n                network:'), 'The shared Worker instructions precede the Lead-authored Profile instructions. The composed string becomes the startup Profile prompt for the new Agent.');
+leadWorkerDoc += block('Staged corrective input composition and send', between('use-cases/lead-worker/harness/index.ts', '                  const nextPath =', '\n                  final = board.snapshot();'), 'The trusted host checker must explicitly return STAGE_CANDIDATE_REJECTED. Actual stage, helper role and attempt derive the fresh path and request ID; the original task and monotonic deadline remain fixed. No reference answer or new permission is supplied.');
+leadWorkerDoc += block('Dynamic goal and dispatch', between('use-cases/lead-worker/harness/dynamic-scheduler.ts', "    send(lead, { type: 'dynamic-goal'", '\n  } finally'), 'The ordinary project path sends the original user prompt in goal. The Orders fixture uses its frozen task specification and selected public JSONL data. Later inputs contain committed Board sequence numbers, member and task identities, and the current revision. Each ready recipient receives an exclusive followUp in its original Session.');
+leadWorkerDoc += block('Dynamic checker Profile composition', between('use-cases/lead-worker/harness/dynamic.ts', "                model, image, writable: true, serviceToolMode: 'cli', addedSystemPrompt:", '\n                network:'), 'The shared Worker instructions precede the Lead-authored Profile instructions. The composed string becomes the startup Profile prompt for the new Agent.');
 output('08-lead-worker-harness.md', leadWorkerDoc);
-const flatControllerPath = 'examples/taskpool/harness/controller.ts';
-const taskPoolHarnessPath = 'examples/taskpool/harness/harness.ts';
+const flatControllerPath = 'use-cases/taskpool/harness/controller.ts';
+const taskPoolHarnessPath = 'use-cases/taskpool/harness/harness.ts';
 const putnamPath = 'benchmarks/putnambench-taskpool/run.ts';
 const discoveryFields = {
   mission: { mission_id: '<MISSION_ID>', goal: '<MISSION_GOAL>', acceptance_conditions: '<MISSION_ACCEPTANCE>' },
@@ -339,7 +339,7 @@ const flatCliHelp = await Promise.all(['create', 'link'].map(async command => {
 }));
 output('08-taskpool-harness.md', header('TaskPool discovery and continuation prompts',
   'After trusted domain registration, the controller sends discovery through public Runtime.send with explicit followUp. The current Execution determines whether the controller sends the ordinary continuation or the soft-closeout body. The trusted Core capture or explicit snapshot binding selects the guidance for the available Workspace operations. Host-supplied directed feedback retains its original text, request ID and chosen mode through the same serialized controller.')
-  + block('Project discovery workflow', between('examples/taskpool/project.ts', "discoveryWorkflow: '", "',"),
+  + block('Project discovery workflow', between('use-cases/taskpool/project.ts', "discoveryWorkflow: '", "',"),
     'The project entry also gives discovery the exact user prompt as the Mission goal. The controller sends the discovery input after installing the read-only initial tree.')
   + block('Profile suffix when live Workspace save is unavailable', between(taskPoolHarnessPath, "export const TASKPOOL_WITHOUT_WORKSPACE_SAVE_PROMPT = '", "';"),
     'The default Added System Prompt is empty. Without a Core or injected live capture binding, the host includes this explanation after any supplied Profile text.')

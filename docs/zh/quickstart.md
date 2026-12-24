@@ -9,7 +9,7 @@ order: 1
 
 > **正在使用 Claude Code、Codex 或 Cursor？** 直接把专门为 Coding Agent 编写的纯 Markdown 安装指南交给它：
 > `请阅读 https://anyswarm.github.io/anyswarm/zh/setup.md，先检测当前机器环境并在征得我同意后安装配置 @anyswarm/core@latest`
-> 它会先只读探测你的环境，在安装 Docker Desktop / Node 等系统依赖前询问你的批准，也不会未经允许发起付费模型调用。
+> 它会先只读探测环境，并在已授权的系统变更和模型预算范围内工作。
 
 AnySwarm 将 CLI 与 TypeScript SDK 打包在同一个 npm 包（`@anyswarm/core`）中。下方的隔离工作流通过本地 Docker 上的 [OpenSandbox](sandbox.md) 容器运行每个 Agent。
 
@@ -116,7 +116,7 @@ ssh -N -L 8787:127.0.0.1:8787 user@your-host
 
 ## 5. 可选进阶 Demo：在本地试跑 AutoResearch
 
-跑通基础示例后，你可以用普通模型 API 和一个轻量 Python 评分脚本，在任意本地目录试跑 AnySwarm 的旗舰自主研究闭环（无需重型 Benchmark 镜像）：
+跑通基础示例后，可对本地目录配置模型和 Python 评分脚本，检查 AutoResearch 应用的候选发布与评测流程：
 
 ```bash
 anyswarm eject autoresearch --dir ./research-local
@@ -130,6 +130,6 @@ npm install
 
 ## 下一步
 
-- **[核心概念](concepts.md)** — 2 分钟掌握 AnySwarm 的六大核心构件。
+- **[当前 SDK 概念](concepts.md)** — 了解 Runtime、Agent 实例、Service 和执行记录。
 - **[搭建第一个 SDK Harness](first-harness.md)** — 直接用 TypeScript 写一个最小双 Agent 系统。
-- **[AutoResearch 旗舰拆解](autoresearch.md)** — 看六大 SDK 构件如何在真实自主研究闭环中协同工作。
+- **[AutoResearch 应用](autoresearch.md)** — 查看完整的候选评测流程。

@@ -84,7 +84,7 @@ ssh -N -L 8787:127.0.0.1:8787 user@your-linux-host
 
 ---
 
-**下一步**：查看六大 SDK 构件如何串联成完整系统——阅读 **[AutoResearch 旗舰案例拆解](autoresearch.md)**！
+可继续阅读 [AutoResearch 应用](autoresearch.md)，查看候选补丁与对应的验收记录。
 
 ## 核对配置、失败和可分享的证据
 

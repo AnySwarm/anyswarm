@@ -14,7 +14,7 @@ After installing the SDK, configure the model route, compatible Worker image and
 
 The host imports only from `@anyswarm/core` for Runtime, Sandbox and Service author APIs. See the [Runtime guide](../../docs/en/runtime.md) for configuration and resource ownership.
 
-Install a release using [Quickstart](../../docs/en/quickstart.md), or build a checkout tarball. Install checkout dependencies with `npm ci --ignore-scripts` first. Use `npm run pack:release -- /path/to/output-directory` to build and pack the candidate.
+Build the candidate from this checkout using [SDK preparation](../README.md#run-an-example-from-its-directory). Configure its backend using [Quickstart](../../docs/en/quickstart.md). Published packages retain their own bundled guides and source layout.
 
 Two independent Agents hand off one supplied source fact through a custom Notes Service. The writer publishes the exact seeded text using `swarm notes put --input note-request.json --request-id notes-put`. The host seeds this request with a string `text` field containing `review-input.json`; passing that JSON text through `--text` would coerce it to an object and fail schema validation. The reader checks it and saves `review.md`, then copies that file to `followup.md` in a second turn. The host checks the Service author and read record and opens both files from the archive after stopping the reader.
 
@@ -28,11 +28,14 @@ from your prompt. Both use the same custom Notes Service.
 
 ## Install and configure
 
-This example requires Node.js 22.19 or newer, an authenticated OpenSandbox service reachable from the Controller, and a compatible worker image containing the selected executor. The repository Worker image ships Pi 1.3.0 and Codex CLI 0.172.0. Run these commands in an empty directory. To use a source build, set `ANYSWARM_SDK_ARCHIVE` to the absolute path of its verified archive.
+This example requires Node.js 22.19 or newer, an authenticated OpenSandbox service reachable from the Controller, and a compatible worker image containing the selected executor. The repository Worker image ships Pi 1.3.0 and Codex CLI 0.172.0. Build and pack this checkout using
+[SDK preparation](../README.md#run-an-example-from-its-directory). Set
+`ANYSWARM_SDK_ARCHIVE` to the candidate archive's absolute path and run these
+commands in an empty directory.
 
 ```sh
 npm init -y
-npm install --omit=dev --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.2}"
+npm install --omit=dev --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:?Set this to the absolute path of the archive built from this checkout}"
 example=node_modules/@anyswarm/core/examples/notes
 ```
 

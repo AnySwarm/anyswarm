@@ -17,7 +17,7 @@ async function discover(directory: string) {
     else if (/\.(?:ts|[cm]?js)$/.test(path)) sourceFiles.add(path);
   }
 }
-await Promise.all(['src', 'scripts', 'examples', 'benchmarks/fate', 'benchmarks/lead-worker-orders'].map(discover));
+await Promise.all(['src', 'scripts', 'examples', 'use-cases', 'benchmarks/fate', 'benchmarks/lead-worker-orders'].map(discover));
 
 const execute = promisify(execFile);
 const compiler = fileURLToPath(new URL('./bin/tsc', import.meta.resolve('typescript/package.json')));
@@ -48,19 +48,19 @@ async function assertBoundary(entries: string[], forbidden: (path: string) => bo
 
 test('Core cannot load example implementations or TaskPool domain services', async () => {
   await assertBoundary([...sourceFiles].filter(path => path.startsWith('src/core/')), path =>
-    path.startsWith('examples/') || /^src\/(?:task|context|judge|storage|replay|sdk)\//.test(path) ||
+    /^(?:examples|use-cases)\//.test(path) || /^src\/(?:task|context|judge|storage|replay|sdk)\//.test(path) ||
     /^src\/agent\/(?:agent-contract|capability-profile|services-bridge)\.ts$/.test(path));
 });
 
 test('the common Harness host does not dispatch concrete examples', async () => {
-  await assertBoundary([...sourceFiles].filter(path => path.startsWith('src/harness/')), path => path.startsWith('examples/'));
+  await assertBoundary([...sourceFiles].filter(path => path.startsWith('src/harness/')), path => /^(?:examples|use-cases)\//.test(path));
 });
 
 test('a collaboration example does not import another collaboration implementation', async () => {
   const harnesses = ['subagents', 'taskpool', 'peermesh', 'substrate', 'lead-worker'];
   for (const harness of harnesses) {
-    await assertBoundary([...sourceFiles].filter(path => path.startsWith(`examples/${harness}/`)), path =>
-      harnesses.some(other => other !== harness && path.startsWith(`examples/${other}/`)));
+    await assertBoundary([...sourceFiles].filter(path => path.startsWith(`use-cases/${harness}/`)), path =>
+      harnesses.some(other => other !== harness && path.startsWith(`use-cases/${other}/`)));
   }
 });
 

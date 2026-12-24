@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { applyCodeChanges } from '../examples/code/worktree.js';
+import { applyCodeChanges } from '../use-cases/code/worktree.js';
 
 const text = (data: string) => ({ encoding: 'utf8' as const, data });
 

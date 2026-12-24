@@ -14,12 +14,12 @@ const hooks=registerHooks({resolve(specifier,context,next) {
   return next(specifier,context);
 }});
 const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.js');
-const { createTaskPoolTaskService } = await import('../examples/taskpool/services/task/agent-service.js');
-const { createTaskPoolPublicationServices } = await import('../examples/taskpool/services/workspace/publication-services.js');
-const { makeEnvelope } = await import('../examples/taskpool/persistence/envelope.js');
-const { JudgeService } = await import('../examples/taskpool/services/judge/judge-service.js');
+const { createTaskPoolTaskService } = await import('../use-cases/taskpool/services/task/agent-service.js');
+const { createTaskPoolPublicationServices } = await import('../use-cases/taskpool/services/workspace/publication-services.js');
+const { makeEnvelope } = await import('../use-cases/taskpool/persistence/envelope.js');
+const { JudgeService } = await import('../use-cases/taskpool/services/judge/judge-service.js');
 const {createRuntime}=await import('../src/core/index.js');hooks.deregister();
-const {runTaskPoolHarness}=await import('../examples/taskpool/harness/harness.js');
+const {runTaskPoolHarness}=await import('../use-cases/taskpool/harness/harness.js');
 const execute=promisify(execFile);
 
 async function fixture(t,options={}) {

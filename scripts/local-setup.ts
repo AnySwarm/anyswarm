@@ -7,7 +7,7 @@ import {
   type DiagnosticCheck,
 } from './local-environment.js';
 import { runLocalSmoke } from './local-setup-smoke.js';
-import type { createSubagentsHarness } from '../examples/subagents/business.js';
+import type { createSubagentsHarness } from '../use-cases/subagents/business.js';
 import { prepareWorkerImage } from './local-setup-worker.js';
 import { selectExecutorDriver } from '../src/core/sandbox/executor-driver.js';
 import { workerImageFor } from '../src/core/worker-image.js';
@@ -16,7 +16,7 @@ import { checkLocalExecutor, findExecutorEntry, type LocalExecutorSelection } fr
 import { resolveFilePolicy, type ResolvedFilePolicy } from '../src/core/file-policy.js';
 import { claimOpenSandboxBackend, createSandbox } from '../src/core/sandbox/opensandbox-backend.js';
 import { snapshotModel } from '../src/core/model/model-access.js';
-import { readSubagentsModel } from '../examples/subagents/model.js';
+import { readSubagentsModel } from '../use-cases/subagents/model.js';
 import { modelClientProtocol } from '../src/core/model/model-transport.js';
 import type { SandboxConfig } from '../src/core/backend-config.js';
 import { loadAnySwarmConfig, loopbackLifecycle, saveSandboxConnection } from '../src/core/sandbox/sandbox-connection.js';

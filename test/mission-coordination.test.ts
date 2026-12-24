@@ -4,12 +4,12 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { ContextService } from '../examples/taskpool/services/material/context-service.js';
-import { makeEnvelope } from '../examples/taskpool/persistence/envelope.js';
-import { createMissionCoordination } from '../examples/taskpool/services/mission/mission-coordination.js';
-import { createMissionSubmissionAccess } from '../examples/taskpool/services/mission/mission-submission-access.js';
-import { MissionWorkspace } from '../examples/taskpool/services/workspace/mission-workspace.js';
-import { TaskService } from '../examples/taskpool/services/task/task-service.js';
+import { ContextService } from '../use-cases/taskpool/services/material/context-service.js';
+import { makeEnvelope } from '../use-cases/taskpool/persistence/envelope.js';
+import { createMissionCoordination } from '../use-cases/taskpool/services/mission/mission-coordination.js';
+import { createMissionSubmissionAccess } from '../use-cases/taskpool/services/mission/mission-submission-access.js';
+import { MissionWorkspace } from '../use-cases/taskpool/services/workspace/mission-workspace.js';
+import { TaskService } from '../use-cases/taskpool/services/task/task-service.js';
 
 const missionId = 'mission:coordination';
 const workspaceId = 'workspace-coordination';

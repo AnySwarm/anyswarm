@@ -15,10 +15,10 @@ const hooks=registerHooks({resolve(specifier,context,next) {
 }});
 const {createRuntime}=await import('@anyswarm/core');
 const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.js');
-const { createTaskPoolMissionService } = await import('../examples/taskpool/services/mission/mission-service.js');
-const { createMissionCoordination } = await import('../examples/taskpool/services/mission/mission-coordination.js');
-const { createTaskPoolTaskService } = await import('../examples/taskpool/services/task/agent-service.js');
-const { createTaskPoolAgentCoordinator } = await import('../examples/taskpool/harness/agent-coordinator.js');
+const { createTaskPoolMissionService } = await import('../use-cases/taskpool/services/mission/mission-service.js');
+const { createMissionCoordination } = await import('../use-cases/taskpool/services/mission/mission-coordination.js');
+const { createTaskPoolTaskService } = await import('../use-cases/taskpool/services/task/agent-service.js');
+const { createTaskPoolAgentCoordinator } = await import('../use-cases/taskpool/harness/agent-coordinator.js');
 hooks.deregister();
 const execute=promisify(execFile);
 const checkerIdentity={checker_ref:'fixed-final',checker_version:'1',environment_ref:'controlled'};
@@ -118,7 +118,7 @@ for(const boundary of ['stop','deadline','binding']) test(`Mission submission re
 });
 
 test('normal TaskPool host keeps the explicit Mission checker caller-owned after its Agents close',async t=>{
-  const {runTaskPoolHarness}=await import('../examples/taskpool/harness/harness.js');
+  const {runTaskPoolHarness}=await import('../use-cases/taskpool/harness/harness.js');
   for(const {coordinationPermissions,enabled} of [{coordinationPermissions:[],enabled:false},{coordinationPermissions:[],enabled:true},{coordinationPermissions:['mission_submit'],enabled:true}]) {
     const root=await mkdtemp(join(tmpdir(),'taskpool-mission-host-')),stores=await createTaskPoolStores(root);
     stores.tasks.db.prepare('UPDATE missions SET acceptance_conditions_json=? WHERE mission_id=?').run(JSON.stringify({required_check:checkerIdentity}),stores.missionId);
@@ -157,7 +157,7 @@ test('normal TaskPool host keeps the explicit Mission checker caller-owned after
 
 
 test('normal math TaskPool reports a trusted accepted Mission as business success with an active Task', async t => {
-  const { runTaskPoolHarness } = await import('../examples/taskpool/harness/harness.js');
+  const { runTaskPoolHarness } = await import('../use-cases/taskpool/harness/harness.js');
   const root = await mkdtemp(join(tmpdir(), 'taskpool-math-acceptance-'));
   const stores = await createTaskPoolStores(root);
   stores.tasks.db.prepare('UPDATE missions SET acceptance_conditions_json=? WHERE mission_id=?').run(JSON.stringify({ required_check: checkerIdentity }), stores.missionId);

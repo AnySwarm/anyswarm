@@ -9,7 +9,7 @@ const examples = [
 ] as const;
 
 function loadConfiguration(name: string, factory: string, environment: Record<string, string>) {
-  const url = new URL(`../examples/${name}/project-config.js`, import.meta.url).href;
+  const url = new URL(`../use-cases/${name}/project-config.js`, import.meta.url).href;
   const script = `const module = await import(${JSON.stringify(url)}); const config = module[${JSON.stringify(factory)}](); console.log(JSON.stringify(config));`;
   // Isolate configuration from the invoking developer's model/provider secrets.
   const env = {

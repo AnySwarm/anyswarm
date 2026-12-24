@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { LeanFinalTreeVerifier } from '../examples/taskpool/services/judge/lean-final-tree-verifier.js';
-import { LeanChecker } from '../examples/taskpool/services/judge/lean-adapter.js';
-import { agentCheckResult, normalizeCheckerResult } from '../examples/taskpool/services/judge/check-result.js';
+import { LeanFinalTreeVerifier } from '../use-cases/taskpool/services/judge/lean-final-tree-verifier.js';
+import { LeanChecker } from '../use-cases/taskpool/services/judge/lean-adapter.js';
+import { agentCheckResult, normalizeCheckerResult } from '../use-cases/taskpool/services/judge/check-result.js';
 
 const leanRoot = process.env.ANYSWARM_TEST_LEAN_ROOT;
 const real = { skip: !leanRoot };

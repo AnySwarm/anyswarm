@@ -6,11 +6,14 @@ Two Agents share a SQLite Board. A replacement Agent reads the committed finding
 
 ## Run from the installed SDK
 
-Use Node 24 or later. The HTTP variant also needs Python 3. Run these commands in an empty directory. To use a source build, set `ANYSWARM_SDK_ARCHIVE` to the absolute path of its verified archive.
+Use Node 24 or later. The HTTP variant also needs Python 3. Build and pack this checkout using
+[SDK preparation](../../README.md#run-an-example-from-its-directory). Set
+`ANYSWARM_SDK_ARCHIVE` to the candidate archive's absolute path and run these
+commands in an empty directory.
 
 ```sh
 npm init -y
-npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:-@anyswarm/core@0.5.2}"
+npm install --ignore-scripts "${ANYSWARM_SDK_ARCHIVE:?Set this to the absolute path of the archive built from this checkout}"
 npm install --save-dev typescript @types/node
 cp -R node_modules/@anyswarm/core/examples/services/persistent-board demo
 cd demo
@@ -46,7 +49,7 @@ BOARD_URL=http://127.0.0.1:8791 npm start
 ## Inspect Service state
 
 ```sh
-npx anyswarm trace --root ./runs
+npm exec -- anyswarm trace --root ./runs
 ```
 
 Open the completed Run, expand **Service states**, and inspect the Board export. A publish call also links the Board state and original JSON. Export start/end times describe the framework's export work. The Board supplies its capture time and last committed entry ID as a business revision. These close/retirement observations have their own timestamps. The Viewer retains the individual publish call evidence alongside them.
@@ -56,7 +59,7 @@ Open the completed Run, expand **Service states**, and inspect the Board export.
 Copy this example from the installed SDK as shown above. Configure OpenSandbox and select an installed Worker with setup or `ANYSWARM_WORKER_IMAGE`. Open the example in a regular terminal and run:
 
 ```sh
-anyswarm --harness ./live.ts --mode rpc --lifetime interactive
+npm exec -- anyswarm --harness ./live.ts --mode rpc --lifetime interactive
 ```
 
 Use a [Harness RPC client](../../harness-session/README.md) to start the Run

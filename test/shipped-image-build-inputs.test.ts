@@ -42,7 +42,7 @@ test('shipped image contexts contain every COPY input and install their locked d
   const files = listing.stdout.trim().split('\n').filter(path => !path.endsWith('/')).map(path => path.replace(/^package\//, ''));
   await execute('tar', ['-xzf', archive, '-C', directory]);
   const root = join(directory, 'package');
-  const composePath = join(root, 'examples/taskpool/deploy/service-hosts/compose.yaml');
+  const composePath = join(root, 'use-cases/taskpool/deploy/service-hosts/compose.yaml');
   const compose = await readFile(composePath, 'utf8');
   const context = compose.match(/^  context: (.+)$/m)?.[1];
   const recipe = compose.match(/^  dockerfile: (.+)$/m)?.[1];
@@ -52,7 +52,7 @@ test('shipped image contexts contain every COPY input and install their locked d
   await readFile(resolve(composeRoot, recipe), 'utf8');
   for (const recipe of [
     'deploy/worker/Dockerfile',
-    'examples/taskpool/deploy/service-hosts/Dockerfile',
+    'use-cases/taskpool/deploy/service-hosts/Dockerfile',
     'examples/services/mathlib-search/Dockerfile',
   ]) {
     const dockerfile = await readFile(join(root, recipe), 'utf8');
@@ -65,7 +65,7 @@ test('shipped image contexts contain every COPY input and install their locked d
     }
   }
   for (const resource of [
-    'deploy/opensandbox/config.toml', 'examples/taskpool/deploy/service-hosts/compose.yaml', 'dist/deploy/worker/pi-models.json',
+    'deploy/opensandbox/config.toml', 'use-cases/taskpool/deploy/service-hosts/compose.yaml', 'dist/deploy/worker/pi-models.json',
     'examples/services/mathlib-search/service.json', 'examples/services/mathlib-search/SKILL.md',
     'examples/services/mathlib-search/references/loogle.md', 'dist/examples/services/mathlib-search/service.js',
   ]) {

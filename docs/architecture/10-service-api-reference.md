@@ -32,12 +32,12 @@ This section is generated from executable exports and checked against the source
 
 | Source | SHA-256 |
 |---|---|
-| [examples/taskpool/services/service-catalog.ts](../../examples/taskpool/services/service-catalog.ts) | `95a40ad4932aef8b5a1183d8b57e91bf514d19c089a43cbf1e0d8b93d3fdd2c6` |
-| [examples/taskpool/services/builtin-registry.ts](../../examples/taskpool/services/builtin-registry.ts) | `095a61e9242fcc37d88bf18758881b280317b8040a8c38a0fc8cac41aa894306` |
-| [examples/taskpool/deploy/service-hosts/service-manifest.ts](../../examples/taskpool/deploy/service-hosts/service-manifest.ts) | `abfe35f57736c2722982d0c20b7fb84d5e17826e5a08e53d675edccefea0ab4e` |
-| [examples/taskpool/deploy/service-hosts/service-registry.ts](../../examples/taskpool/deploy/service-hosts/service-registry.ts) | `749b0915a83a09813f07b926a129be6948e80bb2cb9763c83bba0771929484d5` |
-| [test-support/taskpool-legacy/capability-profile.ts](../../test-support/taskpool-legacy/capability-profile.ts) | `8ff9b1fdcdb4a31421dbb59939a09d381db4de84c13a1b417593b46a533b65c5` |
-| [test-support/taskpool-legacy/services-bridge.ts](../../test-support/taskpool-legacy/services-bridge.ts) | `7bb38b8ef1d8930a89accbf2cdd72695c4c27f5754ab3b85ee43d3f44ada5ebd` |
+| [use-cases/taskpool/services/service-catalog.ts](../../use-cases/taskpool/services/service-catalog.ts) | `95a40ad4932aef8b5a1183d8b57e91bf514d19c089a43cbf1e0d8b93d3fdd2c6` |
+| [use-cases/taskpool/services/builtin-registry.ts](../../use-cases/taskpool/services/builtin-registry.ts) | `095a61e9242fcc37d88bf18758881b280317b8040a8c38a0fc8cac41aa894306` |
+| [use-cases/taskpool/deploy/service-hosts/service-manifest.ts](../../use-cases/taskpool/deploy/service-hosts/service-manifest.ts) | `abfe35f57736c2722982d0c20b7fb84d5e17826e5a08e53d675edccefea0ab4e` |
+| [use-cases/taskpool/deploy/service-hosts/service-registry.ts](../../use-cases/taskpool/deploy/service-hosts/service-registry.ts) | `749b0915a83a09813f07b926a129be6948e80bb2cb9763c83bba0771929484d5` |
+| [test-support/taskpool-legacy/capability-profile.ts](../../test-support/taskpool-legacy/capability-profile.ts) | `61e16c8ce73b18d657e13b42d230776fe0fa94f6f4698dcc751f704d4158b7ea` |
+| [test-support/taskpool-legacy/services-bridge.ts](../../test-support/taskpool-legacy/services-bridge.ts) | `c63d2f005ff8b803c3af27ef9589e8de05455838c818c0faa688159441ca92a1` |
 | [examples/services/mathlib-search/service.json](../../examples/services/mathlib-search/service.json) | `caecf2c6344e0f2777b7135a3c6a7fccb3f93d618d11430480b800551038bfae` |
 | [src/errors.ts](../../src/errors.ts) | `c2b15623faa55162f9e0474b9810d1c5f1eea6255520cd423b0dad155511dc65` |
 | [src/core/index.ts](../../src/core/index.ts) | `bd8571987faff427b85a9ae67196112509c4bd0f08780fde2da6cdfafebbb1b4` |

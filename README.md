@@ -24,7 +24,6 @@
   <a href="https://anyswarm.github.io/anyswarm/">Website</a> ·
   <a href="SETUP.md">Agent Setup Runbook</a> ·
   <a href="docs/en/quickstart.md">Quickstart</a> ·
-  <a href="docs/en/blog/100b-tokens.md">100B-Token Essay</a> ·
   <a href="docs/zh/overview.md">中文文档</a>
 </p>
 
@@ -55,16 +54,14 @@ See the [local execution reference](docs/en/reference/cli.md#freeswarm-from-an-e
 
 ## Building an isolated Harness
 
-AnySwarm separates **how Agents collaborate (the Harness)** from **how Agents are isolated, supervised, and observed (the Runtime)**. You write a lightweight TypeScript Harness — host-governed Services, Agent Profiles & permissions, orchestration & events, and independent acceptance checks. The Runtime owns isolated OpenSandbox execution, host-gated model & credential access, authenticated Service bridging, partitioned archives, and verified `Stop → Export → Delete` cleanup.
+AnySwarm separates **how Agents collaborate (the Harness)** from **how Agents are isolated, supervised, and observed (the Runtime)**. You write a lightweight TypeScript Harness — host-governed Services, Agent Profiles & permissions, orchestration & events, and independent acceptance checks. The Runtime manages isolated OpenSandbox execution, host-gated model access, authenticated Service calls, and declared artifact collection. Stop receipts distinguish confirmed execution stop, successful export and pending cleanup.
 
-> Read the architecture essay: **[What Burning 100B Tokens on Agent Swarms Taught Us](docs/en/blog/100b-tokens.md)** · **[中文版文章](docs/zh/blog/100b-tokens.md)**
+## Current SDK capabilities
 
-## Why AnySwarm
-
-- **Host-governed Services over raw A2A** — Natural-language chatter cannot enforce atomic leases or verify tests ran. Every shared state mechanism is a typed host Service with JSON Schema validation, per-profile ACLs, and an unforgeable `caller` identity.
-- **OpenSandbox isolation, host-only keys** — Run `anyswarm setup` to prepare local Docker OpenSandbox (and scale to Kubernetes / MicroVMs via `SandboxProvider`). Model API keys stay on the host Controller and are never injected into containers.
-- **Observability built for Coding Agents & humans** — Partitioned per-agent archives plus replayable Service state let Coding Agents diagnose stalls without blowing context, and open directly in the zero-dependency browser Trace Viewer (`anyswarm trace`).
-- **One Runtime, any coordination contract** — Swap between hierarchical Subagents, leased TaskPool, open-ended Substrate, or leaderless AutoResearch in plain TypeScript without changing the Runtime.
+- **Authenticated Service calls** — The Bridge validates schemas and current operation grants, and supplies the authenticated caller identity. Service authors implement shared-state rules, transactions and result checks.
+- **Isolated SDK execution** — Run `anyswarm setup` to prepare local OpenSandbox, or configure a trusted Sandbox Provider. The Runtime keeps its upstream model credentials on the host. The local peer CLI uses the installed executor and its local permissions.
+- **Inspectable execution records** — Per-agent archives, model records, Service calls and optional state exports can be opened in the bundled browser Trace Viewer (`anyswarm trace`). Missing records and pending exports remain explicit.
+- **Programmable coordination** — Existing Subagents, TaskPool, Substrate and AutoResearch applications use the public Runtime. Authors supply collaboration rules, model configuration and independent result checks.
 
 ## Quick Start
 
@@ -72,7 +69,7 @@ For local peers, use the [short setup above](#call-a-swarm-from-your-current-pro
 
 ### Option A — Set up with your Coding Agent (Recommended)
 
-Copy this prompt into Claude Code, Codex, or Cursor. It uses the dedicated [Agent Setup Runbook](SETUP.md) ([中文版](SETUP.zh.md)), which probes your environment first and asks your approval before installing system tools (like Docker Desktop or Node) or running any paid model demo:
+Copy this prompt into Claude Code, Codex, or Cursor. The [Agent Setup Runbook](SETUP.md) ([中文版](SETUP.zh.md)) probes the environment and works within the system changes and model budget you authorize:
 
 ```text
 Read https://anyswarm.github.io/anyswarm/setup.md and guide me through setting up @anyswarm/core@latest on this machine.
@@ -114,16 +111,16 @@ See [Quickstart](docs/en/quickstart.md) for full prerequisites, remote SSH port 
 
 ## Learn & Design Your Own Harness
 
-1. **[Core Concepts](docs/en/concepts.md)** — 2-minute tour of the six building blocks.
+1. **[Current SDK concepts](docs/en/concepts.md)** — Runtime, Profiles, Agent sessions, Services and execution records.
 2. **[Build your first SDK Harness](docs/en/first-harness.md)** — Write a minimal two-agent Harness in TypeScript with a host Service, read/write role permissions, and byte-verified output.
 3. **Core SDK reference** — [Runtime](docs/en/runtime.md) · [Services](docs/en/services.md) · [Sandboxes](docs/en/sandbox.md) · [Agents & Profiles](docs/en/agents.md) · [Host Gateway](docs/en/gateway.md) · [Trace Viewer](docs/en/trace-viewer.md).
-4. **[Flagship Walkthrough: AutoResearch](docs/en/autoresearch.md)** — See all six SDK building blocks combined in an autonomous multi-peer research loop with a host-controlled Evaluator ([live 1-hour replay](https://anyswarm.github.io/anyswarm/trace-demo/index.html?run=autoresearch-full)).
+4. **[AutoResearch application](docs/en/autoresearch.md)** — Inspect an existing optimization application with candidate patches, peer review and a host-controlled evaluator.
 5. **[How to Design a Harness](docs/en/harnesses/index.md)** — Step-by-step design recipe (Services → Profiles & permissions → Orchestration & Events → Host Verification) with three core patterns:
    - **[Subagents](docs/en/harnesses/subagents.md)** — Hierarchical delegation with a member tree and mailbox Service.
    - **[TaskPool](docs/en/harnesses/taskpool.md)** — Competitive task queue with exclusive timed leases and versioned merges.
    - **[Substrate](docs/en/harnesses/substrate.md)** — Flat peer exploration backed by an append-only SQLite citation store.
 
-See the [complete example catalog](examples/README.md) for all repository examples (including external-infrastructure integrations such as `peermesh` and `lead-worker`).
+Learn one interface at a time in [SDK examples](examples/README.md). For complete applications and their infrastructure requirements, see [use cases](use-cases/README.md).
 
 ## Built-in Trace Viewer
 
@@ -139,7 +136,7 @@ When started inside an SSH session, `anyswarm trace` prints the matching `ssh -N
 
 - **Docs**: [Overview](docs/en/overview.md) · [SDK & API Reference](docs/en/reference/api.md) · [CLI Reference](docs/en/reference/cli.md) · [Types & Source Map](docs/en/reference/types.md)
 - **Releases & Changelog**: [Releases](docs/en/latest.md) · [CHANGELOG.md](CHANGELOG.md) · [GitHub Releases](https://github.com/AnySwarm/anyswarm/releases)
-- **Architecture & research**: [Architecture Manual](docs/architecture/INDEX.md) · [Research Context](docs/PROJECT.md) · [ProgramBench Pastel](benchmarks/programbench-pastel/README.md) · [PutnamBench TaskPool](benchmarks/putnambench-taskpool/README.md)
+- **Implementation & project scope**: [Architecture Manual](docs/architecture/INDEX.md) · [Project scope](docs/PROJECT.md) · [Evaluation workflow](docs/workflows/experiment.md)
 
 ## Contributing & developing from source
 

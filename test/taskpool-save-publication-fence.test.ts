@@ -17,14 +17,14 @@ const hooks=registerHooks({resolve(specifier,context,next) {
   return next(specifier,context);
 }});
 const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.js');
-const { createTaskPoolTaskService } = await import('../examples/taskpool/services/task/agent-service.js');
-const { createTaskPoolPublicationServices } = await import('../examples/taskpool/services/workspace/publication-services.js');
-const { stableStringify } = await import('../examples/taskpool/persistence/envelope.js');
+const { createTaskPoolTaskService } = await import('../use-cases/taskpool/services/task/agent-service.js');
+const { createTaskPoolPublicationServices } = await import('../use-cases/taskpool/services/workspace/publication-services.js');
+const { stableStringify } = await import('../use-cases/taskpool/persistence/envelope.js');
 const {createRuntime}=await import('@anyswarm/core');hooks.deregister();
 const execute=promisify(execFile);
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const closeFromAnotherProcess=(root,agentId)=>execute(process.execPath,['--input-type=module','-e',`
-  import { TaskService } from ${JSON.stringify(new URL('../examples/taskpool/services/task/task-service.js', import.meta.url).href)};
+  import { TaskService } from ${JSON.stringify(new URL('../use-cases/taskpool/services/task/task-service.js', import.meta.url).href)};
   const tasks=new TaskService(process.argv[1]);
   tasks.requestAgentStop(process.argv[2],'external-close',{terminalState:'FAILED'});
   tasks.close();

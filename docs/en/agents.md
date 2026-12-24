@@ -1,11 +1,11 @@
 ---
 title: Agents & Profiles
-description: Define role Profiles, spawn persistent Agent sessions, send tasks and mid-flight steers, handle interrupts, and safely reconcile retries.
+description: Define Profiles, create Agent instances, send tasks, interrupt activity and reconcile retries.
 section: CORE BUILDING BLOCKS
 order: 5
 ---
 
-A **Profile** is a role blueprint; an **Agent** is a persistent executor session spawned from that blueprint. This page covers how you define roles, run multi-turn Agents, send messages, and recover cleanly from interrupts or timeouts.
+A **Profile** defines startup configuration. An **Agent** is a Runtime-owned instance created from it, with identity, status, operation grants, working files and an executor Session. This page covers how you define roles, run multi-turn Agents, send messages, and recover cleanly from interrupts or timeouts.
 
 ## 1. Defining roles with Profiles
 

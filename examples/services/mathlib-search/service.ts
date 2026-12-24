@@ -2,9 +2,9 @@ import { access, readdir, readFile, stat } from 'node:fs/promises';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { ERROR_CODES, AnySwarmError } from '../../../src/errors.js';
-import { createServiceManifest } from '../../taskpool/deploy/service-hosts/service-manifest.js';
+import { createServiceManifest } from '../../../use-cases/taskpool/deploy/service-hosts/service-manifest.js';
 
-import { MATHLIB_SEARCH_SERVICE_ID, MATHLIB_SEARCH_CAPABILITY, DEFAULT_MAX_RESULTS, MAX_RESULTS, MAX_QUERY_LENGTH, MAX_MODULE_LENGTH, MAX_PATH_LENGTH, mathlibSearchCapability } from '../../taskpool/services/mathlib/search-contract.js';
+import { MATHLIB_SEARCH_SERVICE_ID, MATHLIB_SEARCH_CAPABILITY, DEFAULT_MAX_RESULTS, MAX_RESULTS, MAX_QUERY_LENGTH, MAX_MODULE_LENGTH, MAX_PATH_LENGTH, mathlibSearchCapability } from '../../../use-cases/taskpool/services/mathlib/search-contract.js';
 
 export { MATHLIB_SEARCH_SERVICE_ID, MATHLIB_SEARCH_CAPABILITY, DEFAULT_MAX_RESULTS, MAX_RESULTS, MAX_QUERY_LENGTH, MAX_MODULE_LENGTH, MAX_PATH_LENGTH };
 

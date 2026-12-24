@@ -92,7 +92,7 @@ PRAGMA user_version = 1;
 
 ### Automatic service history
 
-Source: [examples/taskpool/persistence/service-history.ts](../../examples/taskpool/persistence/service-history.ts); source SHA-256: `17fe42059e4a7d46915f24f6291f8749f507ed80fe64014ccb871928300f5063`.
+Source: [use-cases/taskpool/persistence/service-history.ts](../../use-cases/taskpool/persistence/service-history.ts); source SHA-256: `17fe42059e4a7d46915f24f6291f8749f507ed80fe64014ccb871928300f5063`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS replay_tables (
@@ -130,7 +130,7 @@ CREATE INDEX IF NOT EXISTS replay_events_transaction ON replay_events(transactio
 
 ### Task-owned independent service commit gates
 
-Source: [examples/taskpool/persistence/service-peer-schema.ts](../../examples/taskpool/persistence/service-peer-schema.ts); source SHA-256: `8892bf1f9b21f49f844fd26133d144154aaab1f4684ead3c9b5fbcbf430f1947`.
+Source: [use-cases/taskpool/persistence/service-peer-schema.ts](../../use-cases/taskpool/persistence/service-peer-schema.ts); source SHA-256: `8892bf1f9b21f49f844fd26133d144154aaab1f4684ead3c9b5fbcbf430f1947`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS service_commit_gate (
@@ -145,7 +145,7 @@ CREATE TABLE IF NOT EXISTS service_commit_events (
 
 ### Context peer receipts
 
-Source: [examples/taskpool/persistence/service-peer-schema.ts](../../examples/taskpool/persistence/service-peer-schema.ts); source SHA-256: `8892bf1f9b21f49f844fd26133d144154aaab1f4684ead3c9b5fbcbf430f1947`.
+Source: [use-cases/taskpool/persistence/service-peer-schema.ts](../../use-cases/taskpool/persistence/service-peer-schema.ts); source SHA-256: `8892bf1f9b21f49f844fd26133d144154aaab1f4684ead3c9b5fbcbf430f1947`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS context_peer_receipts (
@@ -155,7 +155,7 @@ CREATE TABLE IF NOT EXISTS context_peer_receipts (
 
 ### Judge peer launch phases
 
-Source: [examples/taskpool/persistence/service-peer-schema.ts](../../examples/taskpool/persistence/service-peer-schema.ts); source SHA-256: `8892bf1f9b21f49f844fd26133d144154aaab1f4684ead3c9b5fbcbf430f1947`.
+Source: [use-cases/taskpool/persistence/service-peer-schema.ts](../../use-cases/taskpool/persistence/service-peer-schema.ts); source SHA-256: `8892bf1f9b21f49f844fd26133d144154aaab1f4684ead3c9b5fbcbf430f1947`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS judge_peer_phases (
@@ -186,7 +186,7 @@ CREATE TABLE IF NOT EXISTS runtime_model_policies (
 
 ### Mission submission coordinator
 
-Source: [examples/taskpool/services/mission/mission-submission.ts](../../examples/taskpool/services/mission/mission-submission.ts); source SHA-256: `462b94d241fc9a9cf4cc52295050d189e926534185ac727824528575060c20c0`.
+Source: [use-cases/taskpool/services/mission/mission-submission.ts](../../use-cases/taskpool/services/mission/mission-submission.ts); source SHA-256: `462b94d241fc9a9cf4cc52295050d189e926534185ac727824528575060c20c0`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS mission_final_check_policies (
@@ -221,7 +221,7 @@ CREATE TABLE IF NOT EXISTS mission_final_check_policies (
 
 ### Owner-local manual Mission review
 
-Source: [examples/taskpool/services/mission/manual-mission-review.ts](../../examples/taskpool/services/mission/manual-mission-review.ts); source SHA-256: `a74526da754d2b779da6a5a34b6641331cda455173f28fcc5c99896b322517f8`.
+Source: [use-cases/taskpool/services/mission/manual-mission-review.ts](../../use-cases/taskpool/services/mission/manual-mission-review.ts); source SHA-256: `a74526da754d2b779da6a5a34b6641331cda455173f28fcc5c99896b322517f8`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS mission_manual_reviews (
@@ -238,7 +238,7 @@ CREATE TABLE IF NOT EXISTS mission_manual_reviews (
 
 ### Execution Workspace coordinator
 
-Source: [examples/taskpool/services/workspace/execution-workspace.ts](../../examples/taskpool/services/workspace/execution-workspace.ts); source SHA-256: `384f99aa4dae38c5a020b7592eda8bf50a3bbb394e6689ecbfb18765d3e03667`.
+Source: [use-cases/taskpool/services/workspace/execution-workspace.ts](../../use-cases/taskpool/services/workspace/execution-workspace.ts); source SHA-256: `384f99aa4dae38c5a020b7592eda8bf50a3bbb394e6689ecbfb18765d3e03667`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS execution_workspace_state (
@@ -256,7 +256,7 @@ CREATE TABLE IF NOT EXISTS execution_workspace_state (
 
 ### Task and Execution database
 
-Source: [examples/taskpool/services/task/schema.ts](../../examples/taskpool/services/task/schema.ts); source SHA-256: `2d631073a05f87667edad5fdbefbb2ce0c3bebd71d1ce385498b0513b26d1a72`.
+Source: [use-cases/taskpool/services/task/schema.ts](../../use-cases/taskpool/services/task/schema.ts); source SHA-256: `2d631073a05f87667edad5fdbefbb2ce0c3bebd71d1ce385498b0513b26d1a72`.
 
 ```sql
 PRAGMA foreign_keys = ON;
@@ -540,7 +540,7 @@ CREATE TABLE IF NOT EXISTS take_keys (
 
 ### Context database
 
-Source: [examples/taskpool/services/material/context-schema.ts](../../examples/taskpool/services/material/context-schema.ts); source SHA-256: `60aad44fff8720a90b9188a79fb27b0d6280ee8006c382d657d79f52bde1ecfa`.
+Source: [use-cases/taskpool/services/material/context-schema.ts](../../use-cases/taskpool/services/material/context-schema.ts); source SHA-256: `60aad44fff8720a90b9188a79fb27b0d6280ee8006c382d657d79f52bde1ecfa`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS operations (
@@ -648,7 +648,7 @@ CREATE INDEX IF NOT EXISTS material_consumptions_material_scan
 
 ### Judge database
 
-Source: [examples/taskpool/services/judge/judge-schema.ts](../../examples/taskpool/services/judge/judge-schema.ts); source SHA-256: `b2f060d3f4854661833921fdc3889a20e9890d1dbbeca35995487227dca70373`.
+Source: [use-cases/taskpool/services/judge/judge-schema.ts](../../use-cases/taskpool/services/judge/judge-schema.ts); source SHA-256: `b2f060d3f4854661833921fdc3889a20e9890d1dbbeca35995487227dca70373`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS operations (
@@ -737,7 +737,7 @@ CREATE TABLE IF NOT EXISTS checker_preflights (
 
 ### Constructor-added schema objects
 
-Fresh Task Service initialization adds the following objects beyond the exported create-schema strings. Source: [examples/taskpool/services/task/task-service.ts](../../examples/taskpool/services/task/task-service.ts); SHA-256: `46f9a5374721e90911a2cf58f811be9fe53b62af3a8ffd03c23c79ba9435a73a`.
+Fresh Task Service initialization adds the following objects beyond the exported create-schema strings. Source: [use-cases/taskpool/services/task/task-service.ts](../../use-cases/taskpool/services/task/task-service.ts); SHA-256: `46f9a5374721e90911a2cf58f811be9fe53b62af3a8ffd03c23c79ba9435a73a`.
 
 #### mission_final_check_active
 

@@ -1,6 +1,6 @@
 # AutoResearch
 
-AutoResearch is a finite-run Harness with equal research peers. The search loop and research Service are shared by a custom trusted evaluator and the FrontierCS-2 demo. It is the flagship one-shot CLI showcase and uses the common task Session, source runner and Trace records. The applicable product requirements are [#337](https://github.com/AnySwarm/anyswarm/issues/337), the owner’s subsequent four-peer decision, [#344](https://github.com/AnySwarm/anyswarm/issues/344) and the [integration review](https://github.com/AnySwarm/anyswarm/pull/342#issuecomment-7346884457), [#351](https://github.com/AnySwarm/anyswarm/issues/351), and the [Core and Harness design revision](https://github.com/AnySwarm/anyswarm/tree/45775d7312e62a791ab8a097c5e7715dc3c9d548/docs/designs/core-harness).
+AutoResearch is a finite-run Harness with equal research peers. The search loop and research Service are shared by a custom trusted evaluator and the FrontierCS-2 demo. It uses the common task Session, source runner and Trace records. The applicable product requirements are [#337](https://github.com/AnySwarm/anyswarm/issues/337), the owner’s subsequent four-peer decision, [#344](https://github.com/AnySwarm/anyswarm/issues/344) and the [integration review](https://github.com/AnySwarm/anyswarm/pull/342#issuecomment-7346884457), [#351](https://github.com/AnySwarm/anyswarm/issues/351), and the [Core and Harness design revision](https://github.com/AnySwarm/anyswarm/tree/45775d7312e62a791ab8a097c5e7715dc3c9d548/docs/designs/core-harness).
 
 ## Configuration, preparation and launch
 
@@ -16,7 +16,7 @@ Dropping `--check` takes an exclusive state lock, uses sparse Git to fetch the p
 
 ## Peer and evaluation lifecycle
 
-The FrontierCS-2 configuration accepts budgets for two through 32 Peers. The generic Harness accepts one through 32. In Kubernetes mode one Runtime connects to a single OpenSandbox endpoint and Kubernetes places the Peers on eligible nodes. The [two-machine example](../../examples/autoresearch/multi-machine/README.md) connects one Runtime to two independent Docker OpenSandbox services. Both modes share the research Service, model Gateway and evaluator across the team.
+The FrontierCS-2 configuration accepts budgets for two through 32 Peers. The generic Harness accepts one through 32. In Kubernetes mode one Runtime connects to a single OpenSandbox endpoint and Kubernetes places the Peers on eligible nodes. The [two-machine example](../../use-cases/autoresearch/multi-machine/README.md) connects one Runtime to two independent Docker OpenSandbox services. Both modes share the research Service, model Gateway and evaluator across the team.
 
 The CLI exports the two-machine configuration and Provider with `anyswarm eject autoresearch`. The configuration reads the controller connection from ordinary setup, the remote endpoint and API key from the controller environment, and an explicit Worker image shared by both deployments. It defaults to one Worker per machine and 120 seconds of search time. A positive split totalling at most 32 becomes the Harness Agent capacity. The FrontierCS-2 prepare command budgets the configured share of Workers on the controller, checks the controller image and calls the custom Provider's preflight with a bounded wait. The Provider verifies authenticated Lifecycle access at both endpoints and closes the temporary preflight managers.
 
@@ -40,4 +40,4 @@ The Viewer reads `research-events.jsonl` alongside Core, Service and Model recor
 
 ## Source and verification
 
-The exported TypeScript begins at [project.ts](../../examples/autoresearch/project.ts). [Preparation](../../examples/autoresearch/prepare.ts) owns trusted cached material and the [official adapter](../../examples/autoresearch/frontiercs2.ts) owns official calls. [Research Service](../../examples/autoresearch/research-service.ts) owns input validation, in-run state and the candidate queue. See the [quickstart](../../examples/autoresearch/README.md) for the public paths and expected outputs.
+The exported TypeScript begins at [project.ts](../../use-cases/autoresearch/project.ts). [Preparation](../../use-cases/autoresearch/prepare.ts) owns trusted cached material and the [official adapter](../../use-cases/autoresearch/frontiercs2.ts) owns official calls. [Research Service](../../use-cases/autoresearch/research-service.ts) owns input validation, in-run state and the candidate queue. See the [quickstart](../../use-cases/autoresearch/README.md) for the public paths and expected outputs.

@@ -16,7 +16,7 @@ test('installed Notes and subagents CLIs preserve cancellation received during c
   const installed = await installNotesExample(); t.after(() => installed.close());
   for (const mode of ['notes', 'subagents']) {
     if (mode === 'subagents') {
-      await cp(join(installed.directory, 'node_modules/@anyswarm/core/dist/examples/subagents'),
+      await cp(join(installed.directory, 'node_modules/@anyswarm/core/dist/use-cases/subagents'),
         join(installed.directory, 'subagents'), { recursive: true });
     }
     const outputDir = join(installed.directory, `${mode}-cancelled`);
@@ -79,8 +79,8 @@ let createRuntime,ServiceRegistry,createSandbox,getExecutorCapabilities;
 try {
  ({createRuntime,ServiceRegistry,createSandbox,getExecutorCapabilities}=await import('@anyswarm/core'));
 } finally {hooks.deregister()}
-const domainRoots=['dist/src/task/','dist/src/context/','dist/src/judge/','dist/examples/taskpool/'];
-assert.deepEqual([...loaded].filter(path=>path==='dist/examples/taskpool/prompts/agent-contract.js'||domainRoots.some(root=>path.startsWith(root))),[],
+const domainRoots=['dist/src/task/','dist/src/context/','dist/src/judge/','dist/use-cases/taskpool/'];
+assert.deepEqual([...loaded].filter(path=>path==='dist/use-cases/taskpool/prompts/agent-contract.js'||domainRoots.some(root=>path.startsWith(root))),[],
  'Public Core imports must load independently of flat Task, Mission and role contracts');
 const {runNotesHarness,fixedFact}=await import('./main.mjs');
 const {createNotes}=await import('./notes.js');

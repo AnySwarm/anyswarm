@@ -20,11 +20,11 @@ test('each collaboration package builds and runs its own project entry from an e
   delete env.NODE_OPTIONS;
   const config = join(directory, 'invalid-config.mjs');
   await writeFile(config, 'export default {};\n');
-  await execute('tar', ['-xzf', archive, ...examples.map(example => `package/examples/${example}`)], { cwd: directory, timeout: 30_000 });
+  await execute('tar', ['-xzf', archive, ...examples.map(example => `package/use-cases/${example}`)], { cwd: directory, timeout: 30_000 });
 
   for (const example of examples) {
     await t.test(example, async exampleTest => {
-      const cwd = join(directory, 'package', 'examples', example);
+      const cwd = join(directory, 'package', 'use-cases', example);
       exampleTest.after(() => rm(join(cwd, 'node_modules'), { recursive: true, force: true }));
       await execute('npm', ['install', '--prefer-offline', '--no-save', '--ignore-scripts', '--no-audit', '--no-fund', archive], {
         cwd, env, timeout: 60_000,

@@ -55,7 +55,7 @@ when reproducing a candidate; it may share its displayed version with a release.
 | `test/` | Tests and controlled fixtures |
 | `docs/en/`, `docs/zh/` | Public guides |
 | `docs/architecture/` | Current implementation manual |
-| `website/` | Documentation site and stable documentation manifest |
+| `website/` | Downstream copy of the website and stable documentation manifest |
 
 Start with the affected code and tests. Use [docs/INDEX.md](docs/INDEX.md) and
 [GLOSSARY.md](GLOSSARY.md) for navigation and terminology.
@@ -67,17 +67,12 @@ Current guides in `docs/en/` and `docs/zh/` feed the site's **Next** channel.
 The default stable guides come from the reviewed immutable inputs in
 `website/docs-release.json`; a main-only feature must not appear there as released.
 
-```sh
-npm ci --prefix website
-npm --prefix website run dev
-```
-
-Use `/docs/next/` or `/zh/docs/next/` to preview guide edits. To check the deployed
-build configuration:
-
-```sh
-BASE_PATH=/anyswarm SITE_URL=https://anyswarm.github.io npm --prefix website run build
-```
+[AnySwarm/anyswarm-website](https://github.com/AnySwarm/anyswarm-website) owns
+website pages, layouts, frontend code and public assets. Submit those changes to
+that repository first. The `website/` directory here is a downstream copy and
+must be synchronized from a reviewed upstream revision. SDK guide sources remain
+under `docs/en/` and `docs/zh/` in this repository. The site's development guides
+use `/docs/next/` and `/zh/docs/next/`.
 
 Update the affected architecture explanation with implementation changes.
 When adding, moving, or removing production files under `src/`, `scripts/`,

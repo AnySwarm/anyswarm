@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { createPeerMeshRouterHarness } from '../examples/peermesh/harness/routed.js';
+import { createPeerMeshRouterHarness } from '../use-cases/peermesh/harness/routed.js';
 import { httpClient } from '../src/harness/http.js';
 import { createLocalPeerMeshStack } from './fixtures/peermesh-local-stack.js';
 import { createRouterUpstream, routerInputs } from './fixtures/peermesh-router-upstream.js';

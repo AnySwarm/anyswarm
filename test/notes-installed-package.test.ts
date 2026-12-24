@@ -195,22 +195,22 @@ test('candidate package admits only declared distribution roots and retains exec
     'dist/src/core/sandbox/opensandbox-backend.js', 'dist/src/core/backend-config.d.ts',
     'dist/scripts/swarm.js', 'dist/scripts/opensandbox-agent-worker.js',
     'deploy/worker/pi-models.json', 'dist/src/harness/run-report.js',
-    'dist/examples/substrate/main.js', 'dist/examples/substrate/config.js',
+    'dist/use-cases/substrate/main.js', 'dist/use-cases/substrate/config.js',
     'dist/examples/notes/main.js', 'dist/test-support/subagents/communication-fixture-controller.js',
-    'dist/examples/peermesh/config.js', 'examples/peermesh/README.md',
+    'dist/use-cases/peermesh/config.js', 'use-cases/peermesh/README.md',
     'docs/architecture/source-map.json',
   ];
   const exampleRuns = { notes: 'notes-runs', subagents: 'subagents-runs', 'lead-worker': 'lead-worker-runs',
     substrate: 'substrate-runs', peermesh: 'peermesh-runs' };
   const privatePaths = ['dist/test/fixtures/foreground-host-configuration.js', 'test/foreground-host.test.ts', '.env.production', 'local-credentials.json', 'runtime.json', 'notes-runs/run/secret.txt',
     'local-artifacts/run/private.bin', 'experiments/run/private.bin', 'reports/run/private.bin', '.worktree/other/private.txt',
-    ...Object.entries(exampleRuns).map(([example, runs]) => `examples/${example}/${runs}/run/runtime.json`)];
+    ...Object.entries(exampleRuns).map(([example, runs]) => `${example === 'notes' ? 'examples' : 'use-cases'}/${example}/${runs}/run/runtime.json`)];
   for (const path of [...resources, ...privatePaths]) {
     await mkdir(join(root, path, '..'), { recursive: true });
     await writeFile(join(root, path), resources.includes(path) ? 'distribution fixture\n' : 'PRIVATE_PACKAGE_PROBE\n');
   }
   for (const example of Object.keys(exampleRuns)) {
-    const path = `examples/${example}/.npmignore`;
+    const path = `${example === 'notes' ? 'examples' : 'use-cases'}/${example}/.npmignore`;
     await writeFile(join(root, path), await readFile(new URL(`../${path}`, import.meta.url)));
   }
   const packed = await execute('npm', ['pack', '--json', '--ignore-scripts'], { cwd: root, timeout: 15_000 });

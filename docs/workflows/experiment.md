@@ -2,7 +2,7 @@
 
 > Type: Workflow · Status: Active · Updated: 2026-11-26
 
-**GitHub Issues organize research and engineering work.** The [Core / Harness design](../designs/core-harness/README.md) records version-bound reviewed requirements and acceptance. Apply it with the relevant approved Issue and later explicit owner decisions. Research permission, testing scope and resources require explicit authorization in the applicable Issue or a linked human-approved decision.
+**GitHub Issues organize research and engineering work.** The [fixed Core / Harness design](https://github.com/AnySwarm/anyswarm/blob/c79f36d101bbe09d4264bd3ab4ccb129f7731945/docs/designs/core-harness/README.md) records version-bound reviewed requirements and acceptance. Apply it with the relevant approved Issue and later explicit owner decisions. Research permission, testing scope and resources require explicit authorization in the applicable Issue or a linked human-approved decision.
 
 Distinguish implementation diagnostics from formal research or acceptance experiments.
 

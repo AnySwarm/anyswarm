@@ -2,7 +2,7 @@
 
 FATE is an explicit, separately configured benchmark. Its pinned model,
 checker/toolchain dependencies and resource limits below do not apply to the
-[ordinary project example](../../examples/substrate/README.md). The benchmark retains its own strict configuration.
+[ordinary project example](../../use-cases/substrate/README.md). The benchmark retains its own strict configuration.
 
 ## FATE publication and checking protocol
 

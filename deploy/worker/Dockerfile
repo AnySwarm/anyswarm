@@ -39,7 +39,7 @@ RUN cd /opt/anyswarm/executor \
 
 # Archive build contexts can carry the host checkout's UID and GID.
 COPY --chown=0:0 dist/src /opt/anyswarm/dist/src
-COPY --chown=0:0 dist/examples/taskpool/cli.js /opt/anyswarm/dist/examples/taskpool/cli.js
+COPY --chown=0:0 dist/use-cases/taskpool/cli.js /opt/anyswarm/dist/use-cases/taskpool/cli.js
 COPY --chown=0:0 \
   dist/scripts/opensandbox-agent-worker.js dist/scripts/sandbox-project.js \
   dist/scripts/core-work-dir.js \

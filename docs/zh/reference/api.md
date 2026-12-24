@@ -48,7 +48,7 @@ npm install @anyswarm/core
 | `checkGitProject`、`seedTeamRepository`、`seededCheckoutInstruction`、`initializeGitRepository`、`importGitTree`、`commitGitTree`、`isGitTreePath` | 函数 | 校验 Git 项目、从采集的 FileTree 初始化并提交团队仓库，以及生成初始检出指令。 |
 | `decodeFileTree`、`snapshotFileTree`、`completeFileTreeDigest`、`stableStringify`、`AnySwarmError`、`requestHttp`、`httpClient` | 函数 / 类 | 处理受限文件内容与稳定摘要、保留结构化错误码，以及向可信服务发起 HTTP 请求。 |
 
-五种[参考应用](../../../examples/README.md)均直接基于此根入口构建。生命周期与文件处理规范见 [Harness 作者契约](../../architecture/23-project-harness.md#authoring-an-example)；内置别名会直接加载包内打包的对应入口。
+[参考应用](../../../use-cases/README.md)基于此根入口构建。生命周期与文件处理规范见 [Harness 作者契约](../../architecture/23-project-harness.md#authoring-an-example)；内置别名会直接加载包内打包的对应入口。
 
 Runtime 会自行拉起 Service Bridge、Model Gateway 与内置 `agent` Service。示例自带的进程内 Service 无需额外容器；外部协作设施及可选的 [Mathlib Search](../../../examples/services/mathlib-search/README.md) 则由各自示例明确部署与资源归属，向 SDK 注册 Service 本身不会启停这些外部设施。详见 [部署说明](../../../deploy/README.md)。
 

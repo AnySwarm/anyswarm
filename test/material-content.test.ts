@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { ContextService } from '../examples/taskpool/services/material/context-service.js';
-import { makeEnvelope } from '../examples/taskpool/persistence/envelope.js';
-import { TaskService } from '../examples/taskpool/services/task/task-service.js';
+import { ContextService } from '../use-cases/taskpool/services/material/context-service.js';
+import { makeEnvelope } from '../use-cases/taskpool/persistence/envelope.js';
+import { TaskService } from '../use-cases/taskpool/services/task/task-service.js';
 
 function fixture(t) {
   const taskService = new TaskService();

@@ -5,7 +5,7 @@ import { promisify } from 'node:util';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { runSubstrateExample } from '../examples/substrate/main.js';
+import { runSubstrateExample } from '../use-cases/substrate/main.js';
 import { createSubstrateUpstream, sourceContent } from './fixtures/substrate-upstream.js';
 import { substrateBackendConfiguration } from './fixtures/substrate-configuration.js';
 import { sessionEvidence } from './fixtures/core-session-evidence.js';

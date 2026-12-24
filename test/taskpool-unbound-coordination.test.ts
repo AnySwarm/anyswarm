@@ -14,8 +14,8 @@ const hooks=registerHooks({resolve(specifier,context,next) {
   return next(specifier,context);
 }});
 const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.js');
-const { createTaskPoolTaskService } = await import('../examples/taskpool/services/task/agent-service.js');
-const { makeEnvelope } = await import('../examples/taskpool/persistence/envelope.js');
+const { createTaskPoolTaskService } = await import('../use-cases/taskpool/services/task/agent-service.js');
+const { makeEnvelope } = await import('../use-cases/taskpool/persistence/envelope.js');
 const {createRuntime}=await import('@anyswarm/core');hooks.deregister();
 const execute=promisify(execFile);
 async function fixture(t, { coordination = true, autonomousTasks = false } = {}) {

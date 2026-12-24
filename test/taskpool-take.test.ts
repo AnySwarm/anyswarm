@@ -21,10 +21,10 @@ async function fixture(t, hooks = {}, config = {}) {
   // TaskPool imports the public SDK. Load it after installing the lifecycle fixture.
   const { createRuntime, ServiceRegistry } = await import('@anyswarm/core');
   const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.js');
-  const { createTaskPoolTaskService, taskPoolResearcherProfile } = await import('../examples/taskpool/services/task/agent-service.js');
-  const { createTaskPoolAgentCoordinator } = await import('../examples/taskpool/harness/agent-coordinator.js');
-  const { makeEnvelope } = await import('../examples/taskpool/persistence/envelope.js');
-  const { fixedExecutionInputHash } = await import('../examples/taskpool/services/task/task-service.js');
+  const { createTaskPoolTaskService, taskPoolResearcherProfile } = await import('../use-cases/taskpool/services/task/agent-service.js');
+  const { createTaskPoolAgentCoordinator } = await import('../use-cases/taskpool/harness/agent-coordinator.js');
+  const { makeEnvelope } = await import('../use-cases/taskpool/persistence/envelope.js');
+  const { fixedExecutionInputHash } = await import('../use-cases/taskpool/services/task/task-service.js');
   stores = await createTaskPoolStores(root);
   const { tasks, context, workspace, manager, task, material, missionId, workspaceId } = stores;
   const { collect, stop, ...serviceConfig } = config;

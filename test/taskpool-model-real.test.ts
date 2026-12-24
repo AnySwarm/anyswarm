@@ -8,9 +8,9 @@ import { join } from 'node:path';
 import { createRuntime } from '@anyswarm/core';
 
 import { ServiceRegistry } from '@anyswarm/core';
-import { TaskService } from '../examples/taskpool/services/task/task-service.js';
-import { makeEnvelope } from '../examples/taskpool/persistence/envelope.js';
-import { createTaskPoolAgentCoordinator } from '../examples/taskpool/harness/agent-coordinator.js';
+import { TaskService } from '../use-cases/taskpool/services/task/task-service.js';
+import { makeEnvelope } from '../use-cases/taskpool/persistence/envelope.js';
+import { createTaskPoolAgentCoordinator } from '../use-cases/taskpool/harness/agent-coordinator.js';
 import { createCappedUpstream } from './fixtures/core-capped-upstream.js';
 import { streamResponse } from './fixtures/core-controlled-upstream.js';
 import { cleanupRuntimes } from './fixtures/core-runtime-cleanup.js';

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { leanSourcePolicyFinding } from '../../examples/taskpool/services/judge/lean-source-policy.js';
+import { leanSourcePolicyFinding } from '../../use-cases/taskpool/services/judge/lean-source-policy.js';
 
 const execFile = promisify(execFileCallback);
 const MAX_PROOF_BYTES = 128 * 1024;

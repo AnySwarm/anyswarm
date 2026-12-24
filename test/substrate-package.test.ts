@@ -5,7 +5,7 @@ import { installNotesExample, execute, stageInstalledBenchmark } from './fixture
 
 test('installed Substrate host resolves the public backend and saves an aborted run without allocating resources', { timeout: 180_000 }, async t => {
   const installed = await installNotesExample(); t.after(() => installed.close());
-  const main = join(installed.directory, 'node_modules/@anyswarm/core/dist/examples/substrate/main.js');
+  const main = join(installed.directory, 'node_modules/@anyswarm/core/dist/use-cases/substrate/main.js');
   await stageInstalledBenchmark(installed.directory, 'fate');
   const script = `import assert from 'node:assert/strict';
     import {readFile} from 'node:fs/promises';import {pathToFileURL} from 'node:url';
@@ -42,7 +42,7 @@ test('installed Substrate host resolves the public backend and saves an aborted 
 
 test('installed Substrate CLI offers help and saved inspection without loading credentials, and hides configuration errors', { timeout: 180_000 }, async t => {
   const installed = await installNotesExample(); t.after(() => installed.close());
-  const main = join(installed.directory, 'node_modules/@anyswarm/core/dist/examples/substrate/main.js');
+  const main = join(installed.directory, 'node_modules/@anyswarm/core/dist/use-cases/substrate/main.js');
   const { writeFile } = await import('node:fs/promises');
   const config = join(installed.directory, 'private-config.mjs');
   await writeFile(config, "throw new Error('PRIVATE_MODEL_TOKEN');\n");

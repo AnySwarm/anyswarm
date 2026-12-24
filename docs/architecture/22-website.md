@@ -1,6 +1,6 @@
 # 22. Public documentation website
 
-The Astro application in [website/](../../website/) publishes bilingual landing pages, SDK tutorials, collaboration guides, Blog, Changelog and the Quickstart. Its npm package has a separate lockfile. It renders a pinned stable documentation snapshot alongside development documentation from the checkout. It does not start a Runtime or connect to a model provider or private Run.
+The [website repository](https://github.com/AnySwarm/anyswarm-website) owns the Astro application. The [downstream copy](../../website/) publishes bilingual landing pages, SDK tutorials, collaboration guides, Blog, Changelog and the Quickstart. Its npm package has a separate lockfile. It renders a pinned stable documentation snapshot alongside development documentation from the checkout. It does not start a Runtime or connect to a model provider or private Run.
 
 ## Build and render
 
@@ -68,7 +68,7 @@ The public site is `https://anyswarm.github.io/anyswarm/`. A failed build leaves
 
 ## Content maintenance and rendered-link checks
 
-The [documentation index](../INDEX.md) is the repository reading map. Current guides live under `docs/en/` and `docs/zh/` and feed next; stable guides are reproducibly derived from the manifest. `website/` owns rendering, navigation, stable input selection and compatibility corrections. Add both language pages and update `src/lib/nav.ts` together. Keep SDK examples aligned with public exports. The [website README](../../website/README.md) explains local preparation and stable promotion.
+The [documentation index](../INDEX.md) is the repository reading map. Current guides live under `docs/en/` and `docs/zh/` and feed next; stable guides are reproducibly derived from the manifest. The upstream website owns rendering, navigation, stable input selection and compatibility corrections. Add both language pages and update `src/lib/nav.ts` together. Keep SDK examples aligned with public exports. The [website README](../../website/README.md) explains local preparation and stable promotion.
 
 After Astro generation, `scripts/check-links.mjs` walks the HTML output, resolves same-origin links and assets under the configured base, checks files and heading anchors, and compares language routes. `scripts/check-doc-channels.mjs` checks the stable and next identifiers, version links, language links, sidebar and search boundaries, homepage version, metadata and example download bytes. Deterministic website tests also exercise manifest rejection, missing or wrong-version history, stale patch failures and snapshot cleanup. Any failure blocks Website CI and Pages. External link reachability and browser interaction remain separate checks.
 

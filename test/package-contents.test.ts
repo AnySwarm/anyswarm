@@ -20,7 +20,17 @@ test('the SDK archive retains native execution and six source templates without 
   for (const file of ['designs/repository-layout.md', 'architecture/27-personal.md', 'architecture/prompts/21-personal.md']) {
     assert.ok(!paths.has('docs/' + file), 'Retired document ' + file);
   }
-  const manifests = [...paths].filter(path => /^examples\/[^/]+\/eject\.json$/.test(path));
-  assert.deepEqual(manifests.sort(), ['authoring', 'autoresearch', 'code', 'first-harness', 'parallel-swarm', 'subagents']
-    .map(name => 'examples/' + name + '/eject.json'));
+  const manifests = [...paths].filter(path => /^(?:examples|use-cases)\/[^/]+\/eject\.json$/.test(path));
+  assert.deepEqual(manifests.sort(), [
+    'examples/authoring/eject.json', 'examples/first-harness/eject.json', 'examples/parallel-swarm/eject.json',
+    'use-cases/autoresearch/eject.json', 'use-cases/code/eject.json', 'use-cases/subagents/eject.json',
+  ]);
+  for (const app of ['autoresearch', 'code', 'lead-worker', 'peermesh', 'subagents', 'substrate', 'taskpool']) {
+    for (const path of ['project.ts', 'README.md']) assert.ok(paths.has(`use-cases/${app}/${path}`));
+    assert.ok(paths.has(`dist/use-cases/${app}/project.js`));
+    assert.ok(!paths.has(`examples/${app}/project.ts`));
+    assert.ok(!paths.has(`dist/examples/${app}/project.js`));
+  }
+  for (const path of paths) assert.ok(!path.startsWith('docs/designs/core-harness/'));
+  assert.ok(!paths.has('docs/designs/dynamic-lead-worker.md'));
 });

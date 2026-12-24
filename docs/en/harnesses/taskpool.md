@@ -35,6 +35,6 @@ anyswarm --harness taskpool --cwd /path/to/project \
 anyswarm trace --root ./runs --port 8787
 ```
 
-> **Customizing the source:** `anyswarm eject` currently ships editable starter templates for `subagents`, `first-harness`, and `autoresearch`. To adapt `TaskPool` in TypeScript, copy [`examples/taskpool`](../../../examples/taskpool/README.md) from the repository and run your edited entry file with `anyswarm run`.
+> **Customizing the source:** `anyswarm eject` currently ships editable starter templates for `subagents`, `first-harness`, and `autoresearch`. To adapt `TaskPool` in TypeScript, copy [`use-cases/taskpool`](../../../use-cases/taskpool/README.md) from the repository and run your edited entry file with `anyswarm run`.
 
 **Good starting point for:** parallel bug-fixing queues, multi-step refactoring pipelines, formalization/proof subgoals, and any workload requiring single-writer safety.

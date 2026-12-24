@@ -5,11 +5,11 @@ section: 内置 Harness
 order: 13
 ---
 
-**PeerMesh**（`examples/peermesh/harness/`）模拟一个 2–8 人的扁平研发小组，没有中心管理员，也不强行对任务加独占锁。每位成员拥有独立的 Gitea 与 Mattermost 账号、持久化会话和本地 Git 仓库：大家在共享任务板上登记自己正在处理的模块（`CLAIM`）、通过频道和私信商量分工、各自在个人分支开发并提 PR，最后由宿主机核验代码后再合入受保护的 `main`。
+**PeerMesh**（`use-cases/peermesh/harness/`）模拟一个 2–8 人的扁平研发小组，没有中心管理员，也不强行对任务加独占锁。每位成员拥有独立的 Gitea 与 Mattermost 账号、持久化会话和本地 Git 仓库：大家在共享任务板上登记自己正在处理的模块（`CLAIM`）、通过频道和私信商量分工、各自在个人分支开发并提 PR，最后由宿主机核验代码后再合入受保护的 `main`。
 
 ## 快速运行（CLI）
 
-先按 [examples/peermesh/README.md](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/README.md) 配置 Gitea、Mattermost、Board 与模型环境变量，再在项目目录启动：
+先按 [use-cases/peermesh/README.md](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/README.md) 配置 Gitea、Mattermost、Board 与模型环境变量，再在项目目录启动：
 
 ```bash
 cd my-project
@@ -26,7 +26,7 @@ PeerMesh 模块默认导出标准 `Harness`（编写规范见 [第一个 SDK Har
 
 ## 1. 注册的 Services
 
-[examples/peermesh/services/services.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/services/services.ts) 为每次运行注册三个 Service，将容器身份精准绑定到该成员专属的外部账号，同时把管理员令牌严格留在宿主机：
+[use-cases/peermesh/services/services.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/services/services.ts) 为每次运行注册三个 Service，将容器身份精准绑定到该成员专属的外部账号，同时把管理员令牌严格留在宿主机：
 
 | Service | 支持的操作 | 用途 |
 | --- | --- | --- |
@@ -51,11 +51,11 @@ swarm gitea pull_request_merge \
   --request-id merge-pr-3
 ```
 
-调用 `pull_request_merge` 时，[delivery.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/harness/delivery.ts) 会在宿主侧核验调用者身份、仓库、PR 编号与固定的 `head_sha` 后再合入 `main`；若分支已更新导致 SHA 过期，会直接拒绝并要求重新验证。
+调用 `pull_request_merge` 时，[delivery.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/harness/delivery.ts) 会在宿主侧核验调用者身份、仓库、PR 编号与固定的 `head_sha` 后再合入 `main`；若分支已更新导致 SHA 过期，会直接拒绝并要求重新验证。
 
 ## 2. 每成员串行 Router 与途中转向
 
-在 [team.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/harness/team.ts) 和 [router.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/harness/router.ts) 中，每位成员都有一个专属串行 Router。事件订阅轮询 Mattermost 和 Gitea，成功的 Board 写入也会追加通知，Router 将这些事件投递到成员的持久化 Pi 会话中（其中的 `runInput` 是 SDK 中用于运行排他 Agent 回合的辅助函数）。下面节选项目运行配置，完整工厂还会安装故障处理与关闭逻辑：
+在 [team.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/harness/team.ts) 和 [router.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/harness/router.ts) 中，每位成员都有一个专属串行 Router。事件订阅轮询 Mattermost 和 Gitea，成功的 Board 写入也会追加通知，Router 将这些事件投递到成员的持久化 Pi 会话中（其中的 `runInput` 是 SDK 中用于运行排他 Agent 回合的辅助函数）。下面节选项目运行配置，完整工厂还会安装故障处理与关闭逻辑：
 
 ```ts
 const router = createPeerMeshRouter({
@@ -102,7 +102,7 @@ const router = createPeerMeshRouter({
 }
 ```
 
-配置宿主环境变量（完整清单见 [examples/peermesh/config.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/config.ts) 与 [examples/peermesh/README.md](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/README.md)），通过前台 CLI 启动：
+配置宿主环境变量（完整清单见 [use-cases/peermesh/config.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/config.ts) 与 [use-cases/peermesh/README.md](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/README.md)），通过前台 CLI 启动：
 
 ```bash
 export ANYSWARM_PEERMESH_PROJECT_FILE=./project.json
@@ -113,7 +113,7 @@ export ANYSWARM_PEERMESH_MODEL_URL='https://your-model-endpoint/v1/responses'
 export ANYSWARM_PEERMESH_PEERS=4
 # 以及 Gitea、Mattermost 与 Board MySQL DSN 等宿主环境变量
 
-anyswarm run ./scripts/run-harness.ts --config ./examples/peermesh/config.ts
+anyswarm run ./scripts/run-harness.ts --config ./use-cases/peermesh/config.ts
 ```
 
 输出 `ready` 后，可通过 `stdin` 逐行发送 JSON 命令查看状态、向指定成员追加输入或提前停止：
@@ -135,8 +135,8 @@ anyswarm run ./scripts/read-harness-result.ts \
 
 ## 源码索引
 
-- 团队装配与生命周期：[examples/peermesh/harness/team.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/harness/team.ts)
-- 每成员串行 Router、途中 steer 与提醒：[examples/peermesh/harness/router.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/harness/router.ts)
-- Service 封装（`peermesh-context`、`message`、`gitea`）：[examples/peermesh/services/services.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/services/services.ts)
-- 宿主 PR 合并校验与主干导出：[examples/peermesh/harness/delivery.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/harness/delivery.ts)
-- 示例配置与指南：[examples/peermesh/config.ts](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/config.ts) · [examples/peermesh/README.md](https://github.com/AnySwarm/anyswarm/blob/main/examples/peermesh/README.md)
+- 团队装配与生命周期：[use-cases/peermesh/harness/team.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/harness/team.ts)
+- 每成员串行 Router、途中 steer 与提醒：[use-cases/peermesh/harness/router.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/harness/router.ts)
+- Service 封装（`peermesh-context`、`message`、`gitea`）：[use-cases/peermesh/services/services.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/services/services.ts)
+- 宿主 PR 合并校验与主干导出：[use-cases/peermesh/harness/delivery.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/harness/delivery.ts)
+- 示例配置与指南：[use-cases/peermesh/config.ts](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/config.ts) · [use-cases/peermesh/README.md](https://github.com/AnySwarm/anyswarm/blob/main/use-cases/peermesh/README.md)

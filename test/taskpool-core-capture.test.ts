@@ -23,9 +23,9 @@ test('TaskPool recovers exact binary workDir bytes through Core after a lost sna
   const { createRuntime } = await import('../src/core/index.js');
   const { ServiceRegistry, snapshotServiceRegistry, invokeService } = await import('../src/core/services.js');
   const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.js');
-  const { prepareTaskPoolInputs } = await import('../examples/taskpool/harness/prepare-inputs.js');
-  const { createTaskPoolPublicationServices } = await import('../examples/taskpool/services/workspace/publication-services.js');
-  const { makeEnvelope } = await import('../examples/taskpool/persistence/envelope.js');
+  const { prepareTaskPoolInputs } = await import('../use-cases/taskpool/harness/prepare-inputs.js');
+  const { createTaskPoolPublicationServices } = await import('../use-cases/taskpool/services/workspace/publication-services.js');
+  const { makeEnvelope } = await import('../use-cases/taskpool/persistence/envelope.js');
   provider.allowDeletion();
   const outputDir = await mkdtemp(join(tmpdir(), 'taskpool-core-capture-'));
   const runtime = await createRuntime({ ...runtimeSettings({

@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createSandbox } from '@anyswarm/core';
-import { runLeadWorker } from '../../examples/lead-worker/harness/index.js';
+import { runLeadWorker } from '../../use-cases/lead-worker/harness/index.js';
 import { dynamicOrders } from './dynamic-orders.js';
 
 export async function runLeadWorkerExample(config: any, signal: any) {

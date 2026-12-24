@@ -19,7 +19,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) return { url: new URL('./fixtures/lead-worker-backend.js', import.meta.url).href, shortCircuit: true };
   return next(specifier, context);
 } });
-const { createLeadWorkerHarness } = await import('../examples/lead-worker/harness/index.js'); hooks.deregister();
+const { createLeadWorkerHarness } = await import('../use-cases/lead-worker/harness/index.js'); hooks.deregister();
 
 async function scenario(t, failure, fixturePrograms = false, helperCount = 2, staged = false, sessionBurst = false) {
   const helpers = Array.from({ length: helperCount }, (_, index) => `helper${index + 1}`);

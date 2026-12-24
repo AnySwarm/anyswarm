@@ -4,7 +4,7 @@ import { openSandboxAgentKey, openSandboxMissionKey, openSandboxRuntimeKey } fro
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createOpenSandboxManager as createManager } from '../src/core/sandbox/opensandbox-manager.js';
-import { ERROR_CODES } from '../examples/taskpool/errors.js';
+import { ERROR_CODES } from '../use-cases/taskpool/errors.js';
 
 import { sdkFixtureFetch } from '../test-support/opensandbox-sdk-fixture.js';
 

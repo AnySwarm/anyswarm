@@ -1,4 +1,4 @@
-import { createMissionSubmissionAccess } from '../examples/taskpool/services/mission/mission-submission-access.js';
+import { createMissionSubmissionAccess } from '../use-cases/taskpool/services/mission/mission-submission-access.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { request as httpRequest } from 'node:http';
@@ -6,14 +6,14 @@ import { execFile } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MissionWorkspace } from '../examples/taskpool/services/workspace/mission-workspace.js';
+import { MissionWorkspace } from '../use-cases/taskpool/services/workspace/mission-workspace.js';
 import { promisify } from 'node:util';
-import { TaskService } from '../examples/taskpool/services/task/task-service.js';
-import { ContextService } from '../examples/taskpool/services/material/context-service.js';
+import { TaskService } from '../use-cases/taskpool/services/task/task-service.js';
+import { ContextService } from '../use-cases/taskpool/services/material/context-service.js';
 import { ServicesBridge } from '../test-support/taskpool-legacy/services-bridge.js';
-import { ServiceRegistry } from '../examples/taskpool/deploy/service-hosts/service-registry.js';
-import { createBuiltinServiceRegistry } from '../examples/taskpool/services/builtin-registry.js';
-import { makeEnvelope } from '../examples/taskpool/persistence/envelope.js';
+import { ServiceRegistry } from '../use-cases/taskpool/deploy/service-hosts/service-registry.js';
+import { createBuiltinServiceRegistry } from '../use-cases/taskpool/services/builtin-registry.js';
+import { makeEnvelope } from '../use-cases/taskpool/persistence/envelope.js';
 
 async function fixture(t, options = {}) {
   const service = new TaskService();

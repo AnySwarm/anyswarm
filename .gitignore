@@ -5,10 +5,10 @@ node_modules/
 /experiments/
 /reports/
 /examples/notes/notes-runs/
-/examples/subagents/subagents-runs/
-/examples/lead-worker/lead-worker-runs/
-/examples/peermesh/peermesh-runs/
-/examples/substrate/substrate-runs/
+/use-cases/subagents/subagents-runs/
+/use-cases/lead-worker/lead-worker-runs/
+/use-cases/peermesh/peermesh-runs/
+/use-cases/substrate/substrate-runs/
 
 # Linked development checkouts live inside the primary repository.
 /.worktree/
@@ -20,6 +20,8 @@ __pycache__/
 /dist/
 
 # Editable collaboration example build and run outputs
+/use-cases/*/dist/
+/use-cases/*/.anyswarm/
 /examples/*/dist/
 /examples/*/.anyswarm/
-/examples/taskpool/taskpool-runs/
+/use-cases/taskpool/taskpool-runs/

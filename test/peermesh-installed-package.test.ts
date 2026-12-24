@@ -40,7 +40,7 @@ test('offline archive ships the declared PeerMesh foreground entries and omits d
     await assert.rejects(access(join(root, 'dist/scripts', entry + '.js')), { code: 'ENOENT' });
   }
 
-  const config = pathToFileURL(join(root, 'dist/examples/peermesh/config.js'));
+  const config = pathToFileURL(join(root, 'dist/use-cases/peermesh/config.js'));
   const project = join(installed.directory, 'project.json');
   await writeFile(project, JSON.stringify({ title: 'Installed project', body: 'Develop the project together' }));
   const settings = {

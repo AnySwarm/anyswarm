@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { createSubagentsController } from '../examples/subagents/harness/controller.js';
+import { createSubagentsController } from '../use-cases/subagents/harness/controller.js';
 
 function executorBoundary() {
   const handlers = new Set<(event: any) => void>();

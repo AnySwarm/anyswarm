@@ -44,7 +44,7 @@ order: 10
 | **[TaskPool](taskpool.md)** | 多名 Worker 并行发现与领取任务，且严禁同时修改同一目标 | 独占租约队列（`task`）、共享笔记（`context`）、版本化 `workspace` | Worker 默认**只读**；抢到限时租约后动态解锁写入 | 宿主机追踪租约超时，到期或完成后自动回收并轮转 |
 | **[Substrate](substrate.md)** | 平等 Peer 在开放空间并行探索，通过引用前人成果持续累积 | 只追加 SQLite 引文库（`publish` / `search` / `visit`） | 所有 Peer 共用同一平等 Profile，无中心管理者 | 无锁完全并发，靠显式引文链自然汇聚进展 |
 
-> **需要对接真实 Git 仓库或团队聊天平台？** 源码仓库中还保留了 `examples/peermesh`（Gitea + Mattermost + MySQL）与 `examples/lead-worker`（Gitea + SQLite 看板）作为进阶外部集成参考。
+> **需要对接真实 Git 仓库或团队聊天平台？** 源码仓库中还保留了 `use-cases/peermesh`（Gitea + Mattermost + MySQL）与 `use-cases/lead-worker`（Gitea + SQLite 看板）作为进阶外部集成参考。
 
 ---
 

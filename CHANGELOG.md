@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Move the AutoResearch, Code, Lead-Worker, PeerMesh, Subagents, Substrate and TaskPool source directories from `examples/` to `use-cases/`. Update direct source and compiled paths. CLI names and source export commands stay the same. The [example guide](examples/README.md) introduces one concept at a time. The [use case guide](use-cases/README.md) covers complete applications.
+
 - Retire the Personal application. `anyswarm eject super` now exits with migration guidance before creating any files. Existing exports can keep their pinned SDK. Use `anyswarm eject example --dir ./my-harness` for a new Harness.
 
 - Remove the bundled Codex, Claude Code, Pi, DSH and Orca host integrations and marketplace metadata. The native CLI, stdio MCP server and local Codex and Pi execution remain available. This change leaves existing host installations and run records untouched.

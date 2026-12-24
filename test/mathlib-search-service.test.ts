@@ -5,14 +5,14 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { AGENT_ROLES, buildCapabilityProfile } from '../test-support/taskpool-legacy/capability-profile.js';
 import { ServicesBridge } from '../test-support/taskpool-legacy/services-bridge.js';
-import { ServiceRegistry } from '../examples/taskpool/deploy/service-hosts/service-registry.js';
-import { createHttpJsonAdapter } from '../examples/taskpool/deploy/service-hosts/service-adapter.js';
+import { ServiceRegistry } from '../use-cases/taskpool/deploy/service-hosts/service-registry.js';
+import { createHttpJsonAdapter } from '../use-cases/taskpool/deploy/service-hosts/service-adapter.js';
 import { createMathlibSearchManifest, createMathlibSearchService } from '../examples/services/mathlib-search/service.js';
-import { createServiceManifest } from '../examples/taskpool/deploy/service-hosts/service-manifest.js';
-import { createServiceHost } from '../examples/taskpool/deploy/service-hosts/service-host.js';
-import { makeEnvelope } from '../examples/taskpool/persistence/envelope.js';
-import { registerUserService, createBuiltinServiceRegistry } from '../examples/taskpool/services/builtin-registry.js';
-import { agentServiceDirectory } from '../examples/taskpool/prompts/agent-contract.js';
+import { createServiceManifest } from '../use-cases/taskpool/deploy/service-hosts/service-manifest.js';
+import { createServiceHost } from '../use-cases/taskpool/deploy/service-hosts/service-host.js';
+import { makeEnvelope } from '../use-cases/taskpool/persistence/envelope.js';
+import { registerUserService, createBuiltinServiceRegistry } from '../use-cases/taskpool/services/builtin-registry.js';
+import { agentServiceDirectory } from '../use-cases/taskpool/prompts/agent-contract.js';
 
 async function sourceFixture() {
   const root = await mkdtemp(join(tmpdir(), 'anyswarm-mathlib-'));
