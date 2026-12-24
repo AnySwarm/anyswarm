@@ -65,7 +65,7 @@
       "reason": "Pinned external PeerMesh source. The public-Core Harness documents the native board protocol and schema provenance at its local integration boundary."
     },
     {
-      "path": "dist/ and examples/**/__pycache__/",
+      "path": "dist/, examples/**/__pycache__/ and use-cases/**/__pycache__/",
       "reason": "Generated build output and Python bytecode caches. The inventory fingerprints the source inputs."
     },
     {

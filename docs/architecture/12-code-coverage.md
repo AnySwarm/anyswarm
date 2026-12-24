@@ -19,7 +19,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | node_modules/ and externally supplied service bundles | External dependency/provider implementations; versions and integration boundaries are documented, internal code and private context are not vendored. |
 | docs/ and .codex/ | Development governance and generated reference artifacts; reviewed by documentation/link checks, not part of research-Agent runtime except explicitly listed provider documents. |
 | third_party/agensh | Pinned external PeerMesh source. The public-Core Harness documents the native board protocol and schema provenance at its local integration boundary. |
-| dist/ and examples/**/__pycache__/ | Generated build output and Python bytecode caches. The inventory fingerprints the source inputs. |
+| dist/, examples/**/__pycache__/ and use-cases/**/__pycache__/ | Generated build output and Python bytecode caches. The inventory fingerprints the source inputs. |
 | website/node_modules/, website/.astro/ and website/dist/ | External npm dependencies, generated Astro metadata and compiled static site output. The inventory tracks site inputs. |
 
 ## File-by-file ownership
@@ -105,7 +105,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [.dockerignore](../../.dockerignore) | Build context exclusions for generated outputs, dependency trees and local data. | [07-run-configuration](07-run-configuration.md) | `5592ad2f492c4d0255176e75ff5f8e8ac0460821f95d1a89b0f841f8c98aa8ac` |
-| [scripts/build.ts](../../scripts/build.ts) | Clean TypeScript compilation and staging of runtime and verification assets in dist. | [07-run-configuration](07-run-configuration.md), [23-project-harness](23-project-harness.md) | `a67071860ae722d7e3ac3788753ed6c1a57c9580482edb6502799fb81f73108e` |
+| [scripts/build.ts](../../scripts/build.ts) | Clean TypeScript compilation and staging of runtime and verification assets in dist. | [07-run-configuration](07-run-configuration.md), [23-project-harness](23-project-harness.md) | `96c5ed7d322d70ce3ea07d1a3c12e0d5332de35c68159e333352020f8f5eb449` |
 | [scripts/test-focused.ts](../../scripts/test-focused.ts) | Source-checkout command for building and running explicitly selected test files. | [07-run-configuration](07-run-configuration.md) | `616820c0ec48115b18b8e85d58b2cf1e005f8e10fc33839b32ffbf7d9915fc8d` |
 | [tsconfig.json](../../tsconfig.json) | Strict TypeScript and Node ESM compiler configuration for the mirrored dist tree. | [07-run-configuration](07-run-configuration.md) | `5354c9bb6f9811c30cbd4bbd91d941907927c08f29ec995569fa531069630c76` |
 | [tsconfig.tests.json](../../tsconfig.tests.json) | TypeScript test emission configuration for the executable test tree. | [07-run-configuration](07-run-configuration.md) | `9927b0d021c575089dd66a4b84056140dd25b9dd24201df5913ee42d8acf8d0f` |

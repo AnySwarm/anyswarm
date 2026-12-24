@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { chmod, cp, readdir, rm, stat, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -28,10 +28,13 @@ for (const directory of ['src', 'scripts', 'deploy', 'examples', 'use-cases', 'b
   if (directory === 'test') compile('tsconfig.tests.json');
   await cp(source, resolve(dist, directory), {
     recursive: true,
-    filter: path => !/^\/(?:examples|use-cases)\/[^/]+\/(?:[^/]+-runs|experiments)(?:\/|$)/.test(path.slice(root.length)) &&
-      (!/\.[cm]?[jt]s$/.test(path) || path.includes('/lead-worker-orders/fixtures/')) &&
-      !/\/(?:dist|node_modules|\.anyswarm|__pycache__)(?:\/|$)/.test(path.slice(root.length)) &&
-      !/\/(?:examples|use-cases)\/(?:[^/]+\/)+(?:package(?:-lock)?|tsconfig)\.json$/.test(path.slice(root.length)),
+    filter: path => {
+      const name = relative(root, path).split(sep).join('/');
+      if (/^(?:examples|use-cases)\/[^/]+\/(?:[^/]+-runs|experiments)(?:\/|$)/.test(name)) return false;
+      if (/(?:^|\/)(?:dist|node_modules|\.anyswarm|__pycache__)(?:\/|$)/.test(name)) return false;
+      if (/^(?:examples|use-cases)\/(?:[^/]+\/)+(?:package(?:-lock)?|tsconfig)\.json$/.test(name)) return false;
+      return !/\.[cm]?[jt]s$/.test(name) || name.startsWith('benchmarks/lead-worker-orders/fixtures/');
+    },
   });
 }
 
