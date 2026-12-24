@@ -26,6 +26,7 @@ async function buildFingerprint(lock: string) {
     const entries = await readdir(join(root, directory), { withFileTypes: true });
     for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
       const path = join(directory, entry.name);
+      if (/^(?:examples|use-cases)\/[^/]+$/.test(directory) && (entry.name.endsWith('-runs') || entry.name === 'experiments')) continue;
       if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
       if (entry.isDirectory()) await walk(path);
       else if (entry.isFile()) await add(path);

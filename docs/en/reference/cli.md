@@ -93,6 +93,8 @@ the Harness supports it and `--interaction questions` if the client can answer.
 The stream carries replies, events and the final result on stdout. Use
 `describe` for available controls and `stop` to initiate cleanup. [HarnessSession example](../../../examples/harness-session/README.md)
 
+The editable templates are `example` (authoring), `first-harness`, `parallel-swarm`, `subagents`, `code` and `autoresearch`. See [complete use cases](../../../use-cases/README.md) for applications distributed as source directories.
+
 After ejecting, run `npm install` inside the export and start the editable
 entry with its local CLI, for example `npm run start -- --prompt "Inspect the project"`.
 See [Code](../../../use-cases/code/README.md) for an advanced SDK example.

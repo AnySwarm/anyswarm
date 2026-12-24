@@ -204,7 +204,11 @@ test('candidate package admits only declared distribution roots and retains exec
     substrate: 'substrate-runs', peermesh: 'peermesh-runs' };
   const privatePaths = ['dist/test/fixtures/foreground-host-configuration.js', 'test/foreground-host.test.ts', '.env.production', 'local-credentials.json', 'runtime.json', 'notes-runs/run/secret.txt',
     'local-artifacts/run/private.bin', 'experiments/run/private.bin', 'reports/run/private.bin', '.worktree/other/private.txt',
-    ...Object.entries(exampleRuns).map(([example, runs]) => `${example === 'notes' ? 'examples' : 'use-cases'}/${example}/${runs}/run/runtime.json`)];
+    // A checkout can retain private files under the old location without its old .npmignore.
+    ...['examples', 'use-cases', 'dist/examples', 'dist/use-cases'].flatMap(tree => [
+      ...Object.entries(exampleRuns).map(([example, runs]) => `${tree}/${example}/${runs}/run/runtime.json`),
+      `${tree}/taskpool/taskpool-runs/runtime.json`, `${tree}/taskpool/experiments/receipt.json`,
+    ])];
   for (const path of [...resources, ...privatePaths]) {
     await mkdir(join(root, path, '..'), { recursive: true });
     await writeFile(join(root, path), resources.includes(path) ? 'distribution fixture\n' : 'PRIVATE_PACKAGE_PROBE\n');

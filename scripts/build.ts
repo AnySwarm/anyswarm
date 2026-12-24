@@ -28,7 +28,8 @@ for (const directory of ['src', 'scripts', 'deploy', 'examples', 'use-cases', 'b
   if (directory === 'test') compile('tsconfig.tests.json');
   await cp(source, resolve(dist, directory), {
     recursive: true,
-    filter: path => (!/\.[cm]?[jt]s$/.test(path) || path.includes('/lead-worker-orders/fixtures/')) &&
+    filter: path => !/^\/(?:examples|use-cases)\/[^/]+\/(?:[^/]+-runs|experiments)(?:\/|$)/.test(path.slice(root.length)) &&
+      (!/\.[cm]?[jt]s$/.test(path) || path.includes('/lead-worker-orders/fixtures/')) &&
       !/\/(?:dist|node_modules|\.anyswarm|__pycache__)(?:\/|$)/.test(path.slice(root.length)) &&
       !/\/(?:examples|use-cases)\/(?:[^/]+\/)+(?:package(?:-lock)?|tsconfig)\.json$/.test(path.slice(root.length)),
   });

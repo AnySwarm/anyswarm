@@ -34,6 +34,6 @@ anyswarm --harness substrate --cwd /path/to/project \
 anyswarm trace --root ./runs --port 8787
 ```
 
-> **如何基于源码定制：** 当前 `anyswarm eject` 提供 `subagents`、`first-harness` 与 `autoresearch` 三个可导出模板。如需修改 `Substrate` 源码，可直接复制仓库中的 [`use-cases/substrate`](../../../use-cases/substrate/README.md) 目录，改完后用 `anyswarm run` 运行自己的入口文件。
+> **如何基于源码定制：** 如需修改 `Substrate` 源码，可直接复制仓库中的 [`use-cases/substrate`](../../../use-cases/substrate/README.md) 目录，改完后用 `anyswarm run` 运行自己的入口文件。
 
 **适合用于：** 数学/定理证明探索、开放式研究综合、多假设生成，以及无需加锁的并行知识发现。
