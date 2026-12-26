@@ -70,11 +70,21 @@ async function reconcileEffects(media: Media, options: HostOptions, end: number)
     if (Date.now() >= end) break;
     if (!options.attached || !Object.hasOwn(options.attached, adapter)) continue;
     let endpoint: AttachedMedium | undefined;
+    let timedOut = false;
     try {
       endpoint = options.attached[adapter]();
       if (!endpoint.resolve) continue;
-      const status = await within(end, () => endpoint!.resolve!(operationId));
-      if (status) media.resolveEffect(operationId, status);
+      // The timer can win just before Date.now() reaches the next millisecond.
+      // Stop this pass on timeout instead of opening another connection.
+      const reply = await within(end, async () => {
+        try {
+          return { status: await endpoint!.resolve!(operationId) };
+        } catch {
+          return { status: undefined };
+        }
+      });
+      timedOut = !reply;
+      if (reply?.status) media.resolveEffect(operationId, reply.status);
     } catch {
       /* An unavailable endpoint cannot disprove a write. */
     } finally {
@@ -86,9 +96,10 @@ async function reconcileEffects(media: Media, options: HostOptions, end: number)
             () => true,
             () => false,
           );
-        if (!(await within(end, () => closed))) connections.push('disconnect-' + operationId);
+        if (timedOut || !(await within(end, () => closed))) connections.push('disconnect-' + operationId);
       }
     }
+    if (timedOut) break;
   }
   return { effects: media.pendingEffects().map(x => x.operationId), connections };
 }

@@ -330,7 +330,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [src/core/recovery/journal.ts](../../src/core/recovery/journal.ts) | Exclusive local ownership and durable checkpoints | [30-swarm-program](30-swarm-program.md) | `ea6b0d7a16c10de81d13839a875d7cf99d19932a062cadcb0e1a133b59c3bf39` |
-| [src/core/recovery/recover.ts](../../src/core/recovery/recover.ts) | Cold reconciliation before restart | [30-swarm-program](30-swarm-program.md) | `c2cf854f99f95be063de706fae88bb7f8e5fa5d2d760a5ec4536dc312d30a7e9` |
+| [src/core/recovery/recover.ts](../../src/core/recovery/recover.ts) | Cold reconciliation before restart | [30-swarm-program](30-swarm-program.md) | `f3e8ac7c63b13fc33a6d522b8c28c7cb0619c56fecb42946cf1dba80687323e3` |
 | [src/process/index.ts](../../src/process/index.ts) | Public adapter entry and lifecycle coordination | [30-swarm-program](30-swarm-program.md) | `5c45fccde2814e957db0bd050815ac8becc93593d72605a8ab77167a110ab6f9` |
 | [src/process/intent.schema.json](../../src/process/intent.schema.json) | Bounded Codex publication format | [30-swarm-program](30-swarm-program.md) | `b009267512d706a281bda4c977a5df0baa416964046ac549bc8e27ad205d22a2` |
 | [src/process/store.ts](../../src/process/store.ts) | Durable allocation and writer ownership | [30-swarm-program](30-swarm-program.md) | `e2e6c0ed001599aa93d8a93362149a680fcb13a31c6d79cbfc6b27c1df81b99f` |
