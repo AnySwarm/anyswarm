@@ -100,3 +100,7 @@ const worker = {
 ### 在同一台机器上恢复自主运行
 
 固定拓扑可使用 `createHost({ profiles, directory, version: 'pipeline-v1', durable: true })`。保存 Run 引用。新 Host 使用相同私有目录、版本、资源与适配器，调用 `await replacement.recover(run, { requestId: 'takeover-1' })`。返回 `resumed` 时继续使用句柄，`terminal` 时读取终态，`pending` 时先核对未决项。原 Host 仍持有锁会返回 `CONFLICT`。该模式不支持 Controller、动态委派、运行中外部输入、制品发布及 Codex 计费请求重放。重复写入使用稳定业务键。详见[恢复规范与 SIGKILL 实验](../designs/swarm-program/M2b.md)。
+
+### 多个 Host 共用模型额度
+
+从 `@anyswarm/core/gateway` 导入 `createModelGateway`，按共享预算创建一个池。每个参与的 Profile 使用该池的 `pool.executor(script, { aliases })`。观察者只持有 `pool.view`。未决操作须向原供应商核对。独立进程、直连 HTTP 或绕开池的 CLI 均不受这份额度控制。网关账本在内存中，不能加入自动恢复。详见[配置、故障用例和服务器探针](../designs/swarm-program/M3.md)。

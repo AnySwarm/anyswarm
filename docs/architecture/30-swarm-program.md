@@ -109,3 +109,7 @@ The [process specification](../designs/swarm-program/M2a.md) covers the optional
 ### M2b Same-host recovery
 
 The [recovery specification](../designs/swarm-program/M2b.md) defines the opt-in durable subset. The default remains read-only review after a crash. An exclusive same-host owner checks the original deployment and writer state before reactivating a saved autonomous topology. Pending external operations are queried by identity. The new observation epoch explicitly reports a gap.
+
+### M3 Shared model admission
+
+The [admission specification](../designs/swarm-program/M3.md) covers the optional model gateway shared between Hosts. Bound concurrency, request budgets and evidence apply to traffic submitted to that instance. An unconfirmed provider effect does not return its capacity automatically.

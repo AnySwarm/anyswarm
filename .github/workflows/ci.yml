@@ -107,6 +107,7 @@ jobs:
           npm run test:program
           npm run test:m2a
           npm run test:m2b
+          npm run test:m3
 
   core-tests:
     name: Core tests (${{ matrix.shard }}/3)
@@ -155,7 +156,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           # The Program contract job owns the versioned suites and checks coverage across files.
-          mapfile -d '' files < <(find dist/test -type f -name '*.test.js' ! -path 'dist/test/m1/*' ! -path 'dist/test/m2a/*' ! -path 'dist/test/m2b/*' -print0 | sort -z)
+          mapfile -d '' files < <(find dist/test -type f -name '*.test.js' ! -path 'dist/test/m1/*' ! -path 'dist/test/m2a/*' ! -path 'dist/test/m2b/*' ! -path 'dist/test/m3/*' -print0 | sort -z)
           test "${#files[@]}" -gt 0
           node --test --test-concurrency=1 --test-shard="$SHARD/3" "${files[@]}"
 

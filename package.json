@@ -40,6 +40,10 @@
     "./process": {
       "types": "./dist/src/process/index.d.ts",
       "default": "./dist/src/process/index.js"
+    },
+    "./gateway": {
+      "types": "./dist/src/gateway/index.d.ts",
+      "default": "./dist/src/gateway/index.js"
     }
   },
   "files": [
@@ -98,7 +102,8 @@
     "predocs:generate": "npm run build",
     "predocs:check": "npm run build",
     "test:m2a": "tsc -p test/m2a/tsconfig.json && node .github/test-program.mjs m2a",
-    "test:m2b": "tsc -p test/m2b/tsconfig.json && node .github/test-program.mjs m2b"
+    "test:m2b": "tsc -p test/m2b/tsconfig.json && node .github/test-program.mjs m2b",
+    "test:m3": "tsc -p test/m3/tsconfig.json && node .github/test-program.mjs m3"
   },
   "dependencies": {
     "@alibaba-group/opensandbox": "1.2.1",

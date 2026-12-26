@@ -12,7 +12,7 @@ test('offline archive ships the declared PeerMesh foreground entries and omits d
   t.after(() => installed.close());
   const root = join(installed.directory, 'node_modules/@anyswarm/core');
   const metadata = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
-  assert.deepEqual(Object.keys(metadata.exports), ['.', './build', './run', './analysis', './adapters', './process']);
+  assert.deepEqual(Object.keys(metadata.exports), ['.', './build', './run', './analysis', './adapters', './process', './gateway']);
 
   for (const path of [
     'dist/scripts/run-harness.js',
