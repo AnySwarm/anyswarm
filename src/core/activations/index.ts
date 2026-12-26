@@ -11,6 +11,7 @@ import type {
   SafetyEnvelope,
   Sub,
   Subscription,
+  Topic,
   Wake,
 } from '../../contracts/sdk.js';
 import type { Executor } from '../../contracts/ports.js';
@@ -271,6 +272,22 @@ export class Scheduler {
       this.record('cancelled', member.agent, work);
       return false;
     });
+  }
+
+  // A commit can advance only one source. Keep the full scan for reconciliation
+  // and permission changes, including when an earlier notification was missed.
+  notify(source: Topic) {
+    if (this.phase === 'closed') return;
+    let ready = false;
+    for (const member of this.members.values()) {
+      for (const subscription of member.subscriptions) {
+        const watched = subscription.source;
+        if (watched.topic !== source.topic || !same(watched.medium, source.medium)) continue;
+        subscription.refresh();
+        ready ||= subscription.ready;
+      }
+    }
+    if (ready) this.schedule();
   }
 
   refresh() {

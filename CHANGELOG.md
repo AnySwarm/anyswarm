@@ -8,6 +8,7 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 - Run trusted Program activations in supervised Linux processes with persistent directory leases, guarded cleanup and an optional read-only Codex adapter.
 - Recover versioned autonomous Programs on the same machine. Preserve consumed prefixes and budgets, fence old writers and reconcile uncertain external writes by identity.
 - Share model admission across Runs with bounded queues, fair scheduling, reservations and explicit uncertain outcomes.
+- Skip subscription position queries for unrelated topics and media when a managed write commits. Periodic reconciliation remains active.
 - Compare application coordination and Program policies with reproducible fault, load and recovery evidence.
 - Build autonomous Swarm Programs through the new Build, Run, Analysis and adapter entry points. The single-host scheduler handles bounded execution, versioned grants, change-driven wakeups and shutdown. Local managed media provide transactional receipts. On-disk review preserves terminal decisions and tracks unresolved allocations. Offline checks flag missing causal links and contradictory release reports. See the [guide](docs/en/swarm-program.md) and [中文指南](docs/zh/swarm-program.md).
 

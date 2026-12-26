@@ -117,3 +117,7 @@ The [admission specification](../designs/swarm-program/M3.md) covers the optiona
 ### M4 Fault experiments
 
 The [experiment specification](../designs/swarm-program/M4.md) and evaluation CLI compare two application controls and two Program policies under the same fault schedule. Reports describe this workload and cannot establish general model quality or distributed performance.
+
+### M4b Commit notifications
+
+The [notification specification](../designs/swarm-program/M4b.md) covers the post-commit path. The scheduler scans its in-memory subscriptions, refreshing positions only for the exact Run, Medium, generation and topic that changed. The notification can schedule the existing fair pump. It grants no authority and does not acknowledge consumption. Opening, binding changes, periodic reconciliation and turn settlement retain their full refresh. Dispatch still checks the matching subscription again. This removes unrelated storage reads while preserving the cost of scanning subscription metadata.

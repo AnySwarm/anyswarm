@@ -108,3 +108,5 @@ Import `createModelGateway` from `@anyswarm/core/gateway`. Create one pool per s
 ### Verify coordination under faults
 
 From a checkout after `npm run build`, run `npm run test:m4` for the gated cases. To retain a report, create `experiments/`, run `npm run --silent eval:infra -- --readers 4 --changes 100 --permits 1 > experiments/infra.json`, then `npm run --silent eval:infra -- --verify experiments/infra.json`. Compare the same workload with and without application-managed retries, deduplication and grant checks. Inspect misses, duplicates, revoked writes and resource inventories separately from latency. See the [experiment protocol and Linux measurements](../designs/swarm-program/M4.md).
+
+A managed commit refreshes only subscriptions to that exact Medium and topic. The scheduler continues to reconcile missed notifications and rechecks authority at dispatch. This does not change the acknowledgement or retry contract. See the [before and after protocol](../designs/swarm-program/M4b.md).

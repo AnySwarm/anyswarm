@@ -108,3 +108,5 @@ const worker = {
 ### 验证故障下的协作
 
 检出仓库后执行 `npm run build` 和 `npm run test:m4`。如需保存报告，创建 `experiments/`，运行 `npm run --silent eval:infra -- --readers 4 --changes 100 --permits 1 > experiments/infra.json`，再用 `npm run --silent eval:infra -- --verify experiments/infra.json` 离线复核。对照同一任务中由应用手写和由 Core 提供的重试、去重和授权检查，分开查看漏读、重复、撤权后写入、资源清单和耗时。详见[评测规程与 Linux 实验](../designs/swarm-program/M4.md)。
+
+受管写入提交后只即时查询同一 Medium、同一主题的订阅位置。定期核对仍会补查遗漏的通知，派发前继续检查权限。消费确认与重试契约不变。详见[优化前后的对照方法](../designs/swarm-program/M4b.md)。
