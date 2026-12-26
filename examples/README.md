@@ -1,5 +1,7 @@
 # SDK examples
 
+Start with the [Swarm Program](swarm-program/index.ts) and [patterns](swarm-program/patterns.ts) for the new autonomous SDK. The examples below use the existing sandbox Runtime.
+
 Each step teaches a single interface or collaboration concept in the current SDK. Read the steps in order or start at the interface you want to change. For a complete application, see [Use cases](../use-cases/README.md).
 
 | Step | What you change | What you can check |

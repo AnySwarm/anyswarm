@@ -3,12 +3,9 @@ import { test } from 'node:test';
 import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { registerHooks } from 'node:module';
+import { registerSandboxBackend } from './fixtures/register-sandbox-backend.js';
 import { transport } from './fixtures/core-agent-service-backend.js';
-const hooks = registerHooks({ resolve(specifier, context, next) {
-  if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) return { url: new URL('./fixtures/peermesh-team-backend.js', import.meta.url).href, shortCircuit: true };
-  return next(specifier, context);
-} });
+const hooks = registerSandboxBackend(new URL('./fixtures/peermesh-team-backend.js', import.meta.url));
 const { runForegroundHarness } = await import('../src/cli/foreground-harnesses.js');
 hooks.deregister();
 

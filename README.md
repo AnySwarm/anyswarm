@@ -31,6 +31,10 @@
 
 ---
 
+## Build a Swarm Program from source
+
+The [Program SDK](docs/en/swarm-program.md) ([中文](docs/zh/swarm-program.md)) supports autonomous agents with an optional controller. The [two-member example](examples/swarm-program/index.ts) uses one execution permit, a local transactional Medium and an offline record. Run the local checks with `npm run test:focus -- 'test/m1/*.test.ts'` after installing development dependencies. These entry points are in the development tree.
+
 ## Call a swarm from your current project
 
 Install the CLI on Linux or macOS with Node.js 22.19+ and a configured Codex or Pi. Local peers work in your checkout and consume model quota. No Docker setup is needed for this path.

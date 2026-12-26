@@ -8,23 +8,24 @@ import { promisify } from 'node:util';
 export const execute = promisify(execFile);
 const repository = resolve(import.meta.dirname, '../../..');
 
+type ArchiveSelection = { archive?: string; expectedSha256?: string };
+type InstallationOptions = { requireCleanCheckout?: boolean; parentDirectory?: string };
+
 // Select and snapshot the actual package before audits or installation consume it.
-export async function preparePackageArchive(directory, { archive: frozenArchive, expectedSha256 } = {
+export async function preparePackageArchive(directory: string, { archive: frozenArchive, expectedSha256 }: ArchiveSelection = {
   archive: process.env.ANYSWARM_TEST_PACKAGE_ARCHIVE,
   expectedSha256: process.env.ANYSWARM_TEST_PACKAGE_SHA256,
 }, { requireCleanCheckout = false } = {}) {
-  const frozen = frozenArchive !== undefined || expectedSha256 !== undefined;
-  if (frozen && (typeof frozenArchive !== 'string' || !frozenArchive || typeof expectedSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(expectedSha256))) {
-    throw Object.assign(new Error('Frozen package requires an archive and expected SHA-256'), { code: 'INVALID_FROZEN_PACKAGE' });
-  }
-  // Snapshot and verify before npm sees the supplied artifact. Install these
-  // exact bytes, so replacing the original path cannot change consumption.
-  const bytes = frozen ? await readFile(resolve(frozenArchive)) : undefined;
-  if (frozen && createHash('sha256').update(bytes).digest('hex') !== expectedSha256) {
-    throw Object.assign(new Error('Frozen package digest does not match'), { code: 'FROZEN_PACKAGE_DIGEST_MISMATCH' });
-  }
   let sourceCommit = null, sourceDirty = null, archive;
-  if (frozen) {
+  if (frozenArchive !== undefined || expectedSha256 !== undefined) {
+    if (typeof frozenArchive !== 'string' || !frozenArchive || typeof expectedSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(expectedSha256)) {
+      throw Object.assign(new Error('Frozen package requires an archive and expected SHA-256'), { code: 'INVALID_FROZEN_PACKAGE' });
+    }
+    // Verify the snapshot, then install these exact bytes even if the original file changes.
+    const bytes = await readFile(resolve(frozenArchive));
+    if (createHash('sha256').update(bytes).digest('hex') !== expectedSha256) {
+      throw Object.assign(new Error('Frozen package digest does not match'), { code: 'FROZEN_PACKAGE_DIGEST_MISMATCH' });
+    }
     archive = join(directory, 'frozen-package.tgz');
     await writeFile(archive, bytes, { flag: 'wx', mode: 0o600 });
   } else {
@@ -45,7 +46,7 @@ export async function preparePackageArchive(directory, { archive: frozenArchive,
 }
 
 // Native evidence is private and retained beneath the attempt, not OS temporary storage.
-export async function createNativeEvidenceDirectory(name) {
+export async function createNativeEvidenceDirectory(name: string) {
   if (typeof name !== 'string' || !/^[a-z][a-z0-9-]*$/.test(name)) throw new TypeError('A native evidence name is required');
   const root = join(process.cwd(), 'experiments');
   await mkdir(root, { recursive: true, mode: 0o700 });
@@ -53,7 +54,7 @@ export async function createNativeEvidenceDirectory(name) {
 }
 
 // Reject real checkout ancestry, including linked worktrees and symlinked TMPDIRs.
-async function outsideCheckout(directory) {
+async function outsideCheckout(directory: string) {
   let current = await realpath(directory);
   for (;;) {
     if (await lstat(join(current, '.git')).then(() => true, error => {
@@ -67,20 +68,23 @@ async function outsideCheckout(directory) {
 }
 
 // Install the real archive outside checkout ancestry: no symlink, NODE_PATH or loader hooks.
-export async function installNotesExample(selection, { requireCleanCheckout = false, parentDirectory } = {}) {
+export async function installNotesExample(selection?: ArchiveSelection, { requireCleanCheckout = false, parentDirectory }: InstallationOptions = {}) {
   let parent;
   if (parentDirectory !== undefined) {
     if (typeof parentDirectory !== 'string' || !parentDirectory) throw Object.assign(new TypeError('A private installation parent directory is required'), { code: 'INVALID_INSTALL_PARENT' });
     parent = resolve(parentDirectory);
     const info = await lstat(parent).catch(() => null);
-    if (!info?.isDirectory() || info.uid !== process.getuid() || (info.mode & 0o777) !== 0o700) {
+    if (!info?.isDirectory() || info.uid !== process.getuid?.() || (info.mode & 0o777) !== 0o700) {
       throw Object.assign(new Error('Installation parent must be an owned private directory'), { code: 'INVALID_INSTALL_PARENT' });
     }
     if (!await outsideCheckout(parent)) throw Object.assign(new Error('Installation parent must be outside source checkouts'), { code: 'INSTALL_PARENT_IN_CHECKOUT' });
   } else {
     for (const candidate of [...new Set(requireCleanCheckout ? ['/var/tmp', tmpdir(), '/tmp'] : [tmpdir(), '/var/tmp', '/tmp'])]) {
       try { if (await outsideCheckout(candidate)) { parent = await realpath(candidate); break; } }
-      catch (error) { if (!['ENOENT', 'EACCES', 'ENOTDIR'].includes(error.code)) throw error; }
+      catch (error) {
+        const code = (error as NodeJS.ErrnoException)?.code;
+        if (!code || !['ENOENT', 'EACCES', 'ENOTDIR'].includes(code)) throw error;
+      }
     }
     if (!parent) throw Object.assign(new Error('No external installation parent is available'), { code: 'INSTALL_PARENT_IN_CHECKOUT' });
   }
@@ -128,6 +132,6 @@ export async function stageInstalledBenchmark(directory: string, name: 'fate' | 
   return target;
 }
 
-export function installNativeNotesExample({ parentDirectory } = {}) {
+export function installNativeNotesExample({ parentDirectory }: Pick<InstallationOptions, 'parentDirectory'> = {}) {
   return installNotesExample(undefined, { requireCleanCheckout: true, parentDirectory });
 }

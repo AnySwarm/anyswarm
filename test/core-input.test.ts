@@ -2,19 +2,14 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { registerHooks } from 'node:module';
+import { registerSandboxBackend } from './fixtures/register-sandbox-backend.js';
 import { test } from 'node:test';
 import { ServiceRegistry } from '../src/core/services.js';
 import { transport } from './fixtures/core-input-backend.js';
 
 // Replace the external backend boundary, leaving the public Runtime and its
 // state/receipt/event implementation intact. No production injection API.
-const hooks = registerHooks({ resolve(specifier, context, next) {
-  if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) {
-    return { url: new URL('./fixtures/core-input-backend.js', import.meta.url).href, shortCircuit: true };
-  }
-  return next(specifier, context);
-} });
+const hooks = registerSandboxBackend(new URL('./fixtures/core-input-backend.js', import.meta.url));
 const { createRuntime } = await import('@anyswarm/core');
 hooks.deregister();
 

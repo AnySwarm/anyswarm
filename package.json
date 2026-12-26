@@ -20,6 +20,22 @@
     ".": {
       "types": "./dist/src/core/index.d.ts",
       "default": "./dist/src/core/index.js"
+    },
+    "./build": {
+      "types": "./dist/src/build/index.d.ts",
+      "default": "./dist/src/build/index.js"
+    },
+    "./run": {
+      "types": "./dist/src/run/index.d.ts",
+      "default": "./dist/src/run/index.js"
+    },
+    "./analysis": {
+      "types": "./dist/src/analysis/index.d.ts",
+      "default": "./dist/src/analysis/index.js"
+    },
+    "./adapters": {
+      "types": "./dist/src/adapters/index.d.ts",
+      "default": "./dist/src/adapters/index.js"
     }
   },
   "files": [
@@ -69,6 +85,7 @@
     "swarm": "node dist/scripts/swarm.js",
     "test": "node --test --test-concurrency=1 'dist/test/**/*.test.js'",
     "pretest": "npm run docs:check",
+    "test:program": "tsc -p test/m1/tsconfig.json && node .github/test-program.mjs",
     "test:focus": "node scripts/test-focused.ts",
     "service:mathlib-search": "node dist/examples/services/mathlib-search/main.js",
     "service:builtin": "node dist/use-cases/taskpool/deploy/service-hosts/start-service-host.js",

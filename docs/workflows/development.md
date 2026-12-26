@@ -83,8 +83,12 @@ the selected jobs. An unavailable base or unknown path selects full coverage.
 | Homepage npm command or either Quickstart | Website build, focused npm command checks and documentation checks |
 | Core, tests, workflow or other inputs | Typecheck, full tests, references, links and website build |
 
-For full Core CI, one job packs the candidate. Three test shards download that
-same candidate, check its SHA-256, and use it for the installed-package tests.
+For full Core CI, one job packs the candidate. The Swarm Program job and three
+regression shards verify the same candidate SHA-256 and run separate suites.
+Use `npm run build && npm run test:program` for the 50 M1 acceptance IDs.
+Each contract must execute. Adding a new ID requires a corresponding check
+in the [contract runner](../../.github/test-program.mjs). The installed SDK
+matrix runs autonomous and delegated Programs on Node 22.19, 24 and 26.
 The workflow preserves the archive with `SHA256SUMS` and `source.json`; use the
 run's Core CI result to determine whether verification passed. An uploaded
 candidate by itself is not a successful release.

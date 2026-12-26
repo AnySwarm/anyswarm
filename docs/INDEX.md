@@ -8,6 +8,7 @@ Use [SDK examples](../examples/README.md) for a sequence of focused lessons. Use
 
 | Goal | English | 中文 |
 | --- | --- | --- |
+| Build an autonomous Swarm Program | [Program SDK](en/swarm-program.md) | [自主协作程序](zh/swarm-program.md) |
 | Run local agents on a task | [Local sessions](en/reference/cli.md#freeswarm-from-an-existing-session) | [本地会话](zh/reference/cli.md#在当前会话里调用-freeswarm) |
 | Set up with a Coding Agent (Claude Code / Codex) | [SETUP.md](../SETUP.md) | [SETUP.zh.md](../SETUP.zh.md) |
 | Understand what AnySwarm provides | [Overview](en/overview.md) | [文档总览](zh/overview.md) |

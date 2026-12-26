@@ -8,6 +8,7 @@ Start with [00 System overview](00-overview.md). For an SDK application, continu
 
 | Chapter | Questions it answers |
 | --- | --- |
+| [30 Swarm Programs](30-swarm-program.md) | How do setup, autonomous activation, delegated grants, managed commits and offline review fit together? |
 | [00 System overview](00-overview.md) | What does the Harness own, what does Core own, and how does one Run progress from assembly to finalization? |
 | [29 Native sessions](29-native-swarm.md) | How does a coding session start, reshape, inspect and stop native peers? |
 | [15 Core Runtime](15-core-runtime.md) | What are the public entries, Profiles, Agent controls, input receipts, file operations and observation contracts? |

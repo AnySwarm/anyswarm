@@ -2,6 +2,19 @@
 
 These terms describe the current implementation. Read [How AnySwarm works](docs/en/concepts.md) for the relationships and the [implementation manual](docs/architecture/INDEX.md) for exact behavior. TaskPool terms apply to that Harness and its domain Services; they are not prerequisites for using the Core SDK.
 
+## Swarm Program SDK
+
+| Term | Meaning |
+| --- | --- |
+| **Program** | A setup function and optional continuing policy. Setup returning opens the dispatch barrier. |
+| **Controller** | Optional code that observes and intervenes in a Run. A Run can proceed without one. |
+| **Medium** | A named interaction surface with authorized operations. Managed state and ordered change delivery are explicit capabilities. |
+| **Activation** | One bounded opportunity for an Agent to execute. Waiting between activities does not consume an execution permit. |
+| **Host** | The trusted owner of the Run, scheduling, admission and resource reconciliation. |
+| **Provider / Executor** | The Provider owns resource leases. The Executor drives sessions and confirms activity completion. |
+
+See the [Program manual](docs/architecture/30-swarm-program.md). The terms below describe the sandbox Runtime and applications.
+
 ## Core and SDK
 
 | Term | Meaning |

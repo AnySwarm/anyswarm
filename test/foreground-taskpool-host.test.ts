@@ -3,14 +3,11 @@ import { test } from 'node:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { registerHooks } from 'node:module';
+import { registerSandboxBackend } from './fixtures/register-sandbox-backend.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { transport, controls } from './fixtures/taskpool-controller-backend.js';
-const hooks = registerHooks({ resolve(specifier, context, next) {
-  if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) return { url: new URL('./fixtures/taskpool-controller-backend.js', import.meta.url).href, shortCircuit: true };
-  return next(specifier, context);
-} });
+const hooks = registerSandboxBackend(new URL('./fixtures/taskpool-controller-backend.js', import.meta.url));
 const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.js');
 const { runForegroundHarness } = await import('../src/cli/foreground-harnesses.js'); hooks.deregister();
 

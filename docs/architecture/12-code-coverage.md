@@ -4,7 +4,7 @@
 
 Runtime baseline: `c79f36d101bbe09d4264bd3ab4ccb129f7731945`; review date: 2026-12-24. Runtime, configuration and documentation-tooling files are fingerprinted from the current tree. The baseline identifies the runtime tree used for this integration review; documentation-tooling fingerprints also include changes in the reviewed documentation branch. This is not a claim that every runtime branch was executed or semantically verified.
 
-The declared inventory contains **555 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
+The declared inventory contains **577 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
 
 This is file-level coverage, not a claim of 100% branch verification. A matching hash says the referenced bytes are unchanged. It does not prove that prose is correct, tests passed, a provider launched, or collaboration succeeded. Maintain the narrative and review the whole affected flow before accepting regenerated fingerprints.
 
@@ -107,7 +107,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [.dockerignore](../../.dockerignore) | Build context exclusions for generated outputs, dependency trees and local data. | [07-run-configuration](07-run-configuration.md) | `5592ad2f492c4d0255176e75ff5f8e8ac0460821f95d1a89b0f841f8c98aa8ac` |
 | [scripts/build.ts](../../scripts/build.ts) | Clean TypeScript compilation and staging of runtime and verification assets in dist. | [07-run-configuration](07-run-configuration.md), [23-project-harness](23-project-harness.md) | `96c5ed7d322d70ce3ea07d1a3c12e0d5332de35c68159e333352020f8f5eb449` |
 | [scripts/test-focused.ts](../../scripts/test-focused.ts) | Source-checkout command for building and running explicitly selected test files. | [07-run-configuration](07-run-configuration.md) | `616820c0ec48115b18b8e85d58b2cf1e005f8e10fc33839b32ffbf7d9915fc8d` |
-| [tsconfig.json](../../tsconfig.json) | Strict TypeScript and Node ESM compiler configuration for the mirrored dist tree. | [07-run-configuration](07-run-configuration.md) | `5354c9bb6f9811c30cbd4bbd91d941907927c08f29ec995569fa531069630c76` |
+| [tsconfig.json](../../tsconfig.json) | Strict TypeScript and Node ESM compiler configuration for the mirrored dist tree. | [07-run-configuration](07-run-configuration.md) | `a3b36ab77025e747ea60a19a1c5e413b327eb2cf2da7363bc2dbdffeeda7a7cf` |
 | [tsconfig.tests.json](../../tsconfig.tests.json) | TypeScript test emission configuration for the executable test tree. | [07-run-configuration](07-run-configuration.md) | `9927b0d021c575089dd66a4b84056140dd25b9dd24201df5913ee42d8acf8d0f` |
 
 ### Environment composition (1)
@@ -325,6 +325,32 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [examples/services/persistent-board/tsconfig.json](../../examples/services/persistent-board/tsconfig.json) | Installed package compilation of the public Board example | [06-observability-experiments](06-observability-experiments.md) | `1823f757cf0aa244d50d9e15676daa1c51a98b4fab7c3544bc4873b563eb5a9b` |
 | [src/core/service-observation-types.ts](../../src/core/service-observation-types.ts) | Service public capture facts and declarative JSON Pointer summary and table contract | [06-observability-experiments](06-observability-experiments.md) | `150ea4a963166f7de86d0158f19e032f9518109fc2ad97cdfd6131ad1c429dc5` |
 
+### Swarm Program SDK (21)
+
+| Source | Responsibility | Architecture chapters | SHA-256 |
+|---|---|---|---|
+| [examples/swarm-program/index.ts](../../examples/swarm-program/index.ts) | Autonomous handoff in one execution slot | [30-swarm-program](30-swarm-program.md) | `6bdb07ecdb9018d321ad1c6977637b423dd33f08cb59bd107050ad76613962b7` |
+| [examples/swarm-program/patterns.ts](../../examples/swarm-program/patterns.ts) | Self-subscription, delegation, optional policy and domain writes | [30-swarm-program](30-swarm-program.md) | `b200694a83017606694368d8e126cac2d3b8401041fa970d4ae0e99d32db935b` |
+| [src/adapters/index.ts](../../src/adapters/index.ts) | In-process fixtures and tool command projection | [30-swarm-program](30-swarm-program.md) | `da34d1e3acb340097757ef4eb4cab7886db936bf0840c02f8da7c3241b79dec5` |
+| [src/analysis/index.ts](../../src/analysis/index.ts) | Offline record decoding and invariant checks | [30-swarm-program](30-swarm-program.md) | `778258610bf0702d5626baa690ddeec830626464683f87007c3515f855971f50` |
+| [src/analysis/recorder.ts](../../src/analysis/recorder.ts) | Observation cursors, structural redaction and causal evidence | [30-swarm-program](30-swarm-program.md) | `70e63c7364c9a1d33382847e14eafe101f14a94d71602b71c3c9788706676498` |
+| [src/build/index.ts](../../src/build/index.ts) | Program definition and compile-time author interface | [30-swarm-program](30-swarm-program.md) | `79c0bbbf48c4251f453197765aad5751378572ba40c248f1ed8e7f9c260096d4` |
+| [src/contracts/commands.ts](../../src/contracts/commands.ts) | Public error classification and scoped target identity comparison | [30-swarm-program](30-swarm-program.md) | `ff213b053a53336eba3bfb6d0d13aa7ea455ec2541f50fd158f5c233450ac92c` |
+| [src/contracts/limits.ts](../../src/contracts/limits.ts) | Effective run limits and managed page bounds | [30-swarm-program](30-swarm-program.md) | `b2967573f39a61f503758f36b4fd1c3b042181255a54ad444eef1d562f7bbb76` |
+| [src/contracts/ports.ts](../../src/contracts/ports.ts) | Trusted resource, session, artifact and Medium contracts | [30-swarm-program](30-swarm-program.md) | `1afddfe2cfe25ad4e3954856150aa1d3da7aef048bf5a5d60756a729652f7f4b` |
+| [src/contracts/sdk.ts](../../src/contracts/sdk.ts) | Author, operator, observation and analysis type contracts | [30-swarm-program](30-swarm-program.md) | `2b8225a24507254d3bec87d6e97022451936c8768b988cc2a0a68dd2cb5adb5d` |
+| [src/core/activations/index.ts](../../src/core/activations/index.ts) | Fair activation admission, turn limits and interruption | [30-swarm-program](30-swarm-program.md) | `5f9a01303c58d26efb446a659b80834acb2e9afa1a772806930520b98d3ba5bb` |
+| [src/core/activations/subscriptions.ts](../../src/core/activations/subscriptions.ts) | Authenticated windows, page proofs, gaps and redelivery | [30-swarm-program](30-swarm-program.md) | `3b7b3bfac05d0d0e7f408b2f2c4ecb7ae6cd152edb52a29e68f972ee76218c6d` |
+| [src/core/bindings/index.ts](../../src/core/bindings/index.ts) | Versioned grants, child delegation and revocation | [30-swarm-program](30-swarm-program.md) | `0779c0612c88aa50bdb6e528176fc1dc6b4f77572ce564a9147513fde1c8107f` |
+| [src/core/index.ts](../../src/core/index.ts) | Public SDK facade and focused Program entry points | [30-swarm-program](30-swarm-program.md) | `4d495acb965ff3ece9a44ce34712fb4d8f57ea17dd9859a6eb496e30043c9bcd` |
+| [src/core/supervisor/commands.ts](../../src/core/supervisor/commands.ts) | Request identity, in-flight deduplication and status | [30-swarm-program](30-swarm-program.md) | `7debec22e69922076d25245a472e77099c100ab26994b88e73dd92fb670da508` |
+| [src/core/supervisor/index.ts](../../src/core/supervisor/index.ts) | Setup barrier, runtime assembly, terminal decision and teardown | [30-swarm-program](30-swarm-program.md) | `94d5e59b24466eb2e60f21ddf080068f359665646ca89dda0b477a1bb8241aa9` |
+| [src/core/supervisor/program.ts](../../src/core/supervisor/program.ts) | Program and activation-scoped access projections | [30-swarm-program](30-swarm-program.md) | `543f67a412405ae2afadb482d5e6941b5fb1c6d6571582da051facb7bc43fadb` |
+| [src/core/supervisor/resources.ts](../../src/core/supervisor/resources.ts) | Allocation, lease checks, artifact publication and cleanup | [30-swarm-program](30-swarm-program.md) | `e8e848faa29488920b80857e34b4616c203a51559193c6cfe15fe3357e78d337` |
+| [src/media/index.ts](../../src/media/index.ts) | Managed transactions, change log and attached operation outcomes | [30-swarm-program](30-swarm-program.md) | `b745c6a1d9d30d67d47f77eafff25835efaa9a30747d827a8c385f298a5c1196` |
+| [src/run/index.ts](../../src/run/index.ts) | Host planning, start identity and post-exit read-only review | [30-swarm-program](30-swarm-program.md) | `d0fd47b86f8c3aca8a04ec91dc49bcdd251b9cce9e8435a36e663a66c6ac4acc` |
+| [src/run/options.ts](../../src/run/options.ts) | Deployment profiles and finite host settings | [30-swarm-program](30-swarm-program.md) | `7432dd90a36bb31dd317cb6c6409714ed6243acd88df3d0d293c29cc97bf3274` |
+
 ### Trace Viewer (14)
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
@@ -375,12 +401,13 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 |---|---|---|---|
 | [benchmarks/putnambench-taskpool/registration.test.ts](../../benchmarks/putnambench-taskpool/registration.test.ts) | Offline validation of private Putnam registration gates | [21-benchmark-registration](21-benchmark-registration.md) | `0901d7683481651dbce30e6d279b7986c70e39e86e41b0cf78ca8c094dbbea14` |
 
-### build and verification (2)
+### build and verification (3)
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [.github/ci-scope.sh](../../.github/ci-scope.sh) | Change classification for Core, website, and public npm command verification | [07-run-configuration](07-run-configuration.md) | `f1b653ebc3be92a73e3d32e47bce443056a451d933540e59af4136c0c1423cb1` |
-| [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Build one candidate artifact for all Core shards and gate scoped Core and bilingual documentation-channel checks | [07-run-configuration](07-run-configuration.md), [22-website](22-website.md) | `899d12b1c13017c435bba3dd80d57a0edb5b3a74e27f85ac5d313180d9ede2d6` |
+| [.github/test-program.mjs](../../.github/test-program.mjs) | Require all M1 acceptance IDs from actual successful test events and reject skipped checks | [07-run-configuration](07-run-configuration.md), [30-swarm-program](30-swarm-program.md) | `5fb9fe3e6004dec76ba6aab9aa4a333cf16bd22be831c60c574db239029d0be5` |
+| [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Gate the Program SDK, regression shards, installed packages and bilingual documentation against a common candidate | [07-run-configuration](07-run-configuration.md), [22-website](22-website.md), [30-swarm-program](30-swarm-program.md) | `22b62477e31a80cb0f6aaee9924dabe89e652e0603dd19b9ca96ed84f6e7d5d7` |
 
 ### cli (1)
 
@@ -455,9 +482,9 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [scripts/check-architecture.ts](../../scripts/check-architecture.ts) | Offline documentation gate and local-link/anchor verification | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `29dae282829c74ba9d7427d28cfd5795d91d9501e87269b08cd77bccb0c7d031` |
-| [scripts/generate-architecture-api.ts](../../scripts/generate-architecture-api.ts) | Offline exact API/schema/SDK extraction and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `3f584076ba0128d4964b69cadcaec3a40d34c1d53ccc2983b014737a1045f351` |
+| [scripts/generate-architecture-api.ts](../../scripts/generate-architecture-api.ts) | Offline exact API/schema/SDK extraction and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `8028c7a8c225f415378075fc8b657ac93848d6186f9e7d9cdf78247481cf4879` |
 | [scripts/generate-architecture-coverage.ts](../../scripts/generate-architecture-coverage.ts) | Explicit source inventory, file fingerprints and coverage drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `f7cc6db059cd31386290d1e1eca42434625d0cc9f0beb4e0c2bdb1c86c7adf73` |
-| [scripts/generate-architecture-prompts.ts](../../scripts/generate-architecture-prompts.ts) | Offline exact prompt extraction, synthetic composition and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `5887bd4c53804af3b80e08e7456c9a48c50994321a674d8703e77bb4803992c2` |
+| [scripts/generate-architecture-prompts.ts](../../scripts/generate-architecture-prompts.ts) | Offline exact prompt extraction, synthetic composition and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `6027cd4b2f887e251820fcb638f68fd60af9dfd5c1380d180bd175fb62eca293` |
 
 ### durable storage (3)
 
@@ -539,7 +566,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [examples/services/mathlib-search/main.ts](../../examples/services/mathlib-search/main.ts) | Mathlib HTTP provider process and environment settings | [00-overview](00-overview.md), [07-run-configuration](07-run-configuration.md) | `7dad99d49db8065d4333445fe5bc07ec0456be8e88fa04300acb02c6e19d7fbe` |
 | [examples/services/persistent-board/live.ts](../../examples/services/persistent-board/live.ts) | Package-root live Board Harness with committed SQLite inputs and bounded observation | [15-core-runtime](15-core-runtime.md), [23-project-harness](23-project-harness.md) | `1c7dc21892d3f6362b651c7f6d2804ab81c99e219e0233e70ed6d277490c121f` |
 | [npm-shrinkwrap.json](../../npm-shrinkwrap.json) | Checkout dependency resolution and input to the production and service-build release locks | [00-overview](00-overview.md), [07-run-configuration](07-run-configuration.md), [15-core-runtime](15-core-runtime.md) | `63f72fd32c7d5a838242e2539a71bce15a36834b79c0ac84b7ca72305da2e46d` |
-| [package.json](../../package.json) | Node support, dependency requirements and executable package scripts | [00-overview](00-overview.md), [07-run-configuration](07-run-configuration.md), [15-core-runtime](15-core-runtime.md), [29-native-swarm](29-native-swarm.md) | `d2354d526f7378320cf552499e18b20b15b0da94e091d2a0a176b65643f5a465` |
+| [package.json](../../package.json) | Node support, dependency requirements and executable package scripts | [00-overview](00-overview.md), [07-run-configuration](07-run-configuration.md), [15-core-runtime](15-core-runtime.md), [29-native-swarm](29-native-swarm.md) | `7292f06451b87eed2ca99209f6ee0d1b237f25907b7f20abe816d1c2fc0619cc` |
 | [scripts/anyswarm-arguments.ts](../../scripts/anyswarm-arguments.ts) | Shared host command syntax and setup wrapper arguments | [07-run-configuration](07-run-configuration.md), [29-native-swarm](29-native-swarm.md) | `4135822128cb464d491b3e42f40a56d961944ba450f854c74fe9252b862acf0e` |
 | [scripts/anyswarm-author.ts](../../scripts/anyswarm-author.ts) | Source CLI child launch, signal forwarding and eject dispatch | [23-project-harness](23-project-harness.md), [07-run-configuration](07-run-configuration.md) | `6d77310ee4d7f4c220aff6d9058f7f3a4268e356fb0b2a502f556f7e114fcb0e` |
 | [scripts/anyswarm-eject.ts](../../scripts/anyswarm-eject.ts) | Source allowlist, exact SDK dependency and atomic export activation | [23-project-harness](23-project-harness.md), [07-run-configuration](07-run-configuration.md) | `6f8a826697ca6a6e5bbffc0bfee69efc53dae0a27d24a1291d12b5bb57fabfae` |
@@ -603,12 +630,12 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [src/core/error-diagnostics.ts](../../src/core/error-diagnostics.ts) | Bounded Host error facts, framework provenance, safe projections and RPC diagnostic decoding | [15-core-runtime](15-core-runtime.md), [17-harness-reporting](17-harness-reporting.md), [23-project-harness](23-project-harness.md) | `f6ceb12c0646533a88ed5bffce9aebd666b3dabdcf80110f08b4919e8e04aa6f` |
 | [src/core/file-controls.ts](../../src/core/file-controls.ts) | Complete FileTree snapshot and single-step replacement request ownership and receipts | [15-core-runtime](15-core-runtime.md) | `4a3dc61228822924bace81e34fb0fed5d26858506a2fd5853905feddf38edd18` |
 | [src/core/files/core-file-seed.ts](../../src/core/files/core-file-seed.ts) | Shared FileTree validation, portable byte representation and canonical digest | [15-core-runtime](15-core-runtime.md), [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md) | `57f989f52db8d32881c47bf20d2cdc5154e11d968932c4e363fcbd8f755d7ed5` |
-| [src/core/index.ts](../../src/core/index.ts) | Runtime assembly, Agent admission, input and bounded lifecycle | [15-core-runtime](15-core-runtime.md), [24-runtime-recovery](24-runtime-recovery.md), [17-harness-reporting](17-harness-reporting.md) | `bd8571987faff427b85a9ae67196112509c4bd0f08780fde2da6cdfafebbb1b4` |
 | [src/core/input-ledger.ts](../../src/core/input-ledger.ts) | Runtime/caller/operation/target/request input identity and parameter conflict ledger | [15-core-runtime](15-core-runtime.md) | `ab507f0ae5fcb1fcc4a70da9388807f6a004e46fdb0488a81984dd83674c5d8f` |
 | [src/core/mcp-service.ts](../../src/core/mcp-service.ts) | Attached MCP HTTP and managed stdio discovery, directory changes and one-shot typed tool invocation | [15-core-runtime](15-core-runtime.md), [24-runtime-recovery](24-runtime-recovery.md) | `ea2cd9865f6252413ea52ee787d357c485470eb2328aaaee029986ed9d01a485` |
 | [src/core/model/model-access.ts](../../src/core/model/model-access.ts) | Runtime-scoped model gateway lifecycle, credentials and policy | [15-core-runtime](15-core-runtime.md) | `1a732f4a149220da9b83d56291f6d6ce48ac6ecf8247e8f0c2c525ebfa69283f` |
 | [src/core/model/model-catalog.ts](../../src/core/model/model-catalog.ts) | Shared pinned Pi Responses model and image catalog validation | [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md) | `aa5fb1a56c8c624bace1e18f54042642d827b7f4d824fde5b81fd6fea2e98ce6` |
 | [src/core/run-records.ts](../../src/core/run-records.ts) | Private Runtime summary configuration, ordered evidence writing and credential redaction | [15-core-runtime](15-core-runtime.md), [17-harness-reporting](17-harness-reporting.md) | `11fe2870da95c6ce375041ae7165a5268e5b7faf8263c0d795e1608523162bcf` |
+| [src/core/runtime.ts](../../src/core/runtime.ts) | Runtime assembly, Agent admission, input and bounded lifecycle | [15-core-runtime](15-core-runtime.md), [24-runtime-recovery](24-runtime-recovery.md), [17-harness-reporting](17-harness-reporting.md) | `f7eb21680c0f137c025c596ff14717637ff7094584c45ed152436ea799c7249c` |
 | [src/core/services.ts](../../src/core/services.ts) | Service v2 frozen registration, strict JSON Schema invocation and host-authenticated HTTP adapter | [15-core-runtime](15-core-runtime.md), [17-harness-reporting](17-harness-reporting.md) | `5accc123c4c681a3c4d7aadad616e44e83725b52aead10250b172b127f784b1e` |
 | [src/core/startup-prompt.ts](../../src/core/startup-prompt.ts) | Core sandbox startup system prompt, authorized Service directory and optional Added System Prompt | [08-prompts](08-prompts.md), [15-core-runtime](15-core-runtime.md), [16-pi-opensandbox-backend](16-pi-opensandbox-backend.md) | `356212268ef192c3ff22219718455fc9d6cec7792945fdf86c769f7936438657` |
 

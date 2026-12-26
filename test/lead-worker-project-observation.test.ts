@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { registerHooks } from 'node:module';
+import { registerSandboxBackend } from './fixtures/register-sandbox-backend.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -10,12 +10,7 @@ import { test } from 'node:test';
 import type { HarnessState } from '@anyswarm/core';
 import { transport } from './fixtures/core-agent-service-backend.js';
 
-const hooks = registerHooks({ resolve(specifier, context, next) {
-  if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) {
-    return { url: new URL('./fixtures/lead-worker-backend.js', import.meta.url).href, shortCircuit: true };
-  }
-  return next(specifier, context);
-} });
+const hooks = registerSandboxBackend(new URL('./fixtures/lead-worker-backend.js', import.meta.url));
 const { createHarnessSession } = await import('../src/core/index.js');
 const { default: project } = await import('../use-cases/lead-worker/project.js');
 hooks.deregister();

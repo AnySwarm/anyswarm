@@ -1,0 +1,60 @@
+import type { Agent, AgentPort, Activation, Cause, Medium, Json, Request, Requirement, Status, Cursor } from './sdk.js';
+
+// Trusted adapter development only. The adapter is never given an Environment.
+export interface Action {
+  medium: Medium;
+  subject: string;
+  generation: number;
+  grantVersion: number;
+  operationId: string;
+  attemptId: string;
+  op: string;
+  input: Json;
+  signal: AbortSignal;
+}
+export type ChangeRef = { topic: string; cursor: Cursor; changeId: string };
+export type Effect = { value: Json; effect: 'none' | 'committed' | 'unverified'; version?: string };
+export interface ManagedWrite {
+  checkAuthorityAtCommit(): void;
+  get(key: string): Json | undefined;
+  put(key: string, value: Json): void;
+  append(topic: string, value: Json): ChangeRef;
+}
+export interface ManagedDefinition {
+  manifest: Readonly<Record<string, { effect: 'read' | 'write'; topic: string }>>;
+  // M1 synchronous, local transaction. No remote I/O or arbitrary callbacks.
+  run(tx: ManagedWrite, command: Action): Json;
+}
+export interface AttachedMedium {
+  manifest: Readonly<Record<string, { effect: 'read' | 'write'; topic: string }>>;
+  capabilities: readonly Requirement[];
+  invoke(c: Action): Promise<Effect>;
+  resolve?(operationId: string): Promise<Status>;
+  disconnect(): Promise<void>;
+}
+export type Lease = { provider: string; deployment: string; resourceKey: string; generation: number };
+export interface Provider {
+  capabilities: readonly Requirement[];
+  allocate(a: Agent, req: Request, signal: AbortSignal): Promise<Lease>;
+  find(a: Agent, req: Request): Promise<readonly Lease[] | 'unknown'>;
+  release(l: Lease, req: Request): Promise<'released' | 'unknown'>;
+}
+export interface Executor {
+  open(a: Agent, l: Lease): Promise<{ instance: string; capabilities: readonly Requirement[] }>;
+  dispatch(
+    x: Activation,
+    a: Agent,
+    cause: Cause,
+    port: AgentPort,
+    signal: AbortSignal,
+    onSettled?: (status: 'settled' | 'failed') => void,
+  ): Promise<'accepted' | 'rejected' | 'unknown'>;
+  status(x: Activation): Promise<'busy' | 'settled' | 'failed' | 'unknown'>;
+  interrupt(x: Activation, req: Request): Promise<'stopped' | 'unknown' | 'unsupported'>;
+  stop(a: Agent, req: Request): Promise<'stopped' | 'unknown'>;
+}
+// Optional host-owned artifact sink. freeze must cover all writers of this asset.
+export interface ArtifactSink {
+  freeze(lease: Lease, req: Request): Promise<{ snapshotId: string } | 'unknown'>;
+  publish(snapshotId: string, req: Request): Promise<{ ref: string; digest: string } | 'unknown'>;
+}

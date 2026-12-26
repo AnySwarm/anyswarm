@@ -19,7 +19,7 @@ Import the SDK from `@anyswarm/core`. The same install exposes the project-local
 
 ## Public package exports
 
-All public values and TypeScript types are imported from the single root entry `@anyswarm/core`:
+The table below covers the sandbox Runtime and Harness exports at `@anyswarm/core`. The [Swarm Program SDK](../swarm-program.md) also exposes `@anyswarm/core/build`, `@anyswarm/core/run`, `@anyswarm/core/analysis` and `@anyswarm/core/adapters`. The package root exports `defineSwarm`, `createHost`, `readOnly` and `openRecord`. For a Swarm Program, import the `Profile` and `StopReceipt` types from `@anyswarm/core/run`. The root types with those names describe the sandbox Runtime.
 
 | Export | Kind | Purpose |
 | --- | --- | --- |

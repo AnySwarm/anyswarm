@@ -1,16 +1,11 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
-import { registerHooks } from 'node:module';
+import { registerSandboxBackend } from './fixtures/register-sandbox-backend.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { transport } from './fixtures/core-input-backend.js';
-const hook = registerHooks({ resolve(specifier, context, next) {
-  if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) {
-    return { url: new URL('./fixtures/core-input-backend.js', import.meta.url).href, shortCircuit: true };
-  }
-  return next(specifier, context);
-} });
+const hook = registerSandboxBackend(new URL('./fixtures/core-input-backend.js', import.meta.url));
 const { createHarnessSession } = await import('@anyswarm/core');
 const { default: notes } = await import('../examples/notes/project.js');
 const { default: messages } = await import('../examples/messages/project.js');

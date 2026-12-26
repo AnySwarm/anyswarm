@@ -3,14 +3,11 @@ import test from 'node:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { registerHooks } from 'node:module';
+import { registerSandboxBackend } from './fixtures/register-sandbox-backend.js';
 import { ServiceRegistry } from '../src/core/services.js';
 import { transport } from './fixtures/core-input-backend.js';
 import { createCoreParticipationEvidence } from './fixtures/core-participation-evidence.js';
-const hooks = registerHooks({ resolve(specifier, context, next) {
-  if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) return { url: new URL('./fixtures/core-input-backend.js', import.meta.url).href, shortCircuit: true };
-  return next(specifier, context);
-} });
+const hooks = registerSandboxBackend(new URL('./fixtures/core-input-backend.js', import.meta.url));
 const { createRuntime } = await import('../src/core/index.js'); hooks.deregister();
 async function fixture(t, count) {
   const root = await mkdtemp(join(tmpdir(), 'core-participation-'));

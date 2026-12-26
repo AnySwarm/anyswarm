@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Build autonomous Swarm Programs through the new Build, Run, Analysis and adapter entry points. The single-host scheduler handles bounded execution, versioned grants, change-driven wakeups and shutdown. Local managed media provide transactional receipts. On-disk review preserves terminal decisions and tracks unresolved allocations. Offline checks flag missing causal links and contradictory release reports. See the [guide](docs/en/swarm-program.md) and [中文指南](docs/zh/swarm-program.md).
+
 - Move the AutoResearch, Code, Lead-Worker, PeerMesh, Subagents, Substrate and TaskPool source directories from `examples/` to `use-cases/`. Update direct source and compiled paths. CLI names and source export commands stay the same. The [example guide](examples/README.md) introduces one concept at a time. The [use case guide](use-cases/README.md) covers complete applications.
 
 - Retire the Personal application. `anyswarm eject super` now exits with migration guidance before creating any files. Existing exports can keep their pinned SDK. Use `anyswarm eject example --dir ./my-harness` for a new Harness.

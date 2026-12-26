@@ -3,14 +3,11 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { registerHooks } from 'node:module';
+import { registerSandboxBackend } from './fixtures/register-sandbox-backend.js';
 import { test } from 'node:test';
 import { ServiceRegistry } from '../src/core/services.js';
 import { transport } from './fixtures/core-agent-service-backend.js';
-const hooks = registerHooks({ resolve(specifier, context, next) {
-  if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) return { url: new URL('./fixtures/core-agent-service-backend.js', import.meta.url).href, shortCircuit: true };
-  return next(specifier, context);
-} });
+const hooks = registerSandboxBackend(new URL('./fixtures/core-agent-service-backend.js', import.meta.url));
 const { createRuntime } = await import('@anyswarm/core'); hooks.deregister();
 async function setup(t, options = {}) {
   transport.reset();
@@ -259,14 +256,9 @@ test('Agent Control CLI prints input failure and its pending close before exitin
   const loader = join(directory, 'sandbox.mjs');
   const fixture = new URL('./fixtures/core-agent-service-backend.js', import.meta.url).href;
   await writeFile(loader, `
-    import { registerHooks } from 'node:module';
+    import { registerSandboxBackend } from ${JSON.stringify(new URL('./fixtures/register-sandbox-backend.js', import.meta.url).href)};
     import { transport } from ${JSON.stringify(fixture)};
-    registerHooks({ resolve(specifier, context, next) {
-      if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) {
-        return { url: ${JSON.stringify(fixture)}, shortCircuit: true };
-      }
-      return next(specifier, context);
-    } });
+    registerSandboxBackend(new URL(${JSON.stringify(fixture)}));
     transport.reset();
     transport.next = async inputId => {
       const { agentId } = transport.submissions.get(inputId);
