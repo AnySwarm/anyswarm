@@ -1,5 +1,6 @@
 import { writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
+import { commandCode } from '../../contracts/commands.js';
 import { Recorder } from '../../analysis/recorder.js';
 import type {
   Controller,
@@ -9,7 +10,6 @@ import type {
   Program,
   Report,
   RunRef,
-  SafetyEnvelope,
   Setup,
   StopReceipt,
   Target,
@@ -17,6 +17,7 @@ import type {
 } from '../../contracts/sdk.js';
 import type { ChangeRef } from '../../contracts/ports.js';
 import { Media } from '../../media/index.js';
+import type { effectiveLimits } from '../../contracts/limits.js';
 import type { HostOptions } from '../../run/options.js';
 import { Scheduler } from '../activations/index.js';
 import { Bindings } from '../bindings/index.js';
@@ -42,12 +43,12 @@ export function supervise<I extends Json>(
   options: HostOptions,
   program: Program<I>,
   input: I,
-  limits: SafetyEnvelope,
+  limits: ReturnType<typeof effectiveLimits>,
   run: RunRef,
   directory?: string,
 ): Handle {
   const abort = new AbortController();
-  const cleanupMs = options.cleanupMs ?? 2000;
+  const { cleanupMs, retention, reconcileMs, pageBytes, pageItems } = limits;
   const commands = new Commands();
   const effects = new Set<string>();
   const mounts: Environment['mounts'] = new Map();
@@ -59,8 +60,9 @@ export function supervise<I extends Json>(
   let quiescent = false;
   let reconciling: Promise<Report> | undefined;
   const activities = new Map<string, string>();
-  const recorder = new Recorder(run, limits, {
+  const recorder: Recorder = new Recorder(run, limits, {
     window: options.window,
+    policy: { cleanupMs, retention, reconcileMs, pageBytes, pageItems },
     programVersion: options.version ?? 'unversioned',
     blindSpots: ['external effects', 'model costs', 'process isolation'],
     state: target => {
@@ -80,6 +82,8 @@ export function supervise<I extends Json>(
       }
       return {
         phase: env.phase,
+        limits,
+        blindSpots: recorder.blindSpots,
         quiescent,
         ...scheduler.state(),
         members: [...resources.members.values()].map(m => ({
@@ -96,7 +100,7 @@ export function supervise<I extends Json>(
     runId: run.id,
     managed: options.managed,
     attached: options.attached,
-    retention: options.retention,
+    retention,
     terminal(source) {
       const rule = env.finishOn;
       return env.phase === 'open' && !!rule && same(rule.medium, source.medium) && rule.topic === source.topic;
@@ -150,13 +154,14 @@ export function supervise<I extends Json>(
     signal: abort.signal,
     emit,
     bindings: rights,
+    allocation: media.allocation.bind(media),
     stopped: a => scheduler.confirmedStopped(a),
     unknown: a => scheduler.unconfirmedStopped(a),
   });
   const scheduler: Scheduler = new Scheduler({
     run,
     limits,
-    reconcileMs: options.reconcileMs,
+    reconcileMs,
     executor: a => resources.get(a).profile.executor,
     port: (a, x, c, s) => agentPort(env, a, x, c, s),
     current: a => resources.current(a) && rights.canRun(a),
@@ -187,7 +192,11 @@ export function supervise<I extends Json>(
     const task = media
       .stop(ref)
       .then(
-        () => (mount.disconnected = true),
+        () => {
+          mount.disconnected = true;
+          emit('medium.disconnected', { subject: ref });
+          return true;
+        },
         () => false,
       )
       .finally(() => disconnecting.delete(ref.id));
@@ -258,6 +267,7 @@ export function supervise<I extends Json>(
         if (!m.stopped) scheduler.unconfirmedStopped(m.ref);
         emit('resource.pending', { subject: m.ref, operationId: m.operationId });
       }
+    for (const mount of mounts.values()) if (!mount.disconnected) emit('resource.pending', { subject: mount.ref });
     if ([...mounts.values()].every(m => m.disconnected)) {
       try {
         media.close();
@@ -287,6 +297,17 @@ export function supervise<I extends Json>(
 
   function close(outcome: Report['outcome'], value: Json, changeId?: string) {
     if (decision) return;
+    // The matched change is already durable when closing from an open-phase commit.
+    if (!changeId || env.phase === 'preparing') {
+      try {
+        media.decide(outcome, changeId ? first : undefined);
+      } catch {
+        emit('evidence.gap', { subject: run });
+        outcome = 'failed';
+        value = null;
+        changeId = undefined;
+      }
+    }
     decision = { outcome, value: structuredClone(value), changeId };
     env.phase = 'closing';
     clearTimeout(deadline);
@@ -319,7 +340,7 @@ export function supervise<I extends Json>(
         }
       }
     } catch (error) {
-      const code = (error as { code?: string })?.code ?? 'INVALID';
+      const code = commandCode(error, 'INVALID');
       emit('command.rejected', { data: { code } });
       close('failed', { reason: code });
     } finally {

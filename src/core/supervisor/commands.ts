@@ -1,10 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { CommandFailure, Lookup, Request, Status, Target } from '../../contracts/sdk.js';
 import { stableStringify } from '../../protocol/stable-json.js';
-
-export function failure(code: CommandFailure['code'], operationId?: string) {
-  return Object.assign(new Error(code), { code, operationId, retryable: code === 'FULL' || code === 'UNAVAILABLE' });
-}
+import { commandCode, failure } from '../../contracts/commands.js';
+export { failure, same } from '../../contracts/commands.js';
 
 export function check(condition: unknown, code: CommandFailure['code'] = 'DENIED'): asserts condition {
   if (!condition) throw failure(code);
@@ -16,10 +14,6 @@ export function identifier(value: unknown): asserts value is string {
 
 export function fingerprint(value: unknown) {
   return createHash('sha256').update(stableStringify(value)).digest('hex');
-}
-
-export function same(a: Target, b: Target) {
-  return a.kind === b.kind && a.run === b.run && a.generation === b.generation && a.id === b.id;
 }
 
 type Entry = { owner: string; hash: string; status: Status; work: Promise<unknown> };
@@ -57,7 +51,7 @@ export class Commands {
       if (typeof receipt?.version === 'string') entry.status.version = receipt.version;
       resolve(structuredClone(result));
     } catch (error) {
-      const code = (error as CommandFailure)?.code ?? 'UNKNOWN';
+      const code = commandCode(error, 'UNKNOWN');
       entry.status.state = code === 'UNKNOWN' ? 'unknown' : 'rejected';
       if (code === 'UNKNOWN') entry.status.effect = 'unknown';
       reject(Object.assign(failure(code, operationId), { requestId: req.requestId }));

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { commandCode } from '../contracts/commands.js';
 import type { AgentPort, Json } from '../contracts/sdk.js';
 import type { Provider, Executor, Lease } from '../contracts/ports.js';
 
@@ -101,7 +102,7 @@ export async function dispatchTool(port: AgentPort, json: string): Promise<Json>
     const value = await Reflect.apply(port[method], port, msg.args);
     return { ok: true, value: JSON.parse(JSON.stringify(value ?? null)) };
   } catch (error) {
-    const { code, operationId } = (error ?? {}) as { code?: string; operationId?: string };
-    return { ok: false, code: code ?? 'INVALID', ...(operationId ? { operationId } : {}) };
+    const { operationId } = (error ?? {}) as { operationId?: string };
+    return { ok: false, code: commandCode(error, 'INVALID'), ...(operationId ? { operationId } : {}) };
   }
 }

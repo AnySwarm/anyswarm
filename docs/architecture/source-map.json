@@ -1427,6 +1427,22 @@
       "role": "Author, operator, observation and analysis type contracts"
     },
     {
+      "path": "src/contracts/commands.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Public error classification and scoped target identity comparison"
+    },
+    {
+      "path": "src/contracts/limits.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Effective run limits and managed page bounds"
+    },
+    {
       "path": "src/contracts/ports.ts",
       "category": "Swarm Program SDK",
       "chapters": [

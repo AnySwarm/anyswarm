@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
-import { localProvider, scriptExecutor } from '../../src/adapters/index.js';
+import { dispatchTool, localProvider, scriptExecutor } from '../../src/adapters/index.js';
 import { openRecord } from '../../src/analysis/index.js';
 import type { Agent, AgentPort, Handle, Medium, Program, Status } from '../../src/contracts/sdk.js';
 import { createHost } from '../../src/run/index.js';
@@ -96,7 +96,9 @@ test('M05: an unconfirmed external write outlives disconnection and remains unre
   assert.equal(report.resources, 'released');
   assert.deepEqual(report.unresolved, [operationId]);
   assert.equal((await handle.lookup({ operationId })).effect, 'unknown');
-  assert.equal(openRecord(await handle.exportRecord()).verify().verdict, 'inconclusive');
+  const record = openRecord(await handle.exportRecord());
+  assert.equal(record.verify().verdict, 'inconclusive');
+  assert.deepEqual(record.report().unresolved, [operationId]);
   assert.equal(calls, 1);
 });
 
@@ -195,4 +197,55 @@ test('M05: revoking a grant in flight withholds the reply and preserves the exte
   assert.ok([...record.history({ operationId, kind: 'effect.unknown' })].length);
   assert.equal(record.verify().verdict, 'inconclusive');
   assert.equal(calls, 1);
+});
+
+test('E05: private adapter exception codes do not escape through the JSON bridge or live facts', async () => {
+  const secret = 'CANARY_PRIVATE_DRIVER_DETAIL';
+  const responses: unknown[] = [];
+  const executor = scriptExecutor(async port => {
+    const [{ medium }] = await port.bindings();
+    responses.push(
+      await dispatchTool(
+        port,
+        JSON.stringify({
+          method: 'invoke',
+          args: [medium, 'write', null, id('bad')],
+        }),
+      ),
+    );
+    await port.invoke(medium, 'finish', null, id('done'));
+  });
+  const host = createHost({
+    profiles: { writer: { provider: localProvider(), executor } },
+    managed: {
+      test: {
+        manifest: { write: { effect: 'write', topic: 'work' }, finish: { effect: 'write', topic: 'work' } },
+        run(tx, command) {
+          if (command.op === 'write') throw Object.assign(Error(secret), { code: secret });
+          return tx.append('work', null);
+        },
+      },
+    },
+  });
+  const handle = await host.start(
+    {
+      name: 'private-error',
+      async setup(env) {
+        const medium = await env.mount('board', { adapter: 'test', ownership: 'owned', config: null }, id('mount'));
+        const writer = await env.spawn({ name: 'writer', profile: 'writer' }, id('writer'));
+        await env.bind(writer, medium, [{ topic: 'work', ops: ['write', 'finish'] }], { ...id('grant'), ifVersion: 0 });
+        await env.finishOn({ medium, topic: 'work' }, id('finish'));
+        await env.activate(writer, secret, id('begin'));
+      },
+    },
+    null,
+    limits,
+    id('start'),
+  );
+  const { cursor } = await handle.snapshot();
+  assert.equal((await handle.result()).outcome, 'completed');
+  assert.equal(responses.length, 1);
+  for await (const fact of handle.watch(handle.run, { after: cursor })) responses.push(fact);
+  assert.ok(!JSON.stringify(responses).includes(secret));
+  assert.ok(!new TextDecoder().decode(await handle.exportRecord()).includes(secret));
 });

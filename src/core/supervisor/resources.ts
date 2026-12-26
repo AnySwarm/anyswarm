@@ -37,6 +37,7 @@ type Hooks = {
   signal: AbortSignal;
   emit: (kind: string, fields: Partial<Fact>) => void;
   bindings: Bindings;
+  allocation: (a: Agent, operation: string, lease?: Lease, released?: boolean) => void;
   stopped: (a: Agent) => void;
   unknown: (a: Agent) => void;
 };
@@ -79,6 +80,12 @@ export class Resources {
     check([...this.members.values()].filter(m => !m.released).length < limits.maxMembers, 'FULL');
     const ref: Agent = Object.freeze({ kind: 'agent', id: randomUUID(), run: run.id, generation: 1 });
     if (rule) bindings.reserve(ref, rule);
+    try {
+      this.hooks.allocation(ref, operationId);
+    } catch {
+      bindings.undoReservation(ref);
+      throw failure('UNAVAILABLE', operationId);
+    }
     const member: Member = {
       ref,
       profile,
@@ -99,6 +106,7 @@ export class Resources {
       const lease = await profile.provider.allocate(ref, { requestId: operationId }, signal);
       check(validLease(lease, ref), 'UNKNOWN');
       member.lease = Object.freeze({ ...lease });
+      this.hooks.allocation(ref, operationId, member.lease);
       guard();
       check(!member.retiring, 'CLOSING');
       member.entered = true;
@@ -112,7 +120,7 @@ export class Resources {
         'UNSUPPORTED',
       );
       member.ready = true;
-      emit('agent.ready', fields);
+      emit('agent.ready', { ...fields, data: { capabilities: required } });
       return ref;
     } catch (error) {
       member.retiring = true;
@@ -161,6 +169,7 @@ export class Resources {
       const found = await profile.provider.find(ref, { requestId: operationId });
       if (found === 'unknown' || found.length > 1) return false;
       if (!found.length) {
+        this.hooks.allocation(ref, operationId, undefined, true);
         bindings.undoReservation(ref);
         m.stopped = m.released = true;
         emit('resource.released', fields);
@@ -168,6 +177,7 @@ export class Resources {
       }
       if (!validLease(found[0], ref)) return false;
       m.lease = Object.freeze({ ...found[0] });
+      this.hooks.allocation(ref, operationId, m.lease);
     }
     if (!m.stopped) {
       // Allow a terminal commit to return to the executor before asking for stop.
@@ -189,6 +199,7 @@ export class Resources {
       emit('artifact.published', { ...fields, data: { digest: out.digest } });
     }
     if ((await profile.provider.release(m.lease, request('release'))) !== 'released') return false;
+    this.hooks.allocation(ref, operationId, m.lease, true);
     m.released = true;
     emit('resource.released', fields);
     return true;

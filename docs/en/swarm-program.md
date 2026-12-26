@@ -73,6 +73,12 @@ A burst advances one high-water mark per subscription. The host rotates eligible
 - Check execution, resources, artifacts and evidence separately in the report. An unknown stop retains the permit. For a pending cleanup call `handle.reconcile` with a new request ID. When a write reply is lost, query its operation via `lookup`. Managed writes store the receipt with the change. Attached endpoints may leave the effect unknown.
 - Set a private host `directory` for on-disk receipts and review records. `reopenForReview` supports inspection after restart. It does not resume live workers. The built-in adapters provide no OS isolation.
 
+## Review a stored Run
+
+Save `handle.run` and use the same private directory when calling `host.reopenForReview(savedRun)` after restart. Use `lookup({ operationId })` to identify the Medium, receipt and version of a committed write. The journal retains operation identities after the stream trims older changes. Keep the SQLite file private. Share only the redacted export and choose public-safe topic names and version labels.
+
+If the archive is missing, `reconcile` can recover a recorded outcome, selected change reference and outstanding resource identities. Execution remains unknown and evidence partial. Conflicting archived decisions yield `CONFLICT`. For an exported record, inspect `record.verify().gaps` to distinguish a missing causal link from a contradiction such as a pending resource reported released. The exported capabilities describe checks on individual members and mounts. Inspect their facts before relying on a particular guarantee.
+
 ## Migrate an existing program
 
 Move initialization from the old Harness into `setup`. Move optional policy into `controller`. Replace long polling with Medium subscriptions and explicit acknowledgement. Configure Provider and Executor per Profile in `createHost`. Import the Program types `Profile` and `StopReceipt` from `@anyswarm/core/run`. The package root uses those names for the sandbox Runtime. Use the Handle for external control and the independent Reader for analysis. Existing services need a managed transaction handler or an attached adapter with explicit effect semantics.

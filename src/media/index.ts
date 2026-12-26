@@ -1,20 +1,47 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import type { Action, AttachedMedium, ChangeRef, Effect, ManagedDefinition, ManagedWrite } from '../contracts/ports.js';
+import { reject as fail } from '../contracts/commands.js';
 import type {
+  Action,
+  AttachedMedium,
+  ChangeRef,
+  Effect,
+  Lease,
+  ManagedDefinition,
+  ManagedWrite,
+} from '../contracts/ports.js';
+import type {
+  Agent,
   Change,
-  CommandFailure,
   Cursor,
   Json,
   Lookup,
   Medium,
   MediumSpec,
   Page,
+  Report,
   StartAt,
   Status,
   Topic,
 } from '../contracts/sdk.js';
+import { pageBytes as maxBytes, pageItems as maxItems } from '../contracts/limits.js';
 import { stableStringify } from '../protocol/stable-json.js';
+
+export const PROGRAM_SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS media_identity (id INTEGER PRIMARY KEY CHECK(id=1), run TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS media_terminal (id INTEGER PRIMARY KEY CHECK(id=1), outcome TEXT NOT NULL, change_ref TEXT);
+CREATE TABLE IF NOT EXISTS program_allocations (
+  operation TEXT PRIMARY KEY, agent TEXT NOT NULL UNIQUE, generation INTEGER NOT NULL,
+  provider TEXT, deployment TEXT, resource_key TEXT, released INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS media_values (
+  source TEXT, key TEXT, body TEXT NOT NULL, PRIMARY KEY(source, key));
+CREATE TABLE IF NOT EXISTS media_changes (
+  source TEXT, pos INTEGER, change_id TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(source, pos));
+CREATE TABLE IF NOT EXISTS media_receipts (
+  subject TEXT, generation INTEGER, request TEXT, operation TEXT NOT NULL UNIQUE,
+  fingerprint TEXT NOT NULL, target TEXT NOT NULL, response TEXT,
+  PRIMARY KEY(subject, generation, request));
+`;
 
 export interface MediaOptions {
   runId: string;
@@ -40,12 +67,6 @@ interface Mount {
 type Route = { topic: string; effect: 'write' | 'read' };
 type Result = Effect & { operationId: string };
 type Receipt = { operation: string; fingerprint: string; target: string; response: string | null };
-const maxBytes = 64 * 1024;
-const maxItems = 16;
-
-function fail(code: CommandFailure['code'], operationId?: string): never {
-  throw Object.assign(new Error(code), { code, operationId, retryable: false });
-}
 
 function validName(name: unknown): name is string {
   return typeof name === 'string' && name.length > 0 && name.length <= 256 && !name.includes('\0');
@@ -117,19 +138,8 @@ export class Media {
         if (this.db.prepare('SELECT run FROM media_identity').get()?.run !== options.runId) fail('CONFLICT');
         return;
       }
-      this.db.exec(`
-        PRAGMA synchronous = FULL;
-        CREATE TABLE IF NOT EXISTS media_identity (id INTEGER PRIMARY KEY CHECK(id=1), run TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS media_terminal (id INTEGER PRIMARY KEY CHECK(id=1), change_ref TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS media_values (
-          source TEXT, key TEXT, body TEXT NOT NULL, PRIMARY KEY(source, key));
-        CREATE TABLE IF NOT EXISTS media_changes (
-          source TEXT, pos INTEGER, change_id TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(source, pos));
-        CREATE TABLE IF NOT EXISTS media_receipts (
-          subject TEXT, generation INTEGER, request TEXT, operation TEXT NOT NULL UNIQUE,
-          fingerprint TEXT NOT NULL, target TEXT NOT NULL, response TEXT,
-          PRIMARY KEY(subject, generation, request));
-      `);
+      this.db.exec('PRAGMA synchronous = FULL;');
+      this.db.exec(PROGRAM_SCHEMA_SQL);
       this.db.prepare('INSERT OR IGNORE INTO media_identity VALUES(1, ?)').run(options.runId);
       if (this.db.prepare('SELECT run FROM media_identity').get()?.run !== options.runId) fail('CONFLICT');
     } catch (error) {
@@ -138,10 +148,70 @@ export class Media {
     }
   }
 
+  // Lease coordinates are private. Keep them out of the public event projection.
+  // A late allocation or release may arrive after the close budget elapsed.
+  allocation(agent: Agent, operation: string, lease?: Lease, released = false) {
+    if (!this.options.path) return;
+    const db = this.db.isOpen ? this.db : new DatabaseSync(this.options.path);
+    try {
+      if (db !== this.db && db.prepare('SELECT run FROM media_identity').get()?.run !== this.options.runId)
+        fail('CONFLICT');
+      if (!lease && !released) {
+        db.prepare('INSERT INTO program_allocations(operation, agent, generation) VALUES(?,?,?)').run(
+          operation,
+          agent.id,
+          agent.generation,
+        );
+        return;
+      }
+      const updated = db
+        .prepare(
+          `UPDATE program_allocations SET provider=?, deployment=?, resource_key=?, released=?
+        WHERE operation=? AND agent=? AND generation=?`,
+        )
+        .run(
+          lease?.provider ?? null,
+          lease?.deployment ?? null,
+          lease?.resourceKey ?? null,
+          Number(released),
+          operation,
+          agent.id,
+          agent.generation,
+        );
+      if (updated.changes !== 1) fail('CONFLICT');
+    } finally {
+      if (db !== this.db) db.close();
+    }
+  }
+
+  unresolved() {
+    return this.db
+      .prepare(
+        `SELECT agent AS id FROM program_allocations WHERE released=0
+      UNION ALL SELECT operation AS id FROM media_receipts WHERE response IS NULL`,
+      )
+      .all()
+      .map(row => String(row.id));
+  }
+
+  // Open-phase finishOn calls this inside the write transaction. Other decisions
+  // are accepted only when the supervisor closes admission, after setup validation.
+  decide(outcome: Report['outcome'], change?: ChangeRef) {
+    this.db
+      .prepare('INSERT OR IGNORE INTO media_terminal VALUES(1, ?, ?)')
+      .run(outcome, change ? JSON.stringify(change) : null);
+  }
+
+  outcome(): Report['outcome'] | undefined {
+    return this.db.prepare('SELECT outcome FROM media_terminal WHERE id=1').get()?.outcome as
+      | Report['outcome']
+      | undefined;
+  }
+
   terminalChange(): ChangeRef | undefined {
     if (!this.db.isOpen) return structuredClone(this.terminal);
     const row = this.db.prepare('SELECT change_ref FROM media_terminal WHERE id=1').get();
-    return row ? JSON.parse(String(row.change_ref)) : undefined;
+    return row?.change_ref ? JSON.parse(String(row.change_ref)) : undefined;
   }
 
   mount(ref: Medium, spec: MediumSpec) {
@@ -182,6 +252,7 @@ export class Media {
     if (spec.requires?.some(r => !offered.includes(r))) fail('UNSUPPORTED');
     m.stopped = false;
     this.mounts.set(ref.id, m);
+    return offered;
   }
 
   private get(ref: Medium, stopping = false): Mount {
@@ -453,7 +524,7 @@ export class Media {
       };
       save(result);
       if (change && this.options.terminal?.(source)) {
-        this.db.prepare('INSERT OR IGNORE INTO media_terminal VALUES(1, ?)').run(JSON.stringify(change));
+        this.decide('completed', change);
       }
       verify();
       this.db.exec('COMMIT');

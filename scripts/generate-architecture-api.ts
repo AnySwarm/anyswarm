@@ -63,7 +63,9 @@ for (const source of sourcePaths.filter((path: any) => path.startsWith('src/') &
 }
 
 const { ALLOCATION_SCHEMA_SQL } = await import('../src/core/allocation-ledger.js');
+const { PROGRAM_SCHEMA_SQL } = await import('../src/media/index.js');
 const schemas = [
+  ['Swarm Program journal', 'src/media/index.ts', PROGRAM_SCHEMA_SQL],
   ['Core Runtime allocation ownership', 'src/core/allocation-ledger.ts', ALLOCATION_SCHEMA_SQL],
   ['Automatic service history', 'use-cases/taskpool/persistence/service-history.ts', SERVICE_HISTORY_SCHEMA_SQL],
   ['Task-owned independent service commit gates', 'use-cases/taskpool/persistence/service-peer-schema.ts', SERVICE_COMMIT_SCHEMA_SQL],

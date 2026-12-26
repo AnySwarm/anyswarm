@@ -333,17 +333,17 @@ for (const finish of [false, true])
     const host = createHost({ profiles: { idle: { provider, executor } }, directory: process.argv[1] });
     const limits = { maxMembers:1, maxConcurrent:1, maxActivations:1, maxQueue:1,
       maxSubscriptions:1, maxRedeliveries:1, deadlineMs:10000, turnMs:1000 };
-    let board;
+    let board, idle;
     const handle = await host.start({
       name:'aborted',
       async setup(env) {
         board = await env.mount('board', ${JSON.stringify(stream)}, {requestId:'mount'});
-        await env.spawn({name:'idle', profile:'idle'}, {requestId:'spawn'});
+        idle = await env.spawn({name:'idle', profile:'idle'}, {requestId:'spawn'});
         if (${finish}) await env.finishOn({ medium:board, topic:'work' }, {requestId:'terminal'});
       },
       async controller(env) {
         const result = await env.invoke(board,'append',{ topic:'work', data:'private' },{requestId:'save'});
-        writeFileSync(1, JSON.stringify({run:env.run, operationId:result.operationId}));
+        writeFileSync(1, JSON.stringify({run:env.run, operationId:result.operationId, idle}));
         process.exit(19);
       }
     },null,limits,{requestId:'start'});
@@ -354,7 +354,7 @@ for (const finish of [false, true])
       timeout: 15000,
     });
     assert.equal(child.status, 19, child.stderr);
-    const { run, operationId } = JSON.parse(child.stdout);
+    const { run, operationId, idle } = JSON.parse(child.stdout);
     const host = createHost({ directory, profiles: {} });
     const handle = await host.reopenForReview(run);
     assert.equal('input' in handle, false);
@@ -366,10 +366,18 @@ for (const finish of [false, true])
     const report = await handle.reconcile({ requestId: 'review' });
     assert.equal(report.evidence, 'partial');
     assert.equal(report.resources, 'pending');
+    assert.ok(report.unresolved.includes(idle.id), 'retain ownership across host exit');
     assert.equal(report.outcome, finish ? 'completed' : 'failed');
     if (finish) assert.equal((report.result as { cursor: string }).cursor, byId.version);
     const db = new DatabaseSync(join(directory, run.id, 'media.sqlite'), { readOnly: true });
     try {
+      const owner = db.prepare('SELECT * FROM program_allocations WHERE agent=?').get(idle.id);
+      assert.equal(owner?.generation, idle.generation);
+      assert.equal(owner?.provider, 'local');
+      assert.equal(owner?.deployment, run.id);
+      assert.equal(owner?.resource_key, idle.id);
+      assert.equal(owner?.released, 0);
+      assert.ok(owner?.operation);
       assert.equal(db.prepare('SELECT count(*) AS total FROM media_changes').get()?.total, 1);
       assert.equal(db.prepare('SELECT count(*) AS total FROM media_receipts').get()?.total, 1);
     } finally {

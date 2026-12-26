@@ -42,6 +42,10 @@ function fixture() {
   const r = new Recorder(run, limits);
   r.emit('run.preparing');
   r.emit('binding.changed', {
+    subject: { ...reader, id: 'A' },
+    data: { mediumId: 'm', version: 1, grants: [{ topic: 'drafts', ops: ['append'] }] },
+  });
+  r.emit('binding.changed', {
     subject: reader,
     data: {
       mediumId: 'm',
@@ -63,7 +67,7 @@ function fixture() {
     subject: medium,
     actorId: 'A',
     operationId: 'opA',
-    data: { topic: 'drafts', changeId: 'draft' },
+    data: { topic: 'drafts', changeId: 'draft', op: 'append', grantVersion: 1 },
   });
   r.emit('wake.eligible', { subject: sub, actorId: 'B', data: { mediumId: 'm', topic: 'drafts', grantVersion: 1 } });
   r.emit('activation.failed', { subject: turnA, actorId: 'A' });
@@ -169,7 +173,7 @@ function mutate(edit: (facts: Fact[], body: Record<string, unknown>) => void) {
 test('M1 E03 independently distinguish observed violations from lost evidence', () => {
   const verdict = (edit: Parameters<typeof mutate>[0]) => mutate(edit).verify().verdict;
   assert.equal(
-    verdict(f => f.splice(7, 1)),
+    verdict(f => f.splice(8, 1)),
     'inconclusive',
   ); // missing release is not proof of overlap
   assert.equal(
@@ -178,7 +182,7 @@ test('M1 E03 independently distinguish observed violations from lost evidence', 
   );
   assert.equal(
     verdict(f => {
-      f[9].causes = [];
+      f[10].causes = [];
     }),
     'inconclusive',
   );
@@ -190,32 +194,32 @@ test('M1 E03 independently distinguish observed violations from lost evidence', 
   );
   assert.equal(
     verdict(f => {
-      f[10].operationId = 'opA';
+      f[11].operationId = 'opA';
     }),
     'violated',
   );
   assert.equal(
     verdict(f => {
-      f[7].kind = 'activation.unknown';
+      f[8].kind = 'activation.unknown';
     }),
     'violated',
   );
   assert.equal(
     verdict(f => {
-      f[10].data = { grantVersion: 0 };
+      f[11].data = { grantVersion: 0 };
     }),
     'violated',
   );
   assert.equal(
     verdict(f => {
-      f[2].data = { mediumId: 'm', topic: 'drafts', grantVersion: 2 };
+      f[3].data = { mediumId: 'm', topic: 'drafts', grantVersion: 2 };
     }),
     'violated',
   );
   for (const ops of [[], ['subscribe'], ['read']]) {
     assert.equal(
       verdict(f => {
-        f[1].data = {
+        f[2].data = {
           mediumId: 'm',
           version: 1,
           grants: [
@@ -229,25 +233,25 @@ test('M1 E03 independently distinguish observed violations from lost evidence', 
   }
   assert.equal(
     verdict(f => {
-      f[1].data = { mediumId: 'm', version: 1, grants: [] };
+      f[2].data = { mediumId: 'm', version: 1, grants: [] };
     }),
     'violated',
   );
   assert.equal(
     verdict(f => {
-      f[1].data = { mediumId: 'm', version: 1, grants: [{ topic: 'drafts', ops: ['subscribe', 'read', 'append'] }] };
+      f[2].data = { mediumId: 'm', version: 1, grants: [{ topic: 'drafts', ops: ['subscribe', 'read', 'append'] }] };
     }),
     'violated',
   ); // right operation on the wrong topic
   assert.equal(
     verdict(f => {
-      f[10].data = { topic: 'final', op: 'delete', changeId: 'final', grantVersion: 1 };
+      f[11].data = { topic: 'final', op: 'delete', changeId: 'final', grantVersion: 1 };
     }),
     'violated',
   ); // wrong operation on the right topic
   assert.equal(
     verdict(f => {
-      f[1].data = { mediumId: 'm', version: 1 };
+      f[2].data = { mediumId: 'm', version: 1 };
     }),
     'inconclusive',
   );
@@ -279,7 +283,7 @@ test('M1 E03 reject contradictory usage totals and retain cumulative counts afte
   assert.equal(wrongEvent.verify().verdict, 'violated');
   const truncated = mutate((facts, body) => {
     delete body.report;
-    facts.splice(0, 11);
+    facts.splice(0, 12);
   });
   assert.equal(truncated.verify().verdict, 'inconclusive');
   assert.deepEqual(truncated.report().usage, { activations: 2, attempts: 3, inputTokens: 3, cost: null });
@@ -303,6 +307,12 @@ test('M1 E04 review rejects a foreign archive or database even after opening the
   assert.equal((await review.reconcile({ requestId: 'original' })).runId, a.run.id);
   const archive = join(directory, a.run.id, 'record.json');
   const original = readFileSync(archive);
+  // The archive can agree with itself but contradict the journal's immutable decision.
+  const altered = JSON.parse(original.toString());
+  altered.report.outcome = 'cancelled';
+  for (const f of altered.facts) if (f.kind === 'run.closing' || f.kind === 'run.closed') f.data.outcome = 'cancelled';
+  writeFileSync(archive, JSON.stringify(altered));
+  await assert.rejects(review.reconcile({ requestId: 'changed-decision' }), { code: 'CONFLICT' });
   copyFileSync(join(directory, b.run.id, 'record.json'), archive);
   await assert.rejects(review.reconcile({ requestId: 'foreign' }), { code: 'CONFLICT' });
   await assert.rejects(review.exportRecord(), { code: 'CONFLICT' });
@@ -344,4 +354,97 @@ test('M1 E05 project facts and summaries without arbitrary text, credentials, pr
     usage: { model: secret, cost: null },
   });
   assert.ok(!new TextDecoder().decode(bytes).includes(secret));
+});
+
+test('P07 M03: the accepted decision survives loss of the archive, including setup candidates', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'anyswarm-decision-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const host = createHost({ profiles: {}, directory });
+  for (const outcome of ['completed', 'failed', 'cancelled'] as const) {
+    const handle = await host.start(
+      {
+        name: 'decision',
+        async setup(env) {
+          if (outcome === 'cancelled') return;
+          const m = await env.mount(
+            'result',
+            {
+              ownership: 'owned',
+              adapter: 'm1.stream',
+              config: { topics: ['final'] },
+            },
+            { requestId: 'mount' },
+          );
+          await env.finishOn({ medium: m, topic: 'final' }, { requestId: 'finish' });
+          for (const requestId of ['first', 'second'])
+            await env.invoke(m, 'append', { topic: 'final', data: requestId }, { requestId });
+          if (outcome === 'failed') throw Error('setup failed after the candidate');
+        },
+      },
+      null,
+      limits,
+      { requestId: outcome },
+    );
+    if (outcome === 'cancelled') await handle.stop({ requestId: 'stop' });
+    const original = await handle.result();
+    assert.equal(original.outcome, outcome);
+    rmSync(join(directory, handle.run.id, 'record.json'));
+    const review = await createHost({ profiles: {}, directory }).reopenForReview(handle.run);
+    const recovered = await review.reconcile({ requestId: 'reconcile' });
+    assert.equal(recovered.outcome, outcome);
+    assert.equal(recovered.evidence, 'partial');
+    if (outcome === 'completed') assert.deepEqual(recovered.result, original.result);
+    else assert.equal(recovered.result, null);
+  }
+});
+
+test('E03: substituting a different existing fact cannot preserve a required causal link', () => {
+  for (const [cause, effect] of [
+    [6, 7],
+    [7, 9],
+    [9, 10],
+    [10, 11],
+    [11, 12],
+    [12, 15],
+  ]) {
+    const damaged = mutate(f => {
+      assert.ok(f[effect].causes.includes(f[cause].id));
+      f[effect].causes = f[effect].causes.map(id => (id === f[cause].id ? f[0].id : id));
+    });
+    assert.equal(damaged.verify().verdict, 'inconclusive', cause + ' -> ' + effect);
+  }
+  assert.equal(
+    mutate((_, body) => {
+      body.report = { ...complete, result: { changeId: 'draft' } };
+    }).verify().verdict,
+    'violated',
+  );
+  assert.equal(
+    mutate(f => {
+      f[15].data = { outcome: 'expired' };
+    }).verify().verdict,
+    'violated',
+  );
+});
+
+test('E03 R04: pending, missing and confirmed release evidence yield distinct verdicts', () => {
+  for (const last of ['resource.pending', 'missing', 'resource.released']) {
+    const r = new Recorder(run, limits);
+    r.emit('run.preparing');
+    const fields = { subject: reader, operationId: 'lease' };
+    r.emit('allocation.requested', fields);
+    r.emit('agent.ready', fields);
+    r.emit('run.open');
+    r.emit('run.closing', { data: { outcome: 'cancelled' } });
+    r.emit('agent.stopped', fields);
+    if (last !== 'missing') r.emit(last, fields);
+    r.emit('usage.reported', { data: { activations: 0 } });
+    r.emit('run.closed', { data: { outcome: 'cancelled' } });
+    r.close();
+    const bytes = r.exportRecord({ ...complete, result: null, outcome: 'cancelled', usage: { activations: 0 } });
+    assert.equal(
+      openRecord(bytes).verify().verdict,
+      last === 'resource.pending' ? 'violated' : last === 'missing' ? 'inconclusive' : 'consistent',
+    );
+  }
 });

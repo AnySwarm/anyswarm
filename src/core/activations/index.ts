@@ -14,7 +14,8 @@ import type {
   Wake,
 } from '../../contracts/sdk.js';
 import type { Executor } from '../../contracts/ports.js';
-import { reject, same, SubscriptionState, type Sources } from './subscriptions.js';
+import { reject, same } from '../../contracts/commands.js';
+import { SubscriptionState, type Sources } from './subscriptions.js';
 
 export interface SchedulerOptions extends Sources {
   run: RunRef;

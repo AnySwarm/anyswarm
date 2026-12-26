@@ -316,3 +316,58 @@ test('M1 P08 controller failure and pending policy wait cannot strand resources'
     await r.released();
   }
 });
+
+test('P01 E02: plan, live state and export agree on effective limits and verified capabilities', async () => {
+  const host = createHost({ profiles: {}, cleanupMs: 1400, reconcileMs: 75, retention: 42 });
+  const program = defineSwarm({
+    name: 'effective',
+    async setup(env) {
+      const work = await env.mount('work', board, request('work'));
+      await env.finishOn({ medium: work, topic: 'final' }, request('rule'));
+      await env.invoke(work, 'append', { topic: 'final', data: null }, request('final'));
+    },
+  });
+  const options = { ...limits, extra: 'private extra option' };
+  const plan = await host.plan(program, null, options);
+  const handle = await host.start(program, null, options, request('run'));
+  await handle.result();
+  const state = (await handle.snapshot()).state as { limits: unknown };
+  const bytes = new TextDecoder().decode(await handle.exportRecord());
+  const archive = JSON.parse(bytes);
+  assert.deepEqual(plan.effective, {
+    ...limits,
+    cleanupMs: 1400,
+    reconcileMs: 75,
+    retention: 42,
+    pageItems: 16,
+    pageBytes: 65536,
+  });
+  assert.deepEqual(state.limits, plan.effective);
+  assert.deepEqual(archive.limits, plan.effective);
+  assert.notEqual(archive.programVersion, 'unversioned');
+  assert.ok(archive.capabilities.includes('atomicReceipt'));
+  assert.doesNotMatch(bytes, /private extra option/);
+});
+
+test('M01: live lookups bind a confirmed write to its Medium and version', async () => {
+  const host = createHost({ profiles: {} });
+  const handle = await host.start(
+    {
+      name: 'receipt',
+      async setup(env) {
+        const work = await env.mount('work', board, request('mount'));
+        await env.finishOn({ medium: work, topic: 'final' }, request('rule'));
+        await env.invoke(work, 'append', { topic: 'final', data: 1 }, request('publish'));
+      },
+    },
+    null,
+    limits,
+    request('run'),
+  );
+  const result = await handle.result();
+  const receipt = await handle.lookup(request('publish'));
+  assert.equal(receipt.target?.id, (await handle.lookup(request('mount'))).target?.id);
+  assert.equal(receipt.version, (result.result as { cursor: string }).cursor);
+  assert.equal(receipt.receiptRef, receipt.operationId);
+  assert.deepEqual(await handle.lookup({ operationId: receipt.operationId }), receipt);
+});
