@@ -266,7 +266,7 @@ export function codexExecutor(options: CodexOptions): Executor {
       try { accessSync(path, constants.X_OK); return true; } catch { return false; }
     });
   check(binary, 'UNAVAILABLE');
-  return executor({
+  const adapter = executor({
     root: options.root,
     graceMs: options.graceMs,
     stopMs: options.stopMs,
@@ -275,4 +275,6 @@ export function codexExecutor(options: CodexOptions): Executor {
     args: ['exec', '--skip-git-repo-check', '--ephemeral', '--sandbox', 'read-only', '--color', 'never', '--output-schema', schema, '-'],
     env,
   }, { medium: options.medium, topic: options.topic });
+  // Stopping the CLI cannot establish whether the model service has billed this request.
+  return { ...adapter, nonRecoverable: true };
 }

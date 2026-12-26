@@ -1,3 +1,4 @@
+import type { Allocation, Journal } from '../recovery/journal.js';
 import { randomUUID } from 'node:crypto';
 import { setImmediate } from 'node:timers/promises';
 import type { Agent, Fact, RunRef, SafetyEnvelope, SpawnSpec } from '../../contracts/sdk.js';
@@ -35,6 +36,7 @@ type Hooks = {
   options: HostOptions;
   limits: SafetyEnvelope;
   signal: AbortSignal;
+  journal?: Journal;
   emit: (kind: string, fields: Partial<Fact>) => void;
   bindings: Bindings;
   allocation: (a: Agent, operation: string, lease?: Lease, released?: boolean) => void;
@@ -80,6 +82,7 @@ export class Resources {
     check([...this.members.values()].filter(m => !m.released).length < limits.maxMembers, 'FULL');
     const ref: Agent = Object.freeze({ kind: 'agent', id: randomUUID(), run: run.id, generation: 1 });
     if (rule) bindings.reserve(ref, rule);
+    this.hooks.journal?.reserve(ref, spec, operationId, profile);
     try {
       this.hooks.allocation(ref, operationId);
     } catch {
@@ -97,6 +100,7 @@ export class Resources {
       released: false,
       entered: false,
     };
+
     this.names.add(spec.name);
     this.members.set(ref.id, member);
     const fields = { subject: ref, operationId, actorId: rule?.issuer.id };
@@ -107,6 +111,7 @@ export class Resources {
       check(validLease(lease, ref), 'UNKNOWN');
       member.lease = Object.freeze({ ...lease });
       this.hooks.allocation(ref, operationId, member.lease);
+      this.hooks.journal?.allocated(ref, member.lease);
       guard();
       check(!member.retiring, 'CLOSING');
       member.entered = true;
@@ -129,6 +134,57 @@ export class Resources {
     } finally {
       member.opening = false;
       if (!member.ready) void this.release(member);
+    }
+  }
+
+  // Install all previous allocations before reopening any executor. An interrupted
+  // or failed open still leaves the complete ownership inventory for cleanup.
+  register(rows: Allocation[]) {
+    for (const row of rows) {
+      const { ref, spec, operationId, lease } = row;
+      const profile = this.profile(spec.profile);
+      this.names.add(spec.name);
+      this.members.set(ref.id, {
+        ref: Object.freeze(ref),
+        profile,
+        operationId,
+        lease,
+        opening: false,
+        retiring: false,
+        ready: false,
+        stopped: false,
+        released: false,
+        entered: false,
+      });
+    }
+  }
+
+  async reopen(rows: Allocation[], guard: () => void) {
+    for (const row of rows) {
+      guard();
+      const { ref, spec, operationId } = row;
+      const m = this.members.get(ref.id)!;
+      m.opening = true;
+      try {
+        if (row.local) m.lease = await m.profile.provider.allocate(ref, { requestId: operationId }, this.hooks.signal);
+        check(m.lease && validLease(m.lease, ref), 'UNKNOWN');
+        guard();
+        m.entered = true;
+        const session = await m.profile.executor.open(ref, m.lease);
+        guard();
+        const required = [...(spec.requires ?? []), ...(m.profile.requires ?? [])];
+        check(
+          required.every(k =>
+            k === 'boundedStop' ? session.capabilities.includes(k) : m.profile.provider.capabilities.includes(k),
+          ),
+          'UNSUPPORTED',
+        );
+        m.ready = true;
+        this.hooks.emit('agent.ready', { subject: ref, operationId });
+      } finally {
+        m.opening = false;
+        if (m.retiring) void this.release(m);
+      }
     }
   }
 
@@ -172,6 +228,7 @@ export class Resources {
         this.hooks.allocation(ref, operationId, undefined, true);
         bindings.undoReservation(ref);
         m.stopped = m.released = true;
+        this.hooks.journal?.markReleased(ref);
         emit('resource.released', fields);
         return true;
       }
@@ -201,6 +258,7 @@ export class Resources {
     if ((await profile.provider.release(m.lease, request('release'))) !== 'released') return false;
     this.hooks.allocation(ref, operationId, m.lease, true);
     m.released = true;
+    this.hooks.journal?.markReleased(ref);
     emit('resource.released', fields);
     return true;
   }

@@ -47,6 +47,8 @@ export interface MediaOptions {
   runId: string;
   path?: string;
   review?: boolean;
+  existing?: boolean;
+  trackExternal?: boolean;
   retention?: number;
   managed?: Readonly<Record<string, ManagedDefinition>>;
   attached?: Readonly<Record<string, AttachedMedium | (() => AttachedMedium)>>;
@@ -57,6 +59,7 @@ export interface MediaOptions {
 
 interface Mount {
   ref: Medium;
+  adapter: string;
   topics: Set<string>;
   routes: Map<string, Route>;
   managed?: ManagedDefinition;
@@ -134,12 +137,39 @@ export class Media {
     if (options.review && !options.path) fail('INVALID');
     this.db = new DatabaseSync(options.path ?? ':memory:', { readOnly: options.review ?? false });
     try {
+      if (options.existing) {
+        const names = new Set(
+          this.db
+            .prepare("SELECT name FROM sqlite_master WHERE type='table'")
+            .all()
+            .map(r => r.name),
+        );
+        if (
+          ![
+            'media_identity',
+            'media_terminal',
+            'media_values',
+            'media_changes',
+            'media_receipts',
+            'program_allocations',
+            'external_effects',
+          ].every(n => names.has(n))
+        )
+          fail('CONFLICT');
+        if (this.db.prepare('SELECT run FROM media_identity').get()?.run !== options.runId) fail('CONFLICT');
+        this.db.exec('PRAGMA synchronous=FULL');
+        return;
+      }
       if (options.review) {
         if (this.db.prepare('SELECT run FROM media_identity').get()?.run !== options.runId) fail('CONFLICT');
         return;
       }
       this.db.exec('PRAGMA synchronous = FULL;');
       this.db.exec(PROGRAM_SCHEMA_SQL);
+      if (options.trackExternal)
+        this.db.exec(
+          'CREATE TABLE IF NOT EXISTS external_effects (operation TEXT PRIMARY KEY, adapter TEXT NOT NULL, decision TEXT)',
+        );
       this.db.prepare('INSERT OR IGNORE INTO media_identity VALUES(1, ?)').run(options.runId);
       if (this.db.prepare('SELECT run FROM media_identity').get()?.run !== options.runId) fail('CONFLICT');
     } catch (error) {
@@ -184,6 +214,13 @@ export class Media {
     }
   }
 
+  // A crash between the initial reserve and the allocation insert cannot
+  // have reached the provider yet. Validate every later release as usual.
+  recoveredRelease(agent: Agent, operation: string, lease?: Lease) {
+    if (!lease && !this.db.prepare('SELECT 1 FROM program_allocations WHERE operation=?').get(operation)) return;
+    this.allocation(agent, operation, lease, true);
+  }
+
   unresolved() {
     return this.db
       .prepare(
@@ -204,8 +241,7 @@ export class Media {
 
   outcome(): Report['outcome'] | undefined {
     return this.db.prepare('SELECT outcome FROM media_terminal WHERE id=1').get()?.outcome as
-      | Report['outcome']
-      | undefined;
+      Report['outcome'] | undefined;
   }
 
   terminalChange(): ChangeRef | undefined {
@@ -219,7 +255,7 @@ export class Media {
     if (!this.db.isOpen) fail('CLOSING');
     if (ref.run !== this.options.runId || ref.kind !== 'medium') fail('INVALID');
     if (this.mounts.has(ref.id)) fail('CONFLICT');
-    const m: Mount = { ref: Object.freeze({ ...ref }), topics: new Set(), routes: new Map() };
+    const m: Mount = { adapter: spec.adapter, ref: Object.freeze({ ...ref }), topics: new Set(), routes: new Map() };
     const { managed = {}, attached = {} } = this.options;
     if (spec.adapter === 'm1.stream' && spec.ownership === 'owned') {
       const cfg = spec.config as { topics: string[] };
@@ -393,6 +429,10 @@ export class Media {
 
   private status(row: Receipt): Status {
     const base = { operationId: row.operation, target: JSON.parse(row.target) };
+    if (this.options.trackExternal) {
+      const resolved = this.db.prepare('SELECT decision FROM external_effects WHERE operation=?').get(row.operation);
+      if (resolved?.decision) return { ...base, ...JSON.parse(String(resolved.decision)) };
+    }
     if (row.response === null) return { ...base, state: 'unknown', effect: 'unknown' };
     const result: Result = JSON.parse(row.response);
     return {
@@ -420,6 +460,12 @@ export class Media {
     const previous = this.receipt({ requestId }, subject, generation);
     if (previous) {
       if (previous.fingerprint !== fingerprint) fail('CONFLICT');
+      if (this.options.trackExternal && mount.attached && route.effect === 'write') {
+        const status = this.status(previous);
+        if (status.effect === 'not_committed') fail('CONFLICT', previous.operation);
+        if (status.effect === 'committed' && previous.response !== null)
+          return { ...JSON.parse(previous.response), effect: 'committed' };
+      }
       if (previous.response === null) fail('UNKNOWN', previous.operation);
       return JSON.parse(previous.response);
     }
@@ -438,7 +484,17 @@ export class Media {
 
     const command = Object.freeze({ ...action, medium: mount.ref, input });
     if (mount.attached) {
-      save(null);
+      if (this.options.trackExternal && route.effect === 'write') {
+        this.db.exec('BEGIN IMMEDIATE');
+        try {
+          save(null);
+          this.db.prepare('INSERT INTO external_effects VALUES(?,?,NULL)').run(operationId, mount.adapter);
+          this.db.exec('COMMIT');
+        } catch (error) {
+          this.db.exec('ROLLBACK');
+          throw error;
+        }
+      } else save(null);
       let result: Result;
       try {
         const reply = await mount.attached.invoke(command);
@@ -538,6 +594,44 @@ export class Media {
     }
     if (change) this.options.onCommit?.(source, change, command);
     return result;
+  }
+
+  // Cold reconciliation is status-only. Never reconstruct an invocation from a
+  // lost response. Only the deployment's original adapter can attest the effect.
+  pendingEffects() {
+    if (!this.options.trackExternal) return [];
+    return this.db
+      .prepare('SELECT operation,adapter FROM external_effects WHERE decision IS NULL')
+      .all()
+      .map(r => ({ operationId: String(r.operation), adapter: String(r.adapter) }));
+  }
+
+  resolveEffect(operationId: string, status: Status) {
+    if (this.options.review || !this.options.trackExternal) fail('DENIED');
+    if (
+      status.operationId !== operationId ||
+      typeof status.receiptRef !== 'string' ||
+      !status.receiptRef ||
+      status.receiptRef.length > 256
+    )
+      return false;
+    if (!(
+      (status.state === 'confirmed' && status.effect === 'committed') ||
+      (status.state === 'rejected' && status.effect === 'not_committed')
+    ))
+      return false;
+    const receipt = this.receipt({ operationId });
+    if (
+      !receipt ||
+      (status.target !== undefined && stableStringify(status.target) !== stableStringify(JSON.parse(receipt.target)))
+    )
+      return false;
+    const saved = { state: status.state, effect: status.effect, receiptRef: status.receiptRef };
+    return (
+      this.db
+        .prepare('UPDATE external_effects SET decision=? WHERE operation=? AND decision IS NULL')
+        .run(JSON.stringify(saved), operationId).changes === 1
+    );
   }
 
   async stop(ref: Medium) {

@@ -1,3 +1,4 @@
+import type { Journal } from '../recovery/journal.js';
 import { writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { commandCode } from '../../contracts/commands.js';
@@ -41,11 +42,12 @@ async function bounded<T>(pending: Promise<T>, ms: number): Promise<T | undefine
 
 export function supervise<I extends Json>(
   options: HostOptions,
-  program: Program<I>,
+  program: Program<I> | undefined,
   input: I,
   limits: ReturnType<typeof effectiveLimits>,
   run: RunRef,
   directory?: string,
+  journal?: Journal,
 ): Handle {
   const abort = new AbortController();
   const { cleanupMs, retention, reconcileMs, pageBytes, pageItems } = limits;
@@ -61,6 +63,7 @@ export function supervise<I extends Json>(
   let reconciling: Promise<Report> | undefined;
   const activities = new Map<string, string>();
   const recorder: Recorder = new Recorder(run, limits, {
+    epoch: journal?.image.epoch,
     window: options.window,
     policy: { cleanupMs, retention, reconcileMs, pageBytes, pageItems },
     programVersion: options.version ?? 'unversioned',
@@ -99,6 +102,8 @@ export function supervise<I extends Json>(
     path: directory && join(directory, 'media.sqlite'),
     runId: run.id,
     managed: options.managed,
+    trackExternal: !!journal,
+    existing: !program,
     attached: options.attached,
     retention,
     terminal(source) {
@@ -155,6 +160,7 @@ export function supervise<I extends Json>(
     emit,
     bindings: rights,
     allocation: media.allocation.bind(media),
+    journal,
     stopped: a => scheduler.confirmedStopped(a),
     unknown: a => scheduler.unconfirmedStopped(a),
   });
@@ -162,6 +168,16 @@ export function supervise<I extends Json>(
     run,
     limits,
     reconcileMs,
+    checkpoint: journal
+      ? schedule => {
+          journal.image.schedule = schedule;
+          try {
+            journal.persist();
+          } catch {
+            close('failed', { reason: 'checkpoint' });
+          }
+        }
+      : undefined,
     executor: a => resources.get(a).profile.executor,
     port: (a, x, c, s) => agentPort(env, a, x, c, s),
     current: a => resources.current(a) && rights.canRun(a),
@@ -225,6 +241,7 @@ export function supervise<I extends Json>(
     resources,
     rights,
     commands,
+    journal,
     mounts,
     effects,
     phase: 'preparing',
@@ -249,7 +266,12 @@ export function supervise<I extends Json>(
       artifacts: !artifacts.length ? 'na' : artifacts.every(m => m.published) ? 'published' : 'incomplete',
       evidence: recorder.partial || effects.size ? 'partial' : 'complete',
       unresolved: [...unresolved, ...effects],
-      usage: { activations: scheduler.state().dispatched, inputTokens: null, outputTokens: null, cost: null },
+      usage: {
+        activations: Math.max(scheduler.state().dispatched, journal?.image.schedule?.dispatched ?? 0),
+        inputTokens: null,
+        outputTokens: null,
+        cost: null,
+      },
     };
   }
 
@@ -292,6 +314,16 @@ export function supervise<I extends Json>(
         emit('evidence.gap', { subject: run });
       }
     }
+    if (journal && !journal.closed) {
+      journal.image.report = structuredClone(report);
+      try {
+        journal.persist();
+      } finally {
+        // A timed-out local executor is still alive. Hold the ownership lock
+        // through a later live reconciliation, or until the process exits.
+        if (report.execution === 'stopped' && report.resources === 'released') journal.close();
+      }
+    }
     return structuredClone(report);
   }
 
@@ -310,6 +342,14 @@ export function supervise<I extends Json>(
     }
     decision = { outcome, value: structuredClone(value), changeId };
     env.phase = 'closing';
+    if (journal) {
+      journal.image.decision = { outcome, result: decision.value };
+      try {
+        journal.persist();
+      } catch {
+        emit('evidence.gap', { subject: run });
+      }
+    }
     clearTimeout(deadline);
     emit('run.closing', { subject: run, data: { outcome, changeId: changeId ?? null } });
     for (const operationId of effects) emit('effect.unknown', { operationId });
@@ -321,17 +361,45 @@ export function supervise<I extends Json>(
   async function launch() {
     let setupActive = true;
     try {
-      await program.setup(programPort(env, true, () => setupActive) as Setup, input);
+      if (!program) {
+        check(journal?.image.schedule, 'CONFLICT');
+        const { image } = journal;
+        emit('evidence.gap', { subject: run });
+        emit('run.recovered', { subject: run, data: { version: image.epoch } });
+        resources.register(image.members);
+        for (const { ref, name, spec } of image.mounts) {
+          try {
+            const capabilities = media.mount(ref, spec);
+            mounts.set(ref.id, { name, ref, closed: false, disconnected: false });
+            emit('medium.mounted', { subject: ref, data: { ownership: spec.ownership, capabilities } });
+          } catch (error) {
+            if (media.isAttached(ref)) mounts.set(ref.id, { name, ref, closed: true, disconnected: false });
+            throw error;
+          }
+        }
+        env.finishOn = image.finishOn;
+        await resources.reopen(image.members, () => check(!decision, 'CLOSING'));
+        if (decision) return;
+        rights.restore(image.bindings);
+        scheduler.restore(journal.image.schedule);
+      } else await program.setup(programPort(env, true, () => setupActive) as Setup, input);
       setupActive = false;
       if (decision) return;
       check(![...resources.members.values()].some(m => m.opening), 'CONFLICT');
       if (env.finishOn && !first) media.checkSubscription(env.finishOn);
       emit('setup.committed', { subject: run });
       if (first) return close('completed', first, first.changeId);
+      if (journal) {
+        journal.image.finishOn = env.finishOn;
+        journal.image.bindings = rights.checkpoint();
+        journal.image.schedule = scheduler.checkpoint();
+        journal.persist();
+        if (Date.now() >= journal.image.deadlineAt) return close('expired', { reason: 'deadlineMs' });
+      }
       env.phase = 'open';
       emit('run.open', { subject: run });
       scheduler.open();
-      if (program.controller) {
+      if (program?.controller) {
         let active = true;
         try {
           await program.controller(programPort(env, false, () => active) as Controller, input);
@@ -349,7 +417,10 @@ export function supervise<I extends Json>(
   }
 
   emit('run.preparing', { subject: run });
-  deadline = setTimeout(() => close('expired', { reason: 'deadlineMs' }), limits.deadlineMs);
+  deadline = setTimeout(
+    () => close('expired', { reason: 'deadlineMs' }),
+    journal ? Math.max(1, journal.image.deadlineAt - Date.now()) : limits.deadlineMs,
+  );
   queueMicrotask(() => void launch());
   const handle: Handle = {
     run,
@@ -369,6 +440,7 @@ export function supervise<I extends Json>(
     input: (target, value, req) =>
       commands.run('operator', req, ['input', target, value], () => {
         check(env.phase === 'open', 'CLOSING');
+        check(!journal, 'UNSUPPORTED');
         check(resources.get(target).profile.externalInput);
         return scheduler.activate(target, { kind: 'input', value });
       }),
@@ -387,6 +459,7 @@ export function supervise<I extends Json>(
       commands.run('operator', req, ['reconcile'], async () => {
         check(decision, 'CONFLICT');
         await done.promise;
+        if (journal?.closed) return structuredClone(report!);
         return (reconciling ??= settle(false).finally(() => {
           reconciling = undefined;
         }));

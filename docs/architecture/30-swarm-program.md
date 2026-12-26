@@ -105,3 +105,7 @@ All arms share grants, receipts and release machinery. This isolates application
 ### M2a Process execution
 
 The [process specification](../designs/swarm-program/M2a.md) covers the optional Linux deployment. The public process subpath pairs directory-backed leases with supervised commands. The supervisor holds the child relationship until all descendants have exited. An uncertain writer prevents deletion. This adapter uses trusted local commands and provides no operating-system isolation. The [CI workflow](../../.github/workflows/ci.yml) runs the original M1 gate and the additional stage suites separately against one frozen candidate, including on stacked PRs. Each versioned suite is excluded from the other regression shards.
+
+### M2b Same-host recovery
+
+The [recovery specification](../designs/swarm-program/M2b.md) defines the opt-in durable subset. The default remains read-only review after a crash. An exclusive same-host owner checks the original deployment and writer state before reactivating a saved autonomous topology. Pending external operations are queried by identity. The new observation epoch explicitly reports a gap.

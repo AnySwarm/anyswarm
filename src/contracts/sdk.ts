@@ -204,7 +204,13 @@ export interface Handle extends ReadSide {
   exportRecord(): Promise<Uint8Array>;
 }
 export type Recovery = Pick<Handle, 'run' | 'lookup' | 'reconcile' | 'exportRecord'>;
+export type RecoveryResult =
+  | { kind: 'resumed'; handle: Handle; epoch: number }
+  | { kind: 'terminal'; report: Report }
+  | { kind: 'pending'; unresolved: readonly string[] };
 export interface Host {
+  /** Explicitly acquire an interrupted durable Run. Never calls setup again. */
+  recover(run: RunRef, request: Request): Promise<RecoveryResult>;
   reopenForReview(run: RunRef): Promise<Recovery>;
   plan<I extends Json>(p: Program<I>, input: I, limits: SafetyEnvelope): Promise<Plan>;
   start<I extends Json>(p: Program<I>, input: I, limits: SafetyEnvelope, req: Request): Promise<Handle>;

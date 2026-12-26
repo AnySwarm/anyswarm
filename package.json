@@ -97,7 +97,8 @@
     "docs:check": "node dist/scripts/check-architecture.js",
     "predocs:generate": "npm run build",
     "predocs:check": "npm run build",
-    "test:m2a": "tsc -p test/m2a/tsconfig.json && node .github/test-program.mjs m2a"
+    "test:m2a": "tsc -p test/m2a/tsconfig.json && node .github/test-program.mjs m2a",
+    "test:m2b": "tsc -p test/m2b/tsconfig.json && node .github/test-program.mjs m2b"
   },
   "dependencies": {
     "@alibaba-group/opensandbox": "1.2.1",

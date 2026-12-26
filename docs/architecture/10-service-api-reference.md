@@ -40,13 +40,13 @@ This section is generated from executable exports and checked against the source
 | [test-support/taskpool-legacy/services-bridge.ts](../../test-support/taskpool-legacy/services-bridge.ts) | `c63d2f005ff8b803c3af27ef9589e8de05455838c818c0faa688159441ca92a1` |
 | [examples/services/mathlib-search/service.json](../../examples/services/mathlib-search/service.json) | `caecf2c6344e0f2777b7135a3c6a7fccb3f93d618d11430480b800551038bfae` |
 | [src/errors.ts](../../src/errors.ts) | `c2b15623faa55162f9e0474b9810d1c5f1eea6255520cd423b0dad155511dc65` |
-| [src/contracts/sdk.ts](../../src/contracts/sdk.ts) | `2b8225a24507254d3bec87d6e97022451936c8768b988cc2a0a68dd2cb5adb5d` |
-| [src/contracts/ports.ts](../../src/contracts/ports.ts) | `1afddfe2cfe25ad4e3954856150aa1d3da7aef048bf5a5d60756a729652f7f4b` |
+| [src/contracts/sdk.ts](../../src/contracts/sdk.ts) | `d3266592e95f432203c3cffee1ec487b4b4189df6d46cfc7bacb0af4c43d9c04` |
+| [src/contracts/ports.ts](../../src/contracts/ports.ts) | `d522ee71bde8462f907c8d6f75e9598ac4ad5e73da1c1a11501c4d3cb3885f07` |
 | [src/build/index.ts](../../src/build/index.ts) | `79c0bbbf48c4251f453197765aad5751378572ba40c248f1ed8e7f9c260096d4` |
-| [src/run/index.ts](../../src/run/index.ts) | `d0fd47b86f8c3aca8a04ec91dc49bcdd251b9cce9e8435a36e663a66c6ac4acc` |
-| [src/run/options.ts](../../src/run/options.ts) | `7432dd90a36bb31dd317cb6c6409714ed6243acd88df3d0d293c29cc97bf3274` |
+| [src/run/index.ts](../../src/run/index.ts) | `9c8242a0799414bea19d17b569678bc2b79d600aaead2bfc4e5f1f39cb6fdce4` |
+| [src/run/options.ts](../../src/run/options.ts) | `69b735f81e0ab8b46c546d824dba8906293ec733d23d5b7fd73cb930564eb084` |
 | [src/analysis/index.ts](../../src/analysis/index.ts) | `778258610bf0702d5626baa690ddeec830626464683f87007c3515f855971f50` |
-| [src/adapters/index.ts](../../src/adapters/index.ts) | `da34d1e3acb340097757ef4eb4cab7886db936bf0840c02f8da7c3241b79dec5` |
+| [src/adapters/index.ts](../../src/adapters/index.ts) | `569733f668d2ffb33dbc4224de61521ebe33d5d2660a78ebc251dec57954df6d` |
 | [src/core/runtime.ts](../../src/core/runtime.ts) | `f7eb21680c0f137c025c596ff14717637ff7094584c45ed152436ea799c7249c` |
 | [src/core/index.ts](../../src/core/index.ts) | `4d495acb965ff3ece9a44ce34712fb4d8f57ea17dd9859a6eb496e30043c9bcd` |
 | [src/core/types.ts](../../src/core/types.ts) | `9245229cd72d6408cb0fe801b8e0181603d5afcb27c50fb689a2e8e404d446d5` |
@@ -3341,7 +3341,20 @@ export interface Handle extends ReadSide {
     exportRecord(): Promise<Uint8Array>;
 }
 export type Recovery = Pick<Handle, 'run' | 'lookup' | 'reconcile' | 'exportRecord'>;
+export type RecoveryResult = {
+    kind: 'resumed';
+    handle: Handle;
+    epoch: number;
+} | {
+    kind: 'terminal';
+    report: Report;
+} | {
+    kind: 'pending';
+    unresolved: readonly string[];
+};
 export interface Host {
+    /** Explicitly acquire an interrupted durable Run. Never calls setup again. */
+    recover(run: RunRef, request: Request): Promise<RecoveryResult>;
     reopenForReview(run: RunRef): Promise<Recovery>;
     plan<I extends Json>(p: Program<I>, input: I, limits: SafetyEnvelope): Promise<Plan>;
     start<I extends Json>(p: Program<I>, input: I, limits: SafetyEnvelope, req: Request): Promise<Handle>;
@@ -3415,12 +3428,21 @@ export type Lease = {
     generation: number;
 };
 export interface Provider {
+    readonly deployment?: string;
+    /** A process-local provider owns no resource that survives the process. */
+    readonly processLocal?: true;
+    /** A durable provider must prove no writer of this exact lease remains. */
+    stopWriters?(agent: Agent, lease: Lease): Promise<'stopped' | 'unknown'>;
     capabilities: readonly Requirement[];
     allocate(a: Agent, req: Request, signal: AbortSignal): Promise<Lease>;
     find(a: Agent, req: Request): Promise<readonly Lease[] | 'unknown'>;
     release(l: Lease, req: Request): Promise<'released' | 'unknown'>;
 }
 export interface Executor {
+    /** This adapter has side effects that cannot be fenced across a process exit. */
+    readonly nonRecoverable?: true;
+    /** Only for trusted in-process work without surviving writers. */
+    readonly processLocal?: true;
     open(a: Agent, l: Lease): Promise<{
         instance: string;
         capabilities: readonly Requirement[];
@@ -3484,6 +3506,8 @@ export interface HostOptions {
     attached?: Record<string, () => AttachedMedium>;
     /** Private directory for on-disk receipts and review records. Omit for in-memory runs. */
     directory?: string;
+    /** Opt into same-host continuation for a versioned autonomous Program with fixed topology. */
+    durable?: boolean;
     version?: string;
     cleanupMs?: number;
     retention?: number;

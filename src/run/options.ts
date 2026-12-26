@@ -19,6 +19,8 @@ export interface HostOptions {
   attached?: Record<string, () => AttachedMedium>;
   /** Private directory for on-disk receipts and review records. Omit for in-memory runs. */
   directory?: string;
+  /** Opt into same-host continuation for a versioned autonomous Program with fixed topology. */
+  durable?: boolean;
   version?: string;
   cleanupMs?: number;
   retention?: number;

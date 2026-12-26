@@ -96,3 +96,7 @@ const worker = {
 ```
 
 See the [process specification](../designs/swarm-program/M2a.md) for the line protocol, Codex probe and deployment limits.
+
+### Resume a versioned autonomous Run on one machine
+
+Use `createHost({ profiles, directory, version: 'pipeline-v1', durable: true })` only for a fixed topology. Keep the Run reference and give the replacement Host the same private directory, version, resources and adapters. Call `await replacement.recover(run, { requestId: 'takeover-1' })`. Use the handle for `resumed`, inspect the report for `terminal`, or investigate `pending` without starting a second Run. A busy owner produces `CONFLICT`. No controller, dynamic delegation, external operator input, artifact publication or Codex billing replay is supported in this mode. Use stable business keys for repeated writes. See the [recovery specification and SIGKILL tests](../designs/swarm-program/M2b.md).

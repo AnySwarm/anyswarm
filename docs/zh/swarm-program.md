@@ -96,3 +96,7 @@ const worker = {
 ```
 
 [进程规格](../designs/swarm-program/M2a.md) 包含通信协议、Codex 实验和部署边界。
+
+### 在同一台机器上恢复自主运行
+
+固定拓扑可使用 `createHost({ profiles, directory, version: 'pipeline-v1', durable: true })`。保存 Run 引用。新 Host 使用相同私有目录、版本、资源与适配器，调用 `await replacement.recover(run, { requestId: 'takeover-1' })`。返回 `resumed` 时继续使用句柄，`terminal` 时读取终态，`pending` 时先核对未决项。原 Host 仍持有锁会返回 `CONFLICT`。该模式不支持 Controller、动态委派、运行中外部输入、制品发布及 Codex 计费请求重放。重复写入使用稳定业务键。详见[恢复规范与 SIGKILL 实验](../designs/swarm-program/M2b.md)。

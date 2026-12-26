@@ -106,6 +106,7 @@ jobs:
           export ANYSWARM_TEST_PACKAGE_SHA256="$(sha256sum "${archives[0]}" | cut -d ' ' -f 1)"
           npm run test:program
           npm run test:m2a
+          npm run test:m2b
 
   core-tests:
     name: Core tests (${{ matrix.shard }}/3)
@@ -154,7 +155,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           # The Program contract job owns the versioned suites and checks coverage across files.
-          mapfile -d '' files < <(find dist/test -type f -name '*.test.js' ! -path 'dist/test/m1/*' ! -path 'dist/test/m2a/*' -print0 | sort -z)
+          mapfile -d '' files < <(find dist/test -type f -name '*.test.js' ! -path 'dist/test/m1/*' ! -path 'dist/test/m2a/*' ! -path 'dist/test/m2b/*' -print0 | sort -z)
           test "${#files[@]}" -gt 0
           node --test --test-concurrency=1 --test-shard="$SHARD/3" "${files[@]}"
 

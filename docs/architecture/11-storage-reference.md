@@ -68,7 +68,7 @@ The SQL below is the complete exported create-schema text, including checks, key
 
 ### Swarm Program journal
 
-Source: [src/media/index.ts](../../src/media/index.ts); source SHA-256: `b745c6a1d9d30d67d47f77eafff25835efaa9a30747d827a8c385f298a5c1196`.
+Source: [src/media/index.ts](../../src/media/index.ts); source SHA-256: `78e05accce9357e93519a1be4e1b13e3cbdc293dd08e45f1404c783ac6a62009`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS media_identity (id INTEGER PRIMARY KEY CHECK(id=1), run TEXT NOT NULL);
