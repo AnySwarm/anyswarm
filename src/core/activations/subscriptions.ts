@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { reject, same } from '../../contracts/commands.js';
 import type {
   Activation,
   Agent,
@@ -9,7 +10,6 @@ import type {
   StartAt,
   Sub,
   Subscription,
-  Target,
   Topic,
   Wake,
 } from '../../contracts/sdk.js';
@@ -22,14 +22,6 @@ export interface Sources {
     kind: string,
     fields?: Partial<Pick<Fact, 'subject' | 'actorId' | 'operationId' | 'attemptId' | 'causes' | 'data'>>,
   ): void;
-}
-
-export function same(a: Target, b: Target) {
-  return a?.kind === b?.kind && a.id === b.id && a.run === b.run && a.generation === b.generation;
-}
-
-export function reject(code: CommandFailure['code']): never {
-  throw Object.assign(new Error(code), { code, retryable: code === 'FULL' });
 }
 
 // Read positions are opaque outside their source. Each subscription tracks one

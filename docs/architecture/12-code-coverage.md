@@ -4,7 +4,7 @@
 
 Runtime baseline: `c79f36d101bbe09d4264bd3ab4ccb129f7731945`; review date: 2026-12-24. Runtime, configuration and documentation-tooling files are fingerprinted from the current tree. The baseline identifies the runtime tree used for this integration review; documentation-tooling fingerprints also include changes in the reviewed documentation branch. This is not a claim that every runtime branch was executed or semantically verified.
 
-The declared inventory contains **579 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
+The declared inventory contains **581 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
 
 This is file-level coverage, not a claim of 100% branch verification. A matching hash says the referenced bytes are unchanged. It does not prove that prose is correct, tests passed, a provider launched, or collaboration succeeded. Maintain the narrative and review the whole affected flow before accepting regenerated fingerprints.
 
@@ -334,28 +334,30 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [src/process/store.ts](../../src/process/store.ts) | Durable allocation and writer ownership | [30-swarm-program](30-swarm-program.md) | `e2e6c0ed001599aa93d8a93362149a680fcb13a31c6d79cbfc6b27c1df81b99f` |
 | [src/process/supervisor.py](../../src/process/supervisor.py) | Linux child reaping and completion evidence | [30-swarm-program](30-swarm-program.md) | `bffb194cb1ae8ba65998d095dbea56a868ec54f562a5d75005d4bd78e5997e18` |
 
-### Swarm Program SDK (19)
+### Swarm Program SDK (21)
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [examples/swarm-program/index.ts](../../examples/swarm-program/index.ts) | Autonomous handoff in one execution slot | [30-swarm-program](30-swarm-program.md) | `6bdb07ecdb9018d321ad1c6977637b423dd33f08cb59bd107050ad76613962b7` |
 | [examples/swarm-program/patterns.ts](../../examples/swarm-program/patterns.ts) | Self-subscription, delegation, optional policy and domain writes | [30-swarm-program](30-swarm-program.md) | `b200694a83017606694368d8e126cac2d3b8401041fa970d4ae0e99d32db935b` |
-| [src/adapters/index.ts](../../src/adapters/index.ts) | In-process fixtures and tool command projection | [30-swarm-program](30-swarm-program.md) | `e618317f2eecab51393da85d3e77af7649da7b3b70f951a6f05f90bbd9a97c7d` |
-| [src/analysis/index.ts](../../src/analysis/index.ts) | Offline record decoding and invariant checks | [30-swarm-program](30-swarm-program.md) | `15c230b5d45516c04e466f6420a3937b85a9a5a1cbabac6929d12bc0e25b78b5` |
-| [src/analysis/recorder.ts](../../src/analysis/recorder.ts) | Observation cursors, structural redaction and causal evidence | [30-swarm-program](30-swarm-program.md) | `470d19f5b82b9711712218a162914351b7b99e080e1f2c9256a543dd742ab115` |
+| [src/adapters/index.ts](../../src/adapters/index.ts) | In-process fixtures and tool command projection | [30-swarm-program](30-swarm-program.md) | `da34d1e3acb340097757ef4eb4cab7886db936bf0840c02f8da7c3241b79dec5` |
+| [src/analysis/index.ts](../../src/analysis/index.ts) | Offline record decoding and invariant checks | [30-swarm-program](30-swarm-program.md) | `778258610bf0702d5626baa690ddeec830626464683f87007c3515f855971f50` |
+| [src/analysis/recorder.ts](../../src/analysis/recorder.ts) | Observation cursors, structural redaction and causal evidence | [30-swarm-program](30-swarm-program.md) | `70e63c7364c9a1d33382847e14eafe101f14a94d71602b71c3c9788706676498` |
 | [src/build/index.ts](../../src/build/index.ts) | Program definition and compile-time author interface | [30-swarm-program](30-swarm-program.md) | `79c0bbbf48c4251f453197765aad5751378572ba40c248f1ed8e7f9c260096d4` |
+| [src/contracts/commands.ts](../../src/contracts/commands.ts) | Public error classification and scoped target identity comparison | [30-swarm-program](30-swarm-program.md) | `ff213b053a53336eba3bfb6d0d13aa7ea455ec2541f50fd158f5c233450ac92c` |
+| [src/contracts/limits.ts](../../src/contracts/limits.ts) | Effective run limits and managed page bounds | [30-swarm-program](30-swarm-program.md) | `b2967573f39a61f503758f36b4fd1c3b042181255a54ad444eef1d562f7bbb76` |
 | [src/contracts/ports.ts](../../src/contracts/ports.ts) | Trusted resource, session, artifact and Medium contracts | [30-swarm-program](30-swarm-program.md) | `1afddfe2cfe25ad4e3954856150aa1d3da7aef048bf5a5d60756a729652f7f4b` |
 | [src/contracts/sdk.ts](../../src/contracts/sdk.ts) | Author, operator, observation and analysis type contracts | [30-swarm-program](30-swarm-program.md) | `2b8225a24507254d3bec87d6e97022451936c8768b988cc2a0a68dd2cb5adb5d` |
-| [src/core/activations/index.ts](../../src/core/activations/index.ts) | Fair activation admission, turn limits and interruption | [30-swarm-program](30-swarm-program.md) | `6500bd1b4c6efa4c8575c03775565cc1d54c05331ee3dbb00996e50454cabe5e` |
-| [src/core/activations/subscriptions.ts](../../src/core/activations/subscriptions.ts) | Authenticated windows, page proofs, gaps and redelivery | [30-swarm-program](30-swarm-program.md) | `0e42b7bba9c56921c863845d1a64c8f2c7bdc53d6d9bc75d3b8d59a3d04b1161` |
+| [src/core/activations/index.ts](../../src/core/activations/index.ts) | Fair activation admission, turn limits and interruption | [30-swarm-program](30-swarm-program.md) | `5f9a01303c58d26efb446a659b80834acb2e9afa1a772806930520b98d3ba5bb` |
+| [src/core/activations/subscriptions.ts](../../src/core/activations/subscriptions.ts) | Authenticated windows, page proofs, gaps and redelivery | [30-swarm-program](30-swarm-program.md) | `3b7b3bfac05d0d0e7f408b2f2c4ecb7ae6cd152edb52a29e68f972ee76218c6d` |
 | [src/core/bindings/index.ts](../../src/core/bindings/index.ts) | Versioned grants, child delegation and revocation | [30-swarm-program](30-swarm-program.md) | `0779c0612c88aa50bdb6e528176fc1dc6b4f77572ce564a9147513fde1c8107f` |
 | [src/core/index.ts](../../src/core/index.ts) | Public SDK facade and focused Program entry points | [30-swarm-program](30-swarm-program.md) | `4d495acb965ff3ece9a44ce34712fb4d8f57ea17dd9859a6eb496e30043c9bcd` |
-| [src/core/supervisor/commands.ts](../../src/core/supervisor/commands.ts) | Request identity, in-flight deduplication and status | [30-swarm-program](30-swarm-program.md) | `c259767f1370a8f3fa8357b156f6682d0715be6858e4199280018afe168c2cd0` |
-| [src/core/supervisor/index.ts](../../src/core/supervisor/index.ts) | Setup barrier, runtime assembly, terminal decision and teardown | [30-swarm-program](30-swarm-program.md) | `1b089801fa58db5cc19883de12e244693bb1fc09d255744394f0cb36bbd471a1` |
-| [src/core/supervisor/program.ts](../../src/core/supervisor/program.ts) | Program and activation-scoped access projections | [30-swarm-program](30-swarm-program.md) | `d518cc6a7b232186bc7dfe793182f8099f864fa0aeb1d846c6fbf020a95f3d4e` |
-| [src/core/supervisor/resources.ts](../../src/core/supervisor/resources.ts) | Allocation, lease checks, artifact publication and cleanup | [30-swarm-program](30-swarm-program.md) | `f5512f7dc1de7741c5b6221fe5ae63bf17c1a63bc212370a0f06ca5f9a21369e` |
-| [src/media/index.ts](../../src/media/index.ts) | Managed transactions, change log and attached operation outcomes | [30-swarm-program](30-swarm-program.md) | `531da71751194719ab847a6a90f6480c2f5b807869a7bc3a16582df3ac413fdc` |
-| [src/run/index.ts](../../src/run/index.ts) | Host planning, start identity and post-exit read-only review | [30-swarm-program](30-swarm-program.md) | `76fcc34f928bfd20967ef1288601b2e8943d9668f6acd23a9f1e0aa85aaeb259` |
+| [src/core/supervisor/commands.ts](../../src/core/supervisor/commands.ts) | Request identity, in-flight deduplication and status | [30-swarm-program](30-swarm-program.md) | `7debec22e69922076d25245a472e77099c100ab26994b88e73dd92fb670da508` |
+| [src/core/supervisor/index.ts](../../src/core/supervisor/index.ts) | Setup barrier, runtime assembly, terminal decision and teardown | [30-swarm-program](30-swarm-program.md) | `94d5e59b24466eb2e60f21ddf080068f359665646ca89dda0b477a1bb8241aa9` |
+| [src/core/supervisor/program.ts](../../src/core/supervisor/program.ts) | Program and activation-scoped access projections | [30-swarm-program](30-swarm-program.md) | `543f67a412405ae2afadb482d5e6941b5fb1c6d6571582da051facb7bc43fadb` |
+| [src/core/supervisor/resources.ts](../../src/core/supervisor/resources.ts) | Allocation, lease checks, artifact publication and cleanup | [30-swarm-program](30-swarm-program.md) | `e8e848faa29488920b80857e34b4616c203a51559193c6cfe15fe3357e78d337` |
+| [src/media/index.ts](../../src/media/index.ts) | Managed transactions, change log and attached operation outcomes | [30-swarm-program](30-swarm-program.md) | `b745c6a1d9d30d67d47f77eafff25835efaa9a30747d827a8c385f298a5c1196` |
+| [src/run/index.ts](../../src/run/index.ts) | Host planning, start identity and post-exit read-only review | [30-swarm-program](30-swarm-program.md) | `d0fd47b86f8c3aca8a04ec91dc49bcdd251b9cce9e8435a36e663a66c6ac4acc` |
 | [src/run/options.ts](../../src/run/options.ts) | Deployment profiles and finite host settings | [30-swarm-program](30-swarm-program.md) | `7432dd90a36bb31dd317cb6c6409714ed6243acd88df3d0d293c29cc97bf3274` |
 
 ### Trace Viewer (14)
@@ -414,7 +416,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 |---|---|---|---|
 | [.github/ci-scope.sh](../../.github/ci-scope.sh) | Change classification for Core, website, and public npm command verification | [07-run-configuration](07-run-configuration.md) | `f1b653ebc3be92a73e3d32e47bce443056a451d933540e59af4136c0c1423cb1` |
 | [.github/test-program.mjs](../../.github/test-program.mjs) | Require all M1 acceptance IDs from actual successful test events and reject skipped checks | [07-run-configuration](07-run-configuration.md), [30-swarm-program](30-swarm-program.md) | `370462c0d3aeda02dc155bff41016b1bae9a43cf083ff79f8c8d1125c6df74ca` |
-| [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Gate the Program SDK, regression shards, installed packages and bilingual documentation against a common candidate | [07-run-configuration](07-run-configuration.md), [22-website](22-website.md), [30-swarm-program](30-swarm-program.md) | `8d27c37f9b9c29c09d7b15db54c0cd877aa26111c51d4bc1abe4f8ce78db67ed` |
+| [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Gate the Program SDK, regression shards, installed packages and bilingual documentation against a common candidate | [07-run-configuration](07-run-configuration.md), [22-website](22-website.md), [30-swarm-program](30-swarm-program.md) | `d0cd581adb22bbdc542df1bcb5ebf6ddba36e6e62dd2942a3ae362b2f65a242b` |
 
 ### cli (1)
 
@@ -489,7 +491,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [scripts/check-architecture.ts](../../scripts/check-architecture.ts) | Offline documentation gate and local-link/anchor verification | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `29dae282829c74ba9d7427d28cfd5795d91d9501e87269b08cd77bccb0c7d031` |
-| [scripts/generate-architecture-api.ts](../../scripts/generate-architecture-api.ts) | Offline exact API/schema/SDK extraction and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `5da623f72f32218057a7392d6710f10a8832809927d680844662d7bc3267bc14` |
+| [scripts/generate-architecture-api.ts](../../scripts/generate-architecture-api.ts) | Offline exact API/schema/SDK extraction and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `8028c7a8c225f415378075fc8b657ac93848d6186f9e7d9cdf78247481cf4879` |
 | [scripts/generate-architecture-coverage.ts](../../scripts/generate-architecture-coverage.ts) | Explicit source inventory, file fingerprints and coverage drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `f7cc6db059cd31386290d1e1eca42434625d0cc9f0beb4e0c2bdb1c86c7adf73` |
 | [scripts/generate-architecture-prompts.ts](../../scripts/generate-architecture-prompts.ts) | Offline exact prompt extraction, synthetic composition and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `6027cd4b2f887e251820fcb638f68fd60af9dfd5c1380d180bd175fb62eca293` |
 

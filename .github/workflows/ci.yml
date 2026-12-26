@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main, 'codex/m1-swarm-core', 'codex/m2-process-runtime', 'codex/m2-durable-recovery', 'codex/m3-shared-admission']
+    branches: [main, 'codex/m2-process-runtime', 'codex/m2-durable-recovery', 'codex/m3-shared-admission']
   push:
     branches: [main]
 

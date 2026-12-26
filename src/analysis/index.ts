@@ -88,15 +88,22 @@ function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
   if (!(limits?.maxActivations > 0 && limits.maxConcurrent > 0)) gaps.add('missing limits');
 
   const seen = new Set<string>();
+  const outstanding = new Set<string>();
+  const pending = new Set<string>();
+  const sessions = new Set<string>();
   const operations = new Set<string>();
   const commits = new Map<string, string>();
   const bindings = new Map<string, { version: number; grants?: Set<string> }>();
   const subscriptions = new Map<string, { actor: string; binding: string; topic: Json; version?: number }>();
+  const latestCommit = new Map<string, string>();
+  const latestSubscription = new Map<string, string>();
+  const latestRead = new Map<string, string>();
+  const dispatchFacts = new Map<string, string>();
   const cancelled = new Set<string>();
   const dispatched = new Set<string>();
   const live = new Map<string, string>();
   let opened = false;
-  let closing = false;
+  let closing: Fact | undefined;
   let terminalCount: number | undefined;
   let closed = false;
   let previous = 0;
@@ -107,6 +114,10 @@ function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
       // A missing event could have been a release or grant. Do not invent a violation.
       gaps.add('missing source sequence');
       live.clear();
+      latestRead.clear();
+      latestSubscription.clear();
+      latestCommit.clear();
+      pending.clear();
       bindings.clear();
     }
     previous = f.seq;
@@ -119,23 +130,45 @@ function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
     seen.add(f.id);
     const id = f.subject?.id;
     const agent = f.actorId;
+    // Counts and backwards references alone cannot detect a substituted parent.
+    const requireCause = (parent: string | undefined, label: string) => {
+      if (!parent || !f.causes?.includes(parent)) gaps.add('missing ' + label);
+    };
     if (f.kind === 'evidence.gap') gaps.add('reported gap');
+    if (id) {
+      if (f.kind === 'allocation.requested' || f.kind === 'medium.mounted') outstanding.add(id);
+      if (f.kind === 'agent.ready') sessions.add(id);
+      if (f.kind === 'agent.stopped') sessions.delete(id);
+      if (f.kind === 'resource.pending') pending.add(id);
+      if (f.kind === 'resource.released' || f.kind === 'medium.disconnected') {
+        if (!outstanding.delete(id)) gaps.add('missing resource owner');
+        pending.delete(id);
+      }
+    }
     if (f.kind === 'run.open') {
       if (closing || opened) violations.add('invalid run opening');
       opened = true;
     }
     if (f.kind === 'run.closing') {
       if (closing) violations.add('duplicate closing decision');
-      if (data.changeId && typeof data.changeId === 'string' && !commits.has(data.changeId))
-        gaps.add('missing result commit');
+      if (typeof data.changeId === 'string') {
+        requireCause(commits.get(data.changeId), 'result commit');
+        const result = report?.result;
+        if (!result || typeof result !== 'object' || !('changeId' in result)) gaps.add('missing result reference');
+        else if (result.changeId !== data.changeId) violations.add('changed result');
+        if (data.outcome !== 'completed') violations.add('invalid result outcome');
+      }
       if (report && data.outcome && report.outcome !== data.outcome) violations.add('changed outcome');
-      closing = true;
+      closing = f;
     }
     if (f.kind === 'usage.reported' && closing) {
       terminalCount = activationCount(data);
     }
     if (f.kind === 'run.closed') {
-      if (!closing) gaps.add('missing closing decision');
+      requireCause(closing?.id, 'closing decision');
+      if (closing && data.outcome && data.outcome !== fields(closing).outcome) violations.add('changed outcome');
+      if (closing && data.changeId !== undefined && data.changeId !== fields(closing).changeId)
+        violations.add('changed result');
       if (closed) violations.add('duplicate terminal event');
       closed = true;
     }
@@ -145,6 +178,12 @@ function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
       const grants = grantSet(data.grants);
       if (!grants) gaps.add('missing grants');
       bindings.set(key, { version: data.version, grants });
+    }
+    if (agent && agent !== 'host' && (f.kind === 'medium.committed' || f.kind === 'medium.read')) {
+      const activation = live.get(agent);
+      requireCause(activation && dispatchFacts.get(activation), 'active dispatch');
+      if (f.kind === 'medium.read') latestRead.set(agent, f.id);
+      else if (latestRead.has(agent)) requireCause(latestRead.get(agent), 'prior read');
     }
     if (f.kind === 'medium.committed') {
       if (closing) violations.add('managed commit after closing');
@@ -156,9 +195,10 @@ function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
       if (typeof data.changeId === 'string') {
         if (commits.has(data.changeId)) violations.add('duplicate change');
         commits.set(data.changeId, f.id);
+        latestCommit.set(JSON.stringify([id, data.topic]), f.id);
       }
       const current = bindings.get(JSON.stringify([agent, id]));
-      if (current === undefined && typeof data.grantVersion === 'number' && data.grantVersion > 0) {
+      if (current === undefined && (agent !== 'host' || data.grantVersion !== 0)) {
         gaps.add('missing grant history');
       }
       if (current !== undefined && current.version !== data.grantVersion) {
@@ -175,6 +215,13 @@ function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
         const commit = typeof change === 'string' && commits.get(change);
         if (!commit || !f.causes?.includes(commit)) gaps.add('missing read source');
       }
+    }
+    if (id && (f.kind.startsWith('subscription.') || f.kind === 'wake.eligible')) {
+      if (f.kind === 'wake.eligible') {
+        requireCause(latestCommit.get(JSON.stringify([data.mediumId, data.topic])), 'wake source');
+        requireCause(latestSubscription.get(id), 'wake subscription');
+      }
+      latestSubscription.set(id, f.id);
     }
     if (f.kind === 'subscription.created' && id && agent) {
       subscriptions.set(id, {
@@ -194,6 +241,8 @@ function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
       }
       if (dispatched.has(id)) violations.add('duplicate dispatch');
       if (live.has(agent)) violations.add('overlapping member activations');
+      dispatchFacts.set(id, f.id);
+      latestRead.delete(agent);
       dispatched.add(id);
       live.set(agent, id);
       if (live.size > limits?.maxConcurrent || dispatched.size > limits?.maxActivations)
@@ -203,6 +252,7 @@ function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
         const sub = typeof subId === 'string' ? subscriptions.get(subId) : undefined;
         if (!sub || typeof subId !== 'string') gaps.add('missing subscription');
         else {
+          requireCause(latestSubscription.get(subId), 'wake reason');
           if (cancelled.has(subId) || sub.actor !== agent) violations.add('unauthorized wake');
           const current = bindings.get(sub.binding);
           if (!current || sub.version === undefined) gaps.add('missing wake grant');
@@ -226,6 +276,11 @@ function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
   }
   // Missing dispatches can explain a larger cumulative total only if history is incomplete.
   const complete = !gaps.has('source coverage') && !gaps.has('missing source sequence') && !gaps.has('reported gap');
+  if (report?.resources === 'released') {
+    if (outstanding.size) gaps.add('missing release');
+    if (pending.size) violations.add('pending resource reported released');
+  }
+  if (report?.execution === 'stopped' && sessions.size) gaps.add('missing stop');
   const reported = activationCount(report?.usage);
   for (const count of [reported, terminalCount]) {
     if (count === undefined) gaps.add('missing activation count');

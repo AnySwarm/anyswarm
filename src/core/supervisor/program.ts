@@ -66,7 +66,7 @@ export function lookup(env: Environment, key: Lookup, agent?: Agent) {
   // credentials are never returned by either receipt path.
   if (status && env.effects.has(status.operationId) && env.signal.aborted)
     return { ...status, state: 'unknown' as const, effect: 'unknown' as const };
-  if (status && status.state !== 'unknown') return status;
+  if (status && status.state !== 'unknown' && !status.effect) return status;
   const durable = env.media.lookup(key, agent?.id ?? ('requestId' in key ? 'host' : undefined), agent?.generation);
   if (durable) return durable;
   if (status) return status;
@@ -197,14 +197,18 @@ export function programPort(env: Environment, setup: boolean, valid: () => boole
         identifier(name);
         check(![...env.mounts.values()].some(m => m.name === name), 'CONFLICT');
         const ref: Medium = Object.freeze({ kind: 'medium', id: randomUUID(), generation: 1, run: env.run.id });
+        let capabilities;
         try {
-          env.media.mount(ref, spec);
+          capabilities = env.media.mount(ref, spec);
         } catch (error) {
-          if (env.media.isAttached(ref)) env.mounts.set(ref.id, { ref, name, closed: true, disconnected: false });
+          if (env.media.isAttached(ref)) {
+            env.mounts.set(ref.id, { ref, name, closed: true, disconnected: false });
+            env.recorder.emit('medium.mounted', { subject: ref, data: { status: 'invalid' } });
+          }
           throw error;
         }
         env.mounts.set(ref.id, { ref, name, closed: false, disconnected: false });
-        env.recorder.emit('medium.mounted', { subject: ref });
+        env.recorder.emit('medium.mounted', { subject: ref, data: { ownership: spec.ownership, capabilities } });
         return ref;
       }),
     delegate: (rule, req) =>

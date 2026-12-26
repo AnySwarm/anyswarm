@@ -66,6 +66,26 @@ Durable state can outlive a Session, but runtime recovery still has to validate 
 
 The SQL below is the complete exported create-schema text, including checks, keys and indexes. It is schema text, not an export of a user database. The `tasks` interpolation is expanded. Constructors initialize the current schema on new databases. Shared `operations` declarations intentionally appear in several owners because the services can share a SQLite connection.
 
+### Swarm Program journal
+
+Source: [src/media/index.ts](../../src/media/index.ts); source SHA-256: `b745c6a1d9d30d67d47f77eafff25835efaa9a30747d827a8c385f298a5c1196`.
+
+```sql
+CREATE TABLE IF NOT EXISTS media_identity (id INTEGER PRIMARY KEY CHECK(id=1), run TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS media_terminal (id INTEGER PRIMARY KEY CHECK(id=1), outcome TEXT NOT NULL, change_ref TEXT);
+CREATE TABLE IF NOT EXISTS program_allocations (
+  operation TEXT PRIMARY KEY, agent TEXT NOT NULL UNIQUE, generation INTEGER NOT NULL,
+  provider TEXT, deployment TEXT, resource_key TEXT, released INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS media_values (
+  source TEXT, key TEXT, body TEXT NOT NULL, PRIMARY KEY(source, key));
+CREATE TABLE IF NOT EXISTS media_changes (
+  source TEXT, pos INTEGER, change_id TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(source, pos));
+CREATE TABLE IF NOT EXISTS media_receipts (
+  subject TEXT, generation INTEGER, request TEXT, operation TEXT NOT NULL UNIQUE,
+  fingerprint TEXT NOT NULL, target TEXT NOT NULL, response TEXT,
+  PRIMARY KEY(subject, generation, request));
+```
+
 ### Core Runtime allocation ownership
 
 Source: [src/core/allocation-ledger.ts](../../src/core/allocation-ledger.ts); source SHA-256: `e01591de943cf331f4eea952f55d3631979af3412710a72b36693d8c4c2f63ae`.

@@ -43,10 +43,10 @@ This section is generated from executable exports and checked against the source
 | [src/contracts/sdk.ts](../../src/contracts/sdk.ts) | `2b8225a24507254d3bec87d6e97022451936c8768b988cc2a0a68dd2cb5adb5d` |
 | [src/contracts/ports.ts](../../src/contracts/ports.ts) | `1afddfe2cfe25ad4e3954856150aa1d3da7aef048bf5a5d60756a729652f7f4b` |
 | [src/build/index.ts](../../src/build/index.ts) | `79c0bbbf48c4251f453197765aad5751378572ba40c248f1ed8e7f9c260096d4` |
-| [src/run/index.ts](../../src/run/index.ts) | `76fcc34f928bfd20967ef1288601b2e8943d9668f6acd23a9f1e0aa85aaeb259` |
+| [src/run/index.ts](../../src/run/index.ts) | `d0fd47b86f8c3aca8a04ec91dc49bcdd251b9cce9e8435a36e663a66c6ac4acc` |
 | [src/run/options.ts](../../src/run/options.ts) | `7432dd90a36bb31dd317cb6c6409714ed6243acd88df3d0d293c29cc97bf3274` |
-| [src/analysis/index.ts](../../src/analysis/index.ts) | `15c230b5d45516c04e466f6420a3937b85a9a5a1cbabac6929d12bc0e25b78b5` |
-| [src/adapters/index.ts](../../src/adapters/index.ts) | `e618317f2eecab51393da85d3e77af7649da7b3b70f951a6f05f90bbd9a97c7d` |
+| [src/analysis/index.ts](../../src/analysis/index.ts) | `778258610bf0702d5626baa690ddeec830626464683f87007c3515f855971f50` |
+| [src/adapters/index.ts](../../src/adapters/index.ts) | `da34d1e3acb340097757ef4eb4cab7886db936bf0840c02f8da7c3241b79dec5` |
 | [src/core/runtime.ts](../../src/core/runtime.ts) | `f7eb21680c0f137c025c596ff14717637ff7094584c45ed152436ea799c7249c` |
 | [src/core/index.ts](../../src/core/index.ts) | `4d495acb965ff3ece9a44ce34712fb4d8f57ea17dd9859a6eb496e30043c9bcd` |
 | [src/core/types.ts](../../src/core/types.ts) | `9245229cd72d6408cb0fe801b8e0181603d5afcb27c50fb689a2e8e404d446d5` |

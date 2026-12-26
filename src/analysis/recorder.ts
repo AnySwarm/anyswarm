@@ -1,3 +1,4 @@
+import { commandCode, failure } from '../contracts/commands.js';
 import type {
   Fact,
   Json,
@@ -16,13 +17,9 @@ interface RecorderOptions {
   maxFacts?: number;
   programVersion?: string;
   blindSpots?: readonly string[];
-  capabilities?: readonly string[];
+  policy?: { cleanupMs: number; retention: number; reconcileMs: number; pageBytes: number; pageItems: number };
   /** Synchronous, public, authorized projection. Must not invoke a Medium. */
   state?: (target: Target) => Json;
-}
-
-function rejected(code: 'DENIED' | 'GAP') {
-  return Object.assign(new Error(code), { code, retryable: false });
 }
 
 function reference<T extends Target>(target: T) {
@@ -53,6 +50,7 @@ const numbers = [
   'tokens',
 ];
 const strings = [
+  'ownership',
   'mediumId',
   'activationId',
   'agentId',
@@ -73,18 +71,6 @@ const strings = [
   'state',
   'unit',
 ];
-const codes = new Set([
-  'DENIED',
-  'CONFLICT',
-  'FULL',
-  'CLOSING',
-  'UNSUPPORTED',
-  'GAP',
-  'UNKNOWN',
-  'INVALID',
-  'EXPIRED',
-  'UNAVAILABLE',
-]);
 function metadata(value: unknown): Record<string, Json> {
   const data = object(value);
   const out: Record<string, Json> = {};
@@ -96,7 +82,21 @@ function metadata(value: unknown): Record<string, Json> {
     const item = data[key];
     if (typeof item === 'string') out[key] = item;
   }
-  if (typeof data.code === 'string' && codes.has(data.code)) out.code = data.code;
+  if (data.code !== undefined) out.code = commandCode(data, 'INVALID');
+  if (Array.isArray(data.capabilities))
+    out.capabilities = data.capabilities.filter(
+      c =>
+        typeof c === 'string' &&
+        [
+          'orderedChanges',
+          'conditionalWrite',
+          'atomicReceipt',
+          'commitFence',
+          'boundedStop',
+          'managedEgress',
+          'isolatedWrites',
+        ].includes(c),
+    );
   if (Array.isArray(data.changeIds)) out.changeIds = data.changeIds.filter(x => typeof x === 'string');
   if (Array.isArray(data.grants))
     out.grants = data.grants.flatMap(entry => {
@@ -158,6 +158,10 @@ export class Recorder implements ReadSide {
     for (const n of [this.#window, this.#maxFacts]) {
       if (!Number.isSafeInteger(n) || n <= 0) throw new RangeError('Observation capacity must be a positive integer');
     }
+  }
+
+  get blindSpots() {
+    return this.#options.blindSpots ?? [];
   }
 
   get partial() {
@@ -267,7 +271,7 @@ export class Recorder implements ReadSide {
       target.id !== known.id ||
       target.generation !== known.generation
     )
-      throw rejected('DENIED');
+      throw failure('DENIED');
   }
 
   async snapshot(target: Target = this.#run): Promise<Snapshot> {
@@ -284,16 +288,16 @@ export class Recorder implements ReadSide {
   async *watch(target: Target, opts: { after: ObservationCursor; signal?: AbortSignal }): AsyncIterable<Fact> {
     this.#check(target);
     target = reference(target) as Target;
-    if (typeof opts.after !== 'string') throw rejected('GAP');
+    if (typeof opts.after !== 'string') throw failure('GAP');
     let seq = Number(opts.after.split(':').at(-1));
     if (!Number.isSafeInteger(seq) || seq < 0 || seq > this.#seq || opts.after !== this.#cursor(seq))
-      throw rejected('GAP');
+      throw failure('GAP');
     const { signal } = opts;
     while (!signal?.aborted) {
       if (seq < this.#seq) {
-        if (seq < this.#seq - this.#window) throw rejected('GAP');
+        if (seq < this.#seq - this.#window) throw failure('GAP');
         const fact = this.#facts.get(++seq);
-        if (!fact) throw rejected('GAP');
+        if (!fact) throw failure('GAP');
         if (
           target.kind === 'run' ||
           (fact.subject?.kind === target.kind &&
@@ -330,6 +334,14 @@ export class Recorder implements ReadSide {
     const usage = Object.fromEntries(
       Object.entries(metadata(report.usage)).filter(([, v]) => typeof v === 'number' || v === null),
     );
+    const facts = [...this.#facts.values()];
+    const unknown = new Set<string>();
+    const capabilities = new Set<string>();
+    for (const fact of facts) {
+      if (fact.kind === 'effect.unknown' && fact.operationId) unknown.add(fact.operationId);
+      const verified = object(fact.data).capabilities;
+      if (Array.isArray(verified)) for (const capability of verified) capabilities.add(capability);
+    }
     const summary: Report = {
       runId: this.#run.id,
       outcome,
@@ -339,17 +351,16 @@ export class Recorder implements ReadSide {
       result,
       usage,
       evidence: this.#partial ? 'partial' : evidence,
-      unresolved: report.unresolved.map(id => (this.#targets.has(id) ? id : 'pending')),
+      unresolved: report.unresolved.map(id => (this.#targets.has(id) || unknown.has(id) ? id : 'pending')),
     };
-    const facts = [...this.#facts.values()];
     return new TextEncoder().encode(
       JSON.stringify({
         schemaVersion: 1,
         runId: this.#run.id,
         programVersion: this.#options.programVersion ?? 'unversioned',
-        limits: this.#limits,
-        blindSpots: this.#options.blindSpots ?? [],
-        capabilities: this.#options.capabilities ?? [],
+        limits: { ...this.#limits, ...this.#options.policy },
+        blindSpots: this.blindSpots,
+        capabilities: [...capabilities],
         source: {
           name: 'core',
           epoch: this.#run.generation,

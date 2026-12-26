@@ -6,24 +6,14 @@ import type { Handle, Host, Plan, SafetyEnvelope, Json, Program, Report, RunRef 
 import { check, failure, fingerprint, identifier } from '../core/supervisor/commands.js';
 import { supervise } from '../core/supervisor/index.js';
 import { Media } from '../media/index.js';
+import { effectiveLimits, limitKeys } from '../contracts/limits.js';
 import type { HostOptions } from './options.js';
 export { readOnly } from '../analysis/recorder.js';
 export type * from '../contracts/sdk.js';
 export type * from './options.js';
 
-const keys: Array<keyof SafetyEnvelope> = [
-  'maxMembers',
-  'maxActivations',
-  'maxConcurrent',
-  'maxQueue',
-  'maxSubscriptions',
-  'maxRedeliveries',
-  'deadlineMs',
-  'turnMs',
-];
-
 function plan<I extends Json>(p: Program<I>, limits: SafetyEnvelope, options: HostOptions): Plan {
-  const unsupported = keys.filter(
+  const unsupported = limitKeys.filter(
     k =>
       !Number.isSafeInteger(limits[k]) ||
       limits[k] < (k === 'maxRedeliveries' || k === 'maxSubscriptions' ? 0 : 1) ||
@@ -32,18 +22,12 @@ function plan<I extends Json>(p: Program<I>, limits: SafetyEnvelope, options: Ho
   return {
     ok: !unsupported.length && typeof p.setup === 'function',
     unsupported,
-    effective: {
-      ...limits,
-      cleanupMs: options.cleanupMs ?? 2000,
-      retention: options.retention ?? 256,
-      reconcileMs: options.reconcileMs ?? 100,
-      pageItems: 16,
-      pageBytes: 65536,
-    },
+    effective: effectiveLimits(limits, options),
     blindSpots: [
       'Profile and Medium capabilities checked during setup',
       'External effect verification',
       'Provider usage',
+      'Process isolation',
     ],
   };
 }
@@ -64,13 +48,13 @@ export function createHost(options: HostOptions): Host {
       identifier(p.name);
       identifier(req.requestId);
       const id = fingerprint([namespace, 'run', req.requestId]);
-      const hash = fingerprint([
-        p.name,
-        options.version ?? p.setup.toString(),
-        p.controller?.toString() ?? null,
-        input,
-        limits,
-      ]);
+      check(
+        typeof p.setup === 'function' && (p.controller === undefined || typeof p.controller === 'function'),
+        'INVALID',
+      );
+      const implementation = fingerprint([p.name, p.setup.toString(), p.controller?.toString() ?? null]);
+      const version = options.version ?? implementation;
+      const hash = fingerprint([p.name, version, implementation, input, limits]);
       const existing = runs.get(id);
       if (existing) {
         check(existing.hash === hash, 'CONFLICT');
@@ -87,7 +71,14 @@ export function createHost(options: HostOptions): Host {
         }
       }
       const run: RunRef = Object.freeze({ kind: 'run', run: id, id, generation: 1 });
-      const handle = supervise(options, { ...p }, structuredClone(input), structuredClone(limits), run, directory);
+      const handle = supervise(
+        { ...options, version },
+        { ...p },
+        structuredClone(input),
+        effectiveLimits(limits, options),
+        run,
+        directory,
+      );
       runs.set(id, { hash, handle });
       return handle;
     },
@@ -109,12 +100,25 @@ export function createHost(options: HostOptions): Host {
       function readArchive() {
         // Recheck both artifacts on every access, including after a file replacement.
         const db = new Media({ path, runId: run.id, review: true });
-        db.close();
-        const bytes = new Uint8Array(readFileSync(archive));
-        const reader = openRecord(bytes);
-        const report = reader.report();
-        check(report.runId === run.id, 'CONFLICT');
-        return { bytes, reader, report };
+        try {
+          const bytes = new Uint8Array(readFileSync(archive));
+          const reader = openRecord(bytes);
+          const report = reader.report();
+          check(report.runId === run.id, 'CONFLICT');
+          const outcome = db.outcome();
+          const terminal = db.terminalChange();
+          if (outcome) check(outcome === report.outcome, 'CONFLICT');
+          if (terminal) {
+            const result = report.result;
+            check(
+              result && typeof result === 'object' && 'changeId' in result && result.changeId === terminal.changeId,
+              'CONFLICT',
+            );
+          }
+          return { bytes, reader, report };
+        } finally {
+          db.close();
+        }
       }
       return {
         run,
@@ -141,21 +145,23 @@ export function createHost(options: HostOptions): Host {
             return report;
           }
           const db = new Media({ path, runId: run.id, review: true });
-          let terminal;
+          let terminal, outcome, unresolved;
           try {
             terminal = db.terminalChange();
+            outcome = db.outcome();
+            unresolved = db.unresolved();
           } finally {
             db.close();
           }
           return {
             runId: run.id,
-            outcome: terminal ? 'completed' : 'failed',
+            outcome: outcome ?? 'failed',
             result: terminal ?? null,
             execution: 'unknown',
             resources: 'pending',
             artifacts: 'incomplete',
             evidence: 'partial',
-            unresolved: ['interrupted host'],
+            unresolved: ['interrupted host', ...unresolved],
             usage: { cost: null },
           };
         },

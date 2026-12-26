@@ -73,6 +73,12 @@ console.log(report.outcome, report.resources, record.verify().verdict);
 - 分别核对报告中的执行、资源、成果和证据状态。停止未确认时会保留许可。清理仍未决时，用新的请求 ID 调用 `handle.reconcile`。写入响应丢失时，通过 `lookup` 核对原操作。托管写入同时保存回执和变化，外接端点的实际效果可能始终未知。
 - 为宿主设置私有 `directory`，将回执和核对记录保存到磁盘。重启后可用 `reopenForReview` 检查原记录。M1 不会自动恢复运行中的 Worker。内置适配器不提供操作系统隔离。
 
+## 核对已保存的 Run
+
+保存 `handle.run`，重启后使用同一个私有目录调用 `host.reopenForReview(savedRun)`。通过 `lookup({ operationId })` 核对已提交写入对应的 Medium、回执和版本。即使旧变化已被截断，原操作身份仍可查询。SQLite 文件含有私有数据。对外只分享脱敏导出，并选用可公开的主题名和版本标识。
+
+如果归档文件丢失，`reconcile` 仍能从数据库中找回已记录的终态、选中的变化引用和待核对的资源身份。执行状态保持未知，证据标为部分覆盖。归档与数据库中的终止决定冲突时会返回 `CONFLICT`。离线检查可查看 `record.verify().gaps`。关键因果引用缺失会得到 `inconclusive`，把明确待核对的资源报告为已释放会得到 `violated`。导出的能力列表汇总了各成员和挂载的检查结果，判断某个对象是否具备能力时请查看该对象的事实记录。
+
 ## 迁移现有程序
 
 把旧 Harness 的初始化移入 `setup`，把可选的全局策略移入 `controller`。用 Medium 订阅和显式消费确认替换长轮询。在 `createHost` 中逐个为 Profile 指定 Provider 和 Executor。请从 `@anyswarm/core/run` 导入 Swarm Program 的 `Profile` 和 `StopReceipt` 类型。包根入口的同名类型用于沙箱 Runtime。外部控制使用 Handle，分析使用独立 Reader。已有服务需要实现托管事务处理器，或接入具备明确副作用语义的外接适配器。
