@@ -9,20 +9,7 @@ export type { HostOptions } from '../run/options.js';
 
 // The separately deployed sandbox Runtime still serves the bundled applications.
 // Program execution never enters this path.
-import { claimOpenSandboxBackend, openOpenSandboxBackend } from './sandbox/opensandbox-backend.js';
-import { createRuntime as create, recoverRuntime as recover } from './runtime.js';
-import type { CreateRuntimeOptions, RecoverRuntimeOptions, Runtime } from './types.js';
-
-// Resolve the deployment in one place for both new and recovered sandbox sessions.
-const sandboxDriver = { claimOpenSandboxBackend, openOpenSandboxBackend };
-export function createRuntime(options: CreateRuntimeOptions): Promise<Runtime> {
-  return create(sandboxDriver, options);
-}
-
-export function recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime> {
-  return recover(sandboxDriver, options);
-}
-
+export { createRuntime, recoverRuntime } from './runtime.js';
 export type * from './session-types.js';
 export { createHarnessSession } from '../harness/project-harness.js';
 export type {

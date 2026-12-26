@@ -24,6 +24,7 @@ import { createFileControls } from './file-controls.js';
 import { saveAgentArtifacts } from './artifact-collection.js';
 import { createRedactor, createRunRecords, runtimeConfiguration } from './run-records.js';
 import { createRuntimeManagement } from './runtime-management.js';
+import { claimOpenSandboxBackend, openOpenSandboxBackend } from './sandbox/opensandbox-backend.js';
 import { isOfficialWorkerImage, localWorkerSelector } from './worker-image.js';
 import { legacyImageExecutorVersion, selectExecutorDriver } from './sandbox/executor-driver.js';
 import { findExecutorEntry, executorFailure } from './sandbox/local-executor.js';
@@ -32,9 +33,6 @@ import { loopbackLifecycle, resolveSandboxConnectionWithSources } from './sandbo
 import { createAgentService } from './agent-service.js';
 import { createServiceTrace, exportServiceStates } from './service-trace.js';
 import { registerServicePrivateValues, snapshotServiceRegistry, type ServiceRegistration } from './services.js';
-
-type SandboxDriver = Pick<typeof import('./sandbox/opensandbox-backend.js'),
-  'claimOpenSandboxBackend' | 'openOpenSandboxBackend'>;
 
 interface InterruptRequest {
   interruptId: string;
@@ -110,25 +108,25 @@ function fingerprint(value: unknown) {
   return createHash('sha256').update(stableStringify(value)).digest('hex');
 }
 
-export async function createRuntime(driver: SandboxDriver, options: CreateRuntimeOptions): Promise<Runtime> {
-  return assembleRuntime(driver, options);
+export async function createRuntime(options: CreateRuntimeOptions): Promise<Runtime> {
+  return assembleRuntime(options);
 }
 
-export async function recoverRuntime(driver: SandboxDriver, options: RecoverRuntimeOptions): Promise<Runtime> {
+export async function recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime> {
   const directory = resolve(options.runDirectory);
   const prior = AllocationLedger.inspect(directory);
   if (!options.persistence || prior.state === 'closed' || basename(directory) !== prior.runtimeId) {
     throw resourceError('NOT_ALLOWED', 'Runtime recovery requires a pending durable Run and matching configuration',
       { operation: 'recoverRuntime', runtimeId: prior.runtimeId });
   }
-  return assembleRuntime(driver, { ...options, outputDir: dirname(directory) }, {
+  return assembleRuntime({ ...options, outputDir: dirname(directory) }, {
     runtimeId: prior.runtimeId, directory, restoreService: options.restoreService, cleanupOnly: options.cleanupOnly,
   });
 }
 
 function planRuntimeWorker(
   options: CreateRuntimeOptions,
-  config: ReturnType<SandboxDriver['claimOpenSandboxBackend']>,
+  config: ReturnType<typeof claimOpenSandboxBackend>,
   profiles: ReadonlyMap<string, Profile>,
   recoveryDirectory?: string,
 ) {
@@ -175,7 +173,7 @@ function planRuntimeWorker(
   } };
 }
 
-function freezeProfileWorker(profile: Profile, config: ReturnType<SandboxDriver['claimOpenSandboxBackend']>, worker?: LocalWorker): Profile {
+function freezeProfileWorker(profile: Profile, config: ReturnType<typeof claimOpenSandboxBackend>, worker?: LocalWorker): Profile {
   if (config.provider || !profile || typeof profile.image !== 'string') return profile;
   if (isOfficialWorkerImage(profile.image)) {
     throw workerFailure('Official AnySwarm Worker images are no longer fetched. Use workerImageFor() or select an explicit prepared image.');
@@ -189,12 +187,12 @@ function freezeProfileWorker(profile: Profile, config: ReturnType<SandboxDriver[
   return { ...profile, image: worker.id };
 }
 
-async function assembleRuntime(driver: SandboxDriver, options: CreateRuntimeOptions, recovery?: { runtimeId: string; directory: string; restoreService?: RecoverRuntimeOptions['restoreService']; cleanupOnly?: boolean }): Promise<Runtime> {
+async function assembleRuntime(options: CreateRuntimeOptions, recovery?: { runtimeId: string; directory: string; restoreService?: RecoverRuntimeOptions['restoreService']; cleanupOnly?: boolean }): Promise<Runtime> {
   const runtimeId = recovery?.runtimeId ?? randomUUID();
   const context = { operation: recovery ? 'recoverRuntime' : 'createRuntime', runtimeId };
   const redactor = createRedactor([process.env.OPEN_SANDBOX_API_KEY, process.env.ANYSWARM_EXECD_ACCESS_TOKEN]);
   const errorInfo = redactor.error;
-  let config: ReturnType<SandboxDriver['claimOpenSandboxBackend']>;
+  let config: ReturnType<typeof claimOpenSandboxBackend>;
   let localWorker: LocalWorker | undefined;
   function validateProfileExecution(profile: Profile) {
     const model = config.models[profile.model];
@@ -226,7 +224,7 @@ async function assembleRuntime(driver: SandboxDriver, options: CreateRuntimeOpti
       ...(options.persistence ? { persistence: { ...options.persistence } } : {}),
       ...(options.hooks?.beforeCompact ? { hooks: { ...options.hooks, beforeCompact: { ...options.hooks.beforeCompact } } } : {}),
     };
-    config = driver.claimOpenSandboxBackend(options.sandbox, options);
+    config = claimOpenSandboxBackend(options.sandbox, options);
     if (options.hooks !== undefined && (!options.hooks || Object.keys(options.hooks).some(key => key !== 'beforeCompact'))) throw new TypeError('Unsupported Runtime hook');
     if (options.hooks?.beforeCompact) {
       const hook = options.hooks.beforeCompact;
@@ -243,7 +241,7 @@ async function assembleRuntime(driver: SandboxDriver, options: CreateRuntimeOpti
     profiles = snapshotProfiles(options.profiles ?? {}, config.models, registrations);
     const plan = planRuntimeWorker(options, config, profiles, recovery?.directory);
     if (plan && plan.kind !== config.driver.kind) {
-      config = driver.claimOpenSandboxBackend(options.sandbox, { ...options, executor: plan.kind });
+      config = claimOpenSandboxBackend(options.sandbox, { ...options, executor: plan.kind });
     }
     if (options.hooks?.beforeCompact && !config.driver.capabilities.session?.beforeCompact) {
       throw new TypeError('Executor does not support beforeCompact');
@@ -357,7 +355,7 @@ async function assembleRuntime(driver: SandboxDriver, options: CreateRuntimeOpti
   };
   let callbackOwner: { close(): Promise<void> } | undefined;
   let bridge: any, modelAccess: any;
-  let backend!: Awaited<ReturnType<SandboxDriver['openOpenSandboxBackend']>>;
+  let backend!: Awaited<ReturnType<typeof openOpenSandboxBackend>>;
   const handlers = new Set<{ handler: Parameters<Runtime['onEvent']>[0]; active: number; dropped: number }>();
   const notifications: { event: RuntimeEvent; seq?: number }[] = [];
   const workerProbes = new Map<string, () => void>();
@@ -460,7 +458,7 @@ async function assembleRuntime(driver: SandboxDriver, options: CreateRuntimeOpti
       snapshotProfiles(Object.fromEntries(profiles), config.models, registrations);
     }
     assertAssembling();
-    backend = await driver.openOpenSandboxBackend(config, { runtimeId, outputDir, bridge, modelAccess,
+    backend = await openOpenSandboxBackend(config, { runtimeId, outputDir, bridge, modelAccess,
       registerPrivateValues: redactor.add, ...(ledger ? { durability: { ledger, retainForMs, renewConcurrency: limits.renew } } : {}) });
     await saveSummary('open');
   })();

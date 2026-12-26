@@ -3,17 +3,14 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { registerHooks } from 'node:module';
+import { registerSandboxBackend } from './fixtures/register-sandbox-backend.js';
 import { test } from 'node:test';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { delegationCommand } from './fixtures/subagents-upstream.js';
 const execute = promisify(execFile);
 import { transport } from './fixtures/core-agent-service-backend.js';
-const hooks = registerHooks({ resolve(specifier, context, next) {
-  if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) return { url: new URL('./fixtures/core-agent-service-backend.js', import.meta.url).href, shortCircuit: true };
-  return next(specifier, context);
-} });
+const hooks = registerSandboxBackend(new URL('./fixtures/core-agent-service-backend.js', import.meta.url));
 const { runSubagentsHarness, checkDelivery } = await import('../test-support/subagents/communication-fixture.js'); hooks.deregister();
 
 test('final text must consume three distinct delivered snapshots from exactly two children', () => {

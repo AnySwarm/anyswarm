@@ -43,12 +43,12 @@ This section is generated from executable exports and checked against the source
 | [src/contracts/sdk.ts](../../src/contracts/sdk.ts) | `2b8225a24507254d3bec87d6e97022451936c8768b988cc2a0a68dd2cb5adb5d` |
 | [src/contracts/ports.ts](../../src/contracts/ports.ts) | `1afddfe2cfe25ad4e3954856150aa1d3da7aef048bf5a5d60756a729652f7f4b` |
 | [src/build/index.ts](../../src/build/index.ts) | `79c0bbbf48c4251f453197765aad5751378572ba40c248f1ed8e7f9c260096d4` |
-| [src/run/index.ts](../../src/run/index.ts) | `d23b64ba1f7c5b507ed2cd8f2f7cbdecd2da29da15c1e24b1fc761cbaea19d14` |
+| [src/run/index.ts](../../src/run/index.ts) | `76fcc34f928bfd20967ef1288601b2e8943d9668f6acd23a9f1e0aa85aaeb259` |
 | [src/run/options.ts](../../src/run/options.ts) | `7432dd90a36bb31dd317cb6c6409714ed6243acd88df3d0d293c29cc97bf3274` |
-| [src/analysis/index.ts](../../src/analysis/index.ts) | `45ef4a6d26532b52cd0529bfc3dabc5186fa4db29855a9d5010eb248b77cba4f` |
+| [src/analysis/index.ts](../../src/analysis/index.ts) | `15c230b5d45516c04e466f6420a3937b85a9a5a1cbabac6929d12bc0e25b78b5` |
 | [src/adapters/index.ts](../../src/adapters/index.ts) | `e618317f2eecab51393da85d3e77af7649da7b3b70f951a6f05f90bbd9a97c7d` |
-| [src/core/runtime.ts](../../src/core/runtime.ts) | `442dc327af88f7b4ac655a25f602efa5da7b1b90d40c6ae2e0c2dc0bdb2c4b9f` |
-| [src/core/index.ts](../../src/core/index.ts) | `b383e04871d2ef20f8e1cca0171b006baf8afadd54bb1f517f60a7d660f9def7` |
+| [src/core/runtime.ts](../../src/core/runtime.ts) | `f7eb21680c0f137c025c596ff14717637ff7094584c45ed152436ea799c7249c` |
+| [src/core/index.ts](../../src/core/index.ts) | `4d495acb965ff3ece9a44ce34712fb4d8f57ea17dd9859a6eb496e30043c9bcd` |
 | [src/core/types.ts](../../src/core/types.ts) | `9245229cd72d6408cb0fe801b8e0181603d5afcb27c50fb689a2e8e404d446d5` |
 | [src/core/services.ts](../../src/core/services.ts) | `5accc123c4c681a3c4d7aadad616e44e83725b52aead10250b172b127f784b1e` |
 | [src/core/service-types.ts](../../src/core/service-types.ts) | `f30edaca5a6fe5d40b3ba90f49210af32aca3b773f74ff005fa0823556d21e93` |
@@ -3518,10 +3518,8 @@ export declare function dispatchTool(port: AgentPort, json: string): Promise<Jso
 
 ```ts
 import type { CreateRuntimeOptions, RecoverRuntimeOptions, Runtime } from './types.js';
-type SandboxDriver = Pick<typeof import('./sandbox/opensandbox-backend.js'), 'claimOpenSandboxBackend' | 'openOpenSandboxBackend'>;
-export declare function createRuntime(driver: SandboxDriver, options: CreateRuntimeOptions): Promise<Runtime>;
-export declare function recoverRuntime(driver: SandboxDriver, options: RecoverRuntimeOptions): Promise<Runtime>;
-export {};
+export declare function createRuntime(options: CreateRuntimeOptions): Promise<Runtime>;
+export declare function recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime>;
 ```
 
 #### dist/src/core/index.d.ts
@@ -3532,9 +3530,7 @@ export { createHost, readOnly } from '../run/index.js';
 export { openRecord } from '../analysis/index.js';
 export type { Agent, AgentPort, Activation, Controller, Grant, Handle, Host, Medium, Program, ReadSide, RecordReader, Report, SafetyEnvelope, Setup, Topic, Wake } from '../contracts/sdk.js';
 export type { HostOptions } from '../run/options.js';
-import type { CreateRuntimeOptions, RecoverRuntimeOptions, Runtime } from './types.js';
-export declare function createRuntime(options: CreateRuntimeOptions): Promise<Runtime>;
-export declare function recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime>;
+export { createRuntime, recoverRuntime } from './runtime.js';
 export type * from './session-types.js';
 export { createHarnessSession } from '../harness/project-harness.js';
 export type { Harness, HarnessContext, HarnessInput, HarnessInputHandler, HarnessInputPreparation, HarnessJson, HarnessStatusInfo, ProjectHarness, ProjectHarnessContext, ProjectHarnessResult, } from '../harness/project-harness.js';

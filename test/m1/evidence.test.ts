@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { openRecord } from '../../src/analysis/index.js';
+import { defineSwarm } from '../../src/build/index.js';
+import { createHost } from '../../src/run/index.js';
 import { Recorder, readOnly } from '../../src/analysis/recorder.js';
 import type { Fact, Report, RunRef, SafetyEnvelope } from '../../src/contracts/sdk.js';
 
@@ -73,7 +77,7 @@ function fixture() {
   });
   r.emit('run.closing', { data: { outcome: 'completed', changeId: 'final' } });
   r.emit('activation.settled', { subject: turnB, actorId: 'B' });
-  r.emit('usage.reported', { data: { attempts: 3, inputTokens: 3, cost: null } });
+  r.emit('usage.reported', { data: { activations: 2, attempts: 3, inputTokens: 3, cost: null } });
   r.emit('run.closed');
   r.close();
   return r.exportRecord(complete);
@@ -262,6 +266,50 @@ test('M1 E04 missing summary retains prior commit, usage and unknown spend witho
   assert.equal(r.report().outcome, 'completed');
   assert.deepEqual(r.report().usage, { activations: 2, attempts: 3, inputTokens: 3, cost: null });
   assert.equal([...r.history({ kind: 'medium.committed' })].length, 2);
+});
+
+test('M1 E03 reject contradictory usage totals and retain cumulative counts after truncation', () => {
+  const wrongReport = mutate((_, body) => {
+    body.report = { ...complete, usage: { activations: 0 } };
+  });
+  assert.equal(wrongReport.verify().verdict, 'violated');
+  const wrongEvent = mutate(facts => {
+    facts.find(f => f.kind === 'usage.reported')!.data = { activations: 3 };
+  });
+  assert.equal(wrongEvent.verify().verdict, 'violated');
+  const truncated = mutate((facts, body) => {
+    delete body.report;
+    facts.splice(0, 11);
+  });
+  assert.equal(truncated.verify().verdict, 'inconclusive');
+  assert.deepEqual(truncated.report().usage, { activations: 2, attempts: 3, inputTokens: 3, cost: null });
+});
+
+test('M1 E04 review rejects a foreign archive or database even after opening the handle', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'anyswarm-review-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const host = createHost({ profiles: {}, directory });
+  const program = defineSwarm({
+    name: 'review',
+    async setup() {},
+    async controller(env) {
+      await env.finish(null, { requestId: 'finish' });
+    },
+  });
+  const a = await host.start(program, null, limits, { requestId: 'a' });
+  const b = await host.start(program, null, limits, { requestId: 'b' });
+  await Promise.all([a.result(), b.result()]);
+  const review = await createHost({ profiles: {}, directory }).reopenForReview(a.run);
+  assert.equal((await review.reconcile({ requestId: 'original' })).runId, a.run.id);
+  const archive = join(directory, a.run.id, 'record.json');
+  const original = readFileSync(archive);
+  copyFileSync(join(directory, b.run.id, 'record.json'), archive);
+  await assert.rejects(review.reconcile({ requestId: 'foreign' }), { code: 'CONFLICT' });
+  await assert.rejects(review.exportRecord(), { code: 'CONFLICT' });
+  writeFileSync(archive, original);
+  copyFileSync(join(directory, b.run.id, 'media.sqlite'), join(directory, a.run.id, 'media.sqlite'));
+  await assert.rejects(review.reconcile({ requestId: 'wrong-db' }), { code: 'CONFLICT' });
+  await assert.rejects(review.exportRecord(), { code: 'CONFLICT' });
 });
 
 test('M1 E05 project facts and summaries without arbitrary text, credentials, proof or caller request IDs', async () => {

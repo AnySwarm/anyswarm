@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import { localProvider, scriptExecutor } from '../../src/adapters/index.js';
 import { openRecord } from '../../src/analysis/index.js';
-import type { AgentPort, Handle, Program } from '../../src/contracts/sdk.js';
+import type { Agent, AgentPort, Handle, Medium, Program, Status } from '../../src/contracts/sdk.js';
 import { createHost } from '../../src/run/index.js';
 
 const limits = {
@@ -130,4 +130,69 @@ test('R04: an attached adapter that fails manifest validation must still disconn
   );
   assert.equal((await handle.result()).outcome, 'failed');
   assert.equal(disconnections, 1);
+});
+
+test('M05: revoking a grant in flight withholds the reply and preserves the external uncertainty', async () => {
+  let agent: Agent;
+  let medium: Medium;
+  let calls = 0;
+  const sent = Promise.withResolvers<void>();
+  const reply = Promise.withResolvers<void>();
+  const observed = Promise.withResolvers<Status>();
+  const executor = scriptExecutor(async port => {
+    try {
+      await assert.rejects(port.invoke(medium, 'write', null, id('send')), { code: 'UNKNOWN' });
+      observed.resolve(await port.lookup(id('send')));
+    } catch (error) {
+      observed.reject(error);
+    }
+  });
+  const host = createHost({
+    profiles: { writer: { provider: localProvider(), executor } },
+    attached: {
+      remote: () => ({
+        capabilities: [],
+        manifest: { write: { effect: 'write', topic: 'items' } },
+        async invoke() {
+          calls++;
+          sent.resolve();
+          await reply.promise;
+          return { value: 'private remote reply', effect: 'committed' };
+        },
+        async disconnect() {},
+      }),
+    },
+  });
+  const handle = await host.start(
+    {
+      name: 'withdraw',
+      async setup(env) {
+        medium = await env.mount('remote', { adapter: 'remote', ownership: 'attached', config: {} }, id('medium'));
+        agent = await env.spawn({ name: 'writer', profile: 'writer' }, id('member'));
+        await env.bind(agent, medium, [{ topic: 'items', ops: ['write'] }], { requestId: 'grant', ifVersion: 0 });
+        await env.activate(agent, null, id('activate'));
+      },
+      async controller(c) {
+        await sent.promise;
+        await c.bind(agent, medium, [], { requestId: 'revoke', ifVersion: 1 });
+        reply.resolve();
+      },
+    },
+    null,
+    limits,
+    id('run'),
+  );
+  const status = await Promise.race([
+    observed.promise,
+    handle.result().then(() => assert.fail('Agent did not receive the operation identity')),
+  ]).finally(() => handle.stop(id('stop')));
+  assert.equal(status.state, 'unknown');
+  assert.equal(status.effect, 'unknown');
+  const { operationId } = status;
+  assert.equal((await handle.lookup({ operationId })).effect, 'unknown');
+  assert.deepEqual((await handle.result()).unresolved, [operationId]);
+  const record = openRecord(await handle.exportRecord());
+  assert.ok([...record.history({ operationId, kind: 'effect.unknown' })].length);
+  assert.equal(record.verify().verdict, 'inconclusive');
+  assert.equal(calls, 1);
 });

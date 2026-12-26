@@ -377,13 +377,15 @@ export class Media {
           effect: route.effect === 'read' ? 'none' : 'unverified',
           operationId,
         };
+        // The request has left the host. If the grant changed in flight,
+        // keep the pending receipt unknown and withhold the remote payload.
+        verify();
         this.db
           .prepare('UPDATE media_receipts SET response=? WHERE operation=?')
           .run(JSON.stringify(result), operationId);
       } catch {
         fail('UNKNOWN', operationId);
       }
-      verify();
       return result;
     }
 

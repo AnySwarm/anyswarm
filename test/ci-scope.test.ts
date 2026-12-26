@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -64,4 +64,43 @@ test('CI keeps full coverage for mixed, renamed, or uncomparable changes', t => 
   renameSync(join(repo.cwd, 'src/core/logo.svg'), join(repo.cwd, 'docs/assets/logo.svg'));
   repo.commit();
   assert.equal(repo.scope(mixed), 'full=true\nwebsite=true\ninstaller=false');
+});
+
+test('a Program SDK, adapter or contract test change selects full CI', t => {
+  const repo = createRepo(t);
+  for (const path of ['src/build/index.ts', 'src/run/index.ts', 'src/analysis/index.ts', 'src/adapters/index.ts',
+    'test/m1/program.test.ts', '.github/test-program.mjs']) {
+    repo.put(path);
+    repo.commit();
+    assert.equal(repo.scope('HEAD^'), 'full=true\nwebsite=true\ninstaller=false', path);
+  }
+});
+
+test('the Program gate requires executed contracts and rejects skipped, todo or failed tests', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'anyswarm-gate-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, 'dist/test/m1'), { recursive: true });
+  const gate = fileURLToPath(new URL('../../.github/test-program.mjs', import.meta.url));
+  const ids = ['P08', 'W15', 'A09', 'M06', 'R06', 'E06'].flatMap(last =>
+    Array.from({ length: Number(last.slice(1)) }, (_, i) => last[0] + String(i + 1).padStart(2, '0')));
+  const run = (contracts: string[], extra = '') => {
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    writeFileSync(join(dir, 'dist/test/m1/spec.test.js'), [
+      "const test = require('node:test');",
+      ...contracts.map(id => "test('" + id + ": fixture', () => {});"), extra,
+    ].join('\n'));
+    return spawnSync(process.execPath, [gate], { cwd: dir, env, encoding: 'utf8', timeout: 15_000 });
+  };
+  const complete = run(ids);
+  assert.equal(complete.status, 0, complete.stdout + complete.stderr);
+  assert.match(complete.stdout, /50\/50/);
+  const missing = run(ids.slice(0, -1), "// E06: comment only");
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /Missing passing M1 acceptance IDs E06/);
+  for (const extra of ["test.skip('P01: skipped');", "test.todo('P01: todo');",
+    "test('P01: failed', () => { throw new Error('fixture'); });"]) {
+    const rejected = run(ids, extra);
+    assert.equal(rejected.status, 1, rejected.stdout + rejected.stderr);
+  }
 });

@@ -6,6 +6,59 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { preparePackageArchive, execute } from '../fixtures/notes-installed-package.js';
 
+const publicEntries = {
+  build: ['defineSwarm'],
+  run: ['createHost', 'readOnly'],
+  analysis: ['openRecord'],
+  adapters: ['dispatchTool', 'localProvider', 'scriptExecutor'],
+};
+
+// Probe one cold ESM graph per process. Sharing a module cache across imports
+// could hide a transitive dependency that an earlier entry already loaded.
+async function checkPackageImports(dir: string) {
+  for (const [entry, expected] of Object.entries(publicEntries)) {
+    const { stdout } = await execute(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `import { registerHooks } from 'node:module';
+         const loaded = [];
+         registerHooks({
+           load(url, context, next) {
+             const result = next(url, context);
+             loaded.push(url);
+             return result;
+           },
+         });
+         const name = '@anyswarm/core/' + process.argv[1];
+         const api = await import(name);
+         console.log(JSON.stringify({
+           loaded, entryURL: import.meta.resolve(name), rootURL: import.meta.resolve('@anyswarm/core'),
+           exports: Object.keys(api).sort(), callable: Object.values(api).every(value => typeof value === 'function'),
+         }));`,
+        entry,
+      ],
+      { cwd: dir },
+    );
+    const probe = JSON.parse(stdout);
+    assert.deepEqual(probe.exports, expected, entry);
+    assert.equal(probe.callable, true, entry);
+    assert.ok(probe.loaded.includes(probe.entryURL), 'missing load evidence for ' + entry);
+    assert.ok(!probe.loaded.includes(probe.rootURL), entry + ' loads the sandbox root');
+    for (const loaded of probe.loaded as string[]) {
+      // Exclude the consumer's own directory names (e.g. /run/user) from boundary checks.
+      const url = loaded.slice(loaded.lastIndexOf('/node_modules/') + 1);
+      // Restrict deployment layers without pinning the location of each helper.
+      assert.doesNotMatch(url, /\/(?:harness|sandbox|opensandbox|pi)(?:[./-]|$)|\/core\/runtime\.js$/i, entry);
+      if (entry !== 'run') {
+        assert.doesNotMatch(url, /\/(?:run|core\/(?:activations|bindings|supervisor)|media)\//, entry);
+        assert.doesNotMatch(url, /^node:(?:sqlite|child_process|fs)(?:\/|$)/, entry);
+      }
+    }
+  }
+}
+
 test(
   'E06: packed SDK compiles positive and negative contracts and runs without a backend installation',
   { timeout: 90000 },
@@ -16,6 +69,7 @@ test(
     const root = join(dir, 'node_modules/@anyswarm/core');
     await mkdir(root, { recursive: true });
     await execute('tar', ['-xzf', archive, '--strip-components=1', '-C', root]);
+    await checkPackageImports(dir);
     const repo = resolve(import.meta.dirname, '../../..');
     await copyFile(join(repo, 'test/m1/negative.ts'), join(dir, 'negative.ts'));
     await copyFile(join(root, 'examples/swarm-program/index.ts'), join(dir, 'example.ts'));

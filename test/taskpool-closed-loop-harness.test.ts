@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { registerHooks } from 'node:module';
+import { registerSandboxBackend } from './fixtures/register-sandbox-backend.js';
 import { mkdtemp, mkdir, readFile, readdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -9,12 +9,7 @@ import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
 import { transport, controls } from './fixtures/taskpool-controller-backend.js';
 
-const hooks = registerHooks({ resolve(specifier, context, next) {
-  if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) {
-    return { url: new URL('./fixtures/taskpool-controller-backend.js', import.meta.url).href, shortCircuit: true };
-  }
-  return next(specifier, context);
-} });
+const hooks = registerSandboxBackend(new URL('./fixtures/taskpool-controller-backend.js', import.meta.url));
 const { makeEnvelope, stableStringify } = await import('../use-cases/taskpool/persistence/envelope.js');
 const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.js');
 const { runTaskPoolHarness } = await import('../use-cases/taskpool/harness/harness.js');

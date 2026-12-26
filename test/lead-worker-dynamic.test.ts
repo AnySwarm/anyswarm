@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { registerHooks } from 'node:module';
+import { registerSandboxBackend } from './fixtures/register-sandbox-backend.js';
 import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -13,11 +13,7 @@ import { transport } from './fixtures/core-agent-service-backend.js';
 import { decodeFileSeed, partialDigest } from '../src/core/files/core-file-seed.js';
 
 const execute = promisify(execFile);
-const hook = registerHooks({ resolve(specifier, context, next) {
-  if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js'))
-    return { url: new URL('./fixtures/lead-worker-backend.js', import.meta.url).href, shortCircuit: true };
-  return next(specifier, context);
-} });
+const hook = registerSandboxBackend(new URL('./fixtures/lead-worker-backend.js', import.meta.url));
 const { createLeadWorkerHarness } = await import('../use-cases/lead-worker/harness/index.js');
 hook.deregister();
 

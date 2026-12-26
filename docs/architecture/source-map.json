@@ -2834,9 +2834,19 @@
       "category": "build and verification",
       "chapters": [
         "docs/architecture/07-run-configuration.md",
-        "docs/architecture/22-website.md"
+        "docs/architecture/22-website.md",
+        "docs/architecture/30-swarm-program.md"
       ],
-      "role": "Build one candidate artifact for all Core shards and gate scoped Core and bilingual documentation-channel checks"
+      "role": "Gate the Program SDK, regression shards, installed packages and bilingual documentation against a common candidate"
+    },
+    {
+      "path": ".github/test-program.mjs",
+      "category": "build and verification",
+      "chapters": [
+        "docs/architecture/07-run-configuration.md",
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Require all M1 acceptance IDs from actual successful test events and reject skipped checks"
     },
     {
       "path": ".github/ci-scope.sh",

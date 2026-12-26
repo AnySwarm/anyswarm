@@ -1,4 +1,4 @@
-import { registerHooks } from 'node:module';
+import { registerSandboxBackend } from './register-sandbox-backend.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { writeFile } from 'node:fs/promises';
@@ -7,12 +7,7 @@ import { controls, transport } from './taskpool-controller-backend.js';
 
 // Only provider execution is controlled. Core, authenticated Bridge, Agent CLI,
 // TaskPool preparation, directed input and domain/physical close run normally.
-registerHooks({ resolve(specifier, context, next) {
-  if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) {
-    return { url: new URL('./taskpool-controller-backend.js', import.meta.url).href, shortCircuit: true };
-  }
-  return next(specifier, context);
-} });
+registerSandboxBackend(new URL('./taskpool-controller-backend.js', import.meta.url));
 const { createTaskPoolStores } = await import('./taskpool-task-stores.js');
 transport.reset(); controls.credentials.clear(); controls.stopError = null; controls.destroyError = null;
 transport.next = function accept(id) { transport.confirm(id, 'started'); transport.next = accept; };

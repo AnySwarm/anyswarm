@@ -106,6 +106,16 @@ export function createHost(options: HostOptions): Host {
       check(existsSync(path), 'UNAVAILABLE');
       const run = Object.freeze({ kind: 'run' as const, id: ref.id, run: ref.id, generation: 1 });
       const archive = join(namespace, ref.id, 'record.json');
+      function readArchive() {
+        // Recheck both artifacts on every access, including after a file replacement.
+        const db = new Media({ path, runId: run.id, review: true });
+        db.close();
+        const bytes = new Uint8Array(readFileSync(archive));
+        const reader = openRecord(bytes);
+        const report = reader.report();
+        check(report.runId === run.id, 'CONFLICT');
+        return { bytes, reader, report };
+      }
       return {
         run,
         async lookup(key) {
@@ -120,10 +130,16 @@ export function createHost(options: HostOptions): Host {
         },
         async exportRecord() {
           check(existsSync(archive), 'UNAVAILABLE');
-          return new Uint8Array(readFileSync(archive));
+          return readArchive().bytes;
         },
         async reconcile(): Promise<Report> {
-          if (existsSync(archive)) return openRecord(readFileSync(archive)).report();
+          if (existsSync(archive)) {
+            const { reader, report } = readArchive();
+            const { verdict } = reader.verify();
+            check(verdict !== 'violated', 'CONFLICT');
+            if (verdict === 'inconclusive') report.evidence = 'partial';
+            return report;
+          }
           const db = new Media({ path, runId: run.id, review: true });
           let terminal;
           try {

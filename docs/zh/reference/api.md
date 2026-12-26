@@ -19,7 +19,7 @@ npm install @anyswarm/core
 
 ## 公开包入口
 
-所有公开值与 TypeScript 类型均从单一根入口 `@anyswarm/core` 导入：
+下表列出 `@anyswarm/core` 根入口中的沙箱 Runtime 与 Harness 接口。[Swarm Program SDK](../swarm-program.md) 另提供 `@anyswarm/core/build`、`@anyswarm/core/run`、`@anyswarm/core/analysis` 和 `@anyswarm/core/adapters` 四个子路径。根入口也导出 `defineSwarm`、`createHost`、`readOnly` 和 `openRecord`。编写 Swarm Program 时，请从 `@anyswarm/core/run` 导入 `Profile` 和 `StopReceipt` 类型。根入口中的同名类型用于沙箱 Runtime。
 
 | 导出符号 | 类型 | 职责 |
 | --- | --- | --- |

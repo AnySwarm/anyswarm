@@ -2,24 +2,25 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { registerHooks } from 'node:module';
+import { registerSandboxBackend } from './fixtures/register-sandbox-backend.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { FindingsBoard, verifySourceReference } from '../examples/parallel-swarm/board.js';
 import { reportReads, transport } from './fixtures/parallel-swarm-backend.js';
 
-const hooks = registerHooks({ resolve(specifier, context, next) {
-  if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) {
-    return { url: new URL('./fixtures/parallel-swarm-backend.js', import.meta.url).href, shortCircuit: true };
-  }
+const backend = new URL('./fixtures/parallel-swarm-backend.js', import.meta.url);
+const hooks = registerSandboxBackend(backend);
+const reportHooks = registerHooks({ resolve(specifier, context, next) {
   if (specifier === 'node:fs/promises' && context.parentURL?.endsWith('/examples/parallel-swarm/report.js')) {
-    return { url: new URL('./fixtures/parallel-swarm-backend.js', import.meta.url).href, shortCircuit: true };
+    return { url: backend.href, shortCircuit: true };
   }
   return next(specifier, context);
 } });
 const { createHarnessSession } = await import('@anyswarm/core');
 const { default: harness } = await import('../examples/parallel-swarm/harness.js');
 const { checkReportExport } = await import('../examples/parallel-swarm/report.js');
+reportHooks.deregister();
 hooks.deregister();
 
 const source = 'export const enabled = true;\nexport function start() { return enabled; }\n';

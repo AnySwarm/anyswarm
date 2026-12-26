@@ -2,7 +2,7 @@ import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
-import { registerHooks } from 'node:module';
+import { registerSandboxBackend } from './fixtures/register-sandbox-backend.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -14,12 +14,7 @@ import { HarnessRpcClient } from '../src/harness/project-rpc-client.js';
 import { runProjectRpc } from '../src/harness/project-rpc.js';
 import { transport } from './fixtures/core-input-backend.js';
 
-const hook = registerHooks({ resolve(specifier, context, next) {
-  if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) {
-    return { url: new URL('./fixtures/core-input-backend.js', import.meta.url).href, shortCircuit: true };
-  }
-  return next(specifier, context);
-} });
+const hook = registerSandboxBackend(new URL('./fixtures/core-input-backend.js', import.meta.url));
 const { createRuntime } = await import('@anyswarm/core');
 hook.deregister();
 

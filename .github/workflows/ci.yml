@@ -76,6 +76,36 @@ jobs:
           overwrite: true
           retention-days: 14
 
+  program:
+    name: Swarm Program contracts
+    needs: [scope, candidate]
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: anyswarm-candidate
+          path: ${{ runner.temp }}/anyswarm-candidate
+      - name: Verify all 50 M1 acceptance IDs and the packed Program SDK
+        run: |
+          package_dir="$RUNNER_TEMP/anyswarm-candidate"
+          (cd "$package_dir" && sha256sum --check SHA256SUMS)
+          archives=("$package_dir"/*.tgz)
+          test "${#archives[@]}" = 1
+          export ANYSWARM_TEST_PACKAGE_ARCHIVE="${archives[0]}"
+          export ANYSWARM_TEST_PACKAGE_SHA256="$(sha256sum "${archives[0]}" | cut -d ' ' -f 1)"
+          npm run test:program
+
   core-tests:
     name: Core tests (${{ matrix.shard }}/3)
     needs: [scope, candidate]
@@ -121,10 +151,14 @@ jobs:
         shell: bash
         env:
           SHARD: ${{ matrix.shard }}
-        run: node --test --test-concurrency=1 --test-shard="$SHARD/3" 'dist/test/**/*.test.js'
+        run: |
+          # The Program contract job owns the complete M1 suite and checks coverage across files.
+          mapfile -d '' files < <(find dist/test -type f -name '*.test.js' ! -path 'dist/test/m1/*' -print0 | sort -z)
+          test "${#files[@]}" -gt 0
+          node --test --test-concurrency=1 --test-shard="$SHARD/3" "${files[@]}"
 
   installed-source:
-    name: Installed TypeScript Harness (Node ${{ matrix.node }})
+    name: Installed Program SDK and TypeScript Harness (Node ${{ matrix.node }})
     needs: [scope, candidate]
     if: needs.scope.outputs.full == 'true'
     runs-on: ubuntu-24.04
@@ -142,7 +176,7 @@ jobs:
         with:
           name: anyswarm-candidate
           path: ${{ runner.temp }}/anyswarm-candidate
-      - name: Install, eject and run from the same archive
+      - name: Install the shared candidate
         shell: bash
         run: |
           cd "$RUNNER_TEMP/anyswarm-candidate"
@@ -150,6 +184,26 @@ jobs:
           tarballs=(./*.tgz)
           test "${#tarballs[@]}" = 1
           npm install --ignore-scripts --no-audit --no-fund "${tarballs[0]}"
+      - name: Run the installed Program SDK outside the package
+        run: |
+          cd "$RUNNER_TEMP/anyswarm-candidate"
+          cp node_modules/@anyswarm/core/dist/examples/swarm-program/index.js review.mjs
+          cp node_modules/@anyswarm/core/dist/examples/swarm-program/patterns.js patterns.mjs
+          node --input-type=module <<'EOF'
+          import assert from 'node:assert/strict';
+          import { runReview } from './review.mjs';
+          import { runDelegated } from './patterns.mjs';
+          const { summary, verification } = await runReview('review');
+          assert.equal(verification.verdict, 'consistent');
+          for (const report of [summary, await runDelegated('delegate')]) {
+            assert.equal(report.outcome, 'completed');
+            assert.equal(report.resources, 'released');
+            assert.equal(report.usage.activations, 2);
+          }
+          EOF
+      - name: Eject and run the bundled Harness from the same archive
+        run: |
+          cd "$RUNNER_TEMP/anyswarm-candidate"
           node --input-type=module -e 'import { createHarnessSession } from "@anyswarm/core"; if (typeof createHarnessSession !== "function") process.exit(1)'
           ./node_modules/.bin/anyswarm eject example --dir ./author
           npm install --prefix ./author --ignore-scripts --no-audit --no-fund
@@ -163,7 +217,7 @@ jobs:
 
   core:
     name: Core CI
-    needs: [scope, candidate, core-tests, installed-source]
+    needs: [scope, candidate, program, core-tests, installed-source]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -172,14 +226,15 @@ jobs:
         env:
           SCOPE_RESULT: ${{ needs.scope.result }}
           FULL: ${{ needs.scope.outputs.full }}
+          PROGRAM_RESULT: ${{ needs.program.result }}
           TEST_RESULT: ${{ needs.core-tests.result }}
           CANDIDATE_RESULT: ${{ needs.candidate.result }}
           SOURCE_RESULT: ${{ needs.installed-source.result }}
         run: |
           test "$SCOPE_RESULT" = success
           case "$FULL" in
-            true) test "$CANDIDATE_RESULT" = success && test "$TEST_RESULT" = success && test "$SOURCE_RESULT" = success ;;
-            false) test "$CANDIDATE_RESULT" = skipped && test "$TEST_RESULT" = skipped && test "$SOURCE_RESULT" = skipped ;;
+            true) test "$CANDIDATE_RESULT" = success && test "$PROGRAM_RESULT" = success && test "$TEST_RESULT" = success && test "$SOURCE_RESULT" = success ;;
+            false) test "$CANDIDATE_RESULT" = skipped && test "$PROGRAM_RESULT" = skipped && test "$TEST_RESULT" = skipped && test "$SOURCE_RESULT" = skipped ;;
             *) exit 1 ;;
           esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

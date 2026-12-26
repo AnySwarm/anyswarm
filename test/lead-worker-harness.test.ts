@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
-import { registerHooks } from 'node:module';
+import { registerSandboxBackend } from './fixtures/register-sandbox-backend.js';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
@@ -15,10 +15,7 @@ import { leadWorkerCommand, adjustedDirection } from './fixtures/lead-worker-ups
 import { transport } from './fixtures/core-agent-service-backend.js';
 import { closeLeadWorkerFixture, drainLeadWorkerFixture } from './fixtures/lead-worker-scenario-cleanup.js';
 const execute = promisify(execFile);
-const hooks = registerHooks({ resolve(specifier, context, next) {
-  if (specifier === './sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) return { url: new URL('./fixtures/lead-worker-backend.js', import.meta.url).href, shortCircuit: true };
-  return next(specifier, context);
-} });
+const hooks = registerSandboxBackend(new URL('./fixtures/lead-worker-backend.js', import.meta.url));
 const { createLeadWorkerHarness } = await import('../use-cases/lead-worker/harness/index.js'); hooks.deregister();
 
 async function scenario(t, failure, fixturePrograms = false, helperCount = 2, staged = false, sessionBurst = false) {

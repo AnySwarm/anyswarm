@@ -69,10 +69,10 @@ console.log(report.outcome, report.resources, record.verify().verdict);
 
 - 每次绑定会完整替换某个 Agent 在一个 Medium 上的授权。首个版本使用 `ifVersion: 0`，后续更新使用上次返回的版本。撤权会使旧订阅失效，恢复时要重新订阅。
 - 若允许 Agent 创建助手，在助手 Profile 上启用 `delegable`，再于装配时通过 `env.delegate` 注册命名规则。获权者可以调用 `port.spawn`，通过 `port.bind` 应用指定模板，并在获准后用 `port.startChild` 完成首次启动。宿主检查直接子成员范围与累计创建次数。
-- 向观察者提供 `@anyswarm/core/run` 中的 `readOnly(handle)`。`handle.snapshot()` 与 `handle.watch(handle.run, { after: snapshot.cursor })` 只用于观察。观察游标与 Medium 位置分开使用。离线检查时，如果证据不足，`openRecord` 的核验结果可能是 `inconclusive`。
+- 从 `@anyswarm/core/run` 导入 `readOnly`，执行 `const view = readOnly(handle)`，只把 `view` 交给观察者。这个视图只提供 `snapshot` 和 `watch`。观察者先通过 `const snap = await view.snapshot()` 读取快照，再通过 `view.watch(snap.target, { after: snap.cursor })` 跟踪后续变化。观察游标与 Medium 位置分开使用。离线检查时，如果证据不足，`openRecord` 的核验结果可能是 `inconclusive`。
 - 分别核对报告中的执行、资源、成果和证据状态。停止未确认时会保留许可。清理仍未决时，用新的请求 ID 调用 `handle.reconcile`。写入响应丢失时，通过 `lookup` 核对原操作。托管写入同时保存回执和变化，外接端点的实际效果可能始终未知。
 - 为宿主设置私有 `directory`，将回执和核对记录保存到磁盘。重启后可用 `reopenForReview` 检查原记录。M1 不会自动恢复运行中的 Worker。内置适配器不提供操作系统隔离。
 
 ## 迁移现有程序
 
-把旧 Harness 的初始化移入 `setup`，把可选的全局策略移入 `controller`。用 Medium 订阅和显式消费确认替换长轮询。在 `createHost` 中逐个为 Profile 指定 Provider 和 Executor。外部控制使用 Handle，分析使用独立 Reader。已有服务需要实现托管事务处理器，或接入具备明确副作用语义的外接适配器。
+把旧 Harness 的初始化移入 `setup`，把可选的全局策略移入 `controller`。用 Medium 订阅和显式消费确认替换长轮询。在 `createHost` 中逐个为 Profile 指定 Provider 和 Executor。请从 `@anyswarm/core/run` 导入 Swarm Program 的 `Profile` 和 `StopReceipt` 类型。包根入口的同名类型用于沙箱 Runtime。外部控制使用 Handle，分析使用独立 Reader。已有服务需要实现托管事务处理器，或接入具备明确副作用语义的外接适配器。

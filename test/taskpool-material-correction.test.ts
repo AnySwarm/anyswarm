@@ -1,7 +1,7 @@
 import { serviceFromManifest } from '../src/core/services.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { registerHooks } from 'node:module';
+import { registerSandboxBackend } from './fixtures/register-sandbox-backend.js';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,10 +9,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { controls, transport } from './fixtures/taskpool-controller-backend.js';
 import { ServiceRegistry } from '../src/core/services.js';
-const hooks=registerHooks({resolve(specifier,context,next) {
-  if(specifier==='./sandbox/opensandbox-backend.js' && context.parentURL?.endsWith('/src/core/index.js')) return {url:new URL('./fixtures/taskpool-controller-backend.js',import.meta.url).href,shortCircuit:true};
-  return next(specifier,context);
-}});
+const hooks = registerSandboxBackend(new URL('./fixtures/taskpool-controller-backend.js', import.meta.url));
 const { createTaskPoolStores } = await import('./fixtures/taskpool-task-stores.js');
 const { createTaskPoolTaskService } = await import('../use-cases/taskpool/services/task/agent-service.js');
 const { createTaskPoolPublicationServices } = await import('../use-cases/taskpool/services/workspace/publication-services.js');

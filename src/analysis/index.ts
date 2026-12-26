@@ -19,6 +19,12 @@ function fields(fact: Fact): Record<string, Json> {
     : {};
 }
 
+function activationCount(usage: Json | undefined): number | undefined {
+  if (!usage || typeof usage !== 'object' || !('activations' in usage)) return;
+  const n = usage.activations;
+  return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : undefined;
+}
+
 // A missing cached report is not an instruction to retry. Keep known counters and
 // label all unverifiable outcomes as such. Availability of facts is checked separately.
 function recoverSummary(record: RecordV1): Report {
@@ -34,6 +40,10 @@ function recoverSummary(record: RecordV1): Report {
     }
     if (fact.kind === 'activation.dispatched') usage.activations = (usage.activations ?? 0) + 1;
     if (fact.kind === 'usage.reported') {
+      // Retention can remove earlier dispatches. A cumulative reading covers them
+      // without double-counting dispatches still present in the observed suffix.
+      const total = activationCount(data);
+      if (total !== undefined) usage.activations = Math.max(usage.activations ?? 0, total);
       // Usage events are cumulative, with null representing unavailable provider accounting.
       for (const key of ['attempts', 'inputTokens', 'outputTokens', 'cost', 'tokens']) {
         if (typeof data[key] === 'number' || data[key] === null) usage[key] = data[key];
@@ -87,6 +97,7 @@ function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
   const live = new Map<string, string>();
   let opened = false;
   let closing = false;
+  let terminalCount: number | undefined;
   let closed = false;
   let previous = 0;
   let edges = 0;
@@ -119,6 +130,9 @@ function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
         gaps.add('missing result commit');
       if (report && data.outcome && report.outcome !== data.outcome) violations.add('changed outcome');
       closing = true;
+    }
+    if (f.kind === 'usage.reported' && closing) {
+      terminalCount = activationCount(data);
     }
     if (f.kind === 'run.closed') {
       if (!closing) gaps.add('missing closing decision');
@@ -210,6 +224,15 @@ function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
     )
       live.delete(agent);
   }
+  // Missing dispatches can explain a larger cumulative total only if history is incomplete.
+  const complete = !gaps.has('source coverage') && !gaps.has('missing source sequence') && !gaps.has('reported gap');
+  const reported = activationCount(report?.usage);
+  for (const count of [reported, terminalCount]) {
+    if (count === undefined) gaps.add('missing activation count');
+    else if (count < dispatched.size || (complete && count !== dispatched.size)) violations.add('activation count');
+  }
+  if (reported !== undefined && terminalCount !== undefined && reported !== terminalCount)
+    violations.add('inconsistent usage');
   if (record.edges !== edges) gaps.add('causal coverage');
   if (!closing || !closed) gaps.add('missing terminal decision');
   if (live.size && report?.execution === 'stopped') gaps.add('missing activation end');
@@ -232,6 +255,11 @@ export function openRecord(bytes: Uint8Array): RecordReader {
   } catch {
     throw Object.assign(new Error('Invalid AnySwarm record'), { code: 'INVALID', retryable: false });
   }
+  if (
+    (record.report && record.report.runId !== record.runId) ||
+    record.facts.some(f => f.runId !== record.runId || (f.subject && f.subject.run !== record.runId))
+  )
+    throw Object.assign(new Error('Record contains multiple Run identities'), { code: 'CONFLICT', retryable: false });
   return {
     report: () => structuredClone(record.report ?? recoverSummary(record)),
     *history(filter = {}) {
