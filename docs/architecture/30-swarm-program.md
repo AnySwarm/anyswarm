@@ -67,3 +67,7 @@ Use `npm run build && npm run test:program` from the checkout. The [M1 test proj
 | M01–M06 | [Medium](../../test/m1/media.test.ts) | SQL rows, forced subprocess exit, rollback, remote request count |
 | R01–R06 | [Resources](../../test/m1/resources.test.ts) | Provider inventory, dispatch records, artifact snapshots, failed release and retry |
 | E01–E06 | [Evidence](../../test/m1/evidence.test.ts), [package](../../test/m1/package.test.ts) | Offline child process, damaged archives, strict installed declarations and compiled examples |
+
+### M2a Process execution
+
+The [process specification](../designs/swarm-program/M2a.md) covers the optional Linux deployment. The public process subpath pairs directory-backed leases with supervised commands. The supervisor holds the child relationship until all descendants have exited. An uncertain writer prevents deletion. This adapter uses trusted local commands and provides no operating-system isolation. The [CI workflow](../../.github/workflows/ci.yml) runs the original M1 gate and the additional stage suites separately against one frozen candidate, including on stacked PRs. Each versioned suite is excluded from the other regression shards.

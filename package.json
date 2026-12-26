@@ -36,6 +36,10 @@
     "./adapters": {
       "types": "./dist/src/adapters/index.d.ts",
       "default": "./dist/src/adapters/index.js"
+    },
+    "./process": {
+      "types": "./dist/src/process/index.d.ts",
+      "default": "./dist/src/process/index.js"
     }
   },
   "files": [
@@ -92,7 +96,8 @@
     "docs:generate": "node dist/scripts/generate-architecture-prompts.js && node dist/scripts/generate-architecture-api.js && node dist/scripts/generate-architecture-coverage.js",
     "docs:check": "node dist/scripts/check-architecture.js",
     "predocs:generate": "npm run build",
-    "predocs:check": "npm run build"
+    "predocs:check": "npm run build",
+    "test:m2a": "tsc -p test/m2a/tsconfig.json && node .github/test-program.mjs m2a"
   },
   "dependencies": {
     "@alibaba-group/opensandbox": "1.2.1",

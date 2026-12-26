@@ -76,3 +76,17 @@ A burst advances one high-water mark per subscription. The host rotates eligible
 ## Migrate an existing program
 
 Move initialization from the old Harness into `setup`. Move optional policy into `controller`. Replace long polling with Medium subscriptions and explicit acknowledgement. Configure Provider and Executor per Profile in `createHost`. Import the Program types `Profile` and `StopReceipt` from `@anyswarm/core/run`. The package root uses those names for the sandbox Runtime. Use the Handle for external control and the independent Reader for analysis. Existing services need a managed transaction handler or an attached adapter with explicit effect semantics.
+
+## Run a trusted local process
+
+On Linux with Python 3.9+ at `/usr/bin/python3` and kernel pidfd support, import `directoryProvider` and `processExecutor` from `@anyswarm/core/process`. Give both the same private directory. The executable must be trusted. It receives a JSON line with the activation, cause and bindings and may request scoped tools in subsequent lines. After stopping, check the execution and lease states separately. Missing writer evidence keeps the lease pending.
+
+```ts
+const root = '/srv/anyswarm/private';
+const worker = {
+  provider: directoryProvider({ root }),
+  executor: processExecutor({ root, command: '/opt/swarm/worker' }),
+};
+```
+
+See the [process specification](../designs/swarm-program/M2a.md) for the line protocol, Codex probe and deployment limits.

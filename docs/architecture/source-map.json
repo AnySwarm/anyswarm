@@ -5008,6 +5008,38 @@
         "docs/architecture/29-native-swarm.md"
       ],
       "role": "Prepare detached worktree candidates and inspect working changes"
+    },
+    {
+      "path": "src/process/index.ts",
+      "category": "Swarm Program",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Public adapter entry and lifecycle coordination"
+    },
+    {
+      "path": "src/process/intent.schema.json",
+      "category": "Swarm Program",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Bounded Codex publication format"
+    },
+    {
+      "path": "src/process/store.ts",
+      "category": "Swarm Program",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Durable allocation and writer ownership"
+    },
+    {
+      "path": "src/process/supervisor.py",
+      "category": "Swarm Program",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Linux child reaping and completion evidence"
     }
   ]
 }

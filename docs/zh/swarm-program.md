@@ -76,3 +76,17 @@ console.log(report.outcome, report.resources, record.verify().verdict);
 ## 迁移现有程序
 
 把旧 Harness 的初始化移入 `setup`，把可选的全局策略移入 `controller`。用 Medium 订阅和显式消费确认替换长轮询。在 `createHost` 中逐个为 Profile 指定 Provider 和 Executor。请从 `@anyswarm/core/run` 导入 Swarm Program 的 `Profile` 和 `StopReceipt` 类型。包根入口的同名类型用于沙箱 Runtime。外部控制使用 Handle，分析使用独立 Reader。已有服务需要实现托管事务处理器，或接入具备明确副作用语义的外接适配器。
+
+## 用本地进程执行一轮任务
+
+Linux 机器需具备 pidfd 支持和位于 `/usr/bin/python3` 的 Python 3.9 或更高版本。从 `@anyswarm/core/process` 导入 `directoryProvider` 和 `processExecutor`，给两者配置同一私有目录。子进程必须可信。首行 JSON 提供活动、触发原因和授权信息，之后通过逐行请求调用受限工具。停机后分别核对执行状态和租约状态。无法证明写者已停止时，租约保留为未决。
+
+```ts
+const root = '/srv/anyswarm/private';
+const worker = {
+  provider: directoryProvider({ root }),
+  executor: processExecutor({ root, command: '/opt/swarm/worker' }),
+};
+```
+
+[进程规格](../designs/swarm-program/M2a.md) 包含通信协议、Codex 实验和部署边界。
