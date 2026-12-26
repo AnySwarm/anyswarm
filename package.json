@@ -103,7 +103,9 @@
     "predocs:check": "npm run build",
     "test:m2a": "tsc -p test/m2a/tsconfig.json && node .github/test-program.mjs m2a",
     "test:m2b": "tsc -p test/m2b/tsconfig.json && node .github/test-program.mjs m2b",
-    "test:m3": "tsc -p test/m3/tsconfig.json && node .github/test-program.mjs m3"
+    "test:m3": "tsc -p test/m3/tsconfig.json && node .github/test-program.mjs m3",
+    "test:m4": "tsc -p test/m4/tsconfig.json && node .github/test-program.mjs m4",
+    "eval:infra": "node dist/test/m4/cli.js"
   },
   "dependencies": {
     "@alibaba-group/opensandbox": "1.2.1",

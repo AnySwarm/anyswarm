@@ -113,3 +113,7 @@ The [recovery specification](../designs/swarm-program/M2b.md) defines the opt-in
 ### M3 Shared model admission
 
 The [admission specification](../designs/swarm-program/M3.md) covers the optional model gateway shared between Hosts. Bound concurrency, request budgets and evidence apply to traffic submitted to that instance. An unconfirmed provider effect does not return its capacity automatically.
+
+### M4 Fault experiments
+
+The [experiment specification](../designs/swarm-program/M4.md) and evaluation CLI compare two application controls and two Program policies under the same fault schedule. Reports describe this workload and cannot establish general model quality or distributed performance.

@@ -104,3 +104,7 @@ Use `createHost({ profiles, directory, version: 'pipeline-v1', durable: true })`
 ### Share model admission between Hosts
 
 Import `createModelGateway` from `@anyswarm/core/gateway`. Create one pool per shared budget, pass its `pool.executor(script, { aliases })` to each participating profile, and expose only `pool.view` to observers. Reconcile uncertain operations with the original provider. A separate process, a direct HTTP call or a CLI outside this pool is outside its limits. The gateway keeps its state in memory, so it cannot join durable recovery. See the [configuration, fault cases and server probe](../designs/swarm-program/M3.md).
+
+### Verify coordination under faults
+
+From a checkout after `npm run build`, run `npm run test:m4` for the gated cases. To retain a report, create `experiments/`, run `npm run --silent eval:infra -- --readers 4 --changes 100 --permits 1 > experiments/infra.json`, then `npm run --silent eval:infra -- --verify experiments/infra.json`. Compare the same workload with and without application-managed retries, deduplication and grant checks. Inspect misses, duplicates, revoked writes and resource inventories separately from latency. See the [experiment protocol and Linux measurements](../designs/swarm-program/M4.md).
