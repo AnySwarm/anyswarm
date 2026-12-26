@@ -1,0 +1,249 @@
+// This public entry point is deliberately independent of the runtime and filesystem.
+// Decoding or verifying data must never load an adapter or re-execute a Program.
+import type { Fact, Json, RecordReader, Report, SafetyEnvelope } from '../contracts/sdk.js';
+export type { Fact, RecordReader, Report } from '../contracts/sdk.js';
+
+interface RecordV1 {
+  schemaVersion: number;
+  runId: string;
+  limits: SafetyEnvelope;
+  source: { name: string; epoch: number; first: number; last: number; omitted: number };
+  facts: Fact[];
+  edges: number;
+  report?: Report;
+}
+
+function fields(fact: Fact): Record<string, Json> {
+  return fact.data && typeof fact.data === 'object' && !Array.isArray(fact.data)
+    ? (fact.data as Record<string, Json>)
+    : {};
+}
+
+// A missing cached report is not an instruction to retry. Keep known counters and
+// label all unverifiable outcomes as such. Availability of facts is checked separately.
+function recoverSummary(record: RecordV1): Report {
+  const usage: Record<string, number | null> = { activations: 0, cost: null };
+  let outcome: Report['outcome'] = 'failed';
+  let result: Json = null;
+  for (const fact of record.facts) {
+    const data = fields(fact);
+    if (fact.kind === 'run.closing') {
+      const value = data.outcome;
+      if (value === 'completed' || value === 'expired' || value === 'cancelled') outcome = value;
+      if (typeof data.changeId === 'string') result = { changeId: data.changeId };
+    }
+    if (fact.kind === 'activation.dispatched') usage.activations = (usage.activations ?? 0) + 1;
+    if (fact.kind === 'usage.reported') {
+      // Usage events are cumulative, with null representing unavailable provider accounting.
+      for (const key of ['attempts', 'inputTokens', 'outputTokens', 'cost', 'tokens']) {
+        if (typeof data[key] === 'number' || data[key] === null) usage[key] = data[key];
+      }
+    }
+  }
+  return {
+    runId: record.runId,
+    outcome,
+    result,
+    execution: 'unknown',
+    resources: 'pending',
+    artifacts: 'incomplete',
+    evidence: 'partial',
+    unresolved: ['missing report'],
+    usage,
+  };
+}
+
+function grantSet(value: Json): Set<string> | undefined {
+  if (!Array.isArray(value)) return;
+  const result = new Set<string>();
+  for (const grant of value) {
+    if (typeof grant?.topic !== 'string' || !Array.isArray(grant.ops)) return;
+    for (const op of grant.ops) {
+      if (typeof op !== 'string') return;
+      result.add(JSON.stringify([grant.topic, op]));
+    }
+  }
+  return result;
+}
+
+function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
+  const gaps = new Set<string>();
+  const violations = new Set<string>();
+  const { limits, source, facts, report } = record;
+  if (record.schemaVersion !== 1) return { verdict: 'inconclusive', gaps: ['unknown schema'] };
+  if (source?.name !== 'core' || source.first !== 1 || source.omitted !== 0 || source.last !== facts.length) {
+    gaps.add('source coverage');
+  }
+  if (report?.evidence !== 'complete' || report.runId !== record.runId) gaps.add('incomplete report');
+  if (!(limits?.maxActivations > 0 && limits.maxConcurrent > 0)) gaps.add('missing limits');
+
+  const seen = new Set<string>();
+  const operations = new Set<string>();
+  const commits = new Map<string, string>();
+  const bindings = new Map<string, { version: number; grants?: Set<string> }>();
+  const subscriptions = new Map<string, { actor: string; binding: string; topic: Json; version?: number }>();
+  const cancelled = new Set<string>();
+  const dispatched = new Set<string>();
+  const live = new Map<string, string>();
+  let opened = false;
+  let closing = false;
+  let closed = false;
+  let previous = 0;
+  let edges = 0;
+  for (const f of facts) {
+    const data = fields(f);
+    if (f.seq !== previous + 1 || f.epoch !== source?.epoch || f.source !== 'core' || f.runId !== record.runId) {
+      // A missing event could have been a release or grant. Do not invent a violation.
+      gaps.add('missing source sequence');
+      live.clear();
+      bindings.clear();
+    }
+    previous = f.seq;
+    if (!Array.isArray(f.causes)) gaps.add('missing causes');
+    else {
+      edges += f.causes.length;
+      for (const id of f.causes) if (!seen.has(id)) gaps.add('unresolved cause');
+    }
+    if (!f.id || seen.has(f.id)) gaps.add('fact identity');
+    seen.add(f.id);
+    const id = f.subject?.id;
+    const agent = f.actorId;
+    if (f.kind === 'evidence.gap') gaps.add('reported gap');
+    if (f.kind === 'run.open') {
+      if (closing || opened) violations.add('invalid run opening');
+      opened = true;
+    }
+    if (f.kind === 'run.closing') {
+      if (closing) violations.add('duplicate closing decision');
+      if (data.changeId && typeof data.changeId === 'string' && !commits.has(data.changeId))
+        gaps.add('missing result commit');
+      if (report && data.outcome && report.outcome !== data.outcome) violations.add('changed outcome');
+      closing = true;
+    }
+    if (f.kind === 'run.closed') {
+      if (!closing) gaps.add('missing closing decision');
+      if (closed) violations.add('duplicate terminal event');
+      closed = true;
+    }
+    if (f.kind === 'binding.changed' && id && typeof data.version === 'number') {
+      const key = JSON.stringify([id, data.mediumId]);
+      if (data.version <= (bindings.get(key)?.version ?? 0)) violations.add('invalid binding version');
+      const grants = grantSet(data.grants);
+      if (!grants) gaps.add('missing grants');
+      bindings.set(key, { version: data.version, grants });
+    }
+    if (f.kind === 'medium.committed') {
+      if (closing) violations.add('managed commit after closing');
+      if (!f.operationId) gaps.add('missing commit identity');
+      else {
+        if (operations.has(f.operationId)) violations.add('duplicate commit');
+        operations.add(f.operationId);
+      }
+      if (typeof data.changeId === 'string') {
+        if (commits.has(data.changeId)) violations.add('duplicate change');
+        commits.set(data.changeId, f.id);
+      }
+      const current = bindings.get(JSON.stringify([agent, id]));
+      if (current === undefined && typeof data.grantVersion === 'number' && data.grantVersion > 0) {
+        gaps.add('missing grant history');
+      }
+      if (current !== undefined && current.version !== data.grantVersion) {
+        if (typeof data.grantVersion === 'number') violations.add('stale binding');
+        else gaps.add('missing grant version');
+      }
+      if (current?.grants) {
+        if (typeof data.op !== 'string' || typeof data.topic !== 'string') gaps.add('missing commit operation');
+        else if (!current.grants.has(JSON.stringify([data.topic, data.op]))) violations.add('unauthorized commit');
+      }
+    }
+    if (f.kind === 'medium.read' && Array.isArray(data.changeIds)) {
+      for (const change of data.changeIds) {
+        const commit = typeof change === 'string' && commits.get(change);
+        if (!commit || !f.causes?.includes(commit)) gaps.add('missing read source');
+      }
+    }
+    if (f.kind === 'subscription.created' && id && agent) {
+      subscriptions.set(id, {
+        actor: agent,
+        topic: data.topic,
+        binding: JSON.stringify([agent, data.mediumId]),
+        version: typeof data.grantVersion === 'number' ? data.grantVersion : undefined,
+      });
+    }
+    if (f.kind === 'subscription.cancelled' && id) cancelled.add(id);
+    if (f.kind === 'activation.dispatched') {
+      if (!opened) gaps.add('missing opening');
+      if (closing) violations.add('dispatch after closing');
+      if (!id || !agent) {
+        gaps.add('missing dispatch identity');
+        continue;
+      }
+      if (dispatched.has(id)) violations.add('duplicate dispatch');
+      if (live.has(agent)) violations.add('overlapping member activations');
+      dispatched.add(id);
+      live.set(agent, id);
+      if (live.size > limits?.maxConcurrent || dispatched.size > limits?.maxActivations)
+        violations.add('activation limit');
+      if (data.trigger === 'change') {
+        const subId = data.subscriptionId;
+        const sub = typeof subId === 'string' ? subscriptions.get(subId) : undefined;
+        if (!sub || typeof subId !== 'string') gaps.add('missing subscription');
+        else {
+          if (cancelled.has(subId) || sub.actor !== agent) violations.add('unauthorized wake');
+          const current = bindings.get(sub.binding);
+          if (!current || sub.version === undefined) gaps.add('missing wake grant');
+          else if (current.version !== sub.version) violations.add('stale wake grant');
+          if (typeof sub.topic !== 'string') gaps.add('missing subscription topic');
+          else if (
+            current?.grants &&
+            !['read', 'subscribe'].every(op => current.grants!.has(JSON.stringify([sub.topic, op])))
+          ) {
+            violations.add('unauthorized subscription');
+          }
+        }
+      }
+    }
+    if (
+      agent &&
+      ['activation.settled', 'activation.failed', 'activation.cancelled'].includes(f.kind) &&
+      live.get(agent) === id
+    )
+      live.delete(agent);
+  }
+  if (record.edges !== edges) gaps.add('causal coverage');
+  if (!closing || !closed) gaps.add('missing terminal decision');
+  if (live.size && report?.execution === 'stopped') gaps.add('missing activation end');
+  return {
+    verdict: violations.size ? 'violated' : gaps.size ? 'inconclusive' : 'consistent',
+    gaps: [...violations, ...gaps],
+  };
+}
+
+export function openRecord(bytes: Uint8Array): RecordReader {
+  let record: RecordV1;
+  try {
+    record = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    if (
+      typeof record?.runId !== 'string' ||
+      !Array.isArray(record.facts) ||
+      !record.facts.every(f => f && typeof f.kind === 'string' && (!f.causes || Array.isArray(f.causes)))
+    )
+      throw Error();
+  } catch {
+    throw Object.assign(new Error('Invalid AnySwarm record'), { code: 'INVALID', retryable: false });
+  }
+  return {
+    report: () => structuredClone(record.report ?? recoverSummary(record)),
+    *history(filter = {}) {
+      for (const fact of record.facts) {
+        if (
+          (filter.kind === undefined || fact.kind === filter.kind) &&
+          (filter.actorId === undefined || fact.actorId === filter.actorId) &&
+          (filter.operationId === undefined || fact.operationId === filter.operationId)
+        )
+          yield structuredClone(fact);
+      }
+    },
+    verify: () => verify(record),
+  };
+}

@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { setImmediate } from 'node:timers/promises';
+import { localProvider, scriptExecutor } from '../../src/adapters/index.js';
+import { openRecord } from '../../src/analysis/index.js';
+import type { AgentPort, Handle, Program } from '../../src/contracts/sdk.js';
+import { createHost } from '../../src/run/index.js';
+
+const limits = {
+  maxMembers: 2,
+  maxConcurrent: 1,
+  maxQueue: 2,
+  maxSubscriptions: 2,
+  maxActivations: 10,
+  maxRedeliveries: 1,
+  turnMs: 2000,
+  deadlineMs: 5000,
+};
+const id = (requestId: string) => ({ requestId });
+
+test('P02: a reentrant setup cannot create a second Run', async () => {
+  const host = createHost({ profiles: {} });
+  const again = Promise.withResolvers<Handle>();
+  let count = 0;
+  const p: Program<null> = {
+    name: 'same',
+    async setup() {
+      if (++count === 1) again.resolve(host.start(p, null, limits, id('run')));
+    },
+  };
+  const first = await host.start(p, null, limits, id('run'));
+  assert.equal(first, await again.promise);
+  assert.equal(count, 1);
+  await first.stop(id('stop'));
+});
+
+test('A01: a script cannot reuse a port after returning, even before the next status poll', async () => {
+  const leaked = Promise.withResolvers<AgentPort>();
+  const provider = localProvider();
+  const executor = scriptExecutor(port => {
+    leaked.resolve(port);
+  });
+  const host = createHost({ profiles: { actor: { provider, executor } } });
+  const handle = await host.start(
+    {
+      name: 'scope',
+      async setup(env) {
+        const a = await env.spawn({ name: 'a', profile: 'actor' }, id('actor'));
+        await env.activate(a, null, id('seed'));
+      },
+    },
+    null,
+    limits,
+    id('run'),
+  );
+  const port = await leaked.promise;
+  await setImmediate();
+  await assert.rejects(port.bindings(), { code: 'DENIED' });
+  await handle.stop(id('stop'));
+});
+
+test('M05: an unconfirmed external write outlives disconnection and remains unresolved', async () => {
+  const started = Promise.withResolvers<void>();
+  let calls = 0;
+  const host = createHost({
+    profiles: {},
+    attached: {
+      remote: () => ({
+        capabilities: [],
+        manifest: { write: { effect: 'write', topic: 'items' } },
+        async invoke() {
+          calls++;
+          started.resolve();
+          return new Promise<never>(() => {});
+        },
+        async disconnect() {},
+      }),
+    },
+  });
+  const handle = await host.start(
+    {
+      name: 'remote',
+      async setup(env) {
+        const m = await env.mount('remote', { adapter: 'remote', ownership: 'attached', config: {} }, id('mount'));
+        await env.invoke(m, 'write', null, id('send'));
+      },
+    },
+    null,
+    limits,
+    id('run'),
+  );
+  await started.promise;
+  const { operationId } = await handle.lookup({ requestId: 'send' });
+  await handle.stop(id('stop'));
+  const report = await handle.result();
+  assert.equal(report.resources, 'released');
+  assert.deepEqual(report.unresolved, [operationId]);
+  assert.equal((await handle.lookup({ operationId })).effect, 'unknown');
+  assert.equal(openRecord(await handle.exportRecord()).verify().verdict, 'inconclusive');
+  assert.equal(calls, 1);
+});
+
+test('R04: an attached adapter that fails manifest validation must still disconnect', async () => {
+  let disconnections = 0;
+  const host = createHost({
+    profiles: {},
+    attached: {
+      invalid: () => ({
+        capabilities: [],
+        manifest: { write: { effect: 'write', topic: '' } },
+        async invoke() {
+          throw Error();
+        },
+        async disconnect() {
+          disconnections++;
+        },
+      }),
+    },
+  });
+  const handle = await host.start(
+    {
+      name: 'invalid',
+      async setup(env) {
+        await env.mount('bad', { adapter: 'invalid', ownership: 'attached', config: {} }, id('mount'));
+      },
+    },
+    null,
+    limits,
+    id('run'),
+  );
+  assert.equal((await handle.result()).outcome, 'failed');
+  assert.equal(disconnections, 1);
+});

@@ -11,7 +11,11 @@
     "rootDir": ".",
     "outDir": "dist",
     "paths": {
-      "@anyswarm/core": ["./src/core/index.js"]
+      "@anyswarm/core": ["./src/core/index.js"],
+      "@anyswarm/core/build": ["./src/build/index.js"],
+      "@anyswarm/core/run": ["./src/run/index.js"],
+      "@anyswarm/core/analysis": ["./src/analysis/index.js"],
+      "@anyswarm/core/adapters": ["./src/adapters/index.js"]
     }
   },
   "exclude": ["**/node_modules", "**/dist", "examples/*/*-runs", "use-cases/*/*-runs", "examples/*/experiments", "use-cases/*/experiments"],

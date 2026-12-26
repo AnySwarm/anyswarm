@@ -41,7 +41,7 @@ const sourcePaths = [
   'test-support/taskpool-legacy/capability-profile.ts',
   'test-support/taskpool-legacy/services-bridge.ts',
   'src/cli/swarm-cli.ts', 'use-cases/taskpool/cli.ts',
-  'src/core/index.ts', 'src/core/bridge.ts', 'src/core/startup-prompt.ts', 'src/core/sandbox/opensandbox-backend.ts', 'scripts/opensandbox-agent-worker.ts', 'scripts/codex-app-server-driver.ts', 'scripts/pi-session-bridge.ts', 'scripts/pi-service-tools.ts',
+  'src/core/runtime.ts', 'src/core/bridge.ts', 'src/core/startup-prompt.ts', 'src/core/sandbox/opensandbox-backend.ts', 'scripts/opensandbox-agent-worker.ts', 'scripts/codex-app-server-driver.ts', 'scripts/pi-session-bridge.ts', 'scripts/pi-service-tools.ts',
   'scripts/local-setup-smoke.ts', 'scripts/local-setup-upstream.ts',
   'examples/messages/handoff.ts',
   'examples/notes/main.ts', 'examples/notes/notes.ts', 'examples/notes/project.ts', 'use-cases/taskpool/project.ts', 'src/harness/project-git.ts', 'src/harness/run-input.ts', 'use-cases/substrate/harness/index.ts', 'use-cases/substrate/services/substrate.ts',
@@ -171,7 +171,7 @@ for (const path of (await Promise.all(['src', 'use-cases/taskpool', 'test-suppor
     // OpenSandbox's create policy uses a provider-side enum, outside the Agent prompt.
     if (key === 'action' && path === 'src/core/sandbox/opensandbox-backend.ts' && value === 'allow') continue;
     if (key === 'action' && path === 'src/core/runtime-management.ts' && value === 'retire-service') continue;
-    if (key === 'action' && ['src/core/index.ts', 'src/core/model/model-access.ts', 'use-cases/lead-worker/harness/index.ts'].includes(path) && cleanupActions.has(value)) continue;
+    if (key === 'action' && ['src/core/runtime.ts', 'src/core/model/model-access.ts', 'use-cases/lead-worker/harness/index.ts'].includes(path) && cleanupActions.has(value)) continue;
     if (key === 'action') assert.ok(instructionActions.has(value), `review new literal action field for prompt delivery: ${path}: ${value}`);
     assert.ok(sourcePaths.includes(path), `new instruction-field source requires documented ownership: ${path}`);
     const line = source.slice(0, match.index).split('\n').length;

@@ -1419,7 +1419,159 @@
       "role": "Built-in Agent Service v2 schema, trusted direct-child authorization and convenience-spawn receipt ledger"
     },
     {
+      "path": "src/contracts/sdk.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Author, operator, observation and analysis type contracts"
+    },
+    {
+      "path": "src/contracts/ports.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Trusted resource, session, artifact and Medium contracts"
+    },
+    {
+      "path": "src/build/index.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Program definition and compile-time author interface"
+    },
+    {
+      "path": "src/run/index.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Host planning, start identity and post-exit read-only review"
+    },
+    {
+      "path": "src/run/options.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Deployment profiles and finite host settings"
+    },
+    {
+      "path": "src/core/supervisor/index.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Setup barrier, runtime assembly, terminal decision and teardown"
+    },
+    {
+      "path": "src/core/supervisor/resources.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Allocation, lease checks, artifact publication and cleanup"
+    },
+    {
+      "path": "src/core/supervisor/commands.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Request identity, in-flight deduplication and status"
+    },
+    {
+      "path": "src/core/supervisor/program.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Program and activation-scoped access projections"
+    },
+    {
+      "path": "src/core/activations/index.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Fair activation admission, turn limits and interruption"
+    },
+    {
+      "path": "src/core/activations/subscriptions.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Authenticated windows, page proofs, gaps and redelivery"
+    },
+    {
+      "path": "src/core/bindings/index.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Versioned grants, child delegation and revocation"
+    },
+    {
+      "path": "src/media/index.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Managed transactions, change log and attached operation outcomes"
+    },
+    {
+      "path": "src/analysis/index.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Offline record decoding and invariant checks"
+    },
+    {
+      "path": "src/analysis/recorder.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Observation cursors, structural redaction and causal evidence"
+    },
+    {
+      "path": "src/adapters/index.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "In-process fixtures and tool command projection"
+    },
+    {
+      "path": "examples/swarm-program/index.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Autonomous handoff in one execution slot"
+    },
+    {
+      "path": "examples/swarm-program/patterns.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Self-subscription, delegation, optional policy and domain writes"
+    },
+    {
       "path": "src/core/index.ts",
+      "category": "Swarm Program SDK",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Public SDK facade and focused Program entry points"
+    },
+    {
+      "path": "src/core/runtime.ts",
       "category": "programmable Core",
       "chapters": [
         "docs/architecture/15-core-runtime.md",

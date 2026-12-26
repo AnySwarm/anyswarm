@@ -30,7 +30,8 @@ const sourcePaths = [
   'use-cases/taskpool/services/service-catalog.ts', 'use-cases/taskpool/services/builtin-registry.ts', 'use-cases/taskpool/deploy/service-hosts/service-manifest.ts',
   'use-cases/taskpool/deploy/service-hosts/service-registry.ts', 'test-support/taskpool-legacy/capability-profile.ts', 'test-support/taskpool-legacy/services-bridge.ts',
   'examples/services/mathlib-search/service.json', 'src/errors.ts',
-  'src/core/index.ts', 'src/core/types.ts', 'src/core/services.ts', 'src/core/service-types.ts',
+  'src/contracts/sdk.ts', 'src/contracts/ports.ts', 'src/build/index.ts', 'src/run/index.ts', 'src/run/options.ts',
+  'src/analysis/index.ts', 'src/adapters/index.ts', 'src/core/runtime.ts', 'src/core/index.ts', 'src/core/types.ts', 'src/core/services.ts', 'src/core/service-types.ts',
   'src/core/service-lifecycle-types.ts', 'src/core/service-observation-types.ts', 'src/core/service-process.ts', 'src/core/mcp-service.ts',
   'src/core/sandbox/opensandbox-backend.ts', 'src/core/sandbox/executor-driver.ts', 'src/core/backend-config.ts',
   'src/core/sandbox/opensandbox-provider.ts', 'src/core/sandbox/sandbox-connection.ts',
@@ -55,8 +56,8 @@ const uniqueInternalExtras = [...new Map(internalExtras.map(cap => [`${cap.servi
 api += '\n### Internal catalog entries\n\nThis section records catalog declarations used by trusted service composition but not exposed as Agent operations. It is not an authorization list for the Agent.\n';
 for (const cap of uniqueInternalExtras) api += `\n#### Catalog ${cap.service}.${cap.name} / ${cap.operation}\n${json(cap)}`;
 api += '\n### Exact shared error-code vocabulary\n' + json(ERROR_CODES);
-api += '\n### Core public declarations\n\nThese are the package entrypoint declarations and the declarations they reference. [Core Runtime](15-core-runtime.md) describes the executable contracts and limits.\n';
-for (const source of sourcePaths.filter((path: any) => path.startsWith('src/core/'))) {
+api += '\n### Core public declarations\n\nThese are the package entrypoint declarations and the declarations they reference. [Swarm Programs](30-swarm-program.md) and [Core Runtime](15-core-runtime.md) describe the executable contracts and limits.\n';
+for (const source of sourcePaths.filter((path: any) => path.startsWith('src/') && path !== 'src/errors.ts')) {
   const declaration = 'dist/' + source.replace(/\.ts$/, '.d.ts');
   api += `\n#### ${declaration}\n${fence('ts', await readFile(resolve(root, declaration), 'utf8'))}`;
 }

@@ -1,0 +1,78 @@
+---
+title: 编写 Swarm Program
+description: 通过 Medium 提交唤醒 Agent，限制并发，并在没有常驻 Controller 时检查运行结果。
+section: 核心构件
+order: 2
+---
+
+**Swarm Program** 定义初始成员、权限、唤醒条件和结束规则。`setup` 返回后，宿主接手调度，直至 Run 结束。宿主进程需要保持运行。如果需要额外的全局策略，可以提供 `controller`。关闭观察端不影响唤醒。
+
+## 试一次交接
+
+请使用包含 M1 子路径的构建和 Node.js 22.19 或更新版本。下面的 TypeScript 示例使用受信任的进程内脚本和本地 SQLite Medium，无需模型凭据。多成员版本见 [Swarm Program 示例](../../examples/swarm-program/index.ts)。
+
+```ts
+import { defineSwarm } from '@anyswarm/core/build';
+import { createHost } from '@anyswarm/core/run';
+import { localProvider, scriptExecutor } from '@anyswarm/core/adapters';
+import { openRecord } from '@anyswarm/core/analysis';
+
+const id = (requestId: string) => ({ requestId });
+
+const program = defineSwarm<string>({
+  name: 'handoff',
+  async setup(env, input) {
+    const board = await env.mount('board', {
+      adapter: 'm1.stream', ownership: 'owned', config: { topics: ['work', 'done'] },
+    }, id('board'));
+    const reader = await env.spawn({ name: 'A', profile: 'reader' }, id('reader'));
+    await env.bind(reader, board, [
+      { topic: 'work', ops: ['read', 'subscribe'] },
+      { topic: 'done', ops: ['append'] },
+    ], { requestId: 'grant', ifVersion: 0 });
+    await env.wakeOn(reader, { source: { medium: board, topic: 'work' }, after: 'now' }, id('wake'));
+    await env.finishOn({ medium: board, topic: 'done' }, id('finish'));
+    await env.invoke(board, 'append', { topic: 'work', data: input }, id('seed'));
+  },
+});
+
+const executor = scriptExecutor(async port => {
+  if (port.cause.kind !== 'change') throw Error('Unexpected input');
+  const wake = port.cause.wake;
+  const page = await port.changes(wake, { limit: 1 });
+  const item = page.items[0];
+  await port.invoke(wake.source.medium, 'append',
+    { topic: 'done', data: { source: item.id } }, id('complete-' + item.id));
+});
+
+const host = createHost({ profiles: { reader: { provider: localProvider(), executor } } });
+const handle = await host.start(program, 'Review this draft', {
+  maxMembers: 1, maxConcurrent: 1, maxActivations: 4, maxQueue: 2,
+  maxSubscriptions: 1, maxRedeliveries: 1, turnMs: 5_000, deadlineMs: 10_000,
+}, id('run-1'));
+const report = await handle.result();
+const record = openRecord(await handle.exportRecord());
+console.log(report.outcome, report.resources, record.verify().verdict);
+```
+
+初始输入在装配期间提交。宿主等到初始绑定、订阅和结束规则都就绪后才派发活动。读取者发布一条引用原始输入的结果。首笔 `done` 提交会结束 Run 并取消订阅，这个终止场景无需再确认消费。
+
+## 等待时让出执行许可
+
+1. 用 `wakeOn` 建立订阅，或让有权的 Agent 调用 `wakeOnSelf`。选择 `now` 可跟踪新提交，`beginning` 可读取完整历史，也可以用 `readTopic` 返回的游标从上次位置继续。所需历史已截断时会报告 `GAP`。
+2. 结束本轮活动。Agent 保持驻留，下一名合格成员可以执行。若没有初始输入或任何变化，Run 可以保持空闲直到期限。
+3. 收到变化时用 `changes` 读取本次窗口。持续消费时，处理完一整页再调用 `port.ack(wake.subscription, page.proof, id('ack-' + port.activation.id))` 并返回。一轮处理多页时，每页要使用独立的确认 ID。没有进展会触发有限重投，超过上限后订阅进入阻塞状态。重投期间，同一笔业务操作应复用原请求 ID。
+
+短时间的大量提交只推进各订阅的待处理位置。宿主在合格成员之间轮转，再轮转同一成员的触发来源，显式输入保持顺序。单个成员同一时间只有一轮活动。`maxMembers` 限制驻留容量，包含申请中的资源。`maxConcurrent` 限制执行中的活动。`maxQueue` 限制就绪容量，超额显式输入返回 `FULL`。`maxActivations` 统计实际派发，包含重投。供应商的 token 和费用预算需要单独控制。
+
+## 委派和检查
+
+- 每次绑定会完整替换某个 Agent 在一个 Medium 上的授权。首个版本使用 `ifVersion: 0`，后续更新使用上次返回的版本。撤权会使旧订阅失效，恢复时要重新订阅。
+- 若允许 Agent 创建助手，在助手 Profile 上启用 `delegable`，再于装配时通过 `env.delegate` 注册命名规则。获权者可以调用 `port.spawn`，通过 `port.bind` 应用指定模板，并在获准后用 `port.startChild` 完成首次启动。宿主检查直接子成员范围与累计创建次数。
+- 向观察者提供 `@anyswarm/core/run` 中的 `readOnly(handle)`。`handle.snapshot()` 与 `handle.watch(handle.run, { after: snapshot.cursor })` 只用于观察。观察游标与 Medium 位置分开使用。离线检查时，如果证据不足，`openRecord` 的核验结果可能是 `inconclusive`。
+- 分别核对报告中的执行、资源、成果和证据状态。停止未确认时会保留许可。清理仍未决时，用新的请求 ID 调用 `handle.reconcile`。写入响应丢失时，通过 `lookup` 核对原操作。托管写入同时保存回执和变化，外接端点的实际效果可能始终未知。
+- 为宿主设置私有 `directory`，将回执和核对记录保存到磁盘。重启后可用 `reopenForReview` 检查原记录。M1 不会自动恢复运行中的 Worker。内置适配器不提供操作系统隔离。
+
+## 迁移现有程序
+
+把旧 Harness 的初始化移入 `setup`，把可选的全局策略移入 `controller`。用 Medium 订阅和显式消费确认替换长轮询。在 `createHost` 中逐个为 Profile 指定 Provider 和 Executor。外部控制使用 Handle，分析使用独立 Reader。已有服务需要实现托管事务处理器，或接入具备明确副作用语义的外接适配器。

@@ -74,8 +74,8 @@
       "sha256": "a3ed54b4987ad86854516341dd9b6182c21394e3b42627f74020bbc02bdbc751"
     },
     {
-      "path": "src/core/index.ts",
-      "sha256": "bd8571987faff427b85a9ae67196112509c4bd0f08780fde2da6cdfafebbb1b4"
+      "path": "src/core/runtime.ts",
+      "sha256": "f7eb21680c0f137c025c596ff14717637ff7094584c45ed152436ea799c7249c"
     },
     {
       "path": "src/core/bridge.ts",

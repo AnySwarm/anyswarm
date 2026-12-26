@@ -1,0 +1,417 @@
+import { randomUUID } from 'node:crypto';
+import type {
+  Activation,
+  Agent,
+  AgentPort,
+  Cause,
+  Json,
+  Medium,
+  Page,
+  RunRef,
+  SafetyEnvelope,
+  Sub,
+  Subscription,
+  Wake,
+} from '../../contracts/sdk.js';
+import type { Executor } from '../../contracts/ports.js';
+import { reject, same, SubscriptionState, type Sources } from './subscriptions.js';
+
+export interface SchedulerOptions extends Sources {
+  run: RunRef;
+  limits: SafetyEnvelope;
+  executor(agent: Agent): Executor;
+  port(agent: Agent, activation: Activation, cause: Cause, signal: AbortSignal): AgentPort;
+  current(agent: Agent): boolean;
+  expired(): void;
+  quiescent?(): void;
+  reconcileMs?: number;
+}
+
+const maxBurst = 64;
+
+type Input = { kind: 'start' | 'input'; value: Json };
+type Work = { ref: Activation; cause: Cause; source?: SubscriptionState; eligible?: () => boolean };
+type Member = {
+  agent: Agent;
+  inputs: Work[];
+  subscriptions: SubscriptionState[];
+  last?: string;
+};
+interface Turn extends Work {
+  agent: Agent;
+  executor: Executor;
+  abort: AbortController;
+  timeout?: NodeJS.Timeout;
+  poll?: NodeJS.Timeout;
+  unknown?: boolean;
+  interrupting?: Promise<boolean>;
+}
+
+// The membership ring and each member's reason ring rotate independently.
+// Subscription backlog lives as cursors; it never allocates a queue node per write.
+export class Scheduler {
+  private readonly options: SchedulerOptions;
+  private readonly members = new Map<string, Member>();
+  private readonly running = new Map<string, Turn>();
+  private phase: 'preparing' | 'open' | 'closed' = 'preparing';
+  private dispatched = 0;
+  private failed = 0;
+  private burst = 0;
+  private scheduled = false;
+  private idle = false;
+  private timer?: NodeJS.Timeout;
+
+  constructor(options: SchedulerOptions) {
+    this.options = options;
+  }
+
+  private member(agent: Agent): Member {
+    if (this.phase === 'closed') reject('CLOSING');
+    if (agent?.kind !== 'agent') reject('INVALID');
+    const { kind, id, run, generation } = agent;
+    agent = Object.freeze({ kind, id, run, generation });
+    if (run !== this.options.run.id || !this.options.current(agent)) reject('DENIED');
+    let member = this.members.get(agent.id);
+    if (member && !same(member.agent, agent)) reject('DENIED');
+    if (!member) {
+      member = { agent, inputs: [], subscriptions: [] };
+      this.members.set(agent.id, member);
+    }
+    return member;
+  }
+
+  private activation(): Activation {
+    return Object.freeze({ kind: 'activation', id: randomUUID(), run: this.options.run.id, generation: 1 });
+  }
+
+  private record(kind: string, agent: Agent, work: Work) {
+    const cause = work.cause;
+    this.options.emit('activation.' + kind, {
+      subject: work.ref,
+      actorId: agent.id,
+      data:
+        cause.kind === 'change'
+          ? {
+              trigger: 'change',
+              subscriptionId: cause.wake.subscription.id,
+              mediumId: cause.wake.source.medium.id,
+              topic: cause.wake.source.topic,
+              through: cause.wake.through,
+            }
+          : { trigger: cause.kind },
+    });
+  }
+
+  // Pending automatic work borrows at most one slot per idle member.
+  // If all slots are occupied its cursor can still contend for the next permit.
+  private queued() {
+    let queued = 0,
+      eligible = 0;
+    for (const { agent, inputs, subscriptions } of this.members.values()) {
+      queued += inputs.length;
+      if (this.phase === 'open' && !this.running.has(agent.id) && subscriptions.some(s => s.ready)) eligible++;
+    }
+    return queued + Math.min(this.options.limits.maxQueue - queued, eligible);
+  }
+
+  state() {
+    return {
+      queued: this.queued(),
+      running: this.running.size,
+      dispatched: this.dispatched,
+      failedActivations: this.failed,
+      subscriptions: Array.from(this.members.values()).flatMap(m => m.subscriptions.map(s => s.state())),
+      unknown: Array.from(this.running.values())
+        .filter(t => t.unknown)
+        .map(t => t.ref.id),
+    };
+  }
+
+  open() {
+    if (this.phase !== 'preparing') reject('CONFLICT');
+    this.phase = 'open';
+    this.timer = setInterval(() => this.refresh(), this.options.reconcileMs ?? 100);
+    this.refresh();
+  }
+
+  activate(agent: Agent, cause: Input, eligible?: () => boolean): Activation {
+    const member = this.member(agent);
+    if (cause.kind !== 'start' && cause.kind !== 'input') reject('INVALID');
+    if (this.queued() >= this.options.limits.maxQueue) reject('FULL');
+    if (eligible && !eligible()) reject('DENIED');
+    const work = { ref: this.activation(), cause: { kind: cause.kind, value: structuredClone(cause.value) }, eligible };
+    member.inputs.push(work);
+    this.record('queued', agent, work);
+    this.schedule();
+    return work.ref;
+  }
+
+  wakeOn(agent: Agent, spec: Subscription): Sub {
+    const member = this.member(agent);
+    if (spec?.source?.medium?.kind !== 'medium') reject('INVALID');
+    const { kind, id, run, generation } = spec.source.medium;
+    const snapshot: Subscription = {
+      source: { medium: { kind, id, run, generation }, topic: spec.source.topic },
+      after: spec.after,
+    };
+    const version = this.options.version(member.agent, snapshot.source) ?? reject('DENIED');
+    let count = 0;
+    for (const m of this.members.values()) count += m.subscriptions.length;
+    if (count >= this.options.limits.maxSubscriptions) reject('FULL');
+    const s = new SubscriptionState(this.options, member.agent, snapshot, version);
+    member.subscriptions.push(s);
+    this.schedule();
+    return s.ref;
+  }
+
+  active(agent: Agent, x: Activation) {
+    const t = this.running.get(agent.id);
+    return (
+      !!t &&
+      same(t.ref, x) &&
+      same(t.agent, agent) &&
+      !t.abort.signal.aborted &&
+      this.phase === 'open' &&
+      this.options.current(agent)
+    );
+  }
+
+  changes(agent: Agent, x: Activation, wake: Wake, limit: number): Page {
+    const turn = this.running.get(agent.id);
+    if (!turn?.source || turn.cause.kind !== 'change' || !this.active(agent, x)) reject('DENIED');
+    return turn.source.read(x, turn.cause.wake, wake, limit);
+  }
+
+  ack(agent: Agent, x: Activation, s: Sub, proof: string) {
+    const turn = this.running.get(agent.id);
+    if (!turn?.source || !this.active(agent, x)) reject('DENIED');
+    turn.source.ack(x, s, proof);
+  }
+
+  private checkInputs(member: Member) {
+    member.inputs = member.inputs.filter(work => {
+      if (!work.eligible || work.eligible()) return true;
+      this.record('cancelled', member.agent, work);
+      return false;
+    });
+  }
+
+  refresh() {
+    if (this.phase === 'closed') return;
+    for (const member of this.members.values()) {
+      if (!this.options.current(member.agent)) {
+        this.remove(member);
+        continue;
+      }
+      this.checkInputs(member);
+      member.subscriptions = member.subscriptions.filter(s => s.current());
+      for (const s of member.subscriptions) s.refresh();
+    }
+    this.schedule();
+  }
+
+  // Avoid dispatch inside a commit/permission mutation. Revalidate at the
+  // actual dispatch boundary even if the change notification was lost.
+  private schedule() {
+    if (this.phase !== 'open' || this.scheduled) return;
+    this.scheduled = true;
+    const pump = () => {
+      this.scheduled = false;
+      this.pump();
+    };
+    // Fast local executors can continually enqueue microtasks. Periodically
+    // return to Node so deadline timers and stop/control I/O get a turn.
+    if (this.burst < maxBurst) queueMicrotask(pump);
+    else
+      setImmediate(() => {
+        this.burst = 0;
+        pump();
+      });
+  }
+
+  private next(m: Member): Work | undefined {
+    const reasons: (SubscriptionState | undefined)[] = [undefined, ...m.subscriptions];
+    const last = m.last === undefined ? -1 : reasons.findIndex(s => (s?.ref.id ?? 'input') === m.last);
+    for (let n = 1; n <= reasons.length; n++) {
+      const reason = reasons[(last + n) % reasons.length];
+      if (!reason) {
+        if (!m.inputs.length) continue;
+        m.last = 'input';
+        return m.inputs.shift();
+      }
+      if (!reason.ready || !reason.current()) continue;
+      reason.refresh();
+      if (!reason.ready) continue;
+      m.last = reason.ref.id;
+      const work: Work = { ref: this.activation(), source: reason, cause: { kind: 'change', wake: reason.window() } };
+      this.record('queued', m.agent, work);
+      return work;
+    }
+  }
+
+  private pump() {
+    if (this.phase !== 'open') return;
+    const { maxConcurrent, maxActivations } = this.options.limits;
+    // Iterate a snapshot: moving a winner to the end of a live Map iterator
+    // would revisit it in this same pass.
+    for (const member of [...this.members.values()]) {
+      if (this.phase !== 'open' || this.running.size >= maxConcurrent || this.dispatched >= maxActivations) break;
+      if (this.burst >= maxBurst) {
+        this.schedule();
+        break;
+      }
+      const agent = member.agent;
+      if (this.running.has(agent.id)) continue;
+      if (!this.options.current(agent)) {
+        this.remove(member);
+        continue;
+      }
+      this.checkInputs(member);
+      const work = this.next(member);
+      if (!work) continue;
+      this.members.delete(agent.id);
+      this.members.set(agent.id, member);
+      this.idle = false;
+      const turn: Turn = { ...work, agent, executor: this.options.executor(agent), abort: new AbortController() };
+      this.running.set(agent.id, turn);
+      this.dispatched++;
+      this.burst++;
+      this.record('dispatched', agent, work);
+      void this.dispatch(turn);
+    }
+    if (this.phase !== 'open' || this.running.size) return;
+    if (this.queued() && this.dispatched >= maxActivations) this.options.expired();
+    else if (!this.idle && !this.queued()) {
+      this.idle = true;
+      this.options.quiescent?.();
+    }
+  }
+
+  private async dispatch(t: Turn) {
+    const { agent, ref, cause, executor, abort } = t;
+    t.timeout = setTimeout(() => {
+      void this.interrupt(t);
+    }, this.options.limits.turnMs);
+    try {
+      const port = this.options.port(agent, ref, structuredClone(cause), abort.signal);
+      const reply = await executor.dispatch(ref, agent, structuredClone(cause), port, abort.signal, status => {
+        if (status === 'settled' || status === 'failed') this.finish(t, status);
+      });
+      if (!this.live(t)) return;
+      if (reply === 'rejected') return this.finish(t, 'failed');
+      if (reply !== 'accepted') this.unknown(t);
+    } catch {
+      this.unknown(t);
+    }
+    await this.poll(t);
+  }
+
+  private live(t: Turn) {
+    return this.running.get(t.agent.id) === t;
+  }
+
+  private async poll(t: Turn) {
+    if (!this.live(t) || this.phase !== 'open') return;
+    try {
+      const status = await t.executor.status(t.ref);
+      if (status === 'settled' || status === 'failed') return this.finish(t, status);
+      if (status !== 'busy') this.unknown(t);
+    } catch {
+      this.unknown(t);
+    }
+    if (this.live(t) && this.phase === 'open')
+      t.poll = setTimeout(() => {
+        void this.poll(t);
+      }, 10);
+  }
+
+  private unknown(t: Turn) {
+    if (!this.live(t) || t.unknown) return;
+    t.unknown = true;
+    t.abort.abort();
+    this.record('unknown', t.agent, t);
+  }
+
+  private interrupt(t: Turn): Promise<boolean> {
+    if (!this.live(t)) return Promise.resolve(true);
+    t.abort.abort();
+    return (t.interrupting ??= (async () => {
+      try {
+        if ((await t.executor.interrupt(t.ref, { requestId: 'interrupt-' + t.ref.id })) === 'stopped') {
+          this.finish(t, 'cancelled');
+          return true;
+        }
+      } catch {
+        /* an interrupt request alone cannot release a permit */
+      }
+      this.unknown(t);
+      return !this.live(t);
+    })());
+  }
+
+  private finish(t: Turn, status: 'settled' | 'failed' | 'cancelled') {
+    if (!this.live(t)) return;
+    clearTimeout(t.timeout);
+    clearTimeout(t.poll);
+    this.running.delete(t.agent.id);
+    t.abort.abort();
+    if (status === 'failed') this.failed++;
+    this.record(status, t.agent, t);
+    if (t.cause.kind === 'change') t.source?.settled(t.cause.wake, this.options.limits.maxRedeliveries);
+    // Re-read the source before requeuing even if no notification arrived.
+    this.refresh();
+  }
+
+  private remove(m: Member) {
+    this.members.delete(m.agent.id);
+    for (const s of m.subscriptions) s.cancel();
+    for (const work of m.inputs) this.record('cancelled', m.agent, work);
+  }
+
+  async stop(target: Agent | Medium | Sub | Activation): Promise<boolean> {
+    if (target.run !== this.options.run.id) reject('DENIED');
+    for (const m of this.members.values()) {
+      if (same(target, m.agent)) this.remove(m);
+      else if (target.kind === 'activation') {
+        m.inputs = m.inputs.filter(work => {
+          if (!same(work.ref, target)) return true;
+          this.record('cancelled', m.agent, work);
+          return false;
+        });
+      } else {
+        m.subscriptions = m.subscriptions.filter(s => {
+          if (!same(s.ref, target) && !same(s.source.medium, target)) return true;
+          s.cancel();
+          return false;
+        });
+      }
+    }
+    this.schedule();
+    for (const turn of this.running.values()) {
+      if (same(turn.agent, target) || same(turn.ref, target)) return this.interrupt(turn);
+    }
+    return true;
+  }
+
+  unconfirmedStopped(agent: Agent) {
+    const t = this.running.get(agent.id);
+    if (t && same(t.agent, agent)) this.unknown(t);
+  }
+
+  confirmedStopped(agent: Agent) {
+    const t = this.running.get(agent.id);
+    if (t && same(t.agent, agent)) this.finish(t, 'cancelled');
+  }
+
+  close() {
+    if (this.phase === 'closed') return;
+    this.phase = 'closed';
+    clearInterval(this.timer);
+    for (const member of this.members.values()) this.remove(member);
+    for (const t of this.running.values()) {
+      clearTimeout(t.timeout);
+      clearTimeout(t.poll);
+      t.abort.abort();
+    }
+  }
+}

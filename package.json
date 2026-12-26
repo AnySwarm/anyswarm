@@ -20,6 +20,22 @@
     ".": {
       "types": "./dist/src/core/index.d.ts",
       "default": "./dist/src/core/index.js"
+    },
+    "./build": {
+      "types": "./dist/src/build/index.d.ts",
+      "default": "./dist/src/build/index.js"
+    },
+    "./run": {
+      "types": "./dist/src/run/index.d.ts",
+      "default": "./dist/src/run/index.js"
+    },
+    "./analysis": {
+      "types": "./dist/src/analysis/index.d.ts",
+      "default": "./dist/src/analysis/index.js"
+    },
+    "./adapters": {
+      "types": "./dist/src/adapters/index.d.ts",
+      "default": "./dist/src/adapters/index.js"
     }
   },
   "files": [

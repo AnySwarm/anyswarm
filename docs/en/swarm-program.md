@@ -1,0 +1,78 @@
+---
+title: Build a Swarm Program
+description: Let Medium commits wake agents, bound concurrency and inspect a Run without a controller loop.
+section: CORE BUILDING BLOCKS
+order: 2
+---
+
+A **Swarm Program** defines the initial members, permissions, wake conditions and completion rule. Once `setup` returns, the host schedules work until the Run ends. Keep the host process alive. The optional `controller` adds application policy. Closing an observer has no effect on delivery.
+
+## Try a handoff
+
+Use a build containing the M1 subpaths and Node.js 22.19 or newer. This TypeScript example uses trusted in-process scripts and a local SQLite Medium. It needs no model credentials. See the [Swarm Program example](../../examples/swarm-program/index.ts) for a multi-agent version.
+
+```ts
+import { defineSwarm } from '@anyswarm/core/build';
+import { createHost } from '@anyswarm/core/run';
+import { localProvider, scriptExecutor } from '@anyswarm/core/adapters';
+import { openRecord } from '@anyswarm/core/analysis';
+
+const id = (requestId: string) => ({ requestId });
+
+const program = defineSwarm<string>({
+  name: 'handoff',
+  async setup(env, input) {
+    const board = await env.mount('board', {
+      adapter: 'm1.stream', ownership: 'owned', config: { topics: ['work', 'done'] },
+    }, id('board'));
+    const reader = await env.spawn({ name: 'A', profile: 'reader' }, id('reader'));
+    await env.bind(reader, board, [
+      { topic: 'work', ops: ['read', 'subscribe'] },
+      { topic: 'done', ops: ['append'] },
+    ], { requestId: 'grant', ifVersion: 0 });
+    await env.wakeOn(reader, { source: { medium: board, topic: 'work' }, after: 'now' }, id('wake'));
+    await env.finishOn({ medium: board, topic: 'done' }, id('finish'));
+    await env.invoke(board, 'append', { topic: 'work', data: input }, id('seed'));
+  },
+});
+
+const executor = scriptExecutor(async port => {
+  if (port.cause.kind !== 'change') throw Error('Unexpected input');
+  const wake = port.cause.wake;
+  const page = await port.changes(wake, { limit: 1 });
+  const item = page.items[0];
+  await port.invoke(wake.source.medium, 'append',
+    { topic: 'done', data: { source: item.id } }, id('complete-' + item.id));
+});
+
+const host = createHost({ profiles: { reader: { provider: localProvider(), executor } } });
+const handle = await host.start(program, 'Review this draft', {
+  maxMembers: 1, maxConcurrent: 1, maxActivations: 4, maxQueue: 2,
+  maxSubscriptions: 1, maxRedeliveries: 1, turnMs: 5_000, deadlineMs: 10_000,
+}, id('run-1'));
+const report = await handle.result();
+const record = openRecord(await handle.exportRecord());
+console.log(report.outcome, report.resources, record.verify().verdict);
+```
+
+The seed is committed during setup. Dispatch waits until the initial bindings, subscription and completion rule are in place. The reader publishes a reference to the input it received. The first `done` commit closes the Run and cancels the subscription. No further acknowledgement is required in this terminal case.
+
+## Wait without holding an execution permit
+
+1. Declare a subscription with `wakeOn` or let an authorized agent use `wakeOnSelf`. Use `now` to follow new commits, `beginning` for the full history or a cursor from `readTopic` to continue after a known position. A truncated history yields `GAP`.
+2. Return from the current turn. The agent stays resident and the next eligible member may run. If nobody supplies initial input or commits a change, the Run can sit idle until its deadline.
+3. On a change, read the issued window with `changes`. For a continuing consumer, process a complete page, then call `port.ack(wake.subscription, page.proof, id('ack-' + port.activation.id))` and return. Use a distinct acknowledgement ID per page if handling several pages per activation. Missing progress can lead to redelivery and eventually a blocked subscription. Reuse a stable business request ID for the same work across deliveries.
+
+A burst advances one high-water mark per subscription. The host rotates eligible members and reasons, keeps explicit inputs in order and permits one active turn per member. `maxMembers` bounds resident capacity, including pending allocations. `maxConcurrent` limits active turns. `maxQueue` limits ready work and excess explicit inputs fail with `FULL`. `maxActivations` counts actual dispatches, including retries. Provider token and monetary budgets are separate.
+
+## Delegate and inspect
+
+- A binding replaces the complete grant for one agent and Medium. Use `ifVersion: 0` initially, then the version returned by the previous update. Revoking access invalidates old subscriptions. Register a new subscription to resume.
+- To let an agent create a helper, enable `delegable` on the helper Profile and register a named `env.delegate` rule during setup. The issuer can call `port.spawn`, `port.bind` with a named preset and, if allowed, `port.startChild` once. The host enforces the direct-child scope and cumulative creation limit.
+- Give observers `readOnly(handle)` from `@anyswarm/core/run`. `handle.snapshot()` and `handle.watch(handle.run, { after: snapshot.cursor })` are read-only. Observation cursors have a separate scope from Medium positions. For offline inspection, `openRecord` can report `inconclusive` when evidence is missing.
+- Check execution, resources, artifacts and evidence separately in the report. An unknown stop retains the permit. For a pending cleanup call `handle.reconcile` with a new request ID. When a write reply is lost, query its operation via `lookup`. Managed writes store the receipt with the change. Attached endpoints may leave the effect unknown.
+- Set a private host `directory` for on-disk receipts and review records. `reopenForReview` supports inspection after restart. It does not resume live workers. The built-in adapters provide no OS isolation.
+
+## Migrate an existing program
+
+Move initialization from the old Harness into `setup`. Move optional policy into `controller`. Replace long polling with Medium subscriptions and explicit acknowledgement. Configure Provider and Executor per Profile in `createHost`. Use the Handle for external control and the independent Reader for analysis. Existing services need a managed transaction handler or an attached adapter with explicit effect semantics.

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import * as core from '@anyswarm/core';
 import { rootExports } from './fixtures/public-entry.js';
 
-test('the Core package has one narrow public entry point', async () => {
+test('the Core root exports the Program API and hides backend internals', async () => {
   assert.deepEqual(Object.keys(core).sort(), rootExports);
   assert.equal(core.DEFAULT_WORKER_IMAGE, 'anyswarm-worker-local:default');
   assert.equal(core.workerImageFor(), 'anyswarm-worker-local:pi');

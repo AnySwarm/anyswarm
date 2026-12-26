@@ -1,0 +1,27 @@
+import type { Grant, Requirement } from '../contracts/sdk.js';
+import type { AttachedMedium, ManagedDefinition, Executor, Provider, ArtifactSink } from '../contracts/ports.js';
+
+export interface Profile {
+  provider: Provider;
+  executor: Executor;
+  /** Only explicitly enabled profiles may be created by an Agent. */
+  delegable?: boolean;
+  externalInput?: boolean;
+  /** Logical Medium names, independent of deployment-specific addresses. */
+  ceiling?: Readonly<Record<string, readonly Grant[]>>;
+  requires?: readonly Requirement[];
+  artifacts?: ArtifactSink;
+}
+
+export interface HostOptions {
+  profiles: Readonly<Record<string, Profile>>;
+  managed?: Record<string, ManagedDefinition>;
+  attached?: Record<string, () => AttachedMedium>;
+  /** Private directory for on-disk receipts and review records. Omit for in-memory runs. */
+  directory?: string;
+  version?: string;
+  cleanupMs?: number;
+  retention?: number;
+  reconcileMs?: number;
+  window?: number;
+}

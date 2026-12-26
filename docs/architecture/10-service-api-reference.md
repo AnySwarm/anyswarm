@@ -40,7 +40,15 @@ This section is generated from executable exports and checked against the source
 | [test-support/taskpool-legacy/services-bridge.ts](../../test-support/taskpool-legacy/services-bridge.ts) | `c63d2f005ff8b803c3af27ef9589e8de05455838c818c0faa688159441ca92a1` |
 | [examples/services/mathlib-search/service.json](../../examples/services/mathlib-search/service.json) | `caecf2c6344e0f2777b7135a3c6a7fccb3f93d618d11430480b800551038bfae` |
 | [src/errors.ts](../../src/errors.ts) | `c2b15623faa55162f9e0474b9810d1c5f1eea6255520cd423b0dad155511dc65` |
-| [src/core/index.ts](../../src/core/index.ts) | `bd8571987faff427b85a9ae67196112509c4bd0f08780fde2da6cdfafebbb1b4` |
+| [src/contracts/sdk.ts](../../src/contracts/sdk.ts) | `2b8225a24507254d3bec87d6e97022451936c8768b988cc2a0a68dd2cb5adb5d` |
+| [src/contracts/ports.ts](../../src/contracts/ports.ts) | `1afddfe2cfe25ad4e3954856150aa1d3da7aef048bf5a5d60756a729652f7f4b` |
+| [src/build/index.ts](../../src/build/index.ts) | `79c0bbbf48c4251f453197765aad5751378572ba40c248f1ed8e7f9c260096d4` |
+| [src/run/index.ts](../../src/run/index.ts) | `d23b64ba1f7c5b507ed2cd8f2f7cbdecd2da29da15c1e24b1fc761cbaea19d14` |
+| [src/run/options.ts](../../src/run/options.ts) | `7432dd90a36bb31dd317cb6c6409714ed6243acd88df3d0d293c29cc97bf3274` |
+| [src/analysis/index.ts](../../src/analysis/index.ts) | `45ef4a6d26532b52cd0529bfc3dabc5186fa4db29855a9d5010eb248b77cba4f` |
+| [src/adapters/index.ts](../../src/adapters/index.ts) | `e618317f2eecab51393da85d3e77af7649da7b3b70f951a6f05f90bbd9a97c7d` |
+| [src/core/runtime.ts](../../src/core/runtime.ts) | `f7eb21680c0f137c025c596ff14717637ff7094584c45ed152436ea799c7249c` |
+| [src/core/index.ts](../../src/core/index.ts) | `4d495acb965ff3ece9a44ce34712fb4d8f57ea17dd9859a6eb496e30043c9bcd` |
 | [src/core/types.ts](../../src/core/types.ts) | `9245229cd72d6408cb0fe801b8e0181603d5afcb27c50fb689a2e8e404d446d5` |
 | [src/core/services.ts](../../src/core/services.ts) | `5accc123c4c681a3c4d7aadad616e44e83725b52aead10250b172b127f784b1e` |
 | [src/core/service-types.ts](../../src/core/service-types.ts) | `f30edaca5a6fe5d40b3ba90f49210af32aca3b773f74ff005fa0823556d21e93` |
@@ -3091,12 +3099,438 @@ This section records catalog declarations used by trusted service composition bu
 
 ### Core public declarations
 
-These are the package entrypoint declarations and the declarations they reference. [Core Runtime](15-core-runtime.md) describes the executable contracts and limits.
+These are the package entrypoint declarations and the declarations they reference. [Swarm Programs](30-swarm-program.md) and [Core Runtime](15-core-runtime.md) describe the executable contracts and limits.
+
+#### dist/src/contracts/sdk.d.ts
+
+```ts
+export type Json = null | boolean | number | string | readonly Json[] | {
+    readonly [key: string]: Json;
+};
+export type Ref<K extends string> = Readonly<{
+    kind: K;
+    id: string;
+    run: string;
+    generation: number;
+}>;
+export type Agent = Ref<'agent'>;
+export type Medium = Ref<'medium'>;
+export type Activation = Ref<'activation'>;
+export type Sub = Ref<'subscription'>;
+export type RunRef = Ref<'run'>;
+export type Target = Agent | Medium | Activation | Sub | RunRef;
+export type Request = {
+    requestId: string;
+};
+export type Cursor = string & {
+    readonly _cursor: unique symbol;
+};
+export type ObservationCursor = string & {
+    readonly _observation: unique symbol;
+};
+export type StartAt = 'beginning' | 'now' | Cursor;
+export interface Topic {
+    medium: Medium;
+    topic: string;
+}
+export type Grant = {
+    topic: string;
+    ops: readonly string[];
+};
+export type CommandFailure = {
+    code: 'DENIED' | 'CONFLICT' | 'FULL' | 'CLOSING' | 'UNSUPPORTED' | 'GAP' | 'UNKNOWN' | 'INVALID' | 'EXPIRED' | 'UNAVAILABLE';
+    requestId?: string;
+    operationId?: string;
+    retryable: boolean;
+};
+export interface Status {
+    operationId: string;
+    state: 'pending' | 'confirmed' | 'rejected' | 'unknown';
+    receiptRef?: string;
+    target?: Target;
+    effect?: 'committed' | 'not_committed' | 'unknown' | 'unverified';
+    version?: string;
+}
+export type Lookup = {
+    operationId: string;
+} | {
+    requestId: string;
+};
+export interface Change {
+    id: string;
+    data: Json;
+    cursor: Cursor;
+}
+export interface Page {
+    items: readonly Change[];
+    through: Cursor;
+    hasMore: boolean;
+    proof: string;
+}
+export interface Wake {
+    subscription: Sub;
+    source: Topic;
+    after: Cursor;
+    through: Cursor;
+}
+export type Cause = {
+    kind: 'start' | 'input';
+    value: Json;
+} | {
+    kind: 'change';
+    wake: Wake;
+};
+export type Snapshot = {
+    target: Target;
+    cursor: ObservationCursor;
+    state: Json;
+    coverage: 'complete' | 'partial';
+};
+export type Fact = {
+    id: string;
+    cursor: ObservationCursor;
+    runId: string;
+    source: string;
+    epoch: number;
+    seq: number;
+    kind: string;
+    at: string;
+    subject?: Target;
+    actorId?: string;
+    operationId?: string;
+    attemptId?: string;
+    causes: readonly string[];
+    data: Json;
+};
+export interface ReadSide {
+    snapshot(target?: Target): Promise<Snapshot>;
+    watch(target: Target, opts: {
+        after: ObservationCursor;
+        signal?: AbortSignal;
+    }): AsyncIterable<Fact>;
+}
+export interface Work {
+    readTopic(source: Topic, opts: {
+        after: StartAt;
+        limit: number;
+    }, req: Request): Promise<Pick<Page, 'items' | 'through' | 'hasMore'>>;
+    invoke(m: Medium, op: string, data: Json, req: Request): Promise<{
+        value: Json;
+        operationId: string;
+        effect: 'committed' | 'unverified' | 'none';
+        version?: string;
+    }>;
+    lookup(key: Lookup): Promise<Status>;
+}
+export interface SafetyEnvelope {
+    maxMembers: number;
+    maxActivations: number;
+    maxConcurrent: number;
+    maxQueue: number;
+    maxSubscriptions: number;
+    maxRedeliveries: number;
+    deadlineMs: number;
+    turnMs: number;
+}
+export type Requirement = 'orderedChanges' | 'conditionalWrite' | 'atomicReceipt' | 'commitFence' | 'boundedStop' | 'managedEgress' | 'isolatedWrites';
+export type MediumSpec = {
+    adapter: string;
+    ownership: 'owned' | 'attached';
+    config: Json;
+    requires?: readonly Requirement[];
+};
+export type SpawnSpec = {
+    name: string;
+    profile: string;
+    requires?: readonly Requirement[];
+};
+export type Subscription = {
+    source: Topic;
+    after: StartAt;
+};
+export type StopReceipt = {
+    operationId: string;
+    status: 'confirmed' | 'pending';
+    execution: 'stopped' | 'unknown' | 'na';
+    remaining: readonly string[];
+};
+export type Binding = {
+    version: number;
+    effective: readonly Grant[];
+};
+export interface Delegation {
+    name: string;
+    issuer: Agent;
+    profile: string;
+    maxChildren: number;
+    childGrants: readonly {
+        name: string;
+        medium: Medium;
+        grants: readonly Grant[];
+    }[];
+    allowInitialStart: boolean;
+}
+export interface Controls extends ReadSide, Work {
+    readonly run: RunRef;
+    spawn(spec: SpawnSpec, req: Request): Promise<Agent>;
+    bind(a: Agent, m: Medium, grants: readonly Grant[], req: Request & {
+        ifVersion: number;
+    }): Promise<Binding>;
+    activate(a: Agent, input: Json, req: Request): Promise<Activation>;
+    wakeOn(a: Agent, spec: Subscription, req: Request): Promise<Sub>;
+    stop(t: Exclude<Target, RunRef>, req: Request): Promise<StopReceipt>;
+}
+export interface Setup extends Controls {
+    mount(name: string, spec: MediumSpec, req: Request): Promise<Medium>;
+    delegate(rule: Delegation, req: Request): Promise<void>;
+    finishOn(source: Topic, req: Request): Promise<void>;
+}
+export interface Controller extends Controls {
+    readonly signal: AbortSignal;
+    finish(result: Json, req: Request): Promise<void>;
+}
+export type Program<I extends Json> = {
+    name: string;
+    setup(env: Setup, input: I): Promise<void>;
+    controller?(env: Controller, input: I): Promise<void>;
+};
+export interface AgentPort extends Work {
+    bindings(): Promise<readonly {
+        name: string;
+        medium: Medium;
+        grants: readonly Grant[];
+    }[]>;
+    readonly self: Agent;
+    readonly cause: Cause;
+    readonly activation: Activation;
+    changes(w: Wake, opts: {
+        limit: number;
+    }): Promise<Page>;
+    ack(s: Sub, proof: string, req: Request): Promise<void>;
+    wakeOnSelf(spec: Subscription, req: Request): Promise<Sub>;
+    spawn(rule: string, req: Request): Promise<Agent>;
+    bind(child: Agent, rule: string, preset: string, req: Request & {
+        ifVersion: number;
+    }): Promise<Binding>;
+    startChild(child: Agent, rule: string, req: Request): Promise<Activation>;
+}
+export interface Plan {
+    ok: boolean;
+    unsupported: readonly string[];
+    effective: Json;
+    blindSpots: readonly string[];
+}
+export type Report = {
+    runId: string;
+    outcome: 'completed' | 'cancelled' | 'expired' | 'failed';
+    result: Json;
+    execution: 'stopped' | 'unknown';
+    resources: 'released' | 'retained' | 'pending';
+    artifacts: 'published' | 'incomplete' | 'na';
+    evidence: 'complete' | 'partial';
+    unresolved: readonly string[];
+    usage: Json;
+};
+export interface Handle extends ReadSide {
+    readonly run: RunRef;
+    input(target: Agent, value: Json, req: Request): Promise<Activation>;
+    stop(req: Request): Promise<StopReceipt>;
+    result(): Promise<Report>;
+    lookup(key: Lookup): Promise<Status>;
+    reconcile(req: Request): Promise<Report>;
+    exportRecord(): Promise<Uint8Array>;
+}
+export type Recovery = Pick<Handle, 'run' | 'lookup' | 'reconcile' | 'exportRecord'>;
+export interface Host {
+    reopenForReview(run: RunRef): Promise<Recovery>;
+    plan<I extends Json>(p: Program<I>, input: I, limits: SafetyEnvelope): Promise<Plan>;
+    start<I extends Json>(p: Program<I>, input: I, limits: SafetyEnvelope, req: Request): Promise<Handle>;
+}
+export interface RecordReader {
+    report(): Report;
+    history(filter?: {
+        kind?: string;
+        actorId?: string;
+        operationId?: string;
+    }): Iterable<Fact>;
+    verify(): {
+        verdict: 'consistent' | 'violated' | 'inconclusive';
+        gaps: readonly string[];
+    };
+}
+```
+
+#### dist/src/contracts/ports.d.ts
+
+```ts
+import type { Agent, AgentPort, Activation, Cause, Medium, Json, Request, Requirement, Status, Cursor } from './sdk.js';
+export interface Action {
+    medium: Medium;
+    subject: string;
+    generation: number;
+    grantVersion: number;
+    operationId: string;
+    attemptId: string;
+    op: string;
+    input: Json;
+    signal: AbortSignal;
+}
+export type ChangeRef = {
+    topic: string;
+    cursor: Cursor;
+    changeId: string;
+};
+export type Effect = {
+    value: Json;
+    effect: 'none' | 'committed' | 'unverified';
+    version?: string;
+};
+export interface ManagedWrite {
+    checkAuthorityAtCommit(): void;
+    get(key: string): Json | undefined;
+    put(key: string, value: Json): void;
+    append(topic: string, value: Json): ChangeRef;
+}
+export interface ManagedDefinition {
+    manifest: Readonly<Record<string, {
+        effect: 'read' | 'write';
+        topic: string;
+    }>>;
+    run(tx: ManagedWrite, command: Action): Json;
+}
+export interface AttachedMedium {
+    manifest: Readonly<Record<string, {
+        effect: 'read' | 'write';
+        topic: string;
+    }>>;
+    capabilities: readonly Requirement[];
+    invoke(c: Action): Promise<Effect>;
+    resolve?(operationId: string): Promise<Status>;
+    disconnect(): Promise<void>;
+}
+export type Lease = {
+    provider: string;
+    deployment: string;
+    resourceKey: string;
+    generation: number;
+};
+export interface Provider {
+    capabilities: readonly Requirement[];
+    allocate(a: Agent, req: Request, signal: AbortSignal): Promise<Lease>;
+    find(a: Agent, req: Request): Promise<readonly Lease[] | 'unknown'>;
+    release(l: Lease, req: Request): Promise<'released' | 'unknown'>;
+}
+export interface Executor {
+    open(a: Agent, l: Lease): Promise<{
+        instance: string;
+        capabilities: readonly Requirement[];
+    }>;
+    dispatch(x: Activation, a: Agent, cause: Cause, port: AgentPort, signal: AbortSignal, onSettled?: (status: 'settled' | 'failed') => void): Promise<'accepted' | 'rejected' | 'unknown'>;
+    status(x: Activation): Promise<'busy' | 'settled' | 'failed' | 'unknown'>;
+    interrupt(x: Activation, req: Request): Promise<'stopped' | 'unknown' | 'unsupported'>;
+    stop(a: Agent, req: Request): Promise<'stopped' | 'unknown'>;
+}
+export interface ArtifactSink {
+    freeze(lease: Lease, req: Request): Promise<{
+        snapshotId: string;
+    } | 'unknown'>;
+    publish(snapshotId: string, req: Request): Promise<{
+        ref: string;
+        digest: string;
+    } | 'unknown'>;
+}
+```
+
+#### dist/src/build/index.d.ts
+
+```ts
+import type { Json, Program } from '../contracts/sdk.js';
+export type * from '../contracts/sdk.js';
+/** Define once. Only Host.start may run setup, after registering ownership. */
+export declare function defineSwarm<I extends Json>(program: Program<I>): Program<I>;
+```
+
+#### dist/src/run/index.d.ts
+
+```ts
+import type { Host } from '../contracts/sdk.js';
+import type { HostOptions } from './options.js';
+export { readOnly } from '../analysis/recorder.js';
+export type * from '../contracts/sdk.js';
+export type * from './options.js';
+/** One host is one trusted deployment and operator namespace. All limits are per Run. */
+export declare function createHost(options: HostOptions): Host;
+```
+
+#### dist/src/run/options.d.ts
+
+```ts
+import type { Grant, Requirement } from '../contracts/sdk.js';
+import type { AttachedMedium, ManagedDefinition, Executor, Provider, ArtifactSink } from '../contracts/ports.js';
+export interface Profile {
+    provider: Provider;
+    executor: Executor;
+    /** Only explicitly enabled profiles may be created by an Agent. */
+    delegable?: boolean;
+    externalInput?: boolean;
+    /** Logical Medium names, independent of deployment-specific addresses. */
+    ceiling?: Readonly<Record<string, readonly Grant[]>>;
+    requires?: readonly Requirement[];
+    artifacts?: ArtifactSink;
+}
+export interface HostOptions {
+    profiles: Readonly<Record<string, Profile>>;
+    managed?: Record<string, ManagedDefinition>;
+    attached?: Record<string, () => AttachedMedium>;
+    /** Private directory for on-disk receipts and review records. Omit for in-memory runs. */
+    directory?: string;
+    version?: string;
+    cleanupMs?: number;
+    retention?: number;
+    reconcileMs?: number;
+    window?: number;
+}
+```
+
+#### dist/src/analysis/index.d.ts
+
+```ts
+import type { RecordReader } from '../contracts/sdk.js';
+export type { Fact, RecordReader, Report } from '../contracts/sdk.js';
+export declare function openRecord(bytes: Uint8Array): RecordReader;
+```
+
+#### dist/src/adapters/index.d.ts
+
+```ts
+import type { AgentPort, Json } from '../contracts/sdk.js';
+import type { Provider, Executor } from '../contracts/ports.js';
+export type * from '../contracts/ports.js';
+/** In-process fixtures run trusted code only. They provide no filesystem or network isolation. */
+export declare function localProvider(): Provider;
+export type Script = (port: AgentPort, signal: AbortSignal) => unknown;
+export declare function scriptExecutor(script: Script): Executor;
+/** One authenticated port per activation. An untrusted tool can only supply method and arguments. */
+export declare function dispatchTool(port: AgentPort, json: string): Promise<Json>;
+```
+
+#### dist/src/core/runtime.d.ts
+
+```ts
+import type { CreateRuntimeOptions, RecoverRuntimeOptions, Runtime } from './types.js';
+export declare function createRuntime(options: CreateRuntimeOptions): Promise<Runtime>;
+export declare function recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime>;
+```
 
 #### dist/src/core/index.d.ts
 
 ```ts
-import type { CreateRuntimeOptions, RecoverRuntimeOptions, Runtime } from './types.js';
+export { defineSwarm } from '../build/index.js';
+export { createHost, readOnly } from '../run/index.js';
+export { openRecord } from '../analysis/index.js';
+export type { Agent, AgentPort, Activation, Controller, Grant, Handle, Host, Medium, Program, ReadSide, RecordReader, Report, SafetyEnvelope, Setup, Topic, Wake } from '../contracts/sdk.js';
+export type { HostOptions } from '../run/options.js';
+export { createRuntime, recoverRuntime } from './runtime.js';
 export type * from './session-types.js';
 export { createHarnessSession } from '../harness/project-harness.js';
 export type { Harness, HarnessContext, HarnessInput, HarnessInputHandler, HarnessInputPreparation, HarnessJson, HarnessStatusInfo, ProjectHarness, ProjectHarnessContext, ProjectHarnessResult, } from '../harness/project-harness.js';
@@ -3142,8 +3576,6 @@ export type { SandboxManager } from './sandbox/opensandbox-backend.js';
 export type { HttpJsonAdapterOptions, HttpServiceOptions, HttpServiceRequest, ServiceHandler, ServiceRegistration } from './services.js';
 export type { JsonValue, ServiceAdapter, ServiceCaller, ServiceCapability, ServiceManifest, ServiceRequest, ServiceInterface, ServiceOperation, ServiceDefinition, ServiceRegistrationOptions, ServiceReply, ServiceCallMetadata, ServiceContent, ServicePublicError, ServiceProvider, ServiceToolMode } from './service-types.js';
 export type { AgentAccess, AgentAccessGrant, AgentAccessMutation, AgentAccessPolicy, AgentAccessRequest, AgentInfo, AgentInitialInputResult, AgentListFilter, AgentSpawnReceipt, AgentStatus, CloseOptions, CloseReceipt, CollectionSpec, CompleteFileDigest, CompleteFileSnapshot, CompleteFileSnapshotOptions, ConditionalInputReceipt, CreateRuntimeOptions, RecoverRuntimeOptions, ErrorInfo, ErrorDiagnostic, FileEntry, FileReplaceOptions, FileReplaceReceipt, FileSnapshot, FileSnapshotOptions, FileTree, InputMode, InputReceipt, InterruptOptions, InterruptReceipt, PartialFileDigest, PartialFileSnapshot, PendingCleanup, Profile, ProfileDefinition, ProfileRegistration, ResourceError, Runtime, RuntimeEvent, RuntimeFiles, RuntimeManagementChange, RuntimeManagementSnapshot, RuntimeServiceDefinition, RuntimeServiceRegistration, RuntimeState, SendOptions, ServiceRetirement, SpawnOptions, StopOptions, StopReceipt, WorkspaceOptions, } from './types.js';
-export declare function createRuntime(options: CreateRuntimeOptions): Promise<Runtime>;
-export declare function recoverRuntime(options: RecoverRuntimeOptions): Promise<Runtime>;
 ```
 
 #### dist/src/core/types.d.ts
