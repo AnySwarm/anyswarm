@@ -1,6 +1,6 @@
 # M2a · 真实进程执行与停止证明
 
-对应 [Issue #401](https://github.com/AnySwarm/anyswarm/issues/401)，依赖 [M1 #400](https://github.com/AnySwarm/anyswarm/pull/400) 的 [程序及适配器契约](https://github.com/AnySwarm/anyswarm/blob/71a70a6edaa48deb993c32c465e914c36b3fadd4/docs/architecture/30-swarm-program.md)。本阶段随实现提交，等待合并。下文的“必须”是验收标准。实际提交对应的测试结果以该 PR 的 CI 和实验记录为准。
+对应 [Issue #401](https://github.com/AnySwarm/anyswarm/issues/401)，依赖 [M1 #400](https://github.com/AnySwarm/anyswarm/pull/400) 的 [程序及适配器契约](https://github.com/AnySwarm/anyswarm/blob/02bfe88941811b6961239b7df8949c7563c4ac20/docs/architecture/30-swarm-program.md)。本阶段随实现提交，等待合并。下文的“必须”是验收标准。实际提交对应的测试结果以该 PR 的 CI 和实验记录为准。
 
 ## 1. 哪个问题必须由系统解决
 
@@ -127,3 +127,7 @@ CODEX_BIN="$(command -v codex)" node dist/test/m2a/codex-loopback.js
 ```
 
 [本地协议探针](../../../test/m2a/codex-loopback.ts) 在独立空目录运行真实 Codex 二进制，只向本机临时 HTTP 端口请求 Responses 事件流。使用临时 HOME 和 CODEX_HOME，配置项目文档读取上限为 0，避免为固定输入加载项目上下文。保留只读沙箱、受限目标和进程回收。上游响应固定，不能据此评估推理或线上账户。检查服务端恰好收到 1 个请求、宿主只提交 1 次、执行停止、资源释放和记录一致。CLI 版本变化可能改变事件协议，应保留版本与报告。
+
+### 合入 M1 后的复验记录
+
+合入主线 02bfe88 后，Node 24.24.0 的 M1 共 77 个测试、M2a 共 12 个测试（11 项契约）、10 个打包与仓库检查通过。L07 也检查注册表短暂不可读后能重新查证停止。实验 C 以 Codex 0.172.0-alpha.2 重跑，用时 5,496 ms，1 次请求、1 次提交，执行停止、资源释放、离线核验一致。该时间含 CLI 启动、固定响应与回收，仅作单次观测。实验 B 仍待复验。
