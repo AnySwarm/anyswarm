@@ -1,6 +1,0 @@
-/taskpool-runs/
-/experiments/
-/dist/
-/node_modules/
-/.anyswarm/
-/.env*

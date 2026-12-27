@@ -11,7 +11,9 @@ import type {
   Target,
 } from '../contracts/sdk.js';
 
+/** @internal */
 type Fields = Partial<Pick<Fact, 'subject' | 'actorId' | 'operationId' | 'attemptId' | 'causes' | 'data'>>;
+/** @internal */
 interface RecorderOptions {
   epoch?: number;
   window?: number;
@@ -114,7 +116,7 @@ export function readOnly(handle: ReadSide): ReadSide {
   return Object.freeze({ snapshot: handle.snapshot.bind(handle), watch: handle.watch.bind(handle) });
 }
 
-/** Private host-side source. Only expose the ReadSide projection to observers. */
+/** @internal Private host-side source. Only expose the ReadSide projection to observers. */
 export class Recorder implements ReadSide {
   readonly #run: RunRef;
   readonly #limits: SafetyEnvelope;

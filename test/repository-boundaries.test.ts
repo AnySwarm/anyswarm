@@ -17,7 +17,7 @@ async function discover(directory: string) {
     else if (/\.(?:ts|[cm]?js)$/.test(path)) sourceFiles.add(path);
   }
 }
-await Promise.all(['src', 'scripts', 'examples', 'use-cases', 'benchmarks/fate', 'benchmarks/lead-worker-orders'].map(discover));
+await Promise.all(['src', 'scripts', 'examples/swarm-program'].map(discover));
 
 const execute = promisify(execFile);
 const compiler = fileURLToPath(new URL('./bin/tsc', import.meta.resolve('typescript/package.json')));
@@ -46,21 +46,15 @@ async function assertBoundary(entries: string[], forbidden: (path: string) => bo
   }
 }
 
-test('Core cannot load example implementations or TaskPool domain services', async () => {
-  await assertBoundary([...sourceFiles].filter(path => path.startsWith('src/core/')), path =>
-    /^(?:examples|use-cases)\//.test(path) || /^src\/(?:task|context|judge|storage|replay|sdk)\//.test(path) ||
-    /^src\/agent\/(?:agent-contract|capability-profile|services-bridge)\.ts$/.test(path));
+test('Core never depends on a concrete driver, application or CLI', async () => {
+  await assertBoundary([...sourceFiles].filter(p => p.startsWith('src/core/')), p =>
+    /^(examples|scripts|use-cases|src\/(?:process|codex|http|gateway|native|harness))\//.test(p));
 });
 
-test('the common Harness host does not dispatch concrete examples', async () => {
-  await assertBoundary([...sourceFiles].filter(path => path.startsWith('src/harness/')), path => /^(?:examples|use-cases)\//.test(path));
-});
-
-test('a collaboration example does not import another collaboration implementation', async () => {
-  const harnesses = ['subagents', 'taskpool', 'peermesh', 'substrate', 'lead-worker'];
-  for (const harness of harnesses) {
-    await assertBoundary([...sourceFiles].filter(path => path.startsWith(`use-cases/${harness}/`)), path =>
-      harnesses.some(other => other !== harness && path.startsWith(`use-cases/${other}/`)));
+test('Author and analysis paths do not depend on the supervisor or deployment', async () => {
+  for (const module of ['build', 'analysis']) {
+    await assertBoundary([`src/${module}/index.ts`], p =>
+      /^src\/(core|media|process|codex|http|gateway|adapters|run)\//.test(p));
   }
 });
 

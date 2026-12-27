@@ -28,6 +28,8 @@ export interface ManagedDefinition {
 export interface AttachedMedium {
   manifest: Readonly<Record<string, { effect: 'read' | 'write'; topic: string }>>;
   capabilities: readonly Requirement[];
+  /** Optional synchronous, side-effect-free validation before a pending receipt is written. */
+  validate?(c: Action): undefined;
   invoke(c: Action): Promise<Effect>;
   resolve?(operationId: string): Promise<Status>;
   disconnect(): Promise<void>;

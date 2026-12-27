@@ -1,5 +1,5 @@
 name: Feature request
-description: Propose a new SDK capability, Harness pattern, executor integration, or documentation improvement.
+description: Propose a new SDK capability, Program pattern, executor integration, or documentation improvement.
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
@@ -14,7 +14,7 @@ body:
     id: proposal
     attributes:
       label: Proposed design
-      description: Optional. How might this work from the CLI, TypeScript SDK, or Harness side?
+      description: Optional. How might this work from the CLI, TypeScript SDK, or adapter side?
     validations:
       required: false
   - type: textarea

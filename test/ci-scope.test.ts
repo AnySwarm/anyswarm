@@ -37,19 +37,19 @@ test('CI keeps image files and website inventory updates out of the Core suite',
   repo.put('docs/architecture/12-code-coverage.md');
   repo.put('website/public/anyswarm-logo.png');
   repo.commit();
-  assert.equal(repo.scope(), 'full=false\nwebsite=true\ninstaller=false');
+  assert.equal(repo.scope(), 'full=false\nwebsite=true');
 });
 
-test('CI only adds the focused installer checks for installer inputs', t => {
+test('Website CI checks both homepage and Quickstart installation instructions', t => {
   const repo = createRepo(t);
   repo.put('README.md', 'Updated.\n');
   const afterReadme = repo.commit();
-  assert.equal(repo.scope(), 'full=false\nwebsite=false\ninstaller=false');
+  assert.equal(repo.scope(), 'full=false\nwebsite=false');
 
   repo.put('website/src/components/InstallBar.astro');
   repo.put('docs/zh/quickstart.md');
   repo.commit();
-  assert.equal(repo.scope(afterReadme), 'full=false\nwebsite=true\ninstaller=true');
+  assert.equal(repo.scope(afterReadme), 'full=false\nwebsite=true');
 });
 
 test('CI keeps full coverage for mixed, renamed, or uncomparable changes', t => {
@@ -57,22 +57,23 @@ test('CI keeps full coverage for mixed, renamed, or uncomparable changes', t => 
   repo.put('website/src/site.ts');
   repo.put('.github/workflows/ci.yml');
   const mixed = repo.commit();
-  assert.equal(repo.scope(), 'full=true\nwebsite=true\ninstaller=false');
-  assert.equal(repo.scope('unavailable-base'), 'full=true\nwebsite=true\ninstaller=false');
+  assert.equal(repo.scope(), 'full=true\nwebsite=true');
+  assert.equal(repo.scope('unavailable-base'), 'full=true\nwebsite=true');
 
   mkdirSync(join(repo.cwd, 'docs/assets'), { recursive: true });
   renameSync(join(repo.cwd, 'src/core/logo.svg'), join(repo.cwd, 'docs/assets/logo.svg'));
   repo.commit();
-  assert.equal(repo.scope(mixed), 'full=true\nwebsite=true\ninstaller=false');
+  assert.equal(repo.scope(mixed), 'full=true\nwebsite=true');
 });
 
 test('a Program SDK, adapter or contract test change selects full CI', t => {
   const repo = createRepo(t);
   for (const path of ['src/build/index.ts', 'src/run/index.ts', 'src/analysis/index.ts', 'src/adapters/index.ts',
-    'test/m1/program.test.ts', '.github/test-program.mjs']) {
+    'src/codex/index.ts', 'scripts/anyswarm.ts', 'examples/swarm-program/cli.ts', 'test/m1/program.test.ts',
+    'test/cutover/cli.test.ts', '.github/test-program.mjs', '.github/verify-installed-program.mjs']) {
     repo.put(path);
     repo.commit();
-    assert.equal(repo.scope('HEAD^'), 'full=true\nwebsite=true\ninstaller=false', path);
+    assert.equal(repo.scope('HEAD^'), 'full=true\nwebsite=true', path);
   }
 });
 

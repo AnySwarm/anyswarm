@@ -92,11 +92,8 @@ jobs:
             test "$("$RUNNER_TEMP/anyswarm-cli/bin/anyswarm" --version)" = "$VERSION"
           )
           npm install --prefix "$RUNNER_TEMP/consumer" --prefer-offline --omit=dev --ignore-scripts --no-audit --no-fund "$archive"
-          ANYSWARM_TEST_PACKAGE_ARCHIVE="$archive" \
-            ANYSWARM_TEST_PACKAGE_SHA256="$(sha256sum "$archive" | cut -d ' ' -f 1)" \
-            ANYSWARM_TEST_NPM_AUDIT=1 \
-            node --test --test-name-pattern='release package installs by name' dist/test/anyswarm-local-cli.test.js
-      - name: Compile the first SDK Harness against the installed candidate
+          npm audit --prefix "$RUNNER_TEMP/consumer" --omit=dev --registry https://registry.npmjs.org
+      - name: Compile the installed Program and verify CLI and offline analysis
         shell: bash
         env:
           VERSION: ${{ needs.plan.outputs.version }}
@@ -104,20 +101,17 @@ jobs:
           consumer="$RUNNER_TEMP/consumer"
           sdk="$consumer/node_modules/@anyswarm/core"
           test "$("$consumer/node_modules/.bin/anyswarm" --version)" = "$VERSION"
-          npm pkg set --prefix "$consumer" type=module
-          cp "$sdk"/examples/first-harness/{config,handoff,harness,session}.ts "$sdk/examples/first-harness/tsconfig.json" "$consumer"/
-          npm install --prefix "$consumer" --ignore-scripts --no-audit --no-fund --save-dev typescript@7.0.2 @types/node@26.6.5
-          "$consumer/node_modules/.bin/tsc" -p "$consumer/tsconfig.json"
+          cp "$sdk/examples/swarm-program/cli.ts" "$consumer/program.mts"
+          node_modules/.bin/tsc --ignoreConfig --noEmit --strict --module NodeNext --target ES2023 "$consumer/program.mts"
+          node .github/verify-installed-program.mjs "$consumer"
       - run: npm test
-      - name: Run the installed Quickstart and first SDK Harness with a controlled local model
-        shell: bash
-        env:
-          ANYSWARM_FIRST_HARNESS_CANDIDATE_DIRECTORY: ${{ runner.temp }}/consumer
-          ANYSWARM_RELEASE_CLI: ${{ runner.temp }}/anyswarm-cli/bin/anyswarm
+      - name: Check all required acceptance IDs on the frozen archive
         run: |
-          npm install --global --ignore-scripts --no-audit --no-fund @earendil-works/pi-coding-agent@1.3.0
-          "$ANYSWARM_RELEASE_CLI" setup --mode local --backend pi
-          node --test dist/test/first-harness-installed.test.js
+          npm run test:program
+          npm run test:m2a
+          npm run test:m2b
+          npm run test:m3
+          npm run test:m4
       - name: Prepare Release asset names and checksums
         working-directory: ${{ runner.temp }}/anyswarm-release
         env:
@@ -253,6 +247,15 @@ jobs:
           cmp "$archive" luna-shi-anyswarm.tgz
           tar -xOf "$archive" package/package.json | jq -e --arg version "$version" \
             '.name == "@anyswarm/core" and .version == $version and .private != true' > /dev/null
+          # A manual retry can still point at a release from before the SDK cutover.
+          # Reject incompatible bytes before any publish attempt on the new branch.
+          if ! tar -xOf "$archive" package/package.json | jq -e '
+            ((.dependencies // {}) | length) == 0 and
+            (.exports | has("./build") and has("./run") and has("./analysis"))
+          ' >/dev/null; then
+            echo "::error::This release predates the Program-only SDK. Use the original release run."
+            exit 1
+          fi
           printf 'path=%s\nversion=%s\n' "$directory/$archive" "$version" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.archive.outputs.path != ''

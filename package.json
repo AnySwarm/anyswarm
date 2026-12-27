@@ -7,7 +7,7 @@
   },
   "license": "MIT",
   "type": "module",
-  "description": "Build and run custom multi-agent collaboration with isolated coding agents.",
+  "description": "Run event-driven Swarm Programs with explicit permissions, bounded execution and offline verification.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/AnySwarm/anyswarm.git"
@@ -44,43 +44,25 @@
     "./gateway": {
       "types": "./dist/src/gateway/index.d.ts",
       "default": "./dist/src/gateway/index.js"
+    },
+    "./codex": {
+      "types": "./dist/src/codex/index.d.ts",
+      "default": "./dist/src/codex/index.js"
+    },
+    "./http": {
+      "types": "./dist/src/http/index.d.ts",
+      "default": "./dist/src/http/index.js"
     }
   },
   "files": [
     "dist/src/",
-    "dist/scripts/",
-    "dist/deploy/",
-    "dist/examples/",
-    "dist/use-cases/",
-    "dist/test-support/*.js",
-    "dist/test-support/subagents/",
-    "tsconfig.json",
-    ".dockerignore",
-    "src/",
-    "scripts/",
-    "deploy/",
-    "examples/",
-    "use-cases/",
-    "!use-cases/**/__pycache__/**",
-    "!examples/**/__pycache__/**",
-    "!examples/*/*-runs/**",
-    "!use-cases/*/*-runs/**",
-    "!dist/examples/*/*-runs/**",
-    "!dist/use-cases/*/*-runs/**",
-    "!examples/*/experiments/**",
-    "!use-cases/*/experiments/**",
-    "!dist/examples/*/experiments/**",
-    "!dist/use-cases/*/experiments/**",
-    "docs/",
-    "test-support/*.ts",
-    "test-support/subagents/",
-    "AGENTS.md",
+    "dist/scripts/anyswarm.js",
+    "dist/scripts/program-*.js",
+    "dist/examples/swarm-program/",
+    "examples/swarm-program/*.ts",
     "GLOSSARY.md",
-    "npm-shrinkwrap.json",
-    "package.development.json",
-    "npm-shrinkwrap.development.json",
-    ".env.example",
-    ".gitmodules"
+    "CHANGELOG.md",
+    "npm-shrinkwrap.json"
   ],
   "engines": {
     "node": ">=22.19.0"
@@ -90,41 +72,24 @@
     "typecheck": "tsc --noEmit",
     "prepack": "npm run build",
     "pack:release": "node scripts/pack-release.ts",
-    "swarm": "node dist/scripts/swarm.js",
-    "test": "node --test --test-concurrency=1 'dist/test/**/*.test.js'",
-    "pretest": "npm run docs:check",
+    "test": "node --test --test-concurrency=1 'dist/test/**/*.test.js' 'benchmarks/**/*.test.ts'",
+    "pretest": "npm run build && npm run docs:check",
     "test:program": "tsc -p test/m1/tsconfig.json && node .github/test-program.mjs",
     "test:focus": "node scripts/test-focused.ts",
-    "service:mathlib-search": "node dist/examples/services/mathlib-search/main.js",
-    "service:builtin": "node dist/use-cases/taskpool/deploy/service-hosts/start-service-host.js",
-    "docs:generate": "node dist/scripts/generate-architecture-prompts.js && node dist/scripts/generate-architecture-api.js && node dist/scripts/generate-architecture-coverage.js",
-    "docs:check": "node dist/scripts/check-architecture.js",
-    "predocs:generate": "npm run build",
-    "predocs:check": "npm run build",
+    "docs:generate": "node scripts/architecture.ts --write",
+    "docs:check": "node scripts/architecture.ts",
     "test:m2a": "tsc -p test/m2a/tsconfig.json && node .github/test-program.mjs m2a",
     "test:m2b": "tsc -p test/m2b/tsconfig.json && node .github/test-program.mjs m2b",
     "test:m3": "tsc -p test/m3/tsconfig.json && node .github/test-program.mjs m3",
     "test:m4": "tsc -p test/m4/tsconfig.json && node .github/test-program.mjs m4",
-    "eval:infra": "node dist/test/m4/cli.js"
-  },
-  "dependencies": {
-    "@alibaba-group/opensandbox": "1.2.1",
-    "@modelcontextprotocol/client": "2.4.0",
-    "@swc/wasm": "1.16.22",
-    "ajv": "8.20.0",
-    "es-module-lexer": "3.0.5",
-    "js-tiktoken": "1.0.21"
-  },
-  "overrides": {
-    "@modelcontextprotocol/client": {
-      "cross-spawn": "7.1.2"
-    }
+    "eval:routing": "node dist/scripts/measure-routing.js",
+    "eval:infra": "node dist/test/m4/cli.js",
+    "test:cutover": "tsc -p test/cutover/tsconfig.json && node --test --test-concurrency=1 'dist/test/cutover/**/*.test.js' 'dist/test/*.test.js' 'benchmarks/**/*.test.ts'"
   },
   "bin": {
     "anyswarm": "dist/scripts/anyswarm.js"
   },
   "devDependencies": {
-    "@earendil-works/pi-coding-agent": "1.3.0",
     "@types/node": "26.6.5",
     "typescript": "^7.0.2"
   }

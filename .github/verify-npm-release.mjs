@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
+import { verifyInstalledProgram } from './verify-installed-program.mjs';
 import { validateReleaseChannel } from './release-plan.mjs';
 
 const execute = promisify(execFile);
@@ -50,13 +51,11 @@ export async function verifyNpmRelease({ archive, version, channel = 'latest', r
     };
     await install(consumer, false);
     await install(prefix, true);
-    await execute(process.execPath, ['--input-type=module', '-e',
-      "import {createSandbox,createHarnessSession} from '@anyswarm/core'; if(typeof createSandbox!=='function'||typeof createHarnessSession!=='function') process.exit(1)"],
-    { cwd: consumer, env, timeout: 30_000 });
     for (const cli of [join(consumer, 'node_modules/.bin/anyswarm'), join(prefix, 'bin/anyswarm')]) {
       const result = await execute(cli, ['--version'], { cwd: directory, env, timeout: 30_000 });
       if (result.stdout.trim() !== version) throw new Error('The public npm CLI reports a different version');
     }
+    await verifyInstalledProgram(consumer, env);
     return { version, channel, sha256: createHash('sha256').update(expected).digest('hex'), sdk: 'passed', cli: 'passed' };
   } finally {
     await rm(directory, { recursive: true, force: true });

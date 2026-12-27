@@ -14,7 +14,7 @@ test('next packaging changes all staged package identities while leaving checkou
   const packScript = await readFile(new URL('../../scripts/pack-release.ts', import.meta.url), 'utf8');
   await writeFile(join(directory, 'scripts/pack-release.ts'), packScript);
   const manifest = JSON.stringify({ name: '@anyswarm/core', version: '0.5.1', private: true, type: 'module',
-    files: ['marker.txt', 'npm-shrinkwrap.json', 'package.development.json', 'npm-shrinkwrap.development.json'] });
+    files: ['marker.txt', 'npm-shrinkwrap.json'] });
   const lock = JSON.stringify({ name: '@anyswarm/core', version: '0.5.1', lockfileVersion: 3,
     packages: { '': { name: '@anyswarm/core', version: '0.5.1' } } });
   await Promise.all([writeFile(join(directory, 'package.json'), manifest), writeFile(join(directory, 'npm-shrinkwrap.json'), lock),
@@ -23,7 +23,7 @@ test('next packaging changes all staged package identities while leaving checkou
   const args = [join(directory, 'scripts/pack-release.ts'), join(directory, 'artifacts'), '--skip-build', '--version', version];
   const { stdout } = await execute(process.execPath, args, { cwd: directory });
   const archive = stdout.trim();
-  for (const file of ['package.json', 'package.development.json', 'npm-shrinkwrap.json', 'npm-shrinkwrap.development.json']) {
+  for (const file of ['package.json', 'npm-shrinkwrap.json']) {
     const json = JSON.parse((await execute('tar', ['-xOf', archive, `package/${file}`])).stdout);
     assert.equal(json.version, version, file);
     if (json.packages) assert.equal(json.packages[''].version, version, file);

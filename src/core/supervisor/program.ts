@@ -257,7 +257,16 @@ export function agentPort(
     cause,
     async bindings() {
       guard();
-      return structuredClone(env.rights.list(agent));
+      // A granted operation named append can be a remote call or even a read.
+      // Project only the actor's own granted operations, never endpoint credentials.
+      return structuredClone(env.rights.list(agent).map(binding => ({
+        ...binding,
+        committedWrites: env.media.isAttached(binding.medium) ? [] : binding.grants.map(({ topic, ops }) => ({
+          topic,
+          ops: ops.filter(op => op !== 'read' && op !== 'subscribe' &&
+            env.media.describe(binding.medium, op, { topic }).effect === 'write'),
+        })).filter(g => g.ops.length),
+      })));
     },
     async changes(w, opts) {
       guard();
@@ -268,7 +277,7 @@ export function agentPort(
     spawn: (name, req) =>
       run(req, ['spawn', name], id => {
         const rule = env.rights.rule(agent, name);
-        return env.resources.spawn({ name: 'child-' + id, profile: rule.profile }, id, guard, rule);
+        return env.resources.spawn({ name: 'child-' + id, profile: rule.profile }, id, guard, { rule, signal });
       }),
     bind: (child, name, preset, req) =>
       run(req, ['bind', child, name, preset, req.ifVersion], () =>

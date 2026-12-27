@@ -7,6 +7,8 @@ export interface Profile {
   /** Only explicitly enabled profiles may be created by an Agent. */
   delegable?: boolean;
   externalInput?: boolean;
+  /** Allow the Run operator to interrupt this member's current turn or retire the member. */
+  externalControl?: boolean;
   /** Logical Medium names, independent of deployment-specific addresses. */
   ceiling?: Readonly<Record<string, readonly Grant[]>>;
   requires?: readonly Requirement[];
@@ -22,6 +24,9 @@ export interface HostOptions {
   /** Opt into same-host continuation for a versioned autonomous Program with fixed topology. */
   durable?: boolean;
   version?: string;
+  /** Independent live resource-operation limits across this Host's Runs. Defaults to eight each. */
+  maxPreparing?: number;
+  maxCleaning?: number;
   cleanupMs?: number;
   retention?: number;
   reconcileMs?: number;

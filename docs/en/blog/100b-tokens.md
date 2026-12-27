@@ -153,7 +153,7 @@ To test how far this separation of Runtime and Harness stretches in practice, we
 | **`code`** | Repo + Task / Spec | Isolated Delegation + Deterministic Host Verification | Workspace capture, configured checks and patch application |
 | **[Historical `super`](https://github.com/AnySwarm/anyswarm/blob/8aa851b147978e0a4ff610a7623cfbedaed471e1/examples/super/README.md)** | Scoped GitHub / Inbox Events | Persistent Host Router + Least-Privilege Sandboxes | Scoped GitHub access and Draft PR approval |
 
-The referenced revision also contains five focused reference topologies—[Subagents](../harnesses/subagents.md), [TaskPool](../harnesses/taskpool.md), [PeerMesh](../harnesses/peermesh.md), [Substrate](../harnesses/substrate.md), and [Lead-Worker](../harnesses/lead-worker.md)—all running on the same Runtime.
+The referenced revision also contains five focused reference topologies—[Subagents](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/harnesses/subagents.md), [TaskPool](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/harnesses/taskpool.md), [PeerMesh](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/harnesses/peermesh.md), [Substrate](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/harnesses/substrate.md), and [Lead-Worker](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/harnesses/lead-worker.md)—all running on the same Runtime.
 
 ---
 
