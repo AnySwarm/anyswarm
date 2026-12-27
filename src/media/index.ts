@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import { reject as fail } from '../contracts/commands.js';
 import type {
   Action,
@@ -123,6 +123,7 @@ function parseCursor(key: string, cursor: Cursor) {
 // response is a remote request that may already have executed, including after restart.
 export class Media {
   private readonly db: DatabaseSync;
+  private readonly statements = new Map<string, StatementSync>();
   private readonly options: MediaOptions;
   private readonly mounts = new Map<string, Mount>();
   private readonly retention: number;
@@ -332,10 +333,21 @@ export class Media {
     if (!this.supports(source.medium, source.topic, 'subscribe')) fail('DENIED');
   }
 
+  // Only the fixed statements below are reused. Reader IDs, arguments and
+  // cursors are bound on every call. Never cache a result or an access check.
+  private statement(sql: string) {
+    let prepared = this.statements.get(sql);
+    if (!prepared) {
+      prepared = this.db.prepare(sql);
+      this.statements.set(sql, prepared);
+    }
+    return prepared;
+  }
+
   head(source: Topic): number {
     this.checkSubscription(source);
     return Number(
-      this.db.prepare('SELECT max(pos) AS high FROM media_changes WHERE source=?').get(sourceKey(source))?.high ?? 0,
+      this.statement('SELECT max(pos) AS high FROM media_changes WHERE source=?').get(sourceKey(source))?.high ?? 0,
     );
   }
 
@@ -362,8 +374,8 @@ export class Media {
     const latest = this.head(source);
     if (low > high || high > latest) fail('INVALID');
     if (low < latest - this.retention) fail('GAP');
-    const rows = this.db
-      .prepare(
+    const rows = this
+      .statement(
         `
       SELECT pos, change_id, body FROM media_changes
       WHERE source=? AND pos>? AND pos<=? ORDER BY pos LIMIT ?`,
@@ -393,8 +405,8 @@ export class Media {
 
   private receipt(key: Lookup, subject?: string, generation?: number): Receipt | undefined {
     const byOperation = 'operationId' in key;
-    const rows = this.db
-      .prepare(
+    const rows = this
+      .statement(
         `SELECT operation, fingerprint, target, response FROM media_receipts
       WHERE ${byOperation ? 'operation' : 'request'}=? AND (? IS NULL OR subject=?) AND (? IS NULL OR generation=?) LIMIT 2`,
       )
@@ -430,7 +442,7 @@ export class Media {
   private status(row: Receipt): Status {
     const base = { operationId: row.operation, target: JSON.parse(row.target) };
     if (this.options.trackExternal) {
-      const resolved = this.db.prepare('SELECT decision FROM external_effects WHERE operation=?').get(row.operation);
+      const resolved = this.statement('SELECT decision FROM external_effects WHERE operation=?').get(row.operation);
       if (resolved?.decision) return { ...base, ...JSON.parse(String(resolved.decision)) };
     }
     if (row.response === null) return { ...base, state: 'unknown', effect: 'unknown' };
@@ -470,8 +482,7 @@ export class Media {
       return JSON.parse(previous.response);
     }
     const save = (result: Result | null) =>
-      this.db
-        .prepare('INSERT INTO media_receipts VALUES(?, ?, ?, ?, ?, ?, ?)')
+      this.statement('INSERT INTO media_receipts VALUES(?, ?, ?, ?, ?, ?, ?)')
         .run(
           subject,
           generation,
@@ -488,7 +499,7 @@ export class Media {
         this.db.exec('BEGIN IMMEDIATE');
         try {
           save(null);
-          this.db.prepare('INSERT INTO external_effects VALUES(?,?,NULL)').run(operationId, mount.adapter);
+          this.statement('INSERT INTO external_effects VALUES(?,?,NULL)').run(operationId, mount.adapter);
           this.db.exec('COMMIT');
         } catch (error) {
           this.db.exec('ROLLBACK');
@@ -507,8 +518,7 @@ export class Media {
         // The request has left the host. If the grant changed in flight,
         // keep the pending receipt unknown and withhold the remote payload.
         verify();
-        this.db
-          .prepare('UPDATE media_receipts SET response=? WHERE operation=?')
+        this.statement('UPDATE media_receipts SET response=? WHERE operation=?')
           .run(JSON.stringify(result), operationId);
       } catch {
         fail('UNKNOWN', operationId);
@@ -534,13 +544,13 @@ export class Media {
       get: name => {
         guard();
         if (!validName(name)) fail('INVALID');
-        const row = this.db.prepare('SELECT body FROM media_values WHERE source=? AND key=?').get(key, name);
+        const row = this.statement('SELECT body FROM media_values WHERE source=? AND key=?').get(key, name);
         return row ? JSON.parse(String(row.body)) : undefined;
       },
       put: (name, value) => {
         guard(true);
         if (!validName(name)) fail('INVALID');
-        this.db.prepare('INSERT OR REPLACE INTO media_values VALUES(?, ?, ?)').run(key, name, encode(value));
+        this.statement('INSERT OR REPLACE INTO media_values VALUES(?, ?, ?)').run(key, name, encode(value));
       },
       append: (topic, data) => {
         guard(true);
@@ -548,10 +558,9 @@ export class Media {
         if (change) fail('CONFLICT');
         const pos = this.head(source) + 1;
         const ref = Object.freeze({ changeId: randomUUID(), topic, cursor: token(key, pos) });
-        this.db
-          .prepare('INSERT INTO media_changes VALUES(?, ?, ?, ?)')
+        this.statement('INSERT INTO media_changes VALUES(?, ?, ?, ?)')
           .run(key, pos, ref.changeId, encode(data, maxBytes - 512));
-        this.db.prepare('DELETE FROM media_changes WHERE source=? AND pos<=?').run(key, pos - this.retention);
+        this.statement('DELETE FROM media_changes WHERE source=? AND pos<=?').run(key, pos - this.retention);
         change = ref;
         return ref;
       },
@@ -661,6 +670,7 @@ export class Media {
       }
     }
     this.terminal = this.terminalChange();
+    this.statements.clear();
     this.db.close();
     this.mounts.clear();
   }

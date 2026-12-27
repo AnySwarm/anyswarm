@@ -395,7 +395,7 @@
     "chapters": [
       "30-swarm-program.md"
     ],
-    "sha256": "647def8032459f25c3c2cd730738d8f1eb3926cb222470a084c270def05df527"
+    "sha256": "8cdb990b348b485515e27d02ec2b9190c99f8fc8b4826360aa7da9324a4cad1b"
   },
   {
     "path": "src/process/artifacts.ts",
