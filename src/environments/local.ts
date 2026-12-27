@@ -13,7 +13,7 @@ import { boundedFile, requireValue, validateCommand } from './common.js';
 const exec = promisify(execFile);
 const translator = fileURLToPath(new URL('./command-worker.js', import.meta.url));
 const key = (lease: Lease) => JSON.stringify(lease);
-type Entry = { agent: Agent; project: string; home: string; prepared: Promise<void>; active?: { cancel: AbortController; finished: Promise<void> }; retired: boolean };
+type Entry = { agent: Agent; project: string; home: string; prepared: Promise<void>; preparing: boolean; active?: { cancel: AbortController; finished: Promise<void> }; retired: boolean };
 
 export interface LocalWorktreeOptions {
   /** Private lease registry. Existing directories must be owned by this user and mode 0700. */
@@ -43,7 +43,7 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
   const stopping = new Map<string, Promise<'stopped' | 'unknown'>>();
   const restored = (lease: Lease, agent: Agent) => {
     const parent = options.projectsRoot ? join(options.projectsRoot, lease.resourceKey) : base.workspace(lease);
-    const entry: Entry = { agent: structuredClone(agent), project: join(parent, 'project'), home: join(parent, 'home'), retired: false, prepared: Promise.resolve() };
+    const entry: Entry = { agent: structuredClone(agent), project: join(parent, 'project'), home: join(parent, 'home'), retired: false, preparing: false, prepared: Promise.resolve() };
     entries.set(key(lease), entry);
     return entry;
   };
@@ -66,6 +66,9 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
   async function performStop(lease: Lease): Promise<'stopped' | 'unknown'> {
     try {
       const entry = checked(lease);
+      // Git checkout and directory setup can still write before any session
+      // supervisor exists. Keep the lease owned until that work has settled.
+      if (entry.preparing) return 'unknown';
       if (entry.active) {
         entry.active.cancel.abort();
         let timer: NodeJS.Timeout | undefined;
@@ -92,12 +95,14 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
         let entry = entries.get(key(lease));
         if (!entry) {
           const parent = options.projectsRoot ? join(options.projectsRoot, lease.resourceKey) : base.workspace(lease);
-          entry = { agent: structuredClone(agent), project: join(parent, 'project'), home: join(parent, 'home'), retired: false, prepared: Promise.resolve() };
+          entry = { agent: structuredClone(agent), project: join(parent, 'project'), home: join(parent, 'home'), retired: false, preparing: true, prepared: Promise.resolve() };
           entries.set(key(lease), entry);
-          entry.prepared = prepare(lease, entry);
+          const preparing = entry;
+          entry.prepared = prepare(lease, entry).finally(() => { preparing.preparing = false; });
         }
         await entry.prepared;
         signal.throwIfAborted();
+        requireValue(!entry.retired, 'CONFLICT');
         return lease;
       },
       async find(agent, request) {
@@ -202,7 +207,7 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
     stop,
     async readFile(lease, path, maxBytes) {
       const entry = checked(lease);
-      requireValue(!entry.active && await base.stopWriters(entry.agent, lease) === 'stopped', 'CONFLICT');
+      requireValue(!entry.preparing && !entry.active && await base.stopWriters(entry.agent, lease) === 'stopped', 'CONFLICT');
       return await boundedFile(entry.project, path, maxBytes);
     },
   };

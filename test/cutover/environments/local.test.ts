@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { setTimeout as pause } from 'node:timers/promises';
 import { localWorktree } from '../../../src/environments/index.js';
 
 const actor = { kind: 'agent', id: 'worker', run: 'run', generation: 1 } as const;
@@ -119,6 +120,64 @@ test('failed revision preparation remains discoverable and can release its unuse
   assert.equal(found.length, 1);
   assert.equal(await env.provider.release(found[0], { requestId: 'cleanup' }), 'released');
   assert.deepEqual(await env.provider.find(actor, request), []);
+});
+
+test('a preparing Git worktree cannot be declared stopped or released', async t => {
+  for (const outcome of ['completed', 'cancelled', 'rejected'] as const) await t.test(outcome, async t => {
+    const root = mkdtempSync(join(tmpdir(), 'environment-preparing-'));
+    const repo = join(root, 'repo');
+    execFileSync('git', ['init', '-q', repo]);
+    const git = (...args: string[]) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).trim();
+    writeFileSync(join(repo, 'result'), 'seed');
+    git('add', 'result');
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'seed');
+    const entered = join(root, 'checkout-entered'), resume = join(root, 'checkout-resume');
+    // Delay a real Git checkout at its external hook boundary, with a hard bound
+    // even if the assertion fails. No provider internals or host settings change.
+    writeFileSync(join(repo, '.git/hooks/post-checkout'), `#!/bin/sh
+  touch '${entered}'
+  i=0
+  while test ! -e '${resume}'; do
+    i=$((i+1)); test "$i" -lt 500 || exit 1
+    sleep 0.01
+  done
+  exit ${outcome === 'rejected' ? 1 : 0}
+  `, { mode: 0o700 });
+    const env = localWorktree({ root: join(root, 'leases'), repository: repo });
+    const controller = new AbortController();
+    const allocation = env.provider.allocate(actor, request, controller.signal).then(
+      lease => ({ lease, error: undefined }), error => ({ lease: undefined, error }),
+    );
+    t.after(async () => {
+      writeFileSync(resume, '');
+      await allocation;
+      const found = await env.provider.find(actor, request);
+      if (found !== 'unknown') for (const lease of found) await env.provider.release(lease, { requestId: 'cleanup' });
+      rmSync(root, { recursive: true, force: true });
+    });
+    const deadline = Date.now() + 3000;
+    while (!existsSync(entered) && Date.now() < deadline) await pause(10);
+    assert.ok(existsSync(entered), 'Git checkout reached its bounded hook');
+    const found = await env.provider.find(actor, request);
+    assert.ok(found !== 'unknown' && found.length === 1);
+    const lease = found[0];
+    if (outcome === 'cancelled') controller.abort();
+    assert.equal(await env.stop(lease), 'unknown');
+    assert.equal(await env.provider.stopWriters!(actor, lease), 'unknown');
+    await assert.rejects(env.readFile(lease, 'result', 100), { code: 'CONFLICT' });
+    assert.equal(await env.provider.release(lease, { requestId: 'release' }), 'unknown');
+    assert.deepEqual(await env.provider.find(actor, request), [lease]);
+    writeFileSync(resume, '');
+    const result = await allocation;
+    assert.equal(result.lease, undefined, 'a fenced allocation cannot later hand out its lease');
+    if (outcome === 'completed') assert.equal(result.error?.code, 'CONFLICT');
+    else if (outcome === 'cancelled') assert.equal(result.error?.name, 'AbortError');
+    else assert.ok(result.error, 'failed Git checkout rejects allocation');
+    assert.equal(await env.stop(lease), 'stopped');
+    assert.equal(await env.provider.release(lease, { requestId: 'release' }), 'released');
+    assert.deepEqual(await env.provider.find(actor, request), []);
+    assert.equal(git('worktree', 'list', '--porcelain').split('worktree ').length - 1, 1);
+  });
 });
 
 test('stopped file collection rejects a FIFO before it can block a reader', async t => {
