@@ -5,6 +5,9 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Reject incomplete offline records during verification. Cancel queued delegated spawns with their parent turn, share writer stop capacity across interruptions and stops, and use fresh Executor identities for new interruption attempts.
+- Reject oversized HTTP requests before recording remote uncertainty, collect paginated Codex reviews, and generate the SDK reference from the public TypeScript declarations.
+
 - Run trusted Program activations in supervised Linux processes with persistent directory leases, guarded cleanup and an optional read-only Codex adapter.
 - Recover versioned autonomous Programs on the same machine. Preserve consumed prefixes and budgets, fence old writers and reconcile uncertain external writes by identity.
 - Share model admission across Runs with bounded queues, fair scheduling, reservations and explicit uncertain outcomes.

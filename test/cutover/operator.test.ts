@@ -206,14 +206,19 @@ test('a business status named pending does not turn a committed Medium operation
   assert.equal((await handle.result()).result, 'confirmed');
 });
 
-test('an inconclusive interrupt can be retried on the same live activation', async t => {
+test('a fresh interrupt retries a live activation even when the Executor replays request receipts', async t => {
+  const seen = new Map<string, 'stopped' | 'unknown'>();
   const busy = Promise.withResolvers<void>();
   let calls = 0;
   const executor: Executor = {
     async open(agent) { return { instance: agent.id, capabilities: [] }; },
     async dispatch() { busy.resolve(); return 'accepted'; },
     async status() { return 'busy'; },
-    async interrupt() { return ++calls === 1 ? 'unknown' : 'stopped'; },
+    async interrupt(_, { requestId }) {
+      calls++;
+      if (!seen.has(requestId)) seen.set(requestId, seen.size === 0 ? 'unknown' : 'stopped');
+      return seen.get(requestId)!;
+    },
     async stop() { return 'stopped'; },
   };
   const host = createHost({ profiles: { worker: { externalControl: true, provider: localProvider(), executor } } });
@@ -233,4 +238,67 @@ test('an inconclusive interrupt can be retried on the same live activation', asy
   assert.equal(calls, 1);
   assert.equal((await handle.interrupt(agent, turn, id('retry'))).status, 'confirmed');
   assert.equal(calls, 2);
+});
+
+test('an interrupted delegated spawn leaves the preparation queue while another Run still holds it', async () => {
+  const started = Promise.withResolvers<void>();
+  const blocked = Promise.withResolvers<void>();
+  const resume = Promise.withResolvers<void>();
+  const queued = Promise.withResolvers<void>();
+  let calls = 0, ranNext = false, cancelled = false;
+  const local = localProvider();
+  const host = createHost({ maxPreparing: 1, profiles: {
+    parent: {
+      provider: local, externalControl: true,
+      executor: scriptExecutor(async port => {
+        if (port.activation.id !== first.id) { ranNext = true; return; }
+        started.resolve();
+        await blocked.promise;
+        const pending = port.spawn('lead', id('child'));
+        queued.resolve();
+        try { await pending; } catch { cancelled = true; }
+      }),
+    },
+    child: {
+      delegable: true, executor: scriptExecutor(() => {}),
+      provider: {
+        ...local,
+        async allocate(...args) { calls++; return local.allocate(...args); },
+        async find(...args) { calls++; return local.find(...args); },
+      },
+    },
+    blocker: {
+      executor: scriptExecutor(() => {}),
+      provider: {
+        ...local,
+        async allocate(...args) { blocked.resolve(); await resume.promise; return local.allocate(...args); },
+      },
+    },
+  } });
+  let parent!: Agent, first!: Activation;
+  const handle = await host.start({
+    name: 'delegation',
+    async setup(s) {
+      parent = await s.spawn({ name: 'parent', profile: 'parent' }, id('parent'));
+      await s.delegate({ name: 'lead', issuer: parent, profile: 'child', childGrants: [],
+        maxChildren: 1, allowInitialStart: true }, id('delegate'));
+      first = await s.activate(parent, null, id('first'));
+      await s.activate(parent, null, id('next'));
+    },
+  }, null, { ...limits, maxConcurrent: 1 }, id('team'));
+  await started.promise;
+  const other = await host.start({
+    name: 'other',
+    async setup(s) { await s.spawn({ name: 'blocking', profile: 'blocker' }, id('blocking')); },
+  }, null, limits, id('other'));
+  try {
+    await queued.promise;
+    await handle.interrupt(parent, first, id('interrupt'));
+    await setImmediate();
+    assert.deepEqual({ cancelled, ranNext, calls }, { cancelled: true, ranNext: true, calls: 0 });
+  } finally {
+    resume.resolve();
+    await setImmediate();
+    await Promise.all([handle.stop(id('stop')), other.stop(id('stop'))]);
+  }
 });

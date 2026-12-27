@@ -141,3 +141,21 @@ test('recover reopens the same durable Run without replaying setup and handles t
     else assert.equal(response.verification.verdict, 'inconclusive');
   }
 });
+
+test('verify rejects incomplete and malformed cleanup reports from an otherwise intact record', async t => {
+  const { run, cwd } = await scratch(t);
+  assert.equal(run('run', example, '--record', 'valid.json').status, 0);
+  const original = JSON.parse(await readFile(join(cwd, 'valid.json'), 'utf8'));
+  for (const field of ['execution', 'resources', 'artifacts', 'unresolved', 'result']) {
+    const copy = structuredClone(original);
+    delete copy.report[field];
+    await writeFile(join(cwd, 'edited.json'), JSON.stringify(copy));
+    const result = run('verify', 'edited.json');
+    assert.equal(result.status, 1, field);
+    assert.equal(JSON.parse(result.stdout).verdict, 'inconclusive', field);
+  }
+  for (const patch of [{ execution: 'invalid' }, { resources: false }, { artifacts: null }, { unresolved: [1] }]) {
+    await writeFile(join(cwd, 'edited.json'), JSON.stringify({ ...original, report: { ...original.report, ...patch } }));
+    assert.equal(run('verify', 'edited.json').status, 1);
+  }
+});

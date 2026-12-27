@@ -1,5 +1,5 @@
 import { failure } from '../contracts/commands.js';
-import type { AttachedMedium } from '../contracts/ports.js';
+import type { Action, AttachedMedium } from '../contracts/ports.js';
 import type { Json, Status } from '../contracts/sdk.js';
 
 export interface HttpMediumOptions {
@@ -52,6 +52,15 @@ export function httpMedium(options: HttpMediumOptions): () => AttachedMedium {
     return [op, Object.freeze({ topic, effect })];
   })));
 
+  function encode(action: Action) {
+    const { medium, op, subject, generation, grantVersion, operationId, attemptId, input } = action;
+    if (!Object.hasOwn(manifest, op)) throw failure('DENIED');
+    const { topic } = manifest[op];
+    const body = JSON.stringify({ operationId, attemptId, subject, generation, grantVersion, medium, op, topic, input });
+    if (Buffer.byteLength(body) > maxBytes) throw failure('FULL');
+    return body;
+  }
+
   async function exchange(target: URL, operationId: string, signal: AbortSignal, body?: string) {
     const response = await fetch(target, {
       method: body === undefined ? 'GET' : 'POST',
@@ -94,7 +103,6 @@ export function httpMedium(options: HttpMediumOptions): () => AttachedMedium {
     async function send(target: URL, operationId: string, body?: string, caller?: AbortSignal) {
       if (closing.signal.aborted || caller?.aborted) throw failure('CLOSING');
       if (!name(operationId)) throw failure('INVALID');
-      if (body && Buffer.byteLength(body) > maxBytes) throw failure('FULL');
       const signal = AbortSignal.any([closing.signal, AbortSignal.timeout(timeoutMs), ...(caller ? [caller] : [])]);
       const request = exchange(target, operationId, signal, body);
       pending.add(request);
@@ -123,12 +131,11 @@ export function httpMedium(options: HttpMediumOptions): () => AttachedMedium {
     return {
       capabilities: [],
       manifest,
+      validate(action) { encode(action); },
       async invoke(action) {
-        const { medium, op, subject, generation, grantVersion, operationId, attemptId, input, signal } = action;
-        if (!Object.hasOwn(manifest, op)) throw failure('DENIED');
-        const { topic, effect } = manifest[op];
-        const body = JSON.stringify({ operationId, attemptId, subject, generation, grantVersion, medium, op, topic, input });
-        const reply = await send(post, operationId, body, signal);
+        const { operationId, signal, op } = action;
+        const reply = await send(post, operationId, encode(action), signal);
+        const { effect } = manifest[op];
         if (!Object.hasOwn(reply, 'value')) throw failure('UNKNOWN', operationId);
         return { value: reply.value, effect: effect === 'read' ? 'none' : 'unverified' };
       },

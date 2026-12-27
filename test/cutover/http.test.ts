@@ -168,3 +168,42 @@ test('disconnect aborts in-flight transport and prevents new requests', { timeou
   await pending;
   await assert.rejects(service.resolve!('op-2'), { code: 'CLOSING' });
 });
+
+test('an oversized HTTP envelope is rejected before creating a durable remote effect', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'http-preflight-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  let requests = 0;
+  const url = await serve(t, (_req, res) => { requests++; res.destroy(); });
+  const host = () => createHost({
+    directory, durable: true, version: 'http-v1', profiles: {},
+    attached: { remote: httpMedium({ url, operations }) },
+  });
+  const req = (requestId: string) => ({ requestId });
+  const errors: string[] = [];
+  const handle = await host().start({
+    name: 'envelope',
+    async setup(s) {
+      const remote = await s.mount('catalog', { adapter: 'remote', ownership: 'attached', config: {} }, req('mount'));
+      const end = await s.mount('end', { adapter: 'm1.stream', ownership: 'owned', config: { topics: ['end'] } }, req('end'));
+      await s.finishOn({ medium: end, topic: 'end' }, req('finish'));
+      // JSON input fits. Trusted operation metadata takes the encoded POST over 64 KiB.
+      for (let i = 0; i < 2; i++) {
+        try { await s.invoke(remote, 'save', 'x'.repeat(65_400), req('save')); }
+        catch (error) { errors.push((error as { code: string }).code); }
+      }
+      await s.invoke(end, 'append', { topic: 'end', data: null }, req('complete'));
+    },
+  }, null, {
+    maxMembers: 1, maxConcurrent: 1, maxActivations: 1, maxSubscriptions: 0,
+    maxRedeliveries: 0, maxQueue: 1, turnMs: 5000, deadlineMs: 10000,
+  }, req('run'));
+  const report = await handle.result();
+  assert.equal(report.outcome, 'completed');
+  assert.equal(requests, 0);
+  assert.deepEqual(errors, ['FULL', 'FULL']);
+  assert.equal((await handle.lookup(req('save'))).state, 'rejected');
+  assert.deepEqual(report.unresolved, []);
+  const recovered = await host().recover(handle.run, req('recover'));
+  assert.equal(recovered.kind, 'terminal');
+  assert.deepEqual(recovered.report.unresolved, []);
+});

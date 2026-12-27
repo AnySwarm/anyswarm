@@ -27,6 +27,7 @@ export interface SchedulerOptions extends Sources {
   expired(): void;
   quiescent?(): void;
   reconcileMs?: number;
+  withStopPermit?(operation: () => Promise<boolean>): Promise<boolean>;
   checkpoint?(state: ScheduleCheckpoint): void;
 }
 
@@ -463,10 +464,13 @@ export class Scheduler {
 
   private interrupt(t: Turn): Promise<boolean> {
     if (!this.live(t)) return Promise.resolve(true);
+    // Fence synchronously, even if another Run occupies the Host's stop capacity.
     t.abort.abort();
-    return (t.interrupting ??= (async () => {
+    if (t.interrupting) return t.interrupting;
+    const attempt = async () => {
+      if (!this.live(t)) return true; // Settled while waiting for a permit.
       try {
-        if ((await t.executor.interrupt(t.ref, { requestId: 'interrupt-' + t.ref.id })) === 'stopped') {
+        if ((await t.executor.interrupt(t.ref, { requestId: 'interrupt-' + randomUUID() })) === 'stopped') {
           this.finish(t, 'cancelled');
           return true;
         }
@@ -475,7 +479,9 @@ export class Scheduler {
       }
       this.unknown(t);
       return !this.live(t);
-    })().finally(() => { t.interrupting = undefined; }));
+    };
+    const pending = this.options.withStopPermit ? this.options.withStopPermit(attempt) : attempt();
+    return (t.interrupting = pending.finally(() => { t.interrupting = undefined; }));
   }
 
   private finish(t: Turn, status: 'settled' | 'failed' | 'cancelled') {

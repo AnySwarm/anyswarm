@@ -1,6 +1,6 @@
 // Explicit operation. Calling reviewRevisions may send both drafts to your
 // configured Codex provider and incur four or more model requests.
-import { defineSwarm, type Json, type Medium, type Sub } from '@anyswarm/core/build';
+import { defineSwarm, type Json, type Medium, type StartAt, type Sub } from '@anyswarm/core/build';
 import { createHost } from '@anyswarm/core/run';
 import { directoryProvider } from '@anyswarm/core/process';
 import { codexSessionExecutor, type CodexSessionOptions } from '@anyswarm/core/codex';
@@ -59,10 +59,18 @@ export async function reviewRevisions(
         if (caughtUp) {
           const results: Record<string, Json[]> = {};
           for (const { name } of reviewers) {
-            const page = await c.readTopic({ medium: reviews, topic: name }, { after: 'beginning', limit: drafts.length },
-              request('results-' + name));
-            if (page.items.length !== drafts.length) throw Error('Incomplete review');
-            results[name] = page.items.map(item => item.data);
+            const replies: Json[] = [];
+            let after: StartAt = 'beginning';
+            for (;;) {
+              const page = await c.readTopic({ medium: reviews, topic: name }, { after, limit: drafts.length },
+                request('results-' + name + '-' + replies.length));
+              replies.push(...page.items.map(item => item.data));
+              if (!page.hasMore) break;
+              if (!page.items.length || replies.length >= drafts.length) throw Error('Unexpected review page');
+              after = page.through;
+            }
+            if (replies.length !== drafts.length) throw Error('Incomplete review');
+            results[name] = replies;
           }
           return c.finish(results, request('done'));
         }

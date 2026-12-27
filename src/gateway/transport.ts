@@ -16,6 +16,7 @@ export type Resolution =
   | { operationId: string; state: 'finished'; units: number | null }
   | { operationId: string; state: 'notStarted' | 'unknown' };
 
+/** @internal */
 export function copyRoute(input: Route): Readonly<Route> {
   try {
     // Read each deployment field once, including prototype accessors. Validate
@@ -42,6 +43,7 @@ export function copyRoute(input: Route): Readonly<Route> {
 
 // Canonicalize and snapshot before queuing. A queued caller cannot change the
 // model or opt into streaming or asynchronous execution after admission.
+/** @internal */
 export function encode(route: Route, input: Readonly<Record<string, Json>>, limit: number): string {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw Error();
   const data = JSON.parse(
@@ -60,7 +62,7 @@ export function encode(route: Route, input: Readonly<Record<string, Json>>, limi
   return body;
 }
 
-/** A transport error never proves that the server did not start work. */
+/** @internal A transport error never proves that the server did not start work. */
 export async function send(
   route: Route,
   body: string,

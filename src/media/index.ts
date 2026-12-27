@@ -495,6 +495,11 @@ export class Media {
 
     const command = Object.freeze({ ...action, medium: mount.ref, input });
     if (mount.attached) {
+      // Replay precedes validation. A local refusal must never become an uncertain remote write.
+      if (mount.attached.validate) {
+        mount.attached.validate(command);
+        verify();
+      }
       if (this.options.trackExternal && route.effect === 'write') {
         this.db.exec('BEGIN IMMEDIATE');
         try {

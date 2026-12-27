@@ -6,7 +6,7 @@
       "31-program-cutover.md",
       "08-prompts.md"
     ],
-    "sha256": "8f3c4244e23e3ee3500931586ff6a233636425192b6a2b31a8c5ec1561da0dff"
+    "sha256": "32e21f213a714464c85d0d496aad83eeb12fdeca57951ee8d1024524e957e520"
   },
   {
     "path": "src/codex/index.ts",
@@ -46,7 +46,7 @@
       "30-swarm-program.md",
       "08-prompts.md"
     ],
-    "sha256": "225e495ce8a2c54dc5f31e1b7fdd73b393fe359c65c0e4f3533c6a7b3f6aa967"
+    "sha256": "df7014f016bbffc2801d47a1c29fb7d7c47d006ef5ccb65a5ac2415314546f67"
   },
   {
     "path": "src/process/artifacts.ts",
@@ -82,7 +82,7 @@
       "31-program-cutover.md",
       "08-prompts.md"
     ],
-    "sha256": "25b1000f53760732b9382a9edd7bb1ad3b40315c9223a166275be734e517ab03"
+    "sha256": "b90e4a8d967bac5e61dc8eb439fae1493353d3149767d39cc6464083a6d1774b"
   },
   {
     "path": "src/process/supervisor.py",

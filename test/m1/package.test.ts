@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdtemp, mkdir, writeFile, copyFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, copyFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -71,6 +71,18 @@ test(
     await execute('tar', ['-xzf', archive, '--strip-components=1', '-C', root]);
     await checkPackageImports(dir);
     const repo = resolve(import.meta.dirname, '../../..');
+    const reference = await readFile(join(repo, 'docs/architecture/10-api-reference.md'), 'utf8');
+    const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+    for (const [entry, route] of Object.entries<{ types: string }>(manifest.exports)) {
+      const declarations = await readFile(join(root, route.types), 'utf8');
+      assert.ok(reference.includes(declarations.trim()), 'Missing packed API for ' + entry);
+    }
+    for (const name of ['CodexSessionOptions', 'HttpMediumOptions', 'DirectoryArtifactOptions', 'ProcessOptions',
+      'GatewayOptions', 'DirectoryProvider', 'AgentPort', 'AttachedMedium', 'HostOptions', 'Route']) {
+      assert.ok(reference.includes('export interface ' + name + ' '), 'Missing interface ' + name);
+    }
+    assert.match(reference, /export declare function readOnly\(/);
+    assert.doesNotMatch(reference, /export declare class (DirectoryStore|Recorder)\b/);
     await copyFile(join(repo, 'test/m1/negative.ts'), join(dir, 'negative.ts'));
     await copyFile(join(root, 'examples/swarm-program/index.ts'), join(dir, 'example.ts'));
     for (const name of ['patterns', 'claims', 'codex', 'cli'])

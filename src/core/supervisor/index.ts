@@ -187,6 +187,7 @@ export function supervise<I extends Json>(
           }
         }
       : undefined,
+    withStopPermit: operation => options.stopping.run(operation),
     executor: a => resources.get(a).profile.executor,
     port: (a, x, c, s) => agentPort(env, a, x, c, s),
     current: a => resources.current(a) && rights.canRun(a),

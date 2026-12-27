@@ -7,6 +7,7 @@ import type { Lease, Provider } from '../contracts/ports.js';
 import type { Agent } from '../contracts/sdk.js';
 import { check } from '../core/supervisor/commands.js';
 
+/** @internal */
 export const DIRECTORY_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS deployment (id INTEGER PRIMARY KEY CHECK(id=1), name TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS leases (
@@ -52,7 +53,7 @@ export interface DirectoryProvider extends Provider {
   workspace(lease: Lease): string;
 }
 
-/** Each update takes the local SQLite writer lock. No lock spans provider or executor I/O. */
+/** @internal Each update takes the local SQLite writer lock. No lock spans provider or executor I/O. */
 export class DirectoryStore {
   readonly root: string;
   readonly path: string;

@@ -13,3 +13,5 @@ anyswarm recover <module> --run <id> [--request-id <id>]
 anyswarm inspect <record.json>
 anyswarm verify <record.json>
 ```
+
+A report missing `execution`, `resources`, `artifacts` or `unresolved` cannot pass `verify`. An evidence gap yields `inconclusive` unless a contradiction can be proved. Both cases exit with status 1.

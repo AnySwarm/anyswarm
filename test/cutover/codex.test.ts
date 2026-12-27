@@ -37,7 +37,7 @@ function fixture(t: TestContext, mode = 'normal') {
     const send = data => console.log(JSON.stringify(data));
     const mode = ${JSON.stringify(mode)};
     const thread = require('node:path').basename(process.cwd());
-    let turn;
+    let turn, revision;
     const input = require('node:readline').createInterface({ input: process.stdin });
     if (process.argv[2] === 'exec') {
       require('node:fs').appendFileSync(${JSON.stringify(log)}, '{"text":"unexpected CLI launch"}\\n');
@@ -59,6 +59,7 @@ function fixture(t: TestContext, mode = 'normal') {
         const text = params.input[0].text;
         if (params.threadId !== thread || !text) process.exit(5);
         require('node:fs').appendFileSync(${JSON.stringify(log)}, JSON.stringify({thread,text}) + '\\n');
+        if (mode === 'large') revision = JSON.parse(text).revision;
         turn = id;
         send({ id: 'approval', method: 'item/commandExecution/requestApproval' });
       }
@@ -66,7 +67,7 @@ function fixture(t: TestContext, mode = 'normal') {
         if (result.decision !== 'decline') process.exit(6);
         const item = (turnId, phase, text) => send({ method:'item/completed',
           params: { threadId: thread, turnId, item: { type:'agentMessage', phase, text } } });
-        item(turn, 'final_answer', '{"method":"stop","args":[]}');
+        item(turn, 'final_answer', mode === 'large' ? String(revision).repeat(33000) : '{"method":"stop","args":[]}');
         item(turn, 'commentary', 'discard commentary');
         item('other', 'final_answer', 'wrong turn');
         send({ method: 'turn/completed', params: { threadId: thread,
@@ -268,4 +269,14 @@ test('an unverified or read-only append target is rejected before starting Codex
     assert.equal(f.requests().length, 0);
     assert.equal(invocations, 0);
   }
+});
+
+test('both reviewers return their complete ordered replies across the page byte limit', async t => {
+  const f = fixture(t, 'large');
+  const report = await reviewRevisions(f.root, 'before', 'after', { binary: f.binary });
+  assert.equal(f.requests().length, 4);
+  assert.equal(report.outcome, 'completed');
+  assert.equal(report.resources, 'released');
+  const answers = ['0'.repeat(33000), '1'.repeat(33000)];
+  assert.deepEqual(report.result, { correctness: answers, cost: answers });
 });

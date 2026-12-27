@@ -13,3 +13,5 @@ anyswarm recover <module> --run <id> [--request-id <id>]
 anyswarm inspect <record.json>
 anyswarm verify <record.json>
 ```
+
+报告缺少 `execution`、`resources`、`artifacts` 或 `unresolved` 时，无法通过 `verify`。证据缺失会得到 `inconclusive`，有确凿矛盾时得到 `violated`。两种情况的退出码都是 1。

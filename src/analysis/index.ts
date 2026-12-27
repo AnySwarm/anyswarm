@@ -6,6 +6,9 @@ export type { Fact, RecordReader, Report } from '../contracts/sdk.js';
 interface RecordV1 {
   schemaVersion: number;
   runId: string;
+  programVersion: string;
+  capabilities: string[];
+  blindSpots: string[];
   limits: SafetyEnvelope;
   source: { name: string; epoch: number; first: number; last: number; omitted: number };
   facts: Fact[];
@@ -76,6 +79,40 @@ function grantSet(value: Json): Set<string> | undefined {
   return result;
 }
 
+function strings(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(item => typeof item === 'string');
+}
+
+// A cached verdict or evidence flag cannot stand in for the fields it describes.
+// Keep partial records readable and let provable violations take precedence over gaps.
+function completeReport(report: Report | undefined) {
+  return report && report.evidence === 'complete' && Object.hasOwn(report, 'result') &&
+    ['completed', 'failed', 'expired', 'cancelled'].includes(report.outcome) &&
+    ['stopped', 'unknown'].includes(report.execution) &&
+    ['released', 'retained', 'pending'].includes(report.resources) &&
+    ['published', 'incomplete', 'na'].includes(report.artifacts) && strings(report.unresolved) &&
+    activationCount(report.usage) !== undefined;
+}
+
+function validFact(fact: Fact) {
+  const { subject } = fact;
+  return typeof fact.id === 'string' && !!fact.id && !!fact.kind &&
+    typeof fact.cursor === 'string' && !!fact.cursor &&
+    typeof fact.at === 'string' && Number.isFinite(Date.parse(fact.at)) &&
+    [fact.actorId, fact.operationId, fact.attemptId].every(id => id === undefined || (typeof id === 'string' && !!id)) &&
+    (subject === undefined || (subject && typeof subject.id === 'string' && !!subject.id &&
+      ['run', 'agent', 'activation', 'medium', 'subscription'].includes(subject.kind) &&
+      Number.isSafeInteger(subject.generation) && subject.generation > 0)) &&
+    Object.hasOwn(fact, 'data');
+}
+
+function validLimits(limits: SafetyEnvelope) {
+  const nonnegative = (n: number) => Number.isSafeInteger(n) && n >= 0 && n <= 2_147_483_647;
+  return limits && nonnegative(limits.maxRedeliveries) && nonnegative(limits.maxSubscriptions) &&
+    [limits.maxMembers, limits.maxActivations, limits.maxConcurrent, limits.maxQueue, limits.turnMs, limits.deadlineMs]
+      .every(n => nonnegative(n) && n > 0);
+}
+
 function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
   const gaps = new Set<string>();
   const violations = new Set<string>();
@@ -84,8 +121,11 @@ function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
   if (source?.name !== 'core' || source.first !== 1 || source.omitted !== 0 || source.last !== facts.length) {
     gaps.add('source coverage');
   }
-  if (report?.evidence !== 'complete' || report.runId !== record.runId) gaps.add('incomplete report');
-  if (!(limits?.maxActivations > 0 && limits.maxConcurrent > 0)) gaps.add('missing limits');
+  if (!completeReport(report) || report?.runId !== record.runId) gaps.add('incomplete report');
+  if (!validLimits(limits)) gaps.add('missing limits');
+  if (!record.runId || typeof record.programVersion !== 'string' || !strings(record.capabilities) ||
+      !strings(record.blindSpots) || !Number.isSafeInteger(source?.epoch) || source.epoch < 1)
+    gaps.add('missing record metadata');
 
   const seen = new Set<string>();
   const outstanding = new Set<string>();
@@ -121,7 +161,8 @@ function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
       bindings.clear();
     }
     previous = f.seq;
-    if (!Array.isArray(f.causes)) gaps.add('missing causes');
+    if (!validFact(f)) gaps.add('incomplete fact');
+    if (!strings(f.causes)) gaps.add('missing causes');
     else {
       edges += f.causes.length;
       for (const id of f.causes) if (!seen.has(id)) gaps.add('unresolved cause');

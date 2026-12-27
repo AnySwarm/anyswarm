@@ -1,6 +1,8 @@
 // Runs directly from a clean checkout. Does not execute Programs or import adapters.
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
@@ -71,11 +73,37 @@ const routes = Object.entries<{default: string}>(pkg.exports).map(([subpath, {de
   return '| ' + tick + pkg.name + subpath.slice(1) + tick + ' | [' + src + '](../../' + src + ') |';
 });
 const usage = read('scripts/anyswarm.ts').split('const usage = ' + tick)[1].split(tick)[0];
-const contracts = ['src/contracts/sdk.ts', 'src/contracts/ports.ts', 'src/run/options.ts'].map(path =>
-  '## ' + path + '\n\n' + fenced('ts', read(path)));
+// Emit from the current sources even on a clean checkout. Never read a stale dist tree.
+// Start at every published declaration and follow the compiler's relative re-exports.
+// Supporting modules mark their implementation-only exports @internal.
+function publicDeclarations() {
+  const directory = mkdtempSync(join(tmpdir(), 'anyswarm-reference-'));
+  try {
+    const compiler = fileURLToPath(new URL('./bin/tsc', import.meta.resolve('typescript/package.json')));
+    execFileSync(process.execPath, [compiler, '--project', 'tsconfig.json', '--emitDeclarationOnly',
+      '--stripInternal', '--outDir', directory], { stdio: 'inherit' });
+    const modules = new Map<string, string>();
+    for (const [entry, { types }] of Object.entries<{ types: string }>(pkg.exports)) {
+      modules.set(relative('dist', types), pkg.name + entry.slice(1));
+    }
+    const sections: string[] = [];
+    for (const [file, name] of modules) {
+      assert(file.startsWith('src/') && file.endsWith('.d.ts'), 'Unexpected package declaration ' + file);
+      const declarations = read(join(directory, file));
+      sections.push('## ' + name + '\n\n' + fenced('ts', declarations));
+      for (const [, target] of declarations.matchAll(/^export .* from ['"](\.[^'"]+)\.js['"];/gm)) {
+        const dependency = join(dirname(file), target + '.d.ts');
+        if (!modules.has(dependency)) modules.set(dependency, dependency.replace(/\.d\.ts$/, '.ts'));
+      }
+    }
+    return sections;
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
 output('10-api-reference.md', ['# SDK contracts and CLI', note,
   ['| Import | Implementation |', '| --- | --- |', ...routes].join('\n'),
-  '## CLI', fenced('text', usage), ...contracts].join('\n\n'));
+  '## CLI', fenced('text', usage), ...publicDeclarations()].join('\n\n'));
 
 const guides = (lang: string) => files('docs/' + lang).filter(f => f.endsWith('.md')).map(f => f.slice(8));
 assert.deepEqual(guides('en'), guides('zh'), 'Align guide paths in both languages');

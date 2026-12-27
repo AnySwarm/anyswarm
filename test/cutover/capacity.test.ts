@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import { localProvider, scriptExecutor, type Executor, type Provider } from '@anyswarm/core/adapters';
-import { defineSwarm, type Program } from '@anyswarm/core/build';
+import { defineSwarm, type Activation, type Agent, type Program } from '@anyswarm/core/build';
 import { createHost } from '@anyswarm/core/run';
 
 const req = (requestId: string) => ({ requestId });
@@ -132,4 +132,59 @@ test('one stalled release cannot delay stopping writers in other Runs', async ()
   for (const handle of [a, b]) assert.equal((await handle.reconcile(req('retry'))).resources, 'released');
   assert.equal(stops, 2);
   assert.equal(releases, 2);
+});
+
+test('operator interrupts and writer stops share Host capacity, fencing even the waiting turns', async () => {
+  const entered = Promise.withResolvers<void>(), resume = Promise.withResolvers<void>();
+  const ready = Promise.withResolvers<void>();
+  const signals: AbortSignal[] = [];
+  let active = 0, peak = 0, interrupts = 0, stops = 0;
+  async function stop() {
+    peak = Math.max(peak, ++active);
+    entered.resolve();
+    await resume.promise;
+    active--;
+    return 'stopped' as const;
+  }
+  const executor: Executor = {
+    ...scriptExecutor(() => {}),
+    async dispatch(_turn, _agent, _cause, _port, signal) {
+      signals.push(signal);
+      if (signals.length === 2) ready.resolve();
+      return 'accepted';
+    },
+    async status() { return 'busy'; },
+    async interrupt() { interrupts++; return stop(); },
+    async stop() { stops++; return stop(); },
+  };
+  const host = createHost({ maxCleaning: 1,
+    profiles: { p: { provider: localProvider(), executor, externalControl: true } } });
+  async function start(name: string) {
+    const work = Promise.withResolvers<{ agent: Agent; turn: Activation }>();
+    const handle = await host.start({
+      name, async setup(env) {
+        const agent = await env.spawn({ name, profile: 'p' }, req('spawn'));
+        work.resolve({ agent, turn: await env.activate(agent, null, req('turn')) });
+      },
+    }, null, limits, req(name));
+    return { handle, ...await work.promise };
+  }
+  const [a, b] = await Promise.all([start('one'), start('two')]);
+  await ready.promise;
+  const first = a.handle.interrupt(a.agent, a.turn, req('interrupt'));
+  await entered.promise;
+  const joined = a.handle.interrupt(a.agent, a.turn, req('joined'));
+  const second = b.handle.interrupt(b.agent, b.turn, req('interrupt'));
+  const retire = a.handle.stopAgent(a.agent, req('retire'));
+  try {
+    await setImmediate();
+    assert.ok(signals.every(s => s.aborted));
+    assert.deepEqual({ interrupts, stops }, { interrupts: 1, stops: 0 });
+  } finally {
+    resume.resolve();
+    const receipts = await Promise.all([first, joined, second, retire]);
+    await Promise.all([a.handle.stop(req('stop')), b.handle.stop(req('stop'))]);
+    assert.ok(receipts.every(r => r.status === 'confirmed'));
+  }
+  assert.deepEqual({ peak, interrupts, stops }, { peak: 1, interrupts: 2, stops: 2 });
 });

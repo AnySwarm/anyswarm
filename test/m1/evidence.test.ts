@@ -448,3 +448,16 @@ test('E03 R04: pending, missing and confirmed release evidence yield distinct ve
     );
   }
 });
+
+test('E03: partial metadata, invalid limits and malformed fact identities cannot certify a record', () => {
+  const edits: Parameters<typeof mutate>[0][] = [
+    (_facts, body) => { delete body.programVersion; },
+    (_facts, body) => { delete body.capabilities; },
+    (_facts, body) => { (body.limits as SafetyEnvelope).deadlineMs = -1; },
+    facts => { facts[0].cursor = 0 as never; },
+    facts => { facts[1].subject = { ...facts[1].subject!, generation: -1 }; },
+    facts => { facts[0].actorId = 1 as never; },
+    facts => { facts[0].at = ''; },
+  ];
+  for (const edit of edits) assert.equal(mutate(edit).verify().verdict, 'inconclusive');
+});

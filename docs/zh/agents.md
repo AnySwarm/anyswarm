@@ -8,3 +8,5 @@ order: 7
 每个角色对应一个 Provider 和 Executor。可信脚本可以直接调用本轮 AgentPort，受监督的进程用逐行 JSON 请求工具。[Codex 多轮适配](../../examples/swarm-program/codex.ts) 为各成员恢复独立只读线程，把答案写入预先授权的目标。它使用部署者配置的模型账户，可能产生费用。
 
 隔离、产物与计费边界见[部署说明](../architecture/31-program-cutover.md)。
+
+双审阅示例会分页汇总每位审阅者的回复。单页上限为 64 KiB。如果 `hasMore` 为真，把 `through` 作为下一页的 `after` 游标，并使用新的请求 ID。

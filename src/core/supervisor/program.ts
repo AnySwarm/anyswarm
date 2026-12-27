@@ -277,7 +277,7 @@ export function agentPort(
     spawn: (name, req) =>
       run(req, ['spawn', name], id => {
         const rule = env.rights.rule(agent, name);
-        return env.resources.spawn({ name: 'child-' + id, profile: rule.profile }, id, guard, rule);
+        return env.resources.spawn({ name: 'child-' + id, profile: rule.profile }, id, guard, { rule, signal });
       }),
     bind: (child, name, preset, req) =>
       run(req, ['bind', child, name, preset, req.ifVersion], () =>

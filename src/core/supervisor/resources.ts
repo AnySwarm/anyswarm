@@ -71,8 +71,12 @@ export class Resources {
     return this.members.get(a.id)!;
   }
 
-  async spawn(spec: SpawnSpec, operationId: string, guard: () => void, rule?: Rule): Promise<Agent> {
-    const { run, signal, limits, emit, bindings } = this.hooks;
+  async spawn(
+    spec: SpawnSpec, operationId: string, guard: () => void, delegation?: { rule: Rule; signal: AbortSignal },
+  ): Promise<Agent> {
+    const { run, limits, emit, bindings } = this.hooks;
+    const rule = delegation?.rule;
+    const signal = delegation ? AbortSignal.any([this.hooks.signal, delegation.signal]) : this.hooks.signal;
     const profile = this.profile(spec.profile);
     const required = [...(spec.requires ?? []), ...(profile.requires ?? [])];
     identifier(spec.name);
