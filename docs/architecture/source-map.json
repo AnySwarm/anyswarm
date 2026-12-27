@@ -902,7 +902,7 @@
       "32-sessions.md",
       "35-execution-environments.md"
     ],
-    "sha256": "ba473309a2dfa2c0fe38831531ff7e362b6e6c465047e02d13b9644fdbb08a14"
+    "sha256": "ad8987291425632f379cfd7ba3c51d5ac96b5ce2ffa5d1f91dea866204963c74"
   },
   {
     "path": "src/environments/opensandbox.ts",

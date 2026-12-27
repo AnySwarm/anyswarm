@@ -140,13 +140,22 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
       const entry = checked(lease);
       await entry.prepared;
       requireValue(!entry.active && !entry.retired && !stopping.has(key(lease)), 'CONFLICT');
+      // Synchronous deployment checks can fail before a session is opened.
+      // Do not publish a running writer until that setup has succeeded.
+      let executor: ReturnType<typeof processExecutor>;
+      try {
+        executor = processExecutor({
+          root: options.root, command: process.execPath, args: [translator],
+          env: { PATH: process.env.PATH ?? '/usr/bin:/bin' },
+          maxBytes: options.maxBytes ?? 16 * 1024 * 1024, maxCalls: 1024, stopMs: options.stopMs ?? 2500,
+        });
+      } catch { return 'failed'; }
       const cancel = new AbortController();
       const abort = () => cancel.abort();
       io.signal.addEventListener('abort', abort, { once: true });
       if (io.signal.aborted) cancel.abort();
       const complete = Promise.withResolvers<void>();
       entry.active = { cancel, finished: complete.promise };
-      const executor = processExecutor({ root: options.root, command: process.execPath, args: [translator], env: { PATH: process.env.PATH ?? '/usr/bin:/bin' }, maxBytes: options.maxBytes ?? 16 * 1024 * 1024, maxCalls: 1024, stopMs: options.stopMs ?? 2500 });
       const activation: Activation = { kind: 'activation', run: entry.agent.run, id: randomUUID(), generation: 1 };
       const value = { command, input: io.input, project: entry.project, home: entry.home, ...(options.user ? { user: options.user } : {}) } as unknown as Json;
       const cause = { kind: 'input' as const, value };
@@ -169,7 +178,11 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
           return admitted === 'unknown' || stopped !== 'stopped' ? 'unknown' : 'failed';
         }
         // A cancelled process may retain a writer. Its observed status is authoritative.
-        let state = await Promise.race([settled.promise, new Promise<'cancelled'>(resolve => cancel.signal.addEventListener('abort', () => resolve('cancelled'), { once: true }))]);
+        const cancelled = new Promise<'cancelled'>(resolve => {
+          if (cancel.signal.aborted) resolve('cancelled');
+          else cancel.signal.addEventListener('abort', () => resolve('cancelled'), { once: true });
+        });
+        let state = await Promise.race([settled.promise, cancelled]);
         if (state === 'cancelled') {
           await executor.interrupt(activation, { requestId: randomUUID() });
           const current = await executor.status(activation);

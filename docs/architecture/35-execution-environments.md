@@ -87,3 +87,13 @@ operators of an active remote process.
 The stopped file reader rejects nonregular entries before opening the
 file. Its final descriptor uses nonblocking, no-follow flags so a FIFO
 cannot hold the reader waiting for a writer.
+
+Before advertising a local writer as active, the adapter constructs the
+process supervisor and checks its deployment. A missing supervisor file at
+that point fails the invocation without creating a writer. Ordinary stop
+and release remain available. A cancellation observed during dispatch also
+enters the interrupt path when the listener is attached. Once a process
+might have started, clearance still requires positive stop evidence.
+Keep installations immutable while running. A source build replaces its
+local `dist` directory and must not run concurrently with a client using
+files from that same directory.

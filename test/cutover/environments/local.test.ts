@@ -128,3 +128,25 @@ test('stopped file collection rejects a FIFO before it can block a reader', asyn
   execFileSync('mkfifo', [join(path, 'result')]);
   await assert.rejects(boundedFile(path, 'result', 200), { code: 'DENIED' });
 });
+
+test('a missing supervisor before process start does not strand an active worktree writer', async t => {
+  // Simulate a deployment disappearing between allocation and another turn.
+  // Only this isolated copy loses a file. Concurrent consumers use their own installation.
+  const { cp, rm } = await import('node:fs/promises');
+  const { pathToFileURL } = await import('node:url');
+  const root = mkdtempSync(join(tmpdir(), 'missing-supervisor-'));
+  t.after(() => rmSync(root, { recursive:true, force:true }));
+  await cp(new URL('../../../src/', import.meta.url), join(root,'src'), {recursive:true});
+  writeFileSync(join(root,'package.json'), '{"type":"module"}');
+  const deployed = await import(pathToFileURL(join(root,'src/environments/local.js')).href) as { localWorktree: typeof localWorktree };
+  const environment = deployed.localWorktree({ root:join(root,'private'), stopMs:100 });
+  const lease = await environment.provider.allocate(actor, request, signal());
+  await rm(join(root,'src/process/supervisor.py'));
+  const state = await environment.execute(lease, {command:'/bin/true'}, {
+    input:'', signal:signal(), async onLine() { return undefined; },
+  });
+  assert.equal(state,'failed');
+  assert.equal(await environment.stop(lease),'stopped');
+  assert.equal(await environment.provider.release(lease,{requestId:'cleanup'}),'released');
+  assert.deepEqual(await environment.provider.find(actor,request),[]);
+});
