@@ -29,6 +29,11 @@ const endpoint = createServer(async (req, res) => {
     if (process.env.NATIVE_PROBE_TRACE && requests.length === 2) console.error(JSON.stringify(parsed.input).slice(-16000));
     assert.equal(parsed.model, 'native-test');
     assert.equal(parsed.reasoning?.effort, 'medium');
+    if (requests.length === 3) {
+      const history = JSON.stringify(parsed.input);
+      assert.ok(history.includes('FIRST_ACTIVATION'), 'native resume retains the first private input');
+      assert.ok(history.includes('REPLY_1'), 'native resume retains the prior assistant reply');
+    }
     const tools = parsed.tools ?? [];
     for (const tool of tools) if (typeof tool.name === 'string') declaredTools.add(tool.name);
     const tool = tools.find((t: { name?: string }) => t.name?.endsWith('board_read'));
