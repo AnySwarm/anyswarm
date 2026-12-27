@@ -104,3 +104,7 @@ const worker = {
 ### 多个 Host 共用模型额度
 
 从 `@anyswarm/core/gateway` 导入 `createModelGateway`，按共享预算创建一个池。每个参与的 Profile 使用该池的 `pool.executor(script, { aliases })`。观察者只持有 `pool.view`。未决操作须向原供应商核对。独立进程、直连 HTTP 或绕开池的 CLI 均不受这份额度控制。网关账本在内存中，不能加入自动恢复。详见[配置、故障用例和服务器探针](../designs/swarm-program/M3.md)。
+
+### 验证故障下的协作
+
+检出仓库后执行 `npm run build` 和 `npm run test:m4`。如需保存报告，创建 `experiments/`，运行 `npm run --silent eval:infra -- --readers 4 --changes 100 --permits 1 > experiments/infra.json`，再用 `npm run --silent eval:infra -- --verify experiments/infra.json` 离线复核。对照同一任务中由应用手写和由 Core 提供的重试、去重和授权检查，分开查看漏读、重复、撤权后写入、资源清单和耗时。详见[评测规程与 Linux 实验](../designs/swarm-program/M4.md)。
