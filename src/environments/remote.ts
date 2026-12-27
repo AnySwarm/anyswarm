@@ -1,0 +1,219 @@
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
+import { isAbsolute, join } from 'node:path';
+import type { Agent } from '../contracts/sdk.js';
+import type { Lease } from '../contracts/ports.js';
+import type { ExecutionEnvironment } from '../contracts/session.js';
+import { requireValue, safePath, validateCommand } from './common.js';
+
+export interface RemoteResource {
+  id: string;
+  url: string;
+}
+export interface EnvironmentDriver {
+  kind: string;
+  configuration: string;
+  create(identity: string, token: string, signal: AbortSignal): Promise<RemoteResource>;
+  find(identity: string): Promise<RemoteResource[]>;
+  verify(resource: RemoteResource, identity: string): Promise<'live' | 'owned' | 'missing' | 'unknown'>;
+  remove(resource: RemoteResource, identity: string): Promise<'released' | 'unknown'>;
+  headers?(resource: RemoteResource): Promise<Readonly<Record<string, string>>>;
+}
+export type EnvironmentEvent = { kind: 'allocated' | 'released' | 'stopped'; provider: string; resourceId: string; identity: string };
+export interface RemoteEnvironmentOptions {
+  root: string; startupMs?: number; stopMs?: number;
+  /** Observation only. Events contain resource identities, never endpoint credentials. */
+  observe?(event: EnvironmentEvent): void;
+}
+type Row = { agent: Agent; allocation: string; identity: string; token: string; state: 'creating' | 'active' | 'deleting' | 'released'; resource?: RemoteResource };
+const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+
+/** @internal Shared authenticated control transport for Docker and OpenSandbox. */
+export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: EnvironmentDriver): ExecutionEnvironment {
+  requireValue(isAbsolute(options.root));
+  mkdirSync(options.root, { recursive: true, mode: 0o700 });
+  const stat = lstatSync(options.root);
+  requireValue(stat.isDirectory() && stat.uid === process.getuid?.() && !(stat.mode & 0o077) && realpathSync(options.root) === options.root, 'DENIED');
+  const store = join(options.root, 'environment.json');
+  const saved = existsSync(store) ? JSON.parse(readFileSync(store, 'utf8')) as { deployment: string; kind: string; configuration: string; rows: Row[] } : { deployment: randomUUID(), kind: driver.kind, configuration: driver.configuration, rows: [] };
+  requireValue(saved.kind === driver.kind && saved.configuration === driver.configuration && typeof saved.deployment === 'string' && Array.isArray(saved.rows), 'CONFLICT');
+  for (const row of saved.rows) {
+    if (row.resource) row.resource = { id: row.resource.id, url: row.resource.url };
+  }
+  const observed = (kind: EnvironmentEvent['kind'], row: Row) => {
+    if (row.resource) { try { options.observe?.({ kind, provider: driver.kind, resourceId: row.resource.id, identity: row.identity }); } catch { /* Observers do not own a resource. */ } }
+  };
+  const running = new Map<string, Promise<Lease>>();
+  const active = new Map<string, Promise<void>>();
+  const write = () => { const temporary = store + '.' + randomUUID(); writeFileSync(temporary, JSON.stringify(saved), { mode: 0o600 }); renameSync(temporary, store); };
+  write();
+  const owner = (a: Agent) => digest([a.kind, a.run, a.id, a.generation]);
+  const leaseFor = (row: Row): Lease => ({ provider: driver.kind, deployment: saved.deployment, resourceKey: row.identity, generation: row.agent.generation });
+  const rowFor = (lease: Lease) => {
+    requireValue(lease.provider === driver.kind && lease.deployment === saved.deployment, 'CONFLICT');
+    const row = saved.rows.find(row => row.identity === lease.resourceKey);
+    requireValue(row && row.agent.generation === lease.generation, 'CONFLICT');
+    return row;
+  };
+  async function control(row: Row, path: string, body?: unknown, signal = AbortSignal.timeout(options.stopMs ?? 5000)) {
+    requireValue(row.resource, 'CONFLICT');
+    const response = await fetch(row.resource.url + path, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { ...await driver.headers?.(row.resource), 'x-anyswarm-environment-token': row.token, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body), redirect: 'error', signal,
+    });
+    requireValue(response.ok, 'UNAVAILABLE');
+    return response;
+  }
+  async function ready(row: Row, signal: AbortSignal) {
+    const deadline = Date.now() + (options.startupMs ?? 30000);
+    for (;;) {
+      signal.throwIfAborted();
+      try { await control(row, '/health', undefined, AbortSignal.any([signal, AbortSignal.timeout(1000)])); break; }
+      catch { requireValue(Date.now() < deadline, 'UNAVAILABLE'); await new Promise(resolve => setTimeout(resolve, 100)); }
+    }
+    await control(row, '/init', { agent: row.agent, requestId: row.allocation }, signal);
+  }
+  async function stop(lease: Lease): Promise<'stopped' | 'unknown'> {
+    try {
+      const row = rowFor(lease);
+      if (row.state === 'released') return 'stopped';
+      requireValue(row.resource, 'CONFLICT');
+      const state = await driver.verify(row.resource, row.identity);
+      if (state === 'missing') return 'stopped';
+      if (state !== 'live') return 'unknown';
+      const response = await control(row, '/stop', {});
+      const stopped = (await response.json() as { status?: unknown }).status === 'stopped';
+      if (stopped) observed('stopped', row);
+      return stopped ? 'stopped' : 'unknown';
+    } catch { return 'unknown'; }
+  }
+  return {
+    provider: {
+      deployment: saved.deployment, capabilities: [],
+      async allocate(agent, request, signal) {
+        requireValue(agent.kind === 'agent' && !!agent.run && !!agent.id && Number.isSafeInteger(agent.generation) && agent.generation > 0 && !!request.requestId);
+        const key = owner(agent);
+        const existing = saved.rows.find(row => owner(row.agent) === key);
+        if (existing) requireValue(existing.allocation === request.requestId && ['creating', 'active'].includes(existing.state), 'CONFLICT');
+        let pending = running.get(key);
+        if (!pending) {
+          pending = (async () => {
+            signal.throwIfAborted();
+            let row = saved.rows.find(row => owner(row.agent) === key);
+            if (row) requireValue(row.allocation === request.requestId && ['creating', 'active'].includes(row.state), 'CONFLICT');
+            else { row = { agent: structuredClone(agent), allocation: request.requestId, identity: digest([saved.deployment, key, request.requestId]).slice(0, 63), token: randomBytes(32).toString('hex'), state: 'creating' }; saved.rows.push(row); write(); }
+            if (!row.resource) {
+              const found = await driver.find(row.identity);
+              requireValue(found.length <= 1, 'CONFLICT');
+              row.resource = found[0] ?? await driver.create(row.identity, row.token, signal);
+              write();
+            }
+            requireValue(await driver.verify(row.resource, row.identity) === 'live', 'CONFLICT');
+            await ready(row, signal);
+            row.state = 'active'; write(); observed('allocated', row);
+            return leaseFor(row);
+          })();
+          running.set(key, pending);
+          void pending.finally(() => running.delete(key)).catch(() => {});
+        }
+        return await pending;
+      },
+      async find(agent, request) {
+        try {
+          const row = saved.rows.find(row => owner(row.agent) === owner(agent));
+          if (!row || row.state === 'released') return [];
+          requireValue(row.allocation === request.requestId, 'CONFLICT');
+          if (!row.resource) {
+            const found = await driver.find(row.identity);
+            if (found.length !== 1) return 'unknown';
+            row.resource = found[0]; write();
+          }
+          const state = await driver.verify(row.resource, row.identity);
+          return state === 'live' || state === 'owned' ? [leaseFor(row)] : state === 'missing' ? [] : 'unknown';
+        } catch { return 'unknown'; }
+      },
+      async stopWriters(agent, lease) {
+        try { requireValue(owner(rowFor(lease).agent) === owner(agent), 'CONFLICT'); return await stop(lease); }
+        catch { return 'unknown'; }
+      },
+      async release(lease) {
+        try {
+          const row = rowFor(lease);
+          if (row.state === 'released') return 'released';
+          if (!row.resource) {
+            const found = await driver.find(row.identity);
+            if (found.length > 1) return 'unknown';
+            row.resource = found[0]; write();
+            if (!row.resource) return 'unknown';
+          }
+          row.state = 'deleting'; write();
+          // Deleting the entire container also stops writers if its relay is unavailable.
+          const result = await driver.remove(row.resource, row.identity);
+          if (result !== 'released') return 'unknown';
+          row.state = 'released'; row.token = ''; write(); observed('released', row);
+          return 'released';
+        } catch { return 'unknown'; }
+      },
+    },
+    async execute(lease, command, io) {
+      validateCommand(command);
+      requireValue(typeof io.input === 'string' && !io.input.includes('\n'));
+      const row = rowFor(lease);
+      requireValue(row.state === 'active' && row.resource && !active.has(row.identity), 'CONFLICT');
+      const finished = Promise.withResolvers<void>(); active.set(row.identity, finished.promise);
+      let aborted = false;
+      const abort = () => { aborted = true; void stop(lease); };
+      io.signal.addEventListener('abort', abort, { once: true });
+      if (io.signal.aborted) abort();
+      try {
+        if (aborted) return await stop(lease) === 'stopped' ? 'failed' : 'unknown';
+        const execution = randomUUID();
+        const response = await control(row, '/execute', { id: execution, command, input: io.input }, io.signal);
+        requireValue(response.body, 'UNAVAILABLE');
+        const decoder = new TextDecoder('utf-8', { fatal: true });
+        let pending = '', bytes = 0, expected = 0;
+        for await (const part of response.body) {
+          bytes += part.byteLength; requireValue(bytes <= 16 * 1024 * 1024, 'FULL');
+          pending += decoder.decode(part, { stream: true });
+          for (let index; (index = pending.indexOf('\n')) >= 0;) {
+            const frame = JSON.parse(pending.slice(0, index)) as { type: string; id?: string; line?: string; status?: string };
+            pending = pending.slice(index + 1);
+            if (frame.type === 'end') {
+              requireValue(['settled', 'failed', 'unknown'].includes(frame.status!));
+              return frame.status as 'settled' | 'failed' | 'unknown';
+            }
+            requireValue(frame.type === 'line' && frame.id === execution + ':' + expected++ && typeof frame.line === 'string');
+            let rejectAbort: (() => void) | undefined;
+            const cancelled = new Promise<never>((_resolve, reject) => {
+              rejectAbort = () => reject(Error('Cancelled'));
+              io.signal.addEventListener('abort', rejectAbort, { once: true });
+              if (io.signal.aborted) rejectAbort();
+            });
+            let line: string | undefined;
+            try { line = await Promise.race([io.onLine(frame.line), cancelled]); }
+            finally { if (rejectAbort) io.signal.removeEventListener('abort', rejectAbort); }
+            requireValue(line === undefined || (typeof line === 'string' && !line.includes('\n')));
+            await control(row, '/reply', { id: frame.id, ...(line === undefined ? {} : { line }) }, io.signal);
+          }
+        }
+        return 'unknown';
+      } catch { return await stop(lease) === 'stopped' ? 'failed' : 'unknown'; }
+      finally { io.signal.removeEventListener('abort', abort); active.delete(row.identity); finished.resolve(); }
+    },
+    stop,
+    async readFile(lease, path, maxBytes) {
+      safePath(path);
+      requireValue(Number.isSafeInteger(maxBytes) && maxBytes > 0 && maxBytes <= 16 * 1024 * 1024);
+      const row = rowFor(lease);
+      requireValue(!active.has(row.identity) && await stop(lease) === 'stopped', 'CONFLICT');
+      const response = await control(row, '/read', { path, maxBytes });
+      requireValue(response.body, 'UNAVAILABLE');
+      const parts: Uint8Array[] = []; let size = 0;
+      for await (const part of response.body) { size += part.byteLength; requireValue(size <= maxBytes, 'FULL'); parts.push(part); }
+      const data = new Uint8Array(size); let offset = 0;
+      for (const part of parts) { data.set(part, offset); offset += part.byteLength; }
+      return data;
+    },
+  };
+}
