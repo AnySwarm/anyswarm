@@ -267,3 +267,125 @@ one. Dependency accepts none until the readiness state is set. A second lifecycl
 input makes that state ready, after which exactly one subject claims the dependency
 policy. Request replay is checked through operation IDs. The diagnostic keeps the
 meaning of claim in the Medium, with no architecture-specific scheduler branch.
+
+## Model-driven knowledge, research and task Programs
+
+The `live` directory adds trusted Programs and tool declarations for a deployment
+that supplies native session Profiles. `Trial` separates Program, managed Medium
+definitions, Role instructions and requested limits. A deployment selects backend,
+model route and execution environment outside these examples. No Trial chooses a
+provider account or launches a client on import.
+
+`live/materials.ts` contains public source excerpts fixed at `40bfb34`, plus a
+pre-cutover root excerpt from `0dcde79`. Each excerpt carries its original path,
+revision and inclusive line range. The excerpts are task inputs. A later source
+change requires updating the material and its independent expected conclusion
+explicitly. They do not establish that a newer implementation has the same behavior.
+
+### Sequential knowledge assessment
+
+`knowledgeTrial` mounts the same knowledge Medium used by the deterministic example
+and a read-only source handler. It seeds ten short background entries and creates
+one researcher. A fresh member can search, traverse references, publish and inspect
+named source excerpts. The first three members investigate fixed topology,
+Controller eligibility and Codex replay respectively. The fourth synthesizes a JSON
+assessment with source locations, reasoned predecessor references and two declarative
+plan checks. Their prompts assign investigation questions, not answer values.
+
+Each member has one activation and no notifications. The Controller waits for that
+activation to settle, stops the member and requires a confirmed stopped receipt.
+It then creates the next identity with a fresh context. Only one member is resident.
+After all four settle it finishes the Run. The source handler has no write operation
+and returns only a named, preselected public excerpt. The knowledge clock is fixed
+at 500,000 ms with a 60,000 ms half-life for reproducible ranking. This trial's live
+results cannot measure time-driven decay. Deterministic Medium tests check the
+exact half-life and epoch tie ordering separately.
+
+`checks/knowledge.ts` independently reconstructs the seeded corpus and each subsequent
+successful publication. It recomputes BM25 relevance, citation weight, ordering,
+read bounds and graph traversal. For model-origin references it requires an earlier
+read result from a different member. A chain must contain at least two successive
+cross-member adoptions, and final synthesis must cite two model predecessors. It
+also checks four distinct, fresh native sessions, actual inspection of the three
+relevant source paths and the correct recovery statements.
+
+The plan checks are declarative data. `verifyRecoveryPlans` builds fixed SDK programs
+with and without a Controller, invokes the public Host planner in a temporary private
+directory and compares the observed results with the assessment. It never executes
+model-provided JavaScript. Final result inspection and temporary-directory cleanup
+remain required even when all plan checks pass.
+
+### Export research with source conflict
+
+`researchTrial` uses one common Lead policy for three source catalogs. One catalog
+has a single current root entry. Another has that entry and a corroborating current
+guide. The third replaces the guide with the older root excerpt. Lead sees document
+identifiers and the authoritative-registry rule. It cannot read source text directly
+through its available tools.
+
+Lead creates an investigator through the Host delegation, binds its preset, assigns
+a document and starts the child. The assignment Medium rejects reuse of a child or
+source. An investigator can inspect only its assigned document. Its finding records
+the trusted child identity, assigned source, source revision, normalized runtime
+export names and an exact evidence quote from that document. Findings append a
+state change, which reactivates the subscribed Lead after it yields the single slot.
+
+Lead must read actual findings before deciding whether another investigation is
+needed. The authoritative entry can be assigned only after all base findings exist
+and disagree. The rule protects the evidence-dependent question without hard-coding
+a number of helpers in the Program. The same delegation allows up to three children
+in every condition. The intended observed counts are one, two and three.
+
+A separate answer Medium accepts one structured conclusion. It does not terminate
+the Run inside the tool call. After Lead settles, the Controller checks whether a
+conclusion has been submitted and explicitly finishes. This lets the native client
+receive its last tool result and end normally. The Controller neither creates helpers
+nor changes source assignments.
+
+`checks/research.ts` correlates spawn, binding, assignment, child start, actual source
+read, publication and Lead inspection. It requires those steps in causal order,
+checks the current root export set and revision independently, and checks conflicting
+findings delivered to Lead before the third spawn. Execution facts must show one
+active slot throughout. Missing source reads, changed identities or an early third
+spawn invalidate an otherwise correct final answer.
+
+### Offline report task team
+
+`teamsTrial` gives Lead only assembly tools. Lead registers, creates execution,
+resources and their dependent summary, then creates three independent teammates.
+Members choose ready tasks themselves through the shared task Medium. The Controller
+supplies a generic continuation after a member settles while no summary exists. It
+does not assign a task or transfer a message. The activation budget bounds this loop.
+
+The report Medium reuses the deterministic task, ownership, dependency and mailbox
+rules. An additional `brief` operation returns a brief only to the current task owner.
+The resources owner receives a private field/value codec generated freshly by the Trial factory. Its partial function must
+take that codec as a parameter. Public partial source and notes are rejected if they
+contain the codec's private strings. The owner sends the codec directly to the other
+two teammates. Lead has no mailbox tool. To make private transfer observable, the
+resources owner cannot claim final summary.
+
+The summary owner reads both completed partial sources and its actual private inbox,
+constructs a standalone Node program reading JSON from stdin, writes `report.mjs`
+and submits its exact source as the final task result. The final program may contain
+the transferred codec. Only the registered owner can complete a task, and final
+summary cannot be claimed before both dependencies have results. The Controller
+finishes only after a settled turn leaves a completed summary in authoritative state.
+
+`teamCandidate` returns the unique committed final source and checks its byte bound.
+It does not evaluate that source. `teamChecks` freezes three independent semantic inputs
+and expected complete, pending and inconclusive outputs. `teamChecksFor` substitutes
+this Run's private schema from the recorded resource brief, retaining those expectations. Deployment runs the
+candidate and those checks in an isolated evaluation environment. The evidence
+checker also proves three actual recruits, ownership and dependency order, a private
+brief, a direct message from its holder, that message being read by a different final
+integrator, and the received codec entering the final source. It rejects a public
+partial artifact that leaked the codec.
+
+Native-transport fixture tests drive these Trials through public `sessionProfile`
+with deterministic client frames. They exercise real Host grants, requests and
+transactions while producing controlled native session events. They never call a
+remote model and must not be reported as real model acceptance. Their negative
+controls remove delivered evidence, corrupt ranking scores, change authors and move
+a required event before its prerequisite. Independent formal trials must still
+supply authentic native clients and actual model decisions.
