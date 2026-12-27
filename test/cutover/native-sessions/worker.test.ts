@@ -231,3 +231,36 @@ test('a Pi abort or output failure cannot reuse a previous assistant answer as a
     assert.equal(result.frames.filter(frame => frame.type === 'final').length, status === 'recovered' ? 1 : 0, status);
   }
 });
+
+for (const backend of ['freehand','dsh'] as const) {
+  test(backend + ' returns only assistant chunks after the last tool, never pre-tool progress', async t => {
+    const f = fixture(t);
+    const native = backend === 'freehand' ? 'freehand' : 'deepseek-harness-acp';
+    writeFileSync(f.binary, '#!' + process.execPath + '\n' + `
+      const send = packet => process.stdout.write(JSON.stringify(packet) + '\\n');
+      const update = value => send({method:'session/update',params:{sessionId:'session',update:value}});
+      const chunk = text => update({sessionUpdate:'agent_message_chunk',content:{type:'text',text}});
+      require('node:readline').createInterface({input:process.stdin}).on('line', line => {
+        const {method,id,params}=JSON.parse(line);
+        if (method==='initialize') send({id,result:{protocolVersion:1,agentInfo:{name:${JSON.stringify(native)}}}});
+        if (['session/new','session/load','session/resume'].includes(method)) send({id,result:{sessionId:'session'}});
+        if (method==='session/set_config_option')
+          send({id,result:{configOptions:[{id:'reasoning_effort',currentValue:'medium'}]}});
+        if (method==='session/prompt') {
+          chunk('Checking the worktree.\\n');
+          update({sessionUpdate:'tool_call',toolCallId:'shell-1',status:'in_progress'});
+          update({sessionUpdate:'tool_call_update',toolCallId:'shell-1',status:'completed'});
+          if (params.prompt[0].text!=='silent') { chunk('first-'); chunk('second'); }
+          send({id,result:{stopReason:'end_turn'}});
+        }
+      });
+    `,{mode:0o700});
+    const input = { ...f.base, settings:{...f.base.settings,backend,workspace:'writable' as const} };
+    const result = await turn(f,input);
+    assert.equal(result.code,0,result.stderr);
+    assert.deepEqual(result.frames.at(-1),{type:'final',text:'first-second'});
+    const silent = await turn(f,{...input,prompt:'silent',activation:{...input.activation,id:'second'}});
+    assert.notEqual(silent.code,0);
+    assert.equal(silent.frames.some(frame=>frame.type==='final'),false);
+  });
+}

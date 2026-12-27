@@ -76,6 +76,9 @@ export async function acpTurn(input: NativeInput, store: StateStore, invoke: Inv
         if (content.type === 'text' && typeof content.text === 'string') answer += content.text;
       }
       if (update.sessionUpdate === 'tool_call' || update.sessionUpdate === 'tool_call_update') {
+        // ACP streams progress and the answer on the same channel. Text
+        // preceding another tool belongs to an intermediate model response.
+        if (update.sessionUpdate === 'tool_call') answer = '';
         emit({ type: 'event', name: 'native.effect', data: {
           nativeId: String(update.toolCallId ?? ''), type: String(update.sessionUpdate),
           status: String(update.status ?? ''), digest: digest(update),

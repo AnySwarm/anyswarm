@@ -183,6 +183,14 @@ client. Its writable mode depends on OS confinement supplied by the environment.
 ACP session/load restores the recorded native id and reconnects the current MCP
 binding. Only an `end_turn` result with nonempty assistant text emits final.
 
+Both ACP clients can stream progress and answer text as
+`agent_message_chunk` notifications. A new `tool_call` clears any
+provisional text. The adapter concatenates the assistant chunks after
+the last tool starts. Status-only tool updates and thought chunks do
+not change that answer. If a tool is followed by no answer, an earlier
+progress update cannot complete the activation. This distinction matters
+for consumers expecting a bare digest, number or structured response.
+
 ## Failure, cancellation and verification
 
 Malformed JSON frames, wrong ownership, unsupported settings, unavailable native
@@ -214,3 +222,9 @@ one candidate archive, installs only its package metadata and runtime source
 output, and records the archive hash and source commit. Examples, tests,
 experiment plans and task answers do not enter the Worker image. Deployment
 selects resource isolation and task-specific reference materials separately.
+
+The native roundtrip preflight deliberately emits a progress message
+before each ACP tool request and requires the exact digest in the final
+answer. It exercises the real client against scripted Responses data.
+The regression also sends a tool followed only by `end_turn` and requires
+failure. Neither test requires model credentials.

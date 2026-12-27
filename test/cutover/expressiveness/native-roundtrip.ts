@@ -35,21 +35,31 @@ function shellCall(roster: ObjectValue[], command: string) {
   return { name: String(tool.name), args: { [key]: command,
     ...(Array.isArray(parameters.required) && parameters.required.includes('description') ? { description: 'Local file roundtrip preflight' } : {}) } };
 }
-function send(res: ServerResponse, index: number, choice: { name: string; args: ObjectValue } | string, nested: boolean) {
+function send(res: ServerResponse, index: number, choice: { name: string; args: ObjectValue } | string, nested: boolean, acp: boolean) {
   const final = typeof choice === 'string';
   const item = final
     ? { type:'message',id:'msg-'+index,role:'assistant',status:'completed',content:[{type:'output_text',text:choice,annotations:[]}] }
     : nested ? { type:'custom_tool_call',id:'ctc-'+index,call_id:'call-'+index,namespace:'functions',
         name:'exec',input:'text(await tools.'+choice.name+'('+JSON.stringify(choice.args)+'));',status:'completed' }
     : { type:'function_call',id:'fc-'+index,call_id:'call-'+index,name:choice.name,arguments:JSON.stringify(choice.args),status:'completed' };
-  const response = {id:'resp-'+index,object:'response',created_at:1,model,status:'completed',output:[item],
+  // ACP progress is visible to an interactive user but must not prefix the
+  // final application value. Exercise the real client, including a shell call.
+  const progress = acp && !final ? {type:'message',id:'progress-'+index,role:'assistant',status:'completed',
+    content:[{type:'output_text',text:'Checking the worktree.\n',annotations:[]}]} : undefined;
+  const outputIndex=progress ? 1 : 0;
+  const response = {id:'resp-'+index,object:'response',created_at:1,model,status:'completed',output:progress ? [progress,item] : [item],
     usage:{input_tokens:1,output_tokens:1,total_tokens:2}};
   res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-cache'});
   const initial = {...item,status:'in_progress',...(final ? {content:[]} : nested ? {input:''} : {arguments:''})};
   for (const e of [{type:'response.created',response:{...response,status:'in_progress',output:[]}},
-    {type:'response.output_item.added',output_index:0,item:initial},
-    ...(final ? [{type:'response.output_text.delta',item_id:item.id,output_index:0,content_index:0,delta:choice}] : []),
-    {type:'response.output_item.done',output_index:0,item}, {type:'response.completed',response}])
+    ...(progress ? [
+      {type:'response.output_item.added',output_index:0,item:{...progress,status:'in_progress',content:[]}},
+      {type:'response.output_text.delta',item_id:progress.id,output_index:0,content_index:0,delta:progress.content[0].text},
+      {type:'response.output_item.done',output_index:0,item:progress},
+    ] : []),
+    {type:'response.output_item.added',output_index:outputIndex,item:initial},
+    ...(final ? [{type:'response.output_text.delta',item_id:item.id,output_index:outputIndex,content_index:0,delta:choice}] : []),
+    {type:'response.output_item.done',output_index:outputIndex,item}, {type:'response.completed',response}])
     res.write('event: '+e.type+'\ndata: '+JSON.stringify(e)+'\n\n');
   res.end();
 }
@@ -99,7 +109,7 @@ async function probe(id: Case, root: string, config: WorkspaceConfig) {
       else if(step===5)choice=shellCall(roster,"set -eu; value=$(cat result.txt); test \"$value\" = '"+combined+"'; printf '%s' \"$value\" | sha256sum | cut -d' ' -f1 | tr -d '\\n' > receipt.txt; cat receipt.txt");
       else if(step===6)choice=digest;
       else throw Error('Unexpected extra native request');
-      send(res,raw.length,choice,nested);
+      send(res,raw.length,choice,nested,sample.backend==='freehand'||sample.backend==='dsh');
     }catch(error){failures.push(error instanceof Error?error.message:'Local fixture failure');barrier.resolve();if(!res.headersSent)res.writeHead(400).end();else res.destroy();}
   });
   upstream.listen(0,'127.0.0.1');await once(upstream,'listening');
