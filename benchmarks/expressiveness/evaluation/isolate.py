@@ -73,6 +73,14 @@ def docker(args: list[str], *, data: bytes | None = None, timeout: int = 60, che
     return result
 
 
+
+def image_exists(name: str) -> bool:
+    observed = docker(["image", "inspect", name], check=False)
+    if observed.returncode == 0: return True
+    if b'No such image:' in observed.stderr or b'No such object:' in observed.stderr: return False
+    raise RuntimeError("Cannot verify evaluation image removal")
+
+
 def restrictions(label: str, *, readonly: bool = False) -> list[str]:
     args = ["--pull=never", "--network=none", "--cpus=2", "--memory=4g", "--pids-limit=512",
             "--cap-drop=ALL", "--security-opt=no-new-privileges", "--label", "anyswarm.evaluation=" + label,
@@ -161,6 +169,7 @@ class BuiltCandidate:
     def __exit__(self, *_):
         if self.created: docker(["rm", "--force", self.container], check=False)
         if self.committed: docker(["image", "rm", self.image], check=False)
-        remaining = docker(["ps", "-aq", "--filter", "label=anyswarm.evaluation=" + self.label]).stdout.strip()
-        self.report["resourcesReleased"] = not remaining
-        if remaining: raise RuntimeError("Evaluation resources remain")
+        remaining = docker(["ps", "-aq", "--filter", "label=anyswarm.evaluation=" + self.label]).stdout.decode().split()
+        images = [self.image] if self.committed and image_exists(self.image) else []
+        self.report["cleanup"] = {"containersRemaining": remaining, "imagesRemaining": images}
+        self.report["resourcesReleased"] = not remaining and not images

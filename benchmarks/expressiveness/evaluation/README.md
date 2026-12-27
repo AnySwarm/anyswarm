@@ -66,6 +66,9 @@ malicious candidate attacking the upstream checker. The independent business
 checks use UID 1000, no capabilities and stopped build snapshots. Its Docker arguments and private
 output remain available for inspection. The launcher audits cleanup and removes
 only the exact temporary containers, tags and compiled image refs it created.
+Container and image absence are both checked after cleanup. A Docker inspection
+error is unknown rather than proof of absence; an honestly recorded leftover
+keeps the receipt consistent but prevents candidate or adoption verification.
 The independently compiled business executable and the upstream executable can
 have different hashes; both are reported with their shared source archive.
 
@@ -106,7 +109,8 @@ detected without that independent trusted digest.
 
 This command executes no candidate, model, compiler or Docker command. It reads
 the exact offline task/test metadata, rebuilds the deterministic source archive,
-recomputes all business decisions and the complete official score roster, checks
+recomputes all business decisions and the complete official score roster,
+cross-checks official executable/error metadata and evaluator deployment, checks
 all original hashes and reconciles cleanup evidence. It also checks the exact
 checker version and its recorded snapshots. The JSON result includes `built`,
 `businessPassed`, `businessCount`, `official: {verified, passed, total}`,

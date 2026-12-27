@@ -14,7 +14,7 @@ from pathlib import Path
 
 from catalog import EVALUATOR_REVISION, TEST_REPOSITORY, TEST_REVISION, TASKS, audit_results, checker_identity, expected_tests, input_identity, sha256
 from freeze import freeze
-from isolate import BuiltCandidate, check_case, docker, execute
+from isolate import BuiltCandidate, check_case, docker, execute, image_exists
 from receipt import FORMAT, recheck, seal
 
 
@@ -108,7 +108,7 @@ def full_evaluation(root: Path, task: str, archive: Path, output: Path, label: s
             owned_images.add(alias.read_text().strip())
             docker(["image", "rm", alias.read_text().strip()], check=False)
         proof = {"containersRemaining": docker(["ps", "-aq", "--filter", "label=anyswarm.evaluation=" + label]).stdout.decode().split(),
-                 "imagesRemaining": [name for name in sorted(owned_images) if docker(["image", "inspect", name], check=False).returncode == 0]}
+                 "imagesRemaining": [name for name in sorted(owned_images) if image_exists(name)]}
         save(output / "official-cleanup.json", proof)
     report["deployment"] = deployment
     report["dockerWrapperSha256"] = sha256(wrapper.read_bytes())
@@ -132,13 +132,19 @@ def evaluate(root: Path, task: str, source: Path, output: Path, *, business_only
     save(output / "business-records.json", business)
     official = None if business_only else full_evaluation(root, task, archive, output, label, harness)
     remaining = docker(["ps", "-aq", "--filter", "label=anyswarm.evaluation=" + label]).stdout.decode().split()
-    save(output / "cleanup.json", {"owner": label, "containersRemaining": remaining, "resourcesReleased": not remaining})
+    build_cleanup = build["cleanup"]
+    official_cleanup = json.loads((output / "official-cleanup.json").read_text()) if official is not None else {"containersRemaining": [], "imagesRemaining": []}
+    containers_remaining = sorted(set(remaining + build_cleanup["containersRemaining"] + official_cleanup["containersRemaining"]))
+    images_remaining = sorted(set(build_cleanup["imagesRemaining"] + official_cleanup["imagesRemaining"]))
+    released = not containers_remaining and not images_remaining
+    save(output / "cleanup.json", {"owner": label, "containersRemaining": containers_remaining,
+                                   "imagesRemaining": images_remaining, "resourcesReleased": released})
     report = {"format": FORMAT, "kind": "candidate-evaluation", "checker": CHECKER, "task": task, "inputs": pins,
               "source": {key: value for key, value in frozen.items() if key != "inventory"},
               "businessBuild": build, "business": business,
               "businessPassed": build["built"] and len(business) == 3 and all(row["passed"] for row in business),
-              "official": official, "resourcesReleased": not remaining}
-    report["verified"] = bool(report["businessPassed"] and not remaining and (business_only or official["verified"]))
+              "official": official, "resourcesReleased": released}
+    report["verified"] = bool(report["businessPassed"] and released and (business_only or (official["verified"] and official["cleanupRechecked"])))
     save(output / "report.json", report)
     seal(output, report)
     return report
@@ -161,9 +167,10 @@ def probe(task: str, before: Path | None, after: Path, argv: list[str], stdin: s
             matches = None if observed is None else all(observed.get(k) == reference.get(k) for k in ("exit", "stdoutBase64", "stderrBase64")) and not observed.get("timeout") and not observed.get("truncated") and not reference.get("timeout") and not reference.get("truncated")
         observations[name] = {"sourceSha256": frozen["sha256"], "build": candidate.report,
                               "observation": observed, "matches": matches}
+    released = all(row["build"].get("resourcesReleased", False) for row in observations.values() if "resourcesReleased" in row["build"])
     report = {"kind": "adoption-probe", "checker": CHECKER, "task": task, "argv": argv, "stdinSha256": sha256(stdin.encode()),
-              "reference": reference, **observations,
-              "verified": observations["before"]["matches"] is False and observations["after"]["matches"] is True}
+              "reference": reference, **observations, "resourcesReleased": released,
+              "verified": released and observations["before"]["matches"] is False and observations["after"]["matches"] is True}
     save(output / "probe.json", report)
     return report
 

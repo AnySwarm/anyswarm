@@ -26,13 +26,14 @@ def make(root):
   obs=observation(1,'','invalid') if case.get('reject') else observation(case['exit'],case['stdout'])
   business.append({'id':case['id'],'passed':True,'observation':obs})
  save(output/'business-records.json',business)
- cleanup={'owner':'controlled-checker-fixture','containersRemaining':[],'resourcesReleased':True};save(output/'cleanup.json',cleanup)
+ cleanup={'owner':'controlled-checker-fixture','containersRemaining':[],'imagesRemaining':[],'resourcesReleased':True};save(output/'cleanup.json',cleanup)
  (output/'business-build.stdout').write_bytes(b'');(output/'business-build.stderr').write_bytes(b'')
- raw={'test_branches':['a'],'test_results':[{'branch':'a','name':'one','status':'passed'},{'branch':'a','name':'two','status':'failure'}]}
+ save(output/'official-cleanup.json',{'containersRemaining':[],'imagesRemaining':[]})
+ raw={'error_code':None,'test_branch_errors':{},'executable_hash':'1'*64,'test_branches':['a'],'test_results':[{'branch':'a','name':'one','status':'passed'},{'branch':'a','name':'two','status':'failure'}]}
  save(output/'evaluation-raw.json',raw)
- official={**audit_results(c,raw),'checker':checker_identity(),'rawSha256':sha256((output/'evaluation-raw.json').read_bytes()),'cleanupRechecked':True}
+ official={**audit_results(c,raw),'checker':checker_identity(),'rawSha256':sha256((output/'evaluation-raw.json').read_bytes()),'cleanupRechecked':True,'errorCode':None,'branchErrors':{},'executableSha256':'1'*64,'deployment':{'image':TASKS['pastel']['digest'],'supplemented':False}}
  report={'format':receipt.FORMAT,'kind':'candidate-evaluation','task':'pastel','checker':checker_identity(),'inputs':pins,
- 'source':{k:v for k,v in frozen.items() if k!='inventory'},'businessBuild':{'built':True,'resourcesReleased':True,'stdoutSha256':sha256(b''),'stderrSha256':sha256(b''),'executableSha256':'1'*64},
+ 'source':{k:v for k,v in frozen.items() if k!='inventory'},'businessBuild':{'built':True,'resourcesReleased':True,'cleanup':{'containersRemaining':[],'imagesRemaining':[]},'stdoutSha256':sha256(b''),'stderrSha256':sha256(b''),'executableSha256':'1'*64,'deployment':{'image':TASKS['pastel']['digest'],'supplemented':False}},
  'business':business,'businessPassed':True,'official':official,'resourcesReleased':True,'verified':True}
  save(output/'report.json',report);receipt.seal(output,report)
  return source,output,report
@@ -72,7 +73,7 @@ for mode in ['business','score','cleanup','source','checker','legacy']:
   if mode=='business':
    value=json.loads((output/'business-records.json').read_text());value[0]['passed']=False;save(output/'business-records.json',value)
   elif mode=='score':report['official']['passed']=9;save(output/'report.json',report)
-  elif mode=='cleanup':save(output/'cleanup.json',{'owner':'controlled-checker-fixture','containersRemaining':['leftover'],'resourcesReleased':False})
+  elif mode=='cleanup':save(output/'cleanup.json',{'owner':'controlled-checker-fixture','containersRemaining':['leftover'],'imagesRemaining':[],'resourcesReleased':False})
   elif mode=='source':(source/'compile.sh').write_text('changed source')
   elif mode=='checker':(output/'checker'/'freeze.py').write_text('changed checker snapshot')
   else:(output/'receipt-integrity.json').unlink()
@@ -97,7 +98,7 @@ for mode in ['business','score','cleanup','task']:
   if mode=='business':
    report['business'][0]['observation']=observation(0,'wrong');save(output/'business-records.json',report['business'])
   elif mode=='score':report['official']['passed']=9
-  elif mode=='cleanup':save(output/'cleanup.json',{'owner':'controlled-checker-fixture','containersRemaining':['leftover'],'resourcesReleased':False})
+  elif mode=='cleanup':save(output/'cleanup.json',{'owner':'controlled-checker-fixture','containersRemaining':['leftover'],'imagesRemaining':[],'resourcesReleased':False})
   else:report['inputs']={'fixed':'substituted input'}
   reseal(output,report);results[mode]=receipt.recheck(root,'pastel',source,output)
 print(json.dumps(results))
@@ -148,4 +149,45 @@ with tempfile.TemporaryDirectory() as tmp:
   assert.equal(result.verified, false);
   assert.equal(result.executionFailure, true);
   assert.deepEqual(result.official, { verified: false, passed: 1, total: 2 });
+});
+
+test('honestly recorded checker image cleanup failure is consistent but cannot verify the candidate', () => {
+  const result = run(`
+with tempfile.TemporaryDirectory() as tmp:
+ root=pathlib.Path(tmp);source,output,report=make(root)
+ save(output/'official-cleanup.json',{'containersRemaining':[],'imagesRemaining':['owned-temporary-image']})
+ report['official']['cleanupRechecked']=False;report['resourcesReleased']=False;report['verified']=False
+ save(output/'cleanup.json',{'owner':'controlled-checker-fixture','containersRemaining':[],'imagesRemaining':['owned-temporary-image'],'resourcesReleased':False})
+ reseal(output,report);print(json.dumps(receipt.recheck(root,'pastel',source,output)))
+`);
+  assert.equal(result.consistent, true);
+  assert.equal(result.verified, false);
+  assert.equal(result.executionFailure, true);
+});
+
+test('digest-correct substitutions of official binary and error metadata are rejected', () => {
+  const result = run(`
+results={}
+for field,value in [('executableSha256','9'*64),('errorCode','invented'),('branchErrors',{'a':['invented']})]:
+ with tempfile.TemporaryDirectory() as tmp:
+  root=pathlib.Path(tmp);source,output,report=make(root)
+  report['official'][field]=value;reseal(output,report)
+  results[field]=receipt.recheck(root,'pastel',source,output)
+print(json.dumps(results))
+`);
+  for (const value of Object.values(result) as any[]) {
+    assert.equal(value.consistent, false);
+    assert.ok(value.failures.includes('OFFICIAL_METADATA_MISMATCH'));
+  }
+});
+
+test('a digest-correct substitution of the deployed evaluator base is rejected', () => {
+  const result = run(`
+with tempfile.TemporaryDirectory() as tmp:
+ root=pathlib.Path(tmp);source,output,report=make(root)
+ report['official']['deployment']['image']='sha256:'+'9'*64
+ reseal(output,report);print(json.dumps(receipt.recheck(root,'pastel',source,output)))
+`);
+  assert.equal(result.consistent, false);
+  assert.ok(result.failures.includes('OFFICIAL_DEPLOYMENT_MISMATCH'));
 });

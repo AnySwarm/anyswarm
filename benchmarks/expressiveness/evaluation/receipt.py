@@ -53,6 +53,16 @@ def seal(output: Path, report: dict) -> None:
         stream.write(json.dumps(original, indent=2) + '\n')
 
 
+
+def cleanup_released(proof: dict) -> bool:
+    if not isinstance(proof, dict) or set(proof) != {'containersRemaining', 'imagesRemaining'}:
+        raise Inconsistent('INVALID_CLEANUP_RECORD')
+    for values in proof.values():
+        if not isinstance(values, list) or any(not isinstance(value, str) or not value for value in values) or len(values) != len(set(values)):
+            raise Inconsistent('INVALID_CLEANUP_RECORD')
+    return not proof['containersRemaining'] and not proof['imagesRemaining']
+
+
 def recheck(root: Path, task: str, source: Path, output: Path) -> dict:
     result = {'kind': 'receipt-recheck', 'consistent': False, 'businessPassed': False,
               'businessCount': 0, 'built': False,
@@ -115,30 +125,55 @@ def recheck(root: Path, task: str, source: Path, output: Path) -> dict:
         business_passed = build['built'] and len(business) == 3 and all(row['passed'] for row in business)
         if report['businessPassed'] is not business_passed: raise Inconsistent('BUSINESS_DECISION_MISMATCH')
         cleanup = load(output / 'cleanup.json')
-        if set(cleanup) != {'owner', 'containersRemaining', 'resourcesReleased'} or not isinstance(cleanup['owner'], str) or not isinstance(cleanup['containersRemaining'], list):
+        if set(cleanup) != {'owner', 'containersRemaining', 'imagesRemaining', 'resourcesReleased'} or not isinstance(cleanup['owner'], str) or not isinstance(cleanup['containersRemaining'], list):
             raise Inconsistent('INVALID_CLEANUP_RECORD')
-        released = not cleanup['containersRemaining']
-        if cleanup['resourcesReleased'] is not released or report['resourcesReleased'] is not released or (released and not build['resourcesReleased']):
+        released = cleanup_released({key: cleanup[key] for key in ('containersRemaining', 'imagesRemaining')})
+        build_cleanup = build['cleanup']
+        if build['resourcesReleased'] is not cleanup_released(build_cleanup): raise Inconsistent('BUILD_CLEANUP_DECISION_MISMATCH')
+        if cleanup['resourcesReleased'] is not released or report['resourcesReleased'] is not released:
             raise Inconsistent('CLEANUP_DECISION_MISMATCH')
+        known_containers = set(build_cleanup['containersRemaining'])
+        known_images = set(build_cleanup['imagesRemaining'])
         official = report['official']
         audit = None
         if official is not None:
             if type(official.get('verified')) is not bool or type(official.get('passed')) is not int or type(official.get('denominator')) is not int:
                 raise Inconsistent('INVALID_OFFICIAL_SCORE')
             if 'evaluation-raw.json' in artifacts:
-                audit = audit_results(expected_tests(root, task), load(output / 'evaluation-raw.json'))
+                raw = load(output / 'evaluation-raw.json')
+                audit = audit_results(expected_tests(root, task), raw)
                 if any(official.get(name) != value for name, value in audit.items()): raise Inconsistent('OFFICIAL_SCORE_MISMATCH')
                 if official.get('rawSha256') != artifacts['evaluation-raw.json']: raise Inconsistent('OFFICIAL_RAW_DIGEST_MISMATCH')
+                branch_errors = {name: [entry['error_code'] for entry in errors] for name, errors in raw.get('test_branch_errors', {}).items()}
+                if (official.get('executableSha256') != raw.get('executable_hash') or
+                    official.get('errorCode') != raw.get('error_code') or official.get('branchErrors') != branch_errors):
+                    raise Inconsistent('OFFICIAL_METADATA_MISMATCH')
             elif (official.get('verified') is not False or not official.get('errorCode') or
                   official.get('passed') != 0 or official.get('score') != 0 or
                   official.get('denominator') != len(expected_tests(root, task)['scored'])):
                 raise Inconsistent('MISSING_OFFICIAL_RESULTS')
             if official.get('checker', original['checker']) != original['checker']: raise Inconsistent('OFFICIAL_CHECKER_MISMATCH')
-            if official.get('cleanupRechecked') is not True: raise Inconsistent('OFFICIAL_CLEANUP_MISMATCH')
-            if 'official-cleanup.json' in artifacts:
-                proof = load(output / 'official-cleanup.json')
-                if proof.get('containersRemaining') or proof.get('imagesRemaining'): raise Inconsistent('OFFICIAL_CLEANUP_MISMATCH')
+            deployment = official.get('deployment', {})
+            if type(deployment.get('supplemented')) is not bool or not re.fullmatch('sha256:[0-9a-f]{64}', deployment.get('image', '')):
+                raise Inconsistent('OFFICIAL_DEPLOYMENT_MISMATCH')
+            if deployment['supplemented']:
+                if (deployment.get('baseImage') != TASKS[task]['digest'] or
+                    not re.fullmatch('[0-9a-f]{64}', deployment.get('manifestSha256', '')) or
+                    not isinstance(deployment.get('pythonPackages'), list) or
+                    not isinstance(deployment.get('dockerfile'), str) or
+                    not deployment['dockerfile'].startswith('FROM ' + TASKS[task]['image'] + '@' + TASKS[task]['digest'] + '\n') or
+                    deployment.get('dockerfileSha256') != sha256(deployment['dockerfile'].encode())):
+                    raise Inconsistent('OFFICIAL_DEPLOYMENT_MISMATCH')
+            elif deployment['image'] != TASKS[task]['digest']:
+                raise Inconsistent('OFFICIAL_DEPLOYMENT_MISMATCH')
+            if 'official-cleanup.json' not in artifacts: raise Inconsistent('MISSING_OFFICIAL_CLEANUP')
+            proof = load(output / 'official-cleanup.json')
+            if official.get('cleanupRechecked') is not cleanup_released(proof): raise Inconsistent('OFFICIAL_CLEANUP_MISMATCH')
+            known_containers.update(proof['containersRemaining'])
+            known_images.update(proof['imagesRemaining'])
             result['official'] = {'verified': bool(official['verified']), 'passed': official['passed'], 'total': official['denominator']}
+        if not known_containers <= set(cleanup['containersRemaining']) or not known_images <= set(cleanup['imagesRemaining']):
+            raise Inconsistent('CLEANUP_DECISION_MISMATCH')
         verified = bool(business_passed and released and (official is None or official['verified']))
         if report['verified'] is not verified: raise Inconsistent('FINAL_DECISION_MISMATCH')
         result.update(consistent=True, businessPassed=business_passed, businessCount=len(business), verified=verified,
