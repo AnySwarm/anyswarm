@@ -13,6 +13,8 @@ for (const project of ['tsconfig.json', 'tsconfig.tests.json']) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
+await copyFile(resolve(root, 'benchmarks/expressiveness/git/job.py'), resolve(dist, 'benchmarks/expressiveness/git/job.py'));
+
 // Only these two non-TS files are required by the supervised process adapter.
 for (const name of ['supervisor.py', 'intent.schema.json']) {
   await copyFile(resolve(root, 'src/process', name), resolve(dist, 'src/process', name));

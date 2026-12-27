@@ -115,7 +115,7 @@ test('failed revision preparation remains discoverable and can release its unuse
   const env = localWorktree({ root: join(root, 'leases'), repository: repo, revision: 'missing' });
   await assert.rejects(env.provider.allocate(actor, request, signal()));
   const found = await env.provider.find(actor, request);
-  assert.notEqual(found, 'unknown');
+  assert.ok(found !== 'unknown');
   assert.equal(found.length, 1);
   assert.equal(await env.provider.release(found[0], { requestId: 'cleanup' }), 'released');
   assert.deepEqual(await env.provider.find(actor, request), []);

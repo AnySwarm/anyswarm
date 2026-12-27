@@ -30,7 +30,8 @@ RUN --mount=type=bind,source=package.tgz,target=/tmp/package.tgz,readonly \
  && chmod -R a+rX /opt/anyswarm \
  && if test ! -e /usr/bin/node; then ln -s /usr/local/bin/node /usr/bin/node; fi
 RUN mkdir -p /workspace/projects \
- && test -r /opt/anyswarm/dist/src/native-sessions/worker.js
+ && test -r /opt/anyswarm/dist/src/native-sessions/worker.js \
+ && test -r /opt/anyswarm/dist/src/environments/relay.js
 
 ENV PATH=/opt/anyswarm-backends/node_modules/.bin:/opt/freehand/bin:/usr/local/bin:/usr/bin:/bin
 WORKDIR /workspace
