@@ -49,6 +49,10 @@
       "types": "./dist/src/codex/index.d.ts",
       "default": "./dist/src/codex/index.js"
     },
+    "./sessions": {
+      "types": "./dist/src/sessions/index.d.ts",
+      "default": "./dist/src/sessions/index.js"
+    },
     "./http": {
       "types": "./dist/src/http/index.d.ts",
       "default": "./dist/src/http/index.js"

@@ -41,6 +41,9 @@
       "@anyswarm/core/codex": [
         "./src/codex/index.js"
       ],
+      "@anyswarm/core/sessions": [
+        "./src/sessions/index.js"
+      ],
       "@anyswarm/core/http": [
         "./src/http/index.js"
       ]
