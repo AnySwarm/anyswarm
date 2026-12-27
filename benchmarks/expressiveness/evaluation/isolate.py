@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import subprocess
 import time
 import uuid
@@ -127,13 +128,76 @@ class BuiltCandidate:
         self.report: dict = {"built": False}
         self.created = False
         self.committed = False
+        self.creation_attempted = False
+        self.commit_attempted = False
+        self.creation_ambiguous = False
+        self.commit_ambiguous = False
+        self.unresolved: list[dict] = []
+
+    def _record_ownership(self, phase: str):
+        # Persist intent before talking to Docker: a client timeout is not an
+        # acknowledgement that the daemon stopped creating the named resource.
+        ownership = {"label": self.label, "container": self.container, "image": self.image,
+                     "creationAttempted": self.creation_attempted, "commitAttempted": self.commit_attempted,
+                     "creationAmbiguous": self.creation_ambiguous, "commitAmbiguous": self.commit_ambiguous,
+                     "phase": phase, "unresolved": self.unresolved}
+        self.report["ownership"] = ownership
+        temporary = self.output / "business-ownership.json.next"
+        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "w") as stream:
+            json.dump(ownership, stream, indent=2)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, self.output / "business-ownership.json")
+
+    def _owner(self, kind: str, name: str) -> str | None:
+        observed = docker([kind, "inspect", "--format={{json .Config.Labels}}", name], check=False)
+        if observed.returncode == 0:
+            labels = json.loads(observed.stdout)
+            if labels is None: return ""
+            if not isinstance(labels, dict): raise ValueError("Invalid Docker ownership metadata")
+            return str(labels.get("anyswarm.evaluation", ""))
+        if any(error in observed.stderr for error in (b'No such image:', b'No such container:', b'No such object:')):
+            return None
+        raise RuntimeError("Cannot inspect evaluation ownership")
+
+    def _reconcile(self, kind: str, name: str, ambiguous: bool) -> bool:
+        try:
+            owner = self._owner(kind, name)
+            if owner is None:
+                if ambiguous:
+                    self.unresolved.append({"kind": kind, "name": name, "reason": "publication-not-observed"})
+                return ambiguous
+            if owner != self.label:
+                self.unresolved.append({"kind": kind, "name": name, "reason": "ownership-mismatch"})
+                return True
+            # Publication under this unique owned name resolves an ambiguous
+            # create/commit. No blind deletion of a foreign name is permitted.
+            if kind == "container": self.creation_ambiguous = False
+            else: self.commit_ambiguous = False
+            try:
+                docker(["rm", "--force", name] if kind == "container" else ["image", "rm", name], check=False)
+            except (RuntimeError, subprocess.TimeoutExpired):
+                pass  # Independently inspect the effect of an ambiguous removal.
+            after = self._owner(kind, name)
+            if after is not None:
+                self.unresolved.append({"kind": kind, "name": name, "reason": "removal-not-confirmed"})
+            return after is not None
+        except (RuntimeError, subprocess.TimeoutExpired, ValueError, OSError):
+            self.unresolved.append({"kind": kind, "name": name, "reason": "inspection-unavailable"})
+            return True
 
     def __enter__(self):
         started = time.monotonic()
         try:
+            self.creation_attempted = self.creation_ambiguous = True
+            self._record_ownership("creating")
             docker(["run", "-d", "--name", self.container, *restrictions(self.label), "--entrypoint=/bin/sh",
                     TASKS[self.task]["digest"], "-c", "sleep 1800"])
             self.created = True
+            self.creation_ambiguous = False
+            self._record_ownership("created")
             wipe = "find /workspace -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +"
             docker(["exec", self.container, "/bin/sh", "-c", wipe])
             docker(["exec", "-i", self.container, "tar", "-xzf", "-", "-C", "/workspace"], data=self.archive.read_bytes())
@@ -149,17 +213,24 @@ class BuiltCandidate:
             docker(["stop", "--time=1", self.container])
             running = docker(["inspect", "--format={{.State.Running}}", self.container]).stdout.strip()
             if running != b"false": raise RuntimeError("Candidate writer did not stop")
+            self.commit_attempted = self.commit_ambiguous = True
+            self._record_ownership("committing")
             docker(["commit", self.container, self.image], timeout=180)
             self.committed = True
+            self.commit_ambiguous = False
+            self._record_ownership("committed")
             packet = {"hash": True, "binary": "/workspace/executable"}
             hashed = docker(["run", "--rm", "-i", *restrictions(self.label, readonly=True), "--entrypoint=/usr/bin/python3",
                              self.image, "-I", "-c", HARNESS], data=json.dumps(packet).encode(), timeout=20)
             digest = json.loads(hashed.stdout)["sha256"]
             if digest in TASKS[self.task]["reference_hashes"]: raise ValueError("Candidate equals the forbidden reference")
             self.report.update(built=True, executableSha256=digest)
-        except (RuntimeError, subprocess.TimeoutExpired, ValueError) as exc:
+        except (RuntimeError, subprocess.TimeoutExpired, ValueError, OSError) as exc:
             self.report.update(error=type(exc).__name__, detail=str(exc)[:1200])
-        finally: self.report["elapsedSeconds"] = round(time.monotonic() - started, 3)
+        finally:
+            self.report["elapsedSeconds"] = round(time.monotonic() - started, 3)
+            try: self._record_ownership("build-finished")
+            except OSError: self.report["ownershipJournalError"] = True
         return self
 
     def run(self, argv: list[str], stdin: str = "") -> dict:
@@ -167,9 +238,14 @@ class BuiltCandidate:
         return execute(self.image, "/workspace/executable", argv, stdin, label=self.label)
 
     def __exit__(self, *_):
-        if self.created: docker(["rm", "--force", self.container], check=False)
-        if self.committed: docker(["image", "rm", self.image], check=False)
-        remaining = docker(["ps", "-aq", "--filter", "label=anyswarm.evaluation=" + self.label]).stdout.decode().split()
-        images = [self.image] if self.committed and image_exists(self.image) else []
-        self.report["cleanup"] = {"containersRemaining": remaining, "imagesRemaining": images}
-        self.report["resourcesReleased"] = not remaining and not images
+        self.unresolved = []
+        containers = [self.container] if (self.creation_attempted or self.created) and self._reconcile("container", self.container, self.creation_ambiguous) else []
+        images = [self.image] if (self.commit_attempted or self.committed) and self._reconcile("image", self.image, self.commit_ambiguous) else []
+        try:
+            containers += docker(["ps", "-aq", "--filter", "label=anyswarm.evaluation=" + self.label]).stdout.decode().split()
+        except (RuntimeError, subprocess.TimeoutExpired):
+            if self.creation_attempted or self.created: containers.append(self.container)
+            self.unresolved.append({"kind": "container", "name": self.container, "reason": "listing-unavailable"})
+        self.report["cleanup"] = {"containersRemaining": sorted(set(containers)), "imagesRemaining": images}
+        self.report["resourcesReleased"] = not containers and not images and not self.unresolved
+        self._record_ownership("released" if self.report["resourcesReleased"] else "unresolved")
