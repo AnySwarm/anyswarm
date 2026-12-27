@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { advertisedTools, outputs, sha256, trialRoute, type RequestReceipt } from '../../../benchmarks/expressiveness/route.js';
+import { verifyExchanges } from '../../../benchmarks/expressiveness/checks/audit.js';
 
 test('Codex nested tool declarations and output blocks preserve an exact response digest', () => {
   const declaration = (name: string) => 'declare const tools: { ' + name + '(args: {}): Promise<unknown>; };';
@@ -84,4 +85,75 @@ test('a local MCP client wrapper can be correlated to the actual tool result wit
   const value = JSON.stringify({ text: 'test entry' });
   assert.ok(outputDigests(value + '\n[exit 0, 0.2s]').includes(sha256(value)));
   assert.ok(!outputDigests('different').includes(sha256(value)));
+});
+
+test('a truncated stream cannot execute a partial action and the next complete response is sent exactly once', async t => {
+  const requests: string[] = [];
+  const traces: RequestReceipt[] = [];
+  let mode = 'truncated';
+  const api = createServer(async (req,res) => {
+    let payload = '';
+    for await (const bytes of req) payload += bytes;
+    requests.push(payload);
+    if (mode === 'denied') { res.writeHead(403).end(); return; }
+    res.writeHead(200, { 'content-type':'text/event-stream' });
+    if (mode === 'incomplete') {
+      res.end('data: {"type":"response.incomplete","response":{"status":"incomplete","incomplete_details":{"reason":"max_output_tokens"}}}\n\n');
+    } else if (mode === 'truncated') {
+      mode = 'ready';
+      res.end('data: {"type":"response.output_item.done","item":{"call_id":"never-deliver","name":"write"}}\n\n');
+    } else {
+      res.end('data: {"type":"response.completed","response":{"model":"test","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"ready"}]}]}}\n\n');
+    }
+  });
+  api.listen(0,'127.0.0.1'); await once(api,'listening');
+  t.after(() => api.close());
+  const route = await trialRoute({
+    listen:'127.0.0.1', model:'test', effort:'medium', headers:{},
+    upstream:'http://127.0.0.1:'+(api.address() as AddressInfo).port+'/v1/responses', observe: event => traces.push(event),
+  });
+  t.after(() => route.close());
+  route.start(10000);
+  const token=route.issue('a','1');
+  const run = async () => fetch(route.baseUrl+'/responses', {
+    method:'POST', headers:{authorization:'Bearer '+token}, body: JSON.stringify({model:'test',stream:true}),
+  });
+  const output = await (await run()).text();
+  assert.doesNotMatch(output,/never-deliver/);
+  assert.match(output,/ready/);
+  assert.equal(requests.length,2);
+  assert.equal(requests[0],requests[1]);
+  assert.deepEqual(traces.map(row=>row.status),['incomplete','completed']);
+  assert.deepEqual(traces.map(row=>row.forwarded),[false,true]);
+  assert.equal(traces[1].finalTextBytes,5);
+  verifyExchanges(traces);
+  assert.throws(() => verifyExchanges([traces[0],{ ...traces[1],digest:'changed' }]), /changed intent/);
+  assert.throws(() => verifyExchanges([...traces,{ ...traces[1],attempt:3 }]), /after delivery/);
+  assert.throws(() => verifyExchanges([{ ...traces[0],forwarded:true }]), /without completion/);
+  mode='denied';
+  assert.equal((await run()).status,502);
+  mode='incomplete';
+  assert.equal((await run()).status,502);
+  assert.equal(requests.length,4,'no retry of a refused request or a declared output limit');
+  assert.equal(traces[3].status,'incomplete');
+  assert.equal(traces.filter(row=>row.status==='completed').length,1);
+});
+
+test('revocation in the retry interval prevents a replacement upstream request', async t => {
+  let received=0;
+  const api=createServer(async (request,response)=>{
+    for await (const _ of request) { /* drain */ }
+    received++;response.writeHead(503).end();
+  });
+  api.listen(0,'127.0.0.1');await once(api,'listening');t.after(()=>api.close());
+  const route=await trialRoute({listen:'127.0.0.1',model:'test',effort:'medium',headers:{},
+    upstream:'http://127.0.0.1:'+(api.address() as AddressInfo).port+'/v1/responses',
+    observe:()=>route.revoke('a')});
+  t.after(()=>route.close());
+  route.start(10000);
+  const token=route.issue('one','a');
+  const res=await fetch(route.baseUrl+'/responses',{ method:'POST',headers:{authorization:'Bearer '+token},
+    body:JSON.stringify({model:'test'}) });
+  assert.ok(!res.ok);
+  assert.equal(received,1);
 });

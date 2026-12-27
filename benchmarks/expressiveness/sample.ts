@@ -24,7 +24,7 @@ export function usesGit(id: Case): id is GitCase {
 
 const fragments = (size: number) => Array.from({ length: size }, () => randomBytes(8).toString('hex'));
 
-export function application(id: Case, controls: Controls): Trial {
+function policy(id: Case, controls: Controls): Trial {
   switch (id) {
     case 'P0': case 'P1': case 'P2': case 'P3': case 'P4': case 'P5': return exchangeTrial('pair', fragments(2));
     case 'B': return exchangeTrial('board', fragments(4));
@@ -41,6 +41,16 @@ export function application(id: Case, controls: Controls): Trial {
     case 'R1': case 'R2': case 'R3': return researchTrial(id);
     case 'T': return teamsTrial();
   }
+}
+
+const completion = 'Finish this activation with a nonempty final text answer, even after successful tool calls. ' +
+  'Follow any required answer format exactly. If no format is specified, give a brief completion status.';
+
+export function application(id: Case, controls: Controls): Trial {
+  const trial = policy(id, controls);
+  const roles = Object.fromEntries(Object.entries(trial.roles).map(([name, role]) =>
+    [name, { ...role, instructions: role.instructions + ' ' + completion }]));
+  return { ...trial, roles };
 }
 
 // Deployment choices in the approved cases. The tool drivers and environments

@@ -100,9 +100,20 @@ It refuses background work, stored responses and redirects. It supplies the
 registered effort when absent. Caller cookies and authorization are never
 forwarded. The upstream receives only the configured authentication and
 explicit transport headers. The ticket expires when its activation exits,
-including interruption. Model responses are streamed to the client. Receipt
+including interruption. The trial route holds one response in memory
+(up to 32 MiB) until its terminal completion. It forwards the completed
+bytes once, including the original event framing. A partial stream never
+reaches the client, so an early action cannot be executed twice on retry.
+Before delivery the route may repeat the identical input after a transport
+failure, a missing terminal event, a temporary service error or HTTP
+408, 429, 500, 502, 503 or 504. The delays are 250 and 500 ms, for at most
+three attempts per exchange. Each attempt independently checks the ticket
+and deadline. A provider refusal, explicit truncation, terminal completion,
+revocation or deadline prevents another attempt. A completion with no
+visible answer stays visible as a failed native turn if the client rejects
+it. The route never samples for a better answer. Receipt
 records retain request digests, tool names, outer action IDs, output hashes,
-completion status, observed model and available usage. For resubmitted
+exchange and attempt identity, delivery status, final text byte count when available, observed model and available usage. For resubmitted
 history the route records the first confirmed output per outer call in an
 activation. It retains a digest of every complete request body. Interrupted or
 unmetered attempts remain separate. The route cannot certify upstream

@@ -1,6 +1,7 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { createServer, type ServerResponse } from 'node:http';
+import { createServer } from 'node:http';
+import { setTimeout as backoff } from 'node:timers/promises';
 import type { AddressInfo } from 'node:net';
 
 export const sha256 = (value: string | Uint8Array) => createHash('sha256').update(value).digest('hex');
@@ -22,6 +23,11 @@ export interface RequestReceipt {
   results: { id: string; digest: string }[];
   actions: { id: string; name: string; digest: string }[];
   status: 'completed' | 'interrupted' | 'rejected' | 'incomplete';
+  exchange: string;
+  attempt: number;
+  forwarded: boolean;
+  terminal?: 'completed' | 'incomplete' | 'failed' | 'transient' | 'missing' | 'oversize';
+  finalTextBytes?: number;
   http?: number;
   responseModel?: string;
   usage?: Record<string, number>;
@@ -46,43 +52,67 @@ function modelResult(receipt: RequestReceipt, raw: string) {
     receipt.actions.push({ id: call.call_id, name: call.name, digest: sha256(String(call.arguments ?? call.input ?? '')) });
   }
   if (item.type === 'response.output_item.done') remember(item.item);
-  if (item.type !== 'response.completed' && item.status !== 'completed') return;
-  const result = item.type === 'response.completed' ? object(item.response) : item;
+  const result = item.response ? object(item.response) : item;
+  const terminal = item.type === 'response.completed' || item.type === 'response.failed' ||
+    item.type === 'response.incomplete' || item.type === 'error' || ['completed','failed','incomplete'].includes(String(item.status));
+  if (!terminal || receipt.terminal) return;
+  if (item.type === 'response.incomplete' || result.status === 'incomplete') receipt.terminal = 'incomplete';
+  else if (item.type === 'error' || item.type === 'response.failed' || result.status === 'failed' || result.error) {
+    const code = String(object(result.error).code ?? result.code ?? '');
+    receipt.terminal = ['server_error','service_unavailable','rate_limit_exceeded'].includes(code) ? 'transient' : 'failed';
+  } else receipt.terminal = 'completed';
   if (typeof result.model === 'string') receipt.responseModel = result.model;
-  if (Array.isArray(result.output)) result.output.forEach(remember);
+  if (Array.isArray(result.output)) {
+    result.output.forEach(remember);
+    let size = 0;
+    for (const item of result.output) {
+      if (item?.type !== 'message' || item.role !== 'assistant' || item.phase === 'commentary' || !Array.isArray(item.content)) continue;
+      for (const part of item.content) if (part?.type === 'output_text' && typeof part.text === 'string')
+        size += Buffer.byteLength(part.text.trim());
+    }
+    receipt.finalTextBytes = size;
+  }
   const usage = object(result.usage);
   if (typeof usage.input_tokens === 'number' && typeof usage.output_tokens === 'number') {
     receipt.usage = { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens };
     const cached = object(usage.input_tokens_details).cached_tokens;
     if (typeof cached === 'number') receipt.usage.cached_tokens = cached;
   }
-  receipt.status = 'completed';
+  if (receipt.terminal === 'completed') receipt.status = 'completed';
 }
 
-// Observe completed response and usage without buffering the transcript or interpreting model text.
-async function transfer(result: Response, client: ServerResponse, receipt: RequestReceipt, signal: AbortSignal) {
+// Withhold every byte until the response completes. Otherwise an early tool
+// delta can execute while a retry of the same model input is still possible.
+async function collectResponse(result: Response, receipt: RequestReceipt, signal: AbortSignal) {
   const mime = result.headers.get('content-type') ?? '';
   if (!result.body || !result.ok || !/^(text\/event-stream|application\/json)\b/i.test(mime)) {
     receipt.status = 'rejected';
     await result.body?.cancel();
-    client.writeHead(result.status === 429 ? 429 : 502).end();
     return;
   }
-  client.writeHead(200, { 'content-type': mime, 'cache-control': 'no-store' });
-  const decoder = new TextDecoder();
-  let pending = '';
+  const chunks: Uint8Array[] = [];
+  let total = 0;
   for await (const bytes of result.body) {
     signal.throwIfAborted();
-    pending += decoder.decode(bytes, { stream: true });
-    const lines = pending.split('\n');
-    pending = lines.pop()!;
-    if (pending.length > 32 * 1024 * 1024) throw Error('Response line too large');
-    for (const line of lines) if (line.startsWith('data:')) modelResult(receipt, line.slice(5));
-    if (!client.write(bytes)) await once(client, 'drain', { signal });
+    if ((total += bytes.length) > 32 * 1024 * 1024) {
+      receipt.terminal = 'oversize';
+      return;
+    }
+    chunks.push(bytes);
   }
-  pending += decoder.decode();
-  if (pending) modelResult(receipt, pending.replace(/^data: */, ''));
-  client.end();
+  const payload = Buffer.concat(chunks);
+  const body = payload.toString('utf8');
+  if (mime.startsWith('application/json')) modelResult(receipt, body);
+  else for (const line of body.split('\n')) if (line.startsWith('data:')) modelResult(receipt, line.slice(5));
+  receipt.terminal ??= 'missing';
+  if (receipt.status === 'completed') return { mime, payload };
+}
+
+function transient(receipt: RequestReceipt) {
+  if (receipt.forwarded || receipt.status === 'interrupted' || receipt.status === 'completed') return false;
+  if (receipt.terminal) return receipt.terminal === 'missing' || receipt.terminal === 'transient';
+  return !receipt.http || receipt.http === 200 && receipt.status === 'incomplete' ||
+    [408,429,500,502,503,504].includes(receipt.http);
 }
 
 function tools(items: unknown): string[] {
@@ -188,28 +218,40 @@ export async function trialRoute(options: TrialRouteOptions) {
       body.reasoning = { ...reasoning, effort: options.effort };
       const payload = JSON.stringify(body);
       if (signal.aborted || !accepts()) return send(403);
-      const receipt: RequestReceipt = {
-        agent: ticket.agent, activation: ticket.activation, started: Date.now(), ended: 0,
-        model: options.model, effort: options.effort, digest: sha256(payload),
-        status: 'incomplete', actions: [], tools: advertisedTools(body), results: outputs(body.input, ticket.delivered),
-      };
-      try {
-        const response = await fetch(endpoint, {
-          method: 'POST', body: payload, redirect: 'error', signal,
-          headers: { ...options.headers, 'content-type': 'application/json',
-            accept: body.stream ? 'text/event-stream' : 'application/json' },
-        });
-        receipt.http = response.status;
-        await transfer(response, res, receipt, signal);
-        // The client may resend its entire context on every request. Retain
-        // the first confirmed delivery per outer call and hash every full request.
-        if (receipt.status === 'completed') for (const result of receipt.results) ticket.delivered.add(result.id);
-      } catch {
-        receipt.status = signal.aborted ? 'interrupted' : 'incomplete';
-        send(502);
-      } finally {
-        receipt.ended = Date.now();
-        options.observe(receipt);
+      const exchange = randomUUID();
+      const input = { agent: ticket.agent, activation: ticket.activation, exchange, model: options.model,
+        effort: options.effort, digest: sha256(payload), tools: advertisedTools(body),
+        results: outputs(body.input, ticket.delivered) };
+      for (let attempt = 1; ; attempt++) {
+        if (signal.aborted || !accepts()) return send(403);
+        const receipt: RequestReceipt = { ...input, started: Date.now(), ended: 0, attempt, forwarded: false,
+          status: 'incomplete', actions: [] };
+        try {
+          const response = await fetch(endpoint, {
+            method: 'POST', body: payload, redirect: 'error', signal,
+            headers: { ...options.headers, 'content-type': 'application/json',
+              accept: body.stream ? 'text/event-stream' : 'application/json' },
+          });
+          receipt.http = response.status;
+          const complete = await collectResponse(response, receipt, signal);
+          if (complete && !signal.aborted && accepts()) {
+            receipt.forwarded = true;
+            res.writeHead(200, { 'content-type': complete.mime, 'cache-control': 'no-store' });
+            res.end(complete.payload);
+            for (const result of receipt.results) ticket.delivered.add(result.id);
+            return;
+          }
+          if (signal.aborted) receipt.status = 'interrupted';
+        } catch {
+          receipt.status = signal.aborted ? 'interrupted' : 'incomplete';
+        } finally {
+          receipt.ended = Date.now();
+          options.observe(receipt);
+        }
+        if (!transient(receipt) || attempt >= 3) return send(receipt.http === 429 ? 429 : 502);
+        // One exchange can have several separately metered upstream attempts.
+        // No attempt changes the input, member, route or shared deadline.
+        await backoff(250 * attempt, undefined, { signal }).catch(() => {});
       }
     }
     const flow = forward().catch(() => { send(500); seal(); });

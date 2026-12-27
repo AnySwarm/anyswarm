@@ -114,8 +114,11 @@ node "$cli" verify --root "$root" --pin "$PIN" --case "$CASE" --seal "$SEAL"
 
 `PIN` comes from registration and `SEAL` from the one recorded case.
 Retain both independently. The full plan has 22 samples, at most four
-simultaneous members and 330 shared work minutes. It imposes no inference
-request-count limit. Deployment determines cost and quota. Unknown outcomes
+simultaneous members and 330 shared work minutes. It imposes no
+campaign-wide request-count limit. A single exchange can generate up to
+three metered requests for transient failures before any response is
+forwarded. Every attempt retains its own receipt and consumes the existing
+deadline. Deployment determines cost and quota. Unknown outcomes
 may incur charges.
 
 ## Assess long deliveries and verify the whole campaign

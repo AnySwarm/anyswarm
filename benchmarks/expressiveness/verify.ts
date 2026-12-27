@@ -37,7 +37,8 @@ function usage(sample: Sample) {
   return {
     backend: run.backend, environment: sample.plan.environment, provider: sample.provider, model: run.model, effort: run.effort,
     start: run.startedAt, ended: run.endedAt, workLimitMs: run.durationMs,
-    requests: requests.length, confirmed: requests.filter(r => r.status === 'completed').length,
+    requests: requests.length, exchanges: new Set(requests.map(r => r.exchange)).size,
+    retries: requests.filter(r => r.attempt > 1).length, confirmed: requests.filter(r => r.status === 'completed').length,
     responses: [...new Set(requests.map(r => r.responseModel).filter(Boolean))],
     metered: measured.length,
     input: measured.reduce((n, r) => n + r.usage!.input_tokens, 0),

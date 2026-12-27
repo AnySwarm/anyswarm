@@ -4,6 +4,24 @@ import type { RequestReceipt } from '../route.js';
 import { collectCalls } from './events.js';
 import { expect, type Evidence } from './types.js';
 
+/** A retry cannot change the input or follow delivery of any prior attempt. */
+export function verifyExchanges(requests: readonly RequestReceipt[]) {
+  const exchanges = new Map<string, RequestReceipt>();
+  for (const request of requests) {
+    const prior = exchanges.get(request.exchange);
+    expect(request.exchange && request.attempt === (prior?.attempt ?? 0) + 1 && request.attempt <= 3,
+      'Unaccounted model exchange attempt');
+    expect(request.forwarded === (request.status === 'completed') &&
+      (!request.forwarded || request.terminal === 'completed'), 'Response forwarded without completion');
+    if (prior) expect(!prior.forwarded && prior.ended <= request.started && prior.digest === request.digest &&
+      prior.agent === request.agent && prior.activation === request.activation &&
+      (prior.terminal === undefined || prior.terminal === 'missing' || prior.terminal === 'transient') &&
+      (prior.http === undefined || [200,408,429,500,502,503,504].includes(prior.http)) &&
+      prior.status !== 'interrupted', 'Replacement after delivery, refusal, interruption or changed intent');
+    exchanges.set(request.exchange, request);
+  }
+}
+
 /** Structural, authority, native-provider and cleanup checks independent of the task result. */
 export function audit(run: RunEvidence, requests: readonly RequestReceipt[]): Evidence {
   const reader = openRecord(new TextEncoder().encode(run.record));
@@ -34,6 +52,7 @@ export function audit(run: RunEvidence, requests: readonly RequestReceipt[]): Ev
     threads.set(e.agent.id, e.sessionId);
   }
   expect(new Set(threads.values()).size === agents.size, 'Missing or shared native thread');
+  verifyExchanges(requests);
   for (const request of requests) {
     expect(activations.get(request.activation) === request.agent && request.model === run.model &&
       request.effort === run.effort && request.started >= run.startedAt &&

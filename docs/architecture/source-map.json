@@ -116,7 +116,7 @@
     "chapters": [
       "36-expressiveness-verification.md"
     ],
-    "sha256": "4251bca0414eb6a30a1c1d8053ab7194165bd9ddbbff7c5d99cbcce42182ab4c"
+    "sha256": "a88f1f42659ff88ffb0f9bb9c09e9db0839d9f95e08e073250268a313da328e8"
   },
   {
     "path": "benchmarks/expressiveness/checks/board.ts",
@@ -364,7 +364,7 @@
       "36-expressiveness-verification.md",
       "08-prompts.md"
     ],
-    "sha256": "907ff32dab9f77b152116ab9482a4f044cde073b9abf29c2317807dde9236eac"
+    "sha256": "357a3f963e4a451de21848db7eeee27cb97ebef449db286ce70186be4b7fbba0"
   },
   {
     "path": "benchmarks/expressiveness/runner.ts",
@@ -380,7 +380,7 @@
       "36-expressiveness-verification.md",
       "08-prompts.md"
     ],
-    "sha256": "4f0d3bfa5aa65617ec46e5340fb9706e50596d396af6a515dd1d8da0c2f0376e"
+    "sha256": "7bda2af311706361073483e0a101ca965581df77fc870a8a586e68f9a14a45db"
   },
   {
     "path": "benchmarks/expressiveness/seal.ts",
@@ -408,7 +408,7 @@
     "chapters": [
       "36-expressiveness-verification.md"
     ],
-    "sha256": "f7b29b437d2dc7a49289f16cad521cfc24da0a15baa67c61c1e9a9d673d91a9e"
+    "sha256": "41d0a75bfc7bbfb5c9f5e3770bad381a5a2d2287d8c971a70bb97daa7e66f74f"
   },
   {
     "path": "examples/first-harness/eject.json",
@@ -654,7 +654,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "5804d58f577212d1bd81738928952f9ccca444f9440aa315ee1586fb9fdd791a"
+    "sha256": "2778b0a71092fcb8c04c59c39cff3426b34c995ec4bf45f07f720681c7b96622"
   },
   {
     "path": "scripts/build.ts",

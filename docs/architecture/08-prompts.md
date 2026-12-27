@@ -62,6 +62,13 @@ body, tool rosters, response calls and returned content blocks. The local
 scripted endpoint can inspect actual payloads without asking a provider for
 inference. No real provider transcript is generated into this documentation.
 
+The experiment assembly in `sample.ts` appends one shared instruction to
+each role's deployment string before computing the registration digest.
+It asks for nonempty final text even when the last useful action was a
+tool call. It preserves explicit answer formats and otherwise asks for a
+brief status. It never supplies a business result. The general SDK and
+other applications do not append this instruction.
+
 ### Inputs chosen by the example Programs
 
 * P0–P5 and B generate each private fragment from eight random bytes encoded
