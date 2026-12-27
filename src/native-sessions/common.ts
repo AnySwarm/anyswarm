@@ -20,6 +20,16 @@ export type NativeState = {
   file?: string;
 };
 
+/** Serialize calls for one line-oriented Host channel even if the native client invokes concurrently. */
+export function serialCalls() {
+  let tail = Promise.resolve();
+  return function run<T>(operation: () => Promise<T>) {
+    const current = tail.then(operation);
+    tail = current.then(() => {}, () => {});
+    return current;
+  };
+}
+
 export function object(value: unknown): ObjectValue {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('INVALID');
   return value as ObjectValue;

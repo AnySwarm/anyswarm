@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Json } from '../contracts/sdk.js';
 import type { NativeInput } from '../contracts/session.js';
-import { digest, object, RpcProcess, StateStore, text, type Emit, type Invoke } from './common.js';
+import { serialCalls, digest, object, RpcProcess, StateStore, text, type Emit, type Invoke } from './common.js';
 
 export async function codexTurn(input: NativeInput, store: StateStore, invoke: Invoke, emit: Emit): Promise<string> {
   const settings = input.settings;
@@ -23,7 +23,7 @@ export async function codexTurn(input: NativeInput, store: StateStore, invoke: I
   let answer: string | undefined;
   const finished = Promise.withResolvers<string>();
   // Multiple native requests can arrive together. Host replies remain bound to one call.
-  let tail = Promise.resolve();
+  const serialize = serialCalls();
   rpc.onRequest = async frame => {
     if (frame.method === 'item/commandExecution/requestApproval' || frame.method === 'item/fileChange/requestApproval')
       return { decision: 'decline' };
@@ -36,16 +36,13 @@ export async function codexTurn(input: NativeInput, store: StateStore, invoke: I
     const known = input.tools.some(tool => tool.name === name);
     if (!known) return { success: false, contentItems: [{ type: 'inputText', text: '{"code":"DENIED"}' }] };
     const id = digest([input.activation, params.callId]);
-    const prior = tail;
-    const completion = Promise.withResolvers<void>();
-    tail = completion.promise;
-    await prior;
-    try {
-      emit({ type: 'event', name: 'native.tool', data: { nativeId: text(params.callId), turnId, name } });
+    const activeTurn = turnId;
+    return serialize(async () => {
+      emit({ type: 'event', name: 'native.tool', data: { nativeId: text(params.callId), turnId: activeTurn, name } });
       const reply = await invoke(id, name, params.arguments as Json);
       return { success: reply.ok, contentItems: [{ type: 'inputText',
         text: JSON.stringify(reply.ok ? reply.value : { code: reply.code }) }] };
-    } finally { completion.resolve(); }
+    });
   };
   rpc.onNotice = frame => {
     try {

@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Json } from '../contracts/sdk.js';
 import type { NativeInput } from '../contracts/session.js';
-import { digest, object, StateStore, text, type Emit, type Invoke } from './common.js';
+import { serialCalls, digest, object, StateStore, text, type Emit, type Invoke } from './common.js';
 
 type PiSession = {
   sessionId: string;
@@ -63,20 +63,16 @@ export async function piTurn(input: NativeInput, store: StateStore, invoke: Invo
     getAppendSystemPrompt: () => [], getAppendSystemPromptSources: () => [],
     extendResources() {}, async reload() {},
   };
-  let sequence = Promise.resolve();
+  const serialize = serialCalls();
   const customTools = input.tools.map(tool => ({
     name: tool.name, label: tool.name, description: tool.description, parameters: tool.inputSchema,
     async execute(nativeId: string, args: Json) {
-      const previous = sequence;
-      const finished = Promise.withResolvers<void>();
-      sequence = finished.promise;
-      await previous;
-      try {
+      return serialize(async () => {
         emit({ type: 'event', name: 'native.tool', data: { nativeId, name: tool.name } });
         const reply = await invoke(digest([input.activation, nativeId]), tool.name, args);
         return { content: [{ type: 'text', text: JSON.stringify(reply.ok ? reply.value : { code: reply.code }) }],
           details: { ok: reply.ok } };
-      } finally { finished.resolve(); }
+      });
     },
   }));
   const { session, modelFallbackMessage } = await sdk.createAgentSession({

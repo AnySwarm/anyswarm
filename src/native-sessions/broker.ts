@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Json } from '../contracts/sdk.js';
 import type { NativeInput } from '../contracts/session.js';
-import { digest, JsonLines, object, text, type Emit, type Invoke } from './common.js';
+import { serialCalls, digest, JsonLines, object, text, type Emit, type Invoke } from './common.js';
 
 export async function mcpBroker(input: NativeInput, invoke: Invoke, emit: Emit) {
   const directory = mkdtempSync(join(tmpdir(), 'anyswarm-native-mcp-'));
@@ -15,7 +15,7 @@ export async function mcpBroker(input: NativeInput, invoke: Invoke, emit: Emit) 
   const token = randomBytes(32).toString('hex');
   const sockets = new Set<Socket>();
   let active = true;
-  let tail = Promise.resolve();
+  const serialize = serialCalls();
   const server = createServer(socket => {
     sockets.add(socket);
     const lines = new JsonLines(socket);
@@ -46,18 +46,14 @@ export async function mcpBroker(input: NativeInput, invoke: Invoke, emit: Emit) 
             if (!input.tools.some(tool => tool.name === name)) return {
               isError: true, content: [{ type: 'text', text: '{"code":"DENIED"}' }],
             };
-            const before = tail;
-            const done = Promise.withResolvers<void>();
-            tail = done.promise;
-            await before;
-            try {
+            return serialize(async () => {
               if (!active) throw Error('CLOSING');
               const id = digest([input.activation, connection, key]);
               emit({ type: 'event', name: 'native.tool', data: { nativeId: key, name } });
               const result = await invoke(id, name, (params.arguments ?? {}) as Json);
               return { isError: !result.ok, content: [{ type: 'text',
                 text: JSON.stringify(result.ok ? result.value : { code: result.code }) }] };
-            } finally { done.resolve(); }
+            });
           };
           const result = old?.result ?? run();
           completed.set(key, { hash, result });
