@@ -45,6 +45,7 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
   };
   const running = new Map<string, Promise<Lease>>();
   const active = new Map<string, Promise<void>>();
+  const stopping = new Map<string, Promise<'stopped' | 'unknown'>>();
   const write = () => { const temporary = store + '.' + randomUUID(); writeFileSync(temporary, JSON.stringify(saved), { mode: 0o600 }); renameSync(temporary, store); };
   write();
   const owner = (a: Agent) => digest([a.kind, a.run, a.id, a.generation]);
@@ -74,20 +75,44 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
     }
     await control(row, '/init', { agent: row.agent, requestId: row.allocation }, signal);
   }
+  async function performStop(lease: Lease): Promise<'stopped' | 'unknown'> {
+    const signal = AbortSignal.timeout(options.stopMs ?? 5000);
+    let abort: (() => void) | undefined;
+    try {
+      const timedOut = new Promise<'unknown'>(resolve => {
+        abort = () => resolve('unknown');
+        signal.addEventListener('abort', abort, { once: true });
+      });
+      const operation = (async (): Promise<'stopped' | 'unknown'> => {
+        const row = rowFor(lease);
+        if (row.state === 'released') return 'stopped';
+        requireValue(row.resource, 'CONFLICT');
+        const state = await driver.verify(row.resource, row.identity);
+        // An expired verification must never send a delayed stop to a later turn.
+        signal.throwIfAborted();
+        if (state === 'missing') return 'stopped';
+        if (state !== 'live') return 'unknown';
+        const response = await control(row, '/stop', {}, signal);
+        const stopped = (await response.json() as { status?: unknown }).status === 'stopped';
+        if (stopped) observed('stopped', row);
+        return stopped ? 'stopped' : 'unknown';
+      })();
+      return await Promise.race([operation, timedOut]);
+    } catch { return 'unknown'; }
+    finally { if (abort) signal.removeEventListener('abort', abort); }
+  }
   async function stop(lease: Lease): Promise<'stopped' | 'unknown'> {
     try {
       const row = rowFor(lease);
-      if (row.state === 'released') return 'stopped';
-      requireValue(row.resource, 'CONFLICT');
-      const state = await driver.verify(row.resource, row.identity);
-      if (state === 'missing') return 'stopped';
-      if (state !== 'live') return 'unknown';
-      const response = await control(row, '/stop', {});
-      const stopped = (await response.json() as { status?: unknown }).status === 'stopped';
-      if (stopped) observed('stopped', row);
-      return stopped ? 'stopped' : 'unknown';
+      let result = stopping.get(row.identity);
+      if (!result) {
+        result = performStop(lease).finally(() => stopping.delete(row.identity));
+        stopping.set(row.identity, result);
+      }
+      return await result;
     } catch { return 'unknown'; }
   }
+
   return {
     provider: {
       deployment: saved.deployment, capabilities: [],
@@ -160,7 +185,7 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
       validateCommand(command);
       requireValue(typeof io.input === 'string' && !io.input.includes('\n'));
       const row = rowFor(lease);
-      requireValue(row.state === 'active' && row.resource && !active.has(row.identity), 'CONFLICT');
+      requireValue(row.state === 'active' && row.resource && !active.has(row.identity) && !stopping.has(row.identity), 'CONFLICT');
       const finished = Promise.withResolvers<void>(); active.set(row.identity, finished.promise);
       let aborted = false;
       const abort = () => { aborted = true; void stop(lease); };

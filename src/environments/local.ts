@@ -40,6 +40,7 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
   requireValue(!options.user || [options.user.uid, options.user.gid].every(n => Number.isSafeInteger(n) && n > 0));
   const base = directoryProvider({ root: options.root });
   const entries = new Map<string, Entry>();
+  const stopping = new Map<string, Promise<'stopped' | 'unknown'>>();
   const restored = (lease: Lease, agent: Agent) => {
     const parent = options.projectsRoot ? join(options.projectsRoot, lease.resourceKey) : base.workspace(lease);
     const entry: Entry = { agent: structuredClone(agent), project: join(parent, 'project'), home: join(parent, 'home'), retired: false, prepared: Promise.resolve() };
@@ -62,7 +63,7 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
       await chmod(dirname(entry.project), 0o711);
     }
   }
-  async function stop(lease: Lease): Promise<'stopped' | 'unknown'> {
+  async function performStop(lease: Lease): Promise<'stopped' | 'unknown'> {
     try {
       const entry = checked(lease);
       if (entry.active) {
@@ -75,6 +76,12 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
       }
       return await base.stopWriters(entry.agent, lease);
     } catch { return 'unknown'; }
+  }
+  async function stop(lease: Lease): Promise<'stopped' | 'unknown'> {
+    const id = key(lease);
+    let result = stopping.get(id);
+    if (!result) { result = performStop(lease).finally(() => stopping.delete(id)); stopping.set(id, result); }
+    return await result;
   }
   return {
     provider: {
@@ -132,7 +139,7 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
       requireValue(typeof io.input === 'string' && !io.input.includes('\n'));
       const entry = checked(lease);
       await entry.prepared;
-      requireValue(!entry.active && !entry.retired, 'CONFLICT');
+      requireValue(!entry.active && !entry.retired && !stopping.has(key(lease)), 'CONFLICT');
       const cancel = new AbortController();
       const abort = () => cancel.abort();
       io.signal.addEventListener('abort', abort, { once: true });

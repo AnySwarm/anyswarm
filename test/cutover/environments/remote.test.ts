@@ -19,6 +19,7 @@ test('OpenSandbox uses metadata ownership, native line replies and confirmed del
   let pending: ServerResponse | undefined;
   let lines = 0;
   let creations = 0;
+  let slowVerification = false, verified = 0, stopped = 0;
   let execution = '';
   let origin = '';
   const server = createServer(async (req, res) => {
@@ -41,6 +42,7 @@ test('OpenSandbox uses metadata ownership, native line replies and confirmed del
       json(record, 202); return;
     }
     if (url.pathname === '/v1/sandboxes/native-sandbox') {
+      if (req.method === 'GET') { verified++; if (slowVerification) await new Promise(resolve => setTimeout(resolve, 350)); }
       if (!record) { json({}, 404); return; }
       if (req.method === 'DELETE') { record = undefined; res.writeHead(204).end(); return; }
       json(record); return;
@@ -66,7 +68,7 @@ test('OpenSandbox uses metadata ownership, native line replies and confirmed del
       assert.deepEqual(value, { id: execution + ':0', line: 'result' }); lines++;
       pending!.end(JSON.stringify({ type: 'end', status: 'settled' }) + '\n'); pending = undefined; json({}); return;
     }
-    if (route === 'stop') { json({ status: 'stopped' }); return; }
+    if (route === 'stop') { stopped++; json({ status: 'stopped' }); return; }
     if (route === 'read') { assert.equal(value.path, 'result.txt'); res.writeHead(200).end('output'); return; }
     res.writeHead(404).end();
   });
@@ -75,7 +77,7 @@ test('OpenSandbox uses metadata ownership, native line replies and confirmed del
   const address = server.address(); assert.ok(address && typeof address !== 'string');
   origin = 'http://127.0.0.1:' + address.port;
   const events: { kind: string; resourceId: string }[] = [];
-  const env = openSandboxEnvironment({ root, endpoint: origin, apiKey: secret, image: 'fixture', observe: event => events.push(event) });
+  const env = openSandboxEnvironment({ root, endpoint: origin, apiKey: secret, image: 'fixture', stopMs: 80, observe: event => events.push(event) });
   const lease = await env.provider.allocate(agent, request, AbortSignal.timeout(10000));
   assert.deepEqual(await env.provider.allocate(agent, request, AbortSignal.timeout(10000)), lease);
   assert.equal(creations, 1);
@@ -90,6 +92,16 @@ test('OpenSandbox uses metadata ownership, native line replies and confirmed del
   const saved = readFileSync(join(root, 'environment.json'), 'utf8');
   assert.ok(!saved.includes(secret));
   assert.ok(!saved.includes('headers'));
+  const checkedBefore = verified, stoppedBefore = stopped;
+  slowVerification = true;
+  const began = Date.now();
+  assert.deepEqual(await Promise.all([env.stop(lease), env.stop(lease)]), ['unknown', 'unknown']);
+  assert.ok(Date.now() - began < 250, 'the overall stop deadline includes provider verification');
+  slowVerification = false;
+  await new Promise(resolve => setTimeout(resolve, 400));
+  assert.equal(verified, checkedBefore + 1, 'duplicate stops share one verification');
+  assert.equal(stopped, stoppedBefore, 'an expired verification cannot issue a late stop');
+  assert.equal(await env.stop(lease), 'stopped');
   record!.status.state = 'Stopped';
   assert.deepEqual(await env.provider.find(agent, request), [lease]);
   assert.equal(await env.provider.release(lease, { requestId: 'release' }), 'released');
