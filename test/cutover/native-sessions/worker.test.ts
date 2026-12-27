@@ -40,6 +40,7 @@ function fixture(t: TestContext, mode = 'normal') {
           toolRequest='call-'+m.id;
           send({id:m.id,result:{turn:{id:turn}}});
           if(${JSON.stringify(mode)}==='hang')return;
+          if(${JSON.stringify(mode)}==='approval'){send({id:toolRequest,method:'item/commandExecution/requestApproval',params:{threadId:thread,turnId:turn,itemId:'command',command:'unexpected-command'}});return;}
           send({id:toolRequest,method:'item/tool/call',params:{threadId:${JSON.stringify(mode)}==='wrong-thread'?'other':thread,turnId:turn,callId:'logical-call',tool:'board_read',arguments:{limit:1}}});
         }
       } else if(m.id===toolRequest) {
@@ -195,4 +196,14 @@ test('only an explicitly trusted recorder gets native command text and exit stat
   assert.match(JSON.stringify(row.data), /python3 job.py claim parser/);
   assert.match(JSON.stringify(row.data), /"exitCode":1/);
   assert.doesNotMatch(JSON.stringify(row.data), /not-collected/);
+});
+
+test('a native command approval request is declined without reaching the activation port', async t => {
+  const f = fixture(t, 'approval');
+  const result = await turn(f, f.base);
+  assert.equal(result.code, 0);
+  assert.equal(result.frames.filter(frame => frame.type === 'call').length, 0);
+  const native = readFileSync(f.log, 'utf8').trim().split('\n').map(line => JSON.parse(line));
+  assert.ok(native.some(frame => frame.toolResult?.decision === 'decline'));
+  assert.equal(result.frames.filter(frame => frame.type === 'final').length, 1);
 });

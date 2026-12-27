@@ -32,6 +32,11 @@ const endpoint = createServer(async (req, res) => {
     const tools = parsed.tools ?? [];
     for (const tool of tools) if (typeof tool.name === 'string') declaredTools.add(tool.name);
     const tool = tools.find((t: { name?: string }) => t.name?.endsWith('board_read'));
+    if (backend === 'freehand' && requests.length === 1) {
+      const context = JSON.stringify(parsed.input);
+      assert.ok(context.includes('The AnySwarm tools for this activation'), 'native FreeHand receives bridge instructions');
+      assert.ok(context.includes('board_read'), 'native FreeHand receives the declared MCP tool schema');
+    }
     if (backend !== 'freehand') {
       assert.equal(tools.length, 1, 'tools-only native roster');
       assert.ok(tool, 'the configured custom tool is the only available function');
