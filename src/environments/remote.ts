@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import type { Agent } from '../contracts/sdk.js';
 import type { Lease } from '../contracts/ports.js';
 import type { ExecutionEnvironment } from '../contracts/session.js';
@@ -35,7 +36,9 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
   const stat = lstatSync(options.root);
   requireValue(stat.isDirectory() && stat.uid === process.getuid?.() && !(stat.mode & 0o077) && realpathSync(options.root) === options.root, 'DENIED');
   const store = join(options.root, 'environment.json');
-  const saved = existsSync(store) ? JSON.parse(readFileSync(store, 'utf8')) as { deployment: string; kind: string; configuration: string; rows: Row[] } : { deployment: randomUUID(), kind: driver.kind, configuration: driver.configuration, rows: [] };
+  const snapshot = () => existsSync(store) ? readFileSync(store, 'utf8') : undefined;
+  let original = snapshot();
+  const saved = original !== undefined ? JSON.parse(original) as { deployment: string; kind: string; configuration: string; rows: Row[] } : { deployment: randomUUID(), kind: driver.kind, configuration: driver.configuration, rows: [] };
   requireValue(saved.kind === driver.kind && saved.configuration === driver.configuration && typeof saved.deployment === 'string' && Array.isArray(saved.rows), 'CONFLICT');
   for (const row of saved.rows) {
     if (row.resource) row.resource = { id: row.resource.id, url: row.resource.url };
@@ -46,11 +49,26 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
   const running = new Map<string, Promise<Lease>>();
   const active = new Map<string, Promise<void>>();
   const stopping = new Map<string, Promise<'stopped' | 'unknown'>>();
-  const write = () => { const temporary = store + '.' + randomUUID(); writeFileSync(temporary, JSON.stringify(saved), { mode: 0o600 }); renameSync(temporary, store); };
+  // One owner per private root. Serialize compare-and-replace across processes,
+  // without holding a lock over provider I/O or leaving a stale PID lock on crash.
+  const current = () => requireValue(snapshot() === original, 'CONFLICT');
+  const write = () => {
+    const lock = new DatabaseSync(join(options.root, 'registry-lock.sqlite'));
+    try {
+      lock.exec('PRAGMA busy_timeout = 1000; BEGIN IMMEDIATE');
+      current();
+      const temporary = store + '.' + randomUUID();
+      const bytes = JSON.stringify(saved);
+      writeFileSync(temporary, bytes, { mode: 0o600 });
+      renameSync(temporary, store);
+      original = bytes;
+    } finally { lock.close(); }
+  };
   write();
   const owner = (a: Agent) => digest([a.kind, a.run, a.id, a.generation]);
   const leaseFor = (row: Row): Lease => ({ provider: driver.kind, deployment: saved.deployment, resourceKey: row.identity, generation: row.agent.generation });
   const rowFor = (lease: Lease) => {
+    current();
     requireValue(lease.provider === driver.kind && lease.deployment === saved.deployment, 'CONFLICT');
     const row = saved.rows.find(row => row.identity === lease.resourceKey);
     requireValue(row && row.agent.generation === lease.generation, 'CONFLICT');
@@ -117,6 +135,7 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
     provider: {
       deployment: saved.deployment, capabilities: [],
       async allocate(agent, request, signal) {
+        current();
         requireValue(agent.kind === 'agent' && !!agent.run && !!agent.id && Number.isSafeInteger(agent.generation) && agent.generation > 0 && !!request.requestId);
         const key = owner(agent);
         const existing = saved.rows.find(row => owner(row.agent) === key);
@@ -146,6 +165,7 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
       },
       async find(agent, request) {
         try {
+          current();
           const row = saved.rows.find(row => owner(row.agent) === owner(agent));
           if (!row || row.state === 'released') return [];
           requireValue(row.allocation === request.requestId, 'CONFLICT');

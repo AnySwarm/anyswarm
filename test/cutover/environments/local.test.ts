@@ -120,3 +120,11 @@ test('failed revision preparation remains discoverable and can release its unuse
   assert.equal(await env.provider.release(found[0], { requestId: 'cleanup' }), 'released');
   assert.deepEqual(await env.provider.find(actor, request), []);
 });
+
+test('stopped file collection rejects a FIFO before it can block a reader', async t => {
+  const { boundedFile } = await import('../../../src/environments/common.js');
+  const path = mkdtempSync(join(tmpdir(), 'file-kind-'));
+  t.after(() => rmSync(path, { recursive: true, force: true }));
+  execFileSync('mkfifo', [join(path, 'result')]);
+  await assert.rejects(boundedFile(path, 'result', 200), { code: 'DENIED' });
+});

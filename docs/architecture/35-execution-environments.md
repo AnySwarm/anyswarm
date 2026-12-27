@@ -72,3 +72,18 @@ port filtering to its network service. The [experiment launcher](36-expressivene
 adds inherited Linux TCP restrictions inside all three deployments. Neither
 a successful canary nor a provider label establishes general security
 against hostile processes.
+
+Use one active owner per remote registry root. The adapter writes the
+private `environment.json` file by atomic replacement under a short
+`BEGIN IMMEDIATE` lock on `registry-lock.sqlite`. The lock database has
+no application tables or credentials. Opening the registry sanitizes
+persisted endpoint headers. Each write compares the last observed file
+bytes under that lock. A stale adapter cannot overwrite another owner's
+newer inventory, and lookup returns unknown on a stale snapshot. Stop
+conflicting deployments and reopen the registry to reconcile. No lock
+is held over network I/O. The adapter does not arbitrate simultaneous
+operators of an active remote process.
+
+The stopped file reader rejects nonregular entries before opening the
+file. Its final descriptor uses nonblocking, no-follow flags so a FIFO
+cannot hold the reader waiting for a writer.

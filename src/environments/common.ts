@@ -1,4 +1,5 @@
 import { lstat, realpath, open } from 'node:fs/promises';
+import { constants } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { failure } from '../contracts/commands.js';
 import type { SessionCommand } from '../contracts/session.js';
@@ -29,7 +30,9 @@ export async function boundedFile(project: string, path: string, maxBytes: numbe
     requireValue(!(await lstat(cursor)).isSymbolicLink(), 'DENIED');
   }
   requireValue(relative(base, resolve(cursor)) !== '..' && !relative(base, resolve(cursor)).startsWith('../'), 'DENIED');
-  const file = await open(cursor, 'r');
+  // A FIFO can block in open() before the descriptor type can be checked.
+  requireValue((await lstat(cursor)).isFile(), 'DENIED');
+  const file = await open(cursor, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
   try {
     const first = await file.stat();
     requireValue(first.isFile() && first.nlink === 1, 'DENIED');

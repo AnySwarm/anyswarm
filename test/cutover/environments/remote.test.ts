@@ -78,7 +78,11 @@ test('OpenSandbox uses metadata ownership, native line replies and confirmed del
   origin = 'http://127.0.0.1:' + address.port;
   const events: { kind: string; resourceId: string }[] = [];
   const env = openSandboxEnvironment({ root, endpoint: origin, apiKey: secret, image: 'fixture', stopMs: 80, observe: event => events.push(event) });
+  const stale = openSandboxEnvironment({ root, endpoint: origin, apiKey: secret, image: 'fixture', stopMs: 80 });
   const lease = await env.provider.allocate(agent, request, AbortSignal.timeout(10000));
+  assert.equal(await stale.provider.find(agent, request), 'unknown');
+  await assert.rejects(stale.provider.allocate({ ...agent, id: 'other' }, request, AbortSignal.timeout(1000)),
+    { code: 'CONFLICT' }, 'an older registry snapshot must never overwrite the live owner');
   assert.deepEqual(await env.provider.allocate(agent, request, AbortSignal.timeout(10000)), lease);
   assert.equal(creations, 1);
   assert.deepEqual(await env.provider.find(agent, request), [lease]);
