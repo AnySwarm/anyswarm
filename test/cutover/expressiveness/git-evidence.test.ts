@@ -15,8 +15,8 @@ const hash = (n: number) => (n + 1).toString(16).padStart(40, '0');
 const actors = ['first', 'second', 'third'];
 const agent = (id: string) => ({ kind: 'agent', id, run: 'git-proof', generation: 1 } as const);
 function fact(kind: string, actor: string, at: number): Fact {
-  return { id: kind + actor, cursor: String(at), runId: 'git-proof', source: 'host', epoch: 1, seq: at, kind,
-    at: new Date(at).toISOString(), subject: agent(actor), actorId: actor, causes: [], data: null } as Fact;
+  return { id: kind + actor, cursor: String(at) as Fact['cursor'], runId: 'git-proof', source: 'host', epoch: 1, seq: at, kind,
+    at: new Date(at).toISOString(), subject: agent(actor), actorId: actor, causes: [], data: null };
 }
 async function compilerFixture() {
   const root = await mkdtemp(join(tmpdir(), 'git-evidence-'));
@@ -93,7 +93,10 @@ test('Git lock recovery requires stopped authority, revoked retry and survivor d
     { kind: 'push', agent: 'survivor', at: 500, accepted: true, before: hash(3), after: hash(4), remoteHead: hash(4), paths: ['current_tasks/recover', 'solution/answer.txt'], acquired: [], released: ['recover'] },
   );
   const proof: GitProof = { initial: hash(0), final: hash(4), events, sealedAt: 600, clones: ['failed', 'survivor'].map(agent => ({ agent, head: hash(0), at: 20 })), digest: await sourceDigest(root), late: { actor: 'failed', at: 350, http: 401 } };
-  const evidence: Evidence = { events: ['failed', 'survivor'].map((actor, i) => ({ type: 'input', agent: agent(actor), activation: { kind: 'activation', run: 'git-proof', id: actor + '-turn', generation: 1 }, prompt: '{}', tools: [], role: 'peer', at: 30, seq: i + 1 })), calls: [], files: [], facts: [fact('agent.ready', 'failed', 1), fact('agent.ready', 'survivor', 2), fact('agent.stopped', 'failed', 200)], report: { execution: 'stopped', resources: 'released', unresolved: [] } as Evidence['report'] };
+  const evidence: Evidence = { events: ['failed', 'survivor'].map((actor, i) => ({ type: 'input', agent: agent(actor), activation: { kind: 'activation', run: 'git-proof', id: actor + '-turn', generation: 1 }, prompt: '{}', tools: [], role: 'peer', at: 30, seq: i + 1 })), calls: [], files: [], facts: [fact('agent.ready', 'failed', 1), fact('agent.ready', 'survivor', 2), fact('agent.stopped', 'failed', 200)], report: {
+    runId: 'git-proof', outcome: 'completed', result: null, execution: 'stopped', resources: 'released',
+    artifacts: 'na', evidence: 'complete', unresolved: [], usage: null,
+  } };
   assert.deepEqual(await verifyGit('FG', proof, evidence, root), { contention: false, contributors: 1 });
   const running = structuredClone(evidence); running.facts = running.facts.filter(f => f.kind !== 'agent.stopped');
   await assert.rejects(verifyGit('FG', proof, running, root), /positive writer stop/);

@@ -61,7 +61,8 @@ test('using a snapshot after cutoff or swapping even an older snapshot invalidat
 });
 
 test('a matching response digest cannot be borrowed from another activation or before a tool returns', () => {
-  const call = { replySeq: 2, activation:'turn', agent:'reader', result:[{ id:'peer' }] } as Call;
+  const call: Call = { seq: 1, replySeq: 2, activation: 'turn', agent: 'reader', role: 'peer',
+    name: 'board_read', input: {}, result: [{ id: 'peer' }] };
   const action = {id:'native-call'};
   const receipt = {id:action.id, digest:sha256(JSON.stringify(call.result))};
   const base = { status:'completed', activation:call.activation, agent:call.agent };

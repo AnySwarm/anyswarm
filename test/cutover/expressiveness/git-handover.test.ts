@@ -49,7 +49,7 @@ test('Git handover verifier uses actual context, source checkpoints, private fre
     clients.set(agent.id, { path, git, async job(action) { await execute('/usr/bin/python3', ['job.py', action, 'workspace'], { cwd: path, encoding: 'utf8', timeout: 10000 }); } });
   }
   function wrapped<T extends Setup | Controller>(env: T): T {
-    return { ...env, async spawn(...args: Parameters<T['spawn']>) { const actor = await env.spawn(...args); await clone(actor); return actor; } } as T;
+    return { ...env, async spawn(...args: Parameters<Setup['spawn']>) { const actor = await env.spawn(...args); await clone(actor); return actor; } } as T;
   }
   const setup = trial.program.setup, controller = trial.program.controller!;
   trial.program = { ...trial.program, async setup(env, input) { await setup(wrapped(env), input); }, async controller(env, input) { await controller(wrapped(env), input); } };
@@ -125,7 +125,8 @@ test('Git handover verifier uses actual context, source checkpoints, private fre
   await assert.rejects(verifyGit('A0', proof, missingPrivateRead, checkout), /empty private inbox/);
   const premature = structuredClone(evidence);
   const successorReady = premature.facts.find(fact => fact.kind === 'agent.ready' && fact.subject?.id === verified.successor)!;
-  const survivor = premature.facts.find(fact => fact.kind === 'activation.settled' && fact.actorId === failure.actor)!;
+  const survivorId = failure.actor;
+  const survivor = premature.facts.find(fact => fact.kind === 'activation.settled' && fact.actorId === survivorId)!;
   survivor.at = new Date(Date.parse(successorReady.at) - 1).toISOString();
   await assert.rejects(verifyGit('A0', proof, premature, checkout), /NOT_OBSERVED.*active/);
 });
