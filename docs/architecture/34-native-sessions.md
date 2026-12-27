@@ -76,11 +76,20 @@ constructed child environment. Model/provider retries are disabled. Web search
 is disabled. The adapter starts the configured Codex executable in app-server
 mode, initializes the experimental dynamic-tool capability and starts or resumes
 a persistent thread. New threads receive the declared dynamic functions.
+The pinned app-server exposes dynamic tool registration on thread creation.
+A resumed thread may still advertise an old operation and may lack a newly
+granted one. The activation projection and the live AgentPort reject stale
+access. Use stable tool names for a continuing Codex thread. A new member
+starts with a new tool declaration and private history.
 
 Thread creation disables provider model fallback. It supplies the canonical
 project directory, model, provider, optional deployment instructions and
 `approvalPolicy: never`. Tools-only mode requests read-only execution and
-disables shell and patch features. Writable mode requests full native execution
+sets the shell and patch feature flags to false. The code-tool profile
+may still describe an `apply_patch` helper. Native mutation would violate the
+read-only policy, and the passive Board checker rejects any observed native
+file or command effect. The session configuration disables native team
+creation at process startup with `agents.enabled=false`. Writable mode requests full native execution
 inside the deployment-provided environment. The native setting does not itself
 provide OS isolation. Multi-Agent, plugins and remote-plugin features are
 disabled in both modes. Returned read-only policy and restored thread identity

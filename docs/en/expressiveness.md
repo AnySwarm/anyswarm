@@ -46,7 +46,7 @@ The claim diagnostic sends the same workload under three Medium definitions. Ove
 
 **Connect a native session to two user operations.** Save the following as `native-board.mjs` in a fresh consumer directory with the reviewed archive installed. Select an absolute, unwrapped Codex executable and your own model route using `ANYSWARM_CODEX_BINARY`, `ANYSWARM_MODEL`, `ANYSWARM_EFFORT`, `ANYSWARM_MODEL_BASE_URL` and `ANYSWARM_MODEL_API_KEY`. The base URL ends in `/v1`. This command uses that account and can incur charges.
 
-The model receives only the two declared Board tools. The Host supplies its author identity and checks the current binding on every call. The Controller inspects the business result after the native turn settles. The final check also requires a successful read result after the committed write.
+The Host projects only the two declared Board operations. The native client can add its own built-in helpers. Tools-only Codex requires a read-only native policy with no shell access. The Host supplies its author identity and checks the current binding on every call. The Controller inspects the business result after the native turn settles. The final check also requires a successful read result after the committed write.
 
 ```js
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';

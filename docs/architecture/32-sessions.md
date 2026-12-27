@@ -88,9 +88,7 @@ used. A remembered declaration never substitutes for current authorization.
 
 An ordinary input becomes its original string or JSON serialization (`null`
 becomes the string `null`). For a change cause the adapter reads one item from
-`port.changes(wake, { limit: 1 })`; no item is `GAP`. This is an input selected
-from an unread interval, not a claim that the model has examined an entire
-Medium. The adapter emits a private `input` observation with the actual prompt
+`port.changes(wake, { limit: 1 })`; no item is `GAP`. This is an single input selected from an unread interval. Acknowledging it covers only that proven page. The adapter emits a private `input` observation with the actual prompt
 and projected tools and starts one environment execution.
 
 The command receives one `start` JSON line containing the trusted Agent and
@@ -121,9 +119,10 @@ business completion decision.
 ## Tools, authority and retry identity
 
 A Medium target fixes `{ medium, topic, op }` in trusted code. Model arguments
-must be JSON objects. For built-in stream `read` and `append`, the projection
-injects the fixed topic and rejects a conflicting topic supplied by the model.
-For other domain operations the arguments are passed unchanged; the Medium
+must be JSON objects. For built-in stream `read` and `append`, specify `stream: true` in the target to inject the fixed topic.
+Both operation names reserve the top-level routing field `topic` and reject
+conflicting values. A custom Medium with a `read` operation receives the original
+argument object by default. For other operations the Medium
 remains responsible for validating its domain schema, contention rules and
 visibility. The Host verifies current activation and binding on every invoke,
 including revocation after the initial declaration snapshot.
@@ -171,8 +170,8 @@ explicit model and effort, and zero native request/stream retries. Project
 instruction discovery, Web search, native Agent creation (`agents.enabled=false`),
 multi-Agent feature flags, plugins and ancillary interactive tools are disabled.
 A new thread disables provider model fallback. Tools-only requests read-only
-execution with shell and patch disabled and checks the returned policy;
-writable enables native shell and patch inside the supplied environment.
+execution with the shell and patch feature flags off and checks the returned policy.
+Writable mode enables native shell and patch inside the supplied environment.
 Approval requests are declined, permission requests grant nothing, and tool
 requests must match the active native thread and turn.
 
@@ -189,155 +188,10 @@ The app-server still delivers the selected declared operation to the same
 actual declaration path rather than assume every backend emits OpenAI function
 calls in the same envelope.
 
-Pi registers one explicit Responses provider without remote model discovery,
-user models, extensions, skills, prompt files or project Agent files. It checks
-selected provider/model, effort and restored session id before prompting.
-Compaction stays enabled and native retries are disabled. Tools-only activates
-only declared custom functions; writable adds native read, bash, edit and write.
-The provider's 200,000 context and 32,768 output token settings are route
-metadata, not an experiment request budget.
-
-DSH writes a fresh private profile selecting the exact route and native Pi-AI
-provider. It disables subagent controls, workflow, Web, skill/project instruction
-discovery and retry policy. Tools-only also disables native filesystem, shell,
-jobs, todo and goal tools. Writable retains coding tools. ACP selects and checks
-the requested effort before prompting; native permission requests are cancelled.
-
-FreeHand keeps its bash-driven loop and uses explicit API-key authentication,
-Responses route, model and effort, without title requests, turn-count limits or
-native retries. Its private instructions explain MCP inspection/calling and
-forbid native subagent/team or extra model processes. These are instructions,
-not OS enforcement. Because its model needs bash to reach MCP, tools-only is
-unsupported. The MCP broker checks its activation token, exposes current
-declarations, serializes Host calls and rejects unknown operations. Duplicate
-MCP request ids replay the same intent; changed intent conflicts. Shutdown
-fences the broker, closes sockets and removes its temporary directory.
-
-Native state lives under the lease-private HOME at
-`.anyswarm-native/<digest of Run, Agent id and generation>`. `state.json` is
-atomically replaced and records owner, canonical project directory, backend,
-model, effort and native session id; Pi also records its private session file.
-Restoring mismatched state fails rather than copying a conversation or selecting
-a replacement model. A replacement Agent starts a new identity and conversation,
-even if it reads the same public workspace. Source configuration proves the
-requested route. Private proxy records and native session/tool events establish
-what was actually sent or observed; a model name in a config alone does not
-prove upstream execution by that model.
-
-## Local worktrees and process ownership
-
-`localWorktree({ root, repository?, revision?, projectsRoot?, user?, maxBytes?,
-stopMs? })` provides a trusted local environment. Its absolute root is a private
-lease registry. With a repository it resolves the requested commit (default
-`HEAD`) and creates an independent detached Git worktree per lease. Otherwise
-it creates an empty project directory. A separate HOME is retained across
-activations. A detached worktree is not an independent Git clone: shared Git
-metadata and the host filesystem remain accessible. This adapter provides
-neither filesystem nor network confinement.
-
-`projectsRoot` can separate project placement from the private registry, as used
-by the sandbox relay. Optional positive uid/gid values run native commands as
-that OS identity while the trusted supervisor retains its own identity. The
-translator passes the command's explicit environment, PATH and private HOME;
-it does not inherit the operator's full environment. Executables must be
-absolute paths and arguments/environment cannot contain NUL. Execution is
-single-flight and rejected after retirement or during stop.
-
-Each invocation runs through the supervised process Executor and a trusted
-command translator. Only that translator receives its transport port. It
-forwards one native stdout line at a time and passes matching reply strings to
-the native process; stderr is discarded there. The environment waits for
-execution settlement and confirms process stop before returning `settled` or
-`failed`. Cancellation, interrupted transport or failed stop can return
-`unknown`. Default transport output bound is 16 MiB, forwarding has a 1,024-call
-bound per execution, and local stop wait defaults to 2,500 ms. These are
-transport bounds, not provider-request accounting.
-
-Stopping aborts the current invocation, waits within the local stop bound and
-asks the directory Provider to stop its writers. Concurrent stops share one
-operation. Release retires the lease, requires positive writer-stop proof,
-removes any linked Git worktree, removes the separate project parent when used,
-and then releases the base lease. A cleanup failure returns `unknown` and
-retains the unresolved ownership record. It does not silently count as released.
-
-## Docker and OpenSandbox resources
-
-Both remote environments persist a private `environment.json` under their
-absolute root. The root must be owned by the current OS user, canonical and
-mode 0700. The registry records deployment id, driver/configuration fingerprint,
-Agent ownership, allocation request, relay token, resource identity and state
-(`creating`, `active`, `deleting`, `released`). Atomic mode-0600 replacement
-persists each transition. A changed driver/configuration conflicts with an
-existing registry. This file contains credentials and is not public evidence.
-
-Allocation first records ownership and intent, finds resources by the derived
-identity, rejects ambiguity, and creates only when none exists. It verifies the
-resource, polls authenticated relay health and initializes the relay with the
-Agent/allocation request before recording `active`. Default startup wait is
-30 seconds with 100-ms retries. A failed create/readiness attempt can leave a
-creating record or external resource; `find` can reconcile it, and cleanup must
-still inspect/remove it. An exception is not proof that no resource was created.
-
-Docker uses one container per member, `--pull=never`, an explicitly available
-image and an internal Docker network. It accepts no host network or host mounts.
-By default it creates and labels its own internal network; an explicitly chosen
-network must already exist and be internal. Containers have a read-only root,
-bounded tmpfs project/registry/tmp directories, init, no-new-privileges and a
-restricted capability set for the root supervisor. Native commands run as UID
-1000. Default limits are 2 CPUs, 4 GiB-style Docker memory (`4g`) and 256 PIDs.
-The relay is reached on its container address at port 49321 by default. Labels
-and exact resource ids fence verification and removal. The adapter removes its
-own empty labelled network after container removal; it leaves an explicitly
-provided network to its owner.
-
-OpenSandbox uses its HTTP API directly, without a separately installed SDK.
-The management endpoint must be HTTPS or loopback HTTP; optional API credentials
-stay in management requests. It creates the selected image with explicit relay
-entrypoint, ownership metadata, resources and network policy. Defaults are
-2,000 millicores, 4 GiB, a 7,200-second resource timeout and deny-all egress.
-Callers must explicitly arrange any permitted model-route access. The timeout
-range is 60–86,400 seconds. The adapter obtains the authenticated server-proxy
-endpoint and rejects a proxy URL outside the configured server origin and
-sandbox path. Ownership metadata fences lookup and deletion. Release waits for
-GET to return 404; acceptance of DELETE alone is not a release observation.
-
-## Relay protocol, stopped files and cleanup
-
-A sandbox's root relay keeps its management token private, erases it from the
-child environment and runs a local worktree supervisor with native UID 1000.
-Every HTTP request must authenticate with the token. `/init` is idempotent only
-for the same Agent/allocation intent. `/execute` admits one invocation and
-streams numbered lines. Each reply is matched by execution id and sequence via
-`/reply`; duplicate or stale replies conflict. Disconnecting the execution
-stream aborts the command. The remote adapter bounds stream bytes at 16 MiB,
-checks frame ordering and treats an unterminated stream as unknown.
-
-`/stop` aborts execution and confirms writer stop. Remote stop defaults to
-5,000 ms and never sends a delayed stop after its verification timeout. A
-missing resource is already stopped; an unreachable or merely owned resource
-without live relay proof is unknown. Remote execution errors attempt stop and
-return `failed` only on positive stop, otherwise `unknown`. The native RPC
-transport also closes stdin, waits and escalates to KILL after 1.5 seconds;
-that attempt does not replace the enclosing environment's process-tree proof.
-
-`readFile(lease, relativePath, maxBytes)` is a stopped-resource operation.
-Adapters reject active execution and require writer-stop confirmation. Paths
-cannot be absolute or contain empty, dot or parent components. The local reader
-rejects symlinks, nonregular files and multiple hard links, enforces a positive
-bound up to 16 MiB and compares file identity, size and modification time around
-the read. The remote relay applies the same reader, and the Host bounds response
-bytes again. Collect files before release, without importing candidate modules
-into the Host. Independent execution checks belong in a suitable isolated
-environment.
-
-Remote release records `deleting`, removes the whole owned container/sandbox
-(even if its relay is unavailable), verifies absence, clears the relay token and
-records `released`. Failed or ambiguous deletion returns unknown and leaves the
-record available for reconciliation. Stop and release are separate facts. A
-business result, a native final message or an empty schedule proves neither.
-The Profile's bounded `stop` removes its member state only after the environment
-confirms stopped; the Host's cleanup then owns lease release as described in
-chapter 30.
+For request composition, native completion checks, client-specific
+limitations and resume behavior see [Native Agent sessions](34-native-sessions.md).
+For allocation states, writer supervision, private storage and disposal see
+[Execution environments](35-execution-environments.md).
 
 ## Evidence and current boundaries
 

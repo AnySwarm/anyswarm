@@ -22,6 +22,8 @@ Choose a new destination for each record. This deterministic Program needs no mo
 
 ## Build and deploy
 
+Run `npm run examples:expressiveness` after building to exercise the [single member and seven collaboration examples](docs/en/expressiveness.md) without credentials. They cover a passive Board, continuous work, Git locks, overlapping declarations and handoff, anonymous search, dynamic delegation and a dependency-aware task team.
+
 The [CLI module](examples/swarm-program/cli.ts) exports the Program as default plus `options` and `limits`. A library caller can keep deployment and policy in separate files.
 
 ```ts
@@ -43,6 +45,7 @@ const verification = openRecord(await handle.exportRecord()).verify()
 | `/adapters` | Implement a Medium, Provider, Executor or ArtifactSink, or run trusted scripts |
 | `/process` | Supervise Linux commands, manage private directories and publish selected files |
 | `/codex` | Resume a read-only Codex thread per member, including change-driven activations |
+| `/sessions` | Project authorized tools to Codex, Pi, DSH or FreeHand with a local worktree, Docker or OpenSandbox |
 | `/http` | Attach a remote JSON endpoint with explicit uncertainty |
 | `/gateway` | Share a bounded in-process model pool across participating Runs |
 

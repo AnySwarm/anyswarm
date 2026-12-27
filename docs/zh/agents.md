@@ -10,3 +10,5 @@ order: 7
 隔离、产物与计费边界见[部署说明](../architecture/31-program-cutover.md)。
 
 双审阅示例会分页汇总每位审阅者的回复。单页上限为 64 KiB。如果 `hasMore` 为真，把 `through` 作为下一页的 `after` 游标，并使用新的请求 ID。
+
+[原生会话](expressiveness.md)允许成员在自己的回合中调用授权操作并使用返回值。可以独立选择 Codex、Pi、DSH 或 FreeHand、模型路由和执行环境。已有只读 Codex 适配器仍按约定写回最终输出。

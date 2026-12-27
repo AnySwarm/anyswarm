@@ -24,3 +24,75 @@ The [app-server client](../../src/codex/turn.ts) sends optional deployment instr
 - `Review runtime and memory cost. Compare revisions within this thread.`
 
 The external client retains its own history and configuration. A stopped activation is not proof of provider cancellation. Only a completed turn with a final nonempty answer can be submitted. An append or ack failure is never converted to model feedback. Until the output commits, another attempt may incur another charge. See the [source manifest](prompts/source-manifest.json) and [migration details](31-program-cutover.md).
+
+## Session Profiles and in-turn tools
+
+The [session projection](32-sessions.md) and [native clients](34-native-sessions.md)
+also support model-driven work with user operations. The
+[exact template appendix](prompts/session-inputs.md) preserves the author-supplied
+instructions, schemas, role choices, task briefs, source excerpts, Git workspace
+text and the additional FreeHand discovery text. The appendix is generated
+from the composition expressions. It describes possible inputs. It cannot
+establish which of them a client actually sent.
+
+The deployment obtains settings from its fixed configuration or its callback
+on the trusted Agent and activation. The optional `instructions` string and
+permitted `{ name, description, inputSchema }` descriptors travel in the
+session start line. The projection retains targets, request-key functions,
+authority and child handles on the Host. Explicit inputs are sent as strings
+unchanged or as JSON. A change activation supplies the data of the first item
+read from its proven page. A delegated child's initial value is JSON `null`.
+The verdict of a tool call is sent as its JSON value on success and a code on
+failure. A protocol error or unconfirmed stop can terminate the process without
+a further model message. There is no Host-authored natural-language repair
+prompt, compaction summary, inherited teammate history or replay of an old
+answer.
+
+| Client | Actual instruction, input and tool send path |
+| --- | --- |
+| Codex | The deployment string is `developerInstructions` on thread creation or resume. The only `turn/start` input is the activation text. Dynamic tools are supplied on thread creation. Codex can advertise nested declarations inside `functions.exec`. Its `item/tool/call` reply contains a JSON text block. |
+| Pi | The session's system-prompt callback returns the configured string. `session.prompt` receives the activation text. Registered custom tools return a text block and structured details. |
+| DSH | The ACP profile supplies the deployment string as `personaPrefix`. `session/prompt` sends the activation text. The session receives an authenticated, activation-local MCP server. Calls and I/O follow that server's list and call protocol. |
+| FreeHand | The private HOME contains `AGENTS.md` composed from instructions, discovery commands, configured executable, and tool schemas. The ACP prompt sends the activation text. The model uses bash to reach the MCP client. The bash result can wrap the JSON reply and process status. |
+
+External clients can add their own system text, environment context and
+retained messages. The deployment cannot infer those bytes from an SDK
+template. The experiment route separately fingerprints the complete outgoing
+body, tool rosters, response calls and returned content blocks. The local
+scripted endpoint can inspect actual payloads without asking a provider for
+inference. No real provider transcript is generated into this documentation.
+
+### Inputs chosen by the example Programs
+
+* P0–P5 and B generate each private fragment from eight random bytes encoded
+  as lowercase hex. Only the pair variant adds a second explicit instruction.
+  The member chooses which peer to read. FL supplies two fragments and an
+  explicit follow-up. Its fault replaces exactly one already committed reply
+  with `{"code":"UNKNOWN"}` on the return path.
+* L0 and L1 supply `{phase:"work",round:1,values:[...]}` with one of
+  `[2,5]`, `[10,4]` or `[6,13]`. Later inputs are
+  `{phase:"work",round:2}` and `{phase:"final",round:3}`.
+  No values or calculated answers are forwarded with a continuation.
+* G0, FG, A0 and FA give each member an independent checkout. The initial
+  user instructions select the common contract in `TEAM.md`. A member must
+  actually open it to read its contents. A0 and FA also supply a newcomer
+  flag and a per-member marker from 16 random bytes. Git authentication and
+  the model route's temporary credential are deployment inputs, never task text.
+* The hour-long Programs share role text across their initial members.
+  `phase`, per-member round number, newcomer status, any interruption flag
+  and the floored number of seconds remaining come from the Program's
+  observed lifecycle and common clock. Only the first Agensh activation for
+  each member receives a fresh private marker. A replacement receives a new
+  personal context. No previous private message is copied into its prompt.
+* S uses four successive research briefs. Knowledge entries, citations and
+  retrieved source excerpts arrive through the corresponding operation.
+  R1–R3 share one Lead instruction and one investigator instruction. Catalog
+  choices and permitted sources depend on the registered input. A Lead
+  receives changes from the publication subscription. T first activates the
+  Lead with the task graph requirements. Teammates obtain the brief for a
+  claimed task on demand. The resource owner receives three private mapping
+  strings with random six-byte suffixes. The controller's continuation text
+  contains neither that mapping nor a completed result.
+
+The [verification manual](36-expressiveness-verification.md) distinguishes
+these controlled choices from events that a model might initiate on its own.

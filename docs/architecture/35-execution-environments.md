@@ -51,3 +51,24 @@ The explicit [environment probe](../../test/cutover/environments/probe.ts) requi
 A local OpenSandbox 1.2.1 deployment was also probed with a model-style authenticated HTTP listener bound only to a private bridge address. A nonempty allow rule for the chosen IP and TCP port plus default action `deny` allowed that request and blocked another listener port. An explicit all-IPv4 deny rule combined with a port allow was found to take precedence in that deployment's nftables ordering. Deployments should inspect and test the effective network policy. The API policy object alone does not establish enforcement.
 
 These environments advertise no generic isolation or egress capability merely from their configuration. Provider and image behavior must be checked in the selected deployment. They do not supply cross-host recovery, sandbox snapshots, distributed leases, arbitrary runtime SDK packages, a model account, or whole-directory export. Different source repositories, images, installed clients and network policies remain explicit deployment choices.
+
+## File and network canaries
+
+The [boundary probe](../../test/cutover/environments/boundaries.ts) puts two
+live members in the same deployment. It tries to read and change synthetic
+private files belonging to the other member, the host and a checker. It also
+tries a permitted listener, another host port and a peer listener, then repeats
+the connections from a native child. These are disposable markers, never
+real account files or third-party services. The probe checks resource
+disappearance after release. Run the baseline and the optional
+`--restricted` variant separately.
+
+Trusted worktrees share operator permissions. In the experiment's bubblewrap
+variant the project and home are the only writable persistent files and
+the native code host is mounted read-only beside the client. The network is
+still shared. Docker's internal bridge with inter-container communication
+off still allows host gateway ports. OpenSandbox delegates address and
+port filtering to its network service. The [experiment launcher](36-expressiveness-verification.md)
+adds inherited Linux TCP restrictions inside all three deployments. Neither
+a successful canary nor a provider label establishes general security
+against hostile processes.

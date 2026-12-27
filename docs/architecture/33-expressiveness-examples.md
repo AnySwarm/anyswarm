@@ -395,3 +395,11 @@ remote model and must not be reported as real model acceptance. Their negative
 controls remove delivered evidence, corrupt ranking scores, change authors and move
 a required event before its prerequisite. Independent formal trials must still
 supply authentic native clients and actual model decisions.
+
+The formal report team also collects `report.mjs` from the actual summary
+owner's stopped workspace. The final bytes must match the published source.
+Lead is excluded as a direct-message recipient. The controller completes
+only when the summary owner settles after publishing. The independent
+[verification runner](36-expressiveness-verification.md) tests the command
+with three separate private inputs and validates the publication against
+the two owners, direct message, declared mapping and task graph.

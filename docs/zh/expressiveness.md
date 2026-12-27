@@ -46,7 +46,7 @@ node node_modules/@anyswarm/core/dist/examples/swarm-program/expressiveness/inde
 
 **把两个自定义操作接入原生会话。** 在已安装待评审归档的空白消费目录中，将下列代码保存为 `native-board.mjs`。通过 `ANYSWARM_CODEX_BINARY`、`ANYSWARM_MODEL`、`ANYSWARM_EFFORT`、`ANYSWARM_MODEL_BASE_URL` 和 `ANYSWARM_MODEL_API_KEY` 选择绝对路径的原生 Codex 可执行文件及自己的模型路由。不要使用重写状态目录的包装脚本。基础 URL 以 `/v1` 结尾。运行会使用该账户，可能产生费用。
 
-模型只获得声明的两个 Board 工具。Host 提供作者身份，每次调用重新检查当前授权。Controller 等原生回合结束后检查业务状态，最后还要求在已提交写入之后确实收到一次成功的读取结果。
+宿主只投影已声明的两个 Board 操作。原生客户端还可能提供自带的辅助工具。仅工具模式要求 Codex 使用只读策略并关闭 shell。Host 提供作者身份，每次调用重新检查当前授权。Controller 等原生回合结束后检查业务状态，最后还要求在已提交写入之后确实收到一次成功的读取结果。
 
 ```js
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';

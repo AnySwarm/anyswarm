@@ -10,6 +10,7 @@ The [author guide](../en/swarm-program.md), [Chinese guide](../zh/swarm-program.
 | `@anyswarm/core/run` | Deployment and operator | Create a Host, plan, start, supply explicitly permitted input, export, stop and review. Give observers only the frozen `readOnly(handle)` projection. |
 | `@anyswarm/core/analysis` | Offline reader | Decode recorded facts and check the recorded invariants. The module uses no host or adapter imports. |
 | `@anyswarm/core/adapters` | Trusted implementer | Integrate Provider, Executor, Medium and ArtifactSink. Includes local scripts and an explicit JSON tool allowlist. |
+| `@anyswarm/core/sessions` | Trusted deployment | Combine an [execution environment](35-execution-environments.md) with a [native session and tool projection](32-sessions.md). |
 
 The package root exposes four functions, `defineSwarm`, `createHost`, `readOnly` and `openRecord`. [Deployment and migration](31-program-cutover.md) covers the CLI, operator controls, live preparation and cleanup limits, optional adapters and the package boundary.
 
