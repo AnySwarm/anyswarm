@@ -12,9 +12,10 @@ import time
 import uuid
 from pathlib import Path
 
-from catalog import EVALUATOR_REVISION, TEST_REPOSITORY, TEST_REVISION, TASKS, audit_results, checker_identity, expected_tests, sha256
+from catalog import EVALUATOR_REVISION, TEST_REPOSITORY, TEST_REVISION, TASKS, audit_results, checker_identity, expected_tests, input_identity, sha256
 from freeze import freeze
 from isolate import BuiltCandidate, check_case, docker, execute
+from receipt import FORMAT, recheck, seal
 
 
 CHECKER = checker_identity()
@@ -37,25 +38,10 @@ def upstream_root(path: Path) -> Path:
 
 
 def task_inputs(root: Path, task: str) -> dict:
-    from programbench.utils.blob_store import get_blob_dir
-    spec = TASKS[task]
-    catalog = expected_tests(root, task)
-    blobs = get_blob_dir(spec["instance"])
-    if blobs is None or not str(blobs).endswith("/snapshots/" + TEST_REVISION + "/" + spec["instance"]):
-        raise ValueError("The exact offline test snapshot is unavailable")
-    inventory = {}
-    for branch in catalog["branches"]:
-        path = blobs / "tests" / (branch + ".tar.gz")
-        if not path.is_file(): raise ValueError("Missing branch test archive")
-        inventory[branch] = sha256(path.read_bytes())
-    actual = docker(["image", "inspect", spec["image"] + ":task_cleanroom_v6", "--format={{.Id}}"]).stdout.decode().strip()
-    if actual != spec["digest"]: raise ValueError("Task image differs from the reviewed cleanroom")
-    return {"task": task, "instance": spec["instance"], "source": spec["source"], "image": actual,
-            "evaluatorRevision": EVALUATOR_REVISION, "testRevision": TEST_REVISION,
-            "testsSha256": catalog["testsSha256"], "taskSha256": catalog["taskSha256"],
-            "branchArchives": inventory, "branches": len(catalog["branches"]),
-            "expected": len(catalog["expected"]), "ignored": len(catalog["expected"] & catalog["ignored"]),
-            "denominator": len(catalog["scored"])}
+    identity = input_identity(root, task)
+    actual = docker(["image", "inspect", TASKS[task]["image"] + ":task_cleanroom_v6", "--format={{.Id}}"]).stdout.decode().strip()
+    if actual != identity["image"]: raise ValueError("Task image differs from the reviewed cleanroom")
+    return identity
 
 
 def preflight(root: Path, output: Path, tasks: list[str]) -> dict:
@@ -91,6 +77,7 @@ def full_evaluation(root: Path, task: str, archive: Path, output: Path, label: s
     wrapper = output / "docker-private.py"
     options = ["--pull=never", "--network=none", "--memory=4g", "--pids-limit=512", "--security-opt=no-new-privileges", "--label", "anyswarm.evaluation=" + label]
     journal = output / "owned-docker.jsonl"
+    owned_images = set()
     wrapper.write_text("#!" + sys.executable + "\nimport json,subprocess,sys\nargs=sys.argv[1:]\nwith open(" + repr(str(journal)) + ", 'a') as journal: journal.write(json.dumps(args)+chr(10))\nif args and args[0]=='run':\n    args[1:1]=" + repr(options) + "\nraise SystemExit(subprocess.run(['docker',*args]).returncode)\n")
     wrapper.chmod(0o700)
     env = {**os.environ, "PROGRAMBENCH_DOCKER_EXECUTABLE": str(wrapper), "PROGRAMBENCH_DOCKER_CPUS": "2", "PYTHONDONTWRITEBYTECODE": "1"}
@@ -114,12 +101,18 @@ def full_evaluation(root: Path, task: str, archive: Path, output: Path, label: s
         for line in journal.read_text().splitlines() if journal.exists() else []:
             operation = json.loads(line)
             if operation and operation[0] == "commit" and operation[-1].startswith("programbench-compiled/"):
+                owned_images.add(operation[-1])
                 docker(["image", "rm", operation[-1]], check=False)
         alias = output / "owned-image-ref.txt"
-        if alias.exists(): docker(["image", "rm", alias.read_text().strip()], check=False)
+        if alias.exists():
+            owned_images.add(alias.read_text().strip())
+            docker(["image", "rm", alias.read_text().strip()], check=False)
+        proof = {"containersRemaining": docker(["ps", "-aq", "--filter", "label=anyswarm.evaluation=" + label]).stdout.decode().split(),
+                 "imagesRemaining": [name for name in sorted(owned_images) if docker(["image", "inspect", name], check=False).returncode == 0]}
+        save(output / "official-cleanup.json", proof)
     report["deployment"] = deployment
     report["dockerWrapperSha256"] = sha256(wrapper.read_bytes())
-    report["cleanupRechecked"] = True
+    report["cleanupRechecked"] = not proof["containersRemaining"] and not proof["imagesRemaining"]
     return report
 
 
@@ -136,15 +129,18 @@ def evaluate(root: Path, task: str, source: Path, output: Path, *, business_only
                 observation = built.run(case["argv"], case["stdin"])
                 business.append({"id": case["id"], "passed": check_case(observation, case), "observation": observation})
     build = built.report
+    save(output / "business-records.json", business)
     official = None if business_only else full_evaluation(root, task, archive, output, label, harness)
     remaining = docker(["ps", "-aq", "--filter", "label=anyswarm.evaluation=" + label]).stdout.decode().split()
-    report = {"kind": "candidate-evaluation", "checker": CHECKER, "task": task, "inputs": pins,
+    save(output / "cleanup.json", {"owner": label, "containersRemaining": remaining, "resourcesReleased": not remaining})
+    report = {"format": FORMAT, "kind": "candidate-evaluation", "checker": CHECKER, "task": task, "inputs": pins,
               "source": {key: value for key, value in frozen.items() if key != "inventory"},
               "businessBuild": build, "business": business,
               "businessPassed": build["built"] and len(business) == 3 and all(row["passed"] for row in business),
               "official": official, "resourcesReleased": not remaining}
     report["verified"] = bool(report["businessPassed"] and not remaining and (business_only or official["verified"]))
     save(output / "report.json", report)
+    seal(output, report)
     return report
 
 
@@ -175,14 +171,14 @@ def probe(task: str, before: Path | None, after: Path, argv: list[str], stdin: s
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for command in ("preflight", "evaluate", "smoke", "probe", "verify"):
+    for command in ("preflight", "evaluate", "smoke", "probe", "verify", "recheck"):
         sub = commands.add_parser(command)
         sub.add_argument("--output", type=Path, required=command != "verify")
         if command != "probe": sub.add_argument("--upstream", type=Path, required=True)
         if command in ("evaluate", "smoke"): sub.add_argument("--harness-images", type=Path)
-        if command in ("evaluate", "probe"): sub.add_argument("--task", choices=TASKS, required=True)
+        if command in ("evaluate", "probe", "recheck"): sub.add_argument("--task", choices=TASKS, required=True)
+        if command in ("evaluate", "recheck"): sub.add_argument("--source", type=Path, required=True)
         if command == "evaluate":
-            sub.add_argument("--source", type=Path, required=True)
             sub.add_argument("--business-only", action="store_true")
         if command == "probe":
             sub.add_argument("--before", type=Path)
@@ -194,7 +190,16 @@ def main() -> None:
             sub.add_argument("--result", type=Path, required=True)
             sub.add_argument("--receipt", type=Path)
     args = parser.parse_args()
-    if args.command == "verify":
+    if args.command == "recheck":
+        try:
+            root = upstream_root(args.upstream)
+            report = recheck(root, args.task, args.source, args.output.resolve(strict=True))
+        except (OSError, ValueError, ImportError):
+            report = {"kind": "receipt-recheck", "consistent": False, "businessPassed": False,
+                      "businessCount": 0, "built": False, "verified": False, "executionFailure": False,
+                      "inputFailure": True, "official": {"verified": False, "passed": 0, "total": TASKS[args.task]["scored"]},
+                      "failures": ["PRECHECK_UNAVAILABLE"]}
+    elif args.command == "verify":
         root = upstream_root(args.upstream)
         report = audit_results(expected_tests(root, args.task), json.loads(args.result.read_text()))
         report["kind"] = "score-audit"
@@ -235,7 +240,8 @@ def main() -> None:
                           "verified": all(row["built"] and row["officialVerified"] and row["passed"] < row["denominator"] and row["knownFailureDetected"] and row["resourcesReleased"] for row in reports)}
                 save(output / "smoke.json", report)
     print(json.dumps(report, ensure_ascii=False))
-    raise SystemExit(0 if report.get("verified") else 1)
+    success = report.get("consistent") if args.command == "recheck" else report.get("verified")
+    raise SystemExit(0 if success else 1)
 
 
 if __name__ == "__main__":

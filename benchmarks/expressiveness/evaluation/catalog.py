@@ -110,4 +110,24 @@ def checker_identity() -> dict[str, str]:
     """Content identities for the independently deployed verification code."""
     directory = Path(__file__).parent
     return {name: sha256((directory / name).read_bytes())
-            for name in ("catalog.py", "freeze.py", "isolate.py", "run.py", "official.py")}
+            for name in ("catalog.py", "freeze.py", "isolate.py", "run.py", "official.py", "receipt.py")}
+
+
+def input_identity(root: Path, task: str) -> dict:
+    from programbench.utils.blob_store import get_blob_dir
+    spec = TASKS[task]
+    catalog = expected_tests(root, task)
+    blobs = get_blob_dir(spec["instance"])
+    if blobs is None or not str(blobs).endswith("/snapshots/" + TEST_REVISION + "/" + spec["instance"]):
+        raise ValueError("The exact offline test snapshot is unavailable")
+    inventory = {}
+    for branch in catalog["branches"]:
+        path = blobs / "tests" / (branch + ".tar.gz")
+        if not path.is_file(): raise ValueError("Missing branch test archive")
+        inventory[branch] = sha256(path.read_bytes())
+    return {"task": task, "instance": spec["instance"], "source": spec["source"], "image": spec["digest"], "referenceExecutableSha256": spec["reference_hashes"][0],
+            "evaluatorRevision": EVALUATOR_REVISION, "testRevision": TEST_REVISION,
+            "testsSha256": catalog["testsSha256"], "taskSha256": catalog["taskSha256"],
+            "branchArchives": inventory, "branches": len(catalog["branches"]),
+            "expected": len(catalog["expected"]), "ignored": len(catalog["expected"] & catalog["ignored"]),
+            "denominator": len(catalog["scored"])}

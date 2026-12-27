@@ -89,6 +89,40 @@ provenance audit. It does not replace Host lifecycle verification, a cross-membe
 adoption trace or a new independent build. Keep the trusted original receipt
 alongside its immutable experiment registration.
 
+## Recheck an original candidate receipt
+
+New evaluations write format 2 receipts. They retain raw business and cleanup
+observations, the source inventory, full official results when available, checker
+source snapshots and `receipt-integrity.json` with the original file hashes.
+Register the integrity file's own SHA-256 in the trusted outer experiment
+manifest. An attacker replacing every original file and its anchor cannot be
+detected without that independent trusted digest.
+
+```sh
+/path/to/ProgramBench/.venv/bin/python benchmarks/expressiveness/evaluation/run.py recheck \
+  --upstream /path/to/ProgramBench --task pastel \
+  --source /private/stopped-run-source --output /private/existing-evaluation-directory
+```
+
+This command executes no candidate, model, compiler or Docker command. It reads
+the exact offline task/test metadata, rebuilds the deterministic source archive,
+recomputes all business decisions and the complete official score roster, checks
+all original hashes and reconciles cleanup evidence. It also checks the exact
+checker version and its recorded snapshots. The JSON result includes `built`,
+`businessPassed`, `businessCount`, `official: {verified, passed, total}`,
+`executionFailure`, `consistent`, `verified` and failure codes.
+
+Exit 0 means the receipt is internally consistent. A failed build, failed
+business checks or honestly recorded incomplete official execution can therefore
+exit 0 while `verified` is false. Altered observations, score, cleanup, source,
+identities or inconsistent decisions exit nonzero. Unavailable verification
+inputs are identified separately. The command never upgrades a failed candidate
+into a passing one. Old format receipts and different checker versions are
+explicitly unverified (`LEGACY_OR_INCOMPLETE_RECEIPT` or
+`CHECKER_VERSION_MISMATCH`); their recorded scores are retained and can still be
+audited with the original `verify` command/checker revision. They do not silently
+inherit the stronger receipt guarantee.
+
 ## Check a claimed adopted behavior
 
 The probe command independently builds an earlier and a later source snapshot,
