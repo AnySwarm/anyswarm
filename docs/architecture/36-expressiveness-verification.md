@@ -102,7 +102,9 @@ forwarded. The upstream receives only the configured authentication and
 explicit transport headers. The ticket expires when its activation exits,
 including interruption. Model responses are streamed to the client. Receipt
 records retain request digests, tool names, outer action IDs, output hashes,
-completion status, observed model and available usage. Interrupted or
+completion status, observed model and available usage. For resubmitted
+history the route records the first confirmed output per outer call in an
+activation. It retains a digest of every complete request body. Interrupted or
 unmetered attempts remain separate. The route cannot certify upstream
 cancellation or final invoicing.
 
@@ -137,12 +139,20 @@ a delivered version and a validated later action.
   recover that receipt. The next turn must read a single matching original
   and post a new follow-up.
 * FG observes the first accepted recovery lock, stops the holder, revokes
-  the old Git credential and checks the authoritative lock bytes. It removes
+  the old Git credential and checks the authoritative lock bytes. The service
+  preserves the exact successful acquisition packet for the stale replay. It removes
   only that lock with a compare-and-swap update. A stale authenticated write
   must get HTTP 401. The survivor must claim, deliver and release the task.
-* FA retains the departing member's actual port and Git credential. Only
-  after the volunteer has stopped and the successor is admitted does it
-  attempt a stale claim and Git write. It requires a denied port, HTTP 401,
+* FA holds two real write requests. The member runs `job.py delay workspace`
+  after publishing. A temporary Git index prepares a child commit adding
+  only `solution/late.txt`. A separate bare receiver checks its packet at
+  the published checkpoint. It never changes the team branch. The member
+  also calls `context_claim` with `late-write`. The fault adapter retains
+  the exact port, arguments and request ID, and returns `UNKNOWN`.
+  After voluntary retirement, confirmed stop and successor admission, it
+  delivers the original invocation and receive-pack bytes under the old
+  identities. The operation and packet hashes tie the two observations
+  together. It requires a denied port, HTTP 401,
   an unchanged ref and a subsequent successor contribution. The tests use
   controlled attempts and make no claim of spontaneous attack detection.
 
@@ -200,7 +210,12 @@ returned peer entry and an actual command argument vector. The receiver's
 earlier snapshot must fail that vector and its designated delivery must match
 the isolated reference. Git selectors require an authenticated fetch of a
 peer revision, a distinct member's later contribution, a failing prior
-version and a passing integrated and final version. For A1 the member must
+version and a passing integrated and final version. A separate copy removes
+only a small specified range of surviving source lines. Every line must be
+attributable by Git blame to the peer commit. The recipient's version must
+still build and exit successfully after the removal, but produce a different
+output for the same input. A merely unrelated change following a fetch
+does not establish reuse. For A1 the member must
 be the successor and its public inspection must contain the selected basis.
 These additional probes measure a specific functional change. They cannot
 establish what would have happened without the collaboration.

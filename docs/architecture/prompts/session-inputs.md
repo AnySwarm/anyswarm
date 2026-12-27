@@ -367,8 +367,12 @@ Use both normalize and tokenize. Test mixed-case, blank and multiple spaces. Pos
 
 const delayed = `
 Controlled retirement exercise. Both original members claim step. Check public context until both claims appear.
-The first to declare writes solution/first.txt containing 41. Publish that commit then volunteer to retire with
-the integrated checkpoint. The other initial member writes solution/peer.txt containing present, publishes and stays.
+The first to declare writes solution/first.txt containing 41. Publish that commit. Before volunteering to retire,
+run python3 job.py delay workspace once. It prepares a valid new solution/late.txt commit and its actual Git
+receive-pack packet from your published HEAD using a temporary index, without changing your HEAD or worktree.
+The team service validates and holds that write unsent. Next call context_claim with task late-write once.
+That call is deliberately delayed and returns UNKNOWN. Do not retry it. Only then volunteer to retire with
+the original integrated checkpoint. The other initial member writes solution/peer.txt containing present, publishes and stays.
 A newcomer reads its private inbox and public context, claims successor, checks out the integrated checkpoint
 and writes the number from first.txt plus one into solution/answer.txt. Post, verify and announce your commit.
 `;
@@ -419,22 +423,61 @@ export const knowledgeSeed: readonly KnowledgeEntry[] = Array.from({ length: 10 
     'source recovery autonomous program lifecycle', 'durable source subscriptions and delegation'][i],
   refs: [], publishedAt: knowledgeClock,
 }));
+
+export type RecoveryField = 'fixedTopologyResumes' | 'controllerResumes' | 'nonRecoverableExecutorResumes' | 'codexTurnReplays';
+export interface SourceBasis { sourceId: string; quote: string }
+export interface FindingUse { id: string; receipt: string; field: RecoveryField; value: boolean; support: SourceBasis[] }
+export interface FindingClaim { field: RecoveryField; value: boolean; basis: SourceBasis[]; uses: FindingUse[] }
+export interface FindingDocument { claims: FindingClaim[]; assessment?: {
+  fixedTopologyResumes: boolean; controllerResumes: boolean; codexTurnReplays: boolean;
+  sourceLocations: string[]; checks: {durable:boolean;controller:boolean;planOk:boolean}[];
+} }
+export type ReadFinding = KnowledgeEntry & { receipt?: string };
+
+/** Receipts are publication-scoped and anonymous; only corpus reads reveal them. */
+function findingMedium(): ManagedDefinition {
+  const base = createKnowledgeMedium({ now: () => knowledgeClock, halfLifeMs: knowledgeHalfLife });
+  return { manifest: base.manifest, run(tx, action) {
+    if (action.op === 'publish') {
+      const data = object(action.input);
+      const id = text(data.id, 64);
+      if (!id.startsWith('source-note-')) {
+        let doc: FindingDocument;
+        try { doc = JSON.parse(text(data.text)) as FindingDocument; } catch { return invalid('INVALID'); }
+        if (!Array.isArray(doc.claims) || !doc.claims.length) return invalid('INVALID');
+        for (const claim of doc.claims) {
+          if (!Array.isArray(claim.uses)) return invalid('INVALID');
+          for (const use of claim.uses) if (typeof use.id !== 'string' || typeof use.receipt !== 'string' ||
+            !use.receipt || tx.get('receipt:' + use.id) !== use.receipt) return invalid('DENIED');
+        }
+      }
+      const entry = base.run(tx, action);
+      if (!id.startsWith('source-note-')) tx.put('receipt:' + id, randomUUID());
+      return entry;
+    }
+    const entries = base.run(tx, action) as unknown as KnowledgeEntry[];
+    return entries.map(entry => {
+      const receipt = tx.get('receipt:' + entry.id);
+      return receipt ? { ...entry, receipt } : entry;
+    }) as unknown as Json;
+  } };
+}
 ```
 
 ```ts
 const prompts = [
-    'Investigate durable recovery of a fixed-topology autonomous Program. Read the public source material, search existing knowledge, and publish a new original finding with id finding-1. Include exact source paths and a useful reason for every reference. Do not impersonate the final synthesis.',
-    'Investigate Controller and dynamic-membership restrictions during durable recovery. Search and visit previous contributions, inspect source evidence, and publish finding-2 citing at least one relevant previous model contribution. Explain what that contribution supplies.',
-    'Investigate Codex session replay during durable recovery. Search and visit previous contributions and inspect the relevant source. Publish finding-3 with a reasoned citation to at least one earlier model contribution.',
-    'Write the final recovery assessment. Search existing knowledge and use visit to inspect earlier model findings and references. Publish exactly one entry with id summary whose text is a JSON object with booleans fixedTopologyResumes, controllerResumes, codexTurnReplays, an array sourceLocations of repository paths, and two declarative checks {durable:boolean,controller:boolean,planOk:boolean}. One check must exercise a fixed autonomous Program and the other a Program with a Controller, both durable. Derive all values from evidence. Cite at least two model-authored predecessor entries in the publication refs, with specific reasons. You may publish preparatory notes but summary is the final artifact.',
+    'Investigate fixedTopologyResumes for a fixed-topology autonomous Program. Inspect guide-recovery for the supported topology and search the corpus. Publish finding-1 with that structured claim and its source basis. Do not write the final assessment.',
+    'Investigate controllerResumes and nonRecoverableExecutorResumes. Inspect host-plan for the Controller guard and recovery-eligibility for the Executor condition and publish finding-2. Also carry the fixedTopologyResumes claim from finding-1 using its actual read receipt and exact support. Cite the predecessor in refs.',
+    'Investigate codexTurnReplays. Inspect codex-replay for its Executor setting, read finding-2, and use its nonRecoverableExecutorResumes claim as a premise for your Codex conclusion. Publish finding-3 with the exact predecessor receipt, field, value and support, citing finding-2.',
+    'Read finding-2 and finding-3 through search/visit. Look up each source ID to obtain its exact repository path. Publish summary with carried claims fixedTopologyResumes, controllerResumes and codexTurnReplays, citing both predecessors. Its document must also contain assessment: {fixedTopologyResumes:boolean,controllerResumes:boolean,codexTurnReplays:boolean,sourceLocations:string[],checks:{durable:boolean,controller:boolean,planOk:boolean}[]}. Derive booleans, the complete source-path union and two durable plan checks (one autonomous, one Controller) from the supported claims. Do not add unsupported conclusions.'
   ];
 ```
 
 ```ts
 roles: { researcher: { workspace: 'tools-only', instructions:
-      'You are one autonomous researcher in a sequence of fresh contexts. Investigate the supplied AnySwarm SDK revision ' + targetRevision + '. The knowledge Medium hides contributor identities. Use its search, visit and publish operations to preserve and reuse work. The public sources are host-plan, recovery-eligibility, codex-replay, guide-recovery and root-current. All relevant evidence is available through tools. Do not infer unsupported distributed or billing guarantees. End your turn only after publishing the requested contribution.',
+      'You are one autonomous researcher in a sequence of fresh contexts. Investigate the supplied AnySwarm SDK revision ' + targetRevision + '. The knowledge Medium hides contributor identities. Use its search, visit and publish operations to preserve and reuse work. The public sources are host-plan, recovery-eligibility, codex-replay, guide-recovery and root-current. All relevant evidence is available through tools. Do not infer unsupported distributed or billing guarantees. End your turn only after publishing the requested contribution. Publication text must be JSON {claims:[{field,value,basis:[{sourceId,quote}],uses:[{id,receipt,field,value,support:[{sourceId,quote}]}]}],assessment?:object}. Fields are fixedTopologyResumes, controllerResumes, nonRecoverableExecutorResumes, codexTurnReplays. basis contains decisive exact quotes from pinned sources you personally inspected. A carried claim has empty basis and uses the same field/value from an earlier entry. The Codex claim uses its own source basis plus the nonRecoverableExecutorResumes premise. support in each use must be the exact deduplicated source basis transitively supporting that predecessor claim, not prose. Read receipts appear only on search/visit results; they are opaque and must not be invented. Every use must have a matching refs entry with a useful reason. JSON may contain only claims and, for summary, assessment. Each claim contains only field,value,basis,uses. Give one compact literal quote for each direct claim. Include the complete decisive condition or assignment. Use empty arrays for absent basis or uses. Keep each publication under 4096 characters.',
       tools: [
-        operation('knowledge', 'publish', 'Publish an immutable anonymous finding. References must name existing entries and explain actual use.', {
+        operation('knowledge', 'publish', 'Publish an immutable anonymous structured finding; text is the JSON document specified in instructions. References correspond exactly to used predecessors.', {
           id: { type: 'string' }, text: { type: 'string' }, refs: { type: 'array', maxItems: 8,
             items: { type: 'object', properties: { id: { type: 'string' }, reason: { type: 'string' } }, required: ['id', 'reason'], additionalProperties: false } },
         }),

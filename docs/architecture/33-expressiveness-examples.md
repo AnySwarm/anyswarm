@@ -284,13 +284,25 @@ explicitly. They do not establish that a newer implementation has the same behav
 
 ### Sequential knowledge assessment
 
-`knowledgeTrial` mounts the same knowledge Medium used by the deterministic example
+`knowledgeTrial` wraps the knowledge Medium used by the deterministic example
 and a read-only source handler. It seeds ten short background entries and creates
 one researcher. A fresh member can search, traverse references, publish and inspect
 named source excerpts. The first three members investigate fixed topology,
 Controller eligibility and Codex replay respectively. The fourth synthesizes a JSON
 assessment with source locations, reasoned predecessor references and two declarative
-plan checks. Their prompts assign investigation questions, not answer values.
+plan checks. The prompts specify questions and the publication schema.
+
+Each publication stores an anonymous receipt under its entry ID. A new
+member gets that receipt only in a search or visit response. A direct claim
+contains a boolean field and a verbatim supporting condition from an
+inspected source. A carried claim names the earlier entry, its read receipt,
+the field and value, and the complete deduplicated set of supporting
+excerpts. The Controller and Executor guards come from separate source
+entries. The Codex conclusion combines the predecessor's Executor premise
+with the actual Codex profile setting. The summary carries three supported
+claims, derives the plan results and lists the union of their source paths.
+An unrelated statement with a correct citation ID fails independently of
+the entry and evidence hashes.
 
 Each member has one activation and no notifications. The Controller waits for that
 activation to settle, stops the member and requires a confirmed stopped receipt.
@@ -308,8 +320,8 @@ stored immutable version and source responses against the pinned material, so a
 correct identifier cannot conceal altered text. For model-origin references it requires an earlier
 read result from a different member. A chain must contain at least two successive
 cross-member adoptions, and final synthesis must cite two model predecessors. It
-also checks four distinct, fresh native sessions, actual inspection of the three
-relevant source paths and the correct recovery statements.
+also checks four distinct, fresh native sessions, actual inspection of the relevant
+source paths and the correct recovery statements.
 
 The plan checks are declarative data. `verifyRecoveryPlans` builds fixed SDK programs
 with and without a Controller, invokes the public Host planner in a temporary private

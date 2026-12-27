@@ -43,7 +43,11 @@ ANYSWARM_TEST_IMAGE=swarm-acceptance:local ANYSWARM_NATIVE_CODEX="$CODEX_BINARY"
 `UPSTREAM` is the clean evaluator checkout. `CODEX_BINARY` is an absolute
 native executable. `MODEL` chooses the client's model-specific tool protocol
 against the deterministic local server. `SANDBOX_CONFIG` points to private
-JSON with the service endpoint and API key. The P5 probe assumes a local
+JSON with the service endpoint and API key. For the optional filesystem and TCP canaries run
+`node dist/test/cutover/environments/boundaries.js all` once without and
+once with `--restricted`. The [diagnostic](../../test/cutover/environments/boundaries.ts)
+lists its environment variables. Only disposable files and owned listeners participate.
+The P5 probe assumes a local
 deployment with a reachable private bridge at `172.17.0.1`.
 The native roundtrip uses real clients and disposable resources but only
 scripted provider responses. It never establishes real model acceptance.
@@ -56,6 +60,7 @@ Responses route and a private OpenSandbox service.
 
 ```js
 export default {
+  traffic: 'model',
   provider: process.env.PROVIDER, model: process.env.MODEL, effort: process.env.EFFORT,
   upstream: process.env.RESPONSES_ENDPOINT,
   headers: { authorization: 'Bearer ' + process.env.PROVIDER_TOKEN },
@@ -72,6 +77,11 @@ export default {
   },
 }
 ```
+
+Use `traffic: 'controlled'` for a local scripted provider. Such checks can
+satisfy protocol assertions but always contribute zero accepted model samples.
+This is a trusted operator declaration. Registration and endpoint identity
+are necessary to interpret provider evidence.
 
 The deployment must specify the complete endpoint ending in `/v1/responses`.
 The catalog and provider token are operator responsibilities. Confirm the
@@ -125,8 +135,12 @@ A reviewer may record a supplemental transfer vector in
 `$root/$CASE/adoption.json`. Select it only from the frozen work. For L2 use
 `{ "kind":"board", "publication":"operation-id", "receiver":"agent-id" }`.
 The verifier loads the actual published argv. For G1 and A1 use
-`{ "kind":"git", "basis":"peer-commit", "contribution":"later-commit", "argv":[], "stdin":"" }`
-with full commit IDs and an independently reproducible vector. The verifier
+`{ "kind":"git", "basis":"peer-commit", "contribution":"later-commit", "ablate":{"path":"solution/filter.py","first":12,"last":14}, "argv":[], "stdin":"" }`
+with full commit IDs and an independently reproducible vector.
+Use one-based inclusive line numbers in the receiving commit. The verifier
+removes up to 64 surviving peer lines in an independent copy, verifies
+their origin and requires the resulting executable to run successfully
+with a changed answer. The verifier
 compares the earlier, integrated and final behaviors inside isolated containers.
 No selector means no demonstrated adoption. The official roster stays fixed.
 
