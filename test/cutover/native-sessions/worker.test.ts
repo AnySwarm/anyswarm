@@ -207,3 +207,27 @@ test('a native command approval request is declined without reaching the activat
   assert.ok(native.some(frame => frame.toolResult?.decision === 'decline'));
   assert.equal(result.frames.filter(frame => frame.type === 'final').length, 1);
 });
+
+test('a Pi abort or output failure cannot reuse a previous assistant answer as a completed turn', async t => {
+  for (const status of ['aborted', 'error', 'length', 'toolUse', 'no-message', 'recovered']) {
+    const f = fixture(t);
+    const module = join(f.root, 'pi.mjs');
+    writeFileSync(module, `
+      let listener;
+      export const ModelRuntime={create:async()=>({registerProvider(){},getModel(){return {id:'test-model',provider:'anyswarm'}}})};
+      export const SessionManager={create(){return {}},open(){return {}}};
+      export const SettingsManager={inMemory(){return {}}};
+      export function createExtensionRuntime(){return {}}
+      export async function createAgentSession(options){return {session:{
+        sessionId:'pi-thread',sessionFile:options.agentDir+'/sessions/one.jsonl',
+        model:{id:'test-model',provider:'anyswarm'},thinkingLevel:'medium',
+        subscribe(fn){listener=fn;return ()=>{}},
+        async prompt(){if(${JSON.stringify(status)}==='recovered'){listener({type:'message_end',message:{role:'assistant',stopReason:'error'}});listener({type:'message_end',message:{role:'assistant',stopReason:'stop'}})}else if(${JSON.stringify(status)}!=='no-message')listener({type:'message_end',message:{role:'assistant',stopReason:${JSON.stringify(status)}}})},
+        getLastAssistantText(){return ${JSON.stringify(status)}==='recovered'?'recovered assistant output':'previous assistant output'},dispose(){},
+      }}};
+    `);
+    const result = await turn(f, { ...f.base, settings: { ...f.base.settings, backend: 'pi', module } });
+    assert.equal(result.code, status === 'recovered' ? 0 : 1, status);
+    assert.equal(result.frames.filter(frame => frame.type === 'final').length, status === 'recovered' ? 1 : 0, status);
+  }
+});

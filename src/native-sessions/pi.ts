@@ -91,6 +91,7 @@ export async function piTurn(input: NativeInput, store: StateStore, invoke: Invo
         (store.previous && session.sessionId !== store.previous.id)) throw Error('CONFLICT');
     store.save(text(session.sessionId), text(session.sessionFile));
     emit({ type: 'session', backend: 'pi', sessionId: session.sessionId, resumed: !!store.previous });
+    let lastAssistantStopReason: string | undefined;
     const unsubscribe = session.subscribe(event => {
       if (event.type === 'tool_execution_end') emit({ type: 'event', name: 'native.effect', data: {
         nativeId: String(event.toolCallId ?? ''), name: String(event.toolName ?? ''),
@@ -98,11 +99,15 @@ export async function piTurn(input: NativeInput, store: StateStore, invoke: Invo
       } });
       if (event.type === 'message_end') {
         const message = object(event.message);
-        if (message.role === 'assistant' && (message.stopReason === 'error' || message.stopReason === 'aborted'))
-          emit({ type: 'event', name: 'native.turn', data: { status: String(message.stopReason) } });
+        if (message.role === 'assistant') {
+          lastAssistantStopReason = String(message.stopReason);
+          if (['error', 'aborted', 'length'].includes(lastAssistantStopReason))
+            emit({ type: 'event', name: 'native.turn', data: { status: lastAssistantStopReason } });
+        }
       }
     });
     try { await session.prompt(input.prompt); } finally { unsubscribe(); }
+    if (lastAssistantStopReason !== 'stop') throw Error('UNAVAILABLE');
     const answer = session.getLastAssistantText();
     if (!answer?.trim()) throw Error('UNAVAILABLE');
     emit({ type: 'event', name: 'native.turn', data: { status: 'completed' } });

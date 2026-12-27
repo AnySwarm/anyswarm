@@ -113,8 +113,12 @@ uses the supplied schema and forwards to the Host protocol. Tools-only mode
 activates only these declared tools. Writable mode additionally activates Pi's
 native read, bash, edit and write tools. The private SessionManager creates or
 opens the recorded file. Native retries are disabled and normal compaction is
-enabled. The adapter awaits `session.prompt`, checks the final assistant text,
-and disposes the SDK session after the turn. The private session file is the
+enabled. The current prompt must produce a fresh assistant message whose last
+stop reason is `stop`. A final `error`, `aborted`, `length`, tool-only or missing
+message rejects the turn even if Pi exposes an older assistant answer. Native
+compaction can recover from an earlier failure and produce that fresh final
+message. The adapter awaits `session.prompt`, checks this completion and final
+assistant text, then disposes the SDK session after the turn. The private session file is the
 source of restored context.
 
 ## DSH and FreeHand through ACP
