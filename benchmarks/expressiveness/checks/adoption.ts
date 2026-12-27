@@ -5,18 +5,20 @@ import { projectFor } from '../campaign.js';
 import { git } from '../git/hook.js';
 import { sha256 } from '../route.js';
 import type { Sample } from '../runner.js';
+import { withoutPeer, demonstratedChange, type Ablation } from './ablation.js';
 import { boardTransfer } from './continuous.js';
 import { materialize } from './objects.js';
 import { expect, type Evidence } from './types.js';
 
 const exec = promisify(execFile);
 type BoardSelector = { kind: 'board'; publication: string; receiver: string };
-type GitSelector = { kind: 'git'; basis: string; contribution: string; argv: string[]; stdin: string };
+type GitSelector = { kind: 'git'; basis: string; contribution: string; ablate: Ablation; argv: string[]; stdin: string };
 export type Selector = BoardSelector | GitSelector;
 
 async function integration(sample: Sample, e: Evidence, directory: string, temporary: string, s: GitSelector) {
   const proof = sample.git!;
   const repository = join(directory, 'git', 'team.git');
+  expect(/^[a-f0-9]{40}$/.test(s.basis) && /^[a-f0-9]{40}$/.test(s.contribution), 'Use full object IDs');
   const commits = proof.events.filter(event => event.kind === 'push' && event.accepted &&
     event.paths?.some(path => path.startsWith('solution/')));
   const peer = commits.find(event => event.after === s.basis);
@@ -37,7 +39,8 @@ async function integration(sample: Sample, e: Evidence, directory: string, tempo
   }
   await materialize(repository, contribution.before!, join(temporary, 'base'));
   await materialize(repository, s.contribution, join(temporary, 'integrated'));
-  return { before: join(temporary, 'base', 'solution'), after: join(temporary, 'integrated', 'solution'),
+  const ablation = await withoutPeer(repository, s.basis, s.contribution, s.ablate, join(temporary, 'ablated'));
+  return { before: join(temporary, 'base', 'solution'), after: join(temporary, 'integrated', 'solution'), ablation,
     argv: s.argv, stdin: s.stdin, receiver };
 }
 
@@ -52,16 +55,18 @@ export async function verifyAdoption(sample: Sample, evidence: Evidence, directo
   expect(Array.isArray(vector.argv) && vector.argv.length <= 64 &&
     vector.argv.every(arg => typeof arg === 'string' && arg.length < 4096) &&
     typeof vector.stdin === 'string' && vector.stdin.length <= 16384, 'Unbounded adoption input');
-  async function probe(path: string, name: string) {
+  async function probe(before: string, path: string, name: string) {
     const { stdout } = await exec(python, ['-B', join(import.meta.dirname, '../evaluation/run.py'), 'probe',
-      '--task', task!, '--before', vector.before, '--after', path, '--argv-json', JSON.stringify(vector.argv),
+      '--task', task!, '--before', before, '--after', path, '--argv-json', JSON.stringify(vector.argv),
       '--stdin=' + vector.stdin, '--output', join(temporary, name)], { maxBuffer: 4 * 1024 * 1024, timeout: 600000 });
-    const result = JSON.parse(stdout);
-    expect(result.kind === 'adoption-probe' && result.before.build.built && result.after.build.built &&
-      result.before.matches === false && result.after.matches === true, 'No demonstrated functional change');
-    return result.after.sourceSha256;
+    return demonstratedChange(JSON.parse(stdout), name === 'dependency');
   }
-  const delivered = await probe(vector.after, 'comparison');
-  if (selector.kind === 'git') await probe(join(directory, 'tree', 'solution'), 'retained');
-  return { receiver: vector.receiver, delivered, vector: sha256(JSON.stringify([vector.argv, vector.stdin])) };
+  const delivered = await probe(vector.before, vector.after, 'comparison');
+  if ('ablation' in vector) {
+    const compared = await probe(vector.ablation.source, vector.after, 'dependency');
+    expect(compared === delivered, 'Integrated version changed between comparisons');
+    await probe(vector.before, join(directory, 'tree', 'solution'), 'retained');
+  }
+  return { receiver: vector.receiver, delivered, vector: sha256(JSON.stringify([vector.argv, vector.stdin])),
+    ...('ablation' in vector && { removed: vector.ablation.removed }) };
 }
