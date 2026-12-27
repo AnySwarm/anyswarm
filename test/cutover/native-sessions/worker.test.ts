@@ -61,7 +61,7 @@ function fixture(t: TestContext, mode = 'normal') {
   return { root, home, project, binary, log, base };
 }
 
-async function turn(f: ReturnType<typeof fixture>, input: NativeInput, denied = false) {
+async function turn(f: ReturnType<typeof fixture>, input: NativeInput, denied = false, corruptReply = false) {
   const child = spawn(process.execPath, [worker], {
     cwd: f.project, env: { HOME: f.home, PATH: process.env.PATH }, stdio: ['pipe', 'pipe', 'pipe'],
   });
@@ -79,7 +79,7 @@ async function turn(f: ReturnType<typeof fixture>, input: NativeInput, denied = 
     const frame = JSON.parse(line) as NativeOutput;
     frames.push(frame);
     if (frame.type === 'call') child.stdin.write(JSON.stringify({
-      type: 'result', id: frame.id,
+      type: 'result', id: corruptReply ? 'wrong-request' : frame.id,
       ...(denied ? { ok: false, code: 'DENIED' } : { ok: true, value: { text: 'hello' } }),
     }) + '\n');
   }
@@ -172,4 +172,11 @@ test('FreeHand tools-only is rejected before launching its bash-based native cli
   assert.equal(result.code, 1);
   assert.deepEqual(result.frames, [{ type: 'event', name: 'native.failure', data: { code: 'UNSUPPORTED' } }]);
   assert.equal(readFileSync(f.log, 'utf8'), '');
+});
+
+test('a malformed Host result prevents a native final message from reporting success', async t => {
+  const f = fixture(t);
+  const result = await turn(f, f.base, false, true);
+  assert.equal(result.code, 1);
+  assert.equal(result.frames.filter(x => x.type === 'final').length, 0);
 });

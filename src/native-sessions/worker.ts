@@ -12,16 +12,22 @@ try {
   const input = await lines.next() as unknown as NativeInput;
   validate(input);
   const store = new StateStore(input);
+  let protocolFailed = false;
   const invoke = async (id: string, name: string, args: Json): Promise<NativeReply> => {
-    emit({ type: 'call', id, name, arguments: args });
-    const result = object(await lines.next());
-    if (result.type !== 'result' || result.id !== id || typeof result.ok !== 'boolean' ||
-        (!result.ok && typeof result.code !== 'string')) throw Error('INVALID');
-    return result as unknown as NativeReply;
+    try {
+      if (protocolFailed) throw Error('INVALID');
+      emit({ type: 'call', id, name, arguments: args });
+      const result = object(await lines.next());
+      if (result.type !== 'result' || result.id !== id || typeof result.ok !== 'boolean' ||
+          (result.ok && !Object.hasOwn(result, 'value')) ||
+          (!result.ok && typeof result.code !== 'string')) throw Error('INVALID');
+      return result as unknown as NativeReply;
+    } catch (error) { protocolFailed = true; throw error; }
   };
   const driver = { codex: codexTurn, pi: piTurn, dsh: acpTurn, freehand: acpTurn }[input.settings.backend];
   if (!driver) throw Error('UNAVAILABLE');
   const result = await driver(input, store, invoke, emit);
+  if (protocolFailed) throw Error('INVALID');
   emit({ type: 'final', text: result });
 } catch (error) {
   const message = error instanceof Error ? error.message : '';
