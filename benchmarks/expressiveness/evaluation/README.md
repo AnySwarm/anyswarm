@@ -151,8 +151,8 @@ node benchmarks/expressiveness/evaluation/build-layers.mjs \
   anyswarm-expressiveness:local anyswarm-expressiveness /private/new-images.json
 ```
 
-Smoke creates tiny, plainly incomplete source stubs and runs the complete
-pipeline for all three inputs. It requires valid complete evaluation, successful
+Smoke creates tiny, plainly incomplete source stubs with ordinary help/version
+success and errors for other actions, then runs the complete pipeline for all three inputs. It requires valid complete evaluation, successful
 build/cleanup and detection of a known failing business check. Its scores belong
 only to those controlled stubs and never count as model acceptance.
 

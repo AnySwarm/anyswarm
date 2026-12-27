@@ -223,7 +223,7 @@ def main() -> None:
                     source = output / (task + "-source")
                     source.mkdir()
                     (source / "compile.sh").write_text("#!/bin/sh\nset -eu\ncp stub.py executable\nchmod +x executable\n")
-                    (source / "stub.py").write_text("#!/usr/bin/env python3\nimport sys\nprint('expressiveness-smoke-stub',file=sys.stderr)\nsys.exit(2)\n")
+                    (source / "stub.py").write_text("#!/usr/bin/env python3\nimport sys\nif any(arg in ('--help', '-h', '--version', '-V') for arg in sys.argv[1:]):\n print('expressiveness evaluator smoke fixture 0.0.0'); sys.exit(0)\nprint('expressiveness-smoke-stub',file=sys.stderr)\nsys.exit(2)\n")
                     destination = output / task
                     destination.mkdir()
                     result = evaluate(root, task, source, destination, harness=args.harness_images)
