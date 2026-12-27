@@ -13,6 +13,7 @@ import { provision, preparePair, type WorkspaceConfig } from '../../../benchmark
 import { advertisedTools, trialRoute, type RequestReceipt } from '../../../benchmarks/expressiveness/route.js';
 import { runTrial } from '../../../benchmarks/expressiveness/driver.js';
 import { describeTrial } from '../../../benchmarks/expressiveness/sample.js';
+import { restrictTcp } from '../../../benchmarks/expressiveness/network.js';
 import { verifyTransport } from '../../../benchmarks/expressiveness/checks/transport.js';
 import { audit } from '../../../benchmarks/expressiveness/checks/audit.js';
 import { verifyExchange } from '../../../benchmarks/expressiveness/checks/board.js';
@@ -110,7 +111,7 @@ async function probe(id: Case, root: string, config: WorkspaceConfig) {
     const environment=deployment.connect(port);
     const run=await runTrial(exchangeTrial('pair',fragments),{
       environment,route,backend:sample.backend,model,effort:'medium',durationMs:60000,
-      command:deployment.command,binary:deployment.binary,
+      command:restrictTcp(deployment.command,[port]),binary:deployment.binary,
       async prepare(seat){const head=await preparePair(environment,seat.lease,seat.signal,sample.environment==='worktree');
         assert.match(head,/^[0-9a-f]{40}$/);if(deployment.proof.initialHead)assert.equal(head,deployment.proof.initialHead);},
     });

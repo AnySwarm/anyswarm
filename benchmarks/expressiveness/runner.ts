@@ -7,6 +7,7 @@ import { runTrial, type RunEvidence } from './driver.js';
 import { teamRepository } from './git/server.js';
 import type { GitProof } from './git/proof.js';
 import { cloneCommand, gitSeed } from './git/team.js';
+import { restrictTcp } from './network.js';
 import { commandLines, preparePair, provision, type WorkspaceConfig, type WorkspaceProof } from './provision.js';
 import { trialRoute, type RequestReceipt } from './route.js';
 import { application, describeTrial, usesGit } from './sample.js';
@@ -126,8 +127,10 @@ export async function runSample(id: Case, config: Deployment, directory: string,
         git!.late = await late.send(repository!, retired, successor);
       },
     });
+    const ports = [Number(new URL(route.baseUrl).port)];
+    if (repository) ports.push(Number(new URL(repository.url).port));
     const run = await runTrial(trial, {
-      environment, route, backend: plan.backend, command: workspace.command, binary: workspace.binary,
+      environment, route, backend: plan.backend, command: restrictTcp(workspace.command, ports), binary: workspace.binary,
       durationMs: plan.durationMs, model, effort, dropFirstWriteReply: id === 'FL', captureCommands: usesGit(id),
       delayWrite: id === 'FA' ? late.remember : undefined,
       trace,
