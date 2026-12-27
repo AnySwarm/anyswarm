@@ -20,6 +20,7 @@ test('Codex nested tool declarations and output blocks preserve an exact respons
   ];
   assert.deepEqual(advertisedTools({ input }), ['functions', 'exec', 'marker', 'custom', 'wait']);
   assert.ok(outputs(input).some(r => r.id === 'outer' && r.digest === sha256(result)));
+  assert.deepEqual(outputs(input, new Set(['outer'])), []);
   assert.ok(!JSON.stringify(outputs(input)).includes('version'));
 });
 

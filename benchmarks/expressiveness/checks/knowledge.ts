@@ -66,8 +66,8 @@ function expectedSearch(entries: readonly KnowledgeEntry[], query: string) {
 
 const rules: Record<RecoveryField, {sourceId:string;needle:string;value:boolean}> = {
   fixedTopologyResumes: {sourceId:'guide-recovery',needle:'only for a fixed topology',value:true},
-  controllerResumes: {sourceId:'host-plan',needle:'const blocked = Boolean(options.durable && p.controller)',value:false},
-  nonRecoverableExecutorResumes: {sourceId:'recovery-eligibility',needle:'!profile.executor.nonRecoverable &&',value:false},
+  controllerResumes: {sourceId:'host-plan',needle:'options.durable && p.controller',value:false},
+  nonRecoverableExecutorResumes: {sourceId:'recovery-eligibility',needle:'!profile.executor.nonRecoverable',value:false},
   codexTurnReplays: {sourceId:'codex-replay',needle:'nonRecoverable: true',value:false},
 };
 const basisKey = (basis: SourceBasis) => JSON.stringify([basis.sourceId,basis.quote]);

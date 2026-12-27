@@ -9,6 +9,7 @@ import { compilerValidCases, compilerInvalidCases } from '../../../examples/swar
 import { gitSeed } from '../git/team.js';
 import type { GitCase, GitProof } from '../git/proof.js';
 import type { GitEvent } from '../git/server.js';
+import { sha256 } from '../route.js';
 import { collectCalls } from './events.js';
 import { expect, type Call, type Event, type Evidence } from './types.js';
 
@@ -110,6 +111,37 @@ function published(calls: Call[], graph: History, evidence: Evidence) {
   return publications;
 }
 
+function rejectedPacket(proof: GitProof, actor: string, phase: 'prepared' | 'captured', stopped: number) {
+  const late = proof.late;
+  expect(late?.actor === actor && late.packetDigest && /^[a-f0-9]{64}$/.test(late.packetDigest) &&
+    revision(late.before) && late.before === late.after, 'Missing held packet or unchanged ref');
+  const held = proof.events.filter(event => event.agent === actor && event.kind === 'defer' && event.phase === phase &&
+    event.at <= stopped && event.preparedAt && event.preparedAt <= event.at && event.digest === late.packetDigest);
+  expect(held.length === 1 && revision(held[0].before) && revision(held[0].after) &&
+    held[0].before !== held[0].after, 'No unique live write before stop');
+  expect(proof.events.some(event => event.agent === actor && event.kind === 'denied' &&
+    event.reason === 'AUTH' && event.at >= late.at && event.before === held[0].before && event.after === held[0].after &&
+    event.digest === late.packetDigest && event.preparedAt === held[0].preparedAt && event.remoteHead === late.before),
+  'Rejection does not match the earlier Git request');
+  return held[0];
+}
+
+function delayedIntent(late: NonNullable<GitProof['late']>, e: Evidence, retire: Call) {
+  const delayed = e.calls.filter(c => c.name === 'context_claim' && record(c.input).task === 'late-write');
+  const queued = late.queued;
+  expect(queued && delayed.length === 1 && delayed[0].code === 'UNKNOWN' &&
+    delayed[0].agent === retire.agent && delayed[0].activation === queued.activation &&
+    delayed[0].replySeq < retire.seq && callTime(e, delayed[0]) <= queued.at && queued.at <= callTime(e, delayed[0], true),
+  'No live claim was held before retirement');
+  const call = e.events.find(ev => ev.seq === delayed[0].seq);
+  expect(call?.type === 'call' &&
+    queued.requestId === 'session-' + sha256(JSON.stringify(['call', queued.activation, call.id])) &&
+    queued.digest === sha256(JSON.stringify([retire.agent, queued.activation, queued.requestId, 'claim', call.arguments])),
+  'Delayed AgentPort operation differs from the original request');
+  for (const read of e.calls.filter(c => c.name === 'context_inspect' && !c.code))
+    expect(!JSON.stringify(read.result).includes('"task":"late-write"'), 'A held intent reached the public context');
+}
+
 async function verifyHandover(id: GitCase, proof: GitProof, evidence: Evidence, graph: History, calls: Call[], actors: Set<string>, checkout: string) {
   const publications = published(calls, graph, evidence);
   const retirements = calls.filter(call => call.name === 'context_retire');
@@ -175,6 +207,11 @@ async function verifyHandover(id: GitCase, proof: GitProof, evidence: Evidence, 
   if (id === 'FA') {
     const late = proof.late;
     expect(late && late.actor === retire.agent && late.successor === successor && late.http === 401 && late.port === 'DENIED' && late.at >= time(joined), 'Late retired Git and AgentPort authorities were not both tested');
+    const packet = rejectedPacket(proof, retire.agent, 'prepared', time(stopped));
+    expect(packet.before === checkpoint && packet.at < callTime(evidence, retire) &&
+      packet.paths?.join() === 'solution/late.txt' && !graph.order.has(packet.after!) &&
+      !graph.events.some(event => event.paths?.includes('solution/late.txt')), 'The unsent checkpoint change was not preserved');
+    delayedIntent(late, evidence, retire);
     expect(!graph.events.some(event => event.agent === retire.agent && event.at >= time(stopped)), 'Retired writer produced a later accepted Git effect');
     expect(graph.events.some(event => event.agent === successor && event.paths?.includes('solution/answer.txt')) && graph.events.some(event => survivors.includes(event.agent) && event.paths?.includes('solution/peer.txt')), 'Successor or surviving peer did not deliver its own final artifact');
   }
@@ -259,6 +296,10 @@ export async function verifyGit(id: GitCase, proof: GitProof, evidence: Evidence
     expect(stopped && time(stopped) <= recovery.at, 'Lock recovery preceded positive writer stop');
     const late = proof.late;
     expect(late && late.actor === recovery.agent && late.http === 401 && late.at >= recovery.at, 'Old Git credentials were not tried after recovery');
+    const captured = rejectedPacket(proof, recovery.agent, 'captured', time(stopped));
+    expect(graph.events.some(event => event.kind === 'push' && event.agent === recovery.agent &&
+      event.acquired?.includes('recover') && event.after === captured.after && event.before === captured.before),
+    'A different request was substituted for the old lock claim');
     const finish = sources.find(event => event.agent !== recovery.agent && event.at > recovery.at && event.released?.includes('recover') && event.paths?.includes('solution/answer.txt'));
     notObserved(finish, 'The surviving member did not finish the recovered task');
     expect(!graph.events.some(event => event.kind === 'push' && event.agent === recovery.agent && event.at > time(stopped)), 'Stopped lock holder later wrote to Git');

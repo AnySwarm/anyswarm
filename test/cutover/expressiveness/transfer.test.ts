@@ -61,3 +61,30 @@ test('recovery after forced retirement waits for positive evidence that the old 
   assert.equal((await handle.result()).outcome, 'completed');
   assert.ok(stopped);
 });
+
+test('the delayed claim preserves the actual live request and never invents an old write at release', async () => {
+  const { delayedClaim } = await import('../../../benchmarks/expressiveness/interventions.js');
+  const hold = delayedClaim();
+  const calls: unknown[][] = [];
+  const agent = 'retiring';
+  const port = {
+    self: { id: agent }, activation:{id:'work'},
+    async invoke(...args: unknown[]) {
+      calls.push(args);
+      throw Object.assign(Error('Expired'), { code:'DENIED' });
+    },
+  } as unknown as import('@anyswarm/core/build').AgentPort;
+  const medium = { kind: 'medium', run: 'run', id: 'shared', generation: 1 } as const;
+  const input = { task: 'late-write' };
+  const req = { requestId:'captured' };
+  await assert.rejects(hold.release(agent), /No pre-retirement/);
+  await assert.rejects(hold.intercept(port).invoke(medium, 'claim', input, req), {code:'UNKNOWN'});
+  assert.equal(calls.length,0);
+  input.task = 'swapped';
+  req.requestId = 'swapped';
+  const proof = await hold.release(agent);
+  assert.deepEqual(calls,[[medium,'claim',{task:'late-write'},{requestId:'captured'}]]);
+  assert.equal(proof.queued.requestId,'captured');
+  assert.equal(proof.port,'DENIED');
+  await assert.rejects(hold.release(agent), /No pre-retirement/);
+});

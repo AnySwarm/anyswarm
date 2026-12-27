@@ -47,7 +47,8 @@ if (action === 'freeze') {
     const contention = cases.some(t => t.contention);
     const passed = cases.filter(row => row.verdict === 'PASS').length;
     const complete = passed === cases.length && (!!values.case || contention);
-    output({ complete, passed, total: cases.length, ...(values.case ? {} : { naturalGitContention: contention }), cases });
+    const traffic = selected[0].route.traffic;
+    output({ traffic, complete, passed, acceptedModelSamples: traffic === 'model' ? passed : 0, total: cases.length, ...(values.case ? {} : { naturalGitContention: contention }), cases });
     if (!complete) process.exitCode = 1;
   } else {
     expect(selected.length === 1, 'Use one explicit --case per command');

@@ -1,6 +1,6 @@
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Agent, AgentPort, Medium } from '@anyswarm/core/build';
+import { delayedWrites } from './interventions.js';
 import { campaign, projectFor, type Case, type Project } from './campaign.js';
 import { checkpoint, sourceDigest } from './checkpoint.js';
 import { runTrial, type RunEvidence } from './driver.js';
@@ -13,6 +13,7 @@ import { trialRoute, type RequestReceipt } from './route.js';
 import { application, describeTrial, usesGit } from './sample.js';
 
 export interface Deployment extends WorkspaceConfig {
+  traffic: 'model' | 'controlled';
   provider: string;
   model: string;
   effort: string;
@@ -41,45 +42,6 @@ export function imageFor(id: Case, config: Deployment) {
 
 type Repository = Awaited<ReturnType<typeof teamRepository>>;
 
-/** Delayed operations use the old caller's actual credential and the expired port. */
-function delayedWrites() {
-  const ports = new Map<string, { port: AgentPort; context: Promise<Medium | undefined> }>();
-  const passwords = new Map<string, string>();
-  return {
-    remember(port: AgentPort) {
-      ports.set(port.self.id, { port, context: port.bindings().then(bs => bs.find(b => b.name === 'context')?.medium) });
-    },
-    passwords,
-    async send(repository: Repository, actor: Agent, successor?: Agent): Promise<GitProof['late']> {
-      const at = Date.now();
-      const before = await repository.head();
-      let code: string | undefined;
-      if (successor) {
-        const saved = ports.get(actor.id);
-        const medium = await saved?.context;
-        if (!saved || !medium) throw Error('No old context authority');
-        try {
-          await saved.port.invoke(medium, 'claim', { task: 'late-write' }, { requestId: 'late-intent' });
-          code = 'ACCEPTED';
-        } catch (error) {
-          code = (error as { code?: string }).code;
-        }
-      }
-      const password = passwords.get(actor.id);
-      if (!password) throw Error('No expired Git credential');
-      const auth = Buffer.from(actor.id + ':' + password).toString('base64');
-      const response = await fetch(repository.url + '/git-receive-pack', {
-        method: 'POST', body: '0000', redirect: 'error', signal: AbortSignal.timeout(5000),
-        headers: { 'authorization': 'Basic ' + auth, 'content-type': 'application/x-git-receive-pack-request' },
-      });
-      await response.body?.cancel();
-      if (response.status !== 401 || (successor && code !== 'DENIED') || await repository.head() !== before)
-        throw Error('Stale authority or ambiguous external effect');
-      return { actor: actor.id, successor: successor?.id, at, http: response.status, port: code };
-    },
-  };
-}
-
 export async function runSample(id: Case, config: Deployment, directory: string, candidateDigest: string): Promise<Sample> {
   const plan = describeTrial(id);
   const { provider, model, effort } = config;
@@ -107,7 +69,7 @@ export async function runSample(id: Case, config: Deployment, directory: string,
         directory: join(directory, 'git'), listen: workspace.listen, ...gitSeed(id),
         observe(event) {
           git!.events.push(event);
-          if (id === 'FG' && event.kind === 'push' && event.accepted && event.acquired?.includes('recover'))
+          if (plan.recoveryTask && event.kind === 'push' && event.accepted && event.acquired?.includes(plan.recoveryTask))
             claimed.resolve(event.agent);
         },
       });
@@ -120,7 +82,8 @@ export async function runSample(id: Case, config: Deployment, directory: string,
     const trial = application(id, {
       remaining: route.remainingMs, claimed: claimed.promise,
       async recover(holder) {
-        await repository!.recoverLock('recover', holder.id);
+        if (!plan.recoveryTask) throw Error('Lock recovery was not declared');
+        await repository!.recoverLock(plan.recoveryTask, holder.id);
         git!.late = await late.send(repository!, holder);
       },
       async late(retired, successor) {
@@ -131,26 +94,26 @@ export async function runSample(id: Case, config: Deployment, directory: string,
     if (repository) ports.push(Number(new URL(repository.url).port));
     const run = await runTrial(trial, {
       environment, route, backend: plan.backend, command: restrictTcp(workspace.command, ports), binary: workspace.binary,
-      durationMs: plan.durationMs, model, effort, dropFirstWriteReply: id === 'FL', captureCommands: usesGit(id),
-      delayWrite: id === 'FA' ? late.remember : undefined,
+      durationMs: plan.durationMs, model, effort, dropFirstWriteReply: plan.intervention === 'drop-reply', captureCommands: usesGit(id),
+      delayWrite: plan.intervention === 'defer-write' ? late.intercept : undefined,
       trace,
       async prepare({ agent, lease, signal }) {
         if (repository && git) {
           const token = repository.authorize(agent.id);
-          if (id === 'FG' || id === 'FA') late.passwords.set(agent.id, token);
+          if (plan.intervention === 'stop-holder' || plan.intervention === 'defer-write') late.passwords.set(agent.id, token);
           const cmd = cloneCommand(repository.url, agent.id, token);
           const head = (await commandLines(environment, lease, cmd, signal)).at(-1);
           if (!head || head !== await repository.head() && !git.events.some(e => e.accepted && e.after === head))
             throw Error('Unverified clone');
           git.clones.push({ agent: agent.id, at: Date.now(), head });
-        } else if (id.startsWith('P')) {
+        } else if (plan.workspace === 'worktree') {
           pairHeads.push(await preparePair(environment, lease, signal, plan.environment === 'worktree'));
-        } else if (id === 'L2') {
+        } else if (plan.workspace === 'checkpoints') {
           await commandLines(environment, lease, { command: '/bin/mkdir', args: ['solution'] }, signal);
         }
       },
       async betweenTurns({ agent, lease, signal }) {
-        if (id !== 'L2') return;
+        if (plan.workspace !== 'checkpoints') return;
         const snapshot = await checkpoint(environment, lease, join(directory, 'snapshots'), route!.remainingMs, signal);
         if (snapshot) {
           const delivery = { agent: agent.id, ...snapshot };

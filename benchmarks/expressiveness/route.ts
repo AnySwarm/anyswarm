@@ -9,7 +9,7 @@ function object(value: unknown): ObjectValue {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as ObjectValue : {};
 }
 
-type Ticket = { agent: string; activation: string; signal: AbortController };
+type Ticket = { agent: string; activation: string; signal: AbortController; delivered: Set<string> };
 export interface RequestReceipt {
   agent: string;
   activation: string;
@@ -120,10 +120,10 @@ export function outputDigests(output: string) {
   return [...values];
 }
 
-export function outputs(input: unknown): RequestReceipt['results'] {
+export function outputs(input: unknown, delivered: ReadonlySet<string> = new Set()): RequestReceipt['results'] {
   if (!Array.isArray(input)) return [];
   return input.flatMap(item => {
-    if (!item || typeof item.call_id !== 'string' || !('output' in item)) return [];
+    if (!item || typeof item.call_id !== 'string' || !('output' in item) || delivered.has(item.call_id)) return [];
     const content = typeof item.output === 'string' ? item.output : JSON.stringify(item.output);
     const digests = new Set(outputDigests(content));
     if (Array.isArray(item.output)) for (const block of item.output) {
@@ -191,7 +191,7 @@ export async function trialRoute(options: TrialRouteOptions) {
       const receipt: RequestReceipt = {
         agent: ticket.agent, activation: ticket.activation, started: Date.now(), ended: 0,
         model: options.model, effort: options.effort, digest: sha256(payload),
-        status: 'incomplete', actions: [], tools: advertisedTools(body), results: outputs(body.input),
+        status: 'incomplete', actions: [], tools: advertisedTools(body), results: outputs(body.input, ticket.delivered),
       };
       try {
         const response = await fetch(endpoint, {
@@ -201,6 +201,9 @@ export async function trialRoute(options: TrialRouteOptions) {
         });
         receipt.http = response.status;
         await transfer(response, res, receipt, signal);
+        // The client may resend its entire context on every request. Retain
+        // the first confirmed delivery per outer call and hash every full request.
+        if (receipt.status === 'completed') for (const result of receipt.results) ticket.delivered.add(result.id);
       } catch {
         receipt.status = signal.aborted ? 'interrupted' : 'incomplete';
         send(502);
@@ -232,7 +235,7 @@ export async function trialRoute(options: TrialRouteOptions) {
       if (!agent || !activation || lifetime.signal.aborted ||
           [...tickets.values()].some(t => t.activation === activation)) throw Error('Invalid activation');
       const token = randomBytes(32).toString('hex');
-      tickets.set(token, { agent, activation, signal: new AbortController() });
+      tickets.set(token, { agent, activation, signal: new AbortController(), delivered: new Set() });
       return token;
     },
     revoke(activation: string) {

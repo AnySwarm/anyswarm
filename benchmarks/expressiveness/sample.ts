@@ -43,6 +43,16 @@ export function application(id: Case, controls: Controls): Trial {
   }
 }
 
+// Deployment choices in the approved cases. The tool drivers and environments
+// do not know case IDs, team roles, workspace contents or intervention names.
+function conditions(id: Case) {
+  return {
+    workspace: usesGit(id) ? 'clone' : id.startsWith('P') ? 'worktree' : id === 'L2' ? 'checkpoints' : 'empty',
+    intervention: id === 'FL' ? 'drop-reply' : id === 'FA' ? 'defer-write' : id === 'FG' ? 'stop-holder' : 'none',
+    ...(id === 'FG' && { recoveryTask: 'recover' }),
+  } as const;
+}
+
 /** The complete compiled application hash covers dynamic prompts and field construction separately. */
 export function describeTrial(id: Case) {
   const unused = () => { throw Error('Preparation must not execute a trial'); };
@@ -50,7 +60,7 @@ export function describeTrial(id: Case) {
   const roles = Object.entries(app.roles);
   const digest = (value: unknown) => sha256(JSON.stringify(value));
   return {
-    id, ...campaign[id], name: app.program.name, maxMembers: app.limits.maxMembers,
+    id, ...campaign[id], ...conditions(id), name: app.program.name, maxMembers: app.limits.maxMembers,
     maxConcurrent: app.limits.maxConcurrent, durationMs: campaign[id].minutes * 60_000,
     instructions: digest(roles.map(([name, role]) => [name, role.instructions])),
     tools: digest(roles.map(([name, role]) => [name, role.tools])),

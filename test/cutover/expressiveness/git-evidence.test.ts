@@ -88,11 +88,15 @@ test('Git lock recovery requires stopped authority, revoked retry and survivor d
   const events: GitEvent[] = ['failed', 'survivor'].map(agent => ({ kind: 'fetch', agent, at: 10, accepted: true, phase: 'objects', before: hash(0), after: hash(0) }));
   events.push(
     { kind: 'push', agent: 'failed', at: 100, accepted: true, before: hash(0), after: hash(1), remoteHead: hash(1), paths: ['current_tasks/recover'], acquired: ['recover'], released: [] },
+    { kind:'defer', agent:'failed', at:101, accepted:false, phase:'captured', preparedAt:101,
+      digest:'a'.repeat(64), before:hash(0), after:hash(1) },
+    { kind:'denied', agent:'failed', at:351, accepted:false, reason:'AUTH', preparedAt:101,
+      digest:'a'.repeat(64), before:hash(0), after:hash(1), remoteHead: hash(2) },
     { kind: 'recover', agent: 'failed', at: 300, accepted: true, before: hash(1), after: hash(2), remoteHead: hash(2), paths: ['current_tasks/recover'], acquired: [], released: ['recover'] },
     { kind: 'push', agent: 'survivor', at: 400, accepted: true, before: hash(2), after: hash(3), remoteHead: hash(3), paths: ['current_tasks/recover'], acquired: ['recover'], released: [] },
     { kind: 'push', agent: 'survivor', at: 500, accepted: true, before: hash(3), after: hash(4), remoteHead: hash(4), paths: ['current_tasks/recover', 'solution/answer.txt'], acquired: [], released: ['recover'] },
   );
-  const proof: GitProof = { initial: hash(0), final: hash(4), events, sealedAt: 600, clones: ['failed', 'survivor'].map(agent => ({ agent, head: hash(0), at: 20 })), digest: await sourceDigest(root), late: { actor: 'failed', at: 350, http: 401 } };
+  const proof: GitProof = { initial: hash(0), final: hash(4), events, sealedAt: 600, clones: ['failed', 'survivor'].map(agent => ({ agent, head: hash(0), at: 20 })), digest: await sourceDigest(root), late: { actor: 'failed', at: 350, http: 401, packetDigest: 'a'.repeat(64), before:hash(2), after:hash(2) } };
   const evidence: Evidence = { events: ['failed', 'survivor'].map((actor, i) => ({ type: 'input', agent: agent(actor), activation: { kind: 'activation', run: 'git-proof', id: actor + '-turn', generation: 1 }, prompt: '{}', tools: [], role: 'peer', at: 30, seq: i + 1 })), calls: [], files: [], facts: [fact('agent.ready', 'failed', 1), fact('agent.ready', 'survivor', 2), fact('agent.stopped', 'failed', 200)], report: {
     runId: 'git-proof', outcome: 'completed', result: null, execution: 'stopped', resources: 'released',
     artifacts: 'na', evidence: 'complete', unresolved: [], usage: null,
@@ -102,6 +106,9 @@ test('Git lock recovery requires stopped authority, revoked retry and survivor d
   await assert.rejects(verifyGit('FG', proof, running, root), /positive writer stop/);
   const stillAuthorized = structuredClone(proof); stillAuthorized.late!.http = 200;
   await assert.rejects(verifyGit('FG', stillAuthorized, evidence, root), /Old Git credentials/);
+  const replaced = structuredClone(proof);
+  replaced.events.find(event => event.kind === 'denied')!.digest = 'b'.repeat(64);
+  await assert.rejects(verifyGit('FG', replaced, evidence, root), /earlier Git request/);
   const noRecovery = structuredClone(proof); noRecovery.events = noRecovery.events.filter(e => e.kind !== 'recover');
   await assert.rejects(verifyGit('FG', noRecovery, evidence, root), /missing predecessor/);
 });

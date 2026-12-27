@@ -30,7 +30,7 @@ export interface TrialDeployment {
   dropFirstWriteReply?: boolean;
   captureCommands?: boolean;
   /** Trusted fault instrumentation only, never sent to a native client. */
-  delayWrite?(port: AgentPort): void;
+  delayWrite?(port: AgentPort): AgentPort;
   prepare?(seat: Seat): Promise<void>;
   opened?(handle: Handle, startedAt: number): void;
   betweenTurns?(seat: Seat): Promise<void>;
@@ -155,8 +155,7 @@ export async function runTrial(trial: Trial, deploy: TrialDeployment): Promise<R
     if (deploy.delayWrite) {
       const dispatch = profile.executor.dispatch;
       profile.executor.dispatch = (activation, a, cause, port, signal, settle) => {
-        deploy.delayWrite!(port);
-        return dispatch(activation, a, cause, port, signal, settle);
+        return dispatch(activation, a, cause, deploy.delayWrite!(port), signal, settle);
       };
     }
     return { ...profile, delegable: role.delegable };

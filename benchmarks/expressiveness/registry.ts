@@ -45,10 +45,11 @@ export async function installed(consumer: string) {
 
 /** Pin public deployment metadata only. The bearer, client state, sandbox key and route address stay private. */
 export async function deployment(id: Case, config: Deployment, archive: string) {
-  const { model, provider, effort, upstream } = config;
+  const { model, provider, effort, upstream, traffic } = config;
+  expect(traffic === 'model' || traffic === 'controlled', 'Explicit model or controlled traffic declaration required');
   expect(model && provider && effort && upstream && new URL(upstream).pathname.endsWith('/v1/responses'),
     'A specific Responses provider, model and effort are required');
-  const route = { provider, model, effort, endpoint: sha256(upstream) };
+  const route = { provider, model, effort, traffic, endpoint: sha256(upstream) };
   const target = campaign[id].environment;
   if (target === 'worktree') {
     expect(config.codex, 'Local Codex binary required');
