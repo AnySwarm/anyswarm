@@ -17,6 +17,9 @@ These terms describe the current implementation. Read [How AnySwarm works](docs/
 | **Executor** | Driver that opens a member session, executes activations and reports actual termination. |
 | **Lease** | A resource assignment tied to one deployment and member generation. |
 | **Session** | A member's execution context across activations. |
+| **Model Gateway** | A shared admission point for model requests from authorized activations, with its own concurrency and usage limits. |
+| **Model operation** | One logical request by a member, identified across retries independently of the activation that submitted it. |
+| **Reservation** | The declared upper bound held against a usage budget until the operation can be reconciled. |
 | **Checkpoint** | A durable record of the prepared membership, execution budget and consumption progress needed to resume an autonomous Run. |
 | **Observation epoch** | The lifetime of one continuous source of Run observations. Recovery begins a new epoch. |
 | **Receipt** | Evidence tied to a logical operation. It can identify a prior commit even when the original reply was lost. |

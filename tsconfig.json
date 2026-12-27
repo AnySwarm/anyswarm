@@ -16,6 +16,7 @@
       "@anyswarm/core/run": ["./src/run/index.js"],
       "@anyswarm/core/analysis": ["./src/analysis/index.js"],
       "@anyswarm/core/process": ["./src/process/index.js"],
+      "@anyswarm/core/gateway": ["./src/gateway/index.js"],
       "@anyswarm/core/adapters": ["./src/adapters/index.js"]
     }
   },

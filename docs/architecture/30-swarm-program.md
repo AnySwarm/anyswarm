@@ -152,3 +152,30 @@ For each attached write, [external_effects](11-storage-reference.md#durable-prog
 - **Resumed** returns a handle and new epoch. Register all leases before remounting and reopening sessions so failures can still trigger cleanup. Restore current grants, member rotation, queued inputs, subscription IDs and acknowledged positions. Interrupted inputs and unacknowledged deliveries consume redelivery budget. Old proofs and observation cursors do not carry over. The live source is scanned for backlog and gaps. A new evidence gap is explicit even on successful recovery. Inspect the handle for remount, open or deadline failures.
 
 The [recovery specification](../designs/swarm-program/M2b.md) defines the opt-in durable subset. The default remains read-only review after a crash. An exclusive same-host owner checks the original deployment and writer state before reactivating a saved autonomous topology. Pending external operations are queried by identity. The new observation epoch explicitly reports a gap.
+
+## M3 Shared model admission
+
+A Program activation may need zero, one or many model requests. To share limits, create one `createModelGateway` instance from `@anyswarm/core/gateway` and supply its executors to the relevant Profiles across Hosts in the same process. The pool has no durable ledger. Its executors declare `nonRecoverable`, so durable Hosts reject them before allocation. A separate pool, direct call or CLI invocation has a separate accounting boundary.
+
+### From activation to provider
+
+1. The deployment supplies fixed routes, each with a model, URL, optional bearer token, usage reservation and optional status resolver. The pool snapshots these fields. Limits are positive safe integers. Per-Run limits cannot exceed the corresponding global limits. The reservation must fit the per-Run budget. The executor receives only its permitted aliases. Omitting the list permits all configured routes. An empty list permits none.
+2. On a live activation the trusted script receives a scoped client. A request key combines Run, member ID, generation and caller request ID. A fingerprint binds the alias and canonical body. An identical in-flight call joins the same delivery. A mismatch returns `CONFLICT`. A completed identity returns `RECORDED` and the original operation ID without replaying private content.
+3. The pool bounds lifetime operations, global and per-Run queue depth, concurrency and units. A cancelled operation still counts toward `maxOperations`. Ready work rotates among eligible Runs after each grant and remains FIFO within a Run. Runs at their own concurrency cap are skipped. A request with immediate capacity can progress when unrelated queues are full. The monotonic deadline includes queue time. Expiry or cancellation before dispatch removes the item without charging units.
+4. Before HTTP dispatch, the pool checks both accounts. Running plus unknown calls must leave a free slot. Charged units plus outstanding reservations and the new reservation must fit both budgets. It acquires both slots and reserves the declared units synchronously. A budget refusal records `rejected` with no send. See [request construction](08-prompts.md#swarm-program-gateway-requests) for the exact model input and transport constraints.
+
+### Accounting and failure paths
+
+| Observation | Ledger update |
+| --- | --- |
+| Terminal response with a valid nonnegative integer `usage.total_tokens` | `settled` releases the slot, replaces the reservation with the reported charge and wakes eligible waiters. A later business failure does not undo that charge. |
+| Terminal response with missing or invalid usage | `unmetered` frees the slot and keeps the reservation. |
+| Lost or invalid response, transport failure, timeout or cancellation after dispatch | `unknown` keeps both slot and reservation. Local abort cannot establish whether the provider finished. |
+| Valid usage above the reservation or unsafe cumulative arithmetic | Set `breached` and stop further grants. Record representable usage, otherwise retain the unresolved reservation. |
+| Verified absence of a previously unknown operation | `notStarted` releases both slot and reservation with zero charge. |
+
+The script returning aborts its request scope. `cancel` targets one operation and `close` closes admission across this pool. Neither waits for business queues. Use `reconcile(operationId)` for uncertain outcomes or missing usage. Concurrent lookups join one bounded status query on the original route with the request timeout. Only a matching completed operation with valid units or explicit unknown usage, or confirmed nonexecution of an unknown operation, can change accounting. Late, mismatched or missing evidence keeps the existing hold. No status query reissues the original model call.
+
+`pool.view.snapshot()` returns copies of global and per-Run totals, peak occupancy, refusals and blind spots. `lookup` gives the latest state for an operation. `changes(after)` returns events after the sequence cursor and counts omitted events outside the default window of 1,024. The events identify Run, Agent and activation. Count distinct operations and dispatches separately from events. A released member can still have an unresolved provider charge. The ledger records declared and reported units and cannot attest to a final invoice.
+
+The [admission specification](../designs/swarm-program/M3.md) covers the optional model gateway shared between Hosts. Bound concurrency, request budgets and evidence apply to traffic submitted to that instance. An unconfirmed provider effect does not return its capacity automatically.

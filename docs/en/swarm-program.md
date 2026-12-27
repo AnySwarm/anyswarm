@@ -100,3 +100,7 @@ See the [process specification](../designs/swarm-program/M2a.md) for the line pr
 ### Resume a versioned autonomous Run on one machine
 
 Use `createHost({ profiles, directory, version: 'pipeline-v1', durable: true })` only for a fixed topology. Keep the Run reference and give the replacement Host the same private directory, version, resources and adapters. Call `await replacement.recover(run, { requestId: 'takeover-1' })`. Use the handle for `resumed`, inspect the report for `terminal`, or investigate `pending` without starting a second Run. A busy owner produces `CONFLICT`. No controller, dynamic delegation, external operator input, artifact publication or Codex billing replay is supported in this mode. Use stable business keys for repeated writes. See the [recovery specification and SIGKILL tests](../designs/swarm-program/M2b.md).
+
+### Share model admission between Hosts
+
+Import `createModelGateway` from `@anyswarm/core/gateway`. Create one pool per shared budget, pass its `pool.executor(script, { aliases })` to each participating profile, and expose only `pool.view` to observers. Reconcile uncertain operations with the original provider. A separate process, a direct HTTP call or a CLI outside this pool is outside its limits. The gateway keeps its state in memory, so it cannot join durable recovery. See the [configuration, fault cases and server probe](../designs/swarm-program/M3.md).

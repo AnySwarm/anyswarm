@@ -31,6 +31,7 @@ const sourcePaths = [
   'use-cases/taskpool/deploy/service-hosts/service-registry.ts', 'test-support/taskpool-legacy/capability-profile.ts', 'test-support/taskpool-legacy/services-bridge.ts',
   'examples/services/mathlib-search/service.json', 'src/errors.ts',
   'src/contracts/sdk.ts', 'src/contracts/ports.ts', 'src/build/index.ts', 'src/run/index.ts', 'src/run/options.ts',
+  'src/gateway/index.ts', 'src/gateway/transport.ts',
   'src/process/index.ts', 'src/process/store.ts',
   'src/analysis/index.ts', 'src/adapters/index.ts', 'src/core/runtime.ts', 'src/core/index.ts', 'src/core/types.ts', 'src/core/services.ts', 'src/core/service-types.ts',
   'src/core/service-lifecycle-types.ts', 'src/core/service-observation-types.ts', 'src/core/service-process.ts', 'src/core/mcp-service.ts',

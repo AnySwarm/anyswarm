@@ -7,6 +7,7 @@ const suites = {
   m1: { P: 8, W: 15, A: 9, M: 6, R: 6, E: 6 },
   m2a: { L: 11 },
   m2b: { D: 15 },
+  m3: { G: 19 },
 };
 if (!Object.hasOwn(suites, suite)) throw Error('Unknown suite ' + suite);
 const label = suite === 'm1' ? 'M1' : suite;

@@ -5072,6 +5072,22 @@
         "docs/architecture/30-swarm-program.md"
       ],
       "role": "Cold reconciliation before restart"
+    },
+    {
+      "path": "src/gateway/index.ts",
+      "category": "Swarm Program",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Public adapter entry and lifecycle coordination"
+    },
+    {
+      "path": "src/gateway/transport.ts",
+      "category": "Swarm Program",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Bounded outbound model transport"
     }
   ]
 }
