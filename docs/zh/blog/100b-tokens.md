@@ -100,7 +100,7 @@ Personal（`super`）随后按 [#395](https://github.com/AnySwarm/anyswarm/issue
 | **`code`** | 代码仓库 + 任务 Spec | 隔离委派 + 宿主机确定性测试门禁 | 工作区捕获、按配置执行检查和应用补丁 |
 | **[历史 `super`](https://github.com/AnySwarm/anyswarm/blob/8aa851b147978e0a4ff610a7623cfbedaed471e1/examples/super/README.md)** | GitHub / 外部事件流 | 宿主机常驻 Router + 最小权限短生命周期沙箱 | 限定 GitHub 访问范围和批准 Draft PR |
 
-该历史版本还包含 5 种参考拓扑——[Subagents](../harnesses/subagents.md)、[TaskPool](../harnesses/taskpool.md)、[PeerMesh](../harnesses/peermesh.md)、[Substrate](../harnesses/substrate.md) 与 [Lead-Worker](../harnesses/lead-worker.md)——全部共用同一底座。
+该历史版本还包含 5 种参考拓扑——[Subagents](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/zh/harnesses/subagents.md)、[TaskPool](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/zh/harnesses/taskpool.md)、[PeerMesh](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/zh/harnesses/peermesh.md)、[Substrate](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/zh/harnesses/substrate.md) 与 [Lead-Worker](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/zh/harnesses/lead-worker.md)——全部共用同一底座。
 
 ---
 

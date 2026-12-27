@@ -1,14 +1,1 @@
-{
-  "apiVersion": 1,
-  "entry": "harness.ts",
-  "files": [
-    "harness.ts",
-    "config.ts",
-    "handoff.ts",
-    "session.ts",
-    "tsconfig.json",
-    "input/README.md",
-    "README.md",
-    "AGENTS.md"
-  ]
-}
+{"files":["README.md"]}

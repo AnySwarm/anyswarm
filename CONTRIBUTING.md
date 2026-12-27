@@ -1,6 +1,6 @@
 # Contributing to AnySwarm
 
-Contributions can improve the SDK, CLI, Harness examples, documentation, tests,
+Contributions can improve the SDK, CLI, Swarm Programs, adapters, documentation, tests,
 or the experience of installing and running AnySwarm.
 
 ## Start with a problem
@@ -11,7 +11,7 @@ or the experience of installing and running AnySwarm.
 - Small documentation corrections can go directly to a PR. For behavior changes,
   public APIs, integrations, or architecture changes, agree on the problem and
   scope in an issue first. Link the relevant issue from the implementation PR.
-- A feature request needs a use case; a proposed implementation is optional.
+- Describe a use case for a feature request. An implementation proposal is optional.
 - Follow [SECURITY.md](SECURITY.md) for vulnerabilities. Keep credentials,
   private prompts, and raw Run directories out of issues and commits.
 
@@ -26,32 +26,33 @@ cd anyswarm
 git switch -c fix/short-description
 npm ci --ignore-scripts
 npm run typecheck
-npm run test:focus -- test/core-thinking-levels.test.ts
+npm run test:focus -- test/cutover/cli.test.ts
 ```
 
 `test:focus` builds the project and runs the selected test files. Select the
-changed behavior and its affected callers; the filename above is an example.
-Deterministic checks do not need a model account or a running Sandbox. Native
-checks require their documented OpenSandbox, Docker and executor setup.
+changed behavior and its affected callers. The example checks the Program CLI.
+Deterministic tests require no model credentials. For the full suite use Linux
+with procfs, pidfds and a compatible `/usr/bin/python3` for process supervision.
+Review the [trust model](SECURITY.md) before running custom Programs or adapters.
 
 Run `git diff --check` before opening a PR. Run `npm run docs:check` when checking
 documentation or generated references. Use `npm test` for a full local run when
-needed; required GitHub CI provides the full merge checks. See the
+needed. Required GitHub CI provides the full merge checks. See the
 [development workflow](docs/workflows/development.md) for test selection and
 cold-cache package verification.
 
 When Core CI selects the full suite, it preserves the candidate package and
 records its source and SHA-256. Installed-package tests use that archive, so
 packaging regressions can be found before publication. Keep the archive identity
-when reproducing a candidate; it may share its displayed version with a release.
+when reproducing a candidate. It may share its displayed version with a release.
 
 ## Find the relevant code
 
 | Path | Purpose |
 | --- | --- |
-| `src/` | SDK and Runtime implementation |
+| `src/` | Program SDK, Host, analysis and adapters |
 | `scripts/` | CLI and development tooling |
-| `examples/` | Harnesses and Service integrations |
+| `examples/swarm-program/` | Programs and deployment examples |
 | `test/` | Tests and controlled fixtures |
 | `docs/en/`, `docs/zh/` | Public guides |
 | `docs/architecture/` | Current implementation manual |
@@ -65,7 +66,7 @@ Start with the affected code and tests. Use [docs/INDEX.md](docs/INDEX.md) and
 Update English and Chinese user instructions when public behavior changes.
 Current guides in `docs/en/` and `docs/zh/` feed the site's **Next** channel.
 The default stable guides come from the reviewed immutable inputs in
-`website/docs-release.json`; a main-only feature must not appear there as released.
+`website/docs-release.json`. Keep main-only features out of the stable guides.
 
 [AnySwarm/anyswarm-website](https://github.com/AnySwarm/anyswarm-website) owns
 website pages, layouts, frontend code and public assets. Submit those changes to
@@ -76,8 +77,8 @@ use `/docs/next/` and `/zh/docs/next/`.
 
 Update the affected architecture explanation with implementation changes.
 When adding, moving, or removing production files under `src/`, `scripts/`,
-`deploy/`, `website/`, or `.github/workflows/`, update
-`docs/architecture/source-map.json` as needed, then run:
+`website/`, or `.github/workflows/`, update
+`docs/architecture/source-map.json` as needed. Regenerate and check the architecture references.
 
 ```sh
 npm run docs:generate
@@ -97,7 +98,7 @@ regress. State which checks or environments you did not verify and why.
 
 Update affected guides, examples and architecture in the same PR. Put user-visible
 changes in the root `CHANGELOG.md` `Unreleased` section. It is the canonical
-pending-change record; the release PR consolidates it into the English and Chinese
+pending-change record. The release PR consolidates it into the English and Chinese
 changelogs. Ordinary PRs still update affected bilingual usage instructions.
 
 **Leave formal package versions unchanged in ordinary PRs.** Merging a change
@@ -107,5 +108,5 @@ separately publish an opted-in preview to npm `next` after candidate verificatio
 See the [release workflow](docs/workflows/release-and-docs-versioning.md).
 
 The maintainer reviews and merges PRs after the required checks pass. Push review
-follow-ups to the same branch. Coding agents also follow [AGENTS.md](AGENTS.md);
-human contributors do not need a particular editor or agent skill.
+follow-ups to the same branch. Coding agents also follow [AGENTS.md](AGENTS.md).
+Human contributors do not need a particular editor or agent skill.

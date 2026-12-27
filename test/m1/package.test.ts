@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, writeFile, copyFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { preparePackageArchive, execute } from '../fixtures/notes-installed-package.js';
+import { preparePackageArchive, execute } from '../fixtures/package-archive.js';
 
 const publicEntries = {
   build: ['defineSwarm'],
@@ -45,7 +45,7 @@ async function checkPackageImports(dir: string) {
     assert.deepEqual(probe.exports, expected, entry);
     assert.equal(probe.callable, true, entry);
     assert.ok(probe.loaded.includes(probe.entryURL), 'missing load evidence for ' + entry);
-    assert.ok(!probe.loaded.includes(probe.rootURL), entry + ' loads the sandbox root');
+    assert.ok(!probe.loaded.includes(probe.rootURL), entry + ' loads the package root');
     for (const loaded of probe.loaded as string[]) {
       // Exclude the consumer's own directory names (e.g. /run/user) from boundary checks.
       const url = loaded.slice(loaded.lastIndexOf('/node_modules/') + 1);
@@ -73,7 +73,8 @@ test(
     const repo = resolve(import.meta.dirname, '../../..');
     await copyFile(join(repo, 'test/m1/negative.ts'), join(dir, 'negative.ts'));
     await copyFile(join(root, 'examples/swarm-program/index.ts'), join(dir, 'example.ts'));
-    await copyFile(join(root, 'examples/swarm-program/patterns.ts'), join(dir, 'patterns.ts'));
+    for (const name of ['patterns', 'claims', 'codex', 'cli'])
+      await copyFile(join(root, 'examples/swarm-program', name + '.ts'), join(dir, name + '.ts'));
     await writeFile(join(dir, 'package.json'), JSON.stringify({ type: 'module' }));
     await writeFile(
       join(dir, 'tsconfig.json'),
@@ -86,7 +87,7 @@ test(
           types: [],
           outDir: 'check',
         },
-        files: ['example.ts', 'patterns.ts', 'negative.ts'],
+        files: ['example.ts', 'patterns.ts', 'claims.ts', 'codex.ts', 'cli.ts', 'negative.ts'],
       }),
     );
     const compiler = fileURLToPath(new URL('./bin/tsc', import.meta.resolve('typescript/package.json')));

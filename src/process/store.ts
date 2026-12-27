@@ -147,6 +147,14 @@ export class DirectoryStore {
     return this.withStore(db => this.live(this.key(lease, db)));
   }
 
+  stoppedWorkspace(lease: Lease, allocation: string) {
+    return this.withStore(db => {
+      const row = this.key(lease, db);
+      check(row.allocation === allocation && !row.session && !row.writer, 'CONFLICT');
+      return this.live(row);
+    });
+  }
+
   open(a: Agent, lease: Lease) {
     return this.withStore(db => {
       const row = this.key(lease, db);

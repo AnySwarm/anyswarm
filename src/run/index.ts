@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { openRecord } from '../analysis/index.js';
 import type { Handle, Host, Plan, SafetyEnvelope, Json, Program, Report, RunRef } from '../contracts/sdk.js';
 import { check, failure, fingerprint, identifier } from '../core/supervisor/commands.js';
+import { Lane } from '../core/supervisor/capacity.js';
 import { supervise } from '../core/supervisor/index.js';
 import { Media } from '../media/index.js';
 import { effectiveLimits, limitKeys } from '../contracts/limits.js';
@@ -35,8 +36,15 @@ function plan<I extends Json>(p: Program<I>, limits: SafetyEnvelope, options: Ho
   };
 }
 
-/** One host is one trusted deployment and operator namespace. All limits are per Run. */
-export function createHost(options: HostOptions): Host {
+/** One host is one trusted deployment and operator namespace. Activation limits are per Run. */
+export function createHost(config: HostOptions): Host {
+  const options = {
+    ...config,
+    preparing: new Lane(config.maxPreparing ?? 8),
+    // The same limit applies independently to stopping writers and reclaiming leases.
+    stopping: new Lane(config.maxCleaning ?? 8),
+    cleaning: new Lane(config.maxCleaning ?? 8),
+  };
   for (const n of [options.cleanupMs, options.retention, options.reconcileMs, options.window]) {
     if (n !== undefined) check(Number.isSafeInteger(n) && n > 0 && n <= 2147483647, 'INVALID');
   }

@@ -1,114 +1,179 @@
 #!/usr/bin/env node
-
-import { readFile, realpath } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { open, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parseAnySwarmCommand } from './anyswarm-arguments.js';
+import { parseArgs } from 'node:util';
+import { openRecord } from '../src/analysis/index.js';
+import { commandCode } from '../src/contracts/commands.js';
+import type { Handle, Json, Program, Report, RunRef, SafetyEnvelope } from '../src/contracts/sdk.js';
+import type { HostOptions } from '../src/run/options.js';
 
-const args = process.argv.slice(2);
-if (args.length === 1 && args[0] === '--version') {
-  const manifest = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
-  console.log(manifest.version);
-} else if (['swarm', 'start', 'create', 'spawn', 'list', 'inspect', 'send', 'interrupt', 'stop', 'close'].includes(args[0])) {
+const usage = `anyswarm run <module> [--input <JSON>] [--request-id <id>] [--record <new-file>]
+anyswarm recover <module> --run <id> [--request-id <id>]
+anyswarm inspect <record.json>
+anyswarm verify <record.json>
+anyswarm --version
+
+Use a trusted ESM module (.js, .mjs, .ts or .mts) with default Program and named options and limits.
+Input defaults to null. Reserve stdout for the CLI report. Recovery requires the original durable deployment.`;
+
+class CliError extends Error {
+  constructor(readonly code: string, message: string, readonly exit = 2) {
+    super(message);
+  }
+}
+
+function argumentsFor(command: string, args: string[]) {
+  if (!['run', 'recover', 'inspect', 'verify'].includes(command)) {
+    throw new CliError('USAGE', 'Unknown command. Run anyswarm --help.');
+  }
+  const allowed = command === 'run' ? ['input', 'request-id', 'record'] : command === 'recover' ? ['run', 'request-id'] : [];
   try {
-    const { runSwarm } = await import('../src/native/cli.js');
-    await runSwarm(args[0] === 'swarm' ? args.slice(1) : args);
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : 'Swarm command failed');
-    process.exitCode = 1;
+    const { positionals, values } = parseArgs({
+      args,
+      allowPositionals: true,
+      options: Object.fromEntries(allowed.map(name => [name, { type: 'string', multiple: true }])),
+    });
+    if (positionals.length !== 1 || Object.values(values).some(v => !v || v.length !== 1 || !v[0])) throw Error();
+    const runId = values.run?.[0];
+    if (command === 'recover' && (!runId || !/^[a-f0-9]{64}$/.test(runId))) throw Error();
+    const requestId = values['request-id']?.[0] ?? randomUUID();
+    if (!/^[a-zA-Z0-9_.:-]{1,160}$/.test(requestId)) throw Error();
+    const input: Json = JSON.parse(values.input?.[0] ?? 'null', (_, value) => {
+      if (typeof value === 'number' && !Number.isFinite(value)) throw Error();
+      return value;
+    });
+    return { path: resolve(positionals[0]), input, requestId, record: values.record?.[0], runId };
+  } catch {
+    throw new CliError('USAGE', 'Invalid arguments. Run anyswarm --help.');
   }
-} else if (args[0] === 'trace') {
-  const viewerCommand = '../src/trace-viewer/command.mjs';
+}
+
+interface Deployment {
+  default: Program<Json>;
+  options: HostOptions;
+  limits: SafetyEnvelope;
+}
+
+async function loadDeployment(path: string): Promise<Deployment> {
+  if (!/\.(?:m?[jt]s)$/.test(path)) throw new CliError('INVALID_MODULE', 'Expected a JS or TS module.');
+  const mod: Deployment = await import(pathToFileURL(path).href).catch(() => {
+    throw new CliError('IMPORT_FAILED', 'Unable to load the trusted Program module.', 1);
+  });
+  if (typeof mod.default?.setup !== 'function' || typeof mod.default.name !== 'string' ||
+      !mod.options?.profiles || typeof mod.options.profiles !== 'object' || !mod.limits || typeof mod.limits !== 'object') {
+    throw new CliError('INVALID_MODULE', 'Export a default Program and named options and limits.');
+  }
+  return mod;
+}
+
+function complete(report: Report) {
+  return report.outcome === 'completed' && report.execution === 'stopped' && report.resources === 'released' &&
+    report.artifacts !== 'incomplete' && report.unresolved.length === 0;
+}
+
+async function execute(command: string, args: ReturnType<typeof argumentsFor>) {
+  const { default: program, options, limits } = await loadDeployment(args.path);
+  const { createHost } = await import('../src/run/index.js');
+  const host = createHost(options);
+  const request = { requestId: args.requestId };
+  // Reject unsupported limits and modes before opening the destination or starting any work.
+  if (command === 'run') {
+    const plan = await host.plan(program, args.input, limits);
+    if (!plan.ok) throw new CliError('UNSUPPORTED', 'Check Program limits and deployment mode.');
+  }
+  const output = args.record ? await open(args.record, 'wx', 0o600).catch(() => {
+    throw new CliError('RECORD_UNAVAILABLE', 'Provide a new, writable record path.', 1);
+  }) : undefined;
+
+  let handle: Handle | undefined;
+  let interrupted = 0;
+  function cancel() {
+    if (handle) void handle.stop({ requestId: randomUUID() }).catch(() => { process.exitCode = 1; });
+  }
+  const interrupt = (signal: NodeJS.Signals) => {
+    if (interrupted) return;
+    interrupted = signal === 'SIGINT' ? 130 : 143;
+    cancel();
+  };
+  process.on('SIGINT', interrupt);
+  process.on('SIGTERM', interrupt);
   try {
-    const { runTraceCommand } = await import(viewerCommand) as {
-      runTraceCommand(args: string[]): Promise<{ close(): void } | null>;
-    };
-    const viewer = await runTraceCommand(args.slice(1));
-    if (viewer) {
-      process.once('SIGINT', viewer.close);
-      process.once('SIGTERM', viewer.close);
+    if (command === 'recover') {
+      const id = args.runId!;
+      const run: RunRef = { kind: 'run', run: id, id, generation: 1 };
+      const result = await host.recover(run, request);
+      if (result.kind === 'pending') {
+        console.log(JSON.stringify({ run, unresolved: result.unresolved }));
+        return 1;
+      }
+      if (result.kind === 'terminal') {
+        // This is the current cleanup report. A pre-crash archive can be stale or absent.
+        console.log(JSON.stringify({ run, report: { ...result.report, result: null }, verification: null }));
+        return complete(result.report) ? 0 : 1;
+      }
+      handle = result.handle;
+    } else {
+      handle = await host.start(program, args.input, limits, request);
     }
-  } catch (error) {
-    const detail = error instanceof Error && error.message ? ` (${error.message})` : '';
-    console.error(`Could not start the Trace Viewer${detail}. Run anyswarm trace --help for supported arguments.`);
-    process.exitCode = 1;
-  }
-} else {
-  let command;
-  try {
-    command = parseAnySwarmCommand(args);
-  } catch (error) {
-    console.error((error as Error).message);
-    process.exitCode = 2;
-  }
-  if (command && 'help' in command) console.log(command.help);
-  if (command && 'command' in command && command.command === 'run') {
+    if (interrupted) cancel();
+    if (options.durable) console.error(JSON.stringify({ run: handle.run }));
+    await handle.result();
+    // Use the public projection. The live result can contain application-private data.
+    const bytes = await handle.exportRecord();
+    const record = openRecord(bytes);
+    const report = record.report();
+    const verification = record.verify();
+    const result = { run: handle.run, report, verification };
     try {
-      const { runSourceCommand } = await import('./anyswarm-author.js');
-      process.exitCode = await runSourceCommand(command, process.cwd());
-    } catch (error) {
-      console.error(error instanceof Error ? error.message : 'Could not run the TypeScript Harness.');
-      process.exitCode = 1;
-    }
-  }
-  if (command && 'command' in command && command.command === 'eject') {
-    try {
-      const { ejectSourceCommand } = await import('./anyswarm-author.js');
-      console.log(JSON.stringify(await ejectSourceCommand(command, process.cwd())));
-    } catch (error) {
-      console.error(error instanceof Error ? error.message : 'Could not export the application.');
-      process.exitCode = 1;
-    }
-  }
-  if (command && 'command' in command && command.command === 'harness') {
-    const { runProjectCommand } = await import('./anyswarm-project.js');
-    process.exit(await runProjectCommand(command, process.cwd()));
-  }
-  if (command && 'command' in command && command.command === 'recover') {
-    let exitCode = 1;
-    let report: unknown;
-    try {
-      const { recoverRuntime } = await import('../src/core/index.js');
-      const { installSourceLoader } = await import('../src/harness/typescript-loader.js');
-      installSourceLoader();
-      const module = await import(pathToFileURL(await realpath(resolve(command.configPath))).href);
-      const config = typeof module.default === 'function' ? await module.default() : module.default;
-      const runtime = await recoverRuntime({ ...config, runDirectory: command.directory, cleanupOnly: true });
-      const result = await runtime.close();
-      report = result;
-      exitCode = result.cleanup === 'complete' &&
-        !result.agents.some(agent => agent.errors.some(error => error.code === 'ARTIFACT_EXPORT_LOST')) ? 0 : 1;
-    } catch (error) {
-      const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
-        && /^[A-Z][A-Z0-9_]*$/.test(error.code) ? error.code : 'RECOVERY_FAILED';
-      report = { cleanup: 'pending', error: code };
-    }
-    // Pending cleanup can still own open sockets and renewable resources. The
-    // one-shot command hands those back to the durable record on process exit.
-    process.stdout.write(JSON.stringify(report, null, 2) + '\n', () => process.exit(exitCode));
-  } else if (command && 'command' in command && (command.command === 'setup' || command.command === 'doctor' || command.command === 'update')) {
-    const controller = new AbortController();
-    let signalCode: number | undefined;
-    const interrupt = (signal: NodeJS.Signals) => {
-      signalCode ??= signal === 'SIGINT' ? 130 : 143;
-      controller.abort();
-    };
-    process.on('SIGINT', interrupt);
-    process.on('SIGTERM', interrupt);
-    try {
-      const report = command.command === 'update'
-        ? await (await import('./anyswarm-installation.js')).updateAnySwarm(controller.signal)
-        : await (await import('./local-setup.js')).runLocalCommand(command, controller.signal,
-          command.command === 'setup' || process.stderr.isTTY ? message => console.error(message) : undefined);
-      if (command.command === 'update' && process.stdout.isTTY) console.log((report as { detail: string }).detail);
-      else console.log(JSON.stringify(report, null, 2));
-      process.exitCode = signalCode ?? (report.ok ? 0 : 1);
+      await output?.writeFile(bytes);
     } catch {
-      console.error(JSON.stringify({ ok: false, error: 'The requested AnySwarm command could not start. Rebuild or reinstall @anyswarm/core.' }));
-      process.exitCode = signalCode ?? 1;
-    } finally {
-      process.off('SIGINT', interrupt);
-      process.off('SIGTERM', interrupt);
+      console.log(JSON.stringify({ ...result, error: 'RECORD_WRITE_FAILED' }));
+      return 1;
     }
+    console.log(JSON.stringify(result));
+    return complete(report) && verification.verdict !== 'violated' ? 0 : 1;
+  } finally {
+    process.off('SIGINT', interrupt);
+    process.off('SIGTERM', interrupt);
+    if (interrupted) process.exitCode = interrupted;
+    await output?.close();
   }
+}
+
+async function main([command, ...args]: string[]) {
+  if (!args.length && command === '--version') {
+    console.log(JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')).version);
+    return 0;
+  }
+  if (!args.length && (command === '--help' || command === '-h')) {
+    console.log(usage);
+    return 0;
+  }
+  const options = argumentsFor(command, args);
+  if (command === 'inspect' || command === 'verify') {
+    const record = openRecord(await readFile(options.path));
+    if (command === 'inspect') {
+      console.log(JSON.stringify(record.report()));
+      return 0;
+    }
+    const verification = record.verify();
+    console.log(JSON.stringify(verification));
+    return verification.verdict === 'consistent' ? 0 : 1;
+  }
+  return execute(command, options);
+}
+
+try {
+  const code = await main(process.argv.slice(2));
+  process.exitCode ??= code;
+} catch (error) {
+  // Module exceptions and file paths can contain deployment secrets.
+  const known = error instanceof CliError;
+  console.error(JSON.stringify({
+    code: known ? error.code : commandCode(error, 'UNAVAILABLE'),
+    message: known ? error.message : 'Unable to complete the command. Check the deployment and input files.',
+  }));
+  process.exitCode ??= known ? error.exit : 1;
 }

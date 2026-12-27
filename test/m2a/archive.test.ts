@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, rm } from 'node:fs/promises';
 import { test } from 'node:test';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { preparePackageArchive, execute } from '../fixtures/notes-installed-package.js';
+import { preparePackageArchive, execute } from '../fixtures/package-archive.js';
 
 test('L11: a fresh consumer of the tarball can launch and reap a real child without the checkout', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'program-child-'));

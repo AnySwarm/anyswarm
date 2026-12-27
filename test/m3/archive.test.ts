@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { execute, preparePackageArchive } from '../fixtures/notes-installed-package.js';
+import { execute, preparePackageArchive } from '../fixtures/package-archive.js';
 
 test('G14: a fresh consumer of the tarball sends one real request and refuses a second beyond budget', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'program-gateway-'));

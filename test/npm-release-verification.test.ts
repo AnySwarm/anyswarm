@@ -1,35 +1,35 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 import test from 'node:test';
+import { execute, preparePackageArchive } from './fixtures/package-archive.js';
 
 const { verifyNpmRelease } = await import(new URL('../../.github/verify-npm-release.mjs', import.meta.url).href);
-const execute = promisify(execFile);
 
-test('published-package verification downloads actual bytes and installs SDK and CLI from a cold registry', { timeout: 120_000 }, async t => {
+test('published-package verification installs the frozen Program package by name from a cold registry', { timeout: 120_000 }, async t => {
   const directory = await mkdtemp(join(tmpdir(), 'anyswarm-public-package-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  const packageDirectory = join(directory, 'package');
-  await mkdir(packageDirectory);
-  const version = '0.6.0-next.123.g091ec69e3342';
-  const manifest = { name: '@anyswarm/core', version, type: 'module', exports: './index.js', bin: { anyswarm: './cli.js' } };
-  await writeFile(join(packageDirectory, 'package.json'), JSON.stringify(manifest));
-  const archive = join(directory, 'candidate.tgz');
-  let bytes, servedBytes, registry, integrity;
+  const { archive } = await preparePackageArchive(directory);
+  await execute('tar', ['-xzf', archive, '-C', directory]);
+  const root = join(directory, 'package');
+  const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+  const version: string = manifest.version;
+  const channel = version.includes('-next.') ? 'next' : 'latest';
+  let bytes = await readFile(archive);
+  let servedBytes = bytes;
   let tarballRequests = 0;
   let selectedVersion = version;
   const server = createServer((request, response) => {
     const path = decodeURIComponent(request.url?.split('?')[0] ?? '');
     if (path === '/@anyswarm/core') {
+      const integrity = 'sha512-' + createHash('sha512').update(bytes).digest('base64');
       response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-        name: manifest.name, 'dist-tags': { latest: '0.5.1', next: selectedVersion },
-        versions: { [version]: { ...manifest, dist: { tarball: `${registry}/core.tgz`, integrity } } },
+        name: manifest.name, 'dist-tags': { [channel]: selectedVersion },
+        versions: { [version]: { ...manifest, dist: { tarball: registry + '/core.tgz', integrity } } },
       }));
     } else if (path === '/core.tgz') {
       tarballRequests++;
@@ -39,37 +39,44 @@ test('published-package verification downloads actual bytes and installs SDK and
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => { server.closeAllConnections(); server.close(); });
-  registry = `http://127.0.0.1:${server.address().port}`;
-  const pack = async ({ exports = true, reportedVersion = version } = {}) => {
-    await writeFile(join(packageDirectory, 'index.js'), exports
-      ? 'export function createSandbox() {}\nexport function createHarnessSession() {}\n'
-      : 'export const missingPublicSdk = true;\n');
-    await writeFile(join(packageDirectory, 'cli.js'), `#!/usr/bin/env node\nconsole.log(${JSON.stringify(reportedVersion)});\n`, { mode: 0o755 });
-    await execute('tar', ['-czf', archive, '-C', directory, 'package']);
-    bytes = await readFile(archive);
-    servedBytes = bytes;
-    integrity = 'sha512-' + createHash('sha512').update(bytes).digest('base64');
-  };
-  const verify = () => verifyNpmRelease({ archive, version, channel: 'next', registry });
-  await pack();
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const registry = 'http://127.0.0.1:' + address.port;
+  const verify = (file = archive) => verifyNpmRelease({ archive: file, version, channel, registry });
   const result = await verify();
-  assert.deepEqual(result, { version, channel: 'next', sha256: createHash('sha256').update(bytes).digest('hex'), sdk: 'passed', cli: 'passed' });
+  assert.deepEqual(result, { version, channel, sha256: createHash('sha256').update(bytes).digest('hex'), sdk: 'passed', cli: 'passed' });
   assert.ok(tarballRequests >= 3, 'download plus two independent cold-cache npm installs must request the archive');
 
   await t.test('registry metadata alone cannot hide unavailable or different archive content', async () => {
     servedBytes = Buffer.from('a different public tarball');
     await assert.rejects(verify(), /tarball differs/);
     servedBytes = bytes;
-    selectedVersion = '0.6.0-next.124.g091ec69e3342';
+    selectedVersion = 'wrong-version';
     await assert.rejects(verify(), /identity, integrity or distribution tag/);
     selectedVersion = version;
   });
-  await t.test('a real installed SDK must expose the public imports', async () => {
-    await pack({ exports: false });
-    await assert.rejects(verify(), /does not provide an export named/);
-  });
-  await t.test('both installation modes must run the expected CLI version', async () => {
-    await pack({ reportedVersion: '0.5.1' });
-    await assert.rejects(verify(), /CLI reports a different version/);
-  });
+
+  // Recompute metadata and serve a modified copy. The verifier must still
+  // reject these candidates when their public and expected bytes match.
+  async function rejectModified(change: () => Promise<void>, reason: RegExp) {
+    await rm(root, { recursive: true });
+    await execute('tar', ['-xzf', archive, '-C', directory]);
+    await change();
+    const modified = join(directory, 'negative.tgz');
+    await execute('tar', ['-czf', modified, '-C', directory, 'package']);
+    bytes = servedBytes = await readFile(modified);
+    await assert.rejects(verify(modified), reason);
+  }
+  await t.test('the SDK cannot re-export a legacy Runtime', () => rejectModified(
+    () => appendFile(join(root, 'dist/src/core/index.js'), '\nexport function createRuntime() {}\n'),
+    /createRuntime/,
+  ));
+  await t.test('a dormant legacy implementation must also be absent', () => rejectModified(
+    () => writeFile(join(root, 'dist/src/core/runtime.js'), 'export {};\n'),
+    /dist\/src\/core\/runtime\.js/,
+  ));
+  await t.test('both installation modes must run the expected CLI version', () => rejectModified(
+    () => writeFile(join(root, manifest.bin.anyswarm), '#!/usr/bin/env node\nconsole.log("wrong-version");\n'),
+    /CLI reports a different version/,
+  ));
 });

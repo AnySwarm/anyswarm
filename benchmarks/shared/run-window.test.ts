@@ -6,10 +6,8 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { ResponsesBudgetGateway } from '../../dist/src/core/model/responses-budget-gateway.js';
 import { createRunWindow } from './run-window.ts';
 
 const completion = 'data: ' + JSON.stringify({ type: 'response.completed',
@@ -37,7 +35,7 @@ function send(url, headers, fields = {}) {
     body: JSON.stringify({ model: 'k3', input: [], stream: true, store: false, ...fields }) });
 }
 
-test('Core gateway meters a request and the run fence preserves a pre-deadline archive', async t => {
+test('the independent run window bounds requests and preserves a pre-deadline archive', async t => {
   const path = await directory(t);
   const observed = [];
   const upstreamUrl = await serve(t, async (request, response) => {
@@ -51,25 +49,16 @@ test('Core gateway meters a request and the run fence preserves a pre-deadline a
   const window = await createRunWindow({ directory: path, upstreamUrl, upstreamHeaders: { authorization: 'Bearer loopback-only' },
     now: () => tick, maxRequests: 1 });
   t.after(() => window.close());
-  const db = new DatabaseSync(':memory:');
-  const gateway = new ResponsesBudgetGateway({ db, upstream: { ...window.upstream, model: 'k3' },
-    timeBounds: { maxOutputTokens: 8192, requestTimeoutMs: 3_000 },
-    validateAgent: () => ({ phase: 'work', deadline: Date.now() + 3_000 }) });
-  t.after(async () => { await gateway.stop(); db.close(); });
-  const { baseUrl } = await gateway.start();
-  const token = gateway.issueToken({ runtimeId: 'runtime', agentId: 'agent' });
-  const headers = { authorization: `Bearer ${token}` };
-
-  const before = await send(baseUrl + '/responses', headers);
-  assert.equal(before.status, 502);
+  const { url, headers } = window.upstream;
+  const before = await send(url, headers);
+  assert.equal(before.status, 403);
   await before.text();
   assert.equal(observed.length, 0);
   await assert.rejects(window.checkpoint({ archive: Buffer.from('a'), sourceRevision: 'revision-a' }), /closed/);
   window.start();
-  const accepted = await send(baseUrl + '/responses', headers, { max_output_tokens: 6000 });
+  const accepted = await send(url, headers, { max_output_tokens: 6000 });
   assert.equal(accepted.status, 200);
   assert.equal(await accepted.text(), completion);
-  assert.equal(gateway.observedUsage('runtime').observed_output_tokens, 5);
   assert.equal(observed[0].body.max_output_tokens, 4096);
   assert.equal(observed[0].body.store, false);
   assert.equal(observed[0].authorization, 'Bearer loopback-only');

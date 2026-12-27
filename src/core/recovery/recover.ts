@@ -1,3 +1,4 @@
+import type { Deployment } from '../supervisor/capacity.js';
 import { readFileSync } from 'node:fs';
 import { openRecord } from '../../analysis/index.js';
 import { join } from 'node:path';
@@ -117,7 +118,7 @@ function complete(directory: string, report?: Report) {
   }
 }
 
-export async function recoverRun(options: HostOptions, directory: string, run: RunRef): Promise<RecoveryResult> {
+export async function recoverRun(options: Deployment, directory: string, run: RunRef): Promise<RecoveryResult> {
   const journal = Journal.acquire(directory, run, options);
   const image = journal.image;
   let media: Media | undefined;

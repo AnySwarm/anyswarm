@@ -1,5 +1,5 @@
 import { execFile, spawnSync } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -48,33 +48,20 @@ try {
   const manifestPath = join(staged, 'package.json');
   const lockPath = join(staged, 'npm-shrinkwrap.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
-  if (releaseVersion) {
-    manifest.version = releaseVersion;
-    const sourceLock = JSON.parse(await readFile(lockPath, 'utf8'));
-    if (sourceLock.lockfileVersion !== 3 || !sourceLock.packages?.['']) {
-      throw new Error('Release packaging requires a v3 npm shrinkwrap with root package metadata');
-    }
-    sourceLock.version = releaseVersion;
-    sourceLock.packages[''].version = releaseVersion;
-    await writeFile(lockPath, JSON.stringify(sourceLock, null, 2) + '\n');
-  }
-  // Service images compile TypeScript. The Pi installation belongs to the executor.
-  delete manifest.devDependencies?.['@earendil-works/pi-coding-agent'];
-  await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
-  await run('npm', ['install', '--package-lock-only', '--offline', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: staged });
   const lock = JSON.parse(await readFile(lockPath, 'utf8'));
-  if (lock.lockfileVersion !== 3 || !lock.packages?.['']) {
-    throw new Error('Release packaging requires a v3 npm shrinkwrap with root package metadata');
+  const root = lock.packages?.[''];
+  if (lock.lockfileVersion !== 3 || !root || lock.version !== manifest.version || root.version !== manifest.version) {
+    throw new Error('Release packaging requires a matching v3 shrinkwrap');
   }
-
-  await rename(manifestPath, join(staged, 'package.development.json'));
-  await rename(lockPath, join(staged, 'npm-shrinkwrap.development.json'));
+  if ([manifest, root].some(p => [p.dependencies, p.peerDependencies, p.optionalDependencies].some(
+    field => field && Object.keys(field).length,
+  ))) throw new Error('A Program release must have no runtime package dependencies');
+  if (releaseVersion) manifest.version = root.version = lock.version = releaseVersion;
   delete manifest.private;
   delete manifest.devDependencies;
-  delete lock.packages[''].devDependencies;
-  lock.packages = Object.fromEntries(
-    Object.entries<{ dev?: boolean }>(lock.packages).filter(([, entry]) => !entry.dev),
-  );
+  delete manifest.scripts;
+  delete root.devDependencies;
+  lock.packages = { '': root };
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   await writeFile(lockPath, JSON.stringify(lock, null, 2) + '\n');
   // npm records existing file modes, which can also depend on the checkout umask.

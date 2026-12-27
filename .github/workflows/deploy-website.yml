@@ -7,6 +7,7 @@ on:
       - 'website/**'
       - 'docs/en/**'
       - 'docs/zh/**'
+      - 'examples/swarm-program/**'
       - 'examples/first-harness/**'
       - 'examples/parallel-swarm/**'
       - '.github/workflows/deploy-website.yml'

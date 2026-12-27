@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { setImmediate } from 'node:timers/promises';
 import type { Agent, Fact, RunRef, SafetyEnvelope, SpawnSpec } from '../../contracts/sdk.js';
 import type { Lease } from '../../contracts/ports.js';
-import type { HostOptions, Profile } from '../../run/options.js';
+import type { Deployment } from './capacity.js';
+import type { Profile } from '../../run/options.js';
 import type { Rule, Bindings } from '../bindings/index.js';
 import { check, failure, identifier, same } from './commands.js';
 
@@ -13,6 +14,7 @@ type Member = {
   operationId: string;
   lease?: Lease;
   opening: boolean;
+  allocationIssued: boolean;
   retiring: boolean;
   ready: boolean;
   stopped: boolean;
@@ -33,7 +35,7 @@ function validLease(lease: Lease, a: Agent) {
 
 type Hooks = {
   run: RunRef;
-  options: HostOptions;
+  options: Deployment;
   limits: SafetyEnvelope;
   signal: AbortSignal;
   journal?: Journal;
@@ -94,6 +96,7 @@ export class Resources {
       profile,
       operationId,
       opening: true,
+      allocationIssued: false,
       retiring: false,
       ready: false,
       stopped: false,
@@ -106,7 +109,12 @@ export class Resources {
     const fields = { subject: ref, operationId, actorId: rule?.issuer.id };
     if (rule) emit('delegation.used', fields);
     emit('allocation.requested', fields);
+    let leave: (() => void) | undefined;
     try {
+      leave = await this.hooks.options.preparing.acquire(signal);
+      guard();
+      check(!member.retiring, 'CLOSING');
+      member.allocationIssued = true;
       const lease = await profile.provider.allocate(ref, { requestId: operationId }, signal);
       check(validLease(lease, ref), 'UNKNOWN');
       member.lease = Object.freeze({ ...lease });
@@ -129,9 +137,10 @@ export class Resources {
       return ref;
     } catch (error) {
       member.retiring = true;
-      if (!member.lease) throw failure('UNKNOWN', operationId);
+      if (member.allocationIssued && !member.lease) throw failure('UNKNOWN', operationId);
       throw error;
     } finally {
+      leave?.();
       member.opening = false;
       if (!member.ready) void this.release(member);
     }
@@ -150,6 +159,7 @@ export class Resources {
         operationId,
         lease,
         opening: false,
+        allocationIssued: true,
         retiring: false,
         ready: false,
         stopped: false,
@@ -165,7 +175,10 @@ export class Resources {
       const { ref, spec, operationId } = row;
       const m = this.members.get(ref.id)!;
       m.opening = true;
+      let leave: (() => void) | undefined;
       try {
+        leave = await this.hooks.options.preparing.acquire(this.hooks.signal);
+        guard();
         if (row.local) m.lease = await m.profile.provider.allocate(ref, { requestId: operationId }, this.hooks.signal);
         check(m.lease && validLease(m.lease, ref), 'UNKNOWN');
         guard();
@@ -182,6 +195,7 @@ export class Resources {
         m.ready = true;
         this.hooks.emit('agent.ready', { subject: ref, operationId });
       } finally {
+        leave?.();
         m.opening = false;
         if (m.retiring) void this.release(m);
       }
@@ -218,17 +232,21 @@ export class Resources {
 
   private async cleanup(m: Member) {
     const { ref, profile, operationId } = m;
-    const { emit, bindings } = this.hooks;
+    const { emit, bindings, options } = this.hooks;
     const fields = { subject: ref, operationId };
     const request = (action: string) => ({ requestId: action + '-' + operationId });
     if (!m.lease) {
-      const found = await profile.provider.find(ref, { requestId: operationId });
+      // A cancelled waiter only reserved a slot. A call that reached the
+      // provider, even if it threw, still needs an authoritative lookup.
+      const found = m.allocationIssued
+        ? await options.cleaning.run(() => profile.provider.find(ref, { requestId: operationId }))
+        : [];
       if (found === 'unknown' || found.length > 1) return false;
       if (!found.length) {
         this.hooks.allocation(ref, operationId, undefined, true);
         bindings.undoReservation(ref);
-        m.stopped = m.released = true;
         this.hooks.journal?.markReleased(ref);
+        m.stopped = m.released = true;
         emit('resource.released', fields);
         return true;
       }
@@ -237,29 +255,38 @@ export class Resources {
       this.hooks.allocation(ref, operationId, m.lease);
     }
     if (!m.stopped) {
-      // Allow a terminal commit to return to the executor before asking for stop.
-      await setImmediate();
-      if (m.entered && (await profile.executor.stop(ref, request('stop'))) !== 'stopped') return false;
+      if (m.entered) {
+        // A blocked publication or lease release must not delay stopping another writer.
+        const status = await options.stopping.run(async () => {
+          // Allow a terminal commit to return to the executor before asking for stop.
+          await setImmediate();
+          return profile.executor.stop(ref, request('stop'));
+        });
+        if (status !== 'stopped') return false;
+      }
       m.stopped = true;
       this.hooks.stopped(ref);
       emit('agent.stopped', fields);
     }
-    if (profile.artifacts && m.ready && !m.published) {
-      if (!m.snapshot) {
-        const frozen = await profile.artifacts.freeze(m.lease, request('freeze'));
-        if (frozen === 'unknown') return false;
-        m.snapshot = frozen.snapshotId;
+    const lease = m.lease;
+    return options.cleaning.run(async () => {
+      if (profile.artifacts && m.ready && !m.published) {
+        if (!m.snapshot) {
+          const frozen = await profile.artifacts.freeze(lease, request('freeze'));
+          if (frozen === 'unknown') return false;
+          m.snapshot = frozen.snapshotId;
+        }
+        const out = await profile.artifacts.publish(m.snapshot, request('publish'));
+        if (out === 'unknown' || !out.ref || !out.digest) return false;
+        m.published = out.ref;
+        emit('artifact.published', { ...fields, data: { digest: out.digest } });
       }
-      const out = await profile.artifacts.publish(m.snapshot, request('publish'));
-      if (out === 'unknown' || !out.ref || !out.digest) return false;
-      m.published = out.ref;
-      emit('artifact.published', { ...fields, data: { digest: out.digest } });
-    }
-    if ((await profile.provider.release(m.lease, request('release'))) !== 'released') return false;
-    this.hooks.allocation(ref, operationId, m.lease, true);
-    m.released = true;
-    this.hooks.journal?.markReleased(ref);
-    emit('resource.released', fields);
-    return true;
+      if ((await profile.provider.release(lease, request('release'))) !== 'released') return false;
+      this.hooks.allocation(ref, operationId, lease, true);
+      this.hooks.journal?.markReleased(ref);
+      m.released = true;
+      emit('resource.released', fields);
+      return true;
+    });
   }
 }

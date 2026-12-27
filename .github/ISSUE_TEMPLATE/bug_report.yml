@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a bug in the AnySwarm SDK, CLI, OpenSandbox backend, or Trace Viewer.
+description: Report a bug in the AnySwarm SDK, CLI, adapter, or record reader.
 title: "[Bug]: "
 labels: ["bug"]
 body:
@@ -18,21 +18,21 @@ body:
     id: repro
     attributes:
       label: Reproduction steps
-      description: Commands, Harness/SDK snippet, and configuration (with secrets redacted).
+      description: Commands, Program or SDK snippet, and configuration (with secrets redacted).
     validations:
       required: true
   - type: textarea
     id: environment
     attributes:
       label: Execution host environment
-      description: Use actual output from `anyswarm --version`, `node --version` and `npm --version`. Include Docker/backend details and sanitized `anyswarm doctor` output when relevant; leave unrelated fields blank.
+      description: Use actual output from `anyswarm --version`, `node --version` and `npm --version`. Include adapter details when relevant. Leave unrelated fields blank.
       value: |
         - AnySwarm version (`anyswarm --version`):
         - Install source/channel (npm latest, npm next, or candidate archive):
         - Candidate commit / archive SHA-256 (if applicable):
         - OS and architecture:
         - Node.js / npm versions:
-        - Docker engine / context (if relevant):
+        - Provider / Executor (if relevant):
         - Backend and version (if relevant):
     validations:
       required: true

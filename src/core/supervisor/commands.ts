@@ -45,8 +45,9 @@ export class Commands {
     this.operations.set(operationId, entry);
     try {
       const result = await perform(operationId);
-      const receipt = result as { effect?: string; version?: string; kind?: string } | undefined;
-      entry.status.state = 'confirmed';
+      const receipt = result as { effect?: string; version?: string; kind?: string; status?: string } | undefined;
+      const stopping = args[0] === 'stop' || args[0] === 'stopAgent' || args[0] === 'interrupt';
+      entry.status.state = stopping && receipt?.status === 'pending' ? 'pending' : 'confirmed';
       if (receipt?.kind) entry.status.target = result as Target;
       if (receipt?.effect === 'committed' || receipt?.effect === 'unverified') entry.status.effect = receipt.effect;
       if (typeof receipt?.version === 'string') entry.status.version = receipt.version;

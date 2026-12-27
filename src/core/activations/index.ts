@@ -69,6 +69,9 @@ interface Turn extends Work {
 // Subscription backlog lives as cursors; it never allocates a queue node per write.
 export class Scheduler {
   private readonly options: SchedulerOptions;
+  // Ephemeral routing index. SubscriptionState remains the sole owner of progress.
+  private readonly routes = new Map<string, Map<string, Set<SubscriptionState>>>();
+  private subscriptionCount = 0;
   private readonly members = new Map<string, Member>();
   private readonly running = new Map<string, Turn>();
   private phase: 'preparing' | 'open' | 'closed' = 'preparing';
@@ -194,7 +197,7 @@ export class Scheduler {
           authority,
           saved,
         );
-        member.subscriptions.push(s);
+        this.track(member, s);
         if (saved.interrupted) s.settled(s.window(), this.options.limits.maxRedeliveries);
       }
     }
@@ -232,13 +235,17 @@ export class Scheduler {
       after: spec.after,
     };
     const version = this.options.version(member.agent, snapshot.source) ?? reject('DENIED');
-    let count = 0;
-    for (const m of this.members.values()) count += m.subscriptions.length;
-    if (count >= this.options.limits.maxSubscriptions) reject('FULL');
+    if (this.subscriptionCount >= this.options.limits.maxSubscriptions) reject('FULL');
     const s = new SubscriptionState(this.options, member.agent, snapshot, version);
-    member.subscriptions.push(s);
+    this.track(member, s);
     this.schedule();
     return s.ref;
+  }
+
+  /** Includes an interrupted turn until its executor confirms termination. */
+  currentActivation(agent: Agent): Activation | null {
+    const turn = this.running.get(agent.id);
+    return turn && same(turn.agent, agent) ? turn.ref : null;
   }
 
   active(agent: Agent, x: Activation) {
@@ -274,18 +281,40 @@ export class Scheduler {
     });
   }
 
-  // A commit can advance only one source. Keep the full scan for reconciliation
-  // and permission changes, including when an earlier notification was missed.
+  private track(member: Member, subscription: SubscriptionState) {
+    const { medium, topic } = subscription.source;
+    const topics = this.routes.get(medium.id) ?? new Map<string, Set<SubscriptionState>>();
+    const bucket = topics.get(topic) ?? new Set<SubscriptionState>();
+    bucket.add(subscription);
+    topics.set(topic, bucket);
+    this.routes.set(medium.id, topics);
+    this.subscriptionCount++;
+    member.subscriptions.push(subscription);
+  }
+
+  private forget(subscription: SubscriptionState) {
+    subscription.cancel();
+    const { medium, topic } = subscription.source;
+    const topics = this.routes.get(medium.id);
+    const bucket = topics?.get(topic);
+    if (topics && bucket?.delete(subscription)) {
+      this.subscriptionCount--;
+      if (!bucket.size) topics.delete(topic);
+      if (!topics.size) this.routes.delete(medium.id);
+    }
+  }
+
+  // Route a commit to its exact audience without scanning unrelated topics.
+  // Missed hints still converge via the independent full reconciliation pass.
   notify(source: Topic) {
     if (this.phase === 'closed') return;
+    const audience = this.routes.get(source.medium.id)?.get(source.topic);
+    if (!audience) return;
     let ready = false;
-    for (const member of this.members.values()) {
-      for (const subscription of member.subscriptions) {
-        const watched = subscription.source;
-        if (watched.topic !== source.topic || !same(watched.medium, source.medium)) continue;
-        subscription.refresh();
-        ready ||= subscription.ready;
-      }
+    for (const subscription of audience) {
+      if (!same(subscription.source.medium, source.medium)) continue;
+      subscription.refresh();
+      ready ||= subscription.ready;
     }
     if (ready) this.schedule();
   }
@@ -298,7 +327,11 @@ export class Scheduler {
         continue;
       }
       this.checkInputs(member);
-      member.subscriptions = member.subscriptions.filter(s => s.current());
+      member.subscriptions = member.subscriptions.filter(s => {
+        if (s.current()) return true;
+        this.forget(s);
+        return false;
+      });
       for (const s of member.subscriptions) s.refresh();
     }
     this.schedule();
@@ -442,7 +475,7 @@ export class Scheduler {
       }
       this.unknown(t);
       return !this.live(t);
-    })());
+    })().finally(() => { t.interrupting = undefined; }));
   }
 
   private finish(t: Turn, status: 'settled' | 'failed' | 'cancelled') {
@@ -461,7 +494,7 @@ export class Scheduler {
 
   private remove(m: Member) {
     this.members.delete(m.agent.id);
-    for (const s of m.subscriptions) s.cancel();
+    for (const s of m.subscriptions) this.forget(s);
     for (const work of m.inputs) this.record('cancelled', m.agent, work);
   }
 
@@ -478,7 +511,7 @@ export class Scheduler {
       } else {
         m.subscriptions = m.subscriptions.filter(s => {
           if (!same(s.ref, target) && !same(s.source.medium, target)) return true;
-          s.cancel();
+          this.forget(s);
           return false;
         });
       }

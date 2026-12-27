@@ -44,24 +44,24 @@ order: 16
 
 ## v0.5.2
 
-- 裸命令显示 Quickstart。原终端入口改用 `anyswarm --harness <name> --prompt <text>` 单次执行，或用 `--mode rpc` 做多轮交互。单次运行在终端显示阶段和 Trace 命令。Code 和 Personal 可导出为 SDK 示例。[CLI 参考](reference/cli.md)
+- 裸命令显示 Quickstart。原终端入口改用 `anyswarm --harness <name> --prompt <text>` 单次执行，或用 `--mode rpc` 做多轮交互。单次运行在终端显示阶段和 Trace 命令。Code 和 Personal 可导出为 SDK 示例。[CLI 参考](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/zh/reference/cli.md)
 - CLI 统一使用 npm 安装、更新和卸载。官网和快速上手只提供一条 npm 安装命令，`anyswarm update` 会显示当前 prefix 的更新命令。
 - setup 和 doctor 默认走本机 OpenSandbox，自动检测 Docker 与执行器并复用已保存的本机配置。检查远端服务时需显式选择 existing 模式。
-- 宿主机统一使用 `anyswarm`。已有命令和脚本中的 `anys` 改用 `anyswarm`。Worker 镜像继续提供内部命令 `swarm`。旧脚本版可以在清理所属链接后重新用 npm 安装。[升级说明](quickstart.md#更新-cli)
+- 宿主机统一使用 `anyswarm`。已有命令和脚本中的 `anys` 改用 `anyswarm`。Worker 镜像继续提供内部命令 `swarm`。旧脚本版可以在清理所属链接后重新用 npm 安装。[升级说明](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/zh/quickstart.md)
 
 ## v0.5.1
 
-- AutoResearch 使用四名平级 Kimi K3 成员运行 FrontierCS-2 正式任务，在流式终端和实时 Trace 中展示研究活动。支持配置自定义可信评测器和导出 Harness 源码。[CLI 参考](reference/cli.md#autoresearch)。GPT-6.1 Sol 的真实模型验收见 [#337](https://github.com/AnySwarm/anyswarm/issues/337)。
+- AutoResearch 使用四名平级 Kimi K3 成员运行 FrontierCS-2 正式任务，在流式终端和实时 Trace 中展示研究活动。支持配置自定义可信评测器和导出 Harness 源码。[CLI 参考](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/zh/reference/cli.md#autoresearch)。GPT-6.1 Sol 的真实模型验收见 [#337](https://github.com/AnySwarm/anyswarm/issues/337)。
 - Personal 可后台接收 GitHub 请求，由 Router 带领 Agent 处理，在流式终端按工作批准 Draft PR。
 - 支持 macOS 原生 setup 和 Docker Desktop，可接入用户选定的 Pi 或 Codex 安装并固定确切版本。
-- 在 Linux 项目目录运行 `anys -u code` 由主 Agent 直接编辑，按需在聊天中委派，并在共享终端查看补丁。用 `anys eject code` 导出应用源码。[CLI 参考](reference/cli.md)。
-- 安装后的 `anys` 与 `anyswarm` 打开同一个流式终端，支持通用 Harness 加载、内联决策和成员控制。`anys run` 直接加载 TypeScript 源码，`anys eject example` 导出可修改的 Harness 与对应 SDK 候选包。[CLI 参考](reference/cli.md)。
-- 官网提供全局 npm 和安装脚本两种 CLI 安装入口，SDK 通过单独的开发者指南安装。公开包的依赖锁只记录运行依赖。[快速上手](quickstart.md#1-安装-anyswarm)。
+- 在 Linux 项目目录运行 `anys -u code` 由主 Agent 直接编辑，按需在聊天中委派，并在共享终端查看补丁。用 `anys eject code` 导出应用源码。[CLI 参考](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/zh/reference/cli.md)。
+- 安装后的 `anys` 与 `anyswarm` 打开同一个流式终端，支持通用 Harness 加载、内联决策和成员控制。`anys run` 直接加载 TypeScript 源码，`anys eject example` 导出可修改的 Harness 与对应 SDK 候选包。[CLI 参考](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/zh/reference/cli.md)。
+- 官网提供全局 npm 和安装脚本两种 CLI 安装入口，SDK 通过单独的开发者指南安装。公开包的依赖锁只记录运行依赖。[快速上手](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/zh/quickstart.md)。
 
 ## v0.5.0
 
 - SDK 已发布到 npm，包名和版本为 [`@anyswarm/core@0.5.0`](https://www.npmjs.com/package/@anyswarm/core/v/0.5.0)。迁移时更新项目依赖和导入路径。CLI 首次跨包名升级需使用原前缀重跑官方安装器。
-- Service 支持进程内、普通 HTTP、MCP 和外部 CLI 接入。Pi 支持 direct、code、CLI 工具模式。Profile 的 `prompt` 改为 `addedSystemPrompt`，`session.tools` 移至 `tools`。Runtime 管理单实例，Trace Viewer 可查看导出状态。[Service 指南](services.md)。
+- Service 支持进程内、普通 HTTP、MCP 和外部 CLI 接入。Pi 支持 direct、code、CLI 工具模式。Profile 的 `prompt` 改为 `addedSystemPrompt`，`session.tools` 移至 `tools`。Runtime 管理单实例，Trace Viewer 可查看导出状态。[Service 指南](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/zh/services.md)。
 
 ## v0.4.1
 
@@ -96,7 +96,7 @@ order: 16
 - **可选持久化恢复与 `murm recover`**：支持开启同主机持久化运行归属、中断后经 `recoverRuntime()` 恢复并重建动态 Service、通过 `murm recover` 执行纯清理收尾，并引入带游标的长轮询事件流、分级操作队列与 `runtime.probeWorkerEvent()` 事件链路探测。
 - **自定义 Sandbox Provider 与 Kubernetes 部署指南**：`createSandbox()` 支持接入外部自定义 `SandboxProvider`；新增版本锁定的 OpenSandbox Kubernetes 部署模板与容量压测工具。
 - **更开放的执行器与模型协议**：Runtime 支持镜像内自定义执行器适配器与多版本 Pi 选择；Pi 新增流式 **Chat Completions** 协议，宿主机支持自定义可信模型传输；项目文件按导入/同步/导出分阶段设置预算并采用磁盘分块传输以支持更大目录。
-- **新教程与 CLI 诊断增强**：新增[搭建第一个 SDK Harness](first-harness.md) 双 Agent 交接实战教程；CLI 新增 `murm --version`、setup 阶段耗时与连接详情报告，以及基于 Schema 自动生成示例的 `swarm service invoke ... --help` 参数诊断。
+- **新教程与 CLI 诊断增强**：新增[搭建第一个 SDK Harness](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/zh/first-harness.md) 双 Agent 交接实战教程；CLI 新增 `murm --version`、setup 阶段耗时与连接详情报告，以及基于 Schema 自动生成示例的 `swarm service invoke ... --help` 参数诊断。
 
 ### 变更与优化
 
@@ -104,7 +104,7 @@ order: 16
 - **示例模块独立可构建**：Subagents、TaskPool、PeerMesh、Lead-Worker 与 Substrate 五个示例均可脱离主仓库，在各自目录安装 `@luna-shi/murm` 独立构建并运行；固定编制 Lead-Worker 评测与 FATE 基准入口迁移至 `dist/benchmarks/`。
 - **Service 调用与安装体验**：启动提示统一使用 `swarm service invoke <service> <operation>`（TaskPool 保留快捷命令）；CLI 安装器在全局 npm 目录不可写时自动回退至 `$HOME/.local`；本地 `murm setup` 在缺少预构建 Worker 时直接用包内 Dockerfile 构建，并在拉取失败时输出具体镜像名及镜像站构建指引。
 
-- [快速上手](quickstart.md)的安装器输出实际包根，下载失败时返回非零状态。本地 setup 构建缺失或不兼容的内置 Worker，并保留失败自检的证据。Trace Viewer 显示匹配的项目 Run 的业务结果和清理状态。
+- [快速上手](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/zh/quickstart.md)的安装器输出实际包根，下载失败时返回非零状态。本地 setup 构建缺失或不兼容的内置 Worker，并保留失败自检的证据。Trace Viewer 显示匹配的项目 Run 的业务结果和清理状态。
 - Harness 操作超时时，Run 报告保留失败代码和已确认的 Runtime 清理回执。
 
 ### 破坏性变更
@@ -123,7 +123,7 @@ order: 16
 
 ### 新增功能
 
-- **统一的 `@luna-shi/murm` 公开 SDK**：收束后的根入口导出 `createRuntime`、`createSandbox`、`DEFAULT_WORKER_IMAGE`、`getExecutorCapabilities`、`ServiceRegistry`、`createInProcessAdapter` 与 `createHttpJsonAdapter`，附带完整 TypeScript 类型声明（[SDK 与 API 参考](reference/api.md)）。
+- **统一的 `@luna-shi/murm` 公开 SDK**：收束后的根入口导出 `createRuntime`、`createSandbox`、`DEFAULT_WORKER_IMAGE`、`getExecutorCapabilities`、`ServiceRegistry`、`createInProcessAdapter` 与 `createHttpJsonAdapter`，附带完整 TypeScript 类型声明（[SDK 与 API 参考](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/zh/reference/api.md)）。
 - **实时观测与动态管理**：提供 `runtime.onEvent` 实时事件流（`output`、`settled`、`error`、`exit`、`agentChanged`、`runtimeChanged`、`management`），运行时动态管理接口（`runtime.profiles` / `runtime.services` / `runtime.access`），以及基于 SHA-256 摘要 CAS 的文件控制（`runtime.files.snapshot` / `replace`）。
 - **双执行器与开放 Pi 模型目录**：在宿主机 Model Gateway 后方同时支持 **Pi（`1.3.0`）**（含 `forkFrom` 会话分叉）与 **Codex CLI（`0.172.0`）**。Pi 内置 `openai` Responses 模型目录（`gpt-5.4`、`gpt-5`、`gpt-5-mini`、`gpt-4.1`、`gpt-4.1-mini`、`o4-mini`），并支持通过宿主机动态合成与 SHA-256 校验接入任意 OpenAI Responses 兼容的自定义 `provider` + `model`。
 - **统一宿主机 CLI（`murm`）**：
@@ -132,7 +132,7 @@ order: 16
   - `murm doctor [--config <config.js>] [--smoke]`
   - `murm init --template subagents --dir <directory>`
 - **内置浏览器 Trace Viewer（`murm trace`）**：直接集成到 `@luna-shi/murm` 的 `src/trace-viewer/`，零外部依赖，提供多 Agent 泳道时间线、协作交接连线、模型/Service/会话检查器、可恢复 SSE 实时追踪与自动 SSH 端口转发提示。
-- **五种参考 Harness**：基于共享 Runtime 提供 `Subagents`、`TaskPool`、`PeerMesh`、`Substrate` 与 `Lead-Worker`（[选择 Harness](harnesses/index.md)）。
+- **五种参考 Harness**：基于共享 Runtime 提供 `Subagents`、`TaskPool`、`PeerMesh`、`Substrate` 与 `Lead-Worker`（[选择 Harness](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/zh/harnesses/index.md)）。
 - **公开分发与发布自动化**：
   - 托管于 GitHub Pages 的一行 CLI 安装脚本（`https://luna-shi.github.io/murm/install.sh`）
   - GitHub Release 提供锁定版本（`luna-shi-murm-0.2.0.tgz`）、最新稳定版（`luna-shi-murm.tgz`）与 `SHA256SUMS`
@@ -143,7 +143,7 @@ order: 16
 
 - 包名由 `@murm/core` 调整为 `@luna-shi/murm`，并将独立 Trace Viewer 包合并进 `@luna-shi/murm`，彻底消除全局 `murm` 命令名冲突。
 - 内置 CLI Harness（`subagents`、`taskpool`、`notes`、`messages`）默认使用 `DEFAULT_WORKER_IMAGE`，统一支持 `MURM_MODEL_*` / `MURM_WORKER_IMAGE` 环境变量并保留各自专属覆盖参数。
-- 重写中英文 [快速上手](quickstart.md) 与 [SDK 与 API 参考](reference/api.md)，透明列出 Linux 宿主机前置要求（Landlock ABI 5+、rootful Docker Engine、宿主机工具、最小权限 `sudoers`）并提供自包含的 TypeScript SDK 完整示例。
+- 重写中英文 [快速上手](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/zh/quickstart.md) 与 [SDK 与 API 参考](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/zh/reference/api.md)，透明列出 Linux 宿主机前置要求（Landlock ABI 5+、rootful Docker Engine、宿主机工具、最小权限 `sudoers`）并提供自包含的 TypeScript SDK 完整示例。
 
 ### 安全与隔离
 

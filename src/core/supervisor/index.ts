@@ -4,12 +4,15 @@ import { join } from 'node:path';
 import { commandCode } from '../../contracts/commands.js';
 import { Recorder } from '../../analysis/recorder.js';
 import type {
+  Activation,
+  Agent,
   Controller,
   Handle,
   Json,
   Medium,
   Program,
   Report,
+  Request,
   RunRef,
   Setup,
   StopReceipt,
@@ -19,7 +22,7 @@ import type {
 import type { ChangeRef } from '../../contracts/ports.js';
 import { Media } from '../../media/index.js';
 import type { effectiveLimits } from '../../contracts/limits.js';
-import type { HostOptions } from '../../run/options.js';
+import type { Deployment } from './capacity.js';
 import { Scheduler } from '../activations/index.js';
 import { Bindings } from '../bindings/index.js';
 import { check, Commands, same } from './commands.js';
@@ -41,7 +44,7 @@ async function bounded<T>(pending: Promise<T>, ms: number): Promise<T | undefine
 }
 
 export function supervise<I extends Json>(
-  options: HostOptions,
+  options: Deployment,
   program: Program<I> | undefined,
   input: I,
   limits: ReturnType<typeof effectiveLimits>,
@@ -72,7 +75,12 @@ export function supervise<I extends Json>(
       if (target.kind === 'agent') {
         const m = resources.members.get(target.id);
         check(m && same(target, m.ref));
-        return { ready: m.ready && !m.retiring, stopped: m.stopped, released: m.released } as Json;
+        return {
+          ready: m.ready && !m.retiring,
+          stopped: m.stopped,
+          released: m.released,
+          activation: scheduler.currentActivation(m.ref),
+        } as Json;
       }
       if (target.kind === 'activation') return { state: activities.get(target.id) ?? 'unknown' } as Json;
       if (target.kind === 'medium') {
@@ -93,6 +101,7 @@ export function supervise<I extends Json>(
           ...m.ref,
           ready: m.ready && !m.retiring,
           released: m.released,
+          activation: scheduler.currentActivation(m.ref),
         })),
       } as Json;
     },
@@ -231,6 +240,35 @@ export function supervise<I extends Json>(
       return !!(await bounded(resources.release(member), cleanupMs));
     }
     return !!(await bounded(scheduler.stop(t), cleanupMs));
+  }
+
+  function operatorStop(op: 'interrupt' | 'stopAgent', agent: Agent, req: Request, expected?: Activation) {
+    return commands.run('operator', req, [op, agent, expected ?? null], async (operationId): Promise<StopReceipt> => {
+      check(env.phase === 'open', 'CLOSING');
+      check(!journal, 'UNSUPPORTED');
+      // A new request can retry pending resource cleanup after the member has retired.
+      const member = resources.members.get(agent?.id);
+      check(member && same(member.ref, agent) && member.ready && member.profile.externalControl === true);
+      let target: Agent | Activation = member.ref;
+      if (op === 'interrupt') {
+        check(expected?.kind === 'activation' && expected.run === run.id);
+        const active = scheduler.currentActivation(member.ref);
+        check(active && same(active, expected), 'CONFLICT');
+        target = active;
+      }
+      emit('operator.' + op, {
+        subject: member.ref, actorId: 'operator', operationId,
+        data: target.kind === 'activation' ? { activationId: target.id } : {},
+      });
+      // Use the checked internal identity. No await between comparing and fencing this exact target.
+      const stopped = await stopObject(target);
+      return {
+        operationId,
+        status: stopped ? 'confirmed' : 'pending',
+        execution: stopped || member.stopped ? 'stopped' : 'unknown',
+        remaining: stopped ? [] : [target.id],
+      };
+    });
   }
 
   const env: Environment = {
@@ -444,6 +482,8 @@ export function supervise<I extends Json>(
         check(resources.get(target).profile.externalInput);
         return scheduler.activate(target, { kind: 'input', value });
       }),
+    interrupt: (agent, activation, req) => operatorStop('interrupt', agent, req, activation),
+    stopAgent: (agent, req) => operatorStop('stopAgent', agent, req),
     stop: req =>
       commands.run('operator', req, ['stop'], async (operationId): Promise<StopReceipt> => {
         close('cancelled', null);

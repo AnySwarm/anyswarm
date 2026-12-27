@@ -165,7 +165,13 @@ export type Program<I extends Json> = {
 
 // Tool projection. Actual caller is injected by the trusted host.
 export interface AgentPort extends Work {
-  bindings(): Promise<readonly { name: string; medium: Medium; grants: readonly Grant[] }[]>;
+  bindings(): Promise<readonly {
+    name: string;
+    medium: Medium;
+    grants: readonly Grant[];
+    /** Granted writes backed by local atomic receipts. Invocation still rechecks authority. */
+    committedWrites: readonly Grant[];
+  }[]>;
   readonly self: Agent;
   readonly cause: Cause;
   readonly activation: Activation;
@@ -197,6 +203,10 @@ export type Report = {
 export interface Handle extends ReadSide {
   readonly run: RunRef;
   input(target: Agent, value: Json, req: Request): Promise<Activation>;
+  /** Interrupt only the observed turn. The member can still receive later work. */
+  interrupt(agent: Agent, activation: Activation, req: Request): Promise<StopReceipt>;
+  /** Retire an externally controllable member, including its queued work and owned resources. */
+  stopAgent(agent: Agent, req: Request): Promise<StopReceipt>;
   stop(req: Request): Promise<StopReceipt>;
   result(): Promise<Report>;
   lookup(key: Lookup): Promise<Status>;

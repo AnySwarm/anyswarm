@@ -46,24 +46,24 @@ All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in t
 
 ## v0.5.2
 
-- The host CLI opens with Quickstart. Replace terminal aliases with `anyswarm --harness <name> --prompt <text>` for one-shot work or `--mode rpc` for multiple turns. One-shot Runs show milestones and a Trace command on a terminal. Code and Personal are available as editable SDK examples. [CLI reference](reference/cli.md)
+- The host CLI opens with Quickstart. Replace terminal aliases with `anyswarm --harness <name> --prompt <text>` for one-shot work or `--mode rpc` for multiple turns. One-shot Runs show milestones and a Trace command on a terminal. Code and Personal are available as editable SDK examples. [CLI reference](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/reference/cli.md)
 - Install the CLI with npm. The homepage and Quickstart offer one command. npm owns upgrades and removal, and `anyswarm update` displays the command for the active prefix.
 - Setup and doctor default to local OpenSandbox, detect the installed backend and Docker, and reuse saved local settings. Checking a remote service requires explicit existing mode.
-- The host command is `anyswarm`. Replace `anys` in commands and scripts. Worker images supply their internal `swarm` command. Existing script-managed installations can switch after their old links are cleared. [Upgrade instructions](quickstart.md#update-the-cli)
+- The host command is `anyswarm`. Replace `anys` in commands and scripts. Worker images supply their internal `swarm` command. Existing script-managed installations can switch after their old links are cleared. [Upgrade instructions](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/quickstart.md)
 
 ## v0.5.1
 
-- AutoResearch runs four equal Kimi K3 peers on the official FrontierCS-2 demo and shows research activity in the terminal stream and in live Trace. Configure a trusted evaluator for your project or export the editable Harness. [CLI reference](reference/cli.md#autoresearch). See [#337](https://github.com/AnySwarm/anyswarm/issues/337) for real-model acceptance with GPT-6.1 Sol.
+- AutoResearch runs four equal Kimi K3 peers on the official FrontierCS-2 demo and shows research activity in the terminal stream and in live Trace. Configure a trusted evaluator for your project or export the editable Harness. [CLI reference](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/reference/cli.md#autoresearch). See [#337](https://github.com/AnySwarm/anyswarm/issues/337) for real-model acceptance with GPT-6.1 Sol.
 - Personal receives GitHub requests in a detached Router-led Harness with inline decisions and per-work Draft PR approval.
 - Native macOS setup with Docker Desktop uses the selected Pi or Codex installation and supports exact version pins.
-- On Linux, run `anys -u code` to edit the current project with one Agent and delegate in chat when needed. Inspect patches and answer questions in the shared terminal, or export the application with `anys eject code`. [CLI reference](reference/cli.md)
-- The installed `anys` alias opens the same streaming composer as `anyswarm`, with generic Harness selection, inline decisions and per-member controls. `anys run` loads TypeScript sources and `anys eject example` exports an editable Harness with its SDK candidate. [CLI reference](reference/cli.md).
-- The homepage offers global npm and shell installation for the CLI and links to SDK installation separately. The public package lock excludes checkout-only dependencies. [Quickstart](quickstart.md#1-install-anyswarm).
+- On Linux, run `anys -u code` to edit the current project with one Agent and delegate in chat when needed. Inspect patches and answer questions in the shared terminal, or export the application with `anys eject code`. [CLI reference](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/reference/cli.md)
+- The installed `anys` alias opens the same streaming composer as `anyswarm`, with generic Harness selection, inline decisions and per-member controls. `anys run` loads TypeScript sources and `anys eject example` exports an editable Harness with its SDK candidate. [CLI reference](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/reference/cli.md).
+- The homepage offers global npm and shell installation for the CLI and links to SDK installation separately. The public package lock excludes checkout-only dependencies. [Quickstart](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/quickstart.md).
 
 ## v0.5.0
 
 - The SDK is available on npm as [`@anyswarm/core@0.5.0`](https://www.npmjs.com/package/@anyswarm/core/v/0.5.0). Update the project dependency and imports together. The first managed CLI upgrade across the package rename uses the official installer with the existing prefix.
-- Register operation interfaces backed by in-process, HTTP, MCP or external CLI providers. Pi supports direct, code and CLI tool modes. Move Profile `prompt` to `addedSystemPrompt` and `session.tools` to `tools`. Runtime manages a single Service instance and Trace Viewer shows exported state. [Services guide](services.md).
+- Register operation interfaces backed by in-process, HTTP, MCP or external CLI providers. Pi supports direct, code and CLI tool modes. Move Profile `prompt` to `addedSystemPrompt` and `session.tools` to `tools`. Runtime manages a single Service instance and Trace Viewer shows exported state. [Services guide](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/services.md).
 
 ## v0.4.1
 
@@ -98,7 +98,7 @@ v0.3.0 includes OpenSandbox SDK 1.2.1, the `HarnessSession` contract, per-Agent 
 - **Opt-in durable recovery & `murm recover`**: Added persistent same-host Runtime ownership, `recoverRuntime()` with dynamic Service restoration (`restoreService`), cleanup-only `murm recover`, epoch-fenced Worker control, bounded cursor long polling, operation queues, and `runtime.probeWorkerEvent()`.
 - **Custom Sandbox Providers & Kubernetes guide**: Added external `SandboxProvider` support via `createSandbox({ provider })`, plus a pinned official OpenSandbox Kubernetes deployment guide and capacity benchmark tooling.
 - **Expanded executors & model protocols**: Added image-installed custom executor adapters, verified Pi version selection (`1.3.0` / `1.4.0`), streaming **Chat Completions** for Pi, custom trusted host model transports, and staged disk-backed project file transfers for larger repositories.
-- **New SDK walkthrough & CLI diagnostics**: Added [Build Your First SDK Harness](first-harness.md), `murm --version`, structured setup timing and connection reports, and schema-derived `swarm service invoke ... --help` examples and input diagnostics.
+- **New SDK walkthrough & CLI diagnostics**: Added [Build Your First SDK Harness](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/first-harness.md), `murm --version`, structured setup timing and connection reports, and schema-derived `swarm service invoke ... --help` examples and input diagnostics.
 
 ### Changed
 
@@ -106,7 +106,7 @@ v0.3.0 includes OpenSandbox SDK 1.2.1, the `HarnessSession` contract, per-Agent 
 - **Standalone Harness modules**: Subagents, TaskPool, PeerMesh, Lead-Worker, and Substrate can now be installed and built independently in their own directories against `@luna-shi/murm`. Fixed Lead-Worker and FATE benchmark entrypoints moved under `dist/benchmarks/`.
 - **Service CLI & installer improvements**: Startup prompts now advertise `swarm service invoke <service> <operation>` (TaskPool keeps its shorthand commands). The CLI installer automatically falls back to `$HOME/.local` when the global npm prefix is unwritable, and local `murm setup` builds missing Worker images from the bundled Dockerfile and prints actionable pull/mirror guidance on failure.
 
-- The [Quickstart](quickstart.md) installer reports its actual package root and returns download errors. Local setup builds missing or incompatible built-in Workers and preserves failed probe evidence. Trace Viewer shows the matching project Run’s business outcome and cleanup.
+- The [Quickstart](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/quickstart.md) installer reports its actual package root and returns download errors. Local setup builds missing or incompatible built-in Workers and preserves failed probe evidence. Trace Viewer shows the matching project Run’s business outcome and cleanup.
 - Harness operation timeouts retain the failure code and confirmed Runtime cleanup in the Run report.
 
 ### Breaking Changes
@@ -125,7 +125,7 @@ First public open-source release of `murm` as a single unified TypeScript SDK, C
 
 ### Added
 
-- **Unified `@luna-shi/murm` public SDK**: Narrow root entry exporting `createRuntime`, `createSandbox`, `DEFAULT_WORKER_IMAGE`, `getExecutorCapabilities`, `ServiceRegistry`, `createInProcessAdapter`, and `createHttpJsonAdapter` with full TypeScript declarations ([SDK & API Reference](reference/api.md)).
+- **Unified `@luna-shi/murm` public SDK**: Narrow root entry exporting `createRuntime`, `createSandbox`, `DEFAULT_WORKER_IMAGE`, `getExecutorCapabilities`, `ServiceRegistry`, `createInProcessAdapter`, and `createHttpJsonAdapter` with full TypeScript declarations ([SDK & API Reference](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/reference/api.md)).
 - **Live observation & runtime management**: `runtime.onEvent` real-time stream (`output`, `settled`, `error`, `exit`, `agentChanged`, `runtimeChanged`, `management`), live `runtime.profiles` / `runtime.services` / `runtime.access` management APIs, and `runtime.files` (`snapshot` / `replace` with SHA-256 digest CAS).
 - **Dual executors & open Pi model catalog**: Supports **Pi (`1.3.0`)** (with session `forkFrom` context forking) and **Codex CLI (`0.172.0`)** behind the host Model Gateway. Pi ships a built-in `openai` Responses catalog (`gpt-5.4`, `gpt-5`, `gpt-5-mini`, `gpt-4.1`, `gpt-4.1-mini`, `o4-mini`) and accepts any custom streaming OpenAI Responses-compatible `provider` + `model` via host-synthesized, SHA-256-attested catalogs.
 - **Unified host CLI (`murm`)**:
@@ -134,7 +134,7 @@ First public open-source release of `murm` as a single unified TypeScript SDK, C
   - `murm doctor [--config <config.js>] [--smoke]`
   - `murm init --template subagents --dir <directory>`
 - **Built-in Trace Viewer (`murm trace`)**: Folded directly into `src/trace-viewer/` inside `@luna-shi/murm` with zero extra dependencies — swimlane timeline, collaboration handoff links, model/service/session inspectors, resumable SSE live tailing, and automatic SSH forwarding hints.
-- **Five reference Harnesses**: `Subagents`, `TaskPool`, `PeerMesh`, `Substrate`, and `Lead-Worker` built on the shared Runtime ([Choose a Harness](harnesses/index.md)).
+- **Five reference Harnesses**: `Subagents`, `TaskPool`, `PeerMesh`, `Substrate`, and `Lead-Worker` built on the shared Runtime ([Choose a Harness](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/harnesses/index.md)).
 - **Public distribution & release automation**:
   - One-line CLI installer hosted on GitHub Pages (`https://luna-shi.github.io/murm/install.sh`)
   - Versioned (`luna-shi-murm-0.2.0.tgz`), latest (`luna-shi-murm.tgz`), and `SHA256SUMS` GitHub Release assets
@@ -145,7 +145,7 @@ First public open-source release of `murm` as a single unified TypeScript SDK, C
 
 - Renamed package from `@murm/core` to `@luna-shi/murm` and merged the standalone Trace Viewer package into `@luna-shi/murm` (eliminating global `murm` binary collisions).
 - Built-in CLI Harnesses (`subagents`, `taskpool`, `notes`, `messages`) now default to `DEFAULT_WORKER_IMAGE` and accept unified `MURM_MODEL_*` / `MURM_WORKER_IMAGE` environment variables alongside per-Harness overrides.
-- Rewrote EN/ZH [Quickstart](quickstart.md) and [SDK & API Reference](reference/api.md) guides with transparent Linux host prerequisites (Landlock ABI 5+, rootful Docker Engine, host utilities, least-privilege `sudoers`) and self-contained TypeScript SDK examples.
+- Rewrote EN/ZH [Quickstart](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/quickstart.md) and [SDK & API Reference](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/reference/api.md) guides with transparent Linux host prerequisites (Landlock ABI 5+, rootful Docker Engine, host utilities, least-privilege `sudoers`) and self-contained TypeScript SDK examples.
 
 ### Security & Isolation
 

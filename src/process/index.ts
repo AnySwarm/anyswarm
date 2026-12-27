@@ -11,6 +11,7 @@ import { check, same } from '../core/supervisor/commands.js';
 import { DirectoryStore, type DirectoryOptions } from './store.js';
 
 export { directoryProvider, type DirectoryOptions, type DirectoryProvider } from './store.js';
+export { directoryArtifacts, type DirectoryArtifactOptions } from './artifacts.js';
 
 type Options = DirectoryOptions & {
   /** Time between a graceful stop request and escalation for any remaining children. */
@@ -91,7 +92,7 @@ function executor(options: ProcessOptions, target?: { medium: string; topic: str
   async function execute(session: Session, port: AgentPort, cause: Cause, cancel: AbortController): Promise<State> {
     const bindings = await port.bindings();
     const destination = target && bindings.find(b => b.name === target.medium &&
-      b.grants.some(g => g.topic === target.topic && g.ops.includes('append')));
+      b.committedWrites.some(g => g.topic === target.topic && g.ops.includes('append')));
     const input = target
       ? cause.kind !== 'change' && typeof cause.value === 'string' && destination ? cause.value : undefined
       : JSON.stringify({ self: port.self, activation: port.activation, cause, bindings }) + '\n';
@@ -180,7 +181,8 @@ function executor(options: ProcessOptions, target?: { medium: string; topic: str
         args: [destination.medium, 'append', { topic: target.topic, data: intent.value },
           { requestId: 'result-' + port.activation.id }],
       }));
-      if (!(answer as { ok?: boolean }).ok) return 'failed';
+      const result = answer as { ok?: boolean; value?: { effect?: string } };
+      if (!result.ok || result.value?.effect !== 'committed') return 'failed';
     }
     return 'settled';
   }

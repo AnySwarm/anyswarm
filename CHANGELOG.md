@@ -12,11 +12,10 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 - Compare application coordination and Program policies with reproducible fault, load and recovery evidence.
 - Build autonomous Swarm Programs through the new Build, Run, Analysis and adapter entry points. The single-host scheduler handles bounded execution, versioned grants, change-driven wakeups and shutdown. Local managed media provide transactional receipts. On-disk review preserves terminal decisions and tracks unresolved allocations. Offline checks flag missing causal links and contradictory release reports. See the [guide](docs/en/swarm-program.md) and [中文指南](docs/zh/swarm-program.md).
 
-- Move the AutoResearch, Code, Lead-Worker, PeerMesh, Subagents, Substrate and TaskPool source directories from `examples/` to `use-cases/`. Update direct source and compiled paths. CLI names and source export commands stay the same. The [example guide](examples/README.md) introduces one concept at a time. The [use case guide](use-cases/README.md) covers complete applications.
-
-- Retire the Personal application. `anyswarm eject super` now exits with migration guidance before creating any files. Existing exports can keep their pinned SDK. Use `anyswarm eject example --dir ./my-harness` for a new Harness.
-
-- Remove the bundled Codex, Claude Code, Pi, DSH and Orca host integrations and marketplace metadata. The native CLI, stdio MCP server and local Codex and Pi execution remain available. This change leaves existing host installations and run records untouched.
+- **Breaking** — remove the previous Runtime, native session manager, Harness and Service APIs, deployment scripts, old application commands and their package dependencies. Older Run directories require the matching old release. See [migration](docs/architecture/31-program-cutover.md).
+- Run, recover, inspect and verify Programs from one CLI and release archive. Interrupt a specific live turn or retire one authorized member from a Handle.
+- Share preparation and cleanup capacity across a Host's Runs, index notifications by complete source identity and rebuild the index on recovery.
+- Add opt-in read-only Codex threads, an external HTTP Medium adapter and bounded file publication for private directory leases.
 
 ## [0.7.0]
 
@@ -61,7 +60,7 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 - The host CLI opens with Quickstart. Replace terminal aliases with `anyswarm --harness <name> --prompt <text>` for one-shot work or `--mode rpc` for multiple turns. One-shot Runs show milestones and a Trace command on a terminal. Code and Personal are available as editable SDK examples.
 - Install the CLI with npm. The homepage and Quickstart offer one command. npm owns upgrades and removal, and `anyswarm update` displays the command for the active prefix.
 - Setup and doctor default to local OpenSandbox, detect the installed backend and Docker, and reuse saved local settings. Checking a remote service requires explicit existing mode.
-- The package registers only `anyswarm` on the host. Use `anyswarm` in place of `anys`. Worker images supply their internal `swarm` command. For an old script-managed install, clear its owned links before reinstalling with npm. [Upgrade instructions](docs/en/quickstart.md#update-the-cli)
+- The package registers only `anyswarm` on the host. Use `anyswarm` in place of `anys`. Worker images supply their internal `swarm` command. For an old script-managed install, clear its owned links before reinstalling with npm. [Upgrade instructions](https://github.com/AnySwarm/anyswarm/blob/0dcde7988b6ddeb242e726fb96bd283f80a2fb19/docs/en/quickstart.md#update-the-cli)
 
 ## [0.5.1]
 

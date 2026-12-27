@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main, 'codex/m2-process-runtime', 'codex/m2-durable-recovery', 'codex/m3-shared-admission', 'codex/m4-infra-evaluation']
+    branches: [main]
   push:
     branches: [main]
 
@@ -21,7 +21,6 @@ jobs:
     outputs:
       full: ${{ steps.scope.outputs.full }}
       website: ${{ steps.scope.outputs.website }}
-      installer: ${{ steps.scope.outputs.installer }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,7 +60,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm ci --no-audit --no-fund
-      - name: Pack one candidate for all test shards
+      - name: Pack one candidate for all jobs
         run: |
           package_dir="$RUNNER_TEMP/anyswarm-candidate"
           npm run pack:release -- "$package_dir"
@@ -111,15 +110,11 @@ jobs:
           npm run test:m4
 
   core-tests:
-    name: Core tests (${{ matrix.shard }}/3)
+    name: CLI, packaging and release tests
     needs: [scope, candidate]
     if: needs.scope.outputs.full == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -137,7 +132,7 @@ jobs:
         with:
           name: anyswarm-candidate
           path: ${{ runner.temp }}/anyswarm-candidate
-      - name: Build test runners and install the shared candidate
+      - name: Build test runners and pin the shared candidate
         run: |
           npm run build
           package_dir="$RUNNER_TEMP/anyswarm-candidate"
@@ -148,21 +143,11 @@ jobs:
           test -f "$archive"
           printf 'ANYSWARM_TEST_PACKAGE_ARCHIVE=%s\n' "$archive" >> "$GITHUB_ENV"
           printf 'ANYSWARM_TEST_PACKAGE_SHA256=%s\n' "$(sha256sum "$archive" | cut -d ' ' -f 1)" >> "$GITHUB_ENV"
-          npm install --prefix "$package_dir/consumer" --prefer-offline --omit=dev --ignore-scripts --no-audit --no-fund "$archive"
-          tar -xzf "$archive" -C "$package_dir" package/examples/harness-session/package.json
-          npm install --prefix "$package_dir/package/examples/harness-session" --prefer-offline --no-save --ignore-scripts --no-audit --no-fund "$archive"
-      - name: Run the assigned Core test files
-        shell: bash
-        env:
-          SHARD: ${{ matrix.shard }}
-        run: |
-          # The Program contract job owns the versioned suites and checks coverage across files.
-          mapfile -d '' files < <(find dist/test -type f -name '*.test.js' ! -path 'dist/test/m1/*' ! -path 'dist/test/m2a/*' ! -path 'dist/test/m2b/*' ! -path 'dist/test/m3/*' ! -path 'dist/test/m4/*' -print0 | sort -z)
-          test "${#files[@]}" -gt 0
-          node --test --test-concurrency=1 --test-shard="$SHARD/3" "${files[@]}"
+      - name: Check the CLI, package boundaries and release controls
+        run: npm run test:cutover
 
   installed-source:
-    name: Installed Program SDK and TypeScript Harness (Node ${{ matrix.node }})
+    name: Installed Program SDK and CLI (Node ${{ matrix.node }})
     needs: [scope, candidate]
     if: needs.scope.outputs.full == 'true'
     runs-on: ubuntu-24.04
@@ -172,6 +157,9 @@ jobs:
       matrix:
         node: ['22.19.0', '24', '26']
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.0.1
         with:
           node-version: ${{ matrix.node }}
@@ -187,37 +175,9 @@ jobs:
           sha256sum --check SHA256SUMS
           tarballs=(./*.tgz)
           test "${#tarballs[@]}" = 1
-          npm install --ignore-scripts --no-audit --no-fund "${tarballs[0]}"
-      - name: Run the installed Program SDK outside the package
-        run: |
-          cd "$RUNNER_TEMP/anyswarm-candidate"
-          cp node_modules/@anyswarm/core/dist/examples/swarm-program/index.js review.mjs
-          cp node_modules/@anyswarm/core/dist/examples/swarm-program/patterns.js patterns.mjs
-          node --input-type=module <<'EOF'
-          import assert from 'node:assert/strict';
-          import { runReview } from './review.mjs';
-          import { runDelegated } from './patterns.mjs';
-          const { summary, verification } = await runReview('review');
-          assert.equal(verification.verdict, 'consistent');
-          for (const report of [summary, await runDelegated('delegate')]) {
-            assert.equal(report.outcome, 'completed');
-            assert.equal(report.resources, 'released');
-            assert.equal(report.usage.activations, 2);
-          }
-          EOF
-      - name: Eject and run the bundled Harness from the same archive
-        run: |
-          cd "$RUNNER_TEMP/anyswarm-candidate"
-          node --input-type=module -e 'import { createHarnessSession } from "@anyswarm/core"; if (typeof createHarnessSession !== "function") process.exit(1)'
-          ./node_modules/.bin/anyswarm eject example --dir ./author
-          npm install --prefix ./author --ignore-scripts --no-audit --no-fund
-          cd author
-          cat > enum.ts <<'EOF'
-          export enum Check { Run = 'TypeScript enum executed' }
-          EOF
-          printf '%s\n' "import { Check } from './enum.js';" 'export default { name: Check.Run };' > config.ts
-          ./node_modules/.bin/anyswarm run ./harness.ts --config ./config.ts --prompt 'Smoke check' > result.json
-          node -e 'const r = require("./result.json").result; if (r.outcome !== "completed" || r.result.message !== "Hello, TypeScript enum executed" || r.cleanup.status !== "complete") process.exit(1)'
+          npm install --offline --ignore-scripts --no-audit --no-fund "${tarballs[0]}"
+      - name: Run a TypeScript Program and verify its record outside the checkout
+        run: node .github/verify-installed-program.mjs "$RUNNER_TEMP/anyswarm-candidate"
 
   core:
     name: Core CI
@@ -254,9 +214,6 @@ jobs:
         run: npm run typecheck
       - name: Check generated references and documentation links
         run: npm run docs:check
-      - name: Check the public npm install command
-        if: needs.scope.outputs.full == 'false' && needs.scope.outputs.installer == 'true'
-        run: node --test --test-name-pattern='homepage install command' dist/test/anyswarm-local-cli.test.js
 
   website:
     name: Website CI
