@@ -51,7 +51,10 @@ const board: ManagedDefinition = {
   manifest: { write: { topic: 'entries', effect: 'write' }, read: { topic: 'entries', effect: 'read' } },
   run(tx, { op, input, subject }) {
     const entries = (tx.get('items') ?? []) as Json[];
-    if (op === 'read') return entries;
+    if (op === 'read') {
+      assert.deepEqual(input, {}, 'Custom read accepts no extra stream routing fields');
+      return entries;
+    }
     tx.put('items', [...entries, { subject, input }]);
     return entries.length + 1;
   },
@@ -185,7 +188,7 @@ test('a stream tool pins its topic and replays a domain key across fresh call ID
   const events: SessionEvent[] = [];
   const append: SessionTool = {
     name: 'submit', description: 'publish', inputSchema: { type: 'object' },
-    target: { medium: 'board', topic: 'out', op: 'append' },
+    target: { medium: 'board', topic: 'out', op: 'append', stream: true },
     requestKey: () => 'save-once',
   };
   const profile = sessionProfile({ settings, tools: [append], observe: event => { events.push(event); },

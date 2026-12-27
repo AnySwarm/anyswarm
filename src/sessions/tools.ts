@@ -7,7 +7,7 @@ import { stableStringify } from '../protocol/stable-json.js';
 /** The trusted application fixes the destination. Input fields are never interpreted as authority. */
 export interface SessionTool extends NativeTool {
   target:
-    | { medium: string; topic: string; op: string }
+    | { medium: string; topic: string; op: string; stream?: boolean }
     | { action: 'spawn' | 'startChild'; rule: string }
     | { action: 'bind'; rule: string; preset: string };
   /** Return a stable domain identity for a mutating operation that can be retried across turns. */
@@ -33,6 +33,13 @@ export function declarations(tools: readonly SessionTool[]) {
       throw failure('INVALID');
     names.add(tool.name);
     fields(tool.inputSchema);
+    const destination = tool.target;
+    const nonempty = (value: string) => typeof value === 'string' && value.trim().length > 0;
+    if ('medium' in destination) {
+      if (![destination.medium, destination.topic, destination.op].every(nonempty) ||
+          (destination.stream && !['read', 'append'].includes(destination.op))) throw failure('INVALID');
+    } else if (!['spawn', 'bind', 'startChild'].includes(destination.action) || !nonempty(destination.rule) ||
+        (destination.action === 'bind' && !nonempty(destination.preset))) throw failure('INVALID');
     const { requestKey, ...definition } = tool;
     return { ...structuredClone(definition), requestKey };
   });
@@ -74,7 +81,9 @@ export async function project(port: AgentPort, tools: readonly SessionTool[], ch
         if (op === 'read' || op === 'append') {
           if ('topic' in input && input.topic !== topic) throw failure('DENIED');
         }
-        const payload = op === 'append' || op === 'read' ? { ...input, topic } : input;
+        // A custom Medium can also call an operation "read". Preserve its
+        // declared argument object unless deployment explicitly targets a stream.
+        const payload = target.stream ? { ...input, topic } : input;
         const { value, operationId, effect } = await port.invoke(binding.medium, op, payload, req);
         return { ...result, ok: true, value, operationId, effect };
       }
