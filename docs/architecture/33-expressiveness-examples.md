@@ -425,9 +425,32 @@ spawn invalidate an otherwise correct final answer.
 
 `teamsTrial` gives Lead only assembly tools. Lead registers, creates execution,
 resources and their dependent summary, then creates three independent teammates.
-Members choose ready tasks themselves through the shared task Medium. The Controller
-supplies a generic continuation after a member settles while no summary exists. It
-does not assign a task or transfer a message. The activation budget bounds this loop.
+Members choose ready tasks themselves through the shared task Medium. As long as
+one member is writing the final command, repeatedly activating idle peers can
+exhaust the whole team's budget. The live Program uses the following rule.
+
+1. The Medium appends a change carrying `null` to `state` in the same transaction
+   as a new registration, task creation, claim, direct message or completed task.
+   Rejoining, reads and rejected operations produce no change. The Host records
+   the operation and caller in `medium.committed`. No message body or recipient
+   enters this change. The member tools expose no change feed or subscription.
+2. The Controller watches Run facts. It records the sequence of each dispatch,
+   the latest team change and the last settled activation for each waiting peer.
+   A waiting peer receives a generic continuation only after a change newer
+   than its dispatch. Several changes during one turn require only one
+   continuation. A read-only pass on unchanged state leaves the peer waiting.
+   A private send can therefore resume a waiting teammate before the sender's
+   turn finishes. The sender still needs to use the mailbox. Every member must
+   read its own inbox and choose its own actions.
+3. On a member settlement or a change with waiting members, the Controller
+   inspects the task list. A completed summary suppresses further continuations.
+   Only its owner's settled activation completes the Run. The Controller
+   records pending continuations until it sees their dispatch, so an older
+   quiescence event cannot declare failure while work is already queued.
+   Quiescence without a continuation or a completed summary fails the Run.
+   The bounds remain four seats, four concurrent turns, 32 activations and
+   no subscriptions. The deterministic two-peer example keeps its own polling
+   rule and requires at least two execution slots.
 
 The report Medium reuses the deterministic task, ownership, dependency and mailbox
 rules. An additional `brief` operation returns a brief only to the current task owner.

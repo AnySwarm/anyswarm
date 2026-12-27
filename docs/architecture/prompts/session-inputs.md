@@ -740,21 +740,42 @@ export function teamsTrial(): Trial {
     },
     async controller(c) {
       const { cursor } = await c.snapshot();
+      const dispatched = new Map<string, number>();
+      const waiting = new Map<string, string>();
+      const resuming = new Set<string>();
+      let changed = 0;
       for await (const fact of c.watch(c.run, { after: cursor, signal: c.signal })) {
         if (fact.kind === 'activation.failed') throw Error('Team session failed');
-        if (fact.kind !== 'activation.settled') continue;
-        const state = (await c.invoke(team, 'list', {}, request('state-' + fact.subject!.id))).value as TeamState;
-        const summary = state.tasks.find(t => t.id === 'summary');
-        if (summary?.result) {
-          if (summary.owner === fact.actorId) return c.finish({ task: 'summary' }, request('done'));
+        if (fact.kind === 'activation.dispatched' && fact.actorId) {
+          dispatched.set(fact.actorId, fact.seq);
+          resuming.delete(fact.actorId);
           continue;
         }
-        if (fact.actorId === lead.id) continue;
-        const snap = await c.snapshot();
-        const members = (snap.state as { members: Agent[] }).members;
-        const member = members.find(a => a.id === fact.actorId);
-        if (!member) throw Error('Settled teammate identity was lost');
-        await c.activate(member, 'Continue the shared task. Read current task state and your private inbox. Reuse completed work, complete an available task, or yield if no task is ready. Do not republish already completed work.', request('continue-' + fact.subject!.id));
+        // A continuation can already be queued behind a quiescence notification.
+        if (fact.kind === 'run.quiescent' && !resuming.size) throw Error('Team idle without a summary');
+        if (fact.kind === 'medium.committed' && fact.subject?.id === team.id) {
+          changed = fact.seq;
+          if (!waiting.size) continue;
+        } else if (fact.kind === 'activation.settled' && fact.actorId && fact.actorId !== lead.id) {
+          waiting.set(fact.actorId, fact.subject!.id);
+        } else continue;
+        const state = (await c.invoke(team, 'list', {}, request('state-' + fact.seq))).value as TeamState;
+        const summary = state.tasks.find(t => t.id === 'summary');
+        if (summary?.result) {
+          if (fact.kind === 'activation.settled' && summary.owner === fact.actorId)
+            return c.finish({ task: 'summary' }, request('done'));
+          continue;
+        }
+        // Coalesce changes during a turn. A read-only pass on unchanged state parks the member.
+        for (const [id, previous] of waiting) {
+          if ((dispatched.get(id) ?? 0) >= changed) continue;
+          const snap = await c.snapshot();
+          const member = (snap.state as { members: Agent[] }).members.find(a => a.id === id);
+          if (!member) throw Error('Settled teammate identity was lost');
+          waiting.delete(id);
+          resuming.add(id);
+          await c.activate(member, 'Continue the shared task. Read current task state and your private inbox. Reuse completed work, complete an available task, or yield if no task is ready. Do not republish already completed work.', request('continue-' + previous));
+        }
       }
     },
   });

@@ -40,7 +40,7 @@ Each summary reports execution, resource release, Run outcome and record verific
 | Agensh | Overlapping intentions remain visible while members negotiate and a new identity takes over public work. |
 | ScaleMAS | Publication, search, visit, citation reasons and ranking belong to the knowledge Medium. |
 | Research | Lead uses a bounded delegation template, yields while helpers work, then reads their findings. Only a bound investigator can receive a document. |
-| Agent Teams | The task Medium guards dependencies and ownership, while the mailbox permits direct peer messages. |
+| Agent Teams | The task Medium guards dependencies and ownership, while the mailbox permits direct peer messages. In the live Program, idle peers resume on changes. |
 
 The claim diagnostic sends the same workload under three Medium definitions. Overlap accepts four first claimants, exclusion accepts one, and an unmet prerequisite accepts none. Once ready, the prerequisite policy permits one owner. Core supplies the trusted caller, request identity and commit checks. The meaning of `claim` belongs to the author.
 

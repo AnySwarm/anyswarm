@@ -10,9 +10,11 @@ import type { Json } from '@anyswarm/core/build';
 const executionSource="function execution(record){return ['stopped','running','unknown'].includes(record.execution)?record.execution:'unknown';}";
 const resourceSource="function resources(record,codec){return record[codec.field]===codec.released?'released':record[codec.field]===codec.pending?'pending':'unknown';}";
 
-test('expressiveness Team native protocol fixture binds final source to direct private evidence and task ownership',async()=>{
+for (const slow of [false, true]) test('Team verifies task ownership and private transfer with a ' +
+  (slow ? 'slow' : 'fast') + ' integrator', async () => {
  const allJoined=Promise.withResolvers<void>();let joined=0;
  const seen=new Set<string>();
+ const acknowledged = Promise.withResolvers<void>();
  const e=await runLiveFixture(teamsTrial(),{
    async lead({call}){
      await call('team_join');
@@ -27,6 +29,10 @@ test('expressiveness Team native protocol fixture binds final source to direct p
      await call('team_join');
      if(!seen.has(input.self.id)){seen.add(input.self.id);if(++joined===3)allJoined.resolve();}
      const state=await call('team_list') as TeamState;
+     if (slow && state.tasks.find(t => t.id === 'resources')?.owner === input.self.id) {
+       const inbox = await call('team_inbox') as TeamMessage[];
+       if (inbox.some(m => m.body === 'confirm')) acknowledged.resolve();
+     }
      let chosen:TeamTask|undefined;
      for(const task of state.tasks.filter(t=>!t.owner)){
        try{chosen=await call('team_claim',{id:task.id}) as TeamTask;break;}
@@ -45,6 +51,14 @@ test('expressiveness Team native protocol fixture binds final source to direct p
          await call('team_send',{to,body:{kind:'resource-codec',codec:brief.privateCodec!}});
        await call('team_complete',{id:chosen.id,result:{source:resourceSource,notes:'Interpret resources using the supplied codec argument'}});return;
      }
+     if (slow) {
+       // Idle peers must not exhaust the budget. A later message must wake its recipient
+       // even while this author is still running.
+       await setTimeout(300);
+       const to = state.tasks.find(t => t.id === 'resources')!.owner!;
+       await call('team_send', { to, body: 'confirm' });
+       await acknowledged.promise;
+     }
      const current=await call('team_list') as TeamState;
      const messages=await call('team_inbox') as TeamMessage[];
      const message=messages.find(m=>(m.body as {kind?:string}).kind==='resource-codec');
@@ -56,6 +70,16 @@ test('expressiveness Team native protocol fixture binds final source to direct p
    },
  });
  assert.equal(e.report.outcome,'completed');verifyTeams(e);
+ const previous = new Map<string, number>();
+ for (const fact of e.facts) {
+   if (fact.kind !== 'activation.dispatched') continue;
+   const last = previous.get(fact.actorId!);
+   if (last !== undefined) assert.ok(e.facts.some(f =>
+     f.kind === 'medium.committed' && last < f.seq && f.seq < fact.seq), 'Unchanged state triggered another turn');
+   previous.set(fact.actorId!, fact.seq);
+ }
+ const joins = e.facts.filter(f => f.kind === 'medium.committed' && (f.data as {op:string}).op === 'join');
+ assert.equal(joins.length, 4, 'Rejoining must not wake idle teammates');
  const cases=teamChecksFor(e);
  assert.equal(cases.length,3);assert.equal(teamChecks.length,3);
  const field=Object.keys(cases[0].input as object).find(k=>k.startsWith('lease_'));
@@ -76,4 +100,25 @@ test('expressiveness Team native protocol fixture binds final source to direct p
  assert.throws(()=>verifyTeams(wrong),/current owner/);
  const early=structuredClone(e);early.calls.find(c=>c.name==='team_claim'&&!c.code&&(c.result as TeamTask).id==='summary')!.seq=0;
  assert.throws(()=>verifyTeams(early),/before dependencies/);
+});
+
+test('repeated registration and reads cannot keep an idle report team running', async () => {
+  const trial = teamsTrial();
+  const e = await runLiveFixture(trial, {
+    async lead({ call }) {
+      await call('team_join');
+      const child = await call('team_spawn') as { childId: string };
+      await call('team_bind', child);
+      await call('team_start', child);
+    },
+    async member({ call }) {
+      await call('team_join');
+      await call('team_list');
+      await call('team_inbox');
+    },
+  });
+  assert.equal(e.report.outcome, 'failed');
+  assert.equal(e.report.resources, 'released');
+  assert.equal(e.calls.filter(c => c.name === 'team_inbox').length, 2);
+  assert.ok(e.facts.some(f => f.kind === 'run.quiescent'));
 });
