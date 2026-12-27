@@ -33,17 +33,24 @@ test('source freeze excludes generated executable and Git while rejecting links 
   const report = JSON.parse(python(`
 import json,pathlib,tempfile
 from freeze import freeze
+from catalog import TASKS,sha256
 with tempfile.TemporaryDirectory() as tmp:
  root=pathlib.Path(tmp);source=root/'source';source.mkdir();(source/'compile.sh').write_text('#!/bin/sh\\nexit 0\\n');(source/'code.py').write_text('print(1)\\n');(source/'executable').write_text('old binary');(source/'.git').mkdir();(source/'.git'/'config').write_text('private')
  first=freeze(source,root/'first.tar.gz','pastel');second=freeze(source,root/'second.tar.gz','pastel')
+ (source/'code.py').write_text('print(2)\\n');changed=freeze(source,root/'changed.tar.gz','pastel')
+ TASKS['pandoc']['reference_hashes']=[sha256((source/'code.py').read_bytes())]
+ try:freeze(source,root/'reference.tar.gz','pandoc');reference=False
+ except ValueError:reference=True
  (source/'link').symlink_to(source/'code.py')
  try:freeze(source,root/'bad.tar.gz','pastel');bad=False
  except ValueError:bad=True
- print(json.dumps({'same':first['sha256']==second['sha256'],'files':list(first['inventory']),'rejectLink':bad}))
+ print(json.dumps({'same':first['sha256']==second['sha256'],'files':list(first['inventory']),'rejectLink':bad,'changed':changed['sha256']!=first['sha256'],'rejectReference':reference}))
 `));
   assert.equal(report.same, true);
   assert.deepEqual(report.files, ['code.py', 'compile.sh']);
   assert.equal(report.rejectLink, true);
+  assert.equal(report.changed, true);
+  assert.equal(report.rejectReference, true);
 });
 
 test('business checks reject timeout, truncation and a successful invalid-input answer', () => {

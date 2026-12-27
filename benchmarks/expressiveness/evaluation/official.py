@@ -8,7 +8,7 @@ import time
 import uuid
 from pathlib import Path
 
-from catalog import EVALUATOR_REVISION, TASKS, audit_results, expected_tests
+from catalog import EVALUATOR_REVISION, TASKS, audit_results, checker_identity, expected_tests
 from isolate import docker
 
 packet = json.load(sys.stdin)
@@ -43,7 +43,7 @@ try:
     Path(packet["output"], "evaluation-raw.json").write_text(json.dumps(raw, indent=2) + "\n")
     audited = audit_results(catalog, raw)
     from catalog import sha256
-    audited.update(rawSha256=sha256(Path(packet["output"], "evaluation-raw.json").read_bytes()), executableSha256=result.executable_hash, errorCode=result.error_code,
+    audited.update(checker=checker_identity(), rawSha256=sha256(Path(packet["output"], "evaluation-raw.json").read_bytes()), executableSha256=result.executable_hash, errorCode=result.error_code,
                    branchErrors={name: [error.error_code for error in errors] for name, errors in result.test_branch_errors.items()},
                    elapsedSeconds=round(time.monotonic() - started, 3), evaluatorRevision=EVALUATOR_REVISION, branchWorkers=4, dockerCpus=2)
     print(json.dumps(audited))

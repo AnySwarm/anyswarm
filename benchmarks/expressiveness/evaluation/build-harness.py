@@ -37,14 +37,19 @@ def main():
         with tempfile.TemporaryDirectory(prefix='anyswarm-checker-deps-') as directory:
             Path(directory, 'Dockerfile').write_text(dockerfile)
             built = docker(['build', '--pull=false', '--tag', tag, directory], timeout=900)
-            print(built.stdout.decode(), end='', flush=True)
+            log = built.stdout + b'\n' + built.stderr
+            log_path = args.output.with_name(args.output.name + '.' + task + '.build.log')
+            with log_path.open('xb') as stream: stream.write(log)
+            log_path.chmod(0o600)
         if task == 'pandoc':
             docker(['run', '--rm', '--network=none', '--read-only', '--tmpfs=/tmp:rw,nosuid,nodev,size=64m', '--user=1000:1000', tag,
                     'python3', '-I', '-c', "import weasyprint; assert weasyprint.HTML(string='<p>dependency probe</p>').write_pdf().startswith(b'%PDF-')"])
         identity = docker(['image', 'inspect', tag, '--format={{.Id}}']).stdout.decode().strip()
         packages = json.loads(docker(['run', '--rm', '--network=none', identity, 'python3', '-m', 'pip', 'list', '--format=json']).stdout)
         images[task] = {'baseImage': spec['digest'], 'image': identity, 'tag': tag,
-                        'dockerfile': dockerfile, 'dockerfileSha256': sha256(dockerfile.encode()), 'pythonPackages': packages}
-    args.output.write_text(json.dumps({'kind': 'evaluator-dependency-images', 'tasks': images}, indent=2) + '\n')
+                        'buildLog': log_path.name, 'buildLogSha256': sha256(log), 'dockerfile': dockerfile, 'dockerfileSha256': sha256(dockerfile.encode()), 'pythonPackages': packages}
+    with args.output.open('x') as stream:
+        stream.write(json.dumps({'kind': 'evaluator-dependency-images', 'tasks': images}, indent=2) + '\n')
+    args.output.chmod(0o600)
 
 if __name__ == '__main__': main()

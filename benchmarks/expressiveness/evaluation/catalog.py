@@ -104,3 +104,10 @@ def audit_results(catalog: dict, result: dict) -> dict:
             "counts": counts, "missing": missing, "unexpected": unexpected, "duplicate": duplicate,
             "ignored": len(catalog["expected"] & catalog["ignored"]), "failures": failures,
             "verified": not failures}
+
+
+def checker_identity() -> dict[str, str]:
+    """Content identities for the independently deployed verification code."""
+    directory = Path(__file__).parent
+    return {name: sha256((directory / name).read_bytes())
+            for name in ("catalog.py", "freeze.py", "isolate.py", "run.py", "official.py")}

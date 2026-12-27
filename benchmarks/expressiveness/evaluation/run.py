@@ -12,10 +12,12 @@ import time
 import uuid
 from pathlib import Path
 
-from catalog import EVALUATOR_REVISION, TEST_REPOSITORY, TEST_REVISION, TASKS, audit_results, expected_tests, sha256
+from catalog import EVALUATOR_REVISION, TEST_REPOSITORY, TEST_REVISION, TASKS, audit_results, checker_identity, expected_tests, sha256
 from freeze import freeze
 from isolate import BuiltCandidate, check_case, docker, execute
 
+
+CHECKER = checker_identity()
 
 def save(path: Path, value) -> None:
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
@@ -68,7 +70,7 @@ def preflight(root: Path, output: Path, tasks: list[str]) -> dict:
         info["businessReference"] = cases
         info["verified"] = all(case["passed"] for case in cases)
         results.append(info)
-    report = {"kind": "input-preflight", "tasks": results, "verified": all(row["verified"] for row in results)}
+    report = {"kind": "input-preflight", "checker": CHECKER, "tasks": results, "verified": all(row["verified"] for row in results)}
     save(output / "preflight.json", report)
     return report
 
@@ -136,7 +138,7 @@ def evaluate(root: Path, task: str, source: Path, output: Path, *, business_only
     build = built.report
     official = None if business_only else full_evaluation(root, task, archive, output, label, harness)
     remaining = docker(["ps", "-aq", "--filter", "label=anyswarm.evaluation=" + label]).stdout.decode().split()
-    report = {"kind": "candidate-evaluation", "task": task, "inputs": pins,
+    report = {"kind": "candidate-evaluation", "checker": CHECKER, "task": task, "inputs": pins,
               "source": {key: value for key, value in frozen.items() if key != "inventory"},
               "businessBuild": build, "business": business,
               "businessPassed": build["built"] and len(business) == 3 and all(row["passed"] for row in business),
@@ -163,7 +165,7 @@ def probe(task: str, before: Path | None, after: Path, argv: list[str], stdin: s
             matches = None if observed is None else all(observed.get(k) == reference.get(k) for k in ("exit", "stdoutBase64", "stderrBase64")) and not observed.get("timeout") and not observed.get("truncated") and not reference.get("timeout") and not reference.get("truncated")
         observations[name] = {"sourceSha256": frozen["sha256"], "build": candidate.report,
                               "observation": observed, "matches": matches}
-    report = {"kind": "adoption-probe", "task": task, "argv": argv, "stdinSha256": sha256(stdin.encode()),
+    report = {"kind": "adoption-probe", "checker": CHECKER, "task": task, "argv": argv, "stdinSha256": sha256(stdin.encode()),
               "reference": reference, **observations,
               "verified": observations["before"]["matches"] is False and observations["after"]["matches"] is True}
     save(output / "probe.json", report)
@@ -196,6 +198,7 @@ def main() -> None:
         root = upstream_root(args.upstream)
         report = audit_results(expected_tests(root, args.task), json.loads(args.result.read_text()))
         report["kind"] = "score-audit"
+        report["checker"] = CHECKER
         report["rawSha256"] = sha256(args.result.read_bytes())
         if args.receipt:
             receipt = json.loads(args.receipt.read_text())
@@ -228,7 +231,7 @@ def main() -> None:
                                     "officialVerified": result["official"]["verified"],
                                     "passed": result["official"]["passed"], "denominator": result["official"]["denominator"],
                                     "knownFailureDetected": bool(result["business"]) and result["business"][0]["passed"] is False, "resourcesReleased": result["resourcesReleased"]})
-                report = {"kind": "evaluator-smoke", "tasks": reports,
+                report = {"kind": "evaluator-smoke", "checker": CHECKER, "tasks": reports,
                           "verified": all(row["built"] and row["officialVerified"] and row["passed"] < row["denominator"] and row["knownFailureDetected"] and row["resourcesReleased"] for row in reports)}
                 save(output / "smoke.json", report)
     print(json.dumps(report, ensure_ascii=False))

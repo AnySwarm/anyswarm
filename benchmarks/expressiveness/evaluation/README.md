@@ -29,7 +29,7 @@ paths. Keep it in ignored experiment storage. The source freezer excludes Git,
 Python caches and an old root executable. It rejects links, nonregular files,
 known reference hashes, missing compile.sh and inputs exceeding 8 MiB or 4,096
 files. Its deterministic tarball and per-file inventory anchor the evaluated
-bytes.
+bytes. Reports also identify every independent checker script by SHA-256.
 
 The preflight independently checks the reviewed test denominators, every active
 branch archive, task metadata and Docker image id, then runs all nine business
@@ -132,7 +132,8 @@ python3 benchmarks/expressiveness/evaluation/build-harness.py \
 The layer build acquires pinned Python packages and Pandoc's system libraries;
 no candidate or test archive enters that build. The resulting manifest records
 the exact original cleanroom id, Dockerfile and hash, Python package inventory
-and installed image id. Evaluation verifies the manifest's base label and image
+and installed image id. Private package acquisition logs are retained beside the
+manifest with their own hashes. Evaluation verifies the manifest's base label and image
 identity, records the supplement and manifest hash, and keeps every candidate
 build and test invocation offline. `PIP_NO_INDEX=1` lets unchanged test launchers
 reuse installed packages. Test sources, expected names and scoring remain those
