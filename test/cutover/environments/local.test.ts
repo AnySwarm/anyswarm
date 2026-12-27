@@ -180,6 +180,27 @@ test('a preparing Git worktree cannot be declared stopped or released', async t 
   });
 });
 
+test('a detached Git checkout helper cannot outlive preparation', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'environment-hook-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const repo = join(root, 'repo');
+  execFileSync('git', ['init', '-q', repo]);
+  execFileSync('git', ['-C', repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+    'commit', '--allow-empty', '-qm', 'seed']);
+  writeFileSync(join(repo, '.git/hooks/post-checkout'), `#!${process.execPath}
+    const child = require('node:child_process').spawn(process.execPath,
+      ['-e', 'setTimeout(() => {}, 3500)'], { detached: true, stdio: 'ignore' });
+    require('node:fs').writeFileSync('helper-pid', String(child.pid));
+    child.unref();
+  `, { mode: 0o700 });
+  const env = localWorktree({ root: join(root, 'leases'), repository: repo });
+  const lease = await env.provider.allocate(actor, request, AbortSignal.timeout(10000));
+  const pid = Number(new TextDecoder().decode(await env.readFile(lease, 'helper-pid', 100)));
+  assert.ok(Number.isSafeInteger(pid) && pid > 1);
+  assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+  assert.equal(await env.provider.release(lease, { requestId: 'release' }), 'released');
+});
+
 test('stopped file collection rejects a FIFO before it can block a reader', async t => {
   const { boundedFile } = await import('../../../src/environments/common.js');
   const path = mkdtempSync(join(tmpdir(), 'file-kind-'));
