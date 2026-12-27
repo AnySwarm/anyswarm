@@ -329,11 +329,11 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
-| [src/core/recovery/journal.ts](../../src/core/recovery/journal.ts) | Exclusive local ownership and durable checkpoints | [30-swarm-program](30-swarm-program.md) | `ea6b0d7a16c10de81d13839a875d7cf99d19932a062cadcb0e1a133b59c3bf39` |
+| [src/core/recovery/journal.ts](../../src/core/recovery/journal.ts) | Exclusive local ownership and durable checkpoints | [30-swarm-program](30-swarm-program.md) | `32fb8dc307a8fa03e757bbf1529894a278dc79ef63dedc53e32da850610696c2` |
 | [src/core/recovery/recover.ts](../../src/core/recovery/recover.ts) | Cold reconciliation before restart | [30-swarm-program](30-swarm-program.md) | `f3e8ac7c63b13fc33a6d522b8c28c7cb0619c56fecb42946cf1dba80687323e3` |
 | [src/process/index.ts](../../src/process/index.ts) | Public adapter entry and lifecycle coordination | [30-swarm-program](30-swarm-program.md) | `5c45fccde2814e957db0bd050815ac8becc93593d72605a8ab77167a110ab6f9` |
 | [src/process/intent.schema.json](../../src/process/intent.schema.json) | Bounded Codex publication format | [30-swarm-program](30-swarm-program.md) | `b009267512d706a281bda4c977a5df0baa416964046ac549bc8e27ad205d22a2` |
-| [src/process/store.ts](../../src/process/store.ts) | Durable allocation and writer ownership | [30-swarm-program](30-swarm-program.md) | `e2e6c0ed001599aa93d8a93362149a680fcb13a31c6d79cbfc6b27c1df81b99f` |
+| [src/process/store.ts](../../src/process/store.ts) | Durable allocation and writer ownership | [30-swarm-program](30-swarm-program.md) | `99152edb92dfbc140d42a7248882509416e0f0fc294010d80afe37e7f15cb6c5` |
 | [src/process/supervisor.py](../../src/process/supervisor.py) | Linux child reaping and completion evidence | [30-swarm-program](30-swarm-program.md) | `bffb194cb1ae8ba65998d095dbea56a868ec54f562a5d75005d4bd78e5997e18` |
 
 ### Swarm Program SDK (21)
@@ -358,7 +358,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [src/core/supervisor/index.ts](../../src/core/supervisor/index.ts) | Setup barrier, runtime assembly, terminal decision and teardown | [30-swarm-program](30-swarm-program.md) | `de4a98efbca30348dda0a2d8a6c0cac1f68cb977c3df23e422cab3f479bb4286` |
 | [src/core/supervisor/program.ts](../../src/core/supervisor/program.ts) | Program and activation-scoped access projections | [30-swarm-program](30-swarm-program.md) | `fb5d3df2b3b923213f67033471d7c7a5496a41a0a9e87f71803479f73abfaef3` |
 | [src/core/supervisor/resources.ts](../../src/core/supervisor/resources.ts) | Allocation, lease checks, artifact publication and cleanup | [30-swarm-program](30-swarm-program.md) | `13ff1645d59b95dbfc9cb92315f057cac79531715ad6ed3cf24bffd8c39b84b3` |
-| [src/media/index.ts](../../src/media/index.ts) | Managed transactions, change log and attached operation outcomes | [30-swarm-program](30-swarm-program.md) | `78e05accce9357e93519a1be4e1b13e3cbdc293dd08e45f1404c783ac6a62009` |
+| [src/media/index.ts](../../src/media/index.ts) | Managed transactions, change log and attached operation outcomes | [30-swarm-program](30-swarm-program.md) | `647def8032459f25c3c2cd730738d8f1eb3926cb222470a084c270def05df527` |
 | [src/run/index.ts](../../src/run/index.ts) | Host planning, start identity and post-exit read-only review | [30-swarm-program](30-swarm-program.md) | `9c8242a0799414bea19d17b569678bc2b79d600aaead2bfc4e5f1f39cb6fdce4` |
 | [src/run/options.ts](../../src/run/options.ts) | Deployment profiles and finite host settings | [30-swarm-program](30-swarm-program.md) | `69b735f81e0ab8b46c546d824dba8906293ec733d23d5b7fd73cb930564eb084` |
 
@@ -493,9 +493,9 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [scripts/check-architecture.ts](../../scripts/check-architecture.ts) | Offline documentation gate and local-link/anchor verification | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `29dae282829c74ba9d7427d28cfd5795d91d9501e87269b08cd77bccb0c7d031` |
-| [scripts/generate-architecture-api.ts](../../scripts/generate-architecture-api.ts) | Offline exact API/schema/SDK extraction and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `8028c7a8c225f415378075fc8b657ac93848d6186f9e7d9cdf78247481cf4879` |
+| [scripts/generate-architecture-api.ts](../../scripts/generate-architecture-api.ts) | Offline exact API/schema/SDK extraction and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `fd61dd3cb967149572e9af4be7eafbc3761cc089a7b20020c3b4bf7c81052fbc` |
 | [scripts/generate-architecture-coverage.ts](../../scripts/generate-architecture-coverage.ts) | Explicit source inventory, file fingerprints and coverage drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `f7cc6db059cd31386290d1e1eca42434625d0cc9f0beb4e0c2bdb1c86c7adf73` |
-| [scripts/generate-architecture-prompts.ts](../../scripts/generate-architecture-prompts.ts) | Offline exact prompt extraction, synthetic composition and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `6027cd4b2f887e251820fcb638f68fd60af9dfd5c1380d180bd175fb62eca293` |
+| [scripts/generate-architecture-prompts.ts](../../scripts/generate-architecture-prompts.ts) | Offline exact prompt extraction, synthetic composition and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `086564df5c17539de59a96e0c8a820bd966db970dc44c488893df48c04139825` |
 
 ### durable storage (3)
 

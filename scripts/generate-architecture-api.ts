@@ -31,6 +31,7 @@ const sourcePaths = [
   'use-cases/taskpool/deploy/service-hosts/service-registry.ts', 'test-support/taskpool-legacy/capability-profile.ts', 'test-support/taskpool-legacy/services-bridge.ts',
   'examples/services/mathlib-search/service.json', 'src/errors.ts',
   'src/contracts/sdk.ts', 'src/contracts/ports.ts', 'src/build/index.ts', 'src/run/index.ts', 'src/run/options.ts',
+  'src/process/index.ts', 'src/process/store.ts',
   'src/analysis/index.ts', 'src/adapters/index.ts', 'src/core/runtime.ts', 'src/core/index.ts', 'src/core/types.ts', 'src/core/services.ts', 'src/core/service-types.ts',
   'src/core/service-lifecycle-types.ts', 'src/core/service-observation-types.ts', 'src/core/service-process.ts', 'src/core/mcp-service.ts',
   'src/core/sandbox/opensandbox-backend.ts', 'src/core/sandbox/executor-driver.ts', 'src/core/backend-config.ts',
@@ -63,8 +64,13 @@ for (const source of sourcePaths.filter((path: any) => path.startsWith('src/') &
 }
 
 const { ALLOCATION_SCHEMA_SQL } = await import('../src/core/allocation-ledger.js');
-const { PROGRAM_SCHEMA_SQL } = await import('../src/media/index.js');
+const { PROGRAM_SCHEMA_SQL, EXTERNAL_EFFECTS_SCHEMA_SQL } = await import('../src/media/index.js');
+const { DIRECTORY_SCHEMA_SQL } = await import('../src/process/store.js');
+const { CHECKPOINT_SCHEMA_SQL } = await import('../src/core/recovery/journal.js');
 const schemas = [
+  ['Durable Program checkpoints', 'src/core/recovery/journal.ts', CHECKPOINT_SCHEMA_SQL],
+  ['Durable Program external effects', 'src/media/index.ts', EXTERNAL_EFFECTS_SCHEMA_SQL],
+  ['Program directory leases', 'src/process/store.ts', DIRECTORY_SCHEMA_SQL],
   ['Swarm Program journal', 'src/media/index.ts', PROGRAM_SCHEMA_SQL],
   ['Core Runtime allocation ownership', 'src/core/allocation-ledger.ts', ALLOCATION_SCHEMA_SQL],
   ['Automatic service history', 'use-cases/taskpool/persistence/service-history.ts', SERVICE_HISTORY_SCHEMA_SQL],

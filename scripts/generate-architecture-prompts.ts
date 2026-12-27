@@ -41,6 +41,7 @@ const sourcePaths = [
   'test-support/taskpool-legacy/capability-profile.ts',
   'test-support/taskpool-legacy/services-bridge.ts',
   'src/cli/swarm-cli.ts', 'use-cases/taskpool/cli.ts',
+  'src/process/index.ts', 'src/process/intent.schema.json',
   'src/core/runtime.ts', 'src/core/bridge.ts', 'src/core/startup-prompt.ts', 'src/core/sandbox/opensandbox-backend.ts', 'scripts/opensandbox-agent-worker.ts', 'scripts/codex-app-server-driver.ts', 'scripts/pi-session-bridge.ts', 'scripts/pi-service-tools.ts',
   'scripts/local-setup-smoke.ts', 'scripts/local-setup-upstream.ts',
   'examples/messages/handoff.ts',
@@ -155,6 +156,8 @@ for (const path of (await Promise.all(['src', 'use-cases/taskpool', 'test-suppor
   // Strip type-only fields while preserving line and column positions.
   const source = path.endsWith('.ts') ? stripTypeScriptTypes(original) : original;
   for (const [i, line] of source.split('\n').entries()) {
+    if (path === 'src/process/index.ts' && line.includes('child.stdin.end(input)'))
+      sendSites.push({ path, line: i + 1, expression: line.trim() });
     if (/\.prompt\s*(?:\?\.)?\(|\.agentRpc\([^,]+,\s*\{\s*type:\s*'prompt'/.test(line)) {
       assert.ok(sourcePaths.includes(path), `new prompt sender requires documented ownership: ${path}:${i + 1}`);
       sendSites.push({ path, line: i + 1, expression: line.trim() });

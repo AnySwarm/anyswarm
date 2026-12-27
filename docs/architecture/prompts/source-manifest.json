@@ -74,6 +74,14 @@
       "sha256": "a3ed54b4987ad86854516341dd9b6182c21394e3b42627f74020bbc02bdbc751"
     },
     {
+      "path": "src/process/index.ts",
+      "sha256": "5c45fccde2814e957db0bd050815ac8becc93593d72605a8ab77167a110ab6f9"
+    },
+    {
+      "path": "src/process/intent.schema.json",
+      "sha256": "b009267512d706a281bda4c977a5df0baa416964046ac549bc8e27ad205d22a2"
+    },
+    {
       "path": "src/core/runtime.ts",
       "sha256": "f7eb21680c0f137c025c596ff14717637ff7094584c45ed152436ea799c7249c"
     },
@@ -929,6 +937,11 @@
       "path": "src/native/controller.ts",
       "line": 179,
       "expression": "await slot.session.send(this.prompt(m, message));"
+    },
+    {
+      "path": "src/process/index.ts",
+      "line": 164,
+      "expression": "if (target) child.stdin.end(input);"
     },
     {
       "path": "use-cases/subagents/harness/controller.ts",
