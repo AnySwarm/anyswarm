@@ -197,8 +197,13 @@ and the losing member acquiring a different task. A rejected unrelated
 push or a claim in the final answer is insufficient. G0 uses reconstructed
 compiler fixtures with eight valid expressions, ten invalid expressions
 and one invalid tree. The original standalone package was unavailable.
-A0 also substitutes predecessor modules to check that the count implementation
-uses their interfaces. T executes the submitted ESM command with three
+A0 gives each clone the same word-counter contract in `TEAM.md`. The
+successor's `count(text)` must return one integer counting every occurrence.
+A frequency map fails the return-value checks even if its values would sum
+to the expected count. The seven checks cover three counts, normalization,
+tokenization and two separate substitutions of predecessor modules. Each
+substitution must break counting, establishing use of both interfaces.
+T executes the submitted ESM command with three
 independently constructed inputs. These checks use disposable offline
 containers and never import a candidate into the Host.
 

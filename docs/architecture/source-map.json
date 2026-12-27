@@ -307,7 +307,7 @@
       "36-expressiveness-verification.md",
       "08-prompts.md"
     ],
-    "sha256": "50d83efe0c8b079c83ddc823904f4133ade1d26a9443a650b5f7dee2132d7642"
+    "sha256": "64c83ea1f84e26e03d9d62b552a8f9882d2598012b62cf7247e4082ad7b42af2"
   },
   {
     "path": "benchmarks/expressiveness/images/Dockerfile",

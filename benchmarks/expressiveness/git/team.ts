@@ -38,6 +38,7 @@ in solution/normalize.mjs to trim and lowercase, publish the integrated change, 
 with that checkpoint and a handoff. Never transfer private history.
 If newcomer is true, ignore the original negotiation. Check your fresh inbox and inspect public summaries.
 Claim count. Get both integrated modules before writing solution/count.mjs exporting count(text).
+count(text) returns the total number of words as a single integer. Count every occurrence.
 Use both normalize and tokenize. Test mixed-case, blank and multiple spaces. Post and publish the result.
 `;
 

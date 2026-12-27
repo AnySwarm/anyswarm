@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
@@ -58,6 +58,8 @@ test('Git handover verifier uses actual context, source checkpoints, private fre
     const actor = turn.input.self.id, client = clients.get(actor)!;
     const data = JSON.parse(turn.input.prompt) as { newcomer: boolean };
     if (data.newcomer) {
+      const instructions = await readFile(join(client.path, 'TEAM.md'), 'utf8');
+      assert.match(instructions, /count\(text\) returns the total number of words as a single integer/i);
       assert.deepEqual(await turn.call('context_inbox'), []);
       await wait(tokenized.promise);
       const context = await turn.call('context_inspect') as PublicContext;
