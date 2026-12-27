@@ -1,71 +1,127 @@
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { defineSwarm, type Agent, type Json, type Medium } from '@anyswarm/core/build';
-import { localProvider, scriptExecutor, type ManagedDefinition } from '@anyswarm/core/adapters';
+import { localProvider, scriptExecutor, type ManagedDefinition, type ManagedWrite } from '@anyswarm/core/adapters';
 import { createHost } from '@anyswarm/core/run';
 import { bound, initial, inspect, invalid, limits, object, recordMedium, request,
   requireThat, text, type MediumCall } from './common.js';
 
 export type Intent = { author: string; task: string };
 export type Suggestion = { id: string; author: string; task: string; body: string };
-export type AgenshMessage = { from: string; to: string; body: string };
+export type AgenshMessage = { id: string; from: string; to: string; body: string };
 export type PublicContext = {
+  older?: string;
   claims: Intent[]; suggestions: Suggestion[]; accepted: { author: string; id: string }[];
   publications: { author: string; commit: string; summary: string }[];
   retirements: { author: string; checkpoint: string; reason: string }[];
 };
 const route = (effect: 'read' | 'write') => ({ topic: 'state', effect });
 
+// A value and a reply each have their own byte limit. Link immutable entries
+// so a busy team never rewrites the full history or shifts an older page.
+const key = (...parts: string[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
+type Update = { [K in Exclude<keyof PublicContext, 'older'>]?: PublicContext[K][number] };
+
+function append(tx: ManagedWrite, scope: string, id: string, value: Json) {
+  const head = key('head', scope);
+  tx.put(key('item', scope, id), { value, previous: tx.get(head) ?? null });
+  tx.put(head, id);
+}
+
+function page<T extends Json>(tx: ManagedWrite, scope: string, before: Json | undefined) {
+  const item = (id: string) => {
+    const row = tx.get(key('item', scope, id));
+    if (!row) return invalid('INVALID');
+    return row as { value: T; previous: string | null };
+  };
+  let cursor = before === undefined ? tx.get(key('head', scope)) as string | undefined : item(text(before, 128)).previous;
+  let bytes = 0, oldest: string | undefined;
+  const items: T[] = [];
+  while (cursor) {
+    const row = item(cursor);
+    const size = Buffer.byteLength(JSON.stringify(row.value)) + 1;
+    if (bytes + size > 32768) {
+      if (!oldest) return invalid('FULL');
+      break;
+    }
+    items.push(row.value);
+    bytes += size;
+    oldest = cursor;
+    cursor = row.previous;
+  }
+  return { items: items.reverse(), older: cursor ? oldest : undefined };
+}
+
+function inspectContext(tx: ManagedWrite, before: Json | undefined): PublicContext {
+  const { items, older } = page<Update>(tx, 'public', before);
+  const state: PublicContext = { claims: [], suggestions: [], accepted: [], publications: [], retirements: [] };
+  if (older) state.older = older;
+  for (const item of items) {
+    if (item.claims) state.claims.push(item.claims);
+    if (item.suggestions) state.suggestions.push(item.suggestions);
+    if (item.accepted) state.accepted.push(item.accepted);
+    if (item.publications) state.publications.push(item.publications);
+    if (item.retirements) state.retirements.push(item.retirements);
+  }
+  // The Controller and newcomer need the handoff even after it rolls off the first page.
+  if (before === undefined && !state.retirements.length) {
+    const last = tx.get('last-retirement') as PublicContext['retirements'][number] | undefined;
+    if (last) state.retirements.push(last);
+  }
+  return state;
+}
+
 export const agenshContext: ManagedDefinition = {
   manifest: Object.fromEntries([
     ...['claim', 'send', 'suggest', 'accept', 'publish', 'retire'].map(op => [op, route('write')]),
     ...['inspect', 'inbox'].map(op => [op, route('read')]),
   ]),
-  run(tx, { subject, op, input }) {
-    const state = (tx.get('public') ?? {
-      claims: [], suggestions: [], accepted: [], publications: [], retirements: [],
-    }) as PublicContext;
-    const messages = (tx.get('messages') ?? []) as AgenshMessage[];
-    if (op === 'inspect') return state;
-    if (op === 'inbox') return messages.filter(m => m.to === subject);
+  run(tx, { subject, op, input, operationId }) {
     const data = object(input);
+    if (op === 'inspect') return inspectContext(tx, data.before);
+    if (op === 'inbox') return page<AgenshMessage>(tx, key('inbox', subject), data.before).items;
+    if (tx.get(key('retired', subject))) return invalid('DENIED');
     if (op === 'send') {
-      const message = { from: subject, to: text(data.to, 128), body: text(data.body) };
-      if (message.to === subject || !state.claims.some(c => c.author === message.to)) return invalid('DENIED');
-      tx.put('messages', [...messages, message]);
+      const message = { id: operationId, from: subject, to: text(data.to, 128), body: text(data.body) };
+      if (message.to === subject || !tx.get(key('claimant', message.to))) return invalid('DENIED');
+      append(tx, key('inbox', message.to), operationId, message);
       return message;
     }
-    if (state.retirements.some(r => r.author === subject)) return invalid('DENIED');
-    let result: Json;
+    // Authorization and uniqueness apply to the full history, even outside the latest page.
+    function publish<K extends keyof Update>(kind: K, value: PublicContext[K][number]) {
+      append(tx, 'public', operationId, { [kind]: value });
+      return value;
+    }
     if (op === 'claim') {
-      const intent = { author: subject, task: text(data.task, 64) };
-      // Multiple identities may declare the same task. Negotiation is a member decision.
-      state.claims.push(intent); result = intent;
+      tx.put(key('claimant', subject), true);
+      return publish('claims', { author: subject, task: text(data.task, 64) });
     } else if (op === 'suggest') {
       const id = text(data.id, 64);
-      if (state.suggestions.some(s => s.id === id)) return invalid('CONFLICT');
-      const suggestion = { id, author: subject, task: text(data.task, 64), body: text(data.body) };
-      state.suggestions.push(suggestion); result = suggestion;
+      if (tx.get(key('suggestion', id))) return invalid('CONFLICT');
+      tx.put(key('suggestion', id), subject);
+      return publish('suggestions', { id, author: subject, task: text(data.task, 64), body: text(data.body) });
     } else if (op === 'accept') {
       const id = text(data.id, 64);
-      if (!state.suggestions.some(s => s.id === id && s.author !== subject) || state.accepted.some(a => a.id === id))
-        return invalid('CONFLICT');
-      const accepted = { id, author: subject };
-      state.accepted.push(accepted); result = accepted;
+      const author = tx.get(key('suggestion', id));
+      if (!author || author === subject || tx.get(key('accepted', id))) return invalid('CONFLICT');
+      tx.put(key('accepted', id), true);
+      return publish('accepted', { id, author: subject });
     } else if (op === 'publish') {
-      const publication = { author: subject, commit: text(data.commit, 64), summary: text(data.summary) };
-      state.publications.push(publication); result = publication;
+      const commit = text(data.commit, 64);
+      tx.put(key('publication', subject, commit), true);
+      return publish('publications', { author: subject, commit, summary: text(data.summary) });
     } else {
       const retirement = { author: subject, checkpoint: text(data.checkpoint, 64), reason: text(data.reason) };
-      if (!state.publications.some(p => p.author === subject && p.commit === retirement.checkpoint)) return invalid('CONFLICT');
-      state.retirements.push(retirement); result = retirement;
+      if (!tx.get(key('publication', subject, retirement.checkpoint))) return invalid('CONFLICT');
+      tx.put(key('retired', subject), true);
+      tx.put('last-retirement', retirement);
+      return publish('retirements', retirement);
     }
-    tx.put('public', state);
-    return result;
   },
 };
 export const agenshOps = ['claim', 'send', 'suggest', 'accept', 'publish', 'retire', 'inspect', 'inbox'] as const;

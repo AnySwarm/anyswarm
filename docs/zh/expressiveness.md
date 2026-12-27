@@ -150,6 +150,8 @@ try {
 
 这些客户端是显式部署依赖，Core 不会安装它们。当前 FreeHand 适配器使用原生 shell 访问受限 MCP 桥，会拒绝仅工具模式。切换后端时同步选择匹配的可执行文件或模块，切到 DSH 或 FreeHand 时不能继续沿用 Codex 二进制配置。
 
+Agensh 示例逐条保存记录。需要更早的公共信息时，把返回的 `older` 作为 `before` 传给 `context_inspect`。需要更早的私信时，将首条消息的 `id` 作为 `before` 传给 `context_inbox`，直到返回空数组。首页始终显示最近的交接记录。
+
 `localWorktree({ root })` 给可信本地进程创建私有目录。提供 `repository` 和可选的 `revision` 后使用 Git worktree，它本身不提供操作系统隔离。更换执行位置时，可使用带有已准备不可变镜像与内部网络的 `dockerEnvironment`，或带有服务地址、镜像和出口限制的 `openSandboxEnvironment`。从同一 SDK 归档构建包含 Worker、Relay 和所选原生客户端的镜像。宿主在执行前检查 Relay 协议版本 2，并通过递增的序号拒绝迟到的执行和停止请求。每个远端成员拥有独立资源，工作区跨回合保留。先停止写者，收集产物，再确认释放。具体范围见[部署手册](../architecture/35-execution-environments.md)。
 
 **按实际证据解读结果。** 默认运行器用脚本决定每一步，并主动安排部分冲突。断言通过支持的是给定规模下的机制。真实模型实验还需要原生会话、实际调用与回传、同伴成果的已接收版本、使用该成果的后续动作、独立业务检查及清理。没有发生的事件标为未观察到。原生会话不支持 Host 自动持久恢复后的计费请求重放。正式实验的资源与证据记录遵循[实验流程](../workflows/experiment.md)。

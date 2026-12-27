@@ -220,6 +220,16 @@ It has its own identity. Report its use alongside the original test inputs.
 Every missing, duplicate, ignored, unexpected or incomplete test remains
 visible. There is no benchmark score threshold or cross-task ranking.
 
+Agensh's public context and recipient inboxes are [paged in the
+Medium](33-expressiveness-examples.md#agensh-intent-negotiation-and-replacement).
+An integrated Git revision and an accepted public summary are independent
+facts. A `FULL` reply is a rejection, even if Git accepted the code. A later
+successful write or an offline replay cannot retroactively supply that public
+checkpoint. The handover check uses the actual accepted retirement and the
+successor's observed public and Git reads. Other rejections remain visible in
+the call evidence. Exercise long histories separately from confirming an
+individual handover.
+
 A private adoption selector points to already sealed evidence. L2 requires
 a previously absent publication ID newly cited in a receiver's source, a
 returned peer entry and an actual command argument vector. The receiver's

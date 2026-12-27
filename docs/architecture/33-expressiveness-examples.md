@@ -140,11 +140,50 @@ user authentication, recovery of a crashed lock holder or same-file semantic mer
 
 `agensh.ts` exports `agenshContext`. Its operations retain overlapping task declarations,
 private messages, suggestions, accepted suggestions, public Git checkpoints and
-retirement declarations. State is stored under one `state` transaction scope.
-`inspect` returns only public context. `inbox` returns only messages addressed to
-the current trusted subject. A suggestion can be accepted once by a different
-member. Retirement requires an already published checkpoint owned by that member.
-Subsequent public domain mutations from a retired identity are rejected.
+retirement declarations. All operations use the same managed `state` transaction.
+The Host supplies the trusted subject and operation ID. The Medium keeps these
+rules in application code.
+
+**Storage and write admission.** The 65,536-byte bound applies to each stored
+JSON value and each returned reply. Appending all publications to one object
+eventually causes `FULL`, even with short summaries. The example appends one
+immutable item per successful operation and updates its log head in the same
+transaction. Each item stores its value and the previous operation ID. The
+public log and every recipient's private inbox have separate heads. SHA-256
+of the JSON key components separates namespaces and bounds key length.
+No public log entry includes message bodies or inbox positions.
+
+Independent keys remember eligible message recipients, suggestion authors,
+acceptances, each author's published commit identities and retirement. Checks
+therefore cover older pages. Multiple claims can overlap. Only a different
+member can accept a suggestion and only once. A member may retire only at
+its own published checkpoint. Retired identities cannot mutate either log.
+A transaction failure rolls back the new item, head and indexes together.
+Replaying an identical mutating request with the same request identity uses
+the Host receipt and does not append an item.
+
+**Reading pages.** `inspect({})` starts at the latest public head. It follows
+links backwards, takes up to 32,768 encoded bytes of entries including a
+separator allowance and returns each category in chronological order. When
+more entries exist, call `inspect({ before: page.older })` to resume strictly
+before the oldest included item. Concurrent appends cannot shift that boundary.
+The newest page also shows the last retirement when the handoff falls outside
+the page. It can appear again in its original historical position. Identify it
+by author and checkpoint. This leaves room in the reply for that extra record
+even with an escaped 4,096-character reason. The Controller can still identify
+a retiring member and a newcomer can locate the handoff.
+
+`inbox({})` returns a chronological array addressed to the caller, with
+the same page budget. Use the first returned message's `id` as `before`
+for the preceding page. An empty array ends the walk. Message IDs are the
+operation IDs returned by `send`. Both reads resolve a cursor only within the
+caller's selected log. Invalid cursors and cross-inbox cursors fail with
+`INVALID`. These are application cursors, separate from Host change cursors.
+Both methods accept the original empty input. No subscription is introduced.
+The retained log and indexes grow with the number of writes during the Run.
+The example defines no migration from previous sample data, retention schedule
+or cross-Run storage.
+
 
 The scripted run starts two members with the same initial normalize intent. Both
 claims succeed. A private negotiation leads one member to choose tokenize. That

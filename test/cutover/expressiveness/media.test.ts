@@ -88,3 +88,34 @@ test('expressiveness Agensh retirement rejects a late declaration and preserves 
    assert.equal(state.claims.length,1);assert.equal(state.retirements.length,1);
  });
 });
+
+test('Agensh keeps older public checkpoints and enforces retirement after more than one value of history', async () => {
+  await exercise(agenshContext, async port => {
+    const medium = await bound(port, 'fixture');
+    const publish = (n: number) => port.invoke(medium, 'publish', {
+      commit: 'commit-' + n, summary: 'handoff ' + '📝'.repeat(800),
+    }, request('publish-' + n));
+    for (let n = 0; n < 48; n++) await publish(n);
+    // A replay must not add a new row. A new write must not shift a saved page boundary.
+    await publish(47);
+    const commits: string[] = [];
+    let before: string | undefined;
+    let pages = 0;
+    do {
+      const { value } = await port.invoke(medium, 'inspect', before ? { before } : {}, request('page-' + pages));
+      const page = value as { publications: { commit: string }[]; older?: string };
+      assert.ok(Buffer.byteLength(JSON.stringify(page)) <= 65536);
+      commits.unshift(...page.publications.map(p => p.commit));
+      before = page.older;
+      if (pages++ === 0) await publish(48);
+      assert.ok(pages <= 48);
+    } while (before);
+    assert.ok(pages > 1);
+    assert.deepEqual(commits, Array.from({ length: 48 }, (_, n) => 'commit-' + n));
+    await assert.rejects(port.invoke(medium, 'inspect', { before: 'unknown' }, request('invalid-page')));
+    await port.invoke(medium, 'retire', { checkpoint: 'commit-0', reason: 'done' }, request('retire'));
+    await assert.rejects(publish(49), { code: 'DENIED' });
+    const state = (await port.invoke(medium, 'inspect', {}, request('latest'))).value as { retirements: { checkpoint: string }[] };
+    assert.equal(state.retirements[0]?.checkpoint, 'commit-0');
+  });
+});

@@ -91,7 +91,7 @@
       "36-expressiveness-verification.md",
       "08-prompts.md"
     ],
-    "sha256": "bce5e3eea65b12c6817c5af1d1d98855437d41422540a6a4a80dbec59ee997fc"
+    "sha256": "ac10e15ec99b97dc1ee7c3d77b96621e26ac80049a37e412cab5fbbe60d5cd1e"
   },
   {
     "path": "examples/swarm-program/expressiveness/live/knowledge.ts",

@@ -7,11 +7,18 @@ import { operation, type Role, type Trial } from './trial.js';
 
 export type Organization = 'legion' | 'git' | 'agensh';
 const string = { type: 'string' };
+function contextRead(op: 'inspect' | 'inbox', help: string) {
+  const tool = operation('context', op, help, { before: string });
+  return { ...tool, inputSchema: { ...object(tool.inputSchema), required: [] } };
+}
+
 export const contextTools = [
   operation('context', 'claim', 'Announce an intention. This is not a lock. Multiple claims may overlap.', { task: string }),
-  operation('context', 'inspect', 'Read public claims, suggestions, accepted suggestions, publications and retirements.'),
+  contextRead('inspect', 'Read recent public claims, suggestions, acceptances, publications and retirements. ' +
+    'For an earlier page, pass the returned older value as before. The latest handoff stays visible on the first page.'),
   operation('context', 'send', 'Send a private message to a peer who declared an intention.', { to: string, body: string }),
-  operation('context', 'inbox', 'Read only your own private messages.'),
+  contextRead('inbox', 'Read your own recent private messages in chronological order. ' +
+    'For earlier messages pass the first returned message id as before. An empty page ends the history.'),
   operation('context', 'suggest', 'Suggest a change for a peer, using a new short suggestion ID.', { id: string, task: string, body: string }),
   operation('context', 'accept', 'Adopt a peer suggestion by its ID.', { id: string }),
   operation('context', 'publish', 'Announce a verified contribution already integrated on main. Give the full commit hash.', {
