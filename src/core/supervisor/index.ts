@@ -129,7 +129,7 @@ export function supervise<I extends Json>(
         first = change;
         if (env.phase === 'open') return close('completed', change, change.changeId);
       }
-      scheduler.refresh();
+      scheduler.notify(source);
     },
   });
   const rights: Bindings = new Bindings({

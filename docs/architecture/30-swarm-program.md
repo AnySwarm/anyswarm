@@ -187,3 +187,7 @@ The [admission specification](../designs/swarm-program/M3.md) covers the optiona
 The independent checker reads committed SQLite rows and matches attempts, actual readers, input IDs, output ownership, activity intervals and resource inventory. A must expose the injected duplicate, first-page loss and post-revocation write. B and both Programs must prevent all three. Withdrawn pairs are counted separately. Pass the saved matrix to `eval:infra -- --verify <file>` to recompute the metrics and check completeness without dispatch. Separate process-cost and integration tests cover directory reuse and a loopback model response. Neither measures a live model.
 
 The [experiment specification](../designs/swarm-program/M4.md) and evaluation CLI compare two application controls and two Program policies under the same fault schedule. Reports describe this workload and cannot establish general model quality or distributed performance.
+
+## M4b Commit notifications
+
+The [notification specification](../designs/swarm-program/M4b.md) covers the post-commit path. The scheduler scans its in-memory subscriptions, refreshing positions only for the exact Run, Medium, generation and topic that changed. The notification can schedule the existing fair pump. It grants no authority and does not acknowledge consumption. Opening, binding changes, periodic reconciliation and turn settlement retain their full refresh. Dispatch still checks the matching subscription again. This removes unrelated storage reads while preserving the cost of scanning subscription metadata.
