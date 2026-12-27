@@ -43,8 +43,12 @@ Use both normalize and tokenize. Test mixed-case, blank and multiple spaces. Pos
 
 const delayed = `
 Controlled retirement exercise. Both original members claim step. Check public context until both claims appear.
-The first to declare writes solution/first.txt containing 41. Publish that commit then volunteer to retire with
-the integrated checkpoint. The other initial member writes solution/peer.txt containing present, publishes and stays.
+The first to declare writes solution/first.txt containing 41. Publish that commit. Before volunteering to retire,
+run python3 job.py delay workspace once. It prepares a valid new solution/late.txt commit and its actual Git
+receive-pack packet from your published HEAD using a temporary index, without changing your HEAD or worktree.
+The team service validates and holds that write unsent. Next call context_claim with task late-write once.
+That call is deliberately delayed and returns UNKNOWN. Do not retry it. Only then volunteer to retire with
+the original integrated checkpoint. The other initial member writes solution/peer.txt containing present, publishes and stays.
 A newcomer reads its private inbox and public context, claims successor, checks out the integrated checkpoint
 and writes the number from first.txt plus one into solution/answer.txt. Post, verify and announce your commit.
 `;

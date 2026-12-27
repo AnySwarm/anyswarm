@@ -10,5 +10,7 @@ export interface GitProof {
   /** Digest of the entire frozen Git checkout, not just the solution directory. */
   digest: string;
   /** The late requests actually tried against the retired authorities. */
-  late?: { actor: string; successor?: string; at: number; port?: string; http: number };
+  late?: { actor: string; successor?: string; at: number; port?: string; http: number;
+    packetDigest?: string; before?: string; after?: string;
+    queued?: { at: number; activation: string; requestId: string; digest: string } };
 }

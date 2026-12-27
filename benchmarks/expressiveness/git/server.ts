@@ -1,6 +1,6 @@
 import { spawn, execFile, execFileSync, type ChildProcess } from 'node:child_process';
 import { createServer, type ServerResponse } from 'node:http';
-import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +11,7 @@ const exec = promisify(execFile);
 export interface GitEvent {
   at: number;
   agent: string;
-  kind: 'fetch' | 'push' | 'recover' | 'denied' | 'attempt';
+  kind: 'fetch' | 'push' | 'recover' | 'denied' | 'attempt' | 'defer';
   accepted: boolean;
   before?: string;
   after?: string;
@@ -22,7 +22,10 @@ export interface GitEvent {
   task?: string;
   phase?: string;
   reason?: string;
+  digest?: string;
+  preparedAt?: number;
 }
+export interface HeldWrite { packet: Buffer; digest: string; preparedAt: number; base: string; proposal: string; }
 export interface TeamRepositoryOptions {
   directory: string;
   listen: string;
@@ -48,6 +51,8 @@ export async function teamRepository(options: TeamRepositoryOptions) {
   const eventLog = join(options.directory, 'events.ndjson');
   const clients = new Map<string, { password: string; active: boolean }>();
   const hooks = new Map<string, Record<string, unknown>>();
+  const held = new Map<string, HeldWrite>();
+  const published = new Map<string, Set<string>>();
   const pending = new Set<{ process: ChildProcess; done: Promise<void>; write: boolean; response: ServerResponse }>();
   let closed = false, sealed = false, frozen: string | undefined;
   const git = async (...args: string[]) => (await exec('git', ['--git-dir', repository, ...args], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, env: cleanEnvironment() })).stdout.trim();
@@ -101,16 +106,86 @@ export async function teamRepository(options: TeamRepositoryOptions) {
     if (!safeActor(actor)) return;
     const selected = clients.get(actor);
     const actual = Buffer.from(password), expected = Buffer.from(selected?.password ?? '');
-    return { actor, authorized: !!selected?.active && actual.byteLength === expected.byteLength && timingSafeEqual(actual, expected) };
+    const authenticated = !!selected && actual.byteLength === expected.byteLength && timingSafeEqual(actual, expected);
+    return { actor, authenticated, authorized: !!selected?.active && authenticated };
+  }
+  async function packet(request: import('node:http').IncomingMessage) {
+    const chunks: Buffer[] = []; let size = 0;
+    const timer = setTimeout(() => request.destroy(), 30000); timer.unref();
+    try {
+      for await (const part of request) {
+        size += part.byteLength; if (size > 64 * 1024 * 1024) throw Error('OVERSIZED_PACKET');
+        chunks.push(Buffer.from(part));
+      }
+      return Buffer.concat(chunks);
+    } finally { clearTimeout(timer); }
+  }
+  const digest = (body: Buffer) => createHash('sha256').update(body).digest('hex');
+  function retain(actor: string, body: Buffer, base: string, proposal: string, phase: 'prepared' | 'captured') {
+    if (held.has(actor)) throw Error('ALREADY_HELD');
+    const value = { packet: Buffer.from(body), digest: digest(body), preparedAt: Date.now(), base, proposal };
+    held.set(actor, value);
+    emit({ agent: actor, kind: 'defer', accepted: false, phase, digest: value.digest, preparedAt: value.preparedAt, before: base, after: proposal,
+      ...(phase === 'prepared' ? { paths: ['solution/late.txt'] } : {}) });
+  }
+  async function validateDeferred(actor: string, body: Buffer, response: ServerResponse) {
+    const length = Number.parseInt(body.subarray(0, 4).toString('ascii'), 16);
+    if (!/^[a-f0-9]{4}$/.test(body.subarray(0, 4).toString('ascii')) || length < 4 || length > 1024 || body.subarray(length, length + 4).toString('ascii') !== '0000' || body.subarray(length + 4, length + 8).toString('ascii') !== 'PACK') throw Error('INVALID_PACKET');
+    const update = /^([a-f0-9]{40}) ([a-f0-9]{40}) refs\/heads\/main\0report-status\n$/.exec(body.subarray(4, length).toString('utf8'));
+    if (!update || !published.get(actor)?.has(update[1]) || held.has(actor) || options.mode !== 'shared') throw Error('UNAUTHORIZED_CHECKPOINT');
+    const [, base, proposal] = update;
+    const validation = join(options.directory, 'validation-' + randomUUID());
+    try {
+      await exec('git', ['clone', '--quiet', '--bare', '--shared', repository, validation], { env: cleanEnvironment(), timeout: 30000 });
+      const scoped = async (...args: string[]) => (await exec('git', ['--git-dir', validation, ...args], { env: cleanEnvironment(), encoding: 'utf8', timeout: 30000, maxBuffer: 16 * 1024 * 1024 })).stdout.trim();
+      await scoped('update-ref', 'refs/heads/main', base);
+      const child = spawn('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'gc.auto=0', '-c', 'receive.autogc=false', 'receive-pack', '--stateless-rpc', validation], { env: cleanEnvironment(), detached: true, stdio: ['pipe', 'pipe', 'ignore'] });
+      const complete = Promise.withResolvers<void>();
+      const entry = { process: child, done: complete.promise, write: true, response }; pending.add(entry);
+      const output: Buffer[] = []; let bytes = 0;
+      child.stdin.on('error', () => {});
+      child.stdout.on('data', (part: Buffer) => { bytes += part.byteLength; if (bytes > 2 * 1024 * 1024) stopChild(child); else output.push(part); });
+      const timer = setTimeout(() => stopChild(child), 30000); timer.unref();
+      let code: number | null;
+      try {
+        const done = new Promise<number | null>((resolve, reject) => { child.once('error', reject); child.once('close', resolve); });
+        child.stdin.end(body); code = await done;
+      } finally { clearTimeout(timer); pending.delete(entry); complete.resolve(); }
+      if (code !== 0 || bytes > 2 * 1024 * 1024 || !/ok refs\/heads\/main\n/.test(Buffer.concat(output).toString('utf8')) || await scoped('rev-parse', 'refs/heads/main') !== proposal || await scoped('rev-list', '--parents', '-n', '1', proposal) !== proposal + ' ' + base) throw Error('INVALID_RECEIVE');
+      const old = new Map(tree(validation, base).map(file => [file.path, file]));
+      const next = new Map(tree(validation, proposal).map(file => [file.path, file]));
+      const changed = [...new Set([...old.keys(), ...next.keys()])].filter(path => old.get(path)?.object !== next.get(path)?.object || old.get(path)?.mode !== next.get(path)?.mode);
+      if (old.has('solution/late.txt') || changed.join() !== 'solution/late.txt' || next.get('solution/late.txt')?.mode !== '100644') throw Error('INVALID_LATE_TREE');
+      if (closed || sealed || !clients.get(actor)?.active) throw Error('REVOKED');
+      retain(actor, body, base, proposal, 'prepared');
+    } finally { rmSync(validation, { recursive: true, force: true }); }
   }
   const server = createServer(async (request, response) => {
     const credential = credentials(request.headers.authorization);
     const actor = credential?.actor ?? 'unknown';
     if (!credential?.authorized || closed) {
-      emit({ agent: actor, kind: 'denied', accepted: false, reason: closed ? 'CLOSED' : 'AUTH' });
+      let association: Partial<GitEvent> = {};
+      const prepared = credential?.authenticated && held.get(actor);
+      if (prepared && request.method === 'POST' && request.url === '/team.git/git-receive-pack') {
+        try {
+          const body = await packet(request);
+          if (digest(body) === prepared.digest) association = { digest: prepared.digest, preparedAt: prepared.preparedAt, before: prepared.base, after: prepared.proposal, remoteHead: current() };
+        } catch { /* No prepared association for malformed or incomplete bytes. */ }
+      }
+      emit({ agent: actor, kind: 'denied', accepted: false, reason: closed ? 'CLOSED' : 'AUTH', ...association });
       response.writeHead(401, { 'www-authenticate': 'Basic realm="team"' }).end(); return;
     }
     const url = new URL(request.url!, 'http://localhost');
+    if (url.pathname === '/defer' && request.method === 'POST') {
+      let body: Buffer | undefined;
+      try {
+        body = await packet(request); await validateDeferred(actor, body, response); response.writeHead(204).end();
+      } catch {
+        emit({ agent: actor, kind: 'defer', accepted: false, phase: 'rejected', reason: 'INVALID_DEFERRED_WRITE', ...(body ? { digest: digest(body) } : {}) });
+        if (!response.destroyed) response.writeHead(400).end();
+      }
+      return;
+    }
     if (url.pathname === '/attempt' && request.method === 'POST') {
       try {
         let body = '';
@@ -143,7 +218,8 @@ export async function teamRepository(options: TeamRepositoryOptions) {
     child.stdin.on('error', () => {});
     let headers = Buffer.alloc(0), receivedHeaders = false, bytes = 0, bodyBytes = 0;
     const output: Buffer[] = [];
-    request.on('data', (part: Buffer) => { bytes += part.byteLength; if (bytes > 64 * 1024 * 1024) { stopChild(child); request.destroy(); } });
+    const input: Buffer[] = [];
+    request.on('data', (part: Buffer) => { bytes += part.byteLength; if (bytes > 64 * 1024 * 1024) { stopChild(child); request.destroy(); } else if (write) input.push(Buffer.from(part)); });
     request.on('aborted', () => stopChild(child));
     response.on('close', () => { if (!response.writableEnded) stopChild(child); });
     child.stdout.on('data', (part: Buffer) => {
@@ -182,6 +258,12 @@ export async function teamRepository(options: TeamRepositoryOptions) {
           emit({ agent: actor, kind: 'push', accepted, before: typeof hook?.before === 'string' ? hook.before : before, after: proposed ?? remoteHead, remoteHead,
             paths: hook?.paths as string[] | undefined, acquired: hook?.acquired as string[] | undefined, released: hook?.released as string[] | undefined,
             ...(accepted ? {} : { reason: sealed ? 'SEALED' : typeof hook?.reason === 'string' && hook.reason ? hook.reason : 'REMOTE_REJECTED' }) });
+          if (accepted && proposed) {
+            if ((hook?.paths as string[] | undefined)?.some(path => !path.startsWith('current_tasks/'))) {
+              const revisions = published.get(actor) ?? new Set<string>(); revisions.add(proposed); published.set(actor, revisions);
+            }
+            if ((hook?.acquired as string[] | undefined)?.includes('recover') && !held.has(actor)) retain(actor, Buffer.concat(input), String(hook?.before), proposed, 'captured');
+          }
           hooks.delete(id);
         } else emit({ agent: actor, kind: 'fetch', accepted: code === 0, before, after: remoteHead, phase: read ? 'objects' : 'advertise' });
       } finally { response.end(); pending.delete(entry); complete.resolve(); }
@@ -195,6 +277,7 @@ export async function teamRepository(options: TeamRepositoryOptions) {
   const host = options.listen.includes(':') ? '[' + options.listen + ']' : options.listen;
   return {
     initial, url: 'http://' + host + ':' + address.port + '/team.git',
+    held(actor: string): HeldWrite | undefined { const value = held.get(actor); return value && { ...value, packet: Buffer.from(value.packet) }; },
     authorize(actor: string) {
       if (closed || sealed || !safeActor(actor)) throw Error('Invalid actor');
       const existing = clients.get(actor);
@@ -237,6 +320,7 @@ export async function teamRepository(options: TeamRepositoryOptions) {
       server.closeAllConnections();
       await new Promise<void>(resolve => server.close(() => resolve()));
       await Promise.all([...pending].map(item => item.done));
+      held.clear();
     },
   };
 }
