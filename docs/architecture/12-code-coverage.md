@@ -4,7 +4,7 @@
 
 Runtime baseline: `c79f36d101bbe09d4264bd3ab4ccb129f7731945`; review date: 2026-12-24. Runtime, configuration and documentation-tooling files are fingerprinted from the current tree. The baseline identifies the runtime tree used for this integration review; documentation-tooling fingerprints also include changes in the reviewed documentation branch. This is not a claim that every runtime branch was executed or semantically verified.
 
-The declared inventory contains **577 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
+The declared inventory contains **581 files**. Every in-scope file must have a role and an existing architecture chapter. New source files are rejected until deliberately mapped; removed files require mapping updates. Generated served assets and controlled fixtures are labeled separately below.
 
 This is file-level coverage, not a claim of 100% branch verification. A matching hash says the referenced bytes are unchanged. It does not prove that prose is correct, tests passed, a provider launched, or collaboration succeeded. Maintain the narrative and review the whole affected flow before accepting regenerated fingerprints.
 
@@ -107,7 +107,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [.dockerignore](../../.dockerignore) | Build context exclusions for generated outputs, dependency trees and local data. | [07-run-configuration](07-run-configuration.md) | `5592ad2f492c4d0255176e75ff5f8e8ac0460821f95d1a89b0f841f8c98aa8ac` |
 | [scripts/build.ts](../../scripts/build.ts) | Clean TypeScript compilation and staging of runtime and verification assets in dist. | [07-run-configuration](07-run-configuration.md), [23-project-harness](23-project-harness.md) | `96c5ed7d322d70ce3ea07d1a3c12e0d5332de35c68159e333352020f8f5eb449` |
 | [scripts/test-focused.ts](../../scripts/test-focused.ts) | Source-checkout command for building and running explicitly selected test files. | [07-run-configuration](07-run-configuration.md) | `616820c0ec48115b18b8e85d58b2cf1e005f8e10fc33839b32ffbf7d9915fc8d` |
-| [tsconfig.json](../../tsconfig.json) | Strict TypeScript and Node ESM compiler configuration for the mirrored dist tree. | [07-run-configuration](07-run-configuration.md) | `a3b36ab77025e747ea60a19a1c5e413b327eb2cf2da7363bc2dbdffeeda7a7cf` |
+| [tsconfig.json](../../tsconfig.json) | Strict TypeScript and Node ESM compiler configuration for the mirrored dist tree. | [07-run-configuration](07-run-configuration.md) | `f6a1fe8f570402c41265300cacda7121921768a0a6f0ab4d0a8232ed44a865a9` |
 | [tsconfig.tests.json](../../tsconfig.tests.json) | TypeScript test emission configuration for the executable test tree. | [07-run-configuration](07-run-configuration.md) | `9927b0d021c575089dd66a4b84056140dd25b9dd24201df5913ee42d8acf8d0f` |
 
 ### Environment composition (1)
@@ -325,6 +325,15 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [examples/services/persistent-board/tsconfig.json](../../examples/services/persistent-board/tsconfig.json) | Installed package compilation of the public Board example | [06-observability-experiments](06-observability-experiments.md) | `1823f757cf0aa244d50d9e15676daa1c51a98b4fab7c3544bc4873b563eb5a9b` |
 | [src/core/service-observation-types.ts](../../src/core/service-observation-types.ts) | Service public capture facts and declarative JSON Pointer summary and table contract | [06-observability-experiments](06-observability-experiments.md) | `150ea4a963166f7de86d0158f19e032f9518109fc2ad97cdfd6131ad1c429dc5` |
 
+### Swarm Program (4)
+
+| Source | Responsibility | Architecture chapters | SHA-256 |
+|---|---|---|---|
+| [src/process/index.ts](../../src/process/index.ts) | Public adapter entry and lifecycle coordination | [30-swarm-program](30-swarm-program.md) | `04b3b406d255be001d136cd0cbf8c1b9ffc7ab1591cb7cf6f760bc4cf654a769` |
+| [src/process/intent.schema.json](../../src/process/intent.schema.json) | Bounded Codex publication format | [30-swarm-program](30-swarm-program.md) | `b009267512d706a281bda4c977a5df0baa416964046ac549bc8e27ad205d22a2` |
+| [src/process/store.ts](../../src/process/store.ts) | Durable allocation and writer ownership | [30-swarm-program](30-swarm-program.md) | `99152edb92dfbc140d42a7248882509416e0f0fc294010d80afe37e7f15cb6c5` |
+| [src/process/supervisor.py](../../src/process/supervisor.py) | Linux child reaping and completion evidence | [30-swarm-program](30-swarm-program.md) | `bffb194cb1ae8ba65998d095dbea56a868ec54f562a5d75005d4bd78e5997e18` |
+
 ### Swarm Program SDK (21)
 
 | Source | Responsibility | Architecture chapters | SHA-256 |
@@ -406,8 +415,8 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [.github/ci-scope.sh](../../.github/ci-scope.sh) | Change classification for Core, website, and public npm command verification | [07-run-configuration](07-run-configuration.md) | `f1b653ebc3be92a73e3d32e47bce443056a451d933540e59af4136c0c1423cb1` |
-| [.github/test-program.mjs](../../.github/test-program.mjs) | Require all M1 acceptance IDs from actual successful test events and reject skipped checks | [07-run-configuration](07-run-configuration.md), [30-swarm-program](30-swarm-program.md) | `5fb9fe3e6004dec76ba6aab9aa4a333cf16bd22be831c60c574db239029d0be5` |
-| [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Gate the Program SDK, regression shards, installed packages and bilingual documentation against a common candidate | [07-run-configuration](07-run-configuration.md), [22-website](22-website.md), [30-swarm-program](30-swarm-program.md) | `22b62477e31a80cb0f6aaee9924dabe89e652e0603dd19b9ca96ed84f6e7d5d7` |
+| [.github/test-program.mjs](../../.github/test-program.mjs) | Require all M1 acceptance IDs from actual successful test events and reject skipped checks | [07-run-configuration](07-run-configuration.md), [30-swarm-program](30-swarm-program.md) | `370462c0d3aeda02dc155bff41016b1bae9a43cf083ff79f8c8d1125c6df74ca` |
+| [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Gate the Program SDK, regression shards, installed packages and bilingual documentation against a common candidate | [07-run-configuration](07-run-configuration.md), [22-website](22-website.md), [30-swarm-program](30-swarm-program.md) | `d0cd581adb22bbdc542df1bcb5ebf6ddba36e6e62dd2942a3ae362b2f65a242b` |
 
 ### cli (1)
 
@@ -482,9 +491,9 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [scripts/check-architecture.ts](../../scripts/check-architecture.ts) | Offline documentation gate and local-link/anchor verification | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `29dae282829c74ba9d7427d28cfd5795d91d9501e87269b08cd77bccb0c7d031` |
-| [scripts/generate-architecture-api.ts](../../scripts/generate-architecture-api.ts) | Offline exact API/schema/SDK extraction and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `8028c7a8c225f415378075fc8b657ac93848d6186f9e7d9cdf78247481cf4879` |
+| [scripts/generate-architecture-api.ts](../../scripts/generate-architecture-api.ts) | Offline exact API/schema/SDK extraction and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `4eb96f2545ce77a53d1b485905fa93cdf9b79b220afd0dc52c5fbf3c9ef3e531` |
 | [scripts/generate-architecture-coverage.ts](../../scripts/generate-architecture-coverage.ts) | Explicit source inventory, file fingerprints and coverage drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `f7cc6db059cd31386290d1e1eca42434625d0cc9f0beb4e0c2bdb1c86c7adf73` |
-| [scripts/generate-architecture-prompts.ts](../../scripts/generate-architecture-prompts.ts) | Offline exact prompt extraction, synthetic composition and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `6027cd4b2f887e251820fcb638f68fd60af9dfd5c1380d180bd175fb62eca293` |
+| [scripts/generate-architecture-prompts.ts](../../scripts/generate-architecture-prompts.ts) | Offline exact prompt extraction, synthetic composition and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `086564df5c17539de59a96e0c8a820bd966db970dc44c488893df48c04139825` |
 
 ### durable storage (3)
 
@@ -566,7 +575,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | [examples/services/mathlib-search/main.ts](../../examples/services/mathlib-search/main.ts) | Mathlib HTTP provider process and environment settings | [00-overview](00-overview.md), [07-run-configuration](07-run-configuration.md) | `7dad99d49db8065d4333445fe5bc07ec0456be8e88fa04300acb02c6e19d7fbe` |
 | [examples/services/persistent-board/live.ts](../../examples/services/persistent-board/live.ts) | Package-root live Board Harness with committed SQLite inputs and bounded observation | [15-core-runtime](15-core-runtime.md), [23-project-harness](23-project-harness.md) | `1c7dc21892d3f6362b651c7f6d2804ab81c99e219e0233e70ed6d277490c121f` |
 | [npm-shrinkwrap.json](../../npm-shrinkwrap.json) | Checkout dependency resolution and input to the production and service-build release locks | [00-overview](00-overview.md), [07-run-configuration](07-run-configuration.md), [15-core-runtime](15-core-runtime.md) | `63f72fd32c7d5a838242e2539a71bce15a36834b79c0ac84b7ca72305da2e46d` |
-| [package.json](../../package.json) | Node support, dependency requirements and executable package scripts | [00-overview](00-overview.md), [07-run-configuration](07-run-configuration.md), [15-core-runtime](15-core-runtime.md), [29-native-swarm](29-native-swarm.md) | `7292f06451b87eed2ca99209f6ee0d1b237f25907b7f20abe816d1c2fc0619cc` |
+| [package.json](../../package.json) | Node support, dependency requirements and executable package scripts | [00-overview](00-overview.md), [07-run-configuration](07-run-configuration.md), [15-core-runtime](15-core-runtime.md), [29-native-swarm](29-native-swarm.md) | `a16fd49b817975c77c0aa7299dd5d2ebd58224f27e96cbfb7f8cae4e35047175` |
 | [scripts/anyswarm-arguments.ts](../../scripts/anyswarm-arguments.ts) | Shared host command syntax and setup wrapper arguments | [07-run-configuration](07-run-configuration.md), [29-native-swarm](29-native-swarm.md) | `4135822128cb464d491b3e42f40a56d961944ba450f854c74fe9252b862acf0e` |
 | [scripts/anyswarm-author.ts](../../scripts/anyswarm-author.ts) | Source CLI child launch, signal forwarding and eject dispatch | [23-project-harness](23-project-harness.md), [07-run-configuration](07-run-configuration.md) | `6d77310ee4d7f4c220aff6d9058f7f3a4268e356fb0b2a502f556f7e114fcb0e` |
 | [scripts/anyswarm-eject.ts](../../scripts/anyswarm-eject.ts) | Source allowlist, exact SDK dependency and atomic export activation | [23-project-harness](23-project-harness.md), [07-run-configuration](07-run-configuration.md) | `6f8a826697ca6a6e5bbffc0bfee69efc53dae0a27d24a1291d12b5bb57fabfae` |

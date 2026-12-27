@@ -66,6 +66,18 @@ Durable state can outlive a Session, but runtime recovery still has to validate 
 
 The SQL below is the complete exported create-schema text, including checks, keys and indexes. It is schema text, not an export of a user database. The `tasks` interpolation is expanded. Constructors initialize the current schema on new databases. Shared `operations` declarations intentionally appear in several owners because the services can share a SQLite connection.
 
+### Program directory leases
+
+Source: [src/process/store.ts](../../src/process/store.ts); source SHA-256: `99152edb92dfbc140d42a7248882509416e0f0fc294010d80afe37e7f15cb6c5`.
+
+```sql
+CREATE TABLE IF NOT EXISTS deployment (id INTEGER PRIMARY KEY CHECK(id=1), name TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS leases (
+  owner TEXT PRIMARY KEY, allocation TEXT NOT NULL, resource TEXT NOT NULL UNIQUE, generation INTEGER NOT NULL,
+  state TEXT NOT NULL, stamp TEXT, session TEXT, writer TEXT
+);
+```
+
 ### Swarm Program journal
 
 Source: [src/media/index.ts](../../src/media/index.ts); source SHA-256: `b745c6a1d9d30d67d47f77eafff25835efaa9a30747d827a8c385f298a5c1196`.

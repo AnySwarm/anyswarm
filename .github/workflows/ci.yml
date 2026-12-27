@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'codex/m2-process-runtime', 'codex/m2-durable-recovery', 'codex/m3-shared-admission']
   push:
     branches: [main]
 
@@ -96,7 +96,7 @@ jobs:
         with:
           name: anyswarm-candidate
           path: ${{ runner.temp }}/anyswarm-candidate
-      - name: Verify all 50 M1 acceptance IDs and the packed Program SDK
+      - name: Verify the Program SDK contracts against the shared candidate
         run: |
           package_dir="$RUNNER_TEMP/anyswarm-candidate"
           (cd "$package_dir" && sha256sum --check SHA256SUMS)
@@ -105,6 +105,7 @@ jobs:
           export ANYSWARM_TEST_PACKAGE_ARCHIVE="${archives[0]}"
           export ANYSWARM_TEST_PACKAGE_SHA256="$(sha256sum "${archives[0]}" | cut -d ' ' -f 1)"
           npm run test:program
+          npm run test:m2a
 
   core-tests:
     name: Core tests (${{ matrix.shard }}/3)
@@ -152,8 +153,8 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
         run: |
-          # The Program contract job owns the complete M1 suite and checks coverage across files.
-          mapfile -d '' files < <(find dist/test -type f -name '*.test.js' ! -path 'dist/test/m1/*' -print0 | sort -z)
+          # The Program contract job owns the versioned suites and checks coverage across files.
+          mapfile -d '' files < <(find dist/test -type f -name '*.test.js' ! -path 'dist/test/m1/*' ! -path 'dist/test/m2a/*' -print0 | sort -z)
           test "${#files[@]}" -gt 0
           node --test --test-concurrency=1 --test-shard="$SHARD/3" "${files[@]}"
 

@@ -45,6 +45,8 @@ This section is generated from executable exports and checked against the source
 | [src/build/index.ts](../../src/build/index.ts) | `79c0bbbf48c4251f453197765aad5751378572ba40c248f1ed8e7f9c260096d4` |
 | [src/run/index.ts](../../src/run/index.ts) | `d0fd47b86f8c3aca8a04ec91dc49bcdd251b9cce9e8435a36e663a66c6ac4acc` |
 | [src/run/options.ts](../../src/run/options.ts) | `7432dd90a36bb31dd317cb6c6409714ed6243acd88df3d0d293c29cc97bf3274` |
+| [src/process/index.ts](../../src/process/index.ts) | `04b3b406d255be001d136cd0cbf8c1b9ffc7ab1591cb7cf6f760bc4cf654a769` |
+| [src/process/store.ts](../../src/process/store.ts) | `99152edb92dfbc140d42a7248882509416e0f0fc294010d80afe37e7f15cb6c5` |
 | [src/analysis/index.ts](../../src/analysis/index.ts) | `778258610bf0702d5626baa690ddeec830626464683f87007c3515f855971f50` |
 | [src/adapters/index.ts](../../src/adapters/index.ts) | `da34d1e3acb340097757ef4eb4cab7886db936bf0840c02f8da7c3241b79dec5` |
 | [src/core/runtime.ts](../../src/core/runtime.ts) | `f7eb21680c0f137c025c596ff14717637ff7094584c45ed152436ea799c7249c` |
@@ -3490,6 +3492,81 @@ export interface HostOptions {
     reconcileMs?: number;
     window?: number;
 }
+```
+
+#### dist/src/process/index.d.ts
+
+```ts
+import type { Executor } from '../contracts/ports.js';
+import { type DirectoryOptions } from './store.js';
+export { directoryProvider, type DirectoryOptions, type DirectoryProvider } from './store.js';
+type Options = DirectoryOptions & {
+    /** Time between a graceful stop request and escalation for any remaining children. */
+    graceMs?: number;
+    /** Upper bound on each stop observation. Lack of proof returns unknown. */
+    stopMs?: number;
+    /** Per-direction byte limit for stdin, stdout and stderr in one activation. */
+    maxBytes?: number;
+};
+export interface ProcessOptions extends Options {
+    command: string;
+    args?: readonly string[];
+    /** Explicit process environment, in addition to a standard PATH. Never inherited wholesale. */
+    env?: Readonly<Record<string, string>>;
+    maxCalls?: number;
+}
+export interface CodexOptions extends Options {
+    /** Name of a currently bound Medium. Only append to this topic is possible. */
+    medium: string;
+    topic: string;
+    binary?: string;
+}
+/** A trusted absolute command receives one JSON context line and can request one tool per line. */
+export declare function processExecutor(options: ProcessOptions): Executor;
+/** One read-only Codex CLI invocation per explicit string input. The CLI cannot choose the target. */
+export declare function codexExecutor(options: CodexOptions): Executor;
+```
+
+#### dist/src/process/store.d.ts
+
+```ts
+import type { Lease, Provider } from '../contracts/ports.js';
+import type { Agent } from '../contracts/sdk.js';
+export declare const DIRECTORY_SCHEMA_SQL = "\nCREATE TABLE IF NOT EXISTS deployment (id INTEGER PRIMARY KEY CHECK(id=1), name TEXT NOT NULL);\nCREATE TABLE IF NOT EXISTS leases (\n  owner TEXT PRIMARY KEY, allocation TEXT NOT NULL, resource TEXT NOT NULL UNIQUE, generation INTEGER NOT NULL,\n  state TEXT NOT NULL, stamp TEXT, session TEXT, writer TEXT\n);\n";
+export interface DirectoryOptions {
+    /** Application-owned private root on local storage. Existing roots must have mode 0700. */
+    root: string;
+}
+export interface DirectoryProvider extends Provider {
+    readonly deployment: string;
+    /** A recovery operator must already have established exclusive ownership of the Run. */
+    stopWriters(a: Agent, lease: Lease): Promise<'stopped' | 'unknown'>;
+    /** Private workspace for this lease, for a trusted host or an artifact sink only. */
+    workspace(lease: Lease): string;
+}
+/** Each update takes the local SQLite writer lock. No lock spans provider or executor I/O. */
+export declare class DirectoryStore {
+    readonly root: string;
+    readonly path: string;
+    readonly deployment: string;
+    private readonly identity;
+    constructor({ root }: DirectoryOptions);
+    private withStore;
+    private key;
+    private directory;
+    private lease;
+    private live;
+    allocate(a: Agent, request: string): Lease;
+    find(a: Agent, request: string): Lease[];
+    workspace(lease: Lease): string;
+    open(a: Agent, lease: Lease): `${string}-${string}-${string}-${string}-${string}`;
+    reserve(lease: Lease, session: string, writer: string): string;
+    cancelUnstarted(lease: Lease, session: string, writer: string): void;
+    finished(lease: Lease, session: string): boolean;
+    stop(a: Agent, lease: Lease, session?: string): void;
+    release(lease: Lease): Promise<void>;
+}
+export declare function directoryProvider(options: DirectoryOptions): DirectoryProvider;
 ```
 
 #### dist/src/analysis/index.d.ts
