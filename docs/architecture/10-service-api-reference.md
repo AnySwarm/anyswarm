@@ -45,6 +45,10 @@ This section is generated from executable exports and checked against the source
 | [src/build/index.ts](../../src/build/index.ts) | `79c0bbbf48c4251f453197765aad5751378572ba40c248f1ed8e7f9c260096d4` |
 | [src/run/index.ts](../../src/run/index.ts) | `9c8242a0799414bea19d17b569678bc2b79d600aaead2bfc4e5f1f39cb6fdce4` |
 | [src/run/options.ts](../../src/run/options.ts) | `69b735f81e0ab8b46c546d824dba8906293ec733d23d5b7fd73cb930564eb084` |
+| [src/gateway/index.ts](../../src/gateway/index.ts) | `3901b8cf9523f9445ee428fc12ee7890e795ab8ec177b6bdc033a2a19b3c71cc` |
+| [src/gateway/transport.ts](../../src/gateway/transport.ts) | `225e495ce8a2c54dc5f31e1b7fdd73b393fe359c65c0e4f3533c6a7b3f6aa967` |
+| [src/process/index.ts](../../src/process/index.ts) | `5c45fccde2814e957db0bd050815ac8becc93593d72605a8ab77167a110ab6f9` |
+| [src/process/store.ts](../../src/process/store.ts) | `99152edb92dfbc140d42a7248882509416e0f0fc294010d80afe37e7f15cb6c5` |
 | [src/analysis/index.ts](../../src/analysis/index.ts) | `778258610bf0702d5626baa690ddeec830626464683f87007c3515f855971f50` |
 | [src/adapters/index.ts](../../src/adapters/index.ts) | `569733f668d2ffb33dbc4224de61521ebe33d5d2660a78ebc251dec57954df6d` |
 | [src/core/runtime.ts](../../src/core/runtime.ts) | `f7eb21680c0f137c025c596ff14717637ff7094584c45ed152436ea799c7249c` |
@@ -3514,6 +3518,213 @@ export interface HostOptions {
     reconcileMs?: number;
     window?: number;
 }
+```
+
+#### dist/src/gateway/index.d.ts
+
+```ts
+import type { AgentPort, Json, Request } from '../contracts/sdk.js';
+import type { Executor } from '../contracts/ports.js';
+import { type Route } from './transport.js';
+export type { Route, Resolution } from './transport.js';
+export interface GatewayOptions {
+    routes: Readonly<Record<string, Route>>;
+    maxConcurrent: number;
+    maxConcurrentPerRun: number;
+    maxQueued: number;
+    maxQueuedPerRun: number;
+    maxUnits: number;
+    maxUnitsPerRun: number;
+    /** Lifetime bound on unique admitted requests, including cancelled ones. */
+    maxOperations: number;
+    /** End-to-end request deadline including any queue wait. */
+    timeoutMs: number;
+    /** Per request and per response. Default 256 KiB. */
+    maxBytes?: number;
+    /** Number of observations retained for polling. Default 1,024. */
+    window?: number;
+}
+export interface ModelResult {
+    operationId: string;
+    value: Json;
+    units: number | null;
+}
+export interface ModelClient {
+    request(alias: string, body: Readonly<Record<string, Json>>, request: Request): Promise<ModelResult>;
+}
+export type ModelScript = (port: AgentPort, model: ModelClient, signal: AbortSignal) => unknown;
+export type GatewayCode = 'INVALID' | 'DENIED' | 'CLOSED' | 'CONFLICT' | 'FULL' | 'BUDGET' | 'CANCELLED' | 'EXPIRED' | 'UNKNOWN' | 'RECORDED';
+export type ModelFailure = Error & {
+    code: GatewayCode;
+    operationId?: string;
+};
+export type OperationState = 'queued' | 'running' | 'unknown' | 'cancelled' | 'rejected' | 'unmetered' | 'settled' | 'notStarted';
+export interface GatewayEvent {
+    seq: number;
+    operationId: string;
+    runId: string;
+    agentId: string;
+    activationId: string;
+    state: OperationState;
+    /** Monotonic elapsed time within this deployment. */
+    atMs: number;
+    /** Measured usage. Null means no trustworthy measurement. */
+    units: number | null;
+    reserveUnits: number;
+    reason?: GatewayCode;
+}
+export interface Usage {
+    queued: number;
+    running: number;
+    unknown: number;
+    peakHeld: number;
+    dispatched: number;
+    reservedUnits: number;
+    chargedUnits: number;
+    unmetered: number;
+}
+export interface GatewaySnapshot {
+    cursor: number;
+    closed: boolean;
+    breached: boolean;
+    operations: number;
+    refused: number;
+    totals: Usage;
+    runs: readonly (Usage & {
+        runId: string;
+    })[];
+    blindSpots: readonly string[];
+}
+export interface GatewayView {
+    snapshot(): GatewaySnapshot;
+    lookup(operationId: string): GatewayEvent | undefined;
+    changes(after: number): {
+        cursor: number;
+        omitted: number;
+        events: readonly GatewayEvent[];
+    };
+}
+export interface ModelGateway {
+    readonly view: GatewayView;
+    /** Optional per-profile alias restriction. The deployment selects this list, never the tool payload. */
+    executor(script: ModelScript, options?: {
+        aliases: readonly string[];
+    }): Executor;
+    cancel(operationId: string): boolean;
+    reconcile(operationId: string): Promise<GatewayEvent>;
+    close(): void;
+}
+/**
+ * One explicit, trusted, in-process pool for all participating Hosts and aliases.
+ * Only the pool has control methods. A script gets a scope tied to its actual turn.
+ */
+export declare function createModelGateway(options: GatewayOptions): ModelGateway;
+```
+
+#### dist/src/gateway/transport.d.ts
+
+```ts
+import type { Json } from '../contracts/sdk.js';
+export interface Route {
+    /** Fixed, trusted, synchronous JSON model endpoint. Cleartext is only for loopback tests. */
+    url: string;
+    model: string;
+    token?: string;
+    /** Trusted upper bound in total tokens per request, including input and hidden work. */
+    reserveUnits: number;
+    /** Optional independent provider lookup. Never resubmit the model call. */
+    resolve?: (operationId: string, signal: AbortSignal) => Promise<Resolution>;
+}
+export type Resolution = {
+    operationId: string;
+    state: 'finished';
+    units: number | null;
+} | {
+    operationId: string;
+    state: 'notStarted' | 'unknown';
+};
+export declare function copyRoute(input: Route): Readonly<Route>;
+export declare function encode(route: Route, input: Readonly<Record<string, Json>>, limit: number): string;
+/** A transport error never proves that the server did not start work. */
+export declare function send(route: Route, body: string, operationId: string, signal: AbortSignal, limit: number): Promise<{
+    value: Json;
+    units: number | null;
+}>;
+```
+
+#### dist/src/process/index.d.ts
+
+```ts
+import type { Executor } from '../contracts/ports.js';
+import { type DirectoryOptions } from './store.js';
+export { directoryProvider, type DirectoryOptions, type DirectoryProvider } from './store.js';
+type Options = DirectoryOptions & {
+    /** Time between a graceful stop request and escalation for any remaining children. */
+    graceMs?: number;
+    /** Upper bound on each stop observation. Lack of proof returns unknown. */
+    stopMs?: number;
+    /** Per-direction byte limit for stdin, stdout and stderr in one activation. */
+    maxBytes?: number;
+};
+export interface ProcessOptions extends Options {
+    command: string;
+    args?: readonly string[];
+    /** Explicit process environment, in addition to a standard PATH. Never inherited wholesale. */
+    env?: Readonly<Record<string, string>>;
+    maxCalls?: number;
+}
+export interface CodexOptions extends Options {
+    /** Name of a currently bound Medium. Only append to this topic is possible. */
+    medium: string;
+    topic: string;
+    binary?: string;
+}
+/** A trusted absolute command receives one JSON context line and can request one tool per line. */
+export declare function processExecutor(options: ProcessOptions): Executor;
+/** One read-only Codex CLI invocation per explicit string input. The CLI cannot choose the target. */
+export declare function codexExecutor(options: CodexOptions): Executor;
+```
+
+#### dist/src/process/store.d.ts
+
+```ts
+import type { Lease, Provider } from '../contracts/ports.js';
+import type { Agent } from '../contracts/sdk.js';
+export declare const DIRECTORY_SCHEMA_SQL = "\nCREATE TABLE IF NOT EXISTS deployment (id INTEGER PRIMARY KEY CHECK(id=1), name TEXT NOT NULL);\nCREATE TABLE IF NOT EXISTS leases (\n  owner TEXT PRIMARY KEY, allocation TEXT NOT NULL, resource TEXT NOT NULL UNIQUE, generation INTEGER NOT NULL,\n  state TEXT NOT NULL, stamp TEXT, session TEXT, writer TEXT\n);\n";
+export interface DirectoryOptions {
+    /** Application-owned private root on local storage. Existing roots must have mode 0700. */
+    root: string;
+}
+export interface DirectoryProvider extends Provider {
+    readonly deployment: string;
+    /** A recovery operator must already have established exclusive ownership of the Run. */
+    stopWriters(a: Agent, lease: Lease): Promise<'stopped' | 'unknown'>;
+    /** Private workspace for this lease, for a trusted host or an artifact sink only. */
+    workspace(lease: Lease): string;
+}
+/** Each update takes the local SQLite writer lock. No lock spans provider or executor I/O. */
+export declare class DirectoryStore {
+    readonly root: string;
+    readonly path: string;
+    readonly deployment: string;
+    private readonly identity;
+    constructor({ root }: DirectoryOptions);
+    private withStore;
+    private key;
+    private directory;
+    private lease;
+    private live;
+    allocate(a: Agent, request: string): Lease;
+    find(a: Agent, request: string): Lease[];
+    workspace(lease: Lease): string;
+    open(a: Agent, lease: Lease): `${string}-${string}-${string}-${string}-${string}`;
+    reserve(lease: Lease, session: string, writer: string): string;
+    cancelUnstarted(lease: Lease, session: string, writer: string): void;
+    finished(lease: Lease, session: string): boolean;
+    stop(a: Agent, lease: Lease, session?: string): void;
+    release(lease: Lease): Promise<void>;
+}
+export declare function directoryProvider(options: DirectoryOptions): DirectoryProvider;
 ```
 
 #### dist/src/analysis/index.d.ts

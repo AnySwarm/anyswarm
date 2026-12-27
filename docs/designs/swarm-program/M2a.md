@@ -1,6 +1,6 @@
 # M2a · 真实进程执行与停止证明
 
-对应 [Issue #401](https://github.com/AnySwarm/anyswarm/issues/401)，依赖 [M1 #400](https://github.com/AnySwarm/anyswarm/pull/400) 的 [程序及适配器契约](https://github.com/AnySwarm/anyswarm/blob/02bfe88941811b6961239b7df8949c7563c4ac20/docs/architecture/30-swarm-program.md)。本阶段随实现提交，等待合并。下文的“必须”是验收标准。实际提交对应的测试结果以该 PR 的 CI 和实验记录为准。
+对应 [Issue #401](https://github.com/AnySwarm/anyswarm/issues/401)，依赖 [M1 #400](https://github.com/AnySwarm/anyswarm/pull/400) 的 [程序及适配器契约](https://github.com/AnySwarm/anyswarm/blob/02bfe88941811b6961239b7df8949c7563c4ac20/docs/architecture/30-swarm-program.md)。本阶段由 [PR #405](https://github.com/AnySwarm/anyswarm/pull/405) 实现。运行机制见[架构手册](../../architecture/30-swarm-program.md#m2a-process-execution)。下文的“必须”是验收标准。实际提交对应的测试结果以该 PR 的 CI 和实验记录为准。
 
 ## 1. 哪个问题必须由系统解决
 

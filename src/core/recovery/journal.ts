@@ -9,6 +9,9 @@ import type { ScheduleCheckpoint } from '../activations/index.js';
 import type { Bindings } from '../bindings/index.js';
 import { check, failure, fingerprint } from '../supervisor/commands.js';
 
+export const CHECKPOINT_SCHEMA_SQL =
+  'CREATE TABLE state (id INTEGER PRIMARY KEY CHECK (id=1), value TEXT NOT NULL, hash TEXT NOT NULL);';
+
 export type Allocation = {
   ref: Agent;
   spec: SpawnSpec;
@@ -72,7 +75,7 @@ export class Journal {
       db.exec('PRAGMA synchronous=FULL');
       const retention = options.retention ?? 256;
       if (limits) {
-        db.exec('CREATE TABLE state (id INTEGER PRIMARY KEY CHECK (id=1), value TEXT NOT NULL, hash TEXT NOT NULL)');
+        db.exec(CHECKPOINT_SCHEMA_SQL);
         const journal = new Journal(lock, db, {
           format: 1,
           run: run.id,

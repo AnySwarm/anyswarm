@@ -1,5 +1,19 @@
 # Prompts and model-visible instructions
 
+## Swarm Program process inputs
+
+The [process adapter](../../src/process/index.ts) receives the current activation and its scoped port. A trusted command reads one JSON line containing `self`, `activation`, `cause` and the current binding projection. Its tool requests and the replies use the same line protocol. The application owns any additional model instructions inside that command.
+
+For `codexExecutor` the host selects the configured Medium and topic from current append grants. Only a nonempty string on `start` or `input` reaches the CLI. The complete prompt is that string, unchanged, sent by `child.stdin.end(input)`. No roster, grant, proof, wrapper or repository system text is added. Invalid input or a missing grant ends the turn before the command starts. The CLI can construct its own additional context. AnySwarm cannot recover that context from the activation.
+
+The command is `codex exec --skip-git-repo-check --ephemeral --sandbox read-only --color never --output-schema <schema> -`. The [complete schema](../../src/process/intent.schema.json) requires a single string property `value` and forbids additional properties. Only after successful exit and writer clearance does the host parse the output and attempt a scoped append under `result-<activation ID>`. The model cannot select an operation or destination. The [opt-in probe](../../test/m2a/codex-probe.ts) supplies exactly `Do not use any tools. Return exactly {"value":"SWARM_OK"}.` as its input. Neither this probe text nor the loopback server's fixed reply is a production default.
+
+## Swarm Program Gateway requests
+
+The trusted script supplies the entire input object to `model.request(alias, body, request)` during an activation. There is no fixed instruction prefix or repository prompt template. The [transport](../../src/gateway/transport.ts) snapshots the JSON, rejects caller-supplied `model`, `stream` and `background`, injects the chosen route's model and `stream: false`, and serializes the canonical object. Queueing happens after this snapshot. No transcript, Agent identity, tool list or other activation context is implicitly inserted into the body.
+
+At grant time the transport sends one HTTP POST to the configured HTTPS endpoint, with loopback HTTP permitted for local endpoints. Headers select JSON, the host-generated operation ID as `Idempotency-Key` and optional bearer authentication. Redirects fail and no request is retried by the transport. Each direction defaults to a 256 KiB limit. An accepted reply requires HTTP 200 and one UTF-8 JSON object without an error. When present, status must equal `completed`. The caller receives a copy of the response. The [live probe](../../test/m3/live.ts) uses operator-supplied `ANYSWARM_M3_INPUT` and `ANYSWARM_M3_MAX_OUTPUT`, then independently checks completion, nonempty assistant text and metered usage. See [accounting](30-swarm-program.md#m3-shared-model-admission).
+
 ## Native sessions
 
 The [native host](29-native-swarm.md) composes member identity, current roster, workspace instructions, goal and any additional assignment before the first send. Runtime goal updates fan out as plain text. Targeted inputs are delivered only to their addressee. The [native prompt appendix](prompts/29-native-swarm.md) records the actual composition and the MCP tool descriptions. The retained member prompt and MCP description use the original FreeSwarm name. The local providers use their own instructions and keep separate session history. Provider output, user requests and model-authored notes are outside the repository-controlled text.
