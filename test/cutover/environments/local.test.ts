@@ -88,3 +88,35 @@ test('file export rejects symbolic links and oversized output', async t => {
   await assert.rejects(env.readFile(lease, 'link', 10));
   assert.equal(await env.provider.release(lease, { requestId: 'release' }), 'released');
 });
+
+test('a fresh local adapter can reconcile a stopped worktree without leaving Git metadata', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'environment-reopen-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const repo = join(root, 'repo');
+  execFileSync('git', ['init', '-q', repo]);
+  execFileSync('git', ['-C', repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '--allow-empty', '-qm', 'seed']);
+  const options = { root: join(root, 'leases'), repository: repo };
+  const original = localWorktree(options);
+  const lease = await original.provider.allocate(actor, request, signal());
+  assert.equal(await original.execute(lease, { command: process.execPath, args: ['-e', "require('node:fs').writeFileSync('result','checkpoint')"] }, { signal: signal(), input: '', async onLine() {} }), 'settled');
+  const replacement = localWorktree(options);
+  assert.deepEqual(await replacement.provider.find(actor, request), [lease]);
+  assert.equal(await replacement.stop(lease), 'stopped');
+  assert.equal(new TextDecoder().decode(await replacement.readFile(lease, 'result', 100)), 'checkpoint');
+  assert.equal(await replacement.provider.release(lease, { requestId: 'cleanup' }), 'released');
+  const listed = execFileSync('git', ['-C', repo, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' });
+  assert.equal(listed.split('worktree ').length - 1, 1);
+});
+
+test('failed revision preparation remains discoverable and can release its unused lease', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'environment-prepare-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const repo = join(root, 'repo'); execFileSync('git', ['init', '-q', repo]);
+  const env = localWorktree({ root: join(root, 'leases'), repository: repo, revision: 'missing' });
+  await assert.rejects(env.provider.allocate(actor, request, signal()));
+  const found = await env.provider.find(actor, request);
+  assert.notEqual(found, 'unknown');
+  assert.equal(found.length, 1);
+  assert.equal(await env.provider.release(found[0], { requestId: 'cleanup' }), 'released');
+  assert.deepEqual(await env.provider.find(actor, request), []);
+});

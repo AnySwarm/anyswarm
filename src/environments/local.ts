@@ -40,6 +40,12 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
   requireValue(!options.user || [options.user.uid, options.user.gid].every(n => Number.isSafeInteger(n) && n > 0));
   const base = directoryProvider({ root: options.root });
   const entries = new Map<string, Entry>();
+  const restored = (lease: Lease, agent: Agent) => {
+    const parent = options.projectsRoot ? join(options.projectsRoot, lease.resourceKey) : base.workspace(lease);
+    const entry: Entry = { agent: structuredClone(agent), project: join(parent, 'project'), home: join(parent, 'home'), retired: false, prepared: Promise.resolve() };
+    entries.set(key(lease), entry);
+    return entry;
+  };
   const checked = (lease: Lease) => { base.workspace(lease); const value = entries.get(key(lease)); requireValue(value, 'CONFLICT'); return value; };
   async function prepare(lease: Lease, entry: Entry) {
     await mkdir(dirname(entry.project), { recursive: true, mode: options.user ? 0o755 : 0o700 });
@@ -87,6 +93,11 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
         signal.throwIfAborted();
         return lease;
       },
+      async find(agent, request) {
+        const found = await base.find(agent, request);
+        if (found !== 'unknown') for (const lease of found) if (!entries.has(key(lease))) restored(lease, agent);
+        return found;
+      },
       async release(lease, request) {
         const entry = entries.get(key(lease));
         if (!entry) return await base.release(lease, request);
@@ -94,7 +105,8 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
         if (await stop(lease) !== 'stopped') return 'unknown';
         try {
           if (options.repository) {
-            await exec('git', ['-C', options.repository, 'worktree', 'remove', '--force', entry.project]);
+            const listed = await exec('git', ['-C', options.repository, 'worktree', 'list', '--porcelain', '-z']);
+            if (listed.stdout.split('\0').includes('worktree ' + entry.project)) await exec('git', ['-C', options.repository, 'worktree', 'remove', '--force', entry.project]);
           }
           if (options.projectsRoot) {
             const { rm } = await import('node:fs/promises');
@@ -106,8 +118,12 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
         } catch { return 'unknown'; }
       },
       async stopWriters(agent, lease) {
-        const entry = entries.get(key(lease));
-        if (!entry || entry.agent.kind !== agent.kind || entry.agent.id !== agent.id || entry.agent.run !== agent.run || entry.agent.generation !== agent.generation) return 'unknown';
+        let entry = entries.get(key(lease));
+        if (!entry) {
+          if (await base.stopWriters(agent, lease) !== 'stopped') return 'unknown';
+          entry = restored(lease, agent);
+        }
+        if (entry.agent.kind !== agent.kind || entry.agent.id !== agent.id || entry.agent.run !== agent.run || entry.agent.generation !== agent.generation) return 'unknown';
         return await stop(lease);
       },
     },
