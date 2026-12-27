@@ -20,6 +20,7 @@ export interface RequestReceipt {
   digest: string;
   tools: string[];
   results: { id: string; digest: string }[];
+  actions: { id: string; name: string; digest: string }[];
   status: 'completed' | 'interrupted' | 'rejected' | 'incomplete';
   http?: number;
   responseModel?: string;
@@ -41,6 +42,13 @@ function modelResult(receipt: RequestReceipt, raw: string) {
   if (item.type !== 'response.completed' && item.status !== 'completed') return;
   const result = item.type === 'response.completed' ? object(item.response) : item;
   if (typeof result.model === 'string') receipt.responseModel = result.model;
+  if (Array.isArray(result.output)) {
+    receipt.actions = result.output.flatMap(item => {
+      const call = object(item);
+      if (typeof call.call_id !== 'string' || typeof call.name !== 'string') return [];
+      return [{ id: call.call_id, name: call.name, digest: sha256(String(call.arguments ?? call.input ?? '')) }];
+    });
+  }
   const usage = object(result.usage);
   if (typeof usage.input_tokens === 'number' && typeof usage.output_tokens === 'number') {
     receipt.usage = { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens };
@@ -84,12 +92,24 @@ function tools(items: unknown): string[] {
   }) : [];
 }
 
+// Native FreeHand returns one or more MCP JSON results inside a bash reply.
+// Record bounded hashes for the complete output and individual JSON lines.
+export function outputDigests(output: string) {
+  const values = new Set([sha256(output)]);
+  if (output.endsWith(']') && output.includes('\n[exit ')) {
+    for (const row of output.split('\n', 128)) {
+      if (row.startsWith('[') || row.startsWith('{')) values.add(sha256(row));
+    }
+  }
+  return [...values];
+}
+
 function outputs(input: unknown): RequestReceipt['results'] {
   if (!Array.isArray(input)) return [];
   return input.flatMap(item => {
     if (!item || typeof item.call_id !== 'string' || !('output' in item)) return [];
     const content = typeof item.output === 'string' ? item.output : JSON.stringify(item.output);
-    return [{ id: item.call_id, digest: sha256(content) }];
+    return outputDigests(content).map(digest => ({ id: item.call_id, digest }));
   });
 }
 
@@ -150,7 +170,7 @@ export async function trialRoute(options: TrialRouteOptions) {
       const receipt: RequestReceipt = {
         agent: ticket.agent, activation: ticket.activation, started: Date.now(), ended: 0,
         model: options.model, effort: options.effort, digest: sha256(payload),
-        status: 'incomplete', tools: tools(body.tools), results: outputs(body.input),
+        status: 'incomplete', actions: [], tools: tools(body.tools), results: outputs(body.input),
       };
       try {
         const response = await fetch(endpoint, {

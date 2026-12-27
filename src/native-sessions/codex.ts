@@ -62,6 +62,10 @@ export async function codexTurn(input: NativeInput, store: StateStore, invoke: I
         if (item.type === 'commandExecution' || item.type === 'fileChange') emit({ type: 'event', name: 'native.effect', data: {
           turnId: turnId!, type: String(item.type), id: String(item.id ?? ''), status: String(item.status ?? ''),
           digest: digest(item),
+          ...(settings.captureCommands && item.type === 'commandExecution' ? {
+            command: String(item.command ?? '').replaceAll(settings.apiKey, '[redacted]').slice(0, 16384),
+            exitCode: typeof item.exitCode === 'number' ? item.exitCode : null,
+          } : {}),
         } });
       }
       if (frame.method === 'thread/closed') throw Error('UNAVAILABLE');

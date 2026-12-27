@@ -59,3 +59,10 @@ test('the model relay scopes credentials to a live activation and fixes the prov
   assert.ok(!JSON.stringify(traces).includes('private-fragment'));
   assert.ok(!JSON.stringify(traces).includes(first));
 });
+
+test('a local MCP client wrapper can be correlated to the actual tool result without retaining the transcript', async () => {
+  const { outputDigests, sha256 } = await import('../../../benchmarks/expressiveness/route.js');
+  const value = JSON.stringify({ text: 'test entry' });
+  assert.ok(outputDigests(value + '\n[exit 0, 0.2s]').includes(sha256(value)));
+  assert.ok(!outputDigests('different').includes(sha256(value)));
+});

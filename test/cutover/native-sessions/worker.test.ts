@@ -44,6 +44,8 @@ function fixture(t: TestContext, mode = 'normal') {
         }
       } else if(m.id===toolRequest) {
         appendFileSync(${JSON.stringify(log)},JSON.stringify({toolResult:m.result,error:m.error})+'\\n');
+        if(${JSON.stringify(mode)}==='command')send({method:'item/completed',params:{threadId:thread,turnId:turn,item:{
+          type:'commandExecution',id:'cmd-id',command:'python3 job.py claim parser',status:'failed',exitCode:1,aggregatedOutput:'not-collected'}}});
         send({method:'item/completed',params:{threadId:thread,turnId:turn,item:{type:'agentMessage',phase:'final_answer',text:'{"method":"stop"}'}}});
         send({method:'turn/completed',params:{threadId:thread,turn:{id:turn,status:${JSON.stringify(mode)}==='interrupted'?'interrupted':'completed'}}});
       }
@@ -179,4 +181,18 @@ test('a malformed Host result prevents a native final message from reporting suc
   const result = await turn(f, f.base, false, true);
   assert.equal(result.code, 1);
   assert.equal(result.frames.filter(x => x.type === 'final').length, 0);
+});
+
+test('only an explicitly trusted recorder gets native command text and exit status, never the raw output', async t => {
+  const f = fixture(t, 'command');
+  const normal = await turn(f, f.base);
+  assert.equal(normal.code, 0);
+  assert.doesNotMatch(JSON.stringify(normal.frames), /job.py|not-collected/);
+  const replay = await turn(f, { ...f.base, activation: { ...f.base.activation, id: 'follow-up' },
+    settings: { ...f.base.settings, captureCommands: true } });
+  const row = replay.frames.find(r => r.type === 'event' && r.name === 'native.effect');
+  assert.ok(row && row.type === 'event');
+  assert.match(JSON.stringify(row.data), /python3 job.py claim parser/);
+  assert.match(JSON.stringify(row.data), /"exitCode":1/);
+  assert.doesNotMatch(JSON.stringify(row.data), /not-collected/);
 });

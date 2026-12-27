@@ -1,6 +1,6 @@
 import { createHost, defineSwarm } from '@anyswarm/core';
 import type { Lease } from '@anyswarm/core/adapters';
-import type { Agent, Handle, Status } from '@anyswarm/core/build';
+import type { Agent, AgentPort, Handle, Status } from '@anyswarm/core/build';
 import {
   sessionProfile, type ExecutionEnvironment, type NativeInput, type NativeSettings,
   type SessionCommand, type SessionEvent,
@@ -28,6 +28,9 @@ export interface TrialDeployment {
   module?: string;
   durationMs: number;
   dropFirstWriteReply?: boolean;
+  captureCommands?: boolean;
+  /** Trusted fault instrumentation only, never sent to a native client. */
+  delayWrite?(port: AgentPort): void;
   prepare?(seat: Seat): Promise<void>;
   opened?(handle: Handle, startedAt: number): void;
   betweenTurns?(seat: Seat): Promise<void>;
@@ -138,6 +141,7 @@ export async function runTrial(trial: Trial, deploy: TrialDeployment): Promise<R
       environment: owned, command: deploy.command, tools: role.tools, stopMs: 30_000,
       settings: (agent, activation) => ({
         backend, model, effort, binary: deploy.binary, module: deploy.module, workspace: role.workspace,
+        captureCommands: deploy.captureCommands,
         apiKey: route.issue(agent.id, activation.id), baseUrl: route.baseUrl, instructions: role.instructions,
       }),
       observe(event: SessionEvent) {
@@ -148,6 +152,13 @@ export async function runTrial(trial: Trial, deploy: TrialDeployment): Promise<R
         deploy.trace?.(row);
       },
     });
+    if (deploy.delayWrite) {
+      const dispatch = profile.executor.dispatch;
+      profile.executor.dispatch = (activation, a, cause, port, signal, settle) => {
+        deploy.delayWrite!(port);
+        return dispatch(activation, a, cause, port, signal, settle);
+      };
+    }
     return { ...profile, delegable: role.delegable };
   }
   const profiles = Object.fromEntries(Object.entries(trial.roles).map(([name, role]) => [name, deployment(name, role)]));

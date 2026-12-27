@@ -36,6 +36,8 @@ export interface NativeSettings<Backend extends string = 'codex' | 'pi' | 'dsh' 
   /** Use only a credential scoped to this worker and deployment. */
   apiKey: string;
   instructions?: string;
+  /** Private Codex diagnostics only. Commands may include sensitive arguments. */
+  captureCommands?: boolean;
   workspace: 'tools-only' | 'writable';
   binary?: string;
   module?: string;
