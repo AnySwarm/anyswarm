@@ -13,7 +13,7 @@ from catalog import TASKS, sha256
 from isolate import docker
 
 COMMON = 'pytest-timeout==2.4.0 pytest-rerunfailures==16.4'
-PANDOC = 'beautifulsoup4==4.15.0 lxml==6.1.3 pypdf==7.3.0 weasyprint==62.3 Pillow==12.1.0'
+PANDOC = 'beautifulsoup4==4.15.0 lxml==6.1.3 pypdf==7.3.0 weasyprint==62.3 pydyf==0.10.0 Pillow==12.1.0'
 
 
 def main():
@@ -38,6 +38,9 @@ def main():
             Path(directory, 'Dockerfile').write_text(dockerfile)
             built = docker(['build', '--pull=false', '--tag', tag, directory], timeout=900)
             print(built.stdout.decode(), end='', flush=True)
+        if task == 'pandoc':
+            docker(['run', '--rm', '--network=none', '--read-only', '--tmpfs=/tmp:rw,nosuid,nodev,size=64m', '--user=1000:1000', tag,
+                    'python3', '-I', '-c', "import weasyprint; assert weasyprint.HTML(string='<p>dependency probe</p>').write_pdf().startswith(b'%PDF-')"])
         identity = docker(['image', 'inspect', tag, '--format={{.Id}}']).stdout.decode().strip()
         packages = json.loads(docker(['run', '--rm', '--network=none', identity, 'python3', '-m', 'pip', 'list', '--format=json']).stdout)
         images[task] = {'baseImage': spec['digest'], 'image': identity, 'tag': tag,
