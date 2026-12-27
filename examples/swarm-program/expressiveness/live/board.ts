@@ -14,6 +14,8 @@ const exchange = [
   'Call board_write with your fragment, a literal +, then the peer fragment. Do not add spaces or publish anything else.',
 ].join(' ');
 const files = [
+  'Return the complete board_read result to your model context before making the combination.',
+  'If using a code tool, print the unmodified tool result and end the code call before writing.',
   'During the first turn also use the shell to save exactly your combination to result.txt with no trailing newline.',
   'End that turn with READY. In the second turn use the shell to read the same result.txt.',
   'Verify that it matches your previous combination. Write its lowercase SHA-256 hex digest to receipt.txt and',

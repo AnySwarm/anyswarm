@@ -62,12 +62,13 @@ const board: ManagedDefinition = {
 const goals = {
   legion: 'Reconstruct Pastel, a color command-line application, in your own independent solution/ directory. ' +
     'You have a passive board, no notifications or shared filesystem. You decide whether, when and what to share. ' +
-    'When building on a peer observation, identify its ID and the affected behavior in a source comment or regression test.',
+    'Finish a minimal runnable baseline in your first turn to make later improvements measurable. ' +
+    'When building on a peer observation, identify its full ID and affected behavior in a source comment or regression test.',
   git: 'Reconstruct fd, a file-search command-line application, together in the shared solution/ directory. ' +
     'Use your own independent clone. Follow TEAM.md for task locks, peer integration and publication. ' +
-    'Choose your own work and change course if a lock is taken.',
+    'Choose your own work and change course if a lock is taken. Leave time for integration. Release locks before final.',
   agensh: 'Reconstruct Pandoc, a document conversion command-line application, together in the shared solution/ directory. ' +
-    'Use your independent clone and TEAM.md. Publish integrated work and evidence in the public context. ' +
+    'Use your independent clone and TEAM.md. Publish each integrated change with its full commit hash and a reproducible example. ' +
     'You can negotiate overlapping intentions, message peers, and adopt suggestions. Once your contribution is integrated, ' +
     'you may volunteer to retire with a useful public handoff. One replacement is available for this team.',
 };
@@ -77,8 +78,10 @@ const common = [
   'copy the reference into your answer, use external resources, or launch other agents.',
   'In solution/, provide compile.sh to build ./executable offline without access to the reference.',
   'Keep only source and build instructions in the submission. Do not submit binaries, caches, or private data.',
-  'Make an early runnable version and improve it. Decide the next step yourself.',
-  'Each work turn is one bounded unit. Spend about 1–2 minutes, test and save your work, then return a brief update.',
+  'There are four active seats and a shared hour, including five minutes for final checks.',
+  'Make an early runnable version and improve it. Decide the next step yourself. No task is assigned.',
+  'Each turn has a four-minute hard stop. Spend about 1–2 minutes, test and save your work, then return a brief update.',
+  'If interrupted is true, inspect the current state and verify any external effects before continuing.',
   'Allow time for another turn. A final turn is for final checks, delivery and limitations, not starting new work.',
 ].join(' ');
 
@@ -87,6 +90,7 @@ export function longTrial(mode: Organization, remaining: () => number): Trial {
   const rounds = new Map<string, number>();
   const waiting = new Set<string>();
   const closing = new Set<string>();
+  const interrupted = new Set<string>();
   const shared = mode === 'agensh' ? 'context' : 'board';
   const ops = mode === 'agensh' ? agenshOps : ['write', 'read'];
   const managed: Trial['managed'] = {};
@@ -99,6 +103,7 @@ export function longTrial(mode: Organization, remaining: () => number): Trial {
     rounds.set(a.id, round);
     await c.activate(a, {
       phase, round, newcomer,
+      ...(interrupted.has(a.id) && { interrupted: true }),
       ...(round === 1 && mode === 'agensh' && { privateMarker: randomBytes(16).toString('hex') }),
       ...(round > 1 && { secondsRemaining: Math.floor(remaining() / 1000) }),
     }, request(phase + '-' + a.id + '-' + round));
@@ -114,7 +119,8 @@ export function longTrial(mode: Organization, remaining: () => number): Trial {
     workspace: 'writable',
     instructions: [goals[mode], common, ...(mode === 'agensh' ? [
       'Never disclose your privateMarker. A newcomer starts from public context and the integrated repository only.',
-      'If newcomer is true, inspect public context and your own inbox before continuing from a published commit.',
+      'If newcomer is true, read your inbox first, then inspect public context. Before editing, fetch main and',
+      'use git show with the full public retirement checkpoint hash to verify the integrated handoff in your clone.',
     ] : [])].join(' '),
     tools: mode === 'git' ? [] : mode === 'agensh' ? contextTools : [
       operation('board', 'read', 'Read recent public observations and reproducible test inputs.'),
@@ -140,11 +146,19 @@ export function longTrial(mode: Organization, remaining: () => number): Trial {
         const handled = new Set<string>();
         let replaced = false;
         for await (const event of c.watch(c.run, { after: cursor, signal: c.signal })) {
-          if (event.kind === 'activation.failed' || event.kind === 'activation.unknown') throw Error('Unfinished round');
-          if (event.kind !== 'activation.settled' || !event.subject || !event.actorId || handled.has(event.subject.id)) continue;
+          if (event.kind === 'activation.unknown') throw Error('Unconfirmed writer');
+          if (!['activation.settled', 'activation.failed', 'activation.cancelled'].includes(event.kind) ||
+              !event.subject || !event.actorId || handled.has(event.subject.id)) continue;
           handled.add(event.subject.id);
           const a = seats.get(event.actorId);
           requireThat(a, 'Unknown member');
+          // Never replay the old turn or an external write. Only a positively ended
+          // work turn can be followed by a new input within the original window.
+          if (event.kind === 'activation.settled') interrupted.delete(a.id);
+          else {
+            if (closing.has(a.id) || interrupted.has(a.id)) throw Error('Unfinished final or repeated interruption');
+            interrupted.add(a.id);
+          }
           if (closing.delete(a.id)) {
             if (!closing.size) return c.finish({ finals: seats.size, replaced }, request('done'));
             continue;

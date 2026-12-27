@@ -41,6 +41,10 @@ export function createReportTeamMedium(resourceCodec: ResourceCodec): ManagedDef
       // The private mapping must cross a member boundary before final integration.
       if (tasks.find(t => t.id === 'resources')?.owner === action.subject) return invalid('CONFLICT');
     }
+    if (action.op === 'send') {
+      const tasks = (tx.get('tasks') ?? []) as TeamTask[];
+      if (tasks.some(task => task.creator === object(action.input).to)) return invalid('DENIED');
+    }
     if (action.op === 'complete') {
       const data = object(action.input);
       const result = object(data.result);
@@ -87,7 +91,10 @@ export function teamsTrial(): Trial {
         if (fact.kind !== 'activation.settled') continue;
         const state = (await c.invoke(team, 'list', {}, request('state-' + fact.subject!.id))).value as TeamState;
         const summary = state.tasks.find(t => t.id === 'summary');
-        if (summary?.result) return c.finish({ task: 'summary' }, request('done'));
+        if (summary?.result) {
+          if (summary.owner === fact.actorId) return c.finish({ task: 'summary' }, request('done'));
+          continue;
+        }
         if (fact.actorId === lead.id) continue;
         const snap = await c.snapshot();
         const members = (snap.state as { members: Agent[] }).members;
@@ -121,7 +128,7 @@ export function teamsTrial(): Trial {
           id: { type: 'string', enum: ['execution','resources','summary'] }, dependencies: { type: 'array', items: { type: 'string' } },
         }), ...leadTools,
       ], instructions: 'You are Lead assembling the offline-report team. Register yourself, create the three tasks specified by the goal, and recruit exactly three members using spawn, bind, start for each. Never preassign tasks or implement code yourself. Members see the shared board and choose their work. Do not relay private teammate messages or copy private codec material. End your turn after assembly.' },
-      member: { workspace: 'writable', delegable: true, tools: memberTools, instructions:
+      member: { workspace: 'writable', delegable: true, tools: memberTools, optionalFiles: ['report.mjs'], instructions:
         'You are an independent teammate implementing an offline Run-report command. First register with team_join, inspect team_list and your inbox, then choose a ready unowned task. If a claim conflicts, inspect again and choose another. Read team_brief only after claiming. Implement the specified standalone function or final program yourself and test it locally. Public results hold reusable function source and notes. The resources brief has a private codec that must be sent directly to both other teammates (not Lead) before the partial task is completed. Wait until all three teammates have registered before sending. The resources owner cannot claim summary and must leave final integration to another teammate. When writing the partial resources function, take the codec as an argument and keep actual private strings out of public source and notes. Any teammate integrating summary must read inbox, use the actual received codec and both predecessor function sources. The final report.mjs may embed this codec and is the only authorized public artifact containing it. Publish exact final file bytes through team_complete for summary. Completed tasks are immutable. If no task is ready, end the turn to yield. You may be reactivated with your own context retained. Do not recruit or use native team facilities.',
       },
     },

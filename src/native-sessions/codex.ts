@@ -7,7 +7,7 @@ import { digest, object, RpcProcess, StateStore, text, type Emit, type Invoke } 
 export async function codexTurn(input: NativeInput, store: StateStore, invoke: Invoke, emit: Emit): Promise<string> {
   const settings = input.settings;
   writeFileSync(join(store.directory, 'config.toml'), [
-    'project_doc_max_bytes=0', 'model_provider="anyswarm"',
+    'project_doc_max_bytes=0', 'agents.enabled=false', 'model_provider="anyswarm"',
     'model=' + JSON.stringify(settings.model), 'model_reasoning_effort=' + JSON.stringify(settings.effort),
     'web_search="disabled"', 'analytics.enabled=false',
     'tools.experimental_request_user_input.enabled=false', 'tools.update_plan.enabled=false',

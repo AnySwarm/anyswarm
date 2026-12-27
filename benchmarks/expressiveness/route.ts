@@ -39,16 +39,17 @@ export interface TrialRouteOptions {
 function modelResult(receipt: RequestReceipt, raw: string) {
   let item;
   try { item = object(JSON.parse(raw)); } catch { return; }
+  function remember(output: unknown) {
+    const call = object(output);
+    if (typeof call.call_id !== 'string' || typeof call.name !== 'string' ||
+        receipt.actions.some(action => action.id === call.call_id)) return;
+    receipt.actions.push({ id: call.call_id, name: call.name, digest: sha256(String(call.arguments ?? call.input ?? '')) });
+  }
+  if (item.type === 'response.output_item.done') remember(item.item);
   if (item.type !== 'response.completed' && item.status !== 'completed') return;
   const result = item.type === 'response.completed' ? object(item.response) : item;
   if (typeof result.model === 'string') receipt.responseModel = result.model;
-  if (Array.isArray(result.output)) {
-    receipt.actions = result.output.flatMap(item => {
-      const call = object(item);
-      if (typeof call.call_id !== 'string' || typeof call.name !== 'string') return [];
-      return [{ id: call.call_id, name: call.name, digest: sha256(String(call.arguments ?? call.input ?? '')) }];
-    });
-  }
+  if (Array.isArray(result.output)) result.output.forEach(remember);
   const usage = object(result.usage);
   if (typeof usage.input_tokens === 'number' && typeof usage.output_tokens === 'number') {
     receipt.usage = { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens };
@@ -88,8 +89,23 @@ function tools(items: unknown): string[] {
   return Array.isArray(items) ? items.flatMap(item => {
     const tool = object(item);
     const name = tool.name ?? tool.type;
-    return typeof name === 'string' ? [name, ...tools(tool.tools)] : [];
+    if (typeof name !== 'string') return [];
+    const names = [name, ...tools(tool.tools)];
+    // Some Codex models receive a single native code tool with typed
+    // declarations for the nested operations. Do not scan ordinary prompts.
+    if (name === 'exec' && typeof tool.description === 'string') {
+      for (const match of tool.description.matchAll(/^declare const tools: \{ ([\w$]+)\(/gm)) names.push(match[1]);
+    }
+    return names;
   }) : [];
+}
+
+export function advertisedTools(body: ObjectValue): string[] {
+  const roster = tools(body.tools);
+  if (Array.isArray(body.input)) for (const item of body.input) {
+    if (object(item).type === 'additional_tools') roster.push(...tools(object(item).tools));
+  }
+  return [...new Set(roster)];
 }
 
 // Native FreeHand returns one or more MCP JSON results inside a bash reply.
@@ -104,12 +120,17 @@ export function outputDigests(output: string) {
   return [...values];
 }
 
-function outputs(input: unknown): RequestReceipt['results'] {
+export function outputs(input: unknown): RequestReceipt['results'] {
   if (!Array.isArray(input)) return [];
   return input.flatMap(item => {
     if (!item || typeof item.call_id !== 'string' || !('output' in item)) return [];
     const content = typeof item.output === 'string' ? item.output : JSON.stringify(item.output);
-    return outputDigests(content).map(digest => ({ id: item.call_id, digest }));
+    const digests = new Set(outputDigests(content));
+    if (Array.isArray(item.output)) for (const block of item.output) {
+      const part = object(block);
+      if (part.type === 'input_text' && typeof part.text === 'string') digests.add(sha256(part.text));
+    }
+    return [...digests].map(digest => ({ id: item.call_id, digest }));
   });
 }
 
@@ -170,7 +191,7 @@ export async function trialRoute(options: TrialRouteOptions) {
       const receipt: RequestReceipt = {
         agent: ticket.agent, activation: ticket.activation, started: Date.now(), ended: 0,
         model: options.model, effort: options.effort, digest: sha256(payload),
-        status: 'incomplete', actions: [], tools: tools(body.tools), results: outputs(body.input),
+        status: 'incomplete', actions: [], tools: advertisedTools(body), results: outputs(body.input),
       };
       try {
         const response = await fetch(endpoint, {

@@ -119,8 +119,8 @@ export async function runSample(id: Case, config: Deployment, directory: string,
     const trial = application(id, {
       remaining: route.remainingMs, claimed: claimed.promise,
       async recover(holder) {
-        git!.late = await late.send(repository!, holder);
         await repository!.recoverLock('recover', holder.id);
+        git!.late = await late.send(repository!, holder);
       },
       async late(retired, successor) {
         git!.late = await late.send(repository!, retired, successor);

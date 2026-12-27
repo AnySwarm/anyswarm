@@ -44,7 +44,7 @@ TASKS = {
         "image": "programbench/jgm_1776_pandoc.5caad90",
         "digest": "sha256:02add2de637e9b5f42ecb3600944a15f7a6311107a872f2a95b31eb97c279681",
         "branches": 2, "expected": 5467, "ignored": 253, "scored": 5214,
-        "reference_hashes": [],
+        "reference_hashes": ["115767f5a15bcaa3fd9b47773528eb9946089384848a32d9b94d5dc955b66401"],
         "docs": ["README.md", "COPYING.md", "COPYRIGHT", "MANUAL.txt"],
         "cases": [
             {"id": "heading", "argv": ["-f", "markdown", "-t", "html"], "stdin": "# Signal\n", "stdout": '<h1 id="signal">Signal</h1>\n', "exit": 0},

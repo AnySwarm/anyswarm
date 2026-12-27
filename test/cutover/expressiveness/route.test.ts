@@ -3,7 +3,25 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
-import { trialRoute, type RequestReceipt } from '../../../benchmarks/expressiveness/route.js';
+import { advertisedTools, outputs, sha256, trialRoute, type RequestReceipt } from '../../../benchmarks/expressiveness/route.js';
+
+test('Codex nested tool declarations and output blocks preserve an exact response digest', () => {
+  const declaration = (name: string) => 'declare const tools: { ' + name + '(args: {}): Promise<unknown>; };';
+  const result = '[{"version":3}]';
+  const input = [
+    { type: 'message', role: 'user', content: declaration('fake') },
+    { type: 'additional_tools', tools: [{ name: 'functions', tools: [
+      { name: 'exec', description: declaration('marker') + '\n' + declaration('custom') },
+      { name: 'wait' },
+    ] }] },
+    { type: 'custom_tool_call_output', call_id: 'outer', output: [
+      { type: 'input_text', text: 'Done' }, { type: 'input_text', text: result },
+    ] },
+  ];
+  assert.deepEqual(advertisedTools({ input }), ['functions', 'exec', 'marker', 'custom', 'wait']);
+  assert.ok(outputs(input).some(r => r.id === 'outer' && r.digest === sha256(result)));
+  assert.ok(!JSON.stringify(outputs(input)).includes('version'));
+});
 
 test('the model relay scopes credentials to a live activation and fixes the provider route', async t => {
   const received: { auth?: string; body: any; cookie?: string }[] = [];

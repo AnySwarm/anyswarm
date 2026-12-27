@@ -9,6 +9,8 @@ export interface Role {
   delegable?: boolean;
   /** Optional paths relative to the worktree to collect privately after stopping the writer. */
   files?: readonly string[];
+  /** Only the elected owner has to produce these files. The application verifier checks ownership. */
+  optionalFiles?: readonly string[];
 }
 
 export interface Trial {

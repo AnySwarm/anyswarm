@@ -37,7 +37,7 @@ for (const [task, spec] of Object.entries(tasks)) {
       '-e', 'HOME=/tmp/anyswarm-layer-probe', '--entrypoint=/bin/sh', image, '-c',
       'test \"$(id -u)\" = 1000 && mkdir -p \"$HOME\" && touch \"$HOME/ok\" && test -x /usr/bin/python3 && command -v cc && command -v git && test -x /opt/programbench/executable && test ! -r /opt/programbench/executable && test ! -w /opt/programbench/executable && test -r /opt/programbench/README.md && test ! -e /opt/programbench/.git && test ! -e /opt/anyswarm/examples && test ! -e /opt/anyswarm/dist/test && test ! -e /opt/anyswarm/dist/examples && test ! -e /opt/anyswarm/test && test ! -e /opt/anyswarm/benchmarks && test ! -e /opt/anyswarm/experiments && node --version && python3 --version && /opt/programbench/executable --version | head -1']);
     images.push({ task, instance: spec.instance, workerImage: base, referenceImage: spec.digest,
-      referenceSource: spec.source, image, tag, referenceVersion: result.split("\n").at(-1), runtimeEvidence: result.split("\n").slice(0, -1), user: 1000, homeWritable: true, executeOnly: true,
+      referenceSource: spec.source, referenceExecutableSha256: spec.reference_hashes[0], image, tag, referenceVersion: result.split("\n").at(-1), runtimeEvidence: result.split("\n").slice(0, -1), user: 1000, homeWritable: true, executeOnly: true,
       permittedDocs: spec.docs });
   } finally { rmSync(temporary, { recursive: true, force: true }); }
 }

@@ -93,6 +93,8 @@ export function verifyTeams(e: Evidence): void {
     (c.result as TeamMessage).to === finalClaim.agent && Object.values(resourceCodec).every(value => JSON.stringify((c.result as TeamMessage).body).includes(value)));
   expect(sent && sent.agent !== lead, 'No direct private codec transfer to the integrator');
   const message = sent.result as TeamMessage;
+  expect(!calls.some(c => c.name === 'team_send' &&
+    (c.agent === lead || (c.result as TeamMessage).to === lead)), 'Lead used as a message intermediary');
   expect(message.from === sent.agent && (sent.input as {to:string}).to === message.to &&
     isDeepStrictEqual((sent.input as {body:unknown}).body,message.body), 'Private message differs from actual send');
   const received = calls.find(c => c.name === 'team_inbox' && c.agent === finalClaim.agent && c.seq > sent.replySeq &&

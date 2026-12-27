@@ -126,12 +126,12 @@ export async function runTrial(trial: Trial, deploy: TrialDeployment): Promise<R
         await deploy.stopped?.(agent);
         data.resources.push({ agent: agent.id, lease: key, at: Date.now(), status });
         stopped.add(key);
-        for (const path of role.files ?? []) {
+        for (const path of [...role.files ?? [], ...role.optionalFiles ?? []]) {
           try {
             const bytes = await environment.readFile(lease, path, 32768);
             data.files.push({ agent: agent.id, path, content: new TextDecoder('utf-8', { fatal: true }).decode(bytes) });
           } catch {
-            data.errors.push('Missing frozen file ' + path + ' for ' + agent.id);
+            if (role.files?.includes(path)) data.errors.push('Missing frozen file ' + path + ' for ' + agent.id);
           }
         }
         return status;

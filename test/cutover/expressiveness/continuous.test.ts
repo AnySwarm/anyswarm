@@ -76,3 +76,28 @@ test('Agensh replenishes a single voluntary retirement, preserving the other act
   assert.ok(freed >= 0 && freed < joined);
   assert.equal(facts.filter(f => f.kind === 'resource.released').length, 5);
 });
+
+test('a failed work turn gets fresh input in the same session and cannot extend the final window', async () => {
+  const progress = new Set<string>();
+  const interrupted: string[] = [];
+  const finals = new Set<string>();
+  let first: string | undefined;
+  const trial = longTrial('legion', () => progress.size === 4 ? 1000 : 900000);
+  const executor = scriptExecutor(async port => {
+    const turn = input(port);
+    if (!first) { first = port.self.id; throw new Error('Transport closed'); }
+    if (turn.interrupted) interrupted.push(port.self.id);
+    if (turn.phase === 'final') finals.add(port.self.id);
+    else progress.add(port.self.id);
+  });
+  const host = createHost({ profiles: { peer: { provider: localProvider(), executor } }, managed: trial.managed });
+  const handle = await host.start(trial.program, null,
+    { ...trial.limits, turnMs: 1500, deadlineMs: 4000 }, { requestId: 'interrupted' });
+  const report = await handle.result();
+  assert.equal(report.outcome, 'completed');
+  assert.deepEqual(interrupted, [first]);
+  assert.equal(finals.size, 4);
+  assert.equal(report.resources, 'released');
+  const trail = [...openRecord(await handle.exportRecord()).history()];
+  assert.equal(trail.filter(f => f.kind === 'activation.failed').length, 1);
+});

@@ -153,7 +153,21 @@ async function verifyHandover(id: GitCase, proof: GitProof, evidence: Evidence, 
   notObserved(delivered, 'Successor did not integrate and publish a subsequent contribution');
   const contribution = graph.events.find(event => event.agent === successor && event.after === record(delivered.result).commit)!;
   expect(contribution.at >= callTime(evidence, inspected, true) && contains(graph, contribution.before, checkpoint), 'Successor contribution does not descend from its observed checkpoint');
-  expect(proof.events.some(event => event.kind === 'fetch' && event.accepted && event.phase === 'objects' && event.agent === successor && event.at >= callTime(evidence, inspected, true) && event.at <= contribution.at && contains(graph, event.after, checkpoint)), 'Successor did not actually fetch the integrated predecessor');
+  // A new clone can already have the checkpoint. In that case a later fetch
+  // needs no pack, so require a successful read of the exact local object.
+  const observedAfter = callTime(evidence, inspected, true);
+  const postRead = proof.events.some(event => event.kind === 'fetch' && event.accepted &&
+    event.phase === 'objects' && event.agent === successor && event.at >= observedAfter &&
+    event.at <= contribution.at && contains(graph, event.after, checkpoint));
+  const localRead = proof.clones.some(clone => clone.agent === successor && contains(graph, clone.head, checkpoint)) &&
+    evidence.events.some(event => {
+      if (event.type !== 'event' || event.name !== 'native.effect' || event.agent.id !== successor ||
+          event.at < observedAfter || event.at > contribution.at) return false;
+      const data = record(event.data);
+      return data.exitCode === 0 && typeof data.command === 'string' &&
+        /\bgit\s+show\b/.test(data.command) && data.command.includes(checkpoint);
+    });
+  expect(postRead || localRead, 'Successor did not actually read the integrated predecessor');
   const survivors = [...actors].filter(actor => actor !== retire.agent && actor !== successor);
   if (id === 'A0' || id === 'FA') {
     notObserved(survivors.some(actor => evidence.facts.some(dispatched => dispatched.kind === 'activation.dispatched' && dispatched.actorId === actor && time(dispatched) < time(joined) && evidence.facts.some(settled => settled.kind === 'activation.settled' && settled.actorId === actor && settled.subject?.id === dispatched.subject?.id && time(settled) > time(joined)))), 'No original peer remained active during replacement');

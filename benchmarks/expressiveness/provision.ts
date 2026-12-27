@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { access, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import type { Lease } from '@anyswarm/core/adapters';
@@ -91,7 +91,9 @@ const installedWorker = '/opt/anyswarm/dist/src/native-sessions/worker.js';
 async function localCommand(repository: string, binary?: string): Promise<SessionCommand> {
   if (!binary) throw Error('Specify the native Codex executable');
   const cli = await realpath(binary);
+  const codeHost = join(dirname(cli), 'codex-code-mode-host');
   await access(cli, constants.X_OK);
+  await access(codeHost, constants.X_OK);
   await access('/usr/bin/bwrap', constants.X_OK);
   const sdk = fileURLToPath(new URL('../../../', import.meta.resolve('@anyswarm/core/sessions')));
   const launcher = `exec /usr/bin/bwrap --unshare-user --unshare-pid --unshare-ipc --new-session --die-with-parent \\
@@ -99,12 +101,14 @@ async function localCommand(repository: string, binary?: string): Promise<Sessio
     --proc /proc --dev /dev --tmpfs /tmp --bind "$HOME" "$HOME" --bind "$PWD" "$PWD" \\
     --ro-bind "$1/.git" "$1/.git" --ro-bind "$2/package.json" /opt/anyswarm/package.json \\
     --ro-bind "$2/dist/src" /opt/anyswarm/dist/src --ro-bind "$3" /opt/bin/node --ro-bind "$4" /opt/bin/codex \\
+    --ro-bind "$5" /opt/bin/codex-code-mode-host \\
     --setenv PATH /opt/bin:/usr/bin:/bin --chdir "$PWD" /opt/bin/node "${installedWorker}"`;
-  return { command: '/bin/sh', args: ['-c', launcher, 'member', repository, sdk, process.execPath, cli] };
+  return { command: '/bin/sh', args: ['-c', launcher, 'member', repository, sdk, process.execPath, cli, codeHost] };
 }
 
 export interface WorkspaceProof {
   remote: EnvironmentEvent[];
+  absent: string[];
   networkRemoved?: boolean;
   sourcePreserved?: boolean;
   initialHead?: string;
@@ -113,7 +117,7 @@ export interface WorkspaceProof {
 }
 
 export async function provision(target: EnvironmentName, directory: string, config: WorkspaceConfig) {
-  const proof: WorkspaceProof = { remote: [] };
+  const proof: WorkspaceProof = { remote: [], absent: [] };
   const root = join(directory, 'leases');
   const observe = (event: EnvironmentEvent) => { proof.remote.push(event); };
   if (target === 'worktree') {
@@ -142,7 +146,19 @@ export async function provision(target: EnvironmentName, directory: string, conf
         root, image, endpoint: sandbox.endpoint, apiKey: sandbox.apiKey, observe, timeoutSeconds: 900,
         networkPolicy: { defaultAction: 'deny', egress: [{ action: 'allow', target: sandbox.gateway, ports: [port] }] },
       }),
-      async close() {},
+      async close() {
+        for (const resource of proof.remote.filter(item => item.kind === 'allocated')) {
+          const url = new URL(sandbox.endpoint);
+          url.pathname = url.pathname.replace(/\/$/, '').replace(/\/v1$/, '') +
+            '/v1/sandboxes/' + encodeURIComponent(resource.resourceId);
+          const response = await fetch(url, {
+            headers: sandbox.apiKey ? { 'OPEN-SANDBOX-API-KEY': sandbox.apiKey } : {},
+            redirect: 'error', signal: AbortSignal.timeout(10_000),
+          });
+          await response.body?.cancel();
+          if (response.status === 404) proof.absent.push(resource.resourceId);
+        }
+      },
     };
   }
   const network = 'anyswarm-trial-' + randomUUID();
@@ -150,6 +166,10 @@ export async function provision(target: EnvironmentName, directory: string, conf
   const close = async () => {
     await docker('network', 'rm', network);
     proof.networkRemoved = true;
+    for (const resource of proof.remote.filter(item => item.kind === 'allocated')) {
+      if (!await docker('ps', '-aq', '--no-trunc', '--filter', 'id=' + resource.resourceId))
+        proof.absent.push(resource.resourceId);
+    }
   };
   try {
     const listen: string = JSON.parse(await docker('network', 'inspect', network))[0].IPAM.Config[0].Gateway;
