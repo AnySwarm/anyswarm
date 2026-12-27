@@ -331,7 +331,7 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 |---|---|---|---|
 | [src/process/index.ts](../../src/process/index.ts) | Public adapter entry and lifecycle coordination | [30-swarm-program](30-swarm-program.md) | `04b3b406d255be001d136cd0cbf8c1b9ffc7ab1591cb7cf6f760bc4cf654a769` |
 | [src/process/intent.schema.json](../../src/process/intent.schema.json) | Bounded Codex publication format | [30-swarm-program](30-swarm-program.md) | `b009267512d706a281bda4c977a5df0baa416964046ac549bc8e27ad205d22a2` |
-| [src/process/store.ts](../../src/process/store.ts) | Durable allocation and writer ownership | [30-swarm-program](30-swarm-program.md) | `e2e6c0ed001599aa93d8a93362149a680fcb13a31c6d79cbfc6b27c1df81b99f` |
+| [src/process/store.ts](../../src/process/store.ts) | Durable allocation and writer ownership | [30-swarm-program](30-swarm-program.md) | `99152edb92dfbc140d42a7248882509416e0f0fc294010d80afe37e7f15cb6c5` |
 | [src/process/supervisor.py](../../src/process/supervisor.py) | Linux child reaping and completion evidence | [30-swarm-program](30-swarm-program.md) | `bffb194cb1ae8ba65998d095dbea56a868ec54f562a5d75005d4bd78e5997e18` |
 
 ### Swarm Program SDK (21)
@@ -491,9 +491,9 @@ In-scope roots: `src/`, `scripts/`, `deploy/`, `test-support/subagents/`, `websi
 | Source | Responsibility | Architecture chapters | SHA-256 |
 |---|---|---|---|
 | [scripts/check-architecture.ts](../../scripts/check-architecture.ts) | Offline documentation gate and local-link/anchor verification | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `29dae282829c74ba9d7427d28cfd5795d91d9501e87269b08cd77bccb0c7d031` |
-| [scripts/generate-architecture-api.ts](../../scripts/generate-architecture-api.ts) | Offline exact API/schema/SDK extraction and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `8028c7a8c225f415378075fc8b657ac93848d6186f9e7d9cdf78247481cf4879` |
+| [scripts/generate-architecture-api.ts](../../scripts/generate-architecture-api.ts) | Offline exact API/schema/SDK extraction and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `4eb96f2545ce77a53d1b485905fa93cdf9b79b220afd0dc52c5fbf3c9ef3e531` |
 | [scripts/generate-architecture-coverage.ts](../../scripts/generate-architecture-coverage.ts) | Explicit source inventory, file fingerprints and coverage drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `f7cc6db059cd31386290d1e1eca42434625d0cc9f0beb4e0c2bdb1c86c7adf73` |
-| [scripts/generate-architecture-prompts.ts](../../scripts/generate-architecture-prompts.ts) | Offline exact prompt extraction, synthetic composition and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `6027cd4b2f887e251820fcb638f68fd60af9dfd5c1380d180bd175fb62eca293` |
+| [scripts/generate-architecture-prompts.ts](../../scripts/generate-architecture-prompts.ts) | Offline exact prompt extraction, synthetic composition and drift check | [INDEX](INDEX.md), [12-code-coverage](12-code-coverage.md) | `086564df5c17539de59a96e0c8a820bd966db970dc44c488893df48c04139825` |
 
 ### durable storage (3)
 

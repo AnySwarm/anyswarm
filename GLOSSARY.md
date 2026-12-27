@@ -11,7 +11,13 @@ These terms describe the current implementation. Read [How AnySwarm works](docs/
 | **Medium** | A named interaction surface with authorized operations. Managed state and ordered change delivery are explicit capabilities. |
 | **Activation** | One bounded opportunity for an Agent to execute. Waiting between activities does not consume an execution permit. |
 | **Host** | The trusted owner of the Run, scheduling, admission and resource reconciliation. |
-| **Provider / Executor** | The Provider owns resource leases. The Executor drives sessions and confirms activity completion. |
+| **Run** | One execution of a Program with its own members, authority, budgets and terminal decision. |
+| **Profile** | A deployment's named choice of Provider, Executor and permitted capabilities for a member. |
+| **Provider** | Owner of resource allocation, lookup and release evidence. |
+| **Executor** | Driver that opens a member session, executes activations and reports actual termination. |
+| **Lease** | A resource assignment tied to one deployment and member generation. |
+| **Session** | A member's execution context across activations. |
+| **Writer** | A currently authorized process tree whose termination must be confirmed before its workspace can be reused. |
 
 See the [Program manual](docs/architecture/30-swarm-program.md). The terms below describe the sandbox Runtime and applications.
 

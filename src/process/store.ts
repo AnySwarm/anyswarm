@@ -7,6 +7,14 @@ import type { Lease, Provider } from '../contracts/ports.js';
 import type { Agent } from '../contracts/sdk.js';
 import { check } from '../core/supervisor/commands.js';
 
+export const DIRECTORY_SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS deployment (id INTEGER PRIMARY KEY CHECK(id=1), name TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS leases (
+  owner TEXT PRIMARY KEY, allocation TEXT NOT NULL, resource TEXT NOT NULL UNIQUE, generation INTEGER NOT NULL,
+  state TEXT NOT NULL, stamp TEXT, session TEXT, writer TEXT
+);
+`;
+
 const provider = 'linux-directory-v1';
 type Row = {
   owner: string;
@@ -60,13 +68,7 @@ export class DirectoryStore {
     this.identity = stamp(this.root)!;
     this.path = join(this.root, 'leases.sqlite');
     this.deployment = this.withStore(db => {
-      db.exec(`
-        CREATE TABLE IF NOT EXISTS deployment (id INTEGER PRIMARY KEY CHECK(id=1), name TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS leases (
-          owner TEXT PRIMARY KEY, allocation TEXT NOT NULL, resource TEXT NOT NULL UNIQUE, generation INTEGER NOT NULL,
-          state TEXT NOT NULL, stamp TEXT, session TEXT, writer TEXT
-        );
-      `);
+      db.exec(DIRECTORY_SCHEMA_SQL);
       db.prepare('INSERT OR IGNORE INTO deployment VALUES(1, ?)').run(randomUUID());
       return String(db.prepare('SELECT name FROM deployment WHERE id=1').get()!.name);
     }, true);

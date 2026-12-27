@@ -1,5 +1,13 @@
 # Prompts and model-visible instructions
 
+## Swarm Program process inputs
+
+The [process adapter](../../src/process/index.ts) receives the current activation and its scoped port. A trusted command reads one JSON line containing `self`, `activation`, `cause` and the current binding projection. Its tool requests and the replies use the same line protocol. The application owns any additional model instructions inside that command.
+
+For `codexExecutor` the host selects the configured Medium and topic from current append grants. Only a nonempty string on `start` or `input` reaches the CLI. The complete prompt is that string, unchanged, sent by `child.stdin.end(input)`. No roster, grant, proof, wrapper or repository system text is added. Invalid input or a missing grant ends the turn before the command starts. The CLI can construct its own additional context. AnySwarm cannot recover that context from the activation.
+
+The command is `codex exec --skip-git-repo-check --ephemeral --sandbox read-only --color never --output-schema <schema> -`. The [complete schema](../../src/process/intent.schema.json) requires a single string property `value` and forbids additional properties. Only after successful exit and writer clearance does the host parse the output and attempt a scoped append under `result-<activation ID>`. The model cannot select an operation or destination. The [opt-in probe](../../test/m2a/codex-probe.ts) supplies exactly `Do not use any tools. Return exactly {"value":"SWARM_OK"}.` as its input. Neither this probe text nor the loopback server's fixed reply is a production default.
+
 ## Native sessions
 
 The [native host](29-native-swarm.md) composes member identity, current roster, workspace instructions, goal and any additional assignment before the first send. Runtime goal updates fan out as plain text. Targeted inputs are delivered only to their addressee. The [native prompt appendix](prompts/29-native-swarm.md) records the actual composition and the MCP tool descriptions. The retained member prompt and MCP description use the original FreeSwarm name. The local providers use their own instructions and keep separate session history. Provider output, user requests and model-authored notes are outside the repository-controlled text.
