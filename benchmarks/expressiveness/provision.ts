@@ -2,8 +2,9 @@ import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { access, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
 import type { Lease } from '@anyswarm/core/adapters';
 import {
   dockerEnvironment, localWorktree, openSandboxEnvironment,
@@ -92,7 +93,7 @@ async function localCommand(repository: string, binary?: string): Promise<Sessio
   const cli = await realpath(binary);
   await access(cli, constants.X_OK);
   await access('/usr/bin/bwrap', constants.X_OK);
-  const sdk = resolve(new URL(import.meta.resolve('@anyswarm/core/sessions')).pathname, '../../..');
+  const sdk = fileURLToPath(new URL('../../../', import.meta.resolve('@anyswarm/core/sessions')));
   const launcher = `exec /usr/bin/bwrap --unshare-user --unshare-pid --unshare-ipc --new-session --die-with-parent \\
     --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 \\
     --proc /proc --dev /dev --tmpfs /tmp --bind "$HOME" "$HOME" --bind "$PWD" "$PWD" \\
