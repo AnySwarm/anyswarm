@@ -1,0 +1,21 @@
+# Shared Git service for expressiveness experiments
+
+`teamRepository` starts an authenticated smart HTTP service for one team. It creates a fresh bare repository from the supplied seed and listens on the deployment-selected private address. The caller owns the directory and must close the service after stopping its members. This helper runs as trusted experiment infrastructure and needs Git and Node.js 24.
+
+Each `authorize(agent)` call returns that member's private Basic-auth password. Use the exact Agent ID as the username. The returned URL ends in `/team.git`. Credentials are independent of Git commit author fields. `revoke(agent)` disables reads and writes for that identity and updates the policy checked by Git hooks. Passwords are held in memory. Hook policy files contain only active identities, protected paths and scope information.
+
+The server accepts only fast-forward changes to `refs/heads/main`. Seeded instructions and tool scripts are immutable when listed in `protectedPaths`, including files beneath a listed directory. Every new tree is inspected without checking it out or executing candidate code. Links, submodules, `.git` paths and unsafe file paths are rejected. A source tree is bounded to 4,096 ordinary files, 8 MiB per file and 32 MiB in total. One incoming HTTP operation is bounded to 64 MiB.
+
+In `locks` mode a task lock is `current_tasks/<task>`, with a lowercase slug of at most 64 characters. Its complete content is the authenticated owner's Agent ID followed by one newline. Only that actor can create its lock or delete it. Existing locks cannot be overwritten. The helper does not infer which source file belongs to a task. The Program supplies domain-specific ownership and integration assertions.
+
+In `shared` mode the server retains the same identity, immutable instructions, file safety and Git consistency checks. The application's claim semantics remain in its Medium or shared records. Separate members can publish overlapping intentions without an exclusive claim being imposed by this service.
+
+`recoverLock(task, owner)` requires that the owner is already revoked and the exact lock still names it. The caller must first establish that the old worker stopped. Recovery commits only that deletion and advances main with compare-and-swap. A concurrent update causes failure and requires readback. There is no automatic timeout-based lock stealing.
+
+`seal` freezes the current delivery commit, rejects new writes and interrupts in-flight receive processes. `head` then returns that frozen revision. `exportTree` accepts a revision from the delivered history, validates its file tree and writes ordinary files to a fresh destination. The final verifier should compare the frozen commit, actual remote result and deadline evidence. `close` terminates the service and its trusted Git subprocesses while preserving the bare repository and journals in the caller's private evidence directory.
+
+The observer receives authenticated fetch, push, refusal, recovery and attempt events. Successful delivery requires the receive-pack result plus readback of the actual remote head. Each push includes the authenticated actor and proposed commit, with changed paths and lock changes taken from the trusted hook. Supplementary `POST /attempt` messages carry task, phase, base and optional head. Their `accepted` field remains false, even for a caller's `published` phase. They provide context for a local Git refusal and cannot prove a remote effect.
+
+The pre-receive hook reads quarantined objects through Git's trusted object environment. The reference-transaction hook rechecks revocation and sealing under the ref transaction. Server hooks live outside the candidate tree. Candidate files cannot modify or replace them. This service does not run candidate tests, merge a member's source or make business completion decisions.
+
+Run the deterministic integration tests with `node --test benchmarks/expressiveness/git/server.test.ts`. They use real Git clients and temporary repositories with no model calls. The same tests can be compiled using NodeNext and `rewriteRelativeImportExtensions`. The hook entry automatically selects `.ts` or `.js` beside the active server module.
