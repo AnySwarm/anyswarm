@@ -13,21 +13,20 @@ RUN mkdir -p /opt/anyswarm-backends \
       @earendil-works/pi-coding-agent@1.10.0 \
       @deepseek-ai/dsh@0.3.0-rc.2
 
-COPY freehand.tar /tmp/freehand.tar
-RUN mkdir /tmp/freehand-source \
+RUN --mount=type=bind,source=freehand.tar,target=/tmp/freehand.tar,readonly \
+    mkdir /tmp/freehand-source \
  && tar -xf /tmp/freehand.tar -C /tmp/freehand-source \
  && python3 -m venv /opt/freehand \
  && /opt/freehand/bin/pip install --no-cache-dir /tmp/freehand-source \
  && /opt/freehand/bin/freehand --version \
  && ln -s /opt/freehand/bin/freehand /usr/local/bin/freehand \
- && rm -r /tmp/freehand-source /tmp/freehand.tar
+ && rm -r /tmp/freehand-source
 
 FROM clients AS worker
 
-COPY package.tgz /tmp/package.tgz
-RUN mkdir -p /opt/anyswarm \
+RUN --mount=type=bind,source=package.tgz,target=/tmp/package.tgz,readonly \
+    mkdir -p /opt/anyswarm \
  && tar -xzf /tmp/package.tgz --strip-components=1 -C /opt/anyswarm package/package.json package/dist/src \
- && rm /tmp/package.tgz \
  && chmod -R a+rX /opt/anyswarm \
  && if test ! -e /usr/bin/node; then ln -s /usr/local/bin/node /usr/bin/node; fi
 RUN mkdir -p /workspace/projects \
