@@ -1,0 +1,203 @@
+# 34. Native Agent sessions
+
+The native session Worker accepts one activation over a private JSON line
+protocol. Deployment chooses Codex, Pi, DSH or FreeHand. The surrounding
+ExecutionEnvironment owns the lease, working directory, process tree, isolation
+and shutdown proof. Each invocation starts a new Worker process in the same
+lease-private project with the same private HOME. The native client restores one
+conversation for that Agent and performs one activation. A new Agent gets a new
+conversation even when it takes over the same public task.
+
+## Input, ownership and persistent state
+
+The first line is a `NativeInput` with `type: start`, the Host-selected Agent and
+activation references, prompt, tool declarations and explicit `NativeSettings`.
+The settings choose backend, model, reasoning effort, Responses base URL,
+activation credential, workspace policy, optional native executable and optional
+Pi SDK module. Native executable and module overrides must be absolute paths.
+The default paths point into the explicit native-client image. Missing clients
+fail with `UNAVAILABLE`; the Worker does not select a different backend or read
+an operator's model account.
+
+Validation checks the Agent and activation belong to the same Run, positive
+integer generations, nonempty identities, model and effort, a credential, a
+supported workspace policy, and an HTTP(S) endpoint without user information,
+query or fragment. At most 128 tool declarations have unique function names,
+descriptions and object-shaped JSON schemas. Deployment still owns the trust of
+an explicitly supplied executable, module, route and schema.
+
+The Worker uses a private directory under
+`HOME/.anyswarm-native/<digest of Run, Agent id and generation>`. The persisted
+state contains that ownership digest, canonical project directory, backend,
+model, effort and native session identity. Pi additionally stores its session
+file. Every restore checks ownership, project, backend, model and effort before
+running a turn. Pi's recorded file must stay inside its native session directory.
+A state update writes a private replacement file and renames it into place.
+The directory also holds the native client's config and history. Its lifetime is
+the lease's private home; neither the public output nor a source submission
+should contain it. A deployment that preserves this directory must protect its
+provider history and activation-scoped credentials separately.
+
+## Host protocol and actual tools
+
+After native initialization the Worker emits exactly one `session` frame with
+backend, native session id and whether it resumed. A model-originated domain
+tool emits a `call` frame containing a Worker-generated call id, declared name
+and JSON arguments. It waits for a matching `result` frame. The Host supplies
+that result by calling the current AgentPort. Success carries a JSON value;
+rejection carries a public code such as `DENIED`. The Worker returns the result
+to the native client inside the same model turn. Native parallel calls are
+serialized before they cross the Host protocol.
+
+Tool declarations describe what the model can try. They do not grant
+permissions. The Host rechecks the current activation and binding on every
+operation. In particular Codex can retain an old declaration in resumed history.
+The Worker rejects a name absent from this activation's declaration, and a
+still-declared operation can independently be rejected by the Host after
+revocation. No tool payload selects the trusted principal or supplies a Host
+control handle. Declared delegation tools can only reach the already bounded
+AgentPort delegation operations chosen by the deployment.
+
+The Worker emits sanitized native lifecycle and effect events. These include
+native turn or tool-call identities, statuses and content digests. They exclude
+raw provider errors, credentials, private prompt text and native shell output.
+The Host can retain private call evidence and model proxy records separately.
+A `final` frame contains native assistant text and is emitted only after native
+turn completion. Text resembling a Host command remains plain output. A
+`native.failure` event reports a limited error code and the Worker exits with
+status 1. Output alone does not establish business completion or cleanup.
+
+## Codex
+
+The adapter writes a private TOML configuration with the requested model,
+reasoning effort and exactly one provider named `anyswarm`. It names the supplied
+Responses endpoint and reads only the activation credential from its explicitly
+constructed child environment. Model/provider retries are disabled. Web search
+is disabled. The adapter starts the configured Codex executable in app-server
+mode, initializes the experimental dynamic-tool capability and starts or resumes
+a persistent thread. New threads receive the declared dynamic functions.
+
+Thread creation disables provider model fallback. It supplies the canonical
+project directory, model, provider, optional deployment instructions and
+`approvalPolicy: never`. Tools-only mode requests read-only execution and
+disables shell and patch features. Writable mode requests full native execution
+inside the deployment-provided environment. The native setting does not itself
+provide OS isolation. Multi-Agent, plugins and remote-plugin features are
+disabled in both modes. Returned read-only policy and restored thread identity
+are checked before emitting the session frame.
+
+A tool server request must carry the active thread and turn. Calls are bound to
+the activation and native call identity. Explicit approval requests are declined;
+permission requests return an empty permission set. Unknown server requests are
+rejected. A turn can finish before the start response arrives, so the adapter
+retains the first observed turn identity and checks it against the response.
+Only a matching `turn/completed` with status `completed` and a nonempty final
+assistant message settles successfully. Commentary and other threads cannot
+supply the final result.
+
+## Pi
+
+The adapter dynamically imports the explicitly installed Pi SDK. Its
+ModelRuntime has a private auth location, no user models file and network model
+catalog discovery disabled. It registers one explicit Responses provider and
+selects the exact requested model and thinking level. A fallback notice,
+different model/provider, changed thinking level or mismatched restored session
+fails before prompting. The explicit route declares a 200,000-token context and
+32,768-token per-response maximum. These are native route defaults, not a request
+count or work-window budget.
+
+A custom ResourceLoader supplies no discovered extensions, skills, prompts,
+context files or themes. Optional deployment instructions replace the system
+prompt; absent instructions allow Pi's native default prompt. Each custom tool
+uses the supplied schema and forwards to the Host protocol. Tools-only mode
+activates only these declared tools. Writable mode additionally activates Pi's
+native read, bash, edit and write tools. The private SessionManager creates or
+opens the recorded file. Native retries are disabled and normal compaction is
+enabled. The adapter awaits `session.prompt`, checks the final assistant text,
+and disposes the SDK session after the turn. The private session file is the
+source of restored context.
+
+## DSH and FreeHand through ACP
+
+Both adapters use ACP v1 over a supervised native subprocess. A private MCP
+broker runs for this activation. The native client receives one standard stdio
+MCP declaration named `anyswarm`. Its Node MCP process connects to a private
+Unix socket with an unpredictable activation token. The broker supports
+initialize, ping, tools/list and tools/call. It exposes only the current tool
+declarations, forwards known calls to the Host and returns structured rejection
+content for unknown tools. Duplicate request ids on one connection replay the
+same result; changed intent under an existing id conflicts. The broker fences
+calls at shutdown, closes connections and removes its private temporary socket
+directory. The deployment's process supervisor still owns descendant cleanup
+when the Worker is interrupted or crashes.
+
+DSH uses a fresh private ACP profile over its shipped base. The profile chooses
+the supplied Responses endpoint and credential through the native Pi-AI route.
+It sets the requested model, disables native subagent controls, workflow, Web,
+user project instructions, skill discovery and retry policy. Tools-only mode
+also disables native filesystem, shell, jobs, todo and goal tool rows. Writable
+mode retains the native coding tools. Telemetry is disabled and the permission
+mode is full access within the deployment-provided environment. Optional
+instructions become the profile persona. ACP session creation or resume receives
+the canonical workspace and fresh MCP declaration. The adapter selects and
+verifies the requested reasoning effort through the standard configuration
+option before prompting. Native permission requests are cancelled. The native
+session id and completed prompt response establish successful settlement.
+
+FreeHand preserves its native bash-driven agent loop. It writes a private
+configuration selecting API-key auth, no turn-count limit, no title requests and
+no request/stream retries. The command names the exact Responses provider,
+model, endpoint, key environment variable and effort. The private global
+instructions contain optional deployment instructions followed by this complete
+repository-owned text and the current tool declaration JSON.
+
+```text
+The AnySwarm tools for this activation are available through the ACP MCP server named anyswarm.
+Use `freehand mcp tools anyswarm --json` to inspect their schemas.
+Call a tool with `freehand mcp call anyswarm TOOL_NAME '{"key":"value"}'` from your native bash tool.
+Tool results return immediately. Choose the next action yourself. Do not start other agents.
+The configured FreeHand executable is <JSON string of the configured executable>.
+Use that absolute executable path if your login shell does not preserve PATH.
+Declared tools for this activation follow.
+```
+
+FreeHand reaches these MCP tools by choosing and executing the documented shell
+command. The broker still forwards each call through the activation's Host
+port. A later model request receives the native bash result. This route cannot
+provide a model tool roster containing only the declared domain functions, so
+FreeHand rejects tools-only mode with `UNSUPPORTED` before starting the native
+client. Its writable mode depends on OS confinement supplied by the environment.
+ACP session/load restores the recorded native id and reconnects the current MCP
+binding. Only an `end_turn` result with nonempty assistant text emits final.
+
+## Failure, cancellation and verification
+
+Malformed JSON frames, wrong ownership, unsupported settings, unavailable native
+clients, wrong native session identity and incomplete turns fail explicitly.
+The Worker never guesses a replacement model, copies another conversation or
+infers successful effects from the final text. An unknown external model outcome
+can still have incurred billing and must not be represented as a confirmed
+unbilled request. The native adapters do not participate in automatic durable
+Host replay.
+
+The transport reserves stdout for protocol frames. Native stderr is consumed
+without adding raw text to public output. Closing a normal native subprocess
+ends its input, waits for exit and escalates to KILL after 1.5 seconds. This is a
+local transport cleanup attempt. The environment separately establishes that
+all writers of the lease stopped before resource release. Killing the Worker or
+losing its parent must trigger that environment's descendant cleanup.
+
+The regular Worker tests use controlled native protocol executables and verify
+in-turn results, denied calls, stale declarations, state ownership and explicit
+failure. The opt-in local `loopback` program drives installed genuine clients
+against a deterministic Responses endpoint. It verifies requested model and
+effort, actual tool roundtrips, two native activations, restored native identity
+and first-turn context in the next request. These checks make no remote model
+request and establish protocol behavior only. Real-model acceptance and business
+results require the separate registered Expressiveness runs.
+
+The optional image builder pins the native clients and FreeHand source. It takes
+one candidate archive, installs only its package metadata and runtime source
+output, and records the archive hash and source commit. Examples, tests,
+experiment plans and task answers do not enter the Worker image. Deployment
+selects resource isolation and task-specific reference materials separately.
