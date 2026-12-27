@@ -39,7 +39,7 @@ node node_modules/@anyswarm/core/dist/examples/swarm-program/expressiveness/inde
 | Git 编译器 | 成员用 Git 认领，保留同伴提交，集成并释放任务锁。 |
 | Agensh | 保留重叠意向，由成员协商，新身份从公共成果接手。 |
 | ScaleMAS | 发布、检索、访问、引用理由和排序都由知识 Medium 实现。 |
-| Research | Lead 在限定委派模板内增员，等待时让出执行槽，再读取助手的发现。 |
+| Research | Lead 在限定委派模板内增员，等待时让出执行槽，再读取助手的发现。只有已绑定调查权限的成员才能接收资料。 |
 | Agent Teams | 任务 Medium 检查依赖和所有权，邮箱支持成员直接通信。 |
 
 认领诊断在三个 Medium 定义下发送相同工作负载。允许重叠时首次认领成功四人，互斥时一人，前置条件未满足时零人。前置就绪后只能有一个所有人。Core 提供可信调用者、请求身份和提交检查，`claim` 的含义由作者定义。

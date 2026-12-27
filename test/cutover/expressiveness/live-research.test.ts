@@ -60,3 +60,59 @@ for(const caseId of ['R1','R2','R3'] as const)test(`expressiveness ${caseId} nat
    assert.throws(()=>verifyResearch(caseId,early),/before Lead|before conflicting/);
  }
 });
+
+test('only a bound investigator can receive an assignment, and rejection leaves the source available', async () => {
+  const failures: unknown[] = [];
+  let initial = true;
+  const e = await runLiveFixture(researchTrial('R1'), {
+    async lead({ input, call }) {
+      if (!initial) {
+        const [finding] = await call('research_findings') as ExportFinding[];
+        await call('answer_submit', { revision: finding.revision, exports: finding.exports, sourceIds: [finding.source] });
+        return;
+      }
+      initial = false;
+      const { documents: [source] } = await call('research_catalog') as { documents: string[] };
+      const child = await call('research_spawn') as { childId: string };
+      const assign = (id: string) => call('research_assign', { child: id, source });
+      try {
+        await assert.rejects(assign(child.childId), { code: 'DENIED' });
+        await call('research_bind', child);
+        for (const id of [JSON.stringify(child), input.self.id, '00000000-0000-4000-8000-000000000000']) {
+          await assert.rejects(assign(id), { code: 'DENIED' });
+        }
+        await assign(child.childId);
+        await call('research_start', child);
+      } catch (error) {
+        failures.push(error);
+        throw error;
+      }
+    },
+    async investigator({ call }) {
+      const [{ source }] = await call('research_task') as { source: string }[];
+      const { material } = await call('research_source', { id: source }) as { material: { text: string } };
+      await call('research_publish', { exports: ['defineSwarm', 'createHost', 'readOnly', 'openRecord'],
+        evidence: material.text.split('\n').find(line => line.startsWith('export {'))! });
+    },
+  });
+  assert.deepEqual(failures, []);
+  assert.equal(e.calls.filter(c => c.name === 'research_assign' && c.code === 'DENIED').length, 4);
+  verifyResearch('R1', e);
+});
+
+test('research stops an incomplete investigation when every participant is idle', async () => {
+  const e = await runLiveFixture(researchTrial('R2'), {
+    async lead({ call }) {
+      const child = await call('research_spawn') as { childId: string };
+      await call('research_bind', child);
+      await call('research_start', child);
+    },
+    async investigator({ call }) {
+      await call('research_task');
+    },
+  });
+  assert.equal(e.report.outcome, 'failed');
+  assert.equal(e.report.resources, 'released');
+  assert.ok(e.facts.some(f => f.kind === 'run.quiescent'));
+  assert.equal(e.calls.filter(c => c.name === 'answer_submit').length, 0);
+});

@@ -377,8 +377,22 @@ identifiers and the authoritative-registry rule. It cannot read source text dire
 through its available tools.
 
 Lead creates an investigator through the Host delegation, binds its preset, assigns
-a document and starts the child. The assignment Medium rejects reuse of a child or
-source. An investigator can inspect only its assigned document. Its finding records
+a document and starts the child. The model passes the returned `childId` string to
+the later operations. A serialized spawn reply is a different string. The session
+adapter rejects that string at bind and start. The assignment Medium also has to
+check its own recipients before reserving a document.
+
+Each trial starts with an empty set of investigators. The Controller observes
+`binding.changed` facts for this research Medium and excludes the Lead. Only a
+peer with the effective `task`, `source` and `publish` grants on `state` enters
+the set. Losing the preset removes it. The only possible peers in this Program
+are investigators created by the Lead. This in-memory view is local to the
+trial. It is not restored after a restart. Assigning an unknown ID, an unbound
+child or the Lead itself returns `DENIED` without consuming the source. If a
+binding has not been observed yet, the caller can retry with a new request after
+the grant is visible. Duplicate child or source assignments return `CONFLICT`.
+
+An investigator can inspect only its assigned document. Its finding records
 the trusted child identity, assigned source, source revision, normalized runtime
 export names and an exact evidence quote from that document. Findings append a
 state change, which reactivates the subscribed Lead after it yields the single slot.
@@ -392,8 +406,11 @@ in every condition. The intended observed counts are one, two and three.
 A separate answer Medium accepts one structured conclusion. It does not terminate
 the Run inside the tool call. After Lead settles, the Controller checks whether a
 conclusion has been submitted and explicitly finishes. This lets the native client
-receive its last tool result and end normally. The Controller neither creates helpers
-nor changes source assignments.
+receive its last tool result and end normally. No external actor can supply
+missing work in this example. If `run.quiescent` arrives without a completed
+answer, the Controller fails the Run and the Host releases the leases. This avoids
+spending the rest of the window waiting for an impossible wake. The Controller
+does not create helpers or choose their assignments.
 
 `checks/research.ts` correlates spawn, binding, assignment, child start, actual source
 read, publication and Lead inspection. It checks each finding's runtime exports
