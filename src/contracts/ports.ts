@@ -34,12 +34,21 @@ export interface AttachedMedium {
 }
 export type Lease = { provider: string; deployment: string; resourceKey: string; generation: number };
 export interface Provider {
+  readonly deployment?: string;
+  /** A process-local provider owns no resource that survives the process. */
+  readonly processLocal?: true;
+  /** A durable provider must prove no writer of this exact lease remains. */
+  stopWriters?(agent: Agent, lease: Lease): Promise<'stopped' | 'unknown'>;
   capabilities: readonly Requirement[];
   allocate(a: Agent, req: Request, signal: AbortSignal): Promise<Lease>;
   find(a: Agent, req: Request): Promise<readonly Lease[] | 'unknown'>;
   release(l: Lease, req: Request): Promise<'released' | 'unknown'>;
 }
 export interface Executor {
+  /** This adapter has side effects that cannot be fenced across a process exit. */
+  readonly nonRecoverable?: true;
+  /** Only for trusted in-process work without surviving writers. */
+  readonly processLocal?: true;
   open(a: Agent, l: Lease): Promise<{ instance: string; capabilities: readonly Requirement[] }>;
   dispatch(
     x: Activation,

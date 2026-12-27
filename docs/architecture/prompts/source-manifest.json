@@ -75,7 +75,7 @@
     },
     {
       "path": "src/process/index.ts",
-      "sha256": "04b3b406d255be001d136cd0cbf8c1b9ffc7ab1591cb7cf6f760bc4cf654a769"
+      "sha256": "5c45fccde2814e957db0bd050815ac8becc93593d72605a8ab77167a110ab6f9"
     },
     {
       "path": "src/process/intent.schema.json",

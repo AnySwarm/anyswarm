@@ -64,9 +64,12 @@ for (const source of sourcePaths.filter((path: any) => path.startsWith('src/') &
 }
 
 const { ALLOCATION_SCHEMA_SQL } = await import('../src/core/allocation-ledger.js');
-const { PROGRAM_SCHEMA_SQL } = await import('../src/media/index.js');
+const { PROGRAM_SCHEMA_SQL, EXTERNAL_EFFECTS_SCHEMA_SQL } = await import('../src/media/index.js');
 const { DIRECTORY_SCHEMA_SQL } = await import('../src/process/store.js');
+const { CHECKPOINT_SCHEMA_SQL } = await import('../src/core/recovery/journal.js');
 const schemas = [
+  ['Durable Program checkpoints', 'src/core/recovery/journal.ts', CHECKPOINT_SCHEMA_SQL],
+  ['Durable Program external effects', 'src/media/index.ts', EXTERNAL_EFFECTS_SCHEMA_SQL],
   ['Program directory leases', 'src/process/store.ts', DIRECTORY_SCHEMA_SQL],
   ['Swarm Program journal', 'src/media/index.ts', PROGRAM_SCHEMA_SQL],
   ['Core Runtime allocation ownership', 'src/core/allocation-ledger.ts', ALLOCATION_SCHEMA_SQL],

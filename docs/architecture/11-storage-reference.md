@@ -66,6 +66,22 @@ Durable state can outlive a Session, but runtime recovery still has to validate 
 
 The SQL below is the complete exported create-schema text, including checks, keys and indexes. It is schema text, not an export of a user database. The `tasks` interpolation is expanded. Constructors initialize the current schema on new databases. Shared `operations` declarations intentionally appear in several owners because the services can share a SQLite connection.
 
+### Durable Program checkpoints
+
+Source: [src/core/recovery/journal.ts](../../src/core/recovery/journal.ts); source SHA-256: `32fb8dc307a8fa03e757bbf1529894a278dc79ef63dedc53e32da850610696c2`.
+
+```sql
+CREATE TABLE state (id INTEGER PRIMARY KEY CHECK (id=1), value TEXT NOT NULL, hash TEXT NOT NULL);
+```
+
+### Durable Program external effects
+
+Source: [src/media/index.ts](../../src/media/index.ts); source SHA-256: `647def8032459f25c3c2cd730738d8f1eb3926cb222470a084c270def05df527`.
+
+```sql
+CREATE TABLE IF NOT EXISTS external_effects (operation TEXT PRIMARY KEY, adapter TEXT NOT NULL, decision TEXT);
+```
+
 ### Program directory leases
 
 Source: [src/process/store.ts](../../src/process/store.ts); source SHA-256: `99152edb92dfbc140d42a7248882509416e0f0fc294010d80afe37e7f15cb6c5`.
@@ -80,7 +96,7 @@ CREATE TABLE IF NOT EXISTS leases (
 
 ### Swarm Program journal
 
-Source: [src/media/index.ts](../../src/media/index.ts); source SHA-256: `b745c6a1d9d30d67d47f77eafff25835efaa9a30747d827a8c385f298a5c1196`.
+Source: [src/media/index.ts](../../src/media/index.ts); source SHA-256: `647def8032459f25c3c2cd730738d8f1eb3926cb222470a084c270def05df527`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS media_identity (id INTEGER PRIMARY KEY CHECK(id=1), run TEXT NOT NULL);

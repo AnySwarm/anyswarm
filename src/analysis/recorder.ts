@@ -13,6 +13,7 @@ import type {
 
 type Fields = Partial<Pick<Fact, 'subject' | 'actorId' | 'operationId' | 'attemptId' | 'causes' | 'data'>>;
 interface RecorderOptions {
+  epoch?: number;
   window?: number;
   maxFacts?: number;
   programVersion?: string;
@@ -169,7 +170,7 @@ export class Recorder implements ReadSide {
   }
 
   #cursor(seq: number) {
-    return `observation:${this.#run.id}:${this.#run.generation}:${seq}` as ObservationCursor;
+    return `observation:${this.#run.id}:${this.#options.epoch ?? this.#run.generation}:${seq}` as ObservationCursor;
   }
 
   // Join by explicit identities. Event time never establishes a cross-actor dependency.
@@ -227,7 +228,7 @@ export class Recorder implements ReadSide {
 
   emit(kind: string, fields: Fields = {}): Fact {
     const seq = ++this.#seq;
-    const id = 'core:' + this.#run.generation + ':' + seq;
+    const id = 'core:' + (this.#options.epoch ?? this.#run.generation) + ':' + seq;
     const data = metadata(fields.data);
     if (Array.isArray(data.changeIds)) {
       // A custom adapter may call an arbitrary value an ID. Never export its raw payload.
@@ -238,7 +239,7 @@ export class Recorder implements ReadSide {
       kind,
       seq,
       runId: this.#run.id,
-      epoch: this.#run.generation,
+      epoch: this.#options.epoch ?? this.#run.generation,
       source: 'core',
       at: new Date().toISOString(),
       cursor: this.#cursor(seq),
@@ -363,7 +364,7 @@ export class Recorder implements ReadSide {
         capabilities: [...capabilities],
         source: {
           name: 'core',
-          epoch: this.#run.generation,
+          epoch: this.#options.epoch ?? this.#run.generation,
           first: 1,
           last: this.#seq,
           omitted: this.#seq - this.#facts.size,

@@ -122,3 +122,33 @@ Task exit, an interrupt or EOF on the private pipe starts shutdown. The supervis
 Release requires no session or writer and a verified directory stamp. The store moves the lease to `deleting`, drops the lock, rechecks identity and removes the directory recursively. It marks `released` only after confirming absence under lock. Repeating a completed release is safe. A mismatch or failed check retains uncertainty. Save required artifacts before release. Inspect the Provider inventory and OS process table independently of the Run report.
 
 The [process specification](../designs/swarm-program/M2a.md) covers the optional Linux deployment. The public process subpath pairs directory-backed leases with supervised commands. The supervisor holds the child relationship until all descendants have exited. An uncertain writer prevents deletion. This adapter uses trusted local commands and provides no operating-system isolation. The [CI workflow](../../.github/workflows/ci.yml) runs the original M1 gate and the additional stage suites separately against one frozen candidate, including on stacked PRs. Each versioned suite is excluded from the other regression shards.
+
+## M2b Same-host recovery
+
+### Eligibility and ownership
+
+`createHost({ directory, version, durable: true, profiles })` opts into restart on a private local disk. Keep the original Run reference and deployment version. Change the version when code, configuration, authorization or adapter semantics change. The version is an operator assertion. The host cannot reconstruct captured application state. The default host without this option keeps the M1 review behavior above.
+
+Plan and start reject a Controller in durable mode. Setup fixes the graph. Dynamic delegation, self-subscription, individual stop, operator input, artifact sinks and executors marked `nonRecoverable` such as the Codex CLI cannot participate. Both Provider and Executor must declare process-local lifetimes to dispense with external fencing. Other Providers must expose deployment identity and a way to stop old writers. Trusted commands must tolerate re-execution and use stable business request IDs.
+
+The active owner holds `BEGIN IMMEDIATE` on `owner.sqlite` for the Run lifetime. The lock database needs no application tables. A concurrent owner gets `CONFLICT` immediately. A process exit releases the lock. An owner that cannot confirm shutdown retains the lock until live reconciliation completes or the process exits. Ownership on a network drive or a copied directory is unsupported.
+
+### Checkpoint order
+
+[checkpoints.sqlite](11-storage-reference.md#durable-program-checkpoints) keeps one row. Its JSON image includes format, Run, deployment version, retention, effective limits, absolute deadline, observation epoch, allocations and leases, mounts, bindings, finish rule, schedule, decision and report. Full synchronous writes replace the row and a fingerprint of the serialized value together. These files may contain private inputs. The hash detects damage on trusted storage.
+
+1. Reserve each member's operation, profile and deployment before allocation. Persist its lease before opening the executor. Save the prepared graph and schedule before opening dispatch. A missing schedule after interrupted setup fails the Run and starts cleanup without repeating setup.
+2. Each dispatch records the consumed activation and interrupted work before entering the executor. Acknowledging a page saves its contiguous prefix before returning success. Settlement persists counters, queue order and remaining subscription work. A checkpoint failure closes admission.
+3. A change selected for completion and its terminal marker share the Medium transaction. The separate checkpoint and final report may lag behind. A later recovery gives the committed marker precedence. Conflicting outcomes fail closed. The original deadline and used activation count survive every attempt.
+
+### What recover does
+
+`host.recover(run, request)` requires the original files and checks Run identity, table inventory, image format, hash, deployment version and retention under the owner lock. A missing file or invalid image prevents resumption. The new owner checks the terminal marker and deadline before restoring work. Under the cleanup budget it verifies each original allocation, deployment, generation and lease. An active nonlocal member needs exactly one matching resource and a positive `stopWriters` receipt. Absence can establish cleanup of a terminal Run. It cannot establish a lease for resumption.
+
+For each attached write, [external_effects](11-storage-reference.md#durable-program-external-effects) records its adapter and operation alongside the pending receipt before sending. A null decision requires status lookup by that adapter, even when a response was cached. Only a matching operation, matching optional target, nonempty receipt reference of at most 256 characters and a confirmed commit or definitive rejection can settle it. A rejection invalidates any cached success. The host never resends a write to resolve uncertainty. A timeout stops further lookups for this pass. Disconnect is attempted even when the time budget has expired. Connection uncertainty remains visible separately.
+
+- **Pending** returns unresolved identities with no dispatch. Retry after evidence becomes available. If the deadline elapsed during probing, a further pass performs terminal cleanup.
+- **Terminal** preserves the first decision while reporting cleanup, external effects and evidence independently. A missing or inconsistent archive prevents a claim of complete evidence. No worker is restarted. Read-only review may use the saved operational summary without rewriting the original archive.
+- **Resumed** returns a handle and new epoch. Register all leases before remounting and reopening sessions so failures can still trigger cleanup. Restore current grants, member rotation, queued inputs, subscription IDs and acknowledged positions. Interrupted inputs and unacknowledged deliveries consume redelivery budget. Old proofs and observation cursors do not carry over. The live source is scanned for backlog and gaps. A new evidence gap is explicit even on successful recovery. Inspect the handle for remount, open or deadline failures.
+
+The [recovery specification](../designs/swarm-program/M2b.md) defines the opt-in durable subset. The default remains read-only review after a crash. An exclusive same-host owner checks the original deployment and writer state before reactivating a saved autonomous topology. Pending external operations are queried by identity. The new observation epoch explicitly reports a gap.

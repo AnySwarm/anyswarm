@@ -5056,6 +5056,22 @@
         "docs/architecture/30-swarm-program.md"
       ],
       "role": "Linux child reaping and completion evidence"
+    },
+    {
+      "path": "src/core/recovery/journal.ts",
+      "category": "Swarm Program",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Exclusive local ownership and durable checkpoints"
+    },
+    {
+      "path": "src/core/recovery/recover.ts",
+      "category": "Swarm Program",
+      "chapters": [
+        "docs/architecture/30-swarm-program.md"
+      ],
+      "role": "Cold reconciliation before restart"
     }
   ]
 }

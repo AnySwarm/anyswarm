@@ -9,6 +9,7 @@ export type * from '../contracts/ports.js';
 export function localProvider(): Provider {
   const leases = new Map<string, Lease>();
   return {
+    processLocal: true,
     capabilities: [],
     async allocate(a) {
       const lease = { provider: 'local', deployment: a.run, resourceKey: a.id, generation: a.generation };
@@ -37,6 +38,7 @@ export function scriptExecutor(script: Script): Executor {
     return turn?.state === 'busy' ? ('unknown' as const) : ('stopped' as const);
   }
   return {
+    processLocal: true,
     async open() {
       return { instance: randomUUID(), capabilities: [] };
     },

@@ -1,3 +1,5 @@
+import { Journal } from '../core/recovery/journal.js';
+import { recoverRun } from '../core/recovery/recover.js';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
@@ -19,10 +21,11 @@ function plan<I extends Json>(p: Program<I>, limits: SafetyEnvelope, options: Ho
       limits[k] < (k === 'maxRedeliveries' || k === 'maxSubscriptions' ? 0 : 1) ||
       limits[k] > 2147483647,
   );
+  const blocked = Boolean(options.durable && p.controller);
   return {
-    ok: !unsupported.length && typeof p.setup === 'function',
-    unsupported,
-    effective: effectiveLimits(limits, options),
+    ok: !blocked && !unsupported.length && typeof p.setup === 'function',
+    unsupported: blocked ? [...unsupported, 'controller'] : unsupported,
+    effective: { ...effectiveLimits(limits, options), ...(options.durable ? { durable: true } : {}) },
     blindSpots: [
       'Profile and Medium capabilities checked during setup',
       'External effect verification',
@@ -36,6 +39,10 @@ function plan<I extends Json>(p: Program<I>, limits: SafetyEnvelope, options: Ho
 export function createHost(options: HostOptions): Host {
   for (const n of [options.cleanupMs, options.retention, options.reconcileMs, options.window]) {
     if (n !== undefined) check(Number.isSafeInteger(n) && n > 0 && n <= 2147483647, 'INVALID');
+  }
+  if (options.durable) {
+    check(options.directory && options.version, 'INVALID');
+    identifier(options.version);
   }
   const namespace = options.directory ? resolve(options.directory) : randomUUID();
   const runs = new Map<string, { hash: string; handle: Handle }>();
@@ -71,16 +78,35 @@ export function createHost(options: HostOptions): Host {
         }
       }
       const run: RunRef = Object.freeze({ kind: 'run', run: id, id, generation: 1 });
-      const handle = supervise(
-        { ...options, version },
-        { ...p },
-        structuredClone(input),
-        effectiveLimits(limits, options),
-        run,
-        directory,
-      );
+      const effective = effectiveLimits(limits, options);
+      const journal = options.durable ? Journal.acquire(directory!, run, options, effective) : undefined;
+      let handle: Handle;
+      try {
+        handle = supervise(
+          { ...options, version },
+          { ...p },
+          structuredClone(input),
+          effective,
+          run,
+          directory,
+          journal,
+        );
+      } catch (error) {
+        journal?.close();
+        throw error;
+      }
       runs.set(id, { hash, handle });
       return handle;
+    },
+    async recover(ref, req) {
+      identifier(req.requestId);
+      check(options.durable && options.directory, 'UNSUPPORTED');
+      check(ref.kind === 'run' && ref.id === ref.run && ref.generation === 1 && /^[a-f0-9]{64}$/.test(ref.id));
+      const run = Object.freeze({ kind: 'run' as const, id: ref.id, run: ref.id, generation: 1 });
+      const result = await recoverRun(options, join(namespace, ref.id), run);
+      if (result.kind === 'resumed') runs.set(run.id, { hash: 'recovered', handle: result.handle });
+      if (result.kind === 'terminal') runs.delete(run.id);
+      return result;
     },
     async reopenForReview(ref) {
       check(ref.kind === 'run' && ref.id === ref.run && ref.generation === 1 && /^[a-f0-9]{64}$/.test(ref.id));
@@ -123,7 +149,12 @@ export function createHost(options: HostOptions): Host {
       return {
         run,
         async lookup(key) {
-          const db = new Media({ path, runId: run.id, review: true });
+          const db = new Media({
+            path,
+            runId: run.id,
+            review: true,
+            trackExternal: existsSync(join(namespace, run.id, 'checkpoints.sqlite')),
+          });
           try {
             const status = db.lookup(key, 'requestId' in key ? 'host' : undefined);
             if (!status) throw failure('DENIED');
@@ -137,10 +168,16 @@ export function createHost(options: HostOptions): Host {
           return readArchive().bytes;
         },
         async reconcile(): Promise<Report> {
+          const summary = Journal.review(join(namespace, run.id), run);
           if (existsSync(archive)) {
             const { reader, report } = readArchive();
             const { verdict } = reader.verify();
             check(verdict !== 'violated', 'CONFLICT');
+            if (summary) {
+              check(summary.outcome === report.outcome, 'CONFLICT');
+              if (verdict === 'inconclusive') summary.evidence = 'partial';
+              return summary;
+            }
             if (verdict === 'inconclusive') report.evidence = 'partial';
             return report;
           }
@@ -152,6 +189,10 @@ export function createHost(options: HostOptions): Host {
             unresolved = db.unresolved();
           } finally {
             db.close();
+          }
+          if (summary) {
+            check(!outcome || outcome === summary.outcome, 'CONFLICT');
+            return { ...summary, evidence: 'partial' };
           }
           return {
             runId: run.id,

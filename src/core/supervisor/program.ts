@@ -1,3 +1,4 @@
+import type { Journal } from '../recovery/journal.js';
 import { randomUUID } from 'node:crypto';
 import type {
   Activation,
@@ -26,6 +27,7 @@ import { check, Commands, failure, identifier } from './commands.js';
 
 export interface Environment {
   run: RunRef;
+  journal?: Journal;
   media: Media;
   recorder: Recorder;
   scheduler: Scheduler;
@@ -52,7 +54,13 @@ function command<S>(
 ): Promise<S> {
   return (async () => {
     access.guard();
-    return env.commands.run(access.agent?.id ?? 'host', req, args, perform);
+    if (env.journal && ['stop', 'delegate', 'wakeOnSelf'].includes(String(args[0]))) throw failure('UNSUPPORTED');
+    const actor = access.agent?.id ?? 'host';
+    const original =
+      env.journal && args[0] === 'invoke' && typeof req?.requestId === 'string'
+        ? env.media.lookup(req, actor, access.agent?.generation ?? 1)?.operationId
+        : undefined;
+    return env.commands.run(actor, req, args, perform, original);
   })().catch(error => {
     const code = (error as CommandFailure)?.code ?? 'INVALID';
     env.recorder.emit('command.rejected', { actorId: access.agent?.id, data: { code } });
@@ -61,6 +69,10 @@ function command<S>(
 }
 
 export function lookup(env: Environment, key: Lookup, agent?: Agent) {
+  if (env.journal) {
+    const receipt = env.media.lookup(key, agent?.id ?? ('requestId' in key ? 'host' : undefined), agent?.generation);
+    if (receipt?.effect === 'committed' || receipt?.effect === 'not_committed') return receipt;
+  }
   const status = env.commands.lookup(agent?.id ?? 'host', key);
   // An operator may also inspect a known operation identity. Payloads and
   // credentials are never returned by either receipt path.
@@ -110,7 +122,8 @@ function work(env: Environment, access: Access): Work {
       const grantVersion = authorize(source, op);
       return command(env, access, req, ['invoke', m, op, data], async operationId => {
         const remoteWrite = route.effect === 'write' && env.media.isAttached(m);
-        if (remoteWrite) env.effects.add(operationId);
+        const replay = remoteWrite && env.journal && env.media.lookup({ operationId })?.effect;
+        if (remoteWrite && replay !== 'committed' && replay !== 'not_committed') env.effects.add(operationId);
         const attemptId = randomUUID();
         const fields = { subject: m, actorId: agent?.id, operationId, attemptId };
         try {
@@ -129,7 +142,7 @@ function work(env: Environment, access: Access): Work {
             req.requestId,
             () => check(authorize(source, op) === grantVersion),
           );
-          env.effects.delete(operationId);
+          if (!env.journal || response.effect !== 'unverified') env.effects.delete(operationId);
           if (route.effect === 'read') {
             const page = response.value as { items?: { id: string }[] } | null;
             const changeIds =
@@ -208,6 +221,10 @@ export function programPort(env: Environment, setup: boolean, valid: () => boole
           throw error;
         }
         env.mounts.set(ref.id, { ref, name, closed: false, disconnected: false });
+        if (env.journal) {
+          env.journal.image.mounts.push({ ref, name, spec: structuredClone(spec) });
+          env.journal.persist();
+        }
         env.recorder.emit('medium.mounted', { subject: ref, data: { ownership: spec.ownership, capabilities } });
         return ref;
       }),

@@ -28,6 +28,7 @@ export class Commands {
     req: Request,
     args: unknown[],
     perform: (operationId: string) => T | Promise<T>,
+    original?: string,
   ): Promise<T> {
     identifier(req?.requestId);
     const id = JSON.stringify([owner, req.requestId]);
@@ -37,7 +38,7 @@ export class Commands {
       check(prior.hash === hash, 'CONFLICT');
       return structuredClone((await prior.work) as T);
     }
-    const operationId = randomUUID();
+    const operationId = original ?? randomUUID();
     const { promise, resolve, reject } = Promise.withResolvers<T>();
     const entry: Entry = { owner, hash, status: { operationId, state: 'pending' }, work: promise };
     this.requests.set(id, entry);

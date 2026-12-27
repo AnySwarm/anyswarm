@@ -38,12 +38,46 @@ export class SubscriptionState {
   private retries = 0;
   private proof?: { activation: Activation; from: Cursor; to: Cursor; token: string };
 
-  constructor(sources: Sources, agent: Agent, spec: Subscription, version: number) {
+  checkpoint(interrupted: boolean) {
+    return {
+      ref: this.ref,
+      source: this.source,
+      acked: this.acked,
+      through: this.through,
+      version: this.grantVersion,
+      retries: this.retries,
+      status: this.status,
+      interrupted,
+    };
+  }
+
+  constructor(
+    sources: Sources,
+    agent: Agent,
+    spec: Subscription,
+    version: number,
+    prior?: ReturnType<SubscriptionState['checkpoint']>,
+  ) {
     this.sources = sources;
     this.agent = agent;
-    this.ref = Object.freeze({ kind: 'subscription', run: agent.run, generation: 1, id: randomUUID() });
+    this.ref = Object.freeze({
+      kind: 'subscription',
+      run: agent.run,
+      generation: 1,
+      id: prior?.ref.id ?? randomUUID(),
+    });
     this.source = spec.source;
     this.grantVersion = version;
+    if (prior) {
+      if (prior.version !== version || prior.ref.run !== agent.run || prior.status === 'cancelled') reject('CONFLICT');
+      this.acked = prior.acked;
+      this.through = prior.through;
+      this.retries = prior.retries;
+      this.status = prior.status;
+      this.record('subscription.created');
+      this.refresh();
+      return;
+    }
     const { after, through } = sources.position(this.source, spec.after);
     this.acked = after;
     this.through = through;

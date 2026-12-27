@@ -26,12 +26,28 @@ export interface SchedulerOptions extends Sources {
   expired(): void;
   quiescent?(): void;
   reconcileMs?: number;
+  checkpoint?(state: ScheduleCheckpoint): void;
 }
 
 const maxBurst = 64;
 
 type Input = { kind: 'start' | 'input'; value: Json };
-type Work = { ref: Activation; cause: Cause; source?: SubscriptionState; eligible?: () => boolean };
+export type ScheduleCheckpoint = {
+  dispatched: number;
+  failed: number;
+  members: {
+    agent: Agent;
+    last?: string;
+    inputs: { cause: Input; retries: number; interrupted: boolean }[];
+    subscriptions: ReturnType<SubscriptionState['checkpoint']>[];
+  }[];
+};
+type Work = { retries?: number } & {
+  ref: Activation;
+  cause: Cause;
+  source?: SubscriptionState;
+  eligible?: () => boolean;
+};
 type Member = {
   agent: Agent;
   inputs: Work[];
@@ -128,6 +144,65 @@ export class Scheduler {
     };
   }
 
+  checkpoint(): ScheduleCheckpoint {
+    return {
+      dispatched: this.dispatched,
+      failed: this.failed,
+      members: [...this.members.values()].map(m => {
+        const turn = this.running.get(m.agent.id);
+        const inputs = m.inputs.map(w => ({ cause: w.cause as Input, retries: w.retries ?? 0, interrupted: false }));
+        if (turn && turn.cause.kind !== 'change')
+          inputs.unshift({ cause: turn.cause, retries: turn.retries ?? 0, interrupted: true });
+        return {
+          agent: m.agent,
+          last: m.last,
+          inputs,
+          subscriptions: m.subscriptions.map(s =>
+            s.checkpoint(
+              turn?.source === s && turn.cause.kind === 'change' && turn.cause.wake.after === s.state().acked,
+            ),
+          ),
+        };
+      }),
+    };
+  }
+
+  restore(prior: ScheduleCheckpoint) {
+    if (this.phase !== 'preparing' || this.members.size) reject('CONFLICT');
+    this.dispatched = prior.dispatched;
+    this.failed = prior.failed;
+    for (const row of prior.members) {
+      const member = this.member(row.agent);
+      member.last = row.last;
+      for (const item of row.inputs) {
+        const retries = item.retries + Number(item.interrupted);
+        const work = { ref: this.activation(), cause: item.cause, retries };
+        if (retries > this.options.limits.maxRedeliveries) {
+          this.record('cancelled', member.agent, work);
+          continue;
+        }
+        member.inputs.push(work);
+        this.record('queued', member.agent, work);
+      }
+      for (const saved of row.subscriptions) {
+        const authority = this.options.version(member.agent, saved.source) ?? reject('DENIED');
+        const s = new SubscriptionState(
+          this.options,
+          member.agent,
+          { source: saved.source, after: saved.acked },
+          authority,
+          saved,
+        );
+        member.subscriptions.push(s);
+        if (saved.interrupted) s.settled(s.window(), this.options.limits.maxRedeliveries);
+      }
+    }
+  }
+
+  private persist() {
+    if (this.phase === 'open') this.options.checkpoint?.(this.checkpoint());
+  }
+
   open() {
     if (this.phase !== 'preparing') reject('CONFLICT');
     this.phase = 'open';
@@ -187,6 +262,7 @@ export class Scheduler {
     const turn = this.running.get(agent.id);
     if (!turn?.source || !this.active(agent, x)) reject('DENIED');
     turn.source.ack(x, s, proof);
+    this.persist();
   }
 
   private checkInputs(member: Member) {
@@ -277,6 +353,8 @@ export class Scheduler {
       this.running.set(agent.id, turn);
       this.dispatched++;
       this.burst++;
+      this.persist();
+      if (this.phase !== 'open') return;
       this.record('dispatched', agent, work);
       void this.dispatch(turn);
     }
@@ -359,6 +437,7 @@ export class Scheduler {
     if (status === 'failed') this.failed++;
     this.record(status, t.agent, t);
     if (t.cause.kind === 'change') t.source?.settled(t.cause.wake, this.options.limits.maxRedeliveries);
+    this.persist();
     // Re-read the source before requeuing even if no notification arrived.
     this.refresh();
   }

@@ -82,6 +82,19 @@ export class Bindings {
     }
   }
 
+  checkpoint() {
+    return structuredClone([...this.rights.values()]);
+  }
+
+  restore(entries: readonly Access[]) {
+    for (const entry of entries) {
+      check(!entry.manager && entry.version > 0, 'CONFLICT');
+      this.validate(entry.effective, entry.medium, this.hooks.profile(entry.agent));
+      this.rights.set(entry.agent.id + '/' + entry.medium.id, structuredClone(entry));
+      this.hooks.changed(entry);
+    }
+  }
+
   retireMedium(m: Medium) {
     for (const entry of this.rights.values())
       if (same(entry.medium, m) && entry.effective.length) {
