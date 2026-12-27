@@ -28,7 +28,7 @@ COPY package.tgz /tmp/package.tgz
 RUN mkdir -p /opt/anyswarm \
  && tar -xzf /tmp/package.tgz --strip-components=1 -C /opt/anyswarm package/package.json package/dist/src \
  && rm /tmp/package.tgz \
- && chmod -R a+rX /opt/anyswarm /opt/anyswarm-backends /opt/freehand \
+ && chmod -R a+rX /opt/anyswarm \
  && if test ! -e /usr/bin/node; then ln -s /usr/local/bin/node /usr/bin/node; fi
 RUN mkdir -p /workspace/projects \
  && test -r /opt/anyswarm/dist/src/native-sessions/worker.js

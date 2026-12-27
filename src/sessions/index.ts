@@ -8,6 +8,7 @@ import { declarations } from './tools.js';
 import { runSession, validateSettings, type MemberSession, type SessionOptions } from './turn.js';
 
 export type * from '../contracts/session.js';
+export * from '../environments/index.js';
 export type { SessionTool } from './tools.js';
 export type { SessionEvent, SessionOptions } from './turn.js';
 
