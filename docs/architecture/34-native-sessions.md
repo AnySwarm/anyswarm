@@ -155,7 +155,7 @@ repository-owned text and the current tool declaration JSON.
 The AnySwarm tools for this activation are available through the ACP MCP server named anyswarm.
 Use `freehand mcp tools anyswarm --json` to inspect their schemas.
 Call a tool with `freehand mcp call anyswarm TOOL_NAME '{"key":"value"}'` from your native bash tool.
-Tool results return immediately. Choose the next action yourself. Do not start other agents.
+Tool results return immediately. Choose the next action yourself. Do not use native subagent or team facilities or launch additional model processes. Use declared AnySwarm tools for permitted membership actions.
 The configured FreeHand executable is <JSON string of the configured executable>.
 Use that absolute executable path if your login shell does not preserve PATH.
 Declared tools for this activation follow.
