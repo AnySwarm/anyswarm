@@ -43,6 +43,9 @@ CREATE TABLE IF NOT EXISTS media_receipts (
   PRIMARY KEY(subject, generation, request));
 `;
 
+export const EXTERNAL_EFFECTS_SCHEMA_SQL =
+  'CREATE TABLE IF NOT EXISTS external_effects (operation TEXT PRIMARY KEY, adapter TEXT NOT NULL, decision TEXT);';
+
 export interface MediaOptions {
   runId: string;
   path?: string;
@@ -166,10 +169,7 @@ export class Media {
       }
       this.db.exec('PRAGMA synchronous = FULL;');
       this.db.exec(PROGRAM_SCHEMA_SQL);
-      if (options.trackExternal)
-        this.db.exec(
-          'CREATE TABLE IF NOT EXISTS external_effects (operation TEXT PRIMARY KEY, adapter TEXT NOT NULL, decision TEXT)',
-        );
+      if (options.trackExternal) this.db.exec(EXTERNAL_EFFECTS_SCHEMA_SQL);
       this.db.prepare('INSERT OR IGNORE INTO media_identity VALUES(1, ?)').run(options.runId);
       if (this.db.prepare('SELECT run FROM media_identity').get()?.run !== options.runId) fail('CONFLICT');
     } catch (error) {
