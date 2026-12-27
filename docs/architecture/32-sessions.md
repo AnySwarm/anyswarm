@@ -61,8 +61,7 @@ operation or the Program's collaboration policy.
 Profile construction rejects invalid stop bounds and declarations. The default
 Profile stop wait is 10,000 ms; the accepted range is 1–120,000 ms. This is a
 stop-confirmation bound, not an active-turn duration or model request budget.
-There may be
-at most 128 declarations, each with a unique ASCII function name starting with a
+There may be at most 128 declarations, each with a unique ASCII function name starting with a
 letter and containing at most 64 letters, digits, underscores or hyphens, a
 nonempty description and an object schema. Settings require explicit nonempty
 model, effort, route and key. Routes accept HTTP(S), without embedded user
@@ -88,7 +87,9 @@ used. A remembered declaration never substitutes for current authorization.
 
 An ordinary input becomes its original string or JSON serialization (`null`
 becomes the string `null`). For a change cause the adapter reads one item from
-`port.changes(wake, { limit: 1 })`; no item is `GAP`. This is an single input selected from an unread interval. Acknowledging it covers only that proven page. The adapter emits a private `input` observation with the actual prompt
+`port.changes(wake, { limit: 1 })` and returns `GAP` for an empty page.
+Acknowledgement covers only that proven page from the unread interval.
+The adapter emits a private `input` observation with the actual prompt
 and projected tools and starts one environment execution.
 
 The command receives one `start` JSON line containing the trusted Agent and

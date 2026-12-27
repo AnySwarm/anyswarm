@@ -878,7 +878,7 @@
       "32-sessions.md",
       "35-execution-environments.md"
     ],
-    "sha256": "b374443e0339e0efbe85f87edfa749b9cdf7bc54935530b088643bc3b7bd545d"
+    "sha256": "db364eeb64e032c93d3ba21ffb17ddbac32b7ffb1aef9b70e8787f297ec3944a"
   },
   {
     "path": "src/environments/docker.ts",
@@ -902,7 +902,7 @@
       "32-sessions.md",
       "35-execution-environments.md"
     ],
-    "sha256": "ad8987291425632f379cfd7ba3c51d5ac96b5ce2ffa5d1f91dea866204963c74"
+    "sha256": "0446dab04c2b6ada67170f28e32fdebe8eab1cbf2c4c97bc7bdbdf40d61ef583"
   },
   {
     "path": "src/environments/opensandbox.ts",
@@ -913,12 +913,20 @@
     "sha256": "569e115ace4f7c8d724c2c72d734b188592afbfbff36e481802f182a76b3235b"
   },
   {
+    "path": "src/environments/relay-server.ts",
+    "chapters": [
+      "32-sessions.md",
+      "35-execution-environments.md"
+    ],
+    "sha256": "345565bfe7dbf8e4f41d398c9b6122aabdb0d9a0fe4175b28056ff7525072b51"
+  },
+  {
     "path": "src/environments/relay.ts",
     "chapters": [
       "32-sessions.md",
       "35-execution-environments.md"
     ],
-    "sha256": "6005657b35f38ef8bc84da101691c8292bef0a862dc28f85e3a5c5355b26cf62"
+    "sha256": "ecacaf124e36313512b3f3f669b601db6eab40fa6d8f5503ee330af36fe34177"
   },
   {
     "path": "src/environments/remote.ts",
@@ -926,7 +934,7 @@
       "32-sessions.md",
       "35-execution-environments.md"
     ],
-    "sha256": "54f176f589af6d18041ee6f016de85c0d2e5a3da263a3e2572e5dd5477e8d7b0"
+    "sha256": "e20de7c008c70b5e553c79e9911600fb21c578c3a736c7650f7446dd67f0bfe3"
   },
   {
     "path": "src/gateway/index.ts",

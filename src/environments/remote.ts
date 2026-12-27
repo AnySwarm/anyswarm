@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { Agent } from '../contracts/sdk.js';
 import type { Lease } from '../contracts/ports.js';
 import type { ExecutionEnvironment } from '../contracts/session.js';
-import { requireValue, safePath, validateCommand } from './common.js';
+import { relayVersion, requireValue, safePath, validateCommand } from './common.js';
 
 export interface RemoteResource {
   id: string;
@@ -26,7 +26,7 @@ export interface RemoteEnvironmentOptions {
   /** Observation only. Events contain resource identities, never endpoint credentials. */
   observe?(event: EnvironmentEvent): void;
 }
-type Row = { agent: Agent; allocation: string; identity: string; token: string; state: 'creating' | 'active' | 'deleting' | 'released'; resource?: RemoteResource };
+type Row = { agent: Agent; allocation: string; identity: string; token: string; state: 'creating' | 'active' | 'deleting' | 'released'; resource?: RemoteResource; order?: number };
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
 /** @internal Shared authenticated control transport for Docker and OpenSandbox. */
@@ -65,6 +65,14 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
     } finally { lock.close(); }
   };
   write();
+  function nextOrder(row: Row) {
+    // Persist admission order before sending. A delayed execute cannot start
+    // after the relay confirms a later stop, even across separate connections.
+    requireValue(row.order !== undefined && Number.isSafeInteger(row.order) && row.order < Number.MAX_SAFE_INTEGER, 'CONFLICT');
+    row.order++;
+    write();
+    return row.order;
+  }
   const owner = (a: Agent) => digest([a.kind, a.run, a.id, a.generation]);
   const leaseFor = (row: Row): Lease => ({ provider: driver.kind, deployment: saved.deployment, resourceKey: row.identity, generation: row.agent.generation });
   const rowFor = (lease: Lease) => {
@@ -86,12 +94,19 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
   }
   async function ready(row: Row, signal: AbortSignal) {
     const deadline = Date.now() + (options.startupMs ?? 30000);
+    let version: number | undefined;
     for (;;) {
       signal.throwIfAborted();
-      try { await control(row, '/health', undefined, AbortSignal.any([signal, AbortSignal.timeout(1000)])); break; }
+      try {
+        const response = await control(row, '/health', undefined, AbortSignal.any([signal, AbortSignal.timeout(1000)]));
+        version = (await response.json() as { version?: number }).version;
+        break;
+      }
       catch { requireValue(Date.now() < deadline, 'UNAVAILABLE'); await new Promise(resolve => setTimeout(resolve, 100)); }
     }
+    requireValue(version === relayVersion, 'CONFLICT');
     await control(row, '/init', { agent: row.agent, requestId: row.allocation }, signal);
+    row.order ??= 0;
   }
   async function performStop(lease: Lease): Promise<'stopped' | 'unknown'> {
     const signal = AbortSignal.timeout(options.stopMs ?? 5000);
@@ -110,8 +125,10 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
         signal.throwIfAborted();
         if (state === 'missing') return 'stopped';
         if (state !== 'live') return 'unknown';
-        const response = await control(row, '/stop', {}, signal);
-        const stopped = (await response.json() as { status?: unknown }).status === 'stopped';
+        const order = nextOrder(row);
+        const response = await control(row, '/stop', { order }, signal);
+        const reply = await response.json() as { status?: unknown; order?: number };
+        const stopped = reply.order === order && reply.status === 'stopped';
         if (stopped) observed('stopped', row);
         return stopped ? 'stopped' : 'unknown';
       })();
@@ -166,7 +183,9 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
       async find(agent, request) {
         try {
           current();
-          const row = saved.rows.find(row => owner(row.agent) === owner(agent));
+          const key = owner(agent);
+          if (running.has(key)) return 'unknown';
+          const row = saved.rows.find(row => owner(row.agent) === key);
           if (!row || row.state === 'released') return [];
           requireValue(row.allocation === request.requestId, 'CONFLICT');
           if (!row.resource) {
@@ -175,6 +194,7 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
             row.resource = found[0]; write();
           }
           const state = await driver.verify(row.resource, row.identity);
+          if (running.has(key)) return 'unknown';
           return state === 'live' || state === 'owned' ? [leaseFor(row)] : state === 'missing' ? [] : 'unknown';
         } catch { return 'unknown'; }
       },
@@ -186,13 +206,16 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
         try {
           const row = rowFor(lease);
           if (row.state === 'released') return 'released';
+          // An in-flight initializer can still publish an active row. Let it
+          // settle before deletion and fence fresh allocation before any I/O.
+          if (running.has(owner(row.agent))) return 'unknown';
+          row.state = 'deleting'; write();
           if (!row.resource) {
             const found = await driver.find(row.identity);
             if (found.length > 1) return 'unknown';
             row.resource = found[0]; write();
             if (!row.resource) return 'unknown';
           }
-          row.state = 'deleting'; write();
           // Deleting the entire container also stops writers if its relay is unavailable.
           const result = await driver.remove(row.resource, row.identity);
           if (result !== 'released') return 'unknown';
@@ -214,7 +237,7 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
       try {
         if (aborted) return await stop(lease) === 'stopped' ? 'failed' : 'unknown';
         const execution = randomUUID();
-        const response = await control(row, '/execute', { id: execution, command, input: io.input }, io.signal);
+        const response = await control(row, '/execute', { id: execution, order: nextOrder(row), command, input: io.input }, io.signal);
         requireValue(response.body, 'UNAVAILABLE');
         const decoder = new TextDecoder('utf-8', { fatal: true });
         let pending = '', bytes = 0, expected = 0;

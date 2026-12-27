@@ -4,6 +4,9 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { failure } from '../contracts/commands.js';
 import type { SessionCommand } from '../contracts/session.js';
 
+/** Both peers must enforce ordered writer admission and cancellation. */
+export const relayVersion = 2;
+
 export function requireValue(condition: unknown, code: 'INVALID' | 'CONFLICT' | 'DENIED' | 'FULL' | 'UNAVAILABLE' = 'INVALID'): asserts condition {
   if (!condition) throw failure(code);
 }

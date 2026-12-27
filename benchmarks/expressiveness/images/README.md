@@ -6,7 +6,7 @@ Build a local Worker image from one already verified package candidate.
 node benchmarks/expressiveness/images/build.mjs /path/to/candidate.tgz anyswarm-expressiveness:local
 ```
 
-The input archive must contain the native Worker and environment relay. BuildKit
+Build from the same SDK archive installed by the Host. It must contain the native Worker and the version 2 environment relay. An older relay fails the pre-execution health check. BuildKit
 mounts the archive read-only during extraction. Only its manifest and runtime
 files enter the image, so examples and tests remain outside all image layers. The
 builder records its SHA-256, the current source commit and the resulting Docker

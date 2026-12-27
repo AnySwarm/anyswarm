@@ -20,6 +20,11 @@ test('OpenSandbox uses metadata ownership, native line replies and confirmed del
   let lines = 0;
   let creations = 0;
   let slowVerification = false, verified = 0, stopped = 0;
+  const order: number[] = [];
+  let protocol = 2;
+  let holdInit: PromiseWithResolvers<void> | undefined;
+  const initializing = Promise.withResolvers<void>();
+  let staleStop = false;
   let execution = '';
   let origin = '';
   const server = createServer(async (req, res) => {
@@ -53,9 +58,14 @@ test('OpenSandbox uses metadata ownership, native line replies and confirmed del
     }
     assert.equal(req.headers['x-anyswarm-environment-token'], token);
     const route = url.pathname.split('/').at(-1);
-    if (route === 'health') { json({ version: 1 }); return; }
-    if (route === 'init') { assert.deepEqual(value.agent, agent); json({}); return; }
+    if (route === 'health') { json({ version: protocol }); return; }
+    if (route === 'init') {
+      assert.deepEqual(value.agent, agent);
+      if (holdInit) { initializing.resolve(); await holdInit.promise; }
+      json({}); return;
+    }
     if (route === 'execute') {
+      order.push(value.order);
       assert.equal(value.command.command, '/usr/bin/node');
       assert.equal(value.input, 'start');
       execution = value.id;
@@ -68,7 +78,10 @@ test('OpenSandbox uses metadata ownership, native line replies and confirmed del
       assert.deepEqual(value, { id: execution + ':0', line: 'result' }); lines++;
       pending!.end(JSON.stringify({ type: 'end', status: 'settled' }) + '\n'); pending = undefined; json({}); return;
     }
-    if (route === 'stop') { stopped++; json({ status: 'stopped' }); return; }
+    if (route === 'stop') {
+      stopped++; order.push(value.order);
+      json({ status: 'stopped', order: staleStop ? value.order - 1 : value.order }); return;
+    }
     if (route === 'read') { assert.equal(value.path, 'result.txt'); res.writeHead(200).end('output'); return; }
     res.writeHead(404).end();
   });
@@ -106,13 +119,35 @@ test('OpenSandbox uses metadata ownership, native line replies and confirmed del
   assert.equal(verified, checkedBefore + 1, 'duplicate stops share one verification');
   assert.equal(stopped, stoppedBefore, 'an expired verification cannot issue a late stop');
   assert.equal(await env.stop(lease), 'stopped');
+  assert.deepEqual(order, [1, 2, 3], 'execute and confirmed stops issued in order');
+  staleStop = true;
+  assert.equal(await env.stop(lease), 'unknown', 'a previous stop receipt does not establish this one');
+  staleStop = false;
+  holdInit = Promise.withResolvers<void>();
+  const reallocate = env.provider.allocate(agent, request, AbortSignal.timeout(5000));
+  await initializing.promise;
+  try {
+    assert.equal(await env.provider.release(lease, { requestId: 'too-early' }), 'unknown');
+    assert.equal(await env.provider.find(agent, request), 'unknown');
+  } finally { holdInit.resolve(); await reallocate; holdInit = undefined; }
+  const reopened = openSandboxEnvironment({ root, endpoint: origin, apiKey: secret, image: 'fixture', observe: event => events.push(event) });
+  assert.equal(await reopened.stop(lease), 'stopped');
+  assert.equal(order.at(-1), 5, 'orders survive repeated allocation and registry reopen');
+  assert.equal(await env.stop(lease), 'unknown', 'reopening must not leave two writers');
   record!.status.state = 'Stopped';
-  assert.deepEqual(await env.provider.find(agent, request), [lease]);
-  assert.equal(await env.provider.release(lease, { requestId: 'release' }), 'released');
-  assert.equal(await env.provider.release(lease, { requestId: 'again' }), 'released');
-  assert.deepEqual(await env.provider.find(agent, request), []);
-  assert.deepEqual(events.filter(event => event.kind !== 'stopped').map(event => [event.kind, event.resourceId]), [['allocated', 'native-sandbox'], ['allocated', 'native-sandbox'], ['released', 'native-sandbox']]);
+  assert.deepEqual(await reopened.provider.find(agent, request), [lease]);
+  assert.equal(await reopened.provider.release(lease, { requestId: 'release' }), 'released');
+  assert.equal(await reopened.provider.release(lease, { requestId: 'again' }), 'released');
+  assert.deepEqual(await reopened.provider.find(agent, request), []);
+  assert.deepEqual(events.filter(event => event.kind !== 'stopped').map(event => event.kind), ['allocated','allocated','allocated','released']);
+  assert.ok(events.every(event => event.resourceId === 'native-sandbox'));
   assert.ok(!readFileSync(join(root, 'environment.json'), 'utf8').includes(token));
+  protocol = 1;
+  const other = { ...agent, id: 'old-image' };
+  await assert.rejects(reopened.provider.allocate(other, request, AbortSignal.timeout(5000)), { code: 'CONFLICT' });
+  const leftovers = await reopened.provider.find(other, request);
+  assert.ok(leftovers !== 'unknown' && leftovers.length === 1);
+  assert.equal(await reopened.provider.release(leftovers[0], { requestId: 'cleanup' }), 'released');
 });
 
 test('environment configuration rejects host networking and remote plaintext credentials before execution', () => {
