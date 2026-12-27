@@ -42,7 +42,7 @@ export async function verifyInstalledProgram(consumer, env = process.env) {
         const api = await import('@anyswarm/core/' + path);
         for (const name of names) assert.equal(api[name], sdk[name]);
       }
-      for (const path of ['adapters', 'process', 'codex', 'http', 'gateway']) await import('@anyswarm/core/' + path);
+      for (const path of ['adapters', 'process', 'codex', 'http', 'gateway', 'sessions']) await import('@anyswarm/core/' + path);
       const { summary, verification } = await runReview('review');
       assert.equal(verification.verdict, 'consistent');
       for (const report of [summary, await runDelegated('delegate')]) {
@@ -52,6 +52,23 @@ export async function verifyInstalledProgram(consumer, env = process.env) {
         assert.equal(report.usage.activations, 2);
       }
     `], options);
+
+    const runner = join(root, 'dist/examples/swarm-program/expressiveness/index.js');
+    const { stdout: exampleOutput } = await execute(process.execPath, [runner], options);
+    const { examples, claims: policies, mode } = JSON.parse(exampleOutput);
+    assert.equal(mode, 'deterministic');
+    assert.deepEqual(examples.map(e => e.name).sort(), [
+      'agensh', 'board', 'compiler', 'legionWithBoard', 'legionWithoutBoard',
+      'researchAgreement', 'researchConflict', 'researchOne', 'scalemas', 'single', 'teams',
+    ]);
+    for (const e of examples) {
+      assert.equal(e.execution, 'stopped', e.name);
+      assert.equal(e.resources, 'released', e.name);
+      assert.equal(e.verdict, 'consistent', e.name);
+    }
+    assert.equal(examples.find(e => e.name === 'single').activations, 1);
+    assert.deepEqual(policies.map(p => p.first), [4, 1, 0]);
+    assert.equal(policies[2].afterReady, 1);
 
     const cli = join(modules, '.bin/anyswarm');
     const version = await execute(cli, ['--version'], options);

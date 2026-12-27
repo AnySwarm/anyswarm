@@ -63,7 +63,7 @@
     "dist/scripts/anyswarm.js",
     "dist/scripts/program-*.js",
     "dist/examples/swarm-program/",
-    "examples/swarm-program/*.ts",
+    "examples/swarm-program/**/*.ts",
     "GLOSSARY.md",
     "CHANGELOG.md",
     "npm-shrinkwrap.json"
@@ -78,6 +78,7 @@
     "pack:release": "node scripts/pack-release.ts",
     "test": "node --test --test-concurrency=1 'dist/test/**/*.test.js' 'benchmarks/**/*.test.ts'",
     "pretest": "npm run build && npm run docs:check",
+    "examples:expressiveness": "node dist/examples/swarm-program/expressiveness/index.js",
     "test:program": "tsc -p test/m1/tsconfig.json && node .github/test-program.mjs",
     "test:focus": "node scripts/test-focused.ts",
     "docs:generate": "node scripts/architecture.ts --write",
