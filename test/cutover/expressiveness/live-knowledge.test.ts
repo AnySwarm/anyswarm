@@ -38,5 +38,14 @@ test('expressiveness knowledge native protocol fixture validates chain, ranking,
  assert.throws(()=>verifyKnowledge(wrong),/score/);
  const sourceMissing={...e,calls:e.calls.filter(c=>c.name!=='sources_inspect')};
  assert.throws(()=>verifyKnowledge(sourceMissing),/source inspection/);
+ const changedVisit=structuredClone(e);
+ (changedVisit.calls.find(c=>c.name==='knowledge_visit')!.result as {text:string}[])[0].text='A fabricated predecessor with the same ID';
+ assert.throws(()=>verifyKnowledge(changedVisit),/changed stored content/);
+ const changedSource=structuredClone(e);
+ (changedSource.calls.find(c=>c.name==='sources_inspect')!.result as {text:string}).text+='\nAdditional invented claim';
+ assert.throws(()=>verifyKnowledge(changedSource),/pinned material/);
+ const reusedSession=structuredClone(e);const resumed=reusedSession.events.find(c=>c.type==='session');
+ if(resumed?.type==='session')resumed.resumed=true;
+ assert.throws(()=>verifyKnowledge(reusedSession),/reused private context/);
  await assert.rejects(verifyRecoveryPlans({...assessment,checks:[{durable:true,controller:true,planOk:true},{durable:true,controller:false,planOk:true}]}),/disagrees/);
 });

@@ -42,6 +42,18 @@ for(const caseId of ['R1','R2','R3'] as const)test(`expressiveness ${caseId} nat
  assert.throws(()=>verifyResearch(caseId,{...e,calls:e.calls.filter(c=>c.name!=='research_findings')}),/before reading|before Lead/);
  const forged=structuredClone(e);forged.calls.find(c=>c.name==='research_publish')!.agent='fake-investigator';
  assert.throws(()=>verifyResearch(caseId,forged),/investigator|Investigator/);
+ assert.throws(()=>verifyResearch(caseId,{...e,calls:e.calls.filter(c=>c.name!=='research_catalog')}),/source catalog/);
+ const changedSource=structuredClone(e);
+ const material=(changedSource.calls.find(c=>c.name==='research_source')!.result as {material:{text:string}}).material;
+ material.text+='\nInvented exported declaration';
+ assert.throws(()=>verifyResearch(caseId,changedSource),/pinned material/);
+ const wrongFinding=structuredClone(e);
+ (wrongFinding.calls.find(c=>c.name==='research_publish')!.result as ExportFinding).exports=['unavailableFunction'];
+ assert.throws(()=>verifyResearch(caseId,wrongFinding),/incorrect source exports/);
+ const alteredDelivery=structuredClone(e);
+ const delivered=alteredDelivery.calls.find(c=>c.name==='research_findings'&&(c.result as ExportFinding[]).length>0)!;
+ (delivered.result as ExportFinding[])[0].evidence='Changed in transit';
+ assert.throws(()=>verifyResearch(caseId,alteredDelivery),/does not match published evidence/);
  if(caseId==='R3'){
    const early=structuredClone(e);
    const third=early.calls.filter(c=>c.name==='research_spawn')[2];third.seq=0;

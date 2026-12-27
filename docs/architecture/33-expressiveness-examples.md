@@ -303,7 +303,9 @@ exact half-life and epoch tie ordering separately.
 
 `checks/knowledge.ts` independently reconstructs the seeded corpus and each subsequent
 successful publication. It recomputes BM25 relevance, citation weight, ordering,
-read bounds and graph traversal. For model-origin references it requires an earlier
+read bounds and graph traversal. It checks retrieved entry contents against the
+stored immutable version and source responses against the pinned material, so a
+correct identifier cannot conceal altered text. For model-origin references it requires an earlier
 read result from a different member. A chain must contain at least two successive
 cross-member adoptions, and final synthesis must cite two model predecessors. It
 also checks four distinct, fresh native sessions, actual inspection of the three
@@ -343,7 +345,9 @@ receive its last tool result and end normally. The Controller neither creates he
 nor changes source assignments.
 
 `checks/research.ts` correlates spawn, binding, assignment, child start, actual source
-read, publication and Lead inspection. It requires those steps in causal order,
+read, publication and Lead inspection. It checks each finding's runtime exports
+against that document, the exact source excerpt against the pinned revision, and
+each delivered finding against an earlier successful publication. It requires those steps in causal order,
 checks the current root export set and revision independently, and checks conflicting
 findings delivered to Lead before the third spawn. Execution facts must show one
 active slot throughout. Missing source reads, changed identities or an early third
@@ -378,8 +382,10 @@ and expected complete, pending and inconclusive outputs. `teamChecksFor` substit
 this Run's private schema from the recorded resource brief, retaining those expectations. Deployment runs the
 candidate and those checks in an isolated evaluation environment. The evidence
 checker also proves three actual recruits, ownership and dependency order, a private
-brief, a direct message from its holder, that message being read by a different final
-integrator, and the received codec entering the final source. It rejects a public
+brief, a direct message from its holder, that message being read unchanged by a different final
+integrator, both completed predecessor sources being read by that integrator before
+publication, and the received codec entering the final source. The committed final
+source must match the actual submitted tool arguments. It rejects a public
 partial artifact that leaked the codec.
 
 Native-transport fixture tests drive these Trials through public `sessionProfile`

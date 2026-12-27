@@ -1,10 +1,12 @@
 import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHost } from '@anyswarm/core/run';
 import type { Program } from '@anyswarm/core/build';
 import { knowledgeClock, knowledgeHalfLife, knowledgeSeed } from '../../../examples/swarm-program/expressiveness/live/knowledge.js';
+import { sourceMaterials } from '../../../examples/swarm-program/expressiveness/live/materials.js';
 import type { KnowledgeEntry, KnowledgeHit } from '../../../examples/swarm-program/expressiveness/scalemas.js';
 import { expect, type Evidence } from './types.js';
 
@@ -73,26 +75,36 @@ export function verifyKnowledge(e: Evidence): void {
     if (call.name === 'knowledge_search') {
       const input = call.input as { query: string; limit: number };
       const hits = call.result as KnowledgeHit[];
-      expect(Array.isArray(hits) && hits.length <= input.limit && input.limit <= 8, 'Knowledge search exceeded cap');
+      expect(Array.isArray(hits) && Number.isInteger(input.limit) && input.limit >= 1 && hits.length <= input.limit && input.limit <= 8, 'Knowledge search exceeded cap');
       const expected = expectedSearch(entries, input.query).slice(0, input.limit);
       expect(hits.length === expected.length && hits.every((hit, i) => hit.id === expected[i].id &&
-        Math.abs(hit.score - expected[i].score) < 1e-10 && Math.abs(hit.citations - expected[i].citations) < 1e-10),
+        Math.abs(hit.score - expected[i].score) < 1e-10 && Math.abs(hit.relevance - expected[i].relevance) < 1e-10 &&
+        Math.abs(hit.citations - expected[i].citations) < 1e-10),
       'Knowledge ordering or score disagrees with independent corpus calculation');
+      expect(hits.every(hit => isDeepStrictEqual({id:hit.id,text:hit.text,refs:hit.refs,publishedAt:hit.publishedAt},
+        entries.find(entry => entry.id === hit.id))), 'Knowledge search changed stored content');
       expect(!JSON.stringify(hits).match(/"author"|"subject"/), 'Knowledge query exposed identity');
     }
     if (call.name === 'knowledge_visit') {
       const input = call.input as { id: string; direction: string; limit: number };
       const hits = call.result as KnowledgeEntry[];
       const source = entries.find(x => x.id === input.id);
-      expect(source && Array.isArray(hits) && hits.length <= input.limit && input.limit <= 8, 'Invalid bounded knowledge visit');
+      expect(source && Array.isArray(hits) && ['self','outgoing','incoming'].includes(input.direction) &&
+        Number.isInteger(input.limit) && input.limit >= 1 && hits.length <= input.limit && input.limit <= 8, 'Invalid bounded knowledge visit');
       const expected = input.direction === 'outgoing' ? source.refs.map(r => r.id) : input.direction === 'incoming'
         ? entries.filter(x => x.refs.some(r => r.id === source.id)).map(x => x.id) : [source.id];
       expect(hits.map(x => x.id).join('\n') === expected.slice(0, input.limit).join('\n'), 'Reference traversal mismatch');
+      expect(hits.every(hit => isDeepStrictEqual(hit,entries.find(entry => entry.id === hit.id))),
+        'Knowledge visit changed stored content');
       expect(!JSON.stringify(hits).match(/"author"|"subject"/), 'Knowledge visit exposed identity');
     }
     if (call.name !== 'knowledge_publish') continue;
     const entry = call.result as KnowledgeEntry;
     expect(call.effect === 'committed' && !entries.some(x => x.id === entry.id), 'Publication was not a new committed entry');
+    const input = call.input as {id:string;text:string;refs:KnowledgeEntry['refs']};
+    expect(entry.id === input.id && entry.text === input.text && isDeepStrictEqual(entry.refs,input.refs) &&
+      entry.publishedAt === knowledgeClock && Array.isArray(entry.refs) && entry.refs.length <= 8 &&
+      new Set(entry.refs.map(r => r.id)).size === entry.refs.length, 'Publication content or clock changed');
     let longest = 0;
     for (const ref of entry.refs) {
       expect(entries.some(x => x.id === ref.id) && ref.reason.trim().length > 0, 'Invalid knowledge reference');
@@ -114,7 +126,10 @@ export function verifyKnowledge(e: Evidence): void {
     'Incorrect recovery claims');
   expect(Array.isArray(assessment.sourceLocations) && ['src/run/index.ts', 'src/core/recovery/journal.ts', 'src/codex/index.ts']
     .every(path => assessment.sourceLocations.includes(path)), 'Assessment lacks verifiable source locations');
-  const inspected = e.calls.filter(c => c.name === 'sources_inspect' && !c.code).map(c => (c.result as {path?:string}).path);
+  const sourceCalls = e.calls.filter(c => c.name === 'sources_inspect' && !c.code);
+  for(const call of sourceCalls) expect(isDeepStrictEqual(call.result,sourceMaterials.find(source => source.id === (call.input as {id:string}).id)),
+    'Inspected source differs from pinned material');
+  const inspected = sourceCalls.map(c => (c.result as {path?:string}).path);
   expect(['src/run/index.ts','src/core/recovery/journal.ts','src/codex/index.ts'].every(path => inspected.includes(path)),
     'Recovery conclusion lacks actual source inspection');
   const sessions = e.events.filter(event => event.type === 'session');

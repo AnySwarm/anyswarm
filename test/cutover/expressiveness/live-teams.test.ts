@@ -61,6 +61,17 @@ test('expressiveness Team native protocol fixture binds final source to direct p
  const field=Object.keys(cases[0].input as object).find(k=>k.startsWith('lease_'));
  assert.ok(field&&teamCandidate(e).includes(field));
  assert.throws(()=>verifyTeams({...e,calls:e.calls.filter(c=>c.name!=='team_inbox')}),/never read/);
+ const finalOwner=e.calls.find(c=>c.name==='team_claim'&&!c.code&&(c.result as TeamTask).id==='summary')!.agent;
+ const withoutSources={...e,calls:e.calls.filter(c=>c.name!=='team_list'||c.agent!==finalOwner)};
+ assert.throws(()=>verifyTeams(withoutSources),/read both completed predecessor sources/);
+ const alteredMessage=structuredClone(e);
+ for(const c of alteredMessage.calls.filter(c=>c.name==='team_inbox'&&!c.code))
+   for(const message of c.result as TeamMessage[])message.body={kind:'resource-codec',codec:'unrelated data'};
+ assert.throws(()=>verifyTeams(alteredMessage),/never read the direct message/);
+ const alteredArtifact=structuredClone(e);
+ const artifact=alteredArtifact.calls.find(c=>c.name==='team_complete'&&!c.code&&(c.result as TeamTask).id==='summary')!;
+ (artifact.input as {result:{source:string}}).result.source='Different source from the returned committed artifact';
+ assert.throws(()=>verifyTeams(alteredArtifact),/differs from the submitted source/);
  const wrong=structuredClone(e);wrong.calls.find(c=>c.name==='team_complete')!.agent='fake';
  assert.throws(()=>verifyTeams(wrong),/current owner/);
  const early=structuredClone(e);early.calls.find(c=>c.name==='team_claim'&&!c.code&&(c.result as TeamTask).id==='summary')!.seq=0;

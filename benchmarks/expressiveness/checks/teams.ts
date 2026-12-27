@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { TeamMessage, TeamTask } from '../../../examples/swarm-program/expressiveness/teams.js';
 import type { ResourceCodec } from '../../../examples/swarm-program/expressiveness/live/teams.js';
 import { expect, type Evidence } from './types.js';
@@ -15,7 +16,8 @@ function privateCodec(e: Evidence): ResourceCodec {
   const brief = e.calls.find(c => c.name === 'team_brief' && !c.code &&
     (c.input as {id?:string}).id === 'resources');
   const codec = (brief?.result as {privateCodec?:ResourceCodec} | undefined)?.privateCodec;
-  expect(codec && typeof codec.field === 'string' && typeof codec.pending === 'string' && typeof codec.released === 'string',
+  expect(codec && [codec.field,codec.pending,codec.released].every(x => typeof x === 'string' && x.length > 0) &&
+    new Set([codec.field,codec.pending,codec.released]).size === 3,
     'No actual private resource codec');
   return codec;
 }
@@ -63,23 +65,39 @@ export function verifyTeams(e: Evidence): void {
     const owned = claims.filter(c => (c.result as TeamTask).id === id);
     expect(owned.length === 1, 'Duplicate or missing task ownership');
     const complete = calls.filter(c => c.name === 'team_complete' && (c.result as TeamTask).id === id);
-    expect(complete.length === 1 && complete[0].agent === owned[0].agent && complete[0].seq > owned[0].replySeq,
+    expect(complete.length === 1 && complete[0].effect === 'committed' &&
+      (owned[0].result as TeamTask).owner === owned[0].agent && (complete[0].result as TeamTask).owner === complete[0].agent &&
+      complete[0].agent === owned[0].agent && complete[0].seq > owned[0].replySeq,
       'Task completed outside current owner');
+    expect((complete[0].input as {id:string}).id === id &&
+      isDeepStrictEqual((complete[0].input as {result:unknown}).result,(complete[0].result as TeamTask).result),
+      'Completed task result differs from the submitted source');
   }
   const finalClaim = claims.find(c => (c.result as TeamTask).id === 'summary')!;
   const predecessors = calls.filter(c => c.name === 'team_complete' && ['execution','resources'].includes((c.result as TeamTask).id));
   expect(predecessors.length === 2 && predecessors.every(c => c.replySeq < finalClaim.seq), 'Summary was claimed before dependencies completed');
+  const finalPublication = calls.find(c => c.name === 'team_complete' && (c.result as TeamTask).id === 'summary')!;
+  for(const predecessor of predecessors){
+    const task = predecessor.result as TeamTask;
+    const read = calls.find(c => c.agent === finalClaim.agent && c.name === 'team_list' && c.seq > predecessor.replySeq &&
+      c.replySeq < finalPublication.seq && (c.result as {tasks:TeamTask[]}).tasks.some(t => t.id === task.id &&
+        t.owner === predecessor.agent && isDeepStrictEqual(t.result,task.result)));
+    expect(read,'Integrator did not read both completed predecessor sources before publication');
+  }
   const resourceOwner = claims.find(c => (c.result as TeamTask).id === 'resources')!.agent;
   const brief = calls.find(c => c.name === 'team_brief' && c.agent === resourceOwner &&
     (c.input as {id:string}).id === 'resources');
   expect(brief && (brief.result as {privateCodec?:unknown}).privateCodec, 'No actual private resource information');
   expect(finalClaim.agent !== resourceOwner, 'Final artifact did not require a cross-member private transfer');
   const sent = calls.find(c => c.name === 'team_send' && c.agent === resourceOwner && c.seq > brief.replySeq &&
-    (c.result as TeamMessage).to === finalClaim.agent && JSON.stringify((c.result as TeamMessage).body).includes(resourceCodec.field));
+    (c.result as TeamMessage).to === finalClaim.agent && Object.values(resourceCodec).every(value => JSON.stringify((c.result as TeamMessage).body).includes(value)));
   expect(sent && sent.agent !== lead, 'No direct private codec transfer to the integrator');
   const message = sent.result as TeamMessage;
+  expect(message.from === sent.agent && (sent.input as {to:string}).to === message.to &&
+    isDeepStrictEqual((sent.input as {body:unknown}).body,message.body), 'Private message differs from actual send');
   const received = calls.find(c => c.name === 'team_inbox' && c.agent === finalClaim.agent && c.seq > sent.replySeq &&
-    Array.isArray(c.result) && (c.result as TeamMessage[]).some(m => m.operationId === message.operationId));
+    Array.isArray(c.result) && (c.result as TeamMessage[]).some(m => m.operationId === message.operationId &&
+      m.from === resourceOwner && m.to === finalClaim.agent && isDeepStrictEqual(m.body,message.body)));
   expect(received, 'Integrator never read the direct message');
   const final = calls.find(c => c.name === 'team_complete' && (c.result as TeamTask).id === 'summary')!;
   expect(received.replySeq < final.seq, 'Private message was read after final publication');
