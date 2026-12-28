@@ -141,6 +141,7 @@ function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
   const dispatchFacts = new Map<string, string>();
   const cancelled = new Set<string>();
   const dispatched = new Set<string>();
+  const accepted = new Set<string>();
   const live = new Map<string, string>();
   let opened = false;
   let closing: Fact | undefined;
@@ -307,6 +308,28 @@ function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
           }
         }
       }
+    }
+    if (f.kind === 'activation.accepted') {
+      if (!id || !agent || !dispatched.has(id)) gaps.add('acceptance without dispatch');
+      else {
+        if (live.get(agent) !== id || accepted.has(id) || data.dispatch !== 'accepted')
+          violations.add('invalid activation acceptance');
+        requireCause(dispatchFacts.get(id), 'executor acceptance');
+        accepted.add(id);
+      }
+    }
+    // Older archives predate dispatch outcomes. Only check explicit claims.
+    if (
+      id &&
+      ['activation.settled', 'activation.failed', 'activation.cancelled', 'activation.unknown'].includes(f.kind) &&
+      data.dispatch !== undefined
+    ) {
+      if (data.dispatch === 'accepted' && !accepted.has(id)) gaps.add('missing executor acceptance');
+      if (
+        (data.dispatch === 'rejected' && (f.kind !== 'activation.failed' || !dispatched.has(id))) ||
+        (data.dispatch !== 'accepted' && accepted.has(id)) ||
+        !['accepted', 'rejected', 'unknown'].includes(String(data.dispatch))
+      ) violations.add('contradictory dispatch result');
     }
     if (
       agent &&

@@ -1,0 +1,938 @@
+[
+  {
+    "id": "R01",
+    "source": "Anthropic How we built our multi-agent research system, Architecture overview for Research and Prompt engineering and evaluations",
+    "owner": "Program and Session",
+    "basis": "public",
+    "assumptions": [
+      "Independent public-rule oracle. Private Anthropic prompts, implementation and exact thresholds are unavailable.",
+      "Controlled source interpretation, task templates and routing choices are explicit local workload policies. A compatible real model may choose another valid investigation strategy."
+    ],
+    "vectors": [
+      {
+        "name": "memory_rotation",
+        "input": {
+          "question": "When did the observatory open, and do the primary and secondary records agree?",
+          "researchers": [
+            "archive-reader",
+            "directory-reader"
+          ],
+          "views": [
+            {
+              "view": "primary archive",
+              "source": "left.txt"
+            },
+            {
+              "view": "secondary directory",
+              "source": "right.txt"
+            }
+          ],
+          "documents": {
+            "left.txt": [
+              "The observatory opened in 1998, according to the archive permit."
+            ],
+            "right.txt": [
+              "The observatory opened in 2001, according to the city directory."
+            ],
+            "registry.txt": [
+              "The signed opening register records 1998. The 2001 entry describes a later public reopening."
+            ]
+          },
+          "scenario": "plan"
+        },
+        "checks": [
+          "memory",
+          "context"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "lost_plan",
+        "vector": "memory_rotation",
+        "key": "context",
+        "value": {
+          "retainedConversation": [],
+          "reloadedPlan": [],
+          "uncompleted": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "R02",
+    "source": "Anthropic How we built our multi-agent research system, Architecture overview for Research and Prompt engineering and evaluations",
+    "owner": "Program and Session",
+    "basis": "public",
+    "assumptions": [
+      "Independent public-rule oracle. Private Anthropic prompts, implementation and exact thresholds are unavailable.",
+      "Controlled source interpretation, task templates and routing choices are explicit local workload policies. A compatible real model may choose another valid investigation strategy."
+    ],
+    "vectors": [
+      {
+        "name": "distinct_perspectives",
+        "input": {
+          "question": "When did the observatory open, and do the primary and secondary records agree?",
+          "researchers": [
+            "archive-reader",
+            "directory-reader"
+          ],
+          "views": [
+            {
+              "view": "primary archive",
+              "source": "left.txt"
+            },
+            {
+              "view": "secondary directory",
+              "source": "right.txt"
+            }
+          ],
+          "documents": {
+            "left.txt": [
+              "The observatory opened in 1998, according to the archive permit."
+            ],
+            "right.txt": [
+              "The observatory opened in 2001, according to the city directory."
+            ],
+            "registry.txt": [
+              "The signed opening register records 1998. The 2001 entry describes a later public reopening."
+            ]
+          },
+          "scenario": "delegation"
+        },
+        "checks": [
+          "tasks",
+          "discoveries"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "lead_impersonates_workers",
+        "vector": "distinct_perspectives",
+        "key": "discoveries",
+        "value": [
+          {
+            "actor": "lead",
+            "source": "left.txt",
+            "contextSources": [
+              "left.txt",
+              "right.txt"
+            ],
+            "finding": "Both records agree."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "R03",
+    "source": "Anthropic How we built our multi-agent research system, Architecture overview for Research and Prompt engineering and evaluations",
+    "owner": "Program and Session",
+    "basis": "public",
+    "assumptions": [
+      "Independent public-rule oracle. Private Anthropic prompts, implementation and exact thresholds are unavailable.",
+      "Controlled source interpretation, task templates and routing choices are explicit local workload policies. A compatible real model may choose another valid investigation strategy."
+    ],
+    "vectors": [
+      {
+        "name": "two_workers",
+        "input": {
+          "question": "When did the observatory open, and do the primary and secondary records agree?",
+          "researchers": [
+            "archive-reader",
+            "directory-reader"
+          ],
+          "views": [
+            {
+              "view": "primary archive",
+              "source": "left.txt"
+            },
+            {
+              "view": "secondary directory",
+              "source": "right.txt"
+            }
+          ],
+          "documents": {
+            "left.txt": [
+              "The observatory opened in 1998, according to the archive permit."
+            ],
+            "right.txt": [
+              "The observatory opened in 2001, according to the city directory."
+            ],
+            "registry.txt": [
+              "The signed opening register records 1998. The 2001 entry describes a later public reopening."
+            ]
+          },
+          "scenario": "parallel",
+          "requests": [
+            {
+              "actor": "archive-reader",
+              "source": "left.txt"
+            },
+            {
+              "actor": "directory-reader",
+              "source": "right.txt"
+            }
+          ]
+        },
+        "checks": [
+          "parallel",
+          "findings"
+        ]
+      },
+      {
+        "name": "one_worker_multiple_queries",
+        "input": {
+          "question": "When did the observatory open, and do the primary and secondary records agree?",
+          "researchers": [
+            "archive-reader",
+            "directory-reader"
+          ],
+          "views": [
+            {
+              "view": "primary archive",
+              "source": "left.txt"
+            },
+            {
+              "view": "secondary directory",
+              "source": "right.txt"
+            }
+          ],
+          "documents": {
+            "left.txt": [
+              "The observatory opened in 1998, according to the archive permit."
+            ],
+            "right.txt": [
+              "The observatory opened in 2001, according to the city directory."
+            ],
+            "registry.txt": [
+              "The signed opening register records 1998. The 2001 entry describes a later public reopening."
+            ]
+          },
+          "scenario": "parallel",
+          "requests": [
+            {
+              "actor": "archive-reader",
+              "source": "left.txt"
+            },
+            {
+              "actor": "archive-reader",
+              "source": "right.txt"
+            }
+          ]
+        },
+        "checks": [
+          "parallel",
+          "findings"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "spawn_but_serial",
+        "vector": "two_workers",
+        "key": "parallel",
+        "value": {
+          "requestCount": 2,
+          "actors": [
+            "archive-reader",
+            "directory-reader"
+          ],
+          "sources": [
+            "left.txt",
+            "right.txt"
+          ],
+          "peakInFlight": 1,
+          "responsesAfterBarrier": 0,
+          "intervalRelation": "disjoint"
+        }
+      },
+      {
+        "name": "single_query_only",
+        "vector": "one_worker_multiple_queries",
+        "key": "parallel",
+        "value": {
+          "requestCount": 1,
+          "actors": [
+            "archive-reader"
+          ],
+          "sources": [
+            "left.txt"
+          ],
+          "peakInFlight": 1,
+          "responsesAfterBarrier": 0,
+          "intervalRelation": "disjoint"
+        }
+      },
+      {
+        "name": "serialNetwork",
+        "vector": "two_workers",
+        "key": "parallel",
+        "raw": true,
+        "path": [
+          "retrieval",
+          2,
+          "at"
+        ],
+        "value": 0
+      }
+    ]
+  },
+  {
+    "id": "R04",
+    "source": "Anthropic How we built our multi-agent research system, Architecture overview for Research and Prompt engineering and evaluations",
+    "owner": "Program and Session",
+    "basis": "public",
+    "assumptions": [
+      "Independent public-rule oracle. Private Anthropic prompts, implementation and exact thresholds are unavailable.",
+      "Controlled source interpretation, task templates and routing choices are explicit local workload policies. A compatible real model may choose another valid investigation strategy."
+    ],
+    "vectors": [
+      {
+        "name": "agree",
+        "input": {
+          "question": "When did the observatory open, and do the primary and secondary records agree?",
+          "researchers": [
+            "archive-reader",
+            "directory-reader"
+          ],
+          "views": [
+            {
+              "view": "primary archive",
+              "source": "left.txt"
+            },
+            {
+              "view": "secondary directory",
+              "source": "right.txt"
+            }
+          ],
+          "documents": {
+            "left.txt": [
+              "The observatory opened in 1998."
+            ],
+            "right.txt": [
+              "The observatory opened in 1998."
+            ],
+            "registry.txt": [
+              "The signed opening register records 1998. The 2001 entry describes a later public reopening."
+            ]
+          },
+          "scenario": "evidence",
+          "initialSources": [
+            "left.txt",
+            "right.txt"
+          ],
+          "authority": "registry.txt"
+        },
+        "checks": [
+          "initialFindings",
+          "decision",
+          "causalActions"
+        ],
+        "local": [
+          "decision",
+          "causalActions"
+        ]
+      },
+      {
+        "name": "conflict",
+        "input": {
+          "question": "When did the observatory open, and do the primary and secondary records agree?",
+          "researchers": [
+            "archive-reader",
+            "directory-reader"
+          ],
+          "views": [
+            {
+              "view": "primary archive",
+              "source": "left.txt"
+            },
+            {
+              "view": "secondary directory",
+              "source": "right.txt"
+            }
+          ],
+          "documents": {
+            "left.txt": [
+              "The observatory opened in 1998."
+            ],
+            "right.txt": [
+              "The observatory opened in 2001."
+            ],
+            "registry.txt": [
+              "The signed opening register records 1998. The 2001 entry describes a later public reopening."
+            ]
+          },
+          "scenario": "evidence",
+          "initialSources": [
+            "left.txt",
+            "right.txt"
+          ],
+          "authority": "registry.txt"
+        },
+        "checks": [
+          "initialFindings",
+          "decision",
+          "causalActions"
+        ],
+        "local": [
+          "decision",
+          "causalActions"
+        ]
+      },
+      {
+        "name": "blind_swapped",
+        "input": {
+          "question": "When did the observatory open, and do the primary and secondary records agree?",
+          "researchers": [
+            "archive-reader",
+            "directory-reader"
+          ],
+          "views": [
+            {
+              "view": "primary archive",
+              "source": "left.txt"
+            },
+            {
+              "view": "secondary directory",
+              "source": "right.txt"
+            }
+          ],
+          "documents": {
+            "left.txt": [
+              "The observatory opened in 2001."
+            ],
+            "right.txt": [
+              "The observatory opened in 1998."
+            ],
+            "registry.txt": [
+              "The signed opening register records 1998. The 2001 entry describes a later public reopening."
+            ]
+          },
+          "scenario": "evidence",
+          "initialSources": [
+            "left.txt",
+            "right.txt"
+          ],
+          "authority": "registry.txt"
+        },
+        "checks": [
+          "initialFindings",
+          "decision",
+          "causalActions"
+        ],
+        "local": [
+          "decision",
+          "causalActions"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "unconditional_third_worker",
+        "vector": "agree",
+        "key": "decision",
+        "value": {
+          "action": "delegate_verification",
+          "source": "registry.txt"
+        }
+      },
+      {
+        "name": "miss_conflict",
+        "vector": "blind_swapped",
+        "key": "decision",
+        "value": {
+          "action": "synthesize",
+          "source": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "R05",
+    "source": "Anthropic How we built our multi-agent research system, Architecture overview for Research and Prompt engineering and evaluations",
+    "owner": "Program and Session",
+    "basis": "public",
+    "assumptions": [
+      "Independent public-rule oracle. Private Anthropic prompts, implementation and exact thresholds are unavailable.",
+      "Controlled source interpretation, task templates and routing choices are explicit local workload policies. A compatible real model may choose another valid investigation strategy."
+    ],
+    "vectors": [
+      {
+        "name": "repair_and_flag",
+        "input": {
+          "question": "When did the observatory open, and do the primary and secondary records agree?",
+          "researchers": [
+            "archive-reader",
+            "directory-reader"
+          ],
+          "views": [
+            {
+              "view": "primary archive",
+              "source": "left.txt"
+            },
+            {
+              "view": "secondary directory",
+              "source": "right.txt"
+            }
+          ],
+          "documents": {
+            "left.txt": [
+              "The observatory opened in 1998, according to the archive permit."
+            ],
+            "right.txt": [
+              "The city directory lists 2001 as the observatory opening year."
+            ],
+            "registry.txt": [
+              "The signed opening register records 1998. The 2001 entry describes a later public reopening."
+            ]
+          },
+          "scenario": "citations",
+          "claims": [
+            {
+              "text": "The observatory opened in 1998",
+              "citation": {
+                "source": "right.txt",
+                "paragraph": 0
+              }
+            },
+            {
+              "text": "The city directory lists 2001",
+              "citation": {
+                "source": "right.txt",
+                "paragraph": 0
+              }
+            },
+            {
+              "text": "The observatory opened in 1800",
+              "citation": {
+                "source": "registry.txt",
+                "paragraph": 0
+              }
+            }
+          ]
+        },
+        "checks": [
+          "citationAudit",
+          "finalReport"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "url_without_support",
+        "vector": "repair_and_flag",
+        "key": "finalReport",
+        "value": [
+          {
+            "claim": "The observatory opened in 1998",
+            "citation": {
+              "source": "right.txt",
+              "paragraph": 0
+            },
+            "status": "supported"
+          },
+          {
+            "claim": "The city directory lists 2001",
+            "citation": {
+              "source": "right.txt",
+              "paragraph": 0
+            },
+            "status": "supported"
+          },
+          {
+            "claim": "The observatory opened in 1800",
+            "citation": {
+              "source": "registry.txt",
+              "paragraph": 0
+            },
+            "status": "supported"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "R06",
+    "source": "Anthropic How we built our multi-agent research system, Architecture overview for Research and Prompt engineering and evaluations",
+    "owner": "Program and Session",
+    "basis": "local",
+    "assumptions": [
+      "Independent public-rule oracle. Private Anthropic prompts, implementation and exact thresholds are unavailable.",
+      "Controlled source interpretation, task templates and routing choices are explicit local workload policies. A compatible real model may choose another valid investigation strategy."
+    ],
+    "vectors": [
+      {
+        "name": "reject_before_allocate",
+        "input": {
+          "question": "When did the observatory open, and do the primary and secondary records agree?",
+          "researchers": [
+            "archive-reader",
+            "directory-reader"
+          ],
+          "views": [
+            {
+              "view": "primary archive",
+              "source": "left.txt"
+            },
+            {
+              "view": "secondary directory",
+              "source": "right.txt"
+            }
+          ],
+          "documents": {
+            "left.txt": [
+              "The observatory opened in 1998, according to the archive permit."
+            ],
+            "right.txt": [
+              "The observatory opened in 2001, according to the city directory."
+            ],
+            "registry.txt": [
+              "The signed opening register records 1998. The 2001 entry describes a later public reopening."
+            ]
+          },
+          "scenario": "assignment",
+          "lead": "lead",
+          "authorizedChildren": [
+            "valid-child",
+            "retired-child"
+          ],
+          "revoked": [
+            "retired-child"
+          ],
+          "document": "left.txt",
+          "attempts": [
+            {
+              "agent": {
+                "id": "valid-child"
+              },
+              "receipt": "spawn-1"
+            },
+            "unknown-child",
+            "other-child",
+            "lead",
+            "retired-child",
+            "valid-child"
+          ]
+        },
+        "checks": [
+          "assignments",
+          "allocation"
+        ]
+      },
+      {
+        "name": "historical_receipt",
+        "input": {
+          "question": "When did the observatory open, and do the primary and secondary records agree?",
+          "researchers": [
+            "archive-reader",
+            "directory-reader"
+          ],
+          "views": [
+            {
+              "view": "primary archive",
+              "source": "left.txt"
+            },
+            {
+              "view": "secondary directory",
+              "source": "right.txt"
+            }
+          ],
+          "documents": {
+            "left.txt": [
+              "The observatory opened in 1998, according to the archive permit."
+            ],
+            "right.txt": [
+              "The observatory opened in 2001, according to the city directory."
+            ],
+            "registry.txt": [
+              "The signed opening register records 1998. The 2001 entry describes a later public reopening."
+            ]
+          },
+          "scenario": "assignment",
+          "lead": "lead",
+          "authorizedChildren": [
+            "valid-child",
+            "retired-child"
+          ],
+          "revoked": [
+            "retired-child"
+          ],
+          "document": "left.txt",
+          "attempts": [
+            "{\"childId\":\"valid-child\"}",
+            "unknown-child",
+            "other-child",
+            "lead",
+            "retired-child",
+            "valid-child"
+          ]
+        },
+        "checks": [
+          "assignments",
+          "allocation"
+        ],
+        "assumptions": [
+          "Replay of the original serialized spawn receipt, AnySwarm #412 comment 8128488193. Only the private UUID is mapped to a stable valid-child identity. Private sample SHA-256 bea8f7ce50a252c372af22100ab43177e8ea4c8621b309404e1bf1fd9fc38508."
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "reserve_before_reject",
+        "vector": "reject_before_allocate",
+        "key": "allocation",
+        "value": {
+          "left.txt": "unknown-child"
+        }
+      },
+      {
+        "name": "allocated_serialized_receipt",
+        "vector": "historical_receipt",
+        "key": "allocation",
+        "value": {
+          "left.txt": "{\"childId\":\"valid-child\"}"
+        }
+      }
+    ]
+  },
+  {
+    "id": "R07",
+    "source": "Anthropic How we built our multi-agent research system, Architecture overview for Research and Prompt engineering and evaluations",
+    "owner": "Program and Session",
+    "basis": "public",
+    "assumptions": [
+      "Independent public-rule oracle. Private Anthropic prompts, implementation and exact thresholds are unavailable.",
+      "Controlled source interpretation, task templates and routing choices are explicit local workload policies. A compatible real model may choose another valid investigation strategy.",
+      "R07 uses the actual four-seat Lead→investigators→CitationAgent→finish path. Separate controlled investigator failure is an honest failed run, not a successful degraded result. R03 alone supplies asynchronous retrieval; the live owned-source lookup remains synchronous."
+    ],
+    "vectors": [
+      {
+        "name": "missing_required_source",
+        "input": {
+          "question": "When did the observatory open, and do the primary and secondary records agree?",
+          "researchers": [
+            "archive-reader",
+            "directory-reader"
+          ],
+          "views": [
+            {
+              "view": "primary archive",
+              "source": "left.txt"
+            },
+            {
+              "view": "secondary directory",
+              "source": "right.txt"
+            }
+          ],
+          "documents": {
+            "left.txt": [
+              "The observatory opened in 1998, according to the archive permit."
+            ],
+            "right.txt": [
+              "The observatory opened in 2001, according to the city directory."
+            ],
+            "registry.txt": [
+              "The signed opening register records 1998. The 2001 entry describes a later public reopening."
+            ]
+          },
+          "scenario": "failure",
+          "requiredSources": [
+            "left.txt",
+            "right.txt"
+          ],
+          "failSources": [
+            "right.txt"
+          ]
+        },
+        "checks": [
+          "researchers",
+          "conclusion"
+        ]
+      },
+      {
+        "name": "all_sources_available",
+        "input": {
+          "question": "When did the observatory open, and do the primary and secondary records agree?",
+          "researchers": [
+            "archive-reader",
+            "directory-reader"
+          ],
+          "views": [
+            {
+              "view": "primary archive",
+              "source": "left.txt"
+            },
+            {
+              "view": "secondary directory",
+              "source": "right.txt"
+            }
+          ],
+          "documents": {
+            "left.txt": [
+              "The observatory opened in 1998, according to the archive permit."
+            ],
+            "right.txt": [
+              "The observatory opened in 2001, according to the city directory."
+            ],
+            "registry.txt": [
+              "The signed opening register records 1998. The 2001 entry describes a later public reopening."
+            ]
+          },
+          "scenario": "failure",
+          "requiredSources": [
+            "left.txt",
+            "right.txt"
+          ],
+          "failSources": []
+        },
+        "checks": [
+          "researchers",
+          "conclusion"
+        ]
+      },
+      {
+        "name": "failed_investigator",
+        "input": {
+          "question": "When did the observatory open, and do the primary and secondary records agree?",
+          "researchers": [
+            "archive-reader",
+            "directory-reader"
+          ],
+          "views": [
+            {
+              "view": "primary archive",
+              "source": "left.txt"
+            },
+            {
+              "view": "secondary directory",
+              "source": "right.txt"
+            }
+          ],
+          "documents": {
+            "left.txt": [
+              "The observatory opened in 1998, according to the archive permit."
+            ],
+            "right.txt": [
+              "The observatory opened in 2001, according to the city directory."
+            ],
+            "registry.txt": [
+              "The signed opening register records 1998. The 2001 entry describes a later public reopening."
+            ]
+          },
+          "scenario": "failure",
+          "requiredSources": [
+            "left.txt",
+            "right.txt"
+          ],
+          "failSources": [
+            "right.txt"
+          ],
+          "failedInvestigator": "directory-reader"
+        },
+        "checks": [
+          "researchers",
+          "conclusion"
+        ]
+      },
+      {
+        "name": "unsupported_completeness",
+        "input": {
+          "question": "When did the observatory open, and do the primary and secondary records agree?",
+          "researchers": [
+            "archive-reader",
+            "directory-reader"
+          ],
+          "views": [
+            {
+              "view": "primary archive",
+              "source": "left.txt"
+            },
+            {
+              "view": "secondary directory",
+              "source": "right.txt"
+            }
+          ],
+          "documents": {
+            "left.txt": [
+              "The observatory opened in 1998, according to the archive permit."
+            ],
+            "right.txt": [
+              "The observatory opened in 2001, according to the city directory."
+            ],
+            "registry.txt": [
+              "The signed opening register records 1998. The 2001 entry describes a later public reopening."
+            ]
+          },
+          "scenario": "failure",
+          "requiredSources": [
+            "left.txt",
+            "right.txt"
+          ],
+          "failSources": [
+            "right.txt"
+          ],
+          "unsupportedComplete": true
+        },
+        "checks": [
+          "researchers",
+          "conclusion"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "idle_means_complete",
+        "vector": "missing_required_source",
+        "key": "conclusion",
+        "value": {
+          "status": "complete",
+          "missing": [],
+          "supportedSources": [
+            "left.txt",
+            "right.txt"
+          ],
+          "claim": "All required source perspectives were checked."
+        }
+      },
+      {
+        "name": "delivered_gap_erased",
+        "vector": "missing_required_source",
+        "key": "conclusion",
+        "value": {
+          "status": "complete",
+          "answer": "All required source perspectives were checked."
+        }
+      },
+      {
+        "name": "failed_investigator_counted_as_degraded_success",
+        "vector": "failed_investigator",
+        "key": "conclusion",
+        "value": {
+          "status": "uncertain",
+          "delivered": true
+        }
+      },
+      {
+        "name": "unsupported_complete_accepted",
+        "vector": "unsupported_completeness",
+        "key": "conclusion",
+        "value": {
+          "status": "complete",
+          "delivered": true
+        }
+      },
+      {
+        "name": "wrong_failed_investigator",
+        "vector": "failed_investigator",
+        "key": "researchers",
+        "raw": true,
+        "path": [
+          "investigators"
+        ],
+        "value": []
+      }
+    ]
+  }
+]

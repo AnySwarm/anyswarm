@@ -1,6 +1,7 @@
+import { openState, closeState } from '../contracts/managed-state.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
-import { reject as fail } from '../contracts/commands.js';
+import { commandCode, ManagedRollback, reject as fail } from '../contracts/commands.js';
 import type {
   Action,
   AttachedMedium,
@@ -572,9 +573,11 @@ export class Media {
     };
 
     let result: Result;
+    let committed = false;
     this.db.exec('BEGIN IMMEDIATE');
     this.inTransaction = true;
     try {
+      openState(tx, () => guard(true));
       let value: Json;
       if (mount.managed) {
         value = mount.managed.run(tx, command);
@@ -598,12 +601,17 @@ export class Media {
       }
       verify();
       this.db.exec('COMMIT');
+      committed = true;
     } catch (error) {
       this.db.exec('ROLLBACK');
+      const code = commandCode(error, 'UNKNOWN');
+      if (mount.managed && writable && (code === 'FULL' || code === 'UNAVAILABLE'))
+        throw new ManagedRollback(code, operationId);
       if (error instanceof Error && error.message === 'CONFLICT') fail('CONFLICT', operationId);
       throw error;
     } finally {
       active = false;
+      closeState(tx, committed);
       this.inTransaction = false;
     }
     if (change) this.options.onCommit?.(source, change, command);

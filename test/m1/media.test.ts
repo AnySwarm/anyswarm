@@ -490,3 +490,38 @@ test('R04: failed setup disconnects an attached factory that returned an invalid
   assert.equal(opened, 1);
   assert.equal(disconnected, opened);
 });
+
+test('managed state publishes the last draft only on commit and before a lost reply', async t => {
+  const { managedState } = await import('@anyswarm/core/adapters');
+  const mirror = managedState({ count: 0 });
+  let saved: ManagedWrite | undefined;
+  let entered = 0;
+  const domain: ManagedDefinition = {
+    manifest: { bump: { topic: 'work', effect: 'write' }, get: { topic: 'work', effect: 'read' } },
+    run(tx) {
+      entered++; saved = tx;
+      mirror.stage(tx, { count: 2 });
+      mirror.stage(tx, { count: 1 });
+      assert.equal(mirror.value.count, 0);
+      tx.put('count', 1);
+      tx.append('work', 1);
+      return 1;
+    },
+  };
+  const { media, counts } = fixture(t, { managed: { domain }, onCommit() {
+    assert.equal(mirror.value.count, 1);
+    throw Error('lost reply');
+  }});
+  media.mount(medium, { ...stream, adapter: 'domain' });
+  await assert.rejects(media.invoke(command(null,'get'), 'read', allow), {code:'DENIED'});
+  const action = command(null,'bump');
+  await assert.rejects(media.invoke(action,'logical',()=>{ if (entered > 1) throw Error('fenced') }),/fenced/);
+  assert.deepEqual(counts(),[0,0,0]);
+  assert.equal(mirror.value.count, 0);
+  await assert.rejects(media.invoke(action,'logical',allow),/lost reply/);
+  assert.throws(()=>mirror.stage(saved!,{count:3}),{code:'CLOSING'});
+  assert.equal((await media.invoke(action,'logical',allow)).value,1);
+  assert.equal(mirror.value.count,1);
+  assert.equal(entered,3);
+  assert.deepEqual(counts(),[1,1,1]);
+});

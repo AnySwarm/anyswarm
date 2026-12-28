@@ -7,10 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { preparePackageArchive, execute } from '../fixtures/package-archive.js';
 
 const publicEntries = {
-  build: ['defineSwarm'],
+  build: ['activationStatus', 'defineSwarm', 'waitForAny'],
   run: ['createHost', 'readOnly'],
   analysis: ['openRecord'],
-  adapters: ['dispatchTool', 'localProvider', 'scriptExecutor'],
+  adapters: ['dispatchTool', 'localProvider', 'managedState', 'scriptExecutor'],
 };
 
 // Probe one cold ESM graph per process. Sharing a module cache across imports

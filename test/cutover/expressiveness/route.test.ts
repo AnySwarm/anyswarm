@@ -157,3 +157,23 @@ test('revocation in the retry interval prevents a replacement upstream request',
   assert.ok(!res.ok);
   assert.equal(received,1);
 });
+
+test('a scoped source gateway starts its clock on an authorized request only',async t=>{
+  const gateway=await trialRoute({
+    listen:'127.0.0.1',upstream:'http://127.0.0.1:1/v1/responses',model:'local',effort:'medium',
+    headers:{},observe(){throw Error('Unroutable payload reached the upstream');},startOnRequestMs:5000,
+  });
+  t.after(()=>gateway.close());
+  const post=(key:string)=>fetch(gateway.baseUrl+'/responses',{
+    method:'POST',headers:{authorization:'Bearer '+key},body:'{}',
+  });
+  assert.equal((await post('unknown')).status,401);
+  assert.equal(gateway.remainingMs(),0);
+  const ticket=gateway.issue('team','gateway');
+  assert.equal((await post(ticket)).status,400);
+  assert.ok(gateway.remainingMs()>0);
+  assert.throws(()=>gateway.start(5000));
+  gateway.seal();
+  assert.equal((await post(ticket)).status,403);
+  assert.equal(gateway.remainingMs(),0);
+});

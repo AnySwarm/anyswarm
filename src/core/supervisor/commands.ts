@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { CommandFailure, Lookup, Request, Status, Target } from '../../contracts/sdk.js';
 import { stableStringify } from '../../protocol/stable-json.js';
-import { commandCode, failure } from '../../contracts/commands.js';
+import { commandCode, failure, ManagedRollback } from '../../contracts/commands.js';
 export { failure, same } from '../../contracts/commands.js';
 
 export function check(condition: unknown, code: CommandFailure['code'] = 'DENIED'): asserts condition {
@@ -36,7 +36,10 @@ export class Commands {
     const prior = this.requests.get(id);
     if (prior) {
       check(prior.hash === hash, 'CONFLICT');
-      return structuredClone((await prior.work) as T);
+      if (prior.status.effect !== 'not_committed') return structuredClone((await prior.work) as T);
+      // Re-enter only a confirmed rollback. Keep the request reservation and
+      // logical identity while concurrent retries join the new attempt.
+      original = prior.status.operationId;
     }
     const operationId = original ?? randomUUID();
     const { promise, resolve, reject } = Promise.withResolvers<T>();
@@ -56,6 +59,8 @@ export class Commands {
       const code = commandCode(error, 'UNKNOWN');
       entry.status.state = code === 'UNKNOWN' ? 'unknown' : 'rejected';
       if (code === 'UNKNOWN') entry.status.effect = 'unknown';
+      if (error instanceof ManagedRollback && error.operationId === operationId)
+        entry.status.effect = 'not_committed';
       reject(Object.assign(failure(code, operationId), { requestId: req.requestId }));
     }
     return structuredClone(await promise);

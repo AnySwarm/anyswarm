@@ -58,6 +58,7 @@
     "src/**/*.ts",
     "scripts/**/*.ts",
     "examples/swarm-program/**/*.ts",
-    "benchmarks/expressiveness/**/*.ts"
+    "benchmarks/expressiveness/**/*.ts",
+    "benchmarks/fidelity/**/*.ts"
   ]
 }

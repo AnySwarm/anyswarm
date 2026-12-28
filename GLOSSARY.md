@@ -8,6 +8,7 @@ A **Swarm** is a system of members sharing one or more media. A human is optiona
 | Controller | Optional trusted function in a Program. It can intervene after opening. Its return ends that policy only. |
 | Agent | Run-scoped member identity with a generation. A member may be idle. |
 | Activation | One bounded execution for a start, explicit input or an unread change interval. |
+| Executor acceptance | A positive dispatch reply for one Activation. This is distinct from input queuing, native client emission, final output and business acknowledgement. |
 | AgentPort | Authority scoped to a live activation. |
 | Medium | Domain state or environment exposed through named operations. |
 | Topic | A named stream or transaction scope within a Medium. |

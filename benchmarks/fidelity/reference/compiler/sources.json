@@ -1,0 +1,33 @@
+{
+  "article": {
+    "key": "compiler",
+    "url": "https://www.anthropic.com/research/building-c-compiler",
+    "finalUrl": "https://www.anthropic.com/research/building-c-compiler",
+    "sha256": "58afed17365ca8b98abe4b90f3cc7da5c51820f16a566b7b3c735f523db5f754",
+    "fetchedUTC": "2026-12-28T03:15:56.908710+00:00"
+  },
+  "history": [
+    {
+      "url": "https://github.com/anthropics/claudes-c-compiler/commit/ee46d9bf22df67c354e7f67e7801c73f0ef62190.patch",
+      "finalUrl": "https://github.com/anthropics/claudes-c-compiler/commit/ee46d9bf22df67c354e7f67e7801c73f0ef62190.patch",
+      "sha256": "2ce0a312250969f5a827bb56c36a7edb697038ebffea86273d6a072d0580db07",
+      "commit": "ee46d9bf22df67c354e7f67e7801c73f0ef62190",
+      "fetchedUTC": "2026-12-28T03:24:49.318954+00:00"
+    },
+    {
+      "url": "https://github.com/anthropics/claudes-c-compiler/commit/62fad4d5cfa7ad824c701cf9685741186962563f.patch",
+      "finalUrl": "https://github.com/anthropics/claudes-c-compiler/commit/62fad4d5cfa7ad824c701cf9685741186962563f.patch",
+      "sha256": "d7a4a541e6fc536e7f2e6bb04215f652724a15b7dc68dfaa8ca981cbb6be2152",
+      "commit": "62fad4d5cfa7ad824c701cf9685741186962563f",
+      "fetchedUTC": "2026-12-28T03:24:50.142133+00:00"
+    },
+    {
+      "url": "https://github.com/anthropics/claudes-c-compiler/commit/befaa9c1b726c2ad319ad20dd8a9066ead059812.patch",
+      "finalUrl": "https://github.com/anthropics/claudes-c-compiler/commit/befaa9c1b726c2ad319ad20dd8a9066ead059812.patch",
+      "sha256": "5161f16000b4e5752b3f5f7740502108b172ae021118a2913656f384366b051d",
+      "commit": "befaa9c1b726c2ad319ad20dd8a9066ead059812",
+      "fetchedUTC": "2026-12-28T03:24:50.930139+00:00"
+    }
+  ],
+  "scope": "Public protocol and real Git semantics. No original complete orchestration source is claimed."
+}

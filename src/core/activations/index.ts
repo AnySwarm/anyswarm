@@ -46,6 +46,7 @@ export type ScheduleCheckpoint = {
 };
 type Work = { retries?: number } & {
   ref: Activation;
+  dispatch?: 'accepted' | 'rejected' | 'unknown';
   cause: Cause;
   source?: SubscriptionState;
   eligible?: () => boolean;
@@ -64,6 +65,7 @@ interface Turn extends Work {
   poll?: NodeJS.Timeout;
   unknown?: boolean;
   interrupting?: Promise<boolean>;
+  earlyFinish?: 'settled' | 'failed';
 }
 
 // The membership ring and each member's reason ring rotate independently.
@@ -111,8 +113,9 @@ export class Scheduler {
     this.options.emit('activation.' + kind, {
       subject: work.ref,
       actorId: agent.id,
-      data:
-        cause.kind === 'change'
+      data: {
+        dispatch: work.dispatch ?? (kind === 'queued' || kind === 'dispatched' ? 'pending' : 'unknown'),
+        ...(cause.kind === 'change'
           ? {
               trigger: 'change',
               subscriptionId: cause.wake.subscription.id,
@@ -120,7 +123,8 @@ export class Scheduler {
               topic: cause.wake.source.topic,
               through: cause.wake.through,
             }
-          : { trigger: cause.kind },
+          : { trigger: cause.kind }),
+      },
     });
   }
 
@@ -255,6 +259,7 @@ export class Scheduler {
       !!t &&
       same(t.ref, x) &&
       same(t.agent, agent) &&
+      !t.earlyFinish &&
       !t.abort.signal.aborted &&
       this.phase === 'open' &&
       this.options.current(agent)
@@ -425,14 +430,27 @@ export class Scheduler {
     try {
       const port = this.options.port(agent, ref, structuredClone(cause), abort.signal);
       const reply = await executor.dispatch(ref, agent, structuredClone(cause), port, abort.signal, status => {
-        if (status === 'settled' || status === 'failed') this.finish(t, status);
+        if (status !== 'settled' && status !== 'failed') return;
+        // A fast executor can settle inline before its admission promise resolves.
+        // Fence the port immediately but order the receipt before settlement.
+        if (!t.dispatch) {
+          t.earlyFinish ??= status;
+          t.abort.abort();
+        } else this.finish(t, status);
       });
       if (!this.live(t)) return;
-      if (reply === 'rejected') return this.finish(t, 'failed');
-      if (reply !== 'accepted') this.unknown(t);
+      if (reply === 'rejected' && !t.earlyFinish) {
+        t.dispatch = 'rejected';
+        return this.finish(t, 'failed');
+      }
+      if (reply === 'accepted' && !t.unknown) {
+        t.dispatch = 'accepted';
+        this.record('accepted', agent, t);
+      } else this.unknown(t);
     } catch {
       this.unknown(t);
     }
+    if (t.earlyFinish) return this.finish(t, t.earlyFinish);
     await this.poll(t);
   }
 
@@ -458,12 +476,19 @@ export class Scheduler {
   private unknown(t: Turn) {
     if (!this.live(t) || t.unknown) return;
     t.unknown = true;
+    t.dispatch ??= 'unknown';
     t.abort.abort();
+    // Abort handlers may synchronously finish this exact turn and free its slot.
+    if (!this.live(t)) return;
     this.record('unknown', t.agent, t);
   }
 
   private interrupt(t: Turn): Promise<boolean> {
     if (!this.live(t)) return Promise.resolve(true);
+    if (t.earlyFinish) {
+      this.finish(t, t.earlyFinish);
+      return Promise.resolve(true);
+    }
     // Fence synchronously, even if another Run occupies the Host's stop capacity.
     t.abort.abort();
     if (t.interrupting) return t.interrupting;

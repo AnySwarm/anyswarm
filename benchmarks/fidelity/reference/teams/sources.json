@@ -1,0 +1,18 @@
+{
+  "key": "teams",
+  "url": "https://code.claude.com/docs/en/agent-teams",
+  "finalUrl": "https://code.claude.com/docs/en/agent-teams",
+  "sha256": "2c35efb731d69dc9ea94e64e966046e44e5d26b9e1dd4c072b444420109c8221",
+  "fetchedUTC": "2026-12-28T03:15:59.382619+00:00",
+  "sections": {
+    "T01": "Architecture and Assign and claim tasks",
+    "T02": "Assign and claim tasks, blocked tasks may be assigned",
+    "T03": "Assign and claim tasks, self-claim of unassigned unblocked work; local concurrency invariant",
+    "T04": "Context and communication, automatic message delivery",
+    "T05": "Automatic delivery plus explicitly local append failure and activation-refusal/retry reliability for both shipped Programs",
+    "T06": "Context and communication, idle and API-error Lead notifications",
+    "T07": "Shut down teammates, approval and reasoned rejection",
+    "T08": "M1.5 local stable-wait and bounded-round regression",
+    "T09": "Context and communication, direct teammate messages plus local report task"
+  }
+}

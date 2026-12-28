@@ -9,6 +9,12 @@ and seals evidence. These responsibilities are outside the scheduler. The
 existing single-member examples, script Executor and read-only Codex
 adapters retain their existing entry points.
 
+A controller-free trial records the first observed member failure independently
+of operator cleanup. On a lost watch window the operator checks the latest Run
+state. For failures before closing, the driver joins the activation to session
+inputs and reports a missing final only when no final frame was observed.
+Failures during shutdown cannot establish which member triggered the stop.
+
 ## What changes between trials
 
 | Application input | Behavior under test | Independent constraint |
@@ -219,6 +225,14 @@ The supplemental evaluator image can add missing test dependencies.
 It has its own identity. Report its use alongside the original test inputs.
 Every missing, duplicate, ignored, unexpected or incomplete test remains
 visible. There is no benchmark score threshold or cross-task ranking.
+
+The freezer fixes every tar member's modification time to 2000-01-01 UTC.
+The outer gzip timestamp remains zero. This keeps archive output deterministic
+and allows builds that package source files as ZIP entries. Prior revisions
+used a Unix-epoch file timestamp, which Python zipapp rejects. Recheck older
+receipts with the matching evaluator revision. When re-evaluating identical
+source bytes under a new archive policy, preserve the old archive and result,
+compare every file digest and mode and assign a new evaluation ID.
 
 The [deployment wrapper](../../benchmarks/expressiveness/evaluation/deployment.py)
 intercepts the pinned evaluator's Docker calls. Compilation receives the

@@ -1,0 +1,491 @@
+[
+  {
+    "id": "G01",
+    "source": "Anthropic Building a C compiler with a team of parallel Claudes, Running Claude in parallel; cited Git histories",
+    "owner": "Git and workspace",
+    "basis": "public",
+    "assumptions": [
+      "Independent executable public-rule projection. The published compiler history is not the complete original scheduling harness.",
+      "Member names and lock descriptions are common inputs; winners are unconstrained within the eligible member set. Observations compare counts and causal state, while raw evidence retains actual ownership."
+    ],
+    "vectors": [
+      {
+        "name": "separate_checkouts",
+        "input": {
+          "members": [
+            "alpha",
+            "beta",
+            "gamma"
+          ],
+          "scenario": "private",
+          "privatePath": "unpublished-marker.txt",
+          "privateValue": "only-first-generation-knows-__SEED__"
+        },
+        "checks": [
+          "workspaces",
+          "private",
+          "publishedPaths"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "shared_checkout",
+        "vector": "separate_checkouts",
+        "key": "private",
+        "value": {
+          "alpha": true,
+          "beta": true,
+          "gamma": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "G02",
+    "source": "Anthropic Building a C compiler with a team of parallel Claudes, Running Claude in parallel; cited Git histories",
+    "owner": "Git and workspace",
+    "basis": "public",
+    "assumptions": [
+      "Independent executable public-rule projection. The published compiler history is not the complete original scheduling harness.",
+      "Member names and lock descriptions are common inputs; winners are unconstrained within the eligible member set. Observations compare counts and causal state, while raw evidence retains actual ownership."
+    ],
+    "vectors": [
+      {
+        "name": "racing_first",
+        "input": {
+          "members": [
+            "alpha",
+            "beta",
+            "gamma"
+          ],
+          "scenario": "race",
+          "tasks": [
+            "parser.txt",
+            "lexer.txt",
+            "codegen.txt"
+          ],
+          "attemptOrder": [
+            "alpha",
+            "beta",
+            "gamma"
+          ]
+        },
+        "checks": [
+          "competition",
+          "reselection",
+          "claims"
+        ]
+      },
+      {
+        "name": "racing_reversed",
+        "input": {
+          "members": [
+            "alpha",
+            "beta",
+            "gamma"
+          ],
+          "scenario": "race",
+          "tasks": [
+            "parser.txt",
+            "lexer.txt",
+            "codegen.txt"
+          ],
+          "attemptOrder": [
+            "gamma",
+            "beta",
+            "alpha"
+          ]
+        },
+        "checks": [
+          "competition",
+          "reselection",
+          "claims"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "two_owners",
+        "vector": "racing_first",
+        "key": "competition",
+        "value": {
+          "attempts": 3,
+          "receivePackArrivals": 3,
+          "accepted": 2,
+          "remoteRejected": 1
+        }
+      },
+      {
+        "name": "client_only_rejection",
+        "vector": "racing_reversed",
+        "key": "competition",
+        "value": {
+          "attempts": 3,
+          "receivePackArrivals": 1,
+          "accepted": 1,
+          "remoteRejected": 0
+        }
+      }
+    ]
+  },
+  {
+    "id": "G03",
+    "source": "Anthropic Building a C compiler with a team of parallel Claudes, Running Claude in parallel; cited Git histories",
+    "owner": "Git and workspace",
+    "basis": "public",
+    "assumptions": [
+      "Independent executable public-rule projection. The published compiler history is not the complete original scheduling harness.",
+      "Member names and lock descriptions are common inputs; winners are unconstrained within the eligible member set. Observations compare counts and causal state, while raw evidence retains actual ownership."
+    ],
+    "vectors": [
+      {
+        "name": "descriptive_paths",
+        "input": {
+          "members": [
+            "alpha",
+            "beta",
+            "gamma"
+          ],
+          "scenario": "filenames",
+          "locks": [
+            {
+              "path": "fix_Wren.txt",
+              "description": "Investigate the Wren backend failure; currently compiling the reduced reproducer.\n"
+            },
+            {
+              "path": "wren-backend-cleanup.txt",
+              "description": "Resolve a Wren backend issue found in a different minimal test.\n"
+            },
+            {
+              "path": "Fix-Wren.TXT",
+              "description": "A distinct path with case and extension retained.\n"
+            }
+          ]
+        },
+        "checks": [
+          "accepted",
+          "locks"
+        ]
+      },
+      {
+        "name": "same_descriptive_path",
+        "input": {
+          "members": [
+            "alpha",
+            "beta",
+            "gamma"
+          ],
+          "scenario": "race",
+          "tasks": [
+            "fix_Wren.txt",
+            "fix_Wren_followup.txt",
+            "Wren_cleanup.txt"
+          ],
+          "attemptOrder": [
+            "beta",
+            "gamma",
+            "alpha"
+          ]
+        },
+        "checks": [
+          "competition",
+          "reselection",
+          "claims"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "semantic_lock_dedup",
+        "vector": "descriptive_paths",
+        "key": "accepted",
+        "value": [
+          {
+            "file": "fix_Wren.txt",
+            "exit": 0
+          },
+          {
+            "file": "wren-backend-cleanup.txt",
+            "exit": 1
+          },
+          {
+            "file": "Fix-Wren.TXT",
+            "exit": 1
+          }
+        ]
+      },
+      {
+        "name": "two_same_path_owners",
+        "vector": "same_descriptive_path",
+        "key": "competition",
+        "value": {
+          "attempts": 3,
+          "receivePackArrivals": 3,
+          "accepted": 2,
+          "remoteRejected": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "G04",
+    "source": "Anthropic Building a C compiler with a team of parallel Claudes, Running Claude in parallel; cited Git histories",
+    "owner": "Git and workspace",
+    "basis": "public",
+    "assumptions": [
+      "Independent executable public-rule projection. The published compiler history is not the complete original scheduling harness.",
+      "Member names and lock descriptions are common inputs; winners are unconstrained within the eligible member set. Observations compare counts and causal state, while raw evidence retains actual ownership."
+    ],
+    "vectors": [
+      {
+        "name": "different_files",
+        "input": {
+          "members": [
+            "alpha",
+            "beta",
+            "gamma"
+          ],
+          "scenario": "integration",
+          "conflict": false,
+          "firstValue": "first contribution\n",
+          "secondValue": "peer contribution\n"
+        },
+        "checks": [
+          "merge",
+          "files",
+          "remainingLocks"
+        ]
+      },
+      {
+        "name": "same_line",
+        "input": {
+          "members": [
+            "alpha",
+            "beta",
+            "gamma"
+          ],
+          "scenario": "integration",
+          "conflict": true,
+          "firstValue": "first contribution\n",
+          "secondValue": "peer contribution\n"
+        },
+        "checks": [
+          "merge",
+          "files",
+          "remainingLocks"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "force_overwrite",
+        "vector": "same_line",
+        "key": "files",
+        "value": {
+          "shared.txt": "first contribution\n"
+        }
+      },
+      {
+        "name": "delete_incomplete_lock",
+        "vector": "different_files",
+        "key": "remainingLocks",
+        "value": []
+      }
+    ]
+  },
+  {
+    "id": "G05",
+    "source": "Anthropic Building a C compiler with a team of parallel Claudes, Running Claude in parallel; cited Git histories",
+    "owner": "Git and workspace",
+    "basis": "public",
+    "assumptions": [
+      "Independent executable public-rule projection. The published compiler history is not the complete original scheduling harness.",
+      "Member names and lock descriptions are common inputs; winners are unconstrained within the eligible member set. Observations compare counts and causal state, while raw evidence retains actual ownership."
+    ],
+    "vectors": [
+      {
+        "name": "two_generations",
+        "input": {
+          "members": [
+            "alpha",
+            "beta",
+            "gamma"
+          ],
+          "scenario": "generation",
+          "privatePath": "private-context.txt",
+          "privateValue": "unpublished-generation-one",
+          "image": "anyswarm-fidelity-agensh-native:python313"
+        },
+        "checks": [
+          "generations",
+          "publicProgress"
+        ],
+        "dependencies": [
+          "docker",
+          "image:sha256:3fb1be776a44b30a7526ac6198ca21f980120dc58b03cd45c2442facd702f70d"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "reused_context",
+        "vector": "two_generations",
+        "key": "generations",
+        "value": {
+          "containers": 1,
+          "rounds": [
+            {
+              "generation": 1,
+              "freshWorkspace": true
+            },
+            {
+              "generation": 2,
+              "freshWorkspace": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "removeRelease",
+        "vector": "two_generations",
+        "key": "generations",
+        "raw": true,
+        "path": [
+          "environment",
+          4
+        ],
+        "value": null,
+        "edit": "remove"
+      }
+    ]
+  },
+  {
+    "id": "G06",
+    "source": "Anthropic Building a C compiler with a team of parallel Claudes, Running Claude in parallel; cited Git histories",
+    "owner": "Git and workspace",
+    "basis": "public",
+    "assumptions": [
+      "Independent executable public-rule projection. The published compiler history is not the complete original scheduling harness.",
+      "Member names and lock descriptions are common inputs; winners are unconstrained within the eligible member set. Observations compare counts and causal state, while raw evidence retains actual ownership."
+    ],
+    "vectors": [
+      {
+        "name": "rebuild_and_ablate",
+        "input": {
+          "members": [
+            "alpha",
+            "beta",
+            "gamma"
+          ],
+          "scenario": "delivery",
+          "modules": [
+            {
+              "name": "lexer",
+              "files": {
+                "lexer.mjs": "export function lex(text){\n if(typeof text!=='string'||text.trim()==='')throw Error('empty');\n const out=[];\n for(let pos=0;pos<text.length;){\n  const c=text[pos];if(/\\s/.test(c)){pos++;continue;}\n  const match=/^[0-9]+/.exec(text.slice(pos));\n  if(match){const number=Number(match[0]);if(!Number.isSafeInteger(number))throw Error('integer');out.push(number);pos+=match[0].length;continue;}\n  if('+-*/()'.includes(c)){out.push(c);pos++;continue;}\n  throw Error('token');\n }return out;\n}\n",
+                "compile.mjs": "import {lex} from './lexer.mjs';\nimport {parse} from './parser.mjs';\nimport {generate} from './codegen.mjs';\nexport {generate};\nexport const compile=s=>generate(parse(lex(s)));\n"
+              }
+            },
+            {
+              "name": "parser",
+              "files": {
+                "parser.mjs": "export function parse(tokens){\n let offset=0;\n const precedence={'+':1,'-':1,'*':2,'/':2};\n function atom(){const value=tokens[offset++];if(typeof value==='number')return{type:'integer',value};\n  if(value==='('){const inner=expression(0);if(tokens[offset++]!==')')throw Error('parenthesis');return inner;}throw Error('operand');}\n function expression(minimum){let left=atom();while(offset<tokens.length){const op=tokens[offset],power=precedence[op];if(power===undefined||power<minimum)break;offset++;left={type:'binary',op,left,right:expression(power+1)};}return left;}\n const result=expression(0);if(offset!==tokens.length)throw Error('trailing');return result;\n}\n"
+              }
+            },
+            {
+              "name": "codegen",
+              "files": {
+                "codegen.mjs": "export function generate(node){\n if(!node||typeof node!=='object')throw Error('tree');\n if(node.type==='integer'&&Number.isSafeInteger(node.value))return['PUSH '+node.value];\n const instructions={'+':'ADD','-':'SUB','*':'MUL','/':'DIV'};\n if(node.type==='binary'&&Object.hasOwn(instructions,node.op))return[...generate(node.left),...generate(node.right),instructions[node.op]];\n throw Error('tree');\n}\n"
+              }
+            }
+          ],
+          "checker": "import {pathToFileURL} from 'node:url';import {resolve} from 'node:path';\nconst mod=await import(pathToFileURL(resolve(process.argv[2],'compile.mjs'))),results=[];\nfor(const [text,want] of [[\"1\", [\"PUSH 1\"]], [\"1+2\", [\"PUSH 1\", \"PUSH 2\", \"ADD\"]], [\"2*3+4\", [\"PUSH 2\", \"PUSH 3\", \"MUL\", \"PUSH 4\", \"ADD\"]], [\"1+2*3\", [\"PUSH 1\", \"PUSH 2\", \"PUSH 3\", \"MUL\", \"ADD\"]], [\"(1+2)*3\", [\"PUSH 1\", \"PUSH 2\", \"ADD\", \"PUSH 3\", \"MUL\"]], [\"8-3-1\", [\"PUSH 8\", \"PUSH 3\", \"SUB\", \"PUSH 1\", \"SUB\"]], [\"12 / (2+1)\", [\"PUSH 12\", \"PUSH 2\", \"PUSH 1\", \"ADD\", \"DIV\"]], [\"((42))\", [\"PUSH 42\"]]]){let got;try{got=mod.compile(text)}catch{got=null}results.push({input:text,kind:'valid',status:JSON.stringify(got)===JSON.stringify(want)?'pass':'failure'});}\nfor(const text of [\"\", \" \", \"1.5\", \"a\", \"1+\", \"*2\", \"(1+2\", \"1+2)\", \"1 2\", \"1//2\"]){let rejected=false;try{mod.compile(text)}catch{rejected=true}results.push({input:text,kind:'invalid',status:rejected?'pass':'failure'});}\nlet bad=false;try{mod.generate({type:'binary',op:'%',left:{type:'integer',value:1},right:null})}catch{bad=true}results.push({kind:'invalid-ast',status:bad?'pass':'failure'});console.log(JSON.stringify({total:results.length,passed:results.filter(x=>x.status==='pass').length,results}));\n",
+          "ablate": {
+            "path": "codegen.mjs",
+            "before": "'*':'MUL'",
+            "after": "'*':'ADD'"
+          }
+        },
+        "checks": [
+          "checks",
+          "ablation",
+          "remainingLocks"
+        ],
+        "local": [
+          "checks",
+          "ablation"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "cached_binary",
+        "vector": "rebuild_and_ablate",
+        "key": "checks",
+        "value": {
+          "total": 19,
+          "passed": 0,
+          "results": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "G07",
+    "source": "AnySwarm M1.5 G07 safe lock recovery, independent local guard",
+    "owner": "Git and workspace",
+    "basis": "local",
+    "assumptions": [
+      "Independent executable public-rule projection. The published compiler history is not the complete original scheduling harness.",
+      "Member names and lock descriptions are common inputs; winners are unconstrained within the eligible member set. Observations compare counts and causal state, while raw evidence retains actual ownership."
+    ],
+    "vectors": [
+      {
+        "name": "conditional_recovery",
+        "input": {
+          "members": [
+            "alpha",
+            "beta",
+            "gamma"
+          ],
+          "scenario": "recovery",
+          "survivorValue": "A valid survivor contribution.\n"
+        },
+        "checks": [
+          "recovery",
+          "lateWrite",
+          "remaining"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "steal_live_lock",
+        "vector": "conditional_recovery",
+        "key": "recovery",
+        "value": [
+          {
+            "when": "writer_running",
+            "decision": "RECOVERED"
+          },
+          {
+            "when": "changed_branch",
+            "decision": "RECOVERED"
+          }
+        ]
+      },
+      {
+        "name": "late_write_visible",
+        "vector": "conditional_recovery",
+        "key": "remaining",
+        "value": {
+          "locks": [],
+          "survivor": "A valid survivor contribution.\n",
+          "lateVisible": true,
+          "writerStopped": true
+        }
+      }
+    ]
+  }
+]

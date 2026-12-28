@@ -1,3 +1,4 @@
+export { managedState } from '../contracts/managed-state.js';
 import { randomUUID } from 'node:crypto';
 import { commandCode } from '../contracts/commands.js';
 import type { AgentPort, Json } from '../contracts/sdk.js';

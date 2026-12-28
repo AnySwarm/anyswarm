@@ -157,3 +157,24 @@ Agensh 示例逐条保存记录。需要更早的公共信息时，把返回的 
 **按实际证据解读结果。** 默认运行器用脚本决定每一步，并主动安排部分冲突。断言通过支持的是给定规模下的机制。真实模型实验还需要原生会话、实际调用与回传、同伴成果的已接收版本、使用该成果的后续动作、独立业务检查及清理。没有发生的事件标为未观察到。原生会话不支持 Host 自动持久恢复后的计费请求重放。正式实验的资源与证据记录遵循[实验流程](../workflows/experiment.md)。
 
 ProgramBench 长任务的[独立评测器](../architecture/36-expressiveness-verification.md)单独收集基准测试，排除成员自测。报告分别列出完整评分、业务检查和同伴成果采用证据。评测器修订后，保留原始判定，逐字节核对封存的源码归档，再单独报告离线复评结果。
+
+## 核验参考架构的行为
+
+在已构建的 Linux 仓库中使用 Node 24，按[参考对照指南](../../benchmarks/fidelity/README.md)复核。
+前面的缩小版任务仍可独立运行。例如旧版独立 Board 循环在回合结束后立即续轮，
+新增的 Legion 团队等计时器到期或出现符合规则的唤醒，四个私有工作区向同一条 main 分支发布。
+
+```sh
+npm run fidelity -- list --check-spec docs/designs/swarm-program/M1.5.md
+npm run fidelity -- doctor --offline
+npm run test:focus -- 'test/cutover/fidelity/*.test.ts'
+```
+
+以上检查无需模型凭据。[参考程序](../../examples/swarm-program/expressiveness/reference)把业务规则、
+工具和角色配置与部署分开。可按[实现手册](../architecture/37-reference-fidelity.md)选择对照层次。
+全量核验还需要指定版本的上游依赖和本机真实服务。真实实验计划另列，生成计划不会发起推理。
+
+[参考检查](../architecture/37-reference-fidelity.md)也覆盖失败路径。补位前先核对
+具体回合和旧成员停止回执。投递不确定时保留未确认的邮件，单独核对接收方请求。
+对照审阅过的来源验收 Lead 实际交付的答案。ScaleMAS 和 Research 都在受管事务提交
+后发布草稿。这些检查使用受控回复，不能据此推断模型表现。

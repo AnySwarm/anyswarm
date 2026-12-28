@@ -10,6 +10,7 @@ Start with [the SDK cutover](31-program-cutover.md) for responsibilities, remove
 | [Native clients](34-native-sessions.md) | Codex, Pi, DSH and FreeHand protocols, settings and failures |
 | [Execution environments](35-execution-environments.md) | Worktrees, Docker and OpenSandbox allocation, isolation and cleanup |
 | [Experiment verification](36-expressiveness-verification.md) | Freeze the installation, control work windows and evaluate sealed deliveries |
+| [Reference behavior](37-reference-fidelity.md) | Verify individual behaviors against source, public rules and local contracts |
 | [SDK and CLI](10-api-reference.md) | Package surface and the shared definitions |
 | [Private storage](11-storage-reference.md) | Exact SQLite schema declarations |
 | [Public website](22-website.md) | Stable vs development documentation, builds and delivery |

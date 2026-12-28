@@ -54,6 +54,8 @@ def freeze(source: Path, destination: Path, task: str) -> dict:
             with tarfile.open(fileobj=compressed, mode="w|") as archive:
                 for name, data, executable, _ in sorted(entries):
                     item = tarfile.TarInfo(name)
+                    # Preserve deterministic bytes with a date supported by ZIP in all time zones.
+                    item.mtime = 946684800  # 2000-01-01 UTC
                     item.size = len(data)
                     item.mode = 0o755 if executable else 0o644
                     archive.addfile(item, io.BytesIO(data))

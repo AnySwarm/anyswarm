@@ -110,3 +110,18 @@ const worker = {
 检出仓库后执行 `npm run build` 和 `npm run test:m4`。如需保存报告，创建 `experiments/`，运行 `npm run --silent eval:infra -- --readers 4 --changes 100 --permits 1 > experiments/infra.json`，再用 `npm run --silent eval:infra -- --verify experiments/infra.json` 离线复核。对照同一任务中由应用手写和由 Core 提供的重试、去重和授权检查，分开查看漏读、重复、撤权后写入、资源清单和耗时。详见[评测规程与 Linux 实验](../designs/swarm-program/M4.md)。
 
 受管写入提交后只即时查询同一 Medium、同一主题的订阅位置。定期核对仍会补查遗漏的通知，派发前继续检查权限。消费确认与重试契约不变。详见[优化前后的对照方法](../designs/swarm-program/M4b.md)。
+
+## 观察指定回合和提交内存状态
+
+保留 `activate` 返回的 Activation。从 `@anyswarm/core/build` 导入
+`activationStatus` 可用 `activationStatus(controller, turn)` 查看状态。
+用 `await waitForAny(controller, [turn], { signal: controller.signal })`
+等待指定回合，观察窗口丢失后会重新核对状态。请分别处理失败、取消和未知。
+分派尝试消耗回合预算。执行器接受请求仍不足以证明客户端收到了输入或完成了任务。
+
+需要内存视图时，从 `@anyswarm/core/adapters` 导入 `managedState`，每个存储实例
+创建一次。受管写操作中先复制 `cell.value`，修改副本，用 `tx.put` 写入有界记录，
+再调用 `cell.stage(tx, copy)`。最后暂存的引用在事务提交后才可见。不要直接修改
+已发布的对象。应用如需重启恢复，应从持久记录重建视图。只有已确认回滚的受管
+写入遇到 FULL 或 UNAVAILABLE 时，显式重试才能沿用被拒请求的操作身份。
+详见[执行语义](../architecture/30-swarm-program.md)。

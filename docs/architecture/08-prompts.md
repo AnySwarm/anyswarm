@@ -103,3 +103,86 @@ other applications do not append this instruction.
 
 The [verification manual](36-expressiveness-verification.md) distinguishes
 these controlled choices from events that a model might initiate on its own.
+
+## Reference Programs
+
+The [generated templates](prompts/session-inputs.md) include the reference role builders,
+tool schemas, workload prompts and dynamic instructions. See [the comparison
+manual](37-reference-fidelity.md) for the corresponding execution rules.
+Controlled model decisions live in the registered cases and local responders.
+They select external actions and never become system prompts. The actual first
+and follow-up requests are retained in private evidence when the fixture
+observes a native model input. A compiled template alone does not prove receipt.
+
+* B reuses the existing board role and inputs. G appends a remote alias and
+  generation number to the shared task. README and TEAM come from the public
+  task seed, which includes the existing compiler interface text. Fresh
+  generations have no predecessor conversation.
+* L selects first, regular, recovery or final text using phase and reason. The
+  JSON input includes member name, phase, round, reason and pending message
+  identifiers. Matched instruction text comes from the locked upstream
+  [team file](https://github.com/huggingface/legion/blob/0a195b7c72e176e56b66aad9544192f91da046db/experiments/programbench/team.md)
+  and folded scalars in [team.yaml](https://github.com/huggingface/legion/blob/0a195b7c72e176e56b66aad9544192f91da046db/experiments/programbench/team.yaml).
+  The application combines the pinned public task instruction, team role and
+  tool/path mapping as Pi settings. Only the active command enters the prompt.
+* A renders skill briefs before account name, worker count, organization,
+  channel, tool prefixes and benchmark text. The matched adapter uses the
+  exported original [task templates](https://github.com/microsoft/Agensh/tree/b1b4a11e67d5dae759240b56c2babbbbf1344f73/tasks/programbench/prompts).
+  The role enters Codex developer instructions. Kickoff substitutes the
+  task brief, including the ProgramBench instance. The generic fallback
+  includes the generation and a public Board snapshot. A direct message
+  or gist appended to a tool result is a separate input boundary from an
+  ordinary group wake. The delivery ledger distinguishes prepared from
+  emitted replies. Group batches render the last 32 texts, optionally followed
+  by a recipient-relative history reference and earlier mention count, then
+  the public Board snapshot. The private JSONL body travels separately to the
+  worker through stdin. The route and notice observers first read the original
+  self and activation. The process wrapper adds the history only to this
+  account's matching group turn. A later ordinary turn uses a plain start
+  frame. A notice appended to a tool result advances the inbox and gist
+  cursor only on a matching, current emission receipt.
+  Retirement stops that account's native turn.
+* S uses the same question, tool roster and source addresses for each peer.
+  The search DTO omits attribution and scores. R starts the Lead with the
+  question and document catalog. It sends assigned source references to
+  investigators, changed findings to the Lead, the submitted claims to the
+  citation member and its audit back to the Lead. T starts the Lead with
+  task dependencies and suggested owners. Later activations derive from task
+  state and unread direct messages. The private brief requires task ownership.
+* Session tools include only authorized grants. A guarded provider request
+  precedes its own reply. The operator can inspect request and tool digests,
+  client events and independent effects. The repository cannot recover omitted
+  provider context or equate operator access with member visibility.
+
+The optional ScaleMAS history deployment starts a new native thread for each
+decision. The ordinary member instructions are extended with the generated
+decision contract. The JSON input carries the task, summary, retained turns,
+tool schemas and remaining action and group budgets. At ten turns, a separate
+no-tool request sends the prior summary and seven oldest turns to the same
+backend and model with the summary instruction. The next decision includes
+the returned summary and three recent turns. The controlled S08 check inspects
+the requests received by the local endpoint. The short live workload uses
+ordinary native tools and does not assume that a client compacts at this point.
+
+In the reference Teams report workload, only the resource task brief carries
+the private mapping. For each of the three named fields the deployment takes
+the first 16 hex digits of SHA-256 over a private random seed followed by
+`/report/` and the field name. The other member prompts have no mapping.
+The Research finish tool accepts an empty argument object after citation
+review. The returned text is rendered by the workspace from the audited rows.
+
+The live passive Board now shares the existing experiment completion
+instruction. The launcher appends it to the ordinary peer instructions before
+registering the role and sending the request. It requires nonempty final
+text even when the last tool already committed. This does not add a third tool,
+a subscription or an extra turn. A model may still fail to produce that text.
+
+The reference compiler role and seeded TEAM.md name the protected inputs.
+A rejected push can mean a protected file changed. The member must inspect
+the server response before inferring contention and keep new documentation
+in its own file. Locks remain the responsibility of the writer.
+
+The Legion post tool describes the general channel, explicit null for a new
+thread and positive IDs for replies. The same schema reaches Pi through the
+Session profile. The application never guesses whether a numeric ID was
+intended to mean an absent parent.

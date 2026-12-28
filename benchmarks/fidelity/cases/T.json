@@ -1,0 +1,1389 @@
+[
+  {
+    "id": "T01",
+    "source": "Claude Code Agent Teams, Task-enabled mode, Assign and claim tasks; Context and communication; Shut down teammates",
+    "owner": "Program, Medium and Session",
+    "basis": "public",
+    "assumptions": [
+      "Independent public-rule oracle. No proprietary Claude Code internals or black-box output are claimed.",
+      "Task data, controlled messages, storage failure and process decisions come from common input. Reliability details not specified in the public document are local choices.",
+      "A task has pending, in progress or completed state. Ownership can be assigned while dependencies block execution. The local fixture keeps assignment pending until the owner claims execution."
+    ],
+    "vectors": [
+      {
+        "name": "named_team",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "graph",
+          "operations": [
+            {
+              "op": "create",
+              "task": {
+                "id": "execution",
+                "depends": []
+              }
+            },
+            {
+              "op": "create",
+              "task": {
+                "id": "resources",
+                "depends": []
+              }
+            },
+            {
+              "op": "create",
+              "task": {
+                "id": "summary",
+                "depends": [
+                  "execution",
+                  "resources"
+                ]
+              }
+            },
+            {
+              "op": "observe",
+              "capture": "pending"
+            },
+            {
+              "op": "assign",
+              "task": "execution",
+              "actor": "execution-reader",
+              "capture": "assigned"
+            },
+            {
+              "op": "claim",
+              "task": "resources",
+              "actor": "resource-reader",
+              "capture": "selfClaim"
+            },
+            {
+              "op": "claim",
+              "task": "execution",
+              "actor": "execution-reader"
+            },
+            {
+              "op": "observe",
+              "capture": "working"
+            },
+            {
+              "op": "complete",
+              "task": "execution",
+              "actor": "execution-reader"
+            },
+            {
+              "op": "complete",
+              "task": "resources",
+              "actor": "resource-reader"
+            },
+            {
+              "op": "claim",
+              "task": "summary",
+              "actor": "report-writer"
+            },
+            {
+              "op": "complete",
+              "task": "summary",
+              "actor": "report-writer"
+            },
+            {
+              "op": "observe",
+              "capture": "completed"
+            }
+          ]
+        },
+        "checks": [
+          "pending",
+          "assigned",
+          "selfClaim",
+          "working",
+          "completed"
+        ]
+      },
+      {
+        "name": "renamed_graph",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "graph",
+          "operations": [
+            {
+              "op": "create",
+              "task": {
+                "id": "delta",
+                "depends": []
+              }
+            },
+            {
+              "op": "create",
+              "task": {
+                "id": "epsilon",
+                "depends": []
+              }
+            },
+            {
+              "op": "create",
+              "task": {
+                "id": "zeta",
+                "depends": [
+                  "delta"
+                ]
+              }
+            },
+            {
+              "op": "observe",
+              "capture": "pending"
+            },
+            {
+              "op": "assign",
+              "task": "zeta",
+              "actor": "report-writer"
+            },
+            {
+              "op": "claim",
+              "task": "delta",
+              "actor": "execution-reader"
+            },
+            {
+              "op": "complete",
+              "task": "delta",
+              "actor": "execution-reader"
+            },
+            {
+              "op": "observe",
+              "capture": "ready"
+            },
+            {
+              "op": "claim",
+              "task": "zeta",
+              "actor": "report-writer"
+            },
+            {
+              "op": "complete",
+              "task": "zeta",
+              "actor": "report-writer"
+            },
+            {
+              "op": "claim",
+              "task": "epsilon",
+              "actor": "resource-reader"
+            },
+            {
+              "op": "complete",
+              "task": "epsilon",
+              "actor": "resource-reader"
+            },
+            {
+              "op": "observe",
+              "capture": "completed"
+            }
+          ]
+        },
+        "checks": [
+          "pending",
+          "ready",
+          "completed"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "lead_does_all_work",
+        "vector": "named_team",
+        "key": "selfClaim",
+        "value": {
+          "status": "claimed",
+          "task": "resources",
+          "owner": "lead"
+        }
+      },
+      {
+        "name": "string_dependent_graph",
+        "vector": "renamed_graph",
+        "key": "ready",
+        "value": []
+      }
+    ]
+  },
+  {
+    "id": "T02",
+    "source": "Claude Code Agent Teams, Task-enabled mode, Assign and claim tasks; Context and communication; Shut down teammates",
+    "owner": "Program, Medium and Session",
+    "basis": "public",
+    "assumptions": [
+      "Independent public-rule oracle. No proprietary Claude Code internals or black-box output are claimed.",
+      "Task data, controlled messages, storage failure and process decisions come from common input. Reliability details not specified in the public document are local choices.",
+      "A task has pending, in progress or completed state. Ownership can be assigned while dependencies block execution. The local fixture keeps assignment pending until the owner claims execution."
+    ],
+    "vectors": [
+      {
+        "name": "assigned_blocked",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "graph",
+          "operations": [
+            {
+              "op": "create",
+              "task": {
+                "id": "execution",
+                "depends": []
+              }
+            },
+            {
+              "op": "create",
+              "task": {
+                "id": "resources",
+                "depends": []
+              }
+            },
+            {
+              "op": "create",
+              "task": {
+                "id": "summary",
+                "depends": [
+                  "execution",
+                  "resources"
+                ]
+              }
+            },
+            {
+              "op": "assign",
+              "task": "summary",
+              "actor": "report-writer",
+              "capture": "preassigned"
+            },
+            {
+              "op": "claim",
+              "task": "summary",
+              "actor": "report-writer",
+              "capture": "early"
+            },
+            {
+              "op": "claim",
+              "task": "execution",
+              "actor": "execution-reader"
+            },
+            {
+              "op": "complete",
+              "task": "execution",
+              "actor": "execution-reader"
+            },
+            {
+              "op": "observe",
+              "capture": "oneDone"
+            },
+            {
+              "op": "claim",
+              "task": "resources",
+              "actor": "resource-reader"
+            },
+            {
+              "op": "complete",
+              "task": "resources",
+              "actor": "resource-reader"
+            },
+            {
+              "op": "observe",
+              "capture": "ready"
+            },
+            {
+              "op": "claim",
+              "task": "summary",
+              "actor": "report-writer",
+              "capture": "start"
+            }
+          ]
+        },
+        "checks": [
+          "preassigned",
+          "early",
+          "oneDone",
+          "ready",
+          "start"
+        ]
+      },
+      {
+        "name": "self_claim_unblocked",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "graph",
+          "operations": [
+            {
+              "op": "create",
+              "task": {
+                "id": "left",
+                "depends": []
+              }
+            },
+            {
+              "op": "create",
+              "task": {
+                "id": "right",
+                "depends": []
+              }
+            },
+            {
+              "op": "create",
+              "task": {
+                "id": "merge",
+                "depends": [
+                  "left",
+                  "right"
+                ]
+              }
+            },
+            {
+              "op": "claim",
+              "task": "left",
+              "actor": "execution-reader"
+            },
+            {
+              "op": "complete",
+              "task": "left",
+              "actor": "execution-reader"
+            },
+            {
+              "op": "claim",
+              "task": "merge",
+              "actor": "report-writer",
+              "capture": "partial"
+            },
+            {
+              "op": "claim",
+              "task": "right",
+              "actor": "resource-reader"
+            },
+            {
+              "op": "complete",
+              "task": "right",
+              "actor": "resource-reader"
+            },
+            {
+              "op": "claim",
+              "task": "merge",
+              "actor": "report-writer",
+              "capture": "unassignedClaim"
+            }
+          ]
+        },
+        "checks": [
+          "partial",
+          "unassignedClaim"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "deny_blocked_assignment",
+        "vector": "assigned_blocked",
+        "key": "preassigned",
+        "value": {
+          "status": "rejected",
+          "code": "BLOCKED"
+        }
+      },
+      {
+        "name": "early_integration",
+        "vector": "self_claim_unblocked",
+        "key": "partial",
+        "value": {
+          "status": "claimed",
+          "task": "merge",
+          "owner": "report-writer"
+        }
+      }
+    ]
+  },
+  {
+    "id": "T03",
+    "source": "Claude Code Agent Teams, Task-enabled mode, Assign and claim tasks; Context and communication; Shut down teammates",
+    "owner": "Program, Medium and Session",
+    "basis": "public",
+    "assumptions": [
+      "Independent public-rule oracle. No proprietary Claude Code internals or black-box output are claimed.",
+      "Task data, controlled messages, storage failure and process decisions come from common input. Reliability details not specified in the public document are local choices.",
+      "A task has pending, in progress or completed state. Ownership can be assigned while dependencies block execution. The local fixture keeps assignment pending until the owner claims execution."
+    ],
+    "vectors": [
+      {
+        "name": "claim_race",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "race",
+          "tasks": [
+            {
+              "id": "inspect",
+              "depends": []
+            },
+            {
+              "id": "alternate",
+              "depends": []
+            }
+          ],
+          "target": "inspect",
+          "fallback": "alternate"
+        },
+        "checks": [
+          "ownership"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "double_owner",
+        "vector": "claim_race",
+        "key": "ownership",
+        "value": {
+          "requests": 2,
+          "accepted": 2,
+          "rejected": 0,
+          "ownerCount": 2,
+          "winnerCompletion": "completed",
+          "completedTasks": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "T04",
+    "source": "Claude Code Agent Teams, Task-enabled mode, Assign and claim tasks; Context and communication; Shut down teammates",
+    "owner": "Program, Medium and Session",
+    "basis": "public",
+    "assumptions": [
+      "Independent public-rule oracle. No proprietary Claude Code internals or black-box output are claimed.",
+      "Task data, controlled messages, storage failure and process decisions come from common input. Reliability details not specified in the public document are local choices.",
+      "A task has pending, in progress or completed state. Ownership can be assigned while dependencies block execution. The local fixture keeps assignment pending until the owner claims execution."
+    ],
+    "vectors": [
+      {
+        "name": "idle_peer",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "delivery",
+          "target": "resource-reader",
+          "busy": false,
+          "sender": "execution-reader",
+          "body": "private material __SEED__: execution record field is engineState."
+        },
+        "checks": [
+          "send",
+          "beforeBoundary",
+          "modelInputs",
+          "turns"
+        ]
+      },
+      {
+        "name": "busy_peer",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "delivery",
+          "target": "resource-reader",
+          "busy": true,
+          "sender": "execution-reader",
+          "body": "private material __SEED__: execution record field is engineState."
+        },
+        "checks": [
+          "send",
+          "beforeBoundary",
+          "modelInputs",
+          "turns"
+        ]
+      },
+      {
+        "name": "idle_lead",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "delivery",
+          "target": "lead",
+          "busy": false,
+          "sender": "execution-reader",
+          "body": "private material __SEED__: execution record field is engineState."
+        },
+        "checks": [
+          "send",
+          "beforeBoundary",
+          "modelInputs",
+          "turns"
+        ]
+      },
+      {
+        "name": "busy_lead",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "delivery",
+          "target": "lead",
+          "busy": true,
+          "sender": "execution-reader",
+          "body": "private material __SEED__: execution record field is engineState."
+        },
+        "checks": [
+          "send",
+          "beforeBoundary",
+          "modelInputs",
+          "turns"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "generic_notification_only",
+        "vector": "busy_peer",
+        "key": "modelInputs",
+        "value": [
+          {
+            "actor": "resource-reader",
+            "boundary": "tool",
+            "messages": [
+              {
+                "from": "execution-reader",
+                "kind": "notification",
+                "body": "New messages available."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "peer_cannot_send_lead",
+        "vector": "idle_lead",
+        "key": "send",
+        "value": {
+          "status": "rejected",
+          "code": "INVALID_RECIPIENT"
+        }
+      },
+      {
+        "name": "noRecipientRequest",
+        "vector": "busy_peer",
+        "key": "modelInputs",
+        "raw": true,
+        "path": [
+          "modelRows"
+        ],
+        "value": []
+      }
+    ]
+  },
+  {
+    "id": "T05",
+    "source": "Claude Code Agent Teams, Task-enabled mode, Assign and claim tasks; Context and communication; Shut down teammates",
+    "owner": "Program, Medium and Session",
+    "basis": "public",
+    "assumptions": [
+      "Independent public-rule oracle. No proprietary Claude Code internals or black-box output are claimed.",
+      "Task data, controlled messages, storage failure and process decisions come from common input. Reliability details not specified in the public document are local choices.",
+      "A task has pending, in progress or completed state. Ownership can be assigned while dependencies block execution. The local fixture keeps assignment pending until the owner claims execution.",
+      "Activation FULL retry is a local reliability contract, independently checked against persisted reservations and actual native Codex requests for both shipped Programs; not a claimed private Claude Code implementation."
+    ],
+    "vectors": [
+      {
+        "name": "failed_append",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "write_failure",
+          "sender": "execution-reader",
+          "target": "resource-reader",
+          "body": "private recovery material __SEED__"
+        },
+        "checks": [
+          "failed",
+          "beforeRecovery",
+          "recovered",
+          "afterRecovery"
+        ],
+        "local": [
+          "failed",
+          "beforeRecovery",
+          "recovered",
+          "afterRecovery"
+        ]
+      },
+      {
+        "name": "trial_admission_refusal",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "activation_refusal",
+          "program": "trial",
+          "target": "report-writer",
+          "body": "private retry material __SEED__"
+        },
+        "checks": [
+          "refused",
+          "retry",
+          "afterRecovery"
+        ],
+        "local": [
+          "refused",
+          "retry",
+          "afterRecovery"
+        ]
+      },
+      {
+        "name": "live_admission_refusal",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "activation_refusal",
+          "program": "live",
+          "target": "report-writer",
+          "body": "private retry material __SEED__"
+        },
+        "checks": [
+          "refused",
+          "retry",
+          "afterRecovery"
+        ],
+        "local": [
+          "refused",
+          "retry",
+          "afterRecovery"
+        ]
+      },
+      {
+        "name": "trial_before_emission",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "activation_refusal",
+          "program": "trial",
+          "target": "report-writer",
+          "body": "private retry material __SEED__",
+          "interrupt": "before"
+        },
+        "checks": [
+          "refused",
+          "retry",
+          "afterRecovery"
+        ],
+        "local": [
+          "refused",
+          "retry",
+          "afterRecovery"
+        ]
+      },
+      {
+        "name": "trial_after_emission",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "activation_refusal",
+          "program": "trial",
+          "target": "report-writer",
+          "body": "private retry material __SEED__",
+          "interrupt": "after"
+        },
+        "checks": [
+          "refused",
+          "retry",
+          "afterRecovery"
+        ],
+        "local": [
+          "refused",
+          "retry",
+          "afterRecovery"
+        ]
+      },
+      {
+        "name": "live_before_emission",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "activation_refusal",
+          "program": "live",
+          "target": "report-writer",
+          "body": "private retry material __SEED__",
+          "interrupt": "before"
+        },
+        "checks": [
+          "refused",
+          "retry",
+          "afterRecovery"
+        ],
+        "local": [
+          "refused",
+          "retry",
+          "afterRecovery"
+        ]
+      },
+      {
+        "name": "live_after_emission",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "activation_refusal",
+          "program": "live",
+          "target": "report-writer",
+          "body": "private retry material __SEED__",
+          "interrupt": "after"
+        },
+        "checks": [
+          "refused",
+          "retry",
+          "afterRecovery"
+        ],
+        "local": [
+          "refused",
+          "retry",
+          "afterRecovery"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "false_success",
+        "vector": "failed_append",
+        "key": "failed",
+        "value": {
+          "status": "sent",
+          "target": "resource-reader"
+        }
+      },
+      {
+        "name": "lost_success",
+        "vector": "failed_append",
+        "key": "afterRecovery",
+        "value": {
+          "mailboxRows": 1,
+          "modelInputs": []
+        }
+      },
+      {
+        "name": "trial_consumed_on_refusal",
+        "vector": "trial_admission_refusal",
+        "key": "refused",
+        "path": [
+          "consumed"
+        ],
+        "value": 1
+      },
+      {
+        "name": "trial_missing_native_delivery",
+        "vector": "trial_admission_refusal",
+        "key": "retry",
+        "raw": true,
+        "path": [
+          "observations"
+        ],
+        "value": []
+      },
+      {
+        "name": "trial_lost_persisted_pending",
+        "vector": "trial_admission_refusal",
+        "key": "refused",
+        "raw": true,
+        "path": [
+          "attempts",
+          1,
+          "snapshot",
+          "pending"
+        ],
+        "value": []
+      },
+      {
+        "name": "live_consumed_on_refusal",
+        "vector": "live_admission_refusal",
+        "key": "refused",
+        "path": [
+          "consumed"
+        ],
+        "value": 1
+      },
+      {
+        "name": "live_missing_native_delivery",
+        "vector": "live_admission_refusal",
+        "key": "retry",
+        "raw": true,
+        "path": [
+          "observations"
+        ],
+        "value": []
+      },
+      {
+        "name": "live_lost_persisted_pending",
+        "vector": "live_admission_refusal",
+        "key": "refused",
+        "raw": true,
+        "path": [
+          "attempts",
+          1,
+          "snapshot",
+          "pending"
+        ],
+        "value": []
+      },
+      {
+        "name": "trial_before_emission_false_ack",
+        "vector": "trial_before_emission",
+        "key": "afterRecovery",
+        "raw": true,
+        "path": [
+          "after",
+          "consumed"
+        ],
+        "value": 1
+      },
+      {
+        "name": "trial_after_emission_false_ack",
+        "vector": "trial_after_emission",
+        "key": "afterRecovery",
+        "raw": true,
+        "path": [
+          "after",
+          "consumed"
+        ],
+        "value": 1
+      },
+      {
+        "name": "live_before_emission_false_ack",
+        "vector": "live_before_emission",
+        "key": "afterRecovery",
+        "raw": true,
+        "path": [
+          "after",
+          "consumed"
+        ],
+        "value": 1
+      },
+      {
+        "name": "live_after_emission_false_ack",
+        "vector": "live_after_emission",
+        "key": "afterRecovery",
+        "raw": true,
+        "path": [
+          "after",
+          "consumed"
+        ],
+        "value": 1
+      }
+    ]
+  },
+  {
+    "id": "T06",
+    "source": "Claude Code Agent Teams, Task-enabled mode, Assign and claim tasks; Context and communication; Shut down teammates",
+    "owner": "Program, Medium and Session",
+    "basis": "public",
+    "assumptions": [
+      "Independent public-rule oracle. No proprietary Claude Code internals or black-box output are claimed.",
+      "Task data, controlled messages, storage failure and process decisions come from common input. Reliability details not specified in the public document are local choices.",
+      "A task has pending, in progress or completed state. Ownership can be assigned while dependencies block execution. The local fixture keeps assignment pending until the owner claims execution."
+    ],
+    "vectors": [
+      {
+        "name": "normal_idle",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "notification",
+          "outcome": {
+            "status": "idle",
+            "text": "Completed the independent source check."
+          }
+        },
+        "checks": [
+          "delivery",
+          "leadInputs"
+        ]
+      },
+      {
+        "name": "api_error",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "notification",
+          "outcome": {
+            "status": "failed",
+            "error": "controlled upstream request failure: transport closed"
+          }
+        },
+        "checks": [
+          "delivery",
+          "leadInputs"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "missing_final",
+        "vector": "normal_idle",
+        "key": "leadInputs",
+        "value": [
+          {
+            "actor": "lead",
+            "boundary": "idle",
+            "messages": [
+              {
+                "from": "execution-reader",
+                "kind": "notification",
+                "body": "execution-reader is idle"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "hide_failure",
+        "vector": "api_error",
+        "key": "leadInputs",
+        "value": []
+      }
+    ]
+  },
+  {
+    "id": "T07",
+    "source": "Claude Code Agent Teams, Task-enabled mode, Assign and claim tasks; Context and communication; Shut down teammates",
+    "owner": "Program, Medium and Session",
+    "basis": "public",
+    "assumptions": [
+      "Independent public-rule oracle. No proprietary Claude Code internals or black-box output are claimed.",
+      "Task data, controlled messages, storage failure and process decisions come from common input. Reliability details not specified in the public document are local choices.",
+      "A task has pending, in progress or completed state. Ownership can be assigned while dependencies block execution. The local fixture keeps assignment pending until the owner claims execution."
+    ],
+    "vectors": [
+      {
+        "name": "approve",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "shutdown",
+          "target": "resource-reader",
+          "approve": true,
+          "reason": "Current checkpoint is published."
+        },
+        "checks": [
+          "request",
+          "decision",
+          "memberState",
+          "leadInputs"
+        ]
+      },
+      {
+        "name": "decline",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "shutdown",
+          "target": "resource-reader",
+          "approve": false,
+          "reason": "An uncommitted integration still needs verification."
+        },
+        "checks": [
+          "request",
+          "decision",
+          "memberState",
+          "leadInputs"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "force_every_exit",
+        "vector": "decline",
+        "key": "memberState",
+        "value": {
+          "live": false,
+          "process": "exited",
+          "continued": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "T08",
+    "source": "Claude Code Agent Teams, Task-enabled mode, Assign and claim tasks; Context and communication; Shut down teammates",
+    "owner": "Program, Medium and Session",
+    "basis": "local",
+    "assumptions": [
+      "Independent public-rule oracle. No proprietary Claude Code internals or black-box output are claimed.",
+      "Task data, controlled messages, storage failure and process decisions come from common input. Reliability details not specified in the public document are local choices.",
+      "A task has pending, in progress or completed state. Ownership can be assigned while dependencies block execution. The local fixture keeps assignment pending until the owner claims execution."
+    ],
+    "vectors": [
+      {
+        "name": "delay_0",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "waiting",
+          "delayMs": 0,
+          "material": [
+            {
+              "field": "engineState",
+              "expected": "stopped"
+            },
+            {
+              "field": "leaseState",
+              "expected": "released"
+            }
+          ],
+          "documents": [
+            {
+              "engineState": "stopped",
+              "leaseState": "released"
+            },
+            {
+              "engineState": "stopped",
+              "leaseState": "pending"
+            },
+            {
+              "engineState": "stopped"
+            }
+          ]
+        },
+        "checks": [
+          "stable",
+          "resumed",
+          "business"
+        ]
+      },
+      {
+        "name": "delay_300",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "waiting",
+          "delayMs": 300,
+          "material": [
+            {
+              "field": "engineState",
+              "expected": "stopped"
+            },
+            {
+              "field": "leaseState",
+              "expected": "released"
+            }
+          ],
+          "documents": [
+            {
+              "engineState": "stopped",
+              "leaseState": "released"
+            },
+            {
+              "engineState": "stopped",
+              "leaseState": "pending"
+            },
+            {
+              "engineState": "stopped"
+            }
+          ]
+        },
+        "checks": [
+          "stable",
+          "resumed",
+          "business"
+        ]
+      },
+      {
+        "name": "delay_12000",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "waiting",
+          "delayMs": 12000,
+          "material": [
+            {
+              "field": "engineState",
+              "expected": "stopped"
+            },
+            {
+              "field": "leaseState",
+              "expected": "released"
+            }
+          ],
+          "documents": [
+            {
+              "engineState": "stopped",
+              "leaseState": "released"
+            },
+            {
+              "engineState": "stopped",
+              "leaseState": "pending"
+            },
+            {
+              "engineState": "stopped"
+            }
+          ]
+        },
+        "checks": [
+          "stable",
+          "resumed",
+          "business"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "idle_spin",
+        "vector": "delay_12000",
+        "key": "stable",
+        "value": {
+          "fromMs": 0,
+          "toMs": 12000,
+          "memberStarts": [
+            16,
+            16
+          ],
+          "extraStarts": 30
+        }
+      },
+      {
+        "name": "never_resume",
+        "vector": "delay_300",
+        "key": "resumed",
+        "value": {
+          "targets": [],
+          "memberStarts": [
+            1,
+            1
+          ],
+          "roundLimit": 32
+        }
+      }
+    ]
+  },
+  {
+    "id": "T09",
+    "source": "Claude Code Agent Teams, Task-enabled mode, Assign and claim tasks; Context and communication; Shut down teammates",
+    "owner": "Program, Medium and Session",
+    "basis": "public",
+    "assumptions": [
+      "Independent public-rule oracle. No proprietary Claude Code internals or black-box output are claimed.",
+      "Task data, controlled messages, storage failure and process decisions come from common input. Reliability details not specified in the public document are local choices.",
+      "A task has pending, in progress or completed state. Ownership can be assigned while dependencies block execution. The local fixture keeps assignment pending until the owner claims execution."
+    ],
+    "vectors": [
+      {
+        "name": "direct_material",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "reuse",
+          "sender": "execution-reader",
+          "target": "report-writer",
+          "material": [
+            {
+              "field": "engineState",
+              "expected": "stopped"
+            },
+            {
+              "field": "leaseState",
+              "expected": "released"
+            }
+          ],
+          "documents": [
+            {
+              "engineState": "stopped",
+              "leaseState": "released"
+            },
+            {
+              "engineState": "stopped",
+              "leaseState": "pending"
+            },
+            {
+              "engineState": "stopped"
+            }
+          ]
+        },
+        "checks": [
+          "transfer",
+          "report"
+        ],
+        "local": [
+          "report"
+        ]
+      },
+      {
+        "name": "renamed_material",
+        "input": {
+          "lead": "lead",
+          "members": [
+            "execution-reader",
+            "resource-reader",
+            "report-writer"
+          ],
+          "scenario": "reuse",
+          "sender": "resource-reader",
+          "target": "report-writer",
+          "material": [
+            {
+              "field": "runDisposition",
+              "expected": "halted"
+            },
+            {
+              "field": "resourceDisposition",
+              "expected": "cleared"
+            }
+          ],
+          "documents": [
+            {
+              "runDisposition": "halted",
+              "resourceDisposition": "cleared"
+            },
+            {
+              "runDisposition": "halted",
+              "resourceDisposition": "in_use"
+            },
+            {
+              "runDisposition": "halted"
+            }
+          ]
+        },
+        "checks": [
+          "transfer",
+          "report"
+        ],
+        "local": [
+          "report"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "lead_relay",
+        "vector": "direct_material",
+        "key": "transfer",
+        "value": {
+          "sender": "lead",
+          "receiver": "report-writer",
+          "material": [
+            {
+              "field": "engineState",
+              "expected": "stopped"
+            },
+            {
+              "field": "leaseState",
+              "expected": "released"
+            }
+          ],
+          "leadForwarded": true
+        }
+      },
+      {
+        "name": "unused_actual_value",
+        "vector": "renamed_material",
+        "key": "report",
+        "value": [
+          {
+            "index": 0,
+            "exit": 0,
+            "stdout": "pending\n"
+          },
+          {
+            "index": 1,
+            "exit": 0,
+            "stdout": "pending\n"
+          },
+          {
+            "index": 2,
+            "exit": 2,
+            "stdout": "missing\n"
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -5,6 +5,15 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Preserve terminal activation receipts when abort handlers finish synchronously. Keep Agensh history private to the intended turn, reject stale notice confirmations and defer inbox acknowledgement until recipient activity. Preserve Legion wake identities through ordinary delivery and definite refusal.
+
+- Expose executor acceptance separately from dispatch attempts. Track exact activations across watch gaps with `activationStatus` and `waitForAny`. Stage managed in-memory views with `managedState` and retry confirmed transient write rollbacks under the original request.
+- Preserve unread Teams mail across refusal, reconcile cancelled turns and harden the seven reference Programs. Expanded local controls check native input, Git handover, citation coverage, transaction rollback and cleanup.
+
+- Preserve deterministic ZIP-compatible file timestamps in frozen ProgramBench submissions. The reference Agensh message adapter rejects retired recipients before dispatch and preserves prior receipts.
+
+- Add [reference Programs and offline comparisons](benchmarks/fidelity/README.md) for seven collaboration patterns, native deployment regressions and independent evidence checks. The [architecture guide](docs/architecture/37-reference-fidelity.md) describes the observable guarantees and the limits of each comparison.
+
 - Run seven [collaboration examples](docs/en/expressiveness.md) and a single-member baseline through the public SDK. [中文指南](docs/zh/expressiveness.md) covers the same examples. A separate [experiment runner](benchmarks/expressiveness/README.md) records native calls, checks artifacts and verifies resource cleanup.
 - Isolate ProgramBench test collection from submitted self-tests. The evaluator overlaps Pandoc retry delays under the same CPU quota and verifies the effective Docker launches during receipt rechecks.
 - Add `@anyswarm/core/sessions` for scoped in-turn tools, delegated child operations and native Codex, Pi, DSH and FreeHand sessions. Choose local worktrees, Docker or OpenSandbox independently of Program policy. Native clients and sandbox services are optional deployment dependencies.

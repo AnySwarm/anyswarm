@@ -1,0 +1,1 @@
+{"members":4,"events":[{"at":60000,"kind":"worker_complete","actor":"agent-002"},{"at":61000,"kind":"tick"},{"at":100000,"kind":"top_level_post","actor":"agent-001","channel":"general","text":"build ready"},{"at":101000,"kind":"tick"},{"at":1199000,"kind":"tick"},{"at":1200000,"kind":"tick"}]}

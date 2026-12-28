@@ -1,0 +1,26 @@
+{
+  "scalemas-paper": {
+    "key": "scalemas-paper",
+    "url": "https://arxiv.org/html/2610.16120v1",
+    "finalUrl": "https://arxiv.org/html/2610.16120v1",
+    "sha256": "8c395b520533f71db451ea59a354c8311b2be067a51087e1a4f79a055a67afa3",
+    "fetchedUTC": "2026-12-28T03:15:54.582090+00:00"
+  },
+  "scalemas-author": {
+    "key": "scalemas-author",
+    "url": "https://zhentingqi.github.io/blogs/ScaleMAS/",
+    "finalUrl": "https://zhentingqi.github.io/blogs/ScaleMAS/",
+    "sha256": "650cd5050424e09b4a7144efedb51f53a0ded0d6f84ca611555bf429e63c1f0c",
+    "fetchedUTC": "2026-12-28T03:15:55.744972+00:00"
+  },
+  "sections": {
+    "S01": "\u00a72, asynchronous symmetric actors",
+    "S02": "\u00a72.1 append-only datastore, \u00a72.2 operations",
+    "S03": "\u00a72.3 What is written; Table 6 limits",
+    "S04": "\u00a72.3 How weight is assigned",
+    "S05": "\u00a72.3 What a read returns, Eq. 1",
+    "S06": "\u00a72.2 and \u00a72.3 read shape, anonymity, bounds",
+    "S07": "\u00a72.1 persistence and \u00a72.2 evidence chains",
+    "S08": "Table 6 and \u00a7C.2 action, step and context limits"
+  }
+}

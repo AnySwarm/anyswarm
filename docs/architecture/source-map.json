@@ -67,7 +67,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "c7e8fde0d51e4299f4d4b54abce3de72db9bf2e8e372acf8a2b2764dcbb101a5"
+    "sha256": "d4c0ee3ae156f5226964616057245fb7914f9a42b532bb807cfe585e7e5c8161"
   },
   {
     "path": ".github/workflows/deploy-website.yml",
@@ -215,7 +215,7 @@
       "36-expressiveness-verification.md",
       "08-prompts.md"
     ],
-    "sha256": "081d1c40dfe37a5b156cefcffd7d8f7d0f7fdc9fb7c2095409ef10b89fe74f13"
+    "sha256": "4c574bfd7559fd1740ea7a178838ad7906bf44d0918ec8653b08b14382f38125"
   },
   {
     "path": "benchmarks/expressiveness/evaluation/build-harness.py",
@@ -250,7 +250,7 @@
     "chapters": [
       "36-expressiveness-verification.md"
     ],
-    "sha256": "1b42118ce6f575cc75332b5d45627844d3ba5360cd2b98adb0e5afec0bc58095"
+    "sha256": "17196e6d955db55e0a45c448e81435ebe2efc4976a86bd48038e2c51385c31f0"
   },
   {
     "path": "benchmarks/expressiveness/evaluation/isolate.py",
@@ -371,7 +371,7 @@
       "36-expressiveness-verification.md",
       "08-prompts.md"
     ],
-    "sha256": "357a3f963e4a451de21848db7eeee27cb97ebef449db286ce70186be4b7fbba0"
+    "sha256": "557ba9a558c9aa74106113ac491f3a2b714d7355e6a115cfdb35335861c98b10"
   },
   {
     "path": "benchmarks/expressiveness/runner.ts",
@@ -387,7 +387,7 @@
       "36-expressiveness-verification.md",
       "08-prompts.md"
     ],
-    "sha256": "7bda2af311706361073483e0a101ca965581df77fc870a8a586e68f9a14a45db"
+    "sha256": "f811bd27bdc209a33d91d3ea72660361c100062678e56036dcecb7f3b1cbeb72"
   },
   {
     "path": "benchmarks/expressiveness/seal.ts",
@@ -416,6 +416,1017 @@
       "36-expressiveness-verification.md"
     ],
     "sha256": "41d0a75bfc7bbfb5c9f5e3770bad381a5a2d2287d8c971a70bb97daa7e66f74f"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/A.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "4bfc169f87839a39d1c173ce4cdc26a3a972de7f60df3ef0ce6bbc7458f5eed9"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/B.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "cacae89a6f39030675d9bc4422732537b75e132564331b8ed8bfac043406a293"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/G.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "4a257885154d4602394ea61ac3b2533fd5667d92f849ca8b1fd959cc94848c13"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/L.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "b3ae5e4c7982870e1d775ddb415b1c9488cfae39d67f1f5e6050ee96c76dbea5"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/R.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "cbecbaa5e25eea529f1cdd9d82ecff8c75051c747084d504aa60e876b0dbdb8e"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/S.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "315a974d4e0064ecf0e0e0817b61846251acef8abf91bb556a1dc246b31d5ba5"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/T.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "9c6d4a73cb9f1237d2c18958c1697a67a7defad325c7df5a9a8536897f5e0828"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/X.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "5d4c39370d70007549cb7e85a8be4d1260c3c7d78e863c8b9eb6c2bbbb0aa8b3"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/agensh/autonomous-handover.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "1571ac556a5be2046e1c945036f309c916e4b7c756c16530ab2809fbe558f144"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/agensh/components.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "10ea7dae96a8dbfa603f661b80fef22240fd09f7f6eb5737c345186decb5373c"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/agensh/delivery.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "97e570e17562faa7daf5eacc24977867c508966376ee4a28e2376495d1a2fd6c"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/agensh/deploy.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "3f0d6dd1c86b9bfa708ca41b3ee84f38f14a72bd2cfb80550535818e68a85f82"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/agensh/freeze.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "ee35b64fc796a1174b14f4ec0b09a479f694c4b3fe09ae8672f40da19e9db8f1"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/agensh/handover.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "112a75e03ec2372c62bf02d90daea79f89765744f3262b487988d4831f16d72f"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/agensh/history-native.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "b408aad2cf0ec1559f126648170e976b6360fe1ed96334b3d3f3ac2cda2bc219"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/agensh/identity.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "680a9cd54c4b2b60956f596f6292af4381fade1279fe0fe95d2ca766c3f80fb8"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/agensh/live.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "2d4d0f08940c59cfb7f95459dd8dcb08d3c8a7dbe54c7f2d4e6f8440eecce3ca"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/agensh/native.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "e1a8c0a705511342b17f5a1179d9094ad9e245c615e708c196e7d1f08fb8b544"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/agensh/overlap.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "ccf155079363f4cf39cf1f5cda0467528996c94c234986792f2cc08f8b530d48"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/agensh/rehearse.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "e6703b5b76abcd700ca8055b396abbe5304c6d9fd7262ed9c40f89ca39b4978e"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/agensh/services.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "4edca5b36c99adaedcd9c6ee1aead684d46715a7fe2d44117593fc4285f0bff9"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/compiler/generations.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "a6a32dd4b83fc814dc339e7706aabca59fafc7d8ac78f3cc4334f3f155a7cc1d"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/compiler/host.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "f7b582cdd3c076bd00be37b395a2be2d6043cbfb97805b5be235ec185cea3d3a"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/compiler/recovery.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "82d0faa1948afd4d2a1be6e68bf1532639d860eb91e8177adb7479a749d26f68"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/legacy.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "91b1a3603b866b3da7d7d9046c584f3f88292e32056b155f98c0b5cf07cf3697"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/legion-board.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "48e639e1b4ff193a693bd81c76bcfec52728af9b35a93fa7e07e14baa73dc254"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/legion-clock.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "966b63088d88bdb2da000c4f294295f795bfab70779c4daecc8755a1fcf8aae8"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/legion-contract.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "f44de8f3602368fdc6f145aac7993db14ee813f0a582307c3689be60989ec5c5"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/legion-native.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "5aa63507ec1abf77000358e5bfaafa83f2094dc0487b5cabce5a3c570e258e50"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/legion-notices.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "8b16c033efa2573f1df0baa9345bd1e825329c257e85eaa6d4e2f525fd460c37"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/legion-rejection.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "f2a77c1c181dd3eefdd52d0fba42ac669ebc027bf37b94e028887792a58d5340"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/legion-repo.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "77f9ac62f16d1f2667dd23e716a31fa221959809c33a13855b73ca608f842371"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/legion-seats.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "f8d00171b0a8e7dd0aec25a7a4902ce08fe0a15b57713d15cdf5c4b63127edb5"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/legion-settings.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "c8c508332a3ea38ae1f7a2a74e5a470e2ffeb49b67ac62df3aa22aa6470e09e0"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/loopback.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "730bfe3d99ab5f3c0125232c0a5f56a2923f51dca76d946f79cd0f2b5542a54a"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/platform.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "5487887e54a4899cba6fd858ab57c642e0b28929a66dab4fd26abf46ce4ef543"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/queue.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "bc76fd72d32116873af5a1babbf0c410096c58f7e60be82f39ffd604ef90424c"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/research/failure.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "31a3bc43d9e20fb344aee2cfeb85bfc8ea1b998554cc4a60d9da9b49473eb66b"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/scalemas/history.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "edd1878058f7e2fe7b803b9202b34061f8e995087d6062b27038f013c49d938b"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/scalemas/native.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "1561281544e18c558dfa9053e32237acf71a67e7bf8ee4ece835376a482be183"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/scalemas/transaction.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "36f99f7d19465b254d36ff499049673de311e997a0cc378228238ada38b280aa"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/storage.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "37a96a5556915db008ec36afcf0ad9a3676af30448f5bc60c0f7c16aa2b9ad53"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/teams/native.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "c347314632e30e54e6c949cb13910766ff7e77401138bc81fc65b3a11bff3205"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/teams/observed.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "22f3944f7bf40411927c8a42609a69d93c12df8a60f1e8498b7dd22525d34135"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/teams/refusal.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "2d9da3e3965f5efbad523e72b8c13c46d9172c498e4db7af30497353b8415169"
+  },
+  {
+    "path": "benchmarks/fidelity/cases/A.json",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "772616cc47fd07e13bacc94a2f56e59a322c3b43e2017c19f783d6c441d8359a"
+  },
+  {
+    "path": "benchmarks/fidelity/cases/B.json",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "b43bc95e74f6200c0b8cded33ca97d7d54b3eab3a79f93826ce093d708f8d480"
+  },
+  {
+    "path": "benchmarks/fidelity/cases/G.json",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "c9dccf218cf4d1056af31aa9b7e5ca8568712a3b3728a8851d01a9c121284dbe"
+  },
+  {
+    "path": "benchmarks/fidelity/cases/L.json",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "508fe0d3c96707c291ca39a3ec088dd0d30e143f0c5dd46e08bbee09143e30dd"
+  },
+  {
+    "path": "benchmarks/fidelity/cases/L04/channel.json",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "f33446d4ff7d0e6b23da83925061814d85f807054dd209feb8e45515f29a9d8f"
+  },
+  {
+    "path": "benchmarks/fidelity/cases/L04/idle.json",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "366c4d2924c9ac85bb7316a0f1397896da7c83a7aef82cb352b1686f22648f2f"
+  },
+  {
+    "path": "benchmarks/fidelity/cases/R.json",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "b014df05aace4919cbb3066903b491c345bd1f527c4f44efeb3b6d74a6fc8ef9"
+  },
+  {
+    "path": "benchmarks/fidelity/cases/S.json",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "d0aabf843edd0c36d7629c90ad8e9e6c3682ea9c6b686c1fda48ac45c38b4798"
+  },
+  {
+    "path": "benchmarks/fidelity/cases/S05/corpus.json",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "64d84156c3e9bf7135e53cc9c4d51d8379cccc2ae0608c955df8b9efdbbfea14"
+  },
+  {
+    "path": "benchmarks/fidelity/cases/T.json",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "b8999e222629c33a278567e8927b083f7c1327fb707160fb6c8bf2e41265b230"
+  },
+  {
+    "path": "benchmarks/fidelity/cases/X.json",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "600f875f06b58fb2c35242dca62b045efb5c90d67e78a1d0afd980930976977f"
+  },
+  {
+    "path": "benchmarks/fidelity/collect.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "154430638afdbe8e6785183c9d8e736fc19823f2010e05307b2ec9eaebb911c4"
+  },
+  {
+    "path": "benchmarks/fidelity/images/build.mjs",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "cf1989cd35a8eacf1c4e4f5c503a7e28522da45d00b5d581daf4fbe18befe9e4"
+  },
+  {
+    "path": "benchmarks/fidelity/live-plan.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "e23c2dca46e244bf19e5ca84ee1e7bb8a9a43e84b928338a5f2cac630a70ec81"
+  },
+  {
+    "path": "benchmarks/fidelity/live/launch.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "35fff9757f2a9c6e975390a06c05fa9e6f8e2c607fd8cd433a5772f36d4e74b3"
+  },
+  {
+    "path": "benchmarks/fidelity/live/legion.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "9a17c18e54b20496e24ce270401d6482b071b20dbdf8078cd1cc4cf342444142"
+  },
+  {
+    "path": "benchmarks/fidelity/live/rehearse-legion.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "43a4e336672fee266dd00d4a607f934a142c7c54fe6d5b6cfa5c673cc8ffb0c6"
+  },
+  {
+    "path": "benchmarks/fidelity/live/short.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "5652666baa8f1691ad6f176bafa8a9c71687fd2917d901cf8e60263281a5ec47"
+  },
+  {
+    "path": "benchmarks/fidelity/live/source.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "0876751fa3f1d72514195b56c0766499a4b535a687ce831f30f8bb8c9e568242"
+  },
+  {
+    "path": "benchmarks/fidelity/live/types.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "9ba68e1f7acb0f4f17b6b27c8585b79c7c0a2bef91176fe75db6f6239fcce44b"
+  },
+  {
+    "path": "benchmarks/fidelity/model.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "3f5de1dd1316c74102677e5ca44dc6fe33ff00fec7699cecd0372e2185cbec5e"
+  },
+  {
+    "path": "benchmarks/fidelity/process.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "b5f2258e0cb49591b670a1c68dd0bd29644079bb3314b8ad7611a5c8236e8e43"
+  },
+  {
+    "path": "benchmarks/fidelity/provision.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "d9de31e4d7d0970d1f72d5e462100fa722c23db2f48c5aecac5ebb0f2a047a23"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/A.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "ae8f5a6dbfea7fe96eae393db5d545fc6243803e725cfb19e0875486ef2935b5"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/B.mjs",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "c659f081f70b177bf1873661fb57ba1581cc992dbeaef1651d24bc0256825aa3"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/G.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "fc2673a77bb0d8fb1ba478302bf3e57c54b1388a125618d330e5c6b2ab672da3"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/L.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "19eef7baed3b29ca734c587d35da350cf9543baf888eb2fd85c22d269db93d59"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/R.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "2d77c85b1dc8d31d9bd9aa656df0990e7416a82f120f220c6209dcf2bded8b61"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/S.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "cfd5df2a97bc35f4656a60f0df509b3fbf94ee487c94eb297af6613538ad8091"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/T.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "786e280ee035918796bfd861bfd221b4eae4fb7c0bc3bac035c39a60ca080e4b"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/X.mjs",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "4f0750fda2fd6d8be11e6f01723db108ead191e3e9b89fe84810ed93c41b4bf4"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/agensh/collaboration-native.mjs",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "f642137acfbb8fe6a325dbb133a316decac63ba9908cce9aa2ff05058edf5ebd"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/agensh/collaboration.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "e6ce2e09a80ba0c4a0b10c7baf803305fe1981acc9dbc2cf08b4886bf74bcacf"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/agensh/export.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "7cced95eb22a554171c36a81f84322792792abeaf433399f43315a97a5bf210f"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/agensh/fixture.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "097d9301102dd58182581673aae8b3b0ce512977e467a56bc099ba71413c65fa"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/agensh/identity.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "2fd832e629cab8e0bf2b29c579ae995f7154c9ed5f21e099228f83439f5b9498"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/agensh/live/Dockerfile.export",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "1868fe246ecc6a6f5e0e975547be3feb8043da1f1af713eb961c85c4d32d7986"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/agensh/live/common.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "f5c8a5a4cc0955b9c38d3f5507b87b5371138e3c0b7aaf8f178e70251663bb77"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/agensh/live/controlled.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "ef46656578d2e02d3c644622dfcf91ea8e769e449ba51e9befe6de03dc354029"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/agensh/live/launch.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "117bd60dad4751d33d4ab83f1663a07b5de3efc3d6657862bebd6e10a53f4f9b"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/agensh/live/relay.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "3d5c464cb3c1d5e5cacd077b3559c809407808102fa5dbcfdf0c1619e91d9409"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/agensh/mcp-server.cjs",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "d328847714ffd860a25106e21afdfc16762b25ae7e4f0f33bd9e58c144f397c6"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/agensh/native.mjs",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "27ab96c7c72dc71dd4e7b5d2554ec4fc5fe138430e233d657304e8b5f768504f"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/agensh/router.mjs",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "5024f308e94551f7837c896cc0051ea1b48f97617a958f79d11bc53df53b9d88"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/agensh/services.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "07b302661654f006e5f9d072fcdffb6d7088ed0ee39328e8be5146bec6eb0213"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/agensh/worker.Dockerfile",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "835ad9eb18ab78e8c6f261bae7235d53e400d5a3a97c0e35951dc1b96a0bd86b"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/compiler/git_rules.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "05b0d23893b362ab1e64dabc54d08ae2428ed504ef216371e039d940eb19a56d"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/compiler/sources.json",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "2732f69a7674e9222a772f27456dc2b5288a65254842a89a30697daabc03a526"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/legion/board_driver.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "566668efafd6de868a97f9c501737583876722413bc14adb70dca8077389dd23"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/legion/combined.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "0bb9b8c15188bb48e9f09c89556020482ae88e6a7d185bed531087e65dc1d3b9"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/legion/controller_driver.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "5a52be39cee122e0c19535366af362ef433533c92144675b94778dd7c276298a"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/legion/git_driver.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "a59cd6e9ec5f6a6cf9490fb91001e7da093c5f8260428c09c0fec9fdb69d149a"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/legion/live/controlled.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "27f1d2847fb8ad89ac6447014dc49a6de5e2a51726d378c62ce1fd56e36905cd"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/legion/live/launch.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "8d74871a8540ff5806f58349fb21cbafbac69ec8c141cb5f7e8b5ed2d06d1d27"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/legion/live/preflight.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "a743256a3415d12c952b0e1e76c3c1f188b6badcfda180d657032a8b92e6f619"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/legion/live/relay.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "bfc11a53e3120fe0b4fc51ed9613f1735ad1a6278ce804b9306a1063df976169"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/legion/live/task-identity.json",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "b990d31fddc0e17634902bd5e584eb9723b2c355b2888dd0adf8d101fbf5c982"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/legion/live/verify.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "db9cc882a3fddb2d8c0b097fe076b8300581b6d37c77b2cb53082bb9de29c253"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/legion/native.Dockerfile",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "49c334c5f331581b380d2f5c7d8a21360fd8bca1d4f5f06fb70023d5db730e45"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/legion/native.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "feebcb125e2416e7ad6c3349dc3980d7c4b29a06759788c89fa808531dd7d5ce"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/legion/notice_driver.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "bbd3f464b59f0e9dd9d6b3576187b4e5a84cb9d9391d2eb027bc846008395694"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/legion/scenarios.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "369e094bcd3ccc4dfb244c3435c3d930566354b028a62ea9d86d086cb048842e"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/research/rules.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "09b0aa73e5e6c15e74648e28cfd60d10f289abd96be070e53a8185c8d33d3317"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/research/sources.json",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "da8fcc1283cdb1b3a0636d7949d0c791018bbfab6c48f68c766b9fcf0cf881bf"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/scalemas/rules.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "eedd6cd7e3a1cb8b2230b4027b8dfe302d0a60f043537c407cc7f16fdeb2eb28"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/scalemas/sources.json",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "06f696de765237d5b3052a908b72c842155edf84268078291dbc141abc5aea7a"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/scalemas/test_rules.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "d346bdbe26662263f9018bb2efd882014a09ecadb278fb9e0f1f16d1161fdc81"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/teams/rules.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "ea6b3f74f8bac9d7c33bda679a0723b76f850c0d88e87308733ce3aee5051f94"
+  },
+  {
+    "path": "benchmarks/fidelity/reference/teams/sources.json",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "03a8fce315c08711ca8897831c3e4b828ceee4c9190152ad9ef0d085be2c5ede"
+  },
+  {
+    "path": "benchmarks/fidelity/references.lock.json",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "96d427137582bf95d1ba390de80acceecd41aa7ef53b36a2d1dd31322e18f2bc"
+  },
+  {
+    "path": "benchmarks/fidelity/registry.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "144691daf26eb98ce4c1dcc3eb78271ffb83dd90931e657dcd4846171a023b43"
+  },
+  {
+    "path": "benchmarks/fidelity/stage.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "33931c4239c69e042ea15ece0d4232162512d34d32a78ea3369fdbf5ee7ef628"
+  },
+  {
+    "path": "benchmarks/fidelity/upstream-cache.json",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "d66e13f2a2f01adeeaf9c5afef1d502a1d70c15352de2a1c02e78d192027cec9"
+  },
+  {
+    "path": "benchmarks/fidelity/verify/agensh.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "3223c17b704b2c1cc21de8e6d82727eb72d03b06f6b5d5758051688a54a34ca6"
+  },
+  {
+    "path": "benchmarks/fidelity/verify/compare.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "8c09bf018c6631e69be089a0a69c64eaa870a5727675edbdba546d01d7325498"
+  },
+  {
+    "path": "benchmarks/fidelity/verify/mutation.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "cb422ee692c619e5180e5470148828b7fbf9aefa918b503bd703a3f6c4f7558c"
+  },
+  {
+    "path": "benchmarks/fidelity/verify/proof.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "47b573f1e13c8a02cfaa3e7cdd6adb548e5e23fcaa516fbbed911d73c336c57f"
+  },
+  {
+    "path": "benchmarks/fidelity/verify/provenance.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "4317af2a4676485d7f37fb622871bfdacf50e64b738fd766565dc4c7d9e54168"
+  },
+  {
+    "path": "benchmarks/fidelity/verify/receipt.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "73f8def6dba7fac608447b7a826dc0c7f56c9739dd7727a2de24b1b096c987da"
+  },
+  {
+    "path": "benchmarks/fidelity/verify/research.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "b17162dd670948c2baff7cc97af12170875dd4c0daf2b18714e39b60a4af0de0"
+  },
+  {
+    "path": "benchmarks/fidelity/verify/rows.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "1297e94578489ab2af81902aa1aefad06ac421586f6d7f9f6e6ded7e864fe90b"
+  },
+  {
+    "path": "benchmarks/fidelity/verify/scale-history.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "b1467e0be72a50375008d758b39e60af40440d1835e57b0dc3a790be5394127a"
+  },
+  {
+    "path": "benchmarks/fidelity/verify/team-refusal.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "99b47cc49612ae875a5ba0beae852c3a0594c0b8c4ce202dfb33f3ed705db4f8"
+  },
+  {
+    "path": "benchmarks/fidelity/verify/witness.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "e287123bbb3807e4dc9e34dd4ce20f6745e62e76f8588a22b182164f4cb3ae23"
   },
   {
     "path": "examples/first-harness/eject.json",
@@ -479,7 +1490,7 @@
       "33-expressiveness-examples.md",
       "36-expressiveness-verification.md"
     ],
-    "sha256": "93fbc2a5abbfe3fbcaa6e11c399928ee61e75baa99c2d8aa2ee7a884afb50552"
+    "sha256": "e226ea73f7cdbd097dc102e167c48c385d9bb6039c23fba6ecc6ede3add50df2"
   },
   {
     "path": "examples/swarm-program/expressiveness/common.ts",
@@ -487,7 +1498,7 @@
       "33-expressiveness-examples.md",
       "36-expressiveness-verification.md"
     ],
-    "sha256": "8c49395a89a169aab4c975746466238b8bf0cfcfd10ee6ebad57c5264d00dcb2"
+    "sha256": "a95af2d3d183e93f646ea8188c80ca80a42a58553abdd3189c43734c537ed2f6"
   },
   {
     "path": "examples/swarm-program/expressiveness/compiler.ts",
@@ -585,7 +1596,322 @@
       "36-expressiveness-verification.md",
       "08-prompts.md"
     ],
-    "sha256": "d799d52297a6780698ede19998237d98e5f0d2489d99c99c6f4e44d0a4a05200"
+    "sha256": "a1485f12032f07fdb2a8c0b454dd26c5175312d2d50ffe3a9bbedd612c243d68"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/agensh/autonomous.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "79a992260c677d603fb8a3d068c4bf99727032bef9a34047530a9710c7d3f8d9"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/agensh/board.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "46414ccc9bdc4d75800d69796eea4260101e31b76a45c7619bef807086f20e71"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/agensh/control.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "fc578f911969516c73e52abd8771b172a425e933842fc9fbb119be8f20f7b985"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/agensh/delivery.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "535e7950b510db54a5c3c7d5592ff8be05b81ac7f2efe9e638224bf7bcc2a88a"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/agensh/instructions.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "e9cd516d66c5f683cf67a53ad757555a47235304cf56e6497ba2d7fb77a7f8b9"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/agensh/mattermost.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "5bd1deea2f0469f84df61090eeeeff457af4feafd9ed943d0429c4c5923daae0"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/agensh/native-worker.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "362c34ca50dd8fae100f4ea66c1a46d249bf277adea3ac2971ea137c4aad1c86"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/agensh/notices.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "c29a30d7f5e30387241c0b3f8f7d63f4ebe829d5ae8339379a12821df1bf7ca2"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/agensh/platform.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "98041231e9c7c40dad4051f88fca0543b1af1b09510cb2f733c7848f6ff47182"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/agensh/program.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "cff6952dda395edef5e614167f11238aeda8528e8dc52bc393d248bda10152af"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/agensh/repository.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "6b64381e939624836fa6967483555c4f45593e457055d1c943be382f68b79d71"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/agensh/system.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "5f70127a9fcdf1ecfd8c91ef777723cc5b573cc526236a9a9d99c40d82808ff8"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/compiler/program.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "10da3683b7a1773907ff9b8d9d563aca0c66e1998c2ae75cf0d48c3bced98e7f"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/compiler/repository.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "239a2f8dc7916087e4a79471b01f0b6df6f8035bc482a6f5d114e3b972f28c7c"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/compiler/task.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "5e20ff8083d8ea4dd6ae722b0b392c35e5570b555b3f11aa13d45ed4c3ea9ddd"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/legion/board.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "9894778fecb0e25c60c4bcb9e8bdad4ed2733361e91b15fa48c9f78741c2b6f7"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/legion/local.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "bb427e919ba84cd5fa6a156185059000110ad860cd1155f1b1681e2966ac3417"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/legion/loop.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "e53a0e24c4d204a7bf1298eda945d2f3018af6e62f17184c141db5596ebc460c"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/legion/repository.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "64f6410c6f7d2b634a0a38b04184471408a93d353c7ff9c53833f6ec863acaf3"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/legion/team.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "76ae9150be1284e4567ebc8736ad0389d839d633755453e5b032daf36d3ec332"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/research/live.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "8d93f5622a57f6d3f28379a46e59117118698c2c289ff5d4d0bed3fc687d8ecf"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/research/medium.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "0a7f9d3c98aa62530c6d856eef657437a51bad60a45f245e9f6d8217b2d5b0cc"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/research/program.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "2fec8ad3bc693daa3b97342a527ecb7c5a7bec112411b7f0704a9f321cf5d6d1"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/research/workspace.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "c1ef9e16caa0aaafb7e618f61c749a2ee8efc31d3cb04121711ab8177701f09f"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/scalemas/evidence.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "96a4e3c231144bc0859b50d0f2c3ba2c32050686987d32c32938d293462f0bd6"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/scalemas/history.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "44cbe01db9ce32ff99130b6156184bc229a00147447e85d03ae5eb8a337e3792"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/scalemas/native-home.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "29ede2467420b4bc145bf83c691a95d6f68266bfed20cf9228f70b02ecf5c5eb"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/scalemas/program.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "da171d2a427f6abd10b4dfc994ab6ba16733071ebe5729381a1e24066ebea928"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/scalemas/store.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "9610308971b12fb182c529f387d2d309fca7e9194e7e944d42b03843b23a95bd"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/teams/delivery.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "af506ca6b4c4a702b6c7435685ef793b9907cbdf3f922aed71ef761386c41d49"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/teams/live.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "14f65a75152aa9bd53984a6b96912c079ff29e7f71f2b6ea2b863e39a340c358"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/teams/profiles.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "5f3ac27638fb531891e32458189439a713007fc60464b84f9546ba753f162536"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/teams/program.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "9366b1c16e1f77164f7b71013cfd2535c03a7373652346c423421a4ee0025506"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/teams/workspace.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "96741e75daf4621457d656e389fe9573c80093e98485ee625741925805bded10"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/turns.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "fffe93d36201f8c0e33c3557ecabde10b08458d06d5739aa5975a3d186956bc5"
   },
   {
     "path": "examples/swarm-program/expressiveness/research.ts",
@@ -609,7 +1935,7 @@
       "33-expressiveness-examples.md",
       "36-expressiveness-verification.md"
     ],
-    "sha256": "5d493a61c6cd5a45afa5d93dc1e1a54ba59fc4f813956b93b3c598bef38b4643"
+    "sha256": "8e59515f082d94feddf1837e5d193a7353a68b7961499811b311838a48effd56"
   },
   {
     "path": "examples/swarm-program/expressiveness/teams.ts",
@@ -647,7 +1973,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "1c55b06a1fd4870e3c275f99fcfa78d24f1ae76c7dc0aaaa91c648c27738bc9b"
+    "sha256": "599197677e42f54e0e7ebd235f7fbac21f050a731202dcb6e7a6e0779c6add67"
   },
   {
     "path": "scripts/anyswarm.ts",
@@ -661,7 +1987,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "2778b0a71092fcb8c04c59c39cff3426b34c995ec4bf45f07f720681c7b96622"
+    "sha256": "da957921df3416ee8888e07387c2e36736e0fbd423f33d17ab31c70f6410badd"
   },
   {
     "path": "scripts/build.ts",
@@ -669,6 +1995,27 @@
       "31-program-cutover.md"
     ],
     "sha256": "b58829df1954f2dbb94a7fcf77ce5d3e29a7e38331fd34203a06ac2020b1e89b"
+  },
+  {
+    "path": "scripts/fidelity-ci.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "e7747b9eb0c3cef3505f651dcddaa401f1981c981bc496e6f6d1ec61d822cefe"
+  },
+  {
+    "path": "scripts/fidelity-live.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "315819e0ce814ae044653242225d36c31bd2ca2c92aaeb114b4f78c24e717a2c"
+  },
+  {
+    "path": "scripts/fidelity.ts",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "db8faad3da779fa0fbf9cde096133b887661ded86ea29a144c15fe13e85b7e43"
   },
   {
     "path": "scripts/measure-routing.ts",
@@ -697,28 +2044,35 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "569733f668d2ffb33dbc4224de61521ebe33d5d2660a78ebc251dec57954df6d"
+    "sha256": "981472c181c9bd99036b32aeffb5bb6ebe03eaeaabda0fc02f7af706bd8e49dd"
   },
   {
     "path": "src/analysis/index.ts",
     "chapters": [
       "30-swarm-program.md"
     ],
-    "sha256": "23951c0f434e563b704b6fe5b253fa6423130910da51ab77a6de0e22e6389407"
+    "sha256": "8594a547545cc53d67348c7fcfe3fa20f87cef6c64036a41ce8f93a5d7819e22"
   },
   {
     "path": "src/analysis/recorder.ts",
     "chapters": [
       "30-swarm-program.md"
     ],
-    "sha256": "eefd615043ee5c28e3dd4b1e2d296e9db1b013115c8a4240e658971465ef3d67"
+    "sha256": "3a3523f4172a022167144f9849d391362abcce72b1aa85d497422d29492c116a"
+  },
+  {
+    "path": "src/build/activations.ts",
+    "chapters": [
+      "30-swarm-program.md"
+    ],
+    "sha256": "2ad46648ff955980464fe1e4e839d33301833934c9d51dc5c1faf2497fd944fc"
   },
   {
     "path": "src/build/index.ts",
     "chapters": [
       "30-swarm-program.md"
     ],
-    "sha256": "79c0bbbf48c4251f453197765aad5751378572ba40c248f1ed8e7f9c260096d4"
+    "sha256": "0924f429e1345ffd134bc1685a0aa056003dcd9ffaedf86e94ce2e1eccfdf1ef"
   },
   {
     "path": "src/codex/index.ts",
@@ -750,7 +2104,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "ff213b053a53336eba3bfb6d0d13aa7ea455ec2541f50fd158f5c233450ac92c"
+    "sha256": "5630727ae539999151253db76dcc1b58aaf24d78602181a4ab02b91aacd9bc38"
   },
   {
     "path": "src/contracts/limits.ts",
@@ -759,6 +2113,14 @@
       "31-program-cutover.md"
     ],
     "sha256": "b2967573f39a61f503758f36b4fd1c3b042181255a54ad444eef1d562f7bbb76"
+  },
+  {
+    "path": "src/contracts/managed-state.ts",
+    "chapters": [
+      "30-swarm-program.md",
+      "31-program-cutover.md"
+    ],
+    "sha256": "b5b3b9e91a4d68b446f3bfa1e6700b187fb6d76df3152e4576fddf04f8c25292"
   },
   {
     "path": "src/contracts/ports.ts",
@@ -789,7 +2151,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "4287a7fa528be853a7dfc386423582ceff73f43e101ee3458b75b5da01616712"
+    "sha256": "a0522c99221d02a2b376dd26574d5eb53550ad5a83240eb5712dbdb2af8d8a8f"
   },
   {
     "path": "src/core/activations/subscriptions.ts",
@@ -845,7 +2207,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "7fa976f9f138fc322d77ff3825fad48898ae99a617003db2a7473a5747209b49"
+    "sha256": "7b7687679998ca5ab7694d0fcb13fe566ab046dfac1741e90a6270f30a260e2b"
   },
   {
     "path": "src/core/supervisor/index.ts",
@@ -853,7 +2215,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "9e49bb8a410439f94c5dca2d0c3d1cae202ee1fb9f90d9a557f2630964133c8b"
+    "sha256": "e72e205fe9e0600d52d85677baa1237c9abab4aa90ef6b9979e8effa0950a6b1"
   },
   {
     "path": "src/core/supervisor/program.ts",
@@ -971,7 +2333,7 @@
     "chapters": [
       "30-swarm-program.md"
     ],
-    "sha256": "e3841fde36074891c231ce6b5a42499c6d82f43ef1e4c01475729cf53afb8443"
+    "sha256": "bcb0ff116913242c0cf205d123a98e92610899c3bc0479322a47d8186bab55f2"
   },
   {
     "path": "src/native-sessions/acp.ts",
@@ -1133,7 +2495,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "86749977eb620dd160e850b4f4ad56348ad96ca9f3390322fdd46310e708bf87"
+    "sha256": "5affe5065412adb5132c2a0504a0d0f1cb1b1a8ac231a5154ba2da820d441088"
   },
   {
     "path": "tsconfig.tests.json",

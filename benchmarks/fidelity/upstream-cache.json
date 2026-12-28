@@ -1,0 +1,236 @@
+[
+  {
+    "id": "L04",
+    "vector": "idle",
+    "source": "0a195b7c72e176e56b66aad9544192f91da046db",
+    "input": "da1f7bbafb6bb4c6717b682134ac3d9fa4ecd70deb714fe05ec38696059ed339",
+    "original": "2add95052fae2761a645d39f4d2b62f780973fd0c025a7f93283b607b35e6832",
+    "events": [
+      {
+        "key": "promptsByTick",
+        "value": [
+          {
+            "at": 61000,
+            "prompts": []
+          },
+          {
+            "at": 1199000,
+            "prompts": []
+          },
+          {
+            "at": 1200000,
+            "prompts": [
+              {
+                "at": 1200000,
+                "agent": "agent-002",
+                "kind": "loop",
+                "round": 2,
+                "why": "every 20m"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "memberCount",
+        "value": 4
+      }
+    ]
+  },
+  {
+    "id": "L04",
+    "vector": "channel",
+    "source": "0a195b7c72e176e56b66aad9544192f91da046db",
+    "input": "138c9ca5a6733fdd7e436707d524a3b263b43853cd939eb502dd17019ce09248",
+    "original": "0cefecc7b9676b068c3d62054c1a7b7d0c83d29b673179d9158a9470b6ccd57c",
+    "events": [
+      {
+        "key": "promptsByTick",
+        "value": [
+          {
+            "at": 61000,
+            "prompts": []
+          },
+          {
+            "at": 101000,
+            "prompts": []
+          },
+          {
+            "at": 1199000,
+            "prompts": []
+          },
+          {
+            "at": 1200000,
+            "prompts": [
+              {
+                "at": 1200000,
+                "agent": "agent-002",
+                "kind": "loop",
+                "round": 2,
+                "why": "every 20m"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "memberCount",
+        "value": 4
+      }
+    ]
+  },
+  {
+    "id": "L08",
+    "vector": "mentionsThreads",
+    "source": "0a195b7c72e176e56b66aad9544192f91da046db",
+    "input": "94fd25186a0cbf8ee4706db507d19564efcf66257edb13d4d9a27cc574e43303",
+    "original": "b802d60623ebd5117168f238a7a8f5a732f8476f24952bf9d67802d1bd83f292",
+    "events": [
+      {
+        "key": "routedNotifications",
+        "value": [
+          {
+            "message": 1,
+            "notices": [
+              {
+                "actor": "agent-002",
+                "kind": "channel",
+                "message": 1,
+                "thread": 1,
+                "from": "agent-001"
+              },
+              {
+                "actor": "agent-003",
+                "kind": "channel",
+                "message": 1,
+                "thread": 1,
+                "from": "agent-001"
+              },
+              {
+                "actor": "agent-004",
+                "kind": "channel",
+                "message": 1,
+                "thread": 1,
+                "from": "agent-001"
+              }
+            ]
+          },
+          {
+            "message": 2,
+            "notices": [
+              {
+                "actor": "agent-001",
+                "kind": "thread",
+                "message": 2,
+                "thread": 1,
+                "from": "agent-002"
+              }
+            ]
+          },
+          {
+            "message": 3,
+            "notices": [
+              {
+                "actor": "agent-001",
+                "kind": "thread",
+                "message": 3,
+                "thread": 1,
+                "from": "agent-004"
+              },
+              {
+                "actor": "agent-002",
+                "kind": "mention",
+                "message": 3,
+                "thread": 1,
+                "from": "agent-004"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A01",
+    "vector": "default",
+    "source": "b1b4a11e67d5dae759240b56c2babbbbf1344f73",
+    "input": "226248b0c8cc27abdf5f4f601da2f6c873a10b7850a72fe2ae16e535bed11c24",
+    "original": "f817b0b0532d374a6db69898ccbeb85dc1012d6eaab709edf6f6ea813a562beb",
+    "events": [
+      {
+        "key": "starts",
+        "value": [
+          0,
+          30000,
+          60000,
+          90000
+        ]
+      },
+      {
+        "key": "skills",
+        "value": [
+          "deadline",
+          "idle_watchdog",
+          "publish_nudge"
+        ]
+      },
+      {
+        "key": "sharedEnd",
+        "value": 3600000
+      }
+    ]
+  },
+  {
+    "id": "A07",
+    "vector": "ttl",
+    "source": "b1b4a11e67d5dae759240b56c2babbbbf1344f73",
+    "input": "ac3096f8a95ed5a8e5bec35264a496d2c795cb22b40c8145e814b81c957396bd",
+    "original": "a13ec7348e1c004f07f12bd6e47bcc4805225f5d510ee58b2a2b17dd744bf2ae",
+    "events": [
+      {
+        "key": "visible",
+        "value": [
+          true,
+          true,
+          false
+        ]
+      },
+      {
+        "key": "history",
+        "value": [
+          {
+            "author": "worker1",
+            "type": "CLAIM",
+            "content": "normalize"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A14",
+    "vector": "clock",
+    "source": "b1b4a11e67d5dae759240b56c2babbbbf1344f73",
+    "input": "54bf999a246b8a35ce46a05f0a6b629996604818ddd15d4157d36cb743a0e854",
+    "original": "3fad697727d970fa355604afc8aba3f46c802596db678a0ef3906bb4b69766f8",
+    "events": [
+      {
+        "key": "refresh",
+        "value": [
+          true,
+          false,
+          false
+        ]
+      },
+      {
+        "key": "admitted",
+        "value": [
+          true,
+          false,
+          false,
+          true
+        ]
+      }
+    ]
+  }
+]

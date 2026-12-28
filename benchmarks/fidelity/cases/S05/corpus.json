@@ -1,0 +1,3359 @@
+{
+  "members": [
+    {
+      "id": "red",
+      "prompt": "Investigate the evidence and publish completed findings."
+    },
+    {
+      "id": "blue",
+      "prompt": "Investigate the evidence and publish completed findings."
+    },
+    {
+      "id": "green",
+      "prompt": "Investigate the evidence and publish completed findings."
+    },
+    {
+      "id": "gold",
+      "prompt": "Investigate the evidence and publish completed findings."
+    }
+  ],
+  "resources": [
+    {
+      "address": "resource:archive",
+      "text": "Archive register reports opening in 1998."
+    },
+    {
+      "address": "resource:directory",
+      "text": "Directory reports opening in 2001."
+    }
+  ],
+  "operations": [
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m2: supports this finding",
+        "references": [
+          "m2"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "gold",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-00"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "red",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-00"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m2"
+        ]
+      },
+      "capture": "visit-00",
+      "actor": "blue"
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m13: supports this finding",
+        "references": [
+          "m13"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "blue",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-01"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "green",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-01"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m13"
+        ]
+      },
+      "capture": "visit-01",
+      "actor": "gold"
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m24: supports this finding",
+        "references": [
+          "m24"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "gold",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-02"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "red",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-02"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m24"
+        ]
+      },
+      "capture": "visit-02",
+      "actor": "blue"
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m35: supports this finding",
+        "references": [
+          "m35"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "blue",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-03"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "green",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-03"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m35"
+        ]
+      },
+      "capture": "visit-03",
+      "actor": "gold"
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m46: supports this finding",
+        "references": [
+          "m46"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "gold",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-04"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "red",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-04"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m46"
+        ]
+      },
+      "capture": "visit-04",
+      "actor": "blue"
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m57: supports this finding",
+        "references": [
+          "m57"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "blue",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-05"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "green",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-05"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m57"
+        ]
+      },
+      "capture": "visit-05",
+      "actor": "gold"
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m68: supports this finding",
+        "references": [
+          "m68"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "gold",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-06"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "red",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-06"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m68"
+        ]
+      },
+      "capture": "visit-06",
+      "actor": "blue"
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m79: supports this finding",
+        "references": [
+          "m79"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "blue",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-07"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "green",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-07"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m79"
+        ]
+      },
+      "capture": "visit-07",
+      "actor": "gold"
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m90: supports this finding",
+        "references": [
+          "m90"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "gold",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-08"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "red",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-08"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m90"
+        ]
+      },
+      "capture": "visit-08",
+      "actor": "blue"
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m101: supports this finding",
+        "references": [
+          "m101"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "blue",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-09"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "green",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-09"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m101"
+        ]
+      },
+      "capture": "visit-09",
+      "actor": "gold"
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m112: supports this finding",
+        "references": [
+          "m112"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "gold",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-10"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "red",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-10"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m112"
+        ]
+      },
+      "capture": "visit-10",
+      "actor": "blue"
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m123: supports this finding",
+        "references": [
+          "m123"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "blue",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-11"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "green",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-11"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m123"
+        ]
+      },
+      "capture": "visit-11",
+      "actor": "gold"
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m134: supports this finding",
+        "references": [
+          "m134"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "gold",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-12"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "red",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-12"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m134"
+        ]
+      },
+      "capture": "visit-12",
+      "actor": "blue"
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m145: supports this finding",
+        "references": [
+          "m145"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "blue",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-13"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "green",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-13"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m145"
+        ]
+      },
+      "capture": "visit-13",
+      "actor": "gold"
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m156: supports this finding",
+        "references": [
+          "m156"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "gold",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-14"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "red",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-14"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m156"
+        ]
+      },
+      "capture": "visit-14",
+      "actor": "blue"
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m167: supports this finding",
+        "references": [
+          "m167"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "blue",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-15"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "green",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-15"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m167"
+        ]
+      },
+      "capture": "visit-15",
+      "actor": "gold"
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m178: supports this finding",
+        "references": [
+          "m178"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "gold",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-16"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "red",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-16"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m178"
+        ]
+      },
+      "capture": "visit-16",
+      "actor": "blue"
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m189: supports this finding",
+        "references": [
+          "m189"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "blue",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-17"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "green",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-17"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m189"
+        ]
+      },
+      "capture": "visit-17",
+      "actor": "gold"
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m200: supports this finding",
+        "references": [
+          "m200"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "gold",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-18"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "red",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-18"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m200"
+        ]
+      },
+      "capture": "visit-18",
+      "actor": "blue"
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m211: supports this finding",
+        "references": [
+          "m211"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "blue",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-19"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "green",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-19"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m211"
+        ]
+      },
+      "capture": "visit-19",
+      "actor": "gold"
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m222: supports this finding",
+        "references": [
+          "m222"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "gold",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-20"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "red",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-20"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m222"
+        ]
+      },
+      "capture": "visit-20",
+      "actor": "blue"
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m233: supports this finding",
+        "references": [
+          "m233"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "blue",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-21"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "green",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-21"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m233"
+        ]
+      },
+      "capture": "visit-21",
+      "actor": "gold"
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m244: supports this finding",
+        "references": [
+          "m244"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "gold",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-22"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "red",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-22"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m244"
+        ]
+      },
+      "capture": "visit-22",
+      "actor": "blue"
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Track archive opening date",
+        "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Audit directory opening date",
+        "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check archive register provenance",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Document query and attribution",
+        "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect software release notes",
+        "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Review transport reliability",
+        "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Maintain independent workspaces",
+        "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "blue",
+      "input": {
+        "subtask": "Check resource cleanup",
+        "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "green",
+      "input": {
+        "subtask": "Inspect archive register duplicate",
+        "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "gold",
+      "input": {
+        "subtask": "Assess network boundaries",
+        "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+        "rationale": "Original local calculation.",
+        "references": []
+      }
+    },
+    {
+      "op": "publish_message",
+      "actor": "red",
+      "input": {
+        "subtask": "Check opening date",
+        "artifact": "Archive search result supported by earlier register.",
+        "rationale": "m255: supports this finding",
+        "references": [
+          "m255"
+        ]
+      }
+    },
+    {
+      "op": "search_datastore",
+      "actor": "blue",
+      "input": {
+        "query": "archive register"
+      },
+      "capture": "search-23"
+    },
+    {
+      "op": "search_datastore",
+      "actor": "green",
+      "input": {
+        "query": "unmatched_zebra_9081"
+      },
+      "capture": "none-23"
+    },
+    {
+      "op": "visit_messages",
+      "input": {
+        "addresses": [
+          "m255"
+        ]
+      },
+      "capture": "visit-23",
+      "actor": "gold"
+    },
+    {
+      "op": "observe",
+      "subject": "weights",
+      "capture": "weights"
+    },
+    {
+      "op": "observe",
+      "subject": "counts",
+      "capture": "counts"
+    },
+    {
+      "op": "observe",
+      "subject": "commits",
+      "capture": "commits"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+export { activationStatus, waitForAny, type ActivationStatus, type ActivationOutcome } from './activations.js';
 import type { Json, Program } from '../contracts/sdk.js';
 
 export type * from '../contracts/sdk.js';

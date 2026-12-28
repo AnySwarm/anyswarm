@@ -1,0 +1,4549 @@
+[
+  {
+    "id": "L01",
+    "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/harbor/builtin/resources/local_repo.py; resources/gateway.py; tools/local_workspace.py",
+    "owner": "Workspace",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "emptyTeam",
+        "input": {
+          "starters": {
+            "REFERENCE.md": "reference material remains untracked",
+            "compile.sh": "#!/bin/sh\nexit 0\n"
+          },
+          "nonce": "fixed-private-input"
+        },
+        "checks": [
+          "initialWorkspaces"
+        ],
+        "component": "Actual original local_repo/gateway services, private checkouts and portable original local_workspace tools over real Git smart HTTP"
+      }
+    ],
+    "faults": [
+      {
+        "name": "sharedWorkingDirectory",
+        "vector": "emptyTeam",
+        "key": "initialWorkspaces",
+        "value": {
+          "members": 4,
+          "sameHead": false,
+          "mainFiles": [
+            "REFERENCE.md"
+          ],
+          "startersUntracked": {},
+          "distinctWorkspaces": 1,
+          "privateAcrossPeers": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "L02",
+    "source": "Original resources/local_repo.py, tools/local_workspace.py and tools/message_board.py; tools/runner.py",
+    "owner": "Tools",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "portableTools",
+        "input": {
+          "starters": {
+            "REFERENCE.md": "reference only"
+          },
+          "actor": "agent-001",
+          "file": "tool.txt",
+          "text": "tool contract test\n",
+          "commitMessage": "Explicit commit",
+          "missingFile": "missing-file.txt",
+          "invalidMessage": "Invalid path",
+          "boardText": "schema message",
+          "invalidPost": " "
+        },
+        "checks": [
+          "toolSurface",
+          "failedTools"
+        ],
+        "component": "Original bundled workspace CLI executed in subprocesses against original gateway and original board tools executed against real local service. Stable projection records parameter maps and returned fields."
+      },
+      {
+        "name": "boardBehavior",
+        "input": {
+          "actions": [
+            {
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "first"
+              },
+              "at": 0
+            },
+            {
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "second"
+              },
+              "at": 5000
+            },
+            {
+              "actor": "agent-002",
+              "op": "read",
+              "args": {
+                "unread": true,
+                "after": 2
+              },
+              "at": 10000
+            },
+            {
+              "actor": "agent-002",
+              "op": "read",
+              "args": {
+                "unread": true
+              },
+              "at": 15000
+            },
+            {
+              "actor": "agent-002",
+              "op": "read",
+              "args": {
+                "after": 0
+              },
+              "at": 20000
+            },
+            {
+              "actor": "agent-002",
+              "op": "post",
+              "args": {
+                "text": "reply",
+                "reply_to": 1
+              },
+              "at": 25000
+            },
+            {
+              "actor": "agent-003",
+              "op": "read",
+              "args": {
+                "limit": 100
+              },
+              "at": 30000
+            },
+            {
+              "actor": "agent-003",
+              "op": "read",
+              "args": {
+                "limit": 101
+              },
+              "at": 35000
+            },
+            {
+              "actor": "agent-001",
+              "op": "read",
+              "args": {
+                "compact": true
+              },
+              "at": 40000
+            },
+            {
+              "actor": "agent-004",
+              "op": "read",
+              "args": {
+                "unread": true,
+                "compact": true,
+                "limit": 1,
+                "after": 999
+              },
+              "at": 45000
+            },
+            {
+              "actor": "agent-004",
+              "op": "read",
+              "args": {
+                "unread": true,
+                "limit": 100
+              },
+              "at": 50000
+            },
+            {
+              "actor": "agent-002",
+              "op": "wait",
+              "args": {
+                "timeout": 0
+              },
+              "at": 55000
+            },
+            {
+              "actor": "agent-002",
+              "op": "wait",
+              "args": {
+                "cursor": 3,
+                "timeout": 0
+              },
+              "at": 60000
+            },
+            {
+              "actor": "agent-002",
+              "op": "wait",
+              "args": {
+                "cursor": 0,
+                "timeout": 0,
+                "compact": true
+              },
+              "at": 65000
+            },
+            {
+              "actor": "agent-003",
+              "op": "wait",
+              "args": {
+                "unread": true,
+                "timeout": 26
+              },
+              "at": 70000
+            },
+            {
+              "actor": "agent-003",
+              "op": "read",
+              "args": {
+                "unread": true,
+                "limit": 1
+              },
+              "at": 75000
+            },
+            {
+              "actor": "agent-003",
+              "op": "wait",
+              "args": {
+                "unread": true,
+                "timeout": 25
+              },
+              "at": 80000
+            },
+            {
+              "actor": "agent-003",
+              "op": "read",
+              "args": {
+                "unread": true
+              },
+              "at": 85000
+            }
+          ]
+        },
+        "checks": [
+          "boardBehavior"
+        ],
+        "component": "Original read/wait/post functions with real per-member unread files, msgboard activity cursor and page/timeout boundaries; candidate authorized live AgentPort calls."
+      },
+      {
+        "name": "dirtySync",
+        "input": {
+          "actors": [
+            "agent-001",
+            "agent-002"
+          ]
+        },
+        "checks": [
+          "dirtySync"
+        ],
+        "component": "Original bundled local_workspace.sync and candidate live AgentPorts. Dirty tracked edit with unchanged remote and disjoint update, then a committed edit with successful sync."
+      }
+    ],
+    "faults": [
+      {
+        "name": "boardOnly",
+        "vector": "portableTools",
+        "key": "toolSurface",
+        "value": [
+          {
+            "tool": "message_board.read",
+            "input": {},
+            "fields": [
+              "messages"
+            ],
+            "outcome": "accepted"
+          }
+        ]
+      },
+      {
+        "name": "unread_after_wins",
+        "vector": "boardBehavior",
+        "key": "boardBehavior",
+        "path": [
+          2,
+          "page",
+          "messages"
+        ],
+        "value": []
+      },
+      {
+        "name": "oversized_page_accepted",
+        "vector": "boardBehavior",
+        "key": "boardBehavior",
+        "path": [
+          7,
+          "outcome"
+        ],
+        "value": "accepted"
+      },
+      {
+        "name": "timeout26_consumes_cursor",
+        "vector": "boardBehavior",
+        "key": "boardBehavior",
+        "path": [
+          15,
+          "page",
+          "messages"
+        ],
+        "value": []
+      },
+      {
+        "name": "dirty_tree_fetched",
+        "vector": "dirtySync",
+        "key": "dirtySync",
+        "path": [
+          "attempts",
+          1,
+          "unchanged"
+        ],
+        "value": false
+      }
+    ]
+  },
+  {
+    "id": "L03",
+    "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py and src/legion/controller/reconcile.py with original experiments/programbench/team.yaml",
+    "owner": "Program",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "templates",
+        "input": {},
+        "checks": [
+          "configuration"
+        ],
+        "component": "Spec.load and compile_spec retain every original team instruction, no task or model execution"
+      }
+    ],
+    "faults": [
+      {
+        "name": "preassigned",
+        "vector": "templates",
+        "key": "configuration",
+        "value": {
+          "members": 4,
+          "modules": [
+            "parser",
+            "lexer",
+            "codegen",
+            "tests"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "L04",
+    "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py:LoopEngine.tick; experiments/programbench/team.yaml",
+    "owner": "Program",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "idle",
+        "file": "L04/idle.json",
+        "component": "real four-seat Controller API, Store and LoopEngine with original compiled team.yaml, controlled workers and job allocation",
+        "checks": [
+          "promptsByTick",
+          "memberCount"
+        ]
+      },
+      {
+        "name": "channel",
+        "file": "L04/channel.json",
+        "component": "same Controller; ordinary channel observation is an external Worker resource event",
+        "checks": [
+          "promptsByTick",
+          "memberCount"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "early",
+        "vector": "idle",
+        "key": "promptsByTick",
+        "value": {
+          "at": 60000,
+          "agent": "agent-002",
+          "kind": "loop",
+          "round": 2,
+          "why": "turn_end"
+        },
+        "path": [
+          0,
+          "prompts",
+          0
+        ],
+        "edit": "add"
+      },
+      {
+        "name": "completionClock",
+        "vector": "idle",
+        "key": "promptsByTick",
+        "value": null,
+        "path": [
+          2,
+          "prompts",
+          0
+        ],
+        "edit": "remove"
+      },
+      {
+        "name": "channelWake",
+        "vector": "channel",
+        "key": "promptsByTick",
+        "value": {
+          "at": 101000,
+          "agent": "agent-002",
+          "kind": "loop",
+          "round": 2,
+          "why": "message_board.channel"
+        },
+        "path": [
+          0,
+          "prompts",
+          0
+        ],
+        "edit": "add"
+      },
+      {
+        "name": "earlySentReceipt",
+        "vector": "idle",
+        "key": "promptsByTick",
+        "raw": true,
+        "path": [
+          "sent",
+          4,
+          "at"
+        ],
+        "value": 1199999
+      }
+    ]
+  },
+  {
+    "id": "L05",
+    "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py and src/legion/controller/reconcile.py with original experiments/programbench/team.yaml",
+    "owner": "Program",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "busy",
+        "input": {
+          "members": 4,
+          "events": [
+            {
+              "at": 1199000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 1200000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 1201000,
+              "kind": "complete",
+              "observe": true
+            },
+            {
+              "at": 1202000,
+              "kind": "oldComplete",
+              "observe": true
+            },
+            {
+              "at": 1203000,
+              "kind": "oldComplete",
+              "observe": true
+            },
+            {
+              "at": 1204000,
+              "kind": "tick",
+              "observe": true
+            }
+          ]
+        },
+        "checks": [
+          "trajectory",
+          "membership"
+        ],
+        "component": "Actual compiled Team@4 Controller API, Store, LoopEngine and reconcile, controlled external Worker events and clock"
+      }
+    ],
+    "faults": [
+      {
+        "name": "queuedIsRunning",
+        "vector": "busy",
+        "key": "trajectory",
+        "value": {
+          "at": 1200000,
+          "agent": "agent-002",
+          "kind": "prompt",
+          "phase": "loop",
+          "round": 2,
+          "reason": "every 20m",
+          "messages": []
+        },
+        "path": [
+          1,
+          "prompts",
+          4
+        ],
+        "edit": "add"
+      }
+    ]
+  },
+  {
+    "id": "L06",
+    "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/harbor/builtin/resources/message_board.py; src/legion/harbor/builtin/tools/message_board.py; msgboard 563911d586e3435f2aadb25d7a8f565cce828406",
+    "owner": "Medium",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "cursorIsolation",
+        "input": {
+          "actions": [
+            {
+              "actor": "agent-002",
+              "op": "wait",
+              "args": {
+                "timeout": 0,
+                "unread": true
+              }
+            },
+            {
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "first peer note"
+              }
+            },
+            {
+              "actor": "agent-002",
+              "op": "wait",
+              "args": {
+                "timeout": 0,
+                "unread": true
+              }
+            },
+            {
+              "actor": "agent-002",
+              "op": "read",
+              "args": {
+                "unread": true
+              }
+            },
+            {
+              "actor": "agent-003",
+              "op": "read",
+              "args": {
+                "unread": true
+              }
+            },
+            {
+              "actor": "agent-004",
+              "op": "post",
+              "args": {
+                "text": "other-channel",
+                "channel": "other"
+              }
+            },
+            {
+              "actor": "agent-002",
+              "op": "read",
+              "args": {
+                "channel": "other",
+                "unread": true
+              }
+            },
+            {
+              "actor": "agent-002",
+              "op": "read",
+              "args": {
+                "unread": true
+              }
+            },
+            {
+              "actor": "agent-003",
+              "op": "read",
+              "args": {
+                "channel": "other",
+                "unread": true
+              }
+            },
+            {
+              "actor": "agent-003",
+              "op": "wait",
+              "args": {
+                "timeout": 0,
+                "unread": true
+              }
+            }
+          ]
+        },
+        "checks": [
+          "readWaitHistory"
+        ],
+        "component": "Actual local msgboard process, DB, Resource rule proxy, read/wait tools. This isolated cursor fixture explicitly permits two channels; Team@4 one-channel cap is independently checked at L12."
+      },
+      {
+        "name": "waitingArrival",
+        "input": {
+          "reader": "agent-002",
+          "writer": "agent-001",
+          "peer": "agent-003",
+          "text": "Actual pending wait receives a later peer post",
+          "timeout": 5,
+          "emptyTimeout": 1
+        },
+        "checks": [
+          "waitArrival"
+        ],
+        "component": "Actual original message_board.wait tool process blocks against the real local board and member proxy. A later post releases it in the same call, with independent per-member cursor files."
+      }
+    ],
+    "faults": [
+      {
+        "name": "globalCursor",
+        "vector": "cursorIsolation",
+        "key": "readWaitHistory",
+        "value": [
+          {
+            "actor": "agent-002",
+            "operation": "read",
+            "result": {
+              "messages": [],
+              "next": 1,
+              "more": false
+            }
+          }
+        ]
+      },
+      {
+        "name": "waitCreatesDispatch",
+        "vector": "waitingArrival",
+        "key": "waitArrival",
+        "value": false,
+        "path": [
+          "pendingBeforePost"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "L07",
+    "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py and src/legion/controller/reconcile.py with original experiments/programbench/team.yaml",
+    "owner": "Program",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "ordinary",
+        "input": {
+          "members": 4,
+          "events": [
+            {
+              "at": 60000,
+              "kind": "completeAll"
+            },
+            {
+              "at": 100000,
+              "kind": "board",
+              "type": "channel",
+              "data": {
+                "msg_id": 1,
+                "thread": 1,
+                "from": "agent-001",
+                "channel": "general"
+              }
+            },
+            {
+              "at": 102000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 1199000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 1200000,
+              "kind": "tick",
+              "observe": true
+            }
+          ]
+        },
+        "checks": [
+          "trajectory",
+          "membership"
+        ],
+        "component": "Actual compiled Team@4 Controller API, Store, LoopEngine and reconcile, controlled external Worker events and clock"
+      }
+    ],
+    "faults": [
+      {
+        "name": "channelWake",
+        "vector": "ordinary",
+        "key": "trajectory",
+        "value": {
+          "at": 102000,
+          "agent": "agent-002",
+          "kind": "prompt",
+          "phase": "loop",
+          "round": 1,
+          "reason": "wake: message_board.channel",
+          "messages": [
+            1
+          ]
+        },
+        "path": [
+          0,
+          "prompts",
+          4
+        ],
+        "edit": "add"
+      }
+    ]
+  },
+  {
+    "id": "L08",
+    "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/harbor/builtin/resources/message_board.py; src/legion/harbor/builtin/tools/message_board.py; msgboard 563911d586e3435f2aadb25d7a8f565cce828406",
+    "owner": "Medium",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "mentionsThreads",
+        "input": {
+          "actions": [
+            {
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "root note"
+              }
+            },
+            {
+              "actor": "agent-002",
+              "op": "post",
+              "args": {
+                "text": "peer reply",
+                "reply_to": "message-1"
+              }
+            },
+            {
+              "actor": "agent-003",
+              "op": "read",
+              "args": {}
+            },
+            {
+              "actor": "agent-004",
+              "op": "post",
+              "args": {
+                "text": "@agent-002 please inspect",
+                "reply_to": "message-1"
+              }
+            }
+          ]
+        },
+        "checks": [
+          "routedNotifications"
+        ],
+        "component": "Original Resource.watch receives actual activity from the real local msgboard service. The original _fan_out determines recipient and kind."
+      }
+    ],
+    "faults": [
+      {
+        "name": "doubleDelivery",
+        "vector": "mentionsThreads",
+        "key": "routedNotifications",
+        "value": {
+          "actor": "agent-002",
+          "kind": "thread",
+          "message": 3,
+          "thread": 1,
+          "from": "agent-004"
+        },
+        "path": [
+          2,
+          "notices",
+          2
+        ],
+        "edit": "add"
+      }
+    ]
+  },
+  {
+    "id": "L09",
+    "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py and src/legion/controller/reconcile.py with original experiments/programbench/team.yaml",
+    "owner": "Program",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "debounce",
+        "input": {
+          "members": 4,
+          "events": [
+            {
+              "at": 60000,
+              "kind": "completeAll"
+            },
+            {
+              "at": 100000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 1,
+                "thread": 1,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 101000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 2,
+                "thread": 2,
+                "from": "agent-003"
+              }
+            },
+            {
+              "at": 102000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 103000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 104000,
+              "kind": "complete"
+            },
+            {
+              "at": 108000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 3,
+                "thread": 3,
+                "from": "agent-004"
+              }
+            },
+            {
+              "at": 110000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 122999,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 123000,
+              "kind": "tick",
+              "observe": true
+            }
+          ]
+        },
+        "checks": [
+          "trajectory",
+          "membership"
+        ],
+        "component": "Actual compiled Team@4 Controller API, Store, LoopEngine and reconcile, controlled external Worker events and clock"
+      },
+      {
+        "name": "maxWait",
+        "input": {
+          "members": 4,
+          "events": [
+            {
+              "at": 60000,
+              "kind": "completeAll"
+            },
+            {
+              "at": 100000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 1,
+                "thread": 1,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 101000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 2,
+                "thread": 2,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 102000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 3,
+                "thread": 3,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 103000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 4,
+                "thread": 4,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 104000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 5,
+                "thread": 5,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 105000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 6,
+                "thread": 6,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 106000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 7,
+                "thread": 7,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 107000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 8,
+                "thread": 8,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 108000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 9,
+                "thread": 9,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 109000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 10,
+                "thread": 10,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 110000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 11,
+                "thread": 11,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 110000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 112000,
+              "kind": "tick",
+              "observe": true
+            }
+          ]
+        },
+        "checks": [
+          "trajectory",
+          "membership"
+        ],
+        "component": "Actual compiled Team@4 Controller API, Store, LoopEngine and reconcile, controlled external Worker events and clock"
+      }
+    ],
+    "faults": [
+      {
+        "name": "ignoreMinGap",
+        "vector": "debounce",
+        "key": "trajectory",
+        "value": {
+          "at": 110000,
+          "agent": "agent-002",
+          "kind": "prompt",
+          "phase": "loop",
+          "round": 1,
+          "reason": "wake: message_board.mention",
+          "messages": [
+            3
+          ]
+        },
+        "path": [
+          2,
+          "prompts",
+          5
+        ],
+        "edit": "add"
+      }
+    ]
+  },
+  {
+    "id": "L10",
+    "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py and src/legion/controller/reconcile.py with original experiments/programbench/team.yaml",
+    "owner": "Program",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "rolling",
+        "input": {
+          "members": 4,
+          "events": [
+            {
+              "at": 60000,
+              "kind": "completeAll"
+            },
+            {
+              "at": 100000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 1,
+                "thread": 1,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 102000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 103000,
+              "kind": "complete"
+            },
+            {
+              "at": 200000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 2,
+                "thread": 2,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 202000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 203000,
+              "kind": "complete"
+            },
+            {
+              "at": 300000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 3,
+                "thread": 3,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 302000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 303000,
+              "kind": "complete"
+            },
+            {
+              "at": 400000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 4,
+                "thread": 4,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 402000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 403000,
+              "kind": "complete"
+            },
+            {
+              "at": 500000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 5,
+                "thread": 5,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 502000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 503000,
+              "kind": "complete"
+            },
+            {
+              "at": 600000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 6,
+                "thread": 6,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 602000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 603000,
+              "kind": "complete"
+            },
+            {
+              "at": 700000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 7,
+                "thread": 7,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 702000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 703000,
+              "kind": "complete"
+            },
+            {
+              "at": 800000,
+              "kind": "board",
+              "actor": "agent-003",
+              "type": "mention",
+              "data": {
+                "msg_id": 8,
+                "thread": 8,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 802000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 803000,
+              "kind": "complete",
+              "actor": "agent-003"
+            },
+            {
+              "at": 3699000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 3700000,
+              "kind": "completeAll"
+            },
+            {
+              "at": 3702000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 9,
+                "thread": 9,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 3704000,
+              "kind": "tick",
+              "observe": true
+            }
+          ]
+        },
+        "checks": [
+          "trajectory",
+          "membership"
+        ],
+        "component": "Actual compiled Team@4 Controller API, Store, LoopEngine and reconcile, controlled external Worker events and clock"
+      }
+    ],
+    "faults": [
+      {
+        "name": "globalWindow",
+        "vector": "rolling",
+        "key": "trajectory",
+        "value": null,
+        "path": [
+          7,
+          "prompts",
+          10
+        ],
+        "edit": "remove"
+      }
+    ]
+  },
+  {
+    "id": "L11",
+    "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py and src/legion/controller/reconcile.py with original experiments/programbench/team.yaml",
+    "owner": "Program",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "wakeRound",
+        "input": {
+          "members": 4,
+          "events": [
+            {
+              "at": 60000,
+              "kind": "completeAll"
+            },
+            {
+              "at": 100000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 1,
+                "thread": 1,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 102000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 103000,
+              "kind": "complete"
+            },
+            {
+              "at": 1200000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 1301999,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 1302000,
+              "kind": "tick",
+              "observe": true
+            }
+          ]
+        },
+        "checks": [
+          "trajectory",
+          "membership"
+        ],
+        "component": "Actual compiled Team@4 Controller API, Store, LoopEngine and reconcile, controlled external Worker events and clock"
+      },
+      {
+        "name": "deferredDelivery",
+        "input": {
+          "members": 4,
+          "suppressDeliveryAt": [
+            102000
+          ],
+          "deliveryTrace": true,
+          "events": [
+            {
+              "at": 60000,
+              "kind": "completeAll"
+            },
+            {
+              "at": 100000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 1,
+                "thread": 1,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 100000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 1,
+                "thread": 1,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 102000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 103000,
+              "kind": "deferred",
+              "observe": true
+            },
+            {
+              "at": 105000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 106000,
+              "kind": "complete"
+            },
+            {
+              "at": 122000,
+              "kind": "board",
+              "type": "mention",
+              "data": {
+                "msg_id": 1,
+                "thread": 1,
+                "from": "agent-001"
+              }
+            },
+            {
+              "at": 124000,
+              "kind": "tick",
+              "observe": true
+            }
+          ]
+        },
+        "checks": [
+          "trajectory",
+          "membership",
+          "deliveryTrace"
+        ],
+        "component": "Original Controller handles a fetched prompt_deferred event rather than starting the Worker, exact duplicate Board message id and subsequent real delivery. Worker-side events independently identify what was presented."
+      },
+      {
+        "name": "executorRejection",
+        "input": {},
+        "checks": [
+          "executorRejection"
+        ],
+        "component": "Original prompt_deferred path compared with real Core Executor rejections. Initial admissions, mention wake rejection, next eligible wake, rounds and final retry allowance."
+      },
+      {
+        "name": "ordinaryWake",
+        "input": {},
+        "checks": [
+          "regular",
+          "next",
+          "wakes"
+        ],
+        "component": "Pinned LoopEngine and Store with actual worker events and controlled send boundary. No inference."
+      },
+      {
+        "name": "ordinaryRefusal",
+        "input": {
+          "refuse": true
+        },
+        "checks": [
+          "regular",
+          "next",
+          "wakes"
+        ],
+        "component": "Pinned LoopEngine and Store with actual worker events and controlled send boundary. No inference."
+      },
+      {
+        "name": "noticeWindow",
+        "input": {},
+        "checks": [
+          "prompt"
+        ],
+        "component": "Pinned LoopEngine and Store with actual worker events and controlled send boundary. No inference."
+      },
+      {
+        "name": "wakeWindow",
+        "input": {
+          "wake": true
+        },
+        "checks": [
+          "prompt"
+        ],
+        "component": "Pinned LoopEngine and Store with actual worker events and controlled send boundary. No inference."
+      },
+      {
+        "name": "retainedRefusal",
+        "input": {},
+        "checks": [
+          "afterRefusal",
+          "beforeNotice",
+          "retry",
+          "wakes"
+        ],
+        "component": "Local reliability extension to prompt_deferred: preserve unsent messages and prior cadence, independent fixed expected trace.",
+        "local": [
+          "afterRefusal",
+          "beforeNotice",
+          "retry",
+          "wakes"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "countWakeAsRound",
+        "vector": "wakeRound",
+        "key": "trajectory",
+        "value": 2,
+        "path": [
+          0,
+          "prompts",
+          4,
+          "round"
+        ]
+      },
+      {
+        "name": "failedDeliveryCounted",
+        "vector": "deferredDelivery",
+        "key": "deliveryTrace",
+        "value": [
+          {
+            "actor": "agent-002",
+            "kind": "loop_prompt",
+            "at": 102000,
+            "round": 2
+          }
+        ]
+      },
+      {
+        "name": "rejected_wake_charged",
+        "vector": "executorRejection",
+        "key": "executorRejection",
+        "path": [
+          1,
+          "wakes"
+        ],
+        "value": 1
+      },
+      {
+        "name": "ordinary_duplicate_wake",
+        "vector": "ordinaryWake",
+        "key": "next",
+        "value": [
+          {
+            "unexpected": true
+          }
+        ]
+      },
+      {
+        "name": "refused_regular_loses_notice",
+        "vector": "ordinaryRefusal",
+        "key": "regular",
+        "value": [],
+        "path": [
+          "messages"
+        ]
+      },
+      {
+        "name": "rolling_history_unbounded",
+        "vector": "noticeWindow",
+        "key": "prompt",
+        "value": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101
+        ],
+        "path": [
+          "messages"
+        ]
+      },
+      {
+        "name": "wake_identity_evicted",
+        "vector": "wakeWindow",
+        "key": "prompt",
+        "value": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101,
+          102
+        ],
+        "path": [
+          "messages"
+        ]
+      },
+      {
+        "name": "deferred_message_lost",
+        "vector": "retainedRefusal",
+        "key": "retry",
+        "value": [
+          3
+        ],
+        "path": [
+          "messages"
+        ]
+      },
+      {
+        "name": "refused_wake_budget",
+        "vector": "retainedRefusal",
+        "key": "afterRefusal",
+        "value": 1,
+        "path": [
+          "wakes"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "L12",
+    "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/harbor/builtin/resources/message_board.py; src/legion/harbor/builtin/tools/message_board.py; msgboard 563911d586e3435f2aadb25d7a8f565cce828406",
+    "owner": "Medium",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "boundaries",
+        "input": {
+          "probes": [
+            {
+              "name": "empty",
+              "text": " "
+            },
+            {
+              "name": "maxCharacters",
+              "length": 4000
+            },
+            {
+              "name": "overCharacters",
+              "length": 4001
+            },
+            {
+              "name": "unicodeCharacters",
+              "length": 4000,
+              "char": "色"
+            },
+            {
+              "name": "unicodeOver",
+              "length": 4001,
+              "char": "色"
+            },
+            {
+              "name": "beforeGap",
+              "last": 100,
+              "now": 104.999
+            },
+            {
+              "name": "atGap",
+              "last": 100,
+              "now": 105
+            },
+            {
+              "name": "afterGap",
+              "last": 100,
+              "now": 105.001
+            },
+            {
+              "name": "post200",
+              "posts": 199
+            },
+            {
+              "name": "post201",
+              "posts": 200
+            }
+          ]
+        },
+        "checks": [
+          "contentAndRate"
+        ],
+        "component": "Original pure content/rate checks using original CommsRules; exact logical wall-clock boundaries"
+      },
+      {
+        "name": "proxyQuota",
+        "input": {
+          "actions": [
+            {
+              "name": "empty",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": " "
+              },
+              "at": 0
+            },
+            {
+              "name": "validAfterReject",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "first"
+              },
+              "at": 0
+            },
+            {
+              "name": "beforeGap",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "too early"
+              },
+              "at": 4.999
+            },
+            {
+              "name": "atGap",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "second"
+              },
+              "at": 5
+            },
+            {
+              "name": "secondChannel",
+              "actor": "agent-001",
+              "op": "create_channel",
+              "args": {
+                "name": "second"
+              },
+              "at": 10
+            },
+            {
+              "name": "post3",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m3"
+              },
+              "at": 10,
+              "observe": false
+            },
+            {
+              "name": "post4",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m4"
+              },
+              "at": 15,
+              "observe": false
+            },
+            {
+              "name": "post5",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m5"
+              },
+              "at": 20,
+              "observe": false
+            },
+            {
+              "name": "post6",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m6"
+              },
+              "at": 25,
+              "observe": false
+            },
+            {
+              "name": "post7",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m7"
+              },
+              "at": 30,
+              "observe": false
+            },
+            {
+              "name": "post8",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m8"
+              },
+              "at": 35,
+              "observe": false
+            },
+            {
+              "name": "post9",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m9"
+              },
+              "at": 40,
+              "observe": false
+            },
+            {
+              "name": "post10",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m10"
+              },
+              "at": 45,
+              "observe": false
+            },
+            {
+              "name": "post11",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m11"
+              },
+              "at": 50,
+              "observe": false
+            },
+            {
+              "name": "post12",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m12"
+              },
+              "at": 55,
+              "observe": false
+            },
+            {
+              "name": "post13",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m13"
+              },
+              "at": 60,
+              "observe": false
+            },
+            {
+              "name": "post14",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m14"
+              },
+              "at": 65,
+              "observe": false
+            },
+            {
+              "name": "post15",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m15"
+              },
+              "at": 70,
+              "observe": false
+            },
+            {
+              "name": "post16",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m16"
+              },
+              "at": 75,
+              "observe": false
+            },
+            {
+              "name": "post17",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m17"
+              },
+              "at": 80,
+              "observe": false
+            },
+            {
+              "name": "post18",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m18"
+              },
+              "at": 85,
+              "observe": false
+            },
+            {
+              "name": "post19",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m19"
+              },
+              "at": 90,
+              "observe": false
+            },
+            {
+              "name": "post20",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m20"
+              },
+              "at": 95,
+              "observe": false
+            },
+            {
+              "name": "post21",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m21"
+              },
+              "at": 100,
+              "observe": false
+            },
+            {
+              "name": "post22",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m22"
+              },
+              "at": 105,
+              "observe": false
+            },
+            {
+              "name": "post23",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m23"
+              },
+              "at": 110,
+              "observe": false
+            },
+            {
+              "name": "post24",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m24"
+              },
+              "at": 115,
+              "observe": false
+            },
+            {
+              "name": "post25",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m25"
+              },
+              "at": 120,
+              "observe": false
+            },
+            {
+              "name": "post26",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m26"
+              },
+              "at": 125,
+              "observe": false
+            },
+            {
+              "name": "post27",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m27"
+              },
+              "at": 130,
+              "observe": false
+            },
+            {
+              "name": "post28",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m28"
+              },
+              "at": 135,
+              "observe": false
+            },
+            {
+              "name": "post29",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m29"
+              },
+              "at": 140,
+              "observe": false
+            },
+            {
+              "name": "post30",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m30"
+              },
+              "at": 145,
+              "observe": false
+            },
+            {
+              "name": "post31",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m31"
+              },
+              "at": 150,
+              "observe": false
+            },
+            {
+              "name": "post32",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m32"
+              },
+              "at": 155,
+              "observe": false
+            },
+            {
+              "name": "post33",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m33"
+              },
+              "at": 160,
+              "observe": false
+            },
+            {
+              "name": "post34",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m34"
+              },
+              "at": 165,
+              "observe": false
+            },
+            {
+              "name": "post35",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m35"
+              },
+              "at": 170,
+              "observe": false
+            },
+            {
+              "name": "post36",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m36"
+              },
+              "at": 175,
+              "observe": false
+            },
+            {
+              "name": "post37",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m37"
+              },
+              "at": 180,
+              "observe": false
+            },
+            {
+              "name": "post38",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m38"
+              },
+              "at": 185,
+              "observe": false
+            },
+            {
+              "name": "post39",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m39"
+              },
+              "at": 190,
+              "observe": false
+            },
+            {
+              "name": "post40",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m40"
+              },
+              "at": 195,
+              "observe": false
+            },
+            {
+              "name": "post41",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m41"
+              },
+              "at": 200,
+              "observe": false
+            },
+            {
+              "name": "post42",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m42"
+              },
+              "at": 205,
+              "observe": false
+            },
+            {
+              "name": "post43",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m43"
+              },
+              "at": 210,
+              "observe": false
+            },
+            {
+              "name": "post44",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m44"
+              },
+              "at": 215,
+              "observe": false
+            },
+            {
+              "name": "post45",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m45"
+              },
+              "at": 220,
+              "observe": false
+            },
+            {
+              "name": "post46",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m46"
+              },
+              "at": 225,
+              "observe": false
+            },
+            {
+              "name": "post47",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m47"
+              },
+              "at": 230,
+              "observe": false
+            },
+            {
+              "name": "post48",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m48"
+              },
+              "at": 235,
+              "observe": false
+            },
+            {
+              "name": "post49",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m49"
+              },
+              "at": 240,
+              "observe": false
+            },
+            {
+              "name": "post50",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m50"
+              },
+              "at": 245,
+              "observe": false
+            },
+            {
+              "name": "post51",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m51"
+              },
+              "at": 250,
+              "observe": false
+            },
+            {
+              "name": "post52",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m52"
+              },
+              "at": 255,
+              "observe": false
+            },
+            {
+              "name": "post53",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m53"
+              },
+              "at": 260,
+              "observe": false
+            },
+            {
+              "name": "post54",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m54"
+              },
+              "at": 265,
+              "observe": false
+            },
+            {
+              "name": "post55",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m55"
+              },
+              "at": 270,
+              "observe": false
+            },
+            {
+              "name": "post56",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m56"
+              },
+              "at": 275,
+              "observe": false
+            },
+            {
+              "name": "post57",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m57"
+              },
+              "at": 280,
+              "observe": false
+            },
+            {
+              "name": "post58",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m58"
+              },
+              "at": 285,
+              "observe": false
+            },
+            {
+              "name": "post59",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m59"
+              },
+              "at": 290,
+              "observe": false
+            },
+            {
+              "name": "post60",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m60"
+              },
+              "at": 295,
+              "observe": false
+            },
+            {
+              "name": "post61",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m61"
+              },
+              "at": 300,
+              "observe": false
+            },
+            {
+              "name": "post62",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m62"
+              },
+              "at": 305,
+              "observe": false
+            },
+            {
+              "name": "post63",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m63"
+              },
+              "at": 310,
+              "observe": false
+            },
+            {
+              "name": "post64",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m64"
+              },
+              "at": 315,
+              "observe": false
+            },
+            {
+              "name": "post65",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m65"
+              },
+              "at": 320,
+              "observe": false
+            },
+            {
+              "name": "post66",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m66"
+              },
+              "at": 325,
+              "observe": false
+            },
+            {
+              "name": "post67",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m67"
+              },
+              "at": 330,
+              "observe": false
+            },
+            {
+              "name": "post68",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m68"
+              },
+              "at": 335,
+              "observe": false
+            },
+            {
+              "name": "post69",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m69"
+              },
+              "at": 340,
+              "observe": false
+            },
+            {
+              "name": "post70",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m70"
+              },
+              "at": 345,
+              "observe": false
+            },
+            {
+              "name": "post71",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m71"
+              },
+              "at": 350,
+              "observe": false
+            },
+            {
+              "name": "post72",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m72"
+              },
+              "at": 355,
+              "observe": false
+            },
+            {
+              "name": "post73",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m73"
+              },
+              "at": 360,
+              "observe": false
+            },
+            {
+              "name": "post74",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m74"
+              },
+              "at": 365,
+              "observe": false
+            },
+            {
+              "name": "post75",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m75"
+              },
+              "at": 370,
+              "observe": false
+            },
+            {
+              "name": "post76",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m76"
+              },
+              "at": 375,
+              "observe": false
+            },
+            {
+              "name": "post77",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m77"
+              },
+              "at": 380,
+              "observe": false
+            },
+            {
+              "name": "post78",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m78"
+              },
+              "at": 385,
+              "observe": false
+            },
+            {
+              "name": "post79",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m79"
+              },
+              "at": 390,
+              "observe": false
+            },
+            {
+              "name": "post80",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m80"
+              },
+              "at": 395,
+              "observe": false
+            },
+            {
+              "name": "post81",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m81"
+              },
+              "at": 400,
+              "observe": false
+            },
+            {
+              "name": "post82",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m82"
+              },
+              "at": 405,
+              "observe": false
+            },
+            {
+              "name": "post83",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m83"
+              },
+              "at": 410,
+              "observe": false
+            },
+            {
+              "name": "post84",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m84"
+              },
+              "at": 415,
+              "observe": false
+            },
+            {
+              "name": "post85",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m85"
+              },
+              "at": 420,
+              "observe": false
+            },
+            {
+              "name": "post86",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m86"
+              },
+              "at": 425,
+              "observe": false
+            },
+            {
+              "name": "post87",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m87"
+              },
+              "at": 430,
+              "observe": false
+            },
+            {
+              "name": "post88",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m88"
+              },
+              "at": 435,
+              "observe": false
+            },
+            {
+              "name": "post89",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m89"
+              },
+              "at": 440,
+              "observe": false
+            },
+            {
+              "name": "post90",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m90"
+              },
+              "at": 445,
+              "observe": false
+            },
+            {
+              "name": "post91",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m91"
+              },
+              "at": 450,
+              "observe": false
+            },
+            {
+              "name": "post92",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m92"
+              },
+              "at": 455,
+              "observe": false
+            },
+            {
+              "name": "post93",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m93"
+              },
+              "at": 460,
+              "observe": false
+            },
+            {
+              "name": "post94",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m94"
+              },
+              "at": 465,
+              "observe": false
+            },
+            {
+              "name": "post95",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m95"
+              },
+              "at": 470,
+              "observe": false
+            },
+            {
+              "name": "post96",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m96"
+              },
+              "at": 475,
+              "observe": false
+            },
+            {
+              "name": "post97",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m97"
+              },
+              "at": 480,
+              "observe": false
+            },
+            {
+              "name": "post98",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m98"
+              },
+              "at": 485,
+              "observe": false
+            },
+            {
+              "name": "post99",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m99"
+              },
+              "at": 490,
+              "observe": false
+            },
+            {
+              "name": "post100",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m100"
+              },
+              "at": 495,
+              "observe": false
+            },
+            {
+              "name": "post101",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m101"
+              },
+              "at": 500,
+              "observe": false
+            },
+            {
+              "name": "post102",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m102"
+              },
+              "at": 505,
+              "observe": false
+            },
+            {
+              "name": "post103",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m103"
+              },
+              "at": 510,
+              "observe": false
+            },
+            {
+              "name": "post104",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m104"
+              },
+              "at": 515,
+              "observe": false
+            },
+            {
+              "name": "post105",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m105"
+              },
+              "at": 520,
+              "observe": false
+            },
+            {
+              "name": "post106",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m106"
+              },
+              "at": 525,
+              "observe": false
+            },
+            {
+              "name": "post107",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m107"
+              },
+              "at": 530,
+              "observe": false
+            },
+            {
+              "name": "post108",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m108"
+              },
+              "at": 535,
+              "observe": false
+            },
+            {
+              "name": "post109",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m109"
+              },
+              "at": 540,
+              "observe": false
+            },
+            {
+              "name": "post110",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m110"
+              },
+              "at": 545,
+              "observe": false
+            },
+            {
+              "name": "post111",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m111"
+              },
+              "at": 550,
+              "observe": false
+            },
+            {
+              "name": "post112",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m112"
+              },
+              "at": 555,
+              "observe": false
+            },
+            {
+              "name": "post113",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m113"
+              },
+              "at": 560,
+              "observe": false
+            },
+            {
+              "name": "post114",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m114"
+              },
+              "at": 565,
+              "observe": false
+            },
+            {
+              "name": "post115",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m115"
+              },
+              "at": 570,
+              "observe": false
+            },
+            {
+              "name": "post116",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m116"
+              },
+              "at": 575,
+              "observe": false
+            },
+            {
+              "name": "post117",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m117"
+              },
+              "at": 580,
+              "observe": false
+            },
+            {
+              "name": "post118",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m118"
+              },
+              "at": 585,
+              "observe": false
+            },
+            {
+              "name": "post119",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m119"
+              },
+              "at": 590,
+              "observe": false
+            },
+            {
+              "name": "post120",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m120"
+              },
+              "at": 595,
+              "observe": false
+            },
+            {
+              "name": "post121",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m121"
+              },
+              "at": 600,
+              "observe": false
+            },
+            {
+              "name": "post122",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m122"
+              },
+              "at": 605,
+              "observe": false
+            },
+            {
+              "name": "post123",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m123"
+              },
+              "at": 610,
+              "observe": false
+            },
+            {
+              "name": "post124",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m124"
+              },
+              "at": 615,
+              "observe": false
+            },
+            {
+              "name": "post125",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m125"
+              },
+              "at": 620,
+              "observe": false
+            },
+            {
+              "name": "post126",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m126"
+              },
+              "at": 625,
+              "observe": false
+            },
+            {
+              "name": "post127",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m127"
+              },
+              "at": 630,
+              "observe": false
+            },
+            {
+              "name": "post128",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m128"
+              },
+              "at": 635,
+              "observe": false
+            },
+            {
+              "name": "post129",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m129"
+              },
+              "at": 640,
+              "observe": false
+            },
+            {
+              "name": "post130",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m130"
+              },
+              "at": 645,
+              "observe": false
+            },
+            {
+              "name": "post131",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m131"
+              },
+              "at": 650,
+              "observe": false
+            },
+            {
+              "name": "post132",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m132"
+              },
+              "at": 655,
+              "observe": false
+            },
+            {
+              "name": "post133",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m133"
+              },
+              "at": 660,
+              "observe": false
+            },
+            {
+              "name": "post134",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m134"
+              },
+              "at": 665,
+              "observe": false
+            },
+            {
+              "name": "post135",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m135"
+              },
+              "at": 670,
+              "observe": false
+            },
+            {
+              "name": "post136",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m136"
+              },
+              "at": 675,
+              "observe": false
+            },
+            {
+              "name": "post137",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m137"
+              },
+              "at": 680,
+              "observe": false
+            },
+            {
+              "name": "post138",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m138"
+              },
+              "at": 685,
+              "observe": false
+            },
+            {
+              "name": "post139",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m139"
+              },
+              "at": 690,
+              "observe": false
+            },
+            {
+              "name": "post140",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m140"
+              },
+              "at": 695,
+              "observe": false
+            },
+            {
+              "name": "post141",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m141"
+              },
+              "at": 700,
+              "observe": false
+            },
+            {
+              "name": "post142",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m142"
+              },
+              "at": 705,
+              "observe": false
+            },
+            {
+              "name": "post143",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m143"
+              },
+              "at": 710,
+              "observe": false
+            },
+            {
+              "name": "post144",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m144"
+              },
+              "at": 715,
+              "observe": false
+            },
+            {
+              "name": "post145",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m145"
+              },
+              "at": 720,
+              "observe": false
+            },
+            {
+              "name": "post146",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m146"
+              },
+              "at": 725,
+              "observe": false
+            },
+            {
+              "name": "post147",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m147"
+              },
+              "at": 730,
+              "observe": false
+            },
+            {
+              "name": "post148",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m148"
+              },
+              "at": 735,
+              "observe": false
+            },
+            {
+              "name": "post149",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m149"
+              },
+              "at": 740,
+              "observe": false
+            },
+            {
+              "name": "post150",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m150"
+              },
+              "at": 745,
+              "observe": false
+            },
+            {
+              "name": "post151",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m151"
+              },
+              "at": 750,
+              "observe": false
+            },
+            {
+              "name": "post152",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m152"
+              },
+              "at": 755,
+              "observe": false
+            },
+            {
+              "name": "post153",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m153"
+              },
+              "at": 760,
+              "observe": false
+            },
+            {
+              "name": "post154",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m154"
+              },
+              "at": 765,
+              "observe": false
+            },
+            {
+              "name": "post155",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m155"
+              },
+              "at": 770,
+              "observe": false
+            },
+            {
+              "name": "post156",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m156"
+              },
+              "at": 775,
+              "observe": false
+            },
+            {
+              "name": "post157",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m157"
+              },
+              "at": 780,
+              "observe": false
+            },
+            {
+              "name": "post158",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m158"
+              },
+              "at": 785,
+              "observe": false
+            },
+            {
+              "name": "post159",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m159"
+              },
+              "at": 790,
+              "observe": false
+            },
+            {
+              "name": "post160",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m160"
+              },
+              "at": 795,
+              "observe": false
+            },
+            {
+              "name": "post161",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m161"
+              },
+              "at": 800,
+              "observe": false
+            },
+            {
+              "name": "post162",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m162"
+              },
+              "at": 805,
+              "observe": false
+            },
+            {
+              "name": "post163",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m163"
+              },
+              "at": 810,
+              "observe": false
+            },
+            {
+              "name": "post164",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m164"
+              },
+              "at": 815,
+              "observe": false
+            },
+            {
+              "name": "post165",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m165"
+              },
+              "at": 820,
+              "observe": false
+            },
+            {
+              "name": "post166",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m166"
+              },
+              "at": 825,
+              "observe": false
+            },
+            {
+              "name": "post167",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m167"
+              },
+              "at": 830,
+              "observe": false
+            },
+            {
+              "name": "post168",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m168"
+              },
+              "at": 835,
+              "observe": false
+            },
+            {
+              "name": "post169",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m169"
+              },
+              "at": 840,
+              "observe": false
+            },
+            {
+              "name": "post170",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m170"
+              },
+              "at": 845,
+              "observe": false
+            },
+            {
+              "name": "post171",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m171"
+              },
+              "at": 850,
+              "observe": false
+            },
+            {
+              "name": "post172",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m172"
+              },
+              "at": 855,
+              "observe": false
+            },
+            {
+              "name": "post173",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m173"
+              },
+              "at": 860,
+              "observe": false
+            },
+            {
+              "name": "post174",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m174"
+              },
+              "at": 865,
+              "observe": false
+            },
+            {
+              "name": "post175",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m175"
+              },
+              "at": 870,
+              "observe": false
+            },
+            {
+              "name": "post176",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m176"
+              },
+              "at": 875,
+              "observe": false
+            },
+            {
+              "name": "post177",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m177"
+              },
+              "at": 880,
+              "observe": false
+            },
+            {
+              "name": "post178",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m178"
+              },
+              "at": 885,
+              "observe": false
+            },
+            {
+              "name": "post179",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m179"
+              },
+              "at": 890,
+              "observe": false
+            },
+            {
+              "name": "post180",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m180"
+              },
+              "at": 895,
+              "observe": false
+            },
+            {
+              "name": "post181",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m181"
+              },
+              "at": 900,
+              "observe": false
+            },
+            {
+              "name": "post182",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m182"
+              },
+              "at": 905,
+              "observe": false
+            },
+            {
+              "name": "post183",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m183"
+              },
+              "at": 910,
+              "observe": false
+            },
+            {
+              "name": "post184",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m184"
+              },
+              "at": 915,
+              "observe": false
+            },
+            {
+              "name": "post185",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m185"
+              },
+              "at": 920,
+              "observe": false
+            },
+            {
+              "name": "post186",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m186"
+              },
+              "at": 925,
+              "observe": false
+            },
+            {
+              "name": "post187",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m187"
+              },
+              "at": 930,
+              "observe": false
+            },
+            {
+              "name": "post188",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m188"
+              },
+              "at": 935,
+              "observe": false
+            },
+            {
+              "name": "post189",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m189"
+              },
+              "at": 940,
+              "observe": false
+            },
+            {
+              "name": "post190",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m190"
+              },
+              "at": 945,
+              "observe": false
+            },
+            {
+              "name": "post191",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m191"
+              },
+              "at": 950,
+              "observe": false
+            },
+            {
+              "name": "post192",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m192"
+              },
+              "at": 955,
+              "observe": false
+            },
+            {
+              "name": "post193",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m193"
+              },
+              "at": 960,
+              "observe": false
+            },
+            {
+              "name": "post194",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m194"
+              },
+              "at": 965,
+              "observe": false
+            },
+            {
+              "name": "post195",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m195"
+              },
+              "at": 970,
+              "observe": false
+            },
+            {
+              "name": "post196",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m196"
+              },
+              "at": 975,
+              "observe": false
+            },
+            {
+              "name": "post197",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m197"
+              },
+              "at": 980,
+              "observe": false
+            },
+            {
+              "name": "post198",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m198"
+              },
+              "at": 985,
+              "observe": false
+            },
+            {
+              "name": "post199",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m199"
+              },
+              "at": 990,
+              "observe": false
+            },
+            {
+              "name": "post200",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "m200"
+              },
+              "at": 995,
+              "observe": true
+            },
+            {
+              "name": "post201",
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "overflow"
+              },
+              "at": 1000
+            },
+            {
+              "name": "peerIndependent",
+              "actor": "agent-002",
+              "op": "post",
+              "args": {
+                "text": "other actor"
+              },
+              "at": 1000
+            }
+          ]
+        },
+        "checks": [
+          "proxyOutcomes",
+          "storedCount"
+        ],
+        "component": "Real local msgboard DB and original rule proxy. Controlled proxy wall clock lets 200 original requests exercise the real accepted-post counter."
+      }
+    ],
+    "faults": [
+      {
+        "name": "byteLength",
+        "vector": "boundaries",
+        "key": "contentAndRate",
+        "value": "max_len",
+        "path": [
+          3,
+          "outcome"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "L13",
+    "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/harbor/builtin/resources/local_repo.py; resources/gateway.py; tools/local_workspace.py",
+    "owner": "Workspace",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "selective",
+        "input": {
+          "starters": {
+            "REFERENCE.md": "untracked source reference"
+          },
+          "changes": {
+            "first.txt": "published by agent-001\n",
+            "second.txt": "private working draft\n"
+          },
+          "selected": "first.txt"
+        },
+        "checks": [
+          "selectivePublish"
+        ],
+        "component": "Actual original local_repo/gateway services, private checkouts and portable original local_workspace tools over real Git smart HTTP"
+      }
+    ],
+    "faults": [
+      {
+        "name": "publishEverything",
+        "vector": "selective",
+        "key": "selectivePublish",
+        "value": {
+          "initialMain": [],
+          "beforePublish": [],
+          "publishedFiles": [
+            "first.txt",
+            "second.txt"
+          ],
+          "peerFiles": [
+            "first.txt",
+            "second.txt"
+          ],
+          "uncommittedStillPrivate": [],
+          "publish": {
+            "ok": true,
+            "commits": 1
+          },
+          "repeat": {
+            "ok": false,
+            "stage": "nothing_to_publish",
+            "commits_pushed": 0,
+            "synced": true
+          },
+          "repeatKeptHead": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "L14",
+    "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/harbor/builtin/resources/local_repo.py; resources/gateway.py; tools/local_workspace.py",
+    "owner": "Workspace",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "realConflicts",
+        "input": {
+          "actors": [
+            "agent-001",
+            "agent-002"
+          ],
+          "initial": {
+            "a.txt": "from a\n",
+            "shared.txt": "base\n"
+          },
+          "initialMessage": "A base",
+          "separate": [
+            {
+              "actor": "agent-001",
+              "path": "a.txt",
+              "text": "changed by a\n",
+              "message": "A independent"
+            },
+            {
+              "actor": "agent-002",
+              "path": "b.txt",
+              "text": "from b\n",
+              "message": "B independent"
+            }
+          ],
+          "conflict": [
+            {
+              "actor": "agent-001",
+              "path": "shared.txt",
+              "text": "A side\n",
+              "message": "A conflict"
+            },
+            {
+              "actor": "agent-002",
+              "path": "shared.txt",
+              "text": "B side\n",
+              "message": "B conflict"
+            }
+          ],
+          "resolution": {
+            "actor": "agent-002",
+            "path": "shared.txt",
+            "text": "A side and B side\n",
+            "message": "Resolve both intentions"
+          }
+        },
+        "checks": [
+          "integration"
+        ],
+        "component": "Actual original local_repo/gateway services, private checkouts and portable original local_workspace tools over real Git smart HTTP"
+      }
+    ],
+    "faults": [
+      {
+        "name": "forceOverwrite",
+        "vector": "realConflicts",
+        "key": "integration",
+        "value": {
+          "independentFiles": {
+            "a.txt": "changed by a\n",
+            "b.txt": "from b\n"
+          },
+          "independentAccepted": [
+            true,
+            true
+          ],
+          "conflict": {
+            "ok": true,
+            "stage": "none",
+            "files": []
+          },
+          "actualConflictMarkers": false,
+          "resolutionAccepted": true,
+          "final": {
+            "shared.txt": "B side\n"
+          },
+          "mergeCommits": 0,
+          "lockFiles": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "L15",
+    "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py and src/legion/controller/reconcile.py with original experiments/programbench/team.yaml",
+    "owner": "Program",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "recoveryBoundary",
+        "input": {
+          "members": 4,
+          "events": [
+            {
+              "at": 1000,
+              "kind": "state",
+              "state": "stuck"
+            },
+            {
+              "at": 1000,
+              "kind": "reconcile",
+              "observe": true
+            },
+            {
+              "at": 60999,
+              "kind": "reconcile",
+              "observe": true
+            },
+            {
+              "at": 61000,
+              "kind": "reconcile",
+              "observe": true
+            },
+            {
+              "at": 62000,
+              "kind": "state",
+              "state": "stuck"
+            },
+            {
+              "at": 62000,
+              "kind": "reconcile"
+            },
+            {
+              "at": 1860999,
+              "kind": "reconcile",
+              "observe": true
+            },
+            {
+              "at": 1861000,
+              "kind": "reconcile",
+              "observe": true
+            }
+          ]
+        },
+        "checks": [
+          "trajectory",
+          "membership"
+        ],
+        "component": "Actual compiled Team@4 Controller API, Store, LoopEngine and reconcile, controlled external Worker events and clock"
+      },
+      {
+        "name": "nudgeCap",
+        "input": {
+          "members": 4,
+          "events": [
+            {
+              "at": 1000,
+              "kind": "state",
+              "state": "stuck"
+            },
+            {
+              "at": 1000,
+              "kind": "reconcile"
+            },
+            {
+              "at": 61000,
+              "kind": "reconcile",
+              "observe": true
+            },
+            {
+              "at": 1861000,
+              "kind": "reconcile",
+              "observe": true
+            },
+            {
+              "at": 1862000,
+              "kind": "state",
+              "state": "idle"
+            },
+            {
+              "at": 1862000,
+              "kind": "reconcile"
+            },
+            {
+              "at": 1863000,
+              "kind": "state",
+              "state": "stuck"
+            },
+            {
+              "at": 1863000,
+              "kind": "reconcile"
+            },
+            {
+              "at": 1923000,
+              "kind": "reconcile",
+              "observe": true
+            }
+          ],
+          "initialNudges": 11
+        },
+        "checks": [
+          "trajectory",
+          "membership"
+        ],
+        "component": "Actual compiled Team@4 Controller API, Store, LoopEngine and reconcile, controlled external Worker events and clock"
+      },
+      {
+        "name": "timeout",
+        "input": {
+          "members": 4,
+          "events": [
+            {
+              "at": 1800000,
+              "kind": "interrupted"
+            },
+            {
+              "at": 1800000,
+              "kind": "reconcile",
+              "observe": true
+            },
+            {
+              "at": 1859999,
+              "kind": "reconcile",
+              "observe": true
+            },
+            {
+              "at": 1860000,
+              "kind": "reconcile",
+              "observe": true
+            }
+          ]
+        },
+        "checks": [
+          "trajectory",
+          "membership"
+        ],
+        "component": "Actual compiled Team@4 Controller API, Store, LoopEngine and reconcile, controlled external Worker events and clock"
+      }
+    ],
+    "faults": [
+      {
+        "name": "immediateRecovery",
+        "vector": "recoveryBoundary",
+        "key": "trajectory",
+        "value": {
+          "at": 1000,
+          "agent": "agent-002",
+          "kind": "prompt",
+          "phase": "resume",
+          "round": 0,
+          "reason": "",
+          "messages": []
+        },
+        "path": [
+          0,
+          "prompts",
+          4
+        ],
+        "edit": "add"
+      }
+    ]
+  },
+  {
+    "id": "L16",
+    "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py and src/legion/controller/reconcile.py with original experiments/programbench/team.yaml",
+    "owner": "Program",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "workClock",
+        "input": {
+          "members": 4,
+          "events": [
+            {
+              "at": 6599999,
+              "kind": "completeAll"
+            },
+            {
+              "at": 7199999,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 7200000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 7800000,
+              "kind": "tick",
+              "observe": true
+            }
+          ],
+          "startMs": 600000
+        },
+        "checks": [
+          "trajectory",
+          "membership"
+        ],
+        "component": "Actual compiled Team@4 Controller API, Store, LoopEngine and reconcile, controlled external Worker events and clock"
+      },
+      {
+        "name": "mixedStates",
+        "input": {
+          "members": 4,
+          "events": [
+            {
+              "at": 60000,
+              "kind": "complete",
+              "actor": "agent-001"
+            },
+            {
+              "at": 60000,
+              "kind": "state",
+              "actor": "agent-003",
+              "state": "stuck"
+            },
+            {
+              "at": 60000,
+              "kind": "state",
+              "actor": "agent-004",
+              "state": "absent"
+            },
+            {
+              "at": 7199999,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 7200000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 7201000,
+              "kind": "complete",
+              "actor": "agent-002",
+              "observe": true
+            },
+            {
+              "at": 7202000,
+              "kind": "complete",
+              "actor": "agent-001",
+              "observe": true
+            }
+          ]
+        },
+        "checks": [
+          "trajectory",
+          "membership"
+        ],
+        "component": "Actual compiled Team@4 Controller API, Store, LoopEngine and reconcile, controlled external Worker events and clock"
+      }
+    ],
+    "faults": [
+      {
+        "name": "deploymentClock",
+        "vector": "workClock",
+        "key": "trajectory",
+        "value": "final",
+        "path": [
+          1,
+          "status",
+          0,
+          "state"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "L17",
+    "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py and src/legion/controller/reconcile.py with original experiments/programbench/team.yaml",
+    "owner": "Program",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "normalFinal",
+        "input": {
+          "members": 4,
+          "events": [
+            {
+              "at": 60000,
+              "kind": "completeAll"
+            },
+            {
+              "at": 7200000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 7201000,
+              "kind": "completeAll"
+            },
+            {
+              "at": 7201000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 8400000,
+              "kind": "tick",
+              "observe": true
+            }
+          ]
+        },
+        "checks": [
+          "trajectory",
+          "membership"
+        ],
+        "component": "Actual compiled Team@4 Controller API, Store, LoopEngine and reconcile, controlled external Worker events and clock"
+      },
+      {
+        "name": "lateAndTimeout",
+        "input": {
+          "members": 4,
+          "events": [
+            {
+              "at": 60000,
+              "kind": "completeAll"
+            },
+            {
+              "at": 7200000,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 7200001,
+              "kind": "oldComplete",
+              "actor": "agent-001",
+              "observe": true
+            },
+            {
+              "at": 7201000,
+              "kind": "complete",
+              "actor": "agent-002"
+            },
+            {
+              "at": 7201000,
+              "kind": "complete",
+              "actor": "agent-003"
+            },
+            {
+              "at": 7201000,
+              "kind": "complete",
+              "actor": "agent-004"
+            },
+            {
+              "at": 8399999,
+              "kind": "tick",
+              "observe": true
+            },
+            {
+              "at": 8400000,
+              "kind": "tick",
+              "observe": true
+            }
+          ]
+        },
+        "checks": [
+          "trajectory",
+          "membership"
+        ],
+        "component": "Actual compiled Team@4 Controller API, Store, LoopEngine and reconcile, controlled external Worker events and clock"
+      },
+      {
+        "name": "independentBuilds",
+        "input": {
+          "members": 4,
+          "value": 7,
+          "add": 5,
+          "reference": "Controlled arithmetic task. Keep this reference untracked.",
+          "authors": [
+            "agent-001",
+            "agent-002"
+          ],
+          "firstPatch": {
+            "values.py": "VALUE = $VALUE\n",
+            "compile.sh": "#!/bin/sh\nset -eu\ncp calc.py executable\nchmod +x executable\n"
+          },
+          "executableFiles": [
+            "compile.sh"
+          ],
+          "firstMessage": "Publish shared value and build interface",
+          "post": "@agent-002 use values.py from main",
+          "secondPatch": {
+            "calc.py": "#!/usr/bin/env python3\nfrom values import VALUE\nprint(VALUE + $ADD)\n"
+          },
+          "secondMessage": "Use peer value in the executable",
+          "ablationPath": "values.py"
+        },
+        "checks": [
+          "finalBuilds"
+        ],
+        "component": "Real Loop+Board+shared-Git services with controlled Worker events. Four distinct checkouts each sync main and run compile.sh and executable during their actual final delivery. The owned arithmetic fixture substitutes for ProgramBench."
+      }
+    ],
+    "faults": [
+      {
+        "name": "timeoutIsComplete",
+        "vector": "lateAndTimeout",
+        "key": "trajectory",
+        "value": "done",
+        "path": [
+          3,
+          "status",
+          0,
+          "agents",
+          "agent-001",
+          "final"
+        ]
+      },
+      {
+        "name": "differentFinalTrees",
+        "vector": "independentBuilds",
+        "key": "finalBuilds",
+        "value": "ffffffffffffffffffffffffffffffffffffffff",
+        "path": [
+          "finals",
+          1,
+          "tree"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "L18",
+    "source": "Original Legion Controller, message_board Resource.watch, local_repo/gateway and portable local_workspace tools connected in one run; arithmetic task is a local controlled demonstration",
+    "owner": "Program and client integration",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "connectedComponents",
+        "input": {
+          "members": 4,
+          "value": 7,
+          "add": 5,
+          "reference": "Controlled arithmetic task. Keep this reference untracked.",
+          "authors": [
+            "agent-001",
+            "agent-002"
+          ],
+          "firstPatch": {
+            "values.py": "VALUE = $VALUE\n",
+            "compile.sh": "#!/bin/sh\nset -eu\ncp calc.py executable\nchmod +x executable\n"
+          },
+          "executableFiles": [
+            "compile.sh"
+          ],
+          "firstMessage": "Publish shared value and build interface",
+          "post": "@agent-002 use values.py from main",
+          "secondPatch": {
+            "calc.py": "#!/usr/bin/env python3\nfrom values import VALUE\nprint(VALUE + $ADD)\n"
+          },
+          "secondMessage": "Use peer value in the executable",
+          "ablationPath": "values.py"
+        },
+        "checks": [
+          "interaction",
+          "delivery"
+        ],
+        "local": [
+          "delivery"
+        ],
+        "component": "Real Board service, rule proxy, Controller, repository and workspace tools. Controlled worker events are explicitly disclosed, native worker chain is separate."
+      },
+      {
+        "name": "nativeWorkers",
+        "input": {
+          "image": "anyswarm-fidelity-legion-pi:1.5.0",
+          "instruction": "Create a small runnable calculator together. Use a shared values.py and calc.py. Provide compile.sh to make ./executable offline. Publish original source and verify final main.\n",
+          "authors": [
+            "agent-001",
+            "agent-002"
+          ],
+          "actions": {
+            "initial": {
+              "agent-001": "set -eu; legion-tool message_board.read --json '{\"unread\":true}'; printf %s 'VALUE = 7\n' > values.py; printf %s '#!/bin/sh\nset -eu\ncp calc.py executable\nchmod +x executable\n' > compile.sh; chmod +x compile.sh; legion-tool local_workspace.commit --json '{\"files\":[\"values.py\",\"compile.sh\"],\"message\":\"Publish shared value and build interface\"}'; legion-tool local_workspace.publish --json '{}'; legion-tool message_board.post --json '{\"text\":\"@agent-002 use values.py from main\"}'",
+              "agent-002": "set -eu; legion-tool message_board.read --json '{\"unread\":true}'; legion-tool local_workspace.sync --json '{}'",
+              "agent-003": "set -eu; legion-tool message_board.read --json '{\"unread\":true}'; legion-tool local_workspace.sync --json '{}'",
+              "agent-004": "set -eu; legion-tool message_board.read --json '{\"unread\":true}'; legion-tool local_workspace.sync --json '{}'"
+            },
+            "continuation": {
+              "agent-001": "set -eu; legion-tool message_board.read --json '{\"unread\":true}'; legion-tool local_workspace.sync --json '{}'",
+              "agent-002": "set -eu; legion-tool message_board.read --json '{}'; legion-tool local_workspace.sync --json '{}'; test -f values.py; printf %s '#!/usr/bin/env python3\nfrom values import VALUE\nprint(VALUE + 5)\n' > calc.py; legion-tool local_workspace.commit --json '{\"files\":[\"calc.py\"],\"message\":\"Use peer value in the executable\"}'; legion-tool local_workspace.publish --json '{}'",
+              "agent-003": "set -eu; legion-tool message_board.read --json '{\"unread\":true}'; legion-tool local_workspace.sync --json '{}'",
+              "agent-004": "set -eu; legion-tool message_board.read --json '{\"unread\":true}'; legion-tool local_workspace.sync --json '{}'"
+            },
+            "final": "set -eu; legion-tool local_workspace.sync --json '{}'; sh compile.sh; ./executable"
+          },
+          "ablationPath": "values.py"
+        },
+        "checks": [
+          "nativeInteraction",
+          "nativeDelivery"
+        ],
+        "local": [
+          "nativeDelivery"
+        ],
+        "component": "Actual upstream Controller, LocalJobsClient, Worker, Harbor Docker Trials, Pi 1.5.0 CLI, portable tool bundle, Board subprocess/proxy and Git gateway. Controlled local SSE model; original Podman/ProgramBench deployment is not claimed. Build reference/legion/native.Dockerfile as input.image first."
+      }
+    ],
+    "faults": [
+      {
+        "name": "singleContributor",
+        "vector": "connectedComponents",
+        "key": "delivery",
+        "value": 0,
+        "path": [
+          "ablatedExit"
+        ]
+      },
+      {
+        "name": "nativeSingleAuthor",
+        "vector": "nativeWorkers",
+        "key": "nativeInteraction",
+        "value": null,
+        "path": [
+          "members",
+          1
+        ],
+        "edit": "remove"
+      }
+    ]
+  }
+]

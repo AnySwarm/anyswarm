@@ -62,6 +62,7 @@ const strings = [
   'topic',
   'op',
   'trigger',
+  'dispatch',
   'after',
   'through',
   'acked',
