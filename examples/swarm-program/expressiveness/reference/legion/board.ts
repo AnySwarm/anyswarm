@@ -55,13 +55,13 @@ export class TeamBoard {
     return target;
   }
 
-  post(actor: string, input: { text: string; reply_to?: number; channel?: string }, at: number) {
+  post(actor: string, input: { text: string; reply_to?: number | null; channel?: string }, at: number) {
     const channel = this.#channel(actor, input.channel);
     const quota = this.#quota.get(actor) ?? { count: 0 };
     validatePost(input.text, at, quota);
     const parent =
-      input.reply_to === undefined ? undefined : channel.messages.find((m) => m.id === input.reply_to);
-    if (input.reply_to !== undefined && !parent) throw new BoardRefusal('missing_parent');
+      input.reply_to == null ? undefined : channel.messages.find((m) => m.id === input.reply_to);
+    if (input.reply_to != null && !parent) throw new BoardRefusal('missing_parent');
     const names = new Set([...input.text.matchAll(/(?:^|[^\w@])@([a-zA-Z0-9_-]+)/g)].map((m) => m[1]));
     const message: Post = {
       id: this.#posts.length + 1,

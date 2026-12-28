@@ -173,3 +173,8 @@ The reference compiler role and seeded TEAM.md name the protected inputs.
 A rejected push can mean a protected file changed. The member must inspect
 the server response before inferring contention and keep new documentation
 in its own file. Locks remain the responsibility of the writer.
+
+The Legion post tool describes the general channel, explicit null for a new
+thread and positive IDs for replies. The same schema reaches Pi through the
+Session profile. The application never guesses whether a numeric ID was
+intended to mean an absent parent.

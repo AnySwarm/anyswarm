@@ -78,3 +78,16 @@ test('waiting resumes in the same call, only the waiting member advances, and me
   assert.throws(() => board.post('red', { text: '色'.repeat(4001) }, 11000), /max_len/);
   assert.equal(board.read('red', {}).messages.length, 4);
 });
+
+test('the native Board can explicitly start a thread and still rejects an unknown numeric parent', async () => {
+  const { teamTools } = await import('../../../examples/swarm-program/expressiveness/reference/legion/team.js');
+  const tool = teamTools.find(t => t.name === 'message_board_post')!;
+  const schema = tool.inputSchema as { properties: { reply_to: { type: string[] } } };
+  assert.deepEqual(schema.properties.reply_to.type, ['integer', 'null']);
+  const board = new TeamBoard(['red', 'green']);
+  assert.throws(() => board.post('red', { text: 'bad', reply_to: 0 }, 0), /missing_parent/);
+  const root = board.post('red', { text: 'new thread', channel: 'general', reply_to: null }, 0);
+  assert.equal(root.reply_to, null);
+  const reply = board.post('green', { text: 'reply', reply_to: root.id }, 1000);
+  assert.equal(reply.reply_to, root.id);
+});

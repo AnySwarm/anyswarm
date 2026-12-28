@@ -33,6 +33,10 @@ const endpoint = await controlledResponses(
       ),
     );
     const decision = plan[n];
+    // Exercise the explicit no-parent representation through the deployed Pi client.
+    if (decision && typeof decision !== 'string' && decision.name === 'message_board_post') {
+      return { ...decision, args: { channel: 'general', reply_to: null, ...(decision.args as object) } };
+    }
     if (!decision && phase === 'final' && replies(body).at(-1)?.text !== '12\n')
       throw Error('Unexpected final build');
     return decision ?? 'done';

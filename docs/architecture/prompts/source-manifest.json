@@ -437,7 +437,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "0a815baddc1de5722de5ad06c2a2244e4a2244b826155a24651dcb9537012603"
+    "sha256": "43a4e336672fee266dd00d4a607f934a142c7c54fe6d5b6cfa5c673cc8ffb0c6"
   },
   {
     "path": "benchmarks/fidelity/live/short.ts",
@@ -1073,7 +1073,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "07b6b2a575e4ddf74d481800618a9399495978a729c3a48937d8b04045710d5a"
+    "sha256": "a00d61283dd0772f1fb6cb8bf213c3c72c9452b31ae0c265aea722c32bef5362"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/legion/local.ts",
@@ -1109,7 +1109,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "480baa6f09c4ff4322c9400ba95110dcea5d02a49f5f6287f6a526c633249b5e"
+    "sha256": "7fff01beb769330c1f5b25b4529826d5cc7392700368c92fcbe78f8707e72b46"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/research/live.ts",

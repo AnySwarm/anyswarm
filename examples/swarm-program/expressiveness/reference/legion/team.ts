@@ -62,8 +62,8 @@ export const teamTools: SessionTool[] = [
   ),
   boardTool(
     'post',
-    'Post a message to general. Mention a teammate by name or reply to an existing message.',
-    { text: string, channel: string, reply_to: { type: 'integer' } },
+    'Post to channel general. To start a thread omit reply_to or use null. To reply use an existing message ID. Zero is not a message ID. Mention teammates with @name.',
+    { text: string, channel: string, reply_to: { type: ['integer', 'null'] } },
     ['text'],
   ),
   boardTool('read', 'Read messages. Unread mode advances only your own cursor.', page),
