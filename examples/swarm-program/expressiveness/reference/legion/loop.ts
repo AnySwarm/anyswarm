@@ -12,7 +12,8 @@ export type Command = {
   messages: number[];
 };
 export type WorkerState = 'idle' | 'working' | 'queued' | 'stuck' | 'absent';
-type Wake = { first: number; last: number; reasons: string[] };
+type Wake = { first: number; last: number; reasons: string[]; ids: Set<number>; deferred?: boolean };
+type Pending = { last?: number; notices: Map<number, Alert>; wake?: Wake };
 type Final = null | 'sent' | 'delivered' | 'done' | 'skipped';
 
 export const teamTiming = {
@@ -34,6 +35,7 @@ type Timing = typeof teamTiming;
 class Participant {
   state: WorkerState = 'idle';
   command?: Command;
+  pending?: Pending;
   rounds = 0;
   wakes = 0;
   final: Final = null;
@@ -55,7 +57,11 @@ export class TeamLoop {
   #finished = false;
   #time = -1;
 
-  constructor(members: readonly string[], options: Partial<Timing> = {}, previous: Record<string, number> = {}) {
+  constructor(
+    members: readonly string[],
+    options: Partial<Timing> = {},
+    previous: Record<string, number> = {},
+  ) {
     if (!members.length || new Set(members).size !== members.length) throw Error('Distinct workers required');
     this.members = [...members];
     this.timing = { ...teamTiming, ...options };
@@ -88,6 +94,16 @@ export class TeamLoop {
     if (p.command !== command || command.kind === 'stop' || p.state !== 'queued') return false;
     this.#first ??= now;
     p.state = 'working';
+    // The command owns only the notices present when it was prepared. New
+    // arrivals stay pending, including an upgraded mention with the same ID.
+    for (const [id, alert] of p.pending?.notices ?? []) if (p.notices.get(id) === alert) p.notices.delete(id);
+    p.pending = undefined;
+    if (command.reason.startsWith('wake:')) {
+      // Only acceptance consumes the reserved wake. A mention that arrived
+      // in flight still belongs to the next ordinary prompt at the limit.
+      p.wakeTimes.push(command.at);
+      if (p.wakeTimes.length >= this.timing.maxWakes) p.wake = undefined;
+    }
     if (command.phase === 'final') p.final = 'delivered';
     return true;
   }
@@ -98,10 +114,26 @@ export class TeamLoop {
     if (command.phase === 'final') p.final = null;
     else if (command.phase === 'loop' && command.reason.startsWith('wake:')) {
       p.wakes--;
-      p.wakeTimes.pop();
     } else if (command.phase === 'loop') {
       p.rounds--;
-      p.last = undefined;
+    }
+    if (p.pending) {
+      const pending = p.pending;
+      const notices = new Map([...pending.notices, ...p.notices]);
+      p.notices = new Map([...notices].slice(-100));
+      if (pending.wake) {
+        const newer = p.wake;
+        p.wake = newer
+          ? {
+              first: newer.first,
+              last: newer.last,
+              reasons: [...pending.wake.reasons, ...newer.reasons].slice(-10),
+              ids: new Set([...pending.wake.ids, ...newer.ids]),
+            }
+          : { ...pending.wake, deferred: true };
+      }
+      p.last = pending.last;
+      p.pending = undefined;
     }
     p.state = 'idle';
     p.command = undefined;
@@ -121,13 +153,17 @@ export class TeamLoop {
     const p = this.#peer(agent);
     if (agent === alert.from || p.state === 'absent' || this.#final !== undefined) return;
     const existing = p.notices.get(alert.message);
-    if (existing && (existing.kind === 'mention' || alert.kind !== 'mention')) return;
-    p.notices.set(alert.message, alert);
+    if (!existing || (existing.kind !== 'mention' && alert.kind === 'mention'))
+      p.notices.set(alert.message, alert);
+    if (p.notices.size > 100) p.notices.delete(p.notices.keys().next().value!);
     if (alert.kind === 'channel') return;
     p.wakeTimes = p.wakeTimes.filter((t) => now - t < this.timing.window);
     if (p.wakeTimes.length >= this.timing.maxWakes) return;
-    const wake = (p.wake ??= { first: now, last: now, reasons: [] });
+    const wake = (p.wake ??= { first: now, last: now, reasons: [], ids: new Set<number>() });
+    if (wake.deferred) wake.first = now;
     wake.last = now;
+    wake.ids.add(alert.message);
+    wake.deferred = false;
     wake.reasons = [...wake.reasons, 'message_board.' + alert.kind].slice(-10);
   }
 
@@ -136,6 +172,7 @@ export class TeamLoop {
     const gap = p.wakeTimes.at(-1);
     if (
       p.wake &&
+      !p.wake.deferred &&
       (now - p.wake.last >= timing.quiet || now - p.wake.first >= timing.maxWait) &&
       (gap === undefined || now - gap >= timing.minGap)
     ) {
@@ -205,18 +242,15 @@ export class TeamLoop {
           'loop',
           reason,
           round,
-          [...p.notices.keys()].sort((a, b) => a - b),
+          [...new Set([...p.notices.keys(), ...(wake ? (p.wake?.ids ?? []) : [])])].sort((a, b) => a - b),
         )
       )
         continue;
+      p.pending = { last: p.last, notices: new Map(p.notices), wake: p.wake };
+      p.wake = undefined;
       p.last = now;
       p.rounds = round;
-      p.notices.clear();
-      if (wake) {
-        p.wakes++;
-        p.wakeTimes.push(now);
-        p.wake = undefined;
-      }
+      if (wake) p.wakes++;
     }
     this.#finished = [...this.#peers.values()].every((p) => p.final === 'done' || p.final === 'skipped');
     return sent;

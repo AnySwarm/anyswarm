@@ -63,6 +63,9 @@ async def main(packet):
         from combined import run
 
         return await run(root, packet)
+    if packet["id"] == "L11" and packet["vector"] in ["ordinaryWake", "ordinaryRefusal", "noticeWindow", "wakeWindow", "retainedRefusal"]:
+        from notice_driver import notice_lifecycle
+        return await notice_lifecycle(root, Path(packet["work"]), packet)
     if packet["id"] == "L11" and packet["vector"] == "executorRejection":
         from scenarios import executor_rejection
         return await executor_rejection(root, Path(packet['work']), packet['input'])

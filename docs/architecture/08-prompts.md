@@ -136,7 +136,11 @@ observes a native model input. A compiled template alone does not prove receipt.
   emitted replies. Group batches render the last 32 texts, optionally followed
   by a recipient-relative history reference and earlier mention count, then
   the public Board snapshot. The private JSONL body travels separately to the
-  worker through stdin. It does not enter another member's prompt.
+  worker through stdin. The route and notice observers first read the original
+  self and activation. The process wrapper adds the history only to this
+  account's matching group turn. A later ordinary turn uses a plain start
+  frame. A notice appended to a tool result advances the inbox and gist
+  cursor only on a matching, current emission receipt.
   Retirement stops that account's native turn.
 * S uses the same question, tool roster and source addresses for each peer.
   The search DTO omits attribution and scores. R starts the Lead with the

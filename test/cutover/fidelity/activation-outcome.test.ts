@@ -241,3 +241,48 @@ test('Passive Board operator observes even a failure that predates the watch', a
   await assert.rejects(stopWhenQuiet(h), MemberFailure);
   assert.equal((await h.result()).outcome, 'cancelled');
 });
+
+for (const [admission, end] of [
+  ['accepted', 'settled'],
+  ['accepted', 'failed'],
+  ['unknown', 'settled'],
+] as const)
+  test('executor finishes on abort with ' + admission + ' admission: ' + end, async () => {
+    const { activationStatus, waitForAny } = await import('@anyswarm/core/build');
+    const executor = scriptExecutor(() => {});
+    executor.dispatch = async (_turn, _peer, _cause, _port, signal, done) => {
+      signal.addEventListener('abort', () => done?.(end), { once: true });
+      return admission;
+    };
+    executor.status = async () => 'unknown';
+    let turn: Activation;
+    const host = createHost({ profiles: { peer: { executor, provider: localProvider() } } });
+    const handle = await host.start(
+      defineSwarm<null>({
+        name: 'abort-receipt',
+        async setup(s) {
+          const peer = await s.spawn({ name: 'worker', profile: 'peer' }, request('peer'));
+          turn = await s.activate(peer, null, request('activate'));
+        },
+        async controller(c) {
+          const outcome = await waitForAny(c, [turn], { signal: c.signal });
+          const current = await activationStatus(c, turn);
+          await c.finish([outcome.state, current.state, current.dispatch], request('done'));
+        },
+      }),
+      null,
+      limits(1),
+      request('start'),
+    );
+    const report = await handle.result();
+    const record = openRecord(await handle.exportRecord());
+    const facts = [...record.history()].filter((f) => f.subject?.id === turn.id);
+    assert.deepEqual(
+      facts.map((f) => f.kind.split('.')[1]),
+      ['queued', 'dispatched', ...(admission === 'accepted' ? ['accepted'] : []), end],
+    );
+    const outcome = admission === 'accepted' ? end : 'unknown';
+    assert.deepEqual(report.result, [outcome, outcome, admission]);
+    assert.equal(record.verify().verdict, 'consistent');
+    assert.equal(report.resources, 'released');
+  });

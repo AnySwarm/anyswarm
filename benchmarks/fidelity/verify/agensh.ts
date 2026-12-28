@@ -9,14 +9,10 @@ const recipientInput = (request: Row) => {
       ? [request.input]
       : rows(request.input)
           .filter((row) => row.role === 'user')
-          .flatMap((row) => rows(row.content).map((item) => item.text));
-  for (const value of values.reverse())
-    if (typeof value === 'string')
-      try {
-        const parsed = JSON.parse(value);
-        if (parsed.actor === 'worker2' && Array.isArray(parsed.inline)) return parsed as Row;
-      } catch {}
-  return {};
+          .flatMap((row) =>
+            typeof row.content === 'string' ? [row.content] : rows(row.content).map((item) => item.text),
+          );
+  return { prompt: values.filter((v) => typeof v === 'string').at(-1) };
 };
 const historyIn = (requests: Row[]) =>
   requests.flatMap((request) => {
@@ -46,10 +42,112 @@ export function verifyAgensh(
     const requests = rows(good?.inputs),
       first = JSON.stringify(requests[0]?.input),
       expected = Array.from({ length: count }, (_, i) => String(i + 1));
-    const actual = historyIn(requests).at(-1) ?? [],
-      delivery = recipientInput(requests[0] ?? {}),
-      inline = rows(delivery.inline);
-    check(inline.map((row) => row.id).join(',') === expected.slice(count === 32 ? 0 : 1).join(','), 'inline');
+    const actual = historyIn(requests).at(-1) ?? [];
+    check(raw.composed === true, 'history');
+    {
+      const recipient = recipientInput(requests[0] ?? {});
+      const text = String(recipient.prompt ?? '');
+      const messages = rows(raw.messages);
+      const expectedMessages = messages.slice(count === 32 ? 0 : 1).map((row) => String(row.text));
+      check(
+        messages.length === count &&
+          messages.map((m) => m.id).join(',') === expected.join(',') &&
+          text.split('\n').slice(0, 32).join('\n') === expectedMessages.join('\n') &&
+          (count === 33
+            ? /Full group history: \.agensh-group-history\/group-messages-[a-f0-9]+\.jsonl; earlier mentions: [0-9]+/.test(
+                text,
+              )
+            : !text.includes('Full group history:')) &&
+          (count === 32 || !text.includes(String(messages[0]?.text))),
+        'inline',
+      );
+      for (const [index, run] of runs.entries()) {
+        const frames = rows(run.frames),
+          revoked = run.revoked as unknown[],
+          states = rows(run.inbox),
+          native = rows(run.native);
+        const ownInputs = rows(run.inputs);
+        const facts = rows(JSON.parse(sample.records![index]).facts);
+        check(
+          frames.length === 3 &&
+            Array.isArray(revoked) &&
+            frames.every((f) => revoked.includes(f.activation)) &&
+            new Set(revoked).size === 3 &&
+            frames[0].staged === false &&
+            frames[1].staged === (count === 33) &&
+            frames[2].staged === false &&
+            frames.every(
+              (f) =>
+                native.some(
+                  (e) =>
+                    e.type === 'input' &&
+                    object(e.activation).id === f.activation &&
+                    object(e.agent).id === f.agent,
+                ) &&
+                native.some((e) => e.type === 'final' && object(e.activation).id === f.activation) &&
+                facts.some(
+                  (e) =>
+                    e.kind === 'activation.settled' &&
+                    object(e.subject).id === f.activation &&
+                    e.actorId === f.agent &&
+                    object(e.data).dispatch === 'accepted',
+                ),
+            ) &&
+            native.some(
+              (e) =>
+                e.type === 'input' &&
+                object(e.activation).id === frames[2].activation &&
+                String(e.prompt).includes('ORDINARY_AFTER_HISTORY'),
+            ) &&
+            ownInputs.length === (count === 33 ? 3 : 2) &&
+            contains(ownInputs[1].input, run.noticeText) &&
+            native.some(
+              (e) =>
+                e.type === 'call' &&
+                e.name === 'board_snapshot' &&
+                object(e.activation).id === frames[1].activation &&
+                native.some(
+                  (em) =>
+                    em.type === 'event' &&
+                    em.name === 'agensh.reply.emitted' &&
+                    object(em.activation).id === frames[1].activation &&
+                    object(em.data).call === e.id,
+                ),
+            ) &&
+            states.length === count + 1 &&
+            states.every((s) => s.state === 'sent' && s.attempts === 1) &&
+            run.notice === 'shown',
+          'history',
+        );
+      }
+      if (count === 33) {
+        const failure = object(raw.startupFailure),
+          states = rows(failure.inbox),
+          attempts = rows(failure.requests),
+          revoked = failure.revoked,
+          attempt = object(failure.failedAttempt),
+          native = rows(failure.native).filter((e) => object(e.activation).id === attempt.activation),
+          facts = rows(JSON.parse(sample.records![runs.length]).facts).filter(
+            (e) => object(e.subject).id === attempt.activation && e.actorId === attempt.agent,
+          );
+        check(
+          states.length === 33 &&
+            states.every((e) => e.state === 'admitted') &&
+            attempts.length === 1 &&
+            Array.isArray(revoked) &&
+            revoked.length === 2 &&
+            new Set(revoked).size === 2 &&
+            revoked.includes(attempt.activation) &&
+            object(failure.report).resources === 'released' &&
+            native.some((e) => e.type === 'input' && object(e.agent).id === attempt.agent) &&
+            !native.some((e) => ['call', 'session', 'final'].includes(String(e.type))) &&
+            facts.some((e) => e.kind === 'activation.accepted') &&
+            facts.some((e) => e.kind === 'activation.failed' || e.kind === 'activation.cancelled') &&
+            !facts.some((e) => e.kind === 'activation.settled'),
+          'history',
+        );
+      }
+    }
     check(
       good &&
         rows(good.native).some((e) => e.type === 'session') &&

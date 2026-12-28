@@ -7,6 +7,13 @@ export async function run(packet: Packet): Promise<Sample> {
     return (await import('./legacy.js')).legacyLoop(packet.input as ClockInput);
   if (packet.id === 'L02' && packet.vector === 'boardBehavior')
     return (await import('./legion-contract.js')).boardContract(packet);
+  if (
+    packet.id === 'L11' &&
+    ['ordinaryWake', 'ordinaryRefusal', 'noticeWindow', 'wakeWindow', 'retainedRefusal'].includes(
+      packet.vector,
+    )
+  )
+    return (await import('./legion-notices.js')).noticeLifecycle(packet);
   if (packet.id === 'L11' && packet.vector === 'executorRejection')
     return (await import('./legion-rejection.js')).rejectedDispatch(packet);
   if (packet.id === 'L03') return (await import('./legion-settings.js')).settingsProbe(packet.work);

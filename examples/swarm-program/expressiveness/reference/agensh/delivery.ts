@@ -35,6 +35,7 @@ export class EventInbox {
   async deliver(
     receiver: (events: InboxEvent[]) => Promise<void>,
     kickoffExpired = this.now() >= this.#started + this.kickoffWaitMs,
+    options: { confirmation?: 'receiver' | 'recipient' } = {},
   ) {
     const pending = this.#db
       .prepare("SELECT * FROM events WHERE state='pending' OR(state='failed' AND retry_at<=?) ORDER BY seq")
@@ -52,14 +53,20 @@ export class EventInbox {
       }
     }
     if (!batch.length) return false;
-    const update = this.#db.prepare('UPDATE events SET state=?,attempts=attempts+1,retry_at=? WHERE id=?');
+    const confirmLater = options.confirmation === 'recipient';
+    const update = this.#db.prepare(
+      "UPDATE events SET state=?,attempts=attempts+1,retry_at=? WHERE id=? AND state<>'sent'",
+    );
     try {
       await receiver(batch.map((row) => JSON.parse(String(row.body)) as InboxEvent));
-      for (const row of batch) update.run('sent', 0, String(row.id));
+      for (const row of batch) update.run(confirmLater ? 'admitted' : 'sent', 0, String(row.id));
       this.#first = false;
       return true;
-    } catch {
-      for (const row of batch) update.run('failed', this.now() + this.retryMs, String(row.id));
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      const state =
+        confirmLater && !['FULL', 'DENIED', 'CLOSING', 'INVALID'].includes(code ?? '') ? 'unknown' : 'failed';
+      for (const row of batch) update.run(state, this.now() + this.retryMs, String(row.id));
       return false;
     }
   }
@@ -71,7 +78,7 @@ export class EventInbox {
   }
   acknowledge(ids: readonly string[]) {
     const update = this.#db.prepare(
-      "UPDATE events SET state='sent',attempts=attempts+1 WHERE id=? AND state<>'sent'",
+      "UPDATE events SET state='sent',attempts=CASE WHEN state='admitted' THEN attempts ELSE attempts+1 END WHERE id=? AND state<>'sent'",
     );
     for (const id of ids) update.run(id);
   }
@@ -169,12 +176,21 @@ for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>child.kill(signal
 child.on('error',()=>{process.exitCode=1;rl.close();process.stdin.destroy()});child.on('exit',(code,signal)=>{process.exitCode=code??(signal?1:0);rl.close();process.stdin.destroy()});
 })().catch(error=>{console.error(error.message);process.exitCode=1;rl.close();process.stdin.destroy()});
 `;
+  let identity: { self?: unknown; activation?: unknown } = {};
+  try {
+    const { self, activation } = JSON.parse(input);
+    identity = { self, activation };
+  } catch {
+    /* Text-only staging has no observer identity. */
+  }
   return {
     command: {
       command: node,
       args: ['-e', stage, command.command, ...(command.args ?? [])],
       env: command.env,
     },
-    input: JSON.stringify({ files, input }),
+    // Preserve only identity for opaque routing decorators below this adapter.
+    // Settings remain in the original frame, which only the child receives.
+    input: JSON.stringify({ ...identity, files, input }),
   };
 }

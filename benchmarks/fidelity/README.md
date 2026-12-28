@@ -97,7 +97,28 @@ test "$code" = 1
 
 B05 records a missing final before operator cleanup. L02 compares real pinned read, wait and Git sync behavior. Legion executor refusal is a local admission check. A05 requires actual recipient access to history in Docker. A16 runs the deployment's own retirement and replacement logic before and after cutoff. G compares frozen Git outputs independently of the controller tests. S04 distinguishes billed domain attempts from a failed transaction. S05 checks 336 replies against its original ordering and a separate numerical oracle. R03 uses asynchronous fixture I/O. Live lookup is synchronous. R07 checks what the Lead actually delivered, or explicitly expects a failed run. T05 interrupts both Controllers on either side of client emission and retains uncertain mail. The additional local failure rules are documented in the [manual](../../docs/architecture/37-reference-fidelity.md).
 
+### Focused delivery regressions
+
+The cutover CI job runs the public regression tests under
+[test/cutover/fidelity](../../test/cutover/fidelity). The following subset
+covers group staging at 32 and 33 posts, stale notice receipts, Legion
+debounce and refusal, synchronous abort completion and the clock defaults.
+
+```sh
+npm run test:focus -- test/cutover/fidelity/{agensh-composition,agensh-notices,legion-notice-lifecycle,activation-outcome,live-window}.test.ts
+```
+
+The installed A05 comparison separately checks the native recipient in a
+container. A local endpoint supplies the replies. The pinned Legion loop
+determines ordinary wake and history behavior. Retaining an undelivered
+batch after a confirmed executor refusal is an explicit local policy.
+
 ## Separate live plan
+
+[Matched work windows](live/types.ts) are 30 minutes per model arm for
+Legion and Agensh. Legion reserves five of those minutes for final turns.
+Agensh closes admissions with 15 minutes remaining. The default controlled
+Agensh clock spans one logical hour. It is separate from the live allowance.
 
 `npm run fidelity -- live-plan --archive "$archive"` returns the nine proposed conditions, including both source arms. `--program L,A` selects just the paired variants. The plan makes no inference requests. Source deployment instructions are available for [Legion](reference/legion/live/README.md) and [Agensh](reference/agensh/live/README.md). Configure their environment variables above before using those guides. Their launchers do not inherit operator credentials.
 

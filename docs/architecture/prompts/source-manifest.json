@@ -69,7 +69,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "477a0f2e3d844cc0ca27af2ec7a012addd62215b4a01ad2d8a713fcd99d0aefb"
+    "sha256": "b3ae5e4c7982870e1d775ddb415b1c9488cfae39d67f1f5e6050ee96c76dbea5"
   },
   {
     "path": "benchmarks/fidelity/candidate/R.ts",
@@ -157,7 +157,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "5673a5278e0c43fb1ee2876e638e150159c71f83339a40b708a47e835fb38d0b"
+    "sha256": "b408aad2cf0ec1559f126648170e976b6360fe1ed96334b3d3f3ac2cda2bc219"
   },
   {
     "path": "benchmarks/fidelity/candidate/agensh/identity.ts",
@@ -173,7 +173,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "7d2f3c9a3329634897a8246dfe7853ac09f62b38b09fc0337d812f01bdf07a24"
+    "sha256": "2d4d0f08940c59cfb7f95459dd8dcb08d3c8a7dbe54c7f2d4e6f8440eecce3ca"
   },
   {
     "path": "benchmarks/fidelity/candidate/agensh/native.ts",
@@ -270,6 +270,14 @@
       "08-prompts.md"
     ],
     "sha256": "5aa63507ec1abf77000358e5bfaafa83f2094dc0487b5cabce5a3c570e258e50"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/legion-notices.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "8b16c033efa2573f1df0baa9345bd1e825329c257e85eaa6d4e2f525fd460c37"
   },
   {
     "path": "benchmarks/fidelity/candidate/legion-rejection.ts",
@@ -397,7 +405,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "0b635e622ac8d6fc5297e616a3d96a92ed22997855297db5d1a8276158ff1b8b"
+    "sha256": "772616cc47fd07e13bacc94a2f56e59a322c3b43e2017c19f783d6c441d8359a"
   },
   {
     "path": "benchmarks/fidelity/cases/B.json",
@@ -421,7 +429,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "cf73734f884e558c83fdc20846b168f0192136450b28eb1a9e8a4e6914d7c7bd"
+    "sha256": "508fe0d3c96707c291ca39a3ec088dd0d30e143f0c5dd46e08bbee09143e30dd"
   },
   {
     "path": "benchmarks/fidelity/cases/L04/channel.json",
@@ -557,7 +565,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "5878a225e40c2a79b3eb0984a54410fce9395b478198189280ed2089655d5f04"
+    "sha256": "19eef7baed3b29ca734c587d35da350cf9543baf888eb2fd85c22d269db93d59"
   },
   {
     "path": "benchmarks/fidelity/reference/R.py",
@@ -824,6 +832,14 @@
     "sha256": "feebcb125e2416e7ad6c3349dc3980d7c4b29a06759788c89fa808531dd7d5ce"
   },
   {
+    "path": "benchmarks/fidelity/reference/legion/notice_driver.py",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "bbd3f464b59f0e9dd9d6b3576187b4e5a84cb9d9391d2eb027bc846008395694"
+  },
+  {
     "path": "benchmarks/fidelity/reference/legion/scenarios.py",
     "chapters": [
       "37-reference-fidelity.md",
@@ -1029,7 +1045,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "55232df2577b5c1636eee1be81d5d8581781a500318d2b317b4e6c300c2e1759"
+    "sha256": "535e7950b510db54a5c3c7d5592ff8be05b81ac7f2efe9e638224bf7bcc2a88a"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/agensh/instructions.ts",
@@ -1065,7 +1081,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "ab8217c525293f30b426e11a782565e58a42254aa2890d04aace961ab8142594"
+    "sha256": "c29a30d7f5e30387241c0b3f8f7d63f4ebe829d5ae8339379a12821df1bf7ca2"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/agensh/platform.ts",
@@ -1101,7 +1117,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "90459a0664930b56860537d4bb80a5ed78ab22734219a3350294c308d079d052"
+    "sha256": "5f70127a9fcdf1ecfd8c91ef777723cc5b573cc526236a9a9d99c40d82808ff8"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/compiler/program.ts",
@@ -1155,7 +1171,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "4a03d319c9a1f39318dad7d7e3cb0db5f44b64574e3a0c305c93b3a0e6ad070b"
+    "sha256": "e53a0e24c4d204a7bf1298eda945d2f3018af6e62f17184c141db5596ebc460c"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/legion/repository.ts",
@@ -1173,7 +1189,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "eafcbf06c20ea31ddb76d1694fddda16be4e50a7504b3f7d91f3faac8d0748c2"
+    "sha256": "76ae9150be1284e4567ebc8736ad0389d839d633755453e5b032daf36d3ec332"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/research/live.ts",

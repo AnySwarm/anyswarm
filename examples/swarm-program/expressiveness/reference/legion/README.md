@@ -26,3 +26,25 @@ Session/native probes retain that separate evidence.
 The Board and ordinary policy state are run-local. Restart persistence, remote
 process isolation and historical recovery require deployment support. Task
 correctness is checked independently of a completed activation.
+
+A pending wake keeps its own message identities independently of the last 100
+ordinary notices. Preparing a command reserves its current notices and wake.
+Only executor acceptance consumes that batch. Notices arriving while it is
+queued remain available to a later turn. Ordinary delivery also consumes its
+reserved wake, so a delayed debounce cannot send an empty follow-up. A definite
+executor refusal refunds its provisional counters and restores the prior clock
+and unsent identities. A restored wake waits for another eligible wake signal or the next
+ordinary prompt. New wake IDs merge with the retained set. This retention after a fetched refusal is a local
+reliability extension. The pinned source discards those wake identities.
+
+An ambiguous input result or a terminal event without a positive admission
+receipt blocks further `advance` calls. The caller must reconcile or stop the
+Team instead of retrying that unknown send. Only explicit pre-admission refusal
+codes permit deferral. A provisionally reserved final wake does not prevent a
+new alert from being retained while that reservation could still be refused.
+If the last available wake is accepted, a concurrent mention stays in the
+ordinary window without spending another wake.
+
+If one input in a due batch fails, commands after it have not reached admission.
+Later reservations in that batch are returned to idle. Earlier admitted commands
+retain their identities and are never replayed as part of that refund.

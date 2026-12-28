@@ -313,10 +313,46 @@
           "runs",
           0,
           "inputs",
+          2
+        ],
+        "edit": "remove",
+        "value": null
+      },
+      {
+        "name": "missing-notice-reply",
+        "vector": "thirty-three",
+        "key": "history",
+        "raw": true,
+        "path": [
+          "runs",
+          0,
+          "inputs",
           1
         ],
         "edit": "remove",
         "value": null
+      },
+      {
+        "name": "missing-route-revocation",
+        "vector": "thirty-three",
+        "key": "history",
+        "raw": true,
+        "path": [
+          "runs",
+          0,
+          "revoked"
+        ],
+        "value": []
+      },
+      {
+        "name": "bypassed-composition",
+        "vector": "thirty-three",
+        "key": "history",
+        "raw": true,
+        "path": [
+          "composed"
+        ],
+        "value": false
       }
     ],
     "assumptions": [

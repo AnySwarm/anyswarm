@@ -19,9 +19,12 @@ export async function activationStatus(reader: ReadSide, activation: Activation)
   const snapshot = await reader.snapshot(activation);
   if (!same(snapshot.target, activation)) throw failure('DENIED');
   const value = snapshot.state as Partial<ActivationStatus> | null;
+  const dispatch = value?.dispatch && dispatches.includes(value.dispatch) ? value.dispatch : 'unknown';
+  const state = value?.state && states.includes(value.state) ? value.state : 'unknown';
+  // A completion callback can resolve execution without proving admission.
   return {
-    state: value?.state && states.includes(value.state) ? value.state : 'unknown',
-    dispatch: value?.dispatch && dispatches.includes(value.dispatch) ? value.dispatch : 'unknown',
+    state: state === 'settled' && dispatch !== 'accepted' ? 'unknown' : state,
+    dispatch,
     cursor: snapshot.cursor,
   };
 }
@@ -42,7 +45,7 @@ export async function waitForAny(
   if (!turns.size) throw failure('INVALID');
   const outcome = async (activation: Activation) => {
     const status = await activationStatus(reader, activation);
-    const state = status.state === 'settled' && status.dispatch !== 'accepted' ? 'unknown' : status.state;
+    const { state } = status;
     if (state === 'settled' || state === 'failed' || state === 'cancelled' || state === 'unknown')
       return { ...status, activation, state } as ActivationOutcome;
   };

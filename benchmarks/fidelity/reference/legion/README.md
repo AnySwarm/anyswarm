@@ -138,3 +138,11 @@ rounds, wake counts, final admission and final completion at seven independent
 checkpoints. The candidate retains actual rejected/accepted attempts, worker
 entries and its Host Record. It advances the policy clock on `activation.accepted`.
 A dispatch attempt alone does not confirm that the Executor accepted the input.
+
+L11 adds direct comparisons through the actual compiled Controller, Store and
+worker API for a regular prompt racing wake debounce, a synchronous refusal,
+a 101-notice rolling window and an old wake identity outside that window. The
+separate `retainedRefusal` vector uses an independent fixed local contract:
+an executor that definitely refused must preserve unsent IDs 2 and 3, cadence
+and allowance until a successful retry. This is deliberately marked local.
+The pinned source's fetched `prompt_deferred` path discards the old wake IDs.

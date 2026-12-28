@@ -23,6 +23,23 @@ import {
 } from '../../../../examples/swarm-program/expressiveness/reference/agensh/platform.js';
 import type { AgenshPrompts } from '../../../../examples/swarm-program/expressiveness/reference/agensh/instructions.js';
 import { RunClock } from '../../../../examples/swarm-program/expressiveness/reference/agensh/control.js';
+/** Routing sees the original turn before deployment adapters encode stdin. */
+export function routeEnvironment(
+  environment: ExecutionEnvironment,
+  revoke: (activation: string) => void,
+): ExecutionEnvironment {
+  return {
+    ...environment,
+    async execute(lease, command, io) {
+      const input = JSON.parse(io.input) as NativeInput<string>;
+      try {
+        return await environment.execute(lease, command, io);
+      } finally {
+        revoke(input.activation.id);
+      }
+    },
+  };
+}
 export type AgenshLiveOptions = {
   traffic: 'controlled' | 'model';
   directory: string;
@@ -222,14 +239,6 @@ export async function runAgenshLive(options: AgenshLiveOptions): Promise<AgenshL
           return result;
         },
       },
-      async execute(lease, command, io) {
-        const input = JSON.parse(io.input) as NativeInput<string>;
-        try {
-          return await base.execute(lease, command, io);
-        } finally {
-          options.route.revoke(input.activation.id);
-        }
-      },
       async stop(lease) {
         const result = await base.stop(lease);
         ledger.push({
@@ -254,7 +263,9 @@ export async function runAgenshLive(options: AgenshLiveOptions): Promise<AgenshL
         ],
       },
       nativeCommand = { ...requestedCommand, env: { ...requestedCommand.env, AGENSH_ALLOW_REMOTE: '1' } };
-    const appEnvironment = system.environment(environment),
+    const appEnvironment = routeEnvironment(system.environment(environment), (key) =>
+        options.route.revoke(key),
+      ),
       profile = sessionProfile({
         environment: appEnvironment,
         command: nativeCommand,

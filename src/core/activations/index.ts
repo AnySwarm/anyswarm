@@ -478,6 +478,8 @@ export class Scheduler {
     t.unknown = true;
     t.dispatch ??= 'unknown';
     t.abort.abort();
+    // Abort handlers may synchronously finish this exact turn and free its slot.
+    if (!this.live(t)) return;
     this.record('unknown', t.agent, t);
   }
 

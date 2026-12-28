@@ -49,7 +49,10 @@ export class AgenshSystem {
   readonly #subscriptions = new Map<string, Awaited<ReturnType<typeof subscribeMessages>>>();
   readonly #baselines = new Map<string, number>();
   readonly #turns = new Map<string, string>();
-  readonly #groupFiles = new Map<string, GroupHistoryFile[]>();
+  readonly #groupBatches = new Map<
+    string,
+    { prompt: string; events: string[]; files: GroupHistoryFile[]; activation?: string }
+  >();
   readonly #now: () => number;
   #phases = new Set<string>();
   constructor(readonly options: AgenshSystemOptions) {
@@ -203,32 +206,38 @@ export class AgenshSystem {
       },
       dispatch: async (identity, deliver) => {
         const inbox = this.inboxes.get(identity.account)!;
-        await inbox.deliver(async (events) => {
-          const batch = await groupBatch(
-            events,
-            join(this.options.directory, 'group-history', identity.account),
-            identity.account,
-          );
-          if (batch.path && batch.reference) {
-            const files = this.#groupFiles.get(identity.account) ?? [];
-            files.push({ reference: batch.reference, body: await readFile(batch.path, 'utf8') });
-            this.#groupFiles.set(identity.account, files);
-          }
-          const history = batch.reference
-            ? '\nFull group history: ' + batch.reference + '; earlier mentions: ' + batch.mentions
-            : '';
-          this.policy.turn(identity.account, this.board.newest(identity.slot));
-          await deliver(
-            batch.inline.map((event) => event.text).join('\n') +
+        await inbox.deliver(
+          async (events) => {
+            const batch = await groupBatch(
+              events,
+              join(this.options.directory, 'group-history', identity.account),
+              identity.account,
+            );
+            const files: GroupHistoryFile[] =
+              batch.path && batch.reference
+                ? [{ reference: batch.reference, body: await readFile(batch.path, 'utf8') }]
+                : [];
+            const history = batch.reference
+              ? '\nFull group history: ' + batch.reference + '; earlier mentions: ' + batch.mentions
+              : '';
+            const prompt =
+              batch.inline.map((event) => event.text).join('\n') +
               history +
               '\n\n' +
-              this.board.snapshot(identity.account),
-          );
-          this.notices.sentInPrompt(
-            identity.account,
-            events.map((event) => event.id),
-          );
-        }, true);
+              this.board.snapshot(identity.account);
+            const pending = { prompt, events: events.map((event) => event.id), files };
+            this.#groupBatches.set(identity.account, pending);
+            try {
+              await deliver(prompt);
+            } catch (error) {
+              if (this.#groupBatches.get(identity.account) === pending)
+                this.#groupBatches.delete(identity.account);
+              throw error;
+            }
+          },
+          true,
+          { confirmation: 'recipient' },
+        );
       },
       settled: async (identity, failed) => {
         const inbox = this.inboxes.get(identity.account)!;
@@ -390,8 +399,63 @@ export class AgenshSystem {
     };
   }
   environment(base: ExecutionEnvironment) {
-    const environment = noticeEnvironment(
-      base,
+    const processEnvironment: ExecutionEnvironment = {
+      ...base,
+      execute: async (lease, command, io) => {
+        const input = JSON.parse(io.input) as NativeInput<string>,
+          identity = this.members.get(input.self.id);
+        if (!identity) throw Error('Unregistered native member');
+        const pending = this.#groupBatches.get(identity.username);
+        const batch =
+          pending &&
+          pending.prompt === input.prompt &&
+          (!pending.activation || pending.activation === input.activation.id)
+            ? pending
+            : undefined;
+        if (batch) batch.activation = input.activation.id;
+        const c = this.options.identities.config,
+          clientEnvironment = {
+            AGENSH_GIT_URL: this.options.clientServices?.gitea ?? c.gitea,
+            AGENSH_REPOSITORY_URL: (this.options.clientServices?.gitea ?? c.gitea) + '/team/main.git',
+            AGENSH_GIT_TOKEN: identity.gitToken,
+            AGENSH_MM_URL: this.options.clientServices?.mattermost ?? c.mattermost,
+            AGENSH_MM_TOKEN: identity.mmToken,
+            AGENSH_USERNAME: identity.username,
+            GIT_CONFIG_COUNT: '1',
+            GIT_CONFIG_KEY_0: 'http.extraHeader',
+            GIT_CONFIG_VALUE_0: 'Authorization: token ' + identity.gitToken,
+          };
+        const staged = groupHistoryInput(
+          { ...command, env: { ...command.env, AGENSH_CLIENT_ENV: JSON.stringify(clientEnvironment) } },
+          batch?.files ?? [],
+          io.input,
+        );
+        return base.execute(lease, staged.command, {
+          ...io,
+          input: staged.input,
+          onLine: async (line) => {
+            const reply = await io.onLine(line);
+            const frame = JSON.parse(line) as { type: string };
+            // A validated tool call or final proves the recipient handled this
+            // prompt. Queue admission or a failed bootstrap cannot acknowledge it.
+            if (
+              batch &&
+              ['call', 'final'].includes(frame.type) &&
+              this.#groupBatches.get(identity.username) === batch
+            ) {
+              this.inboxes.get(identity.username)?.acknowledge(batch.events);
+              this.notices.sentInPrompt(identity.username, batch.events);
+              this.policy.turn(identity.username, this.board.newest(identity.slot));
+              this.#groupBatches.delete(identity.username);
+            }
+            return reply;
+          },
+        });
+      },
+    };
+    // Identity and reply observers see the original NativeInput before encoding.
+    return noticeEnvironment(
+      processEnvironment,
       this.notices,
       (_key, input) => {
         const identity = this.members.get(input.self.id);
@@ -408,32 +472,6 @@ export class AgenshSystem {
         },
       },
     );
-    return {
-      ...environment,
-      execute: (lease, command, io) => {
-        const input = JSON.parse(io.input) as NativeInput<string>,
-          identity = this.members.get(input.self.id);
-        if (!identity) throw Error('Unregistered native member');
-        const c = this.options.identities.config,
-          clientEnvironment = {
-            AGENSH_GIT_URL: this.options.clientServices?.gitea ?? c.gitea,
-            AGENSH_REPOSITORY_URL: (this.options.clientServices?.gitea ?? c.gitea) + '/team/main.git',
-            AGENSH_GIT_TOKEN: identity.gitToken,
-            AGENSH_MM_URL: this.options.clientServices?.mattermost ?? c.mattermost,
-            AGENSH_MM_TOKEN: identity.mmToken,
-            AGENSH_USERNAME: identity.username,
-            GIT_CONFIG_COUNT: '1',
-            GIT_CONFIG_KEY_0: 'http.extraHeader',
-            GIT_CONFIG_VALUE_0: 'Authorization: token ' + identity.gitToken,
-          };
-        const staged = groupHistoryInput(
-          { ...command, env: { ...command.env, AGENSH_CLIENT_ENV: JSON.stringify(clientEnvironment) } },
-          this.#groupFiles.get(identity.username) ?? [],
-          io.input,
-        );
-        return environment.execute(lease, staged.command, { ...io, input: staged.input });
-      },
-    } satisfies ExecutionEnvironment;
   }
   tools(): SessionTool[] {
     const boardTools: Array<{
@@ -526,6 +564,7 @@ export class AgenshSystem {
             }
         }
     } finally {
+      this.#groupBatches.clear();
       for (const inbox of this.inboxes.values()) inbox.close();
       this.board.close();
       this.notices.close();

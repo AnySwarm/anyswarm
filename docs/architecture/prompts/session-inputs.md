@@ -228,32 +228,38 @@ program() {
       },
       dispatch: async (identity, deliver) => {
         const inbox = this.inboxes.get(identity.account)!;
-        await inbox.deliver(async (events) => {
-          const batch = await groupBatch(
-            events,
-            join(this.options.directory, 'group-history', identity.account),
-            identity.account,
-          );
-          if (batch.path && batch.reference) {
-            const files = this.#groupFiles.get(identity.account) ?? [];
-            files.push({ reference: batch.reference, body: await readFile(batch.path, 'utf8') });
-            this.#groupFiles.set(identity.account, files);
-          }
-          const history = batch.reference
-            ? '\nFull group history: ' + batch.reference + '; earlier mentions: ' + batch.mentions
-            : '';
-          this.policy.turn(identity.account, this.board.newest(identity.slot));
-          await deliver(
-            batch.inline.map((event) => event.text).join('\n') +
+        await inbox.deliver(
+          async (events) => {
+            const batch = await groupBatch(
+              events,
+              join(this.options.directory, 'group-history', identity.account),
+              identity.account,
+            );
+            const files: GroupHistoryFile[] =
+              batch.path && batch.reference
+                ? [{ reference: batch.reference, body: await readFile(batch.path, 'utf8') }]
+                : [];
+            const history = batch.reference
+              ? '\nFull group history: ' + batch.reference + '; earlier mentions: ' + batch.mentions
+              : '';
+            const prompt =
+              batch.inline.map((event) => event.text).join('\n') +
               history +
               '\n\n' +
-              this.board.snapshot(identity.account),
-          );
-          this.notices.sentInPrompt(
-            identity.account,
-            events.map((event) => event.id),
-          );
-        }, true);
+              this.board.snapshot(identity.account);
+            const pending = { prompt, events: events.map((event) => event.id), files };
+            this.#groupBatches.set(identity.account, pending);
+            try {
+              await deliver(prompt);
+            } catch (error) {
+              if (this.#groupBatches.get(identity.account) === pending)
+                this.#groupBatches.delete(identity.account);
+              throw error;
+            }
+          },
+          true,
+          { confirmation: 'recipient' },
+        );
       },
       settled: async (identity, failed) => {
         const inbox = this.inboxes.get(identity.account)!;

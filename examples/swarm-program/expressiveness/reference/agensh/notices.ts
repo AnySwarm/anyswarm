@@ -96,32 +96,34 @@ export function noticeEnvironment(
     delivered?: (delivery: ReplyDelivery) => void;
   } = {},
 ) {
-  const active = new Map<string, ReplyDelivery>();
   const wrapped: ExecutionEnvironment = {
     ...environment,
     execute(lease, command, io) {
+      // Native call IDs are scoped to this execution. A late frame must never
+      // resolve a lease belonging to another turn, even with the same call ID.
+      const active = new Map<string, ReplyDelivery | undefined>();
       const account = accountForLease(lease.resourceKey, JSON.parse(io.input) as NativeInput<string>);
       return environment.execute(lease, command, {
         ...io,
         async onLine(line) {
           const frame = JSON.parse(line) as { type: string; name?: string; data?: { call?: string } };
           if (frame.type === 'event' && frame.name === 'agensh.reply.emitted' && frame.data?.call) {
-            const key = JSON.stringify([account, frame.data.call]),
-              delivery = active.get(key);
+            const call = frame.data.call;
+            const delivery = active.get(call);
             if (delivery) {
-              broker.confirm(account, delivery.lease.token);
-              active.delete(key);
-              options.delivered?.(delivery);
+              active.set(call, undefined);
+              if (broker.confirm(account, delivery.lease.token)) options.delivered?.(delivery);
             }
           }
           const reply = await io.onLine(line);
           if (!reply) return;
           const result = JSON.parse(reply) as NativeReply;
-          if (!result.ok) return reply;
+          // A repeated result cannot bind an earlier emission to a fresh lease.
+          if (!result.ok || active.has(result.id)) return reply;
           const claimed = broker.claim(account);
           if (!claimed) return reply;
           const delivery = { account, call: result.id, lease: claimed };
-          active.set(JSON.stringify([account, result.id]), delivery);
+          active.set(result.id, delivery);
           await options.prepared?.(delivery);
           const value = result.value;
           const object = value as Record<string, unknown> | null;

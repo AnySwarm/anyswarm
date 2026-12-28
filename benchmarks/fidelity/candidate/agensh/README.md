@@ -34,8 +34,11 @@ replacement follows positive process stop and external credential retirement.
 Members use their own Git/Mattermost credentials through shell/API access and the
 explicit messaging tools. Administration credentials stay in the trusted process.
 
-A shared hour includes the default 30-second kickoff staggering. No new generation
-is admitted in the final 15 minutes. At the deadline the model route seals and the
+The matched model runs use 30 minutes per arm, including the default 30-second
+kickoff staggering. The candidate's controlled clock defaults to one logical hour.
+The final 15 minutes are closed to new admissions in either mode. This puts the
+strict cutoff at minute 15 for the matched model and minute 45 for the default
+controlled clock. At the deadline the model route seals and the
 adapter captures the current `main` commit and downloads an archive of that exact
 commit. It then stops workers, revokes identities and removes services. Results
 include the Host record, resource ledger, archive digest and cleanup observations.
@@ -46,7 +49,7 @@ clients. Scripted Responses exercise four seats, Board publication, explicit
 retirement, replacement, thread resumption, deadline notices and cleanup. Its
 accelerated clock and deterministic outputs are engineering evidence; they do not
 establish model performance or a Pandoc score. Formal model runs require the
-caller's separate registration and authorization, an unaccelerated hour and all
+caller's separate registration and authorization, 30 unaccelerated minutes and all
 four seats.
 
 The autonomous lifecycle tracks the exact activation of each generation. A stale
@@ -62,7 +65,12 @@ The complete JSONL is staged before the native command starts, under a private
 advertised. History and ordinary Session input share a framed stdin bootstrap,
 which forwards later tool replies unchanged; history is absent from argv/env.
 Files use mode 0600, the directory uses 0700, and symlink targets are rejected.
-Only the recipient's history is staged. A 16 MiB staging bound fails explicitly.
+The route holds the original activation ID through cleanup. The notice wrapper
+resolves the recipient from the original start frame. Only the process wrapper
+stages the current recipient's history. An admitted group batch waits for
+recipient activity before being marked sent. An emission from an expired reply
+lease cannot move either the inbox or Board cursor. A later ordinary turn
+uses the original Session format. Staging above 16 MiB fails explicitly.
 A05 uses a random marker found only in message 1: a real Docker native client
 recovers messages 1–33 from this path, while withholding the file prevents recovery.
 

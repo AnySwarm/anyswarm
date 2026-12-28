@@ -102,6 +102,7 @@ export class Team {
   readonly #received: { fact: Fact; at: number }[] = [];
   #sequence = 0;
   #setup = false;
+  #uncertain = false;
 
   constructor(options: TeamOptions) {
     this.#options = options;
@@ -248,24 +249,36 @@ export class Team {
   async advance(handle: Handle) {
     // Host.start returns a handle before asynchronous setup finishes.
     if (!this.#setup) return [];
+    if (this.#uncertain) throw Error('Unconfirmed Legion delivery requires operator reconciliation');
     const now = this.#options.now();
     for (const { fact, at } of this.#received.splice(0)) {
       const cmd = fact.subject && this.#commands.get(fact.subject.id);
       if (!cmd) continue;
       if (fact.kind === 'activation.accepted') this.loop.delivered(cmd, at);
-      if (fact.kind === 'activation.settled') this.loop.complete(cmd);
+      if (fact.kind === 'activation.settled') {
+        if ((fact.data as { dispatch?: string })?.dispatch !== 'accepted') {
+          this.#uncertain = true;
+          throw Error('Unconfirmed Legion delivery');
+        }
+        this.loop.complete(cmd);
+      }
       if (['activation.failed', 'activation.cancelled'].includes(fact.kind)) {
         const dispatch = (fact.data as { dispatch?: string }).dispatch;
         if (dispatch === 'rejected' || dispatch === 'pending') this.loop.deferred(cmd);
-        else if (dispatch === 'unknown') throw Error('Unconfirmed delivery');
-        else this.loop.state(cmd.agent, 'stuck', at);
+        else if (dispatch === 'unknown') {
+          this.#uncertain = true;
+          throw Error('Unconfirmed delivery');
+        } else this.loop.state(cmd.agent, 'stuck', at);
       }
       if (['activation.failed', 'activation.cancelled', 'activation.settled'].includes(fact.kind))
         this.#commands.delete(fact.subject!.id);
-      if (fact.kind === 'activation.unknown') throw Error('Unconfirmed worker');
+      if (fact.kind === 'activation.unknown') {
+        this.#uncertain = true;
+        throw Error('Unconfirmed worker');
+      }
     }
     const commands = this.loop.tick(now, true);
-    for (const command of commands) {
+    for (const [index, command] of commands.entries()) {
       const member = this.member(command.agent),
         req = request('clock-' + ++this.#sequence);
       if (command.kind === 'stop') {
@@ -276,7 +289,12 @@ export class Team {
           const activation = await handle.input(member, this.input(command), req);
           this.#commands.set(activation.id, command);
         } catch (error) {
-          this.loop.deferred(command);
+          // tick reserved every due recipient. Only this command may have
+          // entered admission; later ones have definitely not been submitted.
+          for (const unsent of commands.slice(index + 1)) this.loop.deferred(unsent);
+          const code = (error as { code?: string })?.code;
+          if (code && ['FULL', 'DENIED', 'CLOSING', 'INVALID'].includes(code)) this.loop.deferred(command);
+          else this.#uncertain = true;
           throw error;
         }
       }

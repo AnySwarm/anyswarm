@@ -29,6 +29,8 @@ test('the paid Agensh adapter enforces the paired clock before creating a team',
     seats: 4,
     speed: 1,
   });
+  assert.equal(agenshTiming({ traffic }).duration, 1_800_000);
+  assert.equal(agenshTiming({ traffic: 'controlled' }).duration, 3_600_000);
   assert.throws(() => agenshTiming({ traffic, durationMs: 3_600_000 }));
   assert.throws(() => agenshTiming({ traffic, clockSpeed: 2 }));
 });

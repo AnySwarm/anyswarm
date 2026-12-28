@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Preserve terminal activation receipts when abort handlers finish synchronously. Keep Agensh history private to the intended turn, reject stale notice confirmations and defer inbox acknowledgement until recipient activity. Preserve Legion wake identities through ordinary delivery and definite refusal.
+
 - Expose executor acceptance separately from dispatch attempts. Track exact activations across watch gaps with `activationStatus` and `waitForAny`. Stage managed in-memory views with `managedState` and retry confirmed transient write rollbacks under the original request.
 - Preserve unread Teams mail across refusal, reconcile cancelled turns and harden the seven reference Programs. Expanded local controls check native input, Git handover, citation coverage, transaction rollback and cleanup.
 
