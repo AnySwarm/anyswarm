@@ -130,3 +130,35 @@ test('shutdown approval uses trusted turn context and rejects a stale recipient 
   await endpoint.invoke(action);
   assert.equal(workspace.shutdownSettlements.get('reader'), 'delivery-turn');
 });
+
+test('checkpoint reply replay retains its exact prefix and another turn cannot advance the pending cursor', async () => {
+  const workspace = new TeamWorkspace({ lead: 'lead', members: ['reader'] });
+  workspace.register(member);
+  workspace.call('lead', 'send', { target: 'reader', body: 'first-prefix' });
+  const endpoint = teamEndpoint(workspace, () => 'reader', ['checkpoint']);
+  const action = {
+    medium: { kind: 'medium' as const, id: 'team', run: 'run', generation: 1 },
+    subject: member.id,
+    generation: 1,
+    grantVersion: 1,
+    operationId: 'checkpoint-first',
+    attemptId: 'first',
+    op: 'checkpoint',
+    input: {},
+    signal: new AbortController().signal,
+    activation: turn,
+  };
+  const first = await endpoint.invoke(action);
+  workspace.call('lead', 'send', { target: 'reader', body: 'arrived-later' });
+  assert.deepEqual(await endpoint.invoke({ ...action, attemptId: 'replay-after-lost-reply' }), first);
+  const other = { ...turn, id: 'another-turn' };
+  const second = await endpoint.invoke({ ...action, activation: other, operationId: 'other-checkpoint' });
+  assert.deepEqual((second.value as { messages: unknown[] }).messages, []);
+  workspace.confirmCheckpoint('reader', other, 'settled');
+  assert.equal(workspace.hasUnread('reader'), true);
+  workspace.confirmCheckpoint('reader', turn, 'settled');
+  assert.deepEqual(
+    workspace.peek('reader').messages.map((message) => message.body),
+    ['arrived-later'],
+  );
+});

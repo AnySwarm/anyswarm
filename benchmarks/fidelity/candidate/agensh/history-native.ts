@@ -116,7 +116,8 @@ export async function nativeHistoryProbe(p: Packet): Promise<Sample> {
         io: Parameters<typeof base.execute>[2],
       ) => {
         const encoded = JSON.parse(io.input);
-        const original = encoded.input ? JSON.parse(encoded.input) : encoded;
+        const original=io.start;
+        if(!original || encoded.activation?.id!==original.activation.id || encoded.self?.id!==original.self.id)throw Error('Mismatched staged identity');
         if (mode === 'startup' && original.prompt.includes('message-')) {
           failedAttempt = { activation: original.activation.id, agent: original.self.id };
           startup.resolve();

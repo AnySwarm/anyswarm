@@ -31,7 +31,8 @@ export function routeEnvironment(
   return {
     ...environment,
     async execute(lease, command, io) {
-      const input = JSON.parse(io.input) as NativeInput<string>;
+      const input=io.start;
+      if(!input)throw Error('Missing trusted session start');
       try {
         return await environment.execute(lease, command, io);
       } finally {
