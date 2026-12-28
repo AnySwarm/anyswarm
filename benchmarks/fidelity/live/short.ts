@@ -8,6 +8,7 @@ import { researchLiveTrial } from '../../../examples/swarm-program/expressivenes
 import { teamsLiveTrial } from '../../../examples/swarm-program/expressiveness/reference/teams/live.js';
 import { provision, commandLines } from '../../expressiveness/provision.js';
 import { trialRoute, sha256, type RequestReceipt } from '../../expressiveness/route.js';
+import { withCompletion } from '../../expressiveness/sample.js';
 import { runTrial } from '../../expressiveness/driver.js';
 import { teamRepository, type GitEvent } from '../../expressiveness/git/server.js';
 import { cloneCommand } from '../../expressiveness/git/team.js';
@@ -39,9 +40,11 @@ export function teamMaterial(seed: string) {
 export function scenario(id: Options['id'], seed: string, remote: string, directory?: string) {
   switch (id) {
     case 'B':
-      return exchangeTrial(
-        'board',
-        Array.from({ length: 4 }, (_, i) => sha256(seed + '/' + i).slice(0, 16)),
+      return withCompletion(
+        exchangeTrial(
+          'board',
+          Array.from({ length: 4 }, (_, i) => sha256(seed + '/' + i).slice(0, 16)),
+        ),
       );
     case 'G':
       return compilerTrial({ remote, names: ['red', 'green', 'blue'], generations: 2 });

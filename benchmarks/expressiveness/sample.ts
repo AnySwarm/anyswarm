@@ -47,7 +47,10 @@ const completion = 'Finish this activation with a nonempty final text answer, ev
   'Follow any required answer format exactly. If no format is specified, give a brief completion status.';
 
 export function application(id: Case, controls: Controls): Trial {
-  const trial = policy(id, controls);
+  return withCompletion(policy(id, controls));
+}
+
+export function withCompletion(trial: Trial): Trial {
   const roles = Object.fromEntries(Object.entries(trial.roles).map(([name, role]) =>
     [name, { ...role, instructions: role.instructions + ' ' + completion }]));
   return { ...trial, roles };

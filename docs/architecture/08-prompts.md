@@ -162,3 +162,14 @@ the first 16 hex digits of SHA-256 over a private random seed followed by
 `/report/` and the field name. The other member prompts have no mapping.
 The Research finish tool accepts an empty argument object after citation
 review. The returned text is rendered by the workspace from the audited rows.
+
+The live passive Board now shares the existing experiment completion
+instruction. The launcher appends it to the ordinary peer instructions before
+registering the role and sending the request. It requires nonempty final
+text even when the last tool already committed. This does not add a third tool,
+a subscription or an extra turn. A model may still fail to produce that text.
+
+The reference compiler role and seeded TEAM.md name the protected inputs.
+A rejected push can mean a protected file changed. The member must inspect
+the server response before inferring contention and keep new documentation
+in its own file. Locks remain the responsibility of the writer.

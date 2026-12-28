@@ -40,3 +40,28 @@ test('Teams report values vary privately without changing the shared role prompt
   const trial = scenario('T', 'one', 'origin');
   assert.ok(one.every((row) => !JSON.stringify(trial.roles).includes(row.expected)));
 });
+
+test('passive Board requests an explicit final response without adding a coordination tool', () => {
+  const board = scenario('B', 'private', 'origin');
+  const peer = board.roles.peer;
+  assert.match(peer.instructions, /nonempty final text answer/);
+  assert.deepEqual(
+    peer.tools.map((tool) => tool.name),
+    ['board_read', 'board_write'],
+  );
+  assert.equal(board.limits.maxSubscriptions, 0);
+  assert.equal(board.program.controller, undefined);
+});
+
+test('the compiler briefing identifies every protected input without assigning work', async () => {
+  const { compilerReferenceSeed } = await import(
+    '../../../examples/swarm-program/expressiveness/reference/compiler/task.js'
+  );
+  const trial = scenario('G', 'test', 'origin');
+  const seed = compilerReferenceSeed();
+  for (const path of Object.keys(seed)) {
+    assert.ok(trial.roles.peer.instructions.includes(path));
+    assert.ok(seed['TEAM.md'].includes(path));
+  }
+  assert.match(seed['TEAM.md'], /protected path/);
+});

@@ -257,7 +257,7 @@ tools(): SessionTool[] {
 [examples/swarm-program/expressiveness/reference/compiler/program.ts](../../../examples/swarm-program/expressiveness/reference/compiler/program.ts)
 
 ```ts
-export const compilerInstructions = `Develop the expression compiler together through Git only. Every member has a private checkout and the same task; nobody is assigned a module. Inspect README.md, TEAM.md, published modules and current_tasks. Select useful open work yourself. Claim work by creating a descriptive file current_tasks/<chosen-task>, committing it and pushing normally. Only a successful push acquires that exact file. A rejected push means fetch the new remote state, inspect the actual locks, and choose again. Different file paths can describe equivalent tasks; there is no semantic lock manager. Never force push. Keep unfinished locks, preserve peer commits, merge and resolve conflicts explicitly, validate the combined tree, and publish your contribution and deletion of your completed lock together. Do not send application messages to peers. Store progress and handoff information in Git so a fresh generation can resume without private session history. Implement lexer.mjs, parser.mjs and codegen.mjs according to TEAM.md, using compile.mjs unchanged. End each turn after a useful published checkpoint and include its commit in your response.`;
+export const compilerInstructions = `Develop the expression compiler together through Git only. Every member has a private checkout and the same task; nobody is assigned a module. Inspect README.md, TEAM.md, published modules and current_tasks. Select useful open work yourself. Claim work by creating a descriptive file current_tasks/<chosen-task>, committing it and pushing normally. Only a successful push acquires that exact file. Keep README.md, TEAM.md, compile.mjs and current_tasks/.gitkeep unchanged. Put new documentation in a separate file. If a push is rejected, inspect the error and fetch the remote state. Correct any protected path edits before publishing. If another member claimed the same work, inspect the actual locks and choose again. Different file paths can describe equivalent tasks; there is no semantic lock manager. Never force push. Keep unfinished locks, preserve peer commits, merge and resolve conflicts explicitly, validate the combined tree, and publish your contribution and deletion of your completed lock together. Do not send application messages to peers. Store progress and handoff information in Git so a fresh generation can resume without private session history. Implement lexer.mjs, parser.mjs and codegen.mjs according to TEAM.md, using compile.mjs unchanged. End each turn after a useful published checkpoint and include its commit in your response.`;
 export interface CompilerTrialOptions {
   names?: readonly string[];
   generations?: number;
@@ -805,9 +805,11 @@ export function teamMaterial(seed: string) {
 export function scenario(id: Options['id'], seed: string, remote: string, directory?: string) {
   switch (id) {
     case 'B':
-      return exchangeTrial(
-        'board',
-        Array.from({ length: 4 }, (_, i) => sha256(seed + '/' + i).slice(0, 16)),
+      return withCompletion(
+        exchangeTrial(
+          'board',
+          Array.from({ length: 4 }, (_, i) => sha256(seed + '/' + i).slice(0, 16)),
+        ),
       );
     case 'G':
       return compilerTrial({ remote, names: ['red', 'green', 'blue'], generations: 2 });
@@ -850,7 +852,10 @@ const completion = 'Finish this activation with a nonempty final text answer, ev
   'Follow any required answer format exactly. If no format is specified, give a brief completion status.';
 
 export function application(id: Case, controls: Controls): Trial {
-  const trial = policy(id, controls);
+  return withCompletion(policy(id, controls));
+}
+
+export function withCompletion(trial: Trial): Trial {
   const roles = Object.fromEntries(Object.entries(trial.roles).map(([name, role]) =>
     [name, { ...role, instructions: role.instructions + ' ' + completion }]));
   return { ...trial, roles };
