@@ -390,18 +390,15 @@ export function compilerTrial(options: CompilerTrialOptions): Trial {
   const generations = options.generations ?? 2;
   if (!Number.isSafeInteger(generations) || generations < 1 || !names.length)
     throw Error('Invalid compiler trial membership');
-  const pending = new Map<string, { name: string; generation: number; member: Agent; turn: Activation }>();
+  const pending = new Map<string, { name: string; generation: number; member: Member; turn: Turn }>();
   const prompt =
     options.prompt ??
     'Read TEAM.md and build the integer expression compiler. Choose your own unfinished task.';
-  async function join(c: Pick<Controller, 'spawn' | 'activate'>, name: string, generation: number) {
-    const member = await c.spawn(
-      { name: name + '-generation-' + generation, profile: 'peer' },
-      request('join-' + name + '-' + generation),
-    );
+  async function join(c: Assembly, name: string, generation: number) {
+    const member = await c.spawn({ name: name + '-generation-' + generation, profile: 'peer' });
     options.onMember?.(name, generation, member);
     await options.prepare?.(name, generation, member);
-    const turn = await c.activate(
+    const turn = await c.input(
       member,
       prompt +
         '\nThe shared Git remote is ' +
@@ -409,7 +406,6 @@ export function compilerTrial(options: CompilerTrialOptions): Trial {
         '. If this workspace has no clone, clone the remote into a fresh project directory first. This is generation ' +
         generation +
         '.',
-      request('start-' + name + '-' + generation),
     );
     pending.set(turn.id, { name, generation, member, turn });
   }
@@ -1024,15 +1020,48 @@ export function operation(
 }
 ```
 
+## Passive Board operation declarations
+
+[examples/swarm-program/expressiveness/board.ts](../../../examples/swarm-program/expressiveness/board.ts)
+
+```ts
+export const boardMedium = defineMedium({
+  name: 'board',
+  operations: {
+    read: {
+      topic: 'state',
+      effect: 'read',
+      description: 'Read all board entries, including their trusted authors and operation IDs.',
+      inputSchema: { type: 'object', properties: {}, required: [], additionalProperties: false },
+    },
+    write: {
+      topic: 'state',
+      effect: 'write',
+      description: 'Publish one entry to the shared board.',
+      inputSchema: {
+        type: 'object',
+        properties: { text: { type: 'string' } },
+        required: ['text'],
+        additionalProperties: false,
+      },
+    },
+  },
+  run(tx, { subject, generation, op, input, operationId }) {
+    const entries = (tx.get('entries') ?? []) as BoardEntry[];
+    if (op === 'read') return entries;
+    const entry = { author: subject, generation, text: text(object(input).text), operationId };
+    tx.put('entries', [...entries, entry]);
+    return entry;
+  },
+});
+```
+
 ## Exchange, loop and lost receipt
 
 [examples/swarm-program/expressiveness/live/board.ts](../../../examples/swarm-program/expressiveness/live/board.ts)
 
 ```ts
-export const boardTools = [
-  operation('board', 'read', 'Read all board entries, including their trusted authors and operation IDs.'),
-  operation('board', 'write', 'Publish one entry to the shared board.', { text: { type: 'string' } }),
-];
+export const boardTools = boardMedium.tools;
 const exchange = [
   'Your first input is a private fragment. Call board_write once with exactly that fragment.',
   'Use board_read to find another author’s original fragment. Read again if needed. Originals have no plus sign.',

@@ -95,3 +95,7 @@ Run `npm run build` and `npm run eval:routing`. For comparison compile the [same
 | 1,024 | all | 304.500 | 168.220 |
 
 The baseline filtered by topic before checking positions but still traversed unrelated subscriptions. The new per-Medium/topic index avoids that traversal. Matching subscriptions still check complete identity. Restoration rebuilds the index. Revocation and stop remove entries. A broadcast still checks every interested subscriber. Both versions make the same number of position calls. Periodic reconciliation, settlement refresh, dispatch, SQLite, model calls and real provisioning are outside these timings. Use the [fault evaluation](../designs/swarm-program/M4.md) for result integrity and separate real deployments for cost or throughput claims.
+
+## Author migration
+
+The [author entry](30-swarm-program.md) compiles a policy to the same Program contract. Existing CLI modules may provide that Program with their normal Host options, limits and input. The SDK helper starts directly from an application. There is no new CLI command or journal version. Keep the original runtime responsible for any outstanding operations. A process-local policy cannot be restored by the fixed-topology recovery path.

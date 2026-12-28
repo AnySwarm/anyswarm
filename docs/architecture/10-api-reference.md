@@ -36,6 +36,8 @@ export { createHost, readOnly } from '../run/index.js';
 export { openRecord } from '../analysis/index.js';
 export type { Agent, AgentPort, Activation, Controller, Grant, Handle, Host, Medium, Program, ReadSide, RecordReader, Report, SafetyEnvelope, Setup, Topic, Wake } from '../contracts/sdk.js';
 export type { HostOptions } from '../run/options.js';
+export { definePolicy, defineMedium, type MediumDescriptor, type MediumDeclaration, type MediumOperation, type Access, type Member, type Turn, type MemberSpec, type Assembly, type Swarm, type Policy, type ControlEvent, } from '../build/index.js';
+export { startSwarm, planSwarm, type SwarmOptions, type SwarmHandle, type Duration, type SwarmPlan, } from '../run/index.js';
 ```
 
 ## @anyswarm/core/build
@@ -46,6 +48,9 @@ import type { Json, Program } from '../contracts/sdk.js';
 export type * from '../contracts/sdk.js';
 /** Define once. Only Host.start may run setup, after registering ownership. */
 export declare function defineSwarm<I extends Json>(program: Program<I>): Program<I>;
+export { defineMedium, type MediumDescriptor, type MediumOperation, type MediumDeclaration, type Access, } from './medium.js';
+export { definePolicy } from './policy.js';
+export type { Member, Turn, MemberSpec, Assembly, Swarm, Policy, ControlEvent } from '../contracts/policy.js';
 ```
 
 ## @anyswarm/core/run
@@ -58,6 +63,7 @@ export type * from '../contracts/sdk.js';
 export type * from './options.js';
 /** One host is one trusted deployment and operator namespace. Activation limits are per Run. */
 export declare function createHost(config: HostOptions): Host;
+export { startSwarm, planSwarm, type SwarmOptions, type SwarmHandle, type Duration, type SwarmPlan, } from './swarm.js';
 ```
 
 ## @anyswarm/core/analysis
@@ -421,6 +427,7 @@ export type MediumSpec = {
 export type SpawnSpec = {
     name: string;
     profile: string;
+    workspace?: string;
     requires?: readonly Requirement[];
 };
 export type Subscription = {
@@ -511,8 +518,33 @@ export type Report = {
     evidence: 'complete' | 'partial';
     unresolved: readonly string[];
     usage: Json;
+    /** Sanitized context for an author command. No adapter messages or inputs. */
+    problem?: {
+        stage: 'spawn' | 'mount' | 'bind' | 'input' | 'stop' | 'control';
+        code: CommandFailure['code'];
+        member?: string;
+        medium?: string;
+        operationId?: string;
+    };
+    /** Allocation operation IDs correlate cleanup even when a lease never arrives. */
+    inventory?: {
+        members: readonly {
+            agent: Agent;
+            operationId: string;
+            allocated: boolean;
+            stopped: boolean;
+            released: boolean;
+        }[];
+        media: readonly {
+            medium: Medium;
+            ownership: 'owned' | 'attached';
+            disconnected: boolean;
+        }[];
+    };
 };
 export interface Handle extends ReadSide {
+    /** Wait for the setup barrier, independent of diagnostic retention. */
+    ready(): Promise<void>;
     readonly run: RunRef;
     input(target: Agent, value: Json, req: Request): Promise<Activation>;
     /** Interrupt only the observed turn. The member can still receive later work. */
@@ -564,6 +596,11 @@ export interface RecordReader {
 import type { Grant, Requirement } from '../contracts/sdk.js';
 import type { AttachedMedium, ManagedDefinition, Executor, Provider, ArtifactSink } from '../contracts/ports.js';
 export interface Profile {
+    /** Named overrides selected by trusted deployment configuration only. */
+    workspaces?: Readonly<Record<string, {
+        provider: Provider;
+        executor: Executor;
+    }>>;
     provider: Provider;
     executor: Executor;
     /** Only explicitly enabled profiles may be created by an Agent. */
@@ -622,12 +659,140 @@ export declare function waitForAny(reader: ReadSide & {
 export {};
 ```
 
+## src/build/medium.ts
+
+```ts
+import type { ManagedDefinition } from '../contracts/ports.js';
+import type { Grant, Json } from '../contracts/sdk.js';
+import type { SessionTool } from '../sessions/tools.js';
+export type MediumOperation = {
+    name?: string;
+    topic: string;
+    effect: 'read' | 'write';
+    description: string;
+    inputSchema: Json;
+};
+export interface Access {
+    readonly descriptor: MediumDescriptor;
+    readonly grants: readonly Grant[];
+    readonly tools: readonly SessionTool[];
+}
+export interface MediumDescriptor extends Access {
+    readonly name: string;
+    readonly managed: ManagedDefinition;
+    only(...operations: string[]): Access;
+    forRole(role: string): Access;
+}
+export type MediumDeclaration = {
+    name: string;
+    operations: Readonly<Record<string, MediumOperation>>;
+    roles?: Readonly<Record<string, readonly string[]>>;
+    run: ManagedDefinition['run'];
+};
+/** Declare routes and projected tools together. Selection only narrows authority. */
+export declare function defineMedium(declaration: MediumDeclaration): MediumDescriptor;
+```
+
+## src/build/policy.ts
+
+```ts
+import { type Policy } from '../contracts/policy.js';
+import type { Program } from '../contracts/sdk.js';
+/** Use an author policy anywhere an existing Host accepts a Program.
+ * Return a fresh policy per Run when it captures mutable domain state. */
+export declare function definePolicy(policy: Policy): Program<null>;
+```
+
+## src/contracts/policy.ts
+
+```ts
+import type { Activation, Agent, Json } from './sdk.js';
+import type { Access } from '../build/medium.js';
+export type Member = Agent & {
+    readonly name: string;
+};
+export type Turn = Activation & {
+    readonly initial: boolean;
+};
+export interface MemberSpec {
+    name: string;
+    profile: string;
+    /** A deployment-defined name, never a path from the Program. */
+    workspace?: string;
+    use?: readonly Access[];
+    prompt?: Json;
+}
+export interface Assembly {
+    spawn(spec: MemberSpec & {
+        count: number;
+    }): Promise<readonly Member[]>;
+    spawn(spec: MemberSpec & {
+        count?: never;
+    }): Promise<Member>;
+    input(member: Member, input: Json): Promise<Turn>;
+}
+export interface Swarm extends Assembly {
+    idle(member: Member): boolean;
+    stop(member: Member): Promise<void>;
+    finish(result: Json): Promise<void>;
+}
+export type ControlEvent = {
+    kind: 'open';
+    at: number;
+} | {
+    kind: 'accepted' | 'refused' | 'unknown' | 'settled' | 'cancelled' | 'failed';
+    at: number;
+    turn: Turn;
+    agent: Member;
+};
+export interface Policy {
+    name: string;
+    setup(swarm: Assembly): Promise<void>;
+    onEvent?(swarm: Swarm, event: ControlEvent): Promise<void>;
+    failures?: 'fail' | 'handle';
+    until?: 'initial-turns';
+    result?(): Json;
+}
+```
+
 ## src/analysis/recorder.ts
 
 ```ts
 import type { ReadSide } from '../contracts/sdk.js';
 /** Issue this capability to monitors after checking the run-level observation grant. */
 export declare function readOnly(handle: ReadSide): ReadSide;
+```
+
+## src/run/swarm.ts
+
+```ts
+import type { Policy } from '../contracts/policy.js';
+import type { Activation, Agent, Handle, Json, Plan, Report, Request, SafetyEnvelope, StopReceipt } from '../contracts/sdk.js';
+import type { HostOptions } from './options.js';
+export type Duration = number | `${number}${'ms' | 's' | 'm' | 'h'}`;
+export type SwarmOptions = HostOptions & {
+    timeout: Duration;
+    maxConcurrent?: number;
+    until?: 'initial-turns';
+    limits?: Partial<Omit<SafetyEnvelope, 'deadlineMs'>>;
+    /** Upper bounds supplied by the trusted deployment. */
+    ceiling?: Partial<SafetyEnvelope>;
+};
+export type SwarmPlan = Plan & {
+    defaultsVersion: 1;
+    limits: SafetyEnvelope;
+};
+export interface SwarmHandle extends Handle {
+    input(target: Agent, value: Json, req?: Request): Promise<Activation>;
+    interrupt(agent: Agent, activation: Activation, req?: Request): Promise<StopReceipt>;
+    stopAgent(agent: Agent, req?: Request): Promise<StopReceipt>;
+    stop(req?: Request): Promise<StopReceipt>;
+    reconcile(req?: Request): Promise<Report>;
+}
+/** Resolve budgets and structural constraints without allocating a member or opening a service. */
+export declare function planSwarm(options: SwarmOptions, spec: Policy | Policy['setup']): Promise<SwarmPlan>;
+/** Start the same Host used by advanced Programs. Resolve the Handle before setup completes. */
+export declare function startSwarm(options: SwarmOptions, spec: Policy | Policy['setup']): Promise<SwarmHandle>;
 ```
 
 ## src/contracts/managed-state.ts
@@ -710,6 +875,8 @@ export interface Provider {
     release(l: Lease, req: Request): Promise<'released' | 'unknown'>;
 }
 export interface Executor {
+    /** Optional deployment preflight. Authorization is rechecked on actual calls. */
+    validateTools?(tools: readonly import('../sessions/tools.js').SessionTool[]): void;
     /** This adapter has side effects that cannot be fenced across a process exit. */
     readonly nonRecoverable?: true;
     /** Only for trusted in-process work without surviving writers. */
@@ -931,6 +1098,7 @@ export declare function declarations(tools: readonly SessionTool[]): {
     };
     requestKey: ((input: Json) => string) | undefined;
 }[];
+export declare function selectTools(available: readonly SessionTool[] | undefined, requested: readonly SessionTool[] | undefined): readonly SessionTool[];
 /** One projection per live port. A prior thread may still remember a removed tool. */
 export declare function project(port: AgentPort, tools: readonly SessionTool[], children: Map<string, Agent>): Promise<{
     visible: NativeTool[];
@@ -963,7 +1131,8 @@ export interface SessionOptions {
     /** Defaults to the installed Node worker on this host. Supply its absolute path in a remote image. */
     command?: SessionCommand;
     settings: NativeSettings<string> | ((agent: Agent, activation: Activation) => NativeSettings<string>);
-    tools: readonly SessionTool[];
+    /** Omit to use the tool routes declared by the author policy. An explicit empty list exposes none. */
+    tools?: readonly SessionTool[];
     observe?: (event: SessionEvent) => void;
     /** Maximum time to wait for a positive stop observation, in milliseconds. */
     stopMs?: number;

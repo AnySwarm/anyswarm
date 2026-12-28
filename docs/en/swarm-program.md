@@ -7,6 +7,30 @@ order: 2
 
 A **Swarm Program** defines the initial members, permissions, wake conditions and completion rule. Once `setup` returns, the host schedules work until the Run ends. Keep the host process alive. The optional `controller` adds application policy. Closing an observer has no effect on delivery.
 
+## Start two script members
+
+Use a development build with the author API. This trusted local example needs no model credentials.
+
+```ts
+import { startSwarm } from '@anyswarm/core';
+import { localProvider, scriptExecutor } from '@anyswarm/core/adapters';
+
+const peer = {
+  provider: localProvider(),
+  executor: scriptExecutor(port => console.log(port.cause)),
+};
+const run = await startSwarm(
+  { profiles: { peer }, timeout: '30s', until: 'initial-turns' },
+  async swarm => {
+    await swarm.spawn({ name: 'peer', count: 2, profile: 'peer', prompt: null });
+  },
+);
+await run.ready();
+console.log(await run.result());
+```
+
+`count` returns a list, even for one member. Omit it for a single Member. An omitted prompt leaves the member idle. An explicit `null` queues one input. The fixed completion rule requires one initial turn per member and waits for every successful settlement. Omit `until` for a passive Run and call `run.stop()` when the application has verified its own result. Use `planSwarm` with the same arguments to see the resolved budget before setup. Deployment profiles own the executor, workspaces and maximum grants. This path supports in-process policies only.
+
 ## Try a handoff
 
 Use a build containing the M1 subpaths and Node.js 22.19 or newer. This TypeScript example uses trusted in-process scripts and a local SQLite Medium. It needs no model credentials. See the [Swarm Program example](../../examples/swarm-program/index.ts) for a multi-agent version.

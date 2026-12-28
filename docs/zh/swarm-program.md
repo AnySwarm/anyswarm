@@ -7,6 +7,30 @@ order: 2
 
 **Swarm Program** 定义初始成员、权限、唤醒条件和结束规则。`setup` 返回后，宿主接手调度，直至 Run 结束。宿主进程需要保持运行。如果需要额外的全局策略，可以提供 `controller`。关闭观察端不影响唤醒。
 
+## 启动两个脚本成员
+
+使用包含作者 API 的开发版。此例在可信本机运行，无需模型凭据。
+
+```ts
+import { startSwarm } from '@anyswarm/core';
+import { localProvider, scriptExecutor } from '@anyswarm/core/adapters';
+
+const peer = {
+  provider: localProvider(),
+  executor: scriptExecutor(port => console.log(port.cause)),
+};
+const run = await startSwarm(
+  { profiles: { peer }, timeout: '30s', until: 'initial-turns' },
+  async swarm => {
+    await swarm.spawn({ name: 'peer', count: 2, profile: 'peer', prompt: null });
+  },
+);
+await run.ready();
+console.log(await run.result());
+```
+
+指定 `count` 总会得到列表，即使数量为一。省略它会得到单个 Member。省略 `prompt` 时成员保持空闲，显式传入 `null` 会排入一次输入。固定结束规则要求每人恰好一个初始回合，所有回合成功结束后才完成。被动运行可以省略 `until`，由应用验收成果后调用 `run.stop()`。用相同参数调用 `planSwarm` 可以在准备资源前查看预算。部署配置决定执行器、工作区和授权上限。目前这条路径仅支持进程内策略。
+
 ## 试一次交接
 
 请使用包含 M1 子路径的构建和 Node.js 22.19 或更新版本。下面的 TypeScript 示例使用受信任的进程内脚本和本地 SQLite Medium，无需模型凭据。多成员版本见 [Swarm Program 示例](../../examples/swarm-program/index.ts)。

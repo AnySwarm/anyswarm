@@ -919,7 +919,7 @@
       "36-expressiveness-verification.md",
       "08-prompts.md"
     ],
-    "sha256": "258a16b1c8edf56ee3630132cadc730c3c0bd89d2c6900e47fddf8acfb592c1a"
+    "sha256": "ddc8b842bfa7a5ced941a36b5b47527f7932a5739214cb44827943b46afa6c77"
   },
   {
     "path": "examples/swarm-program/expressiveness/compiler.ts",
@@ -946,7 +946,7 @@
       "36-expressiveness-verification.md",
       "08-prompts.md"
     ],
-    "sha256": "e37240362b48a958b24ea3cf2d8b50cdfe6ec56d767827e9e8cee49e24f5b597"
+    "sha256": "23011c30613e80a7ef988f6616fbc00023e44691dabceb5bee71edb825fe0e08"
   },
   {
     "path": "examples/swarm-program/expressiveness/live/continuous.ts",
@@ -1126,7 +1126,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "10da3683b7a1773907ff9b8d9d563aca0c66e1998c2ae75cf0d48c3bced98e7f"
+    "sha256": "01635a6fcd6c515b5d1b477593ce4ac5be9e53e58a821e346a8107cfc559a5ba"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/compiler/repository.ts",
@@ -1480,7 +1480,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "0672e47e6fac865aabbbf103b469efcaa874bd7e9a0c812f3bc0be09964aeb12"
+    "sha256": "017bdc60866d9049bd1030279b35a15fd7172a3dbdd1d116d5432fbc87fc6a9a"
   },
   {
     "path": "src/sessions/tools.ts",
@@ -1488,7 +1488,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "2de25d6d644a5237b75bdb8ef412cc9fe507d6e737f0ed5bdbf3f5e2cc32dc62"
+    "sha256": "0f14ad0bc1606d3af6e806d0583639e8b00e34ba581ee655613c1f9c1e462c48"
   },
   {
     "path": "src/sessions/turn.ts",
@@ -1496,6 +1496,6 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "ac7b226b9450b56c946c2ad8c43f5065670636ba116f4604cf2dea29904dd019"
+    "sha256": "f2b032582e7f92ee7ae3dee1902b93b241100c79960d1f9b8a632af39be31866"
   }
 ]

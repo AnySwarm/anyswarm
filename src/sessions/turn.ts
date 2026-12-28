@@ -1,10 +1,11 @@
+import { projections } from '../contracts/policy.js';
 import { failure } from '../contracts/commands.js';
 import type { Activation, Agent, AgentPort, Cause } from '../contracts/sdk.js';
 import type { Lease } from '../contracts/ports.js';
 import type {
   NativeInput, NativeOutput, NativeReply, NativeSettings, NativeTool, SessionCommand, ExecutionEnvironment,
 } from '../contracts/session.js';
-import { project, type SessionTool } from './tools.js';
+import { project, selectTools, type SessionTool } from './tools.js';
 
 /** Private deployment events can include raw inputs and tool results. Do not publish them as Run facts. */
 export type SessionEvent = { agent: Agent; activation: Activation } & (
@@ -18,7 +19,8 @@ export interface SessionOptions {
   /** Defaults to the installed Node worker on this host. Supply its absolute path in a remote image. */
   command?: SessionCommand;
   settings: NativeSettings<string> | ((agent: Agent, activation: Activation) => NativeSettings<string>);
-  tools: readonly SessionTool[];
+  /** Omit to use the tool routes declared by the author policy. An explicit empty list exposes none. */
+  tools?: readonly SessionTool[];
   observe?: (event: SessionEvent) => void;
   /** Maximum time to wait for a positive stop observation, in milliseconds. */
   stopMs?: number;
@@ -53,7 +55,7 @@ export async function runSession(
   const settings = typeof options.settings === 'function' ? options.settings(agent, activation) : options.settings;
   validateSettings(settings, options.external);
   if (session.thread && session.thread.backend !== settings.backend) throw failure('CONFLICT');
-  const tools = await project(port, options.tools, session.children);
+  const tools = await project(port, selectTools(options.tools, projections.get(port)), session.children);
   const wake = cause.kind === 'change' ? cause.wake : undefined;
   const page = wake && await port.changes(wake, { limit: 1 });
   if (wake && !page?.items.length) throw failure('GAP');

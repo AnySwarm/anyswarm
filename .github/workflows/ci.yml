@@ -147,6 +147,8 @@ jobs:
         run: npm run test:cutover
       - name: Verify installed fidelity controls and frozen upstream observations
         run: node scripts/fidelity-ci.ts
+      - name: Verify author contracts with the installed candidate
+        run: npm run test:m21
 
   installed-source:
     name: Installed Program SDK and CLI (Node ${{ matrix.node }})

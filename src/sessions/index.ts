@@ -4,7 +4,7 @@ import { failure, same } from '../contracts/commands.js';
 import type { Activation, Agent } from '../contracts/sdk.js';
 import type { Executor } from '../contracts/ports.js';
 import type { Profile } from '../run/options.js';
-import { declarations } from './tools.js';
+import { declarations, selectTools } from './tools.js';
 import { runSession, validateSettings, type MemberSession, type SessionOptions } from './turn.js';
 
 export type * from '../contracts/session.js';
@@ -38,12 +38,20 @@ export function sessionProfile(config: SessionOptions): Profile {
   const command = config.command ?? {
     command: process.execPath, args: [fileURLToPath(new URL('../native-sessions/worker.js', import.meta.url))],
   };
-  const options = { ...config, command, external, tools: declarations(config.tools) };
+  const options = {
+    ...config,
+    command,
+    external,
+    tools: config.tools === undefined ? undefined : declarations(config.tools),
+  };
   const sessions = new Map<string, Session>();
   const turns = new Map<string, Turn>();
 
   const executor: Executor = {
     nonRecoverable: true,
+    validateTools(requested) {
+      selectTools(options.tools, requested);
+    },
     async open(agent, lease) {
       if (sessions.has(key(agent))) throw failure('CONFLICT');
       sessions.set(key(agent), { lease, children: new Map(), closing: false, history: new Set() });
@@ -52,8 +60,16 @@ export function sessionProfile(config: SessionOptions): Profile {
     async dispatch(activation, agent, cause, port, signal, settled) {
       const session = sessions.get(key(agent));
       const identity = key(activation);
-      if (!session || session.turn || session.closing || signal.aborted || turns.has(identity) ||
-        !same(activation, port.activation) || !same(agent, port.self)) return 'rejected';
+      if (
+        !session ||
+        session.turn ||
+        session.closing ||
+        signal.aborted ||
+        turns.has(identity) ||
+        !same(activation, port.activation) ||
+        !same(agent, port.self)
+      )
+        return 'rejected';
       const cancel = new AbortController();
       const running = AbortSignal.any([signal, cancel.signal]);
       const turn: Turn = { state: 'busy', cancel, done: Promise.resolve() };
@@ -77,7 +93,10 @@ export function sessionProfile(config: SessionOptions): Profile {
       const turn = turns.get(key(activation));
       if (!turn) return 'unknown';
       turn.cancel.abort();
-      return confirmed(turn.done.then(() => turn.state !== 'unknown'), stopMs);
+      return confirmed(
+        turn.done.then(() => turn.state !== 'unknown'),
+        stopMs,
+      );
     },
     async stop(agent) {
       const ref = key(agent);
@@ -85,7 +104,10 @@ export function sessionProfile(config: SessionOptions): Profile {
       if (!session) return 'unknown';
       session.closing = true;
       session.turn?.cancel.abort();
-      const stopped = await confirmed(environment.stop(session.lease).then(s => s === 'stopped'), stopMs);
+      const stopped = await confirmed(
+        environment.stop(session.lease).then(s => s === 'stopped'),
+        stopMs,
+      );
       if (stopped === 'stopped') {
         for (const turn of session.history) turns.delete(turn);
         sessions.delete(ref);

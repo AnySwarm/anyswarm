@@ -77,7 +77,15 @@ export class Resources {
     const { run, limits, emit, bindings } = this.hooks;
     const rule = delegation?.rule;
     const signal = delegation ? AbortSignal.any([this.hooks.signal, delegation.signal]) : this.hooks.signal;
-    const profile = this.profile(spec.profile);
+    const base = this.profile(spec.profile);
+    let profile = base;
+    if (spec.workspace !== undefined) {
+      identifier(spec.workspace);
+      check(!this.hooks.journal, 'UNSUPPORTED');
+      check(base.workspaces && Object.hasOwn(base.workspaces, spec.workspace), 'DENIED');
+      const { provider, executor } = base.workspaces[spec.workspace];
+      profile = { ...base, provider, executor };
+    }
     const required = [...(spec.requires ?? []), ...(profile.requires ?? [])];
     identifier(spec.name);
     check(!this.names.has(spec.name), 'CONFLICT');

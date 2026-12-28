@@ -45,6 +45,20 @@ export function declarations(tools: readonly SessionTool[]) {
   });
 }
 
+// A descriptor can narrow a deployed list. Never replace a deployment's
+// destination, schema or request-key function with one supplied by a Program.
+export function selectTools(available: readonly SessionTool[] | undefined, requested: readonly SessionTool[] | undefined) {
+  if (!requested) return available ?? [];
+  if (!available) return requested;
+  return requested.map(tool => {
+    const known = available.find(t => t.name === tool.name);
+    if (!known || stableStringify(known.target) !== stableStringify(tool.target) ||
+        stableStringify(known.inputSchema) !== stableStringify(tool.inputSchema))
+      throw failure('UNSUPPORTED');
+    return known;
+  });
+}
+
 /** One projection per live port. A prior thread may still remember a removed tool. */
 export async function project(port: AgentPort, tools: readonly SessionTool[], children: Map<string, Agent>) {
   const bindings = await port.bindings();

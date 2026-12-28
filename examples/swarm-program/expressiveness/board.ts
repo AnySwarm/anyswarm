@@ -1,15 +1,44 @@
 import { randomBytes } from 'node:crypto';
-import { defineSwarm, type Agent, type AgentPort, type Medium, type Json } from '@anyswarm/core/build';
+import { definePolicy, defineMedium, type Agent, type AgentPort } from '@anyswarm/core/build';
 import { localProvider, scriptExecutor, type ManagedDefinition } from '@anyswarm/core/adapters';
 import { createHost } from '@anyswarm/core/run';
-import { bound, initial, inspect, limits, object, recordMedium, request, requireThat,
-  stopWhenQuiet, text, type MediumCall } from './common.js';
+import {
+  bound,
+  inspect,
+  limits,
+  object,
+  recordMedium,
+  request,
+  requireThat,
+  stopWhenQuiet,
+  text,
+  type MediumCall,
+} from './common.js';
 
 export type BoardEntry = { author: string; generation: number; text: string; operationId: string };
 
 /** State-only board. It appends no changes and provides no notifications. */
-export const passiveBoard: ManagedDefinition = {
-  manifest: { read: { topic: 'state', effect: 'read' }, write: { topic: 'state', effect: 'write' } },
+export const boardMedium = defineMedium({
+  name: 'board',
+  operations: {
+    read: {
+      topic: 'state',
+      effect: 'read',
+      description: 'Read all board entries, including their trusted authors and operation IDs.',
+      inputSchema: { type: 'object', properties: {}, required: [], additionalProperties: false },
+    },
+    write: {
+      topic: 'state',
+      effect: 'write',
+      description: 'Publish one entry to the shared board.',
+      inputSchema: {
+        type: 'object',
+        properties: { text: { type: 'string' } },
+        required: ['text'],
+        additionalProperties: false,
+      },
+    },
+  },
   run(tx, { subject, generation, op, input, operationId }) {
     const entries = (tx.get('entries') ?? []) as BoardEntry[];
     if (op === 'read') return entries;
@@ -17,23 +46,18 @@ export const passiveBoard: ManagedDefinition = {
     tx.put('entries', [...entries, entry]);
     return entry;
   },
-};
+});
+export const passiveBoard: ManagedDefinition = boardMedium.managed;
 
 export function boardProgram(fragments: readonly string[]) {
   const members: Agent[] = [];
-  let board: Medium;
   return {
     members,
-    program: defineSwarm<null>({
+    program: definePolicy({
       name: 'passive-board',
       async setup(s) {
-        board = await s.mount('board', { adapter: 'board', ownership: 'owned', config: {} }, request('board'));
-        for (const [i, fragment] of fragments.entries()) {
-          const a = await s.spawn({ name: 'peer-' + i, profile: 'peer' }, request('peer-' + i));
-          members.push(a);
-          await s.bind(a, board, [{ topic: 'state', ops: ['read', 'write'] }], initial('rights-' + i));
-          await s.activate(a, fragment, request('start-' + i));
-        }
+        for (const [i, prompt] of fragments.entries())
+          members.push(await s.spawn({ name: 'peer-' + i, profile: 'peer', use: [boardMedium], prompt }));
       },
     }),
   };

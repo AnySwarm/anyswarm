@@ -47,6 +47,8 @@ export interface Provider {
   release(l: Lease, req: Request): Promise<'released' | 'unknown'>;
 }
 export interface Executor {
+  /** Optional deployment preflight. Authorization is rechecked on actual calls. */
+  validateTools?(tools: readonly import('../sessions/tools.js').SessionTool[]): void;
   /** This adapter has side effects that cannot be fenced across a process exit. */
   readonly nonRecoverable?: true;
   /** Only for trusted in-process work without surviving writers. */

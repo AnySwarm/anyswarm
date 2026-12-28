@@ -123,7 +123,12 @@ export type MediumSpec = {
   config: Json;
   requires?: readonly Requirement[];
 };
-export type SpawnSpec = { name: string; profile: string; requires?: readonly Requirement[] };
+export type SpawnSpec = {
+  name: string;
+  profile: string;
+  workspace?: string;
+  requires?: readonly Requirement[];
+};
 export type Subscription = { source: Topic; after: StartAt };
 export type StopReceipt = {
   operationId: string;
@@ -199,8 +204,29 @@ export type Report = {
   evidence: 'complete' | 'partial';
   unresolved: readonly string[];
   usage: Json;
+  /** Sanitized context for an author command. No adapter messages or inputs. */
+  problem?: {
+    stage: 'spawn' | 'mount' | 'bind' | 'input' | 'stop' | 'control';
+    code: CommandFailure['code'];
+    member?: string;
+    medium?: string;
+    operationId?: string;
+  };
+  /** Allocation operation IDs correlate cleanup even when a lease never arrives. */
+  inventory?: {
+    members: readonly {
+      agent: Agent;
+      operationId: string;
+      allocated: boolean;
+      stopped: boolean;
+      released: boolean;
+    }[];
+    media: readonly { medium: Medium; ownership: 'owned' | 'attached'; disconnected: boolean }[];
+  };
 };
 export interface Handle extends ReadSide {
+  /** Wait for the setup barrier, independent of diagnostic retention. */
+  ready(): Promise<void>;
   readonly run: RunRef;
   input(target: Agent, value: Json, req: Request): Promise<Activation>;
   /** Interrupt only the observed turn. The member can still receive later work. */

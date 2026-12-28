@@ -26,6 +26,7 @@ export interface SchedulerOptions extends Sources {
   current(agent: Agent): boolean;
   expired(): void;
   quiescent?(): void;
+  transition?(kind: string, agent: Agent, turn: Activation, dispatch: string): void;
   reconcileMs?: number;
   withStopPermit?(operation: () => Promise<boolean>): Promise<boolean>;
   checkpoint?(state: ScheduleCheckpoint): void;
@@ -110,11 +111,12 @@ export class Scheduler {
 
   private record(kind: string, agent: Agent, work: Work) {
     const cause = work.cause;
+    const dispatch = work.dispatch ?? (kind === 'queued' || kind === 'dispatched' ? 'pending' : 'unknown');
     this.options.emit('activation.' + kind, {
       subject: work.ref,
       actorId: agent.id,
       data: {
-        dispatch: work.dispatch ?? (kind === 'queued' || kind === 'dispatched' ? 'pending' : 'unknown'),
+        dispatch,
         ...(cause.kind === 'change'
           ? {
               trigger: 'change',
@@ -126,6 +128,7 @@ export class Scheduler {
           : { trigger: cause.kind }),
       },
     });
+    this.options.transition?.(kind, agent, work.ref, dispatch);
   }
 
   // Pending automatic work borrows at most one slot per idle member.
@@ -135,7 +138,8 @@ export class Scheduler {
       eligible = 0;
     for (const { agent, inputs, subscriptions } of this.members.values()) {
       queued += inputs.length;
-      if (this.phase === 'open' && !this.running.has(agent.id) && subscriptions.some(s => s.ready)) eligible++;
+      if (this.phase === 'open' && !this.running.has(agent.id) && subscriptions.some(s => s.ready))
+        eligible++;
     }
     return queued + Math.min(this.options.limits.maxQueue - queued, eligible);
   }
@@ -159,7 +163,11 @@ export class Scheduler {
       failed: this.failed,
       members: [...this.members.values()].map(m => {
         const turn = this.running.get(m.agent.id);
-        const inputs = m.inputs.map(w => ({ cause: w.cause as Input, retries: w.retries ?? 0, interrupted: false }));
+        const inputs = m.inputs.map(w => ({
+          cause: w.cause as Input,
+          retries: w.retries ?? 0,
+          interrupted: false,
+        }));
         if (turn && turn.cause.kind !== 'change')
           inputs.unshift({ cause: turn.cause, retries: turn.retries ?? 0, interrupted: true });
         return {
@@ -224,7 +232,11 @@ export class Scheduler {
     if (cause.kind !== 'start' && cause.kind !== 'input') reject('INVALID');
     if (this.queued() >= this.options.limits.maxQueue) reject('FULL');
     if (eligible && !eligible()) reject('DENIED');
-    const work = { ref: this.activation(), cause: { kind: cause.kind, value: structuredClone(cause.value) }, eligible };
+    const work = {
+      ref: this.activation(),
+      cause: { kind: cause.kind, value: structuredClone(cause.value) },
+      eligible,
+    };
     member.inputs.push(work);
     this.record('queued', agent, work);
     this.schedule();
@@ -245,6 +257,15 @@ export class Scheduler {
     this.track(member, s);
     this.schedule();
     return s.ref;
+  }
+
+  isIdle(agent: Agent) {
+    const member = this.members.get(agent.id);
+    return (
+      this.options.current(agent) &&
+      !this.running.has(agent.id) &&
+      (!member || (!member.inputs.length && !member.subscriptions.some(s => s.ready)))
+    );
   }
 
   /** Includes an interrupted turn until its executor confirms termination. */
@@ -376,7 +397,11 @@ export class Scheduler {
       reason.refresh();
       if (!reason.ready) continue;
       m.last = reason.ref.id;
-      const work: Work = { ref: this.activation(), source: reason, cause: { kind: 'change', wake: reason.window() } };
+      const work: Work = {
+        ref: this.activation(),
+        source: reason,
+        cause: { kind: 'change', wake: reason.window() },
+      };
       this.record('queued', m.agent, work);
       return work;
     }
@@ -388,7 +413,8 @@ export class Scheduler {
     // Iterate a snapshot: moving a winner to the end of a live Map iterator
     // would revisit it in this same pass.
     for (const member of [...this.members.values()]) {
-      if (this.phase !== 'open' || this.running.size >= maxConcurrent || this.dispatched >= maxActivations) break;
+      if (this.phase !== 'open' || this.running.size >= maxConcurrent || this.dispatched >= maxActivations)
+        break;
       if (this.burst >= maxBurst) {
         this.schedule();
         break;
@@ -405,7 +431,12 @@ export class Scheduler {
       this.members.delete(agent.id);
       this.members.set(agent.id, member);
       this.idle = false;
-      const turn: Turn = { ...work, agent, executor: this.options.executor(agent), abort: new AbortController() };
+      const turn: Turn = {
+        ...work,
+        agent,
+        executor: this.options.executor(agent),
+        abort: new AbortController(),
+      };
       this.running.set(agent.id, turn);
       this.dispatched++;
       this.burst++;
@@ -429,15 +460,22 @@ export class Scheduler {
     }, this.options.limits.turnMs);
     try {
       const port = this.options.port(agent, ref, structuredClone(cause), abort.signal);
-      const reply = await executor.dispatch(ref, agent, structuredClone(cause), port, abort.signal, status => {
-        if (status !== 'settled' && status !== 'failed') return;
-        // A fast executor can settle inline before its admission promise resolves.
-        // Fence the port immediately but order the receipt before settlement.
-        if (!t.dispatch) {
-          t.earlyFinish ??= status;
-          t.abort.abort();
-        } else this.finish(t, status);
-      });
+      const reply = await executor.dispatch(
+        ref,
+        agent,
+        structuredClone(cause),
+        port,
+        abort.signal,
+        status => {
+          if (status !== 'settled' && status !== 'failed') return;
+          // A fast executor can settle inline before its admission promise resolves.
+          // Fence the port immediately but order the receipt before settlement.
+          if (!t.dispatch) {
+            t.earlyFinish ??= status;
+            t.abort.abort();
+          } else this.finish(t, status);
+        },
+      );
       if (!this.live(t)) return;
       if (reply === 'rejected' && !t.earlyFinish) {
         t.dispatch = 'rejected';
@@ -506,7 +544,9 @@ export class Scheduler {
       return !this.live(t);
     };
     const pending = this.options.withStopPermit ? this.options.withStopPermit(attempt) : attempt();
-    return (t.interrupting = pending.finally(() => { t.interrupting = undefined; }));
+    return (t.interrupting = pending.finally(() => {
+      t.interrupting = undefined;
+    }));
   }
 
   private finish(t: Turn, status: 'settled' | 'failed' | 'cancelled') {

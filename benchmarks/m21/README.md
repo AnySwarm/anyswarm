@@ -58,3 +58,14 @@ that future coverage stays exactly equal, and to store sanitized semantic
 coordinates and hashes instead of copying private observations. Historical
 entry hashes remain tied to the repaired revision while application code is
 migrated. They are provenance, not a restriction against source changes.
+
+## Installed author check
+
+From a clean build, provide the same archive and SHA-256 pair as the
+[fidelity checks](../fidelity/README.md), then run `npm run test:m21`.
+This compiles the strict type suite and checks the frozen floor. It stages
+an isolated consumer for public author tests, native tool projection using
+a controlled transport, passive Board and an independent Git generation
+test. The shared CI candidate is reused. Docker and real native clients
+belong to the separate B and G integration checks. Neither this command nor
+the frozen inventory establishes all seven migrations.

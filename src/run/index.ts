@@ -3,6 +3,7 @@ import { recoverRun } from '../core/recovery/recover.js';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
+import { policyPrograms } from '../contracts/policy.js';
 import { openRecord } from '../analysis/index.js';
 import type { Handle, Host, Plan, SafetyEnvelope, Json, Program, Report, RunRef } from '../contracts/sdk.js';
 import { check, failure, fingerprint, identifier } from '../core/supervisor/commands.js';
@@ -22,7 +23,7 @@ function plan<I extends Json>(p: Program<I>, limits: SafetyEnvelope, options: Ho
       limits[k] < (k === 'maxRedeliveries' || k === 'maxSubscriptions' ? 0 : 1) ||
       limits[k] > 2147483647,
   );
-  const blocked = Boolean(options.durable && p.controller);
+  const blocked = Boolean(options.durable && (p.controller || policyPrograms.has(p as Program<null>)));
   return {
     ok: !blocked && !unsupported.length && typeof p.setup === 'function',
     unsupported: blocked ? [...unsupported, 'controller'] : unsupported,
@@ -218,3 +219,12 @@ export function createHost(config: HostOptions): Host {
     },
   };
 }
+
+export {
+  startSwarm,
+  planSwarm,
+  type SwarmOptions,
+  type SwarmHandle,
+  type Duration,
+  type SwarmPlan,
+} from './swarm.js';

@@ -35,7 +35,10 @@ export interface Environment {
   rights: Bindings;
   commands: Commands;
   effects: Set<string>;
-  mounts: Map<string, { ref: Medium; name: string; closed: boolean; disconnected: boolean }>;
+  mounts: Map<
+    string,
+    { ref: Medium; name: string; ownership: 'owned' | 'attached'; closed: boolean; disconnected: boolean }
+  >;
   signal: AbortSignal;
   phase: string;
   finishOn?: Topic;
@@ -215,12 +218,18 @@ export function programPort(env: Environment, setup: boolean, valid: () => boole
           capabilities = env.media.mount(ref, spec);
         } catch (error) {
           if (env.media.isAttached(ref)) {
-            env.mounts.set(ref.id, { ref, name, closed: true, disconnected: false });
+            env.mounts.set(ref.id, {
+              ref,
+              name,
+              ownership: spec.ownership,
+              closed: true,
+              disconnected: false,
+            });
             env.recorder.emit('medium.mounted', { subject: ref, data: { status: 'invalid' } });
           }
           throw error;
         }
-        env.mounts.set(ref.id, { ref, name, closed: false, disconnected: false });
+        env.mounts.set(ref.id, { ref, name, ownership: spec.ownership, closed: false, disconnected: false });
         if (env.journal) {
           env.journal.image.mounts.push({ ref, name, spec: structuredClone(spec) });
           env.journal.persist();

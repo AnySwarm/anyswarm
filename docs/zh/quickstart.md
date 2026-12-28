@@ -34,3 +34,7 @@ cd "$root"
 ```
 
 接下来可以[调整团队](first-harness.md)。
+
+## 确认启动状态
+
+在开发版用 `startSwarm` [启动两个脚本成员](swarm-program.md)。拿到句柄后，准备阶段也能停止运行。发送输入前等待 `run.ready()`。若准备失败，用 `await run.result()` 查看回收证据。

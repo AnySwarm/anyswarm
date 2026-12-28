@@ -57,7 +57,7 @@ registers its completion topic and supplies one explicit string input. The scrip
 publishes that input once. The assertion counts one dispatch and one committed
 output and checks complete cleanup.
 
-`board.ts` exports `passiveBoard`. Its `read` and `write` operations use the `state`
+`board.ts` defines `boardMedium` once and exports its managed definition as `passiveBoard`. The tools-only profile receives the generated read and write routes. The policy supplies per-member access and prompts, with no Controller or fixed-batch termination. Its `read` and `write` operations use the `state`
 topic. Writes store an array in the Medium's key-value storage. Each entry records
 the trusted subject and generation, text and operation ID. The caller cannot choose
 its author. Reads return the current entries. Text must be a nonempty string no

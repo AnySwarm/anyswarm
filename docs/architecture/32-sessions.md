@@ -220,3 +220,7 @@ These are scripted protocol checks, not evidence of model-led coordination,
 research quality or robustness over an hour. Registered real-model experiments
 must separately retain actual request evidence, domain assertions, candidate
 artifacts, resource proof and the exact implementation/archive identities.
+
+## Tool selection from a policy
+
+A Session Profile may omit its tools when the Program declares them through a Medium. The Host associates the selection with the exact AgentPort. For a fixed deployment list, the executor checks names, destinations and input schemas during preparation. Session projection repeats the check before constructing native input, then filters against current bindings. A missing route fails with UNSUPPORTED. An explicit empty list permits no declared tools. The deployment's approved tool, including any request-key function, supplies the final definition. Plain low-level Programs without a selection retain their configured tools. Authorization is checked again on invocation. An object schema is tool metadata. The Medium still validates domain inputs and injects the trusted caller.

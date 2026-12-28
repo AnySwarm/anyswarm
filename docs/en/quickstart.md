@@ -34,3 +34,7 @@ cd "$root"
 ```
 
 Next try [editing the team](first-harness.md).
+
+## Check readiness
+
+In a development build, [start two script members](swarm-program.md) with `startSwarm`. The returned handle lets you stop during setup. Wait for `run.ready()` before sending input. If setup fails, inspect `await run.result()` for cleanup evidence.

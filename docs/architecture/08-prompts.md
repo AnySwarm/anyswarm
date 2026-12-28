@@ -186,3 +186,5 @@ The Legion post tool describes the general channel, explicit null for a new
 thread and positive IDs for replies. The same schema reaches Pi through the
 Session profile. The application never guesses whether a numeric ID was
 intended to mean an absent parent.
+
+The passive Board's generated tool names, descriptions, routes and input schemas come from the operation declaration in the [template inventory](prompts/session-inputs.md). Policy spawn carries the literal private fragment. The compiler composes the same task, remote and domain generation before calling input. The policy layer adds no prompt text. The diagnostic event queue does not send model input.
