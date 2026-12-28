@@ -14,7 +14,7 @@ import type {
   Report,
   SafetyEnvelope,
 } from '../../contracts/sdk.js';
-import type { Executor, ManagedDefinition } from '../../contracts/ports.js';
+import type { Executor, ManagedDefinition, AttachedMedium } from '../../contracts/ports.js';
 import {
   projections,
   type ControlEvent,
@@ -31,6 +31,7 @@ import { check, failure, identifier, same } from './commands.js';
 const request = () => ({ requestId: randomUUID() });
 interface Hooks {
   managed: Record<string, ManagedDefinition>;
+  attached: Record<string, () => AttachedMedium>;
   limits: SafetyEnvelope;
   signal: AbortSignal;
   idle(a: Agent): boolean;
@@ -140,6 +141,10 @@ export class PolicyRun {
     check('mount' in s && !this.#open, 'UNSUPPORTED');
     // A trusted deployment may supply instrumentation around the same routes.
     if (!managed) {
+      if (descriptor.connect) {
+        check(!Object.hasOwn(this.hooks.attached, descriptor.attached!), 'CONFLICT');
+        this.hooks.attached[descriptor.attached!] = descriptor.connect;
+      }
       const mounted = (s as Setup).mount(
         name,
         { adapter: descriptor.attached!, ownership: 'attached', config: {} },

@@ -1,4 +1,5 @@
-import type { ManagedDefinition } from '../contracts/ports.js';
+import { compileInput } from './schema.js';
+import type { ManagedDefinition, AttachedMedium } from '../contracts/ports.js';
 import type { Grant, Json } from '../contracts/sdk.js';
 import type { SessionTool } from '../sessions/tools.js';
 import { failure } from '../contracts/commands.js';
@@ -9,6 +10,7 @@ export type MediumOperation = {
   effect: 'read' | 'write';
   description: string;
   inputSchema: Json;
+  normalize?(input: Json): Json;
 };
 export interface Access {
   readonly descriptor: MediumDescriptor;
@@ -19,6 +21,7 @@ export interface MediumDescriptor extends Access {
   readonly name: string;
   readonly managed?: ManagedDefinition;
   readonly attached?: string;
+  readonly connect?: () => AttachedMedium;
   readonly watch?: (notify: () => void) => () => void;
   only(...operations: string[]): Access;
   forRole(role: string): Access;
@@ -44,7 +47,10 @@ export type RoutedMedium = {
   watch?: (notify: () => void) => () => void;
   grants?: readonly Grant[];
   roles?: MediumDeclaration['roles'];
-} & ({ managed: ManagedDefinition; attached?: never } | { attached: string; managed?: never });
+} & (
+  | { managed: ManagedDefinition; attached?: never }
+  | { attached: string; connect?: () => AttachedMedium; managed?: never }
+);
 
 /** Declare routes and projected tools together. Selection only narrows authority. */
 export function defineMedium(
@@ -95,7 +101,22 @@ export function defineMedium(declaration: MediumDeclaration | RoutedMedium): Med
       });
       manifest[op] = { topic, effect };
     }
-    managed = freeze({ manifest, run });
+    const checks = new Map(
+      Object.entries(operations).map(([key, { inputSchema, normalize }]) => [
+        key,
+        { validate: compileInput(inputSchema), normalize },
+      ]),
+    );
+    managed = freeze({
+      manifest,
+      run(tx, command) {
+        const route = checks.get(command.op);
+        if (!route) throw failure('DENIED');
+        const input = route.normalize ? route.normalize(command.input) : command.input;
+        route.validate(input);
+        return run(tx, { ...command, input });
+      },
+    } as ManagedDefinition);
   } else {
     ({ managed, attached } = declaration);
     if (managed ? attached !== undefined : !validName(attached)) throw failure('INVALID');
@@ -131,6 +152,7 @@ export function defineMedium(declaration: MediumDeclaration | RoutedMedium): Med
     name,
     managed,
     attached,
+    connect: 'connect' in declaration ? declaration.connect : undefined,
     watch: 'watch' in declaration ? declaration.watch : undefined,
     only: (...ops: string[]) => select(ops),
     forRole: (role: string) => {

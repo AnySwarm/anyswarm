@@ -31,6 +31,12 @@ export const boardMedium = defineMedium({
       topic: 'state',
       effect: 'write',
       description: 'Publish one entry to the shared board.',
+      // Ignore a claimed author before validation. Only the Host can supply identity.
+      normalize(input) {
+        if (!input || typeof input !== 'object' || Array.isArray(input)) return input;
+        const { author: _, ...rest } = object(input);
+        return rest;
+      },
       inputSchema: {
         type: 'object',
         properties: { text: { type: 'string' } },

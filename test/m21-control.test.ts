@@ -128,7 +128,7 @@ test('N07 a committed append signals only the selected source, a state-only writ
     },
     run(tx, { input }) {
       tx.put('value', input);
-      if (input === 'announce') tx.append('state', input);
+      if ((input as {text:string}).text === 'announce') tx.append('state', input);
       return null;
     },
   });
@@ -137,7 +137,7 @@ test('N07 a committed append signals only the selected source, a state-only writ
     provider: localProvider(),
     executor: scriptExecutor(async (p) => {
       const [{ medium }] = await p.bindings();
-      for (const text of ['quiet', 'announce']) await p.invoke(medium, 'post', text, { requestId: text });
+      for (const text of ['quiet', 'announce']) await p.invoke(medium, 'post', {text}, { requestId: text });
     }),
   };
   const run = await startSwarm(

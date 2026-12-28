@@ -1,3 +1,4 @@
+import { Operations } from './operations.js';
 import type { Journal } from '../recovery/journal.js';
 import { writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
@@ -58,11 +59,13 @@ export function supervise<I extends Json>(
   const { cleanupMs, retention, reconcileMs, pageBytes, pageItems } = limits;
   const commands = new Commands();
   const effects = new Set<string>();
+  const operations = new Operations();
   const mounts: Environment['mounts'] = new Map();
   const done = Promise.withResolvers<Report>();
   const opened = Promise.withResolvers<boolean>();
   let author: PolicyRun | undefined;
   const managed = { ...options.managed };
+  const attached = { ...options.attached };
   let decision: { outcome: Report['outcome']; value: Json; changeId?: string } | undefined;
   let first: ChangeRef | undefined;
   let report: Report | undefined;
@@ -119,7 +122,7 @@ export function supervise<I extends Json>(
     managed,
     trackExternal: !!journal,
     existing: !program,
-    attached: options.attached,
+    attached,
     retention,
     terminal(source) {
       const rule = env.finishOn;
@@ -127,6 +130,7 @@ export function supervise<I extends Json>(
         env.phase === 'open' && !!rule && same(rule.medium, source.medium) && rule.topic === source.topic
       );
     },
+    onAttempt: (a, endpoint) => operations.begin(a, endpoint),
     onCommit(source, change, action) {
       emit('medium.committed', {
         subject: source.medium,
@@ -305,6 +309,7 @@ export function supervise<I extends Json>(
     journal,
     mounts,
     effects,
+    operations,
     phase: 'preparing',
     signal: abort.signal,
     finish: value => close('completed', value),
@@ -317,6 +322,7 @@ export function supervise<I extends Json>(
       check(!author && env.phase === 'preparing', 'CONFLICT');
       author = new PolicyRun(spec, {
         managed,
+        attached,
         limits,
         signal: abort.signal,
         idle: a => scheduler.isIdle(a),
@@ -341,6 +347,7 @@ export function supervise<I extends Json>(
       runId: run.id,
       outcome: decision!.outcome,
       result: decision!.value,
+      ...(operations.total && { operations: operations.snapshot(), operationCount: operations.total }),
       ...(receipts.size && { receipts: [...receipts.values()] }),
       ...(author?.problem && { problem: author.problem }),
       ...(author && {
@@ -375,6 +382,7 @@ export function supervise<I extends Json>(
 
   async function settle(initial: boolean) {
     const members = [...resources.members.values()];
+    if (!initial && !journal && effects.size) await bounded(operations.reconcile(effects), cleanupMs);
     await bounded(
       Promise.allSettled([
         ...members.map(m => resources.release(m)),
@@ -543,7 +551,8 @@ export function supervise<I extends Json>(
     snapshot: recorder.snapshot.bind(recorder),
     watch: recorder.watch.bind(recorder),
     async lookup(key) {
-      return commands.lookup('operator', key) ?? lookup(env, key);
+      const op = !journal && 'operationId' in key ? operations.lookup(key.operationId) : undefined;
+      return op ? structuredClone(op) : (commands.lookup('operator', key) ?? lookup(env, key));
     },
     async result() {
       await done.promise;

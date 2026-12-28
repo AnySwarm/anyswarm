@@ -58,6 +58,7 @@ export interface MediaOptions {
   attached?: Readonly<Record<string, AttachedMedium | (() => AttachedMedium)>>;
   /** Synchronous host decision. Persist the first match in the same commit. */
   terminal?(source: Topic): boolean;
+  onAttempt?(action: Action, endpoint?: AttachedMedium): void;
   onCommit?(source: Topic, change: ChangeRef, action: Action): void;
 }
 
@@ -514,6 +515,7 @@ export class Media {
       } else save(null);
       let result: Result;
       try {
+        this.options.onAttempt?.(command, mount.attached);
         const reply = await mount.attached.invoke(command);
         // A remote return alone gives no evidence of a durable local commit.
         result = {
@@ -573,6 +575,7 @@ export class Media {
     };
 
     let result: Result;
+    this.options.onAttempt?.(command);
     let committed = false;
     this.db.exec('BEGIN IMMEDIATE');
     this.inTransaction = true;

@@ -35,7 +35,7 @@ export async function verifyInstalledProgram(consumer, env = process.env) {
       import * as sdk from '@anyswarm/core';
       import { runReview } from './index.mjs';
       import { runDelegated } from './patterns.mjs';
-      assert.deepEqual(Object.keys(sdk).sort(), ['createHost', 'defineMedium', 'definePolicy', 'defineSwarm', 'openRecord', 'planSwarm', 'readOnly', 'startSwarm']);
+      assert.deepEqual(Object.keys(sdk).sort(), ['createHost', 'defineMedium', 'definePolicy', 'defineSwarm', 'mcp', 'openRecord', 'planSwarm', 'readOnly', 'startSwarm']);
       for (const [path, names] of Object.entries({
         build: ['defineMedium', 'definePolicy', 'defineSwarm'], run: ['createHost', 'planSwarm', 'readOnly', 'startSwarm'], analysis: ['openRecord']
       })) {

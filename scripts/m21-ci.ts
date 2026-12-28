@@ -1,6 +1,6 @@
 // Run the public author tests against the same package installed by the fidelity gate.
 import { execFile } from 'node:child_process';
-import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, rm, writeFile, readdir, symlink } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +14,21 @@ try {
   const execute = promisify(execFile);
   const test = join(base, 'test');
   await mkdir(test, { recursive: true });
-  const paths = ['author', 'board', 'compiler'].map((name) => 'test/m21-' + name + '.test.js');
+  const paths = (await readdir('dist/test'))
+    .filter((file) => /^m21-.*\.test\.js$/.test(file) && file !== 'm21-baseline.test.js')
+    .sort()
+    .map((file) => 'test/' + file);
+  const fixture = 'test/cutover/expressiveness/live-fixture.js';
+  await copyFile(resolve('dist', fixture), join(base, fixture));
+  const judge = join(base, 'benchmarks/m21');
+  await mkdir(judge, { recursive: true });
+  await copyFile('benchmarks/m21/judge.py', join(judge, 'judge.py'));
+  // The MCP client is supplied by the consumer. The isolated core has no runtime dependencies.
+  await symlink(
+    resolve('node_modules/@modelcontextprotocol'),
+    join(base, 'node_modules/@modelcontextprotocol'),
+    'dir',
+  );
   for (const path of paths) await copyFile(resolve('dist', path), join(base, path));
   const tsc = fileURLToPath(new URL('./bin/tsc', import.meta.resolve('typescript/package.json')));
   await writeFile(
@@ -63,10 +77,17 @@ try {
   );
   const { stdout } = await execute(process.execPath, ['--test', '--test-concurrency=1', ...paths], {
     cwd: base,
-    timeout: 60000,
+    timeout: 120000,
   });
   process.stdout.write(stdout);
-  console.log(JSON.stringify({ archive: install.archive, programs: ['B', 'G'], modelRequests: 0 }));
+  console.log(
+    JSON.stringify({
+      archive: install.archive,
+      programs: ['B', 'L', 'G', 'A', 'S', 'R', 'T'],
+      suites: paths,
+      modelRequests: 0,
+    }),
+  );
 } catch (error) {
   if (error && typeof error === 'object' && 'stdout' in error) console.error(error.stdout);
   throw error;

@@ -194,7 +194,18 @@ export interface Plan {
   effective: Json;
   blindSpots: readonly string[];
 }
+export interface Operation extends Status {
+  attemptId: string;
+  medium: string;
+  op: string;
+  subject: string;
+  generation: number;
+  turn?: string;
+  boundary: 'transaction' | 'adapter';
+}
 export type Report = {
+  operations?: readonly Operation[];
+  operationCount?: number;
   runId: string;
   outcome: 'completed' | 'cancelled' | 'expired' | 'failed';
   result: Json;

@@ -1,3 +1,4 @@
+import { ManagedRollback } from '../../contracts/commands.js';
 import { admissions } from './inputs.js';
 import type { Journal } from '../recovery/journal.js';
 import { randomUUID } from 'node:crypto';
@@ -36,6 +37,7 @@ export interface Environment {
   rights: Bindings;
   commands: Commands;
   effects: Set<string>;
+  operations: import('./operations.js').Operations;
   mounts: Map<
     string,
     { ref: Medium; name: string; ownership: 'owned' | 'attached'; closed: boolean; disconnected: boolean }
@@ -148,6 +150,12 @@ function work(env: Environment, access: Access): Work {
             () => check(authorize(source, op) === grantVersion),
           );
           if (!env.journal || response.effect !== 'unverified') env.effects.delete(operationId);
+          env.operations.end(
+            operationId,
+            'confirmed',
+            response.effect === 'none' ? undefined : response.effect,
+            env.effects.has(operationId),
+          );
           if (route.effect === 'read') {
             const page = response.value as { items?: { id: string }[] } | null;
             const changeIds =
@@ -158,10 +166,16 @@ function work(env: Environment, access: Access): Work {
         } catch (error) {
           const code = (error as CommandFailure)?.code;
           if (code === 'UNKNOWN' || (remoteWrite && signal.aborted)) {
+            env.operations.end(operationId, 'unknown', 'unknown', env.effects.has(operationId));
             env.recorder.emit('effect.unknown', fields);
             throw failure('UNKNOWN', operationId);
           }
           env.effects.delete(operationId);
+          env.operations.end(
+            operationId,
+            'rejected',
+            error instanceof ManagedRollback ? 'not_committed' : undefined,
+          );
           throw error;
         }
       });
