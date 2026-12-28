@@ -1,12 +1,6 @@
 import type { Captured } from '../process.ts';
-import { canonical, isObject } from '../model.ts';
 
-type Row = Record<string, unknown>;
-const rows = (value: unknown): Row[] => (Array.isArray(value) && value.every(isObject) ? value : []);
-const object = (value: unknown): Row => (isObject(value) ? value : {});
-const same = (left: unknown, right: unknown) =>
-  left !== undefined && right !== undefined && canonical(left) === canonical(right);
-
+import { rows, optionalRow as object, same, type Row } from './rows.ts';
 /** Reconstruct the full repeated-corpus activity from committed replies and the
  * actual SQLite image. Ranking still comes from the independent Python oracle. */
 export function verifyScaleHistory(

@@ -3,18 +3,9 @@ import { verifyTeamRefusal } from './team-refusal.ts';
 import { verifyAgensh } from './agensh.ts';
 import { verifyScaleHistory, verifyScaleRollback } from './scale-history.ts';
 import type { Captured } from '../process.ts';
-import { canonical, isObject, requireValue, type Vector } from '../model.ts';
+import { asRow, rows as list, same, type Row } from './rows.ts';
+import { type Vector } from '../model.ts';
 
-type Row = Record<string, unknown>;
-function list(value: unknown): Row[] {
-  requireValue(Array.isArray(value) && value.every(isObject), 'Missing independent raw evidence');
-  return value;
-}
-function asRow(value: unknown): Row {
-  requireValue(isObject(value), 'Missing evidence object');
-  return value;
-}
-const same = (a: unknown, b: unknown) => a !== undefined && b !== undefined && canonical(a) === canonical(b);
 const contains = (value: unknown, text: unknown) =>
   typeof text === 'string' &&
   !!text &&

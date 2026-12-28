@@ -333,7 +333,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "14aeb366b097e12706231f8904521696553dfbf0ef0f389b26863fb91f7b7fdd"
+    "sha256": "31a3bc43d9e20fb344aee2cfeb85bfc8ea1b998554cc4a60d9da9b49473eb66b"
   },
   {
     "path": "benchmarks/fidelity/candidate/scalemas/history.ts",
@@ -445,7 +445,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "f5fb4515ae48f82fd930643fff36618832f424e2a7555064b285da5c31e31119"
+    "sha256": "b014df05aace4919cbb3066903b491c345bd1f527c4f44efeb3b6d74a6fc8ef9"
   },
   {
     "path": "benchmarks/fidelity/cases/S.json",

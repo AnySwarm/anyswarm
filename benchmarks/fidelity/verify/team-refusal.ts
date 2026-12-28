@@ -1,8 +1,6 @@
 import type { Captured } from '../process.ts';
-import { canonical, isObject } from '../model.ts';
-type Row = Record<string, unknown>;
-const rows = (value: unknown): Row[] => (Array.isArray(value) && value.every(isObject) ? value : []);
-const row = (value: unknown): Row => (isObject(value) ? value : {});
+import { canonical } from '../model.ts';
+import { rows, optionalRow as row, type Row } from './rows.ts';
 /** Admission retries are checked against persisted state, real native requests,
  * and run facts; a projected successful inbox alone cannot satisfy this gate. */
 export function verifyTeamRefusal(

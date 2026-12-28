@@ -101,3 +101,11 @@ test('A16 rejects unconfirmed retirement, premature replacement and copied priva
   leak.requests[1].input += ' ' + marker;
   assert.ok(failed('A16', { probeText: '<B>X</B>' }, leak).includes('newMemberRead'));
 });
+
+test('malformed history runs cannot disappear from the recipient proof', () => {
+  const sample = history();
+  assert.throws(
+    () => failed('A05', { count: 33 }, { ...sample, runs: [...sample.runs, null] }),
+    /Missing independent raw evidence/,
+  );
+});

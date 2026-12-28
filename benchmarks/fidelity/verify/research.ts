@@ -1,9 +1,5 @@
 import type { Captured } from '../process.ts';
-import { canonical, isObject } from '../model.ts';
-type Row = Record<string, unknown>;
-const rows = (value: unknown): Row[] => (Array.isArray(value) && value.every(isObject) ? value : []);
-const object = (value: unknown): Row => (isObject(value) ? value : {});
-const same = (a: unknown, b: unknown) => a !== undefined && b !== undefined && canonical(a) === canonical(b);
+import { rows, optionalRow as object, same, type Row } from './rows.ts';
 /** Bind declared R07 delivery to actual actor tools and the Host's terminal result. */
 export function verifyResearchFailure(
   input: Row,
@@ -26,6 +22,30 @@ export function verifyResearchFailure(
     'researchDelegation',
   );
   if (input.failedInvestigator) {
+    const assigned = calls.find(
+      (row) =>
+        row.op === 'assign' && row.actor === lead && object(row.input).child === input.failedInvestigator,
+    );
+    const identity = rows(sample.raw.investigators).find((row) => row.actor === input.failedInvestigator);
+    const facts = rows(JSON.parse(sample.records![0]).facts);
+    const closing = facts.findIndex((f) => f.kind === 'run.closing');
+    const failures = facts.slice(0, closing).filter((f) => f.kind === 'activation.failed');
+    check(
+      assigned &&
+        identity &&
+        closing > 0 &&
+        failures.length === 1 &&
+        identity.agentId === failures[0].actorId &&
+        identity.turnId === object(failures[0].subject).id &&
+        object(failures[0].data).dispatch === 'accepted' &&
+        rows(sample.events.find((row) => row.key === 'researchers')?.value).some(
+          (item) =>
+            item.actor === identity.actor &&
+            item.source === object(assigned.input).document &&
+            item.status === 'failed',
+        ),
+      'researchers',
+    );
     check(
       report.outcome === 'failed' &&
         conclusion.status === 'failed' &&

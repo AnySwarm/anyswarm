@@ -1,9 +1,6 @@
 import type { Captured } from '../process.ts';
 import type { Vector } from '../model.ts';
-type Row = Record<string, unknown>;
-const rows = (value: unknown): Row[] =>
-  Array.isArray(value) ? value.filter((v): v is Row => !!v && typeof v === 'object') : [];
-const object = (value: unknown): Row => (value && typeof value === 'object' ? (value as Row) : {});
+import { rows, optionalRow as object, type Row } from './rows.ts';
 const contains = (value: unknown, text: unknown) =>
   typeof text === 'string' && !!text && JSON.stringify(value).includes(text);
 const recipientInput = (request: Row) => {

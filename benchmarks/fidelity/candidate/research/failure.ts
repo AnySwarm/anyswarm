@@ -14,6 +14,7 @@ export async function runFailure(input: Input, _work: string, slowObserver = fal
     authority: input.authority ?? 'registry.txt',
     unavailableSources: input.failSources,
   });
+  const investigators: { actor: string; agentId: string; turnId: string }[] = [];
   const starts: string[] = [],
     observations: any[] = [];
   let serial = 0,
@@ -70,6 +71,7 @@ export async function runFailure(input: Input, _work: string, slowObserver = fal
       throw Error('Missing investigator activation identity');
     const name = actor;
     starts.push(name);
+    investigators.push({ actor: name, agentId: port.self.id, turnId: port.activation.id });
     if (name === input.failedInvestigator) {
       await firstPublished.promise;
       observations.push({
@@ -170,6 +172,7 @@ export async function runFailure(input: Input, _work: string, slowObserver = fal
       raw: {
         calls: trial.workspace.calls,
         starts,
+        investigators,
         report,
         delivered,
         gaps,

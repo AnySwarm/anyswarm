@@ -37,6 +37,13 @@ test('R07 failed investigator is an honest failed run, never degraded success', 
   assert.deepEqual(result.events[1].value, { status: 'failed', delivered: false });
   assert.equal(result.raw.report.outcome, 'failed');
   assert.equal((result.raw.report.result as any).answer, undefined);
+  const { verifyResearchFailure } = await import('../../../benchmarks/fidelity/verify/research.js');
+  const check = (ok: unknown, key: string) => assert.ok(ok, key);
+  const stimulus = { ...input, failedInvestigator: 'directory-reader' };
+  verifyResearchFailure(stimulus, result, check);
+  const other = result.raw.investigators.find((r) => r.actor !== stimulus.failedInvestigator)!;
+  result.raw.investigators.find((r) => r.actor === stimulus.failedInvestigator)!.agentId = other.agentId;
+  assert.throws(() => verifyResearchFailure(stimulus, result, check), /researchers/);
 });
 test('R07 unsupported completeness is rejected in the actual submitted finish', async () => {
   const result = await runFailure({ ...input, unsupportedComplete: true }, '');

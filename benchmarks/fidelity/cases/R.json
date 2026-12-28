@@ -922,6 +922,16 @@
           "status": "complete",
           "delivered": true
         }
+      },
+      {
+        "name": "wrong_failed_investigator",
+        "vector": "failed_investigator",
+        "key": "researchers",
+        "raw": true,
+        "path": [
+          "investigators"
+        ],
+        "value": []
       }
     ]
   }

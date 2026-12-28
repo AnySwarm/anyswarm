@@ -44,3 +44,8 @@ outcomes across R01–R07.
 The suite's local documents are written for the fixture. No web search outcome,
 private chain of thought, or external model output is injected as a supposed
 original observation.
+
+R07 also includes a fully supported answer, a failure by the assigned investigator
+and an unsupported completeness claim. The verifier links the assigned worker
+and its exact turn to the failure before shutdown. A replay that drops this
+link must fail. The latter two controls expect a failed Run with no answer.
