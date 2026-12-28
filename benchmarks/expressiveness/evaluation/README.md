@@ -58,7 +58,21 @@ output fail. `--business-only` runs these small checks without the full suite.
 The full check uses the unmodified evaluator in a separate Python process.
 Four branches can run concurrently, each limited to two CPU cores. The child
 evaluator is bounded to two hours. Upstream per-branch timeouts and retry logic
-remain unchanged. An execution wrapper supplies network isolation, 4 GiB memory, 512 processes,
+remain unchanged. Pandoc uses four pytest processes per parallel branch so
+one-second retry delays can overlap. Pastel and fd use two. A serial crash
+retry keeps one process. These are scheduling limits within the same quota.
+
+The deployment wrapper gives every test branch an empty `/workspace/eval/tests`
+mount before ProgramBench unpacks the branch. Launchers with no explicit test
+path discover only that directory. Explicit paths still apply. The wrapper
+isolates pytest configuration and excludes parent conftests above `eval/`.
+Pytest keeps the launcher's working directory as its root, preserving the
+JUnit names of scripts that change into `eval/` first.
+The submitted archive, compilation and frozen test list are unchanged. No
+candidate filenames are special-cased and the audit still rejects extra tests.
+The XML output remains in `eval/` for the upstream Docker copy.
+
+The wrapper supplies network isolation, 4 GiB memory, 512 processes,
 no privilege escalation, exact local images and ownership labels. The evaluator
 still owns compilation and its test logic, including its original root compilation
 identity. This official compatibility score does not establish resistance to a
@@ -111,7 +125,10 @@ This command executes no candidate, model, compiler or Docker command. It reads
 the exact offline task/test metadata, rebuilds the deterministic source archive,
 recomputes all business decisions and the complete official score roster,
 cross-checks official executable/error metadata and evaluator deployment, checks
-all original hashes and reconciles cleanup evidence. It also checks the exact
+the effective Docker launches in `owned-docker.jsonl` against the collection
+and resource policy and reconciles cleanup evidence. The `official.pytestWorkers`
+list in `report.json` records each test container request, including retries.
+The recheck also checks all original hashes, the exact
 checker version and its recorded snapshots. The JSON result includes `built`,
 `businessPassed`, `businessCount`, `official: {verified, passed, total}`,
 `executionFailure`, `consistent`, `verified` and failure codes.
@@ -126,6 +143,31 @@ explicitly unverified (`LEGACY_OR_INCOMPLETE_RECEIPT` or
 `CHECKER_VERSION_MISMATCH`); their recorded scores are retained and can still be
 audited with the original `verify` command/checker revision. They do not silently
 inherit the stronger receipt guarantee.
+
+## Reassess a frozen delivery with a different checker
+
+Keep the original experiment registration, case seal, adoption selector,
+evaluation and verdict intact. Confirm their external digests with the original
+installation. Register the new checker and the original source archive hash
+before formal reassessment. Use the same designated final sources and the same
+dependency manifest for every candidate in the case.
+
+```sh
+python="$UPSTREAM/.venv/bin/python"
+checker="$suite/evaluation/run.py"
+"$python" -B "$checker" evaluate --upstream "$UPSTREAM" --task "$TASK" \
+  --source "$SOURCE" --output "$NEW" --harness-images "$HARNESS_IMAGES"
+cmp "$ORIGINAL/submission.tar.gz" "$NEW/submission.tar.gz"
+cmp "$ORIGINAL/source-inventory.json" "$NEW/source-inventory.json"
+"$python" -B "$checker" recheck --upstream "$UPSTREAM" --task "$TASK" \
+  --source "$SOURCE" --output "$NEW"
+```
+
+Use a fresh private directory for `NEW`. Also compare the task, image, fixture
+and branch digests and record the new receipt hash independently. A fresh score
+only assesses those exact bytes. A case verdict still requires the original
+execution, collaboration, transfer and cleanup checks. Report the reassessment
+separately with both revisions and zero new model samples.
 
 ## Check a claimed adopted behavior
 
@@ -190,7 +232,8 @@ node benchmarks/expressiveness/evaluation/build-layers.mjs \
 ```
 
 Smoke creates tiny, plainly incomplete source stubs with ordinary help/version
-success and errors for other actions, then runs the complete pipeline for all three inputs. It requires valid complete evaluation, successful
+success, errors for other actions and an unrelated failing member self-test.
+It runs the complete pipeline for all three inputs and requires valid complete evaluation, successful
 build/cleanup and detection of a known failing business check. Its scores belong
 only to those controlled stubs and never count as model acceptance.
 

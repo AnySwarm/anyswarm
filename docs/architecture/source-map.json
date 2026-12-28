@@ -236,7 +236,14 @@
     "chapters": [
       "36-expressiveness-verification.md"
     ],
-    "sha256": "cdd938bef667709b480019f071a5bc58ba1b99d43954f5c52461c68cdd8b5f44"
+    "sha256": "ecd1ebb6af6ff21ad96052add4cd812803cb89f0d55510cd7aea78b2da55df68"
+  },
+  {
+    "path": "benchmarks/expressiveness/evaluation/deployment.py",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "48fcf1729e9f9805b9a5f8fa808d07e164b3f49a0acefde86e9e094bc14384e5"
   },
   {
     "path": "benchmarks/expressiveness/evaluation/freeze.py",
@@ -264,14 +271,14 @@
     "chapters": [
       "36-expressiveness-verification.md"
     ],
-    "sha256": "092ee8620401acad28c64a6c1e0df116d6d87008c43e50622f7c9e625510e830"
+    "sha256": "422b097cee8b680e94da283407e7169b17a7fabc7f2080fe85c7ed6e3e9129fc"
   },
   {
     "path": "benchmarks/expressiveness/evaluation/run.py",
     "chapters": [
       "36-expressiveness-verification.md"
     ],
-    "sha256": "032d293554536d7ec70700cb1db25f7d05ce1efa84ad867a097431a7eaa97d50"
+    "sha256": "f427b7ef04a82229f3eca7225bf3e2d78a28daa31a5a31088f053e6604364159"
   },
   {
     "path": "benchmarks/expressiveness/git/hook.ts",

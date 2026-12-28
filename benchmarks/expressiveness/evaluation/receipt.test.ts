@@ -7,6 +7,7 @@ const directory = fileURLToPath(new URL('.', import.meta.url));
 const fixture = `
 import base64,json,pathlib,shutil,tempfile
 import receipt
+from deployment import container_commands
 from catalog import TASKS,audit_results,checker_identity,sha256
 from freeze import freeze
 c={'branches':{'a':{}},'expected':{'a/one','a/two'},'ignored':set(),'scored':{'a/one','a/two'}}
@@ -31,7 +32,11 @@ def make(root):
  save(output/'official-cleanup.json',{'containersRemaining':[],'imagesRemaining':[]})
  raw={'error_code':None,'test_branch_errors':{},'executable_hash':'1'*64,'test_branches':['a'],'test_results':[{'branch':'a','name':'one','status':'passed'},{'branch':'a','name':'two','status':'failure'}]}
  save(output/'evaluation-raw.json',raw)
- official={**audit_results(c,raw),'checker':checker_identity(),'rawSha256':sha256((output/'evaluation-raw.json').read_bytes()),'cleanupRechecked':True,'errorCode':None,'branchErrors':{},'executableSha256':'1'*64,'deployment':{'image':TASKS['pastel']['digest'],'supplemented':False}}
+ _,launch,_=container_commands('pastel',cleanup['owner'],['run','-d','--init','--name','programbench-123456abcdef','-w','/workspace','--cpus','2',
+   '-e','PYTEST_XDIST_AUTO_NUM_WORKERS=2','-e','PYTEST_ADDOPTS=--max-worker-restart=4','--init',
+   'programbench-compiled/'+TASKS['pastel']['instance']+':123456abcdef','sleep','2h'])
+ save(output/'owned-docker.jsonl',launch)
+ official={**audit_results(c,raw),'pytestWorkers':[2],'checker':checker_identity(),'rawSha256':sha256((output/'evaluation-raw.json').read_bytes()),'cleanupRechecked':True,'errorCode':None,'branchErrors':{},'executableSha256':'1'*64,'deployment':{'image':TASKS['pastel']['digest'],'supplemented':False}}
  report={'format':receipt.FORMAT,'kind':'candidate-evaluation','task':'pastel','checker':checker_identity(),'inputs':pins,
  'source':{k:v for k,v in frozen.items() if k!='inventory'},'businessBuild':{'built':True,'resourcesReleased':True,'cleanup':{'containersRemaining':[],'imagesRemaining':[]},'stdoutSha256':sha256(b''),'stderrSha256':sha256(b''),'executableSha256':'1'*64,'deployment':{'image':TASKS['pastel']['digest'],'supplemented':False}},
  'business':business,'businessPassed':True,'official':official,'resourcesReleased':True,'verified':True}
@@ -190,4 +195,27 @@ with tempfile.TemporaryDirectory() as tmp:
 `);
   assert.equal(result.consistent, false);
   assert.ok(result.failures.includes('OFFICIAL_DEPLOYMENT_MISMATCH'));
+});
+
+test('recheck rejects substituted pytest controls even after resealing the launch journal', () => {
+  const result = run(`
+results={}
+for mode in ['collection','workers','resources','missing','duplicate','serialOnly','report']:
+ with tempfile.TemporaryDirectory() as tmp:
+  root=pathlib.Path(tmp);source,output,report=make(root)
+  journal=output/'owned-docker.jsonl'
+  if mode=='collection':journal.write_text(journal.read_text().replace('testpaths=eval/tests','testpaths=.'))
+  if mode=='workers':journal.write_text(journal.read_text().replace('NUM_WORKERS=2','NUM_WORKERS=4'))
+  if mode=='resources':journal.write_text(journal.read_text().replace('--memory=4g','--memory=8g'))
+  if mode=='missing':journal.write_text('');report['official']['pytestWorkers']=[]
+  if mode=='duplicate':journal.write_text(journal.read_text()*2);report['official']['pytestWorkers']=[2,2]
+  if mode=='serialOnly':journal.write_text(journal.read_text().replace('NUM_WORKERS=2','NUM_WORKERS=1'));report['official']['pytestWorkers']=[1]
+  if mode=='report':report['official']['pytestWorkers']=[4]
+  reseal(output,report);results[mode]=receipt.recheck(root,'pastel',source,output)
+print(json.dumps(results))
+`);
+  for (const [mode, value] of Object.entries(result) as [string, any][]) {
+    assert.equal(value.consistent, false, mode);
+    assert.ok(value.failures.includes('OFFICIAL_LAUNCH_MISMATCH'), mode);
+  }
 });

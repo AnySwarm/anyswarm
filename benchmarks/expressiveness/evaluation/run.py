@@ -13,6 +13,7 @@ import uuid
 from pathlib import Path
 
 from catalog import EVALUATOR_REVISION, TEST_REPOSITORY, TEST_REVISION, TASKS, audit_results, checker_identity, expected_tests, input_identity, sha256
+from deployment import branch_workers, create_wrapper
 from freeze import freeze
 from isolate import BuiltCandidate, check_case, docker, execute, image_exists
 from receipt import FORMAT, recheck, seal
@@ -74,12 +75,9 @@ def harness_image(manifest: Path | None, task: str) -> dict:
 
 
 def full_evaluation(root: Path, task: str, archive: Path, output: Path, label: str, harness: Path | None = None) -> dict:
-    wrapper = output / "docker-private.py"
-    options = ["--pull=never", "--network=none", "--memory=4g", "--pids-limit=512", "--security-opt=no-new-privileges", "--label", "anyswarm.evaluation=" + label]
+    wrapper = create_wrapper(output, task, label)
     journal = output / "owned-docker.jsonl"
     owned_images = set()
-    wrapper.write_text("#!" + sys.executable + "\nimport json,subprocess,sys\nargs=sys.argv[1:]\nwith open(" + repr(str(journal)) + ", 'a') as journal: journal.write(json.dumps(args)+chr(10))\nif args and args[0]=='run':\n    args[1:1]=" + repr(options) + "\nraise SystemExit(subprocess.run(['docker',*args]).returncode)\n")
-    wrapper.chmod(0o700)
     env = {**os.environ, "PROGRAMBENCH_DOCKER_EXECUTABLE": str(wrapper), "PROGRAMBENCH_DOCKER_CPUS": "2", "PYTHONDONTWRITEBYTECODE": "1"}
     deployment = harness_image(harness, task)
     packet = {"upstream": str(root), "task": task, "archive": str(archive), "output": str(output), "image": deployment["image"]}
@@ -98,8 +96,8 @@ def full_evaluation(root: Path, task: str, archive: Path, output: Path, label: s
     finally:
         owned = docker(["ps", "-aq", "--filter", "label=anyswarm.evaluation=" + label]).stdout.decode().split()
         for container in owned: docker(["rm", "--force", container], check=False)
-        for line in journal.read_text().splitlines() if journal.exists() else []:
-            operation = json.loads(line)
+        operations = [json.loads(line) for line in journal.read_text().splitlines()]
+        for operation in operations:
             if operation and operation[0] == "commit" and operation[-1].startswith("programbench-compiled/"):
                 owned_images.add(operation[-1])
                 docker(["image", "rm", operation[-1]], check=False)
@@ -111,6 +109,8 @@ def full_evaluation(root: Path, task: str, archive: Path, output: Path, label: s
                  "imagesRemaining": [name for name in sorted(owned_images) if image_exists(name)]}
         save(output / "official-cleanup.json", proof)
     report["deployment"] = deployment
+    required = TASKS[task]["branches"] if report["verified"] else 0
+    report["pytestWorkers"] = branch_workers(task, label, operations, required=required)
     report["dockerWrapperSha256"] = sha256(wrapper.read_bytes())
     report["cleanupRechecked"] = not proof["containersRemaining"] and not proof["imagesRemaining"]
     return report
@@ -236,6 +236,8 @@ def main() -> None:
                     source.mkdir()
                     (source / "compile.sh").write_text("#!/bin/sh\nset -eu\ncp stub.py executable\nchmod +x executable\n")
                     (source / "stub.py").write_text("#!/usr/bin/env python3\nimport sys\nif any(arg in ('--help', '-h', '--version', '-V') for arg in sys.argv[1:]):\n print('expressiveness evaluator smoke fixture 0.0.0'); sys.exit(0)\nprint('expressiveness-smoke-stub',file=sys.stderr)\nsys.exit(2)\n")
+                    # Accidental project-wide discovery must fail the roster audit.
+                    (source / "test_member.py").write_text("def test_local(): assert False\n")
                     destination = output / task
                     destination.mkdir()
                     result = evaluate(root, task, source, destination, harness=args.harness_images)

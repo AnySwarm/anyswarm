@@ -110,7 +110,7 @@ def checker_identity() -> dict[str, str]:
     """Content identities for the independently deployed verification code."""
     directory = Path(__file__).parent
     return {name: sha256((directory / name).read_bytes())
-            for name in ("catalog.py", "freeze.py", "isolate.py", "run.py", "official.py", "receipt.py")}
+            for name in ("catalog.py", "deployment.py", "freeze.py", "isolate.py", "run.py", "official.py", "receipt.py")}
 
 
 def input_identity(root: Path, task: str) -> dict:

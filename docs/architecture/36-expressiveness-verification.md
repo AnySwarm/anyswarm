@@ -220,6 +220,33 @@ It has its own identity. Report its use alongside the original test inputs.
 Every missing, duplicate, ignored, unexpected or incomplete test remains
 visible. There is no benchmark score threshold or cross-task ranking.
 
+The [deployment wrapper](../../benchmarks/expressiveness/evaluation/deployment.py)
+intercepts the pinned evaluator's Docker calls. Compilation receives the
+submitted archive unchanged. Each compiled test container starts with a
+fresh tmpfs at `/workspace/eval/tests` before extraction of its branch.
+The parent `eval/` remains on the container filesystem so the evaluator can
+copy out `results.xml`. For the pinned launchers, bare pytest runs from
+`/workspace` with `testpaths=eval/tests`. Explicit test arguments retain
+precedence. `--rootdir=.` follows each launcher's working directory, so
+scripts that run from `eval/` retain their JUnit names. An empty pytest
+configuration and a conftest boundary at
+`/workspace/eval` keep project-level pytest settings out of collection.
+The score audit still processes every reported name. The deployment does
+not defend against arbitrary modifications by a privileged build script.
+
+Up to four branches run concurrently. Each has two CPUs, 4 GiB, a
+512-process limit, no network and no privilege escalation. Pastel and fd
+use two xdist workers. Pandoc uses four to overlap waits from the upstream
+two reruns with a one-second delay. Upstream retains the one-worker crash
+retry, 3,600-second test command limit and one branch retry. The parent
+stops waiting after 7,200 seconds, records an evaluator error and reconciles
+owned containers and image tags even when no full score is available.
+The sealed Docker journal records effective requests. Rechecking validates
+those launches, including test isolation and worker counts, alongside
+the independent roster and cleanup evidence. A later checker revision
+requires a separate evaluation directory and a byte comparison with the
+original submission. It cannot revise the first verdict or add model runs.
+
 Agensh's public context and recipient inboxes are [paged in the
 Medium](33-expressiveness-examples.md#agensh-intent-negotiation-and-replacement).
 An integrated Git revision and an accepted public summary are independent

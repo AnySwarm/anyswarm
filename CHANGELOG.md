@@ -6,6 +6,7 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 ## [Unreleased]
 
 - Run seven [collaboration examples](docs/en/expressiveness.md) and a single-member baseline through the public SDK. [中文指南](docs/zh/expressiveness.md) covers the same examples. A separate [experiment runner](benchmarks/expressiveness/README.md) records native calls, checks artifacts and verifies resource cleanup.
+- Isolate ProgramBench test collection from submitted self-tests. The evaluator overlaps Pandoc retry delays under the same CPU quota and verifies the effective Docker launches during receipt rechecks.
 - Add `@anyswarm/core/sessions` for scoped in-turn tools, delegated child operations and native Codex, Pi, DSH and FreeHand sessions. Choose local worktrees, Docker or OpenSandbox independently of Program policy. Native clients and sandbox services are optional deployment dependencies.
 
 - Reject incomplete offline records during verification. Cancel queued delegated spawns with their parent turn, share writer stop capacity across interruptions and stops, and use fresh Executor identities for new interruption attempts.

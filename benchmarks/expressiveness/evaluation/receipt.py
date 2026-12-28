@@ -8,12 +8,14 @@ import tempfile
 from pathlib import Path
 
 from catalog import TASKS, audit_results, checker_identity, expected_tests, input_identity, sha256
+from deployment import branch_workers
 from freeze import freeze
 from isolate import check_case
 
 FORMAT = 2
 REQUIRED = {'report.json', 'source-inventory.json', 'submission.tar.gz', 'business-records.json', 'cleanup.json'}
-OPTIONAL = {'business-build.stdout', 'business-build.stderr', 'evaluator.stdout', 'evaluator.stderr', 'evaluation-raw.json', 'official-cleanup.json'}
+OPTIONAL = {'business-build.stdout', 'business-build.stderr', 'evaluator.stdout', 'evaluator.stderr',
+            'evaluation-raw.json', 'official-cleanup.json', 'owned-docker.jsonl'}
 
 
 class Inconsistent(ValueError):
@@ -139,6 +141,14 @@ def recheck(root: Path, task: str, source: Path, output: Path) -> dict:
         if official is not None:
             if type(official.get('verified')) is not bool or type(official.get('passed')) is not int or type(official.get('denominator')) is not int:
                 raise Inconsistent('INVALID_OFFICIAL_SCORE')
+            try:
+                operations = [json.loads(line) for line in read(output / 'owned-docker.jsonl').splitlines()]
+                required = len(expected_tests(root, task)['branches']) if official['verified'] else 0
+                workers = branch_workers(task, cleanup['owner'], operations, required=required)
+            except (IndexError, KeyError, OSError, TypeError, ValueError) as error:
+                raise Inconsistent('OFFICIAL_LAUNCH_MISMATCH') from error
+            if official.get('pytestWorkers') != workers:
+                raise Inconsistent('OFFICIAL_LAUNCH_MISMATCH')
             if 'evaluation-raw.json' in artifacts:
                 raw = load(output / 'evaluation-raw.json')
                 audit = audit_results(expected_tests(root, task), raw)

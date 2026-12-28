@@ -127,6 +127,9 @@ Use the [evaluation guide](evaluation/README.md) to obtain the evaluator-only
 dependency image manifest if the original cleanroom lacks test dependencies.
 Report that difference. Run `evaluate` once for each long case after sealing.
 It does not initiate model work.
+If a checker needs correction, follow the [frozen-delivery procedure](evaluation/README.md#reassess-a-frozen-delivery-with-a-different-checker).
+Preserve the first receipt, verify source identity and publish the separate
+assessment with both revisions. The original campaign pin still applies.
 
 ```sh
 node "$cli" evaluate --root "$root" --pin "$PIN" --case "$CASE" \
