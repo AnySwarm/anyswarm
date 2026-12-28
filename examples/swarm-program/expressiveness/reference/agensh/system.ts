@@ -1,3 +1,4 @@
+import { invalid, object } from '../../common.js';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -296,6 +297,27 @@ export class AgenshSystem {
           inbox: { topic: 'private', effect: 'read' },
           post: { topic: 'private', effect: 'write' },
         },
+        // The Host replays prior receipts before this check. Refuse known stale
+        // destinations before opening a pending external write, never reroute them.
+        validate: (action) => {
+          if (action.op !== 'send' && action.op !== 'post') return;
+          const input = object(action.input);
+          if (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 16000)
+            invalid('INVALID');
+          if (action.op !== 'send') return;
+          if (typeof input.to !== 'string') invalid('INVALID');
+          const recipient = this.generations.get(input.to);
+          if (!recipient) invalid('DENIED');
+          const active = this.options.identities.current(recipient.slot);
+          if (
+            !active ||
+            active.retired ||
+            active.username !== recipient.username ||
+            active.generation !== recipient.generation ||
+            active.mmId !== recipient.mmId
+          )
+            invalid('DENIED');
+        },
         invoke: async (action) => {
           const identity = this.members.get(action.subject);
           if (!identity) throw Error('Unknown messaging member');
@@ -318,7 +340,7 @@ export class AgenshSystem {
           if (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 16000)
             throw Error('Invalid message');
           if (action.op === 'send') {
-            const recipient = [...this.generations.values()].find((member) => member.username === input.to);
+            const recipient = typeof input.to === 'string' ? this.generations.get(input.to) : undefined;
             if (!recipient) throw Error('Unknown recipient');
             return {
               value: await this.options.identities.direct(identity, recipient, input.text),

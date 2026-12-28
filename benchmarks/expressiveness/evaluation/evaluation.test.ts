@@ -64,3 +64,22 @@ print(json.dumps({'format':check_case(good,TASKS['pastel']['cases'][0]),'timeout
 `));
   assert.deepEqual(report, { format: true, timeout: false, truncated: false, reject: true, fakeReject: false });
 });
+
+test('a deterministic frozen submission can be repackaged as a Python zip application', () => {
+  python(`
+import tempfile,tarfile,zipapp,pathlib,zipfile
+from freeze import freeze
+with tempfile.TemporaryDirectory() as tmp:
+ root=pathlib.Path(tmp)
+ source=root/'source'
+ (source/'src').mkdir(parents=True)
+ (source/'compile.sh').write_text('python3 -m zipapp src -o executable')
+ (source/'src'/'__main__.py').write_text('print(1)')
+ freeze(source,root/'source.tar.gz','pastel')
+ with tarfile.open(root/'source.tar.gz') as bundle:
+  bundle.extractall(root/'build',filter='data')
+ zipapp.create_archive(root/'build'/'src', root/'app.pyz')
+ with zipfile.ZipFile(root/'app.pyz') as app:
+  assert app.read('__main__.py')==b'print(1)'
+`);
+});

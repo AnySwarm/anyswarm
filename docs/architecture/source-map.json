@@ -250,7 +250,7 @@
     "chapters": [
       "36-expressiveness-verification.md"
     ],
-    "sha256": "1b42118ce6f575cc75332b5d45627844d3ba5360cd2b98adb0e5afec0bc58095"
+    "sha256": "17196e6d955db55e0a45c448e81435ebe2efc4976a86bd48038e2c51385c31f0"
   },
   {
     "path": "benchmarks/expressiveness/evaluation/isolate.py",
@@ -1589,7 +1589,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "9c2e486b19d02423648ddd40b81aa987c8d5a867ee493d4af0749d3058f52d86"
+    "sha256": "8bd6454bbcce3d3395354aa5286b062b9426ecc279bfa0816abfa8d58e19e5ce"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/compiler/program.ts",

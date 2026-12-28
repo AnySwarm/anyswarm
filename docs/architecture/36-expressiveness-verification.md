@@ -220,6 +220,14 @@ It has its own identity. Report its use alongside the original test inputs.
 Every missing, duplicate, ignored, unexpected or incomplete test remains
 visible. There is no benchmark score threshold or cross-task ranking.
 
+The freezer fixes every tar member's modification time to 2000-01-01 UTC.
+The outer gzip timestamp remains zero. This keeps archive output deterministic
+and allows builds that package source files as ZIP entries. Prior revisions
+used a Unix-epoch file timestamp, which Python zipapp rejects. Recheck older
+receipts with the matching evaluator revision. When re-evaluating identical
+source bytes under a new archive policy, preserve the old archive and result,
+compare every file digest and mode and assign a new evaluation ID.
+
 The [deployment wrapper](../../benchmarks/expressiveness/evaluation/deployment.py)
 intercepts the pinned evaluator's Docker calls. Compilation receives the
 submitted archive unchanged. Each compiled test container starts with a

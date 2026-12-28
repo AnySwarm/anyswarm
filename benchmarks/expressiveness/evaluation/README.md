@@ -31,6 +31,11 @@ known reference hashes, missing compile.sh and inputs exceeding 8 MiB or 4,096
 files. Its deterministic tarball and per-file inventory anchor the evaluated
 bytes. Reports also identify every independent checker script by SHA-256.
 
+Tar members have a fixed ZIP-compatible timestamp of 2000-01-01 UTC. The gzip
+header uses zero. Earlier tar files used 1970, which can break zipapp builds.
+Keep the archived evaluator matched to its receipts. A different freezer
+requires a separate evaluation ID and a file-by-file input comparison.
+
 The preflight independently checks the reviewed test denominators, every active
 branch archive, task metadata and Docker image id, then runs all nine business
 checks against the execute-only references. It does not assert that a candidate
