@@ -263,7 +263,11 @@ export class PolicyRun {
         throw error;
       }
     };
-    return { spawn: spawn as Swarm['spawn'], input: input as Swarm['input'] };
+    return {
+      delivery: (receipt: import('../../contracts/policy.js').DeliveryReceipt) => this.inputs.issue(receipt),
+      spawn: spawn as Swarm['spawn'],
+      input: input as Swarm['input'],
+    };
   }
 
   private async stop(s: Controls, member: Member) {

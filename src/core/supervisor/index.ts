@@ -348,6 +348,7 @@ export function supervise<I extends Json>(
       outcome: decision!.outcome,
       result: decision!.value,
       ...(operations.total && { operations: operations.snapshot(), operationCount: operations.total }),
+      ...(author?.inputs.pending.size && { pendingDeliveries: [...author.inputs.pending] }),
       ...(receipts.size && { receipts: [...receipts.values()] }),
       ...(author?.problem && { problem: author.problem }),
       ...(author && {
@@ -369,7 +370,7 @@ export function supervise<I extends Json>(
       execution: members.every(m => m.stopped) ? 'stopped' : 'unknown',
       resources: unresolved.length ? 'pending' : 'released',
       artifacts: !artifacts.length ? 'na' : artifacts.every(m => m.published) ? 'published' : 'incomplete',
-      evidence: recorder.partial || effects.size || author?.inputs.unresolved.size ? 'partial' : 'complete',
+      evidence: recorder.partial || effects.size ? 'partial' : 'complete',
       unresolved: [...unresolved, ...effects, ...(author?.inputs.unresolved ?? [])],
       usage: {
         activations: Math.max(scheduler.state().dispatched, journal?.image.schedule?.dispatched ?? 0),

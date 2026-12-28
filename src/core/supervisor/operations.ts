@@ -7,6 +7,7 @@ export class Operations {
   readonly #queries = new Map<string, (id: string) => Promise<Status>>();
   readonly #resolved = new Map<string, Status>();
   readonly #completed = new Set<string>();
+  readonly #checkReply = new Set<string>();
   total = 0;
 
   begin(a: Action, endpoint?: AttachedMedium) {
@@ -23,7 +24,11 @@ export class Operations {
       state: 'pending',
       boundary: endpoint ? 'adapter' : 'transaction',
     });
+    if (endpoint?.queryAfterReply && endpoint.resolve) this.#checkReply.add(a.operationId);
     if (endpoint?.resolve) this.#queries.set(a.operationId, endpoint.resolve.bind(endpoint));
+  }
+  canResolve(id: string) {
+    return this.#checkReply.has(id);
   }
   end(id: string, state: Status['state'], effect?: Status['effect'], pending = false) {
     const op = this.#attempts.get(id);
@@ -31,6 +36,7 @@ export class Operations {
     op.state = state;
     op.effect = effect;
     if (pending) return;
+    this.#checkReply.delete(id);
     this.#queries.delete(id);
     this.#completed.delete(id);
     this.#completed.add(id);

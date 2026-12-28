@@ -16,4 +16,15 @@ export {
   type Access,
 } from './medium.js';
 export { definePolicy } from './policy.js';
-export type { Member, Turn, InputOptions, DeliveryReceipt, MemberSpec, Assembly, Swarm, Policy, ControlEvent } from '../contracts/policy.js';
+export type {
+  Member,
+  Turn,
+  InputOptions,
+  Delivery,
+  DeliveryReceipt,
+  MemberSpec,
+  Assembly,
+  Swarm,
+  Policy,
+  ControlEvent,
+} from '../contracts/policy.js';

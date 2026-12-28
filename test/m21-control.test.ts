@@ -74,7 +74,7 @@ test('N05 reserve only on admission, never commit on refused or ambiguous delive
               log.push('committed');
             },
           };
-          await s.input(member, 'one', { delivery });
+          await s.input(member, 'one', { delivery: s.delivery(delivery) });
         },
         async onEvent(s, e) {
           if (e.kind === 'settled') await s.finish('ok');
@@ -92,7 +92,11 @@ test('N05 reserve only on admission, never commit on refused or ambiguous delive
           : ['reserved'],
       mode,
     );
-    assert.equal(r.unresolved.length > 0, ['failed', 'commit-error', 'unknown'].includes(mode), mode);
+    assert.equal(
+      (r.pendingDeliveries?.length ?? 0) > 0,
+      ['failed', 'commit-error', 'unknown'].includes(mode),
+      mode,
+    );
   }
 });
 
@@ -128,7 +132,7 @@ test('N07 a committed append signals only the selected source, a state-only writ
     },
     run(tx, { input }) {
       tx.put('value', input);
-      if ((input as {text:string}).text === 'announce') tx.append('state', input);
+      if ((input as { text: string }).text === 'announce') tx.append('state', input);
       return null;
     },
   });
@@ -137,7 +141,7 @@ test('N07 a committed append signals only the selected source, a state-only writ
     provider: localProvider(),
     executor: scriptExecutor(async (p) => {
       const [{ medium }] = await p.bindings();
-      for (const text of ['quiet', 'announce']) await p.invoke(medium, 'post', {text}, { requestId: text });
+      for (const text of ['quiet', 'announce']) await p.invoke(medium, 'post', { text }, { requestId: text });
     }),
   };
   const run = await startSwarm(

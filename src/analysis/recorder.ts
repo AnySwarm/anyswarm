@@ -355,6 +355,9 @@ export class Recorder implements ReadSide {
       result,
       usage,
       evidence: this.#partial ? 'partial' : evidence,
+      ...(report.pendingDeliveries?.length && {
+        pendingDeliveries: report.pendingDeliveries.map(id => (this.#targets.has(id) ? id : 'pending')),
+      }),
       unresolved: report.unresolved.map(id => (this.#targets.has(id) || unknown.has(id) ? id : 'pending')),
     };
     return new TextEncoder().encode(

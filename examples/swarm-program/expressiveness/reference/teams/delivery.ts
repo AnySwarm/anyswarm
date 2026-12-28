@@ -110,7 +110,7 @@ export function teamsPolicy(options: {
           try {
             await s.input(agent, asJson(value), {
               ifIdle: true,
-              delivery: receipt,
+              delivery: receipt && s.delivery(receipt),
               key: JSON.stringify([through, live ? tasks : null]),
             });
             break;

@@ -135,12 +135,14 @@ export class TeamWorkspace {
     });
   }
   peek(actor: string) {
-    const recipient = this.recipients.get(actor);
-    if (!recipient || !this.live.has(actor)) throw Error('Unknown recipient generation');
+    const registered = this.recipients.get(actor);
+    if (!registered || !this.live.has(actor)) throw Error('Unknown recipient generation');
+    const recipient = Object.freeze({ ...registered });
     if (this.pending.has(actor)) throw Error('Mailbox delivery requires reconciliation');
     const start = this.consumed.get(actor) ?? 0;
     const through = this.mailboxes.get(actor)!.length;
     const messages = structuredClone(this.mailboxes.get(actor)!.slice(start, through));
+    const expected = canonical(asJson(messages));
     const id = createHash('sha256')
       .update(canonical(asJson([recipient, start, through, messages])))
       .digest('hex');
@@ -165,15 +167,15 @@ export class TeamWorkspace {
             if (
               turn.run !== recipient.run ||
               value?.actor !== actor ||
-              canonical(asJson(value.messages)) !== canonical(messages) ||
-              canonical(asJson(this.mailboxes.get(actor)!.slice(start, through))) !== canonical(messages)
+              canonical(asJson(value.messages)) !== expected ||
+              canonical(asJson(this.mailboxes.get(actor)!.slice(start, through))) !== expected
             )
               throw Error('Mismatched recipient prefix');
             this.mutate(() => {
               if (this.pending.has(actor)) throw Error('Mailbox delivery requires reconciliation');
               this.pending.set(actor, {
                 through,
-                requestId: id,
+                requestId: turn.id,
                 activation: structuredClone(turn),
                 status: 'unknown',
               });

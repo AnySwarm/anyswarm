@@ -20,8 +20,11 @@ export interface DeliveryReceipt {
   refused(turn: Turn): void | Promise<void>;
   settled(turn: Turn): void | Promise<void>;
 }
-export type InputOptions = { ifIdle?: boolean; key?: string; delivery?: DeliveryReceipt };
+declare const deliveryBrand: unique symbol;
+export type Delivery = { readonly [deliveryBrand]: true };
+export type InputOptions = { ifIdle?: boolean; key?: string; delivery?: Delivery };
 export interface Assembly {
+  delivery(receipt: DeliveryReceipt): Delivery;
   spawn(spec: MemberSpec & { count: number }): Promise<readonly Member[]>;
   spawn(spec: MemberSpec & { count?: never }): Promise<Member>;
   input(member: Member, input: Json, options?: InputOptions & { ifIdle?: false }): Promise<Turn>;

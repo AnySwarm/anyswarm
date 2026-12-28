@@ -206,6 +206,8 @@ export interface Operation extends Status {
 export type Report = {
   operations?: readonly Operation[];
   operationCount?: number;
+  /** Recipient Turns whose application prefix remains reserved. */
+  pendingDeliveries?: readonly string[];
   runId: string;
   outcome: 'completed' | 'cancelled' | 'expired' | 'failed';
   result: Json;

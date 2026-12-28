@@ -162,3 +162,79 @@ test('checkpoint reply replay retains its exact prefix and another turn cannot a
     ['arrived-later'],
   );
 });
+
+test('a preview binds immutable sender content and recipient even if the caller mutates both displayed and stored mail', () => {
+  for (const field of ['from', 'body'] as const) {
+    const workspace = new TeamWorkspace({ lead: 'lead', members: ['reader'] });
+    workspace.register(member);
+    workspace.call('lead', 'send', { target: 'reader', body: 'authentic' });
+    const preview = workspace.peek('reader');
+    preview.messages[0][field] = 'changed';
+    workspace.mailboxes.get('reader')![0][field] = 'changed';
+    assert.throws(
+      () => preview.receipt!.reserve(turn, { actor: 'reader', messages: preview.messages }),
+      /prefix/,
+    );
+    assert.equal(workspace.pending.size, 0);
+    assert.equal(workspace.consumed.get('reader'), 0);
+  }
+  const workspace = new TeamWorkspace({ lead: 'lead', members: ['reader'] });
+  workspace.register(member);
+  workspace.call('lead', 'send', { target: 'reader', body: 'authentic' });
+  const preview = workspace.peek('reader');
+  assert.throws(() => Object.assign(preview.receipt!.recipient, { id: 'someone-else' }));
+  Object.assign(workspace.recipients.get('reader')!, { generation: 2 });
+  assert.throws(
+    () => preview.receipt!.reserve(turn, { actor: 'reader', messages: preview.messages }),
+    /recipient/,
+  );
+  assert.equal(workspace.pending.size, 0);
+});
+
+test('role-specific tool declarations preserve the exact Teams names and controlled/live input schemas', () => {
+  const controlled = teamsTrial({ lead: 'lead', members: ['reader'] });
+  const live = teamsLiveTrial({ material: [] });
+  const names = (tools: typeof controlled.roles.lead.tools) => tools.map((tool) => tool.name).sort();
+  assert.deepEqual(names(controlled.roles.lead.tools), [
+    'team_assign',
+    'team_checkpoint',
+    'team_create',
+    'team_list',
+    'team_send',
+    'team_shutdown_request',
+  ]);
+  assert.deepEqual(names(controlled.roles.member.tools), [
+    'team_checkpoint',
+    'team_claim',
+    'team_complete',
+    'team_list',
+    'team_send',
+    'team_shutdown_response',
+  ]);
+  assert.deepEqual(names(live.roles.lead.tools), [
+    'team_assign',
+    'team_checkpoint',
+    'team_create',
+    'team_deliver',
+    'team_list',
+    'team_send',
+  ]);
+  assert.deepEqual(names(live.roles.member.tools), [
+    'team_brief',
+    'team_checkpoint',
+    'team_claim',
+    'team_complete',
+    'team_list',
+    'team_send',
+  ]);
+  const schema = (tools: typeof controlled.roles.lead.tools, name: string) =>
+    JSON.parse(JSON.stringify(tools.find((tool) => tool.name === name)!.inputSchema));
+  assert.deepEqual(schema(controlled.roles.lead.tools, 'team_create').properties.task, { type: 'object' });
+  const task = schema(live.roles.lead.tools, 'team_create').properties.task;
+  assert.deepEqual(task.required, ['id', 'depends']);
+  assert.equal(task.additionalProperties, false);
+  assert.deepEqual(schema(live.roles.member.tools, 'team_complete').properties.result.required, [
+    'source',
+    'notes',
+  ]);
+});

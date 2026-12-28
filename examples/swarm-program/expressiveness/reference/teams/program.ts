@@ -24,9 +24,7 @@ export type TeamTrialOptions = TeamOptions & {
 };
 /** Public Task-enabled Teams behavior. Automatic routing happens at actual
  * activation/tool boundaries; the recipient never needs an inbox operation. */
-export function teamsTrial(
-  options: TeamTrialOptions,
-): Trial & {
+export function teamsTrial(options: TeamTrialOptions): Trial & {
   attached: Record<string, () => AttachedMedium>;
   workspace: TeamWorkspace;
   agents: Map<string, Agent>;
@@ -78,7 +76,8 @@ export function teamsTrial(
     name: 'team',
     attached: 'team',
     watch: workspace.watch,
-    tools: [...new Map([...memberTools, ...leadTools].map((t) => [t.name, t])).values()],
+    tools: [],
+    roleTools: { lead: leadTools, member: memberTools },
     roles: {
       lead: leadTools.map((t) => ('op' in t.target ? t.target.op : '')),
       member: memberTools.map((t) => ('op' in t.target ? t.target.op : '')),

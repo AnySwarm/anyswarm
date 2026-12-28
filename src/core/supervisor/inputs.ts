@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { Activation, Agent, Controls, Json, Request } from '../../contracts/sdk.js';
-import type { ControlEvent, DeliveryReceipt, InputOptions, Member, Turn } from '../../contracts/policy.js';
+import type {
+  ControlEvent,
+  Delivery,
+  DeliveryReceipt,
+  InputOptions,
+  Member,
+  Turn,
+} from '../../contracts/policy.js';
 import { check, fingerprint } from './commands.js';
 
 /** Application code never receives this admission hook. The scheduler invokes
@@ -9,10 +16,17 @@ export const admissions = new WeakMap<Request, (ref: Activation) => void>();
 type Version = { key: string; hash: string; turn: Turn };
 type Record = { version?: Version; receipt?: DeliveryReceipt; agent: Agent; turn: Turn };
 export class Inputs {
+  private readonly tokens = new WeakMap<Delivery, DeliveryReceipt>();
+  issue(receipt: DeliveryReceipt): Delivery {
+    const token = Object.freeze({}) as Delivery;
+    this.tokens.set(token, Object.freeze({ ...receipt, recipient: Object.freeze({ ...receipt.recipient }) }));
+    return token;
+  }
   private readonly turns = new Map<string, Record>();
   private readonly versions = new Map<string, Map<string, Version>>();
   private readonly confirmed = new Map<string, Version>();
   private readonly reserving = new Set<string>();
+  readonly pending = new Set<string>();
   readonly unresolved = new Set<string>();
 
   busy(member: Agent) {
@@ -29,7 +43,9 @@ export class Inputs {
     options: InputOptions,
     idle: () => boolean,
   ): Promise<Turn | null> {
-    const { ifIdle, key, delivery } = options;
+    const { ifIdle, key } = options;
+    const delivery = options.delivery && this.tokens.get(options.delivery);
+    check(options.delivery === undefined || !!delivery, 'UNSUPPORTED');
     check(
       Object.keys(options).every((k) => ['ifIdle', 'key', 'delivery'].includes(k)),
       'UNSUPPORTED',
@@ -78,7 +94,8 @@ export class Inputs {
         } finally {
           this.reserving.delete(id);
         }
-        this.unresolved.add(turn.id);
+        this.tokens.delete(options.delivery!);
+        this.pending.add(turn.id);
       }
       const version = key !== undefined ? { key, hash, turn } : undefined;
       if (version) {
@@ -92,6 +109,18 @@ export class Inputs {
       const ref = await s.activate(member, value, req);
       check(turn && turn.id === ref.id, 'UNKNOWN');
       return turn;
+    } catch (error) {
+      // A trusted reservation can refuse before insertion, after recording
+      // the prefix. A failed refund is uncertain and must block a retry.
+      if (turn && delivery && (error as { code?: string }).code === 'FULL') {
+        try {
+          await delivery.refused(turn);
+        } catch {
+          this.unresolved.add(turn.id);
+          throw Object.assign(Error('UNKNOWN'), { code: 'UNKNOWN' });
+        }
+      }
+      throw error;
     } finally {
       admissions.delete(req);
     }
@@ -107,7 +136,7 @@ export class Inputs {
       if (event.kind === 'settled') await receipt.settled(turn);
       else if (event.kind === 'refused') await receipt.refused(turn);
       else return;
-      this.unresolved.delete(turn.id);
+      this.pending.delete(turn.id);
     }
     if (version) {
       this.versions.get(agent.id)?.delete(version.key);

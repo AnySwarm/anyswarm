@@ -32,6 +32,8 @@ export interface AttachedMedium {
   /** Optional synchronous, side-effect-free validation before a pending receipt is written. */
   validate?(c: Action): undefined;
   invoke(c: Action): Promise<Effect>;
+  /** Keep successful unverified replies pending for an explicit status check. */
+  readonly queryAfterReply?: boolean;
   resolve?(operationId: string): Promise<Status>;
   disconnect(): Promise<void>;
 }

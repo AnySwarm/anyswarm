@@ -44,6 +44,9 @@ function freeze<T>(value: T): T {
 export type RoutedMedium = {
   name: string;
   tools: readonly SessionTool[];
+  /** Explicit older native argument shapes. Current client declarations remain unchanged. */
+  compatibleInputs?: Readonly<Record<string, Json>>;
+  roleTools?: Readonly<Record<string, readonly SessionTool[]>>;
   watch?: (notify: () => void) => () => void;
   grants?: readonly Grant[];
   roles?: MediumDeclaration['roles'];
@@ -68,7 +71,8 @@ export function defineMedium(declaration: MediumDeclaration | RoutedMedium): Med
     if (routes.has(op) && routes.get(op) !== topic) throw failure('CONFLICT');
     routes.set(op, topic);
   }
-  function register(tool: SessionTool) {
+  const byRole = new Map<string, readonly SessionTool[]>();
+  function register(tool: SessionTool, destination = tools, reserved = names) {
     const { target, inputSchema } = tool;
     if (
       !('medium' in target) ||
@@ -81,10 +85,26 @@ export function defineMedium(declaration: MediumDeclaration | RoutedMedium): Med
       (inputSchema as Record<string, Json>).type !== 'object'
     )
       throw failure('INVALID');
-    if (names.has(tool.name)) throw failure('CONFLICT');
-    names.add(tool.name);
+    if (reserved.has(tool.name)) throw failure('CONFLICT');
+    reserved.add(tool.name);
     route(target.op, target.topic);
-    tools.push(freeze({ ...tool, target: { ...target }, inputSchema: structuredClone(inputSchema) }));
+    const copy = freeze({ ...tool, target: { ...target }, inputSchema: structuredClone(inputSchema) });
+    if (!('operations' in declaration)) {
+      const validate = compileInput(copy.inputSchema);
+      const legacy = declaration.compatibleInputs?.[tool.name];
+      if (legacy === undefined) toolChecks.set(copy, validate);
+      else {
+        const compat = compileInput(structuredClone(legacy));
+        toolChecks.set(copy, (input) => {
+          try {
+            validate(input);
+          } catch {
+            compat(input);
+          }
+        });
+      }
+    }
+    destination.push(copy);
   }
   let managed: ManagedDefinition | undefined, attached: string | undefined;
   if ('operations' in declaration) {
@@ -122,6 +142,17 @@ export function defineMedium(declaration: MediumDeclaration | RoutedMedium): Med
     if (managed ? attached !== undefined : !validName(attached)) throw failure('INVALID');
     for (const { topic, ops } of declaration.grants ?? []) for (const op of ops) route(op, topic);
     for (const tool of declaration.tools) register(tool);
+    for (const [role, defs] of Object.entries(declaration.roleTools ?? {})) {
+      const ops = declaration.roles?.[role];
+      if (!ops || tools.length) throw failure('INVALID');
+      const list: SessionTool[] = [],
+        reserved = new Set<string>();
+      for (const tool of defs) {
+        if (!('op' in tool.target) || !ops.includes(tool.target.op)) throw failure('DENIED');
+        register(tool, list, reserved);
+      }
+      byRole.set(role, Object.freeze(list));
+    }
     if (managed)
       for (const [op, topic] of routes) if (managed.manifest[op]?.topic !== topic) throw failure('INVALID');
   }
@@ -131,7 +162,7 @@ export function defineMedium(declaration: MediumDeclaration | RoutedMedium): Med
     if (!ops.length || ops.some((op) => !routes.has(op))) throw failure('INVALID');
     if (new Set(ops).size !== ops.length) throw failure(duplicate);
   }
-  const select = (ops: readonly string[]): Access => {
+  const select = (ops: readonly string[], role?: string): Access => {
     validateSelection(ops, 'CONFLICT');
     const topics = new Map<string, string[]>();
     for (const op of ops) {
@@ -141,7 +172,11 @@ export function defineMedium(declaration: MediumDeclaration | RoutedMedium): Med
     return Object.freeze({
       descriptor,
       grants: freeze([...topics].map(([topic, ops]) => ({ topic, ops }))),
-      tools: Object.freeze(tools.filter((t) => 'medium' in t.target && ops.includes(t.target.op))),
+      tools: Object.freeze(
+        (role ? (byRole.get(role) ?? tools) : tools).filter(
+          (t) => 'medium' in t.target && ops.includes(t.target.op),
+        ),
+      ),
     });
   };
   for (const [role, ops] of roles) {
@@ -158,9 +193,12 @@ export function defineMedium(declaration: MediumDeclaration | RoutedMedium): Med
     forRole: (role: string) => {
       const ops = roles.get(role);
       if (!ops) throw failure('INVALID');
-      return select(ops);
+      return select(ops, role);
     },
   } as MediumDescriptor;
   Object.assign(descriptor, select([...routes.keys()]));
   return Object.freeze(descriptor);
 }
+
+/** @internal Tool arguments are checked separately from the advanced AgentPort protocol. */
+export const toolChecks = new WeakMap<SessionTool, (input: Json) => void>();

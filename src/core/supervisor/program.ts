@@ -149,7 +149,8 @@ function work(env: Environment, access: Access): Work {
             req.requestId,
             () => check(authorize(source, op) === grantVersion),
           );
-          if (!env.journal || response.effect !== 'unverified') env.effects.delete(operationId);
+          if ((!env.journal && !env.operations.canResolve(operationId)) || response.effect !== 'unverified')
+            env.effects.delete(operationId);
           env.operations.end(
             operationId,
             'confirmed',

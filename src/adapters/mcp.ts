@@ -29,7 +29,19 @@ async function open(url: URL, headers: Record<string, string>, timeout: number) 
   const transport = new StreamableHTTPClientTransport(url, { requestInit: { headers, redirect: 'error' } });
   async function close() {
     try {
-      if (transport.sessionId) await transport.terminateSession();
+      if (transport.sessionId) {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        try {
+          await Promise.race([
+            transport.terminateSession(),
+            new Promise<never>((_, reject) => {
+              timer = setTimeout(() => reject(failure('UNKNOWN')), timeout);
+            }),
+          ]);
+        } finally {
+          clearTimeout(timer);
+        }
+      }
     } finally {
       await client.close();
     }
@@ -133,6 +145,7 @@ export async function mcp(
     return {
       manifest,
       capabilities: [],
+      queryAfterReply: !!status,
       validate(action) {
         const validate = checks.get(action.op);
         if (!validate) throw failure('DENIED');

@@ -110,7 +110,8 @@ export function teamsLiveTrial(
     name: 'team',
     attached: 'team',
     watch: workspace.watch,
-    tools: [...new Map([...common, ...leadTools].map((t) => [t.name, t])).values()],
+    tools: [],
+    roleTools: { lead: leadTools, member: common },
     roles: {
       lead: leadTools.map((t) => ('op' in t.target ? t.target.op : '')),
       member: common.map((t) => ('op' in t.target ? t.target.op : '')),
