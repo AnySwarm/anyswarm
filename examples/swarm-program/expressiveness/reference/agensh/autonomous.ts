@@ -1,5 +1,6 @@
 import {
   defineSwarm,
+  type Activation,
   type Agent,
   type Controls,
   type Json,
@@ -7,6 +8,7 @@ import {
   type Program,
   type Grant,
 } from '@anyswarm/core/build';
+import { updates, type TurnEnd } from '../turns.js';
 import { RunClock } from './control.js';
 export type Generation = {
   slot: string;
@@ -45,7 +47,9 @@ export type AutonomousOptions = {
   closed?(identity: Generation): Promise<void>;
   observe?(event: Record<string, unknown>): void;
 };
-const grant = [{ topic: 'state', ops: ['publish', 'read', 'snapshot', 'history', 'render', 'grep', 'unfold', 'retire'] }];
+const grant = [
+  { topic: 'state', ops: ['publish', 'read', 'snapshot', 'history', 'render', 'grep', 'unfold', 'retire'] },
+];
 function waitFor<T>(
   next: Promise<T>,
   ms: number,
@@ -57,13 +61,15 @@ function waitFor<T>(
       signal.removeEventListener('abort', abort);
       resolve(value);
     };
-    const abort = () => {
+    const fail = (error: unknown) => {
       clearTimeout(timer);
-      reject(signal.reason ?? Error('Aborted'));
+      signal.removeEventListener('abort', abort);
+      reject(error);
     };
+    const abort = () => fail(signal.reason ?? Error('Aborted'));
     const timer = setTimeout(() => finish({ kind: 'tick' }), ms);
     signal.addEventListener('abort', abort, { once: true });
-    void next.then((value) => finish({ kind: 'event', value }), reject);
+    void next.then((value) => finish({ kind: 'event', value }), fail);
   });
 }
 /** Shared-clock Agensh lifecycle. Business work stays with members. This
@@ -77,6 +83,7 @@ export function autonomousProgram(options: AutonomousOptions): {
     tickMs = options.tickMs ?? 1000,
     stagger = options.staggerMs ?? 30000,
     seats = new Map<string, SeatState>(),
+    active = new Map<string, Activation>(),
     media: Array<{ medium: Medium; grants: readonly Grant[] }> = [];
   let context: Medium;
   if (options.initial.length < 1 || options.initial.length > 4 || tickMs < 1 || stagger < 0)
@@ -116,7 +123,8 @@ export function autonomousProgram(options: AutonomousOptions): {
     return state;
   }
   async function activate(control: Controls, seat: SeatState, input: Json, key: string) {
-    await control.activate(seat.member, input, { requestId: key });
+    const turn = await control.activate(seat.member, input, { requestId: key });
+    active.set(seat.identity.slot, turn);
     seat.busy = true;
     if (seat.startedAt === undefined) seat.startedAt = now();
     observe({
@@ -124,6 +132,7 @@ export function autonomousProgram(options: AutonomousOptions): {
       slot: seat.identity.slot,
       generation: seat.identity.generation,
       member: seat.member.id,
+      activation: turn.id,
     });
   }
   const program = defineSwarm<null>({
@@ -146,9 +155,9 @@ export function autonomousProgram(options: AutonomousOptions): {
       for (const identity of options.initial) await spawn(s, identity);
     },
     async controller(c) {
-      const snapshot = await c.snapshot(),
-        events = c.watch(c.run, { after: snapshot.cursor, signal: c.signal })[Symbol.asyncIterator]();
-      let pending = events.next();
+      const snapshot = await c.snapshot();
+      const events = updates(c, active, snapshot.cursor);
+      let pending: ReturnType<typeof events.next> | undefined;
       let request = 0;
       const starts = new Map(
         options.initial.map((identity, index) => [identity.slot, options.clock.started + index * stagger]),
@@ -169,36 +178,44 @@ export function autonomousProgram(options: AutonomousOptions): {
           await options.dispatch(seat.identity, (input) => activate(c, seat, input, 'input-' + ++request));
         }
         await options.tick?.([...seats.values()], now());
-        const result = await waitFor(pending, Math.max(1, Math.min(tickMs, options.clock.end - now())), c.signal);
+        pending ??= events.next();
+        const result = await waitFor(
+          pending,
+          Math.max(1, Math.min(tickMs, options.clock.end - now())),
+          c.signal,
+        );
         if (result.kind === 'tick') continue;
-        if (result.value.done) break;
-        const event = result.value.value;
-        pending = events.next();
-        if (!['activation.settled', 'activation.failed'].includes(event.kind)) continue;
-        const seat = [...seats.values()].find((state) => state.member.id === event.actorId);
-        if (!seat) continue;
+        if (result.value.done) throw Error('Agensh lifecycle observation ended before deadline');
+        if (result.value.value) await complete(result.value.value);
+        pending = undefined;
+      }
+      async function complete({ name, state, turn }: TurnEnd) {
+        const seat = seats.get(name)!;
         seat.busy = false;
         seat.lastEnd = now();
-        const failed = event.kind === 'activation.failed';
+        const failed = state !== 'settled';
         seat.failed = failed;
         observe({
           kind: failed ? 'turn.failed' : 'turn.settled',
-          slot: seat.identity.slot,
+          slot: name,
           generation: seat.identity.generation,
           member: seat.member.id,
+          activation: turn.id,
+          outcome: 'activation.' + state,
         });
         await options.settled?.(seat.identity, failed);
-        if (!(await options.retired(seat.identity))) continue;
+        if (state === 'unknown' || state === 'cancelled') throw Error('Agensh activation ' + state);
+        if (!(await options.retired(seat.identity))) return;
         const receipt = await c.stop(seat.member, {
           requestId: 'retire-' + seat.identity.slot + '-' + seat.identity.generation,
         });
-        if (receipt.status !== 'confirmed' || receipt.execution !== 'stopped')
+        if (receipt.status !== 'confirmed' || receipt.execution !== 'stopped' || receipt.remaining.length)
           throw Error('Retired member still has a writer');
         const replacement = await options.replace(seat.identity, 'retire-' + seat.identity.generation, now());
         if (!replacement) {
           seat.failed = true;
           observe({ kind: 'slot.closed', slot: seat.identity.slot, reason: 'no-admission' });
-          continue;
+          return;
         }
         if (!options.clock.canAdmit(replacement.admittedAt ?? now()))
           throw Error('Replacement was not admitted before the cutoff');
@@ -211,7 +228,7 @@ export function autonomousProgram(options: AutonomousOptions): {
         const receipt = await c.stop(seat.member, {
           requestId: 'deadline-stop-' + seat.identity.slot + '-' + seat.identity.generation,
         });
-        if (receipt.status !== 'confirmed' || receipt.execution !== 'stopped')
+        if (receipt.status !== 'confirmed' || receipt.execution !== 'stopped' || receipt.remaining.length)
           throw Error('Deadline writer remains');
         await options.closed?.(seat.identity);
       }

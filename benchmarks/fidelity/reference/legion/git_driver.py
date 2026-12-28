@@ -435,3 +435,35 @@ async def tool_surface(work, inputs):
         b = await board.close()
         if "payload" in locals():
             payload["raw"]["cleanup"] = {"git": a, "board": b}
+
+
+async def dirty_sync(work, inputs):
+    ws = await Workspace(work).start()
+    try:
+        a,b=inputs['actors']
+        await ws.tool(a,'status')
+        await ws.tool(b,'status')
+        ws.write(a,'edit.txt','base\n')
+        await ws.tool(a,'commit',files=['edit.txt'],message='base')
+        await ws.tool(a,'publish')
+        await ws.tool(b,'sync')
+        ws.write(b,'edit.txt','private edit\n')
+        def snapshot():
+            return dict(head=ws.git(b,'rev-parse','HEAD').stdout.strip(),index=ws.git(b,'write-tree').stdout.strip(),text=(ws.folder[b]/'edit.txt').read_text(),remote=ws.git(b,'rev-parse','team/main').stdout.strip())
+        outputs=[]
+        for update in [False,True]:
+            if update:
+                ws.write(a,'other.txt','new remote\n')
+                await ws.tool(a,'commit',files=['other.txt'],message='remote')
+                await ws.tool(a,'publish')
+            before=snapshot()
+            reply=await ws.tool(b,'sync')
+            after=snapshot()
+            outputs.append(dict(remoteUpdated=update,refusal={k:reply[k] for k in ['ok','stage','files']},unchanged=before==after))
+        await ws.tool(b,'commit',files=['edit.txt'],message='private now committed')
+        synced=await ws.tool(b,'sync')
+        payload=dict(events=[dict(key='dirtySync',value=dict(attempts=outputs,cleanSync=synced['ok'],keptPrivate=(ws.folder[b]/'edit.txt').read_text()=='private edit\n',receivedRemote=(ws.folder[b]/'other.txt').read_text()=='new remote\n'))],raw={**ws.raw(),"source":"original portable local_workspace.sync over real Git HTTP; head, index, worktree and remote ref checked before/after refusals"})
+        return payload
+    finally:
+        cleanup=await ws.close()
+        if 'payload' in locals():payload['raw']['cleanup']=cleanup

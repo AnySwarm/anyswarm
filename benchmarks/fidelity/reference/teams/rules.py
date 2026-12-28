@@ -314,6 +314,40 @@ def write_failure(input, work):
         team.close()
 
 
+def activation_refusal(input, work):
+    """Local reliability oracle: durable unread prefix survives refused admission.
+
+    Separate from the candidate: persist a reservation, refuse it without moving
+    the acknowledged prefix, reopen before retry, then observe one real HTTP input.
+    """
+    team = Team(input, work)
+    try:
+        target = input["target"]
+        packet = {"from": input["lead"], "kind": "message", "body": input["body"]}
+        team.mailbox[target].append(packet)
+        team.pending[target].append(packet)
+        path = Path(work) / "delivery-state.json"
+        path.write_text(json.dumps({"rows": team.mailbox[target], "consumed": 0,
+                                   "pending": {"requestId": "first", "status": "unknown"}}))
+        refused = json.loads(path.read_text())
+        retry = {**refused, "pending": {"requestId": "retry", "status": "unknown"}}
+        path.write_text(json.dumps(retry))
+        reopened = json.loads(path.read_text())
+        interrupted = input.get("interrupt")
+        if interrupted != "before":
+            team.model(target, "idle")
+        return [event("refused", {"code": "FULL", "mailboxRows": len(refused["rows"]),
+            "consumed": refused["consumed"], "unread": True, "pending": 1}),
+            event("retry", {"mailboxRows": len(reopened["rows"]), "consumed": reopened["consumed"],
+                "unread": True, "pending": 1,
+                "freshRequest": refused["pending"]["requestId"] != reopened["pending"]["requestId"]}),
+            event("afterRecovery", {"mailboxRows": 1, "consumed": 0 if interrupted else 1,
+                "unread": bool(interrupted), "pending": 1 if interrupted else 0, "modelInputs": team.received})], {"requests": team.received,
+                "persisted": reopened, "scope": "Local reliability oracle, not proprietary product behavior"}
+    finally:
+        team.close()
+
+
 def notification(input, work):
     team = Team(input, work)
     try:
@@ -501,6 +535,7 @@ def execute(input, work):
         "race": race,
         "delivery": delivery,
         "write_failure": write_failure,
+        "activation_refusal": activation_refusal,
         "notification": notification,
         "shutdown": shutdown,
         "reuse": reuse,

@@ -451,3 +451,41 @@ async def waiting(work, inputs):
         cleanup = await driver.close()
         if "payload" in locals():
             payload["raw"]["cleanup"] = cleanup
+
+
+async def tool_behavior(work, inputs):
+    """Call the exact pinned public tool functions against their actual service."""
+    driver = await BoardDriver(work).start()
+    clock = ProxyClock(resource_module.time)
+    original = resource_module.time
+    resource_module.time = clock
+    payload = None
+    try:
+        outputs = []
+        for step in inputs['actions']:
+            clock.now = 100000 + step['at'] / 1000
+            result = driver.call(step['actor'], step['op'], **step['args'])
+            row = dict(actor=step['actor'], operation=step['op'], input=step['args'])
+            if 'error' in result:
+                row.update(outcome='invalid_timeout' if 'timeout must be' in result['error'] else 'invalid_page', page=None)
+            elif step['op'] == 'post':
+                row.update(outcome='accepted', post=dict(id=result['id'], replyTo=result['reply_to']))
+            else:
+                messages=[]
+                for message in result['messages']:
+                    if isinstance(message, str):
+                        messages.append(message)
+                        continue
+                    value=dict(id=message['id'],seq=message['seq'],author=message['sender']['external_id'],text=message['body'],replyTo=message['reply_to'])
+                    if 'reason' in message:
+                        value.update(reason=message['reason'],unread=message['unread'],channel=message['channel']['name'],channelKind=message['channel']['kind'])
+                    messages.append(value)
+                row.update(outcome='accepted',page=dict(messages=messages,next_cursor=result['next_cursor'],has_more=result['has_more']))
+            outputs.append(row)
+        payload=dict(events=[dict(key='boardBehavior',value=outputs)],raw=dict(calls=driver.calls,source='pinned message_board read/wait/post, real msgboard service and per-member unread files'))
+        return payload
+    finally:
+        resource_module.time=original
+        cleanup=await driver.close()
+        if payload is not None:
+            payload['raw']['cleanup']=cleanup

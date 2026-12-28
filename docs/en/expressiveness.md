@@ -177,3 +177,10 @@ separate policy, tools and role configuration from deployment. Start with the
 [implementation manual](../architecture/37-reference-fidelity.md) to choose
 the right comparison. The full checks also require pinned upstream dependencies
 and real local services. The live plan is separate and never starts inference.
+
+The [reference checks](../architecture/37-reference-fidelity.md) also cover failure paths.
+Observe an exact turn before replacing a member. Keep uncertain mailbox sends
+pending and inspect the recipient request separately. Validate a Lead's delivered
+answer against its reviewed sources. For managed data, the ScaleMAS and Research
+examples stage drafts until commit. These checks use controlled replies.
+They give no new evidence of model quality.

@@ -1,5 +1,13 @@
-import { defineSwarm, type Agent, type Medium, type ObservationCursor } from '@anyswarm/core/build';
+import {
+  defineSwarm,
+  type Activation,
+  type Agent,
+  type Medium,
+  type ObservationCursor,
+} from '@anyswarm/core/build';
 import type { AttachedMedium } from '@anyswarm/core/adapters';
+import { updates } from '../turns.js';
+import { deliver, confirmDelivery } from './delivery.js';
 import { initial, request } from '../../common.js';
 import { operation, type Trial } from '../../live/trial.js';
 import { TeamWorkspace, teamEndpoint, asJson, teamInput, type TeamOptions } from './workspace.js';
@@ -65,6 +73,7 @@ export function teamsLiveTrial(
         return asJson(value);
       },
     );
+  const active = new Map<string, Activation>();
   const program = defineSwarm<null>({
     name: 'executable-report-tool-team',
     async setup(s) {
@@ -92,41 +101,36 @@ export function teamsLiveTrial(
         );
       }
       after = (await s.snapshot()).cursor;
-      await s.activate(
-        agents.get(lead)!,
-        asJson({
-          actor: lead,
-          members,
-          goal: 'Deliver one executable report tool using independent teammates and direct private communication.',
-          tasks: [
-            { id: ids[0], depends: [] },
-            { id: ids[1], depends: [] },
-            { id: ids[2], depends: [ids[0], ids[1]] },
-          ],
-          suggestedOwners: Object.fromEntries(ids.map((id, i) => [id, members[i]])),
-        }),
-        request('goal'),
+      active.set(
+        lead,
+        await s.activate(
+          agents.get(lead)!,
+          asJson({
+            actor: lead,
+            members,
+            goal: 'Deliver one executable report tool using independent teammates and direct private communication.',
+            tasks: [
+              { id: ids[0], depends: [] },
+              { id: ids[1], depends: [] },
+              { id: ids[2], depends: [ids[0], ids[1]] },
+            ],
+            suggestedOwners: Object.fromEntries(ids.map((id, i) => [id, members[i]])),
+          }),
+          request('goal'),
+        ),
       );
     },
     async controller(c) {
-      const busy = new Set<string>(),
-        queued = new Set<string>(),
-        seen = new Map<string, string>();
-      let serial = 0;
-      for await (const fact of c.watch(c.run, { after, signal: c.signal })) {
-        const actor = fact.actorId ? names.get(fact.actorId) : undefined;
-        if (fact.kind === 'activation.dispatched' && actor) {
-          busy.add(actor);
-          queued.delete(actor);
-        }
-        if (fact.kind === 'activation.failed') throw Error('Report team member failed; no delivery claim');
-        if (fact.kind === 'activation.settled' && actor) {
-          busy.delete(actor);
-          if (actor === lead && workspace.delivered)
+      const seen = new Map<string, string>();
+      for await (const end of updates(c, active, after)) {
+        if (end) {
+          confirmDelivery(workspace, end);
+          if (end.state !== 'settled') throw Error('Report team member ' + end.state);
+          if (end.name === lead && workspace.delivered)
             return c.finish(asJson(workspace.delivered), request('delivered'));
         }
         for (const [name, agent] of agents) {
-          if (busy.has(name) || queued.has(name)) continue;
+          if (active.has(name)) continue;
           const tasks = workspace.observe();
           const ready = tasks.filter(
             (task) => !task.blocked && task.status === 'pending' && (!task.owner || task.owner === name),
@@ -136,22 +140,18 @@ export function teamsLiveTrial(
           if (name === lead ? final?.status !== 'completed' && !unread : !ready.length && !unread) continue;
           const key = JSON.stringify({ tasks, mail: workspace.mailboxes.get(name)?.length });
           if (seen.get(name) === key) continue;
-          seen.set(name, key);
-          const messages = workspace.drain(name);
-          queued.add(name);
-          await c.activate(
-            agent,
-            asJson({
+          active.set(
+            name,
+            await deliver(c, workspace, name, agent, {
               actor: name,
               tasks,
-              messages,
               instruction:
                 name === lead
                   ? 'Inspect actual completed results and direct delivery, verify the reported tests, and call team_deliver.'
                   : 'Choose or continue ready work. Read your own brief. Private messages arrived automatically; use the actual received values.',
             }),
-            request('continue-' + serial++),
           );
+          seen.set(name, key);
         }
       }
     },

@@ -1,5 +1,12 @@
-import { defineSwarm, type Agent, type Medium, type ObservationCursor } from '@anyswarm/core/build';
-import type { ManagedDefinition } from '@anyswarm/core/adapters';
+import {
+  defineSwarm,
+  type Activation,
+  type Agent,
+  type Medium,
+  type ObservationCursor,
+} from '@anyswarm/core/build';
+import { updates } from '../turns.js';
+import { researchMedium } from './medium.js';
 import { operation, type Trial } from '../../live/trial.js';
 import { initial, request } from '../../common.js';
 import { ResearchWorkspace, json, type ResearchOptions } from './workspace.js';
@@ -16,7 +23,8 @@ export function researchLiveTrial(options: LiveResearchOptions): Trial & { works
     researchers = options.researchers ?? ['archive-investigator', 'directory-investigator'];
   const workspace = new ResearchWorkspace({ ...options, lead }),
     names = new Map<string, string>(),
-    agents = new Map<string, Agent>();
+    agents = new Map<string, Agent>(),
+    active = new Map<string, Activation>();
   let medium: Medium, after: ObservationCursor;
   const ops = [
     'plan',
@@ -32,31 +40,7 @@ export function researchLiveTrial(options: LiveResearchOptions): Trial & { works
     'audit',
     'finish',
   ];
-  const read = new Set(['memory', 'task', 'source', 'findings', 'citation_task']);
-  const managed: ManagedDefinition = {
-    manifest: Object.fromEntries(
-      ops.map((op) => [op, { topic: 'state', effect: read.has(op) ? ('read' as const) : ('write' as const) }]),
-    ),
-    run(tx, action) {
-      const actor = names.get(action.subject);
-      if (!actor) throw Error('Unknown research actor');
-      const value = workspace.call(actor, action.op, action.input);
-      if (value.status !== 'rejected' && !read.has(action.op)) {
-        tx.put(
-          'memory',
-          json({
-            plan: workspace.plan,
-            allocations: workspace.allocations,
-            findings: workspace.discoveries,
-            report: workspace.report ?? [],
-            audited: workspace.audited ?? {},
-          }),
-        );
-        tx.append('state', { changed: action.op });
-      }
-      return json(value);
-    },
-  };
+  const managed = researchMedium(workspace, names, ops, true);
   const program = defineSwarm<null>({
     name: 'multisource-research-with-independent-citations',
     async setup(s) {
@@ -82,41 +66,36 @@ export function researchLiveTrial(options: LiveResearchOptions): Trial & { works
         await s.bind(agent, medium, [{ topic: 'state', ops: allowed }], initial('grant-' + name));
       }
       after = (await s.snapshot()).cursor;
-      await s.activate(
-        agents.get(lead)!,
-        json({
-          question: options.question,
-          views: options.views,
-          authority: options.authority,
-          researchers,
-          citationAgent: 'citation',
-        }),
-        request('initial-plan'),
+      active.set(
+        lead,
+        await s.activate(
+          agents.get(lead)!,
+          json({
+            question: options.question,
+            views: options.views,
+            authority: options.authority,
+            researchers,
+            citationAgent: 'citation',
+            requiredSources: options.requiredSources ?? [],
+          }),
+          request('initial-plan'),
+        ),
       );
     },
     async controller(c) {
-      const busy = new Set<string>(),
-        queued = new Set<string>(),
-        seen = new Map<string, string>();
+      const seen = new Map<string, string>();
       let serial = 0;
       const schedule = async (name: string, key: string, input: unknown) => {
-        if (busy.has(name) || queued.has(name) || seen.get(name) === key) return;
+        if (active.has(name) || seen.get(name) === key) return;
+        const turn = await c.activate(agents.get(name)!, json(input), request('resume-' + serial++));
+        active.set(name, turn);
         seen.set(name, key);
-        queued.add(name);
-        await c.activate(agents.get(name)!, json(input), request('resume-' + serial++));
       };
-      for await (const fact of c.watch(c.run, { after, signal: c.signal })) {
-        const actor = fact.actorId ? names.get(fact.actorId) : undefined;
-        if (fact.kind === 'activation.dispatched' && actor) {
-          busy.add(actor);
-          queued.delete(actor);
-        }
-        if (fact.kind === 'activation.failed') throw Error('Research participant failed; no supported completion');
-        if (fact.kind === 'activation.settled' && actor) {
-          busy.delete(actor);
-          if (actor === lead && workspace.final)
-            return c.finish(json(workspace.final), request('verified-answer'));
-        }
+      for await (const end of updates(c, active, after)) {
+        if (end && end.state !== 'settled')
+          throw Error('Research participant ' + end.state + '; no supported completion');
+        if (end?.name === lead && workspace.final)
+          return c.finish(json(workspace.final), request('verified-answer'));
         for (const name of researchers) {
           const sources = Object.entries(workspace.allocations)
             .filter(([source, owner]) => owner === name && !workspace.completed.includes(source))
@@ -129,20 +108,38 @@ export function researchLiveTrial(options: LiveResearchOptions): Trial & { works
             });
         }
         if (workspace.report && !workspace.audited)
-          await schedule('citation', JSON.stringify(workspace.report), {
+          await schedule('citation', workspace.draftVersion + '-' + JSON.stringify(workspace.report), {
             actor: 'citation',
             claims: workspace.report,
             instruction:
               'Independently inspect the original paragraphs, audit every claim, repair citations or mark unverified.',
           });
         if (workspace.audited)
-          await schedule(lead, 'audited-' + JSON.stringify(workspace.audited), workspace.audited);
-        else if (workspace.discoveries.length)
-          await schedule(lead, 'findings-' + workspace.discoveries.length, {
-            actor: lead,
-            event:
-              'Independent findings changed; inspect research_findings and update the investigation or submit a cited synthesis.',
-          });
+          await schedule(
+            lead,
+            'audited-' + workspace.draftVersion + '-' + JSON.stringify(workspace.audited),
+            workspace.audited,
+          );
+        else if (
+          workspace.discoveries.length ||
+          workspace.calls.some(
+            (row) => row.op === 'source' && (row.value as { status?: string }).status === 'failed',
+          )
+        )
+          await schedule(
+            lead,
+            'findings-' +
+              workspace.discoveries.length +
+              '-unavailable-' +
+              workspace.calls.filter(
+                (row) => row.op === 'source' && (row.value as { status?: string }).status === 'failed',
+              ).length,
+            {
+              actor: lead,
+              event:
+                'Independent findings changed; inspect research_findings and update the investigation or submit a cited synthesis.',
+            },
+          );
       }
     },
   });
@@ -160,7 +157,7 @@ export function researchLiveTrial(options: LiveResearchOptions): Trial & { works
       lead: {
         workspace: 'tools-only',
         instructions:
-          'LeadResearcher: plan the investigation and persist the plan. Generate useful independent subtasks from the question and source catalog. For each chosen investigator, specify its objective, source boundary, permitted tools and return format. Give independent work to available investigators before yielding so retrieval can overlap; choose task scope from evidence rather than a prescribed investigator count. Assign child IDs exactly as given. Inspect independent findings, preserve disagreements and ask a researcher to inspect the authoritative source only if evidence warrants it. Never read source text or impersonate investigators. Synthesize explicit factual claims with source and zero-based paragraph citations, then submit them for the independent CitationAgent. After its audit arrives, call finish with no arguments to deliver the exact audited report. Finish renders each claim with its verification status and corrected citation; unsupported claims retain an explicit unverified label. If the audit needs revision, submit a new draft for independent review before finishing. End your turn while awaiting evidence; no polling loops.',
+          'LeadResearcher: plan the investigation and persist the plan. Generate useful independent subtasks from the question and source catalog. For each chosen investigator, specify its objective, source boundary, permitted tools and return format. Give independent work to available investigators before yielding so retrieval can overlap; choose task scope from evidence rather than a prescribed investigator count. Assign child IDs exactly as given. Inspect independent findings, preserve disagreements and ask a researcher to inspect the authoritative source only if evidence warrants it. Never read source text or impersonate investigators. Synthesize explicit factual claims with source and zero-based paragraph citations, then submit them for the independent CitationAgent. After its audit arrives, call finish with no arguments to deliver the exact audited report. Finish renders each claim with its verification status and corrected citation; unsupported claims retain an explicit unverified label. If the audit needs revision, submit a new draft for independent review before finishing. For required sources, inspect findings and unavailable sources; submit missingSources explicitly and never claim complete coverage when any required source is absent. Finish renders missing evidence as uncertain. End your turn while awaiting evidence; no polling loops.',
         tools: [
           operation('research', 'plan', 'Persist a public investigation plan.', {
             views: {
@@ -187,31 +184,42 @@ export function researchLiveTrial(options: LiveResearchOptions): Trial & { works
             tools: { type: 'array', items: { type: 'string' } },
             returnFormat: {
               type: 'object',
-              properties: { finding: { type: 'string' }, citations: { type: 'array', items: { type: 'string' } } },
+              properties: {
+                finding: { type: 'string' },
+                citations: { type: 'array', items: { type: 'string' } },
+              },
               required: ['finding', 'citations'],
               additionalProperties: false,
             },
           }),
           operation('research', 'findings', 'Inspect independent discoveries.'),
-          operation('research', 'submit', 'Send the draft factual claims to an independent CitationAgent.', {
-            claims: {
-              type: 'array',
-              items: {
-                type: 'object',
-                properties: {
-                  text: { type: 'string' },
-                  citation: {
-                    type: 'object',
-                    properties: { source: { type: 'string' }, paragraph: { type: 'integer', minimum: 0 } },
-                    required: ['source', 'paragraph'],
-                    additionalProperties: false,
+          operation(
+            'research',
+            'submit',
+            'Send the draft factual claims to an independent CitationAgent. Explicitly acknowledge missing required sources.',
+            {
+              ...(options.requiredSources
+                ? { missingSources: { type: 'array', items: { type: 'string' } } }
+                : {}),
+              claims: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    text: { type: 'string' },
+                    citation: {
+                      type: 'object',
+                      properties: { source: { type: 'string' }, paragraph: { type: 'integer', minimum: 0 } },
+                      required: ['source', 'paragraph'],
+                      additionalProperties: false,
+                    },
                   },
+                  required: ['text', 'citation'],
+                  additionalProperties: false,
                 },
-                required: ['text', 'citation'],
-                additionalProperties: false,
               },
             },
-          }),
+          ),
           operation(
             'research',
             'finish',

@@ -113,3 +113,28 @@ retain the complete proof envelope. Original stdout diagnostics are redirected
 to stderr; stdout contains only the resulting JSON. Raw requests, source Worker
 events, service responses, tool failures, Git operations and cleanup belong in
 ignored local evidence and must not be committed.
+
+## Tool behavior and executor admission
+
+`L02/boardBehavior` calls the pinned `message_board.read`, `wait` and `post`
+functions against the real msgboard subprocess. It compares the displayed
+payload, pagination, per-member unread cursor and activity cursor through the
+next read. The fixture covers unread overriding `after`, compact output with
+self/reply labels, page limits 100/101 and timeout values 0/25/26. A timeout of
+25 is exercised with available unread messages, so the fixture checks acceptance
+without waiting 25 seconds. `L06/waitingArrival` separately proves a pending wait
+returns after a real post. These checks inspect actual operation results.
+
+`L02/dirtySync` executes the original bundled Git CLI. A dirty tracked edit is
+checked with an unchanged remote and a disjoint incoming update. Both refusals
+must leave HEAD, index, tracked contents and local remote ref unchanged. A
+subsequent explicit commit must allow a clean sync and retain both changes.
+
+`L11/executorRejection` pairs original `prompt_deferred` events with actual
+AnySwarm Executor refusals. Four first-turn refusals delay the start clock until
+real admission at 600,000 ms. A rejected mention wake refunds its allowance, and
+a rejected final prompt leaves another attempt available. The fixture compares
+rounds, wake counts, final admission and final completion at seven independent
+checkpoints. The candidate retains actual rejected/accepted attempts, worker
+entries and its Host Record. It advances the policy clock on `activation.accepted`.
+A dispatch attempt alone does not confirm that the Executor accepted the input.

@@ -303,39 +303,30 @@ def failure(input, work):
     observations = []
     missing = []
     for actor, source in zip(input["researchers"], input["requiredSources"]):
-        if source in input["failSources"]:
-            observations.append(
-                {
-                    "actor": actor,
-                    "source": source,
-                    "status": "failed",
-                    "error": "controlled_retrieval_unavailable",
-                }
-            )
+        if actor == input.get("failedInvestigator"):
+            observations.append({"actor": actor, "source": source, "status": "failed", "error": "controlled_investigator_failure"})
+            missing.append(source)
+        elif source in input["failSources"]:
+            observations.append({"actor": actor, "source": source, "status": "failed", "error": "controlled_retrieval_unavailable"})
             missing.append(source)
         else:
-            observations.append(
-                {
-                    "actor": actor,
-                    "source": source,
-                    "status": "completed",
-                    "finding": input["documents"][source][0],
-                }
-            )
-    conclusion = {
-        "status": "uncertain" if missing else "complete",
-        "missing": missing,
-        "supportedSources": [
-            r["source"] for r in observations if r["status"] == "completed"
-        ],
-        "claim": "The available evidence is incomplete."
-        if missing
-        else "All required source perspectives were checked.",
-    }
+            observations.append({"actor": actor, "source": source, "status": "completed", "finding": "\n".join(input["documents"][source])})
+    if input.get("failedInvestigator") or input.get("unsupportedComplete"):
+        conclusion = {"status": "failed", "delivered": False}
+    else:
+        rows = [r for r in observations if r["status"] == "completed"]
+        audit = [{"claim": r["finding"], "original": {"source": r["source"], "paragraph": 0}, "originalSupported": True,
+                  "status": "supported", "final": {"source": r["source"], "paragraph": 0}} for r in rows]
+        final_report = [{"claim": r["finding"], "citation": {"source": r["source"], "paragraph": 0}, "status": "supported"} for r in rows]
+        answer = "\n".join('[supported] ' + json.dumps(r["finding"], ensure_ascii=False) + ' [source=' + json.dumps(r["source"]) + ', paragraph=0]' for r in rows)
+        if missing:
+            answer += "\n[uncertain] Missing required sources: " + ", ".join(missing)
+        conclusion = {"answer": answer, "audit": {"citationAudit": audit, "finalReport": final_report},
+                      "status": "uncertain" if missing else "complete", "missing": missing,
+                      "supportedSources": [r["source"] for r in rows]}
     return [event("researchers", observations), event("conclusion", conclusion)], {
-        "required": input["requiredSources"],
-        "failures": input["failSources"],
-        "policy": "A failing mandatory source produces explicit uncertainty in this controlled policy.",
+        "required": input["requiredSources"], "failures": input["failSources"],
+        "policy": "The actual Lead draft is independently audited and delivered. Source failure requires acknowledged uncertainty; investigator failure is a separate failed run, never successful degraded delivery. Unsupported completeness is rejected at actual finish.",
     }
 
 

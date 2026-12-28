@@ -1,5 +1,12 @@
-import { defineSwarm, type Agent, type Json, type ObservationCursor } from '@anyswarm/core/build';
-import type { ManagedDefinition } from '@anyswarm/core/adapters';
+import {
+  defineSwarm,
+  type Activation,
+  type Agent,
+  type Json,
+  type ObservationCursor,
+} from '@anyswarm/core/build';
+import { updates } from '../turns.js';
+import { researchMedium } from './medium.js';
 import { initial, request } from '../../common.js';
 import { operation, type Trial } from '../../live/trial.js';
 import { ResearchWorkspace, json, type ResearchOptions } from './workspace.js';
@@ -32,34 +39,14 @@ export function researchTrial(options: ResearchTrialOptions): Trial & {
   activateMember: (name: string, input: Json) => Promise<void>;
 } {
   const workspace = new ResearchWorkspace(options),
-    agents = new Map<string, Agent>();
+    agents = new Map<string, Agent>(),
+    active = new Map<string, Activation>();
   const names = new Map<string, string>();
   let after: ObservationCursor;
   const controllerReady = Promise.withResolvers<void>();
   let activateMember: (name: string, input: Json) => Promise<void>;
   let continuation = 0;
-  const managed: ManagedDefinition = {
-    manifest: Object.fromEntries(
-      researchOperations.map((op) => [
-        op,
-        {
-          topic: 'state',
-          effect: ['memory', 'task', 'source', 'findings'].includes(op) ? ('read' as const) : ('write' as const),
-        },
-      ]),
-    ),
-    run(tx, action) {
-      const actor = names.get(action.subject);
-      if (!actor) throw Error('Unknown research principal');
-      const value = workspace.call(actor, action.op, action.input);
-      if (value.status !== 'rejected' && !['memory', 'task', 'source', 'findings'].includes(action.op))
-        tx.put(
-          'workspace',
-          json({ plan: workspace.plan, allocations: workspace.allocations, findings: workspace.discoveries }),
-        );
-      return json(value);
-    },
-  };
+  const managed = researchMedium(workspace, names, researchOperations);
   const program = defineSwarm<null>({
     name: 'public-research-reference',
     async setup(s) {
@@ -77,7 +64,10 @@ export function researchTrial(options: ResearchTrialOptions): Trial & {
       );
       for (const name of options.members) {
         const agent = await s.spawn(
-          { name, profile: name === workspace.lead ? 'lead' : name === 'citation' ? 'citation' : 'researcher' },
+          {
+            name,
+            profile: name === workspace.lead ? 'lead' : name === 'citation' ? 'citation' : 'researcher',
+          },
           request('member-' + name),
         );
         agents.set(name, agent);
@@ -92,25 +82,35 @@ export function researchTrial(options: ResearchTrialOptions): Trial & {
               : ['task', 'source', 'publish'];
         await s.bind(agent, medium, [{ topic: 'state', ops }], initial('grant-' + name));
         if (retrieval)
-          await s.bind(agent, retrieval, [{ topic: 'state', ops: ['retrieve'] }], initial('retrieve-' + name));
+          await s.bind(
+            agent,
+            retrieval,
+            [{ topic: 'state', ops: ['retrieve'] }],
+            initial('retrieve-' + name),
+          );
       }
       after = (await s.snapshot()).cursor;
       for (const [name, agent] of agents)
-        await s.activate(
-          agent,
-          options.initial?.[name] ?? { actor: name, question: options.question },
-          request('start-' + name),
+        active.set(
+          name,
+          await s.activate(
+            agent,
+            options.initial?.[name] ?? { actor: name, question: options.question },
+            request('start-' + name),
+          ),
         );
     },
     async controller(c) {
       activateMember = async (name, input) => {
-        await c.activate(agents.get(name)!, input, request('external-' + name + '-' + continuation++));
+        active.set(
+          name,
+          await c.activate(agents.get(name)!, input, request('external-' + name + '-' + continuation++)),
+        );
       };
       controllerReady.resolve();
-      let settled = 0;
-      for await (const event of c.watch(c.run, { after, signal: c.signal })) {
-        if (event.kind === 'activation.failed') throw Error('Research member failed');
-        if (options.autoFinish !== false && event.kind === 'activation.settled' && ++settled === agents.size)
+      for await (const end of updates(c, active, after)) {
+        if (end && end.state !== 'settled') throw Error('Research member ' + end.state);
+        if (options.autoFinish !== false && end && active.size === 0)
           return c.finish({ findings: workspace.discoveries.length }, request('done'));
       }
     },
@@ -161,7 +161,9 @@ export function researchTrial(options: ResearchTrialOptions): Trial & {
         instructions:
           'You are an independent CitationAgent. Check every claim against its actual paragraph; repair wrong citations or mark unsupported claims unverified.',
         tools: [
-          operation('research', 'source', 'Inspect original cited paragraphs.', { source: { type: 'string' } }),
+          operation('research', 'source', 'Inspect original cited paragraphs.', {
+            source: { type: 'string' },
+          }),
           operation('research', 'audit', 'Audit claim support against originals.', {
             claims: { type: 'array', items: { type: 'object' } },
           }),

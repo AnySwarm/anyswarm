@@ -32,6 +32,10 @@ export function run({ id, input: { fragments, action, maxLength, spoof } }) {
       postExitRequests: 0,
       notifications: 0,
     },
+    missing_final: {
+      memberFailure: 0,
+      cleanup: { interrupted: [1, 2, 3], outcome: 'cancelled', resources: 'released' },
+    },
     invalid: {
       rejected: ['INVALID', 'INVALID'],
       forgedAs: 0,

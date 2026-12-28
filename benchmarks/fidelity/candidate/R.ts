@@ -1,3 +1,4 @@
+import { runFailure } from './research/failure.js';
 import { Queue } from './queue.js';
 import { createHost } from '@anyswarm/core/run';
 import { localProvider, scriptExecutor, type AttachedMedium } from '@anyswarm/core/adapters';
@@ -5,7 +6,7 @@ import type { AgentPort, Json } from '@anyswarm/core/build';
 import { bound, request } from '../../../examples/swarm-program/expressiveness/common.js';
 import { researchTrial } from '../../../examples/swarm-program/expressiveness/reference/research/program.js';
 
-type Input = {
+export type Input = {
   question: string;
   researchers: string[];
   views: { view: string; source: string }[];
@@ -22,9 +23,12 @@ type Input = {
   attempts?: unknown[];
   requiredSources?: string[];
   failSources?: string[];
+  failedInvestigator?: string;
+  unsupportedComplete?: boolean;
 };
 export async function run({
   input,
+  work,
 }: {
   id: string;
   vector: string;
@@ -33,6 +37,7 @@ export async function run({
   seed: string;
   variant: string;
 }) {
+  if (input.scenario === 'failure') return runFailure(input, work);
   const events: { key: string; value: unknown }[] = [],
     raw: Record<string, unknown> = {};
   const lead = input.lead ?? 'lead';
@@ -264,37 +269,6 @@ export async function run({
       events.push(
         { key: 'assignments', value: assignments },
         { key: 'allocation', value: trial.workspace.allocations },
-      );
-    } else if (input.scenario === 'failure') {
-      const researchers = [];
-      for (const [i, source] of (input.requiredSources ?? []).entries()) {
-        const actor = input.researchers[i];
-        await invoke(lead, 'assign', { child: actor, document: source });
-        const result = await invoke(actor, 'source', { source });
-        if (result.status === 'failed')
-          researchers.push({ actor, source, status: result.status, error: result.error });
-        else {
-          await invoke(actor, 'publish', { source, finding: result.paragraphs.join('\n') });
-          researchers.push({ actor, source, status: 'completed', finding: result.paragraphs.join('\n') });
-        }
-      }
-      const findings = (await invoke(lead, 'findings')).findings as { source: string }[];
-      const missing = (input.requiredSources ?? []).filter(
-        (source) => !findings.some((f) => f.source === source),
-      );
-      events.push(
-        { key: 'researchers', value: researchers },
-        {
-          key: 'conclusion',
-          value: {
-            status: missing.length ? 'uncertain' : 'complete',
-            missing,
-            supportedSources: findings.map((f) => f.source),
-            claim: missing.length
-              ? 'The available evidence is incomplete.'
-              : 'All required source perspectives were checked.',
-          },
-        },
       );
     } else throw Error('Unknown research stimulus');
     for (const queue of queues.values()) queue.close();

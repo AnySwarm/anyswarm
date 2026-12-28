@@ -48,3 +48,38 @@ accelerated clock and deterministic outputs are engineering evidence; they do no
 establish model performance or a Pandoc score. Formal model runs require the
 caller's separate registration and authorization, an unaccelerated hour and all
 four seats.
+
+The autonomous lifecycle tracks the exact activation of each generation. A stale
+terminal event cannot complete a newer turn. Cancellation fails explicitly and
+clears the busy flag. On an observation `GAP`, the Controller takes a fresh cursor,
+reconciles each tracked activation with `activationStatus`, then resumes watching;
+an unknown state fails instead of silently abandoning a busy member. Rotation
+requires confirmed writer stop and release before creating the replacement.
+
+For group batches above 32, inline content contains only the newest 32 messages.
+The complete JSONL is staged before the native command starts, under a private
+`.agensh-group-history/` path in that recipient's lease project. No host path is
+advertised. History and ordinary Session input share a framed stdin bootstrap,
+which forwards later tool replies unchanged; history is absent from argv/env.
+Files use mode 0600, the directory uses 0700, and symlink targets are rejected.
+Only the recipient's history is staged. A 16 MiB staging bound fails explicitly.
+A05 uses a random marker found only in message 1: a real Docker native client
+recovers messages 1–33 from this path, while withholding the file prevents recovery.
+
+A16 runs `deployAgensh` and its autonomous Controller, rather than directly calling
+rotation or installing a successor prompt. The four native clients receive the
+original exported role and kickoff templates. A predecessor publishes through its
+own protected-branch PR, then retires. Its successor receives a new identity,
+workspace and conversation, reads the public Board, fetches the published object,
+and publishes a distinct continuation commit. A second member retires after the
+admission cutoff and receives no replacement. The independent check uses the
+sealed deadline archive in a network-disabled container; removing the predecessor
+helper must reverse the measured local functional change. Controlled Responses
+prescribe the actions; this proves deployment wiring, not autonomous model choice.
+The original A16 event contract remains unchanged.
+
+Deadline capture exposes `cutoff`, `captureStartedAt`, `shaRespondedAt`, and
+`archiveReadyAt`. `capturedAt` remains an alias for archive readiness for existing
+consumers. Archive-only delay must change readiness without moving the SHA receipt
+boundary. Neither timestamp establishes a server-side linearization instant or
+zero-latency capture at the cutoff.

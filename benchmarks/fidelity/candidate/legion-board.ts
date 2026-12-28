@@ -15,8 +15,12 @@ type Action = {
   observe?: boolean;
 };
 const message = (m: Post) => ({ id: m.id, author: m.sender.external_id, text: m.body, replyTo: m.reply_to });
-export function page(result: { messages: Post[]; next_cursor: number; has_more: boolean }) {
-  return { messages: result.messages.map(message), next: result.next_cursor, more: result.has_more };
+export function page(result: { messages: (Post | string)[]; next_cursor: number; has_more: boolean }) {
+  return {
+    messages: result.messages.map((m) => (typeof m === 'string' ? m : message(m))),
+    next: result.next_cursor,
+    more: result.has_more,
+  };
 }
 
 export async function boardProbe(packet: Packet): Promise<Sample> {

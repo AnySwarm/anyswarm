@@ -14,7 +14,7 @@ It receives a common input and records resulting task state, actual stored
 mailbox contents and captured local model requests. The candidate must provide
 its own actual native transport, Host and lifecycle evidence.
 
-There are 19 vectors and 16 incorrect outcomes across T01–T09. A task's assigned
+There are 25 vectors and 27 incorrect outcomes across T01–T09. A task's assigned
 owner is distinct from its execution eligibility. Dependencies are checked when
 execution is claimed. A local lock makes competing claims atomic. The race
 fixture records its actual winner privately while comparing owner counts and
@@ -31,6 +31,22 @@ T05 causes a real append failure by placing a directory at the mailbox path,
 then restores it. It records the sender failure, unchanged inbox and absent
 recipient input, followed by one stored and delivered retry. The exact failure
 code and retry policy are local choices.
+
+Two further T05 local reliability vectors run both shipped controllers
+(`teamsTrial` and `teamsLiveTrial`). A real native Codex client calls `team_send`
+from Lead to an idle writer. The admission wrapper refuses the first addressed
+activation with `FULL` and admits the controller's retry. Before each attempt,
+a separate `TeamWorkspace` reopens the persisted snapshot and verifies the
+same unread message, unadvanced cursor and unknown reservation. The retry must
+use a fresh request ID. Only the target may receive the private frame, exactly
+once; a normal settled receipt must acknowledge its cursor and clear the
+reservation. The independent Python oracle persists and reopens its own
+reservation before submitting one HTTP observation. This is an explicitly local
+reliability contract, not an inference about proprietary Claude Code internals.
+Raw-evidence counterexamples remove the persisted reservation or actual native
+observation; projection counterexamples consume a message on refused admission.
+Interrupted and queued activations are additionally covered by focused Program
+tests; these vectors do not claim cross-process Host restart recovery.
 
 T06 includes the final answer or API failure in the actual Lead input. T07
 starts a separate owned process. A declined shutdown leaves it running for a
@@ -50,3 +66,9 @@ unreleased and missing-field records. A second vector changes field names and
 expected values to expose a hard-coded report. Controlled material and local
 business cases are demonstration evidence. No real model interpretation is
 claimed by this reference oracle.
+
+The two local T05 refusal controls interrupt the retry at two additional
+boundaries per Controller. Before emission the environment holds the envelope
+without starting the client. After emission the endpoint receives the native
+request but withholds a final reply until shutdown. In both cases, reopening
+the directory must reveal the unresolved reservation and unadvanced cursor.

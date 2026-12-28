@@ -1,3 +1,6 @@
+import { managedState, type ManagedWrite } from '@anyswarm/core/adapters';
+import type { Json } from '@anyswarm/core/build';
+
 /** ScaleMAS paper-v1 policy. No member identity or test observer is projected into model DTOs. */
 export interface Publication {
   subtask: string;
@@ -53,7 +56,9 @@ export function bm25(query: string, messages: readonly Publication[]) {
       if (!frequency) return score;
       const df = corpus.filter((document) => document.includes(term)).length;
       const idf = Math.log(1 + (corpus.length - df + 0.5) / (df + 0.5));
-      return score + (idf * frequency * 2.5) / (frequency + 1.5 * (0.25 + (0.75 * doc.length) / (average || 1)));
+      return (
+        score + (idf * frequency * 2.5) / (frequency + 1.5 * (0.25 + (0.75 * doc.length) / (average || 1)))
+      );
     }, 0),
   );
 }
@@ -67,20 +72,67 @@ export interface StoreOptions {
 /** A deployment-owned append-only datastore, shared by symmetric members. Actions
  * are admitted and counted before validation. An invalid publication never mutates
  * messages or citation scores. Logical steps are explicit and independent of time. */
-export class ScaleMASStore {
-  readonly messages: StoredMessage[] = [];
-  readonly resources: Map<string, string>;
-  readonly actions: Record<string, number>;
-  readonly active: Set<string>;
+type StoreState = {
+  messages: StoredMessage[];
+  actions: Record<string, number>;
+  active: Set<string>;
   groupStep: number;
-  readonly trace: { actor: string; op: string; input: unknown; reply: Reply }[] = [];
+  trace: { actor: string; op: string; input: unknown; reply: Reply }[];
+};
+
+export class ScaleMASStore {
+  readonly resources: Map<string, string>;
+  readonly #state: ReturnType<typeof managedState<StoreState>>;
   constructor(options: StoreOptions) {
-    this.active = new Set(options.members);
     this.resources = new Map(options.resources.map((resource) => [resource.address, resource.text]));
-    this.actions = Object.fromEntries(
-      options.members.map((member) => [member, options.initialActions?.[member] ?? 0]),
-    );
-    this.groupStep = options.initialStep ?? 0;
+    this.#state = managedState<StoreState>({
+      messages: [],
+      actions: Object.fromEntries(
+        options.members.map((member) => [member, options.initialActions?.[member] ?? 0]),
+      ),
+      active: new Set(options.members),
+      groupStep: options.initialStep ?? 0,
+      trace: [],
+    });
+  }
+  get messages() {
+    return this.#state.value.messages;
+  }
+  get actions() {
+    return this.#state.value.actions;
+  }
+  get active() {
+    return this.#state.value.active;
+  }
+  get trace() {
+    return this.#state.value.trace;
+  }
+  get groupStep() {
+    return this.#state.value.groupStep;
+  }
+  set groupStep(value: number) {
+    this.#state.value.groupStep = value;
+  }
+
+  /** Each managed call evaluates a private draft. The Media publishes its mirror
+   * only after the per-message records, action counters and receipt commit. */
+  transact(tx: ManagedWrite, actor: string, op: string, input: unknown): Reply {
+    const draft = new ScaleMASStore({
+      members: [...this.active],
+      resources: [...this.resources].map(([address, text]) => ({ address, text })),
+    });
+    Object.assign(draft.#state.value, structuredClone(this.#state.value));
+    const reply = draft.call(actor, op, input);
+    // A growing history is represented by bounded records. The metadata never
+    // contains the complete history; a failed write cannot publish the draft.
+    const persist = (key: string, value: Json) => {
+      if (JSON.stringify(tx.get(key)) !== JSON.stringify(value)) tx.put(key, value);
+    };
+    persist('metadata', { count: draft.messages.length, steps: draft.groupStep });
+    for (const [member, count] of Object.entries(draft.actions)) persist('actions-' + member, count);
+    for (const message of draft.messages) persist(message.address, message as unknown as Json);
+    this.#state.stage(tx, draft.#state.value);
+    return reply;
   }
   private dto(message: StoredMessage) {
     const { address, subtask, artifact, rationale, references } = message;
@@ -113,7 +165,11 @@ export class ScaleMASStore {
       const address = data.address;
       return typeof address === 'string' && this.resources.has(address)
         ? { address, text: this.resources.get(address)! }
-        : { status: 'rejected', code: 'INVALID_REFERENCE', reference: typeof address === 'string' ? address : '' };
+        : {
+            status: 'rejected',
+            code: 'INVALID_REFERENCE',
+            reference: typeof address === 'string' ? address : '',
+          };
     }
     if (op === 'publish_message') {
       if (
@@ -129,7 +185,8 @@ export class ScaleMASStore {
       if (lexicalTokens(data.subtask as string).length + lexicalTokens(data.artifact as string).length > 256)
         return { status: 'rejected', code: 'TOKEN_LIMIT' };
       const invalid = [...new Set(references)].filter(
-        (address) => !this.resources.has(address) && !this.messages.some((message) => message.address === address),
+        (address) =>
+          !this.resources.has(address) && !this.messages.some((message) => message.address === address),
       );
       if (invalid.length) return { status: 'rejected', code: 'INVALID_REFERENCE', reference: invalid[0] };
       const missing = [...new Set(references)].filter((address) => {
@@ -169,14 +226,18 @@ export class ScaleMASStore {
       );
       return {
         status: 'ok',
-        messages: ranked.map((hit) => this.dto(this.messages.find((message) => message.address === hit.address)!)),
+        messages: ranked.map((hit) =>
+          this.dto(this.messages.find((message) => message.address === hit.address)!),
+        ),
       };
     }
     if (op === 'visit_messages') {
       if (!Array.isArray(data.addresses) || data.addresses.length > 8)
         return { status: 'rejected', code: 'VISIT_LIMIT' };
       const addresses = data.addresses as string[];
-      const missing = addresses.filter((address) => !this.messages.some((message) => message.address === address));
+      const missing = addresses.filter(
+        (address) => !this.messages.some((message) => message.address === address),
+      );
       if (missing.length) return { status: 'rejected', code: 'INVALID_REFERENCE', reference: missing[0] };
       return {
         status: 'ok',
@@ -213,7 +274,8 @@ export class ScaleMASStore {
       !answer ||
       !['subtask', 'artifact', 'rationale'].every(
         (key) =>
-          typeof answer[key as keyof Publication] === 'string' && String(answer[key as keyof Publication]).trim(),
+          typeof answer[key as keyof Publication] === 'string' &&
+          String(answer[key as keyof Publication]).trim(),
       )
     )
       return { status: 'rejected', code: 'INVALID_INPUT' };
@@ -222,7 +284,8 @@ export class ScaleMASStore {
     if (answer.references.length > 32) return { status: 'rejected', code: 'REFERENCE_LIMIT' };
     const references = [...new Set(answer.references)];
     const missing = references.filter(
-      (address) => !this.messages.some((message) => message.address === address) && !this.resources.has(address),
+      (address) =>
+        !this.messages.some((message) => message.address === address) && !this.resources.has(address),
     );
     if (missing.length) return { status: 'rejected', code: 'INVALID_REFERENCE', reference: missing[0] };
     for (const reference of references) {
@@ -231,7 +294,8 @@ export class ScaleMASStore {
       const explained = answer.rationale.split(';').some((clause) => {
         const match = named.exec(clause);
         return (
-          match && /[\p{L}\p{N}]/u.test(clause.slice(0, match.index) + clause.slice(match.index + match[0].length))
+          match &&
+          /[\p{L}\p{N}]/u.test(clause.slice(0, match.index) + clause.slice(match.index + match[0].length))
         );
       });
       if (!explained) return { status: 'rejected', code: 'MISSING_RATIONALE', reference };

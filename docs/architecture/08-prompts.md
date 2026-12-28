@@ -133,7 +133,11 @@ observes a native model input. A compiled template alone does not prove receipt.
   includes the generation and a public Board snapshot. A direct message
   or gist appended to a tool result is a separate input boundary from an
   ordinary group wake. The delivery ledger distinguishes prepared from
-  emitted replies. Retirement stops that account's native turn.
+  emitted replies. Group batches render the last 32 texts, optionally followed
+  by a recipient-relative history reference and earlier mention count, then
+  the public Board snapshot. The private JSONL body travels separately to the
+  worker through stdin. It does not enter another member's prompt.
+  Retirement stops that account's native turn.
 * S uses the same question, tool roster and source addresses for each peer.
   The search DTO omits attribution and scores. R starts the Lead with the
   question and document catalog. It sends assigned source references to

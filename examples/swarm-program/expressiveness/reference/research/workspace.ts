@@ -1,3 +1,4 @@
+import { managedState, type ManagedWrite } from '@anyswarm/core/adapters';
 import type { Json } from '@anyswarm/core/build';
 
 export type Citation = { source: string; paragraph: number };
@@ -6,6 +7,7 @@ export type ResearchOptions = {
   documents: Record<string, string[]>;
   lead?: string;
   unavailableSources?: string[];
+  requiredSources?: string[];
 };
 export type ResearchPlan = { view: string; objective: string; source: string; status: string };
 export type Discovery = { actor: string; source: string; finding: string };
@@ -19,7 +21,7 @@ type Assignment = {
   returnFormat?: { finding: string; citations: string[] };
 };
 type Inputs = {
-  submit: { claims: Claim[] };
+  submit: { claims: Claim[]; missingSources?: string[] };
   citation_task: Record<string, never>;
   finish: { answer?: string };
   plan: { views: { view: string; source: string; objective?: string }[] };
@@ -50,6 +52,17 @@ function command(op: string, value: unknown): Command | undefined {
   if (!record(value)) return;
   switch (op) {
     case 'submit':
+      if (
+        Array.isArray(value.claims) &&
+        value.claims.length > 0 &&
+        value.claims.every(claim) &&
+        (value.missingSources === undefined || strings(value.missingSources))
+      )
+        return {
+          op,
+          data: { claims: value.claims, missingSources: value.missingSources as string[] | undefined },
+        };
+      return;
     case 'audit':
       if (Array.isArray(value.claims) && value.claims.length > 0 && value.claims.every(claim))
         return { op, data: { claims: value.claims } };
@@ -63,7 +76,8 @@ function command(op: string, value: unknown): Command | undefined {
       if (
         !Array.isArray(views) ||
         !views.every(
-          (v) => record(v) && text(v.view) && text(v.source) && (v.objective === undefined || text(v.objective)),
+          (v) =>
+            record(v) && text(v.view) && text(v.source) && (v.objective === undefined || text(v.objective)),
         )
       )
         return;
@@ -113,16 +127,86 @@ const rejected = () => ({ status: 'rejected', code: 'INVALID_RECIPIENT' });
  * An assignment accepts a live, direct, authorized child ID, never a receipt. */
 export class ResearchWorkspace {
   readonly lead: string;
-  readonly children = new Map<string, { issuer: string; active: boolean }>();
-  readonly allocations: Record<string, string> = {};
-  readonly contracts = new Map<string, Record<string, unknown>>();
-  readonly discoveries: Discovery[] = [];
-  readonly calls: { actor: string; op: string; input: unknown; value: unknown }[] = [];
-  plan: ResearchPlan[] = [];
-  readonly completed: string[] = [];
-  report: Claim[] | undefined;
-  audited: Reply | undefined;
-  final: unknown;
+  private state = managedState({
+    children: new Map<string, { issuer: string; active: boolean }>(),
+    allocations: {} as Record<string, string>,
+    contracts: new Map<string, Record<string, unknown>>(),
+    discoveries: [] as Discovery[],
+    calls: [] as { actor: string; op: string; input: unknown; value: unknown }[],
+    plan: [] as ResearchPlan[],
+    completed: [] as string[],
+    report: undefined as Claim[] | undefined,
+    audited: undefined as Reply | undefined,
+    final: undefined as unknown,
+    missingSources: [] as string[],
+    draftVersion: 0,
+  });
+  get draftVersion() {
+    return this.state.value.draftVersion;
+  }
+  get children() {
+    return this.state.value.children;
+  }
+  get allocations() {
+    return this.state.value.allocations;
+  }
+  get contracts() {
+    return this.state.value.contracts;
+  }
+  get discoveries() {
+    return this.state.value.discoveries;
+  }
+  get calls() {
+    return this.state.value.calls;
+  }
+  get plan() {
+    return this.state.value.plan;
+  }
+  set plan(value: ResearchPlan[]) {
+    this.state.value.plan = value;
+  }
+  get completed() {
+    return this.state.value.completed;
+  }
+  get report() {
+    return this.state.value.report;
+  }
+  set report(value: Claim[] | undefined) {
+    this.state.value.report = value;
+  }
+  get audited() {
+    return this.state.value.audited;
+  }
+  set audited(value: Reply | undefined) {
+    this.state.value.audited = value;
+  }
+  get final() {
+    return this.state.value.final;
+  }
+  set final(value: unknown) {
+    this.state.value.final = value;
+  }
+  /** Build on an isolated draft. The public facade changes only after COMMIT. */
+  transact(tx: ManagedWrite, actor: string, op: string, input: unknown) {
+    const draft = new ResearchWorkspace(this.options);
+    draft.state = managedState(structuredClone(this.state.value));
+    const value = draft.call(actor, op, input);
+    tx.put(
+      'workspace',
+      json({
+        plan: draft.plan,
+        allocations: draft.allocations,
+        findings: draft.discoveries,
+        report: draft.report ?? [],
+        audited: draft.audited ?? {},
+        final: draft.final ?? null,
+        missingSources: draft.state.value.missingSources,
+        draftVersion: draft.draftVersion,
+      }),
+    );
+    this.state.stage(tx, draft.state.value);
+    return value;
+  }
   constructor(readonly options: ResearchOptions) {
     this.lead = options.lead ?? 'lead';
   }
@@ -161,7 +245,9 @@ export class ResearchWorkspace {
     if (command.op === 'submit') {
       const data = command.data;
       if (actor !== this.lead) return rejected();
+      this.state.value.draftVersion++;
       this.report = structuredClone(data.claims);
+      this.state.value.missingSources = [...(data.missingSources ?? [])];
       this.audited = undefined;
       this.final = undefined;
       return { status: 'pending', claims: this.report };
@@ -180,15 +266,31 @@ export class ResearchWorkspace {
         return { status: 'rejected', code: 'UNVERIFIED' };
       // Delivery is an exact rendering of the independently frozen report.
       // A legacy answer is accepted only when it equals that rendering.
-      const answer = this.audited.finalReport
+      const missing = (this.options.requiredSources ?? []).filter(
+        (source) => !this.completed.includes(source),
+      );
+      if (JSON.stringify([...missing].sort()) !== JSON.stringify([...this.state.value.missingSources].sort()))
+        return { status: 'rejected', code: 'MISSING_EVIDENCE' };
+      let answer = this.audited.finalReport
         .map(
           (row: { claim: string; citation: Citation; status: string }) =>
             `[${row.status}] ${JSON.stringify(row.claim)} [source=${JSON.stringify(row.citation.source)}, paragraph=${row.citation.paragraph}]`,
         )
         .join('\n');
+      if (missing.length) answer += '\n[uncertain] Missing required sources: ' + missing.join(', ');
       if (data.answer !== undefined && data.answer !== answer)
         return { status: 'rejected', code: 'AUDIT_MISMATCH' };
-      this.final = { answer, audit: structuredClone(this.audited) };
+      this.final = {
+        answer,
+        audit: structuredClone(this.audited),
+        ...(this.options.requiredSources
+          ? {
+              status: missing.length ? 'uncertain' : 'complete',
+              missing,
+              supportedSources: [...this.completed],
+            }
+          : {}),
+      };
       return { status: 'complete' };
     }
     if (command.op === 'plan') {
@@ -263,7 +365,13 @@ export class ResearchWorkspace {
       if (planned) planned.status = 'complete';
       return finding;
     }
-    if (command.op === 'findings') return { findings: structuredClone(this.discoveries) };
+    if (command.op === 'findings')
+      return {
+        findings: structuredClone(this.discoveries),
+        unavailable: this.calls
+          .filter((row) => row.op === 'source' && (row.value as Reply).status === 'failed')
+          .map((row) => (row.input as { source: string }).source),
+      };
     if (command.op === 'evidence') {
       const data = command.data;
       const sources = data.sources;
@@ -325,7 +433,11 @@ export class ResearchWorkspace {
       });
       const audit = {
         citationAudit,
-        finalReport: citationAudit.map((row) => ({ claim: row.claim, citation: row.final, status: row.status })),
+        finalReport: citationAudit.map((row) => ({
+          claim: row.claim,
+          citation: row.final,
+          status: row.status,
+        })),
       };
       this.audited = audit;
       return audit;
@@ -333,7 +445,11 @@ export class ResearchWorkspace {
     return { status: 'rejected', code: 'INVALID_COMMAND' };
   }
   private memory() {
-    return { question: this.options.question, plan: structuredClone(this.plan), complete: [...this.completed] };
+    return {
+      question: this.options.question,
+      plan: structuredClone(this.plan),
+      complete: [...this.completed],
+    };
   }
 }
 /** Conservative local entailment check: every factual token must occur in one

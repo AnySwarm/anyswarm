@@ -75,13 +75,32 @@ export async function workspaceTool(
   input: Edit = {},
 ) {
   async function syncMain() {
+    const conflicts = (await local('diff', '--name-only', '--diff-filter=U')).split('\n').filter(Boolean);
+    if (conflicts.length)
+      return {
+        ok: false,
+        stage: 'conflict',
+        files: conflicts,
+        next: 'Resolve the conflicts by editing, test and commit them, then sync again.',
+      } as const;
+    const dirty = (await local('status', '--porcelain', '--untracked-files=no'))
+      .trim()
+      .split('\n')
+      .filter(Boolean);
+    if (dirty.length)
+      return {
+        ok: false,
+        stage: 'uncommitted',
+        files: dirty,
+        next: 'Commit your checked changes before syncing. No files were changed.',
+      } as const;
     try {
       await local('fetch', 'team', 'main');
     } catch {
       return { ok: false, stage: 'fetch', detail: 'Could not fetch team/main' } as const;
     }
     try {
-      await local('merge', '--no-edit', 'team/main');
+      await local('merge', '--no-edit', '--no-overwrite-ignore', 'team/main');
     } catch (error) {
       return {
         ok: false,
@@ -116,7 +135,9 @@ export async function workspaceTool(
         !message?.trim() ||
         files.some(
           (f) =>
-            !f || isAbsolute(f) || f.split('/').some((piece) => !piece || ['.', '..', '.git'].includes(piece)),
+            !f ||
+            isAbsolute(f) ||
+            f.split('/').some((piece) => !piece || ['.', '..', '.git'].includes(piece)),
         )
       )
         throw Error('Supply explicit files and a commit message');
@@ -152,7 +173,12 @@ export async function workspaceTool(
       try {
         await local('push', 'team', 'HEAD:main');
       } catch {
-        return { ok: false, stage: 'push', detail: 'Check the remote before trying again.', commits_pushed: 0 };
+        return {
+          ok: false,
+          stage: 'push',
+          detail: 'Check the remote before trying again.',
+          commits_pushed: 0,
+        };
       }
       return { ok: true, head: sync.head, commits_pushed: n };
     }

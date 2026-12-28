@@ -1,7 +1,7 @@
 [
   {
     "id": "S01",
-    "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+    "source": "ScaleMAS 2610.16120v1 \u00a7\u00a72.1\u20132.3; Appendix C Table 6 and C.2",
     "owner": "Program",
     "basis": "public",
     "assumptions": [
@@ -79,7 +79,7 @@
   },
   {
     "id": "S02",
-    "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+    "source": "ScaleMAS 2610.16120v1 \u00a7\u00a72.1\u20132.3; Appendix C Table 6 and C.2",
     "owner": "Medium",
     "basis": "public",
     "assumptions": [
@@ -256,7 +256,7 @@
   },
   {
     "id": "S03",
-    "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+    "source": "ScaleMAS 2610.16120v1 \u00a7\u00a72.1\u20132.3; Appendix C Table 6 and C.2",
     "owner": "Medium",
     "basis": "public",
     "assumptions": [
@@ -1382,7 +1382,7 @@
   },
   {
     "id": "S04",
-    "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+    "source": "ScaleMAS 2610.16120v1 \u00a7\u00a72.1\u20132.3; Appendix C Table 6 and C.2",
     "owner": "Medium",
     "basis": "public",
     "assumptions": [
@@ -1573,6 +1573,56 @@
           "wall",
           "step"
         ]
+      },
+      {
+        "name": "transaction-rollback",
+        "input": {
+          "experiment": "transaction-rollback",
+          "members": [
+            {
+              "id": "red",
+              "prompt": "Check evidence."
+            }
+          ],
+          "message": {
+            "subtask": "Check opening",
+            "artifact": "The archive supports 1998.",
+            "rationale": "Original source.",
+            "references": []
+          },
+          "citing": {
+            "subtask": "Check opening",
+            "artifact": "The archive supports 1998.",
+            "rationale": "m0: supplies the original date",
+            "references": [
+              "m0"
+            ]
+          },
+          "invalid": {
+            "subtask": "Check opening",
+            "artifact": "The archive supports 1998.",
+            "rationale": "missing: unavailable source",
+            "references": [
+              "missing"
+            ]
+          }
+        },
+        "checks": [
+          "before",
+          "rolledBack",
+          "retried",
+          "replayed",
+          "rejected",
+          "recovery"
+        ],
+        "local": [
+          "before",
+          "rolledBack",
+          "retried",
+          "replayed",
+          "rejected",
+          "recovery"
+        ]
       }
     ],
     "faults": [
@@ -1603,12 +1653,47 @@
           0,
           0
         ]
+      },
+      {
+        "name": "rollback_leak",
+        "vector": "transaction-rollback",
+        "key": "recovery",
+        "raw": true,
+        "path": [
+          "snapshots",
+          "rolledBack",
+          "memory",
+          "messages",
+          0,
+          "weight"
+        ],
+        "value": 0.3
+      },
+      {
+        "name": "duplicate_retry",
+        "vector": "transaction-rollback",
+        "key": "retried",
+        "path": [
+          "weights",
+          0
+        ],
+        "value": 0.51
+      },
+      {
+        "name": "replay_action_charge",
+        "vector": "transaction-rollback",
+        "key": "replayed",
+        "path": [
+          "actions",
+          "red"
+        ],
+        "value": 3
       }
     ]
   },
   {
     "id": "S05",
-    "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+    "source": "ScaleMAS 2610.16120v1 \u00a7\u00a72.1\u20132.3; Appendix C Table 6 and C.2",
     "owner": "Medium",
     "basis": "public",
     "assumptions": [
@@ -1707,7 +1792,7 @@
         "component": "Independent rank formula using the spec hand-calculated vector"
       },
       {
-        "name": "corpus",
+        "name": "corpus-single",
         "input": {
           "members": [
             {
@@ -1865,6 +1950,93 @@
           "none"
         ],
         "component": "Full fixed English text corpus, BM25 and citation rank; does not prove model retrieval behavior"
+      },
+      {
+        "name": "corpus",
+        "file": "S05/corpus.json",
+        "checks": [
+          "search-00",
+          "none-00",
+          "visit-00",
+          "search-01",
+          "none-01",
+          "visit-01",
+          "search-02",
+          "none-02",
+          "visit-02",
+          "search-03",
+          "none-03",
+          "visit-03",
+          "search-04",
+          "none-04",
+          "visit-04",
+          "search-05",
+          "none-05",
+          "visit-05",
+          "search-06",
+          "none-06",
+          "visit-06",
+          "search-07",
+          "none-07",
+          "visit-07",
+          "search-08",
+          "none-08",
+          "visit-08",
+          "search-09",
+          "none-09",
+          "visit-09",
+          "search-10",
+          "none-10",
+          "visit-10",
+          "search-11",
+          "none-11",
+          "visit-11",
+          "search-12",
+          "none-12",
+          "visit-12",
+          "search-13",
+          "none-13",
+          "visit-13",
+          "search-14",
+          "none-14",
+          "visit-14",
+          "search-15",
+          "none-15",
+          "visit-15",
+          "search-16",
+          "none-16",
+          "visit-16",
+          "search-17",
+          "none-17",
+          "visit-17",
+          "search-18",
+          "none-18",
+          "visit-18",
+          "search-19",
+          "none-19",
+          "visit-19",
+          "search-20",
+          "none-20",
+          "visit-20",
+          "search-21",
+          "none-21",
+          "visit-21",
+          "search-22",
+          "none-22",
+          "visit-22",
+          "search-23",
+          "none-23",
+          "visit-23",
+          "weights",
+          "counts",
+          "commits"
+        ],
+        "numeric": [
+          "weights"
+        ],
+        "local": [
+          "commits"
+        ]
       },
       {
         "name": "limit",
@@ -2044,12 +2216,44 @@
           "m1",
           "m0"
         ]
+      },
+      {
+        "name": "missing_last_corpus_visit",
+        "vector": "corpus",
+        "key": "visit-23",
+        "value": {
+          "status": "ok",
+          "messages": []
+        }
+      },
+      {
+        "name": "missing_corpus_receipt",
+        "vector": "corpus",
+        "key": "commits",
+        "raw": true,
+        "path": [
+          "receipts"
+        ],
+        "value": []
+      },
+      {
+        "name": "leaked_corpus_weight",
+        "vector": "corpus",
+        "key": "commits",
+        "raw": true,
+        "path": [
+          "storage",
+          "messages",
+          2,
+          "weight"
+        ],
+        "value": 0.51
       }
     ]
   },
   {
     "id": "S06",
-    "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+    "source": "ScaleMAS 2610.16120v1 \u00a7\u00a72.1\u20132.3; Appendix C Table 6 and C.2",
     "owner": "Medium",
     "basis": "public",
     "assumptions": [
@@ -2364,7 +2568,7 @@
   },
   {
     "id": "S07",
-    "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+    "source": "ScaleMAS 2610.16120v1 \u00a7\u00a72.1\u20132.3; Appendix C Table 6 and C.2",
     "owner": "Medium",
     "basis": "public",
     "assumptions": [
@@ -2510,7 +2714,7 @@
   },
   {
     "id": "S08",
-    "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+    "source": "ScaleMAS 2610.16120v1 \u00a7\u00a72.1\u20132.3; Appendix C Table 6 and C.2",
     "owner": "Program",
     "basis": "public",
     "assumptions": [

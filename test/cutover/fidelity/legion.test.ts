@@ -80,8 +80,10 @@ test('waiting resumes in the same call, only the waiting member advances, and me
 });
 
 test('the native Board can explicitly start a thread and still rejects an unknown numeric parent', async () => {
-  const { teamTools } = await import('../../../examples/swarm-program/expressiveness/reference/legion/team.js');
-  const tool = teamTools.find(t => t.name === 'message_board_post')!;
+  const { teamTools } = await import(
+    '../../../examples/swarm-program/expressiveness/reference/legion/team.js'
+  );
+  const tool = teamTools.find((t) => t.name === 'message_board_post')!;
   const schema = tool.inputSchema as { properties: { reply_to: { type: string[] } } };
   assert.deepEqual(schema.properties.reply_to.type, ['integer', 'null']);
   const board = new TeamBoard(['red', 'green']);
@@ -90,4 +92,47 @@ test('the native Board can explicitly start a thread and still rejects an unknow
   assert.equal(root.reply_to, null);
   const reply = board.post('green', { text: 'reply', reply_to: root.id }, 1000);
   assert.equal(reply.reply_to, root.id);
+});
+
+test('unread tools ignore an explicit after cursor and commit only the returned page', () => {
+  const board = new TeamBoard(['red', 'blue']);
+  board.post('red', { text: 'first' }, 0);
+  board.post('red', { text: 'second' }, 5000);
+  assert.deepEqual(
+    board.read('blue', { unread: true, after: 2 }).messages.map((m) => m.id),
+    [1, 2],
+  );
+  assert.deepEqual(board.read('blue', { unread: true }).messages, []);
+  assert.deepEqual(
+    board.read('blue', { after: 0 }).messages.map((m) => m.id),
+    [1, 2],
+  );
+  assert.throws(() => board.read('blue', { limit: 101 }), /invalid_page/);
+});
+
+test('compact history and activity cursors use the upstream tool contracts', async () => {
+  const board = new TeamBoard(['red', 'blue']);
+  board.post('red', { text: 'first' }, 0);
+  board.post('blue', { text: 'reply', reply_to: 1 }, 5000);
+  assert.deepEqual(board.read('red', { compact: true }).messages, [
+    '#1 red (you): first',
+    '#2 blue (reply to #1): reply',
+  ]);
+  const activity = await board.wait('blue', { timeout: 0 });
+  assert.deepEqual(
+    activity.messages.map((m) => m.id),
+    [1],
+  );
+  assert.equal(activity.next_cursor, 2);
+  assert.deepEqual((await board.wait('blue', { cursor: 2, timeout: 0 })).messages, []);
+  assert.deepEqual(
+    (await board.wait('blue', { cursor: 0, timeout: 0 })).messages.map((m) => m.id),
+    [1],
+  );
+  await assert.rejects(board.wait('blue', { unread: true, timeout: 26 }), /invalid_timeout/);
+  assert.deepEqual(
+    (await board.wait('blue', { unread: true, timeout: 25 })).messages.map((m) => m.id),
+    [1, 2],
+  );
+  assert.deepEqual(board.read('blue', { unread: true }).messages, []);
 });

@@ -56,7 +56,8 @@ export function environment(work: string, side: 'ref' | 'candidate', vector?: st
     if (name === 'FIDELITY_SANDBOX_CONFIG' && (side === 'ref' || vector !== 'P5')) continue;
     if (
       (side === 'ref' && /^(LEGION|AGENSH)_(REF|PYTHON)$/.test(name)) ||
-      /^FIDELITY_(CODEX|PI_MODULE|SANDBOX_CONFIG|WORKER_IMAGE)$/.test(name)
+      (side === 'candidate' && vector === 'handover' && /^AGENSH_(REF|PYTHON)$/.test(name)) ||
+      /^FIDELITY_(CODEX|PI_MODULE|SANDBOX_CONFIG|WORKER_IMAGE|AGENSH_PROMPTS)$/.test(name)
     ) {
       requireValue(
         !/(TOKEN|SECRET|API_KEY|PASSWORD)/.test(name),
@@ -96,7 +97,9 @@ export async function doctor(lock: Lock) {
   let pi: string | null = null;
   if (process.env.FIDELITY_PI_MODULE) {
     try {
-      const pkg = JSON.parse(await readFile(join(process.env.FIDELITY_PI_MODULE, '../../package.json'), 'utf8'));
+      const pkg = JSON.parse(
+        await readFile(join(process.env.FIDELITY_PI_MODULE, '../../package.json'), 'utf8'),
+      );
       if (await exists(process.env.FIDELITY_PI_MODULE)) pi = pkg.name + '@' + pkg.version;
     } catch {
       /* missing */
@@ -115,7 +118,10 @@ export async function doctor(lock: Lock) {
     await Promise.all(
       Object.entries(names).map(
         async ([key, name]) =>
-          [key, name ? await inspect('docker', 'image', 'inspect', name, '--format', '{{.Id}}') : null] as const,
+          [
+            key,
+            name ? await inspect('docker', 'image', 'inspect', name, '--format', '{{.Id}}') : null,
+          ] as const,
       ),
     ),
   );
@@ -128,6 +134,9 @@ export async function doctor(lock: Lock) {
     podman: await inspect('podman', '--version'),
     legion: !sources.find((s) => s.group === 'L')?.problem,
     agensh: !sources.find((s) => s.group === 'A')?.problem,
+    agenshPrompts: process.env.FIDELITY_AGENSH_PROMPTS
+      ? await exists(process.env.FIDELITY_AGENSH_PROMPTS + '/prompts/kickoff.txt')
+      : 'export from pinned AGENSH_REF per A16',
     legionPython: await inspect(interpreter('L'), '-IB', '-c', 'import legion,harbor,httpx;print("ok")'),
     agenshPython: await inspect(
       interpreter('A'),

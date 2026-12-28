@@ -1,3 +1,7 @@
+import { transactionCase } from './scalemas/transaction.js';
+import { DatabaseSync } from 'node:sqlite';
+import { join } from 'node:path';
+import type { Status } from '@anyswarm/core/build';
 import { Queue } from './queue.js';
 import {
   sealEvidence,
@@ -42,8 +46,11 @@ export async function run({
   seed: string;
   variant: string;
 }) {
+  if (input.experiment === 'transaction-rollback')
+    return transactionCase(input as unknown as Parameters<typeof transactionCase>[0], work);
   const events: { key: string; value: unknown }[] = [];
   const activity: { actor: string; event: string }[] = [];
+  const receipts: { actor: string; op: string; operationId: string; value: unknown; receipt: Status }[] = [];
   const names = new Map<string, string>(),
     queues = new Map(input.members.map((member) => [member.id, new Queue()]));
   const ready = Promise.withResolvers<void>();
@@ -67,16 +74,21 @@ export async function run({
       const job = await queues.get(actor)!.next();
       if (!job) break;
       try {
-        job.resolve(
-          (
-            await port.invoke(
-              medium,
-              job.op,
-              job.input,
-              request('action-' + actor + '-' + trial.store.trace.length),
-            )
-          ).value,
+        const response = await port.invoke(
+          medium,
+          job.op,
+          job.input,
+          request('action-' + actor + '-' + trial.store.trace.length),
         );
+        const receipt = await port.lookup({ operationId: response.operationId });
+        receipts.push({
+          actor,
+          op: job.op,
+          operationId: response.operationId,
+          value: structuredClone(response.value),
+          receipt,
+        });
+        job.resolve(response.value);
       } catch (error) {
         job.reject(error);
       }
@@ -84,6 +96,7 @@ export async function run({
     activity.push({ actor, event: 'finished' });
   });
   const host = createHost({
+    directory: join(work, 'host'),
     managed: trial.managed,
     profiles: { peer: { provider: localProvider(), executor } },
   });
@@ -124,7 +137,17 @@ export async function run({
     } else {
       for (const operation of input.operations ?? []) {
         let value: unknown;
-        if (operation.op === 'observe') value = trial.store.observe(operation.subject);
+        if (operation.op === 'observe')
+          value =
+            operation.subject === 'commits'
+              ? {
+                  replies: receipts.length,
+                  receipts: receipts.filter(
+                    (r) => r.receipt.state === 'confirmed' && r.receipt.effect === 'committed',
+                  ).length,
+                  publications: trial.store.messages.length,
+                }
+              : trial.store.observe(operation.subject);
         else if (operation.op === 'wall') continue;
         else if (operation.op === 'step') {
           trial.store.step();
@@ -162,6 +185,34 @@ export async function run({
     const report = await handle.result();
     if (report.resources !== 'released' || report.execution !== 'stopped')
       throw Error('ScaleMAS resources not released');
+    const database = new DatabaseSync(join(work, 'host', report.runId, 'media.sqlite'), { readOnly: true });
+    let storage: {
+      messages: unknown[];
+      metadata: unknown;
+      actions: Record<string, unknown>;
+      receipts: number;
+      maxRecordBytes: number;
+    };
+    try {
+      const rows = database.prepare('SELECT key, body FROM media_values').all() as {
+        key: string;
+        body: string;
+      }[];
+      storage = {
+        messages: rows
+          .filter((r) => /^m\d+$/.test(r.key))
+          .sort((a, b) => Number(a.key.slice(1)) - Number(b.key.slice(1)))
+          .map((r) => JSON.parse(r.body)),
+        metadata: JSON.parse(rows.find((r) => r.key === 'metadata')?.body ?? 'null'),
+        actions: Object.fromEntries(
+          rows.filter((r) => r.key.startsWith('actions-')).map((r) => [r.key.slice(8), JSON.parse(r.body)]),
+        ),
+        receipts: Number(database.prepare('SELECT COUNT(*) AS n FROM media_receipts').get()!.n),
+        maxRecordBytes: Math.max(0, ...rows.map((r) => Buffer.byteLength(r.body))),
+      };
+    } finally {
+      database.close();
+    }
     const final = input.operations?.find((operation) => operation.op === 'final')?.answer as
       | Publication
       | undefined;
@@ -186,6 +237,8 @@ export async function run({
       events,
       raw: {
         calls: trial.store.trace,
+        receipts,
+        storage,
         activity,
         resources: report.resources,
         execution: report.execution,

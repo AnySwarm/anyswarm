@@ -10,8 +10,9 @@ export async function run(packet: Packet): Promise<Sample> {
     return (await import('./agensh/identity.js')).identityProbe(packet);
   if (packet.id === 'A15' && packet.vector === 'frozen-tree')
     return (await import('./agensh/freeze.js')).freezeProbe(packet);
-  if (packet.id === 'A11' || packet.id === 'A16')
-    return (await import('./agensh/handover.js')).handoverProbe(packet);
+  if (packet.id === 'A16')
+    return (await import('./agensh/autonomous-handover.js')).deployedHandoverProbe(packet);
+  if (packet.id === 'A11') return (await import('./agensh/handover.js')).handoverProbe(packet);
   if (
     ['A01', 'A07', 'A08', 'A09', 'A10', 'A12'].includes(packet.id) ||
     (packet.id === 'A14' && packet.vector === 'clock') ||

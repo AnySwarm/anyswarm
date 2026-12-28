@@ -108,3 +108,28 @@ test('a spawn receipt is an invalid recipient and cannot reserve work', () => {
     assert.equal(Object.keys(state.allocations).length, 0);
   }
 });
+
+test('missing required evidence cannot be delivered as complete and an acknowledged gap remains explicit', () => {
+  const state = new ResearchWorkspace({
+    question: 'Opening?',
+    documents: { archive: ['Opened in 1998.'], directory: ['Opened in 2001.'] },
+    requiredSources: ['archive', 'directory'],
+  });
+  state.authorize('worker', 'lead');
+  state.call('lead', 'assign', { child: 'worker', document: 'archive' });
+  state.call('worker', 'publish', { source: 'archive', finding: 'Opened in 1998.' });
+  const draft = [{ text: 'Opened in 1998', citation: { source: 'archive', paragraph: 0 } }];
+  state.call('lead', 'submit', { claims: draft });
+  state.call('citation', 'audit', { claims: draft });
+  assert.equal(state.call('lead', 'finish', {}).code, 'MISSING_EVIDENCE');
+  assert.equal(state.final, undefined);
+  state.call('lead', 'submit', { claims: draft, missingSources: ['directory'] });
+  state.call('citation', 'audit', { claims: draft });
+  assert.equal(
+    state.call('lead', 'finish', { answer: 'All required source perspectives were checked.' }).code,
+    'AUDIT_MISMATCH',
+  );
+  assert.equal(state.final, undefined);
+  assert.equal(state.call('lead', 'finish', {}).status, 'complete');
+  assert.match((state.final as unknown as { answer: string }).answer, /\[uncertain\].*directory/);
+});

@@ -1,5 +1,5 @@
 import { invalid, object } from '../../common.js';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { Agent, Json } from '@anyswarm/core/build';
@@ -7,7 +7,7 @@ import type { AttachedMedium } from '@anyswarm/core/adapters';
 import type { ExecutionEnvironment, NativeInput, SessionCommand, SessionTool } from '@anyswarm/core/sessions';
 import { ContextBoard, type BoardMember } from './board.js';
 import { NoticeBroker, noticeEnvironment } from './notices.js';
-import { EventInbox, groupBatch } from './delivery.js';
+import { EventInbox, groupBatch, groupHistoryInput, type GroupHistoryFile } from './delivery.js';
 import { IdentityDirectory, api, type Identity } from './platform.js';
 import { subscribeMessages } from './mattermost.js';
 import { SkillPolicy } from './control.js';
@@ -49,6 +49,7 @@ export class AgenshSystem {
   readonly #subscriptions = new Map<string, Awaited<ReturnType<typeof subscribeMessages>>>();
   readonly #baselines = new Map<string, number>();
   readonly #turns = new Map<string, string>();
+  readonly #groupFiles = new Map<string, GroupHistoryFile[]>();
   readonly #now: () => number;
   #phases = new Set<string>();
   constructor(readonly options: AgenshSystemOptions) {
@@ -78,9 +79,18 @@ export class AgenshSystem {
       await subscribeMessages(this.options.identities.config.mattermost, identity.mmToken, (post) => {
         if (post.user_id === identity.mmId) return;
         const direct = post.channel_type === 'D';
-        inbox.push({ id: post.id, kind: direct ? 'dm' : 'post', text: post.message, channel: post.channel_id });
+        inbox.push({
+          id: post.id,
+          kind: direct ? 'dm' : 'post',
+          text: post.message,
+          channel: post.channel_id,
+        });
         if (direct)
-          this.notices.enqueue(identity.username, { id: post.id, kind: 'direct-message', text: post.message });
+          this.notices.enqueue(identity.username, {
+            id: post.id,
+            kind: 'direct-message',
+            text: post.message,
+          });
         this.options.observe?.({
           kind: 'message.received',
           at: this.#now(),
@@ -130,7 +140,13 @@ export class AgenshSystem {
   }
   async #systemMessage(identity: Identity, text: string) {
     const c = this.options.identities.config,
-      admin = await api<{ id: string }>(c.mattermost, '/api/v4/users/me', 'GET', undefined, c.mmAuthorization),
+      admin = await api<{ id: string }>(
+        c.mattermost,
+        '/api/v4/users/me',
+        'GET',
+        undefined,
+        c.mmAuthorization,
+      ),
       dm = await api<{ id: string }>(
         c.mattermost,
         '/api/v4/channels/direct',
@@ -193,8 +209,13 @@ export class AgenshSystem {
             join(this.options.directory, 'group-history', identity.account),
             identity.account,
           );
-          const history = batch.path
-            ? '\nFull group history: ' + batch.path + '; earlier mentions: ' + batch.mentions
+          if (batch.path && batch.reference) {
+            const files = this.#groupFiles.get(identity.account) ?? [];
+            files.push({ reference: batch.reference, body: await readFile(batch.path, 'utf8') });
+            this.#groupFiles.set(identity.account, files);
+          }
+          const history = batch.reference
+            ? '\nFull group history: ' + batch.reference + '; earlier mentions: ' + batch.mentions
             : '';
           this.policy.turn(identity.account, this.board.newest(identity.slot));
           await deliver(
@@ -336,7 +357,10 @@ export class AgenshSystem {
               effect: 'none',
             };
           if (action.op === 'inbox')
-            return { value: this.inboxes.get(identity.username)!.history() as unknown as Json, effect: 'none' };
+            return {
+              value: this.inboxes.get(identity.username)!.history() as unknown as Json,
+              effect: 'none',
+            };
           if (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 16000)
             throw Error('Invalid message');
           if (action.op === 'send') {
@@ -402,16 +426,22 @@ export class AgenshSystem {
             GIT_CONFIG_KEY_0: 'http.extraHeader',
             GIT_CONFIG_VALUE_0: 'Authorization: token ' + identity.gitToken,
           };
-        return environment.execute(
-          lease,
+        const staged = groupHistoryInput(
           { ...command, env: { ...command.env, AGENSH_CLIENT_ENV: JSON.stringify(clientEnvironment) } },
-          io,
+          this.#groupFiles.get(identity.username) ?? [],
+          io.input,
         );
+        return environment.execute(lease, staged.command, { ...io, input: staged.input });
       },
     } satisfies ExecutionEnvironment;
   }
   tools(): SessionTool[] {
-    const boardTools: Array<{ name: string; op: string; properties: Record<string, Json>; required: string[] }> = [
+    const boardTools: Array<{
+      name: string;
+      op: string;
+      properties: Record<string, Json>;
+      required: string[];
+    }> = [
       {
         name: 'board_publish',
         op: 'publish',

@@ -403,15 +403,19 @@ class Deployment:
             write_json(self.work / "wakes.json", self.wakes)
 
     def export(self):
+        capture_started_ms = int(time.time() * 1000)
         head = self.request("gitea", "GET", "/repos/team/main/branches/main")["commit"][
             "id"
         ]
         self.deadline_head = head
+        sha_responded_ms = int(time.time() * 1000)
         write_json(
             self.work / "frozen-head.json",
             {
                 "head": head,
-                "atMs": int(time.time() * 1000),
+                "atMs": sha_responded_ms,  # Legacy atMs is the SHA response boundary.
+                "captureStartedAt": capture_started_ms,
+                "shaRespondedAt": sha_responded_ms,
                 "deadlineMs": self.start_ms + int(self.seconds * 1000),
             },
         )
@@ -446,11 +450,13 @@ class Deployment:
             log=self.work / "export.log",
         )
         archive = directory / TASK / "submission.tar.gz"
-        return {
-            "head": head,
-            "sha256": digest(archive),
-            "bytes": archive.stat().st_size,
-        }
+        sha256 = digest(archive)
+        archive_ready_ms = int(time.time() * 1000)
+        timing = {"head": head, "atMs": sha_responded_ms, "captureStartedAt": capture_started_ms,
+                  "shaRespondedAt": sha_responded_ms, "archiveReadyAt": archive_ready_ms,
+                  "deadlineMs": self.start_ms + int(self.seconds * 1000)}
+        write_json(self.work / "frozen-head.json", timing)
+        return {**timing, "sha256": sha256, "bytes": archive.stat().st_size}
 
     def collect(self):
         raw = self.dc("ps", "-a", "--format", "json").stdout.decode().strip()

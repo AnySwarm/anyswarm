@@ -1,8 +1,14 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, open, rename, unlink } from 'node:fs/promises';
-import { join } from 'node:path';
-export type InboxEvent = { id: string; kind: string; text: string; kickoff?: boolean; [key: string]: unknown };
+import { join, basename } from 'node:path';
+export type InboxEvent = {
+  id: string;
+  kind: string;
+  text: string;
+  kickoff?: boolean;
+  [key: string]: unknown;
+};
 /** A durable inbox owns delivery state separately from the native conversation.
  * Kickoff is the first prompt; a failed kickoff never consumes ordinary events. */
 export class EventInbox {
@@ -84,8 +90,10 @@ export class EventInbox {
   }
 }
 export async function groupBatch(events: readonly InboxEvent[], directory: string, username: string) {
-  const groups = events.filter((event) => ['post', 'group', 'post_edited', 'post_deleted'].includes(event.kind));
-  if (groups.length <= 32) return { inline: [...events], path: undefined, mentions: 0 };
+  const groups = events.filter((event) =>
+    ['post', 'group', 'post_edited', 'post_deleted'].includes(event.kind),
+  );
+  if (groups.length <= 32) return { inline: [...events], path: undefined, reference: undefined, mentions: 0 };
   const earlier = groups.slice(0, -32),
     ids = new Set(groups.slice(-32).map((e) => e.id));
   const digest = createHash('sha256')
@@ -118,5 +126,55 @@ export async function groupBatch(events: readonly InboxEvent[], directory: strin
     escaped = handle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const mention = new RegExp('(?<![a-zA-Z0-9_.@-])' + escaped + '(?![a-zA-Z0-9_-]|\\.[a-zA-Z0-9_.-])', 'gi');
   const mentions = earlier.reduce((n, event) => n + (event.text.match(mention)?.length ?? 0), 0);
-  return { inline: events.filter((e) => !groups.includes(e) || ids.has(e.id)), path, mentions };
+  return {
+    inline: events.filter((e) => !groups.includes(e) || ids.has(e.id)),
+    path,
+    reference: '.agensh-group-history/' + basename(path),
+    mentions,
+  };
+}
+
+export type GroupHistoryFile = { reference: string; body: string };
+/** Stage private history in the same lease as the native client. The reference
+ * is relative to its private project and carries no host filesystem path. */
+export function groupHistoryInput(
+  command: import('@anyswarm/core/sessions').SessionCommand,
+  files: readonly GroupHistoryFile[],
+  input: string,
+  node = '/usr/bin/node',
+): { command: import('@anyswarm/core/sessions').SessionCommand; input: string } {
+  if (!files.length) return { command, input };
+  let bytes = 0;
+  for (const file of files) {
+    if (!/^\.agensh-group-history\/group-messages-[a-f0-9]+\.jsonl$/.test(file.reference))
+      throw Error('Invalid group history reference');
+    bytes += Buffer.byteLength(file.body);
+  }
+  if (bytes > 16 * 1024 * 1024) throw Error('Group history staging limit');
+  const stage = `
+const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),rl=require('node:readline').createInterface({input:process.stdin,crlfDelay:Infinity});
+(async()=>{const reader=rl[Symbol.asyncIterator](),first=await reader.next();
+if(first.done)throw Error('Missing history payload');
+const {files,input}=JSON.parse(first.value);
+for(const f of files){
+ const dir=path.dirname(f.reference);fs.mkdirSync(dir,{recursive:true,mode:448});
+ if(fs.lstatSync(dir).isSymbolicLink())throw Error('Linked history directory');
+ const fd=fs.openSync(f.reference,fs.constants.O_CREAT|fs.constants.O_TRUNC|fs.constants.O_WRONLY|fs.constants.O_NOFOLLOW,384);
+ try{fs.writeFileSync(fd,f.body);fs.fchmodSync(fd,384);fs.fsyncSync(fd)}finally{fs.closeSync(fd)}
+}
+const child=cp.spawn(process.argv[1],process.argv.slice(2),{stdio:['pipe','inherit','inherit'],env:process.env});
+child.stdin.on('error',()=>{});child.stdin.write(input+'\\n');
+void(async()=>{for await(const line of reader)child.stdin.write(line+'\\n')})().catch(()=>child.kill('SIGTERM'));
+for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>child.kill(signal));
+child.on('error',()=>{process.exitCode=1;rl.close();process.stdin.destroy()});child.on('exit',(code,signal)=>{process.exitCode=code??(signal?1:0);rl.close();process.stdin.destroy()});
+})().catch(error=>{console.error(error.message);process.exitCode=1;rl.close();process.stdin.destroy()});
+`;
+  return {
+    command: {
+      command: node,
+      args: ['-e', stage, command.command, ...(command.args ?? [])],
+      env: command.env,
+    },
+    input: JSON.stringify({ files, input }),
+  };
 }

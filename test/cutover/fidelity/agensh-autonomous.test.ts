@@ -93,3 +93,131 @@ test('four seats share one deadline and a declared retirement creates a fresh ad
   assert.equal(observations.filter((e) => e.kind === 'deadline.frozen').length, 1);
   assert.equal(openRecord(await handle.exportRecord()).verify().verdict, 'consistent');
 });
+
+test('a cancelled tracked activation is not stranded behind an earlier terminal event', async () => {
+  const { defineSwarm } = await import('@anyswarm/core/build');
+  const ref = (kind: string, id: string) => ({ kind, id, run: 'lifecycle', generation: 1 });
+  let submitted = 0,
+    failed = false;
+  const options = {
+    clock: new RunClock(0, 3600000),
+    initial: [{ slot: 's', account: 'a', generation: 1, profile: 'p', kickoff: 'begin' }],
+    now: () => 0,
+    tickMs: 1,
+    staggerMs: 0,
+    onMember: () => {},
+    retired: async () => false,
+    replace: async () => undefined,
+    dispatch: async () => {},
+    settled: async (_i: Generation, value: boolean) => {
+      failed = value;
+    },
+  };
+  const topology = autonomousProgram(options);
+  const setup = {
+    mount: async () => ref('medium', 'context'),
+    spawn: async () => ref('agent', 'member'),
+    bind: async () => ({ version: 1, effective: [] }),
+  };
+  await topology.program.setup(setup as never, null);
+  const control = {
+    run: ref('run', 'lifecycle'),
+    signal: new AbortController().signal,
+    snapshot: async () => ({ cursor: 'zero', state: { state: 'cancelled', dispatch: 'accepted' } }),
+    activate: async () => ref('activation', 'actual'),
+    async *watch() {
+      yield { kind: 'activation.settled', actorId: 'member', subject: ref('activation', 'old') };
+      yield { kind: 'activation.cancelled', actorId: 'member', subject: ref('activation', 'actual') };
+      submitted++;
+      throw Error('Stranded beyond cancellation');
+    },
+  };
+  await assert.rejects(topology.program.controller!(control as never, null), /cancelled|Cancelled/);
+  assert.equal(submitted, 0);
+  assert.equal(topology.seats.get('s')?.busy, false);
+});
+
+test('a watch gap reconciles the exact cancelled activation through its authoritative snapshot', async () => {
+  const ref = (kind: string, id: string) => ({ kind, id, run: 'gap-run', generation: 1 });
+  const topology = autonomousProgram({
+    clock: new RunClock(0, 3600000),
+    initial: [{ slot: 's', account: 'a', generation: 1, profile: 'p', kickoff: 'begin' }],
+    now: () => 0,
+    tickMs: 1,
+    staggerMs: 0,
+    onMember: () => {},
+    retired: async () => true,
+    replace: async () => {
+      throw Error('Replacement must not precede stop');
+    },
+    dispatch: async () => {},
+  });
+  await topology.program.setup(
+    {
+      mount: async () => ref('medium', 'context'),
+      spawn: async () => ref('agent', 'member'),
+      bind: async () => ({ version: 1, effective: [] }),
+    } as never,
+    null,
+  );
+  let inspected = '';
+  const control = {
+    run: ref('run', 'gap-run'),
+    signal: new AbortController().signal,
+    snapshot: async (target?: { id: string }) => {
+      if (target) inspected = target.id;
+      return { target, cursor: 'fresh', state: { state: 'cancelled', dispatch: 'accepted' } };
+    },
+    activate: async () => ref('activation', 'actual'),
+    async *watch() {
+      throw Object.assign(Error('GAP'), { code: 'GAP' });
+    },
+  };
+  await assert.rejects(topology.program.controller!(control as never, null), /cancelled/);
+  assert.equal(inspected, 'actual');
+  assert.equal(topology.seats.get('s')?.busy, false);
+});
+
+test('self-retirement cannot replace a member until its writer stop is confirmed', async () => {
+  const ref = (kind: string, id: string) => ({ kind, id, run: 'retire', generation: 1 });
+  let replaced = false;
+  const topology = autonomousProgram({
+    clock: new RunClock(0, 3600000),
+    initial: [{ slot: 's', account: 'a', generation: 1, profile: 'p', kickoff: 'begin' }],
+    now: () => 0,
+    tickMs: 1,
+    staggerMs: 0,
+    onMember: () => {},
+    retired: async () => true,
+    replace: async () => {
+      replaced = true;
+      return undefined;
+    },
+    dispatch: async () => {},
+  });
+  await topology.program.setup(
+    {
+      mount: async () => ref('medium', 'context'),
+      spawn: async () => ref('agent', 'member'),
+      bind: async () => ({ version: 1, effective: [] }),
+    } as never,
+    null,
+  );
+  const control = {
+    run: ref('run', 'retire'),
+    signal: new AbortController().signal,
+    snapshot: async () => ({ cursor: 'zero' }),
+    activate: async () => ref('activation', 'actual'),
+    stop: async () => ({ status: 'pending', execution: 'running', remaining: ['writer'] }),
+    async *watch() {
+      yield {
+        kind: 'activation.settled',
+        data: { dispatch: 'accepted' },
+        actorId: 'member',
+        subject: ref('activation', 'actual'),
+      };
+    },
+  };
+  await assert.rejects(topology.program.controller!(control as never, null), /still has a writer/);
+  assert.equal(replaced, false);
+});

@@ -6,6 +6,7 @@ import {
 } from '../../../../examples/swarm-program/expressiveness/reference/agensh/delivery.js';
 import type { Packet, Sample } from '../../model.js';
 export async function deliveryProbe(p: Packet): Promise<Sample> {
+  if (p.id === 'A05') return (await import('./history-native.js')).nativeHistoryProbe(p);
   if (p.id === 'A02') {
     let now = 0;
     const inbox = new EventInbox(join(p.work, 'events.sqlite'), () => now),

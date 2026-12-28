@@ -20,6 +20,8 @@ ANYSWARM_TEST_PACKAGE_ARCHIVE="$archive" \
 
 Quick CI exercises installed public exports, local Git, independent computations, resealed negative controls, rejection of stale checker metadata and a partial strict proof. The six cached upstream inputs in [upstream-cache.json](upstream-cache.json) include the upstream revision, common input digest, private observation digest and public projections. They were extracted from actual reference runs before the CI check. Regenerate the observations in fresh private directories and review their differences whenever updating the pins. There is no CI path that updates this file. Cached checks cannot certify an upstream run.
 
+The quick installed gate includes S04 rollback and retry, the full S05 corpus and R07's actual final result. The focused cutover suite covers admission, delayed observations, cancellation, workload and evidence failures without model credentials. The native cases need the full local deployment. For A16 an optional `FIDELITY_AGENSH_PROMPTS` directory must match the independently exported pinned templates byte for byte.
+
 ## Preparing a full run
 
 Follow the [Legion](reference/legion/README.md) and [Agensh](reference/agensh/README.md) preparation guides. Both require clean, separate pinned checkouts. Install the Board dependencies in an isolated Python environment. The router builds from the original shrinkwrap. Warm an explicit offline npm cache from a separate copy first. Prepare the neutral Git image using the Agensh dependency Dockerfile, not a previous candidate. Set `FIDELITY_CODEX` to the absolute native ELF path with its adjacent helper, `FIDELITY_SANDBOX_CONFIG` to the private OpenSandbox JSON and `FIDELITY_PI_MODULE` to the absolute path of `@earendil-works/pi-coding-agent@1.5.0/dist/index.js`. None of these files should contain upstream inference keys.
@@ -90,6 +92,10 @@ test "$code" = 1
 | S01–08 | [Formula](reference/scalemas/README.md) | [ScaleMAS](../../examples/swarm-program/expressiveness/reference/scalemas/README.md) |
 | R01–07 | [Research](reference/research/README.md) | [Research](../../examples/swarm-program/expressiveness/reference/research/README.md) |
 | T01–09 | [Teams](reference/teams/README.md) | [Teams](../../examples/swarm-program/expressiveness/reference/teams/README.md) |
+
+### Reading the additional controls
+
+B05 records a missing final before operator cleanup. L02 compares real pinned read, wait and Git sync behavior. Legion executor refusal is a local admission check. A05 requires actual recipient access to history in Docker. A16 runs the deployment's own retirement and replacement logic before and after cutoff. G compares frozen Git outputs independently of the controller tests. S04 distinguishes billed domain attempts from a failed transaction. S05 checks 336 replies against its original ordering and a separate numerical oracle. R03 uses asynchronous fixture I/O. Live lookup is synchronous. R07 checks what the Lead actually delivered, or explicitly expects a failed run. T05 interrupts both Controllers on either side of client emission and retains uncertain mail. The additional local failure rules are documented in the [manual](../../docs/architecture/37-reference-fidelity.md).
 
 ## Separate live plan
 

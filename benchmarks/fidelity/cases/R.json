@@ -704,7 +704,8 @@
     "basis": "public",
     "assumptions": [
       "Independent public-rule oracle. Private Anthropic prompts, implementation and exact thresholds are unavailable.",
-      "Controlled source interpretation, task templates and routing choices are explicit local workload policies. A compatible real model may choose another valid investigation strategy."
+      "Controlled source interpretation, task templates and routing choices are explicit local workload policies. A compatible real model may choose another valid investigation strategy.",
+      "R07 uses the actual four-seat Lead→investigators→CitationAgent→finish path. Separate controlled investigator failure is an honest failed run, not a successful degraded result. R03 alone supplies asynchronous retrieval; the live owned-source lookup remains synchronous."
     ],
     "vectors": [
       {
@@ -790,6 +791,94 @@
           "researchers",
           "conclusion"
         ]
+      },
+      {
+        "name": "failed_investigator",
+        "input": {
+          "question": "When did the observatory open, and do the primary and secondary records agree?",
+          "researchers": [
+            "archive-reader",
+            "directory-reader"
+          ],
+          "views": [
+            {
+              "view": "primary archive",
+              "source": "left.txt"
+            },
+            {
+              "view": "secondary directory",
+              "source": "right.txt"
+            }
+          ],
+          "documents": {
+            "left.txt": [
+              "The observatory opened in 1998, according to the archive permit."
+            ],
+            "right.txt": [
+              "The observatory opened in 2001, according to the city directory."
+            ],
+            "registry.txt": [
+              "The signed opening register records 1998. The 2001 entry describes a later public reopening."
+            ]
+          },
+          "scenario": "failure",
+          "requiredSources": [
+            "left.txt",
+            "right.txt"
+          ],
+          "failSources": [
+            "right.txt"
+          ],
+          "failedInvestigator": "directory-reader"
+        },
+        "checks": [
+          "researchers",
+          "conclusion"
+        ]
+      },
+      {
+        "name": "unsupported_completeness",
+        "input": {
+          "question": "When did the observatory open, and do the primary and secondary records agree?",
+          "researchers": [
+            "archive-reader",
+            "directory-reader"
+          ],
+          "views": [
+            {
+              "view": "primary archive",
+              "source": "left.txt"
+            },
+            {
+              "view": "secondary directory",
+              "source": "right.txt"
+            }
+          ],
+          "documents": {
+            "left.txt": [
+              "The observatory opened in 1998, according to the archive permit."
+            ],
+            "right.txt": [
+              "The observatory opened in 2001, according to the city directory."
+            ],
+            "registry.txt": [
+              "The signed opening register records 1998. The 2001 entry describes a later public reopening."
+            ]
+          },
+          "scenario": "failure",
+          "requiredSources": [
+            "left.txt",
+            "right.txt"
+          ],
+          "failSources": [
+            "right.txt"
+          ],
+          "unsupportedComplete": true
+        },
+        "checks": [
+          "researchers",
+          "conclusion"
+        ]
       }
     ],
     "faults": [
@@ -805,6 +894,33 @@
             "right.txt"
           ],
           "claim": "All required source perspectives were checked."
+        }
+      },
+      {
+        "name": "delivered_gap_erased",
+        "vector": "missing_required_source",
+        "key": "conclusion",
+        "value": {
+          "status": "complete",
+          "answer": "All required source perspectives were checked."
+        }
+      },
+      {
+        "name": "failed_investigator_counted_as_degraded_success",
+        "vector": "failed_investigator",
+        "key": "conclusion",
+        "value": {
+          "status": "uncertain",
+          "delivered": true
+        }
+      },
+      {
+        "name": "unsupported_complete_accepted",
+        "vector": "unsupported_completeness",
+        "key": "conclusion",
+        "value": {
+          "status": "complete",
+          "delivered": true
         }
       }
     ]

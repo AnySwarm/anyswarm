@@ -5,6 +5,9 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Expose executor acceptance separately from dispatch attempts. Track exact activations across watch gaps with `activationStatus` and `waitForAny`. Stage managed in-memory views with `managedState` and retry confirmed transient write rollbacks under the original request.
+- Preserve unread Teams mail across refusal, reconcile cancelled turns and harden the seven reference Programs. Expanded local controls check native input, Git handover, citation coverage, transaction rollback and cleanup.
+
 - Preserve deterministic ZIP-compatible file timestamps in frozen ProgramBench submissions. The reference Agensh message adapter rejects retired recipients before dispatch and preserves prior receipts.
 
 - Add [reference Programs and offline comparisons](benchmarks/fidelity/README.md) for seven collaboration patterns, native deployment regressions and independent evidence checks. The [architecture guide](docs/architecture/37-reference-fidelity.md) describes the observable guarantees and the limits of each comparison.

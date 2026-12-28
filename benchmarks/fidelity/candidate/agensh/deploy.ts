@@ -3,7 +3,10 @@ import { join } from 'node:path';
 import { dockerEnvironment, type SessionCommand, type EnvironmentEvent } from '@anyswarm/core/sessions';
 import { trialRoute, type RequestReceipt } from '../../../expressiveness/route.js';
 import { restrictTcp } from '../../../expressiveness/network.js';
-import { api, HttpFailure } from '../../../../examples/swarm-program/expressiveness/reference/agensh/platform.js';
+import {
+  api,
+  HttpFailure,
+} from '../../../../examples/swarm-program/expressiveness/reference/agensh/platform.js';
 import type { AgenshPrompts } from '../../../../examples/swarm-program/expressiveness/reference/agensh/instructions.js';
 import { ServiceDeployment, command } from './services.js';
 import { runAgenshLive, type AgenshLiveResult } from './live.js';
@@ -29,6 +32,9 @@ export type AgenshDeploymentOptions = {
   instructions?: string;
   prompts?: AgenshPrompts;
   receipt?(receipt: RequestReceipt): void;
+  /** Trusted fixture setup before any native member is created. */
+  initialize?(deployment: ServiceDeployment): Promise<void>;
+  observe?(event: Record<string, unknown>): void;
 };
 export type AgenshDeploymentResult = {
   run: AgenshLiveResult;
@@ -38,7 +44,12 @@ export type AgenshDeploymentResult = {
   resources: { workers: EnvironmentEvent[]; absent: string[]; servicesRemoved: boolean; forced: string[] };
 };
 const documents = ['README.md', 'MANUAL.txt', 'COPYING.md', 'COPYRIGHT'];
-async function seedDocuments(deployment: ServiceDeployment, image: string, source: string, directory: string) {
+async function seedDocuments(
+  deployment: ServiceDeployment,
+  image: string,
+  source: string,
+  directory: string,
+) {
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const container = deployment.namespace + '-assets';
   await command('docker', [
@@ -92,7 +103,8 @@ async function seedDocuments(deployment: ServiceDeployment, image: string, sourc
  * remain in this trusted process; workers receive per-activation model tickets
  * and only their own Git/Mattermost account credentials. */
 export async function deployAgensh(options: AgenshDeploymentOptions): Promise<AgenshDeploymentResult> {
-  if (!/^[a-f0-9]{64}$/.test(options.archiveSha256)) throw Error('Require immutable candidate archive SHA-256');
+  if (!/^[a-f0-9]{64}$/.test(options.archiveSha256))
+    throw Error('Require immutable candidate archive SHA-256');
   await mkdir(options.directory, { recursive: true, mode: 0o700 });
   const inspected = JSON.parse(await command('docker', ['image', 'inspect', options.image])) as Array<{
     Id: string;
@@ -149,7 +161,10 @@ export async function deployAgensh(options: AgenshDeploymentOptions): Promise<Ag
       },
       deployment.gitAdmin,
     );
-    const metadata = JSON.parse(await command('docker', ['network', 'inspect', deployment.network])) as Array<{
+    await options.initialize?.(deployment);
+    const metadata = JSON.parse(
+      await command('docker', ['network', 'inspect', deployment.network]),
+    ) as Array<{
       Internal: boolean;
       IPAM: { Config: Array<{ Gateway: string }> };
     }>;
@@ -199,6 +214,7 @@ export async function deployAgensh(options: AgenshDeploymentOptions): Promise<Ag
       clockSpeed: options.clockSpeed,
       staggerMs: options.staggerMs,
       tickMs: options.tickMs,
+      observe: options.observe,
     });
     const frozen = run.frozen as { archive?: string; head?: string; sha256?: string };
     if (!frozen.archive || !frozen.head || !frozen.sha256)
@@ -261,7 +277,9 @@ export async function deployAgensh(options: AgenshDeploymentOptions): Promise<Ag
       result.resources.servicesRemoved = deployment.closed;
       if (forced.length) result.run.errors.push('Workers required forced containment cleanup');
       result.run.errors.push(...cleanupFailures);
-      await writeFile(join(options.directory, 'deployment-result.json'), JSON.stringify(result), { mode: 0o600 });
+      await writeFile(join(options.directory, 'deployment-result.json'), JSON.stringify(result), {
+        mode: 0o600,
+      });
     }
   }
   if (!result) throw Error('No Agensh deployment result');

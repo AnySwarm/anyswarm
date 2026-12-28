@@ -31,3 +31,11 @@ The engineering driver uses the native Codex ELF connected only to a local contr
 T08 ends idle activations, observes a stable interval without extra starts, then sends private material and observes only the intended member resume. T09 builds the executable inside the actual recipient activation from material received through the team tool and independently executes it against complete, pending and missing inputs. Fixed task names and field names are not embedded in the state machine; renamed fixtures exercise the same operations.
 
 Focused tests are `teams-state.test.ts`, `teams-lifecycle.test.ts` and `teams-live.test.ts` under `test/cutover/fidelity/`. Fidelity CLI runs retain actual private requests and artifacts only in ignored experiment directories. A successful controlled fixture cannot be reported as a paid model's independent delivery or a Claude Code product-side observation.
+
+The controlled and live Controllers reserve the unread prefix before activating
+an idle recipient. FULL releases the reservation and allows one fresh attempt.
+Only the accepted turn's settlement acknowledges that prefix. On interruption
+the serialized pending batch remains unknown. A reopened workspace blocks
+automatic replay until the caller reconciles the exact receipt. Inspect the
+native request to determine what reached the client. Run the focused
+`teams-recovery.test.ts` and installed T05 to exercise these boundaries.

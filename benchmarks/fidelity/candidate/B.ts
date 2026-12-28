@@ -8,6 +8,8 @@ import {
 } from '../../../examples/swarm-program/expressiveness/board.js';
 import { boardTools } from '../../../examples/swarm-program/expressiveness/live/board.js';
 import {
+  MemberFailure,
+  stopWhenQuiet,
   limits,
   request,
   recordMedium,
@@ -39,7 +41,11 @@ export async function run({ id, work, input }: Packet): Promise<Sample> {
   const published = new Set<number>(),
     ready = Promise.withResolvers<void>();
   const exited = Promise.withResolvers<void>();
-  const limitsForBoard = { ...limits(fragments.length, fragments.length * 2), turnMs: 30_000, deadlineMs: 45_000 };
+  const limitsForBoard = {
+    ...limits(fragments.length, fragments.length * 2),
+    turnMs: 30_000,
+    deadlineMs: 45_000,
+  };
   const seat = (r: ModelInput) => fragments.indexOf(prompts(r)[0]);
   const provider = await controlledResponses(async (r) => {
     const i = seat(r);
@@ -50,6 +56,14 @@ export async function run({ id, work, input }: Packet): Promise<Sample> {
       name: 'board_write',
       args: { text, ...(author && { author }) },
     });
+    if (action === 'missing_final') {
+      published.add(i);
+      if (published.size === fragments.length) ready.resolve();
+      await ready.promise;
+      if (i === 0) return ' ';
+      await exited.promise;
+      return 'late';
+    }
     if (action === 'start') return 'ready';
     if (action === 'early') {
       if (i === 0 || history.length) return 'done';
@@ -74,7 +88,9 @@ export async function run({ id, work, input }: Packet): Promise<Sample> {
       const rows = history[1].value as BoardEntry[];
       if (!Array.isArray(rows)) throw Error('No board_read in model input');
       // Fixed external decision: choose the next original in the input order.
-      const peer = rows.find((e) => e.author === members[(i + 1) % members.length].id && !e.text.includes('+'));
+      const peer = rows.find(
+        (e) => e.author === members[(i + 1) % members.length].id && !e.text.includes('+'),
+      );
       if (!peer) throw Error('Selected peer missing');
       return write(fragment + '+' + peer.text);
     }
@@ -102,21 +118,35 @@ export async function run({ id, work, input }: Packet): Promise<Sample> {
     });
   let handle: Awaited<ReturnType<typeof host.start>> | undefined;
   let atStop: { quiescent?: boolean } = {};
+  let memberFailure = false;
   let firstExitedCount = 0;
   try {
     handle = await host.start(program, null, limitsForBoard, request('start-test'));
-    const snap = await handle.snapshot();
-    if (!(snap.state as { quiescent?: boolean }).quiescent) {
-      for await (const fact of handle.watch(handle.run, { after: snap.cursor })) {
-        if (fact.kind === 'activation.settled' && fact.actorId === members[0].id && exitedAt === undefined) {
-          firstExitedCount = provider.trace.requests.filter((r) => seat(r) === 0).length;
-          exitedAt = calls.length;
-          exited.resolve();
-        }
-        if (['run.quiescent', 'activation.failed', 'run.closed'].includes(fact.kind)) break;
+    if (action === 'missing_final') {
+      try {
+        await stopWhenQuiet(handle);
+      } catch (error) {
+        if (!(error instanceof MemberFailure)) throw error;
+        memberFailure = true;
       }
+    } else {
+      const snap = await handle.snapshot();
+      if (!(snap.state as { quiescent?: boolean }).quiescent) {
+        for await (const fact of handle.watch(handle.run, { after: snap.cursor })) {
+          if (
+            fact.kind === 'activation.settled' &&
+            fact.actorId === members[0].id &&
+            exitedAt === undefined
+          ) {
+            firstExitedCount = provider.trace.requests.filter((r) => seat(r) === 0).length;
+            exitedAt = calls.length;
+            exited.resolve();
+          }
+          if (['run.quiescent', 'activation.failed', 'run.closed'].includes(fact.kind)) break;
+        }
+      }
+      atStop = (await handle.snapshot()).state as { quiescent?: boolean };
     }
-    atStop = (await handle.snapshot()).state as { quiescent?: boolean };
   } finally {
     ready.resolve();
     exited.resolve();
@@ -134,7 +164,8 @@ export async function run({ id, work, input }: Packet): Promise<Sample> {
     (m) => facts.filter((e) => e.kind === 'activation.dispatched' && e.actorId === m.id).length,
   );
   const subscriptions = facts.filter((e) => e.kind.startsWith('subscription.')).length;
-  const author = (e?: BoardEntry) => members.findIndex((m) => m.id === e?.author && m.generation === e.generation);
+  const author = (e?: BoardEntry) =>
+    members.findIndex((m) => m.id === e?.author && m.generation === e.generation);
   const raw = {
     provider: provider.trace,
     members,
@@ -146,16 +177,32 @@ export async function run({ id, work, input }: Packet): Promise<Sample> {
     exitedAt,
     firstExitedCount,
     atStop,
+    memberFailure,
     limits: limitsForBoard,
   };
   if (
     provider.trace.errors.length ||
     requests.some((rr) => !rr.length) ||
-    facts.some((e) => e.kind === 'activation.failed')
+    (action !== 'missing_final' && facts.some((e) => e.kind === 'activation.failed'))
   )
     return { raw, records, events: [], inconclusive: 'Native Board requests or active turn incomplete' };
   let values: Record<string, unknown>;
-  if (action === 'start') {
+  if (action === 'missing_final') {
+    const close = facts.findIndex((f) => f.kind === 'run.closing');
+    const failed = facts.slice(0, close).find((f) => f.kind === 'activation.failed');
+    values = {
+      memberFailure: memberFailure ? members.findIndex((m) => m.id === failed?.actorId) : null,
+      cleanup: {
+        interrupted: facts
+          .slice(close)
+          .filter((f) => ['activation.failed', 'activation.cancelled'].includes(f.kind))
+          .map((f) => members.findIndex((m) => m.id === f.actorId))
+          .sort(),
+        outcome: report.outcome,
+        resources: report.resources,
+      },
+    };
+  } else if (action === 'start') {
     values = {
       privateInputs: requests.map(([r]) => originals(r, fragments)),
       dispatches,

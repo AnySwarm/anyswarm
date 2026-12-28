@@ -1,4 +1,4 @@
-import { defineSwarm, type Agent, type Controller, type ObservationCursor } from '@anyswarm/core/build';
+import { defineSwarm, type Agent, type Controller, waitForAny, type Activation } from '@anyswarm/core/build';
 import { request } from '../../common.js';
 import { type Trial } from '../../live/trial.js';
 
@@ -21,19 +21,18 @@ export function compilerTrial(options: CompilerTrialOptions): Trial {
   const generations = options.generations ?? 2;
   if (!Number.isSafeInteger(generations) || generations < 1 || !names.length)
     throw Error('Invalid compiler trial membership');
-  const seats = new Map<string, { name: string; generation: number; member: Agent }>();
-  let after: ObservationCursor;
+  const pending = new Map<string, { name: string; generation: number; member: Agent; turn: Activation }>();
   const prompt =
-    options.prompt ?? 'Read TEAM.md and build the integer expression compiler. Choose your own unfinished task.';
+    options.prompt ??
+    'Read TEAM.md and build the integer expression compiler. Choose your own unfinished task.';
   async function join(c: Pick<Controller, 'spawn' | 'activate'>, name: string, generation: number) {
     const member = await c.spawn(
       { name: name + '-generation-' + generation, profile: 'peer' },
       request('join-' + name + '-' + generation),
     );
-    seats.set(member.id, { name, generation, member });
     options.onMember?.(name, generation, member);
     await options.prepare?.(name, generation, member);
-    await c.activate(
+    const turn = await c.activate(
       member,
       prompt +
         '\nThe shared Git remote is ' +
@@ -43,6 +42,7 @@ export function compilerTrial(options: CompilerTrialOptions): Trial {
         '.',
       request('start-' + name + '-' + generation),
     );
+    pending.set(turn.id, { name, generation, member, turn });
   }
   return {
     roles: { peer: { workspace: 'writable', tools: [], instructions: compilerInstructions } },
@@ -58,23 +58,24 @@ export function compilerTrial(options: CompilerTrialOptions): Trial {
     program: defineSwarm<null>({
       name: 'git-compiler-reference-policy',
       async setup(s) {
-        after = (await s.snapshot()).cursor;
         for (const name of names) await join(s, name, 1);
       },
       async controller(c) {
-        let completed = 0;
-        for await (const fact of c.watch(c.run, { after, signal: c.signal })) {
-          if (fact.kind === 'activation.failed') throw Error('Compiler member failed');
-          if (fact.kind !== 'activation.settled') continue;
-          const seat = [...seats.values()].find((seat) => seat.member.id === fact.actorId);
-          if (!seat) throw Error('Compiler activation has unknown seat');
+        while (pending.size) {
+          const { state, activation } = await waitForAny(
+            c,
+            [...pending.values()].map((s) => s.turn),
+            { signal: c.signal },
+          );
+          if (state !== 'settled') throw Error('Compiler activation ' + state);
+          const seat = pending.get(activation.id)!;
+          pending.delete(activation.id);
           const stopped = await c.stop(seat.member, request('retire-' + seat.name + '-' + seat.generation));
-          if (stopped.status !== 'confirmed' || stopped.execution !== 'stopped')
+          if (stopped.status !== 'confirmed' || stopped.execution !== 'stopped' || stopped.remaining.length)
             throw Error('Unconfirmed compiler generation stop');
           if (seat.generation < generations) await join(c, seat.name, seat.generation + 1);
-          else if (++completed === names.length)
-            return c.finish({ seats: names.length, generations }, request('complete'));
         }
+        await c.finish({ seats: names.length, generations }, request('complete'));
       },
     }),
   };

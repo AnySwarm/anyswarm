@@ -187,3 +187,48 @@ def configuration(root):
             "taskManifest": "controlled zero-commit task; no Harbor Trial",
         },
     }
+
+
+async def executor_rejection(root, work, inputs):
+    """Reference worker refusal is its original prompt_deferred event, with no start event."""
+    controller=Controller(root,work,4)
+    try:
+        await controller.start()
+        async def deferred(command):
+            await controller.custom(command['agent'], [('prompt_deferred',dict(reason='draining',prompt_id=command['prompt_id'],loop=command['loop']))])
+        for row in controller.commands[:]:
+            if row['command']['kind']=='prompt':await deferred(row['command'])
+        observations=[]
+        async def observe(at):
+            state=(await controller.view())[0]
+            observations.append(dict(at=at,rounds=state['rounds_total'],wakes=state['wakes_total'],finalSent=state['final_sent'],finalDone=state['final_done'],state=state['state']))
+        async def accept(at,reject=False):
+            commands=await controller.tick(at)
+            for command in commands:
+                if command['kind']=='prompt':
+                    if reject and command['agent']=='agent-002':await deferred(command)
+                    else:await controller.deliver(command['agent'],command)
+            return commands
+        await accept(600000);await observe(600000)
+        controller.clock.set(660000)
+        for name in controller.members:await controller.complete(name)
+        await accept(660000)
+        controller.clock.set(700000)
+        await controller.resource('agent-002','mention',dict(msg_id=1,thread=1,**{'from':'agent-001'}))
+        await accept(702000,True);await observe(702000)
+        await accept(703000);await observe(703000)
+        controller.clock.set(722000)
+        await controller.resource('agent-002','mention',dict(msg_id=2,thread=1,**{'from':'agent-001'}))
+        await accept(724000);await observe(724000)
+        controller.clock.set(725000);await controller.complete('agent-002');await accept(725000)
+        await accept(7799999);await observe(7799999)
+        for name in controller.members:
+            if controller.states[name]=='working':await controller.complete(name)
+        await accept(7799999)
+        await accept(7800000,True);await accept(7800001);await observe(7800001)
+        controller.clock.set(7801000)
+        for name in controller.members:
+            if controller.states[name]=='working':await controller.complete(name)
+        await accept(7801000);await observe(7801000)
+        return dict(events=[dict(key='executorRejection',value=observations)],raw=controller.raw())
+    finally:await controller.close()

@@ -9,7 +9,7 @@
     "T02": "Assign and claim tasks, blocked tasks may be assigned",
     "T03": "Assign and claim tasks, self-claim of unassigned unblocked work; local concurrency invariant",
     "T04": "Context and communication, automatic message delivery",
-    "T05": "Automatic delivery plus explicitly local write failure and recovery policy",
+    "T05": "Automatic delivery plus explicitly local append failure and activation-refusal/retry reliability for both shipped Programs",
     "T06": "Context and communication, idle and API-error Lead notifications",
     "T07": "Shut down teammates, approval and reasoned rejection",
     "T08": "M1.5 local stable-wait and bounded-round regression",

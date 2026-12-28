@@ -5,7 +5,7 @@ import {
   sessionProfile, type ExecutionEnvironment, type NativeInput, type NativeSettings,
   type SessionCommand, type SessionEvent,
 } from '@anyswarm/core/sessions';
-import { request, stopWhenQuiet } from '../../examples/swarm-program/expressiveness/common.js';
+import { MemberFailure, request, stopWhenQuiet } from '../../examples/swarm-program/expressiveness/common.js';
 import type { Role, Trial } from '../../examples/swarm-program/expressiveness/live/trial.js';
 import type { Event } from './checks/types.js';
 import { sha256, type trialRoute } from './route.js';
@@ -179,9 +179,12 @@ export async function runTrial(trial: Trial, deploy: TrialDeployment): Promise<R
   try {
     if (!trial.program.controller) await stopWhenQuiet(handle);
     await handle.result();
-  } catch {
-    data.errors.push('Trial did not settle cleanly');
-    await handle.stop(request('operator-stop-on-failure'));
+  } catch (error) {
+    if (error instanceof MemberFailure) data.errors.push(error.message);
+    else {
+      data.errors.push('Trial did not settle cleanly');
+      await handle.stop(request('operator-stop-on-failure'));
+    }
   } finally {
     route.signal.removeEventListener('abort', expire);
     route.seal();
@@ -195,5 +198,13 @@ export async function runTrial(trial: Trial, deploy: TrialDeployment): Promise<R
     catch { data.errors.push('Missing receipt ' + operationId); }
   }
   data.record = new TextDecoder().decode(await handle.exportRecord());
+  const { facts } = JSON.parse(data.record) as { facts: import('@anyswarm/core/build').Fact[] };
+  if (!trial.program.controller) for (const fact of facts) {
+    if (fact.kind === 'run.closing') break;
+    if (fact.kind !== 'activation.failed' || !fact.subject) continue;
+    const frames = data.events.filter(e => e.activation.id === fact.subject!.id);
+    if (frames.some(e => e.type === 'input') && !frames.some(e => e.type === 'final'))
+      data.errors.push('No final observed for failed activation ' + fact.subject.id);
+  }
   return data;
 }

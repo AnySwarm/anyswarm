@@ -41,6 +41,7 @@ export type { HostOptions } from '../run/options.js';
 ## @anyswarm/core/build
 
 ```ts
+export { activationStatus, waitForAny, type ActivationStatus, type ActivationOutcome } from './activations.js';
 import type { Json, Program } from '../contracts/sdk.js';
 export type * from '../contracts/sdk.js';
 /** Define once. Only Host.start may run setup, after registering ownership. */
@@ -70,6 +71,7 @@ export declare function openRecord(bytes: Uint8Array): RecordReader;
 ## @anyswarm/core/adapters
 
 ```ts
+export { managedState } from '../contracts/managed-state.js';
 import type { AgentPort, Json } from '../contracts/sdk.js';
 import type { Provider, Executor } from '../contracts/ports.js';
 export type * from '../contracts/ports.js';
@@ -593,12 +595,51 @@ export interface HostOptions {
 }
 ```
 
+## src/build/activations.ts
+
+```ts
+import type { Activation, ObservationCursor, ReadSide, RunRef } from '../contracts/sdk.js';
+declare const states: readonly ['queued', 'dispatched', 'accepted', 'settled', 'failed', 'cancelled', 'unknown'];
+declare const dispatches: readonly ['pending', 'accepted', 'rejected', 'unknown'];
+export type ActivationStatus = {
+    state: (typeof states)[number];
+    dispatch: (typeof dispatches)[number];
+    cursor: ObservationCursor;
+};
+export type ActivationOutcome = ActivationStatus & {
+    state: 'settled' | 'failed' | 'cancelled' | 'unknown';
+    activation: Activation;
+};
+/** Point-in-time executor state. Acceptance does not certify a client write. */
+export declare function activationStatus(reader: ReadSide, activation: Activation): Promise<ActivationStatus>;
+/** Wait for one of the supplied identities to terminate or become uncertain.
+ * No execution is started or cancelled. A stale watch is rebuilt from snapshots. */
+export declare function waitForAny(reader: ReadSide & {
+    readonly run: RunRef;
+}, activations: Iterable<Activation>, options?: {
+    signal?: AbortSignal;
+}): Promise<ActivationOutcome>;
+export {};
+```
+
 ## src/analysis/recorder.ts
 
 ```ts
 import type { ReadSide } from '../contracts/sdk.js';
 /** Issue this capability to monitors after checking the run-level observation grant. */
 export declare function readOnly(handle: ReadSide): ReadSide;
+```
+
+## src/contracts/managed-state.ts
+
+```ts
+import type { ManagedWrite } from './ports.js';
+/** An in-process view. Stage a separate draft, never mutate the published value.
+ * Use tx.put for durable state. Multiple stages in one transaction publish the last. */
+export declare function managedState<T>(initial: T): Readonly<{
+    readonly value: T;
+    stage(tx: ManagedWrite, next: T): void;
+}>;
 ```
 
 ## src/contracts/ports.ts

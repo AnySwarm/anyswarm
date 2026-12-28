@@ -1,5 +1,14 @@
-import { defineSwarm, type Agent, type Medium, type ObservationCursor, type Json } from '@anyswarm/core/build';
+import {
+  defineSwarm,
+  type Activation,
+  type Agent,
+  type Medium,
+  type ObservationCursor,
+  type Json,
+} from '@anyswarm/core/build';
 import type { AttachedMedium } from '@anyswarm/core/adapters';
+import { updates } from '../turns.js';
+import { deliver, confirmDelivery } from './delivery.js';
 import { initial, request } from '../../common.js';
 import { operation, type Trial } from '../../live/trial.js';
 import { TeamWorkspace, teamEndpoint, asJson, type TeamOptions, type ModelDelivery } from './workspace.js';
@@ -36,12 +45,7 @@ export function teamsTrial(options: TeamTrialOptions): Trial & {
   let team: Medium, after: ObservationCursor;
   const controlReady = Promise.withResolvers<void>();
   let stopMember: (name: string) => Promise<void>;
-  const delivery = (actor: string, boundary: 'idle' | 'tool') => {
-    const value: ModelDelivery = { actor, boundary, messages: workspace.drain(actor) };
-    workspace.deliveries.push(value);
-    options.onDelivery?.(structuredClone(value));
-    return value;
-  };
+  const active = new Map<string, Activation>();
   const program = defineSwarm<null>({
     name: 'task-enabled-agent-teams',
     async setup(s) {
@@ -62,10 +66,13 @@ export function teamsTrial(options: TeamTrialOptions): Trial & {
       }
       after = (await s.snapshot()).cursor;
       for (const [name, agent] of agents)
-        await s.activate(
-          agent,
-          options.initial?.[name] ?? { actor: name, goal: 'Build and verify the requested report tool.' },
-          request('start-' + name),
+        active.set(
+          name,
+          await s.activate(
+            agent,
+            options.initial?.[name] ?? { actor: name, goal: 'Build and verify the requested report tool.' },
+            request('start-' + name),
+          ),
         );
     },
     async controller(c) {
@@ -85,31 +92,22 @@ export function teamsTrial(options: TeamTrialOptions): Trial & {
         options.onStopped?.(name);
       };
       controlReady.resolve();
-      const busy = new Set<string>(),
-        queued = new Set<string>();
-      let serial = 0;
-      for await (const fact of c.watch(c.run, { after, signal: c.signal })) {
-        const actor = fact.actorId ? names.get(fact.actorId) : undefined;
-        if (fact.kind === 'activation.dispatched' && actor) {
-          busy.add(actor);
-          queued.delete(actor);
-        }
-        if ((fact.kind === 'activation.settled' || fact.kind === 'activation.failed') && actor) {
-          busy.delete(actor);
+      for await (const end of updates(c, active, after)) {
+        if (end) {
+          confirmDelivery(workspace, end, options.onDelivery);
+          if (end.state === 'unknown' || end.state === 'cancelled')
+            throw Error('Unconfirmed team turn: ' + end.state);
           if (
-            workspace.approvedShutdown.has(actor) &&
-            fact.subject?.id === workspace.shutdownSettlements.get(actor)
+            workspace.approvedShutdown.has(end.name) &&
+            workspace.shutdownSettlements.get(end.name) === end.turn.id
           )
-            await stopMember(actor);
+            await stopMember(end.name);
         }
-        if (options.autoDelivery !== false)
-          for (const [name, agent] of agents) {
-            if (!workspace.live.has(name) || busy.has(name) || queued.has(name) || !workspace.hasUnread(name))
-              continue;
-            const value = delivery(name, 'idle');
-            queued.add(name);
-            await c.activate(agent, asJson(value), request('delivery-' + serial++));
-          }
+        if (options.autoDelivery === false) continue;
+        for (const [name, agent] of agents) {
+          if (!workspace.live.has(name) || active.has(name) || !workspace.hasUnread(name)) continue;
+          active.set(name, await deliver(c, workspace, name, agent, { actor: name, boundary: 'idle' }));
+        }
       }
     },
   });
@@ -120,13 +118,23 @@ export function teamsTrial(options: TeamTrialOptions): Trial & {
       task: { type: 'string' },
       result: {},
     }),
-    operation('team', 'send', 'Durably deliver a private message directly to any named live teammate or Lead.', {
-      target: { type: 'string' },
-      body: { type: 'string' },
-    }),
-    operation('team', 'checkpoint', 'Continue work at a tool boundary; addressed messages arrive automatically.', {
-      toolResult: { type: 'object' },
-    }),
+    operation(
+      'team',
+      'send',
+      'Durably deliver a private message directly to any named live teammate or Lead.',
+      {
+        target: { type: 'string' },
+        body: { type: 'string' },
+      },
+    ),
+    operation(
+      'team',
+      'checkpoint',
+      'Continue work at a tool boundary; addressed messages arrive automatically.',
+      {
+        toolResult: { type: 'object' },
+      },
+    ),
     operation('team', 'shutdown_response', 'Approve or explain refusal of a shutdown request.', {
       approve: { type: 'boolean' },
       reason: { type: 'string' },

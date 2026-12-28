@@ -30,6 +30,7 @@ function boardTool(
 const page = {
   channel: string,
   unread: { type: 'boolean' },
+  compact: { type: 'boolean' },
   after: { type: 'integer' },
   limit: { type: 'integer' },
 };
@@ -53,10 +54,17 @@ export const teamTools: SessionTool[] = [
     ['text'],
   ),
   boardTool('read', 'Read messages. Unread mode advances only your own cursor.', page),
-  boardTool('wait', 'Wait in this turn for messages. Timeout is in seconds.', {
-    ...page,
-    timeout: { type: 'number' },
-  }),
+  boardTool(
+    'wait',
+    'Wait for joined-channel activity from its cursor, or unread messages. Timeout is 0 through 25 seconds.',
+    {
+      channel: string,
+      unread: { type: 'boolean' },
+      compact: { type: 'boolean' },
+      cursor: { type: ['integer', 'null'] },
+      timeout: { type: 'number', minimum: 0, maximum: 25 },
+    },
+  ),
 ];
 ```
 
@@ -179,8 +187,108 @@ export function renderKickoff(prompts: AgenshPrompts, brief: string): string {
 ```
 
 ```ts
+program() {
+    return autonomousProgram({
+      clock: this.options.identities.clock,
+      initial: this.options.slots.map((slot) => this.#generation(this.options.identities.current(slot)!)),
+      now: this.#now,
+      staggerMs: this.options.staggerMs,
+      tickMs: this.options.tickMs,
+      media: [
+        {
+          name: 'messages',
+          adapter: 'messages',
+          grants: [{ topic: 'private', ops: ['send', 'directory', 'inbox', 'post'] }],
+        },
+      ],
+      onMember: (member, identity) => {
+        const platform = this.generations.get(identity.account)!;
+        this.members.set(member.id, platform);
+        const turn = identity.slot + '.' + identity.generation + '.' + randomUUID();
+        this.#turns.set(identity.account, turn);
+        this.actors.set(member.id, { author: identity.slot, turn, viewer: identity.account });
+        this.board.identity(identity.slot, turn, identity.account, identity.generation);
+        this.policy.begin(identity.account, this.#now(), this.board.newest(identity.slot));
+      },
+      retired: async (identity) =>
+        this.board
+          .history()
+          .some(
+            (n) =>
+              n.id > (this.#baselines.get(identity.account) ?? 0) &&
+              n.thread_id === identity.slot &&
+              n.type === 'RETIRE',
+          ),
+      replace: async (identity, request, now) => {
+        const next = await this.options.identities.rotate(identity.slot, request, now);
+        this.#subscriptions.get(identity.account)?.close();
+        if (next.retired) return;
+        await this.#attach(next);
+        return this.#generation(next);
+      },
+      dispatch: async (identity, deliver) => {
+        const inbox = this.inboxes.get(identity.account)!;
+        await inbox.deliver(async (events) => {
+          const batch = await groupBatch(
+            events,
+            join(this.options.directory, 'group-history', identity.account),
+            identity.account,
+          );
+          if (batch.path && batch.reference) {
+            const files = this.#groupFiles.get(identity.account) ?? [];
+            files.push({ reference: batch.reference, body: await readFile(batch.path, 'utf8') });
+            this.#groupFiles.set(identity.account, files);
+          }
+          const history = batch.reference
+            ? '\nFull group history: ' + batch.reference + '; earlier mentions: ' + batch.mentions
+            : '';
+          this.policy.turn(identity.account, this.board.newest(identity.slot));
+          await deliver(
+            batch.inline.map((event) => event.text).join('\n') +
+              history +
+              '\n\n' +
+              this.board.snapshot(identity.account),
+          );
+          this.notices.sentInPrompt(
+            identity.account,
+            events.map((event) => event.id),
+          );
+        }, true);
+      },
+      settled: async (identity, failed) => {
+        const inbox = this.inboxes.get(identity.account)!;
+        if (
+          this.policy.ended(
+            identity.account,
+            this.board.newest(identity.slot),
+            failed ? 'failed' : 'end_turn',
+            false,
+            inbox.states().filter((row) => row.state === 'pending').length,
+          )
+        )
+          await this.#systemMessage(this.generations.get(identity.account)!, publishNudge);
+      },
+      tick: async (seats, now) => this.#tick(seats, now),
+      freeze: this.options.freeze,
+      closed: async (identity) => {
+        const platform = this.generations.get(identity.account)!;
+        if (!this.options.identities.current(identity.slot)?.retired)
+          await this.options.identities.retire(platform);
+        this.#subscriptions.get(identity.account)?.close();
+      },
+      observe: this.options.observe,
+    });
+  }
+```
+
+```ts
 tools(): SessionTool[] {
-    const boardTools: Array<{ name: string; op: string; properties: Record<string, Json>; required: string[] }> = [
+    const boardTools: Array<{
+      name: string;
+      op: string;
+      properties: Record<string, Json>;
+      required: string[];
+    }> = [
       {
         name: 'board_publish',
         op: 'publish',
@@ -276,19 +384,18 @@ export function compilerTrial(options: CompilerTrialOptions): Trial {
   const generations = options.generations ?? 2;
   if (!Number.isSafeInteger(generations) || generations < 1 || !names.length)
     throw Error('Invalid compiler trial membership');
-  const seats = new Map<string, { name: string; generation: number; member: Agent }>();
-  let after: ObservationCursor;
+  const pending = new Map<string, { name: string; generation: number; member: Agent; turn: Activation }>();
   const prompt =
-    options.prompt ?? 'Read TEAM.md and build the integer expression compiler. Choose your own unfinished task.';
+    options.prompt ??
+    'Read TEAM.md and build the integer expression compiler. Choose your own unfinished task.';
   async function join(c: Pick<Controller, 'spawn' | 'activate'>, name: string, generation: number) {
     const member = await c.spawn(
       { name: name + '-generation-' + generation, profile: 'peer' },
       request('join-' + name + '-' + generation),
     );
-    seats.set(member.id, { name, generation, member });
     options.onMember?.(name, generation, member);
     await options.prepare?.(name, generation, member);
-    await c.activate(
+    const turn = await c.activate(
       member,
       prompt +
         '\nThe shared Git remote is ' +
@@ -298,6 +405,7 @@ export function compilerTrial(options: CompilerTrialOptions): Trial {
         '.',
       request('start-' + name + '-' + generation),
     );
+    pending.set(turn.id, { name, generation, member, turn });
   }
 ```
 
@@ -370,41 +478,36 @@ const program = defineSwarm<null>({
         await s.bind(agent, medium, [{ topic: 'state', ops: allowed }], initial('grant-' + name));
       }
       after = (await s.snapshot()).cursor;
-      await s.activate(
-        agents.get(lead)!,
-        json({
-          question: options.question,
-          views: options.views,
-          authority: options.authority,
-          researchers,
-          citationAgent: 'citation',
-        }),
-        request('initial-plan'),
+      active.set(
+        lead,
+        await s.activate(
+          agents.get(lead)!,
+          json({
+            question: options.question,
+            views: options.views,
+            authority: options.authority,
+            researchers,
+            citationAgent: 'citation',
+            requiredSources: options.requiredSources ?? [],
+          }),
+          request('initial-plan'),
+        ),
       );
     },
     async controller(c) {
-      const busy = new Set<string>(),
-        queued = new Set<string>(),
-        seen = new Map<string, string>();
+      const seen = new Map<string, string>();
       let serial = 0;
       const schedule = async (name: string, key: string, input: unknown) => {
-        if (busy.has(name) || queued.has(name) || seen.get(name) === key) return;
+        if (active.has(name) || seen.get(name) === key) return;
+        const turn = await c.activate(agents.get(name)!, json(input), request('resume-' + serial++));
+        active.set(name, turn);
         seen.set(name, key);
-        queued.add(name);
-        await c.activate(agents.get(name)!, json(input), request('resume-' + serial++));
       };
-      for await (const fact of c.watch(c.run, { after, signal: c.signal })) {
-        const actor = fact.actorId ? names.get(fact.actorId) : undefined;
-        if (fact.kind === 'activation.dispatched' && actor) {
-          busy.add(actor);
-          queued.delete(actor);
-        }
-        if (fact.kind === 'activation.failed') throw Error('Research participant failed; no supported completion');
-        if (fact.kind === 'activation.settled' && actor) {
-          busy.delete(actor);
-          if (actor === lead && workspace.final)
-            return c.finish(json(workspace.final), request('verified-answer'));
-        }
+      for await (const end of updates(c, active, after)) {
+        if (end && end.state !== 'settled')
+          throw Error('Research participant ' + end.state + '; no supported completion');
+        if (end?.name === lead && workspace.final)
+          return c.finish(json(workspace.final), request('verified-answer'));
         for (const name of researchers) {
           const sources = Object.entries(workspace.allocations)
             .filter(([source, owner]) => owner === name && !workspace.completed.includes(source))
@@ -417,20 +520,38 @@ const program = defineSwarm<null>({
             });
         }
         if (workspace.report && !workspace.audited)
-          await schedule('citation', JSON.stringify(workspace.report), {
+          await schedule('citation', workspace.draftVersion + '-' + JSON.stringify(workspace.report), {
             actor: 'citation',
             claims: workspace.report,
             instruction:
               'Independently inspect the original paragraphs, audit every claim, repair citations or mark unverified.',
           });
         if (workspace.audited)
-          await schedule(lead, 'audited-' + JSON.stringify(workspace.audited), workspace.audited);
-        else if (workspace.discoveries.length)
-          await schedule(lead, 'findings-' + workspace.discoveries.length, {
-            actor: lead,
-            event:
-              'Independent findings changed; inspect research_findings and update the investigation or submit a cited synthesis.',
-          });
+          await schedule(
+            lead,
+            'audited-' + workspace.draftVersion + '-' + JSON.stringify(workspace.audited),
+            workspace.audited,
+          );
+        else if (
+          workspace.discoveries.length ||
+          workspace.calls.some(
+            (row) => row.op === 'source' && (row.value as { status?: string }).status === 'failed',
+          )
+        )
+          await schedule(
+            lead,
+            'findings-' +
+              workspace.discoveries.length +
+              '-unavailable-' +
+              workspace.calls.filter(
+                (row) => row.op === 'source' && (row.value as { status?: string }).status === 'failed',
+              ).length,
+            {
+              actor: lead,
+              event:
+                'Independent findings changed; inspect research_findings and update the investigation or submit a cited synthesis.',
+            },
+          );
       }
     },
   });
@@ -448,7 +569,7 @@ const program = defineSwarm<null>({
       lead: {
         workspace: 'tools-only',
         instructions:
-          'LeadResearcher: plan the investigation and persist the plan. Generate useful independent subtasks from the question and source catalog. For each chosen investigator, specify its objective, source boundary, permitted tools and return format. Give independent work to available investigators before yielding so retrieval can overlap; choose task scope from evidence rather than a prescribed investigator count. Assign child IDs exactly as given. Inspect independent findings, preserve disagreements and ask a researcher to inspect the authoritative source only if evidence warrants it. Never read source text or impersonate investigators. Synthesize explicit factual claims with source and zero-based paragraph citations, then submit them for the independent CitationAgent. After its audit arrives, call finish with no arguments to deliver the exact audited report. Finish renders each claim with its verification status and corrected citation; unsupported claims retain an explicit unverified label. If the audit needs revision, submit a new draft for independent review before finishing. End your turn while awaiting evidence; no polling loops.',
+          'LeadResearcher: plan the investigation and persist the plan. Generate useful independent subtasks from the question and source catalog. For each chosen investigator, specify its objective, source boundary, permitted tools and return format. Give independent work to available investigators before yielding so retrieval can overlap; choose task scope from evidence rather than a prescribed investigator count. Assign child IDs exactly as given. Inspect independent findings, preserve disagreements and ask a researcher to inspect the authoritative source only if evidence warrants it. Never read source text or impersonate investigators. Synthesize explicit factual claims with source and zero-based paragraph citations, then submit them for the independent CitationAgent. After its audit arrives, call finish with no arguments to deliver the exact audited report. Finish renders each claim with its verification status and corrected citation; unsupported claims retain an explicit unverified label. If the audit needs revision, submit a new draft for independent review before finishing. For required sources, inspect findings and unavailable sources; submit missingSources explicitly and never claim complete coverage when any required source is absent. Finish renders missing evidence as uncertain. End your turn while awaiting evidence; no polling loops.',
         tools: [
           operation('research', 'plan', 'Persist a public investigation plan.', {
             views: {
@@ -475,31 +596,42 @@ const program = defineSwarm<null>({
             tools: { type: 'array', items: { type: 'string' } },
             returnFormat: {
               type: 'object',
-              properties: { finding: { type: 'string' }, citations: { type: 'array', items: { type: 'string' } } },
+              properties: {
+                finding: { type: 'string' },
+                citations: { type: 'array', items: { type: 'string' } },
+              },
               required: ['finding', 'citations'],
               additionalProperties: false,
             },
           }),
           operation('research', 'findings', 'Inspect independent discoveries.'),
-          operation('research', 'submit', 'Send the draft factual claims to an independent CitationAgent.', {
-            claims: {
-              type: 'array',
-              items: {
-                type: 'object',
-                properties: {
-                  text: { type: 'string' },
-                  citation: {
-                    type: 'object',
-                    properties: { source: { type: 'string' }, paragraph: { type: 'integer', minimum: 0 } },
-                    required: ['source', 'paragraph'],
-                    additionalProperties: false,
+          operation(
+            'research',
+            'submit',
+            'Send the draft factual claims to an independent CitationAgent. Explicitly acknowledge missing required sources.',
+            {
+              ...(options.requiredSources
+                ? { missingSources: { type: 'array', items: { type: 'string' } } }
+                : {}),
+              claims: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    text: { type: 'string' },
+                    citation: {
+                      type: 'object',
+                      properties: { source: { type: 'string' }, paragraph: { type: 'integer', minimum: 0 } },
+                      required: ['source', 'paragraph'],
+                      additionalProperties: false,
+                    },
                   },
+                  required: ['text', 'citation'],
+                  additionalProperties: false,
                 },
-                required: ['text', 'citation'],
-                additionalProperties: false,
               },
             },
-          }),
+          ),
           operation(
             'research',
             'finish',
@@ -614,6 +746,7 @@ const endpoint = () =>
         return asJson(value);
       },
     );
+  const active = new Map<string, Activation>();
   const program = defineSwarm<null>({
     name: 'executable-report-tool-team',
     async setup(s) {
@@ -641,41 +774,36 @@ const endpoint = () =>
         );
       }
       after = (await s.snapshot()).cursor;
-      await s.activate(
-        agents.get(lead)!,
-        asJson({
-          actor: lead,
-          members,
-          goal: 'Deliver one executable report tool using independent teammates and direct private communication.',
-          tasks: [
-            { id: ids[0], depends: [] },
-            { id: ids[1], depends: [] },
-            { id: ids[2], depends: [ids[0], ids[1]] },
-          ],
-          suggestedOwners: Object.fromEntries(ids.map((id, i) => [id, members[i]])),
-        }),
-        request('goal'),
+      active.set(
+        lead,
+        await s.activate(
+          agents.get(lead)!,
+          asJson({
+            actor: lead,
+            members,
+            goal: 'Deliver one executable report tool using independent teammates and direct private communication.',
+            tasks: [
+              { id: ids[0], depends: [] },
+              { id: ids[1], depends: [] },
+              { id: ids[2], depends: [ids[0], ids[1]] },
+            ],
+            suggestedOwners: Object.fromEntries(ids.map((id, i) => [id, members[i]])),
+          }),
+          request('goal'),
+        ),
       );
     },
     async controller(c) {
-      const busy = new Set<string>(),
-        queued = new Set<string>(),
-        seen = new Map<string, string>();
-      let serial = 0;
-      for await (const fact of c.watch(c.run, { after, signal: c.signal })) {
-        const actor = fact.actorId ? names.get(fact.actorId) : undefined;
-        if (fact.kind === 'activation.dispatched' && actor) {
-          busy.add(actor);
-          queued.delete(actor);
-        }
-        if (fact.kind === 'activation.failed') throw Error('Report team member failed; no delivery claim');
-        if (fact.kind === 'activation.settled' && actor) {
-          busy.delete(actor);
-          if (actor === lead && workspace.delivered)
+      const seen = new Map<string, string>();
+      for await (const end of updates(c, active, after)) {
+        if (end) {
+          confirmDelivery(workspace, end);
+          if (end.state !== 'settled') throw Error('Report team member ' + end.state);
+          if (end.name === lead && workspace.delivered)
             return c.finish(asJson(workspace.delivered), request('delivered'));
         }
         for (const [name, agent] of agents) {
-          if (busy.has(name) || queued.has(name)) continue;
+          if (active.has(name)) continue;
           const tasks = workspace.observe();
           const ready = tasks.filter(
             (task) => !task.blocked && task.status === 'pending' && (!task.owner || task.owner === name),
@@ -685,22 +813,18 @@ const endpoint = () =>
           if (name === lead ? final?.status !== 'completed' && !unread : !ready.length && !unread) continue;
           const key = JSON.stringify({ tasks, mail: workspace.mailboxes.get(name)?.length });
           if (seen.get(name) === key) continue;
-          seen.set(name, key);
-          const messages = workspace.drain(name);
-          queued.add(name);
-          await c.activate(
-            agent,
-            asJson({
+          active.set(
+            name,
+            await deliver(c, workspace, name, agent, {
               actor: name,
               tasks,
-              messages,
               instruction:
                 name === lead
                   ? 'Inspect actual completed results and direct delivery, verify the reported tests, and call team_deliver.'
                   : 'Choose or continue ready work. Read your own brief. Private messages arrived automatically; use the actual received values.',
             }),
-            request('continue-' + serial++),
           );
+          seen.set(name, key);
         }
       }
     },

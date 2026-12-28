@@ -303,7 +303,24 @@
           32,
           33
         ]
+      },
+      {
+        "name": "history-not-delivered",
+        "vector": "thirty-three",
+        "key": "history",
+        "raw": true,
+        "path": [
+          "runs",
+          0,
+          "inputs",
+          1
+        ],
+        "edit": "remove",
+        "value": null
       }
+    ],
+    "assumptions": [
+      "Group-history pagination is compared with the pinned upstream router. Actual native recipient file access and the missing-history control are local deployment evidence."
     ]
   },
   {
@@ -831,7 +848,20 @@
         "vector": "handover",
         "key": "newMemberRead",
         "value": "operator"
+      },
+      {
+        "name": "old-stop-not-confirmed",
+        "vector": "handover",
+        "key": "newMemberRead",
+        "raw": true,
+        "path": [
+          "ledger"
+        ],
+        "value": []
       }
+    ],
+    "assumptions": [
+      "Full candidate autonomous lifecycle uses actual source-exported kickoff templates, native Docker workers and real identity services. Controlled code conversion and ablation are local evidence. Early and late retirement are distinct logical-time cases in the same bounded run."
     ]
   }
 ]

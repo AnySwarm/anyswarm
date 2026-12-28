@@ -20,7 +20,21 @@ export type Post = {
 };
 type Quota = { count: number; last?: number };
 type Channel = { id: number; messages: Post[]; read: Map<string, number>; waiting: Set<() => void> };
-type Read = { channel?: string; unread?: boolean; after?: number; limit?: number; timeout?: number };
+export type Read = {
+  channel?: string;
+  unread?: boolean;
+  after?: number;
+  limit?: number;
+  timeout?: number;
+  compact?: boolean;
+  cursor?: number | null;
+};
+export type BoardPage<T = Post> = { messages: T[]; next_cursor: number; has_more: boolean };
+export type ActivityPost = Post & {
+  channel: { id: number; name: string; kind: 'public' };
+  reason: 'mention' | 'reply' | 'channel';
+  unread: boolean;
+};
 export class BoardRefusal extends Error {}
 
 export const postRules = { maxLength: 4000, maxPosts: 200, gapMs: 5000, maxChannels: 1 };
@@ -45,7 +59,12 @@ export class TeamBoard {
     this.#names = [...names];
     this.#notify = notify;
     for (const name of channels)
-      this.#channels.set(name, { id: this.#channels.size + 1, messages: [], read: new Map(), waiting: new Set() });
+      this.#channels.set(name, {
+        id: this.#channels.size + 1,
+        messages: [],
+        read: new Map(),
+        waiting: new Set(),
+      });
   }
 
   #channel(actor: string, channel = 'general') {
@@ -59,8 +78,7 @@ export class TeamBoard {
     const channel = this.#channel(actor, input.channel);
     const quota = this.#quota.get(actor) ?? { count: 0 };
     validatePost(input.text, at, quota);
-    const parent =
-      input.reply_to == null ? undefined : channel.messages.find((m) => m.id === input.reply_to);
+    const parent = input.reply_to == null ? undefined : channel.messages.find((m) => m.id === input.reply_to);
     if (input.reply_to != null && !parent) throw new BoardRefusal('missing_parent');
     const names = new Set([...input.text.matchAll(/(?:^|[^\w@])@([a-zA-Z0-9_-]+)/g)].map((m) => m[1]));
     const message: Post = {
@@ -117,38 +135,101 @@ export class TeamBoard {
     return notices;
   }
 
-  read(actor: string, input: Read) {
+  #format(actor: string, page: BoardPage, compact = false): BoardPage<Post | string> {
+    if (!compact) return page;
+    return {
+      ...page,
+      messages: page.messages.map(
+        (m) =>
+          `#${m.id} ${m.sender.external_id || m.sender.display_name}${m.sender.external_id === actor ? ' (you)' : ''}${m.reply_to ? ' (reply to #' + m.reply_to + ')' : ''}: ${m.body}`,
+      ),
+    };
+  }
+
+  read(actor: string, input: Read & { compact: true }): BoardPage<string>;
+  read(actor: string, input: Read & { compact?: false }): BoardPage;
+  read(actor: string, input: Read): BoardPage<Post | string>;
+  read(actor: string, input: Read): BoardPage<Post | string> {
     const channel = this.#channel(actor, input.channel);
-    const start = input.after ?? (input.unread ? (channel.read.get(actor) ?? 0) : 0);
+    const start = input.unread ? (channel.read.get(actor) ?? 0) : (input.after ?? 0);
     const limit = input.limit ?? 50;
-    if (!Number.isSafeInteger(start) || start < 0 || !Number.isSafeInteger(limit) || limit < 1 || limit > 200)
+    if (!Number.isSafeInteger(start) || start < 0 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100)
       throw new BoardRefusal('invalid_page');
     const messages = channel.messages.slice(start, start + limit);
     const next = messages.at(-1)?.seq ?? start;
-    if (input.unread) channel.read.set(actor, Math.max(channel.read.get(actor) ?? 0, next));
-    return { messages: structuredClone(messages), next_cursor: next, has_more: next < channel.messages.length };
+    const page = this.#format(
+      actor,
+      { messages: structuredClone(messages), next_cursor: next, has_more: next < channel.messages.length },
+      input.compact,
+    );
+    // Formatting must succeed before advancing the caller's unread place.
+    if (input.unread && messages.length) channel.read.set(actor, next);
+    return page;
   }
 
-  async wait(actor: string, input: Read, signal?: AbortSignal) {
-    const page = this.read(actor, input);
-    const seconds = input.timeout ?? 30;
-    if (page.messages.length || seconds === 0) return page;
-    if (!Number.isFinite(seconds) || seconds < 0 || seconds > 300) throw new BoardRefusal('invalid_timeout');
+  #activity(actor: string, cursor: number | null | undefined): BoardPage<ActivityPost> {
+    this.#channel(actor);
+    if (cursor != null && (!Number.isSafeInteger(cursor) || cursor < 0))
+      throw new BoardRefusal('invalid_cursor');
+    const through = this.#posts.at(-1)?.id ?? 0;
+    const posts = this.#posts.filter((m) => m.sender.external_id !== actor && m.id > (cursor ?? 0));
+    if (cursor == null) posts.reverse();
+    const messages = posts.slice(0, 100).map((m) => {
+      const [name, channel] = [...this.#channels].find(([, value]) => value.id === m.channel_id)!;
+      const participates =
+        m.thread_id !== null &&
+        this.#posts.some((p) => p.sender.external_id === actor && (p.thread_id ?? p.id) === m.thread_id);
+      return {
+        ...structuredClone(m),
+        channel: { id: channel.id, name, kind: 'public' as const },
+        reason: m.mentions.includes(actor)
+          ? ('mention' as const)
+          : participates
+            ? ('reply' as const)
+            : ('channel' as const),
+        unread: true,
+      };
+    });
+    const has_more = posts.length > messages.length;
+    return {
+      messages,
+      next_cursor: cursor == null ? through : has_more ? messages.at(-1)!.id : Math.max(cursor, through),
+      has_more,
+    };
+  }
+
+  wait(
+    actor: string,
+    input: Read & { unread: true; compact: true },
+    signal?: AbortSignal,
+  ): Promise<BoardPage<string>>;
+  wait(actor: string, input: Read & { compact?: false }, signal?: AbortSignal): Promise<BoardPage>;
+  wait(actor: string, input: Read, signal?: AbortSignal): Promise<BoardPage<Post | string>>;
+  async wait(actor: string, input: Read, signal?: AbortSignal): Promise<BoardPage<Post | string>> {
+    const seconds = input.timeout ?? 25;
+    if (!Number.isFinite(seconds) || seconds < 0 || seconds > 25) throw new BoardRefusal('invalid_timeout');
+    const current = () =>
+      input.unread
+        ? this.read(actor, { channel: input.channel, unread: true, compact: input.compact, limit: 100 })
+        : this.#activity(actor, input.cursor);
+    const page = current();
+    // Without an activity cursor, upstream returns the newest page immediately.
+    if (page.messages.length || seconds === 0 || (!input.unread && input.cursor == null)) return page;
     signal?.throwIfAborted();
-    const channel = this.#channel(actor, input.channel);
+    const channels = input.unread ? [this.#channel(actor, input.channel)] : [...this.#channels.values()];
     await new Promise<void>((resolve) => {
       const finish = () => {
         clearTimeout(timer);
-        channel.waiting.delete(finish);
+        for (const channel of channels) channel.waiting.delete(finish);
         signal?.removeEventListener('abort', finish);
         resolve();
       };
       const timer = setTimeout(finish, seconds * 1000);
-      channel.waiting.add(finish);
+      for (const channel of channels) channel.waiting.add(finish);
       signal?.addEventListener('abort', finish, { once: true });
     });
     signal?.throwIfAborted();
-    return this.read(actor, input);
+    return current();
   }
 
   get size() {

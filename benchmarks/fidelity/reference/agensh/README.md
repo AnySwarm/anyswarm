@@ -52,3 +52,34 @@ Do not supply model credentials. The native clients receive private HOME/CODEX_H
 Before running, verify the clean source revision, isolated interpreter imports (`fastapi`, `aiomysql`, `uvicorn`, `pydantic`), offline npm dependency cache, Docker daemon access and the five image tags used by the fixtures: `mysql:8.4`, `docker.gitea.com/gitea:1.22.6`, `mattermost/mattermost-team-edition:10.6`, `anyswarm-fidelity-agensh-secret:b1b4a11`, `anyswarm-fidelity-agensh-native:python313`. Record actual image IDs and native executable digest with the run. The dependency image builds above require network only during preparation; experiment model traffic stays local.
 
 Invoke `"$AGENSH_PYTHON" -B benchmarks/fidelity/reference/A.py`, supplying one JSON packet on stdin with `id`, `vector`, `input` and a fresh absolute `work` directory. Use the corresponding vector input from `cases/A.json`. Stdout contains one JSON result; stderr contains diagnostics. A result with `blocked` is unavailable evidence, never a pass. Retain raw output only in ignored experiment storage. Normal service/native outputs include independently checked resource release, and the driver removes only its own scoped containers, network and temporary socket alias.
+
+## Recipient history, deployment and timing boundaries
+
+The source A05 establishes the original pagination and file bytes. Candidate A05
+adds an independent deployment witness: 32 inline messages need no file; 33 show
+only messages 2–33 inline, and the native client must read the advertised path
+inside its own container to recover message 1's random marker and all 33 IDs.
+The same container setup without staging the file must fail recovery. A host-side
+read alone is insufficient evidence.
+
+Candidate A16 now exercises the actual autonomous four-seat deployment with
+original exported role/kickoff templates. The accelerated controlled test covers
+one early retirement, a fresh context continuing a public Git contribution, and
+one retirement after the admission cutoff without replacement. This complements
+the upstream listener/ACP reference path described above; it does not replace it
+or claim a Pandoc score. The original A16 witness and source identity are retained.
+
+Both live adapters record capture start, SHA response receipt, and archive
+readiness separately from the scheduled cutoff. Reference `atMs` retains its
+original SHA-response meaning; candidate `capturedAt` retains archive-readiness
+meaning. Compare `shaRespondedAt` across adapters for the same boundary. Earlier
+26 ms/2053 ms observations remain historical measurements of different boundaries
+and must not be relabeled as a latency comparison. Focused checks delay archive
+export only and verify that the SHA receipt remains fixed.
+
+`FIDELITY_AGENSH_PROMPTS` may select a prepared prompt-export directory for the
+installed A16 candidate. The adapter still exports from the clean pinned source
+and requires byte equality for `prompts/agents.md`, `prompts/kickoff.txt` and
+`briefs.md`; it does not accept alternate role text. Without the variable it uses
+a fresh export. `AGENSH_REF` and `AGENSH_PYTHON` are forwarded only to this trusted
+handover fixture, never into worker environments.

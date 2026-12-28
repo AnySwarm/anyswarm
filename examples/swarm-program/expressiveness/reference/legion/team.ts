@@ -44,6 +44,7 @@ function boardTool(
 const page = {
   channel: string,
   unread: { type: 'boolean' },
+  compact: { type: 'boolean' },
   after: { type: 'integer' },
   limit: { type: 'integer' },
 };
@@ -67,10 +68,17 @@ export const teamTools: SessionTool[] = [
     ['text'],
   ),
   boardTool('read', 'Read messages. Unread mode advances only your own cursor.', page),
-  boardTool('wait', 'Wait in this turn for messages. Timeout is in seconds.', {
-    ...page,
-    timeout: { type: 'number' },
-  }),
+  boardTool(
+    'wait',
+    'Wait for joined-channel activity from its cursor, or unread messages. Timeout is 0 through 25 seconds.',
+    {
+      channel: string,
+      unread: { type: 'boolean' },
+      compact: { type: 'boolean' },
+      cursor: { type: ['integer', 'null'] },
+      timeout: { type: 'number', minimum: 0, maximum: 25 },
+    },
+  ),
 ];
 
 type TeamOptions = {
@@ -110,7 +118,11 @@ export class Team {
           request('board'),
         );
         const git = options.repository
-          ? await s.mount('local_workspace', { ownership: 'attached', adapter: 'git', config: {} }, request('git'))
+          ? await s.mount(
+              'local_workspace',
+              { ownership: 'attached', adapter: 'git', config: {} },
+              request('git'),
+            )
           : undefined;
         for (const name of options.names) {
           const member = await s.spawn({ name, profile: 'peer' }, request('join-' + name));
@@ -121,7 +133,8 @@ export class Team {
             [{ topic: 'state', ops: ['post', 'read', 'wait'] }],
             initial('board-' + name),
           );
-          if (git) await s.bind(member, git, [{ topic: 'state', ops: [...workspaceOps] }], initial('git-' + name));
+          if (git)
+            await s.bind(member, git, [{ topic: 'state', ops: [...workspaceOps] }], initial('git-' + name));
         }
         after = (await s.snapshot()).cursor;
         for (const command of this.loop.tick(options.now())) {
@@ -239,10 +252,14 @@ export class Team {
     for (const { fact, at } of this.#received.splice(0)) {
       const cmd = fact.subject && this.#commands.get(fact.subject.id);
       if (!cmd) continue;
-      if (fact.kind === 'activation.dispatched') this.loop.delivered(cmd, at);
+      if (fact.kind === 'activation.accepted') this.loop.delivered(cmd, at);
       if (fact.kind === 'activation.settled') this.loop.complete(cmd);
-      if (['activation.failed', 'activation.cancelled'].includes(fact.kind))
-        this.loop.state(cmd.agent, 'stuck', at);
+      if (['activation.failed', 'activation.cancelled'].includes(fact.kind)) {
+        const dispatch = (fact.data as { dispatch?: string }).dispatch;
+        if (dispatch === 'rejected' || dispatch === 'pending') this.loop.deferred(cmd);
+        else if (dispatch === 'unknown') throw Error('Unconfirmed delivery');
+        else this.loop.state(cmd.agent, 'stuck', at);
+      }
       if (['activation.failed', 'activation.cancelled', 'activation.settled'].includes(fact.kind))
         this.#commands.delete(fact.subject!.id);
       if (fact.kind === 'activation.unknown') throw Error('Unconfirmed worker');

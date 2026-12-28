@@ -18,7 +18,7 @@ const table = await registry(),
   lock = await readLock();
 await checkSpec(specFile, table);
 const proof = await mkdtemp(join(tmpdir(), 'fidelity-quick-'));
-const rows = ['X01', 'X02', 'X04', 'G02', 'G04', 'S04', 'S05', 'R03', 'T03'].map((id) => table.get(id)!);
+const rows = ['X01', 'X02', 'X04', 'G02', 'G04', 'S04', 'S05', 'R03', 'R07', 'T03'].map((id) => table.get(id)!);
 const ref = join(proof, 'ref'),
   candidate = join(proof, 'candidate'),
   negative = join(proof, 'negative');

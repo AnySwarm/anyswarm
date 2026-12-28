@@ -1,4 +1,4 @@
-import { defineSwarm, type Agent, type Json, type ObservationCursor } from '@anyswarm/core/build';
+import { defineSwarm, type Agent, type Json, waitForAny, type Activation } from '@anyswarm/core/build';
 import type { ManagedDefinition } from '@anyswarm/core/adapters';
 import { initial, request } from '../../common.js';
 import { operation, type Trial } from '../../live/trial.js';
@@ -40,14 +40,7 @@ export function scaleMASTrial(options: ScaleMASProgramOptions): Trial & { store:
     run(tx, action) {
       const actor = names.get(action.subject);
       if (!actor) throw Error('Unknown ScaleMAS principal');
-      const reply = store.call(actor, action.op, action.input);
-      tx.put(
-        'datastore',
-        JSON.parse(
-          JSON.stringify({ messages: store.messages, actions: store.actions, steps: store.groupStep }),
-        ) as Json,
-      );
-      return reply as Json;
+      return store.transact(tx, actor, action.op, action.input) as Json;
     },
   };
   const names = new Map<string, string>();
@@ -56,12 +49,10 @@ export function scaleMASTrial(options: ScaleMASProgramOptions): Trial & { store:
     run(tx, action): Json {
       const actor = names.get(action.subject);
       if (!actor) throw Error('Unknown resource principal');
-      const reply = store.call(actor, 'inspect_resource', action.input);
-      tx.put('actions', store.actions);
-      return reply as Json;
+      return store.transact(tx, actor, 'inspect_resource', action.input) as Json;
     },
   };
-  let after: ObservationCursor;
+  const pending = new Map<string, Activation>();
   const program = defineSwarm<null>({
     name: 'scalemas-paper-v1',
     async setup(s) {
@@ -82,22 +73,30 @@ export function scaleMASTrial(options: ScaleMASProgramOptions): Trial & { store:
         members.push({ name, agent });
         options.onMember?.(name, agent);
         await s.bind(agent, knowledge, [{ topic: 'state', ops: scaleMASOps }], initial('knowledge-' + name));
-        await s.bind(agent, source, [{ topic: 'state', ops: ['inspect_resource'] }], initial('resources-' + name));
+        await s.bind(
+          agent,
+          source,
+          [{ topic: 'state', ops: ['inspect_resource'] }],
+          initial('resources-' + name),
+        );
       }
-      after = (await s.snapshot()).cursor;
-      for (const { name, agent } of members)
-        await s.activate(agent, options.memberPrompts?.[name] ?? options.prompt, request('start-' + name));
+      for (const { name, agent } of members) {
+        const turn = await s.activate(
+          agent,
+          options.memberPrompts?.[name] ?? options.prompt,
+          request('start-' + name),
+        );
+        pending.set(turn.id, turn);
+      }
     },
     async controller(c) {
-      let settled = 0;
-      for await (const fact of c.watch(c.run, { after, signal: c.signal })) {
-        if (fact.kind === 'activation.failed') throw Error('ScaleMAS member failed');
-        if (fact.kind === 'activation.settled') {
-          if (options.autoSteps !== false) store.step();
-          if (++settled === options.members.length)
-            return c.finish({ messages: store.messages.length, steps: store.groupStep }, request('complete'));
-        }
+      while (pending.size) {
+        const { activation, state } = await waitForAny(c, pending.values(), { signal: c.signal });
+        if (state !== 'settled') throw Error('ScaleMAS activation ' + state);
+        pending.delete(activation.id);
+        if (options.autoSteps !== false) store.step();
       }
+      await c.finish({ messages: store.messages.length, steps: store.groupStep }, request('complete'));
     },
   });
   return {

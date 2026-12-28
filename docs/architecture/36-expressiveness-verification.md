@@ -9,6 +9,12 @@ and seals evidence. These responsibilities are outside the scheduler. The
 existing single-member examples, script Executor and read-only Codex
 adapters retain their existing entry points.
 
+A controller-free trial records the first observed member failure independently
+of operator cleanup. On a lost watch window the operator checks the latest Run
+state. For failures before closing, the driver joins the activation to session
+inputs and reports a missing final only when no final frame was observed.
+Failures during shutdown cannot establish which member triggered the stop.
+
 ## What changes between trials
 
 | Application input | Behavior under test | Independent constraint |

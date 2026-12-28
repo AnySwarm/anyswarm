@@ -270,6 +270,25 @@
         "requires": [
           "native-codex"
         ]
+      },
+      {
+        "name": "missing_final",
+        "input": {
+          "fragments": [
+            "__SEED_1__",
+            "__SEED_2__",
+            "__SEED_3__",
+            "__SEED_4__"
+          ],
+          "action": "missing_final"
+        },
+        "checks": [
+          "memberFailure",
+          "cleanup"
+        ],
+        "requires": [
+          "native-codex"
+        ]
       }
     ],
     "faults": [
@@ -301,6 +320,22 @@
           "released"
         ],
         "value": 0
+      },
+      {
+        "name": "cleanupAsFailure",
+        "vector": "missing_final",
+        "key": "memberFailure",
+        "value": 1
+      },
+      {
+        "name": "noFailureObserved",
+        "vector": "missing_final",
+        "key": "memberFailure",
+        "raw": true,
+        "path": [
+          "memberFailure"
+        ],
+        "value": false
       }
     ]
   }

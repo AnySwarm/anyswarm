@@ -64,7 +64,7 @@ export function supervise<I extends Json>(
   let deadline: NodeJS.Timeout;
   let quiescent = false;
   let reconciling: Promise<Report> | undefined;
-  const activities = new Map<string, string>();
+  const activities = new Map<string, { state: string; dispatch: string }>();
   const recorder: Recorder = new Recorder(run, limits, {
     epoch: journal?.image.epoch,
     window: options.window,
@@ -82,7 +82,7 @@ export function supervise<I extends Json>(
           activation: scheduler.currentActivation(m.ref),
         } as Json;
       }
-      if (target.kind === 'activation') return { state: activities.get(target.id) ?? 'unknown' } as Json;
+      if (target.kind === 'activation') return activities.get(target.id) ?? { state: 'unknown', dispatch: 'unknown' };
       if (target.kind === 'medium') {
         const mount = mounts.get(target.id);
         check(mount && same(mount.ref, target));
@@ -195,7 +195,10 @@ export function supervise<I extends Json>(
     position: (t, p) => media.position(t, p),
     page: (t, p, end, n) => media.page(t, p, end, n),
     emit(kind, fields) {
-      if (fields?.subject?.kind === 'activation') activities.set(fields.subject.id, kind.slice('activation.'.length));
+      if (fields?.subject?.kind === 'activation') {
+        const dispatch = (fields.data as { dispatch?: string })?.dispatch ?? 'unknown';
+        activities.set(fields.subject.id, { state: kind.slice('activation.'.length), dispatch });
+      }
       if (kind === 'activation.dispatched') quiescent = false;
       emit(kind, fields);
     },

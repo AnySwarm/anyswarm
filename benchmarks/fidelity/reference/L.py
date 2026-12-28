@@ -26,6 +26,12 @@ async def main(packet):
     from controller_driver import Controller
 
     # Local helper lives in a distinct package so it cannot shadow upstream legion.
+    if packet["id"] == "L02" and packet["vector"] == "boardBehavior":
+        from board_driver import tool_behavior
+        return await tool_behavior(Path(packet["work"]), packet["input"])
+    if packet["id"] == "L02" and packet["vector"] == "dirtySync":
+        from git_driver import dirty_sync
+        return await dirty_sync(Path(packet["work"]), packet["input"])
     if packet["id"] in ["L01", "L02", "L13", "L14"]:
         from git_driver import initial, selective, merging, tool_surface
 
@@ -57,6 +63,9 @@ async def main(packet):
         from combined import run
 
         return await run(root, packet)
+    if packet["id"] == "L11" and packet["vector"] == "executorRejection":
+        from scenarios import executor_rejection
+        return await executor_rejection(root, Path(packet['work']), packet['input'])
     if packet["id"] == "L03":
         from scenarios import configuration
 

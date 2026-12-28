@@ -12,7 +12,7 @@ import {
 import { randomUUID, createHash } from 'node:crypto';
 import type { Action, AttachedMedium } from '@anyswarm/core/adapters';
 import { join } from 'node:path';
-import type { Json } from '@anyswarm/core/build';
+import type { Activation, Json } from '@anyswarm/core/build';
 
 export type Task = {
   id: string;
@@ -31,7 +31,9 @@ export type ModelDelivery = {
 export type TeamOptions = { lead: string; members: string[]; directory?: string };
 export type TeamReply = Record<string, Json | undefined>;
 type Receipt = { fingerprint: string; value: Json; effect: 'none' | 'unverified' };
+type Pending = { through: number; requestId: string; activation?: Activation; status: 'unknown' };
 type WorkspaceState = {
+  pending?: [string, Pending][];
   lead: string;
   members: string[];
   tasks: Task[];
@@ -71,6 +73,7 @@ export class TeamWorkspace {
   readonly tasks: Task[] = [];
   readonly live = new Set<string>();
   readonly mailboxes = new Map<string, Message[]>();
+  readonly pending = new Map<string, Pending>();
   readonly consumed = new Map<string, number>();
   readonly calls: { actor: string; op: string; input: unknown; value: unknown }[] = [];
   readonly deliveries: ModelDelivery[] = [];
@@ -154,7 +157,9 @@ export class TeamWorkspace {
     }
     if (op === 'checkpoint') {
       const result = data.toolResult === undefined ? {} : teamInput(data.toolResult);
-      return result ? (asJson({ ...result, messages: this.drain(actor) }) as TeamReply) : reject('INVALID_INPUT');
+      return result
+        ? (asJson({ ...result, messages: this.drain(actor) }) as TeamReply)
+        : reject('INVALID_INPUT');
     }
     if (op === 'shutdown_request') {
       if (actor !== this.options.lead) return reject('DENIED');
@@ -232,7 +237,50 @@ export class TeamWorkspace {
       return { status: 'failed', code: 'MAILBOX_WRITE_FAILED' };
     }
   }
+  // Reserve a prefix without consuming it. Once execution may have occurred,
+  // neither another activation nor a checkpoint may silently replay the batch.
+  reserve(actor: string, requestId: string) {
+    if (this.pending.has(actor)) throw Error('Mailbox delivery requires reconciliation');
+    const rows = this.mailboxes.get(actor)!;
+    const messages = structuredClone(rows.slice(this.consumed.get(actor) ?? 0));
+    if (messages.length)
+      this.mutate(() => this.pending.set(actor, { through: rows.length, requestId, status: 'unknown' }));
+    return messages;
+  }
+  admitted(actor: string, requestId: string, activation: Activation) {
+    const batch = this.pending.get(actor);
+    if (!batch || batch.requestId !== requestId || batch.activation)
+      throw Error('Mismatched delivery reservation');
+    this.mutate(() => {
+      batch.activation = structuredClone(activation);
+    });
+  }
+  refused(actor: string, requestId: string) {
+    const batch = this.pending.get(actor);
+    if (!batch || batch.requestId !== requestId || batch.activation)
+      throw Error('Mismatched delivery refusal');
+    this.mutate(() => this.pending.delete(actor));
+  }
+  resolveDelivery(actor: string, activation: Activation, result: 'settled' | 'rejected') {
+    const batch = this.pending.get(actor),
+      expected = batch?.activation;
+    if (
+      !batch ||
+      !expected ||
+      expected.id !== activation.id ||
+      expected.run !== activation.run ||
+      expected.generation !== activation.generation
+    )
+      throw Error('Mismatched mailbox receipt');
+    return this.mutate(() => {
+      const start = this.consumed.get(actor) ?? 0;
+      if (result === 'settled') this.consumed.set(actor, batch.through);
+      this.pending.delete(actor);
+      return structuredClone(this.mailboxes.get(actor)!.slice(start, batch.through));
+    });
+  }
   drain(actor: string) {
+    if (this.pending.has(actor)) return [];
     const rows = this.mailboxes.get(actor) ?? [];
     const cursor = this.consumed.get(actor) ?? 0;
     return this.mutate(() => {
@@ -307,6 +355,7 @@ export class TeamWorkspace {
       live: [...this.live],
       mailboxes: [...this.mailboxes],
       consumed: [...this.consumed],
+      pending: [...this.pending],
       notices: this.notices,
       pendingShutdown: [...this.pendingShutdown],
       approvedShutdown: [...this.approvedShutdown],
@@ -327,6 +376,8 @@ export class TeamWorkspace {
     }
     this.mailboxes.clear();
     for (const [key, value] of state.mailboxes) this.mailboxes.set(key, value);
+    this.pending.clear();
+    for (const [actor, delivery] of state.pending ?? []) this.pending.set(actor, delivery);
     this.consumed.clear();
     for (const [key, value] of state.consumed) this.consumed.set(key, value);
     this.receipts.clear();

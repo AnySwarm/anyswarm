@@ -1,3 +1,7 @@
+import { verifyResearchFailure } from './research.ts';
+import { verifyTeamRefusal } from './team-refusal.ts';
+import { verifyAgensh } from './agensh.ts';
+import { verifyScaleHistory, verifyScaleRollback } from './scale-history.ts';
 import type { Captured } from '../process.ts';
 import { canonical, isObject, requireValue, type Vector } from '../model.ts';
 
@@ -143,6 +147,41 @@ function board(id: string, input: Row, sample: Captured) {
       'causalChains',
     );
   }
+  if (input.action === 'missing_final') {
+    const close = facts.findIndex((f) => f.kind === 'run.closing');
+    const failed = facts.slice(0, close).filter((f) => f.kind === 'activation.failed');
+    check(
+      raw.memberFailure === true &&
+        failed.length === 1 &&
+        failed[0].actorId === ids[0] &&
+        facts.indexOf(failed[0]) < close &&
+        !trace.some((e) => e.type === 'final') &&
+        !facts.some((f) => f.kind === 'activation.settled') &&
+        trace.some(
+          (e) =>
+            e.type === 'input' &&
+            asRow(e.agent).id === ids[0] &&
+            asRow(e.activation).id === asRow(failed[0].subject).id,
+        ),
+      'memberFailure',
+    );
+    check(
+      close >= 0 &&
+        ids
+          .slice(1)
+          .every((id) =>
+            facts
+              .slice(close)
+              .some(
+                (f) =>
+                  f.actorId === id && ['activation.failed', 'activation.cancelled'].includes(String(f.kind)),
+              ),
+          ) &&
+        asRow(raw.report).outcome === 'cancelled' &&
+        asRow(raw.report).resources === 'released',
+      'cleanup',
+    );
+  }
   if (id === 'B04') {
     const exit = facts.findIndex((f) => f.kind === 'activation.settled' && f.actorId === ids[0]);
     const after = facts.slice(exit + 1);
@@ -276,6 +315,7 @@ function recipient(input: Row, sample: Captured) {
 export function witness(id: string, vector: Vector, input: Row, sample: Captured) {
   const { raw } = sample;
   if (id.startsWith('B')) return board(id, input, sample);
+  if (id === 'R07') return verifyResearchFailure(input, sample, check);
   if (id === 'L04' && raw.sent) return legionClock(sample);
   if (id === 'L18' && vector.name === 'nativeWorkers') {
     const requests = list(asRow(raw.provider).requests),
@@ -316,19 +356,11 @@ export function witness(id: string, vector: Vector, input: Row, sample: Captured
       'identities',
     );
   }
-  if (id === 'A16') {
-    const requests = list(raw.requests);
-    check(
-      requests.length > 1 &&
-        raw.servicesReleased === true &&
-        raw.contribution !== raw.landed &&
-        contains(requests[0].input, raw.contribution) &&
-        list(raw.listenerConsumed).some((r) => r.state === 'sent'),
-      'newMemberRead',
-    );
-  }
+  if (id === 'A05' || id === 'A16') return verifyAgensh(id, vector, input, sample, check);
   if (id === 'G05') return generation(sample);
   if (id === 'S05' && vector.name === 'manual') return ranking(input, sample);
+  if (id === 'S05' && vector.name === 'corpus') return verifyScaleHistory(input, sample, check);
+  if (id === 'S04' && vector.name === 'transaction-rollback') return verifyScaleRollback(sample, check);
   if (id === 'S06') {
     const native = asRow(raw.native),
       requests = list(asRow(native.requests).requests);
@@ -405,6 +437,7 @@ export function witness(id: string, vector: Vector, input: Row, sample: Captured
     );
   }
   if (id === 'R03') return retrieval(vector, sample);
+  if (id === 'T05' && input.scenario === 'activation_refusal') return verifyTeamRefusal(input, sample, check);
   if (id === 'T04') return recipient(input, sample);
   if (id === 'X03') {
     const result = raw.result ? asRow(raw.result) : raw;

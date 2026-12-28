@@ -64,6 +64,186 @@
           "failedTools"
         ],
         "component": "Original bundled workspace CLI executed in subprocesses against original gateway and original board tools executed against real local service. Stable projection records parameter maps and returned fields."
+      },
+      {
+        "name": "boardBehavior",
+        "input": {
+          "actions": [
+            {
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "first"
+              },
+              "at": 0
+            },
+            {
+              "actor": "agent-001",
+              "op": "post",
+              "args": {
+                "text": "second"
+              },
+              "at": 5000
+            },
+            {
+              "actor": "agent-002",
+              "op": "read",
+              "args": {
+                "unread": true,
+                "after": 2
+              },
+              "at": 10000
+            },
+            {
+              "actor": "agent-002",
+              "op": "read",
+              "args": {
+                "unread": true
+              },
+              "at": 15000
+            },
+            {
+              "actor": "agent-002",
+              "op": "read",
+              "args": {
+                "after": 0
+              },
+              "at": 20000
+            },
+            {
+              "actor": "agent-002",
+              "op": "post",
+              "args": {
+                "text": "reply",
+                "reply_to": 1
+              },
+              "at": 25000
+            },
+            {
+              "actor": "agent-003",
+              "op": "read",
+              "args": {
+                "limit": 100
+              },
+              "at": 30000
+            },
+            {
+              "actor": "agent-003",
+              "op": "read",
+              "args": {
+                "limit": 101
+              },
+              "at": 35000
+            },
+            {
+              "actor": "agent-001",
+              "op": "read",
+              "args": {
+                "compact": true
+              },
+              "at": 40000
+            },
+            {
+              "actor": "agent-004",
+              "op": "read",
+              "args": {
+                "unread": true,
+                "compact": true,
+                "limit": 1,
+                "after": 999
+              },
+              "at": 45000
+            },
+            {
+              "actor": "agent-004",
+              "op": "read",
+              "args": {
+                "unread": true,
+                "limit": 100
+              },
+              "at": 50000
+            },
+            {
+              "actor": "agent-002",
+              "op": "wait",
+              "args": {
+                "timeout": 0
+              },
+              "at": 55000
+            },
+            {
+              "actor": "agent-002",
+              "op": "wait",
+              "args": {
+                "cursor": 3,
+                "timeout": 0
+              },
+              "at": 60000
+            },
+            {
+              "actor": "agent-002",
+              "op": "wait",
+              "args": {
+                "cursor": 0,
+                "timeout": 0,
+                "compact": true
+              },
+              "at": 65000
+            },
+            {
+              "actor": "agent-003",
+              "op": "wait",
+              "args": {
+                "unread": true,
+                "timeout": 26
+              },
+              "at": 70000
+            },
+            {
+              "actor": "agent-003",
+              "op": "read",
+              "args": {
+                "unread": true,
+                "limit": 1
+              },
+              "at": 75000
+            },
+            {
+              "actor": "agent-003",
+              "op": "wait",
+              "args": {
+                "unread": true,
+                "timeout": 25
+              },
+              "at": 80000
+            },
+            {
+              "actor": "agent-003",
+              "op": "read",
+              "args": {
+                "unread": true
+              },
+              "at": 85000
+            }
+          ]
+        },
+        "checks": [
+          "boardBehavior"
+        ],
+        "component": "Original read/wait/post functions with real per-member unread files, msgboard activity cursor and page/timeout boundaries; candidate authorized live AgentPort calls."
+      },
+      {
+        "name": "dirtySync",
+        "input": {
+          "actors": [
+            "agent-001",
+            "agent-002"
+          ]
+        },
+        "checks": [
+          "dirtySync"
+        ],
+        "component": "Original bundled local_workspace.sync and candidate live AgentPorts. Dirty tracked edit with unchanged remote and disjoint update, then a committed edit with successful sync."
       }
     ],
     "faults": [
@@ -81,6 +261,49 @@
             "outcome": "accepted"
           }
         ]
+      },
+      {
+        "name": "unread_after_wins",
+        "vector": "boardBehavior",
+        "key": "boardBehavior",
+        "path": [
+          2,
+          "page",
+          "messages"
+        ],
+        "value": []
+      },
+      {
+        "name": "oversized_page_accepted",
+        "vector": "boardBehavior",
+        "key": "boardBehavior",
+        "path": [
+          7,
+          "outcome"
+        ],
+        "value": "accepted"
+      },
+      {
+        "name": "timeout26_consumes_cursor",
+        "vector": "boardBehavior",
+        "key": "boardBehavior",
+        "path": [
+          15,
+          "page",
+          "messages"
+        ],
+        "value": []
+      },
+      {
+        "name": "dirty_tree_fetched",
+        "vector": "dirtySync",
+        "key": "dirtySync",
+        "path": [
+          "attempts",
+          1,
+          "unchanged"
+        ],
+        "value": false
       }
     ]
   },
@@ -1150,6 +1373,14 @@
           "deliveryTrace"
         ],
         "component": "Original Controller handles a fetched prompt_deferred event rather than starting the Worker, exact duplicate Board message id and subsequent real delivery. Worker-side events independently identify what was presented."
+      },
+      {
+        "name": "executorRejection",
+        "input": {},
+        "checks": [
+          "executorRejection"
+        ],
+        "component": "Original prompt_deferred path compared with real Core Executor rejections. Initial admissions, mention wake rejection, next eligible wake, rounds and final retry allowance."
       }
     ],
     "faults": [
@@ -1177,6 +1408,16 @@
             "round": 2
           }
         ]
+      },
+      {
+        "name": "rejected_wake_charged",
+        "vector": "executorRejection",
+        "key": "executorRejection",
+        "path": [
+          1,
+          "wakes"
+        ],
+        "value": 1
       }
     ]
   },

@@ -110,3 +110,21 @@ Import `createModelGateway` from `@anyswarm/core/gateway`. Create one pool per s
 From a checkout after `npm run build`, run `npm run test:m4` for the gated cases. To retain a report, create `experiments/`, run `npm run --silent eval:infra -- --readers 4 --changes 100 --permits 1 > experiments/infra.json`, then `npm run --silent eval:infra -- --verify experiments/infra.json`. Compare the same workload with and without application-managed retries, deduplication and grant checks. Inspect misses, duplicates, revoked writes and resource inventories separately from latency. See the [experiment protocol and Linux measurements](../designs/swarm-program/M4.md).
 
 A managed commit refreshes only subscriptions to that exact Medium and topic. The scheduler continues to reconcile missed notifications and rechecks authority at dispatch. This does not change the acknowledgement or retry contract. See the [before and after protocol](../designs/swarm-program/M4b.md).
+
+## Observe an exact turn and publish a managed view
+
+Keep the Activation returned by `activate`. From `@anyswarm/core/build`, use
+`activationStatus(controller, turn)` for a snapshot, or
+`await waitForAny(controller, [turn], { signal: controller.signal })` to wait
+through observation gaps. Handle failed, cancelled and unknown explicitly.
+A dispatch attempt spends a slot. Executor acceptance alone cannot prove that
+a client received input or wrote the requested output.
+
+For a shared in-memory view, import `managedState` from
+`@anyswarm/core/adapters`. Create a cell once per store. During a managed
+write, copy `cell.value`, edit that copy, persist bounded records using
+`tx.put` and call `cell.stage(tx, copy)`. The latest staged reference becomes
+visible only after commit. Never edit the published object in place. Rebuild
+it from durable records if your application supports recovery. Only an explicit
+retry of a confirmed managed FULL or UNAVAILABLE rollback can reuse the same
+request and operation after rejection. See [execution semantics](../architecture/30-swarm-program.md).

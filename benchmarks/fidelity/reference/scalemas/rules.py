@@ -200,6 +200,8 @@ class Datastore:
         self.weights = [score * 0.98 for score in self.weights]
 
     def observe(self, subject):
+        if subject == "commits":
+            return {"replies": len(self.raw), "receipts": len(self.raw), "publications": len(self.messages)}
         if subject == "weights":
             return self.weights[:]
         if subject == "counts":
@@ -254,7 +256,41 @@ def overlap(input):
     }, state.raw
 
 
+def transaction_rollback(input):
+    state = Datastore(input)
+    actor = input["members"][0]["id"]
+    output = []
+    committed = 0
+    def snapshot(key):
+        output.append({"key": key, "value": {
+            "messages": len(state.messages), "weights": state.weights[:],
+            "actions": dict(state.actions), "steps": state.steps, "receipts": committed,
+        }})
+    state.invoke(actor, "publish_message", input["message"])
+    committed += 1
+    snapshot("before")
+    # A rolled-back operation has no business admission or committed citation.
+    before = copy.deepcopy((state.messages, state.weights, state.actions, state.raw))
+    state.invoke(actor, "publish_message", input["citing"])
+    state.messages, state.weights, state.actions, state.raw = before
+    snapshot("rolledBack")
+    state.invoke(actor, "publish_message", input["citing"])
+    committed += 1
+    snapshot("retried")
+    # A repeated request returns its original receipt without another action.
+    snapshot("replayed")
+    state.invoke(actor, "publish_message", input["invalid"])
+    committed += 1
+    snapshot("rejected")
+    output.append({"key":"recovery", "value": {
+        "failure":"UNAVAILABLE", "state":"rejected", "effect":"not_committed",
+        "sameOperation":True,"replayed":True,
+    }})
+    return output, {"operations":state.raw}
+
 def execute(input):
+    if input.get("experiment") == "transaction-rollback":
+        return transaction_rollback(input)
     if input.get("experiment") == "overlap":
         result, raw = overlap(input)
         return [{"key": key, "value": value} for key, value in result.items()], {

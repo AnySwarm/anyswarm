@@ -173,3 +173,8 @@ npm run test:focus -- 'test/cutover/fidelity/*.test.ts'
 以上检查无需模型凭据。[参考程序](../../examples/swarm-program/expressiveness/reference)把业务规则、
 工具和角色配置与部署分开。可按[实现手册](../architecture/37-reference-fidelity.md)选择对照层次。
 全量核验还需要指定版本的上游依赖和本机真实服务。真实实验计划另列，生成计划不会发起推理。
+
+[参考检查](../architecture/37-reference-fidelity.md)也覆盖失败路径。补位前先核对
+具体回合和旧成员停止回执。投递不确定时保留未确认的邮件，单独核对接收方请求。
+对照审阅过的来源验收 Lead 实际交付的答案。ScaleMAS 和 Research 都在受管事务提交
+后发布草稿。这些检查使用受控回复，不能据此推断模型表现。

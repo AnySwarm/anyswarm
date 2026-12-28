@@ -79,19 +79,33 @@ export async function inspect(handle: Handle): Promise<ExampleResult> {
   return { report, facts: [...record.history()], verdict };
 }
 
-/** This is an operator stop after quiescence, not a business completion predicate. */
+export class MemberFailure extends Error {
+  constructor() { super('Member activation failed before operator cleanup'); }
+}
+
+/** An operator stop is separate from the member outcome, even if the failure
+ * is older than the watch window or the last member has already exited. */
 export async function stopWhenQuiet(handle: Handle): Promise<void> {
-  const snap = await handle.snapshot();
-  if (!(snap.state as { quiescent?: boolean }).quiescent) {
-    for await (const fact of handle.watch(handle.run, { after: snap.cursor })) {
-      if (fact.kind === 'activation.failed') {
-        await handle.stop(request('failed-cleanup'));
-        throw Error('Example activation failed');
+  for (;;) {
+    const snap = await handle.snapshot();
+    const state = snap.state as { failedActivations: number; quiescent: boolean; phase: string };
+    if (state.failedActivations) {
+      await handle.stop(request('failed-cleanup'));
+      throw new MemberFailure();
+    }
+    if (state.phase === 'closed' || state.phase === 'closing') return;
+    if (state.quiescent) {
+      await handle.stop(request('operator-stop'));
+      return;
+    }
+    try {
+      for await (const fact of handle.watch(handle.run, { after: snap.cursor })) {
+        if (['activation.failed', 'run.quiescent', 'run.closed'].includes(fact.kind)) break;
       }
-      if (fact.kind === 'run.quiescent' || fact.kind === 'run.ended') break;
+    } catch (error) {
+      if ((error as {code?:string}).code !== 'GAP') throw error;
     }
   }
-  await handle.stop(request('operator-stop'));
 }
 
 export async function conflict(attempt: Promise<unknown>): Promise<void> {

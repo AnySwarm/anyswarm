@@ -8,9 +8,13 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { bound, request } from '../../../examples/swarm-program/expressiveness/common.js';
 import { teamsTrial } from '../../../examples/swarm-program/expressiveness/reference/teams/program.js';
-import { asJson, reportSource } from '../../../examples/swarm-program/expressiveness/reference/teams/workspace.js';
+import {
+  asJson,
+  reportSource,
+} from '../../../examples/swarm-program/expressiveness/reference/teams/workspace.js';
 import { observedScenario } from './teams/observed.js';
 import { nativeDelivery } from './teams/native.js';
+import { admissionRefusal } from './teams/refusal.js';
 
 type Operation = {
   op: string;
@@ -22,6 +26,7 @@ type Input = {
   lead: string;
   members: string[];
   scenario: string;
+  program?: string;
   operations?: Operation[];
   tasks?: { id: string; depends: string[] }[];
   target?: string;
@@ -62,8 +67,12 @@ export async function run({
   seed: string;
   variant: string;
 }) {
-  if (['write_failure', 'notification', 'shutdown'].includes(input.scenario)) return observedScenario(input, work);
-  if (input.scenario === 'delivery') return nativeDelivery(input as Parameters<typeof nativeDelivery>[0], work);
+  if (input.scenario === 'activation_refusal')
+    return admissionRefusal(input as Parameters<typeof admissionRefusal>[0], work);
+  if (['write_failure', 'notification', 'shutdown'].includes(input.scenario))
+    return observedScenario(input, work);
+  if (input.scenario === 'delivery')
+    return nativeDelivery(input as Parameters<typeof nativeDelivery>[0], work);
   const events: { key: string; value: unknown }[] = [],
     names = new Map<string, string>();
   const actors = [input.lead, ...input.members],
@@ -119,8 +128,14 @@ export async function run({
           continue;
         }
         job.resolve(
-          (await port.invoke(await bound(port, 'team'), job.op, asJson(job.input), request('action-' + serial++)))
-            .value,
+          (
+            await port.invoke(
+              await bound(port, 'team'),
+              job.op,
+              asJson(job.input),
+              request('action-' + serial++),
+            )
+          ).value,
         );
       } catch (error) {
         job.reject(error);
@@ -150,7 +165,8 @@ export async function run({
       for (const operation of input.operations ?? []) {
         let value: unknown;
         if (operation.op === 'observe') value = (await invoke(input.lead, 'list')).tasks;
-        else if (operation.op === 'create') value = await invoke(input.lead, 'create', { task: operation.task });
+        else if (operation.op === 'create')
+          value = await invoke(input.lead, 'create', { task: operation.task });
         else if (operation.op === 'assign')
           value = await invoke(input.lead, 'assign', { task: operation.task, actor: operation.actor });
         else value = await invoke(operation.actor!, operation.op, { task: operation.task });
@@ -182,7 +198,8 @@ export async function run({
           requests: race.length,
           accepted: race.filter((x) => x.result.status === 'claimed').length,
           rejected: race.filter((x) => x.result.status === 'rejected').length,
-          ownerCount: new Set(trial.workspace.tasks.filter((t) => t.id === input.target).map((t) => t.owner)).size,
+          ownerCount: new Set(trial.workspace.tasks.filter((t) => t.id === input.target).map((t) => t.owner))
+            .size,
           loserView: { status: view.status, ownedByOther: view.owner !== loser.actor },
           loserCompletion: loserCompletion.code ?? loserCompletion.status,
           winnerCompletion: winnerCompletion.status,

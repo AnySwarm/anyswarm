@@ -111,7 +111,7 @@ async function evaluate(directory: string, text: string) {
     { cwd: directory },
   );
 }
-function continuationScript(hash: string) {
+export function continuationScript(hash: string) {
   return [
     'set -eu',
     'git clone "$AGENSH_GIT_URL/team/main.git" continuation',
@@ -189,7 +189,9 @@ export async function handoverProbe(p: Packet): Promise<Sample> {
         nativeRead = true;
         const roster = flatten(payload.tools),
           nested = roster.some((t) => t.name === 'functions') && roster.some((t) => t.name === 'exec'),
-          tool = roster.find((t) => ['exec_command', 'shell_command', 'shell', 'bash'].includes(String(t.name)));
+          tool = roster.find((t) =>
+            ['exec_command', 'shell_command', 'shell', 'bash'].includes(String(t.name)),
+          );
         if (!tool) throw Error('Native writable shell was not declared');
         const schema = (tool.parameters ?? tool.inputSchema) as { properties?: Record<string, unknown> },
           key = schema?.properties && 'cmd' in schema.properties ? 'cmd' : 'command';
@@ -246,7 +248,11 @@ export async function handoverProbe(p: Packet): Promise<Sample> {
       'Concurrent stale implementation',
     );
     await writer.git('checkout', 'main');
-    const contribution = await writer.commit('converter.py', predecessorSource, 'Publish normalization helper');
+    const contribution = await writer.commit(
+      'converter.py',
+      predecessorSource,
+      'Publish normalization helper',
+    );
     await writer.git('push', 'origin', 'main');
     board.identity('worker1', 'predecessor-turn', predecessor.username, predecessor.generation);
     board.publish('worker1', {
@@ -269,10 +275,13 @@ export async function handoverProbe(p: Packet): Promise<Sample> {
     const dm = await identities.direct(
       sender,
       successor,
-      'private-repro: reproduce conversion on ' + probeText + '; consult the public Board for the contribution.',
+      'private-repro: reproduce conversion on ' +
+        probeText +
+        '; consult the public Board for the contribution.',
     );
     for (let i = 0; !subscription.seen.has(dm.id) && i < 100; i++) await delay(50);
-    if (!subscription.seen.has(dm.id)) throw Error('Native input listener did not receive the real private post');
+    if (!subscription.seen.has(dm.id))
+      throw Error('Native input listener did not receive the real private post');
     let prompt = '';
     await inbox.deliver(async (messages) => {
       prompt = messages.map((e) => e.text).join('\n') + '\n' + board.snapshot(successor.slot);
@@ -378,7 +387,9 @@ export async function handoverProbe(p: Packet): Promise<Sample> {
       fetched = commandText.includes('FETCHED_OBJECT'),
       merged = commandText.includes('MERGED_PR');
     if (!fetched || !merged || landed === contribution)
-      throw Error('Native continuation did not fetch and merge its own commit; Host outcome=' + report.outcome);
+      throw Error(
+        'Native continuation did not fetch and merge its own commit; Host outcome=' + report.outcome,
+      );
     let values: Record<string, unknown>;
     if (p.id === 'A11') {
       let stale = 'applied';
@@ -396,7 +407,7 @@ export async function handoverProbe(p: Packet): Promise<Sample> {
         before,
         after,
         stale,
-        acceptRequired: Object.hasOwn(board.adapter(actors).manifest,'accept'),
+        acceptRequired: Object.hasOwn(board.adapter(actors).manifest, 'accept'),
       };
     } else
       values = {
@@ -420,7 +431,7 @@ export async function handoverProbe(p: Packet): Promise<Sample> {
         publicRows: board.history(),
         report,
         listenerConsumed: inbox.states(),
-        contextOperations:Object.keys(board.adapter(actors).manifest),
+        contextOperations: Object.keys(board.adapter(actors).manifest),
         beforeSource: baseline,
         afterSource: continued,
       },

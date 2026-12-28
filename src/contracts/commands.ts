@@ -31,3 +31,11 @@ export function reject(code: Code, operationId?: string): never {
 export function same(a: Target, b: Target) {
   return !!a && !!b && a.kind === b.kind && a.run === b.run && a.generation === b.generation && a.id === b.id;
 }
+
+/** Internal proof, minted only after a local managed write rolled back. */
+export class ManagedRollback extends Error {
+  readonly retryable = true;
+  constructor(readonly code: 'FULL' | 'UNAVAILABLE', readonly operationId: string) {
+    super(code);
+  }
+}

@@ -3,7 +3,10 @@ import { chmod, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { Json } from '@anyswarm/core/build';
-import { SharedMain, git } from '../../../examples/swarm-program/expressiveness/reference/legion/repository.js';
+import {
+  SharedMain,
+  git,
+} from '../../../examples/swarm-program/expressiveness/reference/legion/repository.js';
 import { controlledSeats, names } from './legion-seats.js';
 import { readSettings } from './legion-settings.js';
 import { page } from './legion-board.js';
@@ -91,6 +94,50 @@ async function surface(repo: SharedMain, invoke: Invoke, i: Files) {
     { key: 'failedTools', value: { missingCommit, emptyPost } },
   ];
 }
+async function dirtySync(repo: SharedMain, invoke: Invoke, input: { actors: string[] }) {
+  const [a, b] = input.actors;
+  await write(repo.directory(a), { 'edit.txt': 'base\n' });
+  await invoke(a, 'commit', { files: ['edit.txt'], message: 'base' });
+  await invoke(a, 'publish');
+  await invoke(b, 'sync');
+  await write(repo.directory(b), { 'edit.txt': 'private edit\n' });
+  const snapshot = async () => ({
+    head: await git(repo.directory(b), 'rev-parse', 'HEAD'),
+    index: await git(repo.directory(b), 'write-tree'),
+    text: await readFile(join(repo.directory(b), 'edit.txt'), 'utf8'),
+    remote: await git(repo.directory(b), 'rev-parse', 'team/main'),
+  });
+  const attempts = [];
+  for (const update of [false, true]) {
+    if (update) {
+      await write(repo.directory(a), { 'other.txt': 'new remote\n' });
+      await invoke(a, 'commit', { files: ['other.txt'], message: 'remote' });
+      await invoke(a, 'publish');
+    }
+    const before = await snapshot(),
+      result = await invoke(b, 'sync'),
+      after = await snapshot();
+    attempts.push({
+      remoteUpdated: update,
+      refusal: { ok: result.ok, stage: result.stage, files: result.files },
+      unchanged: JSON.stringify(before) === JSON.stringify(after),
+    });
+  }
+  await invoke(b, 'commit', { files: ['edit.txt'], message: 'private now committed' });
+  const result = await invoke(b, 'sync');
+  return [
+    {
+      key: 'dirtySync',
+      value: {
+        attempts,
+        cleanSync: result.ok,
+        keptPrivate: (await readFile(join(repo.directory(b), 'edit.txt'), 'utf8')) === 'private edit\n',
+        receivedRemote: (await readFile(join(repo.directory(b), 'other.txt'), 'utf8')) === 'new remote\n',
+      },
+    },
+  ];
+}
+
 async function selective(repo: SharedMain, invoke: Invoke, i: { selected: string; changes: Files }) {
   const [actor, peer] = names;
   const initialMain = await tree(repo.remote);
@@ -183,6 +230,8 @@ export async function repositoryProbe(packet: Packet) {
       case 'L01':
         return [{ key: 'initialWorkspaces', value: await initial(repo, String(packet.input.nonce)) }];
       case 'L02':
+        if (packet.vector === 'dirtySync')
+          return dirtySync(repo, invoke, packet.input as { actors: string[] });
         return surface(repo, invoke, packet.input as Files);
       case 'L13':
         return [
@@ -195,7 +244,12 @@ export async function repositoryProbe(packet: Packet) {
         return [
           {
             key: 'integration',
-            value: await mergeProbe(repo, invoke, packet.work, packet.input as Parameters<typeof mergeProbe>[3]),
+            value: await mergeProbe(
+              repo,
+              invoke,
+              packet.work,
+              packet.input as Parameters<typeof mergeProbe>[3],
+            ),
           },
         ];
       default:

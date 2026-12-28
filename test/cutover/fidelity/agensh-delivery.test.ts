@@ -76,3 +76,48 @@ test('a failed kickoff retries at one second and missing kickoff waits the origi
     await rm(work, { recursive: true, force: true });
   }
 });
+
+test('the advertised group history lives inside the recipient project with private permissions', async () => {
+  const { groupHistoryInput } = await import(
+    '../../../examples/swarm-program/expressiveness/reference/agensh/delivery.js'
+  );
+  const { spawnSync } = await import('node:child_process');
+  const work = await mkdtemp(join(tmpdir(), 'agensh-history-worker-'));
+  const reference = '.agensh-group-history/group-messages-aabbcc.jsonl';
+  // Larger than a Linux per-argument/env-string limit: data must use stdin.
+  const body = JSON.stringify({ id: '1', text: 'private-message-value' + 'x'.repeat(256 * 1024) }) + '\n';
+  try {
+    const command = groupHistoryInput(
+      {
+        command: process.execPath,
+        args: [
+          '-e',
+          `const f=require('node:fs');console.log(f.readFileSync(process.argv[1],'utf8'));console.log((f.statSync(process.argv[1]).mode&511).toString(8))`,
+          reference,
+        ],
+      },
+      [{ reference, body }],
+      'original input',
+      process.execPath,
+    );
+    const result = spawnSync(command.command.command, [...(command.command.args ?? [])], {
+      cwd: work,
+      env: { ...process.env, ...command.command.env },
+      input: command.input + '\n',
+      encoding: 'utf8',
+      timeout: 5000,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /private-message-value/);
+    assert.match(result.stdout, /600/);
+    assert.equal(
+      command.command.args!.some((arg) => arg.includes('private-message-value')),
+      false,
+    );
+    assert.throws(() =>
+      groupHistoryInput({ command: 'node' }, [{ reference: '../other', body }], 'input', process.execPath),
+    );
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+});

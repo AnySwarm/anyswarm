@@ -5,7 +5,7 @@
       "36-expressiveness-verification.md",
       "08-prompts.md"
     ],
-    "sha256": "e40ac5523aca67f9006f1c9fd9beedc85ab592c069c52b094feae549b28f1cc8"
+    "sha256": "4c574bfd7559fd1740ea7a178838ad7906bf44d0918ec8653b08b14382f38125"
   },
   {
     "path": "benchmarks/expressiveness/git/team.ts",
@@ -45,7 +45,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "dd97410517a480a8fc7dbbd257cf1acc6330546a9013b341aa11e3c923f3344b"
+    "sha256": "4bfc169f87839a39d1c173ce4cdc26a3a972de7f60df3ef0ce6bbc7458f5eed9"
   },
   {
     "path": "benchmarks/fidelity/candidate/B.ts",
@@ -53,7 +53,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "82b9ac1bb52355773891c5824c8a448d830c06c517675eec0456abc9fda1184e"
+    "sha256": "cacae89a6f39030675d9bc4422732537b75e132564331b8ed8bfac043406a293"
   },
   {
     "path": "benchmarks/fidelity/candidate/G.ts",
@@ -69,7 +69,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "2de2ee06da39c5c359cce0a440d8c4fd922d2976d94974acc09f1c1f8be0a180"
+    "sha256": "477a0f2e3d844cc0ca27af2ec7a012addd62215b4a01ad2d8a713fcd99d0aefb"
   },
   {
     "path": "benchmarks/fidelity/candidate/R.ts",
@@ -77,7 +77,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "a1af10f695866366ce6bb31dfa55a8d198f4d3363cfcaeae2a49e079dd084db7"
+    "sha256": "cbecbaa5e25eea529f1cdd9d82ecff8c75051c747084d504aa60e876b0dbdb8e"
   },
   {
     "path": "benchmarks/fidelity/candidate/S.ts",
@@ -85,7 +85,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "4b94cd17cfc0be9a2f4a4f30d6f7941de8efb65d5dba2079cc9321762213459b"
+    "sha256": "315a974d4e0064ecf0e0e0817b61846251acef8abf91bb556a1dc246b31d5ba5"
   },
   {
     "path": "benchmarks/fidelity/candidate/T.ts",
@@ -93,7 +93,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "5e89afb091e527db5172b9817eb4692ec4262beb64ed49e7eb29c1189c69e88b"
+    "sha256": "9c6d4a73cb9f1237d2c18958c1697a67a7defad325c7df5a9a8536897f5e0828"
   },
   {
     "path": "benchmarks/fidelity/candidate/X.ts",
@@ -102,6 +102,14 @@
       "08-prompts.md"
     ],
     "sha256": "5d4c39370d70007549cb7e85a8be4d1260c3c7d78e863c8b9eb6c2bbbb0aa8b3"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/agensh/autonomous-handover.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "1571ac556a5be2046e1c945036f309c916e4b7c756c16530ab2809fbe558f144"
   },
   {
     "path": "benchmarks/fidelity/candidate/agensh/components.ts",
@@ -117,7 +125,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "a909ff0211fc1d6d004e62a2b6fc942eaf56939fdddb12d0a5c97221382c322b"
+    "sha256": "97e570e17562faa7daf5eacc24977867c508966376ee4a28e2376495d1a2fd6c"
   },
   {
     "path": "benchmarks/fidelity/candidate/agensh/deploy.ts",
@@ -125,7 +133,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "22c6db8d4d690f38a106db7e1ae765a3c05dd13a9fc18e9d20d6c17b59195300"
+    "sha256": "3f0d6dd1c86b9bfa708ca41b3ee84f38f14a72bd2cfb80550535818e68a85f82"
   },
   {
     "path": "benchmarks/fidelity/candidate/agensh/freeze.ts",
@@ -141,7 +149,15 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "13e69dc42409e52f59381bebd319c39df195e98ddc81f122ee0b92f2d84435c6"
+    "sha256": "112a75e03ec2372c62bf02d90daea79f89765744f3262b487988d4831f16d72f"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/agensh/history-native.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "5673a5278e0c43fb1ee2876e638e150159c71f83339a40b708a47e835fb38d0b"
   },
   {
     "path": "benchmarks/fidelity/candidate/agensh/identity.ts",
@@ -157,7 +173,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "8bc2cbd9d166882aa88cea3ecb7f2eb040e8db4385f1d89cd0dd04b4116794ff"
+    "sha256": "7d2f3c9a3329634897a8246dfe7853ac09f62b38b09fc0337d812f01bdf07a24"
   },
   {
     "path": "benchmarks/fidelity/candidate/agensh/native.ts",
@@ -229,7 +245,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "ddd0ff4200dad2e745f2f70a27f9c095e4b497456fd2c6960bc2d32910385c18"
+    "sha256": "48e639e1b4ff193a693bd81c76bcfec52728af9b35a93fa7e07e14baa73dc254"
   },
   {
     "path": "benchmarks/fidelity/candidate/legion-clock.ts",
@@ -240,6 +256,14 @@
     "sha256": "966b63088d88bdb2da000c4f294295f795bfab70779c4daecc8755a1fcf8aae8"
   },
   {
+    "path": "benchmarks/fidelity/candidate/legion-contract.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "f44de8f3602368fdc6f145aac7993db14ee813f0a582307c3689be60989ec5c5"
+  },
+  {
     "path": "benchmarks/fidelity/candidate/legion-native.ts",
     "chapters": [
       "37-reference-fidelity.md",
@@ -248,12 +272,20 @@
     "sha256": "5aa63507ec1abf77000358e5bfaafa83f2094dc0487b5cabce5a3c570e258e50"
   },
   {
+    "path": "benchmarks/fidelity/candidate/legion-rejection.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "f2a77c1c181dd3eefdd52d0fba42ac669ebc027bf37b94e028887792a58d5340"
+  },
+  {
     "path": "benchmarks/fidelity/candidate/legion-repo.ts",
     "chapters": [
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "bff52461596fd5bd6a330429115ea10917f73c58d32509f2482776a6e5884a27"
+    "sha256": "77f9ac62f16d1f2667dd23e716a31fa221959809c33a13855b73ca608f842371"
   },
   {
     "path": "benchmarks/fidelity/candidate/legion-seats.ts",
@@ -296,6 +328,14 @@
     "sha256": "bc76fd72d32116873af5a1babbf0c410096c58f7e60be82f39ffd604ef90424c"
   },
   {
+    "path": "benchmarks/fidelity/candidate/research/failure.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "14aeb366b097e12706231f8904521696553dfbf0ef0f389b26863fb91f7b7fdd"
+  },
+  {
     "path": "benchmarks/fidelity/candidate/scalemas/history.ts",
     "chapters": [
       "37-reference-fidelity.md",
@@ -310,6 +350,14 @@
       "08-prompts.md"
     ],
     "sha256": "1561281544e18c558dfa9053e32237acf71a67e7bf8ee4ece835376a482be183"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/scalemas/transaction.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "36f99f7d19465b254d36ff499049673de311e997a0cc378228238ada38b280aa"
   },
   {
     "path": "benchmarks/fidelity/candidate/storage.ts",
@@ -336,12 +384,20 @@
     "sha256": "22f3944f7bf40411927c8a42609a69d93c12df8a60f1e8498b7dd22525d34135"
   },
   {
+    "path": "benchmarks/fidelity/candidate/teams/refusal.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "2d9da3e3965f5efbad523e72b8c13c46d9172c498e4db7af30497353b8415169"
+  },
+  {
     "path": "benchmarks/fidelity/cases/A.json",
     "chapters": [
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "a52127692ec809f5e5dd4749a139c59236ea7079590b84013a01e637f9498ba6"
+    "sha256": "0b635e622ac8d6fc5297e616a3d96a92ed22997855297db5d1a8276158ff1b8b"
   },
   {
     "path": "benchmarks/fidelity/cases/B.json",
@@ -349,7 +405,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "36add39bfb17e6a092a615c2920739fd465cc23020f7ef38ba33170534331016"
+    "sha256": "b43bc95e74f6200c0b8cded33ca97d7d54b3eab3a79f93826ce093d708f8d480"
   },
   {
     "path": "benchmarks/fidelity/cases/G.json",
@@ -365,7 +421,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "99ae13b92fd0895e87220c6c47326ffd27c7508604e9387e8dcaed77ae811686"
+    "sha256": "cf73734f884e558c83fdc20846b168f0192136450b28eb1a9e8a4e6914d7c7bd"
   },
   {
     "path": "benchmarks/fidelity/cases/L04/channel.json",
@@ -389,7 +445,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "8d2663ab3752a0dcc121b1f05a942d2df38ba2da1c373891a6fdad1f2f623a21"
+    "sha256": "f5fb4515ae48f82fd930643fff36618832f424e2a7555064b285da5c31e31119"
   },
   {
     "path": "benchmarks/fidelity/cases/S.json",
@@ -397,7 +453,15 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "90f6e8744bfb0295077594b2c2d1b8df18ed99ca18b59a1214c863ad53120247"
+    "sha256": "d0aabf843edd0c36d7629c90ad8e9e6c3682ea9c6b686c1fda48ac45c38b4798"
+  },
+  {
+    "path": "benchmarks/fidelity/cases/S05/corpus.json",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "64d84156c3e9bf7135e53cc9c4d51d8379cccc2ae0608c955df8b9efdbbfea14"
   },
   {
     "path": "benchmarks/fidelity/cases/T.json",
@@ -405,7 +469,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "292dd2a25aa1668be126ee0ddaca89384392f6ca4c4121c3714cf736ddf68fa5"
+    "sha256": "b8999e222629c33a278567e8927b083f7c1327fb707160fb6c8bf2e41265b230"
   },
   {
     "path": "benchmarks/fidelity/cases/X.json",
@@ -477,7 +541,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "d69575b0dc8f28e66ea54dcca88016b323dbb4b15d1600ea8c01d69efef663dd"
+    "sha256": "c659f081f70b177bf1873661fb57ba1581cc992dbeaef1651d24bc0256825aa3"
   },
   {
     "path": "benchmarks/fidelity/reference/G.py",
@@ -493,7 +557,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "a4d664e87ab14e5e527f6ec7b95f6e15c9d3981e88083684f55eb7b9d82a441b"
+    "sha256": "5878a225e40c2a79b3eb0984a54410fce9395b478198189280ed2089655d5f04"
   },
   {
     "path": "benchmarks/fidelity/reference/R.py",
@@ -597,7 +661,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "60d2db46967d51fe45cd92ce0783bcc569677362f9af0ab0c501909be8f4a197"
+    "sha256": "117bd60dad4751d33d4ab83f1663a07b5de3efc3d6657862bebd6e10a53f4f9b"
   },
   {
     "path": "benchmarks/fidelity/reference/agensh/live/relay.py",
@@ -669,7 +733,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "a9b3614d700cc7e7d21f85fa48f8bcc4951cbdca8ed8e8e8313e6f6e3fcbb99d"
+    "sha256": "566668efafd6de868a97f9c501737583876722413bc14adb70dca8077389dd23"
   },
   {
     "path": "benchmarks/fidelity/reference/legion/combined.py",
@@ -693,7 +757,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "697c41670d2532839ee6b6643ffb76aba1e84e5944a5126a2f10adf57d5d9a6c"
+    "sha256": "a59cd6e9ec5f6a6cf9490fb91001e7da093c5f8260428c09c0fec9fdb69d149a"
   },
   {
     "path": "benchmarks/fidelity/reference/legion/live/controlled.py",
@@ -765,7 +829,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "4b54a15c67036e79c98bbeb69bbb0d3b78b6208dc23fc3cd28dd93cffddc8b43"
+    "sha256": "369e094bcd3ccc4dfb244c3435c3d930566354b028a62ea9d86d086cb048842e"
   },
   {
     "path": "benchmarks/fidelity/reference/research/rules.py",
@@ -773,7 +837,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "5d8a5594e3c384b5f0a5b42330c90e15a13a4cc718dc18c00bc9b5783450400d"
+    "sha256": "09b0aa73e5e6c15e74648e28cfd60d10f289abd96be070e53a8185c8d33d3317"
   },
   {
     "path": "benchmarks/fidelity/reference/research/sources.json",
@@ -789,7 +853,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "e891eca270dcde2cf00936ed84dfcd3fa63b5a7854b37205429d52e2b6a94918"
+    "sha256": "eedd6cd7e3a1cb8b2230b4027b8dfe302d0a60f043537c407cc7f16fdeb2eb28"
   },
   {
     "path": "benchmarks/fidelity/reference/scalemas/sources.json",
@@ -813,7 +877,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "05db21829363f85d3b58f1999d15d380761e5bea5090e85706003613603b6807"
+    "sha256": "ea6b3f74f8bac9d7c33bda679a0723b76f850c0d88e87308733ce3aee5051f94"
   },
   {
     "path": "benchmarks/fidelity/reference/teams/sources.json",
@@ -821,7 +885,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "cd9212717bc90f6927570e90570d1983b5e30200e63969d55c5eac0dde72864d"
+    "sha256": "03a8fce315c08711ca8897831c3e4b828ceee4c9190152ad9ef0d085be2c5ede"
   },
   {
     "path": "examples/swarm-program/codex.ts",
@@ -938,7 +1002,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "b796374e6fa866df4b4d3681de727ec66ae0744afdf06bc8235891df0f0eced8"
+    "sha256": "79a992260c677d603fb8a3d068c4bf99727032bef9a34047530a9710c7d3f8d9"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/agensh/board.ts",
@@ -965,7 +1029,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "8b87c8656ec019eb6a1a422094a19b0f63ffd13c082bbfe3a2593408d1f77ba6"
+    "sha256": "55232df2577b5c1636eee1be81d5d8581781a500318d2b317b4e6c300c2e1759"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/agensh/instructions.ts",
@@ -1037,7 +1101,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "8bd6454bbcce3d3395354aa5286b062b9426ecc279bfa0816abfa8d58e19e5ce"
+    "sha256": "90459a0664930b56860537d4bb80a5ed78ab22734219a3350294c308d079d052"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/compiler/program.ts",
@@ -1046,7 +1110,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "cec99ca8f7e22452c95cc7b77ea0044aca6010c907a14be548d76b80510adbbf"
+    "sha256": "10da3683b7a1773907ff9b8d9d563aca0c66e1998c2ae75cf0d48c3bced98e7f"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/compiler/repository.ts",
@@ -1073,7 +1137,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "a00d61283dd0772f1fb6cb8bf213c3c72c9452b31ae0c265aea722c32bef5362"
+    "sha256": "9894778fecb0e25c60c4bcb9e8bdad4ed2733361e91b15fa48c9f78741c2b6f7"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/legion/local.ts",
@@ -1100,7 +1164,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "b227a3b924b301b9d9daab5d2a813aebb9c9c91eca1cc7e0c2a01ef3b4dbbbf5"
+    "sha256": "64f6410c6f7d2b634a0a38b04184471408a93d353c7ff9c53833f6ec863acaf3"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/legion/team.ts",
@@ -1109,7 +1173,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "7fff01beb769330c1f5b25b4529826d5cc7392700368c92fcbe78f8707e72b46"
+    "sha256": "eafcbf06c20ea31ddb76d1694fddda16be4e50a7504b3f7d91f3faac8d0748c2"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/research/live.ts",
@@ -1118,7 +1182,16 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "e6f1bbdf92eeeab138aa077902087cf8cc8e7640e1bcfef4a2bc1e10e5581ea2"
+    "sha256": "8d93f5622a57f6d3f28379a46e59117118698c2c289ff5d4d0bed3fc687d8ecf"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/research/medium.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "0a7f9d3c98aa62530c6d856eef657437a51bad60a45f245e9f6d8217b2d5b0cc"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/research/program.ts",
@@ -1127,7 +1200,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "090d4fcfc004db1b9029b01c924557b02ebac17f96af076d65e1a02d53c44dc5"
+    "sha256": "2fec8ad3bc693daa3b97342a527ecb7c5a7bec112411b7f0704a9f321cf5d6d1"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/research/workspace.ts",
@@ -1136,7 +1209,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "c700a47c17d940773cf5bbceaf906c1071409414e22489ce7e966a6e27548dbb"
+    "sha256": "c1ef9e16caa0aaafb7e618f61c749a2ee8efc31d3cb04121711ab8177701f09f"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/scalemas/evidence.ts",
@@ -1172,7 +1245,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "7f12cf8f15129d9ec94645a099d3d2dcf1f7e2595e7b1861806e41c77863b798"
+    "sha256": "da171d2a427f6abd10b4dfc994ab6ba16733071ebe5729381a1e24066ebea928"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/scalemas/store.ts",
@@ -1181,7 +1254,16 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "65f2638aa99e57326e6cbbf90cc5bfd8369b529178628618b0874b68be360b14"
+    "sha256": "9610308971b12fb182c529f387d2d309fca7e9194e7e944d42b03843b23a95bd"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/teams/delivery.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "af506ca6b4c4a702b6c7435685ef793b9907cbdf3f922aed71ef761386c41d49"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/teams/live.ts",
@@ -1190,7 +1272,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "781a8e9cbedabeef199645ed7b6417de7f1465c3b6f5d41c74062db2088640e4"
+    "sha256": "14f65a75152aa9bd53984a6b96912c079ff29e7f71f2b6ea2b863e39a340c358"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/teams/profiles.ts",
@@ -1208,7 +1290,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "fef46b4f6774e5c6f47530baee9b66acd8eb10fa991e0b132b37e57003efcc17"
+    "sha256": "9366b1c16e1f77164f7b71013cfd2535c03a7373652346c423421a4ee0025506"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/teams/workspace.ts",
@@ -1217,7 +1299,16 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "4804a1a75f80887a4ff3faaf9b133e46a2f91a349890ac2a3fa842e54d92d8d1"
+    "sha256": "96741e75daf4621457d656e389fe9573c80093e98485ee625741925805bded10"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/turns.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "fffe93d36201f8c0e33c3557ecabde10b08458d06d5739aa5975a3d186956bc5"
   },
   {
     "path": "src/codex/index.ts",

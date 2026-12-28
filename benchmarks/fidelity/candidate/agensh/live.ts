@@ -82,6 +82,51 @@ export function agenshTiming(
   return { duration, speed, seats };
 }
 
+/** SHA response and archive readiness are different observable boundaries. */
+export async function captureAgenshDeadline(options: {
+  directory: string;
+  cutoff: number;
+  now: () => number;
+  services: Pick<PlatformConfig, 'gitea' | 'organization' | 'gitAuthorization'>;
+}) {
+  const captureStartedAt = options.now();
+  const branch = await api<{ commit: { id: string } }>(
+    options.services.gitea,
+    '/api/v1/repos/' + options.services.organization + '/main/branches/main',
+    'GET',
+    undefined,
+    options.services.gitAuthorization,
+  );
+  const shaRespondedAt = options.now(),
+    head = branch.value.commit.id;
+  const response = await fetch(
+    options.services.gitea +
+      '/api/v1/repos/' +
+      options.services.organization +
+      '/main/archive/' +
+      head +
+      '.tar.gz',
+    { headers: { authorization: options.services.gitAuthorization }, signal: AbortSignal.timeout(60000) },
+  );
+  if (!response.ok) throw Error('Deadline archive download failed ' + response.status);
+  const bytes = Buffer.from(await response.arrayBuffer()),
+    path = join(options.directory, 'deadline-submission.tar.gz');
+  await writeFile(path, bytes, { mode: 0o600 });
+  const sha256 = createHash('sha256').update(bytes).digest('hex'),
+    archiveReadyAt = options.now();
+  return {
+    head,
+    archive: path,
+    sha256,
+    bytes: bytes.length,
+    cutoff: options.cutoff,
+    captureStartedAt,
+    shaRespondedAt,
+    archiveReadyAt,
+    /** Legacy capturedAt measured archive readiness, never SHA response. */ capturedAt: archiveReadyAt,
+  };
+}
+
 /** Formal caller supplies registration, actual model route and isolated task
  * image. This function never chooses an upstream or imports evaluator material. */
 export async function runAgenshLive(options: AgenshLiveOptions): Promise<AgenshLiveResult> {
@@ -114,35 +159,7 @@ export async function runAgenshLive(options: AgenshLiveOptions): Promise<AgenshL
       const cutoff = identities.clock.end;
       options.route.seal();
       if (options.freeze) return options.freeze(cutoff);
-      const branch = await api<{ commit: { id: string } }>(
-          options.services.gitea,
-          '/api/v1/repos/' + options.services.organization + '/main/branches/main',
-          'GET',
-          undefined,
-          options.services.gitAuthorization,
-        ),
-        head = branch.value.commit.id;
-      const response = await fetch(
-        options.services.gitea +
-          '/api/v1/repos/' +
-          options.services.organization +
-          '/main/archive/' +
-          head +
-          '.tar.gz',
-        { headers: { authorization: options.services.gitAuthorization }, signal: AbortSignal.timeout(60000) },
-      );
-      if (!response.ok) throw Error('Deadline archive download failed ' + response.status);
-      const bytes = Buffer.from(await response.arrayBuffer()),
-        path = join(options.directory, 'deadline-submission.tar.gz');
-      await writeFile(path, bytes, { mode: 0o600 });
-      return {
-        head,
-        archive: path,
-        sha256: createHash('sha256').update(bytes).digest('hex'),
-        bytes: bytes.length,
-        capturedAt: now(),
-        cutoff,
-      };
+      return captureAgenshDeadline({ directory: options.directory, cutoff, now, services: options.services });
     })());
   const cutoff = () => {
     void capture().catch((error) =>
