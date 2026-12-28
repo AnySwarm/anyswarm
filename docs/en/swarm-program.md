@@ -152,3 +152,9 @@ visible only after commit. Never edit the published object in place. Rebuild
 it from durable records if your application supports recovery. Only an explicit
 retry of a confirmed managed FULL or UNAVAILABLE rollback can reuse the same
 request and operation after rejection. See [execution semantics](../architecture/30-swarm-program.md).
+
+## Continue a policy
+
+Pass a Policy object with `name`, `setup` and `onEvent` for serial decisions. Declare `tickMs` for a shared clock or `changes: [board]` for a source that publishes explicit changes. A state-only write never sends a hint. Recheck domain state after settlement. The Host serializes callbacks independently of diagnostic observation.
+
+Use `await s.input(member, value, { ifIdle: true, key: version })` for one outstanding update per member. Busy calls return null. A repeated key for identical in-flight or last confirmed work returns the original Turn. New work needs a new key. Trusted inbox adapters can pass a token from `s.delivery(receipt)`. They must verify the recipient, cursor and prefix at reservation. A failed delivery can require reconciliation. See the [Teams policy](../../examples/swarm-program/expressiveness/reference/teams/delivery.ts) and the [Host contract](../architecture/30-swarm-program.md).

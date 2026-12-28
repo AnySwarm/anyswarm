@@ -92,6 +92,8 @@ Acknowledgement covers only that proven page from the unread interval.
 The adapter emits a private `input` observation with the actual prompt
 and projected tools and starts one environment execution.
 
+Before transport encoding, `runSession` constructs one `NativeInput` from the current AgentPort, resolved settings, serialized activation input and authorized tool projection. `ExecutionEnvironment.execute` receives a cloned copy as `SessionIO.start` together with its JSON serialization in `io.input`. `start` is optional on the general lower-level transport contract, but Session Profiles supply it on every invocation. Trusted identity, routing and workspace decorators use `io.start` and preserve it when wrapping the call. They must not recover authority by parsing stdin after another decorator has encoded or staged it. This metadata is trusted in-process deployment context, not a new model tool or a permission granted by the model.
+
 The command receives one `start` JSON line containing the trusted Agent and
 Activation references, settings, prompt and tools. A native process initializes
 or restores the conversation, then emits exactly one `session` frame. The
@@ -100,13 +102,14 @@ with the previously observed session id. A backend cannot change within a
 member session. The built-in Worker additionally fences persisted state by
 canonical working directory, model, effort and Agent ownership.
 
+Queue insertion, executor acceptance and native Session receipt are separate boundaries. The Session Executor declares its receipt level as `session`; after validating the first `session` frame, `runSession` calls the scheduler's receipt callback with the exact Activation. The Host records that level and identity independently of diagnostic observations. It does not establish that a provider received a request, that a model read a message, or that a domain effect committed. A Profile requiring a receipt cannot turn a successful executor settlement into successful completion when that receipt is missing. The receipt requirement is captured before dispatch so late completion does not depend on looking up an already released resource.
+
 During the native turn, each declared operation emits a `call` frame. The
 Profile invokes the current AgentPort, returns a matching result line, and the
 native client presents that value to the model before its next decision. Calls
 may therefore alternate with model reasoning several times within one Host
-activation. The model chooses this order. Native parallel domain requests are
-serialized at the adapter boundary; the transport itself rejects reentrant,
-late, malformed or out-of-order frames.
+activation. The model chooses this order. The Session line handler admits one frame at a time and rejects reentrant,
+late, malformed or out-of-order frames. Domain retrieval implementations can expose their own bounded asynchronous concurrency; that is separate from this transport's frame validation.
 
 After the genuine client reports a completed turn with nonempty assistant text,
 the Worker emits `final`. A clean command exit is also required: an environment
@@ -224,3 +227,9 @@ artifacts, resource proof and the exact implementation/archive identities.
 ## Tool selection from a policy
 
 A Session Profile may omit its tools when the Program declares them through a Medium. The Host associates the selection with the exact AgentPort. For a fixed deployment list, the executor checks names, destinations and input schemas during preparation. Session projection repeats the check before constructing native input, then filters against current bindings. A missing route fails with UNSUPPORTED. An explicit empty list permits no declared tools. The deployment's approved tool, including any request-key function, supplies the final definition. Plain low-level Programs without a selection retain their configured tools. Authorization is checked again on invocation. An object schema is tool metadata. The Medium still validates domain inputs and injects the trusted caller.
+
+## Application delivery acknowledgements
+
+Author input may carry a recipient-scoped `DeliveryReceipt`. The Host calls its reserve hook synchronously after admission checks and before dispatch can begin, binding the exact Turn to the selected business prefix. Reliable terminal processing calls `refused` only for definite refusal and `settled` only for a successful matching Turn. Failure, cancellation and unknown outcome retain unresolved delivery identity. These callbacks are not native provider observations and do not automatically acknowledge a business mailbox.
+
+The reference Teams workspace consumes its reserved prefix on the exact successful Turn; busy checkpoint input is bound to authenticated `Action.activation` and waits for that Turn as well. Agensh's receipt records admission but its settlement hook deliberately does not consume inbox entries: a validated recipient call or final proves receipt of the prepared group prompt. Tool-result notices separately require the matching native post-emission event and a current notice lease. Neither a prepared response, a revoked route ticket nor an observer log establishes consumption. Unknown external effects and unconsumed prefixes remain available for explicit investigation; this does not add durable recovery of arbitrary in-memory policies.

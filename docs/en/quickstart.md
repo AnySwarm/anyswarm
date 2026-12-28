@@ -38,3 +38,5 @@ Next try [editing the team](first-harness.md).
 ## Check readiness
 
 In a development build, [start two script members](swarm-program.md) with `startSwarm`. The returned handle lets you stop during setup. Wait for `run.ready()` before sending input. If setup fails, inspect `await run.result()` for cleanup evidence.
+
+To try an existing Python checker, follow [Attach a Python Judge](agents.md). A passive Run requires an explicit stop. Use `until: 'initial-turns'` only for a fixed batch. The installed package needs the optional MCP SDK only when the deployment uses that adapter.

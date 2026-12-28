@@ -5,7 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
-- Add `planSwarm`, `startSwarm`, `defineMedium` and `definePolicy` for bounded authoring on the existing Host. The passive Board and Git compiler use these declarations. Setup readiness, strict member stop and per-allocation cleanup evidence are available to authors.
+- Add `planSwarm`, `startSwarm`, `defineMedium` and `definePolicy` for bounded authoring on the existing Host. All seven reference Programs use these declarations. Policies can handle ticks, explicit changes, conditional inputs and recipient-bound delivery. Inspect deployment readiness, input receipts, operations and per-resource cleanup.
+- Connect selected external tools through `mcp` with an operator-installed MCP client. Reconcile uncertain writes by operation ID when the service supports status lookup.
 
 - Preserve terminal activation receipts when abort handlers finish synchronously. Keep Agensh history private to the intended turn, reject stale notice confirmations and defer inbox acknowledgement until recipient activity. Preserve Legion wake identities through ordinary delivery and definite refusal.
 

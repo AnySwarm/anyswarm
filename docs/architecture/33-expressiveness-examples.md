@@ -50,6 +50,16 @@ after quiescence and therefore reports `cancelled`. The other scripted policies
 use `finishOn` or a Controller's explicit business completion. A stopped model or
 an idle Host would not by itself establish a business result.
 
+## Reference author policies and compatibility examples
+
+The small examples described below retain their individual script and advanced Build/Controller contracts. The reference implementations under `reference/` are a separate entry family used by the fidelity drivers; [chapter 37](37-reference-fidelity.md) explains their complete domain flows. The distinction matters because a successful legacy mini-example does not establish a migrated reference Program's behavior.
+
+The reference Board and compiler use author declarations on the existing Host. Legion and ScaleMAS use the same policy interface for timed rounds and fixed initial-set completion respectively. Both Agensh, Research and Teams entry paths also use that interface. `defineMedium` couples selected grants with the native tools; it can wrap an existing managed handler or refer to an attached deployment-owned adapter without replacing that service. Setup registers identities and access before dispatch opens. Default Session Profiles can consume those projected tools without a second route table. Existing low-level delegation, subscriptions and manual controls remain available.
+
+Reliable serial callbacks carry exact member generation and Turn identity. They drive Legion cadence, Agensh account lifecycle, Research version-based continuation and Teams mailbox/shutdown decisions. Diagnostic `watch` remains an observer interface and can honestly report GAP without controlling these reference policies. Domain maps still retain pending commands, account admissions, draft versions and mailbox prefixes where those decisions belong to the application. A callback failure or unresolved execution cannot be promoted to business completion.
+
+The reference controlled and live entries remain distinct: controlled setup can activate a full roster, whereas live Research and Teams initially activate only Lead; Agensh autonomous setup prepares the roster and its clock schedules kickoff. Completion is likewise explicit: passive Board/collaboration stay open for operator stop, fixed initial sets require every initial success, and live deliveries match the actual submitting Turn. The code's existence and local scripted coverage do not establish full installed fidelity, provider behavior or a new model-quality result.
+
 ## Single input and passive Board
 
 `single.ts` mounts one ordered output stream, gives one member append permission,

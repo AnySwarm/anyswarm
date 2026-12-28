@@ -33,10 +33,11 @@ Input defaults to null. Reserve stdout for the CLI report. Recovery requires the
 ```ts
 export { defineSwarm } from '../build/index.js';
 export { createHost, readOnly } from '../run/index.js';
+export { mcp, type MCPDescriptor, type MCPOptions } from '../adapters/mcp.js';
 export { openRecord } from '../analysis/index.js';
 export type { Agent, AgentPort, Activation, Controller, Grant, Handle, Host, Medium, Program, ReadSide, RecordReader, Report, SafetyEnvelope, Setup, Topic, Wake } from '../contracts/sdk.js';
 export type { HostOptions } from '../run/options.js';
-export { definePolicy, defineMedium, type MediumDescriptor, type MediumDeclaration, type MediumOperation, type Access, type Member, type Turn, type MemberSpec, type Assembly, type Swarm, type Policy, type ControlEvent, } from '../build/index.js';
+export { definePolicy, defineMedium, type RoutedMedium, type MediumDescriptor, type Delivery, type DeliveryReceipt, type InputOptions, type MediumDeclaration, type MediumOperation, type Access, type Member, type Turn, type MemberSpec, type Assembly, type Swarm, type Policy, type ControlEvent, } from '../build/index.js';
 export { startSwarm, planSwarm, type SwarmOptions, type SwarmHandle, type Duration, type SwarmPlan, } from '../run/index.js';
 ```
 
@@ -48,9 +49,9 @@ import type { Json, Program } from '../contracts/sdk.js';
 export type * from '../contracts/sdk.js';
 /** Define once. Only Host.start may run setup, after registering ownership. */
 export declare function defineSwarm<I extends Json>(program: Program<I>): Program<I>;
-export { defineMedium, type MediumDescriptor, type MediumOperation, type MediumDeclaration, type Access, } from './medium.js';
+export { defineMedium, type RoutedMedium, type MediumDescriptor, type MediumOperation, type MediumDeclaration, type Access, } from './medium.js';
 export { definePolicy } from './policy.js';
-export type { Member, Turn, MemberSpec, Assembly, Swarm, Policy, ControlEvent } from '../contracts/policy.js';
+export type { Member, Turn, InputOptions, Delivery, DeliveryReceipt, MemberSpec, Assembly, Swarm, Policy, ControlEvent, } from '../contracts/policy.js';
 ```
 
 ## @anyswarm/core/run
@@ -286,6 +287,27 @@ export interface HttpMediumOptions {
 export declare function httpMedium(options: HttpMediumOptions): () => AttachedMedium;
 ```
 
+## src/adapters/mcp.ts
+
+```ts
+import { type MediumDescriptor } from '../build/medium.js';
+import type { AttachedMedium } from '../contracts/ports.js';
+export interface MCPOptions {
+    name?: string;
+    roles?: Readonly<Record<string, readonly string[]>>;
+    /** Operator-only tool accepting {operationId}. A service must persist the supplied identity before committing. */
+    status?: string;
+    timeoutMs?: number;
+    headers?: Readonly<Record<string, string>>;
+}
+export interface MCPDescriptor extends MediumDescriptor {
+    readonly attached: string;
+    connect(): AttachedMedium;
+}
+/** Discover only named operations through the deployment's optional MCP SDK installation. */
+export declare function mcp(address: string, allow: Readonly<Record<string, 'read' | 'write'>>, options?: MCPOptions): Promise<MCPDescriptor>;
+```
+
 ## src/contracts/sdk.ts
 
 ```ts
@@ -508,7 +530,20 @@ export interface Plan {
     effective: Json;
     blindSpots: readonly string[];
 }
+export interface Operation extends Status {
+    attemptId: string;
+    medium: string;
+    op: string;
+    subject: string;
+    generation: number;
+    turn?: string;
+    boundary: 'transaction' | 'adapter';
+}
 export type Report = {
+    operations?: readonly Operation[];
+    operationCount?: number;
+    /** Recipient Turns whose application prefix remains reserved. */
+    pendingDeliveries?: readonly string[];
     runId: string;
     outcome: 'completed' | 'cancelled' | 'expired' | 'failed';
     result: Json;
@@ -518,6 +553,13 @@ export type Report = {
     evidence: 'complete' | 'partial';
     unresolved: readonly string[];
     usage: Json;
+    /** Evidence for deployments that advertise a trusted input boundary. */
+    receipts?: readonly {
+        agent: Agent;
+        turn: Activation;
+        level: 'session' | 'client';
+        received: boolean;
+    }[];
     /** Sanitized context for an author command. No adapter messages or inputs. */
     problem?: {
         stage: 'spawn' | 'tools' | 'mount' | 'bind' | 'input' | 'stop' | 'control';
@@ -547,6 +589,8 @@ export type Report = {
 export interface Handle extends ReadSide {
     /** Wait for the setup barrier, independent of diagnostic retention. */
     ready(): Promise<void>;
+    /** Request one serialized clock evaluation on a timed policy. */
+    tick(): Promise<void>;
     readonly run: RunRef;
     input(target: Agent, value: Json, req: Request): Promise<Activation>;
     /** Interrupt only the observed turn. The member can still receive later work. */
@@ -598,6 +642,7 @@ export interface RecordReader {
 import type { Grant, Requirement } from '../contracts/sdk.js';
 import type { AttachedMedium, ManagedDefinition, Executor, Provider, ArtifactSink } from '../contracts/ports.js';
 export interface Profile {
+    requireReceipt?: 'session' | 'client';
     /** Named overrides selected by trusted deployment configuration only. */
     workspaces?: Readonly<Record<string, {
         provider: Provider;
@@ -664,7 +709,7 @@ export {};
 ## src/build/medium.ts
 
 ```ts
-import type { ManagedDefinition } from '../contracts/ports.js';
+import type { ManagedDefinition, AttachedMedium } from '../contracts/ports.js';
 import type { Grant, Json } from '../contracts/sdk.js';
 import type { SessionTool } from '../sessions/tools.js';
 export type MediumOperation = {
@@ -673,6 +718,7 @@ export type MediumOperation = {
     effect: 'read' | 'write';
     description: string;
     inputSchema: Json;
+    normalize?(input: Json): Json;
 };
 export interface Access {
     readonly descriptor: MediumDescriptor;
@@ -681,7 +727,10 @@ export interface Access {
 }
 export interface MediumDescriptor extends Access {
     readonly name: string;
-    readonly managed: ManagedDefinition;
+    readonly managed?: ManagedDefinition;
+    readonly attached?: string;
+    readonly connect?: () => AttachedMedium;
+    readonly watch?: (notify: () => void) => () => void;
     only(...operations: string[]): Access;
     forRole(role: string): Access;
 }
@@ -691,8 +740,30 @@ export type MediumDeclaration = {
     roles?: Readonly<Record<string, readonly string[]>>;
     run: ManagedDefinition['run'];
 };
+export type RoutedMedium = {
+    name: string;
+    tools: readonly SessionTool[];
+    /** Explicit older native argument shapes. Current client declarations remain unchanged. */
+    compatibleInputs?: Readonly<Record<string, Json>>;
+    roleTools?: Readonly<Record<string, readonly SessionTool[]>>;
+    watch?: (notify: () => void) => () => void;
+    grants?: readonly Grant[];
+    roles?: MediumDeclaration['roles'];
+} & ({
+    managed: ManagedDefinition;
+    attached?: never;
+} | {
+    attached: string;
+    connect?: () => AttachedMedium;
+    managed?: never;
+});
 /** Declare routes and projected tools together. Selection only narrows authority. */
-export declare function defineMedium(declaration: MediumDeclaration): MediumDescriptor;
+export declare function defineMedium(declaration: MediumDeclaration | (RoutedMedium & {
+    managed: ManagedDefinition;
+})): MediumDescriptor & {
+    managed: ManagedDefinition;
+};
+export declare function defineMedium(declaration: RoutedMedium): MediumDescriptor;
 ```
 
 ## src/build/policy.ts
@@ -724,14 +795,35 @@ export interface MemberSpec {
     use?: readonly Access[];
     prompt?: Json;
 }
+export interface DeliveryReceipt {
+    readonly id: string;
+    readonly recipient: Agent;
+    /** Reserve exactly this prefix synchronously before queue insertion. */
+    reserve(turn: Turn, value: Json): void;
+    refused(turn: Turn): void | Promise<void>;
+    settled(turn: Turn): void | Promise<void>;
+}
+declare const deliveryBrand: unique symbol;
+export type Delivery = {
+    readonly [deliveryBrand]: true;
+};
+export type InputOptions = {
+    ifIdle?: boolean;
+    key?: string;
+    delivery?: Delivery;
+};
 export interface Assembly {
+    delivery(receipt: DeliveryReceipt): Delivery;
     spawn(spec: MemberSpec & {
         count: number;
     }): Promise<readonly Member[]>;
     spawn(spec: MemberSpec & {
         count?: never;
     }): Promise<Member>;
-    input(member: Member, input: Json): Promise<Turn>;
+    input(member: Member, input: Json, options?: InputOptions & {
+        ifIdle?: false;
+    }): Promise<Turn>;
+    input(member: Member, input: Json, options: InputOptions): Promise<Turn | null>;
 }
 export interface Swarm extends Assembly {
     idle(member: Member): boolean;
@@ -739,8 +831,12 @@ export interface Swarm extends Assembly {
     finish(result: Json): Promise<void>;
 }
 export type ControlEvent = {
-    kind: 'open';
+    kind: 'open' | 'tick';
     at: number;
+} | {
+    kind: 'changed';
+    at: number;
+    source: string;
 } | {
     kind: 'accepted' | 'refused' | 'unknown' | 'settled' | 'cancelled' | 'failed';
     at: number;
@@ -751,10 +847,14 @@ export interface Policy {
     name: string;
     setup(swarm: Assembly): Promise<void>;
     onEvent?(swarm: Swarm, event: ControlEvent): Promise<void>;
+    now?(): number;
+    tickMs?: number;
+    changes?: readonly import('../build/medium.js').MediumDescriptor[];
     failures?: 'fail' | 'handle';
     until?: 'initial-turns';
     result?(): Json;
 }
+export {};
 ```
 
 ## src/analysis/recorder.ts
@@ -814,6 +914,7 @@ export declare function managedState<T>(initial: T): Readonly<{
 ```ts
 import type { Agent, AgentPort, Activation, Cause, Medium, Json, Request, Requirement, Status, Cursor } from './sdk.js';
 export interface Action {
+    readonly activation?: Activation;
     medium: Medium;
     subject: string;
     generation: number;
@@ -856,6 +957,8 @@ export interface AttachedMedium {
     /** Optional synchronous, side-effect-free validation before a pending receipt is written. */
     validate?(c: Action): undefined;
     invoke(c: Action): Promise<Effect>;
+    /** Keep successful unverified replies pending for an explicit status check. */
+    readonly queryAfterReply?: boolean;
     resolve?(operationId: string): Promise<Status>;
     disconnect(): Promise<void>;
 }
@@ -877,6 +980,8 @@ export interface Provider {
     release(l: Lease, req: Request): Promise<'released' | 'unknown'>;
 }
 export interface Executor {
+    /** Strongest independent input boundary this executor can attest. */
+    readonly inputReceipt?: 'session' | 'client';
     /** Optional deployment preflight. Authorization is rechecked on actual calls. */
     validateTools?(tools: readonly import('../sessions/tools.js').SessionTool[]): void;
     /** This adapter has side effects that cannot be fenced across a process exit. */
@@ -887,7 +992,7 @@ export interface Executor {
         instance: string;
         capabilities: readonly Requirement[];
     }>;
-    dispatch(x: Activation, a: Agent, cause: Cause, port: AgentPort, signal: AbortSignal, onSettled?: (status: 'settled' | 'failed') => void): Promise<'accepted' | 'rejected' | 'unknown'>;
+    dispatch(x: Activation, a: Agent, cause: Cause, port: AgentPort, signal: AbortSignal, onSettled?: (status: 'settled' | 'failed') => void, onReceived?: (turn: Activation) => void): Promise<'accepted' | 'rejected' | 'unknown'>;
     status(x: Activation): Promise<'busy' | 'settled' | 'failed' | 'unknown'>;
     interrupt(x: Activation, req: Request): Promise<'stopped' | 'unknown' | 'unsupported'>;
     stop(a: Agent, req: Request): Promise<'stopped' | 'unknown'>;
@@ -974,6 +1079,8 @@ export interface SessionCommand {
     env?: Readonly<Record<string, string>>;
 }
 export interface SessionIO {
+    /** Trusted session envelope before encoding. Absent for lower-level transports. */
+    start?: NativeInput<string>;
     signal: AbortSignal;
     input: string;
     onLine(line: string): Promise<string | undefined>;
@@ -1151,7 +1258,7 @@ export declare function validateSettings(settings: NativeSettings<string>, exter
 export declare function runSession(options: SessionOptions & {
     command: SessionCommand;
     external: boolean;
-}, session: MemberSession, cause: Cause, port: AgentPort, signal: AbortSignal): Promise<'settled' | 'failed' | 'unknown'>;
+}, session: MemberSession, cause: Cause, port: AgentPort, signal: AbortSignal, received?: (turn: Activation) => void): Promise<'settled' | 'failed' | 'unknown'>;
 ```
 
 ## src/environments/local.ts

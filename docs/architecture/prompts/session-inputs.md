@@ -189,6 +189,7 @@ export function renderKickoff(prompts: AgenshPrompts, brief: string): string {
 ```ts
 program() {
     return autonomousProgram({
+      tools: this.tools(),
       clock: this.options.identities.clock,
       initial: this.options.slots.map((slot) => this.#generation(this.options.identities.current(slot)!)),
       now: this.#now,
@@ -226,7 +227,7 @@ program() {
         await this.#attach(next);
         return this.#generation(next);
       },
-      dispatch: async (identity, deliver) => {
+      dispatch: async (identity, deliver, member) => {
         const inbox = this.inboxes.get(identity.account)!;
         await inbox.deliver(
           async (events) => {
@@ -247,10 +248,25 @@ program() {
               history +
               '\n\n' +
               this.board.snapshot(identity.account);
-            const pending = { prompt, events: events.map((event) => event.id), files };
+            const pending: { prompt: string; events: string[]; files: GroupHistoryFile[]; activation?: string } =
+              { prompt, events: events.map((event) => event.id), files };
             this.#groupBatches.set(identity.account, pending);
             try {
-              await deliver(prompt);
+              await deliver(prompt, {
+                id: 'agensh-' + identity.account + '-' + pending.events.join(','),
+                recipient: member,
+                reserve: (turn) => {
+                  pending.activation = turn.id;
+                  inbox.reserve(pending.events);
+                },
+                refused: (turn) => {
+                  if (pending.activation !== turn.id) return;
+                  inbox.refused(pending.events);
+                  if (this.#groupBatches.get(identity.account) === pending)
+                    this.#groupBatches.delete(identity.account);
+                },
+                settled() {}, // Native recipient evidence owns consumption.
+              });
             } catch (error) {
               if (this.#groupBatches.get(identity.account) === pending)
                 this.#groupBatches.delete(identity.account);
@@ -455,239 +471,235 @@ export const scaleMASTools = [
 [examples/swarm-program/expressiveness/reference/research/live.ts](../../../examples/swarm-program/expressiveness/reference/research/live.ts)
 
 ```ts
-const program = defineSwarm<null>({
-    name: 'multisource-research-with-independent-citations',
-    async setup(s) {
-      medium = await s.mount(
-        'research',
-        { adapter: 'research', ownership: 'owned', config: {} },
-        request('research'),
-      );
-      for (const name of [lead, ...researchers, 'citation']) {
-        const agent = await s.spawn(
-          { name, profile: name === lead ? 'lead' : name === 'citation' ? 'citation' : 'researcher' },
-          request('member-' + name),
-        );
-        names.set(agent.id, name);
-        agents.set(name, agent);
-        if (researchers.includes(name)) workspace.authorize(name, lead);
-        const allowed =
-          name === lead
-            ? ['plan', 'memory', 'rotate', 'assign', 'findings', 'submit', 'finish']
-            : name === 'citation'
-              ? ['source', 'citation_task', 'audit']
-              : ['task', 'source', 'publish'];
-        await s.bind(agent, medium, [{ topic: 'state', ops: allowed }], initial('grant-' + name));
-      }
-      after = (await s.snapshot()).cursor;
-      active.set(
-        lead,
-        await s.activate(
-          agents.get(lead)!,
-          json({
-            question: options.question,
-            views: options.views,
-            authority: options.authority,
-            researchers,
-            citationAgent: 'citation',
-            requiredSources: options.requiredSources ?? [],
-          }),
-          request('initial-plan'),
-        ),
-      );
-    },
-    async controller(c) {
-      const seen = new Map<string, string>();
-      let serial = 0;
-      const schedule = async (name: string, key: string, input: unknown) => {
-        if (active.has(name) || seen.get(name) === key) return;
-        const turn = await c.activate(agents.get(name)!, json(input), request('resume-' + serial++));
-        active.set(name, turn);
-        seen.set(name, key);
-      };
-      for await (const end of updates(c, active, after)) {
-        if (end && end.state !== 'settled')
-          throw Error('Research participant ' + end.state + '; no supported completion');
-        if (end?.name === lead && workspace.final)
-          return c.finish(json(workspace.final), request('verified-answer'));
-        for (const name of researchers) {
-          const sources = Object.entries(workspace.allocations)
-            .filter(([source, owner]) => owner === name && !workspace.completed.includes(source))
-            .map(([source]) => source);
-          if (sources.length)
-            await schedule(name, JSON.stringify(sources), {
-              actor: name,
-              question: options.question,
-              assignedSources: sources,
-            });
-        }
-        if (workspace.report && !workspace.audited)
-          await schedule('citation', workspace.draftVersion + '-' + JSON.stringify(workspace.report), {
-            actor: 'citation',
-            claims: workspace.report,
-            instruction:
-              'Independently inspect the original paragraphs, audit every claim, repair citations or mark unverified.',
-          });
-        if (workspace.audited)
-          await schedule(
-            lead,
-            'audited-' + workspace.draftVersion + '-' + JSON.stringify(workspace.audited),
-            workspace.audited,
-          );
-        else if (
-          workspace.discoveries.length ||
-          workspace.calls.some(
-            (row) => row.op === 'source' && (row.value as { status?: string }).status === 'failed',
-          )
-        )
-          await schedule(
-            lead,
-            'findings-' +
-              workspace.discoveries.length +
-              '-unavailable-' +
-              workspace.calls.filter(
-                (row) => row.op === 'source' && (row.value as { status?: string }).status === 'failed',
-              ).length,
-            {
-              actor: lead,
-              event:
-                'Independent findings changed; inspect research_findings and update the investigation or submit a cited synthesis.',
+const roles = {
+    lead: {
+      workspace: 'tools-only' as const,
+      instructions:
+        'LeadResearcher: plan the investigation and persist the plan. Generate useful independent subtasks from the question and source catalog. For each chosen investigator, specify its objective, source boundary, permitted tools and return format. Give independent work to available investigators before yielding so retrieval can overlap; choose task scope from evidence rather than a prescribed investigator count. Assign child IDs exactly as given. Inspect independent findings, preserve disagreements and ask a researcher to inspect the authoritative source only if evidence warrants it. Never read source text or impersonate investigators. Synthesize explicit factual claims with source and zero-based paragraph citations, then submit them for the independent CitationAgent. After its audit arrives, call finish with no arguments to deliver the exact audited report. Finish renders each claim with its verification status and corrected citation; unsupported claims retain an explicit unverified label. If the audit needs revision, submit a new draft for independent review before finishing. For required sources, inspect findings and unavailable sources; submit missingSources explicitly and never claim complete coverage when any required source is absent. Finish renders missing evidence as uncertain. End your turn while awaiting evidence; no polling loops.',
+      tools: [
+        operation('research', 'plan', 'Persist a public investigation plan.', {
+          views: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                view: { type: 'string' },
+                objective: { type: 'string' },
+                source: { type: 'string' },
+              },
+              required: ['view', 'objective', 'source'],
+              additionalProperties: false,
             },
-          );
-      }
-    },
-  });
-  const source = operation(
-    'research',
-    'source',
-    'Retrieve only an authorized original source with paragraph positions.',
-    { source: { type: 'string' } },
-  );
-  return {
-    program,
-    workspace,
-    managed: { research: managed },
-    roles: {
-      lead: {
-        workspace: 'tools-only',
-        instructions:
-          'LeadResearcher: plan the investigation and persist the plan. Generate useful independent subtasks from the question and source catalog. For each chosen investigator, specify its objective, source boundary, permitted tools and return format. Give independent work to available investigators before yielding so retrieval can overlap; choose task scope from evidence rather than a prescribed investigator count. Assign child IDs exactly as given. Inspect independent findings, preserve disagreements and ask a researcher to inspect the authoritative source only if evidence warrants it. Never read source text or impersonate investigators. Synthesize explicit factual claims with source and zero-based paragraph citations, then submit them for the independent CitationAgent. After its audit arrives, call finish with no arguments to deliver the exact audited report. Finish renders each claim with its verification status and corrected citation; unsupported claims retain an explicit unverified label. If the audit needs revision, submit a new draft for independent review before finishing. For required sources, inspect findings and unavailable sources; submit missingSources explicitly and never claim complete coverage when any required source is absent. Finish renders missing evidence as uncertain. End your turn while awaiting evidence; no polling loops.',
-        tools: [
-          operation('research', 'plan', 'Persist a public investigation plan.', {
-            views: {
+          },
+        }),
+        operation('research', 'memory', 'Recover external plan and completed work.'),
+        operation('research', 'rotate', 'Reload plan after context rotation.'),
+        operation('research', 'assign', 'Give one source to an authorized independent researcher.', {
+          child: { type: 'string' },
+          document: { type: 'string' },
+          objective: { type: 'string' },
+          boundary: { type: 'array', items: { type: 'string' } },
+          tools: { type: 'array', items: { type: 'string' } },
+          returnFormat: {
+            type: 'object',
+            properties: {
+              finding: { type: 'string' },
+              citations: { type: 'array', items: { type: 'string' } },
+            },
+            required: ['finding', 'citations'],
+            additionalProperties: false,
+          },
+        }),
+        operation('research', 'findings', 'Inspect independent discoveries.'),
+        operation(
+          'research',
+          'submit',
+          'Send the draft factual claims to an independent CitationAgent. Explicitly acknowledge missing required sources.',
+          {
+            ...(options.requiredSources
+              ? { missingSources: { type: 'array', items: { type: 'string' } } }
+              : {}),
+            claims: {
               type: 'array',
               items: {
                 type: 'object',
                 properties: {
-                  view: { type: 'string' },
-                  objective: { type: 'string' },
-                  source: { type: 'string' },
+                  text: { type: 'string' },
+                  citation: {
+                    type: 'object',
+                    properties: { source: { type: 'string' }, paragraph: { type: 'integer', minimum: 0 } },
+                    required: ['source', 'paragraph'],
+                    additionalProperties: false,
+                  },
                 },
-                required: ['view', 'objective', 'source'],
+                required: ['text', 'citation'],
                 additionalProperties: false,
               },
             },
-          }),
-          operation('research', 'memory', 'Recover external plan and completed work.'),
-          operation('research', 'rotate', 'Reload plan after context rotation.'),
-          operation('research', 'assign', 'Give one source to an authorized independent researcher.', {
-            child: { type: 'string' },
-            document: { type: 'string' },
-            objective: { type: 'string' },
-            boundary: { type: 'array', items: { type: 'string' } },
-            tools: { type: 'array', items: { type: 'string' } },
-            returnFormat: {
-              type: 'object',
-              properties: {
-                finding: { type: 'string' },
-                citations: { type: 'array', items: { type: 'string' } },
+          },
+        ),
+        operation(
+          'research',
+          'finish',
+          'Deliver the exact independently audited report with verification labels and citations. Call with no arguments.',
+        ),
+      ],
+    },
+    researcher: {
+      workspace: 'tools-only' as const,
+      instructions:
+        'You investigate your own assigned perspective in an independent context. Use task to discover your current uncompleted sources, retrieve them independently, and publish exact supported evidence. Multiple source tools may be called concurrently. End your turn after publishing. Do not inspect another researcher context or invent missing facts.',
+      tools: [
+        operation('research', 'task', 'Inspect your own pending source assignment.'),
+        source,
+        operation('research', 'publish', 'Publish your independent evidence verbatim with its source.', {
+          source: { type: 'string' },
+          finding: { type: 'string' },
+        }),
+      ],
+    },
+    citation: {
+      workspace: 'tools-only' as const,
+      instructions:
+        'You are the independent CitationAgent, separate from Lead and researchers. Obtain the actual draft claims, inspect original source paragraphs, check support and correct citations. Use audit to freeze a per-claim verification against original paragraph content. Do not accept a well-formed URL or filename as proof. Preserve unsupported claims as unverified.',
+      tools: [
+        operation('research', 'citation_task', 'Read the actual Lead draft.'),
+        source,
+        operation(
+          'research',
+          'audit',
+          'Audit every claim against original paragraphs, repair incorrect references and flag unsupported claims.',
+          {
+            claims: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  text: { type: 'string' },
+                  citation: {
+                    type: 'object',
+                    properties: { source: { type: 'string' }, paragraph: { type: 'integer', minimum: 0 } },
+                    required: ['source', 'paragraph'],
+                    additionalProperties: false,
+                  },
+                },
+                required: ['text', 'citation'],
+                additionalProperties: false,
               },
-              required: ['finding', 'citations'],
+            },
+          },
+        ),
+      ],
+    },
+  };
+  const research = defineMedium({
+    name: 'research',
+    managed,
+    tools: [],
+    // Earlier clients sent only the fields used by Workspace. Retain the two
+    // smaller shapes while projecting the unchanged full instructions.
+    compatibleInputs: {
+      research_assign: {
+        type: 'object',
+        properties: { child: { type: 'string' }, document: { type: 'string' } },
+        required: ['child', 'document'],
+        additionalProperties: false,
+      },
+      research_plan: {
+        type: 'object',
+        properties: {
+          views: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { view: { type: 'string' }, source: { type: 'string' } },
+              required: ['view', 'source'],
               additionalProperties: false,
             },
-          }),
-          operation('research', 'findings', 'Inspect independent discoveries.'),
-          operation(
-            'research',
-            'submit',
-            'Send the draft factual claims to an independent CitationAgent. Explicitly acknowledge missing required sources.',
-            {
-              ...(options.requiredSources
-                ? { missingSources: { type: 'array', items: { type: 'string' } } }
-                : {}),
-              claims: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  properties: {
-                    text: { type: 'string' },
-                    citation: {
-                      type: 'object',
-                      properties: { source: { type: 'string' }, paragraph: { type: 'integer', minimum: 0 } },
-                      required: ['source', 'paragraph'],
-                      additionalProperties: false,
-                    },
-                  },
-                  required: ['text', 'citation'],
-                  additionalProperties: false,
-                },
-              },
-            },
-          ),
-          operation(
-            'research',
-            'finish',
-            'Deliver the exact independently audited report with verification labels and citations. Call with no arguments.',
-          ),
-        ],
-      },
-      researcher: {
-        workspace: 'tools-only',
-        instructions:
-          'You investigate your own assigned perspective in an independent context. Use task to discover your current uncompleted sources, retrieve them independently, and publish exact supported evidence. Multiple source tools may be called concurrently. End your turn after publishing. Do not inspect another researcher context or invent missing facts.',
-        tools: [
-          operation('research', 'task', 'Inspect your own pending source assignment.'),
-          source,
-          operation('research', 'publish', 'Publish your independent evidence verbatim with its source.', {
-            source: { type: 'string' },
-            finding: { type: 'string' },
-          }),
-        ],
-      },
-      citation: {
-        workspace: 'tools-only',
-        instructions:
-          'You are the independent CitationAgent, separate from Lead and researchers. Obtain the actual draft claims, inspect original source paragraphs, check support and correct citations. Use audit to freeze a per-claim verification against original paragraph content. Do not accept a well-formed URL or filename as proof. Preserve unsupported claims as unverified.',
-        tools: [
-          operation('research', 'citation_task', 'Read the actual Lead draft.'),
-          source,
-          operation(
-            'research',
-            'audit',
-            'Audit every claim against original paragraphs, repair incorrect references and flag unsupported claims.',
-            {
-              claims: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  properties: {
-                    text: { type: 'string' },
-                    citation: {
-                      type: 'object',
-                      properties: { source: { type: 'string' }, paragraph: { type: 'integer', minimum: 0 } },
-                      required: ['source', 'paragraph'],
-                      additionalProperties: false,
-                    },
-                  },
-                  required: ['text', 'citation'],
-                  additionalProperties: false,
-                },
-              },
-            },
-          ),
-        ],
+          },
+        },
+        required: ['views'],
+        additionalProperties: false,
       },
     },
+    roleTools: { lead: roles.lead.tools, researcher: roles.researcher.tools, citation: roles.citation.tools },
+    roles: {
+      lead: ['plan', 'memory', 'rotate', 'assign', 'findings', 'submit', 'finish'],
+      researcher: ['task', 'source', 'publish'],
+      citation: ['source', 'citation_task', 'audit'],
+    },
+  });
+  const program = definePolicy({
+    name: 'multisource-research-with-independent-citations',
+    changes: [research],
+    async setup(s) {
+      for (const name of [lead, ...researchers, 'citation']) {
+        const profile = name === lead ? 'lead' : name === 'citation' ? 'citation' : 'researcher';
+        if (profile === 'researcher') workspace.authorize(name, lead);
+        const agent = await s.spawn({ name, profile, use: [research.forRole(profile)] });
+        agents.set(name, agent);
+        names.set(agent.id, name);
+      }
+      await s.input(
+        agents.get(lead)!,
+        json({
+          question: options.question,
+          views: options.views,
+          authority: options.authority,
+          researchers,
+          citationAgent: 'citation',
+          requiredSources: options.requiredSources ?? [],
+        }),
+      );
+    },
+    async onEvent(s, event) {
+      if (
+        event.kind === 'settled' &&
+        event.agent.id === agents.get(lead)!.id &&
+        workspace.final &&
+        workspace.finalTurn === event.turn.id
+      )
+        return s.finish(json(workspace.final));
+      if (workspace.final || !['changed', 'settled'].includes(event.kind)) return;
+      const offer = (name: string, key: string, value: unknown) =>
+        s.input(agents.get(name)!, json(value), { ifIdle: true, key });
+      for (const name of researchers) {
+        const sources = Object.keys(workspace.allocations).filter(
+          (source) => workspace.allocations[source] === name && !workspace.completed.includes(source),
+        );
+        if (sources.length)
+          await offer(name, JSON.stringify(sources), {
+            actor: name,
+            question: options.question,
+            assignedSources: sources,
+          });
+      }
+      if (workspace.report && !workspace.audited)
+        await offer('citation', 'draft-' + workspace.draftVersion, {
+          actor: 'citation',
+          claims: workspace.report,
+          instruction:
+            'Independently inspect the original paragraphs, audit every claim, repair citations or mark unverified.',
+        });
+      if (workspace.audited) await offer(lead, 'audited-' + workspace.draftVersion, workspace.audited);
+      else {
+        const failed = workspace.calls.filter(
+          (call) => call.op === 'source' && (call.value as { status?: string }).status === 'failed',
+        ).length;
+        if (workspace.discoveries.length || failed)
+          await offer(lead, 'findings-' + workspace.discoveries.length + '-unavailable-' + failed, {
+            actor: lead,
+            event:
+              'Independent findings changed; inspect research_findings and update the investigation or submit a cited synthesis.',
+          });
+      }
+    },
+  });
+  return {
+    program,
+    workspace,
+    managed: { research: managed },
+    roles,
     limits: {
       maxMembers: 4,
       maxConcurrent: 4,
@@ -748,89 +760,6 @@ const endpoint = () =>
         return asJson(value);
       },
     );
-  const active = new Map<string, Activation>();
-  const program = defineSwarm<null>({
-    name: 'executable-report-tool-team',
-    async setup(s) {
-      medium = await s.mount('team', { adapter: 'team', ownership: 'attached', config: {} }, request('team'));
-      for (const name of [lead, ...members]) {
-        const agent = await s.spawn(
-          { name, profile: name === lead ? 'lead' : 'member' },
-          request('member-' + name),
-        );
-        names.set(agent.id, name);
-        agents.set(name, agent);
-        await s.bind(
-          agent,
-          medium,
-          [
-            {
-              topic: 'state',
-              ops:
-                name === lead
-                  ? ops.filter((op) => !['claim', 'complete', 'brief'].includes(op))
-                  : ops.filter((op) => !['create', 'assign', 'deliver'].includes(op)),
-            },
-          ],
-          initial('grant-' + name),
-        );
-      }
-      after = (await s.snapshot()).cursor;
-      active.set(
-        lead,
-        await s.activate(
-          agents.get(lead)!,
-          asJson({
-            actor: lead,
-            members,
-            goal: 'Deliver one executable report tool using independent teammates and direct private communication.',
-            tasks: [
-              { id: ids[0], depends: [] },
-              { id: ids[1], depends: [] },
-              { id: ids[2], depends: [ids[0], ids[1]] },
-            ],
-            suggestedOwners: Object.fromEntries(ids.map((id, i) => [id, members[i]])),
-          }),
-          request('goal'),
-        ),
-      );
-    },
-    async controller(c) {
-      const seen = new Map<string, string>();
-      for await (const end of updates(c, active, after)) {
-        if (end) {
-          confirmDelivery(workspace, end);
-          if (end.state !== 'settled') throw Error('Report team member ' + end.state);
-          if (end.name === lead && workspace.delivered)
-            return c.finish(asJson(workspace.delivered), request('delivered'));
-        }
-        for (const [name, agent] of agents) {
-          if (active.has(name)) continue;
-          const tasks = workspace.observe();
-          const ready = tasks.filter(
-            (task) => !task.blocked && task.status === 'pending' && (!task.owner || task.owner === name),
-          );
-          const final = workspace.tasks.find((task) => task.id === ids[2]);
-          const unread = workspace.hasUnread(name);
-          if (name === lead ? final?.status !== 'completed' && !unread : !ready.length && !unread) continue;
-          const key = JSON.stringify({ tasks, mail: workspace.mailboxes.get(name)?.length });
-          if (seen.get(name) === key) continue;
-          active.set(
-            name,
-            await deliver(c, workspace, name, agent, {
-              actor: name,
-              tasks,
-              instruction:
-                name === lead
-                  ? 'Inspect actual completed results and direct delivery, verify the reported tests, and call team_deliver.'
-                  : 'Choose or continue ready work. Read your own brief. Private messages arrived automatically; use the actual received values.',
-            }),
-          );
-          seen.set(name, key);
-        }
-      }
-    },
-  });
   const common = [
     operation('team', 'list', 'Inspect shared task graph and completed reusable results.'),
     operation('team', 'claim', 'Claim a ready task atomically.', { task: { type: 'string' } }),
@@ -852,6 +781,55 @@ const endpoint = () =>
     }),
     operation('team', 'brief', 'Read only the private brief for work you own.', { task: { type: 'string' } }),
   ];
+  const leadTools = [
+    ...common.filter((tool) => ['team_list', 'team_send', 'team_checkpoint'].includes(tool.name)),
+    operation('team', 'create', 'Create a named task with existing dependency IDs.', {
+      task: {
+        type: 'object',
+        properties: { id: { type: 'string' }, depends: { type: 'array', items: { type: 'string' } } },
+        required: ['id', 'depends'],
+        additionalProperties: false,
+      },
+    }),
+    operation('team', 'assign', 'Assign an owner while preserving dependency blocking.', {
+      task: { type: 'string' },
+      actor: { type: 'string' },
+    }),
+    operation('team', 'deliver', 'Deliver the completed independently built executable.', {
+      summary: { type: 'string' },
+    }),
+  ];
+  const team = defineMedium({
+    name: 'team',
+    attached: 'team',
+    watch: workspace.watch,
+    tools: [],
+    roleTools: { lead: leadTools, member: common },
+    roles: {
+      lead: leadTools.map((t) => ('op' in t.target ? t.target.op : '')),
+      member: common.map((t) => ('op' in t.target ? t.target.op : '')),
+    },
+  });
+  const { program } = teamsPolicy({
+    workspace,
+    team,
+    lead,
+    members,
+    onMember: (name, agent) => names.set(agent.id, name),
+    live: {
+      tasks: ids,
+      initial: asJson({
+        actor: lead,
+        members,
+        goal: 'Deliver one executable report tool using independent teammates and direct private communication.',
+        tasks: ids.map((id, i) => ({ id, depends: i === 2 ? ids.slice(0, 2) : [] })),
+        suggestedOwners: Object.fromEntries(ids.map((id, i) => [id, members[i]])),
+      }),
+      inspect:
+        'Inspect actual completed results and direct delivery, verify the reported tests, and call team_deliver.',
+      work: 'Choose or continue ready work. Read your own brief. Private messages arrived automatically; use the actual received values.',
+    },
+  });
   return {
     program,
     workspace,
@@ -862,31 +840,14 @@ const endpoint = () =>
         workspace: 'tools-only',
         instructions:
           'You are Lead. Create the supplied three tasks with their exact dependency graph. Explicit assignment and teammate self-claim are both supported; preassign the final integration task while it remains blocked. Let independent teammates implement. Never implement their code or relay private materials. Receive direct results, inspect completed task source and actual reported local tests, and deliver the final executable using team_deliver. End your turn while waiting for independent work.',
-        tools: [
-          ...common.filter((tool) => ['team_list', 'team_send', 'team_checkpoint'].includes(tool.name)),
-          operation('team', 'create', 'Create a named task with existing dependency IDs.', {
-            task: {
-              type: 'object',
-              properties: { id: { type: 'string' }, depends: { type: 'array', items: { type: 'string' } } },
-              required: ['id', 'depends'],
-              additionalProperties: false,
-            },
-          }),
-          operation('team', 'assign', 'Assign an owner while preserving dependency blocking.', {
-            task: { type: 'string' },
-            actor: { type: 'string' },
-          }),
-          operation('team', 'deliver', 'Deliver the completed independently built executable.', {
-            summary: { type: 'string' },
-          }),
-        ],
+        tools: [...team.forRole('lead').tools],
       },
       member: {
         workspace: 'writable',
         optionalFiles: ['report.mjs'],
         instructions:
           'You are an independent named teammate. Inspect the shared task graph and claim ready unowned work, or continue assigned work once unblocked. Read the brief only for your owned task. Produce reusable source yourself. The resource contract reader must send private material directly to the integration writer; Lead does not forward it. The integration writer must use the actually delivered material and both predecessor results, write report.mjs, and run complete/pending/missing examples before completion. Send the final exact source and checks directly to Lead. You may call multiple tools concurrently. End the turn while waiting; no polling loops or native team facilities.',
-        tools: common,
+        tools: [...team.forRole('member').tools],
       },
     },
     limits: {
@@ -898,6 +859,134 @@ const endpoint = () =>
       maxRedeliveries: 0,
     },
   };
+}
+```
+
+## Team delivery input
+
+[examples/swarm-program/expressiveness/reference/teams/delivery.ts](../../../examples/swarm-program/expressiveness/reference/teams/delivery.ts)
+
+```ts
+export function teamsPolicy(options: {
+  workspace: TeamWorkspace;
+  team: import('@anyswarm/core/build').MediumDescriptor;
+  lead: string;
+  members: readonly string[];
+  initial?: Record<string, import('@anyswarm/core/build').Json>;
+  autoDelivery?: boolean;
+  onMember?: (name: string, agent: import('@anyswarm/core/build').Agent) => void;
+  onStopped?: (name: string) => void;
+  onDelivery?: (delivery: ModelDelivery) => void;
+  live?: {
+    tasks: readonly string[];
+    initial: import('@anyswarm/core/build').Json;
+    inspect: string;
+    work: string;
+  };
+}) {
+  const { workspace: w, team, lead, members, live } = options;
+  const agents = new Map<string, import('@anyswarm/core/build').Member>();
+  const ready = Promise.withResolvers<void>();
+  let controls: import('@anyswarm/core/build').Swarm;
+  const approvedTurns = new Set<string>();
+  let observed = 0;
+  const stopMember = async (name: string) => {
+    await ready.promise;
+    const agent = agents.get(name),
+      turn = w.shutdownSettlements.get(name);
+    if (!agent || name === lead || !w.approvedShutdown.has(name) || !turn || !approvedTurns.has(turn))
+      throw Error('Member has not approved shutdown in a completed turn');
+    await controls.stop(agent);
+    w.retire(name);
+    options.onStopped?.(name);
+  };
+  const program = definePolicy({
+    name: live ? 'executable-report-tool-team' : 'task-enabled-agent-teams',
+    changes: [team],
+    failures: live ? 'fail' : 'handle',
+    async setup(s) {
+      for (const name of [lead, ...members]) {
+        const profile = name === lead ? 'lead' : 'member';
+        const agent = await s.spawn({ name, profile, use: [team.forRole(profile)] });
+        agents.set(name, agent);
+        w.register(agent);
+        options.onMember?.(name, agent);
+      }
+      if (live) await s.input(agents.get(lead)!, live.initial);
+      else
+        for (const [name, agent] of agents)
+          await s.input(
+            agent,
+            options.initial?.[name] ?? { actor: name, goal: 'Build and verify the requested report tool.' },
+          );
+    },
+    async onEvent(s, event) {
+      controls = s;
+      ready.resolve();
+      if ('agent' in event) {
+        const name = event.agent.name;
+        if (event.kind === 'settled' || event.kind === 'failed') {
+          w.confirmCheckpoint(name, event.turn, event.kind);
+          while (observed < w.deliveries.length) {
+            const delivery = w.deliveries[observed++];
+            options.onDelivery?.(structuredClone(delivery));
+          }
+          if (
+            live &&
+            name === lead &&
+            w.delivered &&
+            w.deliveryTurn === event.turn.id &&
+            event.kind === 'settled'
+          )
+            return s.finish(w.delivered);
+          if (
+            !live &&
+            name !== lead &&
+            w.approvedShutdown.has(name) &&
+            w.shutdownSettlements.get(name) === event.turn.id
+          ) {
+            approvedTurns.add(event.turn.id);
+            await stopMember(name);
+          }
+        }
+        if (
+          ['unknown', 'cancelled', 'refused'].includes(event.kind) ||
+          (event.kind === 'failed' && (live || name === lead || w.pending.has(name)))
+        )
+          throw Error('Team delivery unconfirmed');
+      }
+      if (live && w.delivered) return;
+      if (options.autoDelivery === false || !['open', 'changed', 'settled', 'failed'].includes(event.kind))
+        return;
+      for (const [name, agent] of agents) {
+        if (!w.live.has(name) || !s.idle(agent) || w.pending.has(name)) continue;
+        const tasks = w.observe();
+        const taskReady =
+          live &&
+          (name === lead
+            ? w.tasks.some((t) => t.id === live.tasks[2] && t.status === 'completed')
+            : tasks.some((t) => !t.blocked && t.status === 'pending' && (!t.owner || t.owner === name)));
+        if (!taskReady && !w.hasUnread(name)) continue;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const { messages, through, receipt } = w.peek(name);
+          const value = live
+            ? { actor: name, tasks, messages, instruction: name === lead ? live.inspect : live.work }
+            : { actor: name, boundary: 'idle', messages };
+          try {
+            await s.input(agent, asJson(value), {
+              ifIdle: true,
+              delivery: receipt && s.delivery(receipt),
+              key: JSON.stringify([through, live ? tasks : null]),
+            });
+            break;
+          } catch (error) {
+            if ((error as { code?: string }).code !== 'FULL' || attempt) throw error;
+          }
+        }
+      }
+    },
+  });
+  return { program, agents, stopMember };
 }
 ```
 
@@ -1038,6 +1127,12 @@ export const boardMedium = defineMedium({
       topic: 'state',
       effect: 'write',
       description: 'Publish one entry to the shared board.',
+      // Ignore a claimed author before validation. Only the Host can supply identity.
+      normalize(input) {
+        if (!input || typeof input !== 'object' || Array.isArray(input)) return input;
+        const { author: _, ...rest } = object(input);
+        return rest;
+      },
       inputSchema: {
         type: 'object',
         properties: { text: { type: 'string' } },

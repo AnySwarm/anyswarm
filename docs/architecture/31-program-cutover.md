@@ -99,3 +99,9 @@ The baseline filtered by topic before checking positions but still traversed unr
 ## Author migration
 
 The [author entry](30-swarm-program.md) compiles a policy to the same Program contract. Existing CLI modules may provide that Program with their normal Host options, limits and input. The SDK helper starts directly from an application. There is no new CLI command or journal version. Keep the original runtime responsible for any outstanding operations. A process-local policy cannot be restored by the fixed-topology recovery path.
+
+## Author policy compatibility
+
+The author API compiles to the same Program interface. Existing users can keep explicit request IDs, advanced delegation and the low-level stop receipt. Author policies reject durable mode. Do not move a live writer, unresolved operation or pending mailbox between versions. Finish or reconcile it with its original deployment and keep that package and its private records until cleanup is confirmed.
+
+The core archive still has no required runtime package dependencies. A consumer using the optional MCP integration installs the official client separately. The development dependency supplies the offline Python interoperability test in CI. All seven installed example paths are exercised in a temporary consumer directory. Their imports resolve the installed package. The separate reference comparisons use the original case registry and independent controls.

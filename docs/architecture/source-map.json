@@ -53,7 +53,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "e0ed0e3814075faade16b987f2d12b926574eb34805526bdbddeb58ae714ec3a"
+    "sha256": "4bcc9752b48f107fe0629b90f9cca86e2ddba2fbac026e2d82cba3ab130e0448"
   },
   {
     "path": ".github/verify-npm-release.mjs",
@@ -535,7 +535,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "b408aad2cf0ec1559f126648170e976b6360fe1ed96334b3d3f3ac2cda2bc219"
+    "sha256": "1c4447f4eb757b05ae8625ce0eecf8ddc43ff8e68e874e188a5333e63c7f8f8d"
   },
   {
     "path": "benchmarks/fidelity/candidate/agensh/identity.ts",
@@ -551,7 +551,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "2d4d0f08940c59cfb7f95459dd8dcb08d3c8a7dbe54c7f2d4e6f8440eecce3ca"
+    "sha256": "7e7c726fb81ce5b33777ff9529c1b21c3e9baa6280c4f7bccd61b1a1a1fe0550"
   },
   {
     "path": "benchmarks/fidelity/candidate/agensh/native.ts",
@@ -719,7 +719,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "31a3bc43d9e20fb344aee2cfeb85bfc8ea1b998554cc4a60d9da9b49473eb66b"
+    "sha256": "e552ad442c0903a66f2b676276389f3bffbbbf2666500df3c836d0a3fe85f9a6"
   },
   {
     "path": "benchmarks/fidelity/candidate/scalemas/history.ts",
@@ -775,7 +775,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "2d9da3e3965f5efbad523e72b8c13c46d9172c498e4db7af30497353b8415169"
+    "sha256": "56621bb11e42d4f0023382e621df6110efc319cdf69fa014bfc75836475954bd"
   },
   {
     "path": "benchmarks/fidelity/cases/A.json",
@@ -1443,6 +1443,55 @@
     "sha256": "640b3c10c5952a458a3d771fbd61374f588c1fec26cf3dcc8d437e4a89e355a7"
   },
   {
+    "path": "benchmarks/m21/judge.py",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "4e58e17609d094387a3e64304d1e29b513d93a1a0ac2c8afe32edb82389ae874"
+  },
+  {
+    "path": "benchmarks/m21/measure/common.mjs",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "09338300f8639c54be2bed1216a5b3bd95d82e6128c29ce96c99315466b6da40"
+  },
+  {
+    "path": "benchmarks/m21/measure/cost-worker.mjs",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "a469f291bfa4a467e71b5a989559ff9dea04c08178a4bb21805f287437416b44"
+  },
+  {
+    "path": "benchmarks/m21/measure/cost.mjs",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "340315d2c43b1321c43672cfcd7867697484404df6f6a2a926349eabd5db53ea"
+  },
+  {
+    "path": "benchmarks/m21/measure/functional.mjs",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "7f169a95eabfad46119ee51a7689cc36175e7cc74599fab0f16dd62e22d80c77"
+  },
+  {
+    "path": "benchmarks/m21/measure/judge.mjs",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "7a49c38600bc9b9d7cc6375771a63af3f1fce37a95c6fb8ae97ef6855a66435d"
+  },
+  {
+    "path": "benchmarks/m21/measure/simplicity.mjs",
+    "chapters": [
+      "37-reference-fidelity.md"
+    ],
+    "sha256": "400d0d09e2b8fa23a788a4b89c859cd2486f690132f7433e943df35588d9c305"
+  },
+  {
     "path": "examples/first-harness/eject.json",
     "chapters": [
       "22-website.md"
@@ -1496,7 +1545,7 @@
       "36-expressiveness-verification.md",
       "08-prompts.md"
     ],
-    "sha256": "ddc8b842bfa7a5ced941a36b5b47527f7932a5739214cb44827943b46afa6c77"
+    "sha256": "be43be2e01902dddb3b8b343ea4e1c8d3b5bf9e79daff39d617a3a6a39e2dd3d"
   },
   {
     "path": "examples/swarm-program/expressiveness/claims.ts",
@@ -1619,7 +1668,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "79a992260c677d603fb8a3d068c4bf99727032bef9a34047530a9710c7d3f8d9"
+    "sha256": "c1be801d24199c03e8bddea85673cf2526ea20e64c93d44b48d52f8390e6bcb0"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/agensh/board.ts",
@@ -1646,7 +1695,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "535e7950b510db54a5c3c7d5592ff8be05b81ac7f2efe9e638224bf7bcc2a88a"
+    "sha256": "b01c7e847c2bd02fa1e2cc5c0a9f5a308113b0e708830bcf8908c16ac667be45"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/agensh/instructions.ts",
@@ -1682,7 +1731,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "c29a30d7f5e30387241c0b3f8f7d63f4ebe829d5ae8339379a12821df1bf7ca2"
+    "sha256": "0fcfe16173aa047a702a3b367b1628bbbe0fac09646db1ca5a491965bbd4a27f"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/agensh/platform.ts",
@@ -1700,7 +1749,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "cff6952dda395edef5e614167f11238aeda8528e8dc52bc393d248bda10152af"
+    "sha256": "4c83d6afca99d917181a930873bef6690431b24db05193b9e3c91b2360bf2ea1"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/agensh/repository.ts",
@@ -1718,7 +1767,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "5f70127a9fcdf1ecfd8c91ef777723cc5b573cc526236a9a9d99c40d82808ff8"
+    "sha256": "e96b86e6b1fc10875063a4b421a4772cbb5b7c37c805dcae078a662f0725f83f"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/compiler/program.ts",
@@ -1763,7 +1812,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "bb427e919ba84cd5fa6a156185059000110ad860cd1155f1b1681e2966ac3417"
+    "sha256": "8deff9642e7752410d13a02b56d808cc5b37d81823f3c3e602bc1f54acc1bcf9"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/legion/loop.ts",
@@ -1790,7 +1839,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "76ae9150be1284e4567ebc8736ad0389d839d633755453e5b032daf36d3ec332"
+    "sha256": "150e14c9adb511c38f00de754434566ecf1948209f21e9f4817c9218b139e356"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/research/live.ts",
@@ -1799,7 +1848,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "8d93f5622a57f6d3f28379a46e59117118698c2c289ff5d4d0bed3fc687d8ecf"
+    "sha256": "cf776f7ffaf5a5659ee9d81a4e4c177c7671f6ee011ec3ec403c97377c421e9b"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/research/medium.ts",
@@ -1808,7 +1857,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "0a7f9d3c98aa62530c6d856eef657437a51bad60a45f245e9f6d8217b2d5b0cc"
+    "sha256": "023e71230605a53953b1d3caf30cce3e6e6fb7aeaf7a80e562d9967ed6b6ccf1"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/research/program.ts",
@@ -1817,7 +1866,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "2fec8ad3bc693daa3b97342a527ecb7c5a7bec112411b7f0704a9f321cf5d6d1"
+    "sha256": "021244ba182993f47dd45087eab0fca521f8ebf176f8f11dcb222879b70d91cc"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/research/workspace.ts",
@@ -1826,7 +1875,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "c1ef9e16caa0aaafb7e618f61c749a2ee8efc31d3cb04121711ab8177701f09f"
+    "sha256": "924ccdcea24e354d78bb85d18de9ebd4d4289a4bc41132ab3c62c3d89b3683d7"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/scalemas/evidence.ts",
@@ -1844,7 +1893,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "44cbe01db9ce32ff99130b6156184bc229a00147447e85d03ae5eb8a337e3792"
+    "sha256": "84ff46ab45428a7f28d00e8e17b55c64c43cab77d57b53a04dd612b6a70acfce"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/scalemas/native-home.ts",
@@ -1862,7 +1911,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "da171d2a427f6abd10b4dfc994ab6ba16733071ebe5729381a1e24066ebea928"
+    "sha256": "7b9e3a0896372716fd0376f489bd5952b25b4e169b3fb034c1bf883736718796"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/scalemas/store.ts",
@@ -1880,7 +1929,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "af506ca6b4c4a702b6c7435685ef793b9907cbdf3f922aed71ef761386c41d49"
+    "sha256": "3a9db6c3a8987e27e80d13c84de6da579697adb4c0c68339f1d9828446bb531c"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/teams/live.ts",
@@ -1889,7 +1938,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "14f65a75152aa9bd53984a6b96912c079ff29e7f71f2b6ea2b863e39a340c358"
+    "sha256": "a9125564684bcd9793ddbb18beb68e0f54f784815f32d63f1c7abb9d7fe8a580"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/teams/profiles.ts",
@@ -1898,7 +1947,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "5f3ac27638fb531891e32458189439a713007fc60464b84f9546ba753f162536"
+    "sha256": "bddcee2265a75efccf683f2a930e20e2be533319aa1b7f163a88006e306e95b6"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/teams/program.ts",
@@ -1907,7 +1956,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "9366b1c16e1f77164f7b71013cfd2535c03a7373652346c423421a4ee0025506"
+    "sha256": "4d23cfd1bc29cf042e14bb1103ce0f689606fa153e8362ed9147210665c63b64"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/teams/workspace.ts",
@@ -1916,7 +1965,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "96741e75daf4621457d656e389fe9573c80093e98485ee625741925805bded10"
+    "sha256": "59a829539f2359a076ffe1ccbf995d9ada3051638b9a01f5f9f44342e1b8eddd"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/turns.ts",
@@ -1980,14 +2029,14 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "dcf58fd7e1b35c09c151af20460e83381f616c95acf1adcdfc7a516fa19bc121"
+    "sha256": "dd5f26018ad376e75dcc1cbf81c8662a38e1d700f0e6dc257b0d63dcf6614cca"
   },
   {
     "path": "package.json",
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "44e016aeaa94964c003fd24be13ba48b188f76a21445827f64acf3d63a774288"
+    "sha256": "97fcc630db6fbea16cef13257ea208d01712ed89e9e61c90b2191387903af6a6"
   },
   {
     "path": "scripts/anyswarm.ts",
@@ -2001,7 +2050,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "6dea81288a78c28e0d7143fa709a26b9307f2720b101b12a20a0c964da870d7d"
+    "sha256": "c0b5ee633dd340e24539116a4c86c2dc6c6e640d3ceb9e2e192c5752ef595843"
   },
   {
     "path": "scripts/build.ts",
@@ -2036,7 +2085,7 @@
     "chapters": [
       "37-reference-fidelity.md"
     ],
-    "sha256": "88bc5108d50cf04eef62537fc4414de689e7f571ef10efcf7cbcabd0de1be49e"
+    "sha256": "150dad9db1c561b0f6cb6ee78032b5c0c02113ecf8461374651663cef6110b71"
   },
   {
     "path": "scripts/measure-routing.ts",
@@ -2068,6 +2117,14 @@
     "sha256": "981472c181c9bd99036b32aeffb5bb6ebe03eaeaabda0fc02f7af706bd8e49dd"
   },
   {
+    "path": "src/adapters/mcp.ts",
+    "chapters": [
+      "30-swarm-program.md",
+      "31-program-cutover.md"
+    ],
+    "sha256": "72c9ae71acb5653ebb052ea725dbeb8794db5666f48fdf565025bb67bc298290"
+  },
+  {
     "path": "src/analysis/index.ts",
     "chapters": [
       "30-swarm-program.md"
@@ -2079,7 +2136,7 @@
     "chapters": [
       "30-swarm-program.md"
     ],
-    "sha256": "3a3523f4172a022167144f9849d391362abcce72b1aa85d497422d29492c116a"
+    "sha256": "72ec30b261c59752cd36c46863e85e698c7f670cc3295ab238b9b167a29f58ed"
   },
   {
     "path": "src/build/activations.ts",
@@ -2093,21 +2150,28 @@
     "chapters": [
       "30-swarm-program.md"
     ],
-    "sha256": "44dda9bf0f670d8ecd2483f196ee1465898d92de3082996846b0602fbb033137"
+    "sha256": "cf88664561d4ca66c3e9546f8829c56cce5c9699f15f41062fe7af6718f6ba73"
   },
   {
     "path": "src/build/medium.ts",
     "chapters": [
       "30-swarm-program.md"
     ],
-    "sha256": "f85981338551279b55015b2cad32760e451171e3c90c154bcfe68556e9ad7e25"
+    "sha256": "f2c02a0fc0e552b11d3699edaf2828806d725ccd3ac22d751fbd8b3f06b10272"
   },
   {
     "path": "src/build/policy.ts",
     "chapters": [
       "30-swarm-program.md"
     ],
-    "sha256": "9924fe134d9197329ddf98cdadede0fc5e11257a4d40df14abb259c9e86ba8ea"
+    "sha256": "3e66fbc12378a61047d8bc2809d43ebaff694ca547b2c606b2647115259715bb"
+  },
+  {
+    "path": "src/build/schema.ts",
+    "chapters": [
+      "30-swarm-program.md"
+    ],
+    "sha256": "595d4fd0bebec2f896f2387985a42f30df6bec6fe6a003f43fd448e759fca455"
   },
   {
     "path": "src/codex/index.ts",
@@ -2163,7 +2227,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "35fbdb4a7f9d15acf38e6cef142a2593a07e827f9c6d2029f47b3cda6f2de177"
+    "sha256": "30f1f9cffc26b5f9a03f3c5ecbf7f0c352f8a898e773425eae02dec739745c8f"
   },
   {
     "path": "src/contracts/ports.ts",
@@ -2171,7 +2235,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "91d31625dd7804119e29a902688c9d607bc3c0e1ddd23cc2c140cf57eda2be29"
+    "sha256": "020a1ae56fb206c9b62e0fe9e5b2c58ef604f501a16e5868ac67f53d939aff87"
   },
   {
     "path": "src/contracts/sdk.ts",
@@ -2179,14 +2243,14 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "e4252d6411fc7a613c36343a38bdcde4d8241acf9ae88a957832ebeecff8bce2"
+    "sha256": "3a349e78af8af156c50a9c64cc6bf10f52202fad6c9b757db10afb05eac32867"
   },
   {
     "path": "src/contracts/session.ts",
     "chapters": [
       "32-sessions.md"
     ],
-    "sha256": "4ea1783020b488c4b5240f1c11b4041d789e24459cc8fe022bff62f50242e058"
+    "sha256": "6df0d60aaf87e996aabb81bac4b2dbc416ce5e50e8eefbd869a7100d97338c05"
   },
   {
     "path": "src/core/activations/index.ts",
@@ -2194,7 +2258,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "946ede7dd35b620980e84248d34b93f4a93ed18db40e8ec0c705eb95f7ee4f3e"
+    "sha256": "43ead27042a4eab7be153811e7c613a89bee2d6079dac7df3e13cc2af2ae6eeb"
   },
   {
     "path": "src/core/activations/subscriptions.ts",
@@ -2218,7 +2282,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "b7145748feaa09012e69d3f96d0fa443e397dbbb6acebdf1af5a8159b5c5a969"
+    "sha256": "d2b6307095f4811e61cf03623d36ea36efa1aef2a3f21372ff518fd6d056aef4"
   },
   {
     "path": "src/core/recovery/journal.ts",
@@ -2258,7 +2322,23 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "975524c276e5cc2bf888b6d4eff640ff062048f02cb81994f69b18d91bd68d6b"
+    "sha256": "c22757a0abf9ae4adacd5a889c8e58c5970e00e309c25abf0f3e522d4d9ce11b"
+  },
+  {
+    "path": "src/core/supervisor/inputs.ts",
+    "chapters": [
+      "30-swarm-program.md",
+      "31-program-cutover.md"
+    ],
+    "sha256": "a4ea0a8953829541ad9560f59db0730f7f760cae160e03096f5690bb9918a5a1"
+  },
+  {
+    "path": "src/core/supervisor/operations.ts",
+    "chapters": [
+      "30-swarm-program.md",
+      "31-program-cutover.md"
+    ],
+    "sha256": "bfae617dfcdff3a20a5a2728ccef89e619ba91ab829eb89bfb787cc5ecfd7b21"
   },
   {
     "path": "src/core/supervisor/policy.ts",
@@ -2266,7 +2346,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "028c10fd9ebdb00b1b0607bded5945a1efc69866130cd1f0b71a46caf53e20c0"
+    "sha256": "1dbd106b484d0cb7c44e378c183c5974792f42480770634868bdac382fc2e2cd"
   },
   {
     "path": "src/core/supervisor/program.ts",
@@ -2274,7 +2354,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "7d76cc870fb298d6d960f1ffdca8383fe7f8ab4311d260c4009de49f66e87643"
+    "sha256": "e591e4d2b518292d3993c070a52d9e07151f810cd02706cdbc013b802981a007"
   },
   {
     "path": "src/core/supervisor/resources.ts",
@@ -2384,7 +2464,7 @@
     "chapters": [
       "30-swarm-program.md"
     ],
-    "sha256": "bcb0ff116913242c0cf205d123a98e92610899c3bc0479322a47d8186bab55f2"
+    "sha256": "a2bf68108809380e670017060c044daa93131807081d4ab388f228205c7bb1ab"
   },
   {
     "path": "src/native-sessions/acp.ts",
@@ -2507,7 +2587,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "a99cce1d4a399ef2417752f5a5615eacb3c8b4ccf222455b1bd798ff2efd3615"
+    "sha256": "22d6c16cc1158d8c2d2d3e9e30a6c6986fb5aa568381fb9da36d0f6a0063eb26"
   },
   {
     "path": "src/run/options.ts",
@@ -2515,7 +2595,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "6d62e2d30c28cb9b6e9a5418a0ad6ecb72928fc4ab0b424a0f33bebab0add140"
+    "sha256": "437518da081e375187006f229e4aa1f39e6d89528dde517beed51bc51124d412"
   },
   {
     "path": "src/run/swarm.ts",
@@ -2531,7 +2611,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "017bdc60866d9049bd1030279b35a15fd7172a3dbdd1d116d5432fbc87fc6a9a"
+    "sha256": "835759e0b532b194e0e16ebbeb8f4a498d76be5108530c40ac9d35492ea99ea9"
   },
   {
     "path": "src/sessions/tools.ts",
@@ -2539,7 +2619,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "5de53ee26d750ff26c6686c28442835a887df406e4d25a646271e3dd5783fd72"
+    "sha256": "ea3e6acd46d3892e79e59cc8d0a3c60de089a085dbc6cff30554dd870b612d52"
   },
   {
     "path": "src/sessions/turn.ts",
@@ -2547,7 +2627,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "f2b032582e7f92ee7ae3dee1902b93b241100c79960d1f9b8a632af39be31866"
+    "sha256": "43760a4f35ce727f89119df1e5da1aaa10fb74fe30b47ceb246f3b5d8dadbbb0"
   },
   {
     "path": "tsconfig.json",

@@ -136,8 +136,7 @@ observes a native model input. A compiled template alone does not prove receipt.
   emitted replies. Group batches render the last 32 texts, optionally followed
   by a recipient-relative history reference and earlier mention count, then
   the public Board snapshot. The private JSONL body travels separately to the
-  worker through stdin. The route and notice observers first read the original
-  self and activation. The process wrapper adds the history only to this
+  worker through stdin. The System, notice and route wrappers take self and activation from trusted `SessionIO.start` before encoding and preserve it independently of the staged payload. The process wrapper adds the history only to this
   account's matching group turn. A later ordinary turn uses a plain start
   frame. A notice appended to a tool result advances the inbox and gist
   cursor only on a matching, current emission receipt.
@@ -188,3 +187,15 @@ Session profile. The application never guesses whether a numeric ID was
 intended to mean an absent parent.
 
 The passive Board's generated tool names, descriptions, routes and input schemas come from the operation declaration in the [template inventory](prompts/session-inputs.md). Policy spawn carries the literal private fragment. The compiler composes the same task, remote and domain generation before calling input. The policy layer adds no prompt text. The diagnostic event queue does not send model input.
+
+### Author-policy composition and actual send boundaries
+
+`definePolicy` does not prepend instructions or turn diagnostic events into model input. Its setup and serialized callback call `s.input` with the application-composed value. `sessionProfile` serializes that value exactly as described above and projects the selected Medium tools before constructing the start envelope. The same pre-encoding envelope is supplied to trusted Environment decorators as `io.start`; a staging wrapper may change `io.input` without changing the member/Turn identity. The separate executor-accepted and validated Session-open receipts are structural control evidence, not snapshots of a provider's private context.
+
+Legion's callback chooses first/ordinary/recovery/final text from the existing templates and sends the prepared name, phase, round, reason and message IDs. Automatic ticks and explicit `Handle.tick` use the same injected clock; a tick with no due command sends no prompt. A refused input restores its reserved notices rather than composing an empty follow-up. ScaleMAS initial peers retain their question and tool roster; fixed initial-set completion and group stepping add no prompt or client compaction request.
+
+Agensh setup registers current accounts before dispatch. The autonomous policy sends kickoff only when the seat's stagger is due, and later inputs come from the application's selected durable inbox batch. Explicit refusal permits a fresh kickoff command; an uncertain batch is not reconstructed and replayed automatically. Idle/publication/deadline nudges still originate in SkillPolicy and external messaging. Replacement composes a new account's kickoff and public snapshot, without copying predecessor private messages or Session state.
+
+Live Research initially sends only the Lead question/catalog. Subsequent investigator source sets, Citation draft and Lead findings/audit inputs derive from current persisted domain versions. Busy inputs are deferred and rechecked after settlement. A final delivery is the canonical audited workspace rendering, tied to the Lead's authenticated finishing Turn; no controller supplies a replacement answer. Controlled Research can submit all configured initial inputs or remain open for explicit continuation.
+
+Both Teams entries derive tool visibility and grants from their role selections. Controlled setup sends its configured initial messages; live setup sends only the Lead's task graph and suggested owners. Later private messages are attached only to the selected recipient's reserved prefix. Busy checkpoints return pending messages alongside the original tool result and retain that Turn's consumption binding. Shutdown approval and live final submission are bound to the actual calling Turn, rather than inferred from a later successful response. These conditions change when inputs are admitted and confirmed; they do not add new role text, inherited history or model feedback templates.
