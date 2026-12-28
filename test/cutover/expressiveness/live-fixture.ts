@@ -59,7 +59,7 @@ export async function runLiveFixture(trial: Trial, handlers: Record<string, Fixt
       }
     } }), delegable: spec.delegable }];
   }));
-  const host = createHost({ profiles, managed: trial.managed });
+  const host = createHost({ profiles, managed: trial.managed, attached: trial.attached });
   const handle = await host.start(trial.program, null, { ...trial.limits, turnMs: 5000, deadlineMs: 15000 }, { requestId: 'fixture' });
   const report = await handle.result();
   const record = openRecord(await handle.exportRecord());

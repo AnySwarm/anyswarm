@@ -1,43 +1,44 @@
+import { windows } from './live/types.ts';
 import { fileDigest, requireValue } from './model.ts';
 
 const workloads = {
   L: {
     members: 4,
-    minutes: 30,
+    minutes: windows.L,
     work: 'Pastel b60e899, 25 min work and up to 5 min common final build, 1114 scored tests',
     needed: 'Four checkouts and a pinned task image',
   },
   A: {
     members: 4,
-    minutes: 30,
+    minutes: windows.A,
     work: 'Pandoc 5caad90, handover and successor contribution, 5214 scored tests',
     needed: 'Versioned Git, Board and message service',
   },
   G: {
     members: 3,
-    minutes: 15,
+    minutes: windows.G,
     work: 'Compiler with file locks and two generations',
     needed: 'Disposable clones and fresh sessions',
   },
   S: {
     members: 4,
-    minutes: 15,
+    minutes: windows.S,
     work: 'Symmetric research with cross-checked claims',
     needed: 'Pinned corpus and tokenizer',
   },
   R: {
     members: 4,
-    minutes: 12,
+    minutes: windows.R,
     work: 'Parallel investigation and independent citation check',
     needed: 'Local retrieval with provenance',
   },
   T: {
     members: 4,
-    minutes: 15,
+    minutes: windows.T,
     work: 'Report command built through directed delivery',
     needed: 'Independent workspaces and task table',
   },
-  B: { members: 4, minutes: 5, work: 'Same-turn passive sharing', needed: 'Private random fragments' },
+  B: { members: 4, minutes: windows.B, work: 'Same-turn passive sharing', needed: 'Private random fragments' },
 };
 
 export async function livePlan(groups: string[], archive: string) {

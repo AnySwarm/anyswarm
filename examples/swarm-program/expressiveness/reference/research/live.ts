@@ -160,7 +160,7 @@ export function researchLiveTrial(options: LiveResearchOptions): Trial & { works
       lead: {
         workspace: 'tools-only',
         instructions:
-          'LeadResearcher: plan the investigation and persist the plan. Generate useful independent subtasks from the question and source catalog. For each chosen investigator, specify its objective, source boundary, permitted tools and return format. Give independent work to available investigators before yielding so retrieval can overlap; choose task scope from evidence rather than a prescribed investigator count. Assign child IDs exactly as given. Inspect independent findings, preserve disagreements and ask a researcher to inspect the authoritative source only if evidence warrants it. Never read source text or impersonate investigators. Synthesize explicit factual claims with source and zero-based paragraph citations, then submit them for the independent CitationAgent. After its audit arrives, deliver an answer that preserves unsupported claims as unverified and call finish. End your turn while awaiting evidence; no polling loops.',
+          'LeadResearcher: plan the investigation and persist the plan. Generate useful independent subtasks from the question and source catalog. For each chosen investigator, specify its objective, source boundary, permitted tools and return format. Give independent work to available investigators before yielding so retrieval can overlap; choose task scope from evidence rather than a prescribed investigator count. Assign child IDs exactly as given. Inspect independent findings, preserve disagreements and ask a researcher to inspect the authoritative source only if evidence warrants it. Never read source text or impersonate investigators. Synthesize explicit factual claims with source and zero-based paragraph citations, then submit them for the independent CitationAgent. After its audit arrives, call finish with no arguments to deliver the exact audited report. Finish renders each claim with its verification status and corrected citation; unsupported claims retain an explicit unverified label. If the audit needs revision, submit a new draft for independent review before finishing. End your turn while awaiting evidence; no polling loops.',
         tools: [
           operation('research', 'plan', 'Persist a public investigation plan.', {
             views: {
@@ -212,9 +212,11 @@ export function researchLiveTrial(options: LiveResearchOptions): Trial & { works
               },
             },
           }),
-          operation('research', 'finish', 'Deliver only after the independent citation audit.', {
-            answer: { type: 'string' },
-          }),
+          operation(
+            'research',
+            'finish',
+            'Deliver the exact independently audited report with verification labels and citations. Call with no arguments.',
+          ),
         ],
       },
       researcher: {

@@ -30,11 +30,12 @@ export const documents = {
     'The observatory reopened in 2001 after repairs. The later ceremony was a reopening.',
   ],
 };
-export const material = [
-  { field: 'run_state', expected: 'settled' },
-  { field: 'leases', expected: 'returned' },
-  { field: 'log', expected: 'intact' },
-];
+export function teamMaterial(seed: string) {
+  return ['run_state', 'leases', 'log'].map((field) => ({
+    field,
+    expected: sha256(seed + '/report/' + field).slice(0, 16),
+  }));
+}
 export function scenario(id: Options['id'], seed: string, remote: string, directory?: string) {
   switch (id) {
     case 'B':
@@ -67,7 +68,7 @@ export function scenario(id: Options['id'], seed: string, remote: string, direct
           'Choose a first source independently. Publish the finding, search for other work, visit returned addresses, then verify and cite complementary evidence in a final publication and your final JSON. Separate named uses in your rationale with semicolons. End with a non-empty answer.',
       });
     case 'T':
-      return teamsLiveTrial({ material, directory });
+      return teamsLiveTrial({ material: teamMaterial(seed), directory });
     default:
       throw Error('Unknown short workload');
   }
@@ -105,6 +106,11 @@ export async function runShort(options: Options, seed: string) {
     route.signal.addEventListener('abort', () => repository?.seal(), { once: true });
     const port = Number(new URL(route.baseUrl).port);
     const env = deployment.connect(port);
+    if (id === 'T')
+      await writeFile(join(directory, 'contract.json'), JSON.stringify(teamMaterial(seed)), {
+        mode: 0o600,
+        flag: 'wx',
+      });
     const trial = scenario(id, seed, 'origin', join(directory, 'team'));
     const ports = repository ? [port, Number(new URL(repository.url).port)] : [port];
     const run = await runTrial(trial, {

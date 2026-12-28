@@ -155,3 +155,10 @@ backend and model with the summary instruction. The next decision includes
 the returned summary and three recent turns. The controlled S08 check inspects
 the requests received by the local endpoint. The short live workload uses
 ordinary native tools and does not assume that a client compacts at this point.
+
+In the reference Teams report workload, only the resource task brief carries
+the private mapping. For each of the three named fields the deployment takes
+the first 16 hex digits of SHA-256 over a private random seed followed by
+`/report/` and the field name. The other member prompts have no mapping.
+The Research finish tool accepts an empty argument object after citation
+review. The returned text is rendered by the workspace from the audited rows.

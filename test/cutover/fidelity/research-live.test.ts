@@ -31,7 +31,7 @@ test('live Research delegates independent perspectives and finishes after a sepa
         return;
       }
       if (trial.workspace.audited) {
-        await call('research_finish', { answer: 'Opening documented in 1998; directory differs.' });
+        await call('research_finish');
         return;
       }
       const value = (await call('research_findings')) as { findings: { source: string }[] };
@@ -61,6 +61,10 @@ test('live Research delegates independent perspectives and finishes after a sepa
     },
   });
   assert.equal(evidence.report.outcome, 'completed');
+  assert.equal(
+    (trial.workspace.final as { answer: string }).answer,
+    '[corrected] \"Opened in 1998\" [source=\"left\", paragraph=0]',
+  );
   assert.equal(trial.workspace.audited?.citationAudit[0].status, 'corrected');
   assert.deepEqual(
     new Set(trial.workspace.discoveries.map((finding) => finding.actor)),

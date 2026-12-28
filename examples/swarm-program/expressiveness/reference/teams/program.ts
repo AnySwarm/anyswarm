@@ -1,8 +1,8 @@
 import { defineSwarm, type Agent, type Medium, type ObservationCursor, type Json } from '@anyswarm/core/build';
-import type { ManagedDefinition } from '@anyswarm/core/adapters';
+import type { AttachedMedium } from '@anyswarm/core/adapters';
 import { initial, request } from '../../common.js';
 import { operation, type Trial } from '../../live/trial.js';
-import { TeamWorkspace, asJson, type TeamOptions, type ModelDelivery } from './workspace.js';
+import { TeamWorkspace, teamEndpoint, asJson, type TeamOptions, type ModelDelivery } from './workspace.js';
 
 export const teamOperations = [
   'create',
@@ -24,32 +24,18 @@ export type TeamTrialOptions = TeamOptions & {
 };
 /** Public Task-enabled Teams behavior. Automatic routing happens at actual
  * activation/tool boundaries; the recipient never needs an inbox operation. */
-export function teamsTrial(
-  options: TeamTrialOptions,
-): Trial & { workspace: TeamWorkspace; agents: Map<string, Agent>; stopMember: (name: string) => Promise<void> } {
+export function teamsTrial(options: TeamTrialOptions): Trial & {
+  attached: Record<string, () => AttachedMedium>;
+  workspace: TeamWorkspace;
+  agents: Map<string, Agent>;
+  stopMember: (name: string) => Promise<void>;
+} {
   const workspace = new TeamWorkspace(options),
     agents = new Map<string, Agent>(),
     names = new Map<string, string>();
   let team: Medium, after: ObservationCursor;
   const controlReady = Promise.withResolvers<void>();
   let stopMember: (name: string) => Promise<void>;
-  const managed: ManagedDefinition = {
-    manifest: Object.fromEntries(
-      teamOperations.map((op) => [
-        op,
-        { topic: 'state', effect: op === 'list' ? ('read' as const) : ('write' as const) },
-      ]),
-    ),
-    run(tx, action) {
-      const actor = names.get(action.subject);
-      if (!actor) throw Error('Unknown team principal');
-      const value = workspace.call(actor, action.op, action.input);
-      if (action.op !== 'list')
-        tx.put('team', asJson({ tasks: workspace.tasks, mailboxes: Object.fromEntries(workspace.mailboxes) }));
-      if (action.op === 'send' && value.status === 'sent') tx.append('state', asJson({ target: value.target }));
-      return asJson(value);
-    },
-  };
   const delivery = (actor: string, boundary: 'idle' | 'tool') => {
     const value: ModelDelivery = { actor, boundary, messages: workspace.drain(actor) };
     workspace.deliveries.push(value);
@@ -59,7 +45,7 @@ export function teamsTrial(
   const program = defineSwarm<null>({
     name: 'task-enabled-agent-teams',
     async setup(s) {
-      team = await s.mount('team', { adapter: 'team', ownership: 'owned', config: {} }, request('team'));
+      team = await s.mount('team', { adapter: 'team', ownership: 'attached', config: {} }, request('team'));
       for (const name of [options.lead, ...options.members]) {
         const agent = await s.spawn(
           { name, profile: name === options.lead ? 'lead' : 'member' },
@@ -154,7 +140,8 @@ export function teamsTrial(
       await controlReady.promise;
       await stopMember(name);
     },
-    managed: { team: managed },
+    managed: {},
+    attached: { team: () => teamEndpoint(workspace, (subject) => names.get(subject), teamOperations) },
     roles: {
       lead: {
         workspace: 'tools-only',

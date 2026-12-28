@@ -1,3 +1,4 @@
+import { windows } from '../../live/types.js';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -61,10 +62,10 @@ export type AgenshLiveResult = {
   report: Awaited<ReturnType<Awaited<ReturnType<ReturnType<typeof createHost>['start']>>['result']>>;
   errors: string[];
 };
-/** Formal caller supplies registration, actual model route and isolated task
- * image. This function never chooses an upstream or imports evaluator material. */
-export async function runAgenshLive(options: AgenshLiveOptions): Promise<AgenshLiveResult> {
-  const duration = options.durationMs ?? 3600000,
+export function agenshTiming(
+  options: Pick<AgenshLiveOptions, 'durationMs' | 'clockSpeed' | 'seats' | 'traffic'>,
+) {
+  const duration = options.durationMs ?? (options.traffic === 'model' ? windows.A * 60_000 : 3600000),
     speed = options.clockSpeed ?? 1,
     seats = options.seats ?? 4;
   if (
@@ -75,9 +76,16 @@ export async function runAgenshLive(options: AgenshLiveOptions): Promise<AgenshL
     seats < 1 ||
     seats > 4 ||
     !Number.isInteger(seats) ||
-    (options.traffic === 'model' && (speed !== 1 || duration !== 3600000 || seats !== 4))
+    (options.traffic === 'model' && (speed !== 1 || duration !== windows.A * 60_000 || seats !== 4))
   )
     throw Error('Invalid live Agensh work window');
+  return { duration, speed, seats };
+}
+
+/** Formal caller supplies registration, actual model route and isolated task
+ * image. This function never chooses an upstream or imports evaluator material. */
+export async function runAgenshLive(options: AgenshLiveOptions): Promise<AgenshLiveResult> {
+  const { duration, speed, seats } = agenshTiming(options);
   await mkdir(options.directory, { recursive: true, mode: 0o700 });
   const events: Record<string, unknown>[] = [],
     ledger: Record<string, unknown>[] = [],

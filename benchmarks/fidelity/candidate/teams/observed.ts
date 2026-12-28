@@ -58,11 +58,7 @@ export async function observedScenario(input: Input, work: string) {
   await mkdir(work, { recursive: true, mode: 0o700 });
   const lead = input.lead,
     sender =
-      input.scenario === 'notification'
-        ? input.members[0]
-        : input.scenario === 'shutdown'
-          ? lead
-          : input.sender!;
+      input.scenario === 'notification' ? input.members[0] : input.scenario === 'shutdown' ? lead : input.sender!;
   const recipient = input.scenario === 'notification' ? lead : input.target!;
   const observer = input.scenario === 'shutdown' ? lead : recipient;
   const names = new Map<string, string>(),
@@ -224,7 +220,7 @@ export async function observedScenario(input: Input, work: string) {
       return [role, profile];
     }),
   );
-  const host = createHost({ managed: trial.managed, profiles });
+  const host = createHost({ managed: trial.managed, attached: trial.attached, profiles });
   const handle = await host.start(
     trial.program,
     null,

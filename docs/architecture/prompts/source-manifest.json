@@ -5,7 +5,7 @@
       "36-expressiveness-verification.md",
       "08-prompts.md"
     ],
-    "sha256": "081d1c40dfe37a5b156cefcffd7d8f7d0f7fdc9fb7c2095409ef10b89fe74f13"
+    "sha256": "e40ac5523aca67f9006f1c9fd9beedc85ab592c069c52b094feae549b28f1cc8"
   },
   {
     "path": "benchmarks/expressiveness/git/team.ts",
@@ -93,7 +93,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "ba9062bc3a1741992d2e61105ba23c7c04a76241be05bb8d24012aa8be5fe4a1"
+    "sha256": "5e89afb091e527db5172b9817eb4692ec4262beb64ed49e7eb29c1189c69e88b"
   },
   {
     "path": "benchmarks/fidelity/candidate/X.ts",
@@ -157,7 +157,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "a27da1af08e214c11fd6cf44dd8c6df8246713783e6835a5acfa4fd421742362"
+    "sha256": "8bc2cbd9d166882aa88cea3ecb7f2eb040e8db4385f1d89cd0dd04b4116794ff"
   },
   {
     "path": "benchmarks/fidelity/candidate/agensh/native.ts",
@@ -325,7 +325,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "f72e41fe3de38fbae4a6845ae818a746210f3f05fe143bed606fa4c4cc5465b7"
+    "sha256": "c347314632e30e54e6c949cb13910766ff7e77401138bc81fc65b3a11bff3205"
   },
   {
     "path": "benchmarks/fidelity/candidate/teams/observed.ts",
@@ -333,7 +333,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "5e495a894aecf0078904fffe3473d47bb4d7105a970516853489281550cb0900"
+    "sha256": "22f3944f7bf40411927c8a42609a69d93c12df8a60f1e8498b7dd22525d34135"
   },
   {
     "path": "benchmarks/fidelity/cases/A.json",
@@ -445,7 +445,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "ed43a1d47e370b853eb3cbbfacd77290f9cafa2ef2f95f0d3c3cc445161cee7a"
+    "sha256": "2eb7f5e6519ac01e05e7113a9a60792fb952036e32331191bdf575c581e1e057"
   },
   {
     "path": "benchmarks/fidelity/live/source.ts",
@@ -461,7 +461,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "b88e69656c7424df3d9e31a670e35b62504b033c62be95a1650b3bc878561ba6"
+    "sha256": "9ba68e1f7acb0f4f17b6b27c8585b79c7c0a2bef91176fe75db6f6239fcce44b"
   },
   {
     "path": "benchmarks/fidelity/reference/A.py",
@@ -929,7 +929,7 @@
       "36-expressiveness-verification.md",
       "08-prompts.md"
     ],
-    "sha256": "d799d52297a6780698ede19998237d98e5f0d2489d99c99c6f4e44d0a4a05200"
+    "sha256": "a1485f12032f07fdb2a8c0b454dd26c5175312d2d50ffe3a9bbedd612c243d68"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/agensh/autonomous.ts",
@@ -1118,7 +1118,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "a246902dbe161b1845b8ec1e8c369d4a2990d999f5544aefba3f7106b61fc152"
+    "sha256": "e6f1bbdf92eeeab138aa077902087cf8cc8e7640e1bcfef4a2bc1e10e5581ea2"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/research/program.ts",
@@ -1136,7 +1136,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "fd813e8a23cfeb170f70e31cc37f7d968b99c75c7811ac36e1ff0a8fc818d913"
+    "sha256": "c700a47c17d940773cf5bbceaf906c1071409414e22489ce7e966a6e27548dbb"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/scalemas/evidence.ts",
@@ -1190,7 +1190,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "8783a19df4470ca67249b8d94630fbe92f6f254bacebdabbb55da61badde92c4"
+    "sha256": "781a8e9cbedabeef199645ed7b6417de7f1465c3b6f5d41c74062db2088640e4"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/teams/profiles.ts",
@@ -1208,7 +1208,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "13f1439727d44df983ee8b28898dbc4cae39d6f3102112258072927036afd211"
+    "sha256": "fef46b4f6774e5c6f47530baee9b66acd8eb10fa991e0b132b37e57003efcc17"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/teams/workspace.ts",
@@ -1217,7 +1217,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "d1284bdcb1e5102268b0c74d8c9ee8d2c57daa89be5ca9f6fcf7af323a6ff3e5"
+    "sha256": "4804a1a75f80887a4ff3faaf9b133e46a2f91a349890ac2a3fa842e54d92d8d1"
   },
   {
     "path": "src/codex/index.ts",

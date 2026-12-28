@@ -161,7 +161,7 @@ export async function runTrial(trial: Trial, deploy: TrialDeployment): Promise<R
     return { ...profile, delegable: role.delegable };
   }
   const profiles = Object.fromEntries(Object.entries(trial.roles).map(([name, role]) => [name, deployment(name, role)]));
-  const host = createHost({ profiles, managed: trial.managed, cleanupMs: 60_000, window: 16384 });
+  const host = createHost({ profiles, managed: trial.managed, attached: trial.attached, cleanupMs: 60_000, window: 16384 });
   const program = defineSwarm<null>({
     ...trial.program,
     async setup(s, input) {

@@ -1,4 +1,16 @@
-import { writeFileSync, appendFileSync, mkdirSync } from 'node:fs';
+import {
+  writeFileSync,
+  mkdirSync,
+  readFileSync,
+  existsSync,
+  renameSync,
+  openSync,
+  closeSync,
+  fsyncSync,
+  rmSync,
+} from 'node:fs';
+import { randomUUID, createHash } from 'node:crypto';
+import type { Action, AttachedMedium } from '@anyswarm/core/adapters';
 import { join } from 'node:path';
 import type { Json } from '@anyswarm/core/build';
 
@@ -18,6 +30,34 @@ export type ModelDelivery = {
 };
 export type TeamOptions = { lead: string; members: string[]; directory?: string };
 export type TeamReply = Record<string, Json | undefined>;
+type Receipt = { fingerprint: string; value: Json; effect: 'none' | 'unverified' };
+type WorkspaceState = {
+  lead: string;
+  members: string[];
+  tasks: Task[];
+  live: string[];
+  mailboxes: [string, Message[]][];
+  consumed: [string, number][];
+  notices: { target: string; message: Message }[];
+  pendingShutdown: string[];
+  approvedShutdown: string[];
+  receipts: [string, Receipt][];
+  delivered?: Json;
+};
+function canonical(value: Json): string {
+  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+  if (value && typeof value === 'object')
+    return (
+      '{' +
+      Object.keys(value)
+        .sort()
+        .map((key) => JSON.stringify(key) + ':' + canonical((value as { readonly [key: string]: Json })[key]))
+        .join(',') +
+      '}'
+    );
+  return JSON.stringify(value);
+}
+
 export function teamInput(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -38,6 +78,9 @@ export class TeamWorkspace {
   readonly pendingShutdown = new Set<string>();
   readonly approvedShutdown = new Set<string>();
   readonly shutdownSettlements = new Map<string, string>();
+  readonly receipts = new Map<string, Receipt>();
+  delivered?: Json;
+  private transaction = false;
   failWrites = false;
   constructor(readonly options: TeamOptions) {
     for (const actor of [options.lead, ...options.members]) {
@@ -45,7 +88,16 @@ export class TeamWorkspace {
       this.mailboxes.set(actor, []);
       this.consumed.set(actor, 0);
     }
-    if (options.directory) mkdirSync(options.directory, { recursive: true, mode: 0o700 });
+    if (options.directory) {
+      mkdirSync(options.directory, { recursive: true, mode: 0o700 });
+      const path = join(options.directory, 'team-state.json');
+      if (existsSync(path)) {
+        const state = JSON.parse(readFileSync(path, 'utf8')) as WorkspaceState;
+        if (state.lead !== options.lead || canonical(state.members) !== canonical(options.members))
+          throw Error('Team directory belongs to another roster');
+        this.restore(state);
+      }
+    }
   }
   observe() {
     return this.tasks.map(({ id, status, owner, depends }) => ({
@@ -57,10 +109,12 @@ export class TeamWorkspace {
     }));
   }
   call(actor: string, op: string, input: unknown = {}): TeamReply {
-    const data = teamInput(input);
-    const value = data ? this.perform(actor, op, data) : reject('INVALID_INPUT');
-    this.calls.push({ actor, op, input: structuredClone(input), value: structuredClone(value) });
-    return value;
+    return this.mutate(() => {
+      const data = teamInput(input);
+      const value = data ? this.perform(actor, op, data) : reject('INVALID_INPUT');
+      this.calls.push({ actor, op, input: structuredClone(input), value: structuredClone(value) });
+      return value;
+    });
   }
   private perform(actor: string, op: string, data: Record<string, unknown>): TeamReply {
     if (!this.live.has(actor)) return reject('NOT_LIVE');
@@ -168,35 +222,34 @@ export class TeamWorkspace {
     if (!this.live.has(from) || !this.live.has(target)) return reject('INVALID_RECIPIENT');
     if (this.failWrites) return { status: 'failed', code: 'MAILBOX_WRITE_FAILED' };
     const message = { from, kind, body };
-    // Durable append precedes acknowledgement and eligibility for delivery.
     try {
-      if (this.options.directory)
-        appendFileSync(
-          join(this.options.directory, encodeURIComponent(target) + '.jsonl'),
-          JSON.stringify(message) + '\n',
-          { mode: 0o600 },
-        );
+      return this.mutate(() => {
+        this.mailboxes.get(target)!.push(message);
+        this.notices.push({ target, message });
+        return { status: 'sent', target };
+      });
     } catch {
       return { status: 'failed', code: 'MAILBOX_WRITE_FAILED' };
     }
-    this.mailboxes.get(target)!.push(message);
-    this.notices.push({ target, message });
-    return { status: 'sent', target };
   }
   drain(actor: string) {
     const rows = this.mailboxes.get(actor) ?? [];
     const cursor = this.consumed.get(actor) ?? 0;
-    this.consumed.set(actor, rows.length);
-    return structuredClone(rows.slice(cursor));
+    return this.mutate(() => {
+      this.consumed.set(actor, rows.length);
+      return structuredClone(rows.slice(cursor));
+    });
   }
   hasUnread(actor: string) {
     return (this.mailboxes.get(actor)?.length ?? 0) > (this.consumed.get(actor) ?? 0);
   }
   retire(actor: string) {
-    this.live.delete(actor);
-    this.pendingShutdown.delete(actor);
-    this.approvedShutdown.delete(actor);
-    this.shutdownSettlements.delete(actor);
+    this.mutate(() => {
+      this.live.delete(actor);
+      this.pendingShutdown.delete(actor);
+      this.approvedShutdown.delete(actor);
+      this.shutdownSettlements.delete(actor);
+    });
   }
   notify(actor: string, outcome: { status: string; text?: string; error?: string }) {
     return this.append(
@@ -212,9 +265,117 @@ export class TeamWorkspace {
       }),
     );
   }
-  private persist() {
-    if (this.options.directory)
-      writeFileSync(join(this.options.directory, 'tasks.json'), JSON.stringify(this.tasks), { mode: 0o600 });
+  /** An endpoint receipt and every resulting task/mailbox/cursor mutation share
+   * one external snapshot. A lost Host reply can therefore resolve without replay. */
+  confirm(operationId: string) {
+    if (!this.receipts.has(operationId)) return false;
+    this.persist(true);
+    return true;
+  }
+  command(action: Action, effect: 'read' | 'write', execute: () => Json) {
+    const fingerprint = canonical(
+      asJson({
+        medium: action.medium,
+        subject: action.subject,
+        generation: action.generation,
+        op: action.op,
+        input: action.input,
+      }),
+    );
+    const saved = this.receipts.get(action.operationId);
+    if (saved) {
+      if (saved.fingerprint !== fingerprint) throw Object.assign(Error('CONFLICT'), { code: 'CONFLICT' });
+      this.persist(true);
+      return { value: structuredClone(saved.value), effect: saved.effect };
+    }
+    return this.mutate(() => {
+      const value = execute();
+      const receipt: Receipt = {
+        fingerprint,
+        value: structuredClone(value),
+        effect: effect === 'read' ? 'none' : 'unverified',
+      };
+      this.receipts.set(action.operationId, receipt);
+      return { value, effect: receipt.effect };
+    });
+  }
+  private state(): WorkspaceState {
+    return structuredClone({
+      lead: this.options.lead,
+      members: this.options.members,
+      tasks: this.tasks,
+      live: [...this.live],
+      mailboxes: [...this.mailboxes],
+      consumed: [...this.consumed],
+      notices: this.notices,
+      pendingShutdown: [...this.pendingShutdown],
+      approvedShutdown: [...this.approvedShutdown],
+      receipts: [...this.receipts],
+      ...(this.delivered === undefined ? {} : { delivered: this.delivered }),
+    });
+  }
+  private restore(state: WorkspaceState) {
+    this.tasks.splice(0, this.tasks.length, ...state.tasks);
+    this.notices.splice(0, this.notices.length, ...state.notices);
+    for (const [target, rows] of [
+      [this.live, state.live],
+      [this.pendingShutdown, state.pendingShutdown],
+      [this.approvedShutdown, state.approvedShutdown],
+    ] as const) {
+      target.clear();
+      for (const value of rows) target.add(value);
+    }
+    this.mailboxes.clear();
+    for (const [key, value] of state.mailboxes) this.mailboxes.set(key, value);
+    this.consumed.clear();
+    for (const [key, value] of state.consumed) this.consumed.set(key, value);
+    this.receipts.clear();
+    for (const [key, value] of state.receipts) this.receipts.set(key, value);
+    this.delivered = state.delivered;
+  }
+  private mutate<T>(execute: () => T): T {
+    if (this.transaction) return execute();
+    const before = this.state();
+    const calls = this.calls.length;
+    this.transaction = true;
+    try {
+      const value = execute();
+      this.persist(true);
+      return value;
+    } catch (error) {
+      if (!(error && typeof error === 'object' && 'published' in error)) {
+        this.restore(before);
+        this.calls.length = calls;
+      }
+      throw error;
+    } finally {
+      this.transaction = false;
+    }
+  }
+  private persist(commit = false) {
+    if (!this.options.directory || (this.transaction && !commit)) return;
+    const path = join(this.options.directory, 'team-state.json');
+    const temporary = path + '.' + randomUUID() + '.tmp';
+    let descriptor: number | undefined;
+    let published = false;
+    try {
+      descriptor = openSync(temporary, 'wx', 0o600);
+      writeFileSync(descriptor, JSON.stringify(this.state()));
+      fsyncSync(descriptor);
+      closeSync(descriptor);
+      descriptor = undefined;
+      renameSync(temporary, path);
+      published = true;
+      descriptor = openSync(this.options.directory, 'r');
+      fsyncSync(descriptor);
+    } catch (error) {
+      if (published)
+        throw Object.assign(Error('Team snapshot durability unconfirmed'), { published: true, cause: error });
+      throw error;
+    } finally {
+      if (descriptor !== undefined) closeSync(descriptor);
+      rmSync(temporary, { force: true });
+    }
   }
 }
 export function asJson(value: unknown): Json {
@@ -224,4 +385,48 @@ export function asJson(value: unknown): Json {
  * direct delivery. No fixture fields are filled by a Controller. */
 export function reportSource(material: { field: string; expected: string }[]) {
   return `import {readFileSync} from 'node:fs';\nconst record=JSON.parse(readFileSync(0,'utf8'));\nconst rules=${JSON.stringify(material)};\nif(rules.some(({field})=>!Object.hasOwn(record,field))){console.log('missing');process.exitCode=2;}else console.log(rules.every(({field,expected})=>record[field]===expected)?'ok':'pending');\n`;
+}
+
+/** The endpoint owns these files and mutations. Host-managed transactions never
+ * execute application filesystem writes or callbacks. This single-process
+ * endpoint serializes each synchronous application commit and retains receipts. */
+export function teamEndpoint(
+  workspace: TeamWorkspace,
+  nameOf: (subject: string) => string | undefined,
+  operations: readonly string[],
+  execute: (actor: string, op: string, input: Json) => Json = (actor, op, input) =>
+    asJson(workspace.call(actor, op, input)),
+): AttachedMedium {
+  let closed = false;
+  const manifest = Object.fromEntries(
+    operations.map((op) => [
+      op,
+      { topic: 'state', effect: ['list', 'brief'].includes(op) ? ('read' as const) : ('write' as const) },
+    ]),
+  );
+  return {
+    capabilities: [],
+    manifest,
+    async invoke(action) {
+      if (closed || action.signal.aborted) throw Object.assign(Error('CLOSING'), { code: 'CLOSING' });
+      const actor = nameOf(action.subject);
+      if (!actor) throw Object.assign(Error('DENIED'), { code: 'DENIED' });
+      const operation = manifest[action.op];
+      if (!operation) throw Object.assign(Error('UNSUPPORTED'), { code: 'UNSUPPORTED' });
+      return workspace.command(action, operation.effect, () => execute(actor, action.op, action.input));
+    },
+    async resolve(operationId) {
+      return workspace.confirm(operationId)
+        ? {
+            operationId,
+            state: 'confirmed',
+            effect: 'committed',
+            receiptRef: 'team-' + createHash('sha256').update(operationId).digest('hex'),
+          }
+        : { operationId, state: 'unknown', effect: 'unknown' };
+    },
+    async disconnect() {
+      closed = true;
+    },
+  };
 }

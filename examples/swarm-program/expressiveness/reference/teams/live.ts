@@ -1,8 +1,8 @@
 import { defineSwarm, type Agent, type Medium, type ObservationCursor } from '@anyswarm/core/build';
-import type { ManagedDefinition } from '@anyswarm/core/adapters';
+import type { AttachedMedium } from '@anyswarm/core/adapters';
 import { initial, request } from '../../common.js';
 import { operation, type Trial } from '../../live/trial.js';
-import { TeamWorkspace, asJson, teamInput, type TeamOptions } from './workspace.js';
+import { TeamWorkspace, teamEndpoint, asJson, teamInput, type TeamOptions } from './workspace.js';
 
 export type LiveTeamOptions = Partial<Pick<TeamOptions, 'lead' | 'members' | 'directory'>> & {
   material: { field: string; expected: string }[];
@@ -10,7 +10,9 @@ export type LiveTeamOptions = Partial<Pick<TeamOptions, 'lead' | 'members' | 'di
 };
 /** A real report-tool workload. Private facts enter only the designated reader;
  * integration must obtain them through direct teammate delivery. */
-export function teamsLiveTrial(options: LiveTeamOptions): Trial & { workspace: TeamWorkspace } {
+export function teamsLiveTrial(
+  options: LiveTeamOptions,
+): Trial & { workspace: TeamWorkspace; attached: Record<string, () => AttachedMedium> } {
   const lead = options.lead ?? 'lead',
     members = options.members ?? ['execution-reader', 'resource-reader', 'report-writer'];
   if (members.length !== 3) throw Error('This live workload needs three independent teammates');
@@ -18,63 +20,55 @@ export function teamsLiveTrial(options: LiveTeamOptions): Trial & { workspace: T
   const workspace = new TeamWorkspace({ lead, members, directory: options.directory }),
     names = new Map<string, string>(),
     agents = new Map<string, Agent>();
-  let medium: Medium, after: ObservationCursor, delivered: unknown;
+  let medium: Medium, after: ObservationCursor;
   const ops = ['create', 'assign', 'claim', 'complete', 'list', 'send', 'checkpoint', 'brief', 'deliver'];
-  const managed: ManagedDefinition = {
-    manifest: Object.fromEntries(
-      ops.map((op) => [
-        op,
-        { topic: 'state', effect: ['list', 'brief'].includes(op) ? ('read' as const) : ('write' as const) },
-      ]),
-    ),
-    run(tx, action) {
-      const actor = names.get(action.subject);
-      if (!actor) throw Error('Unknown team participant');
-      const data = teamInput(action.input);
-      if (!data) return { status: 'rejected', code: 'INVALID_INPUT' };
-      let value: unknown;
-      if (action.op === 'brief') {
-        const task = workspace.tasks.find((task) => task.id === data.task);
-        if (actor === lead || !task || task.owner !== actor || task.status !== 'in progress')
-          return { status: 'rejected', code: 'NOT_OWNER' };
-        if (task.id === ids[0])
-          value = {
-            task: task.id,
-            instruction:
-              'Implement an independent parser/runner for a Node ESM report command reading one JSON record from stdin. Partial source must not assume private resource field names. Send reusable source directly to the report writer and complete with source and notes.',
-          };
-        else if (task.id === ids[1])
-          value = {
-            task: task.id,
-            material: options.material,
-            instruction:
-              'Independently inspect this private reporting contract. Send every field and expected value directly to the report writer using team_send. Keep concrete private material out of partial public task source and notes. Supply a reusable generic validator and complete this task.',
-          };
-        else
-          value = {
-            task: task.id,
-            instruction:
-              'Integrate the two independent partial results and private material actually delivered by teammates. Write report.mjs in your private worktree. The standalone Node ESM command reads one JSON object from stdin. Print missing and exit 2 if any required field is absent; otherwise print ok when every field equals its expected value or pending when any differs, both exit 0. No external dependencies or network. Test complete, pending and missing examples locally. Complete with exact file bytes in result.source and test evidence in result.notes. Send the result directly to Lead.',
-          };
-      } else if (action.op === 'deliver') {
-        const final = workspace.tasks.find((task) => task.id === ids[2]);
-        if (actor !== lead || final?.status !== 'completed' || !final.result)
-          return { status: 'rejected', code: 'UNFINISHED' };
-        if (typeof data.summary !== 'string') return { status: 'rejected', code: 'INVALID_INPUT' };
-        delivered = { summary: data.summary, artifact: final.result };
-        value = { status: 'completed' };
-      } else value = workspace.call(actor, action.op, action.input);
-      if (!['list', 'brief'].includes(action.op)) {
-        tx.put('state', asJson({ tasks: workspace.tasks, mailboxes: Object.fromEntries(workspace.mailboxes) }));
-        tx.append('state', { changed: action.op });
-      }
-      return asJson(value);
-    },
-  };
+  const endpoint = () =>
+    teamEndpoint(
+      workspace,
+      (subject) => names.get(subject),
+      ops,
+      (actor, op, input) => {
+        const data = teamInput(input);
+        if (!data) return { status: 'rejected', code: 'INVALID_INPUT' };
+        let value: unknown;
+        if (op === 'brief') {
+          const task = workspace.tasks.find((task) => task.id === data.task);
+          if (actor === lead || !task || task.owner !== actor || task.status !== 'in progress')
+            return { status: 'rejected', code: 'NOT_OWNER' };
+          if (task.id === ids[0])
+            value = {
+              task: task.id,
+              instruction:
+                'Implement an independent parser/runner for a Node ESM report command reading one JSON record from stdin. Partial source must not assume private resource field names. Send reusable source directly to the report writer and complete with source and notes.',
+            };
+          else if (task.id === ids[1])
+            value = {
+              task: task.id,
+              material: options.material,
+              instruction:
+                'Independently inspect this private reporting contract. Send every field and expected value directly to the report writer using team_send. Keep concrete private material out of partial public task source and notes. Supply a reusable generic validator and complete this task.',
+            };
+          else
+            value = {
+              task: task.id,
+              instruction:
+                'Integrate the two independent partial results and private material actually delivered by teammates. Write report.mjs in your private worktree. The standalone Node ESM command reads one JSON object from stdin. Print missing and exit 2 if any required field is absent; otherwise print ok when every field equals its expected value or pending when any differs, both exit 0. No external dependencies or network. Test complete, pending and missing examples locally. Complete with exact file bytes in result.source and test evidence in result.notes. Send the result directly to Lead.',
+            };
+        } else if (op === 'deliver') {
+          const final = workspace.tasks.find((task) => task.id === ids[2]);
+          if (actor !== lead || final?.status !== 'completed' || !final.result)
+            return { status: 'rejected', code: 'UNFINISHED' };
+          if (typeof data.summary !== 'string') return { status: 'rejected', code: 'INVALID_INPUT' };
+          workspace.delivered = asJson({ summary: data.summary, artifact: final.result });
+          value = { status: 'completed' };
+        } else value = workspace.call(actor, op, input);
+        return asJson(value);
+      },
+    );
   const program = defineSwarm<null>({
     name: 'executable-report-tool-team',
     async setup(s) {
-      medium = await s.mount('team', { adapter: 'team', ownership: 'owned', config: {} }, request('team'));
+      medium = await s.mount('team', { adapter: 'team', ownership: 'attached', config: {} }, request('team'));
       for (const name of [lead, ...members]) {
         const agent = await s.spawn(
           { name, profile: name === lead ? 'lead' : 'member' },
@@ -128,7 +122,8 @@ export function teamsLiveTrial(options: LiveTeamOptions): Trial & { workspace: T
         if (fact.kind === 'activation.failed') throw Error('Report team member failed; no delivery claim');
         if (fact.kind === 'activation.settled' && actor) {
           busy.delete(actor);
-          if (actor === lead && delivered) return c.finish(asJson(delivered), request('delivered'));
+          if (actor === lead && workspace.delivered)
+            return c.finish(asJson(workspace.delivered), request('delivered'));
         }
         for (const [name, agent] of agents) {
           if (busy.has(name) || queued.has(name)) continue;
@@ -185,7 +180,8 @@ export function teamsLiveTrial(options: LiveTeamOptions): Trial & { workspace: T
   return {
     program,
     workspace,
-    managed: { team: managed },
+    managed: {},
+    attached: { team: endpoint },
     roles: {
       lead: {
         workspace: 'tools-only',

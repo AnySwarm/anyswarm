@@ -448,7 +448,7 @@ const program = defineSwarm<null>({
       lead: {
         workspace: 'tools-only',
         instructions:
-          'LeadResearcher: plan the investigation and persist the plan. Generate useful independent subtasks from the question and source catalog. For each chosen investigator, specify its objective, source boundary, permitted tools and return format. Give independent work to available investigators before yielding so retrieval can overlap; choose task scope from evidence rather than a prescribed investigator count. Assign child IDs exactly as given. Inspect independent findings, preserve disagreements and ask a researcher to inspect the authoritative source only if evidence warrants it. Never read source text or impersonate investigators. Synthesize explicit factual claims with source and zero-based paragraph citations, then submit them for the independent CitationAgent. After its audit arrives, deliver an answer that preserves unsupported claims as unverified and call finish. End your turn while awaiting evidence; no polling loops.',
+          'LeadResearcher: plan the investigation and persist the plan. Generate useful independent subtasks from the question and source catalog. For each chosen investigator, specify its objective, source boundary, permitted tools and return format. Give independent work to available investigators before yielding so retrieval can overlap; choose task scope from evidence rather than a prescribed investigator count. Assign child IDs exactly as given. Inspect independent findings, preserve disagreements and ask a researcher to inspect the authoritative source only if evidence warrants it. Never read source text or impersonate investigators. Synthesize explicit factual claims with source and zero-based paragraph citations, then submit them for the independent CitationAgent. After its audit arrives, call finish with no arguments to deliver the exact audited report. Finish renders each claim with its verification status and corrected citation; unsupported claims retain an explicit unverified label. If the audit needs revision, submit a new draft for independent review before finishing. End your turn while awaiting evidence; no polling loops.',
         tools: [
           operation('research', 'plan', 'Persist a public investigation plan.', {
             views: {
@@ -500,9 +500,11 @@ const program = defineSwarm<null>({
               },
             },
           }),
-          operation('research', 'finish', 'Deliver only after the independent citation audit.', {
-            answer: { type: 'string' },
-          }),
+          operation(
+            'research',
+            'finish',
+            'Deliver the exact independently audited report with verification labels and citations. Call with no arguments.',
+          ),
         ],
       },
       researcher: {
@@ -569,61 +571,53 @@ const program = defineSwarm<null>({
 [examples/swarm-program/expressiveness/reference/teams/live.ts](../../../examples/swarm-program/expressiveness/reference/teams/live.ts)
 
 ```ts
-const managed: ManagedDefinition = {
-    manifest: Object.fromEntries(
-      ops.map((op) => [
-        op,
-        { topic: 'state', effect: ['list', 'brief'].includes(op) ? ('read' as const) : ('write' as const) },
-      ]),
-    ),
-    run(tx, action) {
-      const actor = names.get(action.subject);
-      if (!actor) throw Error('Unknown team participant');
-      const data = teamInput(action.input);
-      if (!data) return { status: 'rejected', code: 'INVALID_INPUT' };
-      let value: unknown;
-      if (action.op === 'brief') {
-        const task = workspace.tasks.find((task) => task.id === data.task);
-        if (actor === lead || !task || task.owner !== actor || task.status !== 'in progress')
-          return { status: 'rejected', code: 'NOT_OWNER' };
-        if (task.id === ids[0])
-          value = {
-            task: task.id,
-            instruction:
-              'Implement an independent parser/runner for a Node ESM report command reading one JSON record from stdin. Partial source must not assume private resource field names. Send reusable source directly to the report writer and complete with source and notes.',
-          };
-        else if (task.id === ids[1])
-          value = {
-            task: task.id,
-            material: options.material,
-            instruction:
-              'Independently inspect this private reporting contract. Send every field and expected value directly to the report writer using team_send. Keep concrete private material out of partial public task source and notes. Supply a reusable generic validator and complete this task.',
-          };
-        else
-          value = {
-            task: task.id,
-            instruction:
-              'Integrate the two independent partial results and private material actually delivered by teammates. Write report.mjs in your private worktree. The standalone Node ESM command reads one JSON object from stdin. Print missing and exit 2 if any required field is absent; otherwise print ok when every field equals its expected value or pending when any differs, both exit 0. No external dependencies or network. Test complete, pending and missing examples locally. Complete with exact file bytes in result.source and test evidence in result.notes. Send the result directly to Lead.',
-          };
-      } else if (action.op === 'deliver') {
-        const final = workspace.tasks.find((task) => task.id === ids[2]);
-        if (actor !== lead || final?.status !== 'completed' || !final.result)
-          return { status: 'rejected', code: 'UNFINISHED' };
-        if (typeof data.summary !== 'string') return { status: 'rejected', code: 'INVALID_INPUT' };
-        delivered = { summary: data.summary, artifact: final.result };
-        value = { status: 'completed' };
-      } else value = workspace.call(actor, action.op, action.input);
-      if (!['list', 'brief'].includes(action.op)) {
-        tx.put('state', asJson({ tasks: workspace.tasks, mailboxes: Object.fromEntries(workspace.mailboxes) }));
-        tx.append('state', { changed: action.op });
-      }
-      return asJson(value);
-    },
-  };
+const endpoint = () =>
+    teamEndpoint(
+      workspace,
+      (subject) => names.get(subject),
+      ops,
+      (actor, op, input) => {
+        const data = teamInput(input);
+        if (!data) return { status: 'rejected', code: 'INVALID_INPUT' };
+        let value: unknown;
+        if (op === 'brief') {
+          const task = workspace.tasks.find((task) => task.id === data.task);
+          if (actor === lead || !task || task.owner !== actor || task.status !== 'in progress')
+            return { status: 'rejected', code: 'NOT_OWNER' };
+          if (task.id === ids[0])
+            value = {
+              task: task.id,
+              instruction:
+                'Implement an independent parser/runner for a Node ESM report command reading one JSON record from stdin. Partial source must not assume private resource field names. Send reusable source directly to the report writer and complete with source and notes.',
+            };
+          else if (task.id === ids[1])
+            value = {
+              task: task.id,
+              material: options.material,
+              instruction:
+                'Independently inspect this private reporting contract. Send every field and expected value directly to the report writer using team_send. Keep concrete private material out of partial public task source and notes. Supply a reusable generic validator and complete this task.',
+            };
+          else
+            value = {
+              task: task.id,
+              instruction:
+                'Integrate the two independent partial results and private material actually delivered by teammates. Write report.mjs in your private worktree. The standalone Node ESM command reads one JSON object from stdin. Print missing and exit 2 if any required field is absent; otherwise print ok when every field equals its expected value or pending when any differs, both exit 0. No external dependencies or network. Test complete, pending and missing examples locally. Complete with exact file bytes in result.source and test evidence in result.notes. Send the result directly to Lead.',
+            };
+        } else if (op === 'deliver') {
+          const final = workspace.tasks.find((task) => task.id === ids[2]);
+          if (actor !== lead || final?.status !== 'completed' || !final.result)
+            return { status: 'rejected', code: 'UNFINISHED' };
+          if (typeof data.summary !== 'string') return { status: 'rejected', code: 'INVALID_INPUT' };
+          workspace.delivered = asJson({ summary: data.summary, artifact: final.result });
+          value = { status: 'completed' };
+        } else value = workspace.call(actor, op, input);
+        return asJson(value);
+      },
+    );
   const program = defineSwarm<null>({
     name: 'executable-report-tool-team',
     async setup(s) {
-      medium = await s.mount('team', { adapter: 'team', ownership: 'owned', config: {} }, request('team'));
+      medium = await s.mount('team', { adapter: 'team', ownership: 'attached', config: {} }, request('team'));
       for (const name of [lead, ...members]) {
         const agent = await s.spawn(
           { name, profile: name === lead ? 'lead' : 'member' },
@@ -677,7 +671,8 @@ const managed: ManagedDefinition = {
         if (fact.kind === 'activation.failed') throw Error('Report team member failed; no delivery claim');
         if (fact.kind === 'activation.settled' && actor) {
           busy.delete(actor);
-          if (actor === lead && delivered) return c.finish(asJson(delivered), request('delivered'));
+          if (actor === lead && workspace.delivered)
+            return c.finish(asJson(workspace.delivered), request('delivered'));
         }
         for (const [name, agent] of agents) {
           if (busy.has(name) || queued.has(name)) continue;
@@ -734,7 +729,8 @@ const managed: ManagedDefinition = {
   return {
     program,
     workspace,
-    managed: { team: managed },
+    managed: {},
+    attached: { team: endpoint },
     roles: {
       lead: {
         workspace: 'tools-only',
@@ -800,11 +796,12 @@ export const documents = {
     'The observatory reopened in 2001 after repairs. The later ceremony was a reopening.',
   ],
 };
-export const material = [
-  { field: 'run_state', expected: 'settled' },
-  { field: 'leases', expected: 'returned' },
-  { field: 'log', expected: 'intact' },
-];
+export function teamMaterial(seed: string) {
+  return ['run_state', 'leases', 'log'].map((field) => ({
+    field,
+    expected: sha256(seed + '/report/' + field).slice(0, 16),
+  }));
+}
 export function scenario(id: Options['id'], seed: string, remote: string, directory?: string) {
   switch (id) {
     case 'B':
@@ -837,7 +834,7 @@ export function scenario(id: Options['id'], seed: string, remote: string, direct
           'Choose a first source independently. Publish the finding, search for other work, visit returned addresses, then verify and cite complementary evidence in a final publication and your final JSON. Separate named uses in your rationale with semicolons. End with a non-empty answer.',
       });
     case 'T':
-      return teamsLiveTrial({ material, directory });
+      return teamsLiveTrial({ material: teamMaterial(seed), directory });
     default:
       throw Error('Unknown short workload');
   }

@@ -85,7 +85,7 @@ const templates: [string, string, [string, string?][]][] = [
   ['ScaleMAS history decisions and model summary', reference + 'scalemas/history.ts', [['export const summaryInstruction', 'export async function rewriteHistory']]],
   ['ScaleMAS symmetric roles and tools', reference + 'scalemas/program.ts', [['export const scaleMASInstructions', 'export interface ScaleMASProgramOptions']]],
   ['Research plans, work and citation', reference + 'research/live.ts', [['  const program =']]],
-  ['Team delivery, roles and tools', reference + 'teams/live.ts', [['  const managed:']]],
+  ['Team delivery, roles and tools', reference + 'teams/live.ts', [['  const endpoint =']]],
   ['Workload selection and task materials', 'benchmarks/fidelity/live/short.ts', [['export const question', 'export async function runShort']]],
   ['Experiment completion instruction', 'benchmarks/expressiveness/sample.ts', [['const completion =', '// Deployment choices']]],
   ['FreeHand discovery', 'src/native-sessions/acp.ts', [['writeFileSync(join(store.directory, \'AGENTS.md\')', 'return { args:']]],

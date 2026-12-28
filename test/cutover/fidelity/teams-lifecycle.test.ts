@@ -35,6 +35,7 @@ for (const approve of [true, false])
           );
           const reply = JSON.parse(line!);
           assert.equal(reply.ok, true);
+          assert.equal(reply.effect, 'unverified', 'Host preserves attached write semantics');
           return reply.value;
         };
         if (actor === 'leader' && !requested) {
@@ -86,7 +87,7 @@ for (const approve of [true, false])
         ),
       ]),
     );
-    const handle = await createHost({ profiles, managed: trial.managed }).start(
+    const handle = await createHost({ profiles, managed: trial.managed, attached: trial.attached }).start(
       trial.program,
       null,
       { ...trial.limits, turnMs: 2000, deadlineMs: 5000 },
@@ -168,7 +169,7 @@ test('session failure notification carries actual native error evidence to Lead 
       ),
     ]),
   );
-  const handle = await createHost({ profiles, managed: trial.managed }).start(
+  const handle = await createHost({ profiles, managed: trial.managed, attached: trial.attached }).start(
     trial.program,
     null,
     { ...trial.limits, turnMs: 2000, deadlineMs: 5000 },

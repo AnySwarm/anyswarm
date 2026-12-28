@@ -1,3 +1,5 @@
+import { agenshTiming } from '../../../benchmarks/fidelity/candidate/agensh/live.js';
+import { teamMaterial, scenario } from '../../../benchmarks/fidelity/live/short.js';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
@@ -18,4 +20,23 @@ test('both sides of each pair use the registered half hour in the nine serial co
     assert.ok(row.members <= 4);
     assert.equal(row.maxSubmissions, 1);
   }
+});
+
+test('the paid Agensh adapter enforces the paired clock before creating a team', () => {
+  const traffic = 'model';
+  assert.deepEqual(agenshTiming({ traffic, durationMs: windows.A * 60_000 }), {
+    duration: 1_800_000,
+    seats: 4,
+    speed: 1,
+  });
+  assert.throws(() => agenshTiming({ traffic, durationMs: 3_600_000 }));
+  assert.throws(() => agenshTiming({ traffic, clockSpeed: 2 }));
+});
+
+test('Teams report values vary privately without changing the shared role prompts', () => {
+  const one = teamMaterial('one');
+  const two = teamMaterial('two');
+  assert.ok(one.every((row, i) => row.expected !== two[i].expected));
+  const trial = scenario('T', 'one', 'origin');
+  assert.ok(one.every((row) => !JSON.stringify(trial.roles).includes(row.expected)));
 });

@@ -21,7 +21,7 @@ type Assignment = {
 type Inputs = {
   submit: { claims: Claim[] };
   citation_task: Record<string, never>;
-  finish: { answer: string };
+  finish: { answer?: string };
   plan: { views: { view: string; source: string; objective?: string }[] };
   memory: Record<string, never>;
   rotate: Record<string, never>;
@@ -55,7 +55,8 @@ function command(op: string, value: unknown): Command | undefined {
         return { op, data: { claims: value.claims } };
       return;
     case 'finish':
-      if (text(value.answer)) return { op, data: { answer: value.answer } };
+      if (value.answer === undefined || text(value.answer))
+        return { op, data: { answer: value.answer as string | undefined } };
       return;
     case 'plan': {
       const views = value.views;
@@ -147,7 +148,11 @@ export class ResearchWorkspace {
       return { status: 'rejected', code: 'INVALID_COMMAND' };
     }
     const parsed = command(op, snapshot);
-    const value = parsed ? this.perform(actor, parsed) : { status: 'rejected', code: 'INVALID_COMMAND' };
+    const value = parsed
+      ? this.perform(actor, parsed)
+      : op === 'assign' && record(snapshot) && Object.hasOwn(snapshot, 'child') && !text(snapshot.child)
+        ? rejected()
+        : { status: 'rejected', code: 'INVALID_COMMAND' };
     this.calls.push({ actor, op, input: snapshot, value: structuredClone(value) });
     return structuredClone(value);
   }
@@ -173,7 +178,17 @@ export class ResearchWorkspace {
         !this.audited.citationAudit.some((row: { status: string }) => row.status !== 'unverified')
       )
         return { status: 'rejected', code: 'UNVERIFIED' };
-      this.final = { answer: data.answer, audit: this.audited };
+      // Delivery is an exact rendering of the independently frozen report.
+      // A legacy answer is accepted only when it equals that rendering.
+      const answer = this.audited.finalReport
+        .map(
+          (row: { claim: string; citation: Citation; status: string }) =>
+            `[${row.status}] ${JSON.stringify(row.claim)} [source=${JSON.stringify(row.citation.source)}, paragraph=${row.citation.paragraph}]`,
+        )
+        .join('\n');
+      if (data.answer !== undefined && data.answer !== answer)
+        return { status: 'rejected', code: 'AUDIT_MISMATCH' };
+      this.final = { answer, audit: structuredClone(this.audited) };
       return { status: 'complete' };
     }
     if (command.op === 'plan') {

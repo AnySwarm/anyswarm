@@ -78,3 +78,33 @@ test('citation support cannot be vacuous or recovered from unavailable sources',
   );
   assert.equal(state.call('lead', 'finish', { answer: 'Unsupported guess' }).status, 'rejected');
 });
+
+test('delivery cannot replace audited claims or drop unverified labels', () => {
+  const state = workspace();
+  const draft = [...claims, { text: 'Opened in 2020', citation: { source: 'archive', paragraph: 0 } }];
+  state.call('lead', 'submit', { claims: draft });
+  state.call('citation', 'audit', { claims: draft });
+  assert.equal(
+    state.call('lead', 'finish', { answer: 'Opened in 2020. Definitely verified.' }).status,
+    'rejected',
+  );
+  assert.equal(state.final, undefined);
+  assert.deepEqual(state.call('lead', 'finish', {}), { status: 'complete' });
+  const delivered = state.final as unknown as { answer: string; audit: { finalReport: unknown[] } };
+  assert.equal(
+    delivered.answer,
+    '[corrected] "Opened in 1998" [source="archive", paragraph=0]\n[unverified] "Opened in 2020" [source="archive", paragraph=0]',
+  );
+  assert.deepEqual(delivered.audit.finalReport, state.audited?.finalReport);
+  assert.deepEqual(state.call('lead', 'finish', { answer: delivered.answer }), { status: 'complete' });
+});
+
+test('a spawn receipt is an invalid recipient and cannot reserve work', () => {
+  const state = workspace();
+  const receipt = { agent: { id: 'worker' }, status: 'committed' };
+  for (const child of [receipt, JSON.stringify(receipt)]) {
+    const result = state.call('lead', 'assign', { child, document: 'archive' });
+    assert.equal(result.code, 'INVALID_RECIPIENT');
+    assert.equal(Object.keys(state.allocations).length, 0);
+  }
+});

@@ -110,7 +110,10 @@ try {
     const trial = scenario(id, 'preview', 'origin');
     prompts.instructions = identity(Object.values(trial.roles).map((role: any) => role.instructions));
     prompts.tools = identity(Object.values(trial.roles).map((role: any) => role.tools));
-    prompts.media = identity(Object.values(trial.managed).map((m: any) => m.manifest));
+    prompts.media = identity({
+      managed: Object.values(trial.managed).map((m: any) => m.manifest),
+      attached: Object.values(trial.attached ?? {}).map((open: any) => open().manifest),
+    });
   }
   const registration = {
     schema: 1,

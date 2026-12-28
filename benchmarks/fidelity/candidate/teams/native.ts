@@ -186,7 +186,7 @@ export async function nativeDelivery(input: DeliveryInput, work: string) {
       return [role, profile];
     }),
   );
-  const host = createHost({ managed: trial.managed, profiles });
+  const host = createHost({ managed: trial.managed, attached: trial.attached, profiles });
   const handle = await host.start(
     trial.program,
     null,
