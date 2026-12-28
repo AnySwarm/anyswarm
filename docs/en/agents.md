@@ -16,3 +16,5 @@ The two-reviewer example collects each reviewer’s replies across pages. A page
 ## Limit a member’s tools
 
 In the development [Swarm Program API](swarm-program.md), pass a selection such as `use: [board.only("read")]` to `spawn`. The Host checks the profile ceiling. A workspace name selects a deployment-defined provider and executor. It cannot supply a filesystem path.
+
+In this development build, the schema describes the native tool input. Validate required fields, extra keys and values in the managed handler. The SDK checks the object root and effective grants. It does not enforce nested JSON Schema rules.

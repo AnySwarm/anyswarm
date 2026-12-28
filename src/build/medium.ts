@@ -74,9 +74,12 @@ export function defineMedium(declaration: MediumDeclaration): MediumDescriptor {
     );
   }
   const roles = new Map(Object.entries(declaration.roles ?? {}).map(([role, ops]) => [role, [...ops]]));
-  const select = (ops: readonly string[]): Access => {
+  function validateSelection(ops: readonly string[], duplicate: 'CONFLICT' | 'INVALID') {
     if (!ops.length || ops.some((op) => !tools.has(op))) throw failure('INVALID');
-    if (new Set(ops).size !== ops.length) throw failure('CONFLICT');
+    if (new Set(ops).size !== ops.length) throw failure(duplicate);
+  }
+  const select = (ops: readonly string[]): Access => {
+    validateSelection(ops, 'CONFLICT');
     const topics = new Map<string, string[]>();
     for (const op of ops) {
       const topic = manifest[op].topic;
@@ -89,13 +92,8 @@ export function defineMedium(declaration: MediumDeclaration): MediumDescriptor {
     });
   };
   for (const [role, ops] of roles) {
-    if (
-      !validName(role) ||
-      !ops.length ||
-      ops.some((op) => !tools.has(op)) ||
-      new Set(ops).size !== ops.length
-    )
-      throw failure('INVALID');
+    if (!validName(role)) throw failure('INVALID');
+    validateSelection(ops, 'INVALID');
   }
   const descriptor = {
     name,

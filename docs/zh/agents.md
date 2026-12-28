@@ -16,3 +16,5 @@ order: 7
 ## 限制成员工具
 
 在开发版 [Swarm Program API](swarm-program.md) 中，调用 `spawn` 时可指定 `use: [board.only("read")]`。宿主会核对配置中的授权上限。工作区名称只能选择部署方定义的环境与执行器组合，不能传入文件系统路径。
+
+当前开发版用 schema 描述原生工具输入。SDK 会检查对象根类型和实际授权。嵌套的 JSON Schema 规则尚未自动执行，请在受管处理器内校验必填字段、额外键和值。

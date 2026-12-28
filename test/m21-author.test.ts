@@ -278,3 +278,45 @@ test('unsupported policy controls and input conditions never silently become ord
   assert.equal(report.outcome, 'failed');
   assert.equal((report.usage as { activations: number }).activations, 0);
 });
+
+test('a caught dynamic batch failure compensates the prepared prefix before the policy continues', async () => {
+  let calls = 0;
+  const released = new Set<string>();
+  const provider = localProvider();
+  const release = provider.release.bind(provider);
+  provider.release = async (...args) => {
+    const status = await release(...args);
+    released.add(args[0].resourceKey);
+    return status;
+  };
+  const peer = {
+    provider,
+    executor: scriptExecutor(() => {
+      calls++;
+    }),
+  };
+  const run = await startSwarm(
+    { profiles: { peer }, timeout: '3s', limits: { maxMembers: 2 } },
+    {
+      name: 'compensation',
+      async setup(s) {
+        await s.spawn({ name: 'kept', profile: 'peer' });
+      },
+      async onEvent(s, e) {
+        if (e.kind !== 'open') return;
+        await assert.rejects(s.spawn({ name: 'batch', profile: 'peer', count: 2, prompt: null }), {
+          code: 'FULL',
+        });
+        assert.equal(released.size, 1);
+        await s.spawn({ name: 'replacement', profile: 'peer' });
+        await s.finish('recovered');
+      },
+    },
+  );
+  const report = await run.result();
+  assert.equal(report.outcome, 'completed');
+  assert.equal(report.result, 'recovered');
+  assert.equal(report.inventory?.members.length, 3);
+  assert.equal(released.size, 3);
+  assert.equal(calls, 0);
+});

@@ -1,3 +1,4 @@
+import type { ActivationStatus } from '../../build/activations.js';
 import { randomUUID } from 'node:crypto';
 import type {
   Activation,
@@ -26,7 +27,12 @@ export interface SchedulerOptions extends Sources {
   current(agent: Agent): boolean;
   expired(): void;
   quiescent?(): void;
-  transition?(kind: string, agent: Agent, turn: Activation, dispatch: string): void;
+  transition?(
+    kind: ActivationStatus['state'],
+    agent: Agent,
+    turn: Activation,
+    dispatch: ActivationStatus['dispatch'],
+  ): void;
   reconcileMs?: number;
   withStopPermit?(operation: () => Promise<boolean>): Promise<boolean>;
   checkpoint?(state: ScheduleCheckpoint): void;
@@ -109,7 +115,7 @@ export class Scheduler {
     return Object.freeze({ kind: 'activation', id: randomUUID(), run: this.options.run.id, generation: 1 });
   }
 
-  private record(kind: string, agent: Agent, work: Work) {
+  private record(kind: ActivationStatus['state'], agent: Agent, work: Work) {
     const cause = work.cause;
     const dispatch = work.dispatch ?? (kind === 'queued' || kind === 'dispatched' ? 'pending' : 'unknown');
     this.options.emit('activation.' + kind, {

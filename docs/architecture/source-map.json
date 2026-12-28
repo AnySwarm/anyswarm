@@ -2100,7 +2100,7 @@
     "chapters": [
       "30-swarm-program.md"
     ],
-    "sha256": "cc7a243b594ca1f93e26ca8a2d388129e4a5b48ac656802924834cd39953b8dc"
+    "sha256": "f85981338551279b55015b2cad32760e451171e3c90c154bcfe68556e9ad7e25"
   },
   {
     "path": "src/build/policy.ts",
@@ -2179,7 +2179,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "3e33a6c4b424305e41a73033e10d075398d6539bf0694408ddbb4e8776aaaf5d"
+    "sha256": "e4252d6411fc7a613c36343a38bdcde4d8241acf9ae88a957832ebeecff8bce2"
   },
   {
     "path": "src/contracts/session.ts",
@@ -2194,7 +2194,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "36005dd855796041b99820ca49256cf3783b538710f0b8b10e7724f6b8880cc3"
+    "sha256": "946ede7dd35b620980e84248d34b93f4a93ed18db40e8ec0c705eb95f7ee4f3e"
   },
   {
     "path": "src/core/activations/subscriptions.ts",
@@ -2266,7 +2266,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "f2aa2a7a7689b19924544c9314389773b15ec7ee82874bc7dcb9edceddec2c81"
+    "sha256": "028c10fd9ebdb00b1b0607bded5945a1efc69866130cd1f0b71a46caf53e20c0"
   },
   {
     "path": "src/core/supervisor/program.ts",
@@ -2523,7 +2523,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "4ee0d3c6bcb8e22916b1341cc311e4b16c2289902c70478be7502d0c94dcc15a"
+    "sha256": "c7ea052390e17d48fc21aec408fa33f8894731b00a8cd3e07b1fcf71130d9340"
   },
   {
     "path": "src/sessions/index.ts",
@@ -2539,7 +2539,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "0f14ad0bc1606d3af6e806d0583639e8b00e34ba581ee655613c1f9c1e462c48"
+    "sha256": "5de53ee26d750ff26c6686c28442835a887df406e4d25a646271e3dd5783fd72"
   },
   {
     "path": "src/sessions/turn.ts",

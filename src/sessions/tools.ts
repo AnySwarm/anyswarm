@@ -54,7 +54,7 @@ export function selectTools(available: readonly SessionTool[] | undefined, reque
     const known = available.find(t => t.name === tool.name);
     if (!known || stableStringify(known.target) !== stableStringify(tool.target) ||
         stableStringify(known.inputSchema) !== stableStringify(tool.inputSchema))
-      throw failure('UNSUPPORTED');
+      throw Object.assign(failure('UNSUPPORTED'), { tool: tool.name });
     return known;
   });
 }

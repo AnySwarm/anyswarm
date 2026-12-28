@@ -520,10 +520,12 @@ export type Report = {
     usage: Json;
     /** Sanitized context for an author command. No adapter messages or inputs. */
     problem?: {
-        stage: 'spawn' | 'mount' | 'bind' | 'input' | 'stop' | 'control';
+        stage: 'spawn' | 'tools' | 'mount' | 'bind' | 'input' | 'stop' | 'control';
         code: CommandFailure['code'];
         member?: string;
         medium?: string;
+        tool?: string;
+        hint?: string;
         operationId?: string;
     };
     /** Allocation operation IDs correlate cleanup even when a lease never arrives. */

@@ -146,6 +146,12 @@ test('declared role tools reach the native input and a missing required route fa
     const report = await run.result();
     assert.equal(report.outcome, missing ? 'failed' : 'completed');
     assert.equal(report.resources, 'released');
+    if (missing) {
+      assert.equal(report.problem?.stage, 'tools');
+      assert.equal(report.problem?.tool, 'board_read');
+      assert.equal(report.problem?.member, 'reader');
+      assert.equal(report.problem?.code, 'UNSUPPORTED');
+    }
     assert.deepEqual(inputs, [['board_read']]);
   }
 });

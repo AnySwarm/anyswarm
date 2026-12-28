@@ -1,3 +1,4 @@
+import type { ActivationStatus } from '../../build/activations.js';
 import { randomUUID } from 'node:crypto';
 import type {
   Controller,
@@ -66,7 +67,12 @@ export class PolicyRun {
       );
   }
 
-  transition(state: string, agent: Agent, ref: Activation, dispatch: string) {
+  transition(
+    state: ActivationStatus['state'],
+    agent: Agent,
+    ref: Activation,
+    dispatch: ActivationStatus['dispatch'],
+  ) {
     if (!this.#open || this.hooks.signal.aborted || (!this.policy.onEvent && !this.fixed)) return;
     const member = this.#members.get(agent.id);
     if (!member || !same(member, agent) || state === 'dispatched' || state === 'queued') return;
@@ -82,14 +88,6 @@ export class PolicyRun {
     const initial = this.#initial.get(agent.id);
     const turn = initial && same(initial, ref) ? initial : Object.freeze({ ...ref, initial: false });
     const kind = state === 'failed' && dispatch === 'rejected' ? 'refused' : state;
-    if (
-      kind !== 'accepted' &&
-      kind !== 'refused' &&
-      kind !== 'settled' &&
-      kind !== 'failed' &&
-      kind !== 'cancelled'
-    )
-      return;
     this.#queue.push({ kind, at: Date.now(), agent: member, turn });
     this.#wake?.();
   }
@@ -151,7 +149,7 @@ export class PolicyRun {
       );
       check(names.length <= 128, 'FULL');
       const members: Member[] = [];
-      let stage: 'spawn' | 'mount' | 'bind' | 'input' = 'spawn',
+      let stage: 'spawn' | 'tools' | 'mount' | 'bind' | 'input' = 'spawn',
         memberName = spec.name,
         mediumName: string | undefined;
       try {
@@ -171,6 +169,7 @@ export class PolicyRun {
           const member = Object.freeze({ ...agent, name });
           members.push(member);
           this.#members.set(agent.id, member);
+          stage = 'tools';
           this.hooks.executor(agent).validateTools?.(use.flatMap((a) => a.tools));
           this.#access.set(agent.id, use);
           for (const access of use) {
@@ -178,7 +177,10 @@ export class PolicyRun {
             mediumName = access.descriptor.name;
             const medium = await this.mount(s, access.descriptor);
             stage = 'bind';
-            await s.bind(member, medium, access.grants, { ...request(), ifVersion: 0 });
+            await s.bind(member, medium, access.grants, {
+              ...request(),
+              ifVersion: 0,
+            });
           }
         }
         stage = 'input';
@@ -190,12 +192,18 @@ export class PolicyRun {
           }
         return batch ? Object.freeze(members) : members[0];
       } catch (error) {
+        const tool =
+          stage === 'tools' ? names.find((name) => name === (error as { tool?: unknown })?.tool) : undefined;
         if (!this.#open)
           this.problem ??= {
             stage,
             code: commandCode(error, 'INVALID'),
             member: memberName,
             ...(mediumName && { medium: mediumName }),
+            ...(tool && {
+              tool,
+              hint: 'Check the profile tool name, destination and input schema.',
+            }),
             operationId: (error as { operationId?: string })?.operationId,
           };
         // Setup failure is compensated by Host.close. A caught dynamic failure
@@ -211,7 +219,12 @@ export class PolicyRun {
     this.checkMember(member);
     const r = await s.stop(member, request());
     if (r.status !== 'confirmed' || r.execution !== 'stopped' || r.remaining.length) {
-      this.problem = { stage: 'stop', code: 'UNKNOWN', member: member.name, operationId: r.operationId };
+      this.problem = {
+        stage: 'stop',
+        code: 'UNKNOWN',
+        member: member.name,
+        operationId: r.operationId,
+      };
       this.hooks.fail('UNKNOWN');
       throw failure('UNKNOWN', r.operationId);
     }

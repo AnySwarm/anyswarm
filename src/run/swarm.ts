@@ -42,7 +42,7 @@ function timeout(value: Duration) {
   return Number(part[1]) * ({ ms: 1, s: 1000, m: 60000, h: 3600000 } as Record<string, number>)[part[2]];
 }
 
-function resolve(options: SwarmOptions, spec: Policy | Policy['setup']) {
+function resolvePolicyAndLimits(options: SwarmOptions, spec: Policy | Policy['setup']) {
   if (typeof spec !== 'function' && options.until !== undefined) throw failure('CONFLICT');
   const program = definePolicy(
     typeof spec === 'function' ? { name: 'swarm', setup: spec, until: options.until } : spec,
@@ -86,7 +86,7 @@ function resolve(options: SwarmOptions, spec: Policy | Policy['setup']) {
 
 /** Resolve budgets and structural constraints without allocating a member or opening a service. */
 export async function planSwarm(options: SwarmOptions, spec: Policy | Policy['setup']): Promise<SwarmPlan> {
-  const { program, limits } = resolve(options, spec);
+  const { program, limits } = resolvePolicyAndLimits(options, spec);
   const host = createHost({ ...options, directory: undefined, durable: false });
   const plan = await host.plan(program, null, limits);
   if (options.durable)
@@ -99,7 +99,7 @@ export async function startSwarm(
   options: SwarmOptions,
   spec: Policy | Policy['setup'],
 ): Promise<SwarmHandle> {
-  const { program, limits } = resolve(options, spec);
+  const { program, limits } = resolvePolicyAndLimits(options, spec);
   if (options.durable) throw failure('UNSUPPORTED');
   const request = () => ({ requestId: randomUUID() });
   const handle = await createHost(options).start(program, null, limits, request());

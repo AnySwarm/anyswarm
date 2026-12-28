@@ -1488,7 +1488,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "0f14ad0bc1606d3af6e806d0583639e8b00e34ba581ee655613c1f9c1e462c48"
+    "sha256": "5de53ee26d750ff26c6686c28442835a887df406e4d25a646271e3dd5783fd72"
   },
   {
     "path": "src/sessions/turn.ts",
