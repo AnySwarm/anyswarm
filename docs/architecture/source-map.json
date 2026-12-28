@@ -455,7 +455,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "82c2ed7219792b4a7abb80d0ca22f8f47848b30e88e12bbec21060538adee7ae"
+    "sha256": "a1af10f695866366ce6bb31dfa55a8d198f4d3363cfcaeae2a49e079dd084db7"
   },
   {
     "path": "benchmarks/fidelity/candidate/S.ts",
@@ -463,7 +463,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "b73fd4892b38335f95a7fa0d2b8451fc28a948de96dac3651ee1a7f3995ed81d"
+    "sha256": "4b94cd17cfc0be9a2f4a4f30d6f7941de8efb65d5dba2079cc9321762213459b"
   },
   {
     "path": "benchmarks/fidelity/candidate/T.ts",
@@ -471,7 +471,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "bef69bc2487d4afd4d73fb03c95d575f0191dd394a71f01baef9dd144136818b"
+    "sha256": "ba9062bc3a1741992d2e61105ba23c7c04a76241be05bb8d24012aa8be5fe4a1"
   },
   {
     "path": "benchmarks/fidelity/candidate/X.ts",
@@ -666,6 +666,22 @@
     "sha256": "5487887e54a4899cba6fd858ab57c642e0b28929a66dab4fd26abf46ce4ef543"
   },
   {
+    "path": "benchmarks/fidelity/candidate/queue.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "bc76fd72d32116873af5a1babbf0c410096c58f7e60be82f39ffd604ef90424c"
+  },
+  {
+    "path": "benchmarks/fidelity/candidate/scalemas/history.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "08-prompts.md"
+    ],
+    "sha256": "edd1878058f7e2fe7b803b9202b34061f8e995087d6062b27038f013c49d938b"
+  },
+  {
     "path": "benchmarks/fidelity/candidate/scalemas/native.ts",
     "chapters": [
       "37-reference-fidelity.md",
@@ -687,7 +703,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "16e0c7c4c19230c1edd1838f34c10be8607ca9809033769419025d541d91b149"
+    "sha256": "f72e41fe3de38fbae4a6845ae818a746210f3f05fe143bed606fa4c4cc5465b7"
   },
   {
     "path": "benchmarks/fidelity/candidate/teams/observed.ts",
@@ -695,7 +711,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "d2112bac9fe65437d47da81dfbef2b49bdfb6efc15dbda14e565ea76d2978f12"
+    "sha256": "5e495a894aecf0078904fffe3473d47bb4d7105a970516853489281550cb0900"
   },
   {
     "path": "benchmarks/fidelity/cases/A.json",
@@ -796,7 +812,7 @@
     "chapters": [
       "37-reference-fidelity.md"
     ],
-    "sha256": "f19732cbe5ce5cfbd14fe9fa537b368c7ca0ed9e306b3affa53c204a1177753f"
+    "sha256": "9c068a2613819480f6dd9cdf312f68ff095d186fb5fb4bde884c1448824ce766"
   },
   {
     "path": "benchmarks/fidelity/live/launch.ts",
@@ -836,7 +852,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "77bf049115ec9bbe12ac6cd48760b151248f33af1ba4376de608b773ab8e35d7"
+    "sha256": "0876751fa3f1d72514195b56c0766499a4b535a687ce831f30f8bb8c9e568242"
   },
   {
     "path": "benchmarks/fidelity/live/types.ts",
@@ -844,7 +860,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "60cb1366a70924a27a661e266d598a9901db0d5be91c00f811131ebef403d015"
+    "sha256": "b88e69656c7424df3d9e31a670e35b62504b033c62be95a1650b3bc878561ba6"
   },
   {
     "path": "benchmarks/fidelity/model.ts",
@@ -1001,7 +1017,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "ada5de2828caaf64443dbcb832a7959733c4d8007e01728d5ab3d4f482e84191"
+    "sha256": "60d2db46967d51fe45cd92ce0783bcc569677362f9af0ab0c501909be8f4a197"
   },
   {
     "path": "benchmarks/fidelity/reference/agensh/live/relay.py",
@@ -1113,7 +1129,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "c036c806624ed141818e9e200b06eb540f13712c248920faed2cd1213fd2e63b"
+    "sha256": "8d74871a8540ff5806f58349fb21cbafbac69ec8c141cb5f7e8b5ed2d06d1d27"
   },
   {
     "path": "benchmarks/fidelity/reference/legion/live/preflight.py",
@@ -1295,7 +1311,7 @@
     "chapters": [
       "37-reference-fidelity.md"
     ],
-    "sha256": "67b73008a4a95db18b9837873273a55f7cc895d3edc1093fe7d589cb09c1f315"
+    "sha256": "adabf7d1f2ce9ead02b88afaa26e4f0360d0ea9e1c9c771e1ceb5a1665ef4cd9"
   },
   {
     "path": "examples/first-harness/eject.json",
@@ -1654,7 +1670,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "4ba6da43812a9a8dc25439053da933b1082717f39ffd37a6934cdd58ff119aae"
+    "sha256": "a246902dbe161b1845b8ec1e8c369d4a2990d999f5544aefba3f7106b61fc152"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/research/program.ts",
@@ -1663,7 +1679,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "8a6245c8225ed35826b2f70cac8323d8952fa989cdfc5bb19895f01164eb0834"
+    "sha256": "090d4fcfc004db1b9029b01c924557b02ebac17f96af076d65e1a02d53c44dc5"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/research/workspace.ts",
@@ -1672,7 +1688,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "c9b0e44ce5de83176c2f72864911531fe12f455ae43fa28d2a4847f3e46e7b53"
+    "sha256": "fd813e8a23cfeb170f70e31cc37f7d968b99c75c7811ac36e1ff0a8fc818d913"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/scalemas/evidence.ts",
@@ -1682,6 +1698,24 @@
       "08-prompts.md"
     ],
     "sha256": "96a4e3c231144bc0859b50d0f2c3ba2c32050686987d32c32938d293462f0bd6"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/scalemas/history.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "44cbe01db9ce32ff99130b6156184bc229a00147447e85d03ae5eb8a337e3792"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/reference/scalemas/native-home.ts",
+    "chapters": [
+      "37-reference-fidelity.md",
+      "33-expressiveness-examples.md",
+      "08-prompts.md"
+    ],
+    "sha256": "29ede2467420b4bc145bf83c691a95d6f68266bfed20cf9228f70b02ecf5c5eb"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/scalemas/program.ts",
@@ -1699,7 +1733,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "cb80bbd370dfd1b277ee23cefa36b16376e6eaf7817c490c52f4d8b3d09b6eda"
+    "sha256": "65f2638aa99e57326e6cbbf90cc5bfd8369b529178628618b0874b68be360b14"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/teams/live.ts",
@@ -1708,7 +1742,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "c57d3702efc7078009caea8f1ce219ee64c7622733f9277d0d690561c384c251"
+    "sha256": "8783a19df4470ca67249b8d94630fbe92f6f254bacebdabbb55da61badde92c4"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/teams/profiles.ts",
@@ -1717,7 +1751,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "68fef53262331c79e3ea19eaf8d4470f35306b777a9cf798bad94833231aaed1"
+    "sha256": "5f3ac27638fb531891e32458189439a713007fc60464b84f9546ba753f162536"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/teams/program.ts",
@@ -1726,7 +1760,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "3bdd476250162ba88d5f54a1b075000cf2ea7f098cc0fef0a3ae02d54c0ef7a4"
+    "sha256": "13f1439727d44df983ee8b28898dbc4cae39d6f3102112258072927036afd211"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/teams/workspace.ts",
@@ -1735,7 +1769,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "f49d7745cb91318c91ab1543282c9584fafeacf5fe2521e7686d2e5e52b16469"
+    "sha256": "d1284bdcb1e5102268b0c74d8c9ee8d2c57daa89be5ca9f6fcf7af323a6ff3e5"
   },
   {
     "path": "examples/swarm-program/expressiveness/research.ts",
@@ -1811,7 +1845,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "1ef5859be2642469e96c5ffb247403fc02c043ca8b941a7e46043fcdd311d864"
+    "sha256": "c0da9dbe8360da0ffbcc041e9c4017aa0cd6952caadcf4d8378ffac8cc1075f6"
   },
   {
     "path": "scripts/build.ts",

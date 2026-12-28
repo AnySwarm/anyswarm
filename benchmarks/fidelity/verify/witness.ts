@@ -12,7 +12,9 @@ function asRow(value: unknown): Row {
 }
 const same = (a: unknown, b: unknown) => a !== undefined && b !== undefined && canonical(a) === canonical(b);
 const contains = (value: unknown, text: unknown) =>
-  typeof text === 'string' && !!text && (typeof value === 'string' ? value : JSON.stringify(value)).includes(text);
+  typeof text === 'string' &&
+  !!text &&
+  (typeof value === 'string' ? value : JSON.stringify(value)).includes(text);
 const event = (sample: Captured, key: string) => sample.events.find((e) => e.key === key)?.value;
 
 export class UnsupportedObservation extends Error {
@@ -79,14 +81,18 @@ function board(id: string, input: Row, sample: Captured) {
     check(
       original?.op === 'write' &&
         asRow(original.input).text === pieces[i] &&
-        entries.some((e) => e.operationId === original.operationId && e.author === m.id && e.text === pieces[i]),
+        entries.some(
+          (e) => e.operationId === original.operationId && e.author === m.id && e.text === pieces[i],
+        ),
       'storedAuthors',
     );
     check(read?.op === 'read' && use?.op === 'write', 'readWitnesses');
     const combined = asRow(use.input).text;
     const peer = list(read.value).find(
       (e) =>
-        e.author !== m.id && pieces[i] + '+' + e.text === combined && pieces[ids.indexOf(e.author)] === e.text,
+        e.author !== m.id &&
+        pieces[i] + '+' + e.text === combined &&
+        pieces[ids.indexOf(e.author)] === e.text,
     );
     check(
       peer &&
@@ -123,7 +129,9 @@ function board(id: string, input: Row, sample: Captured) {
     );
     check(
       commands.every((c) =>
-        receipts.some((r) => r.subject === m.id && r.generation === m.generation && r.operation === c.operationId),
+        receipts.some(
+          (r) => r.subject === m.id && r.generation === m.generation && r.operation === c.operationId,
+        ),
       ) &&
         entries.some(
           (e) =>
@@ -188,7 +196,8 @@ function generation(sample: Captured) {
   check(
     outputs.length === 2 &&
       outputs.every(
-        (o, i) => contains(o.output, '"generation":' + (i + 1)) && contains(o.output, '"freshWorkspace":true'),
+        (o, i) =>
+          contains(o.output, '"generation":' + (i + 1)) && contains(o.output, '"freshWorkspace":true'),
       ),
     'generations',
   );
@@ -199,7 +208,9 @@ function generation(sample: Captured) {
       new Set(sessions.map((e) => e.sessionId)).size === 2 &&
       sessions.every((e) => e.resumed === false) &&
       alive.every((r) =>
-        resources.some((v) => v.kind === 'released' && v.resourceId === r.resourceId && v.identity === r.identity),
+        resources.some(
+          (v) => v.kind === 'released' && v.resourceId === r.resourceId && v.identity === r.identity,
+        ),
       ),
     'generations',
   );
@@ -329,6 +340,68 @@ export function witness(id: string, vector: Vector, input: Row, sample: Captured
         list(native.delivered).length > 0 &&
         actual.every((o) => !/(?:^|[^a-z])(author|weight|score|bm25)["\\]/i.test(JSON.stringify(o.output))),
       'message',
+    );
+  }
+  if (id === 'S08' && vector.name === 'history_rewrite') {
+    const history = asRow(raw.history),
+      decisions = list(history.decisions),
+      summaries = list(history.summaries);
+    const requests = list(asRow(history.requests).requests);
+    const sent = (index: number, value: Row) =>
+      list(requests[index].input).some(
+        (item) =>
+          Array.isArray(item.content) &&
+          list(item.content).some(
+            (part) =>
+              typeof part.text === 'string' &&
+              part.text.startsWith('{') &&
+              same(JSON.parse(part.text), value),
+          ),
+      );
+    check(
+      requests.length === 20 &&
+        decisions.length === 18 &&
+        summaries.length === 2 &&
+        list(history.actions).length === 17 &&
+        asRow(list(history.actions)[0].reply).status === 'rejected' &&
+        list(decisions[9].turns).length === 9 &&
+        sent(9, decisions[9]) &&
+        [0, 1].every((i) => {
+          const summary = summaries[i],
+            resumed = decisions[10 + 7 * i];
+          return (
+            list(summary.turns).length === 7 &&
+            summary.previousSummary === decisions[9 + 7 * i].summary &&
+            list(resumed.turns).length === 3 &&
+            resumed.summary !== summary.previousSummary &&
+            sent(10 + 8 * i, summary) &&
+            sent(11 + 8 * i, resumed)
+          );
+        }) &&
+        !contains(requests[11], 'history-action-1"') &&
+        !contains(requests[19], 'history-action-13') &&
+        asRow(history.report).resources === 'released',
+      'history',
+    );
+  }
+  if (id === 'T06' && vector.name === 'api_error') {
+    const native = list(raw.nativeEvents),
+      errors = raw.errors;
+    const message = list(list(event(sample, 'leadInputs'))[0].messages)[0];
+    const failure = native.find((row) => row.name === 'native.failure');
+    check(
+      failure &&
+        Array.isArray(errors) &&
+        errors.length === 1 &&
+        native.some(
+          (row) =>
+            row.type === 'input' &&
+            same(row.activation, failure.activation) &&
+            contains(row.prompt, message.from),
+        ) &&
+        contains(message.body, errors[0]) &&
+        list(raw.requests).some((row) => contains(row.input, errors[0])),
+      'leadInputs',
     );
   }
   if (id === 'R03') return retrieval(vector, sample);

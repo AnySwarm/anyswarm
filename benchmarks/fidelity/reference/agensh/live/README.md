@@ -3,7 +3,7 @@
 This launcher runs the pinned, unmodified Agensh application and native Codex
 clients against the real Gitea, Mattermost, Board, router and secret services.
 It is the **Codex 0.180.0 / gpt-6.1-sol / medium variant**, not the official
-Copilot/high condition. Four seats share one 3,600-second work window. Kickoff
+Copilot/high condition. Four seats share one 1,800-second work window. Kickoff
 DMs target offsets 0, 30, 60 and 90 seconds; actual readiness delays are recorded.
 No model route is available during preparation.
 
@@ -39,7 +39,7 @@ The token file must have mode 0600. The relay accepts only loopback HTTP upstrea
 URLs; workers receive an expiring local scope key, never the upstream ticket.
 The route permits only Responses calls for the fixed model/effort and at most four
 concurrent requests. It closes at the shared deadline. The `run` window is fixed
-to 3,600 seconds. This command does not authorize the caller to launch inference.
+to 1,800 seconds. This command does not authorize the caller to launch inference.
 
 Deployment changes are limited to private isolated Compose names/networks,
 removing published host ports and the edge frontend, resource bounds, random

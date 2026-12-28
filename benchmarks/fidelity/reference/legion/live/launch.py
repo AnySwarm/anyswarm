@@ -280,7 +280,7 @@ async def launch(args, work: Path, checked):
         "substitutions": {
             "runtime": "original Legion with local Docker/LocalJobsClient, Pi1.5.0; original team default is Podman",
             "task": "pinned ProgramBench instruction and cleanroom image, not hidden evaluator files",
-            "workWindow": "50min from first actual turn; final up to10min; normal20min interval and other source loop rules unchanged",
+            "workWindow": "25min from first actual turn; final up to5min; normal20min interval and other source loop rules unchanged",
             "evaluation": "independent external evaluator only; local bootstrap verifier produces no score",
         },
     }
@@ -310,7 +310,7 @@ async def launch(args, work: Path, checked):
                 "controlled local Responses only; no external call"
             )
             result["substitutions"]["clock"] = (
-                "actual initial turns/notice wake, then controlled jump to first_turn+50min"
+                "actual initial turns/notice wake, then controlled jump to first_turn+25min"
             )
         else:
             root_url = args.relay_url
@@ -322,7 +322,7 @@ async def launch(args, work: Path, checked):
                 timeout=30,
             )
         )[0]["IPAM"]["Config"][0]["Gateway"]
-        # Setup bound180s; after first actual turn the route tightens to the60min team window.
+        # Setup bound180s; after first actual turn the route tightens to the30min team window.
         bridge = Bridge(root_url, ticket, gateway, work / "wire", args.seconds + 180)
         ticket = ""
         bridge.start()
@@ -345,9 +345,9 @@ async def launch(args, work: Path, checked):
         spec.inference.top_k = None
         spec.inference.context_window = 200000
         spec.inference.max_tokens = 32768
-        spec.loop.while_.until = "50m"
-        spec.loop.final.timeout = "10m"
-        spec.limits.run_timeout_seconds = 3780
+        spec.loop.while_.until = "25m"
+        spec.loop.final.timeout = "5m"
+        spec.limits.run_timeout_seconds = 1980
         spec.workers.env = {"HEARTBEAT_INTERVAL": "0.2", "FLUSH_INTERVAL": "0.2"}
         bundle = build_tool_bundle(spec.tools_dir, spec.tools, work / "tools.tar.gz")
         swarm = compile_spec(spec, manifest, bundle=bundle)
@@ -406,7 +406,7 @@ async def launch(args, work: Path, checked):
                 and all(a["hb_state"] == "idle" for a in agents)
                 and next(a["turns"] for a in agents if a["name"] == "agent-002") >= 2
             ):
-                target = datetime.fromtimestamp(first + 3000, UTC)
+                target = datetime.fromtimestamp(first + 1500, UTC)
                 clock.extra += (target - clock()).total_seconds() + 0.001
                 advanced = True
                 deadline = time.monotonic() + 10
@@ -523,17 +523,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["run", "rehearse", "preflight"])
     parser.add_argument("--work", required=True)
-    parser.add_argument("--seconds", type=int, default=3600)
+    parser.add_argument("--seconds", type=int, default=1800)
     parser.add_argument("--image", required=True)
     parser.add_argument("--task", required=True)
     parser.add_argument("--relay-url")
     parser.add_argument("--relay-token-file")
     args = parser.parse_args()
     if args.command == "run" and (
-        args.seconds != 3600 or not args.relay_url or not args.relay_token_file
+        args.seconds != 1800 or not args.relay_url or not args.relay_token_file
     ):
         parser.error(
-            "run requires exactly --seconds3600, --relay-url and --relay-token-file"
+            "run requires exactly --seconds 1800, --relay-url and --relay-token-file"
         )
     if args.command == "rehearse" and not 30 <= args.seconds <= 180:
         parser.error("rehearsal duration must be30 through180 seconds")

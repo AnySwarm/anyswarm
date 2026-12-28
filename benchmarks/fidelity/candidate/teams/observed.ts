@@ -1,8 +1,9 @@
 import { createHost } from '@anyswarm/core/run';
-import { localWorktree, sessionProfile, type SessionEvent } from '@anyswarm/core/sessions';
+import { localWorktree, type SessionEvent } from '@anyswarm/core/sessions';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { controlledResponses, prompts, replies, type ModelInput } from '../loopback.js';
+import { teamSessionProfile } from '../../../../examples/swarm-program/expressiveness/reference/teams/profiles.js';
 import { teamsTrial } from '../../../../examples/swarm-program/expressiveness/reference/teams/program.js';
 import { request } from '../../../../examples/swarm-program/expressiveness/common.js';
 import type {
@@ -57,7 +58,11 @@ export async function observedScenario(input: Input, work: string) {
   await mkdir(work, { recursive: true, mode: 0o700 });
   const lead = input.lead,
     sender =
-      input.scenario === 'notification' ? input.members[0] : input.scenario === 'shutdown' ? lead : input.sender!;
+      input.scenario === 'notification'
+        ? input.members[0]
+        : input.scenario === 'shutdown'
+          ? lead
+          : input.sender!;
   const recipient = input.scenario === 'notification' ? lead : input.target!;
   const observer = input.scenario === 'shutdown' ? lead : recipient;
   const names = new Map<string, string>(),
@@ -71,7 +76,9 @@ export async function observedScenario(input: Input, work: string) {
   const trial = teamsTrial({
     ...input,
     autoDelivery: true,
-    notify: false,
+    onStopped: (name) => {
+      if (name === recipient) exited.resolve();
+    },
     onMember: (name, agent) => names.set(agent.id, name),
     initial: Object.fromEntries(
       [lead, ...input.members].map((actor) => [
@@ -84,17 +91,15 @@ export async function observedScenario(input: Input, work: string) {
   let failed: unknown,
     recovered: unknown,
     beforeRecovery: unknown,
-    delivery: unknown,
     shutdownRequest: unknown,
     decision: unknown,
-    continued: unknown = null,
-    notificationError: string | undefined;
+    continued: unknown = null;
   const recordObservation = (actor: string, body: ModelInput) => {
     const messages = structuredMessages(body).filter((row) =>
       input.scenario === 'shutdown'
         ? row.kind === 'shutdown_response'
         : input.scenario === 'notification'
-          ? row.kind === 'notification'
+          ? row.kind === 'notification' && row.from === sender
           : row.body === input.body,
     );
     if (actor === observer && messages.length && !observations.length) {
@@ -132,8 +137,7 @@ export async function observedScenario(input: Input, work: string) {
       if (input.scenario === 'notification' && actor === sender && stage === 0) {
         await recipientIdle.promise;
         if (input.outcome?.status === 'failed') {
-          notificationError = input.outcome.error ?? 'Controlled request failed';
-          throw Error(notificationError);
+          throw Error(input.outcome.error ?? 'Controlled request failed');
         }
         return input.outcome?.text ?? 'Independent work completed.';
       }
@@ -157,7 +161,10 @@ export async function observedScenario(input: Input, work: string) {
           const messages = structuredMessages(body);
           if (messages.some((row) => row.kind === 'shutdown_request')) {
             if (stage === 1)
-              return { name: 'team_shutdown_response', args: { approve: input.approve, reason: input.reason } };
+              return {
+                name: 'team_shutdown_response',
+                args: { approve: input.approve, reason: input.reason },
+              };
             if (stage === 2) {
               decision = replies(body).at(-1)?.value;
               if (!input.approve) return { name: 'team_claim', args: { task: 'continue-task' } };
@@ -178,22 +185,29 @@ export async function observedScenario(input: Input, work: string) {
   const environment = localWorktree({ root: join(work, 'native-leases') });
   const profiles = Object.fromEntries(
     Object.entries(trial.roles).map(([role, spec]) => {
-      const profile = sessionProfile({
+      const options = {
         environment,
         settings: {
-          backend: 'codex',
+          backend: 'codex' as const,
           model: 'fidelity-native',
           effort: 'medium',
           baseUrl: endpoint.baseUrl,
           apiKey: 'local-only',
           binary: process.env.FIDELITY_CODEX,
-          workspace: 'tools-only',
+          workspace: 'tools-only' as const,
           instructions: spec.instructions,
         },
         tools: spec.tools,
-        observe(event) {
+        observe(event: SessionEvent) {
           nativeEvents.push(event);
         },
+      };
+      const profile = teamSessionProfile(trial.workspace, options, (agent) => names.get(agent.id)!, {
+        notify: input.scenario === 'notification',
+        // This gateway is local and its sole intentional failure belongs to the sender.
+        // Never synthesize a failure from the input when the native worker succeeds.
+        publicFailure: (actor) =>
+          actor === sender && endpoint.trace.errors.length === 1 ? endpoint.trace.errors[0] : undefined,
       });
       const dispatch = profile.executor.dispatch;
       profile.executor.dispatch = (activation, agent, cause, port, signal, onSettled) =>
@@ -202,18 +216,9 @@ export async function observedScenario(input: Input, work: string) {
           const count = (settlements.get(actor) ?? 0) + 1;
           settlements.set(actor, count);
           if (actor === recipient && count === 1) recipientIdle.resolve();
-          if (input.scenario === 'notification' && actor === sender && count === 1) {
-            const final = nativeEvents.findLast((event) => event.agent.id === agent.id && event.type === 'final');
-            const outcome =
-              state === 'failed'
-                ? { status: 'failed', error: notificationError ?? 'Native session failed' }
-                : { status: 'idle', text: final?.type === 'final' ? final.text : '' };
-            delivery = trial.workspace.notify(actor, outcome);
-          }
           onSettled?.(state);
           if (input.scenario === 'shutdown' && actor === recipient && count === 2) {
-            if (input.approve) void trial.stopMember(recipient).then(() => exited.resolve());
-            else exited.resolve();
+            if (!input.approve) exited.resolve();
           }
         });
       return [role, profile];
@@ -251,12 +256,25 @@ export async function observedScenario(input: Input, work: string) {
             { key: 'recovered', value: recovered },
             {
               key: 'afterRecovery',
-              value: { mailboxRows: trial.workspace.mailboxes.get(recipient)!.length, modelInputs: observations },
+              value: {
+                mailboxRows: trial.workspace.mailboxes.get(recipient)!.length,
+                modelInputs: observations,
+              },
             },
           ]
         : input.scenario === 'notification'
           ? [
-              { key: 'delivery', value: delivery },
+              {
+                key: 'delivery',
+                value: {
+                  status: trial.workspace.notices.some(
+                    (row) => row.message.from === sender && row.message.kind === 'notification',
+                  )
+                    ? 'sent'
+                    : 'failed',
+                  target: lead,
+                },
+              },
               { key: 'leadInputs', value: observations },
             ]
           : [
@@ -266,7 +284,7 @@ export async function observedScenario(input: Input, work: string) {
                 key: 'memberState',
                 value: {
                   live: trial.workspace.live.has(recipient),
-                  process: input.approve ? 'exited' : 'running',
+                  process: trial.workspace.live.has(recipient) ? 'running' : 'exited',
                   continued,
                 },
               },

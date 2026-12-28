@@ -18,4 +18,4 @@ export type Options = Deployment & {
 export function log(directory: string, name: string, data: unknown) {
   appendFileSync(join(directory, name + '.jsonl'), JSON.stringify(data) + '\n', { mode: 0o600 });
 }
-export const windows = { B: 5, G: 15, T: 15, S: 15, R: 12, L: 60, A: 60, 'source-L': 60, 'source-A': 60 } as const;
+export const windows = { B: 5, G: 15, T: 15, S: 15, R: 12, L: 30, A: 30, 'source-L': 30, 'source-A': 30 } as const;

@@ -3,13 +3,13 @@ import { fileDigest, requireValue } from './model.ts';
 const workloads = {
   L: {
     members: 4,
-    minutes: 60,
-    work: 'Pastel b60e899, 50 min work and up to 10 min common final build, 1114 scored tests',
+    minutes: 30,
+    work: 'Pastel b60e899, 25 min work and up to 5 min common final build, 1114 scored tests',
     needed: 'Four checkouts and a pinned task image',
   },
   A: {
     members: 4,
-    minutes: 60,
+    minutes: 30,
     work: 'Pandoc 5caad90, handover and successor contribution, 5214 scored tests',
     needed: 'Versioned Git, Board and message service',
   },

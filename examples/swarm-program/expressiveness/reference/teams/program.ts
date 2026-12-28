@@ -18,7 +18,7 @@ export const teamOperations = [
 export type TeamTrialOptions = TeamOptions & {
   initial?: Record<string, Json>;
   autoDelivery?: boolean;
-  notify?: boolean;
+  onStopped?: (name: string) => void;
   onMember?: (name: string, agent: Agent) => void;
   onDelivery?: (delivery: ModelDelivery) => void;
 };
@@ -46,7 +46,7 @@ export function teamsTrial(
       const value = workspace.call(actor, action.op, action.input);
       if (action.op !== 'list')
         tx.put('team', asJson({ tasks: workspace.tasks, mailboxes: Object.fromEntries(workspace.mailboxes) }));
-      if (action.op === 'send' && value.status === 'sent') tx.append('state', { target: value.target });
+      if (action.op === 'send' && value.status === 'sent') tx.append('state', asJson({ target: value.target }));
       return asJson(value);
     },
   };
@@ -70,7 +70,7 @@ export function teamsTrial(
         options.onMember?.(name, agent);
         const ops =
           name === options.lead
-            ? teamOperations
+            ? teamOperations.filter((op) => !['claim', 'complete', 'shutdown_response'].includes(op))
             : teamOperations.filter((op) => !['create', 'assign', 'shutdown_request'].includes(op));
         await s.bind(agent, team, [{ topic: 'state', ops }], initial('team-' + name));
       }
@@ -85,10 +85,18 @@ export function teamsTrial(
     async controller(c) {
       stopMember = async (name) => {
         const agent = agents.get(name);
-        if (!agent) throw Error('Unknown member');
+        if (
+          !agent ||
+          name === options.lead ||
+          !workspace.approvedShutdown.has(name) ||
+          !workspace.shutdownSettlements.has(name)
+        )
+          throw Error('Member has not approved shutdown');
         const result = await c.stop(agent, request('consensual-stop-' + name));
-        if (result.execution !== 'stopped') throw Error('Member stop unconfirmed');
+        if (result.status !== 'confirmed' || result.execution !== 'stopped' || result.remaining.length)
+          throw Error('Member stop unconfirmed');
         workspace.retire(name);
+        options.onStopped?.(name);
       };
       controlReady.resolve();
       const busy = new Set<string>(),
@@ -102,15 +110,11 @@ export function teamsTrial(
         }
         if ((fact.kind === 'activation.settled' || fact.kind === 'activation.failed') && actor) {
           busy.delete(actor);
-          if (options.notify && actor !== options.lead) {
-            const state = await c.snapshot();
-            const details =
-              fact.kind === 'activation.failed'
-                ? { status: 'failed', error: 'Member session failed; inspect structural failure evidence.' }
-                : { status: 'idle', text: 'Member activation completed.' };
-            workspace.notify(actor, details);
-            void state;
-          }
+          if (
+            workspace.approvedShutdown.has(actor) &&
+            fact.subject?.id === workspace.shutdownSettlements.get(actor)
+          )
+            await stopMember(actor);
         }
         if (options.autoDelivery !== false)
           for (const [name, agent] of agents) {
@@ -157,7 +161,9 @@ export function teamsTrial(
         instructions:
           'You are Lead. Create named tasks with explicit dependencies, assign tasks when useful, and let teammates claim unassigned ready work. Receive direct messages and idle/error notices automatically. Read completed results, verify the final executable artifact and deliver the result. A task assigned while blocked retains its owner. Never invent teammate output.',
         tools: [
-          ...memberTools,
+          ...memberTools.filter(
+            (tool) => !['team_claim', 'team_complete', 'team_shutdown_response'].includes(tool.name),
+          ),
           operation('team', 'create', 'Create one named task with existing dependencies.', {
             task: { type: 'object' },
           }),

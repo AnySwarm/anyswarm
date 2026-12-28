@@ -10,7 +10,7 @@ never used by `run`.
 
 Explicit deviations from original `team.yaml` are Docker/local jobs instead of
 Podman/Hub jobs; Pastel instead of rumdl; hosted `gpt-6.1-sol` medium Responses instead
-of Qwen3.5-9B; 50 minutes from first real turn plus up to 10 minutes final instead
+of Qwen3.5-9B; 25 minutes from first real turn plus up to 5 minutes final instead
 of 2 hours plus 20 minutes. The hosted route has no Hub model revision. Context
 200,000 and output 32,768 are configured metadata, not independently established
 provider capabilities. The upstream 30 minute turn timeout and normal 20 minute
@@ -45,7 +45,7 @@ flock -w 900 experiments/fidelity/manage/four.lock "$LEGION_PYTHON" -B \
 `preflight` takes the same arguments but launches no workers and makes no inference
 request. `rehearse` drives the real four native clients through the original tools:
 one member publishes, mentions a peer, the peer syncs and publishes a dependent
-program, then the controller clock jumps to first-turn + 50 minutes. All four final
+program, then the controller clock jumps to first-turn + 25 minutes. All four final
 turns independently sync/build/execute the same main. This proves transport and
 mechanism, not model collaboration or Pastel task quality. `verify.py --rebuild`
 checks captured final tool results, mention cause and authorship, then independently
@@ -57,7 +57,7 @@ Real activation belongs to the experiment owner after separate authorization:
 ```bash
 flock -w 900 experiments/fidelity/manage/four.lock "$LEGION_PYTHON" -B \
   benchmarks/fidelity/reference/legion/live/launch.py run \
-  --seconds 3600 --work experiments/fidelity/l-live-authorized-new \
+  --seconds 1800 --work experiments/fidelity/l-live-authorized-new \
   --image anyswarm-414-rehearsal-legion-source:local \
   --task experiments/fidelity/public-tasks/sharkdp--pastel.b60e899 \
   --relay-url http://127.0.0.1:PORT/v1 \

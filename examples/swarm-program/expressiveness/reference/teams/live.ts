@@ -2,7 +2,7 @@ import { defineSwarm, type Agent, type Medium, type ObservationCursor } from '@a
 import type { ManagedDefinition } from '@anyswarm/core/adapters';
 import { initial, request } from '../../common.js';
 import { operation, type Trial } from '../../live/trial.js';
-import { TeamWorkspace, asJson, type TeamOptions } from './workspace.js';
+import { TeamWorkspace, asJson, teamInput, type TeamOptions } from './workspace.js';
 
 export type LiveTeamOptions = Partial<Pick<TeamOptions, 'lead' | 'members' | 'directory'>> & {
   material: { field: string; expected: string }[];
@@ -30,11 +30,13 @@ export function teamsLiveTrial(options: LiveTeamOptions): Trial & { workspace: T
     run(tx, action) {
       const actor = names.get(action.subject);
       if (!actor) throw Error('Unknown team participant');
-      const data = action.input as Record<string, any>;
+      const data = teamInput(action.input);
+      if (!data) return { status: 'rejected', code: 'INVALID_INPUT' };
       let value: unknown;
       if (action.op === 'brief') {
         const task = workspace.tasks.find((task) => task.id === data.task);
-        if (actor === lead || !task || task.owner !== actor) return { status: 'rejected', code: 'NOT_OWNER' };
+        if (actor === lead || !task || task.owner !== actor || task.status !== 'in progress')
+          return { status: 'rejected', code: 'NOT_OWNER' };
         if (task.id === ids[0])
           value = {
             task: task.id,
@@ -58,6 +60,7 @@ export function teamsLiveTrial(options: LiveTeamOptions): Trial & { workspace: T
         const final = workspace.tasks.find((task) => task.id === ids[2]);
         if (actor !== lead || final?.status !== 'completed' || !final.result)
           return { status: 'rejected', code: 'UNFINISHED' };
+        if (typeof data.summary !== 'string') return { status: 'rejected', code: 'INVALID_INPUT' };
         delivered = { summary: data.summary, artifact: final.result };
         value = { status: 'completed' };
       } else value = workspace.call(actor, action.op, action.input);
@@ -131,7 +134,7 @@ export function teamsLiveTrial(options: LiveTeamOptions): Trial & { workspace: T
           if (busy.has(name) || queued.has(name)) continue;
           const tasks = workspace.observe();
           const ready = tasks.filter(
-            (task) => !task.blocked && task.status !== 'completed' && (!task.owner || task.owner === name),
+            (task) => !task.blocked && task.status === 'pending' && (!task.owner || task.owner === name),
           );
           const final = workspace.tasks.find((task) => task.id === ids[2]);
           const unread = workspace.hasUnread(name);

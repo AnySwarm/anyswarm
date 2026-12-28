@@ -1,9 +1,9 @@
+import { Queue } from './queue.js';
 import { createHost } from '@anyswarm/core/run';
 import { localProvider, scriptExecutor, type AttachedMedium } from '@anyswarm/core/adapters';
 import type { AgentPort, Json } from '@anyswarm/core/build';
 import { bound, request } from '../../../examples/swarm-program/expressiveness/common.js';
 import { researchTrial } from '../../../examples/swarm-program/expressiveness/reference/research/program.js';
-import { json } from '../../../examples/swarm-program/expressiveness/reference/research/workspace.js';
 
 type Input = {
   question: string;
@@ -23,26 +23,6 @@ type Input = {
   requiredSources?: string[];
   failSources?: string[];
 };
-type Job = { op: string; input: Json; resolve: (value: any) => void; reject: (error: unknown) => void };
-class Queue {
-  jobs: Job[] = [];
-  wake?: () => void;
-  closed = false;
-  async next() {
-    while (!this.jobs.length && !this.closed) await new Promise<void>((resolve) => (this.wake = resolve));
-    return this.jobs.shift();
-  }
-  invoke(op: string, input: unknown) {
-    return new Promise<any>((resolve, reject) => {
-      this.jobs.push({ op, input: json(input), resolve, reject });
-      this.wake?.();
-    });
-  }
-  close() {
-    this.closed = true;
-    this.wake?.();
-  }
-}
 export async function run({
   input,
 }: {
@@ -118,8 +98,14 @@ export async function run({
           );
         } else
           job.resolve(
-            (await port.invoke(await bound(port, 'research'), job.op, job.input, request('tool-' + ordinal++)))
-              .value,
+            (
+              await port.invoke(
+                await bound(port, 'research'),
+                job.op,
+                job.input,
+                request('tool-' + ordinal++),
+              )
+            ).value,
           );
       } catch (error) {
         job.reject(error);
@@ -143,7 +129,8 @@ export async function run({
   );
   try {
     await allReady.promise;
-    const invoke = (actor: string, op: string, args: unknown = {}) => queues.get(actor)!.invoke(op, args);
+    const invoke = (actor: string, op: string, args: unknown = {}) =>
+      queues.get(actor)!.invoke<Record<string, any>>(op, args);
     if (input.scenario === 'plan') {
       const memory = await invoke(lead, 'plan', { views: input.views });
       queues.get(lead)!.close();
@@ -186,18 +173,20 @@ export async function run({
           source: view.source,
           finding: source.paragraphs.join('\n'),
         });
-        discoveries.push({ ...result, contextSources: [view.source] });
+        if (result.actor !== actor || result.source !== view.source || typeof result.finding !== 'string')
+          throw Error('Research finding was not published by its assigned member');
+        discoveries.push({
+          actor: result.actor,
+          source: result.source,
+          contextSources: [view.source],
+          finding: result.finding,
+        });
       }
       events.push(
         { key: 'tasks', value: tasks },
         {
           key: 'discoveries',
-          value: discoveries.map(({ actor, source, contextSources, finding }) => ({
-            actor,
-            source,
-            contextSources,
-            finding,
-          })),
+          value: discoveries,
         },
       );
     } else if (input.scenario === 'parallel') {
@@ -231,7 +220,10 @@ export async function run({
         const document = await invoke(actor, 'source', { source });
         await invoke(actor, 'publish', { source, finding: document.paragraphs.join('\n') });
       }
-      const result = await invoke(lead, 'evidence', { sources: input.initialSources, authority: input.authority });
+      const result = await invoke(lead, 'evidence', {
+        sources: input.initialSources,
+        authority: input.authority,
+      });
       if (result.decision.source) {
         const source = result.decision.source as string,
           actor = input.researchers[0];
@@ -240,8 +232,18 @@ export async function run({
         const finding = await invoke(actor, 'publish', { source, finding: document.paragraphs.join('\n') });
         result.causalActions.push({ kind: 'read', source, finding: finding.finding });
       }
-      for (const key of ['initialFindings', 'decision', 'causalActions']) events.push({ key, value: result[key] });
+      for (const key of ['initialFindings', 'decision', 'causalActions'])
+        events.push({ key, value: result[key] });
     } else if (input.scenario === 'citations') {
+      for (const [index, view] of input.views.entries()) {
+        const actor = input.researchers[index];
+        await invoke(lead, 'assign', { child: actor, document: view.source });
+        const document = await invoke(actor, 'source', { source: view.source });
+        await invoke(actor, 'publish', { source: view.source, finding: document.paragraphs[0] });
+      }
+      const { findings } = await invoke(lead, 'findings');
+      if (findings.length !== input.views.length) throw Error('Incomplete research before citation review');
+      await invoke(lead, 'submit', { claims: input.claims });
       for (const claim of input.claims ?? [])
         await invoke('citation', 'source', {
           source: (claim as { citation: { source: string } }).citation.source,
@@ -277,7 +279,9 @@ export async function run({
         }
       }
       const findings = (await invoke(lead, 'findings')).findings as { source: string }[];
-      const missing = (input.requiredSources ?? []).filter((source) => !findings.some((f) => f.source === source));
+      const missing = (input.requiredSources ?? []).filter(
+        (source) => !findings.some((f) => f.source === source),
+      );
       events.push(
         { key: 'researchers', value: researchers },
         {

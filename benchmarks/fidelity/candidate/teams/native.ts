@@ -54,7 +54,6 @@ export async function nativeDelivery(input: DeliveryInput, work: string) {
     ...input,
     initial,
     autoDelivery: true,
-    notify: false,
     onMember: (name, agent) => names.set(agent.id, name),
   });
   const actorOf = (body: ModelInput) => {

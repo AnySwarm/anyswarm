@@ -1,7 +1,9 @@
+import { Queue } from './queue.js';
 import {
   sealEvidence,
   verifyEvidence,
 } from '../../../examples/swarm-program/expressiveness/reference/scalemas/evidence.js';
+import { nativeHistoryProbe } from './scalemas/history.js';
 import { nativeReadProbe } from './scalemas/native.js';
 import { createHost } from '@anyswarm/core/run';
 import { localProvider, scriptExecutor } from '@anyswarm/core/adapters';
@@ -25,31 +27,12 @@ type Input = {
   initialActions?: Record<string, number>;
   initialStep?: number;
 };
-type Job = { op: string; input: Json; resolve: (value: unknown) => void; reject: (error: unknown) => void };
-class WorkQueue {
-  jobs: Job[] = [];
-  wake?: () => void;
-  closed = false;
-  async next() {
-    while (!this.jobs.length && !this.closed) await new Promise<void>((resolve) => (this.wake = resolve));
-    return this.jobs.shift();
-  }
-  invoke(op: string, input: Json) {
-    return new Promise<unknown>((resolve, reject) => {
-      this.jobs.push({ op, input, resolve, reject });
-      this.wake?.();
-    });
-  }
-  close() {
-    this.closed = true;
-    this.wake?.();
-  }
-}
 
 /** Driver owns only clocks, barriers and fixture actions. Member operations always
  * traverse a live AgentPort and the public datastore tool surface. */
 export async function run({
   input,
+  vector,
   work,
 }: {
   input: Input;
@@ -62,7 +45,7 @@ export async function run({
   const events: { key: string; value: unknown }[] = [];
   const activity: { actor: string; event: string }[] = [];
   const names = new Map<string, string>(),
-    queues = new Map(input.members.map((member) => [member.id, new WorkQueue()]));
+    queues = new Map(input.members.map((member) => [member.id, new Queue()]));
   const ready = Promise.withResolvers<void>();
   let readyCount = 0;
   const trial = scaleMASTrial({
@@ -100,7 +83,10 @@ export async function run({
     }
     activity.push({ actor, event: 'finished' });
   });
-  const host = createHost({ managed: trial.managed, profiles: { peer: { provider: localProvider(), executor } } });
+  const host = createHost({
+    managed: trial.managed,
+    profiles: { peer: { provider: localProvider(), executor } },
+  });
   const handle = await host.start(
     trial.program,
     null,
@@ -195,6 +181,7 @@ export async function run({
     const native = input.operations?.some((operation) => operation.capture === 'nine')
       ? await nativeReadProbe(trial.store, work)
       : undefined;
+    const history = vector === 'history_rewrite' ? await nativeHistoryProbe(work) : undefined;
     const result = {
       events,
       raw: {
@@ -203,14 +190,17 @@ export async function run({
         resources: report.resources,
         execution: report.execution,
         ...(evidenceIntegrity ? { evidenceIntegrity } : {}),
+        ...(history?.raw ? { history: history.raw } : {}),
         ...(native?.raw ? { native: native.raw } : {}),
       },
       records: [
         Buffer.from(await handle.exportRecord()).toString('utf8'),
+        ...(history?.record ? [history.record] : []),
         ...(native?.record ? [native.record] : []),
       ],
     };
-    return native?.blocked ? { ...result, blocked: native.blocked } : result;
+    const blocked = native?.blocked ?? history?.blocked;
+    return blocked ? { ...result, blocked } : result;
   } finally {
     for (const queue of queues.values()) queue.close();
     await handle.stop(request('cleanup'));

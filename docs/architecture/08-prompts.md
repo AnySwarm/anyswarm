@@ -145,3 +145,13 @@ observes a native model input. A compiled template alone does not prove receipt.
   precedes its own reply. The operator can inspect request and tool digests,
   client events and independent effects. The repository cannot recover omitted
   provider context or equate operator access with member visibility.
+
+The optional ScaleMAS history deployment starts a new native thread for each
+decision. The ordinary member instructions are extended with the generated
+decision contract. The JSON input carries the task, summary, retained turns,
+tool schemas and remaining action and group budgets. At ten turns, a separate
+no-tool request sends the prior summary and seven oldest turns to the same
+backend and model with the summary instruction. The next decision includes
+the returned summary and three recent turns. The controlled S08 check inspects
+the requests received by the local endpoint. The short live workload uses
+ordinary native tools and does not assume that a client compacts at this point.

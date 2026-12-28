@@ -209,13 +209,34 @@ export class ScaleMASStore {
     throw Error('Unknown observer subject ' + subject);
   }
   final(answer: Publication) {
+    if (
+      !answer ||
+      !['subtask', 'artifact', 'rationale'].every(
+        (key) =>
+          typeof answer[key as keyof Publication] === 'string' && String(answer[key as keyof Publication]).trim(),
+      )
+    )
+      return { status: 'rejected', code: 'INVALID_INPUT' };
+    if (!Array.isArray(answer.references) || answer.references.some((ref) => typeof ref !== 'string'))
+      return { status: 'rejected', code: 'INVALID_REFERENCE' };
+    if (answer.references.length > 32) return { status: 'rejected', code: 'REFERENCE_LIMIT' };
     const references = [...new Set(answer.references)];
     const missing = references.filter(
       (address) => !this.messages.some((message) => message.address === address) && !this.resources.has(address),
     );
-    return missing.length
-      ? { status: 'rejected', code: 'INVALID_REFERENCE', reference: missing[0] }
-      : { status: 'submitted', ...structuredClone(answer) };
+    if (missing.length) return { status: 'rejected', code: 'INVALID_REFERENCE', reference: missing[0] };
+    for (const reference of references) {
+      const escaped = reference.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const named = new RegExp('(^|[^\\p{L}\\p{N}_])' + escaped + '(?![\\p{L}\\p{N}_])', 'u');
+      const explained = answer.rationale.split(';').some((clause) => {
+        const match = named.exec(clause);
+        return (
+          match && /[\p{L}\p{N}]/u.test(clause.slice(0, match.index) + clause.slice(match.index + match[0].length))
+        );
+      });
+      if (!explained) return { status: 'rejected', code: 'MISSING_RATIONALE', reference };
+    }
+    return { status: 'submitted', ...structuredClone(answer) };
   }
 }
 

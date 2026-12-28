@@ -587,9 +587,9 @@ def main():
             parser.error("Prepared image changed: " + name)
     if (args.work / "team-start.json").exists():
         parser.error("Each run requires a fresh work directory")
-    seconds = args.seconds or (150 if args.command == "rehearse" else 3600)
-    if args.command == "run" and seconds != 3600:
-        parser.error("Paid variant work window must be3600 seconds")
+    seconds = args.seconds or (150 if args.command == "rehearse" else 1800)
+    if args.command == "run" and seconds != 1800:
+        parser.error("Paid variant work window must be 1800 seconds")
     controlled = None
     if args.command == "rehearse":
         controlled = ControlledModel(work=args.work).start()

@@ -41,7 +41,7 @@ export function researchLiveTrial(options: LiveResearchOptions): Trial & { works
       const actor = names.get(action.subject);
       if (!actor) throw Error('Unknown research actor');
       const value = workspace.call(actor, action.op, action.input);
-      if (!read.has(action.op)) {
+      if (value.status !== 'rejected' && !read.has(action.op)) {
         tx.put(
           'memory',
           json({
@@ -135,7 +135,8 @@ export function researchLiveTrial(options: LiveResearchOptions): Trial & { works
             instruction:
               'Independently inspect the original paragraphs, audit every claim, repair citations or mark unverified.',
           });
-        if (workspace.audited) await schedule(lead, 'audited', workspace.audited);
+        if (workspace.audited)
+          await schedule(lead, 'audited-' + JSON.stringify(workspace.audited), workspace.audited);
         else if (workspace.discoveries.length)
           await schedule(lead, 'findings-' + workspace.discoveries.length, {
             actor: lead,

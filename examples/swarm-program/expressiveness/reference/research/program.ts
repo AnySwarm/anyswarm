@@ -15,6 +15,7 @@ export const researchOperations = [
   'findings',
   'evidence',
   'audit',
+  'submit',
 ] as const;
 export type ResearchTrialOptions = ResearchOptions & {
   members: string[];
@@ -25,9 +26,7 @@ export type ResearchTrialOptions = ResearchOptions & {
 };
 /** A deployment-neutral Program. The executor/model chooses the plan and tool
  * calls. The Program supplies independent identities, grants and state only. */
-export function researchTrial(
-  options: ResearchTrialOptions,
-): Trial & {
+export function researchTrial(options: ResearchTrialOptions): Trial & {
   workspace: ResearchWorkspace;
   agents: Map<string, Agent>;
   activateMember: (name: string, input: Json) => Promise<void>;
@@ -53,7 +52,7 @@ export function researchTrial(
       const actor = names.get(action.subject);
       if (!actor) throw Error('Unknown research principal');
       const value = workspace.call(actor, action.op, action.input);
-      if (!['memory', 'task', 'source', 'findings'].includes(action.op))
+      if (value.status !== 'rejected' && !['memory', 'task', 'source', 'findings'].includes(action.op))
         tx.put(
           'workspace',
           json({ plan: workspace.plan, allocations: workspace.allocations, findings: workspace.discoveries }),

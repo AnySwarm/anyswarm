@@ -37,7 +37,7 @@ export async function source(options: Options, config: Source) {
       '--work',
       id === 'source-L' ? join(dirname(directory), 'l-live-' + basename(directory)) : join(directory, 'original'),
       '--seconds',
-      '3600',
+      String(options.durationMs / 1000),
       '--relay-url',
       route.baseUrl,
       '--relay-token-file',
@@ -65,7 +65,7 @@ export async function source(options: Options, config: Source) {
       env,
       cwd: directory,
       stdio: ['ignore', file.fd, file.fd],
-      timeout: 4_800_000,
+      timeout: options.durationMs + 1_200_000,
       killSignal: 'SIGTERM',
     });
     const code = await new Promise<number | null>((resolve, reject) => {

@@ -82,6 +82,7 @@ const templates: [string, string, [string, string?][]][] = [
   ['Agensh role rendering and session tools', reference + 'agensh/system.ts', [
     ['  #generation(', '  async #systemMessage('], ['  tools():', '  async close(']]],
   ['Compiler role and generation', reference + 'compiler/program.ts', [['export const compilerInstructions', '  return {\n    roles:']]],
+  ['ScaleMAS history decisions and model summary', reference + 'scalemas/history.ts', [['export const summaryInstruction', 'export async function rewriteHistory']]],
   ['ScaleMAS symmetric roles and tools', reference + 'scalemas/program.ts', [['export const scaleMASInstructions', 'export interface ScaleMASProgramOptions']]],
   ['Research plans, work and citation', reference + 'research/live.ts', [['  const program =']]],
   ['Team delivery, roles and tools', reference + 'teams/live.ts', [['  const managed:']]],
