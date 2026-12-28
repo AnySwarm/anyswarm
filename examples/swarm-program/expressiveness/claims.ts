@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { defineSwarm, type Agent } from '@anyswarm/core/build';
 import { localProvider, scriptExecutor, type ManagedDefinition } from '@anyswarm/core/adapters';
 import { createHost } from '@anyswarm/core/run';
@@ -20,7 +21,7 @@ export function claimMedium(policy: ClaimPolicy): ManagedDefinition {
 }
 
 /** The Program and each member's requests are identical across all three policy definitions. */
-export async function runClaimPolicies() {
+export async function runClaimPolicies(directory?: string) {
   const results = [];
   for (const policy of ['overlap', 'exclusive', 'dependency'] as const) {
     const members: Agent[] = [];
@@ -40,7 +41,7 @@ export async function runClaimPolicies() {
         if ((error as { code?: string }).code !== 'CONFLICT') throw error;
       }
     });
-    const host = createHost({ managed: { claims: claimMedium(policy) },
+    const host = createHost({ directory: directory && join(directory, policy), managed: { claims: claimMedium(policy) },
       profiles: { peer: { provider: localProvider(), executor } } });
     const program = defineSwarm<null>({
       name: 'claim-policies',

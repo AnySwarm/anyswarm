@@ -1,0 +1,837 @@
+[
+  {
+    "id": "A01",
+    "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/common/wake_schedule.py; tasks/programbench/skill_pack.py",
+    "owner": "Program",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "default",
+        "input": {
+          "workers": 4,
+          "durationMs": 3600000
+        },
+        "checks": [
+          "starts",
+          "skills",
+          "sharedEnd"
+        ],
+        "component": "Original wake_schedule, SkillConfig and ProgramBench defaults"
+      }
+    ],
+    "faults": [
+      {
+        "name": "simultaneous",
+        "vector": "default",
+        "key": "starts",
+        "value": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A02",
+    "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/mini-router/src/dispatcher.ts:Dispatcher",
+    "owner": "Session",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "queued-before-kickoff",
+        "input": {
+          "mode": "present"
+        },
+        "checks": [
+          "first",
+          "later",
+          "states"
+        ],
+        "component": "Real Dispatcher and MySQL EventStore with controlled ACP receiver"
+      },
+      {
+        "name": "absent",
+        "input": {
+          "mode": "absent",
+          "waitMs": 300000,
+          "ticks": [
+            299999,
+            300000
+          ]
+        },
+        "checks": [
+          "first",
+          "waiting",
+          "states"
+        ],
+        "component": "Original Dispatcher default kickoff timeout under a controlled monotonic clock at 299999 and 300000 ms"
+      },
+      {
+        "name": "first-fails",
+        "input": {
+          "mode": "fail"
+        },
+        "checks": [
+          "first",
+          "states"
+        ],
+        "component": "Real Dispatcher retry path"
+      },
+      {
+        "name": "retry-recovery",
+        "input": {
+          "mode": "recovery"
+        },
+        "checks": [
+          "first",
+          "early",
+          "late",
+          "later",
+          "states"
+        ],
+        "component": "Original retry deadlines, real MySQL claimRetryReady and Dispatcher dispatchSpecific after failure"
+      }
+    ],
+    "faults": [
+      {
+        "name": "backlog-first",
+        "vector": "queued-before-kickoff",
+        "key": "first",
+        "value": [
+          "group",
+          "git",
+          "system",
+          "kickoff"
+        ]
+      },
+      {
+        "name": "retry-too-early",
+        "vector": "retry-recovery",
+        "key": "early",
+        "value": [
+          "dm"
+        ]
+      },
+      {
+        "name": "kickoff-wait-reduced",
+        "vector": "absent",
+        "key": "waiting",
+        "value": {
+          "before": [
+            "post",
+            "push",
+            "notice"
+          ],
+          "at": [
+            "post",
+            "push",
+            "notice"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "A03",
+    "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/agent/mcp/notice_shim.cjs; core/board-service/main.py:pending",
+    "owner": "Session",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "tool-reply",
+        "input": {
+          "marker": "peer-vector-741",
+          "group": "group-vector-852"
+        },
+        "checks": [
+          "toolContent",
+          "noticeIds",
+          "shown",
+          "groupStillQueued"
+        ],
+        "component": "Actual upstream notice shim with MCP text server and original Board/MySQL"
+      },
+      {
+        "name": "native-input",
+        "input": {
+          "marker": "peer-vector-741",
+          "group": "group-vector-852"
+        },
+        "checks": [
+          "nativeMessageKinds",
+          "toolContent",
+          "turns"
+        ],
+        "component": "Actual native client request after real upstream MCP shim"
+      }
+    ],
+    "faults": [
+      {
+        "name": "poll-only",
+        "vector": "tool-reply",
+        "key": "toolContent",
+        "value": [
+          "base-text"
+        ]
+      },
+      {
+        "name": "extra-turn",
+        "vector": "native-input",
+        "key": "turns",
+        "value": 2
+      }
+    ]
+  },
+  {
+    "id": "A04",
+    "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/agent/mcp/notice_shim.cjs; core/board-service/main.py:shown",
+    "owner": "Session",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "before-output-interrupt",
+        "input": {
+          "interrupt": true
+        },
+        "checks": [
+          "shownBeforeEmission",
+          "lease",
+          "redelivery"
+        ],
+        "component": "Original Board notice lease and interrupted shim process"
+      },
+      {
+        "name": "delivered",
+        "input": {
+          "interrupt": false
+        },
+        "checks": [
+          "toolContent",
+          "shownAfterEmission",
+          "redelivery"
+        ],
+        "component": "Original shim emission and original notice acknowledgement"
+      }
+    ],
+    "faults": [
+      {
+        "name": "shown-too-soon",
+        "vector": "before-output-interrupt",
+        "key": "shownBeforeEmission",
+        "value": [
+          1
+        ]
+      },
+      {
+        "name": "overwrite-answer",
+        "vector": "delivered",
+        "key": "toolContent",
+        "value": [
+          "peer notice only"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A05",
+    "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/mini-router/src/group_messages.ts:groupMessagePayloads",
+    "owner": "Session",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "thirty-two",
+        "input": {
+          "count": 32
+        },
+        "checks": [
+          "inline",
+          "history"
+        ],
+        "component": "Original groupMessagePayloads with actual filesystem"
+      },
+      {
+        "name": "thirty-three",
+        "input": {
+          "count": 33
+        },
+        "checks": [
+          "inline",
+          "history",
+          "mentions"
+        ],
+        "component": "Original groupMessagePayloads writes complete JSONL"
+      }
+    ],
+    "faults": [
+      {
+        "name": "lost-earlier",
+        "vector": "thirty-three",
+        "key": "history",
+        "value": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A06",
+    "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/board-service/shared_lessons.py:SharedLessons",
+    "owner": "Medium",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "overlap",
+        "input": {
+          "task": "normalize"
+        },
+        "checks": [
+          "claims",
+          "readers",
+          "nextChoice"
+        ],
+        "component": "Real Board storage with two agents; controlled independent member actions"
+      }
+    ],
+    "faults": [
+      {
+        "name": "exclusive",
+        "vector": "overlap",
+        "key": "claims",
+        "value": [
+          "worker1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A07",
+    "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/board-service/shared_lessons.py:_is_expired_claim; main.py:get_grep",
+    "owner": "Medium",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "ttl",
+        "input": {
+          "ticks": [
+            3599,
+            3600,
+            3601
+          ]
+        },
+        "checks": [
+          "visible",
+          "history"
+        ],
+        "component": "Real SharedLessons clock plus actual persisted-history grep"
+      }
+    ],
+    "faults": [
+      {
+        "name": "equal-expiry",
+        "vector": "ttl",
+        "key": "visible",
+        "value": [
+          true,
+          false,
+          false
+        ]
+      },
+      {
+        "name": "delete-history",
+        "vector": "ttl",
+        "key": "history",
+        "value": []
+      }
+    ]
+  },
+  {
+    "id": "A08",
+    "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/board-service/verifier.py:verify_note; main.py:post_note",
+    "owner": "Medium",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "caps",
+        "input": {
+          "short": [
+            100,
+            101
+          ],
+          "long": [
+            300,
+            301
+          ]
+        },
+        "checks": [
+          "lengths",
+          "statuses",
+          "historyCount"
+        ],
+        "component": "Original verifier and Board admission"
+      },
+      {
+        "name": "evidence",
+        "input": {
+          "values": [
+            "missing",
+            "pending",
+            "valid"
+          ]
+        },
+        "checks": [
+          "statuses",
+          "history"
+        ],
+        "component": "Original evidence validation"
+      }
+    ],
+    "faults": [
+      {
+        "name": "placeholder-accepted",
+        "vector": "evidence",
+        "key": "statuses",
+        "value": [
+          "admitted",
+          "admitted",
+          "admitted",
+          "admitted",
+          "admitted",
+          "admitted"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A09",
+    "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/board-service/shared_lessons.py:_admit; main.py:get_grep",
+    "owner": "Medium",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "replacement",
+        "input": {
+          "delegation": "parse"
+        },
+        "checks": [
+          "current",
+          "history"
+        ],
+        "component": "Original persisted Board and SharedLessons replacement"
+      },
+      {
+        "name": "window",
+        "input": {
+          "count": 2001
+        },
+        "checks": [
+          "window",
+          "historyCount",
+          "oldestGrep"
+        ],
+        "component": "Original persisted Board window and SQL grep"
+      }
+    ],
+    "faults": [
+      {
+        "name": "replace-other-author",
+        "vector": "replacement",
+        "key": "current",
+        "value": []
+      },
+      {
+        "name": "truncate-history",
+        "vector": "window",
+        "key": "historyCount",
+        "value": 2000
+      }
+    ]
+  },
+  {
+    "id": "A10",
+    "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/board-service/main.py:get_snapshot",
+    "owner": "Medium",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "readers",
+        "input": {
+          "readers": [
+            "worker2",
+            "worker3"
+          ]
+        },
+        "checks": [
+          "first",
+          "second",
+          "otherFirst",
+          "lateDuplicate"
+        ],
+        "component": "Original Board snapshots and independent MySQL cursors"
+      },
+      {
+        "name": "considered-stale",
+        "input": {
+          "ticks": [
+            0,
+            3601
+          ]
+        },
+        "checks": [
+          "initial",
+          "repeat",
+          "otherReader"
+        ],
+        "component": "Original snapshots advance past folded, expired and replaced entries independently per reader"
+      }
+    ],
+    "faults": [
+      {
+        "name": "global-cursor",
+        "vector": "readers",
+        "key": "otherFirst",
+        "value": []
+      },
+      {
+        "name": "old-items-reappear",
+        "vector": "considered-stale",
+        "key": "repeat",
+        "value": [
+          "expired-claim",
+          "old-patch",
+          "duplicate-fact"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A11",
+    "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/board-service/main.py; public SUGGESTION protocol",
+    "owner": "Medium",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "negotiation",
+        "input": {
+          "task": "conversion",
+          "probeText": "<B>X</B>",
+          "baselineSource": "def convert(text):\n    return text\n",
+          "predecessorSource": "def convert(text):\n    return text\n\ndef normalize(text):\n    return text.lower()\n"
+        },
+        "checks": [
+          "messages",
+          "before",
+          "after",
+          "stale",
+          "acceptRequired"
+        ],
+        "component": "Actual Board and private collaboration delivery with independent build probes",
+        "local": [
+          "before",
+          "after",
+          "stale"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "requires-accept",
+        "vector": "negotiation",
+        "key": "acceptRequired",
+        "value": true
+      }
+    ]
+  },
+  {
+    "id": "A12",
+    "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 skills/library/idle_watchdog.py; publish_nudge.py; infra/runtime.py",
+    "owner": "Program",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "idle",
+        "input": {
+          "ticks": [
+            599,
+            600,
+            660,
+            1199,
+            1200
+          ],
+          "workers": [
+            "idle",
+            "busy",
+            "pending",
+            "retired"
+          ]
+        },
+        "checks": [
+          "nudges",
+          "recipients"
+        ],
+        "component": "Original Runtime and registered ProgramBench skill hooks with FakeHost clock"
+      },
+      {
+        "name": "publish",
+        "input": {
+          "notes": [
+            false,
+            true
+          ]
+        },
+        "checks": [
+          "nudges",
+          "repeat"
+        ],
+        "component": "Original publish_nudge Runtime event hook"
+      }
+    ],
+    "faults": [
+      {
+        "name": "immediate",
+        "vector": "idle",
+        "key": "nudges",
+        "value": [
+          0,
+          60,
+          120,
+          180,
+          240
+        ]
+      },
+      {
+        "name": "self-loop",
+        "vector": "publish",
+        "key": "repeat",
+        "value": [
+          4,
+          4
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A13",
+    "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/secret-service/identities.py; Board stale-session guards",
+    "owner": "Session",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "rotation",
+        "input": {
+          "retire": "worker1",
+          "checkpoint": "shared-commit"
+        },
+        "checks": [
+          "identities",
+          "oldAuth",
+          "oldTargets",
+          "staleWrites",
+          "publicHistory",
+          "privateContext"
+        ],
+        "component": "Original identity service using actual Gitea and Mattermost services"
+      }
+    ],
+    "faults": [
+      {
+        "name": "reuse-thread",
+        "vector": "rotation",
+        "key": "privateContext",
+        "value": [
+          "old-marker"
+        ]
+      },
+      {
+        "name": "reuseRetiredGeneration",
+        "vector": "rotation",
+        "key": "identities",
+        "raw": true,
+        "path": [
+          "replacement",
+          "generation"
+        ],
+        "value": 1
+      }
+    ]
+  },
+  {
+    "id": "A14",
+    "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/common/run_control.py:refresh_allowed/admitted; secret-service/identities.py:rotate",
+    "owner": "Program",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "clock",
+        "input": {
+          "start": 100000,
+          "duration": 3600,
+          "ticks": [
+            2699999,
+            2700000,
+            2700001
+          ]
+        },
+        "checks": [
+          "refresh",
+          "admitted"
+        ],
+        "component": "Original run_control writes control file and evaluates cutoff"
+      },
+      {
+        "name": "rotation-admission",
+        "input": {
+          "start": 100000,
+          "duration": 3600
+        },
+        "checks": [
+          "first",
+          "delayedConnect",
+          "retry",
+          "secondRetirement"
+        ],
+        "component": "Original Identities rotation against actual Gitea and Mattermost"
+      }
+    ],
+    "faults": [
+      {
+        "name": "late-connect-rejected",
+        "vector": "clock",
+        "key": "admitted",
+        "value": [
+          true,
+          false,
+          false
+        ]
+      },
+      {
+        "name": "one-replacement",
+        "vector": "rotation-admission",
+        "key": "secondRetirement",
+        "value": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "A15",
+    "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 skills/library/deadline.py; tasks/programbench/scripts/pbench_run.sh",
+    "owner": "Program",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "reminders",
+        "input": {
+          "duration": 3600,
+          "ticks": [
+            2699,
+            2700,
+            3299,
+            3300,
+            3600
+          ]
+        },
+        "checks": [
+          "reminders"
+        ],
+        "component": "Original Runtime deadline hooks with FakeHost clock"
+      },
+      {
+        "name": "frozen-tree",
+        "input": {
+          "deadline": 3600000
+        },
+        "checks": [
+          "deadlineTree",
+          "lateTree",
+          "exportTree",
+          "released"
+        ],
+        "component": "Actual upstream ProgramBench export/freeze with real Git and service resources"
+      }
+    ],
+    "faults": [
+      {
+        "name": "export-latest",
+        "vector": "frozen-tree",
+        "key": "exportTree",
+        "value": {
+          "version": "late\n",
+          "unmerged": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "A16",
+    "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 Agensh 1.5 ProgramBench complete collaboration chain",
+    "owner": "Program",
+    "basis": "upstream",
+    "vectors": [
+      {
+        "name": "handover",
+        "input": {
+          "task": "jgm__pandoc.5caad90",
+          "workers": 4,
+          "probeText": "<B>X</B>",
+          "baselineSource": "def convert(text):\n    return text\n",
+          "predecessorSource": "def convert(text):\n    return text\n\ndef normalize(text):\n    return text.lower()\n"
+        },
+        "checks": [
+          "newMemberRead",
+          "fetched",
+          "newCommit",
+          "before",
+          "after",
+          "ablated",
+          "released"
+        ],
+        "component": "Original Board, Git, identity rotation, router and actual independent model client",
+        "local": [
+          "before",
+          "after",
+          "ablated"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "operator-read",
+        "vector": "handover",
+        "key": "newMemberRead",
+        "value": "operator"
+      }
+    ]
+  }
+]

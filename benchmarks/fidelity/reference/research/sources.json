@@ -1,0 +1,16 @@
+{
+  "key": "research",
+  "url": "https://www.anthropic.com/research/multi-agent-research-system",
+  "finalUrl": "https://www.anthropic.com/research/multi-agent-research-system",
+  "sha256": "441a900a6529720d71a4ecea1b2b3fba9b7386523206db3fc48e3d790123ed58",
+  "fetchedUTC": "2026-12-28T03:15:58.073514+00:00",
+  "sections": {
+    "R01": "Architecture overview for Research, plan persisted to Memory",
+    "R02": "Architecture overview, specialized Subagents; Prompt engineering item 2",
+    "R03": "Architecture overview, simultaneous independent searches; worker parallel tool use is an explicit controlled extension",
+    "R04": "Architecture overview, Lead synthesis and further research",
+    "R05": "Architecture overview, separate CitationAgent document locations",
+    "R06": "M1.5 local recipient-allocation regression",
+    "R07": "Effective evaluation and reliability, evidence-supported output"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "reference": "fdf7efadb9f42aeec6459765c1cd3172aef629b8",
+  "task": "sharkdp__pastel.b60e899",
+  "files": {
+    "instruction.md": "cfe75221771816ce522ed491fdea71b6042af5afbdd33bcf171199102fb180ca",
+    "task.toml": "36e1727d0314a5e427ee6e4069d84ac24aad937e34116b59474c454cb9b9a31d",
+    "environment/Dockerfile": "7a9c730bdc8952e228cc86a786e8646474d1598998fb602253c22a2f47f43ab4",
+    "tests/programbench_evaluator.py": "e8bf1fb89b4bfd28c56b40756ef8d0333faaf8b1cb065627b9ce22493110f0f1",
+    "tests/test.sh": "278446a4283fc9c993bd08167e01e72f7ba83fed74d1866bf8940b2d9d2d69e2",
+    "tests/programbench_task.json": "4fa5a4347d3e41c0c8c7815587cad3080168d2aa23d5624dd433c2cda101e5cc",
+    "tests/blobs/tests/b3978b338c73.tar.gz": "71f6106c941995150b739799654cbbed8aa40431989ef973f350df55df68f368",
+    "tests/blobs/tests/206a6a4738b5.tar.gz": "189af059d86a49166c4634562dbc81bb42083a4aa2a320352a1c116496fe3cef",
+    "tests/blobs/tests/53f61b0b8dab.tar.gz": "7e56caee0d08638759592b61a4035b052e63eb6c4ff500a6b795aebcba71d7dd",
+    "tests/blobs/tests/e1213b502534.tar.gz": "c5946b04f48ea2e7e64164c09d91f6e3930f1b446855ef67ca00ceb31dbb89c2",
+    "tests/blobs/tests/1aa1f7fab351.tar.gz": "40ebc5fecd091d16b39f6fe65f6eddd5698178399134b0ca5ecb035893d37f55",
+    "tests/blobs/tests/879e577b5ec3.tar.gz": "990d9a79916bebb9a7a71a09eb53a9e8f06d7a0664cc91b6c13c0332188b3cb0",
+    "tests/blobs/tests/90a556e7078f.tar.gz": "c5e889f92ed9dd4492b26114221cae20529be06d6aa1791164b6113fb9fb000b",
+    "tests/blobs/tests/c6bf0d5105bc.tar.gz": "8ce6af51272650ae491c377c8d5bc82ef66500cc4695dcbdccabb83e919a4ba8",
+    "tests/blobs/tests/7971c0e1eb53.tar.gz": "f64e6680dd1d8ac3aca82bb1eba8857fc5df2907cf74b1bfa4b1f94d6f4d305b",
+    "tests/blobs/tests/3f777d104aa1.tar.gz": "4ec4ea7c41a4a67ad9ef60ffebd33b83f8676148f2cce37614ee68de48a33e0d",
+    "tests/blobs/tests/f858dd5429cf.tar.gz": "eb16a719fab09c7236bf8a35e512c160d53b5c24bbc50dd6c80065f7400e5f4d"
+  },
+  "cleanroomImage": "programbench/sharkdp_1776_pastel.b60e899:task_cleanroom_v6@sha256:e75597f4307bf02746598d2b7eb8ae136b9978f0c2551e04b065b14e9e5f9c4e"
+}

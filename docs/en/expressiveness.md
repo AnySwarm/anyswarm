@@ -157,3 +157,23 @@ The Agensh example stores context entries individually. For older public results
 **Read evidence at its actual scope.** The default runner scripts every decision and deliberately arranges some conflicts. Its passing assertions prove those mechanisms at the tested sizes. A real model trial must additionally show the native session, actual calls and replies, another member's delivered version, a subsequent action that uses it, an independently checked result, and cleanup. Mark an event that never happened as unobserved. Sessions are not eligible for automatic durable Host replay. Formal experiment resources and evidence follow the [experiment workflow](../workflows/experiment.md).
 
 For long ProgramBench tasks, the [independent evaluator](../architecture/36-expressiveness-verification.md) collects the benchmark tests separately from member self-tests. It reports the full score alongside business checks and adoption evidence. When a checker changes, preserve the original verdict and compare the frozen source archives byte for byte before reporting a separate offline assessment.
+
+## Check reference behavior
+
+Use the [reference comparison guide](../../benchmarks/fidelity/README.md) on a
+built Linux checkout with Node 24. The original examples above retain their
+small tasks. For example, the independent Board loop continues at turn end,
+while the additional Legion team waits for its timer or a qualifying wake.
+Its four private checkouts publish to one main branch.
+
+```sh
+npm run fidelity -- list --check-spec docs/designs/swarm-program/M1.5.md
+npm run fidelity -- doctor --offline
+npm run test:focus -- 'test/cutover/fidelity/*.test.ts'
+```
+
+These steps require no model credential. The [reference Programs](../../examples/swarm-program/expressiveness/reference)
+separate policy, tools and role configuration from deployment. Start with the
+[implementation manual](../architecture/37-reference-fidelity.md) to choose
+the right comparison. The full checks also require pinned upstream dependencies
+and real local services. The live plan is separate and never starts inference.

@@ -1,0 +1,338 @@
+[
+  {
+    "id": "X01",
+    "source": "M1.5 §3, AnySwarm #412 public SDK regression protocol",
+    "owner": "Program / deployment",
+    "basis": "local",
+    "vectors": [
+      {
+        "name": "single",
+        "input": {
+          "value": "__SEED_8__"
+        },
+        "checks": [
+          "dispatches",
+          "output",
+          "commitCount",
+          "selectedChange",
+          "closed"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "duplicate",
+        "vector": "single",
+        "key": "commitCount",
+        "value": 2
+      }
+    ]
+  },
+  {
+    "id": "X02",
+    "source": "M1.5 §3, AnySwarm #412 public SDK regression protocol",
+    "owner": "Program / deployment",
+    "basis": "local",
+    "vectors": [
+      {
+        "name": "policy",
+        "input": {
+          "members": 4,
+          "policies": [
+            "overlap",
+            "exclusive",
+            "dependency"
+          ],
+          "task": "normalize"
+        },
+        "checks": [
+          "applicants",
+          "dispatches",
+          "first",
+          "afterReady",
+          "persistedOwners",
+          "admissions"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "removedRequester",
+        "vector": "policy",
+        "key": "applicants",
+        "value": [
+          4,
+          3,
+          4
+        ]
+      },
+      {
+        "name": "premature",
+        "vector": "policy",
+        "key": "first",
+        "value": [
+          4,
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "id": "X03",
+    "source": "M1.5 §3, AnySwarm #412 public SDK regression protocol",
+    "owner": "Program / deployment",
+    "basis": "local",
+    "vectors": [
+      {
+        "name": "P0",
+        "input": {
+          "backend": "codex",
+          "environment": "docker"
+        },
+        "checks": [
+          "client",
+          "execution",
+          "release"
+        ],
+        "requires": [
+          "docker"
+        ]
+      },
+      {
+        "name": "P1",
+        "input": {
+          "backend": "pi",
+          "environment": "docker"
+        },
+        "checks": [
+          "client",
+          "execution",
+          "release"
+        ],
+        "requires": [
+          "docker"
+        ]
+      },
+      {
+        "name": "P2",
+        "input": {
+          "backend": "dsh",
+          "environment": "docker"
+        },
+        "checks": [
+          "client",
+          "execution",
+          "release"
+        ],
+        "requires": [
+          "docker"
+        ]
+      },
+      {
+        "name": "P3",
+        "input": {
+          "backend": "freehand",
+          "environment": "docker"
+        },
+        "checks": [
+          "client",
+          "execution",
+          "release"
+        ],
+        "requires": [
+          "docker"
+        ]
+      },
+      {
+        "name": "P4",
+        "input": {
+          "backend": "codex",
+          "environment": "worktree"
+        },
+        "checks": [
+          "client",
+          "execution",
+          "release"
+        ],
+        "requires": [
+          "worktree"
+        ]
+      },
+      {
+        "name": "P5",
+        "input": {
+          "backend": "codex",
+          "environment": "opensandbox"
+        },
+        "checks": [
+          "client",
+          "execution",
+          "release"
+        ],
+        "requires": [
+          "opensandbox"
+        ]
+      },
+      {
+        "name": "FL",
+        "input": {
+          "fault": "drop-reply",
+          "backend": "codex",
+          "environment": "docker"
+        },
+        "checks": [
+          "client",
+          "intervention",
+          "progress",
+          "release"
+        ],
+        "requires": [
+          "docker"
+        ]
+      },
+      {
+        "name": "FG",
+        "input": {
+          "fault": "stop-holder",
+          "backend": "codex",
+          "environment": "docker"
+        },
+        "checks": [
+          "client",
+          "intervention",
+          "progress",
+          "release"
+        ],
+        "requires": [
+          "docker"
+        ]
+      },
+      {
+        "name": "FA",
+        "input": {
+          "fault": "defer-write",
+          "backend": "codex",
+          "environment": "docker"
+        },
+        "checks": [
+          "client",
+          "intervention",
+          "progress",
+          "release"
+        ],
+        "requires": [
+          "docker"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "stopWithoutRelease",
+        "vector": "FG",
+        "key": "release",
+        "value": {
+          "allocated": 2,
+          "stopped": 2,
+          "released": 1,
+          "absent": 1
+        }
+      },
+      {
+        "name": "duplicateAfterRetry",
+        "vector": "FL",
+        "key": "progress",
+        "value": {
+          "effects": 5,
+          "receipts": 4
+        }
+      },
+      {
+        "name": "acceptedOldIdentity",
+        "vector": "FA",
+        "key": "intervention",
+        "value": {
+          "port": "accepted",
+          "git": 200
+        }
+      },
+      {
+        "name": "sharedThread",
+        "vector": "P1",
+        "key": "execution",
+        "value": {
+          "threads": 1,
+          "turns": 4,
+          "requests": 14,
+          "toolCalls": 6,
+          "files": 4
+        }
+      },
+      {
+        "name": "suppressLeaseRelease",
+        "vector": "FG",
+        "key": "release",
+        "raw": true,
+        "path": [
+          "result",
+          "run",
+          "resources",
+          0,
+          "status"
+        ],
+        "value": "stopped"
+      }
+    ]
+  },
+  {
+    "id": "X04",
+    "source": "M1.5 §3, AnySwarm #412 public SDK regression protocol",
+    "owner": "Program / deployment",
+    "basis": "local",
+    "vectors": [
+      {
+        "name": "consumer",
+        "input": {
+          "programs": [
+            "B",
+            "L",
+            "A",
+            "G",
+            "S",
+            "R",
+            "T"
+          ]
+        },
+        "checks": [
+          "programs",
+          "installed",
+          "sdkRoots",
+          "publicOnly"
+        ],
+        "component": "Read and load the seven installed entry modules in the external project. Strict suite verification separately joins every actual deployment to the same archive and requires real Host records."
+      }
+    ],
+    "faults": [
+      {
+        "name": "sourceFallback",
+        "vector": "consumer",
+        "key": "installed",
+        "value": [
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "name": "secondPackage",
+        "vector": "consumer",
+        "key": "sdkRoots",
+        "value": 2
+      }
+    ]
+  }
+]

@@ -1,0 +1,307 @@
+[
+  {
+    "id": "B01",
+    "source": "AnySwarm #412 / docs/architecture/33-expressiveness-examples.md, M1.5 §4",
+    "basis": "local",
+    "owner": "Program",
+    "vectors": [
+      {
+        "name": "start",
+        "input": {
+          "fragments": [
+            "__SEED_1__",
+            "__SEED_2__",
+            "__SEED_3__",
+            "__SEED_4__"
+          ],
+          "action": "start"
+        },
+        "checks": [
+          "privateInputs",
+          "dispatches",
+          "subscriptions",
+          "controller",
+          "grants"
+        ],
+        "requires": [
+          "native-codex"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "broadcast",
+        "vector": "start",
+        "key": "privateInputs",
+        "value": [
+          [
+            0,
+            1,
+            2,
+            3
+          ],
+          [
+            0,
+            1,
+            2,
+            3
+          ],
+          [
+            0,
+            1,
+            2,
+            3
+          ],
+          [
+            0,
+            1,
+            2,
+            3
+          ]
+        ]
+      },
+      {
+        "name": "missingSeat",
+        "vector": "start",
+        "key": "dispatches",
+        "value": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "removeOriginalMember",
+        "vector": "start",
+        "key": "dispatches",
+        "raw": true,
+        "path": [
+          "members",
+          1
+        ],
+        "value": null,
+        "edit": "remove"
+      }
+    ]
+  },
+  {
+    "id": "B02",
+    "source": "AnySwarm #412 / docs/architecture/33-expressiveness-examples.md, M1.5 §4",
+    "basis": "local",
+    "owner": "Program",
+    "vectors": [
+      {
+        "name": "exchange",
+        "input": {
+          "fragments": [
+            "__SEED_1__",
+            "__SEED_2__",
+            "__SEED_3__",
+            "__SEED_4__"
+          ],
+          "action": "exchange"
+        },
+        "checks": [
+          "storedAuthors",
+          "beforeRead",
+          "inTurn",
+          "emittedChanges"
+        ],
+        "requires": [
+          "native-codex"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "unsolicited",
+        "vector": "exchange",
+        "key": "beforeRead",
+        "value": [
+          [],
+          [
+            0
+          ],
+          [],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": "B03",
+    "source": "AnySwarm #412 / docs/architecture/33-expressiveness-examples.md, M1.5 §4",
+    "basis": "local",
+    "owner": "Program",
+    "vectors": [
+      {
+        "name": "exchange",
+        "input": {
+          "fragments": [
+            "__SEED_1__",
+            "__SEED_2__",
+            "__SEED_3__",
+            "__SEED_4__"
+          ],
+          "action": "exchange"
+        },
+        "checks": [
+          "readWitnesses",
+          "combinations",
+          "causalChains"
+        ],
+        "requires": [
+          "native-codex"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "droppedRead",
+        "vector": "exchange",
+        "key": "readWitnesses",
+        "value": [
+          1,
+          null,
+          3,
+          0
+        ]
+      },
+      {
+        "name": "otherGeneration",
+        "vector": "exchange",
+        "key": "causalChains",
+        "value": [
+          true,
+          false,
+          true,
+          true
+        ]
+      },
+      {
+        "name": "removeOriginalRead",
+        "vector": "exchange",
+        "key": "readWitnesses",
+        "raw": true,
+        "path": [
+          "calls",
+          4
+        ],
+        "value": null,
+        "edit": "remove"
+      }
+    ]
+  },
+  {
+    "id": "B04",
+    "source": "AnySwarm #412 / docs/architecture/33-expressiveness-examples.md, M1.5 §4",
+    "basis": "local",
+    "owner": "Program",
+    "vectors": [
+      {
+        "name": "early",
+        "input": {
+          "fragments": [
+            "__SEED_1__",
+            "__SEED_2__",
+            "__SEED_3__",
+            "__SEED_4__"
+          ],
+          "action": "early"
+        },
+        "checks": [
+          "quietBeforeWrite",
+          "continued",
+          "dispatches",
+          "postExitRequests",
+          "notifications"
+        ],
+        "requires": [
+          "native-codex"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "reawaken",
+        "vector": "early",
+        "key": "dispatches",
+        "value": [
+          2,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "silentQuery",
+        "vector": "early",
+        "key": "postExitRequests",
+        "value": 1
+      }
+    ]
+  },
+  {
+    "id": "B05",
+    "source": "AnySwarm #412 / docs/architecture/33-expressiveness-examples.md, M1.5 §4",
+    "basis": "local",
+    "owner": "Program",
+    "vectors": [
+      {
+        "name": "invalid",
+        "input": {
+          "fragments": [
+            "__SEED_1__",
+            "__SEED_2__",
+            "__SEED_3__",
+            "__SEED_4__"
+          ],
+          "action": "invalid",
+          "maxLength": 4096,
+          "spoof": "spoof-__SEED__"
+        },
+        "checks": [
+          "rejected",
+          "forgedAs",
+          "invalidCommits",
+          "quiescentStop",
+          "shutdown"
+        ],
+        "requires": [
+          "native-codex"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "wrongAuthor",
+        "vector": "invalid",
+        "key": "forgedAs",
+        "value": 1
+      },
+      {
+        "name": "lostRelease",
+        "vector": "invalid",
+        "key": "shutdown",
+        "value": {
+          "outcome": "cancelled",
+          "resources": "pending",
+          "released": 3
+        }
+      },
+      {
+        "name": "releaseUnconfirmed",
+        "vector": "invalid",
+        "key": "shutdown",
+        "raw": true,
+        "path": [
+          "storage",
+          "leases",
+          0,
+          "released"
+        ],
+        "value": 0
+      }
+    ]
+  }
+]

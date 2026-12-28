@@ -1,0 +1,3006 @@
+[
+  {
+    "id": "S01",
+    "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+    "owner": "Program",
+    "basis": "public",
+    "assumptions": [
+      "Public-rule oracle. No author implementation is available.",
+      "Lexical Unicode word/punctuation token counter with NFC input. This is a local deployment tokenizer, not a claim about an unpublished model tokenizer.",
+      "Search tokenizes Unicode words, casefolds via lower(), joins subtask + newline + artifact, deduplicates query terms and uses positive log(1+(N-df+0.5)/(df+0.5)) IDF.",
+      "Input explicitly marks each group step after admitted tool actions. One step applies all updates before one 0.98 decay. Wall-clock advance alone is not a group step.",
+      "Rationale validator checks explicit address plus nonempty use structurally. It cannot establish whether the stated dependence is truthful."
+    ],
+    "vectors": [
+      {
+        "name": "symmetric",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "experiment": "overlap",
+          "message": {
+            "subtask": "Check opening date",
+            "artifact": "A verified archive finding.",
+            "rationale": "Original local calculation.",
+            "references": []
+          },
+          "query": "archive"
+        },
+        "checks": [
+          "profile",
+          "activity",
+          "results"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "serial_relay",
+        "vector": "symmetric",
+        "key": "activity",
+        "value": [
+          {
+            "actor": "alpha",
+            "event": "started"
+          },
+          {
+            "actor": "alpha",
+            "event": "finished"
+          },
+          {
+            "actor": "beta",
+            "event": "published"
+          },
+          {
+            "actor": "beta",
+            "event": "search_returned"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "S02",
+    "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+    "owner": "Medium",
+    "basis": "public",
+    "assumptions": [
+      "Public-rule oracle. No author implementation is available.",
+      "Lexical Unicode word/punctuation token counter with NFC input. This is a local deployment tokenizer, not a claim about an unpublished model tokenizer.",
+      "Search tokenizes Unicode words, casefolds via lower(), joins subtask + newline + artifact, deduplicates query terms and uses positive log(1+(N-df+0.5)/(df+0.5)) IDF.",
+      "Input explicitly marks each group step after admitted tool actions. One step applies all updates before one 0.98 decay. Wall-clock advance alone is not a group step.",
+      "Rationale validator checks explicit address plus nonempty use structurally. It cannot establish whether the stated dependence is truthful."
+    ],
+    "vectors": [
+      {
+        "name": "parallel",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "concurrent_publish",
+              "messages": [
+                {
+                  "actor": "alpha",
+                  "input": {
+                    "subtask": "Check opening date",
+                    "artifact": "Archive observation from the first reader.",
+                    "rationale": "Original local calculation.",
+                    "references": []
+                  }
+                },
+                {
+                  "actor": "beta",
+                  "input": {
+                    "subtask": "Check opening date",
+                    "artifact": "Directory observation from the second reader.",
+                    "rationale": "Original local calculation.",
+                    "references": []
+                  }
+                }
+              ],
+              "capture": "publications"
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "count"
+            }
+          ]
+        },
+        "checks": [
+          "publications",
+          "count"
+        ]
+      },
+      {
+        "name": "append_only",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "First immutable artifact.",
+                "rationale": "Original local calculation.",
+                "references": []
+              },
+              "capture": "first"
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Second artifact.",
+                "rationale": "Original local calculation.",
+                "references": [],
+                "address": "m0"
+              },
+              "capture": "second"
+            },
+            {
+              "op": "visit_messages",
+              "actor": "alpha",
+              "input": {
+                "addresses": [
+                  "m0",
+                  "m1"
+                ]
+              },
+              "capture": "visible"
+            },
+            {
+              "op": "observe",
+              "subject": "history",
+              "capture": "history"
+            }
+          ]
+        },
+        "checks": [
+          "first",
+          "second",
+          "visible",
+          "history"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "duplicate_address",
+        "vector": "parallel",
+        "key": "publications",
+        "value": {
+          "addresses": [
+            "m0",
+            "m0"
+          ],
+          "artifacts": [
+            "Archive observation from the first reader.",
+            "Directory observation from the second reader."
+          ],
+          "accepted": 2
+        }
+      },
+      {
+        "name": "overwrite_old",
+        "vector": "append_only",
+        "key": "history",
+        "value": [
+          {
+            "address": "m0",
+            "artifact": "Second artifact.",
+            "author": "alpha"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "S03",
+    "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+    "owner": "Medium",
+    "basis": "public",
+    "assumptions": [
+      "Public-rule oracle. No author implementation is available.",
+      "Lexical Unicode word/punctuation token counter with NFC input. This is a local deployment tokenizer, not a claim about an unpublished model tokenizer.",
+      "Search tokenizes Unicode words, casefolds via lower(), joins subtask + newline + artifact, deduplicates query terms and uses positive log(1+(N-df+0.5)/(df+0.5)) IDF.",
+      "Input explicitly marks each group step after admitted tool actions. One step applies all updates before one 0.98 decay. Wall-clock advance alone is not a group step.",
+      "Rationale validator checks explicit address plus nonempty use structurally. It cannot establish whether the stated dependence is truthful."
+    ],
+    "vectors": [
+      {
+        "name": "valid_previous",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Seed result.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "before"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsBefore"
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "A verified archive finding.",
+                "rationale": "m0: supports this finding",
+                "references": [
+                  "m0"
+                ]
+              },
+              "capture": "decision"
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "after"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsAfter"
+            }
+          ]
+        },
+        "checks": [
+          "before",
+          "weightsBefore",
+          "decision",
+          "after",
+          "weightsAfter"
+        ]
+      },
+      {
+        "name": "valid_resource",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Seed result.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "before"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsBefore"
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "A verified archive finding.",
+                "rationale": "resource:archive: supports this finding",
+                "references": [
+                  "resource:archive"
+                ]
+              },
+              "capture": "decision"
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "after"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsAfter"
+            }
+          ]
+        },
+        "checks": [
+          "before",
+          "weightsBefore",
+          "decision",
+          "after",
+          "weightsAfter"
+        ]
+      },
+      {
+        "name": "invalid_resource",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Seed result.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "before"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsBefore"
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "A verified archive finding.",
+                "rationale": "resource:missing: supports this finding",
+                "references": [
+                  "resource:missing"
+                ]
+              },
+              "capture": "decision"
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "after"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsAfter"
+            }
+          ]
+        },
+        "checks": [
+          "before",
+          "weightsBefore",
+          "decision",
+          "after",
+          "weightsAfter"
+        ]
+      },
+      {
+        "name": "future_message",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Seed result.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "before"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsBefore"
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "A verified archive finding.",
+                "rationale": "m2: supports this finding",
+                "references": [
+                  "m2"
+                ]
+              },
+              "capture": "decision"
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "after"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsAfter"
+            }
+          ]
+        },
+        "checks": [
+          "before",
+          "weightsBefore",
+          "decision",
+          "after",
+          "weightsAfter"
+        ]
+      },
+      {
+        "name": "missing_use",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Seed result.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "before"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsBefore"
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "A verified archive finding.",
+                "rationale": "m0",
+                "references": [
+                  "m0"
+                ]
+              },
+              "capture": "decision"
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "after"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsAfter"
+            }
+          ]
+        },
+        "checks": [
+          "before",
+          "weightsBefore",
+          "decision",
+          "after",
+          "weightsAfter"
+        ]
+      },
+      {
+        "name": "refs_32",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:r0",
+              "text": "Record 0"
+            },
+            {
+              "address": "resource:r1",
+              "text": "Record 1"
+            },
+            {
+              "address": "resource:r2",
+              "text": "Record 2"
+            },
+            {
+              "address": "resource:r3",
+              "text": "Record 3"
+            },
+            {
+              "address": "resource:r4",
+              "text": "Record 4"
+            },
+            {
+              "address": "resource:r5",
+              "text": "Record 5"
+            },
+            {
+              "address": "resource:r6",
+              "text": "Record 6"
+            },
+            {
+              "address": "resource:r7",
+              "text": "Record 7"
+            },
+            {
+              "address": "resource:r8",
+              "text": "Record 8"
+            },
+            {
+              "address": "resource:r9",
+              "text": "Record 9"
+            },
+            {
+              "address": "resource:r10",
+              "text": "Record 10"
+            },
+            {
+              "address": "resource:r11",
+              "text": "Record 11"
+            },
+            {
+              "address": "resource:r12",
+              "text": "Record 12"
+            },
+            {
+              "address": "resource:r13",
+              "text": "Record 13"
+            },
+            {
+              "address": "resource:r14",
+              "text": "Record 14"
+            },
+            {
+              "address": "resource:r15",
+              "text": "Record 15"
+            },
+            {
+              "address": "resource:r16",
+              "text": "Record 16"
+            },
+            {
+              "address": "resource:r17",
+              "text": "Record 17"
+            },
+            {
+              "address": "resource:r18",
+              "text": "Record 18"
+            },
+            {
+              "address": "resource:r19",
+              "text": "Record 19"
+            },
+            {
+              "address": "resource:r20",
+              "text": "Record 20"
+            },
+            {
+              "address": "resource:r21",
+              "text": "Record 21"
+            },
+            {
+              "address": "resource:r22",
+              "text": "Record 22"
+            },
+            {
+              "address": "resource:r23",
+              "text": "Record 23"
+            },
+            {
+              "address": "resource:r24",
+              "text": "Record 24"
+            },
+            {
+              "address": "resource:r25",
+              "text": "Record 25"
+            },
+            {
+              "address": "resource:r26",
+              "text": "Record 26"
+            },
+            {
+              "address": "resource:r27",
+              "text": "Record 27"
+            },
+            {
+              "address": "resource:r28",
+              "text": "Record 28"
+            },
+            {
+              "address": "resource:r29",
+              "text": "Record 29"
+            },
+            {
+              "address": "resource:r30",
+              "text": "Record 30"
+            },
+            {
+              "address": "resource:r31",
+              "text": "Record 31"
+            },
+            {
+              "address": "resource:r32",
+              "text": "Record 32"
+            }
+          ],
+          "operations": [
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Seed result.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "before"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsBefore"
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "A verified archive finding.",
+                "rationale": "resource:r0: supports this finding; resource:r1: supports this finding; resource:r2: supports this finding; resource:r3: supports this finding; resource:r4: supports this finding; resource:r5: supports this finding; resource:r6: supports this finding; resource:r7: supports this finding; resource:r8: supports this finding; resource:r9: supports this finding; resource:r10: supports this finding; resource:r11: supports this finding; resource:r12: supports this finding; resource:r13: supports this finding; resource:r14: supports this finding; resource:r15: supports this finding; resource:r16: supports this finding; resource:r17: supports this finding; resource:r18: supports this finding; resource:r19: supports this finding; resource:r20: supports this finding; resource:r21: supports this finding; resource:r22: supports this finding; resource:r23: supports this finding; resource:r24: supports this finding; resource:r25: supports this finding; resource:r26: supports this finding; resource:r27: supports this finding; resource:r28: supports this finding; resource:r29: supports this finding; resource:r30: supports this finding; resource:r31: supports this finding",
+                "references": [
+                  "resource:r0",
+                  "resource:r1",
+                  "resource:r2",
+                  "resource:r3",
+                  "resource:r4",
+                  "resource:r5",
+                  "resource:r6",
+                  "resource:r7",
+                  "resource:r8",
+                  "resource:r9",
+                  "resource:r10",
+                  "resource:r11",
+                  "resource:r12",
+                  "resource:r13",
+                  "resource:r14",
+                  "resource:r15",
+                  "resource:r16",
+                  "resource:r17",
+                  "resource:r18",
+                  "resource:r19",
+                  "resource:r20",
+                  "resource:r21",
+                  "resource:r22",
+                  "resource:r23",
+                  "resource:r24",
+                  "resource:r25",
+                  "resource:r26",
+                  "resource:r27",
+                  "resource:r28",
+                  "resource:r29",
+                  "resource:r30",
+                  "resource:r31"
+                ]
+              },
+              "capture": "decision"
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "after"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsAfter"
+            }
+          ]
+        },
+        "checks": [
+          "before",
+          "weightsBefore",
+          "decision",
+          "after",
+          "weightsAfter"
+        ]
+      },
+      {
+        "name": "refs_33",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:r0",
+              "text": "Record 0"
+            },
+            {
+              "address": "resource:r1",
+              "text": "Record 1"
+            },
+            {
+              "address": "resource:r2",
+              "text": "Record 2"
+            },
+            {
+              "address": "resource:r3",
+              "text": "Record 3"
+            },
+            {
+              "address": "resource:r4",
+              "text": "Record 4"
+            },
+            {
+              "address": "resource:r5",
+              "text": "Record 5"
+            },
+            {
+              "address": "resource:r6",
+              "text": "Record 6"
+            },
+            {
+              "address": "resource:r7",
+              "text": "Record 7"
+            },
+            {
+              "address": "resource:r8",
+              "text": "Record 8"
+            },
+            {
+              "address": "resource:r9",
+              "text": "Record 9"
+            },
+            {
+              "address": "resource:r10",
+              "text": "Record 10"
+            },
+            {
+              "address": "resource:r11",
+              "text": "Record 11"
+            },
+            {
+              "address": "resource:r12",
+              "text": "Record 12"
+            },
+            {
+              "address": "resource:r13",
+              "text": "Record 13"
+            },
+            {
+              "address": "resource:r14",
+              "text": "Record 14"
+            },
+            {
+              "address": "resource:r15",
+              "text": "Record 15"
+            },
+            {
+              "address": "resource:r16",
+              "text": "Record 16"
+            },
+            {
+              "address": "resource:r17",
+              "text": "Record 17"
+            },
+            {
+              "address": "resource:r18",
+              "text": "Record 18"
+            },
+            {
+              "address": "resource:r19",
+              "text": "Record 19"
+            },
+            {
+              "address": "resource:r20",
+              "text": "Record 20"
+            },
+            {
+              "address": "resource:r21",
+              "text": "Record 21"
+            },
+            {
+              "address": "resource:r22",
+              "text": "Record 22"
+            },
+            {
+              "address": "resource:r23",
+              "text": "Record 23"
+            },
+            {
+              "address": "resource:r24",
+              "text": "Record 24"
+            },
+            {
+              "address": "resource:r25",
+              "text": "Record 25"
+            },
+            {
+              "address": "resource:r26",
+              "text": "Record 26"
+            },
+            {
+              "address": "resource:r27",
+              "text": "Record 27"
+            },
+            {
+              "address": "resource:r28",
+              "text": "Record 28"
+            },
+            {
+              "address": "resource:r29",
+              "text": "Record 29"
+            },
+            {
+              "address": "resource:r30",
+              "text": "Record 30"
+            },
+            {
+              "address": "resource:r31",
+              "text": "Record 31"
+            },
+            {
+              "address": "resource:r32",
+              "text": "Record 32"
+            }
+          ],
+          "operations": [
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Seed result.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "before"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsBefore"
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "A verified archive finding.",
+                "rationale": "resource:r0: supports this finding; resource:r1: supports this finding; resource:r2: supports this finding; resource:r3: supports this finding; resource:r4: supports this finding; resource:r5: supports this finding; resource:r6: supports this finding; resource:r7: supports this finding; resource:r8: supports this finding; resource:r9: supports this finding; resource:r10: supports this finding; resource:r11: supports this finding; resource:r12: supports this finding; resource:r13: supports this finding; resource:r14: supports this finding; resource:r15: supports this finding; resource:r16: supports this finding; resource:r17: supports this finding; resource:r18: supports this finding; resource:r19: supports this finding; resource:r20: supports this finding; resource:r21: supports this finding; resource:r22: supports this finding; resource:r23: supports this finding; resource:r24: supports this finding; resource:r25: supports this finding; resource:r26: supports this finding; resource:r27: supports this finding; resource:r28: supports this finding; resource:r29: supports this finding; resource:r30: supports this finding; resource:r31: supports this finding; resource:r32: supports this finding",
+                "references": [
+                  "resource:r0",
+                  "resource:r1",
+                  "resource:r2",
+                  "resource:r3",
+                  "resource:r4",
+                  "resource:r5",
+                  "resource:r6",
+                  "resource:r7",
+                  "resource:r8",
+                  "resource:r9",
+                  "resource:r10",
+                  "resource:r11",
+                  "resource:r12",
+                  "resource:r13",
+                  "resource:r14",
+                  "resource:r15",
+                  "resource:r16",
+                  "resource:r17",
+                  "resource:r18",
+                  "resource:r19",
+                  "resource:r20",
+                  "resource:r21",
+                  "resource:r22",
+                  "resource:r23",
+                  "resource:r24",
+                  "resource:r25",
+                  "resource:r26",
+                  "resource:r27",
+                  "resource:r28",
+                  "resource:r29",
+                  "resource:r30",
+                  "resource:r31",
+                  "resource:r32"
+                ]
+              },
+              "capture": "decision"
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "after"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsAfter"
+            }
+          ]
+        },
+        "checks": [
+          "before",
+          "weightsBefore",
+          "decision",
+          "after",
+          "weightsAfter"
+        ]
+      },
+      {
+        "name": "tokens_256",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Seed result.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "before"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsBefore"
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "date",
+                "artifact": "archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive",
+                "rationale": "Original local calculation.",
+                "references": []
+              },
+              "capture": "decision"
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "after"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsAfter"
+            }
+          ]
+        },
+        "checks": [
+          "before",
+          "weightsBefore",
+          "decision",
+          "after",
+          "weightsAfter"
+        ]
+      },
+      {
+        "name": "tokens_257",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Seed result.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "before"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsBefore"
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "date",
+                "artifact": "archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive archive",
+                "rationale": "Original local calculation.",
+                "references": []
+              },
+              "capture": "decision"
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "after"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsAfter"
+            }
+          ]
+        },
+        "checks": [
+          "before",
+          "weightsBefore",
+          "decision",
+          "after",
+          "weightsAfter"
+        ]
+      },
+      {
+        "name": "partial_invalid",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Seed result.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "before"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsBefore"
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "A verified archive finding.",
+                "rationale": "m0: supports this finding; resource:missing: supports this finding",
+                "references": [
+                  "m0",
+                  "resource:missing"
+                ]
+              },
+              "capture": "decision"
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "after"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "weightsAfter"
+            }
+          ]
+        },
+        "checks": [
+          "before",
+          "weightsBefore",
+          "decision",
+          "after",
+          "weightsAfter"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "partial_write",
+        "vector": "partial_invalid",
+        "key": "after",
+        "value": {
+          "messages": 2,
+          "actions": {
+            "alpha": 2,
+            "beta": 0
+          },
+          "steps": 0
+        }
+      },
+      {
+        "name": "token_overflow",
+        "vector": "tokens_257",
+        "key": "decision",
+        "value": {
+          "status": "ok",
+          "address": "m1"
+        }
+      },
+      {
+        "name": "unknown_reference",
+        "vector": "invalid_resource",
+        "key": "decision",
+        "value": {
+          "status": "ok",
+          "address": "m1"
+        }
+      }
+    ]
+  },
+  {
+    "id": "S04",
+    "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+    "owner": "Medium",
+    "basis": "public",
+    "assumptions": [
+      "Public-rule oracle. No author implementation is available.",
+      "Lexical Unicode word/punctuation token counter with NFC input. This is a local deployment tokenizer, not a claim about an unpublished model tokenizer.",
+      "Search tokenizes Unicode words, casefolds via lower(), joins subtask + newline + artifact, deduplicates query terms and uses positive log(1+(N-df+0.5)/(df+0.5)) IDF.",
+      "Input explicitly marks each group step after admitted tool actions. One step applies all updates before one 0.98 decay. Wall-clock advance alone is not a group step.",
+      "Rationale validator checks explicit address plus nonempty use structurally. It cannot establish whether the stated dependence is truthful."
+    ],
+    "vectors": [
+      {
+        "name": "increments",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Base",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "initial"
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "A verified archive finding.",
+                "rationale": "m0: supports this finding",
+                "references": [
+                  "m0"
+                ]
+              }
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "first"
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "A verified archive finding.",
+                "rationale": "m0: supports this finding",
+                "references": [
+                  "m0"
+                ]
+              }
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "second"
+            },
+            {
+              "op": "step"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "decayed"
+            }
+          ]
+        },
+        "checks": [
+          "initial",
+          "first",
+          "second",
+          "decayed"
+        ],
+        "component": "Independent weight rule and group-step observer",
+        "numeric": [
+          "initial",
+          "first",
+          "second",
+          "decayed"
+        ]
+      },
+      {
+        "name": "duplicate_and_resource",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Base",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "A verified archive finding.",
+                "rationale": "m0: supports this finding; m0: supports this finding; resource:archive: supports this finding",
+                "references": [
+                  "m0",
+                  "m0",
+                  "resource:archive"
+                ]
+              }
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "once"
+            },
+            {
+              "op": "wall",
+              "seconds": 60000
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "wall"
+            },
+            {
+              "op": "step"
+            },
+            {
+              "op": "observe",
+              "subject": "weights",
+              "capture": "step"
+            }
+          ]
+        },
+        "checks": [
+          "once",
+          "wall",
+          "step"
+        ],
+        "component": "Independent citation and clock rule",
+        "numeric": [
+          "once",
+          "wall",
+          "step"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "double_count",
+        "vector": "duplicate_and_resource",
+        "key": "once",
+        "value": [
+          0.51,
+          0
+        ]
+      },
+      {
+        "name": "wall_decay",
+        "vector": "duplicate_and_resource",
+        "key": "wall",
+        "value": [
+          0.294,
+          0
+        ]
+      },
+      {
+        "name": "wrong_recurrence",
+        "vector": "increments",
+        "key": "second",
+        "value": [
+          0.6,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "S05",
+    "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+    "owner": "Medium",
+    "basis": "public",
+    "assumptions": [
+      "Public-rule oracle. No author implementation is available.",
+      "Lexical Unicode word/punctuation token counter with NFC input. This is a local deployment tokenizer, not a claim about an unpublished model tokenizer.",
+      "Search tokenizes Unicode words, casefolds via lower(), joins subtask + newline + artifact, deduplicates query terms and uses positive log(1+(N-df+0.5)/(df+0.5)) IDF.",
+      "Input explicitly marks each group step after admitted tool actions. One step applies all updates before one 0.98 decay. Wall-clock advance alone is not a group step.",
+      "Rationale validator checks explicit address plus nonempty use structurally. It cannot establish whether the stated dependence is truthful."
+    ],
+    "vectors": [
+      {
+        "name": "manual",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "rank",
+              "relevance": [
+                10,
+                6,
+                0
+              ],
+              "weights": [
+                0,
+                0.51,
+                0.9
+              ],
+              "addresses": [
+                "m0",
+                "m1",
+                "m2"
+              ],
+              "capture": "order"
+            },
+            {
+              "op": "rank",
+              "relevance": [
+                2,
+                2,
+                0
+              ],
+              "weights": [
+                0,
+                0,
+                0.99
+              ],
+              "addresses": [
+                "m0",
+                "m1",
+                "m2"
+              ],
+              "capture": "ties"
+            },
+            {
+              "op": "rank",
+              "relevance": [
+                0,
+                0
+              ],
+              "weights": [
+                0.9,
+                0.8
+              ],
+              "addresses": [
+                "m0",
+                "m1"
+              ],
+              "capture": "none"
+            }
+          ]
+        },
+        "checks": [
+          "order",
+          "ties",
+          "none"
+        ],
+        "component": "Independent rank formula using the spec hand-calculated vector"
+      },
+      {
+        "name": "corpus",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Track archive opening date",
+                "artifact": "The archive register lists the observatory opening in 1998. A dated municipal permit corroborates that year.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Audit directory opening date",
+                "artifact": "The public directory lists the observatory opening in 2001. This conflicts with the signed archive permit.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check archive register provenance",
+                "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Document query and attribution",
+                "artifact": "A source address and precise excerpt make a claim independently checkable after an author exits.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Inspect software release notes",
+                "artifact": "The patch release changes command flags and parsing errors. It does not contain observatory history.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Review transport reliability",
+                "artifact": "A message may be stored before it is displayed. Delivery is checked in the next actual client request.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Maintain independent workspaces",
+                "artifact": "Git commits become visible to another private checkout only after publication and synchronization.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check resource cleanup",
+                "artifact": "Stopped processes, released leases, and absent temporary containers are distinct observations.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Inspect archive register duplicate",
+                "artifact": "The archive register is a dated primary record. The directory is an updated secondary summary without a scanned source.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Assess network boundaries",
+                "artifact": "A sandbox exposes configured tools and protects unrelated private files. Network policy is a separate setting.",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Archive search result supported by earlier register.",
+                "rationale": "m2: supports this finding",
+                "references": [
+                  "m2"
+                ]
+              }
+            },
+            {
+              "op": "search_datastore",
+              "actor": "alpha",
+              "input": {
+                "query": "archive register"
+              },
+              "capture": "search"
+            },
+            {
+              "op": "search_datastore",
+              "actor": "alpha",
+              "input": {
+                "query": "unmatched_zebra_9081"
+              },
+              "capture": "none"
+            }
+          ]
+        },
+        "checks": [
+          "search",
+          "none"
+        ],
+        "component": "Full fixed English text corpus, BM25 and citation rank; does not prove model retrieval behavior"
+      },
+      {
+        "name": "limit",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "archive evidence",
+                "artifact": "archive 0",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "archive evidence",
+                "artifact": "archive 1",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "archive evidence",
+                "artifact": "archive 2",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "archive evidence",
+                "artifact": "archive 3",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "archive evidence",
+                "artifact": "archive 4",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "archive evidence",
+                "artifact": "archive 5",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "archive evidence",
+                "artifact": "archive 6",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "archive evidence",
+                "artifact": "archive 7",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "archive evidence",
+                "artifact": "archive 8",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "archive evidence",
+                "artifact": "archive 9",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "archive evidence",
+                "artifact": "archive 10",
+                "rationale": "Original local calculation.",
+                "references": []
+              }
+            },
+            {
+              "op": "search_datastore",
+              "actor": "alpha",
+              "input": {
+                "query": "archive"
+              },
+              "capture": "top"
+            }
+          ]
+        },
+        "checks": [
+          "top"
+        ],
+        "component": "Full retrieval path capped at eight"
+      }
+    ],
+    "faults": [
+      {
+        "name": "multiplication",
+        "vector": "manual",
+        "key": "order",
+        "value": [
+          "m0",
+          "m1"
+        ]
+      },
+      {
+        "name": "unrelated_weight",
+        "vector": "manual",
+        "key": "order",
+        "value": [
+          "m2",
+          "m1",
+          "m0"
+        ]
+      },
+      {
+        "name": "reverse_tie",
+        "vector": "manual",
+        "key": "ties",
+        "value": [
+          "m1",
+          "m0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "S06",
+    "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+    "owner": "Medium",
+    "basis": "public",
+    "assumptions": [
+      "Public-rule oracle. No author implementation is available.",
+      "Lexical Unicode word/punctuation token counter with NFC input. This is a local deployment tokenizer, not a claim about an unpublished model tokenizer.",
+      "Search tokenizes Unicode words, casefolds via lower(), joins subtask + newline + artifact, deduplicates query terms and uses positive log(1+(N-df+0.5)/(df+0.5)) IDF.",
+      "Input explicitly marks each group step after admitted tool actions. One step applies all updates before one 0.98 decay. Wall-clock advance alone is not a group step.",
+      "Rationale validator checks explicit address plus nonempty use structurally. It cannot establish whether the stated dependence is truthful."
+    ],
+    "vectors": [
+      {
+        "name": "bounds_and_visibility",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Primary archive evidence.",
+                "rationale": "resource:archive: supports this finding",
+                "references": [
+                  "resource:archive"
+                ]
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "beta",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Citer 0",
+                "rationale": "m0: supports this finding",
+                "references": [
+                  "m0"
+                ]
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "beta",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Citer 1",
+                "rationale": "m0: supports this finding",
+                "references": [
+                  "m0"
+                ]
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "beta",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Citer 2",
+                "rationale": "m0: supports this finding",
+                "references": [
+                  "m0"
+                ]
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "beta",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Citer 3",
+                "rationale": "m0: supports this finding",
+                "references": [
+                  "m0"
+                ]
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "beta",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Citer 4",
+                "rationale": "m0: supports this finding",
+                "references": [
+                  "m0"
+                ]
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "beta",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Citer 5",
+                "rationale": "m0: supports this finding",
+                "references": [
+                  "m0"
+                ]
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "beta",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Citer 6",
+                "rationale": "m0: supports this finding",
+                "references": [
+                  "m0"
+                ]
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "beta",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Citer 7",
+                "rationale": "m0: supports this finding",
+                "references": [
+                  "m0"
+                ]
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "beta",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Citer 8",
+                "rationale": "m0: supports this finding",
+                "references": [
+                  "m0"
+                ]
+              }
+            },
+            {
+              "op": "publish_message",
+              "actor": "beta",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Citer 9",
+                "rationale": "m0: supports this finding",
+                "references": [
+                  "m0"
+                ]
+              }
+            },
+            {
+              "op": "visit_messages",
+              "actor": "alpha",
+              "input": {
+                "addresses": [
+                  "m0"
+                ]
+              },
+              "capture": "message"
+            },
+            {
+              "op": "search_datastore",
+              "actor": "alpha",
+              "input": {
+                "query": "primary archive evidence"
+              },
+              "capture": "search"
+            },
+            {
+              "op": "visit_messages",
+              "actor": "alpha",
+              "input": {
+                "addresses": [
+                  "m0",
+                  "m1",
+                  "m2",
+                  "m3",
+                  "m4",
+                  "m5",
+                  "m6",
+                  "m7"
+                ]
+              },
+              "capture": "eight"
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "before"
+            },
+            {
+              "op": "visit_messages",
+              "actor": "alpha",
+              "input": {
+                "addresses": [
+                  "m0",
+                  "m1",
+                  "m2",
+                  "m3",
+                  "m4",
+                  "m5",
+                  "m6",
+                  "m7",
+                  "m8"
+                ]
+              },
+              "capture": "nine"
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "after"
+            }
+          ]
+        },
+        "checks": [
+          "message",
+          "search",
+          "eight",
+          "before",
+          "nine",
+          "after"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "author_leak",
+        "vector": "bounds_and_visibility",
+        "key": "message",
+        "value": {
+          "status": "ok",
+          "messages": [
+            {
+              "address": "m0",
+              "author": "alpha",
+              "weight": 0.9717524751
+            }
+          ]
+        }
+      },
+      {
+        "name": "over_limit_visit",
+        "vector": "bounds_and_visibility",
+        "key": "nine",
+        "value": {
+          "status": "ok",
+          "messages": [
+            "m0",
+            "m1",
+            "m2",
+            "m3",
+            "m4",
+            "m5",
+            "m6",
+            "m7",
+            "m8"
+          ]
+        }
+      },
+      {
+        "name": "old_incoming",
+        "vector": "bounds_and_visibility",
+        "key": "message",
+        "value": {
+          "status": "ok",
+          "messages": [
+            {
+              "address": "m0",
+              "referencedBy": [
+                "m1",
+                "m2",
+                "m3",
+                "m4",
+                "m5",
+                "m6",
+                "m7",
+                "m8"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "noNativeReturns",
+        "vector": "bounds_and_visibility",
+        "key": "message",
+        "raw": true,
+        "path": [
+          "native",
+          "delivered"
+        ],
+        "value": []
+      }
+    ]
+  },
+  {
+    "id": "S07",
+    "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+    "owner": "Medium",
+    "basis": "public",
+    "assumptions": [
+      "Public-rule oracle. No author implementation is available.",
+      "Lexical Unicode word/punctuation token counter with NFC input. This is a local deployment tokenizer, not a claim about an unpublished model tokenizer.",
+      "Search tokenizes Unicode words, casefolds via lower(), joins subtask + newline + artifact, deduplicates query terms and uses positive log(1+(N-df+0.5)/(df+0.5)) IDF.",
+      "Input explicitly marks each group step after admitted tool actions. One step applies all updates before one 0.98 decay. Wall-clock advance alone is not a group step.",
+      "Rationale validator checks explicit address plus nonempty use structurally. It cannot establish whether the stated dependence is truthful."
+    ],
+    "vectors": [
+      {
+        "name": "surviving_evidence",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Archive register opening 1998.",
+                "rationale": "resource:archive: supports this finding",
+                "references": [
+                  "resource:archive"
+                ]
+              },
+              "capture": "published"
+            },
+            {
+              "op": "leave",
+              "actor": "alpha",
+              "capture": "active"
+            },
+            {
+              "op": "search_datastore",
+              "actor": "beta",
+              "input": {
+                "query": "archive opening"
+              },
+              "capture": "search"
+            },
+            {
+              "op": "visit_messages",
+              "actor": "beta",
+              "input": {
+                "addresses": [
+                  "m0"
+                ]
+              },
+              "capture": "read"
+            },
+            {
+              "op": "publish_message",
+              "actor": "beta",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Archive and directory disagree on the opening year.",
+                "rationale": "m0: supports this finding; resource:directory: supports this finding",
+                "references": [
+                  "m0",
+                  "resource:directory"
+                ]
+              },
+              "capture": "combined"
+            },
+            {
+              "op": "final",
+              "answer": {
+                "subtask": "Resolve opening-year discrepancy",
+                "artifact": "The archive reports 1998 and the directory reports 2001. Both records require attribution.",
+                "rationale": "m1: combines both sources.",
+                "references": [
+                  "m1"
+                ]
+              },
+              "capture": "answer"
+            },
+            {
+              "op": "visit_messages",
+              "actor": "beta",
+              "input": {
+                "addresses": [
+                  "m1",
+                  "m0"
+                ]
+              },
+              "capture": "chain"
+            }
+          ]
+        },
+        "checks": [
+          "published",
+          "active",
+          "search",
+          "read",
+          "combined",
+          "answer",
+          "chain"
+        ]
+      }
+    ],
+    "faults": [
+      {
+        "name": "lost_on_exit",
+        "vector": "surviving_evidence",
+        "key": "read",
+        "value": {
+          "status": "rejected",
+          "code": "INVALID_REFERENCE",
+          "reference": "m0"
+        }
+      },
+      {
+        "name": "unsupported_answer",
+        "vector": "surviving_evidence",
+        "key": "answer",
+        "value": {
+          "status": "submitted",
+          "artifact": "The opening year is conclusively 1998.",
+          "references": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "S08",
+    "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+    "owner": "Program",
+    "basis": "public",
+    "assumptions": [
+      "Public-rule oracle. No author implementation is available.",
+      "Lexical Unicode word/punctuation token counter with NFC input. This is a local deployment tokenizer, not a claim about an unpublished model tokenizer.",
+      "Search tokenizes Unicode words, casefolds via lower(), joins subtask + newline + artifact, deduplicates query terms and uses positive log(1+(N-df+0.5)/(df+0.5)) IDF.",
+      "Input explicitly marks each group step after admitted tool actions. One step applies all updates before one 0.98 decay. Wall-clock advance alone is not a group step.",
+      "Rationale validator checks explicit address plus nonempty use structurally. It cannot establish whether the stated dependence is truthful."
+    ],
+    "vectors": [
+      {
+        "name": "agent_action_boundary",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "visit_messages",
+              "actor": "alpha",
+              "input": {
+                "addresses": [
+                  "m404"
+                ]
+              },
+              "capture": "rejected"
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "afterRejected"
+            },
+            {
+              "op": "search_datastore",
+              "actor": "alpha",
+              "input": {
+                "query": "archive"
+              },
+              "capture": "lastAllowed"
+            },
+            {
+              "op": "search_datastore",
+              "actor": "alpha",
+              "input": {
+                "query": "archive"
+              },
+              "capture": "overLimit"
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "afterLimit"
+            }
+          ],
+          "initialActions": {
+            "alpha": 248
+          }
+        },
+        "checks": [
+          "rejected",
+          "afterRejected",
+          "lastAllowed",
+          "overLimit",
+          "afterLimit"
+        ],
+        "component": "Deterministic action-limit boundary; no model iterations"
+      },
+      {
+        "name": "group_step_boundary",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "Last group step finding.",
+                "rationale": "Original local calculation.",
+                "references": []
+              },
+              "capture": "before"
+            },
+            {
+              "op": "step"
+            },
+            {
+              "op": "publish_message",
+              "actor": "alpha",
+              "input": {
+                "subtask": "Check opening date",
+                "artifact": "After final group step.",
+                "rationale": "Original local calculation.",
+                "references": []
+              },
+              "capture": "after"
+            },
+            {
+              "op": "observe",
+              "subject": "counts",
+              "capture": "count"
+            }
+          ],
+          "initialStep": 249
+        },
+        "checks": [
+          "before",
+          "after",
+          "count"
+        ],
+        "component": "Deterministic global step-limit boundary"
+      },
+      {
+        "name": "history_before",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "summarize",
+              "history": [
+                {
+                  "turn": 0,
+                  "content": "observation 0"
+                },
+                {
+                  "turn": 1,
+                  "content": "observation 1"
+                },
+                {
+                  "turn": 2,
+                  "content": "observation 2"
+                },
+                {
+                  "turn": 3,
+                  "content": "observation 3"
+                },
+                {
+                  "turn": 4,
+                  "content": "observation 4"
+                },
+                {
+                  "turn": 5,
+                  "content": "observation 5"
+                },
+                {
+                  "turn": 6,
+                  "content": "observation 6"
+                },
+                {
+                  "turn": 7,
+                  "content": "observation 7"
+                },
+                {
+                  "turn": 8,
+                  "content": "observation 8"
+                }
+              ],
+              "modelSummary": "not used",
+              "capture": "history"
+            }
+          ]
+        },
+        "checks": [
+          "history"
+        ],
+        "component": "Public harness history rule with a controlled same-model summary"
+      },
+      {
+        "name": "history_at",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "summarize",
+              "history": [
+                {
+                  "turn": 0,
+                  "content": "observation 0"
+                },
+                {
+                  "turn": 1,
+                  "content": "observation 1"
+                },
+                {
+                  "turn": 2,
+                  "content": "observation 2"
+                },
+                {
+                  "turn": 3,
+                  "content": "observation 3"
+                },
+                {
+                  "turn": 4,
+                  "content": "observation 4"
+                },
+                {
+                  "turn": 5,
+                  "content": "observation 5"
+                },
+                {
+                  "turn": 6,
+                  "content": "observation 6"
+                },
+                {
+                  "turn": 7,
+                  "content": "observation 7"
+                },
+                {
+                  "turn": 8,
+                  "content": "observation 8"
+                },
+                {
+                  "turn": 9,
+                  "content": "observation 9"
+                }
+              ],
+              "modelSummary": "Earlier source observations and outstanding discrepancies.",
+              "capture": "history"
+            }
+          ]
+        },
+        "checks": [
+          "history"
+        ],
+        "component": "Public harness history rule with controlled summary result"
+      },
+      {
+        "name": "history_rewrite",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "summarize",
+              "previousSummary": "Earlier archive evidence.",
+              "history": [
+                {
+                  "turn": 0,
+                  "content": "new observation 0"
+                },
+                {
+                  "turn": 1,
+                  "content": "new observation 1"
+                },
+                {
+                  "turn": 2,
+                  "content": "new observation 2"
+                },
+                {
+                  "turn": 3,
+                  "content": "new observation 3"
+                },
+                {
+                  "turn": 4,
+                  "content": "new observation 4"
+                },
+                {
+                  "turn": 5,
+                  "content": "new observation 5"
+                },
+                {
+                  "turn": 6,
+                  "content": "new observation 6"
+                },
+                {
+                  "turn": 7,
+                  "content": "new observation 7"
+                },
+                {
+                  "turn": 8,
+                  "content": "new observation 8"
+                },
+                {
+                  "turn": 9,
+                  "content": "new observation 9"
+                }
+              ],
+              "modelSummary": "Updated archive and directory observations.",
+              "capture": "history"
+            }
+          ]
+        },
+        "checks": [
+          "history"
+        ],
+        "component": "Previous summary is included in summary input"
+      },
+      {
+        "name": "summary_limit",
+        "input": {
+          "members": [
+            {
+              "id": "alpha",
+              "prompt": "Investigate the evidence and publish completed findings."
+            },
+            {
+              "id": "beta",
+              "prompt": "Investigate the evidence and publish completed findings."
+            }
+          ],
+          "resources": [
+            {
+              "address": "resource:archive",
+              "text": "Archive register reports opening in 1998."
+            },
+            {
+              "address": "resource:directory",
+              "text": "Directory reports opening in 2001."
+            }
+          ],
+          "operations": [
+            {
+              "op": "summarize",
+              "history": [
+                {
+                  "turn": 0,
+                  "content": "observation"
+                },
+                {
+                  "turn": 1,
+                  "content": "observation"
+                },
+                {
+                  "turn": 2,
+                  "content": "observation"
+                },
+                {
+                  "turn": 3,
+                  "content": "observation"
+                },
+                {
+                  "turn": 4,
+                  "content": "observation"
+                },
+                {
+                  "turn": 5,
+                  "content": "observation"
+                },
+                {
+                  "turn": 6,
+                  "content": "observation"
+                },
+                {
+                  "turn": 7,
+                  "content": "observation"
+                },
+                {
+                  "turn": 8,
+                  "content": "observation"
+                },
+                {
+                  "turn": 9,
+                  "content": "observation"
+                }
+              ],
+              "modelSummary": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word",
+              "capture": "history"
+            }
+          ]
+        },
+        "checks": [
+          "history"
+        ],
+        "component": "Controlled model response above summary token budget"
+      }
+    ],
+    "faults": [
+      {
+        "name": "rejection_not_counted",
+        "vector": "agent_action_boundary",
+        "key": "afterRejected",
+        "value": {
+          "messages": 0,
+          "actions": {
+            "alpha": 248,
+            "beta": 0
+          },
+          "steps": 0
+        }
+      },
+      {
+        "name": "wrong_turn_retention",
+        "vector": "history_at",
+        "key": "history",
+        "value": {
+          "summary": "Earlier source observations and outstanding discrepancies.",
+          "retained": []
+        }
+      },
+      {
+        "name": "miss_group_stop",
+        "vector": "group_step_boundary",
+        "key": "after",
+        "value": {
+          "status": "ok",
+          "address": "m1"
+        }
+      }
+    ]
+  }
+]

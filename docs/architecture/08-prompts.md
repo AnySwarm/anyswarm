@@ -103,3 +103,45 @@ other applications do not append this instruction.
 
 The [verification manual](36-expressiveness-verification.md) distinguishes
 these controlled choices from events that a model might initiate on its own.
+
+## Reference Programs
+
+The [generated templates](prompts/session-inputs.md) include the reference role builders,
+tool schemas, workload prompts and dynamic instructions. See [the comparison
+manual](37-reference-fidelity.md) for the corresponding execution rules.
+Controlled model decisions live in the registered cases and local responders.
+They select external actions and never become system prompts. The actual first
+and follow-up requests are retained in private evidence when the fixture
+observes a native model input. A compiled template alone does not prove receipt.
+
+* B reuses the existing board role and inputs. G appends a remote alias and
+  generation number to the shared task. README and TEAM come from the public
+  task seed, which includes the existing compiler interface text. Fresh
+  generations have no predecessor conversation.
+* L selects first, regular, recovery or final text using phase and reason. The
+  JSON input includes member name, phase, round, reason and pending message
+  identifiers. Matched instruction text comes from the locked upstream
+  [team file](https://github.com/huggingface/legion/blob/0a195b7c72e176e56b66aad9544192f91da046db/experiments/programbench/team.md)
+  and folded scalars in [team.yaml](https://github.com/huggingface/legion/blob/0a195b7c72e176e56b66aad9544192f91da046db/experiments/programbench/team.yaml).
+  The application combines the pinned public task instruction, team role and
+  tool/path mapping as Pi settings. Only the active command enters the prompt.
+* A renders skill briefs before account name, worker count, organization,
+  channel, tool prefixes and benchmark text. The matched adapter uses the
+  exported original [task templates](https://github.com/microsoft/Agensh/tree/b1b4a11e67d5dae759240b56c2babbbbf1344f73/tasks/programbench/prompts).
+  The role enters Codex developer instructions. Kickoff substitutes the
+  task brief, including the ProgramBench instance. The generic fallback
+  includes the generation and a public Board snapshot. A direct message
+  or gist appended to a tool result is a separate input boundary from an
+  ordinary group wake. The delivery ledger distinguishes prepared from
+  emitted replies. Retirement stops that account's native turn.
+* S uses the same question, tool roster and source addresses for each peer.
+  The search DTO omits attribution and scores. R starts the Lead with the
+  question and document catalog. It sends assigned source references to
+  investigators, changed findings to the Lead, the submitted claims to the
+  citation member and its audit back to the Lead. T starts the Lead with
+  task dependencies and suggested owners. Later activations derive from task
+  state and unread direct messages. The private brief requires task ownership.
+* Session tools include only authorized grants. A guarded provider request
+  precedes its own reply. The operator can inspect request and tool digests,
+  client events and independent effects. The repository cannot recover omitted
+  provider context or equate operator access with member visibility.

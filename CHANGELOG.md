@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Add [reference Programs and offline comparisons](benchmarks/fidelity/README.md) for seven collaboration patterns, native deployment regressions and independent evidence checks. The [architecture guide](docs/architecture/37-reference-fidelity.md) describes the observable guarantees and the limits of each comparison.
+
 - Run seven [collaboration examples](docs/en/expressiveness.md) and a single-member baseline through the public SDK. [中文指南](docs/zh/expressiveness.md) covers the same examples. A separate [experiment runner](benchmarks/expressiveness/README.md) records native calls, checks artifacts and verifies resource cleanup.
 - Isolate ProgramBench test collection from submitted self-tests. The evaluator overlaps Pandoc retry delays under the same CPU quota and verifies the effective Docker launches during receipt rechecks.
 - Add `@anyswarm/core/sessions` for scoped in-turn tools, delegated child operations and native Codex, Pi, DSH and FreeHand sessions. Choose local worktrees, Docker or OpenSandbox independently of Program policy. Native clients and sandbox services are optional deployment dependencies.

@@ -1,0 +1,306 @@
+{
+  "schema": 1,
+  "spec": {
+    "revision": "78d54311b4a6617e8bfb51f19c38942eaf506a1c",
+    "sha256": "4f5fb300a116df607f4dab902ebc418d163a8643469c343ba9c28f3013a1d504",
+    "ownerSha256": "c9d0e26c6dc4f485cfce8539d40192772e1c50779e94070ef4e2689bd2237497"
+  },
+  "baseline": "f621ec6a2922e493429b7cf93f2fbc509cfc3bdc",
+  "upstream": {
+    "L": {
+      "url": "https://github.com/huggingface/legion",
+      "revision": "0a195b7c72e176e56b66aad9544192f91da046db",
+      "tree": "a20c893e00f553e87e1863755ed079d34d7f9bc3",
+      "prepare": "uv sync --frozen --extra dev",
+      "files": {
+        "docs/comms.md": "5b1516692fe3d84128ee481572dbf2f52318a70c532f5039f2a9b06eac11bca9",
+        "docs/local-repo.md": "bb4d5a604991db2fa0fffa4ac5a760f1c99851aa9a423b1b1e9262759d6d389c",
+        "experiments/programbench/README.md": "621fef0d3dc97d6c0d3b2f01f581a940baed0d056b19e748ca78a05eac557d6c",
+        "experiments/programbench/team.md": "a63e6953b8f011e48a14f2680e3cb5fa9c0d1575c447f96c1b46e63f5aa28121",
+        "experiments/programbench/team.yaml": "33fa8c9d51db2a54164899b74ca4586c2f31c94217d86734bebaed91c8ef58a9",
+        "pyproject.toml": "58e776de4af3786ebdaa56d370532b9943e5095ed4419eb76b525dd17f5a5342",
+        "src/legion/controller/api.py": "2976ddced349e74bfb08223841aa5594e7078bc65725651a8d302d4402db1bbd",
+        "src/legion/controller/local.py": "81416a4be7ec96998cefb59ecb9a2da3ce0051bd7691c4e32baa34b27b6f8967",
+        "src/legion/controller/localrun.py": "2b2e6908c123d10fae367838e7656dcc2dfd74a71bbc7f818421b3f5f3b0d7a9",
+        "src/legion/controller/loop.py": "5c7c7177be0565b4c773ba96fcb06b9b678d0e285fe6c4cf41689d5bbf4b6108",
+        "src/legion/controller/reconcile.py": "05e85275820ac3b35ad7f2b8c699c516500e56a12d4b0db29d33e285b10a2b69",
+        "src/legion/controller/store.py": "fb3cb396ded032fd6eaeb93fb445010776df30d964432b2dee6602d1790ac225",
+        "src/legion/harbor/builtin/resources/gateway.py": "6049ae4b4d5ef4e097e63b7582f953be856e68e31a4be27c799022dff4fa1222",
+        "src/legion/harbor/builtin/resources/local_repo.py": "b9087c9df079dcc378886d9da227fea61f73e8ac398853ff98707143c6b7b509",
+        "src/legion/harbor/builtin/resources/message_board.py": "5215824e7f1fd15475d6c4db73192522fa84f614703c4498f46c871a60898438",
+        "src/legion/harbor/builtin/resources/message_board_deploy.py": "f14c5712eafbcd74df7b2b55a8d9cd6f64873900329e9c9c9e507a85e4a6b73c",
+        "src/legion/harbor/builtin/resources/message_board_server.py": "7a660ea5605c4276e2b3db582a85b99c6cb617de6fe9a3e01e4210e9a1e66c9b",
+        "src/legion/harbor/builtin/tools/local_workspace.py": "ff418d825f9da019f5fc65e87bf65fd974e91b42ac5ddede5b6d3423248a6ce4",
+        "src/legion/harbor/builtin/tools/message_board.py": "8f8ae67f72c3790db546629985bf33d43bdfa477b2e978f500f8b2abca03d22d",
+        "src/legion/harbor/spec.py": "514a74f8cdc9f18c3ac0feab3347896df189e98bbecfb15f7a0d141830722d7c",
+        "src/legion/worker/__init__.py": "c4afc77bc9a814ffb811300094c36e0706c2a6a025703241c69688e3c5d2ff83",
+        "src/legion/worker/adapters/__init__.py": "517906dbe96dfd3ae792ebe56d710bfd565e44ff1af5704daee90cb2639f0b34",
+        "src/legion/worker/adapters/base.py": "dec21c1a9326ceae03a37d59d9b23a57f53726c2e1c4e6e90a4397decfa03f2d",
+        "src/legion/worker/adapters/harbor.py": "8caf9f65f0375dde828d6bda1a91ead3942058489aabb874701bfd4e0e67ec18",
+        "src/legion/worker/agents.py": "eb922d10448a34840aec91da513c864ae99762907b35a630b6fb29982f1afc4c",
+        "src/legion/worker/cgroup.py": "03e79c3884b77d09aa8bee59602980ce08f1dcd4f38d816cdf622ece29d07565",
+        "src/legion/worker/events.py": "d5eb52a29432e701a4991013e83140e5ae99912323b983631384908428d633a1",
+        "src/legion/worker/harbor.py": "d950d3725e6475fd221771adc2ca97e2264271c059527a21f72f35252316176c",
+        "src/legion/worker/loop.py": "6eda8d652cfd7a17df8a4c16055a95593c6fb194b1ac85f2f7000fe9f308e471",
+        "src/legion/worker/main.py": "78e78b8fe112da970bfb88f9a41d71ff1a4d800a18885e91f4233eb8d8a087c8",
+        "src/legion/worker/sync.py": "16694173e9ba13f67b950f3bc6b68bfa61c27348e540949551021ee2d7ebe9e9",
+        "src/legion/worker/tools.py": "df042b32758dbdb4a1f9cd19ea3b77269ef1afa259c08e22df915234d92c1a69",
+        "tests/harbor/test_local_repo.py": "a6770fd244aaf1c296e971682787c530c8cee01aeb79e4be701c0e4b7988ec7d",
+        "tests/harbor/test_message_board.py": "209f430f6c3b3eca7f9ed2a4cfa2915e5ec4e919378254e669ed073852cafe1d",
+        "tests/harbor/test_message_board_hooks.py": "38cd8889a748a11ea644cc966d19a2652492f163d6d676e25c5568fead15ef07",
+        "tests/test_comms.py": "c5ad828403924e31beea6226b6eaeb34e82e1e5a06aad97498455d9eea5625bb",
+        "tests/test_loop_controller.py": "b73c3eee0ba1ceef01f8f714b2691e083134a12e73852464fffab945cc4fafe9",
+        "tests/test_loop_notices.py": "edb02c35967c465eed24d3ce6d52a8703b2b7e4ebc42355951586d54cfdcbdb9",
+        "tests/test_reconcile.py": "093bcaf1b4472118d1e0783cf0e59e58894d985d8a90461e9cf7bf178a4cf42c",
+        "uv.lock": "5c7f98824d282cfc98baffc660d3b0a9105c3a696396ac89f6bb4e78d42355e4"
+      }
+    },
+    "A": {
+      "url": "https://github.com/microsoft/Agensh",
+      "revision": "b1b4a11e67d5dae759240b56c2babbbbf1344f73",
+      "tree": "26410bf17103b160a2ece4cc180c0c586e688764",
+      "prepare": "isolated Python Board requirements, offline npm ci for mini-router, pinned disposable MySQL/Gitea/Mattermost and source-built service plugin",
+      "files": {
+        "REPRODUCE.md": "bb0d0317e7ea401e6841debff3cf1a97b2e5d2d1dbd55f4174ca60d7dcfa5f94",
+        "core/agent/acp_bridge.py": "9e8f0b5b3bcf53a6689cfba022d996b443142571e0f874eaf1aa71f3e6aee6de",
+        "core/agent/archive.py": "9d852ccdf98e0f679090962ae26645ae940dc6f8d3f8580d6e938b6df8556e66",
+        "core/agent/codex/acp.py": "4f0f5ee71938f3ae51ed7adb3b23a0573dab7da5e67660333f5b6fecbe7279ce",
+        "core/agent/mcp/notice_shim.cjs": "120957dbe4deb3f0fff982b3e4696883cdc0cb425699235d90a148c845c442d6",
+        "core/agent/worker_session.py": "e72b4d03b9849ab7d11407417545e677084bbae3b4cac8e72889d95858423921",
+        "core/board-service/README.md": "39ef08328d2386b5f4176af63b120b642ad7b9d1730e920eda86f7abe37647f8",
+        "core/board-service/gquery.py": "6e9c2f486bd211c498f5ac123583cb404bf8b033f672c7f8ceec4e474dfaf8b0",
+        "core/board-service/main.py": "76420ba32be8879c4808f19e181cee3a8c643269a317c5348fad2e0fde05aacd",
+        "core/board-service/requirements.txt": "9e1fc63d3ab794822cd6faeb1834b8399ef1f2bbd85ac2ec65a2615334cd3f0c",
+        "core/board-service/shared_lessons.py": "19cf790e820c4fe8061f2086bc6f622bcc74f4c696413ac8deea57f1dd6ec562",
+        "core/board-service/unfold.py": "d8bfdded623fbbdb20cbe03e552854d61a687a91654e3c964f881ade6c842953",
+        "core/board-service/verifier.py": "91e7918f9e5c2f524b7d5dd4e23c71bfb333630a91494b63c1c8684c1f0a4b40",
+        "core/common/run_control.py": "9eabd55e94d57bf7087e07e0903b734f897f05ce8cec0f966b6f1c9fe62159e0",
+        "core/common/wake_schedule.py": "d0c5e2d15f98161a0d5d95ac2210758c191f50bb3be15d31a1f7c2680f130fe1",
+        "core/docker/mysql-init/01_events_schema.sql": "78f69cb68ced981c6aa42750410f47e7c1e115d872a019a26b19f9b865f8ee5e",
+        "core/docker/mysql-init/02_mattermost_db.sql": "1bb990247388e9aa82312c1bcc6cd4f87e0efacd5e88c7da049eec68c6269cfa",
+        "core/docker/mysql-init/03_board_schema.sql": "115ace7363d446957e4053de9a4ca01d33efbecacc836655d77644b78f0ace16",
+        "core/mini-router/README.md": "f04813494797bfd547121129bab848df4d0d47919eadba98e165f6ecf9c00d90",
+        "core/mini-router/package-lock.json": "bd0002876484882cf80021dcae331cd8d6e57239679eefd0a7a95f603e0869c8",
+        "core/mini-router/package.json": "4bdeb7ae7c5767916244111579b62575fc0272a91ac13ac46e05ee42b5101f08",
+        "core/mini-router/src/acp_socket_channel.ts": "c48ef57b772e98def8b7b35f825df3b6223b0bc32d9cdfda7434ab8198512cbe",
+        "core/mini-router/src/board_client.ts": "00274f0838be361b0a6037bf4d1db4532eb1b5a8d826e7b538a62aeb86cad04a",
+        "core/mini-router/src/delivery_receipts.ts": "d9b30de67b4354f91865b89b48d193c80b56b21917ec5579028a5912e8482325",
+        "core/mini-router/src/dispatcher.ts": "335dade7e83c1d37110f97e7a69688d98bff3cefdcbbc4cabc872a8534b417b5",
+        "core/mini-router/src/gitea_form_auth.ts": "eae3c4f42f8fe3fe199029dbaeecdb7dfabede8fcfdfd351fbcd5132f26ce4b7",
+        "core/mini-router/src/group_messages.ts": "d0b41739534a4954fd8a9f651b0931bf6a81c262c2ca459faef8112675aba650",
+        "core/mini-router/src/listeners/gitea/context.ts": "95884d7678b313e52a19377c077e7bd97d9387eab494d7eb00a8d892e837db27",
+        "core/mini-router/src/listeners/gitea/fetcher.ts": "3cf77dd94f3069cef0eb9ae9d262506fb948629a5d5d69bcb86ede3c184371a8",
+        "core/mini-router/src/listeners/gitea/listener.ts": "91aeb1fbe3f1164a14d0e6121ccf64ce68e337fbc02f3f0c7636c91641c00a2e",
+        "core/mini-router/src/listeners/gitea/notification.ts": "9f28caa70b182d75e39dfaa1a1b80859360f7a6df1ebff84ce4701248030fb5b",
+        "core/mini-router/src/listeners/gitea/sse.ts": "e00a640dda0b5c14dcaa7c629538b2ad401dae402370f73b67c6e12198811723",
+        "core/mini-router/src/listeners/mattermost/listener.ts": "28ce7abda80f8f95540e7f7813542de3c2212846cf333b1a0719f0af8cb3b041",
+        "core/mini-router/src/listeners/mattermost/notification.ts": "6ba5cbf3cfc9873ed5ed3004517f4c90352e564c665930bf411960141573ec13",
+        "core/mini-router/src/listeners/mattermost/ws.ts": "7f9bccb7336934baf1299bc1a1fa002cf5b59981114fca83a941445902f53a92",
+        "core/mini-router/src/main.ts": "1cfc42b66dbaad253b874dacb32638736690967c4e69f1dbef58affb7e23e8ea",
+        "core/mini-router/src/runtime.ts": "5bec4626afb80574b6341ab87ab3c2420186cad5ec0a908ee6b02249ff23e216",
+        "core/mini-router/src/state.ts": "01cbe00abce678b9c6b25b31ae9746d4ac63ce913813cfe60713dd319dca0988",
+        "core/mini-router/src/uem.ts": "8b525e4d901f8c5fba18286f6b94849c52838a2fe3d29c80ec6f600761407bfe",
+        "core/mini-router/src/uem_render.ts": "b0a80c58d99499c85c18f673235a7650327ba0af4e81453bd1a24d56a7e09e24",
+        "core/secret-service/Dockerfile": "d4473a3de55a9d7480eb357296db1e56d62c8b4af4d7ec1387102d14f7509011",
+        "core/secret-service/README.md": "dc2d070ea9ddacf2274d7640ee30631e270ee1c549d014206412bd5d303b3c90",
+        "core/secret-service/identities.py": "01938936ec63b497d1dee879798ca076e371ddf2e4696bfd16e23747bdfcb595",
+        "core/secret-service/retired-accounts-plugin/go.mod": "8ff010c40cdbc6eb7e72caefe3ddbdbe155132966b09044c094fbe66b7c0e196",
+        "core/secret-service/retired-accounts-plugin/go.sum": "acecd256b97896c3648570d29abe7e5e997a27bc9b141ffc10a7155da00ef69f",
+        "core/secret-service/retired-accounts-plugin/main.go": "4d8a9494b6a1cbf2982ac5cdea4d0df0c187bdd84ae6e1e05785b67d058f9ebb",
+        "core/secret-service/retired-accounts-plugin/plugin.json": "d26ee0f801f116c6064d43c86de21f3f6bc5d60a399c8cf22d43111b24059de3",
+        "skills/infra/__init__.py": "450fe0ecef1aed2e9d1f1108423458178922739301c3a6deda08465c7aed00f2",
+        "skills/infra/acp.py": "4c2084389f3f8215269a084dc6a8094c67677e5c86ff6e143167b4678753ae4d",
+        "skills/infra/cli.py": "ccf80468e0c15a931594c4f18cd93624d00e9a1724b62d925487e990e34e8139",
+        "skills/infra/config.py": "8ea20aad2b5b957aeb43cf680914f474127e5c3fff01354b6bda6f25ca2d554d",
+        "skills/infra/context.py": "3d66ab7b10bad4f672048b7bf871790d285799e5223925910370a5d8032d6521",
+        "skills/infra/docker_host.py": "24bfeb52f48f4ee1be1996a55f7497786dbaffe1bb6418618806126511374f79",
+        "skills/infra/host.py": "46e2e4278a92cf64be23ab189da85605ae77b00e52da392b678780531d6662bf",
+        "skills/infra/relay.py": "829d72b7dbcd0792f5c5ef0f96dd9404c4d06df417f32ae08eb2a58ab27f20d2",
+        "skills/infra/run_state.py": "cd5e772d543ae19d4c5aa674b3296a1de2e8026fd2a83ec9dde22558dbf06f0d",
+        "skills/infra/runtime.py": "f317d1da33152a57ccb9fedaea8671f8b489f7bf98d1f5ee9bf330850a41dc5f",
+        "skills/infra/testing.py": "784205d5e7f7e1ff960f9cfbb238eedf70190fb5e41253665ae8f4a6c1a6b927",
+        "skills/infra/token_usage.py": "e9f53f00951a1064dcfbb35c5e5999b478bf35b2cfebbbfe307b3f4879dacf44",
+        "tasks/programbench/scripts/pbench_skills.py": "189b24d8cca8e4243b53c5845c154b2d6f14a8e6a2b6f6d47ba6f644b7f58004",
+        "tasks/programbench/scripts/pbench_submission.py": "62190fe82b1eb879ad70c40770c10feef5426b36501e63db51f9b33e6c28a41d",
+        "tasks/programbench/skill_pack.py": "c89771cd97b8afc3e237df9ffa085e67214aeb98dc2354feeed9f1f0c6203d60"
+      }
+    }
+  },
+  "public": [
+    {
+      "key": "scalemas-paper",
+      "url": "https://arxiv.org/html/2610.16120v1",
+      "finalUrl": "https://arxiv.org/html/2610.16120v1",
+      "sha256": "8c395b520533f71db451ea59a354c8311b2be067a51087e1a4f79a055a67afa3",
+      "fetchedUTC": "2026-12-28T03:15:54.582090+00:00",
+      "sections": "v1 sections 2.1 to 2.3, Table 6, Appendix C.2 and C.4"
+    },
+    {
+      "key": "scalemas-author",
+      "url": "https://zhentingqi.github.io/blogs/ScaleMAS/",
+      "finalUrl": "https://zhentingqi.github.io/blogs/ScaleMAS/",
+      "sha256": "650cd5050424e09b4a7144efedb51f53a0ded0d6f84ca611555bf429e63c1f0c",
+      "fetchedUTC": "2026-12-28T03:15:55.744972+00:00",
+      "sections": "Algorithm and evidence links (supplement only)"
+    },
+    {
+      "key": "compiler",
+      "url": "https://www.anthropic.com/research/building-c-compiler",
+      "finalUrl": "https://www.anthropic.com/research/building-c-compiler",
+      "sha256": "58afed17365ca8b98abe4b90f3cc7da5c51820f16a566b7b3c735f523db5f754",
+      "fetchedUTC": "2026-12-28T03:15:56.908710+00:00",
+      "sections": "Running Claude in parallel"
+    },
+    {
+      "key": "research",
+      "url": "https://www.anthropic.com/research/multi-agent-research-system",
+      "finalUrl": "https://www.anthropic.com/research/multi-agent-research-system",
+      "sha256": "441a900a6529720d71a4ecea1b2b3fba9b7386523206db3fc48e3d790123ed58",
+      "fetchedUTC": "2026-12-28T03:15:58.073514+00:00",
+      "sections": "LeadResearcher, parallel work, synthesis and CitationAgent"
+    },
+    {
+      "key": "teams",
+      "url": "https://code.claude.com/docs/en/agent-teams",
+      "finalUrl": "https://code.claude.com/docs/en/agent-teams",
+      "sha256": "2c35efb731d69dc9ea94e64e966046e44e5d26b9e1dd4c072b444420109c8221",
+      "fetchedUTC": "2026-12-28T03:15:59.382619+00:00",
+      "sections": "Task-enabled agent teams, communication, task ownership and shutdown"
+    }
+  ],
+  "gitEvidence": [
+    "https://github.com/anthropics/claudes-c-compiler/commit/ee46d9bf22df67c354e7f67e7801c73f0ef62190",
+    "https://github.com/anthropics/claudes-c-compiler/commit/62fad4d5cfa7ad824c701cf9685741186962563f",
+    "https://github.com/anthropics/claudes-c-compiler/commit/befaa9c1b726c2ad319ad20dd8a9066ead059812"
+  ],
+  "layers": {
+    "pi": "@earendil-works/pi-coding-agent@1.5.0",
+    "codex": "0.180.0",
+    "nativeSha256": "046cfe6da4cb02263537141873d63f8a7b457062aabc4a47d99a08c37ccec51b",
+    "images": {
+      "mysql:8.4": "sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902",
+      "docker.gitea.com/gitea:1.22.6": "sha256:538658de667c5d098a274f2f63aa6ec891d88f670cdd5282cf27221ba747dda4",
+      "mattermost/mattermost-team-edition:10.6": "sha256:eadc42c1fefbe9837aa628ff3005c1ed7f08df6ecc372d2b549b7fc75736cb41"
+    },
+    "localRecipes": [
+      "reference/legion/native.Dockerfile",
+      "reference/agensh/worker.Dockerfile",
+      "core/secret-service/Dockerfile@b1b4a11e67d5dae759240b56c2babbbbf1344f73"
+    ]
+  },
+  "gitSources": [
+    {
+      "url": "https://github.com/anthropics/claudes-c-compiler/commit/ee46d9bf22df67c354e7f67e7801c73f0ef62190.patch",
+      "finalUrl": "https://github.com/anthropics/claudes-c-compiler/commit/ee46d9bf22df67c354e7f67e7801c73f0ef62190.patch",
+      "sha256": "2ce0a312250969f5a827bb56c36a7edb697038ebffea86273d6a072d0580db07",
+      "commit": "ee46d9bf22df67c354e7f67e7801c73f0ef62190",
+      "fetchedUTC": "2026-12-28T03:24:49.318954+00:00"
+    },
+    {
+      "url": "https://github.com/anthropics/claudes-c-compiler/commit/62fad4d5cfa7ad824c701cf9685741186962563f.patch",
+      "finalUrl": "https://github.com/anthropics/claudes-c-compiler/commit/62fad4d5cfa7ad824c701cf9685741186962563f.patch",
+      "sha256": "d7a4a541e6fc536e7f2e6bb04215f652724a15b7dc68dfaa8ca981cbb6be2152",
+      "commit": "62fad4d5cfa7ad824c701cf9685741186962563f",
+      "fetchedUTC": "2026-12-28T03:24:50.142133+00:00"
+    },
+    {
+      "url": "https://github.com/anthropics/claudes-c-compiler/commit/befaa9c1b726c2ad319ad20dd8a9066ead059812.patch",
+      "finalUrl": "https://github.com/anthropics/claudes-c-compiler/commit/befaa9c1b726c2ad319ad20dd8a9066ead059812.patch",
+      "sha256": "5161f16000b4e5752b3f5f7740502108b172ae021118a2913656f384366b051d",
+      "commit": "befaa9c1b726c2ad319ad20dd8a9066ead059812",
+      "fetchedUTC": "2026-12-28T03:24:50.930139+00:00"
+    }
+  ],
+  "pastel": {
+    "repository": "HuggingFaceSwarms/ProgramBench",
+    "reference": "fdf7efadb9f42aeec6459765c1cd3172aef629b8",
+    "task": "sharkdp__pastel.b60e899",
+    "files": {
+      "instruction.md": "cfe75221771816ce522ed491fdea71b6042af5afbdd33bcf171199102fb180ca",
+      "task.toml": "36e1727d0314a5e427ee6e4069d84ac24aad937e34116b59474c454cb9b9a31d",
+      "environment/Dockerfile": "7a9c730bdc8952e228cc86a786e8646474d1598998fb602253c22a2f47f43ab4",
+      "tests/programbench_evaluator.py": "e8bf1fb89b4bfd28c56b40756ef8d0333faaf8b1cb065627b9ce22493110f0f1",
+      "tests/test.sh": "278446a4283fc9c993bd08167e01e72f7ba83fed74d1866bf8940b2d9d2d69e2",
+      "tests/programbench_task.json": "4fa5a4347d3e41c0c8c7815587cad3080168d2aa23d5624dd433c2cda101e5cc",
+      "tests/blobs/tests/b3978b338c73.tar.gz": "71f6106c941995150b739799654cbbed8aa40431989ef973f350df55df68f368",
+      "tests/blobs/tests/206a6a4738b5.tar.gz": "189af059d86a49166c4634562dbc81bb42083a4aa2a320352a1c116496fe3cef",
+      "tests/blobs/tests/53f61b0b8dab.tar.gz": "7e56caee0d08638759592b61a4035b052e63eb6c4ff500a6b795aebcba71d7dd",
+      "tests/blobs/tests/e1213b502534.tar.gz": "c5946b04f48ea2e7e64164c09d91f6e3930f1b446855ef67ca00ceb31dbb89c2",
+      "tests/blobs/tests/1aa1f7fab351.tar.gz": "40ebc5fecd091d16b39f6fe65f6eddd5698178399134b0ca5ecb035893d37f55",
+      "tests/blobs/tests/879e577b5ec3.tar.gz": "990d9a79916bebb9a7a71a09eb53a9e8f06d7a0664cc91b6c13c0332188b3cb0",
+      "tests/blobs/tests/90a556e7078f.tar.gz": "c5e889f92ed9dd4492b26114221cae20529be06d6aa1791164b6113fb9fb000b",
+      "tests/blobs/tests/c6bf0d5105bc.tar.gz": "8ce6af51272650ae491c377c8d5bc82ef66500cc4695dcbdccabb83e919a4ba8",
+      "tests/blobs/tests/7971c0e1eb53.tar.gz": "f64e6680dd1d8ac3aca82bb1eba8857fc5df2907cf74b1bfa4b1f94d6f4d305b",
+      "tests/blobs/tests/3f777d104aa1.tar.gz": "4ec4ea7c41a4a67ad9ef60ffebd33b83f8676148f2cce37614ee68de48a33e0d",
+      "tests/blobs/tests/f858dd5429cf.tar.gz": "eb16a719fab09c7236bf8a35e512c160d53b5c24bbc50dd6c80065f7400e5f4d"
+    },
+    "checks": [
+      {
+        "branch": "1aa1f7fab351",
+        "local": "40ebc5fecd091d16b39f6fe65f6eddd5698178399134b0ca5ecb035893d37f55",
+        "hf": "40ebc5fecd091d16b39f6fe65f6eddd5698178399134b0ca5ecb035893d37f55",
+        "same": true
+      },
+      {
+        "branch": "206a6a4738b5",
+        "local": "189af059d86a49166c4634562dbc81bb42083a4aa2a320352a1c116496fe3cef",
+        "hf": "189af059d86a49166c4634562dbc81bb42083a4aa2a320352a1c116496fe3cef",
+        "same": true
+      },
+      {
+        "branch": "3f777d104aa1",
+        "local": "4ec4ea7c41a4a67ad9ef60ffebd33b83f8676148f2cce37614ee68de48a33e0d",
+        "hf": "4ec4ea7c41a4a67ad9ef60ffebd33b83f8676148f2cce37614ee68de48a33e0d",
+        "same": true
+      },
+      {
+        "branch": "53f61b0b8dab",
+        "local": "7e56caee0d08638759592b61a4035b052e63eb6c4ff500a6b795aebcba71d7dd",
+        "hf": "7e56caee0d08638759592b61a4035b052e63eb6c4ff500a6b795aebcba71d7dd",
+        "same": true
+      },
+      {
+        "branch": "7971c0e1eb53",
+        "local": "f64e6680dd1d8ac3aca82bb1eba8857fc5df2907cf74b1bfa4b1f94d6f4d305b",
+        "hf": "f64e6680dd1d8ac3aca82bb1eba8857fc5df2907cf74b1bfa4b1f94d6f4d305b",
+        "same": true
+      },
+      {
+        "branch": "879e577b5ec3",
+        "local": "990d9a79916bebb9a7a71a09eb53a9e8f06d7a0664cc91b6c13c0332188b3cb0",
+        "hf": "990d9a79916bebb9a7a71a09eb53a9e8f06d7a0664cc91b6c13c0332188b3cb0",
+        "same": true
+      },
+      {
+        "branch": "90a556e7078f",
+        "local": "c5e889f92ed9dd4492b26114221cae20529be06d6aa1791164b6113fb9fb000b",
+        "hf": "c5e889f92ed9dd4492b26114221cae20529be06d6aa1791164b6113fb9fb000b",
+        "same": true
+      },
+      {
+        "branch": "b3978b338c73",
+        "local": "71f6106c941995150b739799654cbbed8aa40431989ef973f350df55df68f368",
+        "hf": "71f6106c941995150b739799654cbbed8aa40431989ef973f350df55df68f368",
+        "same": true
+      },
+      {
+        "branch": "c6bf0d5105bc",
+        "local": "8ce6af51272650ae491c377c8d5bc82ef66500cc4695dcbdccabb83e919a4ba8",
+        "hf": "8ce6af51272650ae491c377c8d5bc82ef66500cc4695dcbdccabb83e919a4ba8",
+        "same": true
+      },
+      {
+        "branch": "e1213b502534",
+        "local": "c5946b04f48ea2e7e64164c09d91f6e3930f1b446855ef67ca00ceb31dbb89c2",
+        "hf": "c5946b04f48ea2e7e64164c09d91f6e3930f1b446855ef67ca00ceb31dbb89c2",
+        "same": true
+      },
+      {
+        "branch": "f858dd5429cf",
+        "local": "eb16a719fab09c7236bf8a35e512c160d53b5c24bbc50dd6c80065f7400e5f4d",
+        "hf": "eb16a719fab09c7236bf8a35e512c160d53b5c24bbc50dd6c80065f7400e5f4d",
+        "same": true
+      }
+    ]
+  }
+}

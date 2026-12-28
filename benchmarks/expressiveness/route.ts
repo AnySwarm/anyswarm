@@ -39,6 +39,8 @@ export interface TrialRouteOptions {
   headers: Record<string, string>;
   model: string;
   effort: string;
+  /** Scoped gateways whose team clock is owned by a separate original launcher. */
+  startOnRequestMs?: number;
   observe(receipt: RequestReceipt): void;
 }
 
@@ -180,6 +182,14 @@ export async function trialRoute(options: TrialRouteOptions) {
     lifetime.abort();
     clearTimeout(timer);
   };
+  function startWindow(durationMs: number) {
+    if (lifetime.signal.aborted || start !== undefined || !Number.isSafeInteger(durationMs) ||
+        durationMs < 1 || durationMs > 3_600_000) throw Error('Invalid work window');
+    start = performance.now();
+    deadline = start + durationMs;
+    timer = setTimeout(seal, durationMs);
+    return Date.now();
+  }
   const accepts = () => {
     if (deadline !== undefined && performance.now() >= deadline) seal();
     return start !== undefined && !lifetime.signal.aborted;
@@ -195,6 +205,8 @@ export async function trialRoute(options: TrialRouteOptions) {
       const bearer = req.headers.authorization ?? '';
       const ticket = bearer.startsWith('Bearer ') && tickets.get(bearer.slice(7));
       if (!ticket) return send(401);
+      if (start === undefined && options.startOnRequestMs !== undefined && !lifetime.signal.aborted)
+        startWindow(options.startOnRequestMs);
       if (!accepts()) return send(403);
       const disconnected = new AbortController();
       const signal = AbortSignal.any([disconnected.signal, ticket.signal.signal, lifetime.signal]);
@@ -264,14 +276,7 @@ export async function trialRoute(options: TrialRouteOptions) {
   return {
     baseUrl: 'http://' + options.listen + ':' + (server.address() as AddressInfo).port + '/v1',
     signal: lifetime.signal,
-    start(durationMs: number) {
-      if (lifetime.signal.aborted || start !== undefined || !Number.isSafeInteger(durationMs) ||
-          durationMs < 1 || durationMs > 3_600_000) throw Error('Invalid work window');
-      start = performance.now();
-      deadline = start + durationMs;
-      timer = setTimeout(seal, durationMs);
-      return Date.now();
-    },
+    start: startWindow,
     remainingMs: () => accepts() ? Math.max(0, deadline! - performance.now()) : 0,
     issue(agent: string, activation: string) {
       if (!agent || !activation || lifetime.signal.aborted ||

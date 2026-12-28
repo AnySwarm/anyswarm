@@ -3,7 +3,7 @@ import { localProvider, scriptExecutor } from '@anyswarm/core/adapters';
 import { createHost } from '@anyswarm/core/run';
 import { bound, initial, inspect, limits, request } from './common.js';
 
-export async function runSingle(input: string) {
+export async function runSingle(input: string, directory?: string) {
   const program = defineSwarm<string>({
     name: 'single-input',
     async setup(s, value) {
@@ -22,6 +22,6 @@ export async function runSingle(input: string) {
       topic: 'done', data: port.cause.value,
     }, request('output'));
   });
-  const host = createHost({ profiles: { member: { provider: localProvider(), executor } } });
+  const host = createHost({ directory, profiles: { member: { provider: localProvider(), executor } } });
   return inspect(await host.start(program, input, limits(1), request('single')));
 }
