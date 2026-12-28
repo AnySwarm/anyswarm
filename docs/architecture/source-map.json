@@ -1929,7 +1929,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "3a9db6c3a8987e27e80d13c84de6da579697adb4c0c68339f1d9828446bb531c"
+    "sha256": "0afd21eaedc89a336757d49b44a189d477537e5a73ace4fc117cf81174c71944"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/teams/live.ts",
@@ -2322,7 +2322,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "7932237257b0c76a1bda89752f4fe15887108aaeddb153607605e274f4bb0221"
+    "sha256": "6bcf5e3dbfb8a4a2d9979914fc45815207cc177f18eb60d058153dd5decce0d3"
   },
   {
     "path": "src/core/supervisor/inputs.ts",
@@ -2330,7 +2330,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "a4ea0a8953829541ad9560f59db0730f7f760cae160e03096f5690bb9918a5a1"
+    "sha256": "62dfe0b00ba28ccba0cfb6c366b7dad1679f79946ec66bb2695a13c7be58129d"
   },
   {
     "path": "src/core/supervisor/operations.ts",
@@ -2346,7 +2346,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "1dbd106b484d0cb7c44e378c183c5974792f42480770634868bdac382fc2e2cd"
+    "sha256": "c25aa310ca80222283f7d3082eca83457782ad0d4dab66479397a92e11759bea"
   },
   {
     "path": "src/core/supervisor/program.ts",

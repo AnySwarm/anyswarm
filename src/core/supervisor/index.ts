@@ -325,6 +325,7 @@ export function supervise<I extends Json>(
         attached,
         limits,
         signal: abort.signal,
+        current: a => resources.current(a) && rights.canRun(a),
         idle: a => scheduler.isIdle(a),
         executor: a => resources.get(a).profile.executor,
         fail: code => close('failed', { reason: code }),

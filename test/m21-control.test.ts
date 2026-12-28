@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { startSwarm, defineMedium, type Member, type Swarm, type DeliveryReceipt } from '@anyswarm/core';
+import { startSwarm, defineMedium, type Member, type DeliveryReceipt } from '@anyswarm/core';
 import { localProvider, scriptExecutor } from '@anyswarm/core/adapters';
 
 test('N04 conditional admission joins identical inputs, skips busy and rejects conflicts', async () => {
@@ -195,4 +195,49 @@ test('required session receipt is checked in plan and bound to the exact dispatc
     assert.equal(r.outcome, sent ? 'completed' : 'failed');
     assert.equal(r.receipts?.[0].received, sent);
   }
+});
+
+test('N04 and N05 identical keyed delivery joins in flight and after confirmation without reusing the token for new work', async () => {
+  const peer = { provider: localProvider(), executor: scriptExecutor(() => {}) };
+  let member!: Member;
+  let token!: import('@anyswarm/core').Delivery;
+  const effects: string[] = [];
+  const run = await startSwarm(
+    { profiles: { peer }, timeout: '3s' },
+    {
+      name: 'mail-join',
+      async setup(s) {
+        member = await s.spawn({ name: 'peer', profile: 'peer' });
+      },
+      async onEvent(s, e) {
+        const send = (key: string, text: string) =>
+          s.input(member, text, { key, delivery: token, ifIdle: true });
+        if (e.kind === 'open') {
+          token = s.delivery({
+            id: 'prefix',
+            recipient: member,
+            reserve() {
+              effects.push('reserve');
+            },
+            refused() {
+              assert.fail('unexpected refusal');
+            },
+            settled() {
+              effects.push('commit');
+            },
+          });
+          const [a, b] = await Promise.all([send('v1', 'same'), send('v1', 'same')]);
+          assert.ok(a);
+          assert.deepEqual(a, b);
+          await assert.rejects(send('v1', 'changed'), { code: 'CONFLICT' });
+          await assert.rejects(send('v2', 'same'), { code: 'CONFLICT' });
+        } else if (e.kind === 'settled') {
+          assert.deepEqual(await send('v1', 'same'), e.turn);
+          await assert.rejects(send('v2', 'same'), { code: 'CONFLICT' });
+          await s.finish(effects);
+        }
+      },
+    },
+  );
+  assert.deepEqual((await run.result()).result, ['reserve', 'commit']);
 });

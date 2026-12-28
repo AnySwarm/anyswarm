@@ -19,7 +19,7 @@ export function teamsPolicy(options: {
     work: string;
   };
 }) {
-  const { workspace: w, team, lead, members, live } = options;
+  const { workspace, team, lead, members, live } = options;
   const agents = new Map<string, import('@anyswarm/core/build').Member>();
   const ready = Promise.withResolvers<void>();
   let controls: import('@anyswarm/core/build').Swarm;
@@ -28,11 +28,11 @@ export function teamsPolicy(options: {
   const stopMember = async (name: string) => {
     await ready.promise;
     const agent = agents.get(name),
-      turn = w.shutdownSettlements.get(name);
-    if (!agent || name === lead || !w.approvedShutdown.has(name) || !turn || !approvedTurns.has(turn))
+      turn = workspace.shutdownSettlements.get(name);
+    if (!agent || name === lead || !workspace.approvedShutdown.has(name) || !turn || !approvedTurns.has(turn))
       throw Error('Member has not approved shutdown in a completed turn');
     await controls.stop(agent);
-    w.retire(name);
+    workspace.retire(name);
     options.onStopped?.(name);
   };
   const program = definePolicy({
@@ -44,7 +44,7 @@ export function teamsPolicy(options: {
         const profile = name === lead ? 'lead' : 'member';
         const agent = await s.spawn({ name, profile, use: [team.forRole(profile)] });
         agents.set(name, agent);
-        w.register(agent);
+        workspace.register(agent);
         options.onMember?.(name, agent);
       }
       if (live) await s.input(agents.get(lead)!, live.initial);
@@ -61,24 +61,24 @@ export function teamsPolicy(options: {
       if ('agent' in event) {
         const name = event.agent.name;
         if (event.kind === 'settled' || event.kind === 'failed') {
-          w.confirmCheckpoint(name, event.turn, event.kind);
-          while (observed < w.deliveries.length) {
-            const delivery = w.deliveries[observed++];
+          workspace.confirmCheckpoint(name, event.turn, event.kind);
+          while (observed < workspace.deliveries.length) {
+            const delivery = workspace.deliveries[observed++];
             options.onDelivery?.(structuredClone(delivery));
           }
           if (
             live &&
             name === lead &&
-            w.delivered &&
-            w.deliveryTurn === event.turn.id &&
+            workspace.delivered &&
+            workspace.deliveryTurn === event.turn.id &&
             event.kind === 'settled'
           )
-            return s.finish(w.delivered);
+            return s.finish(workspace.delivered);
           if (
             !live &&
             name !== lead &&
-            w.approvedShutdown.has(name) &&
-            w.shutdownSettlements.get(name) === event.turn.id
+            workspace.approvedShutdown.has(name) &&
+            workspace.shutdownSettlements.get(name) === event.turn.id
           ) {
             approvedTurns.add(event.turn.id);
             await stopMember(name);
@@ -86,24 +86,24 @@ export function teamsPolicy(options: {
         }
         if (
           ['unknown', 'cancelled', 'refused'].includes(event.kind) ||
-          (event.kind === 'failed' && (live || name === lead || w.pending.has(name)))
+          (event.kind === 'failed' && (live || name === lead || workspace.pending.has(name)))
         )
           throw Error('Team delivery unconfirmed');
       }
-      if (live && w.delivered) return;
+      if (live && workspace.delivered) return;
       if (options.autoDelivery === false || !['open', 'changed', 'settled', 'failed'].includes(event.kind))
         return;
       for (const [name, agent] of agents) {
-        if (!w.live.has(name) || !s.idle(agent) || w.pending.has(name)) continue;
-        const tasks = w.observe();
+        if (!workspace.live.has(name) || !s.idle(agent) || workspace.pending.has(name)) continue;
+        const tasks = workspace.observe();
         const taskReady =
           live &&
           (name === lead
-            ? w.tasks.some((t) => t.id === live.tasks[2] && t.status === 'completed')
+            ? workspace.tasks.some((t) => t.id === live.tasks[2] && t.status === 'completed')
             : tasks.some((t) => !t.blocked && t.status === 'pending' && (!t.owner || t.owner === name)));
-        if (!taskReady && !w.hasUnread(name)) continue;
+        if (!taskReady && !workspace.hasUnread(name)) continue;
         for (let attempt = 0; attempt < 2; attempt++) {
-          const { messages, through, receipt } = w.peek(name);
+          const { messages, through, receipt } = workspace.peek(name);
           const value = live
             ? { actor: name, tasks, messages, instruction: name === lead ? live.inspect : live.work }
             : { actor: name, boundary: 'idle', messages };

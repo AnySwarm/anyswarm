@@ -34,6 +34,7 @@ interface Hooks {
   attached: Record<string, () => AttachedMedium>;
   limits: SafetyEnvelope;
   signal: AbortSignal;
+  current(a: Agent): boolean;
   idle(a: Agent): boolean;
   executor(a: Agent): Executor;
   fail(code: 'UNKNOWN' | 'FULL'): void;
@@ -170,7 +171,9 @@ export class PolicyRun {
       check(!options.delivery || this.fixed || this.policy.onEvent, 'UNSUPPORTED');
       check(value !== undefined, 'INVALID');
       this.checkMember(member);
-      const initial = !this.#open;
+      const initial = 'mount' in s;
+      check(!this.hooks.signal.aborted && initial !== this.#open, 'CLOSING');
+      check(this.hooks.current(member), 'DENIED');
       check(
         !this.fixed || (initial && !this.#initial.has(member.id) && !this.#starting.has(member.id)),
         'CONFLICT',

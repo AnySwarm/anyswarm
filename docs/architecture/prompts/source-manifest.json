@@ -1279,7 +1279,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "3a9db6c3a8987e27e80d13c84de6da579697adb4c0c68339f1d9828446bb531c"
+    "sha256": "0afd21eaedc89a336757d49b44a189d477537e5a73ace4fc117cf81174c71944"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/teams/live.ts",

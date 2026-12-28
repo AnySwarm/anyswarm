@@ -238,3 +238,98 @@ test('role-specific tool declarations preserve the exact Teams names and control
     'notes',
   ]);
 });
+
+for (const create of [teamsTrial, teamsLiveTrial]) {
+  test(
+    create.name +
+      ' retains the cancelled prefix when a debugger misses 1025 events and an old callback arrives',
+    async (t) => {
+      const { mkdtemp, rm } = await import('node:fs/promises');
+      const { join } = await import('node:path');
+      const { tmpdir } = await import('node:os');
+      const directory = await mkdtemp(join(tmpdir(), 'm21-gap-'));
+      t.after(() => rm(directory, { recursive: true, force: true }));
+      const options = { directory, lead: 'lead', members: ['parser', 'reader', 'writer'], material: [] };
+      const trial = create(options);
+      assert.equal(
+        trial.workspace.call('reader', 'send', { target: 'writer', body: 'private-marker' }).status,
+        'sent',
+      );
+      const entered = Promise.withResolvers<void>();
+      let held!: import('@anyswarm/core').Activation;
+      let target!: import('@anyswarm/core').Agent;
+      let late!: () => void;
+      let old!: () => void;
+      let emissions = 0;
+      const executor = scriptExecutor(() => {});
+      const dispatch = executor.dispatch.bind(executor);
+      executor.dispatch = async (...args) => {
+        const [turn, agent, cause] = args;
+        const done = args[5];
+        if (cause.kind !== 'change' && JSON.stringify(cause.value).includes('private-marker')) {
+          held = turn;
+          target = agent;
+          late = () => done?.('settled');
+          emissions++;
+          entered.resolve();
+          return 'accepted';
+        }
+        old = () => done?.('settled');
+        return dispatch(...args);
+      };
+      const status = executor.status.bind(executor);
+      executor.status = async (a) => (a.id === held?.id ? 'busy' : status(a));
+      executor.interrupt = async () => 'stopped';
+      const profile = { provider: localProvider(), executor, externalControl: true };
+      let audit!: import('@anyswarm/core').Medium;
+      const opened = Promise.withResolvers<import('@anyswarm/core').Controller>();
+      const program: import('@anyswarm/core').Program<null> = {
+        ...trial.program,
+        async setup(s, input) {
+          audit = await s.mount(
+            'audit',
+            { adapter: 'm1.stream', ownership: 'owned', config: { topics: ['noise'] } },
+            { requestId: 'audit' },
+          );
+          await trial.program.setup(s, input);
+        },
+        async controller(c, input) {
+          opened.resolve(c);
+          await trial.program.controller!(c, input);
+        },
+      };
+      const run = await createHost({
+        profiles: { lead: profile, member: profile },
+        attached: trial.attached,
+        window: 1024,
+      }).start(program, null, { ...trial.limits, deadlineMs: 8000, turnMs: 6000 }, { requestId: 'gap' });
+      t.after(async () => {
+        await run.stop({ requestId: 'cleanup' });
+      });
+      await Promise.race([entered.promise, run.result().then(() => assert.fail('recipient did not enter'))]);
+      const c = await opened.promise;
+      const stale = await run.snapshot();
+      for (let i = 0; i < 1025; i++)
+        await c.readTopic(
+          { medium: audit, topic: 'noise' },
+          { after: 'beginning', limit: 1 },
+          { requestId: 'noise-' + i },
+        );
+      await assert.rejects(run.watch(run.run, { after: stale.cursor })[Symbol.asyncIterator]().next(), {
+        code: 'GAP',
+      });
+      const receipt = await run.interrupt(target, held, { requestId: 'interrupt' });
+      assert.equal(receipt.status, 'confirmed');
+      old();
+      late();
+      const r = await run.result();
+      assert.equal(r.outcome, 'failed');
+      assert.equal(emissions, 1);
+      assert.equal(r.resources, 'released');
+      assert.deepEqual(r.pendingDeliveries, [held.id]);
+      const reopened = new TeamWorkspace(options);
+      assert.equal(reopened.pending.get('writer')?.activation?.id, held.id);
+      assert.equal(reopened.hasUnread('writer'), true);
+    },
+  );
+}

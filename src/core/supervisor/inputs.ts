@@ -16,10 +16,27 @@ export const admissions = new WeakMap<Request, (ref: Activation) => void>();
 type Version = { key: string; hash: string; turn: Turn };
 type Record = { version?: Version; receipt?: DeliveryReceipt; agent: Agent; turn: Turn };
 export class Inputs {
+  private readonly used = new WeakMap<Delivery, Turn>();
   private readonly tokens = new WeakMap<Delivery, DeliveryReceipt>();
   issue(receipt: DeliveryReceipt): Delivery {
     const token = Object.freeze({}) as Delivery;
-    this.tokens.set(token, Object.freeze({ ...receipt, recipient: Object.freeze({ ...receipt.recipient }) }));
+    check(
+      receipt &&
+        typeof receipt.reserve === 'function' &&
+        typeof receipt.settled === 'function' &&
+        typeof receipt.refused === 'function',
+      'INVALID',
+    );
+    this.tokens.set(
+      token,
+      Object.freeze({
+        id: receipt.id,
+        recipient: Object.freeze({ ...receipt.recipient }),
+        reserve: receipt.reserve.bind(receipt),
+        settled: receipt.settled.bind(receipt),
+        refused: receipt.refused.bind(receipt),
+      }),
+    );
     return token;
   }
   private readonly turns = new Map<string, Record>();
@@ -70,6 +87,7 @@ export class Inputs {
         'DENIED',
       );
     }
+    const used = options.delivery && this.used.get(options.delivery);
     const id = member.id;
     let hash = '';
     if (key !== undefined) {
@@ -77,10 +95,12 @@ export class Inputs {
       hash = fingerprint([value, delivery?.id ?? null]);
       const prev = this.versions.get(id)?.get(key) ?? this.confirmed.get(id);
       if (prev?.key === key) {
-        check(prev.hash === hash, 'CONFLICT');
+        check(prev.hash === hash && (!used || used.id === prev.turn.id), 'CONFLICT');
         return prev.turn;
       }
     }
+    // A spent token can join its own admission but never reserve a second prefix.
+    check(!used, 'CONFLICT');
     if (ifIdle && !idle()) return null;
     check(!this.reserving.has(id), 'CONFLICT');
     const req = { requestId: randomUUID() };
@@ -94,7 +114,7 @@ export class Inputs {
         } finally {
           this.reserving.delete(id);
         }
-        this.tokens.delete(options.delivery!);
+        this.used.set(options.delivery!, turn);
         this.pending.add(turn.id);
       }
       const version = key !== undefined ? { key, hash, turn } : undefined;
