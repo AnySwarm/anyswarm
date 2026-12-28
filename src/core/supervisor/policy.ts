@@ -1,3 +1,5 @@
+import { Inputs } from './inputs.js';
+import type { InputOptions } from '../../contracts/policy.js';
 import type { ActivationStatus } from '../../build/activations.js';
 import { randomUUID } from 'node:crypto';
 import type {
@@ -48,6 +50,47 @@ export class PolicyRun {
   problem?: Report['problem'];
   #wake?: () => void;
   #open = false;
+  readonly inputs = new Inputs();
+  readonly #sources = new Map<string, string>();
+  #lastTime = 0;
+  #tick?: PromiseWithResolvers<void>;
+  #timer?: ReturnType<typeof setInterval>;
+  private now() {
+    const at = this.policy.now?.() ?? Date.now();
+    check(Number.isFinite(at), 'INVALID');
+    return (this.#lastTime = Math.max(this.#lastTime, at));
+  }
+  private enqueue(event: ControlEvent) {
+    if (this.#queue.length >= this.hooks.limits.maxActivations * 2 + this.#sources.size + 1) {
+      this.hooks.fail('FULL');
+      return;
+    }
+    this.#queue.push(event);
+    this.#wake?.();
+  }
+  tick(): Promise<void> {
+    check(this.policy.tickMs && this.#open && !this.hooks.signal.aborted, 'CLOSING');
+    if (!this.#tick) {
+      this.#tick = Promise.withResolvers<void>();
+      this.enqueue({ kind: 'tick', at: this.now() });
+    }
+    return this.#tick.promise;
+  }
+  changed(medium: Medium) {
+    const source = this.#sources.get(medium.id);
+    if (
+      !this.#open ||
+      !source ||
+      this.hooks.signal.aborted ||
+      this.#queue.some((e) => e.kind === 'changed' && e.source === source)
+    )
+      return;
+    this.enqueue({ kind: 'changed', at: this.now(), source });
+  }
+  private idle(member: Member) {
+    this.checkMember(member);
+    return !this.inputs.busy(member) && this.hooks.idle(member);
+  }
 
   constructor(
     private readonly policy: Policy,
@@ -81,15 +124,10 @@ export class PolicyRun {
       this.hooks.fail('UNKNOWN');
       return;
     }
-    if (this.#queue.length >= this.hooks.limits.maxActivations * 2) {
-      this.hooks.fail('FULL');
-      return;
-    }
     const initial = this.#initial.get(agent.id);
     const turn = initial && same(initial, ref) ? initial : Object.freeze({ ...ref, initial: false });
     const kind = state === 'failed' && dispatch === 'rejected' ? 'refused' : state;
-    this.#queue.push({ kind, at: Date.now(), agent: member, turn });
-    this.#wake?.();
+    this.enqueue({ kind, at: this.now(), agent: member, turn });
   }
 
   private mount(s: Controls, descriptor: MediumDescriptor) {
@@ -101,6 +139,15 @@ export class PolicyRun {
     }
     check('mount' in s && !this.#open, 'UNSUPPORTED');
     // A trusted deployment may supply instrumentation around the same routes.
+    if (!managed) {
+      const mounted = (s as Setup).mount(
+        name,
+        { adapter: descriptor.attached!, ownership: 'attached', config: {} },
+        request(),
+      );
+      this.#mounts.set(name, { descriptor, mounted });
+      return mounted;
+    }
     const adapters = this.hooks.managed;
     if (Object.hasOwn(adapters, name)) check(adapters[name].manifest === managed.manifest, 'CONFLICT');
     else adapters[name] = managed;
@@ -114,8 +161,8 @@ export class PolicyRun {
   }
 
   private assembly(s: Controls) {
-    const input = async (member: Member, value: Json, ...options: unknown[]): Promise<Turn> => {
-      check(!options.length, 'UNSUPPORTED');
+    const input = async (member: Member, value: Json, options: InputOptions = {}): Promise<Turn | null> => {
+      check(!options.delivery || this.fixed || this.policy.onEvent, 'UNSUPPORTED');
       check(value !== undefined, 'INVALID');
       this.checkMember(member);
       const initial = !this.#open;
@@ -125,9 +172,8 @@ export class PolicyRun {
       );
       if (this.fixed) this.#starting.add(member.id);
       try {
-        const ref = await s.activate(member, value, request());
-        const turn = Object.freeze({ ...ref, initial });
-        if (initial) this.#initial.set(member.id, turn);
+        const turn = await this.inputs.enqueue(s, member, value, initial, options, () => this.idle(member));
+        if (initial && turn) this.#initial.set(member.id, turn);
         return turn;
       } finally {
         this.#starting.delete(member.id);
@@ -212,7 +258,7 @@ export class PolicyRun {
         throw error;
       }
     };
-    return { spawn: spawn as Swarm['spawn'], input };
+    return { spawn: spawn as Swarm['spawn'], input: input as Swarm['input'] };
   }
 
   private async stop(s: Controls, member: Member) {
@@ -232,6 +278,26 @@ export class PolicyRun {
 
   async setup(s: Setup) {
     await this.policy.setup(this.assembly(s));
+    for (const descriptor of this.policy.changes ?? []) {
+      const entry = this.#mounts.get(descriptor.name);
+      check(entry?.descriptor === descriptor && !!(descriptor.managed || descriptor.watch), 'UNSUPPORTED');
+      const medium = await entry.mounted;
+      this.#sources.set(medium.id, descriptor.name);
+      if (descriptor.watch) {
+        const disconnect = descriptor.watch(() => this.changed(medium));
+        this.hooks.signal.addEventListener(
+          'abort',
+          () => {
+            try {
+              disconnect();
+            } catch {
+              this.inputs.unresolved.add(medium.id);
+            }
+          },
+          { once: true },
+        );
+      }
+    }
     if (this.problem) throw failure(this.problem.code, this.problem.operationId);
     if (this.fixed)
       check(
@@ -240,27 +306,42 @@ export class PolicyRun {
       );
   }
 
+  open() {
+    this.#open = true;
+  }
   async controller(c: Controller) {
     const { signal } = c;
     const control: Swarm = {
       ...this.assembly(c),
-      idle: (a) => {
-        this.checkMember(a);
-        return this.hooks.idle(a);
-      },
+      idle: (a) => this.idle(a),
       stop: (a) => this.stop(c, a),
       finish: (value) => {
         check(!this.fixed, 'CONFLICT');
         return c.finish(value, request());
       },
     };
-    this.#open = true;
-    const wake = () => this.#wake?.();
+    const wake = () => {
+      clearInterval(this.#timer);
+      this.#tick?.resolve();
+      this.#wake?.();
+    };
+    if (this.policy.tickMs)
+      this.#timer = setInterval(() => {
+        if (signal.aborted) return;
+        try {
+          void this.tick().catch(() => this.hooks.fail('UNKNOWN'));
+        } catch {
+          this.hooks.fail('UNKNOWN');
+        }
+      }, this.policy.tickMs);
     signal.addEventListener('abort', wake, { once: true });
     try {
-      await this.policy.onEvent?.(control, { kind: 'open', at: Date.now() });
+      await this.policy.onEvent?.(control, { kind: 'open', at: this.now() });
       while (!signal.aborted) {
-        const event = this.#queue.shift();
+        const first = this.#queue[0];
+        const beforeTick =
+          first?.kind === 'tick' ? this.#queue.findIndex((e) => 'turn' in e && e.at <= first.at) : -1;
+        const event = beforeTick > 0 ? this.#queue.splice(beforeTick, 1)[0] : this.#queue.shift();
         if (!event) {
           await new Promise<void>((resolve) => {
             this.#wake = resolve;
@@ -268,7 +349,19 @@ export class PolicyRun {
           this.#wake = undefined;
           continue;
         }
-        if (event.kind === 'open') continue;
+        if (!('turn' in event)) {
+          const tick = event.kind === 'tick' ? this.#tick : undefined;
+          if (tick) this.#tick = undefined;
+          try {
+            await this.policy.onEvent?.(control, event);
+            tick?.resolve();
+          } catch (error) {
+            tick?.reject(failure('UNAVAILABLE'));
+            throw error;
+          }
+          continue;
+        }
+        await this.inputs.resolve(event);
         if (
           event.kind !== 'accepted' &&
           event.kind !== 'settled' &&
@@ -283,6 +376,7 @@ export class PolicyRun {
       }
     } finally {
       signal.removeEventListener('abort', wake);
+      wake();
       this.#queue.length = 0;
     }
   }

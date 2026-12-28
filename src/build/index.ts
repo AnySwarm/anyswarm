@@ -10,10 +10,10 @@ export function defineSwarm<I extends Json>(program: Program<I>): Program<I> {
 
 export {
   defineMedium,
-  type MediumDescriptor,
+  type RoutedMedium, type MediumDescriptor,
   type MediumOperation,
   type MediumDeclaration,
   type Access,
 } from './medium.js';
 export { definePolicy } from './policy.js';
-export type { Member, Turn, MemberSpec, Assembly, Swarm, Policy, ControlEvent } from '../contracts/policy.js';
+export type { Member, Turn, InputOptions, DeliveryReceipt, MemberSpec, Assembly, Swarm, Policy, ControlEvent } from '../contracts/policy.js';

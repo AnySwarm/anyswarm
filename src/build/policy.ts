@@ -20,10 +20,14 @@ export function definePolicy(policy: Policy): Program<null> {
     (policy.failures !== undefined && !['fail', 'handle'].includes(policy.failures)) ||
     (policy.until !== undefined && policy.until !== 'initial-turns') ||
     (policy.result !== undefined && (typeof policy.result !== 'function' || !policy.until)) ||
+    (policy.now !== undefined && typeof policy.now !== 'function') ||
+    (policy.tickMs !== undefined &&
+      (!Number.isSafeInteger(policy.tickMs) || policy.tickMs < 1 || policy.tickMs > 2147483647)) ||
+    ((policy.tickMs !== undefined || policy.changes !== undefined) && (!policy.onEvent || policy.until)) ||
     (policy.failures === 'handle' && !policy.onEvent)
   )
     throw failure('INVALID');
-  const fields = ['name', 'setup', 'onEvent', 'until', 'failures', 'result'];
+  const fields = ['name', 'setup', 'onEvent', 'until', 'failures', 'result', 'tickMs', 'changes', 'now'];
   if (Object.keys(policy).some((key) => !fields.includes(key))) throw failure('UNSUPPORTED');
   const spec = Object.freeze({ ...policy });
   const program: Program<null> = Object.freeze({

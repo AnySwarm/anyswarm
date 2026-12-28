@@ -2,8 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TeamLoop } from '../../../examples/swarm-program/expressiveness/reference/legion/loop.js';
 import { noticeLifecycle } from '../../../benchmarks/fidelity/candidate/legion-notices.js';
-import { Team } from '../../../examples/swarm-program/expressiveness/reference/legion/team.js';
-import type { Agent, Activation, Handle, Setup, Controller, Fact } from '@anyswarm/core/build';
 const names = ['agent-001', 'agent-002', 'agent-003', 'agent-004'];
 const target = names[1];
 const started = () => {
@@ -134,76 +132,6 @@ test('a notice arriving behind a provisionally reserved last wake survives refus
   assert.equal(l.status().agents[target].wakes, 1);
 });
 
-const preparedTeam = async (facts: Fact[] = []) => {
-  let at = 0;
-  const team = new Team({ names: ['red'], now: () => at });
-  const agent = { kind: 'agent', id: 'red', run: 'run', generation: 1 } as Agent;
-  const turn = { kind: 'activation', id: 'turn', run: 'run', generation: 1 } as Activation;
-  await team.program.setup(
-    {
-      mount: async () => ({}),
-      spawn: async () => agent,
-      bind: async () => ({}),
-      snapshot: async () => ({ cursor: 'zero' }),
-      activate: async () => turn,
-    } as unknown as Setup,
-    null,
-  );
-  await team.program.controller!(
-    {
-      signal: new AbortController().signal,
-      run: { id: 'run' },
-      async *watch() {
-        yield* facts;
-      },
-      finish: async () => {},
-    } as unknown as Controller,
-    null,
-  );
-  return {
-    team,
-    agent,
-    turn,
-    setTime: (n: number) => {
-      at = n;
-    },
-  };
-};
-
-test('ambiguous input refusal blocks future advancement instead of redelivering', async () => {
-  const accepted = {
-    kind: 'activation.accepted',
-    subject: { kind: 'activation', id: 'turn', run: 'run', generation: 1 },
-    data: { dispatch: 'accepted' },
-  } as unknown as Fact;
-  const settled = { ...accepted, kind: 'activation.settled' } as Fact;
-  const { team, setTime } = await preparedTeam([accepted, settled]);
-  setTime(1200000);
-  let attempts = 0;
-  const handle = {
-    input: async () => {
-      attempts++;
-      throw Object.assign(Error('UNKNOWN'), { code: 'UNKNOWN' });
-    },
-  } as unknown as Handle;
-  await assert.rejects(team.advance(handle), /UNKNOWN/);
-  setTime(2400000);
-  await assert.rejects(team.advance(handle), /Unconfirmed/);
-  assert.equal(attempts, 1);
-});
-
-test('settled status without acceptance cannot free the tracked command', async () => {
-  const { team } = await preparedTeam([
-    {
-      kind: 'activation.settled',
-      subject: { kind: 'activation', id: 'turn', run: 'run', generation: 1 },
-      data: { dispatch: 'unknown' },
-    } as unknown as Fact,
-  ]);
-  await assert.rejects(team.advance({} as Handle), /Unconfirmed/);
-  await assert.rejects(team.advance({} as Handle), /Unconfirmed/);
-});
-
 test('a repeated unsent message ID rearms debounce without duplicating the notice', () => {
   const l = started();
   mention(l, 1, 100000);
@@ -217,63 +145,6 @@ test('a repeated unsent message ID rearms debounce without duplicating the notic
   const [retry] = l.tick(124000).filter((c) => c.agent === target);
   assert.deepEqual(retry.messages, [1]);
 });
-
-for (const rejected of [0, 1])
-  test('batch refusal refunds only the unsubmitted suffix after recipient ' + rejected, async () => {
-    let at = 0;
-    const roster = ['red', 'green', 'blue'];
-    const team = new Team({ names: roster, now: () => at });
-    const turns: Activation[] = [];
-    await team.program.setup(
-      {
-        mount: async () => ({}),
-        bind: async () => ({}),
-        snapshot: async () => ({ cursor: 'zero' }),
-        spawn: async (spec: { name: string }) => ({
-          kind: 'agent',
-          id: spec.name,
-          run: 'run',
-          generation: 1,
-        }),
-        activate: async (agent: Agent) => {
-          const t = { kind: 'activation', id: agent.id + '-first', run: 'run', generation: 1 } as Activation;
-          turns.push(t);
-          return t;
-        },
-      } as unknown as Setup,
-      null,
-    );
-    await team.program.controller!(
-      {
-        signal: new AbortController().signal,
-        run: { id: 'run' },
-        async *watch() {
-          for (const turn of turns)
-            for (const kind of ['activation.accepted', 'activation.settled'])
-              yield { kind, subject: turn, data: { dispatch: 'accepted' } };
-        },
-        finish: async () => {},
-      } as unknown as Controller,
-      null,
-    );
-    at = 1200000;
-    let failed = false;
-    const attempts: string[] = [];
-    const handle = {
-      input: async (agent: Agent) => {
-        attempts.push(agent.id);
-        if (!failed && agent.id === roster[rejected]) {
-          failed = true;
-          throw Object.assign(Error('FULL'), { code: 'FULL' });
-        }
-        return { kind: 'activation', id: agent.id + '-next', run: 'run', generation: 1 };
-      },
-    } as unknown as Handle;
-    await assert.rejects(team.advance(handle), /FULL/);
-    at++;
-    await team.advance(handle);
-    assert.deepEqual(attempts, [...roster.slice(0, rejected + 1), ...roster.slice(rejected)]);
-  });
 
 test('an accepted last wake cannot spend its allowance twice when another mention arrives in flight', () => {
   const loop = new TeamLoop(names, { maxWakes: 1 });

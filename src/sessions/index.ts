@@ -49,6 +49,7 @@ export function sessionProfile(config: SessionOptions): Profile {
 
   const executor: Executor = {
     nonRecoverable: true,
+    inputReceipt: 'session',
     validateTools(requested) {
       selectTools(options.tools, requested);
     },
@@ -57,7 +58,7 @@ export function sessionProfile(config: SessionOptions): Profile {
       sessions.set(key(agent), { lease, children: new Map(), closing: false, history: new Set() });
       return { instance: randomUUID(), capabilities: ['boundedStop'] };
     },
-    async dispatch(activation, agent, cause, port, signal, settled) {
+    async dispatch(activation, agent, cause, port, signal, settled, received) {
       const session = sessions.get(key(agent));
       const identity = key(activation);
       if (
@@ -76,7 +77,7 @@ export function sessionProfile(config: SessionOptions): Profile {
       turns.set(identity, turn);
       session.history.add(identity);
       session.turn = turn;
-      turn.done = runSession(options, session, cause, port, running)
+      turn.done = runSession(options, session, cause, port, running, received)
         .catch(() => 'failed' as const)
         .then(state => {
           turn.state = state;

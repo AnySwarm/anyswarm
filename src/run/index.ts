@@ -17,12 +17,23 @@ export type * from '../contracts/sdk.js';
 export type * from './options.js';
 
 function plan<I extends Json>(p: Program<I>, limits: SafetyEnvelope, options: HostOptions): Plan {
-  const unsupported = limitKeys.filter(
+  const unsupported: string[] = limitKeys.filter(
     k =>
       !Number.isSafeInteger(limits[k]) ||
       limits[k] < (k === 'maxRedeliveries' || k === 'maxSubscriptions' ? 0 : 1) ||
       limits[k] > 2147483647,
   );
+  for (const [name, profile] of Object.entries(options.profiles)) {
+    const level = profile.requireReceipt;
+    if (
+      level !== undefined &&
+      (!['session', 'client'].includes(level) ||
+        [profile, ...Object.values(profile.workspaces ?? {})].some(
+          p => p.executor.inputReceipt !== level && p.executor.inputReceipt !== 'client',
+        ))
+    )
+      unsupported.push(name + ' input receipt');
+  }
   const blocked = Boolean(options.durable && (p.controller || policyPrograms.has(p as Program<null>)));
   return {
     ok: !blocked && !unsupported.length && typeof p.setup === 'function',

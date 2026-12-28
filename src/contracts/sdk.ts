@@ -204,6 +204,8 @@ export type Report = {
   evidence: 'complete' | 'partial';
   unresolved: readonly string[];
   usage: Json;
+  /** Evidence for deployments that advertise a trusted input boundary. */
+  receipts?: readonly { agent: Agent; turn: Activation; level: 'session' | 'client'; received: boolean }[];
   /** Sanitized context for an author command. No adapter messages or inputs. */
   problem?: {
     stage: 'spawn' | 'tools' | 'mount' | 'bind' | 'input' | 'stop' | 'control';
@@ -229,6 +231,8 @@ export type Report = {
 export interface Handle extends ReadSide {
   /** Wait for the setup barrier, independent of diagnostic retention. */
   ready(): Promise<void>;
+  /** Request one serialized clock evaluation on a timed policy. */
+  tick(): Promise<void>;
   readonly run: RunRef;
   input(target: Agent, value: Json, req: Request): Promise<Activation>;
   /** Interrupt only the observed turn. The member can still receive later work. */

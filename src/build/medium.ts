@@ -17,7 +17,9 @@ export interface Access {
 }
 export interface MediumDescriptor extends Access {
   readonly name: string;
-  readonly managed: ManagedDefinition;
+  readonly managed?: ManagedDefinition;
+  readonly attached?: string;
+  readonly watch?: (notify: () => void) => () => void;
   only(...operations: string[]): Access;
   forRole(role: string): Access;
 }
@@ -36,59 +38,89 @@ function freeze<T>(value: T): T {
   }
   return value;
 }
+export type RoutedMedium = {
+  name: string;
+  tools: readonly SessionTool[];
+  watch?: (notify: () => void) => () => void;
+  grants?: readonly Grant[];
+  roles?: MediumDeclaration['roles'];
+} & ({ managed: ManagedDefinition; attached?: never } | { attached: string; managed?: never });
+
 /** Declare routes and projected tools together. Selection only narrows authority. */
-export function defineMedium(declaration: MediumDeclaration): MediumDescriptor {
-  const { name, run } = declaration;
-  if (!validName(name) || typeof run !== 'function') throw failure('INVALID');
-  const entries = Object.entries(declaration.operations);
-  if (!entries.length || entries.length > 128) throw failure('INVALID');
+export function defineMedium(
+  declaration: MediumDeclaration | (RoutedMedium & { managed: ManagedDefinition }),
+): MediumDescriptor & { managed: ManagedDefinition };
+export function defineMedium(declaration: RoutedMedium): MediumDescriptor;
+export function defineMedium(declaration: MediumDeclaration | RoutedMedium): MediumDescriptor {
+  const { name } = declaration;
+  if (!validName(name)) throw failure('INVALID');
+  const routes = new Map<string, string>();
+  const tools: SessionTool[] = [];
   const names = new Set<string>();
-  const manifest: Record<string, { topic: string; effect: 'read' | 'write' }> = {};
-  const tools = new Map<string, SessionTool>();
-  for (const [op, definition] of entries) {
-    const toolName = definition.name ?? name + '_' + op;
-    const schema = definition.inputSchema;
+  function route(op: string, topic: string) {
+    if (!validName(op) || !validName(topic)) throw failure('INVALID');
+    if (routes.has(op) && routes.get(op) !== topic) throw failure('CONFLICT');
+    routes.set(op, topic);
+  }
+  function register(tool: SessionTool) {
+    const { target, inputSchema } = tool;
     if (
-      !validName(op) ||
-      !validName(toolName) ||
-      !validName(definition.topic) ||
-      !['read', 'write'].includes(definition.effect) ||
-      !definition.description?.trim() ||
-      !schema ||
-      typeof schema !== 'object' ||
-      Array.isArray(schema) ||
-      (schema as Record<string, Json>).type !== 'object'
+      !('medium' in target) ||
+      target.medium !== name ||
+      !validName(tool.name) ||
+      !tool.description?.trim() ||
+      !inputSchema ||
+      typeof inputSchema !== 'object' ||
+      Array.isArray(inputSchema) ||
+      (inputSchema as Record<string, Json>).type !== 'object'
     )
       throw failure('INVALID');
-    if (names.has(toolName)) throw failure('CONFLICT');
-    names.add(toolName);
-    manifest[op] = { topic: definition.topic, effect: definition.effect };
-    tools.set(
-      op,
-      freeze({
-        name: toolName,
-        description: definition.description,
-        inputSchema: structuredClone(schema),
-        target: { medium: name, topic: definition.topic, op },
-      }),
-    );
+    if (names.has(tool.name)) throw failure('CONFLICT');
+    names.add(tool.name);
+    route(target.op, target.topic);
+    tools.push(freeze({ ...tool, target: { ...target }, inputSchema: structuredClone(inputSchema) }));
   }
+  let managed: ManagedDefinition | undefined, attached: string | undefined;
+  if ('operations' in declaration) {
+    const { run, operations } = declaration;
+    if (typeof run !== 'function' || 'tools' in declaration) throw failure('INVALID');
+    const manifest: Record<string, { topic: string; effect: 'read' | 'write' }> = {};
+    for (const [op, { name: alias, topic, effect, description, inputSchema }] of Object.entries(operations)) {
+      if (!['read', 'write'].includes(effect)) throw failure('INVALID');
+      register({
+        name: alias ?? name + '_' + op,
+        description,
+        inputSchema,
+        target: { medium: name, topic, op },
+      });
+      manifest[op] = { topic, effect };
+    }
+    managed = freeze({ manifest, run });
+  } else {
+    ({ managed, attached } = declaration);
+    if (managed ? attached !== undefined : !validName(attached)) throw failure('INVALID');
+    for (const { topic, ops } of declaration.grants ?? []) for (const op of ops) route(op, topic);
+    for (const tool of declaration.tools) register(tool);
+    if (managed)
+      for (const [op, topic] of routes) if (managed.manifest[op]?.topic !== topic) throw failure('INVALID');
+  }
+  if (!routes.size || routes.size > 128) throw failure('INVALID');
   const roles = new Map(Object.entries(declaration.roles ?? {}).map(([role, ops]) => [role, [...ops]]));
   function validateSelection(ops: readonly string[], duplicate: 'CONFLICT' | 'INVALID') {
-    if (!ops.length || ops.some((op) => !tools.has(op))) throw failure('INVALID');
+    if (!ops.length || ops.some((op) => !routes.has(op))) throw failure('INVALID');
     if (new Set(ops).size !== ops.length) throw failure(duplicate);
   }
   const select = (ops: readonly string[]): Access => {
     validateSelection(ops, 'CONFLICT');
     const topics = new Map<string, string[]>();
     for (const op of ops) {
-      const topic = manifest[op].topic;
+      const topic = routes.get(op)!;
       topics.set(topic, [...(topics.get(topic) ?? []), op]);
     }
     return Object.freeze({
       descriptor,
       grants: freeze([...topics].map(([topic, ops]) => ({ topic, ops }))),
-      tools: Object.freeze(ops.map((op) => tools.get(op)!)),
+      tools: Object.freeze(tools.filter((t) => 'medium' in t.target && ops.includes(t.target.op))),
     });
   };
   for (const [role, ops] of roles) {
@@ -97,7 +129,9 @@ export function defineMedium(declaration: MediumDeclaration): MediumDescriptor {
   }
   const descriptor = {
     name,
-    managed: freeze({ manifest, run }),
+    managed,
+    attached,
+    watch: 'watch' in declaration ? declaration.watch : undefined,
     only: (...ops: string[]) => select(ops),
     forRole: (role: string) => {
       const ops = roles.get(role);
@@ -105,6 +139,6 @@ export function defineMedium(declaration: MediumDeclaration): MediumDescriptor {
       return select(ops);
     },
   } as MediumDescriptor;
-  Object.assign(descriptor, select(entries.map(([op]) => op)));
+  Object.assign(descriptor, select([...routes.keys()]));
   return Object.freeze(descriptor);
 }

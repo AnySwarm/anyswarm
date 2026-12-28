@@ -25,6 +25,8 @@ export interface SchedulerOptions extends Sources {
   executor(agent: Agent): Executor;
   port(agent: Agent, activation: Activation, cause: Cause, signal: AbortSignal): AgentPort;
   current(agent: Agent): boolean;
+  receipt?(agent: Agent, turn: Activation, level: 'session' | 'client', received: boolean): void;
+  requiresReceipt?(agent: Agent): boolean;
   expired(): void;
   quiescent?(): void;
   transition?(
@@ -71,6 +73,8 @@ interface Turn extends Work {
   timeout?: NodeJS.Timeout;
   poll?: NodeJS.Timeout;
   unknown?: boolean;
+  received?: boolean;
+  required?: boolean;
   interrupting?: Promise<boolean>;
   earlyFinish?: 'settled' | 'failed';
 }
@@ -233,7 +237,12 @@ export class Scheduler {
     this.refresh();
   }
 
-  activate(agent: Agent, cause: Input, eligible?: () => boolean): Activation {
+  activate(
+    agent: Agent,
+    cause: Input,
+    eligible?: () => boolean,
+    admit?: (ref: Activation) => void,
+  ): Activation {
     const member = this.member(agent);
     if (cause.kind !== 'start' && cause.kind !== 'input') reject('INVALID');
     if (this.queued() >= this.options.limits.maxQueue) reject('FULL');
@@ -243,6 +252,7 @@ export class Scheduler {
       cause: { kind: cause.kind, value: structuredClone(cause.value) },
       eligible,
     };
+    admit?.(work.ref);
     member.inputs.push(work);
     this.record('queued', agent, work);
     this.schedule();
@@ -466,6 +476,9 @@ export class Scheduler {
     }, this.options.limits.turnMs);
     try {
       const port = this.options.port(agent, ref, structuredClone(cause), abort.signal);
+      t.required = this.options.requiresReceipt?.(agent);
+      const level = executor.inputReceipt;
+      if (level) this.options.receipt?.(agent, ref, level, false);
       const reply = await executor.dispatch(
         ref,
         agent,
@@ -481,9 +494,15 @@ export class Scheduler {
             t.abort.abort();
           } else this.finish(t, status);
         },
+        observed => {
+          if (level && this.live(t) && !abort.signal.aborted && same(observed, ref)) {
+            t.received = true;
+            this.options.receipt?.(agent, ref, level, true);
+          }
+        },
       );
       if (!this.live(t)) return;
-      if (reply === 'rejected' && !t.earlyFinish) {
+      if (reply === 'rejected' && !t.earlyFinish && !t.received) {
         t.dispatch = 'rejected';
         return this.finish(t, 'failed');
       }
@@ -561,6 +580,7 @@ export class Scheduler {
     clearTimeout(t.poll);
     this.running.delete(t.agent.id);
     t.abort.abort();
+    if (status === 'settled' && !t.received && t.required) status = 'failed';
     if (status === 'failed') this.failed++;
     this.record(status, t.agent, t);
     if (t.cause.kind === 'change') t.source?.settled(t.cause.wake, this.options.limits.maxRedeliveries);

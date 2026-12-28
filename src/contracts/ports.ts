@@ -2,6 +2,7 @@ import type { Agent, AgentPort, Activation, Cause, Medium, Json, Request, Requir
 
 // Trusted adapter development only. The adapter is never given an Environment.
 export interface Action {
+  readonly activation?: Activation;
   medium: Medium;
   subject: string;
   generation: number;
@@ -47,6 +48,8 @@ export interface Provider {
   release(l: Lease, req: Request): Promise<'released' | 'unknown'>;
 }
 export interface Executor {
+  /** Strongest independent input boundary this executor can attest. */
+  readonly inputReceipt?: 'session' | 'client';
   /** Optional deployment preflight. Authorization is rechecked on actual calls. */
   validateTools?(tools: readonly import('../sessions/tools.js').SessionTool[]): void;
   /** This adapter has side effects that cannot be fenced across a process exit. */
@@ -61,6 +64,7 @@ export interface Executor {
     port: AgentPort,
     signal: AbortSignal,
     onSettled?: (status: 'settled' | 'failed') => void,
+    onReceived?: (turn: Activation) => void,
   ): Promise<'accepted' | 'rejected' | 'unknown'>;
   status(x: Activation): Promise<'busy' | 'settled' | 'failed' | 'unknown'>;
   interrupt(x: Activation, req: Request): Promise<'stopped' | 'unknown' | 'unsupported'>;

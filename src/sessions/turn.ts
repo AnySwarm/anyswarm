@@ -48,20 +48,32 @@ export function validateSettings(settings: NativeSettings<string>, external: boo
 type Event = Omit<Extract<SessionEvent, { type: 'input' }>, 'agent' | 'activation'> | NativeOutput | NativeReply;
 
 export async function runSession(
-  options: SessionOptions & { command: SessionCommand; external: boolean }, session: MemberSession, cause: Cause, port: AgentPort,
+  options: SessionOptions & { command: SessionCommand; external: boolean },
+  session: MemberSession,
+  cause: Cause,
+  port: AgentPort,
   signal: AbortSignal,
+  received?: (turn: Activation) => void,
 ): Promise<'settled' | 'failed' | 'unknown'> {
   const { self: agent, activation } = port;
-  const settings = typeof options.settings === 'function' ? options.settings(agent, activation) : options.settings;
+  const settings =
+    typeof options.settings === 'function' ? options.settings(agent, activation) : options.settings;
   validateSettings(settings, options.external);
   if (session.thread && session.thread.backend !== settings.backend) throw failure('CONFLICT');
   const tools = await project(port, selectTools(options.tools, projections.get(port)), session.children);
   const wake = cause.kind === 'change' ? cause.wake : undefined;
-  const page = wake && await port.changes(wake, { limit: 1 });
+  const page = wake && (await port.changes(wake, { limit: 1 }));
   if (wake && !page?.items.length) throw failure('GAP');
   const data = cause.kind === 'change' ? page!.items[0].data : cause.value;
   const prompt = typeof data === 'string' ? data : JSON.stringify(data);
-  const start: NativeInput<string> = { type: 'start', self: agent, activation, prompt, tools: tools.visible, settings };
+  const start: NativeInput<string> = {
+    type: 'start',
+    self: agent,
+    activation,
+    prompt,
+    tools: tools.visible,
+    settings,
+  };
   const emit = (event: Event) => options.observe?.(structuredClone({ ...event, agent, activation }));
   emit({ type: 'input', prompt, tools: tools.visible });
 
@@ -93,11 +105,17 @@ export async function runSession(
     switch (frame.type) {
       case 'session': {
         const { backend, sessionId, resumed } = frame;
-        if (opened || backend !== settings.backend || !nonempty(sessionId) ||
-          resumed !== !!session.thread || (session.thread && session.thread.sessionId !== sessionId))
+        if (
+          opened ||
+          backend !== settings.backend ||
+          !nonempty(sessionId) ||
+          resumed !== !!session.thread ||
+          (session.thread && session.thread.sessionId !== sessionId)
+        )
           throw failure('CONFLICT');
         session.thread = { backend, sessionId };
         opened = true;
+        received?.(activation);
         break;
       }
       case 'call': {
@@ -127,7 +145,10 @@ export async function runSession(
   let state;
   try {
     state = await options.environment.execute(session.lease, options.command, {
-      signal, input: JSON.stringify(start), onLine,
+      signal,
+      start: structuredClone(start),
+      input: JSON.stringify(start),
+      onLine,
     });
   } catch {
     return 'unknown';
@@ -136,6 +157,7 @@ export async function runSession(
   }
   if (state !== 'settled') return state;
   if (invalid || busy || !answered || signal.aborted) return 'failed';
-  if (wake && page) await port.ack(wake.subscription, page.proof, { requestId: 'session-ack-' + activation.id });
+  if (wake && page)
+    await port.ack(wake.subscription, page.proof, { requestId: 'session-ack-' + activation.id });
   return 'settled';
 }

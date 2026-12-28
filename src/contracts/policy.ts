@@ -12,10 +12,20 @@ export interface MemberSpec {
   use?: readonly Access[];
   prompt?: Json;
 }
+export interface DeliveryReceipt {
+  readonly id: string;
+  readonly recipient: Agent;
+  /** Reserve exactly this prefix synchronously before queue insertion. */
+  reserve(turn: Turn, value: Json): void;
+  refused(turn: Turn): void | Promise<void>;
+  settled(turn: Turn): void | Promise<void>;
+}
+export type InputOptions = { ifIdle?: boolean; key?: string; delivery?: DeliveryReceipt };
 export interface Assembly {
   spawn(spec: MemberSpec & { count: number }): Promise<readonly Member[]>;
   spawn(spec: MemberSpec & { count?: never }): Promise<Member>;
-  input(member: Member, input: Json): Promise<Turn>;
+  input(member: Member, input: Json, options?: InputOptions & { ifIdle?: false }): Promise<Turn>;
+  input(member: Member, input: Json, options: InputOptions): Promise<Turn | null>;
 }
 export interface Swarm extends Assembly {
   idle(member: Member): boolean;
@@ -23,7 +33,8 @@ export interface Swarm extends Assembly {
   finish(result: Json): Promise<void>;
 }
 export type ControlEvent =
-  | { kind: 'open'; at: number }
+  | { kind: 'open' | 'tick'; at: number }
+  | { kind: 'changed'; at: number; source: string }
   | {
       kind: 'accepted' | 'refused' | 'unknown' | 'settled' | 'cancelled' | 'failed';
       at: number;
@@ -34,6 +45,9 @@ export interface Policy {
   name: string;
   setup(swarm: Assembly): Promise<void>;
   onEvent?(swarm: Swarm, event: ControlEvent): Promise<void>;
+  now?(): number;
+  tickMs?: number;
+  changes?: readonly import('../build/medium.js').MediumDescriptor[];
   failures?: 'fail' | 'handle';
   until?: 'initial-turns';
   result?(): Json;

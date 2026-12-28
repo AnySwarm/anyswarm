@@ -9,7 +9,7 @@ export type { HostOptions } from '../run/options.js';
 export {
   definePolicy,
   defineMedium,
-  type MediumDescriptor,
+  type RoutedMedium, type MediumDescriptor, type DeliveryReceipt, type InputOptions,
   type MediumDeclaration,
   type MediumOperation,
   type Access,

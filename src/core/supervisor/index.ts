@@ -69,6 +69,7 @@ export function supervise<I extends Json>(
   let deadline: NodeJS.Timeout;
   let quiescent = false;
   let reconciling: Promise<Report> | undefined;
+  const receipts = new Map<string, NonNullable<Report['receipts']>[number]>();
   const activities = new Map<string, { state: string; dispatch: string }>();
   const recorder: Recorder = new Recorder(run, limits, {
     epoch: journal?.image.epoch,
@@ -146,6 +147,7 @@ export function supervise<I extends Json>(
         if (env.phase === 'open') return close('completed', change, change.changeId);
       }
       scheduler.notify(source);
+      author?.changed(source.medium);
     },
   });
   const rights: Bindings = new Bindings({
@@ -200,6 +202,10 @@ export function supervise<I extends Json>(
       const port = agentPort(env, a, x, c, s);
       author?.project(a, port);
       return port;
+    },
+    requiresReceipt: a => !!resources.get(a).profile.requireReceipt,
+    receipt: (agent, turn, level, received) => {
+      receipts.set(turn.id, { agent, turn, level, received });
     },
     transition: (kind, a, t, dispatch) => author?.transition(kind, a, t, dispatch),
     current: a => resources.current(a) && rights.canRun(a),
@@ -335,6 +341,7 @@ export function supervise<I extends Json>(
       runId: run.id,
       outcome: decision!.outcome,
       result: decision!.value,
+      ...(receipts.size && { receipts: [...receipts.values()] }),
       ...(author?.problem && { problem: author.problem }),
       ...(author && {
         inventory: {
@@ -355,8 +362,8 @@ export function supervise<I extends Json>(
       execution: members.every(m => m.stopped) ? 'stopped' : 'unknown',
       resources: unresolved.length ? 'pending' : 'released',
       artifacts: !artifacts.length ? 'na' : artifacts.every(m => m.published) ? 'published' : 'incomplete',
-      evidence: recorder.partial || effects.size ? 'partial' : 'complete',
-      unresolved: [...unresolved, ...effects],
+      evidence: recorder.partial || effects.size || author?.inputs.unresolved.size ? 'partial' : 'complete',
+      unresolved: [...unresolved, ...effects, ...(author?.inputs.unresolved ?? [])],
       usage: {
         activations: Math.max(scheduler.state().dispatched, journal?.image.schedule?.dispatched ?? 0),
         inputTokens: null,
@@ -495,6 +502,7 @@ export function supervise<I extends Json>(
       }
       env.phase = 'open';
       emit('run.open', { subject: run });
+      author?.open();
       scheduler.open();
       opened.resolve(true);
       if (program?.controller) {
@@ -525,6 +533,10 @@ export function supervise<I extends Json>(
   queueMicrotask(() => void launch());
   const handle: Handle = {
     run,
+    async tick() {
+      check((await opened.promise) && author, 'UNSUPPORTED');
+      return author.tick();
+    },
     async ready() {
       check(await opened.promise, 'CLOSING');
     },
