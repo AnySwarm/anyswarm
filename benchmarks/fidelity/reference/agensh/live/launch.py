@@ -541,7 +541,12 @@ class Deployment:
             )
         write_json(
             self.work / "cleanup.json",
-            {"containersRemoved": True, "networksRemoved": True, "relayStopped": True},
+            {
+                "containersRemoved": True,
+                "networksRemoved": True,
+                "relayStopped": True,
+                "upstreamTrackedUnchanged": unchanged,
+            },
         )
 
 

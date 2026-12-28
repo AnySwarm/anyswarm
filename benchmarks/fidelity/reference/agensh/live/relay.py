@@ -143,7 +143,15 @@ class ScopedRelay:
                                 in json.dumps(payload.get("input", [])),
                                 "toolNamespaces": [
                                     t.get("name")
-                                    for t in payload.get("tools", [])
+                                    for t in [
+                                        *payload.get("tools", []),
+                                        *(
+                                            t
+                                            for part in payload.get("input", [])
+                                            if part.get("type") == "additional_tools"
+                                            for t in part.get("tools", [])
+                                        ),
+                                    ]
                                     if t.get("type") == "namespace"
                                 ],
                             }

@@ -1001,7 +1001,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "21fd983eaf5099e87d3656c9ddce44a51a28c04522ac04e062f87a5e1438029b"
+    "sha256": "ada5de2828caaf64443dbcb832a7959733c4d8007e01728d5ab3d4f482e84191"
   },
   {
     "path": "benchmarks/fidelity/reference/agensh/live/relay.py",
@@ -1009,7 +1009,7 @@
       "37-reference-fidelity.md",
       "08-prompts.md"
     ],
-    "sha256": "3c2f81309af7d45df86e59bd53ad67fdd1fd66416edb2615231f5e0ee7edc1b6"
+    "sha256": "3d5c464cb3c1d5e5cacd077b3559c809407808102fa5dbcfdf0c1619e91d9409"
   },
   {
     "path": "benchmarks/fidelity/reference/agensh/mcp-server.cjs",
