@@ -10,3 +10,5 @@ Map each role to a Provider and Executor. A trusted script may call the scoped A
 The [deployment guide](../architecture/31-program-cutover.md) explains isolation, artifact and model budget limits.
 
 The two-reviewer example collects each reviewer’s replies across pages. A page is limited to 64 KiB. While `hasMore` is true, pass `through` as the next `after` cursor and use a new request ID.
+
+[Tool-enabled sessions](expressiveness.md) let a member call authorized operations during its turn and use the results. Choose Codex, Pi, DSH or FreeHand, supply a model route and attach the execution environment separately. The existing read-only Codex adapter keeps its fixed output contract.

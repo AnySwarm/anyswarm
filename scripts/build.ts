@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmod, copyFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,6 +11,12 @@ for (const project of ['tsconfig.json', 'tsconfig.tests.json']) {
   const result = spawnSync(process.execPath, [compiler, '--project', project], { cwd: root, stdio: 'inherit' });
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
+}
+
+await copyFile(resolve(root, 'benchmarks/expressiveness/git/job.py'), resolve(dist, 'benchmarks/expressiveness/git/job.py'));
+const evaluation = 'benchmarks/expressiveness/evaluation';
+for (const file of await readdir(resolve(root, evaluation))) {
+  if (file.endsWith('.py')) await copyFile(resolve(root, evaluation, file), resolve(dist, evaluation, file));
 }
 
 // Only these two non-TS files are required by the supervised process adapter.

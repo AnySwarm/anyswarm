@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { localWorktree } from '@anyswarm/core/sessions';
+import { checkpoint, sourceDigest } from '../../../benchmarks/expressiveness/checkpoint.js';
+import { commandLines } from '../../../benchmarks/expressiveness/provision.js';
+
+test('freeze only a source tree proven before cutoff and refuse late or linked state', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'candidate-window-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const env = localWorktree({ root: join(root, 'leases') });
+  const agent = { kind: 'agent', id: 'actor', run: 'sample', generation: 1 } as const;
+  const signal = AbortSignal.timeout(10000);
+  const lease = await env.provider.allocate(agent, { requestId: 'allocate' }, signal);
+  t.after(async () => { await env.provider.release(lease, { requestId: 'release' }); });
+  const collect = (remaining = () => 5000) => checkpoint(env, lease, root, remaining, signal);
+  assert.equal(await collect(), undefined);
+  const shell = (script: string) => commandLines(env, lease, { command: '/bin/sh', args: ['-ec', script] }, signal);
+  await shell('mkdir solution && cd solution && echo build >compile.sh && echo original >a && echo ignored >executable');
+  let ticks = 2;
+  assert.equal(await collect(() => --ticks), undefined);
+  const saved = await collect();
+  assert.ok(saved);
+  const path = join(root, saved.digest);
+  assert.equal((await readFile(join(path,'a'),'utf8')).trim(), 'original');
+  await assert.rejects(readFile(join(path,'executable')));
+  assert.equal(await sourceDigest(path), saved.digest);
+  await shell('cd solution && echo new >a');
+  const updated = await collect();
+  assert.ok(updated && saved.digest !== updated.digest);
+  await writeFile(join(path,'a'),'edited');
+  assert.notEqual(await sourceDigest(path), saved.digest);
+  await shell('cd solution && ln -s /etc/passwd secret');
+  await assert.rejects(collect());
+});

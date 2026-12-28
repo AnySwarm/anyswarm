@@ -7,6 +7,7 @@ The checkout has one execution path for Programs. Choose the guide matching your
 | Run a Program | [First run](en/quickstart.md) | [从源码运行](zh/quickstart.md) |
 | Write the policy | [Program](en/swarm-program.md) | [编写协作程序](zh/swarm-program.md) |
 | Choose adapters | [Profiles](en/agents.md) | [成员与部署](zh/agents.md) |
+| Compare collaboration policies | [Expressiveness](en/expressiveness.md) | [表达能力与原生会话](zh/expressiveness.md) |
 | Inspect records | [Analysis](en/trace-viewer.md) | [分析记录](zh/trace-viewer.md) |
 | Check commands | [CLI](en/reference/cli.md) | [命令行](zh/reference/cli.md) |
 

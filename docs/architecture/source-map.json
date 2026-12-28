@@ -53,7 +53,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "72191c6f286d1c99f4c74ad91b9a5327b04bdd92428052866907a9fee44fd4c1"
+    "sha256": "fef05ad92d3b401921441f463c763d652345094092a2d93163e127c46228b3b1"
   },
   {
     "path": ".github/verify-npm-release.mjs",
@@ -82,6 +82,340 @@
       "31-program-cutover.md"
     ],
     "sha256": "ac150f935d522e64ba96c0a97a853636212209141c068dfa7be0201cd09e2205"
+  },
+  {
+    "path": "benchmarks/expressiveness/campaign.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "c7af2befa79fe4b593ed2acbf9850c0b09cccb542a36a88a305a33e2649d9353"
+  },
+  {
+    "path": "benchmarks/expressiveness/checkpoint.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "23d82060ca6b58ee4e6956045890bd2d69410e519519f65058b52d3794f8b591"
+  },
+  {
+    "path": "benchmarks/expressiveness/checks/ablation.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "be71c33df5fa2efb37566484625cbeec259c7b8af23bada31f7d54fad177c47d"
+  },
+  {
+    "path": "benchmarks/expressiveness/checks/adoption.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "fdbb96491ee03687d8f09615a05aceb62e561ebb9eee190906e60515f9b68404"
+  },
+  {
+    "path": "benchmarks/expressiveness/checks/audit.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "a88f1f42659ff88ffb0f9bb9c09e9db0839d9f95e08e073250268a313da328e8"
+  },
+  {
+    "path": "benchmarks/expressiveness/checks/board.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "fc177554e04a4125e47d2ab878b10f216fd1e596dec781daad823ab8e8ce251d"
+  },
+  {
+    "path": "benchmarks/expressiveness/checks/command.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "9a7f8af70e4f763999de7e09dddef42c562ca8e4c885311158c2bf7a78162a9b"
+  },
+  {
+    "path": "benchmarks/expressiveness/checks/continuous.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "debd43174f40646d461ab0f0acb846cfe97cdb0d6973067af97edbef92bbcda0"
+  },
+  {
+    "path": "benchmarks/expressiveness/checks/events.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "794d2bf056e4b573712f7fbd8ec79a48e041d336c2e9efb02a494128f0a1950b"
+  },
+  {
+    "path": "benchmarks/expressiveness/checks/git.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "71f790763a2ba90b61eb2cd897a48faf62aac71ac06da5772e44fd98e50e895e"
+  },
+  {
+    "path": "benchmarks/expressiveness/checks/knowledge.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "589fcfa3aa747032bda22b860b16ea1913444e4f3305a503013c1e8e765de66f"
+  },
+  {
+    "path": "benchmarks/expressiveness/checks/objects.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "f90e2551cc05d1d5508db59858a1eef31768eecde5a9fbb7acbe700981232ee5"
+  },
+  {
+    "path": "benchmarks/expressiveness/checks/research.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "2f240014e405269874f1b8ce9e2bf50b57a54af897e0a25be25c68614da366d8"
+  },
+  {
+    "path": "benchmarks/expressiveness/checks/teams.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "8b02a19d1affc0106477dcba86930d1b689bd9298ce144f8185669def554144f"
+  },
+  {
+    "path": "benchmarks/expressiveness/checks/transport.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "f5d65c27b2e776d2c30fb5a9c11bca1a1daba8702f07ecbb977b695ae50999a9"
+  },
+  {
+    "path": "benchmarks/expressiveness/checks/types.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "24d66896b9ea0942af2f3a9449d523b1b26a1d09dd88194601be584ec7ccb625"
+  },
+  {
+    "path": "benchmarks/expressiveness/checks/workspace.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "c246bb2cc780dc16ffd5d62a2eba28b646385ac3cbd83af7c49a82a3cef112ae"
+  },
+  {
+    "path": "benchmarks/expressiveness/cli.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "0989e676336f65bcc51baa3b2d394a595c0b7357ae205af5f042170f032d36f5"
+  },
+  {
+    "path": "benchmarks/expressiveness/driver.ts",
+    "chapters": [
+      "36-expressiveness-verification.md",
+      "08-prompts.md"
+    ],
+    "sha256": "081d1c40dfe37a5b156cefcffd7d8f7d0f7fdc9fb7c2095409ef10b89fe74f13"
+  },
+  {
+    "path": "benchmarks/expressiveness/evaluation/build-harness.py",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "2dc6897a70aa6bbfa56d52ae51dbf37de14d7ab03822f664fcc8644fab865aab"
+  },
+  {
+    "path": "benchmarks/expressiveness/evaluation/build-layers.mjs",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "c2c7e7c854e299fee43e63d272b10801d04909295eb24506f0fe67ab70c2b2c7"
+  },
+  {
+    "path": "benchmarks/expressiveness/evaluation/catalog.py",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "ecd1ebb6af6ff21ad96052add4cd812803cb89f0d55510cd7aea78b2da55df68"
+  },
+  {
+    "path": "benchmarks/expressiveness/evaluation/deployment.py",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "48fcf1729e9f9805b9a5f8fa808d07e164b3f49a0acefde86e9e094bc14384e5"
+  },
+  {
+    "path": "benchmarks/expressiveness/evaluation/freeze.py",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "1b42118ce6f575cc75332b5d45627844d3ba5360cd2b98adb0e5afec0bc58095"
+  },
+  {
+    "path": "benchmarks/expressiveness/evaluation/isolate.py",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "078f340460e3ba97f3ac5eec1347ef3bc612e9c6bc55b0994aeb9dd15d7ab8a6"
+  },
+  {
+    "path": "benchmarks/expressiveness/evaluation/official.py",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "f6d54e09c9b27cfcfd48fc70189e379a8129190ddd938792b898bc109894d93a"
+  },
+  {
+    "path": "benchmarks/expressiveness/evaluation/receipt.py",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "422b097cee8b680e94da283407e7169b17a7fabc7f2080fe85c7ed6e3e9129fc"
+  },
+  {
+    "path": "benchmarks/expressiveness/evaluation/run.py",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "f427b7ef04a82229f3eca7225bf3e2d78a28daa31a5a31088f053e6604364159"
+  },
+  {
+    "path": "benchmarks/expressiveness/git/hook.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "8075b28647ea87259140448451d33153b61aa44a000bdce249a375e6898f5e5e"
+  },
+  {
+    "path": "benchmarks/expressiveness/git/job.py",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "89dfdf548819c19bf29beeac75415a832d40c96d79cd8c1791329f75a5ec184e"
+  },
+  {
+    "path": "benchmarks/expressiveness/git/proof.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "8d973827dcf35d653ad63dba62de755b468375cc5596ce5ce26ea7afa725d4ca"
+  },
+  {
+    "path": "benchmarks/expressiveness/git/server.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "4624f7098884be7ca537861e58aaba2f7ca36e6eba5a41e56ca08a379cdedca7"
+  },
+  {
+    "path": "benchmarks/expressiveness/git/team.ts",
+    "chapters": [
+      "36-expressiveness-verification.md",
+      "08-prompts.md"
+    ],
+    "sha256": "64c83ea1f84e26e03d9d62b552a8f9882d2598012b62cf7247e4082ad7b42af2"
+  },
+  {
+    "path": "benchmarks/expressiveness/images/Dockerfile",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "5cfdf7f86127a8cb9b9b95b54d32f1754e9ffc072fc10ec51e9d53a745ea7fed"
+  },
+  {
+    "path": "benchmarks/expressiveness/images/build.mjs",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "95c9473465c52c2347b7bbb9703d0200f0f2009292f33940ab280ba4fb100a74"
+  },
+  {
+    "path": "benchmarks/expressiveness/interventions.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "a1af342dfd3ed71851c4a5d64c64626779dee850cda1efdcc027302eb68aefc0"
+  },
+  {
+    "path": "benchmarks/expressiveness/network.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "488d0b43c40696f4b6b25ee7fe5a953f94c9ef72d52eb8354f1de2aaefb10270"
+  },
+  {
+    "path": "benchmarks/expressiveness/products.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "2c30be6e344312041efc88a9cdbb300c79509451bdc51d6e5d8e4f255dbaf5c0"
+  },
+  {
+    "path": "benchmarks/expressiveness/provision.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "4c5fbbe214c1e027514b8babf8e03934bcb35de904eb98cba12c76e06abaf0bd"
+  },
+  {
+    "path": "benchmarks/expressiveness/registry.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "8cabefe9cfec379123fa1f087480fc023f18353e62d111d7d23c6addf8140750"
+  },
+  {
+    "path": "benchmarks/expressiveness/route.ts",
+    "chapters": [
+      "36-expressiveness-verification.md",
+      "08-prompts.md"
+    ],
+    "sha256": "357a3f963e4a451de21848db7eeee27cb97ebef449db286ce70186be4b7fbba0"
+  },
+  {
+    "path": "benchmarks/expressiveness/runner.ts",
+    "chapters": [
+      "36-expressiveness-verification.md",
+      "08-prompts.md"
+    ],
+    "sha256": "aeb0dd60114ab93f2de78d3bb3febc45119fd3ddb51e14598d5f6677413969aa"
+  },
+  {
+    "path": "benchmarks/expressiveness/sample.ts",
+    "chapters": [
+      "36-expressiveness-verification.md",
+      "08-prompts.md"
+    ],
+    "sha256": "7bda2af311706361073483e0a101ca965581df77fc870a8a586e68f9a14a45db"
+  },
+  {
+    "path": "benchmarks/expressiveness/seal.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "8548b45ad5384455748def9833cdf0c3fb0ef3a9ec07e7531729c07b33ede500"
+  },
+  {
+    "path": "benchmarks/expressiveness/stage-smoke.mjs",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "9c95da21b8c62f6bb7541b059561781a46bca7d9aac7c925f6e470ad66db9f40"
+  },
+  {
+    "path": "benchmarks/expressiveness/stage.mjs",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "cc84b325a384880e746ad653952d61b02f761471b88c1b1671e91753b896105d"
+  },
+  {
+    "path": "benchmarks/expressiveness/verify.ts",
+    "chapters": [
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "41d0a75bfc7bbfb5c9f5e3770bad381a5a2d2287d8c971a70bb97daa7e66f74f"
   },
   {
     "path": "examples/first-harness/eject.json",
@@ -123,6 +457,169 @@
     "sha256": "32e21f213a714464c85d0d496aad83eeb12fdeca57951ee8d1024524e957e520"
   },
   {
+    "path": "examples/swarm-program/expressiveness/agensh.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "89060d1c205b1927ac31dfe18f8a2c0a91af76f57b4cc4c4db222a1225f5d7a2"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/board.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md",
+      "08-prompts.md"
+    ],
+    "sha256": "258a16b1c8edf56ee3630132cadc730c3c0bd89d2c6900e47fddf8acfb592c1a"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/claims.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "93fbc2a5abbfe3fbcaa6e11c399928ee61e75baa99c2d8aa2ee7a884afb50552"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/common.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "8c49395a89a169aab4c975746466238b8bf0cfcfd10ee6ebad57c5264d00dcb2"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/compiler.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md",
+      "08-prompts.md"
+    ],
+    "sha256": "1b928de448708f7386acce9c74bcc6c55b854c1340a6f7e547654e67b6475375"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/index.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "48bc8b5a60b77b1afb83fcaa8e98400da1ac1bf6e8a9ecb01810f1670ef4cc15"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/legion.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md",
+      "08-prompts.md"
+    ],
+    "sha256": "369efc8c66741a34a9eaabc3251f18cd8e1d2c352caf89980cf09faaf5276120"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/live/board.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md",
+      "08-prompts.md"
+    ],
+    "sha256": "e37240362b48a958b24ea3cf2d8b50cdfe6ec56d767827e9e8cee49e24f5b597"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/live/continuous.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md",
+      "08-prompts.md"
+    ],
+    "sha256": "ac10e15ec99b97dc1ee7c3d77b96621e26ac80049a37e412cab5fbbe60d5cd1e"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/live/knowledge.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md",
+      "08-prompts.md"
+    ],
+    "sha256": "82173646191ae40d5e8a6c043f235e3cf19be8ee8b450943e2f1c9c2aaa2f4d8"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/live/materials.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md",
+      "08-prompts.md"
+    ],
+    "sha256": "e8de4cbe1a7adeb26473f91c8a3db2927aea3fccb0822e33700de658774dba7d"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/live/research.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md",
+      "08-prompts.md"
+    ],
+    "sha256": "20b545b93e1d0d51725d1fc27143a6a2526193f0eb6caab780171385ebd4a9f1"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/live/team.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md",
+      "08-prompts.md"
+    ],
+    "sha256": "8b52475e7f088d0a28939d085e29b91f082339e817ee4fc6aa5ae66b2f158831"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/live/teams.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md",
+      "08-prompts.md"
+    ],
+    "sha256": "c071e66daa5e4d62ce76d5ddcb1b23a5e21122946536f526ea6d648e87cbc467"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/live/trial.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md",
+      "08-prompts.md"
+    ],
+    "sha256": "d799d52297a6780698ede19998237d98e5f0d2489d99c99c6f4e44d0a4a05200"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/research.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "bd130e7dc5c6d5428170799f581092caebef180cccf3542aba156ae7d68776a4"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/scalemas.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "02a2317664431a8d30560787b0fc98d5e4a8c0a2dd36e25ef08acee0aae8787c"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/single.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "5d493a61c6cd5a45afa5d93dc1e1a54ba59fc4f813956b93b3c598bef38b4643"
+  },
+  {
+    "path": "examples/swarm-program/expressiveness/teams.ts",
+    "chapters": [
+      "33-expressiveness-examples.md",
+      "36-expressiveness-verification.md"
+    ],
+    "sha256": "29229e5326cdbb2b2f5e49df0bab0b79a9964fd98e63b979bc48ed5aacbd916d"
+  },
+  {
     "path": "examples/swarm-program/index.ts",
     "chapters": [
       "30-swarm-program.md",
@@ -150,7 +647,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "736e0a321c6518ca6e581f6f09a1dd8388513025dfa839988e6adc3f6f7e7165"
+    "sha256": "1c55b06a1fd4870e3c275f99fcfa78d24f1ae76c7dc0aaaa91c648c27738bc9b"
   },
   {
     "path": "scripts/anyswarm.ts",
@@ -164,14 +661,14 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "9ed927335c8e2ecd7ccca70024346a144567d118e1fafa35e145e37c395440d4"
+    "sha256": "2778b0a71092fcb8c04c59c39cff3426b34c995ec4bf45f07f720681c7b96622"
   },
   {
     "path": "scripts/build.ts",
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "3736f176e92d697d3ec660248fbd98d0f7661fe6caaac5fd2950425c4a80e3e4"
+    "sha256": "b58829df1954f2dbb94a7fcf77ce5d3e29a7e38331fd34203a06ac2020b1e89b"
   },
   {
     "path": "scripts/measure-routing.ts",
@@ -280,6 +777,13 @@
     "sha256": "e7ac0ced9e69d1ec444ec53fae209d5086d320d4356a8e216768e80c7cc83c36"
   },
   {
+    "path": "src/contracts/session.ts",
+    "chapters": [
+      "32-sessions.md"
+    ],
+    "sha256": "4ea1783020b488c4b5240f1c11b4041d789e24459cc8fe022bff62f50242e058"
+  },
+  {
     "path": "src/core/activations/index.ts",
     "chapters": [
       "30-swarm-program.md",
@@ -368,6 +872,78 @@
     "sha256": "2cc756314606a5350e3baca16abca82bfe851dcd7120af289130e21bf473eccf"
   },
   {
+    "path": "src/environments/command-worker.ts",
+    "chapters": [
+      "32-sessions.md",
+      "35-execution-environments.md"
+    ],
+    "sha256": "1545e83de01498736bb8c1e3a59fef3c982c6a051ebb588f7dbf3a80ec17029a"
+  },
+  {
+    "path": "src/environments/common.ts",
+    "chapters": [
+      "32-sessions.md",
+      "35-execution-environments.md"
+    ],
+    "sha256": "db364eeb64e032c93d3ba21ffb17ddbac32b7ffb1aef9b70e8787f297ec3944a"
+  },
+  {
+    "path": "src/environments/docker.ts",
+    "chapters": [
+      "32-sessions.md",
+      "35-execution-environments.md"
+    ],
+    "sha256": "cebf7e7594a29130f49cc3888b824569003612f36c9f2bf79e07e749489c4faa"
+  },
+  {
+    "path": "src/environments/index.ts",
+    "chapters": [
+      "32-sessions.md",
+      "35-execution-environments.md"
+    ],
+    "sha256": "e9446bba85757dabee985b0e89bd1f810ef646fa1ebf89b361ee1224a1609ea5"
+  },
+  {
+    "path": "src/environments/local.ts",
+    "chapters": [
+      "32-sessions.md",
+      "35-execution-environments.md"
+    ],
+    "sha256": "d19c9cc87505b89be851be5c7f0062837cb13f5cff20f3db2c7a9902f07d9f21"
+  },
+  {
+    "path": "src/environments/opensandbox.ts",
+    "chapters": [
+      "32-sessions.md",
+      "35-execution-environments.md"
+    ],
+    "sha256": "569e115ace4f7c8d724c2c72d734b188592afbfbff36e481802f182a76b3235b"
+  },
+  {
+    "path": "src/environments/relay-server.ts",
+    "chapters": [
+      "32-sessions.md",
+      "35-execution-environments.md"
+    ],
+    "sha256": "345565bfe7dbf8e4f41d398c9b6122aabdb0d9a0fe4175b28056ff7525072b51"
+  },
+  {
+    "path": "src/environments/relay.ts",
+    "chapters": [
+      "32-sessions.md",
+      "35-execution-environments.md"
+    ],
+    "sha256": "ecacaf124e36313512b3f3f669b601db6eab40fa6d8f5503ee330af36fe34177"
+  },
+  {
+    "path": "src/environments/remote.ts",
+    "chapters": [
+      "32-sessions.md",
+      "35-execution-environments.md"
+    ],
+    "sha256": "e20de7c008c70b5e553c79e9911600fb21c578c3a736c7650f7446dd67f0bfe3"
+  },
+  {
     "path": "src/gateway/index.ts",
     "chapters": [
       "30-swarm-program.md",
@@ -396,6 +972,69 @@
       "30-swarm-program.md"
     ],
     "sha256": "e3841fde36074891c231ce6b5a42499c6d82f43ef1e4c01475729cf53afb8443"
+  },
+  {
+    "path": "src/native-sessions/acp.ts",
+    "chapters": [
+      "32-sessions.md",
+      "34-native-sessions.md",
+      "08-prompts.md"
+    ],
+    "sha256": "10321bab472955be18301a6b2d5a3404184b364e4402a889218d8df4d44cfb04"
+  },
+  {
+    "path": "src/native-sessions/broker.ts",
+    "chapters": [
+      "32-sessions.md",
+      "34-native-sessions.md",
+      "08-prompts.md"
+    ],
+    "sha256": "a00ab9fce69af1642b9e97b3f07a6a7f782500e38fc337c69d02900b1c42634e"
+  },
+  {
+    "path": "src/native-sessions/codex.ts",
+    "chapters": [
+      "32-sessions.md",
+      "34-native-sessions.md",
+      "08-prompts.md"
+    ],
+    "sha256": "eb3bdb4c91522f6e0f272a658ddc673671d23df7a3c37103f23d1159fc41284d"
+  },
+  {
+    "path": "src/native-sessions/common.ts",
+    "chapters": [
+      "32-sessions.md",
+      "34-native-sessions.md",
+      "08-prompts.md"
+    ],
+    "sha256": "01d59c704f4cbaf9601dcd25365ebcdd14ca586c7ba1d6c4da314ea4cde71c90"
+  },
+  {
+    "path": "src/native-sessions/mcp.ts",
+    "chapters": [
+      "32-sessions.md",
+      "34-native-sessions.md",
+      "08-prompts.md"
+    ],
+    "sha256": "4bbf1a49f6f76a0fe02c739afbc97c287987c5594092a0ef98a1df48ceb8c617"
+  },
+  {
+    "path": "src/native-sessions/pi.ts",
+    "chapters": [
+      "32-sessions.md",
+      "34-native-sessions.md",
+      "08-prompts.md"
+    ],
+    "sha256": "ef37595dd37da9cfe72d2b317dc24d73dff66538cce9f0313498584094403268"
+  },
+  {
+    "path": "src/native-sessions/worker.ts",
+    "chapters": [
+      "32-sessions.md",
+      "34-native-sessions.md",
+      "08-prompts.md"
+    ],
+    "sha256": "56332af5a35ca0b637b11d593be74133dfeaa82ed8825887dd1699e34fe7ea78"
   },
   {
     "path": "src/process/artifacts.ts",
@@ -466,11 +1105,35 @@
     "sha256": "19db93d08b45a68cf632509cd802918c4e76e7cefca7944cb2b3fc741407b64b"
   },
   {
+    "path": "src/sessions/index.ts",
+    "chapters": [
+      "32-sessions.md",
+      "08-prompts.md"
+    ],
+    "sha256": "0672e47e6fac865aabbbf103b469efcaa874bd7e9a0c812f3bc0be09964aeb12"
+  },
+  {
+    "path": "src/sessions/tools.ts",
+    "chapters": [
+      "32-sessions.md",
+      "08-prompts.md"
+    ],
+    "sha256": "2de25d6d644a5237b75bdb8ef412cc9fe507d6e737f0ed5bdbf3f5e2cc32dc62"
+  },
+  {
+    "path": "src/sessions/turn.ts",
+    "chapters": [
+      "32-sessions.md",
+      "08-prompts.md"
+    ],
+    "sha256": "ac7b226b9450b56c946c2ad8c43f5065670636ba116f4604cf2dea29904dd019"
+  },
+  {
     "path": "tsconfig.json",
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "002d24a18bb4161a6378d9f389ae7c0d3f37af097a2b6cd6712f672d46aaf779"
+    "sha256": "86749977eb620dd160e850b4f4ad56348ad96ca9f3390322fdd46310e708bf87"
   },
   {
     "path": "tsconfig.tests.json",
