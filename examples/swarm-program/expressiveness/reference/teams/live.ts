@@ -1,14 +1,6 @@
-import {
-  defineSwarm,
-  type Activation,
-  type Agent,
-  type Medium,
-  type ObservationCursor,
-} from '@anyswarm/core/build';
+import { defineMedium } from '@anyswarm/core/build';
 import type { AttachedMedium } from '@anyswarm/core/adapters';
-import { updates } from '../turns.js';
-import { deliver, confirmDelivery } from './delivery.js';
-import { initial, request } from '../../common.js';
+import { teamsPolicy } from './delivery.js';
 import { operation, type Trial } from '../../live/trial.js';
 import { TeamWorkspace, teamEndpoint, asJson, teamInput, type TeamOptions } from './workspace.js';
 
@@ -25,10 +17,12 @@ export function teamsLiveTrial(
     members = options.members ?? ['execution-reader', 'resource-reader', 'report-writer'];
   if (members.length !== 3) throw Error('This live workload needs three independent teammates');
   const ids = options.taskNames ?? ['execution', 'resources', 'summary'];
+  if (new Set([lead, ...members]).size !== 4 || [lead, ...members].some((name) => !name.trim()))
+    throw Error('Team names must be unique and nonempty');
+  if (ids.length !== 3 || new Set(ids).size !== 3 || ids.some((id) => !id.trim()))
+    throw Error('Three distinct task IDs required');
   const workspace = new TeamWorkspace({ lead, members, directory: options.directory }),
-    names = new Map<string, string>(),
-    agents = new Map<string, Agent>();
-  let medium: Medium, after: ObservationCursor;
+    names = new Map<string, string>();
   const ops = ['create', 'assign', 'claim', 'complete', 'list', 'send', 'checkpoint', 'brief', 'deliver'];
   const endpoint = () =>
     teamEndpoint(
@@ -73,89 +67,6 @@ export function teamsLiveTrial(
         return asJson(value);
       },
     );
-  const active = new Map<string, Activation>();
-  const program = defineSwarm<null>({
-    name: 'executable-report-tool-team',
-    async setup(s) {
-      medium = await s.mount('team', { adapter: 'team', ownership: 'attached', config: {} }, request('team'));
-      for (const name of [lead, ...members]) {
-        const agent = await s.spawn(
-          { name, profile: name === lead ? 'lead' : 'member' },
-          request('member-' + name),
-        );
-        names.set(agent.id, name);
-        agents.set(name, agent);
-        await s.bind(
-          agent,
-          medium,
-          [
-            {
-              topic: 'state',
-              ops:
-                name === lead
-                  ? ops.filter((op) => !['claim', 'complete', 'brief'].includes(op))
-                  : ops.filter((op) => !['create', 'assign', 'deliver'].includes(op)),
-            },
-          ],
-          initial('grant-' + name),
-        );
-      }
-      after = (await s.snapshot()).cursor;
-      active.set(
-        lead,
-        await s.activate(
-          agents.get(lead)!,
-          asJson({
-            actor: lead,
-            members,
-            goal: 'Deliver one executable report tool using independent teammates and direct private communication.',
-            tasks: [
-              { id: ids[0], depends: [] },
-              { id: ids[1], depends: [] },
-              { id: ids[2], depends: [ids[0], ids[1]] },
-            ],
-            suggestedOwners: Object.fromEntries(ids.map((id, i) => [id, members[i]])),
-          }),
-          request('goal'),
-        ),
-      );
-    },
-    async controller(c) {
-      const seen = new Map<string, string>();
-      for await (const end of updates(c, active, after)) {
-        if (end) {
-          confirmDelivery(workspace, end);
-          if (end.state !== 'settled') throw Error('Report team member ' + end.state);
-          if (end.name === lead && workspace.delivered)
-            return c.finish(asJson(workspace.delivered), request('delivered'));
-        }
-        for (const [name, agent] of agents) {
-          if (active.has(name)) continue;
-          const tasks = workspace.observe();
-          const ready = tasks.filter(
-            (task) => !task.blocked && task.status === 'pending' && (!task.owner || task.owner === name),
-          );
-          const final = workspace.tasks.find((task) => task.id === ids[2]);
-          const unread = workspace.hasUnread(name);
-          if (name === lead ? final?.status !== 'completed' && !unread : !ready.length && !unread) continue;
-          const key = JSON.stringify({ tasks, mail: workspace.mailboxes.get(name)?.length });
-          if (seen.get(name) === key) continue;
-          active.set(
-            name,
-            await deliver(c, workspace, name, agent, {
-              actor: name,
-              tasks,
-              instruction:
-                name === lead
-                  ? 'Inspect actual completed results and direct delivery, verify the reported tests, and call team_deliver.'
-                  : 'Choose or continue ready work. Read your own brief. Private messages arrived automatically; use the actual received values.',
-            }),
-          );
-          seen.set(name, key);
-        }
-      }
-    },
-  });
   const common = [
     operation('team', 'list', 'Inspect shared task graph and completed reusable results.'),
     operation('team', 'claim', 'Claim a ready task atomically.', { task: { type: 'string' } }),
@@ -177,6 +88,54 @@ export function teamsLiveTrial(
     }),
     operation('team', 'brief', 'Read only the private brief for work you own.', { task: { type: 'string' } }),
   ];
+  const leadTools = [
+    ...common.filter((tool) => ['team_list', 'team_send', 'team_checkpoint'].includes(tool.name)),
+    operation('team', 'create', 'Create a named task with existing dependency IDs.', {
+      task: {
+        type: 'object',
+        properties: { id: { type: 'string' }, depends: { type: 'array', items: { type: 'string' } } },
+        required: ['id', 'depends'],
+        additionalProperties: false,
+      },
+    }),
+    operation('team', 'assign', 'Assign an owner while preserving dependency blocking.', {
+      task: { type: 'string' },
+      actor: { type: 'string' },
+    }),
+    operation('team', 'deliver', 'Deliver the completed independently built executable.', {
+      summary: { type: 'string' },
+    }),
+  ];
+  const team = defineMedium({
+    name: 'team',
+    attached: 'team',
+    watch: workspace.watch,
+    tools: [...new Map([...common, ...leadTools].map((t) => [t.name, t])).values()],
+    roles: {
+      lead: leadTools.map((t) => ('op' in t.target ? t.target.op : '')),
+      member: common.map((t) => ('op' in t.target ? t.target.op : '')),
+    },
+  });
+  const { program } = teamsPolicy({
+    workspace,
+    team,
+    lead,
+    members,
+    onMember: (name, agent) => names.set(agent.id, name),
+    live: {
+      tasks: ids,
+      initial: asJson({
+        actor: lead,
+        members,
+        goal: 'Deliver one executable report tool using independent teammates and direct private communication.',
+        tasks: ids.map((id, i) => ({ id, depends: i === 2 ? ids.slice(0, 2) : [] })),
+        suggestedOwners: Object.fromEntries(ids.map((id, i) => [id, members[i]])),
+      }),
+      inspect:
+        'Inspect actual completed results and direct delivery, verify the reported tests, and call team_deliver.',
+      work: 'Choose or continue ready work. Read your own brief. Private messages arrived automatically; use the actual received values.',
+    },
+  });
   return {
     program,
     workspace,
@@ -187,31 +146,14 @@ export function teamsLiveTrial(
         workspace: 'tools-only',
         instructions:
           'You are Lead. Create the supplied three tasks with their exact dependency graph. Explicit assignment and teammate self-claim are both supported; preassign the final integration task while it remains blocked. Let independent teammates implement. Never implement their code or relay private materials. Receive direct results, inspect completed task source and actual reported local tests, and deliver the final executable using team_deliver. End your turn while waiting for independent work.',
-        tools: [
-          ...common.filter((tool) => ['team_list', 'team_send', 'team_checkpoint'].includes(tool.name)),
-          operation('team', 'create', 'Create a named task with existing dependency IDs.', {
-            task: {
-              type: 'object',
-              properties: { id: { type: 'string' }, depends: { type: 'array', items: { type: 'string' } } },
-              required: ['id', 'depends'],
-              additionalProperties: false,
-            },
-          }),
-          operation('team', 'assign', 'Assign an owner while preserving dependency blocking.', {
-            task: { type: 'string' },
-            actor: { type: 'string' },
-          }),
-          operation('team', 'deliver', 'Deliver the completed independently built executable.', {
-            summary: { type: 'string' },
-          }),
-        ],
+        tools: [...team.forRole('lead').tools],
       },
       member: {
         workspace: 'writable',
         optionalFiles: ['report.mjs'],
         instructions:
           'You are an independent named teammate. Inspect the shared task graph and claim ready unowned work, or continue assigned work once unblocked. Read the brief only for your owned task. Produce reusable source yourself. The resource contract reader must send private material directly to the integration writer; Lead does not forward it. The integration writer must use the actually delivered material and both predecessor results, write report.mjs, and run complete/pending/missing examples before completion. Send the final exact source and checks directly to Lead. You may call multiple tools concurrently. End the turn while waiting; no polling loops or native team facilities.',
-        tools: common,
+        tools: [...team.forRole('member').tools],
       },
     },
     limits: {

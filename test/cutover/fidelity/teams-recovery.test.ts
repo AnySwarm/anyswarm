@@ -63,16 +63,6 @@ for (const create of [teamsTrial, teamsLiveTrial]) {
               if (stage === 'queued') await c.stop(turn, { requestId: 'cancel-queued' });
               return turn;
             },
-            async *watch(target, opts) {
-              if (stage === 'gap' && gaps++ === 0) throw Object.assign(Error('GAP'), { code: 'GAP' });
-              for await (const event of c.watch(target, opts)) {
-                yield event;
-                if (received.length && !trial.workspace.hasUnread('writer')) {
-                  await c.finish('witnessed', { requestId: 'done' });
-                  return;
-                }
-              }
-            },
           };
           await trial.program.controller!(controls, null);
         },
@@ -87,6 +77,27 @@ for (const create of [teamsTrial, teamsLiveTrial]) {
         { ...trial.limits, turnMs: stage === 'emitted' ? 100 : 1000, deadlineMs: 3000 },
         { requestId: 'start' },
       );
+      if (stage === 'gap') {
+        // Observation is diagnostic only. A genuine public cursor error must not
+        // alter mailbox control, which no longer consumes the watch stream.
+        const observer = handle
+          .watch(handle.run, { after: 'invalid-cursor' as never })
+          [Symbol.asyncIterator]();
+        await assert.rejects(observer.next(), { code: 'GAP' });
+        gaps++;
+      }
+      if (stage === 'retry' || stage === 'gap') {
+        for (let attempt = 0; attempt < 1000; attempt++) {
+          if (received.length && !trial.workspace.hasUnread('writer')) break;
+          await new Promise((resolve) => setImmediate(resolve));
+        }
+        assert.deepEqual(received, ['writer']);
+        assert.equal(trial.workspace.hasUnread('writer'), false);
+        if (stage === 'gap') assert.equal(gaps, 1);
+        // This protocol fixture has no business completion/deliver instruction.
+        // The operator stops it after the independent receipt witness passes.
+        await handle.stop({ requestId: 'witnessed-delivery-stop' });
+      }
       const report = await handle.result();
       assert.equal(report.resources, 'released');
       const reopened = reopen();
@@ -95,7 +106,7 @@ for (const create of [teamsTrial, teamsLiveTrial]) {
         assert.equal(reopened.hasUnread('writer'), true);
         assert.equal(reopened.drain('writer')[0].body, marker);
       } else if (stage === 'retry' || stage === 'gap') {
-        assert.equal(report.outcome, 'completed');
+        assert.equal(report.outcome, 'cancelled');
         assert.deepEqual(received, ['writer']);
         assert.equal(reopened.hasUnread('writer'), false);
         assert.equal(reopened.pending.size, 0);

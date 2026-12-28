@@ -1,6 +1,6 @@
 import { createHost } from '@anyswarm/core/run';
 import { localProvider, scriptExecutor } from '@anyswarm/core/adapters';
-import { waitForAny, type Activation, type AgentPort, type Json } from '@anyswarm/core/build';
+import { waitForAny, type Activation, type AgentPort, type Json, type ObservationCursor } from '@anyswarm/core/build';
 import { bound, request } from '../../../../examples/swarm-program/expressiveness/common.js';
 import { researchLiveTrial } from '../../../../examples/swarm-program/expressiveness/reference/research/live.js';
 import type { Input } from '../R.js';
@@ -20,7 +20,7 @@ export async function runFailure(input: Input, _work: string, slowObserver = fal
   let serial = 0,
     submitted = false,
     gaps = 0;
-  const controllerReady = Promise.withResolvers<void>();
+  let observerAfter: ObservationCursor;
   const firstTurn = Promise.withResolvers<Activation>();
   const firstPublished = Promise.withResolvers<void>();
   const invoke = async (port: AgentPort, actor: string, op: string, args: unknown = {}) => {
@@ -104,6 +104,7 @@ export async function runFailure(input: Input, _work: string, slowObserver = fal
   const program = {
     ...trial.program,
     async setup(s: Parameters<typeof trial.program.setup>[0], value: null) {
+      observerAfter = (await s.snapshot()).cursor;
       return trial.program.setup(
         {
           ...s,
@@ -116,23 +117,7 @@ export async function runFailure(input: Input, _work: string, slowObserver = fal
         value,
       );
     },
-    async controller(c: Parameters<NonNullable<typeof trial.program.controller>>[0], value: null) {
-      if (slowObserver) await controllerReady.promise;
-      return trial.program.controller!(
-        {
-          ...c,
-          async *watch(target, options) {
-            try {
-              yield* c.watch(target, options);
-            } catch (error) {
-              if ((error as { code?: string }).code === 'GAP') gaps++;
-              throw error;
-            }
-          },
-        },
-        value,
-      );
-    },
+
   };
   const host = createHost({
     window: slowObserver ? 4 : undefined,
@@ -152,7 +137,14 @@ export async function runFailure(input: Input, _work: string, slowObserver = fal
   try {
     if (slowObserver) {
       await waitForAny(handle, [await firstTurn.promise]);
-      controllerReady.resolve();
+      // Observe the same stale diagnostic prefix independently of policy control.
+      // The migrated policy never reads this stream; it uses authoritative events.
+      try {
+        for await (const _fact of handle.watch(handle.run, { after: observerAfter! })) { /* drain */ }
+      } catch (error) {
+        if ((error as { code?: string }).code !== 'GAP') throw error;
+        gaps++;
+      }
     }
     const report = await handle.result();
     if (report.execution !== 'stopped' || report.resources !== 'released')

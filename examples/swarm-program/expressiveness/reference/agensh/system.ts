@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { Agent, Json } from '@anyswarm/core/build';
 import type { AttachedMedium } from '@anyswarm/core/adapters';
-import type { ExecutionEnvironment, NativeInput, SessionCommand, SessionTool } from '@anyswarm/core/sessions';
+import type { ExecutionEnvironment, SessionCommand, SessionTool } from '@anyswarm/core/sessions';
 import { ContextBoard, type BoardMember } from './board.js';
 import { NoticeBroker, noticeEnvironment } from './notices.js';
 import { EventInbox, groupBatch, groupHistoryInput, type GroupHistoryFile } from './delivery.js';
@@ -167,6 +167,7 @@ export class AgenshSystem {
   }
   program() {
     return autonomousProgram({
+      tools: this.tools(),
       clock: this.options.identities.clock,
       initial: this.options.slots.map((slot) => this.#generation(this.options.identities.current(slot)!)),
       now: this.#now,
@@ -204,7 +205,7 @@ export class AgenshSystem {
         await this.#attach(next);
         return this.#generation(next);
       },
-      dispatch: async (identity, deliver) => {
+      dispatch: async (identity, deliver, member) => {
         const inbox = this.inboxes.get(identity.account)!;
         await inbox.deliver(
           async (events) => {
@@ -225,10 +226,25 @@ export class AgenshSystem {
               history +
               '\n\n' +
               this.board.snapshot(identity.account);
-            const pending = { prompt, events: events.map((event) => event.id), files };
+            const pending: { prompt: string; events: string[]; files: GroupHistoryFile[]; activation?: string } =
+              { prompt, events: events.map((event) => event.id), files };
             this.#groupBatches.set(identity.account, pending);
             try {
-              await deliver(prompt);
+              await deliver(prompt, {
+                id: 'agensh-' + identity.account + '-' + pending.events.join(','),
+                recipient: member,
+                reserve: (turn) => {
+                  pending.activation = turn.id;
+                  inbox.reserve(pending.events);
+                },
+                refused: (turn) => {
+                  if (pending.activation !== turn.id) return;
+                  inbox.refused(pending.events);
+                  if (this.#groupBatches.get(identity.account) === pending)
+                    this.#groupBatches.delete(identity.account);
+                },
+                settled() {}, // Native recipient evidence owns consumption.
+              });
             } catch (error) {
               if (this.#groupBatches.get(identity.account) === pending)
                 this.#groupBatches.delete(identity.account);
@@ -402,7 +418,8 @@ export class AgenshSystem {
     const processEnvironment: ExecutionEnvironment = {
       ...base,
       execute: async (lease, command, io) => {
-        const input = JSON.parse(io.input) as NativeInput<string>,
+        if (!io.start) throw Error('Missing trusted session start identity');
+        const input = io.start,
           identity = this.members.get(input.self.id);
         if (!identity) throw Error('Unregistered native member');
         const pending = this.#groupBatches.get(identity.username);

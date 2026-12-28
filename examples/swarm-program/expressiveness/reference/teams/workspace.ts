@@ -12,7 +12,7 @@ import {
 import { randomUUID, createHash } from 'node:crypto';
 import type { Action, AttachedMedium } from '@anyswarm/core/adapters';
 import { join } from 'node:path';
-import type { Activation, Json } from '@anyswarm/core/build';
+import type { Activation, Agent, Json, Member, Turn } from '@anyswarm/core/build';
 
 export type Task = {
   id: string;
@@ -45,6 +45,8 @@ type WorkspaceState = {
   approvedShutdown: string[];
   receipts: [string, Receipt][];
   delivered?: Json;
+  deliveryTurn?: string;
+  shutdownSettlements?: [string, string][];
 };
 function canonical(value: Json): string {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
@@ -83,9 +85,24 @@ export class TeamWorkspace {
   readonly shutdownSettlements = new Map<string, string>();
   readonly receipts = new Map<string, Receipt>();
   delivered?: Json;
+  deliveryTurn?: string;
+  readonly recipients = new Map<string, Agent>();
+  private readonly listeners = new Set<() => void>();
+  watch = (notify: () => void) => {
+    this.listeners.add(notify);
+    return () => {
+      this.listeners.delete(notify);
+    };
+  };
   private transaction = false;
   failWrites = false;
   constructor(readonly options: TeamOptions) {
+    const roster = [options.lead, ...options.members];
+    if (
+      new Set(roster).size !== roster.length ||
+      roster.some((name) => typeof name !== 'string' || !name.trim())
+    )
+      throw Error('Team names must be unique and nonempty');
     for (const actor of [options.lead, ...options.members]) {
       this.live.add(actor);
       this.mailboxes.set(actor, []);
@@ -101,6 +118,114 @@ export class TeamWorkspace {
         this.restore(state);
       }
     }
+  }
+  register(member: Member) {
+    if (!this.live.has(member.name)) throw Error('Unknown team member');
+    const previous = this.recipients.get(member.name);
+    if (
+      previous &&
+      (previous.id !== member.id || previous.run !== member.run || previous.generation !== member.generation)
+    )
+      throw Error('Recipient generation already registered');
+    this.recipients.set(member.name, {
+      kind: 'agent',
+      id: member.id,
+      run: member.run,
+      generation: member.generation,
+    });
+  }
+  peek(actor: string) {
+    const recipient = this.recipients.get(actor);
+    if (!recipient || !this.live.has(actor)) throw Error('Unknown recipient generation');
+    if (this.pending.has(actor)) throw Error('Mailbox delivery requires reconciliation');
+    const start = this.consumed.get(actor) ?? 0;
+    const through = this.mailboxes.get(actor)!.length;
+    const messages = structuredClone(this.mailboxes.get(actor)!.slice(start, through));
+    const id = createHash('sha256')
+      .update(canonical(asJson([recipient, start, through, messages])))
+      .digest('hex');
+    const same = (a: Agent, b: Agent) => a.id === b.id && a.run === b.run && a.generation === b.generation;
+    const check = () => {
+      const current = this.recipients.get(actor);
+      if (
+        !current ||
+        !same(current, recipient) ||
+        !this.live.has(actor) ||
+        (this.consumed.get(actor) ?? 0) !== start
+      )
+        throw Error('Stale recipient or mailbox cursor');
+    };
+    const receipt = messages.length
+      ? {
+          id,
+          recipient,
+          reserve: (turn: Turn, input: Json) => {
+            check();
+            const value = teamInput(input);
+            if (
+              turn.run !== recipient.run ||
+              value?.actor !== actor ||
+              canonical(asJson(value.messages)) !== canonical(messages) ||
+              canonical(asJson(this.mailboxes.get(actor)!.slice(start, through))) !== canonical(messages)
+            )
+              throw Error('Mismatched recipient prefix');
+            this.mutate(() => {
+              if (this.pending.has(actor)) throw Error('Mailbox delivery requires reconciliation');
+              this.pending.set(actor, {
+                through,
+                requestId: id,
+                activation: structuredClone(turn),
+                status: 'unknown',
+              });
+            });
+          },
+          refused: (turn: Turn) => {
+            check();
+            this.resolveDelivery(actor, turn, 'rejected');
+          },
+          settled: (turn: Turn) => {
+            check();
+            const received = this.resolveDelivery(actor, turn, 'settled');
+            this.deliveries.push({ actor, boundary: 'idle', messages: received });
+          },
+        }
+      : undefined;
+    return { messages, through, receipt };
+  }
+  checkpoint(actor: string, action: Action) {
+    const data = teamInput(action.input),
+      result = data?.toolResult === undefined ? {} : teamInput(data.toolResult);
+    if (!result) return reject('INVALID_INPUT');
+    const activation = action.activation;
+    if (!activation) return this.call(actor, 'checkpoint', action.input);
+    const batch = this.pending.get(actor);
+    if (
+      batch?.activation &&
+      (batch.activation.id !== activation.id ||
+        batch.activation.run !== activation.run ||
+        batch.activation.generation !== activation.generation)
+    )
+      return asJson({ ...result, messages: [] });
+    const start = batch?.through ?? this.consumed.get(actor) ?? 0;
+    const rows = this.mailboxes.get(actor)!;
+    const messages = structuredClone(rows.slice(start));
+    if (messages.length) {
+      if (batch) batch.through = rows.length;
+      else
+        this.pending.set(actor, {
+          through: rows.length,
+          requestId: action.operationId,
+          activation: structuredClone(activation),
+          status: 'unknown',
+        });
+    }
+    return asJson({ ...result, messages });
+  }
+  confirmCheckpoint(actor: string, activation: Activation, state: string) {
+    const pending = this.pending.get(actor);
+    if (state !== 'settled' || !pending?.activation || pending.activation.id !== activation.id) return;
+    const messages = this.resolveDelivery(actor, activation, 'settled');
+    this.deliveries.push({ actor, boundary: 'tool', messages });
   }
   observe() {
     return this.tasks.map(({ id, status, owner, depends }) => ({
@@ -361,6 +486,8 @@ export class TeamWorkspace {
       approvedShutdown: [...this.approvedShutdown],
       receipts: [...this.receipts],
       ...(this.delivered === undefined ? {} : { delivered: this.delivered }),
+      ...(this.deliveryTurn === undefined ? {} : { deliveryTurn: this.deliveryTurn }),
+      shutdownSettlements: [...this.shutdownSettlements],
     });
   }
   private restore(state: WorkspaceState) {
@@ -383,6 +510,9 @@ export class TeamWorkspace {
     this.receipts.clear();
     for (const [key, value] of state.receipts) this.receipts.set(key, value);
     this.delivered = state.delivered;
+    this.deliveryTurn = state.deliveryTurn;
+    this.shutdownSettlements.clear();
+    for (const [actor, turn] of state.shutdownSettlements ?? []) this.shutdownSettlements.set(actor, turn);
   }
   private mutate<T>(execute: () => T): T {
     if (this.transaction) return execute();
@@ -392,6 +522,7 @@ export class TeamWorkspace {
     try {
       const value = execute();
       this.persist(true);
+      for (const notify of this.listeners) notify();
       return value;
     } catch (error) {
       if (!(error && typeof error === 'object' && 'published' in error)) {
@@ -445,7 +576,7 @@ export function teamEndpoint(
   workspace: TeamWorkspace,
   nameOf: (subject: string) => string | undefined,
   operations: readonly string[],
-  execute: (actor: string, op: string, input: Json) => Json = (actor, op, input) =>
+  execute: (actor: string, op: string, input: Json, action?: Action) => Json = (actor, op, input) =>
     asJson(workspace.call(actor, op, input)),
 ): AttachedMedium {
   let closed = false;
@@ -462,9 +593,29 @@ export function teamEndpoint(
       if (closed || action.signal.aborted) throw Object.assign(Error('CLOSING'), { code: 'CLOSING' });
       const actor = nameOf(action.subject);
       if (!actor) throw Object.assign(Error('DENIED'), { code: 'DENIED' });
+      const recipient = workspace.recipients.get(actor);
+      if (
+        recipient &&
+        (recipient.id !== action.subject ||
+          recipient.generation !== action.generation ||
+          recipient.run !== action.medium.run ||
+          (action.activation && action.activation.run !== recipient.run))
+      )
+        throw Object.assign(Error('DENIED'), { code: 'DENIED' });
       const operation = manifest[action.op];
       if (!operation) throw Object.assign(Error('UNSUPPORTED'), { code: 'UNSUPPORTED' });
-      return workspace.command(action, operation.effect, () => execute(actor, action.op, action.input));
+      return workspace.command(action, operation.effect, () => {
+        if (action.op === 'checkpoint' && action.activation)
+          return asJson(workspace.checkpoint(actor, action));
+        const value = execute(actor, action.op, action.input, action);
+        if (action.activation && action.op === 'shutdown_response' && teamInput(value)?.approved === true)
+          workspace.shutdownSettlements.set(actor, action.activation.id);
+        if (action.op === 'deliver' && teamInput(value)?.status === 'completed') {
+          if (!action.activation) throw Error('Delivery requires a trusted turn');
+          workspace.deliveryTurn = action.activation.id;
+        }
+        return value;
+      });
     },
     async resolve(operationId) {
       return workspace.confirm(operationId)

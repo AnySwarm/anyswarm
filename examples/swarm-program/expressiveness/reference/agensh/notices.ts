@@ -102,7 +102,8 @@ export function noticeEnvironment(
       // Native call IDs are scoped to this execution. A late frame must never
       // resolve a lease belonging to another turn, even with the same call ID.
       const active = new Map<string, ReplyDelivery | undefined>();
-      const account = accountForLease(lease.resourceKey, JSON.parse(io.input) as NativeInput<string>);
+      if (!io.start) throw Error('Missing trusted session start identity');
+      const account = accountForLease(lease.resourceKey, io.start);
       return environment.execute(lease, command, {
         ...io,
         async onLine(line) {

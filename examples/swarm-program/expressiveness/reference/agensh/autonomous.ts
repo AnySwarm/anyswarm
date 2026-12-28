@@ -1,14 +1,16 @@
 import {
-  defineSwarm,
+  definePolicy,
+  defineMedium,
   type Activation,
   type Agent,
-  type Controls,
+  type Assembly,
+  type Member,
+  type DeliveryReceipt,
   type Json,
-  type Medium,
   type Program,
   type Grant,
 } from '@anyswarm/core/build';
-import { updates, type TurnEnd } from '../turns.js';
+import type { SessionTool } from '@anyswarm/core/sessions';
 import { RunClock } from './control.js';
 export type Generation = {
   slot: string;
@@ -19,9 +21,9 @@ export type Generation = {
   admittedAt?: number;
 };
 export type SeatState = {
-  member: Agent;
+  member: Member;
   identity: Generation;
-  busy: boolean;
+  readonly busy: boolean;
   failed: boolean;
   startedAt: number | undefined;
   lastEnd: number;
@@ -32,13 +34,14 @@ export type AutonomousOptions = {
   now?: () => number;
   tickMs?: number;
   staggerMs?: number;
+  tools?: readonly SessionTool[];
   media?: readonly { name: string; adapter: string; grants: readonly Grant[] }[];
   onMember(member: Agent, identity: Generation): void;
   retired(identity: Generation): Promise<boolean>;
   replace(identity: Generation, request: string, now: number): Promise<Generation | undefined>;
   /** Return queued external inputs by delivering them to this callback. Mark an
-   * input sent only after the callback successfully activates the recipient. */
-  dispatch(identity: Generation, deliver: (input: Json) => Promise<void>): Promise<void>;
+   * input reserved on queue insertion. Only recipient evidence consumes it. */
+  dispatch(identity: Generation, deliver: (input: Json, receipt?: DeliveryReceipt) => Promise<void>, member: Member): Promise<void>;
   settled?(identity: Generation, failed: boolean): Promise<void>;
   tick?(seats: readonly SeatState[], now: number): Promise<void>;
   /** Capture the immutable deadline head before stopping writers. Export only
@@ -50,30 +53,8 @@ export type AutonomousOptions = {
 const grant = [
   { topic: 'state', ops: ['publish', 'read', 'snapshot', 'history', 'render', 'grep', 'unfold', 'retire'] },
 ];
-function waitFor<T>(
-  next: Promise<T>,
-  ms: number,
-  signal: AbortSignal,
-): Promise<{ kind: 'event'; value: T } | { kind: 'tick' }> {
-  return new Promise((resolve, reject) => {
-    const finish = (value: { kind: 'event'; value: T } | { kind: 'tick' }) => {
-      clearTimeout(timer);
-      signal.removeEventListener('abort', abort);
-      resolve(value);
-    };
-    const fail = (error: unknown) => {
-      clearTimeout(timer);
-      signal.removeEventListener('abort', abort);
-      reject(error);
-    };
-    const abort = () => fail(signal.reason ?? Error('Aborted'));
-    const timer = setTimeout(() => finish({ kind: 'tick' }), ms);
-    signal.addEventListener('abort', abort, { once: true });
-    void next.then((value) => finish({ kind: 'event', value }), fail);
-  });
-}
 /** Shared-clock Agensh lifecycle. Business work stays with members. This
- * Controller delivers external input, observes explicit self-retirement and
+ * Policy delivers external input, observes explicit self-retirement and
  * replaces only an admitted generation; it does not select engineering tasks. */
 export function autonomousProgram(options: AutonomousOptions): {
   program: Program<null>;
@@ -83,31 +64,25 @@ export function autonomousProgram(options: AutonomousOptions): {
     tickMs = options.tickMs ?? 1000,
     stagger = options.staggerMs ?? 30000,
     seats = new Map<string, SeatState>(),
-    active = new Map<string, Activation>(),
-    media: Array<{ medium: Medium; grants: readonly Grant[] }> = [];
-  let context: Medium;
-  if (options.initial.length < 1 || options.initial.length > 4 || tickMs < 1 || stagger < 0)
+    active = new Map<string, Activation>();
+  const context = defineMedium({ name: 'context', attached: 'context', grants: grant,
+    tools: (options.tools ?? []).filter(t => 'medium' in t.target && t.target.medium === 'context') });
+  const media = (options.media ?? []).map(spec => defineMedium({
+    name: spec.name, attached: spec.adapter, grants: spec.grants,
+    tools: (options.tools ?? []).filter(t => 'medium' in t.target && t.target.medium === spec.name),
+  }));
+  if (options.initial.length < 1 || options.initial.length > 4 ||
+    new Set(options.initial.map(i => i.slot)).size !== options.initial.length ||
+    !Number.isSafeInteger(tickMs) || tickMs < 1 || !Number.isSafeInteger(stagger) || stagger < 0)
     throw Error('Invalid autonomous topology');
   const observe = (event: Record<string, unknown>) => options.observe?.({ ...event, at: now() });
-  async function spawn(control: Controls, identity: Generation) {
-    const member = await control.spawn(
-      { name: identity.account, profile: identity.profile },
-      { requestId: 'spawn-' + identity.slot + '-' + identity.generation },
-    );
+  async function spawn(control: Assembly, identity: Generation) {
+    const member = await control.spawn({ name: identity.account, profile: identity.profile, use: [context, ...media] });
     options.onMember(member, identity);
-    await control.bind(member, context, grant, {
-      requestId: 'bind-' + identity.slot + '-' + identity.generation,
-      ifVersion: 0,
-    });
-    for (const [index, binding] of media.entries())
-      await control.bind(member, binding.medium, binding.grants, {
-        requestId: 'bind-' + identity.slot + '-' + identity.generation + '-' + index,
-        ifVersion: 0,
-      });
     const state: SeatState = {
       member,
       identity,
-      busy: false,
+      get busy() { return active.has(identity.slot); },
       failed: false,
       startedAt: undefined,
       lastEnd: now(),
@@ -122,11 +97,9 @@ export function autonomousProgram(options: AutonomousOptions): {
     });
     return state;
   }
-  async function activate(control: Controls, seat: SeatState, input: Json, key: string) {
-    const turn = await control.activate(seat.member, input, { requestId: key });
+  async function activate(control: Assembly, seat: SeatState, input: Json, key: string, delivery?: DeliveryReceipt) {
+    const turn = await control.input(seat.member, input, { key, delivery });
     active.set(seat.identity.slot, turn);
-    seat.busy = true;
-    if (seat.startedAt === undefined) seat.startedAt = now();
     observe({
       kind: 'turn.requested',
       slot: seat.identity.slot,
@@ -135,104 +108,74 @@ export function autonomousProgram(options: AutonomousOptions): {
       activation: turn.id,
     });
   }
-  const program = defineSwarm<null>({
-    name: 'agensh-autonomous',
+  const starts = new Map(options.initial.map((identity, index) =>
+    [identity.slot, options.clock.started + index * stagger]));
+  let request = 0, finished = false;
+  const program = definePolicy({
+    name: 'agensh-autonomous', now, tickMs, failures: 'handle',
     async setup(s) {
-      context = await s.mount(
-        'context',
-        { adapter: 'context', ownership: 'attached', config: {} },
-        { requestId: 'context' },
-      );
-      for (const spec of options.media ?? [])
-        media.push({
-          medium: await s.mount(
-            spec.name,
-            { adapter: spec.adapter, ownership: 'attached', config: {} },
-            { requestId: 'mount-' + spec.name },
-          ),
-          grants: spec.grants,
-        });
       for (const identity of options.initial) await spawn(s, identity);
     },
-    async controller(c) {
-      const snapshot = await c.snapshot();
-      const events = updates(c, active, snapshot.cursor);
-      let pending: ReturnType<typeof events.next> | undefined;
-      let request = 0;
-      const starts = new Map(
-        options.initial.map((identity, index) => [identity.slot, options.clock.started + index * stagger]),
-      );
-      while (now() < options.clock.end) {
+    async onEvent(c, event) {
+      if (finished) return;
+      if (now() >= options.clock.end) {
+        finished = true;
+        const frozen = (await options.freeze?.()) ?? null;
+        observe({ kind: 'deadline.frozen', deadline: options.clock.end });
         for (const seat of seats.values()) {
-          if (seat.failed || seat.busy) continue;
-          if (seat.startedAt === undefined) {
-            if (now() < (starts.get(seat.identity.slot) ?? options.clock.started)) continue;
-            await activate(
-              c,
-              seat,
-              seat.identity.kickoff,
-              'kickoff-' + seat.identity.slot + '-' + seat.identity.generation,
-            );
-            continue;
+          await c.stop(seat.member);
+          await options.closed?.(seat.identity);
+        }
+        await c.finish({ deadline: options.clock.end, frozen });
+        return;
+      }
+      if ('turn' in event) {
+        const seat = [...seats.values()].find(s => s.member.id === event.agent.id &&
+          s.member.generation === event.agent.generation);
+        const current = seat && active.get(seat.identity.slot);
+        if (!seat || !current || current.id !== event.turn.id || current.run !== event.turn.run ||
+          current.generation !== event.turn.generation) return;
+        if (event.kind === 'accepted') { seat.startedAt ??= event.at; return; }
+        active.delete(seat.identity.slot);
+        seat.lastEnd = event.at;
+        if (event.kind === 'refused') return; // No execution or business settlement.
+        seat.failed = event.kind !== 'settled';
+        observe({ kind: seat.failed ? 'turn.failed' : 'turn.settled', slot: seat.identity.slot,
+          generation: seat.identity.generation, member: seat.member.id,
+          activation: event.turn.id, outcome: 'activation.' + event.kind });
+        await options.settled?.(seat.identity, seat.failed);
+        if (event.kind === 'unknown' || event.kind === 'cancelled')
+          throw Error('Unconfirmed Agensh turn ' + event.kind);
+        if (await options.retired(seat.identity)) {
+          await c.stop(seat.member);
+          const identity = seat.identity;
+          const replacement = await options.replace(identity, 'retire-' + identity.generation, now());
+          if (!replacement) {
+            seat.failed = true;
+            observe({ kind: 'slot.closed', slot: identity.slot, reason: 'no-admission' });
+          } else {
+            if (replacement.slot !== identity.slot || replacement.generation <= identity.generation ||
+              replacement.account === identity.account || replacement.admittedAt === undefined ||
+              !Number.isSafeInteger(replacement.admittedAt) || !options.clock.canAdmit(replacement.admittedAt))
+              throw Error('Invalid successor');
+            if (now() >= options.clock.end) await options.closed?.(replacement);
+            else {
+              await spawn(c, replacement);
+              starts.set(replacement.slot, now());
+              observe({ kind: 'member.replaced', slot: replacement.slot, generation: replacement.generation });
+            }
           }
-          await options.dispatch(seat.identity, (input) => activate(c, seat, input, 'input-' + ++request));
         }
-        await options.tick?.([...seats.values()], now());
-        pending ??= events.next();
-        const result = await waitFor(
-          pending,
-          Math.max(1, Math.min(tickMs, options.clock.end - now())),
-          c.signal,
-        );
-        if (result.kind === 'tick') continue;
-        if (result.value.done) throw Error('Agensh lifecycle observation ended before deadline');
-        if (result.value.value) await complete(result.value.value);
-        pending = undefined;
       }
-      async function complete({ name, state, turn }: TurnEnd) {
-        const seat = seats.get(name)!;
-        seat.busy = false;
-        seat.lastEnd = now();
-        const failed = state !== 'settled';
-        seat.failed = failed;
-        observe({
-          kind: failed ? 'turn.failed' : 'turn.settled',
-          slot: name,
-          generation: seat.identity.generation,
-          member: seat.member.id,
-          activation: turn.id,
-          outcome: 'activation.' + state,
-        });
-        await options.settled?.(seat.identity, failed);
-        if (state === 'unknown' || state === 'cancelled') throw Error('Agensh activation ' + state);
-        if (!(await options.retired(seat.identity))) return;
-        const receipt = await c.stop(seat.member, {
-          requestId: 'retire-' + seat.identity.slot + '-' + seat.identity.generation,
-        });
-        if (receipt.status !== 'confirmed' || receipt.execution !== 'stopped' || receipt.remaining.length)
-          throw Error('Retired member still has a writer');
-        const replacement = await options.replace(seat.identity, 'retire-' + seat.identity.generation, now());
-        if (!replacement) {
-          seat.failed = true;
-          observe({ kind: 'slot.closed', slot: seat.identity.slot, reason: 'no-admission' });
-          return;
-        }
-        if (!options.clock.canAdmit(replacement.admittedAt ?? now()))
-          throw Error('Replacement was not admitted before the cutoff');
-        await spawn(c, replacement);
-        observe({ kind: 'member.replaced', slot: replacement.slot, generation: replacement.generation });
-      }
-      const frozen = (await options.freeze?.()) ?? null;
-      observe({ kind: 'deadline.frozen', deadline: options.clock.end });
       for (const seat of seats.values()) {
-        const receipt = await c.stop(seat.member, {
-          requestId: 'deadline-stop-' + seat.identity.slot + '-' + seat.identity.generation,
-        });
-        if (receipt.status !== 'confirmed' || receipt.execution !== 'stopped' || receipt.remaining.length)
-          throw Error('Deadline writer remains');
-        await options.closed?.(seat.identity);
+        if (seat.failed || seat.busy || !c.idle(seat.member)) continue;
+        if (seat.startedAt === undefined) {
+          if (now() < (starts.get(seat.identity.slot) ?? options.clock.started)) continue;
+          await activate(c, seat, seat.identity.kickoff, 'kickoff-' + seat.identity.slot + '-' + seat.identity.generation + '-' + ++request);
+        } else await options.dispatch(seat.identity,
+          (input, receipt) => activate(c, seat, input, 'input-' + ++request, receipt), seat.member);
       }
-      await c.finish({ deadline: options.clock.end, frozen }, { requestId: 'deadline-finish' });
+      if (now() < options.clock.end) await options.tick?.([...seats.values()], now());
     },
   });
   return { program, seats };

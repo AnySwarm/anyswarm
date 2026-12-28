@@ -138,6 +138,7 @@ export class ResearchWorkspace {
     report: undefined as Claim[] | undefined,
     audited: undefined as Reply | undefined,
     final: undefined as unknown,
+    finalTurn: undefined as string | undefined,
     missingSources: [] as string[],
     draftVersion: 0,
   });
@@ -186,11 +187,13 @@ export class ResearchWorkspace {
   set final(value: unknown) {
     this.state.value.final = value;
   }
+  get finalTurn() { return this.state.value.finalTurn; }
   /** Build on an isolated draft. The public facade changes only after COMMIT. */
-  transact(tx: ManagedWrite, actor: string, op: string, input: unknown) {
+  transact(tx: ManagedWrite, actor: string, op: string, input: unknown, turn?: string) {
     const draft = new ResearchWorkspace(this.options);
     draft.state = managedState(structuredClone(this.state.value));
     const value = draft.call(actor, op, input);
+    if (op === 'finish' && value.status === 'complete') draft.state.value.finalTurn = turn;
     tx.put(
       'workspace',
       json({
@@ -200,6 +203,7 @@ export class ResearchWorkspace {
         report: draft.report ?? [],
         audited: draft.audited ?? {},
         final: draft.final ?? null,
+        finalTurn: draft.finalTurn ?? null,
         missingSources: draft.state.value.missingSources,
         draftVersion: draft.draftVersion,
       }),
@@ -250,6 +254,7 @@ export class ResearchWorkspace {
       this.state.value.missingSources = [...(data.missingSources ?? [])];
       this.audited = undefined;
       this.final = undefined;
+      this.state.value.finalTurn = undefined;
       return { status: 'pending', claims: this.report };
     }
     if (command.op === 'citation_task') {

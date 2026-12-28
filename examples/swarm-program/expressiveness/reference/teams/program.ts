@@ -1,17 +1,8 @@
-import {
-  defineSwarm,
-  type Activation,
-  type Agent,
-  type Medium,
-  type ObservationCursor,
-  type Json,
-} from '@anyswarm/core/build';
+import { defineMedium, type Agent, type Json } from '@anyswarm/core/build';
 import type { AttachedMedium } from '@anyswarm/core/adapters';
-import { updates } from '../turns.js';
-import { deliver, confirmDelivery } from './delivery.js';
-import { initial, request } from '../../common.js';
+import { teamsPolicy } from './delivery.js';
 import { operation, type Trial } from '../../live/trial.js';
-import { TeamWorkspace, teamEndpoint, asJson, type TeamOptions, type ModelDelivery } from './workspace.js';
+import { TeamWorkspace, teamEndpoint, type TeamOptions, type ModelDelivery } from './workspace.js';
 
 export const teamOperations = [
   'create',
@@ -33,84 +24,16 @@ export type TeamTrialOptions = TeamOptions & {
 };
 /** Public Task-enabled Teams behavior. Automatic routing happens at actual
  * activation/tool boundaries; the recipient never needs an inbox operation. */
-export function teamsTrial(options: TeamTrialOptions): Trial & {
+export function teamsTrial(
+  options: TeamTrialOptions,
+): Trial & {
   attached: Record<string, () => AttachedMedium>;
   workspace: TeamWorkspace;
   agents: Map<string, Agent>;
   stopMember: (name: string) => Promise<void>;
 } {
   const workspace = new TeamWorkspace(options),
-    agents = new Map<string, Agent>(),
     names = new Map<string, string>();
-  let team: Medium, after: ObservationCursor;
-  const controlReady = Promise.withResolvers<void>();
-  let stopMember: (name: string) => Promise<void>;
-  const active = new Map<string, Activation>();
-  const program = defineSwarm<null>({
-    name: 'task-enabled-agent-teams',
-    async setup(s) {
-      team = await s.mount('team', { adapter: 'team', ownership: 'attached', config: {} }, request('team'));
-      for (const name of [options.lead, ...options.members]) {
-        const agent = await s.spawn(
-          { name, profile: name === options.lead ? 'lead' : 'member' },
-          request('member-' + name),
-        );
-        names.set(agent.id, name);
-        agents.set(name, agent);
-        options.onMember?.(name, agent);
-        const ops =
-          name === options.lead
-            ? teamOperations.filter((op) => !['claim', 'complete', 'shutdown_response'].includes(op))
-            : teamOperations.filter((op) => !['create', 'assign', 'shutdown_request'].includes(op));
-        await s.bind(agent, team, [{ topic: 'state', ops }], initial('team-' + name));
-      }
-      after = (await s.snapshot()).cursor;
-      for (const [name, agent] of agents)
-        active.set(
-          name,
-          await s.activate(
-            agent,
-            options.initial?.[name] ?? { actor: name, goal: 'Build and verify the requested report tool.' },
-            request('start-' + name),
-          ),
-        );
-    },
-    async controller(c) {
-      stopMember = async (name) => {
-        const agent = agents.get(name);
-        if (
-          !agent ||
-          name === options.lead ||
-          !workspace.approvedShutdown.has(name) ||
-          !workspace.shutdownSettlements.has(name)
-        )
-          throw Error('Member has not approved shutdown');
-        const result = await c.stop(agent, request('consensual-stop-' + name));
-        if (result.status !== 'confirmed' || result.execution !== 'stopped' || result.remaining.length)
-          throw Error('Member stop unconfirmed');
-        workspace.retire(name);
-        options.onStopped?.(name);
-      };
-      controlReady.resolve();
-      for await (const end of updates(c, active, after)) {
-        if (end) {
-          confirmDelivery(workspace, end, options.onDelivery);
-          if (end.state === 'unknown' || end.state === 'cancelled')
-            throw Error('Unconfirmed team turn: ' + end.state);
-          if (
-            workspace.approvedShutdown.has(end.name) &&
-            workspace.shutdownSettlements.get(end.name) === end.turn.id
-          )
-            await stopMember(end.name);
-        }
-        if (options.autoDelivery === false) continue;
-        for (const [name, agent] of agents) {
-          if (!workspace.live.has(name) || active.has(name) || !workspace.hasUnread(name)) continue;
-          active.set(name, await deliver(c, workspace, name, agent, { actor: name, boundary: 'idle' }));
-        }
-      }
-    },
-  });
   const memberTools = [
     operation('team', 'list', 'Inspect named tasks, dependencies, owners and results.'),
     operation('team', 'claim', 'Atomically claim a ready task.', { task: { type: 'string' } }),
@@ -122,32 +45,63 @@ export function teamsTrial(options: TeamTrialOptions): Trial & {
       'team',
       'send',
       'Durably deliver a private message directly to any named live teammate or Lead.',
-      {
-        target: { type: 'string' },
-        body: { type: 'string' },
-      },
+      { target: { type: 'string' }, body: { type: 'string' } },
     ),
     operation(
       'team',
       'checkpoint',
       'Continue work at a tool boundary; addressed messages arrive automatically.',
-      {
-        toolResult: { type: 'object' },
-      },
+      { toolResult: { type: 'object' } },
     ),
     operation('team', 'shutdown_response', 'Approve or explain refusal of a shutdown request.', {
       approve: { type: 'boolean' },
       reason: { type: 'string' },
     }),
   ];
+  const leadTools = [
+    ...memberTools.filter(
+      (tool) => !['team_claim', 'team_complete', 'team_shutdown_response'].includes(tool.name),
+    ),
+    operation('team', 'create', 'Create one named task with existing dependencies.', {
+      task: { type: 'object' },
+    }),
+    operation('team', 'assign', 'Preassign a task without bypassing its dependencies.', {
+      task: { type: 'string' },
+      actor: { type: 'string' },
+    }),
+    operation('team', 'shutdown_request', 'Ask a teammate for consensual shutdown.', {
+      target: { type: 'string' },
+      reason: { type: 'string' },
+    }),
+  ];
+  const team = defineMedium({
+    name: 'team',
+    attached: 'team',
+    watch: workspace.watch,
+    tools: [...new Map([...memberTools, ...leadTools].map((t) => [t.name, t])).values()],
+    roles: {
+      lead: leadTools.map((t) => ('op' in t.target ? t.target.op : '')),
+      member: memberTools.map((t) => ('op' in t.target ? t.target.op : '')),
+    },
+  });
+  const {
+    program,
+    agents: members,
+    stopMember,
+  } = teamsPolicy({
+    ...options,
+    workspace,
+    team,
+    onMember: (name, agent) => {
+      names.set(agent.id, name);
+      options.onMember?.(name, agent);
+    },
+  });
   return {
     program,
     workspace,
-    agents,
-    stopMember: async (name) => {
-      await controlReady.promise;
-      await stopMember(name);
-    },
+    agents: members,
+    stopMember,
     managed: {},
     attached: { team: () => teamEndpoint(workspace, (subject) => names.get(subject), teamOperations) },
     roles: {
@@ -155,29 +109,14 @@ export function teamsTrial(options: TeamTrialOptions): Trial & {
         workspace: 'tools-only',
         instructions:
           'You are Lead. Create named tasks with explicit dependencies, assign tasks when useful, and let teammates claim unassigned ready work. Receive direct messages and idle/error notices automatically. Read completed results, verify the final executable artifact and deliver the result. A task assigned while blocked retains its owner. Never invent teammate output.',
-        tools: [
-          ...memberTools.filter(
-            (tool) => !['team_claim', 'team_complete', 'team_shutdown_response'].includes(tool.name),
-          ),
-          operation('team', 'create', 'Create one named task with existing dependencies.', {
-            task: { type: 'object' },
-          }),
-          operation('team', 'assign', 'Preassign a task without bypassing its dependencies.', {
-            task: { type: 'string' },
-            actor: { type: 'string' },
-          }),
-          operation('team', 'shutdown_request', 'Ask a teammate for consensual shutdown.', {
-            target: { type: 'string' },
-            reason: { type: 'string' },
-          }),
-        ],
+        tools: [...team.forRole('lead').tools],
       },
       member: {
         workspace: 'writable',
         optionalFiles: ['report.mjs'],
         instructions:
           'You are an independent named teammate. Inspect the shared task list, claim ready unowned work, or work on your assigned task once dependencies are complete. Claims are atomic; if another member owns it, choose another task. Produce and locally test executable reusable source. Send private facts and code directly to peers through team_send, including Lead when appropriate. Messages are automatically supplied at input boundaries; do not poll an inbox. A shutdown request is a negotiation: approve when safe, otherwise explain why you need to continue. End your turn when waiting; unchanged state does not restart you.',
-        tools: memberTools,
+        tools: [...team.forRole('member').tools],
       },
     },
     limits: {
