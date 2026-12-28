@@ -29,7 +29,7 @@ test('all 74 checklist rows occur exactly once in program order', async () => {
 test('author modules have no direct mount, bind, watch or request plumbing', async () => {
   for (const [, name] of Object.values(specs)) {
     if (!name) continue
-    const source = await local('programs/' + name + '.mjs')
+    const source = await local('programs/' + name + (name === 'agensh' ? '.ts' : '.mjs'))
     assert.deepEqual(tokens(source), [0, 0, 0, 0], name)
   }
 })

@@ -131,7 +131,7 @@ const report = await run.result()
 | B | `board.ts` 的 passiveBoard 与 `live/board.ts` 的 boardTools 合成单一 owned 描述。只向 tools-only peer 提供 read、write。可信作者、代次与 operationId 由宿主注入。对照驱动可在确认静默后 stop，verifyBoard 独立检查结果。不要在 Board 内加唤醒或排序屏障 |
 | L | `reference/legion/{team,loop,board,repository}.ts`。TeamBoard 的 notice 驱动同一个 TeamLoop。挂载外接 message_board 的 post/read/wait 与可选 local_workspace 的 status/diff/commit/sync/publish。read/unread 的游标副作用需要明确处理。团队指令在 peer profile，first/ordinary/recovery/final 四种输入按原模板。保留人工推进与测试时钟 |
 | G | `reference/compiler/program.ts`、repository 和 task。writable 的 peer 不暴露 SDK 应用工具。prepare 保留真实独立仓库和凭据准备。受信任部署确保旧写入权失效后再发下一代权限。不能跨代转存上一人的私有会话 |
-| A | `reference/agensh/{program,autonomous,control,system}.ts`。外接 context 为 publish/read/snapshot/history/render/grep/unfold/retire。自主入口另有 private 主题的 messages，允许 send/directory/inbox/post。保留原 kickoff、注册、通知、截止和仓库导出策略。register 在代次首次输入前将 member 与账号、Board 读者、公告基线、位置和策略时钟绑定 |
+| A | `reference/agensh/{program,autonomous,control,system}.ts`。外接 context 为 publish/read/snapshot/history/render/grep/unfold/retire。自主入口另有 private 主题的 messages，允许 send/directory/inbox/post。保留原 kickoff、注册、通知、截止和仓库导出策略。受控 register 在放行前登记 Board 身份。自主 onMember 在首次实际派发前将 member 与账号、Board 读者、公告基线、位置和策略时钟绑定 |
 | S | `reference/scalemas/{program,store,history,evidence}.ts`。对称 peer 使用 knowledge 的 publish_message/search_datastore/visit_messages 与 resources 的 inspect_resource。四者都消耗同一份额度，都有写语义。受控驱动关闭 autoSteps，用原始显式步骤。业务校验拒绝计费，事务回滚不留下内存幽灵 |
 | R | `reference/research/{program,live,workspace}.ts`。受控版本保留可选外接 retrieval.retrieve、初始全员输入和 autoFinish=false 时的人工续轮。live 只有 Lead 首发。保留已授权子身份和撤权校验，源码与模型都不能伪造调用者 |
 | T | `reference/teams/{program,live,profiles,workspace}.ts`。受控入口全员首发，actual live 只有 Lead 首发。保留按角色的 workspace、原有 checkpoint 与私信、真实会话的 idle/error 通知和可执行最终产物。autoDelivery=false 仅禁空闲自动输入，不改变协议本身的权限 |
@@ -152,8 +152,13 @@ const report = await run.result()
 
 ### 3.2 草案依赖的新增工作
 
+[Agensh 完整接线](agensh/README.md) 采用面向测试的 SDK 子集。原型的收件对象是进程内回调，成员键可由受信应用拼接。正式版要由 Host 签发不透明的投递句柄，并在交付边界复核当前授权。业务的名字、时钟和是否要提醒仍归应用所有。
+
+**原生执行边界。** 由 Session 在构造 NativeInput 时同时创建只读调用上下文，包含运行、成员、代次、回合、工作区租约和取消信号。路由凭据、回复通知、待送文件全部从这个身份引用取得。可信适配器只接收所需字段，业务参数不能覆盖。只有最后的启动层可以装帧。失败时仍可按原始回合撤销凭据。外部写入状态和回合结果分别上报。测试必须穿过实际安装的组合，不允许测试另拼一条绕过中间层的路径。
+
+
 1. **L**　当前 TeamLoop 在 tick 时就清空 notices 并修改计时，deferred 只能部分恢复。把命令变成预留，保存对应的通知集合、上轮时刻、轮号、预算和 final 状态。明确拒绝时精确撤销这笔预留，同时保留后来到达的通知。用真实 accepted 时刻记成功时钟。发送后未知不能调用 deferred。补一组入队和接收相差 25 秒的案例。业务层只能拿到已关联到当前 Turn 的凭证。
-2. **A**　复用 6468b065 的组历史相对路径、收件者隔离、授权与截止见证。refused 表示排队后执行器明确拒绝，沿用失败回调。入队前的 FULL 在参考模式直接抛出。单独设置应用选项 retryFull 才允许保留待发项到下一次时钟重试。此选项是区分策略和系统的负向对照，不计作参考模式。将 EventInbox 的取出、发送和确认拆开。peek 负责原 groupBatch 内容、最多 32 项内联与在实际容器可访问的历史引用。确认后才更新 sentInPrompt。replace 接入身份系统，预先撤权和身份轮换需以同一操作幂等执行，避免两次撤销或跨账号副作用。禁止在实现中把现有 rotate 的内部撤权机械地再调用一次。无继任者就关席。部署在业务截止时独立冻结不可变 SHA，freeze(end) 读取该结果，不能等到迟到的 tick 再采集实时 HEAD。撤权、归档与硬清场预算分离。不得让外部硬超时抢掉业务冻结。失败时登记待回收账号。
+2. **A**　复用 6468b065 的组历史相对路径、收件者隔离、授权与截止见证。refused 表示排队后执行器明确拒绝，沿用失败回调。入队前的 FULL 在参考模式直接抛出。单独设置应用选项 retryFull 才允许保留待发项到下一次时钟重试。此选项是区分策略和系统的负向对照，不计作参考模式。将 EventInbox 的取出、发送和确认拆开。peek 负责原 groupBatch 内容、最多 32 项内联与在实际容器可访问的历史引用。确认后才更新 sentInPrompt。确认旧写者停止后，replace 只调用一次领域 rotate，后者负责准入和撤权。若先调用 retire，现有 rotate 会见到退役标记并跳过新一代。单独的 closed 留给截止清理。受控协作必须在 setup 放行前完成 Board actor 注册。无继任者就关席。部署在业务截止时独立冻结不可变 SHA，freeze(end) 读取该结果，不能等到迟到的 tick 再采集实时 HEAD。撤权、归档与硬清场预算分离。不得让外部硬超时抢掉业务冻结。失败时登记待回收账号。
 3. **S**　保留 6468b065 已有的分条存储、managedState 和事务回滚后同身份重试。提交、引用权重、计数和回执必须在一致的边界。不能让 JS 权威状态先变而事务后失败。缓存不得代替持久化事实。引文更新一半时注入异常，重试不产生重复。测试 59 条、336 次和不同规模的引文，验收表有具体输入。
 4. **R**　保留 6468b065 已有的 managedState、draftVersion 和缺失来源校验。requiredSources 同源传给 Lead 和 Workspace，最终检查 missingSources。读失败没有 append 时在确切回合结算后检查业务记录 w.calls，零发现也要通知 Lead。每次有效新稿提交成功后，可信 Medium 原子递增 draftVersion、清空旧审定与最终稿。对同一逻辑请求重放不递增。审定绑定稿号，Lead 在原有 finish 校验成功时将 finalTurn 绑定到可信调用上下文的 turn.id。拒绝与回滚不留该字段。只在同稿同回合 settled 后交付。保留源文和无证据时的 UNVERIFIED 规则。controlled 的 autoFinish 不可冒充 live 的审核结束。
 5. **T**　复用 6468b065 的 reserve、admitted、refused、resolveDelivery。预览后在 s.input 的原子准入步骤重新检查接收者、游标和前缀。相同版本忙碌或重复不得遗留预留。仅当明确 FULL 时释放预留并立即用新命令身份再试一次，重复拒绝则显式失败。受理后只在匹配的成功终态提交该前缀，停止、失败或不确定时保持 pending，禁止跨重启自动消费。以 peek(name) 返回 messages、through、receipt。只读空批次可省 receipt。收件、退役、重开需校验成员代次及起止游标。受控和 live 共享收件协议。checkpoint 也不能在工具结果进入客户端前消费。只有实际完成 deliver 的可信 Lead 回合写 deliveryTurn。shutdownSettlements 必须关联作出同意的特定回合，保留之后 settled 或 failed 都能确认停机的受控行为。脚本不能凭借同名成员代填。三名成员、三项任务及其依赖的 live 输入须验证数量、唯一性与角色不冲突。只在工作所有权允许时展示 private brief。

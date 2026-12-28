@@ -4,6 +4,15 @@
 
 **待执行。** 本清单以 6468b065 为准。★ 与补充审查同时包含已加入 #415 的回归和 M2.1 新增验证，不代表已复核通过。 表格每行和复选框均为单独的必测项。原始 cases 的全部子向量与负向对照继续生效。下面的附加故障不得稀释或替换原有分母。每个 ID 回填来源版本、场景、实际参与组件、期望与实测、反例拦截点、首个差异、证据路径和 PASS / FAIL / BLOCKED。未运行填 NOT_RUN。真实模型的观察不计为无模型行为对照。这里写的“实际工作流”指 live 的程序入口，可用受控本地回复驱动。
 
+## 新增的合并前回归
+
+见[复现脚本](review/check.mjs)和[完整 Host 对照](agensh/compare.mjs)。原清单的 74 个 ID 保持不变。以下检查绑定原 ID，作为额外必测路径。复现脚本固定使用 6468b065 的包装顺序。修复后读取实际部署实现，不能在测试中强行拼回错误的旧顺序。将这些断言纳入产品 CI。
+
+- [ ] **Agensh A05 组合。** 通过 runAgenshLive、sessionProfile、AgenshSystem、真实收件人进程和路由回收。先发 32 或 33 条，冻结前缀后再发一条。检查 3 个独立回合、3 张对应票据都撤销、无重复、原始内容和 0600 文件。跨过 32 时不能丢 self 或 activation。第二轮在客户端处理前失败，预留批次不得宣称已交付。重开后可查明未决原因。
+- [ ] **Agensh A04 迟到确认。** t=0 领取，1,000 ms 租约，1,001 ms 重领。旧回复不许推进收件箱和 Board，新租约只确认一次。同账号不同回合复用相同 call ID 不能串批。
+- [ ] **Legion L11 三条。** 1,199,000 ms 点名，1,200,000 普通轮带走，1,205,000 不得空唤醒或扣额度。频道通知 1–101 的普通轮只见 2–101，实际唤醒另保留上游独立消息集合。点名 2 排队后被明确拒绝，再到 3，重试带 2 和 3，保留额度、原时钟和后续通知。三者应分别给出可失败的断言。
+- [ ] **通用 N02 两条。** 已接纳后 status 返回 unknown，abort 监听器同步回报 settled 或 failed。当前回合只保留一个确定终态，查询、等待和记录一致。另保留拒绝或未知接纳的保守对照。
+
 ## B · Passive Board
 
 [作者程序](https://github.com/AnySwarm/anyswarm/blob/6468b065e54c80f31bc6d6a58240158038ffade2/examples/swarm-program/expressiveness/board.ts) · [原始向量](https://github.com/AnySwarm/anyswarm/blob/6468b065e54c80f31bc6d6a58240158038ffade2/benchmarks/fidelity/cases/B.json) · [独立期望](https://github.com/AnySwarm/anyswarm/blob/6468b065e54c80f31bc6d6a58240158038ffade2/benchmarks/fidelity/reference/B.mjs) · [受控原生客户端](https://github.com/AnySwarm/anyswarm/blob/6468b065e54c80f31bc6d6a58240158038ffade2/benchmarks/fidelity/candidate/B.ts)

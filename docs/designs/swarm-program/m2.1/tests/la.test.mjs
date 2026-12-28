@@ -7,7 +7,7 @@ import { stripTypeScriptTypes } from 'node:module'
 import { join } from 'node:path'
 import { port, medium, event } from './port.mjs'
 import { legion } from '../programs/legion.mjs'
-import { agensh, collaboration } from '../programs/agensh.mjs'
+import { agensh, collaboration } from '../programs/agensh.ts'
 
 const root = process.env.M21_REFERENCE_ROOT
 const optional = { skip: !root && 'Set M21_REFERENCE_ROOT to the #415 source checkout' }
@@ -130,9 +130,9 @@ const identity = (slot, generation = 1) => ({
 })
 const seat = identity('worker1')
 const one = {
-  initial: [seat], register: async () => {}, context, media: [messages], now: () => 0,
-  clock: { kickoffTimes: () => [0], end: 3_600_000, canAdmit: at => at < 2_700_000 },
-  retired: async () => true, revoke: async () => {}, inbox: { peek: async () => undefined }
+  initial: [seat], onMember: async () => {}, context, media: [messages], now: () => 0,
+  clock: { started: 0, kickoffTimes: () => [0], end: 3_600_000, canAdmit: at => at < 2_700_000 },
+  retired: async () => true, closed: async () => {}, inbox: { peek: async () => undefined }
 }
 test('A · controlled collaboration gives members the Board without assigning work', async () => {
   const s = port()
@@ -188,7 +188,7 @@ test('A · cancellation or unknown input cannot activate a successor', async () 
 test('A · no revocation or replacement when the old writer cannot confirm stop', async () => {
   const s = port(), attempts = []
   s.stop = async () => { throw Error('stop pending') }
-  const p = agensh({ ...one, revoke: () => attempts.push('revoke'), replace: () => attempts.push('replace') })
+  const p = agensh({ ...one, closed: () => attempts.push('revoke'), replace: () => attempts.push('replace') })
   await p.setup(s)
   await p.onEvent(s, { kind: 'open', at: 0 })
   await p.onEvent(s, event('accepted', s.inputs[0]))
@@ -217,7 +217,7 @@ test('A · freeze the deadline head before stopping, revoke before archiving tha
   const p = agensh({
     ...one, now: () => t,
     freeze: async at => { calls.push(['freeze', at]); return head },
-    revoke: async who => calls.push(['revoke', who.account]),
+    closed: async who => calls.push(['revoke', who.account]),
     archive: async frozen => { t += 2000; calls.push(['archive', frozen]) }
   })
   await p.setup(s)
@@ -253,7 +253,7 @@ test('A · #415 RunClock allows pre-approved late connection, closes admission a
     let t = 0
     const p = agensh({
       ...one, clock, now: () => t,
-      revoke: id => { assert.equal(s.stops[0], s.spawned[0].agent); actions.push(['revoke', id.account]) },
+      closed: id => { assert.equal(s.stops[0], s.spawned[0].agent); actions.push(['revoke', id.account]) },
       replace(id, key, time) {
         actions.push(['replace', id.account, time])
         const ok = clock.admit(id.slot, key, time)
@@ -267,19 +267,19 @@ test('A · #415 RunClock allows pre-approved late connection, closes admission a
     await p.onEvent(s, event('accepted', first, 0))
     t = at
     await p.onEvent(s, event('settled', first, at))
-    assert.deepEqual(actions, [['revoke', seat.account], ['replace', seat.account, at]])
+    assert.deepEqual(actions, [['replace', seat.account, at]])
     const expected = at < 2_700_000 ? [seat.kickoff, identity(seat.slot, 2).kickoff] : [seat.kickoff]
     assert.deepEqual(s.inputs.map(i => i.value), expected)
     assert.equal(s.spawned.length, expected.length)
     await p.onEvent(s, event('settled', first, t))
-    assert.equal(actions.length, 2)
+    assert.equal(actions.length, 1)
   }
 })
 
 test('A · bind the member to its current account before either generation starts', async () => {
   const s = port(), bindings = []
   const p = agensh({
-    ...one, register(member, id) {
+    ...one, onMember(member, id) {
       assert.equal(s.inputs.length, bindings.length)
       bindings.push([member.id, id.account])
     },
