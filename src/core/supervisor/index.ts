@@ -130,7 +130,7 @@ export function supervise<I extends Json>(
         env.phase === 'open' && !!rule && same(rule.medium, source.medium) && rule.topic === source.topic
       );
     },
-    onAttempt: (a, endpoint) => operations.begin(a, endpoint),
+    onAttempt: (a, endpoint) => { if (author) operations.begin(a, endpoint); },
     onCommit(source, change, action) {
       emit('medium.committed', {
         subject: source.medium,
@@ -349,7 +349,7 @@ export function supervise<I extends Json>(
       result: decision!.value,
       ...(operations.total && { operations: operations.snapshot(), operationCount: operations.total }),
       ...(author?.inputs.pending.size && { pendingDeliveries: [...author.inputs.pending] }),
-      ...(receipts.size && { receipts: [...receipts.values()] }),
+      ...(author && receipts.size && { receipts: [...receipts.values()] }),
       ...(author?.problem && { problem: author.problem }),
       ...(author && {
         inventory: {

@@ -44,19 +44,23 @@ const accepted = p => /\.(ts|mjs|js|py|json|sh)$/.test(p) || p.endsWith('/Docker
 const lines = text => text.replace(/\n$/, '').split('\n');
 const useful = text => lines(text).filter(line => line.trim() && !/^\s*(?:\/\/|\/\*|\*|#(?:\s|!))/.test(line));
 const beforeNames = git('ls-tree', '-r', '--name-only', baselineRevision).trim().split('\n').filter(p => accepted(p) && classify(p));
+async function inventory(directory) {
 const afterNames = [];
 for (const scope of ['src', prefix.slice(0, -1), 'benchmarks/fidelity/candidate', ...sharedPaths]) {
   const path = scope.replace(/\/$/, '');
   try {
-    const info = await stat(join(root, path));
-    const names = info.isDirectory() ? (await files(join(root, path))).map(name => path + '/' + name) : [path];
+    const info = await stat(join(directory, path));
+    const names = info.isDirectory() ? (await files(join(directory, path))).map(name => path + '/' + name) : [path];
     afterNames.push(...names.filter(p => accepted(p) && classify(p)));
   } catch (error) { if (error.code !== 'ENOENT') throw error; }
 }
-async function count(side, names) {
+return [...new Set(afterNames)];
+}
+const afterNames=await inventory(root);
+async function count(side, names, directory=root) {
   const rows = [];
   for (const path of names.sort()) {
-    const raw = side === 'original' ? git('show', baselineRevision + ':' + path) : await readFile(join(root, path), 'utf8');
+    const raw = side === 'original' ? git('show', baselineRevision + ':' + path) : await readFile(join(directory, path), 'utf8');
     const formatted = /\.(ts|mjs|js)$/.test(path) ? await prettier.format(raw, { parser: path.endsWith('.ts') ? 'typescript' : 'babel', singleQuote: true, printWidth: 110 }) : raw;
     const identity = classify(path);
     // The reviewed Agensh counter splits these three methods into their owning layers.
@@ -85,7 +89,13 @@ const original = await count('original', beforeNames), migrated = await count('m
 // A separate hand-written equally guaranteed implementation must be supplied; copying the
 // original would conceal newly added guarantees. No unavailable direct column is fabricated.
 let direct = { status: 'NOT_PROVIDED', reason: 'Need reviewed same-guarantee source root or explicit per-program unchanged-behavior decision' };
-if (arg.direct) {
+if (arg.handwritten) {
+  const directory=resolve(arg.handwritten);
+  const evidence=await count('handwritten', await inventory(directory),directory);
+  const originalSDK=original.rows.filter(r=>r.group==='sdk').map(r=>[r.path,r.sha256]);
+  assert.deepEqual(evidence.rows.filter(r=>r.group==='sdk').map(r=>[r.path,r.sha256]),originalSDK,'Manual comparison must use the unchanged SDK');
+  direct={status:'SOURCE_COUNT_REQUIRES_BEHAVIORAL_REVIEW',evidence};
+} else if (arg.direct) {
   const directRoot = resolve(arg.direct);
   const inventory = await readFile(join(directRoot, 'counts.json'), 'utf8');
   direct = { status: 'EXTERNAL_REVIEW_REQUIRED', sha256: sha(inventory), evidence: JSON.parse(inventory) };

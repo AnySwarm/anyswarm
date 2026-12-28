@@ -217,3 +217,32 @@ test('a stopped caller cannot close the shared Judge or turn a tool error into a
   assert.equal(report.resources, 'released');
   assert.equal((await ledger()).filter((l) => l.name === 'check').length, 1);
 });
+
+test('a returned unverified write needs a matching external receipt', async (t) => {
+  const { root, url, ledger } = await judgeService(t);
+  await writeFile(join(root, 'reply'), '');
+  await writeFile(join(root, 'stale'), '');
+  const judge = await mcp(url, { submit: 'write' }, { status: 'status' });
+  const peer = {
+    provider: localProvider(),
+    executor: scriptExecutor(async (p) => {
+      const [{ medium }] = await p.bindings();
+      const reply = await p.invoke(medium, 'submit', { text: 'v1' }, { requestId: 'write' });
+      assert.equal(reply.effect, 'unverified');
+    }),
+  };
+  const handle = await startSwarm(
+    { profiles: { peer }, timeout: 4000, until: 'initial-turns' },
+    async (s) => {
+      await s.spawn({ name: 'writer', profile: 'peer', prompt: null, use: [judge] });
+    },
+  );
+  const report = await handle.result();
+  const id = report.operations![0].operationId;
+  assert.deepEqual(report.unresolved, [id]);
+  assert.deepEqual((await handle.reconcile()).unresolved, [id]);
+  await rm(join(root, 'stale'));
+  assert.deepEqual((await handle.reconcile()).unresolved, []);
+  assert.equal((await handle.lookup({ operationId: id })).effect, 'committed');
+  assert.equal((await ledger()).filter((l) => l.name === 'submit').length, 1);
+});

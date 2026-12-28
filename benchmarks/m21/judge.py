@@ -61,9 +61,12 @@ class Judge(BaseHTTPRequestHandler):
             if name == "submit":
                 receipts[identity] = {"operationId": identity, "state": "confirmed",
                                       "effect": "committed", "receiptRef": digest}
-                self.close_connection = True
-                return
+                if not (root / "reply").exists():
+                    self.close_connection = True
+                    return
             value = receipts.get(args.get("operationId")) if name == "status" else {"digest": digest}
+            if name == "status" and value and (root / "stale").exists():
+                value = dict(value, operationId="old")
             if (root / "delay").exists():
                 time.sleep(0.005)
             record(name + ".done", identity, digest)

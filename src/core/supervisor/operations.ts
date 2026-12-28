@@ -50,7 +50,7 @@ export class Operations {
     return [...this.#attempts.values()].map((row) => ({ ...row }));
   }
   lookup(id: string) {
-    return this.#resolved.get(id) ?? this.#attempts.get(id);
+    return this.#resolved.get(id);
   }
   async reconcile(pending: Set<string>) {
     for (const [id, query] of this.#queries) {

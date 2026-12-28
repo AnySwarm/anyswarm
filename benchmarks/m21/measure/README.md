@@ -131,3 +131,9 @@ build compiler does not provide the legacy AST API. Review the functions and
 counterexamples before attributing equivalent behavior to two implementations.
 
 All measurements cap concurrent activations at four. The workspace sweep can prepare more idle members than execution slots.
+
+Use `--handwritten /path/to/expanded/old-sdk-comparison` with simplicity.mjs
+to count the direct implementation from source using the same formatter and
+scope. The tool rejects changes to old SDK files. Counts alone establish no
+guarantee equivalence. Preserve the behavioral checks and adaptation diff
+alongside the measurements in the private experiment directory.

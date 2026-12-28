@@ -1447,7 +1447,7 @@
     "chapters": [
       "37-reference-fidelity.md"
     ],
-    "sha256": "4e58e17609d094387a3e64304d1e29b513d93a1a0ac2c8afe32edb82389ae874"
+    "sha256": "4af8de82df72ed4ab6562091295a9d8e674012da340c22bbf355636e27ab5fc2"
   },
   {
     "path": "benchmarks/m21/measure/common.mjs",
@@ -1489,7 +1489,7 @@
     "chapters": [
       "37-reference-fidelity.md"
     ],
-    "sha256": "400d0d09e2b8fa23a788a4b89c859cd2486f690132f7433e943df35588d9c305"
+    "sha256": "eb826cf411885300d812e49844ca397a70b77e794a2f6ef02e7f1d691a871571"
   },
   {
     "path": "examples/first-harness/eject.json",
@@ -2322,7 +2322,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "c22757a0abf9ae4adacd5a889c8e58c5970e00e309c25abf0f3e522d4d9ce11b"
+    "sha256": "7932237257b0c76a1bda89752f4fe15887108aaeddb153607605e274f4bb0221"
   },
   {
     "path": "src/core/supervisor/inputs.ts",
@@ -2338,7 +2338,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "bfae617dfcdff3a20a5a2728ccef89e619ba91ab829eb89bfb787cc5ecfd7b21"
+    "sha256": "1fbbb1d3cfeeaf8487371b7cdaab939eaad00e04299d397c14b5e2265e668c04"
   },
   {
     "path": "src/core/supervisor/policy.ts",
