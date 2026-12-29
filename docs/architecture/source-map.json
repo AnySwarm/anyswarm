@@ -2096,7 +2096,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "9330ed6b7a466090f42c2c6c29bf7412230b1d1dac25f078dbe8d4610dfdbaa4"
+    "sha256": "5b5e95d0149af893900258921b70b3891cc74fdac920993c6dd2e6e87137fde4"
   },
   {
     "path": "scripts/build.ts",
