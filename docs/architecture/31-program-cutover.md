@@ -105,3 +105,15 @@ The [author entry](30-swarm-program.md) compiles a policy to the same Program co
 The author API compiles to the same Program interface. Existing users can keep explicit request IDs, advanced delegation and the low-level stop receipt. Author policies reject durable mode. Do not move a live writer, unresolved operation or pending mailbox between versions. Finish or reconcile it with its original deployment and keep that package and its private records until cleanup is confirmed.
 
 The core archive still has no required runtime package dependencies. A consumer using the optional MCP integration installs the official client separately. The development dependency supplies the offline Python interoperability test in CI. All seven installed example paths are exercised in a temporary consumer directory. Their imports resolve the installed package. The separate reference comparisons use the original case registry and independent controls.
+
+## Offline evidence boundary
+
+The repository-only [workload benchmark](../../benchmarks/workload/README.md) reads an explicit
+selection of archived Program evidence. It has no Host control capability. Its analysis process
+pins the public catalog, snapshots named regular files, verifies overlapping copies and derives
+per-run activity and domain witnesses from the snapshot. It cannot run historical submissions.
+Private snapshots, streams and per-object evidence stay outside the published SDK. Observed
+dispatch, tool calls and provider request intervals have distinct boundaries. Record completeness
+alone cannot establish delivery, consumption, acceptance or causal wall-time savings. The separate
+installed-package observer uses fixed local protocol clients. Its measurements do not contribute
+to historical workload counts. Paid collection is disabled.

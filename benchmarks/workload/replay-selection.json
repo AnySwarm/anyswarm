@@ -1,0 +1,525 @@
+{
+  "schema": 1,
+  "traffic": "controlled",
+  "origin": {
+    "kind": "synthetic"
+  },
+  "precisionMs": 0,
+  "target": "check",
+  "change": {
+    "cause": "native.queue",
+    "reductionMs": 40
+  },
+  "baseline": {
+    "clock": "fixture",
+    "events": [
+      {
+        "run": "fixture-run",
+        "agent": "writer",
+        "generation": 1,
+        "activation": "turn-1",
+        "operationId": "read",
+        "object": "field",
+        "version": "v1",
+        "recipient": "writer",
+        "clock": "fixture",
+        "id": "read-start",
+        "atMs": 0,
+        "kind": "work.start"
+      },
+      {
+        "run": "fixture-run",
+        "agent": "writer",
+        "generation": 1,
+        "activation": "turn-1",
+        "operationId": "read",
+        "object": "field",
+        "version": "v1",
+        "recipient": "writer",
+        "clock": "fixture",
+        "id": "read-end",
+        "atMs": 90,
+        "kind": "work.end"
+      },
+      {
+        "run": "fixture-run",
+        "agent": "writer",
+        "generation": 1,
+        "activation": "turn-1",
+        "operationId": "wait",
+        "object": "field",
+        "version": "v1",
+        "recipient": "writer",
+        "clock": "fixture",
+        "id": "wait-start",
+        "atMs": 90,
+        "kind": "native.queued"
+      },
+      {
+        "run": "fixture-run",
+        "agent": "writer",
+        "generation": 1,
+        "activation": "turn-1",
+        "operationId": "wait",
+        "object": "field",
+        "version": "v1",
+        "recipient": "writer",
+        "clock": "fixture",
+        "id": "wait-end",
+        "atMs": 130,
+        "kind": "native.begin"
+      },
+      {
+        "id": "read-to-wait",
+        "clock": "fixture",
+        "atMs": 90,
+        "kind": "dependency.verified",
+        "fromNode": "read",
+        "toNode": "wait",
+        "certainty": "hard",
+        "run": "fixture-run"
+      },
+      {
+        "run": "fixture-run",
+        "agent": "writer",
+        "generation": 1,
+        "activation": "turn-1",
+        "operationId": "other",
+        "object": "field",
+        "version": "v1",
+        "recipient": "writer",
+        "clock": "fixture",
+        "id": "other-start",
+        "atMs": 0,
+        "kind": "work.start"
+      },
+      {
+        "run": "fixture-run",
+        "agent": "writer",
+        "generation": 1,
+        "activation": "turn-1",
+        "operationId": "other",
+        "object": "field",
+        "version": "v1",
+        "recipient": "writer",
+        "clock": "fixture",
+        "id": "other-end",
+        "atMs": 120,
+        "kind": "work.end"
+      },
+      {
+        "run": "fixture-run",
+        "agent": "writer",
+        "generation": 1,
+        "activation": "turn-1",
+        "operationId": "check",
+        "object": "field",
+        "version": "v1",
+        "recipient": "writer",
+        "clock": "fixture",
+        "id": "check-start",
+        "atMs": 130,
+        "kind": "work.start"
+      },
+      {
+        "run": "fixture-run",
+        "agent": "writer",
+        "generation": 1,
+        "activation": "turn-1",
+        "operationId": "check",
+        "object": "field",
+        "version": "v1",
+        "recipient": "writer",
+        "clock": "fixture",
+        "id": "check-end",
+        "atMs": 140,
+        "kind": "work.end"
+      },
+      {
+        "id": "wait-to-check",
+        "clock": "fixture",
+        "atMs": 130,
+        "kind": "dependency.verified",
+        "fromNode": "wait",
+        "toNode": "check",
+        "certainty": "hard",
+        "run": "fixture-run"
+      },
+      {
+        "id": "other-to-check",
+        "clock": "fixture",
+        "atMs": 130,
+        "kind": "dependency.verified",
+        "fromNode": "other",
+        "toNode": "check",
+        "certainty": "hard",
+        "run": "fixture-run"
+      },
+      {
+        "id": "artifact",
+        "atMs": 140,
+        "clock": "fixture",
+        "kind": "artifact.verified",
+        "version": "v1",
+        "recipient": "writer",
+        "sourceEvent": "check-end",
+        "run": "fixture-run"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "read",
+        "durationMs": 90,
+        "parents": [],
+        "releaseMs": 0,
+        "removableWaitMs": 0,
+        "from": "read-start",
+        "to": "read-end"
+      },
+      {
+        "id": "wait",
+        "durationMs": 40,
+        "parents": [
+          "read"
+        ],
+        "releaseMs": 0,
+        "removableWaitMs": 40,
+        "from": "wait-start",
+        "to": "wait-end",
+        "cause": "native.queue"
+      },
+      {
+        "id": "other",
+        "durationMs": 120,
+        "parents": [],
+        "releaseMs": 0,
+        "removableWaitMs": 0,
+        "from": "other-start",
+        "to": "other-end"
+      },
+      {
+        "id": "check",
+        "durationMs": 10,
+        "parents": [
+          "wait",
+          "other"
+        ],
+        "releaseMs": 0,
+        "removableWaitMs": 0,
+        "from": "check-start",
+        "to": "check-end"
+      }
+    ],
+    "dependencies": [
+      {
+        "from": "read",
+        "to": "wait",
+        "event": "read-to-wait"
+      },
+      {
+        "from": "wait",
+        "to": "check",
+        "event": "wait-to-check"
+      },
+      {
+        "from": "other",
+        "to": "check",
+        "event": "other-to-check"
+      }
+    ],
+    "workload": [
+      {
+        "id": "read",
+        "recipient": "writer",
+        "version": "v1"
+      },
+      {
+        "id": "wait",
+        "recipient": "writer",
+        "version": "v1"
+      },
+      {
+        "id": "other",
+        "recipient": "writer",
+        "version": "v1"
+      },
+      {
+        "id": "check",
+        "recipient": "writer",
+        "version": "v1"
+      }
+    ],
+    "artifact": {
+      "event": "artifact",
+      "producedBy": "check-end",
+      "version": "v1",
+      "recipient": "writer",
+      "digest": "650d84b0a3677dac4d2f28661926686e5c304a2ee6c1239242a6e2d13d0c83da",
+      "content": "{\"value\":17}",
+      "checker": {
+        "kind": "json-equals",
+        "expected": {
+          "value": 17
+        }
+      },
+      "checkerDigest": "2fb5b2b5ea4952e589d23c5093b7a65f164e331014ccc4be6f429c2fb141e108"
+    },
+    "run": "fixture-run"
+  },
+  "candidate": {
+    "clock": "fixture",
+    "events": [
+      {
+        "run": "fixture-run",
+        "agent": "writer",
+        "generation": 1,
+        "activation": "turn-1",
+        "operationId": "read",
+        "object": "field",
+        "version": "v1",
+        "recipient": "writer",
+        "clock": "fixture",
+        "id": "read-start",
+        "atMs": 0,
+        "kind": "work.start"
+      },
+      {
+        "run": "fixture-run",
+        "agent": "writer",
+        "generation": 1,
+        "activation": "turn-1",
+        "operationId": "read",
+        "object": "field",
+        "version": "v1",
+        "recipient": "writer",
+        "clock": "fixture",
+        "id": "read-end",
+        "atMs": 90,
+        "kind": "work.end"
+      },
+      {
+        "run": "fixture-run",
+        "agent": "writer",
+        "generation": 1,
+        "activation": "turn-1",
+        "operationId": "wait",
+        "object": "field",
+        "version": "v1",
+        "recipient": "writer",
+        "clock": "fixture",
+        "id": "wait-start",
+        "atMs": 90,
+        "kind": "native.queued"
+      },
+      {
+        "run": "fixture-run",
+        "agent": "writer",
+        "generation": 1,
+        "activation": "turn-1",
+        "operationId": "wait",
+        "object": "field",
+        "version": "v1",
+        "recipient": "writer",
+        "clock": "fixture",
+        "id": "wait-end",
+        "atMs": 90,
+        "kind": "native.begin"
+      },
+      {
+        "id": "read-to-wait",
+        "clock": "fixture",
+        "atMs": 90,
+        "kind": "dependency.verified",
+        "fromNode": "read",
+        "toNode": "wait",
+        "certainty": "hard",
+        "run": "fixture-run"
+      },
+      {
+        "run": "fixture-run",
+        "agent": "writer",
+        "generation": 1,
+        "activation": "turn-1",
+        "operationId": "other",
+        "object": "field",
+        "version": "v1",
+        "recipient": "writer",
+        "clock": "fixture",
+        "id": "other-start",
+        "atMs": 0,
+        "kind": "work.start"
+      },
+      {
+        "run": "fixture-run",
+        "agent": "writer",
+        "generation": 1,
+        "activation": "turn-1",
+        "operationId": "other",
+        "object": "field",
+        "version": "v1",
+        "recipient": "writer",
+        "clock": "fixture",
+        "id": "other-end",
+        "atMs": 120,
+        "kind": "work.end"
+      },
+      {
+        "run": "fixture-run",
+        "agent": "writer",
+        "generation": 1,
+        "activation": "turn-1",
+        "operationId": "check",
+        "object": "field",
+        "version": "v1",
+        "recipient": "writer",
+        "clock": "fixture",
+        "id": "check-start",
+        "atMs": 120,
+        "kind": "work.start"
+      },
+      {
+        "run": "fixture-run",
+        "agent": "writer",
+        "generation": 1,
+        "activation": "turn-1",
+        "operationId": "check",
+        "object": "field",
+        "version": "v1",
+        "recipient": "writer",
+        "clock": "fixture",
+        "id": "check-end",
+        "atMs": 130,
+        "kind": "work.end"
+      },
+      {
+        "id": "wait-to-check",
+        "clock": "fixture",
+        "atMs": 120,
+        "kind": "dependency.verified",
+        "fromNode": "wait",
+        "toNode": "check",
+        "certainty": "hard",
+        "run": "fixture-run"
+      },
+      {
+        "id": "other-to-check",
+        "clock": "fixture",
+        "atMs": 120,
+        "kind": "dependency.verified",
+        "fromNode": "other",
+        "toNode": "check",
+        "certainty": "hard",
+        "run": "fixture-run"
+      },
+      {
+        "id": "artifact",
+        "atMs": 130,
+        "clock": "fixture",
+        "kind": "artifact.verified",
+        "version": "v1",
+        "recipient": "writer",
+        "sourceEvent": "check-end",
+        "run": "fixture-run"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "read",
+        "durationMs": 90,
+        "parents": [],
+        "releaseMs": 0,
+        "removableWaitMs": 0,
+        "from": "read-start",
+        "to": "read-end"
+      },
+      {
+        "id": "wait",
+        "durationMs": 0,
+        "parents": [
+          "read"
+        ],
+        "releaseMs": 0,
+        "removableWaitMs": 40,
+        "from": "wait-start",
+        "to": "wait-end",
+        "cause": "native.queue"
+      },
+      {
+        "id": "other",
+        "durationMs": 120,
+        "parents": [],
+        "releaseMs": 0,
+        "removableWaitMs": 0,
+        "from": "other-start",
+        "to": "other-end"
+      },
+      {
+        "id": "check",
+        "durationMs": 10,
+        "parents": [
+          "wait",
+          "other"
+        ],
+        "releaseMs": 0,
+        "removableWaitMs": 0,
+        "from": "check-start",
+        "to": "check-end"
+      }
+    ],
+    "dependencies": [
+      {
+        "from": "read",
+        "to": "wait",
+        "event": "read-to-wait"
+      },
+      {
+        "from": "wait",
+        "to": "check",
+        "event": "wait-to-check"
+      },
+      {
+        "from": "other",
+        "to": "check",
+        "event": "other-to-check"
+      }
+    ],
+    "workload": [
+      {
+        "id": "read",
+        "recipient": "writer",
+        "version": "v1"
+      },
+      {
+        "id": "wait",
+        "recipient": "writer",
+        "version": "v1"
+      },
+      {
+        "id": "other",
+        "recipient": "writer",
+        "version": "v1"
+      },
+      {
+        "id": "check",
+        "recipient": "writer",
+        "version": "v1"
+      }
+    ],
+    "artifact": {
+      "event": "artifact",
+      "producedBy": "check-end",
+      "version": "v1",
+      "recipient": "writer",
+      "digest": "650d84b0a3677dac4d2f28661926686e5c304a2ee6c1239242a6e2d13d0c83da",
+      "content": "{\"value\":17}",
+      "checker": {
+        "kind": "json-equals",
+        "expected": {
+          "value": 17
+        }
+      },
+      "checkerDigest": "2fb5b2b5ea4952e589d23c5093b7a65f164e331014ccc4be6f429c2fb141e108"
+    },
+    "run": "fixture-run"
+  }
+}

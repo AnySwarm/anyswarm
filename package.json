@@ -72,6 +72,7 @@
     "node": ">=22.19.0"
   },
   "scripts": {
+    "workload": "node benchmarks/workload/cli.mjs",
     "build": "node scripts/build.ts",
     "typecheck": "tsc --noEmit",
     "prepack": "npm run build",
