@@ -81,4 +81,4 @@ await s.spawn({ profile: 'worker', name: 'peer', count: 4, workspace: 'project',
 
 保存 project.id，下次用 `prepareWorkspace({ kind: 'managed', root: dataRoot, id })` 重开。即使没有成员，Host 也可直接编辑 project.directory。若要直接改动可信工作树（含未提交文件），可选 `{ kind: 'borrowed', directory: repoRoot }`。写入立即影响用户文件。同一 UID 的独立 HOME 不构成安全隔离。省略 workspace 保留私有项目，原生工具权限独立配置。并发写入可能冲突，不会自动唤醒其他成员。检查 inventory.projects，先对 pending 资源执行 reconcile。释放计算资源后项目仍保留，停止单个成员不能证明整棵树稳定，也不会恢复已销毁的进程。
 
-共享项目中的内置 Pi 会话会替换请求文本中的项目、HOME 和客户端安装目录前缀。Shell 工具仍可能主动读取其他信息。使用敏感工作树之前，还应检查其他原生客户端自行添加的上下文。
+共享项目中的内置 Pi 会话会替换请求文本中的项目目录、私有 HOME、操作系统账户主目录和客户端安装目录前缀。Shell 工具仍可能主动读取其他信息。使用敏感工作树之前，还应检查其他原生客户端自行添加的上下文。

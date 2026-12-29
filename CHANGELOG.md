@@ -5,7 +5,7 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
-- Prepare a persistent managed project or select a trusted local directory by name. Members share live files, keep private homes and release compute independently. Project inventory records pending writers and retained data.
+- Prepare a persistent managed project or select a trusted local directory by name. Members share live files, keep private homes and release compute independently. Project inventory records pending writers and retained data. Shared Pi sessions redact known project and home prefixes in provider inputs, including paths from shell tool results.
 
 - Share confirmed admission outcomes between simultaneous identical inputs, preserve external status proofs across late original replies, and consume the exact Agensh prompt notices when their old tool lease has expired.
 

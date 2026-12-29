@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { userInfo } from 'node:os';
+import { dirname, isAbsolute, join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Json } from '../contracts/sdk.js';
 import type { NativeInput } from '../contracts/session.js';
@@ -35,11 +36,21 @@ type PiModule = {
 // envelope is accepted. Protect the serialized provider request too, including
 // replayed tool results and summaries. Keep local session files and real cwd intact.
 function protectWorkspace(runtime: PiRuntime, store: StateStore, entry: string) {
+  // The process HOME is lease-private. A shell can also return paths rooted
+  // at the OS account's home, for instance from command -v npm.
+  let account = '';
+  try {
+    account = userInfo().homedir;
+  } catch (error) {
+    // Numeric container users need not have a passwd entry.
+    if ((error as NodeJS.ErrnoException).code !== 'ERR_SYSTEM_ERROR') throw error;
+  }
   const replacements = [
     [store.cwd, '.'],
     [process.env.HOME!, '~'],
     [dirname(dirname(entry)), '[pi]'],
-  ].filter(([path]) => path.length > 1).sort(([a], [b]) => b.length - a.length);
+    [account, '[account]'],
+  ].filter(([path]) => isAbsolute(path) && path.length > 1).sort(([a], [b]) => b.length - a.length);
   for (const method of ['stream', 'streamSimple'] as const) {
     if (typeof runtime[method] !== 'function') throw Error('UNAVAILABLE');
     const send = runtime[method].bind(runtime);

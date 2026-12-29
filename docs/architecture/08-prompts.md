@@ -202,4 +202,4 @@ Both Teams entries derive tool visibility and grants from their role selections.
 
 ## Shared Pi project paths
 
-For the built-in Pi worker in a shared project, the outbound payload hook substitutes `.` for the real cwd, `~` for the private HOME and `[pi]` for the client package directory. The transformation follows Pi's own request preparation and covers literal strings in the developer message, conversation and tool results. These aliases are presentation values. The command still runs in the verified real directory. Authentication stays in the provider transport.
+For the built-in Pi worker in a shared project, the outbound payload hook substitutes `.` for the real cwd, `~` for the private HOME, `[pi]` for the client package directory and `[account]` for the OS account home when known. The transformation follows Pi's own request preparation and covers literal strings in the developer message, conversation and tool results. These aliases are presentation values. The command still runs in the verified real directory. Authentication stays in the provider transport.
