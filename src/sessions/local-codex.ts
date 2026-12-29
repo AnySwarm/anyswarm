@@ -1,4 +1,4 @@
-import {existsSync,lstatSync,mkdtempSync,realpathSync,mkdirSync,rmSync} from 'node:fs';
+import {existsSync,lstatSync,realpathSync,mkdirSync,rmSync} from 'node:fs';
 import {homedir,tmpdir} from 'node:os';
 import {isAbsolute,join,delimiter} from 'node:path';
 import {randomUUID} from 'node:crypto';
@@ -16,7 +16,7 @@ export function localCodexProfile(options:LocalCodexOptions):LocalProfile {
  if(!options.environment.trustedLocal)throw failure('UNSUPPORTED');
  const account=realpathSync(options.accountDirectory??join(homedir(),'.codex'));
  const stat=lstatSync(account);if(!stat.isDirectory()||stat.uid!==process.getuid?.())throw failure('DENIED');
- const binary=binaryPath(options.binary),root=mkdtempSync(join(tmpdir(),'anyswarm-local-codex-'));
+ const binary=binaryPath(options.binary),root=join(tmpdir(),'anyswarm-local-codex-'+randomUUID());
  const routes=new Map<string,{path:string;token:string;activation:string}>();
  const settings=(agent:Agent,activation:Activation):NativeSettings=>{
   mkdirSync(root,{recursive:true,mode:0o700});

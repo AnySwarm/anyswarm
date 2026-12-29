@@ -1445,7 +1445,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "830e1923680914c9c4c0042aa756d3246611e15c9f5f1515a19ccc337cd8902a"
+    "sha256": "d4e4fc00e4b6562f72300ac90cde53a3ffa53c83b59dee92d0d35d8df512d7fa"
   },
   {
     "path": "src/native-sessions/mcp.ts",
@@ -1542,7 +1542,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "d784b338506d5c9fceab7cb3b8e65ddd3e0ed595bd8dafd87320d59db3eb2daa"
+    "sha256": "098372a9ff680731df48f61f95b4722bd5053402346b082efaa29be3105956e9"
   },
   {
     "path": "src/sessions/tools.ts",

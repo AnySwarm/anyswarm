@@ -101,7 +101,9 @@
     "eval:workspace": "node dist/scripts/eval-workspace.js",
     "test:workspace:long": "node --test dist/test/cutover/workspace/long-docker.js",
     "test:swarm-control": "node --test --test-concurrency=1 'dist/test/cutover/swarm-control/*.test.js'",
-    "test:swarm-long": "node dist/scripts/swarm-long.js"
+    "test:swarm-long": "node dist/scripts/swarm-long.js",
+    "test:swarm-installed": "node dist/scripts/swarm-installed.js",
+    "eval:swarm-control": "node dist/scripts/swarm-latency.js"
   },
   "bin": {
     "anyswarm": "dist/scripts/anyswarm.js"

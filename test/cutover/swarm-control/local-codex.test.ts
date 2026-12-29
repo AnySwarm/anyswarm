@@ -18,7 +18,7 @@ fs.appendFileSync(${JSON.stringify(log)},JSON.stringify({method:m.method,params:
 if(m.method==='initialize')send({id:m.id,result:{}});
 if(m.method==='config/read')send({id:m.id,result:{config:{model:'configured-test',model_provider:'openai'}}});
 if(m.method==='account/read')send({id:m.id,result:{account:{type:'chatgpt'},requiresOpenaiAuth:true}});
-if(m.method.startsWith('thread/')){thread=m.params.threadId||'thread-one';send({id:m.id,result:{thread:{id:thread,ephemeral:false},sandbox:{type:'workspaceWrite',networkAccess:false,writableRoots:[m.params.cwd]}}});}
+if(m.method.startsWith('thread/')){thread=m.params.threadId||'thread-one';send({id:m.id,result:{thread:{id:thread,ephemeral:false},sandbox:{type:'workspaceWrite',networkAccess:false,excludeTmpdirEnvVar:true,excludeSlashTmp:true,writableRoots:[m.params.cwd]}}});}
 if(m.method==='turn/start'){const id='turn-'+m.id;send({id:m.id,result:{turn:{id}}});send({method:'turn/started',params:{threadId:thread,turn:{id}}});fs.appendFileSync(${JSON.stringify(join(projectDir,'proof'))},'one\\n');send({method:'item/completed',params:{threadId:thread,turnId:id,item:{type:'agentMessage',phase:'final_answer',text:'ok'}}});send({method:'turn/completed',params:{threadId:thread,turn:{id,status:'completed'}}});}
 });`,{mode:0o700});
  const project=await prepareWorkspace({kind:'borrowed',directory:projectDir});const environment=localWorktree({root:join(base,'leases')});

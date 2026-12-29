@@ -9,7 +9,7 @@ import {requireValue,type Command,type View,type MemberState} from './contracts.
 import {treeEvidence,evidenceDigest} from './evidence.js';
 import {ControlStore,type Row,projectIdentity} from './store.js';
 
-type Entry={member:Member;state:MemberState;note?:string;queued?:string;turn?:Turn};
+type Entry={member:Member;state:MemberState;note?:string;queued?:string[];turn?:Turn};
 type Work={command:Command;resolve:(value:unknown)=>void};
 export class InteractiveRun {
  readonly view:View;
@@ -39,7 +39,7 @@ export class InteractiveRun {
  async start(profile:Profile,directory:string,projectId?:string){
   this.localProfile=profile as import('../../sessions/local-codex.js').LocalProfile;
   const baseline=treeEvidence(directory);this.view.tree={baseline,current:baseline,attribution:'observed-only'};
-  this.view.projectId=projectId;this.view.resultDirectory=directory;this.goalFile=join(directory,'.anyswarm-goal-'+this.row.launch+'.md');this.writeGoal();
+  this.view.projectId=projectId;this.view.resultDirectory=directory;if(this.command.permission!=='read-only')this.goalFile=join(directory,'.anyswarm-goal-'+this.row.launch+'.md');this.writeGoal();
   const max=()=>Math.max(1,this.row.deadline-Date.now());
   this.run=await startSwarm({profiles:{peer:{...profile,externalControl:true,externalInput:true}},timeout:max(),maxConcurrent:this.view.maxConcurrent,limits:{maxMembers:this.view.maxAgents,maxActivations:this.command.maxActivations??4096,maxQueue:this.command.maxQueue??128,turnMs:Math.min(this.command.turnMs??1800000,max())},cleanupMs:10000}, {
    name:'interactive-swarm',failures:'handle',tickMs:100,
@@ -51,7 +51,7 @@ export class InteractiveRun {
      if(['settled','failed','cancelled','refused','unknown'].includes(event.kind)){
       if(!['stopped','stopping'].includes(entry.state.status))entry.state.status=event.kind==='unknown'?'unknown':'idle';entry.state.outcome=event.kind;entry.state.activation=undefined;entry.state.nativeTurn=undefined;
       if(event.kind==='settled')entry.state.confirmedRevision=entry.state.revision;
-      if(entry.queued&&!this.closing&&!['stopped','stopping','unknown'].includes(entry.state.status)){const note=entry.queued;entry.queued=undefined;await this.input(s,entry,note);}
+      if(entry.queued&&!this.closing&&!['stopped','stopping','unknown'].includes(entry.state.status)){const note=entry.queued.shift();if(!entry.queued.length)entry.queued=undefined;await this.input(s,entry,note);}
      }
      this.note('turn.'+event.kind,entry.state.id);
     }}
@@ -70,6 +70,7 @@ export class InteractiveRun {
  private writeGoal(){if(!this.goalFile)return;const temp=this.goalFile+'.'+randomUUID();writeFileSync(temp,`# Shared goal\n\nRevision ${this.view.revision}\n\n${this.view.goal}\n`,{mode:0o600});renameSync(temp,this.goalFile);}
  private prompt(note?:string){return [`Shared goal revision ${this.view.revision}`,this.view.goal,'Work with the other peers through ordinary shared files. Preserve user edits. Do not start or manage another team. Do not commit, reset or merge unless the owner explicitly requests it.',...(note?[note]:[])].join('\n\n');}
  private async spawn(s:Pick<Swarm,'spawn'|'input'>){
+  requireValue(![...this.entries.values()].some(e=>e.state.status==='unknown'||e.state.status==='stopping'),'WRITERS_UNCERTAIN');
   requireValue([...this.entries.values()].filter(e=>e.state.status!=='stopped').length<this.view.maxAgents,'FULL');
   const name='peer-'+this.nextName++;const member=await s.spawn({name,profile:'peer',workspace:'project'});
   const entry:Entry={member,state:{id:member.id,name,status:'idle',revision:this.view.revision}};this.entries.set(member.id,entry);this.note('member.ready',member.id);
@@ -91,20 +92,25 @@ export class InteractiveRun {
   const targets=c.member?[this.entry(c.member)]:[...this.entries.values()].filter(e=>!['stopped','stopping'].includes(e.state.status));
   if(!c.member){this.view.goal=c.goal??c.message!;this.view.revision++;this.noProgress=0;this.paused=false;this.view.reason=undefined;this.writeGoal();this.note('goal.updated');}
   const result=[];
-  for(let entry of targets){
-   if(c.redirect){
-    entry.queued=undefined;entry.state.status='stopping';
+  if(c.redirect){
+   for(const entry of targets){entry.queued=undefined;entry.state.status='stopping';}
+   for(const entry of targets){
     const stopped=await this.run!.stopAgent(entry.member);entry.state.status=stopped.status==='confirmed'?'stopped':'unknown';
-    if(stopped.status!=='confirmed'){result.push({member:entry.state.id,status:'unknown'});continue;}
-    const old=entry.state.id;const id=await this.spawn(s);result.push({member:old,replacement:id,status:'replaced'});continue;
+    result.push({member:entry.state.id,status:entry.state.status});
    }
+   if(targets.some(entry=>entry.state.status!=='stopped')){this.view.reason='WRITERS_UNCERTAIN';this.refresh();return {revision:this.view.revision,members:result};}
+   const replacements=[];for(const entry of targets){try{replacements.push({member:entry.state.id,replacement:await this.spawn(s),status:'replaced'});}catch(error){replacements.push({member:entry.state.id,status:'failed',error:(error as {code?:string}).code??'UNAVAILABLE'});}}
+   this.refresh();return {revision:this.view.revision,members:replacements};
+  }
+  for(const entry of targets){
    if(entry.state.status==='busy'||entry.state.status==='starting'){
     const local=this.localProfile;
     if(local?.steer&&entry.turn&&entry.state.nativeTurn&&c.expectedTurnId){
       if(c.expectedTurnId!==entry.state.nativeTurn){result.push({member:entry.state.id,status:'conflict'});continue;}
-      try{await local.steer(entry.member,entry.turn,entry.state.nativeTurn,this.prompt(c.member?c.message:undefined));entry.state.revision=this.view.revision;result.push({member:entry.state.id,status:'native-accepted',revision:this.view.revision});continue;}catch(error){if((error as {code?:string}).code==='CONFLICT'){result.push({member:entry.state.id,status:'conflict'});continue;}}
+      try{await local.steer(entry.member,entry.turn,entry.state.nativeTurn,this.prompt(c.member?c.message:undefined));entry.state.revision=this.view.revision;result.push({member:entry.state.id,status:'native-accepted',revision:this.view.revision});continue;}catch(error){result.push({member:entry.state.id,status:(error as {code?:string}).code==='CONFLICT'?'conflict':'unknown'});continue;}
     }
-    entry.queued=c.message??c.goal!;result.push({member:entry.state.id,status:'queued',revision:this.view.revision});
+    if((entry.queued?.length??0)>=(this.command.maxQueue??128)){result.push({member:entry.state.id,status:'full'});continue;}
+    (entry.queued??=[]).push(c.message??c.goal!);result.push({member:entry.state.id,status:'queued',revision:this.view.revision});
    }else if(entry.state.status==='idle'){const turn=await this.input(s,entry,c.member?c.message:undefined);result.push({member:entry.state.id,status:'queued',turn,revision:this.view.revision});}
    else result.push({member:entry.state.id,status:'unavailable'});
   }
@@ -120,9 +126,9 @@ export class InteractiveRun {
   }
   requireValue(!this.closing&&this.view.status!=='closed','CLOSING');
   if(command.action==='interrupt'||command.action==='stop'){
-   const e=this.entry(command.member!);e.queued=undefined;
-   if(command.action==='stop'){e.state.status='stopping';const result=await this.run!.stopAgent(e.member);e.state.status=result.status==='confirmed'?'stopped':'unknown';this.note('member.stopped',e.state.id);return result;}
-   requireValue(e.state.activation===command.expectedTurnId&&e.turn,'CONFLICT');
+   const e=this.entry(command.member!);
+   if(command.action==='stop'){e.queued=undefined;e.state.status='stopping';const result=await this.run!.stopAgent(e.member);e.state.status=result.status==='confirmed'?'stopped':'unknown';this.note('member.stopped',e.state.id);return result;}
+   requireValue(e.state.activation===command.expectedTurnId&&e.turn,'CONFLICT');e.queued=undefined;
    const result=await this.run!.interrupt(e.member,e.turn);this.note('turn.interrupted',e.state.id);return result;
   }
   requireValue(this.queue.length<(this.command.maxQueue??128),'FULL');

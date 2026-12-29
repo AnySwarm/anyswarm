@@ -59,8 +59,8 @@ export async function localCodexTurn(input:NativeInput,store:StateStore,emit:Emi
   const thread=object(session.thread),sandbox=object(session.sandbox);
   threadId=text(thread.id);if(store.previous&&threadId!==store.previous.id)throw Error('CONFLICT');
   const kind=auth.permission==='read-only'?'readOnly':'workspaceWrite';
-  if(sandbox.type!==kind||sandbox.networkAccess===true)throw Error('UNSUPPORTED');
-  if(kind==='workspaceWrite'&&(!Array.isArray(sandbox.writableRoots)||sandbox.writableRoots.some(p=>p!==store.cwd)))throw Error('UNSUPPORTED');
+  if(sandbox.type!==kind||sandbox.networkAccess!==false)throw Error('UNSUPPORTED');
+  if(kind==='workspaceWrite'&&(sandbox.excludeTmpdirEnvVar!==true||sandbox.excludeSlashTmp!==true||!Array.isArray(sandbox.writableRoots)||sandbox.writableRoots.some(p=>p!==store.cwd)))throw Error('UNSUPPORTED');
   store.save(threadId);emit({type:'session',backend:'codex',sessionId:threadId,resumed:!!store.previous});
   emit({type:'event',name:'native.permissions',data:{sandbox:kind,network:false,localLogin:true}});
   if(server){server.listen(0,'127.0.0.1');await once(server,'listening');const address=server.address();if(!address||typeof address==='string')throw Error('UNAVAILABLE');writeFileSync(auth.control!.path,JSON.stringify({port:address.port,activation:input.activation.id}),{mode:0o600});}
