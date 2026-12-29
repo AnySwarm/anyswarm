@@ -51,6 +51,8 @@ export interface DirectoryProvider extends Provider {
   stopWriters(a: Agent, lease: Lease): Promise<'stopped' | 'unknown'>;
   /** Private workspace for this lease, for a trusted host or an artifact sink only. */
   workspace(lease: Lease): string;
+  /** @internal A verified deleting lease can only resume release. */
+  deleting?(lease: Lease): boolean;
 }
 
 /** @internal Each update takes the local SQLite writer lock. No lock spans provider or executor I/O. */
@@ -142,6 +144,10 @@ export class DirectoryStore {
       if (row.state === 'active') this.live(row);
       return [this.lease(row)];
     });
+  }
+
+  deleting(lease: Lease) {
+    return this.withStore(db => this.key(lease, db).state === 'deleting');
   }
 
   workspace(lease: Lease) {
@@ -246,6 +252,7 @@ export function directoryProvider(options: DirectoryOptions): DirectoryProvider 
       }
     },
     workspace: lease => store.workspace(lease),
+    deleting: lease => store.deleting(lease),
     async stopWriters(agent, lease) {
       try {
         store.stop(agent, lease);

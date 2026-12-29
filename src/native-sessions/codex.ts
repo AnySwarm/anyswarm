@@ -1,3 +1,4 @@
+import { sharedCodexRoute } from './codex-route.js';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Json } from '../contracts/sdk.js';
@@ -5,6 +6,14 @@ import type { NativeInput } from '../contracts/session.js';
 import { serialCalls, digest, object, RpcProcess, StateStore, text, type Emit, type Invoke } from './common.js';
 
 export async function codexTurn(input: NativeInput, store: StateStore, invoke: Invoke, emit: Emit): Promise<string> {
+  const route = process.env.ANYSWARM_SHARED_CWD === '1' ? await sharedCodexRoute(input.settings, store) : undefined;
+  try {
+    return await explicitTurn(input, store, invoke, emit, route ?? input.settings);
+  } finally { route?.close(); }
+}
+
+async function explicitTurn(input: NativeInput, store: StateStore, invoke: Invoke, emit: Emit,
+  route: { baseUrl: string; apiKey: string }): Promise<string> {
   const settings = input.settings;
   writeFileSync(join(store.directory, 'config.toml'), [
     'project_doc_max_bytes=0', 'agents.enabled=false', 'model_provider="anyswarm"',
@@ -12,11 +21,11 @@ export async function codexTurn(input: NativeInput, store: StateStore, invoke: I
     'web_search="disabled"', 'analytics.enabled=false',
     'tools.experimental_request_user_input.enabled=false', 'tools.update_plan.enabled=false',
     '[model_providers.anyswarm]', 'name="AnySwarm explicit route"',
-    'base_url=' + JSON.stringify(settings.baseUrl), 'wire_api="responses"',
+    'base_url=' + JSON.stringify(route.baseUrl), 'wire_api="responses"',
     'env_key="ANYSWARM_SESSION_API_KEY"', 'request_max_retries=0', 'stream_max_retries=0',
   ].join('\n') + '\n', { mode: 0o600 });
   const rpc = new RpcProcess(settings.binary ?? '/opt/anyswarm-backends/node_modules/.bin/codex', ['app-server'], {
-    HOME: store.directory, CODEX_HOME: store.directory, ANYSWARM_SESSION_API_KEY: settings.apiKey,
+    HOME: store.directory, CODEX_HOME: store.directory, ANYSWARM_SESSION_API_KEY: route.apiKey,
   });
   let threadId: string | undefined;
   let turnId: string | undefined;
@@ -60,7 +69,7 @@ export async function codexTurn(input: NativeInput, store: StateStore, invoke: I
           turnId: turnId!, type: String(item.type), id: String(item.id ?? ''), status: String(item.status ?? ''),
           digest: digest(item),
           ...(settings.captureCommands && item.type === 'commandExecution' ? {
-            command: String(item.command ?? '').replaceAll(settings.apiKey, '[redacted]').slice(0, 16384),
+            command: String(item.command ?? '').replaceAll(settings.apiKey, '[redacted]').replaceAll(route.apiKey, '[redacted]').slice(0, 16384),
             exitCode: typeof item.exitCode === 'number' ? item.exitCode : null,
           } : {}),
         } });

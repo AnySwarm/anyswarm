@@ -203,3 +203,5 @@ Both Teams entries derive tool visibility and grants from their role selections.
 ## Shared Pi project paths
 
 For the built-in Pi worker in a shared project, the outbound payload hook substitutes `.` for the real cwd, `~` for the private HOME, `[pi]` for the client package directory and `[account]` for the OS account home when known. The transformation follows Pi's own request preparation and covers literal strings in the developer message, conversation and tool results. These aliases are presentation values. The command still runs in the verified real directory. Authentication stays in the provider transport.
+
+Shared explicit Codex requests use the same string substitutions at the HTTP boundary, including `~` for the per-thread state directory, `[tmp]` for a distinct private TMPDIR and `[credential]` for the temporary loopback bearer. The longest known prefixes match first. The real cwd is still used for thread start and resume. The local route adds no instructions.
