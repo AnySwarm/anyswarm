@@ -1550,7 +1550,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "6dea178bf1f716342a3a811fb206e82a6411bd4fb68431e5d3ba1d495eaf051f"
+    "sha256": "58b2b5f594262473608e92086efaef82c47fbc958cbd3e854347d66a3c311492"
   },
   {
     "path": "src/sessions/tools.ts",

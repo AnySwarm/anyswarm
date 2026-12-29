@@ -49,15 +49,23 @@ if(m.method==='turn/start'){const id='turn-'+m.id;send({id:m.id,result:{turn:{id
       directory: projectDir,
     });
     const environment = localWorktree({ root: join(base, "leases") });
-    const peer = localCodexProfile({
-      environment,
-      workspaces: { project },
-      binary,
-      accountDirectory: account,
-      permission: "workspace-write",
-      provider: "openai",
-      effort: "medium",
-    });
+    const peer = (() => {
+      const previous = process.env.CODEX_HOME;
+      try {
+        process.env.CODEX_HOME = account;
+        return localCodexProfile({
+          environment,
+          workspaces: { project },
+          binary,
+          permission: "workspace-write",
+          provider: "openai",
+          effort: "medium",
+        });
+      } finally {
+        if (previous === undefined) delete process.env.CODEX_HOME;
+        else process.env.CODEX_HOME = previous;
+      }
+    })();
     const run = await startSwarm(
       { profiles: { peer }, timeout: "10s", until: "initial-turns" },
       async (s) => {

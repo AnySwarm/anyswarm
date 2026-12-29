@@ -20,7 +20,7 @@ const cli = fileURLToPath(new URL("./anyswarm.js", import.meta.url));
 const fixture = join(root, "deployment.mjs");
 writeFileSync(
   fixture,
-  `export {profile} from ${JSON.stringify(new URL("../test/cutover/swarm-control/script.js", import.meta.url).href)};`,
+  `export {profile} from ${JSON.stringify(new URL("./swarm-fixture.js", import.meta.url).href)};`,
 );
 const call = async (action: string, value: object) => {
   const start = performance.now();

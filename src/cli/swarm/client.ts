@@ -65,6 +65,7 @@ export async function control(
             env: {
               PATH: process.env.PATH ?? "/usr/bin:/bin",
               HOME: process.env.HOME,
+              CODEX_HOME: process.env.CODEX_HOME,
               ANYSWARM_CONTROL_ROOT: store.root,
             },
           },

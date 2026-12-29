@@ -2155,6 +2155,13 @@
     "sha256": "179a081edce3918e909fb7e1987b7c733db40194f30c741beab4f382332d1e8e"
   },
   {
+    "path": "scripts/swarm-fixture.ts",
+    "chapters": [
+      "38-live-control.md"
+    ],
+    "sha256": "9a5243294515d7dd17efad41e2f8db565f83c998d624e48322ce051cbdcbb6b7"
+  },
+  {
     "path": "scripts/swarm-installed.ts",
     "chapters": [
       "38-live-control.md"
@@ -2166,7 +2173,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "2f55ab7ce1cf45d97763c92ca0b962fdc99c0abd403b1b84f21266c9163c817a"
+    "sha256": "f7344db8d1ccfecd5e4639c387f3802a79f1b58bb950ce92bdb841e15de056d6"
   },
   {
     "path": "scripts/swarm-long.ts",
@@ -2296,7 +2303,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "2024e78835ca34232068406b7f69ebd94670467b398f4aa45fbcc018cf0a9e55"
+    "sha256": "21e74ac7df12196419207a52e0f09965fbe4b58c63dd8d21987395f01450feec"
   },
   {
     "path": "src/cli/swarm/contracts.ts",
@@ -2310,7 +2317,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "b74b23d118723f94f942f548770c281a3b59ddd914acf01f7ec271be07c05bbc"
+    "sha256": "151c0345bce702f2b5eaad689722699c04de7eb590771e3e738cbacad3b1661a"
   },
   {
     "path": "src/cli/swarm/evidence.ts",
@@ -2352,7 +2359,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "1b12c6e8b196ea9e57939ca3349ce8f1abd9f6c83aab13f423a1986b970e9ddb"
+    "sha256": "c603aa3d65eec32489186ef73ca68cec238659c9f4e9682d27a78d50d4b0d42e"
   },
   {
     "path": "src/cli/swarm/prompts.ts",
@@ -2872,7 +2879,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "6dea178bf1f716342a3a811fb206e82a6411bd4fb68431e5d3ba1d495eaf051f"
+    "sha256": "58b2b5f594262473608e92086efaef82c47fbc958cbd3e854347d66a3c311492"
   },
   {
     "path": "src/sessions/tools.ts",

@@ -57,3 +57,6 @@ SDK 编写者仍可从[零模型快速开始](quickstart.md)和 [Program 指南]
 
 
 另见[真实历史清理回归和构建/研究/优化示例](live-examples.md)。继续执行选择明确的剩余任务成员，受信任 deployment reviewer 记录具名独立检查；哈希变化本身从不证明验证通过。
+
+
+受信任本地账户选择顺序为显式 account-directory、继承的 CODEX_HOME、最后 ~/.codex。只向本地 owner 传递账户路径，不复制凭据，不加入 Docker 成员环境。包装脚本覆盖配置时仍应明确真实 executable 和账户目录。

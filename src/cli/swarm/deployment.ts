@@ -1,11 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { join, isAbsolute } from "node:path";
-import { pathToFileURL, fileURLToPath } from "node:url";
-import {
-  localWorktree,
-  prepareWorkspace,
-  sessionProfile,
-} from "../../sessions/index.js";
+import { pathToFileURL } from "node:url";
+import { localWorktree, prepareWorkspace } from "../../sessions/index.js";
 import type { Profile } from "../../run/options.js";
 import type { SessionEvent } from "../../sessions/turn.js";
 import { requireValue, type Command } from "./contracts.js";

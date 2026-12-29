@@ -52,7 +52,10 @@ function binaryPath(explicit?: string) {
 }
 export function localCodexProfile(options: LocalCodexOptions): LocalProfile {
   if (!options.environment.trustedLocal) throw failure("UNSUPPORTED");
-  const selectedAccount = options.accountDirectory ?? join(homedir(), ".codex");
+  const selectedAccount =
+    options.accountDirectory ??
+    process.env.CODEX_HOME ??
+    join(homedir(), ".codex");
   if (!isAbsolute(selectedAccount)) throw failure("INVALID");
   let account: string;
   try {

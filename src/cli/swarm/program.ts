@@ -1,10 +1,10 @@
-import { createHash, randomUUID } from "node:crypto";
-import { readFileSync, writeFileSync, renameSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { writeFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { startSwarm, type SwarmHandle } from "../../run/index.js";
 import type { Profile } from "../../run/options.js";
 import type { Member, Swarm, Turn } from "../../contracts/policy.js";
-import type { Json } from "../../contracts/sdk.js";
+import type { Json, Report } from "../../contracts/sdk.js";
 import {
   requireValue,
   type Command,
@@ -19,7 +19,7 @@ import {
   completionSummary,
 } from "./prompts.js";
 import { treeEvidence, evidenceDigest } from "./evidence.js";
-import { ControlStore, type Row, projectIdentity } from "./store.js";
+import { ControlStore, type Row } from "./store.js";
 
 type Entry = {
   member: Member;
@@ -327,7 +327,7 @@ export class InteractiveRun {
     });
     this.note("run.allocated");
     if (this.closing) void this.run.stop();
-    const report = await this.run.result();
+    let report = await this.run.result();
     this.closing = true;
     this.preparation.abort();
     this.observation.abort();
@@ -341,19 +341,19 @@ export class InteractiveRun {
       )?.released
         ? "stopped"
         : "unknown";
-    const handoff = await reviewWork(
-      directory,
-      [...this.entries.values()].map((entry) => entry.state),
-      "handoff",
-      report.resources === "released" ? this.reviewer : undefined,
-    );
-    if (report.resources !== "released" || report.execution !== "stopped") {
-      handoff.state = "blocked";
-      handoff.reason = "WRITERS_UNCERTAIN";
-      for (const check of handoff.checks) check.stale = true;
+    await this.collectHandoff(report);
+    const newer = this.view.report as unknown as Report | undefined;
+    if (report.resources !== "released" && newer?.resources === "released") {
+      report = newer;
+      for (const entry of this.entries.values())
+        entry.state.status = report.inventory?.members.find(
+          (member) => member.agent.id === entry.member.id,
+        )?.released
+          ? "stopped"
+          : "unknown";
+      await this.collectHandoff(report);
     }
-    const { tasks: _, ...summary } = handoff;
-    this.view.handoff = summary;
+    this.view.report = report as unknown as Json;
     this.finalized = true;
     this.view.status =
       report.resources === "released" && this.finalized ? "closed" : "closing";
@@ -368,6 +368,23 @@ export class InteractiveRun {
       this.refresh();
     }
     for (const work of this.queue.splice(0)) work.resolve({ error: "CLOSING" });
+  }
+  private async collectHandoff(report: Report) {
+    const handoff = await reviewWork(
+      this.view.resultDirectory!,
+      [...this.entries.values()].map((entry) => entry.state),
+      "handoff",
+      report.resources === "released" ? this.reviewer : undefined,
+    );
+    if (report.resources !== "released" || report.execution !== "stopped") {
+      handoff.state = "blocked";
+      handoff.reason = "WRITERS_UNCERTAIN";
+      for (const check of handoff.checks) check.stale = true;
+    }
+    const { tasks: _, ...summary } = handoff;
+    this.view.handoff = summary;
+    if (this.view.tree && this.view.resultDirectory)
+      this.view.tree.current = treeEvidence(this.view.resultDirectory);
   }
   private writeGoal() {
     if (!this.goalFile) return;
@@ -671,10 +688,11 @@ export class InteractiveRun {
       await this.run.stop();
       const report = await this.run.reconcile();
       this.view.report = report as unknown as Json;
-      this.view.status =
-        report.resources === "released" && this.finalized
-          ? "closed"
-          : "closing";
+      this.view.status = "closing";
+      if (report.resources === "released" && this.finalized) {
+        await this.collectHandoff(report);
+        this.view.status = "closed";
+      }
       if (
         report.resources === "released" &&
         this.view.reason === "WRITERS_UNCERTAIN"

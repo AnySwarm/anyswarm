@@ -391,6 +391,7 @@ test(
       const released = await h.wait((v) => v.status === "closed");
       assert.equal(released.report.resources, "released");
       assert.equal(released.counts.stopped, 2);
+      assert.notEqual(released.reason,"WRITERS_UNCERTAIN");assert.notEqual(released.handoff.reason,"WRITERS_UNCERTAIN");
     }
   },
 );

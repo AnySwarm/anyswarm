@@ -57,3 +57,6 @@ For an SDK Program and a no-model example, continue with [the source quickstart]
 
 
 See [the historical cleanup regression and shorter build/research/optimization examples](live-examples.md). Continuation now chooses explicit remaining recipients and records named independent checks through a trusted deployment reviewer; a hash alone never establishes verification.
+
+
+The trusted local account selector prefers an explicit account directory, then inherited `CODEX_HOME`, then `~/.codex`. Only that account path is passed to the local owner; it is never copied or added to Docker member environments. Explicit executable/account options remain useful when a shell wrapper overrides configuration.
