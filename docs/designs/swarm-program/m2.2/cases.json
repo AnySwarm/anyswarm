@@ -1,0 +1,185 @@
+{
+  "schema": 1,
+  "kind": "synthetic-only",
+  "unit": "ms",
+  "paths": [
+    {
+      "id": "parallel-hidden",
+      "steps": [
+        ["read", 40, [], 0, 0],
+        ["wait", 40, ["read"], 0, 40],
+        ["other", 120, [], 0, 0],
+        ["check", 10, ["wait","other"], 0, 0]
+      ],
+      "target": "check",
+      "expected": [130,130,0]
+    },
+    {
+      "id": "parallel-shift",
+      "steps": [
+        ["read", 90, [], 0, 0],
+        ["wait", 40, ["read"], 0, 40],
+        ["other", 120, [], 0, 0],
+        ["check", 10, ["wait","other"], 0, 0]
+      ],
+      "target": "check",
+      "expected": [140,130,10]
+    },
+    {
+      "id": "rule-gate",
+      "steps": [
+        ["delivery", 70, [], 0, 50],
+        ["use", 30, ["delivery"], 100, 0]
+      ],
+      "target": "use",
+      "expected": [130,130,0]
+    },
+    {
+      "id": "broken-link",
+      "steps": [
+        ["read", 10, ["missing"], 0, 0]
+      ],
+      "target": "read",
+      "expected": "INCONCLUSIVE"
+    },
+    {
+      "id": "cycle",
+      "steps": [
+        ["read", 10, ["use"], 0, 0],
+        ["use", 10, ["read"], 0, 0]
+      ],
+      "target": "read",
+      "expected": "INVALID"
+    }
+  ],
+  "intervals": [
+    {
+      "id": "overlap",
+      "spans": [
+        [0,50],
+        [25,75],
+        [100,105],
+        [100,103]
+      ],
+      "expected": 80
+    },
+    {
+      "id": "nested",
+      "spans": [
+        [2,100],
+        [10,30],
+        [32,76]
+      ],
+      "expected": 98
+    },
+    {
+      "id": "empty",
+      "spans": [],
+      "expected": 0
+    }
+  ],
+  "opportunities": [
+    {
+      "id": "mail-visible",
+      "ready": 5,
+      "observed": 35,
+      "closed": 70,
+      "clockComparable": true,
+      "gap": false,
+      "expected": ["observed",30]
+    },
+    {
+      "id": "cut-off",
+      "ready": 5,
+      "observed": null,
+      "closed": 70,
+      "clockComparable": true,
+      "gap": false,
+      "expected": ["right-censored",65]
+    },
+    {
+      "id": "lost-window",
+      "ready": 5,
+      "observed": null,
+      "closed": 70,
+      "clockComparable": true,
+      "gap": true,
+      "expected": ["unknown",null]
+    },
+    {
+      "id": "cross-clock",
+      "ready": 5,
+      "observed": 35,
+      "closed": 70,
+      "clockComparable": false,
+      "gap": false,
+      "expected": ["unknown",null]
+    },
+    {
+      "id": "reverse-clock",
+      "ready": 45,
+      "observed": 35,
+      "closed": 70,
+      "clockComparable": true,
+      "gap": false,
+      "expected": ["invalid",null]
+    }
+  ],
+  "bursts": [
+    {
+      "id": "zero",
+      "stream": [],
+      "expected": [0,0]
+    },
+    {
+      "id": "io-crossing",
+      "stream": ["list","list","io","list","list","list","claim","list"],
+      "expected": [5,3]
+    },
+    {
+      "id": "gap-splits",
+      "stream": ["list","gap","list","list","turn","list"],
+      "expected": [2,2]
+    }
+  ],
+  "ledger": [
+    {
+      "id": "concurrent-last",
+      "cap": 2,
+      "units": 9,
+      "ops": [
+        ["reserve","a",6],
+        ["reserve","b",6],
+        ["settle","a",2],
+        ["reserve","b",6],
+        ["settle","b",4],
+        ["reserve","c",1]
+      ],
+      "expected": [true,false,true,true,true,false]
+    },
+    {
+      "id": "unknown-cost",
+      "cap": 3,
+      "units": 9,
+      "ops": [
+        ["reserve","a",3],
+        ["unknown","a",0],
+        ["reserve","b",3]
+      ],
+      "expected": [true,true,false]
+    },
+    {
+      "id": "retry-debit",
+      "cap": 2,
+      "units": 9,
+      "ops": [
+        ["reserve","x-1",3],
+        ["settle","x-1",2],
+        ["settle","x-1",2],
+        ["reserve","x-2",3],
+        ["reserve","x-3",3]
+      ],
+      "expected": [true,true,false,true,false]
+    }
+  ]
+}
