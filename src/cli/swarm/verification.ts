@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+
+import { boundedRegular } from "./files.js";
 import { treeEvidence, evidenceDigest } from "./evidence.js";
 import type { MemberState } from "./contracts.js";
 export type Check = {
@@ -26,9 +26,7 @@ export type ReviewContext = {
   inputSha256: string;
 };
 /** Only operator-approved deployment code can supply authoritative task verification. */
-export type Reviewer = (
-  context: ReviewContext,
-) => Promise<
+export type Reviewer = (context: ReviewContext) => Promise<
   Pick<Review, "state" | "reason" | "tasks"> & {
     checks: { name: string; exitCode: number | null }[];
   }
@@ -56,11 +54,9 @@ export async function reviewWork(
 ): Promise<Review> {
   const before = treeEvidence(directory),
     inputSha256 = evidenceDigest(before);
-  let evidence = "";
-  try {
-    evidence = readFileSync(join(directory, "SWARM-EVIDENCE.md"), "utf8");
-    if (Buffer.byteLength(evidence) > 65536) evidence = "";
-  } catch {}
+  const evidence =
+    boundedRegular(directory, "SWARM-EVIDENCE.md", 65536)?.toString("utf8") ??
+    "";
   const evidenceSha256 = evidence
     ? createHash("sha256").update(evidence).digest("hex")
     : "none";

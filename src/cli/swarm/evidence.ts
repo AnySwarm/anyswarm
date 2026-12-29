@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, realpathSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { boundedRegular } from "./files.js";
 export type TreeEvidence = {
   files: { path: string; sha256: string | null }[];
   complete: boolean;
@@ -65,25 +66,19 @@ export function treeEvidence(directory: string): TreeEvidence {
   }
   names = names.filter((path) => !path.startsWith(".anyswarm-goal-")).sort();
   if (names.length > 1024) complete = false;
+  let remaining = 128 * 1024 * 1024;
   const files = names.slice(0, 1024).map((path) => {
-    const target = join(directory, path);
-    try {
-      const stat = lstatSync(target);
-      if (
-        realpathSync(target) !== target ||
-        !stat.isFile() ||
-        stat.size > 5 * 1024 * 1024
-      ) {
-        complete = false;
-        return { path, sha256: null };
-      }
-      return {
-        path,
-        sha256: createHash("sha256").update(readFileSync(target)).digest("hex"),
-      };
-    } catch {
+    const bytes = boundedRegular(
+      directory,
+      path,
+      Math.min(5 * 1024 * 1024, remaining),
+    );
+    if (!bytes) {
+      complete = false;
       return { path, sha256: null };
     }
+    remaining -= bytes.length;
+    return { path, sha256: createHash("sha256").update(bytes).digest("hex") };
   });
   return { files, complete, scope };
 }

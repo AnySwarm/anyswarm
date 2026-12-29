@@ -44,7 +44,7 @@ export function setup(t: TestContext) {
     const end = Date.now() + 8000;
     while (Date.now() < end) {
       last = await call("inspect", { run: launch });
-      if (predicate(last)) return last;
+      if (Array.isArray(last?.members) && predicate(last)) return last;
       await pause(30);
     }
     assert.fail(JSON.stringify(last));

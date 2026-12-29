@@ -99,3 +99,28 @@ test(
     assert.equal(final.handoff.state, "verified");
   },
 );
+
+test("evidence readers reject FIFOs, external symlinks and oversized files before reading", async (t) => {
+  const h = setup(t),
+    file = join(h.cwd, "SWARM-EVIDENCE.md"),
+    { execFileSync } = await import("node:child_process"),
+    fs = await import("node:fs");
+  execFileSync("mkfifo", [file]);
+  let started = performance.now();
+  let review = await reviewWork(h.cwd, [], "continue");
+  assert.ok(performance.now() - started < 1000);
+  assert.equal(review.evidenceSha256, "none");
+  fs.rmSync(file);
+  const outside = join(h.root, "outside");
+  writeFileSync(outside, "Remaining: secret outside project");
+  fs.symlinkSync(outside, file);
+  review = await reviewWork(h.cwd, [], "continue");
+  assert.equal(review.evidenceSha256, "none");
+  fs.rmSync(file);
+  const fd = fs.openSync(file, "w");
+  fs.ftruncateSync(fd, 1024 * 1024 * 1024);
+  fs.closeSync(fd);
+  review = await reviewWork(h.cwd, [], "continue");
+  assert.equal(review.evidenceSha256, "none");
+  assert.ok(review.checks.every((check) => check.stale));
+});
