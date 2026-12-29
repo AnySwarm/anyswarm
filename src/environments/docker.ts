@@ -5,6 +5,7 @@ import { directoryIdentity, disjoint, verifyWorkspace, type Workspace } from './
 import { isAbsolute, join } from 'node:path';
 import { promisify } from 'node:util';
 import type { ExecutionEnvironment } from '../contracts/session.js';
+import { failure } from '../contracts/commands.js';
 import { requireValue } from './common.js';
 import {
   remoteEnvironment,
@@ -90,6 +91,10 @@ export function dockerEnvironment(options: DockerEnvironmentOptions): ExecutionE
         signal,
         timeout: 30000,
         maxBuffer: 1024 * 1024,
+      }).catch(error => {
+        // Node's execFile errors include the full argv, including relay credentials.
+        if (args[0] === 'create' || args[0] === 'image') throw failure('UNAVAILABLE');
+        throw error;
       })
     ).stdout.trim();
   let networkFlight: Promise<void> | undefined;
@@ -207,6 +212,7 @@ export function dockerEnvironment(options: DockerEnvironmentOptions): ExecutionE
       timeout: 5000,
     });
     requireValue(context.stdout.trim() === 'unix:///var/run/docker.sock', 'DENIED');
+    await docker(['image', 'inspect', '--format', '{{.Id}}', options.image]);
     const info = JSON.parse(await docker(['info', '--format', '{{json .}}']));
     requireValue(
       info.OSType === 'linux' &&

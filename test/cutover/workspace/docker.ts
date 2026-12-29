@@ -266,3 +266,29 @@ test('a shared client refuses a remote context, Git administration and a foreign
     assert.deepEqual(await env.provider.find(actor, request), []);
   }
 });
+
+test('a missing relay image is rejected before network or lease creation', async t => {
+  const base = mkdtempSync(join(tmpdir(), 'absent-image-'));
+  const root = join(base, 'leases'),
+    managedRoot = join(base, 'projects');
+  const project = await prepareWorkspace({ kind: 'managed', root: managedRoot });
+  const environment = dockerEnvironment({ root, managedRoot, image: 'missing-' + randomUUID() + ':local' });
+  t.after(() => {
+    assert.equal(
+      docker(
+        'network',
+        'ls',
+        '-q',
+        '--filter',
+        'label=anyswarm.environment.network=anyswarm-env-' + digest(root),
+      ),
+      '',
+    );
+    rmSync(base, { recursive: true, force: true });
+  });
+  await assert.rejects(
+    environment.provider.allocateInWorkspace!(actor, request, AbortSignal.timeout(5000), project),
+    { code: 'UNAVAILABLE' },
+  );
+  assert.deepEqual(await environment.provider.find(actor, request), []);
+});
