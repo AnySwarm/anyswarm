@@ -1,3 +1,4 @@
+import { toolChecks } from '../build/medium.js';
 import { createHash } from 'node:crypto';
 import { commandCode, failure } from '../contracts/commands.js';
 import type { Agent, AgentPort, Json } from '../contracts/sdk.js';
@@ -45,6 +46,24 @@ export function declarations(tools: readonly SessionTool[]) {
   });
 }
 
+// A descriptor can narrow a deployed list. Never replace a deployment's
+// destination, schema or request-key function with one supplied by a Program.
+export function selectTools(available: readonly SessionTool[] | undefined, requested: readonly SessionTool[] | undefined) {
+  if (!requested) return available ?? [];
+  if (!available) return requested;
+  return requested.map(tool => {
+    const known = available.find(t => t.name === tool.name);
+    if (!known || stableStringify(known.target) !== stableStringify(tool.target) ||
+        stableStringify(known.inputSchema) !== stableStringify(tool.inputSchema))
+      throw Object.assign(failure('UNSUPPORTED'), { tool: tool.name });
+    const check = toolChecks.get(tool);
+    if (!check) return known;
+    const selected = { ...known };
+    toolChecks.set(selected, check);
+    return selected;
+  });
+}
+
 /** One projection per live port. A prior thread may still remember a removed tool. */
 export async function project(port: AgentPort, tools: readonly SessionTool[], children: Map<string, Agent>) {
   const bindings = await port.bindings();
@@ -70,6 +89,7 @@ export async function project(port: AgentPort, tools: readonly SessionTool[], ch
       ids.set(id, intent);
       const target = tool.target;
       const input = fields(args);
+      toolChecks.get(tool)?.(args);
       const key = tool.requestKey?.(structuredClone(args));
       if (tool.requestKey && (typeof key !== 'string' || !key)) throw failure('INVALID');
       const req = { requestId: key ? requestId('domain', name, key) : requestId('call', port.activation.id, id) };

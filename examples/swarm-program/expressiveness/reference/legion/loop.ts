@@ -104,6 +104,10 @@ export class TeamLoop {
       p.wakeTimes.push(command.at);
       if (p.wakeTimes.length >= this.timing.maxWakes) p.wake = undefined;
     }
+    if (command.phase === 'resume') {
+      p.nudges++;
+      p.lastNudge = now;
+    }
     if (command.phase === 'final') p.final = 'delivered';
     return true;
   }
@@ -111,6 +115,12 @@ export class TeamLoop {
   deferred(command: Command) {
     const p = this.#peer(command.agent);
     if (p.command !== command || p.state !== 'queued') return false;
+    if (command.phase === 'resume') {
+      // A recovery never became work. Preserve the stuck clock and allowance.
+      p.state = 'stuck';
+      p.command = undefined;
+      return true;
+    }
     if (command.phase === 'final') p.final = null;
     else if (command.phase === 'loop' && command.reason.startsWith('wake:')) {
       p.wakes--;
@@ -228,10 +238,8 @@ export class TeamLoop {
         p.nudges < t.maxNudges &&
         (p.lastNudge === undefined || now - p.lastNudge >= t.retry) &&
         launch('resume', '', 0)
-      ) {
-        p.nudges++;
-        p.lastNudge = now;
-      }
+      )
+        continue;
       if (p.state !== 'idle' || p.command) continue;
       const reason = this.#due(p, now);
       if (!reason) continue;

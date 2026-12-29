@@ -70,6 +70,16 @@ export class EventInbox {
       return false;
     }
   }
+  /** Reservation records uncertainty before queue insertion. Only explicit
+   * refusal releases it; neither queue acceptance nor settlement consumes it. */
+  reserve(ids: readonly string[]) {
+    const update = this.#db.prepare("UPDATE events SET state='admitted' WHERE id=? AND state<>'sent'");
+    for (const id of ids) update.run(id);
+  }
+  refused(ids: readonly string[]) {
+    const update = this.#db.prepare("UPDATE events SET state='failed',retry_at=? WHERE id=? AND state<>'sent'");
+    for (const id of ids) update.run(this.now() + this.retryMs, id);
+  }
   states() {
     return this.#db
       .prepare('SELECT id AS event,state,attempts FROM events ORDER BY seq')

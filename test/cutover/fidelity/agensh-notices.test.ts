@@ -256,6 +256,7 @@ for (const reuseId of [false, true]) {
           { provider: 'local', deployment: 'test', resourceKey: 'peer', generation: 1 },
           { command: 'controlled' },
           {
+            start: { type: 'start', self: { id: 'peer' }, activation: { id }, prompt: 'read' } as never,
             input: JSON.stringify({
               type: 'start',
               self: { id: 'peer' },

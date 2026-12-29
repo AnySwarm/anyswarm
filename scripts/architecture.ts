@@ -36,6 +36,7 @@ const examples = '33-expressiveness-examples.md';
 const experiments = '36-expressiveness-verification.md';
 const fidelity = '37-reference-fidelity.md';
 const sections: [RegExp, string[]][] = [
+  [/^benchmarks\/m21\/|^scripts\/m21-ci\.ts$/, [fidelity]],
   [/^examples\/swarm-program\/expressiveness\/reference\//, [fidelity, examples]],
   [/^benchmarks\/fidelity\/|^scripts\/fidelity(?:-live|-ci)?\.ts$/, [fidelity]],
   [/^src\/(sessions\/|contracts\/session\.ts$)/, [sessions]],
@@ -52,6 +53,7 @@ const sections: [RegExp, string[]][] = [
 ];
 const inventory = [
   ...['src', 'scripts', 'examples', '.github', 'website/src', 'website/scripts'].flatMap(files),
+  ...files('benchmarks/m21').filter(f => !f.endsWith('.test.ts')),
   ...files('benchmarks/fidelity').filter(f => !f.endsWith('.test.ts')),
   ...files('benchmarks/expressiveness').filter(f => !f.endsWith('.test.ts')),
   ...files('website').filter(f => /^website\/[^/]+\.(?:mjs|json)$/.test(f)),
@@ -84,12 +86,14 @@ const templates: [string, string, [string, string?][]][] = [
   ['Compiler role and generation', reference + 'compiler/program.ts', [['export const compilerInstructions', '  return {\n    roles:']]],
   ['ScaleMAS history decisions and model summary', reference + 'scalemas/history.ts', [['export const summaryInstruction', 'export async function rewriteHistory']]],
   ['ScaleMAS symmetric roles and tools', reference + 'scalemas/program.ts', [['export const scaleMASInstructions', 'export interface ScaleMASProgramOptions']]],
-  ['Research plans, work and citation', reference + 'research/live.ts', [['  const program =']]],
+  ['Research plans, work and citation', reference + 'research/live.ts', [['  const roles =']]],
   ['Team delivery, roles and tools', reference + 'teams/live.ts', [['  const endpoint =']]],
+  ['Team delivery input', reference + 'teams/delivery.ts', [['export function teamsPolicy']]],
   ['Workload selection and task materials', 'benchmarks/fidelity/live/short.ts', [['export const question', 'export async function runShort']]],
   ['Experiment completion instruction', 'benchmarks/expressiveness/sample.ts', [['const completion =', '// Deployment choices']]],
   ['FreeHand discovery', 'src/native-sessions/acp.ts', [['writeFileSync(join(store.directory, \'AGENTS.md\')', 'return { args:']]],
   ['Operation schema', live + 'trial.ts', [['export function operation(']]],
+  ['Passive Board operation declarations', 'examples/swarm-program/expressiveness/board.ts', [['export const boardMedium', 'export const passiveBoard']]],
   ['Exchange, loop and lost receipt', live + 'board.ts', [['export const boardTools']]],
   ['Continuous work and handoff', live + 'continuous.ts', [
     ['const string =', '/** The replacement'], ['const goals =', 'export function longTrial'],

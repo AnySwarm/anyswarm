@@ -1,4 +1,4 @@
-import { createHost, defineSwarm, type Controller } from '@anyswarm/core';
+import { createHost, defineSwarm } from '@anyswarm/core';
 import { localWorktree, sessionProfile, type SessionEvent } from '@anyswarm/core/sessions';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -34,7 +34,6 @@ export async function admissionRefusal(input: Input, work: string) {
   const idle = Promise.withResolvers<void>(),
     complete = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
-  const controller = trial.program.controller!;
   const snapshot = () => {
     const reopened = new TeamWorkspace(options);
     return {
@@ -61,31 +60,37 @@ export async function admissionRefusal(input: Input, work: string) {
         null,
       );
     },
-    async controller(c) {
-      const wrapped: Controller = {
-        ...c,
-        async activate(agent, value, req) {
-          if (!JSON.stringify(value).includes(input.body)) return c.activate(agent, value, req);
+  });
+  // Admission is now synchronous at reserve. Sample the actual durable prefix
+  // before injection. Host compensation and the policy own refusal and retry.
+  const peek = trial.workspace.peek.bind(trial.workspace);
+  trial.workspace.peek = (actor) => {
+    const batch = peek(actor);
+    const receipt = batch.receipt;
+    if (!receipt || actor !== input.target || !batch.messages.some((m) => m.body === input.body))
+      return batch;
+    return {
+      ...batch,
+      receipt: {
+        ...receipt,
+        reserve(turn, value) {
+          receipt.reserve(turn, value);
           count++;
           attempts.push({
-            requestId: req.requestId,
-            actor: names.get(agent.id),
+            requestId: turn.id,
+            actor,
             snapshot: snapshot(),
             outcome: count === 1 ? 'FULL' : 'admitted',
           });
           if (count === 1) throw Object.assign(Error('Controlled admission refusal'), { code: 'FULL' });
-          return c.activate(agent, value, req);
         },
-        async *watch(target, watchOptions) {
-          for await (const fact of c.watch(target, watchOptions)) {
-            yield fact;
-            if (observations.length && !trial.workspace.hasUnread(input.target)) complete.resolve();
-          }
+        settled(turn) {
+          receipt.settled(turn);
+          if (observations.length && !trial.workspace.hasUnread(input.target)) complete.resolve();
         },
-      };
-      await controller(wrapped, null);
-    },
-  });
+      },
+    };
+  };
   const endpoint = await controlledResponses(
     async (body, ordinal) => {
       const text = prompts(body).join('\n');

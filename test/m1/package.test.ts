@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { preparePackageArchive, execute } from '../fixtures/package-archive.js';
 
 const publicEntries = {
-  build: ['activationStatus', 'defineSwarm', 'waitForAny'],
-  run: ['createHost', 'readOnly'],
+  build: ['activationStatus', 'defineMedium', 'definePolicy', 'defineSwarm', 'waitForAny'],
+  run: ['createHost', 'planSwarm', 'readOnly', 'startSwarm'],
   analysis: ['openRecord'],
   adapters: ['dispatchTool', 'localProvider', 'managedState', 'scriptExecutor'],
 };

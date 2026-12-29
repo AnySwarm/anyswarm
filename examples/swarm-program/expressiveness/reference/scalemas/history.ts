@@ -70,7 +70,8 @@ export function scaleMASHistoryEnvironment(
     },
     readFile: (lease, path, maxBytes) => base.readFile(lease, path, maxBytes),
     async execute(lease, command, io) {
-      const input: NativeInput = JSON.parse(io.input);
+      const input = io.start;
+      if (!input) throw Error('MISSING_SESSION_START');
       const owner = JSON.stringify([input.self.run, input.self.id, input.self.generation]);
       owners.set(JSON.stringify(lease), owner);
       let session = sessions.get(owner);
@@ -85,7 +86,7 @@ export function scaleMASHistoryEnvironment(
       );
       const native = async (purpose: 'summary' | 'decision', prompt: string) => {
         io.signal.throwIfAborted();
-        const nativeInput: NativeInput = {
+        const nativeInput: NativeInput<string> = {
           ...input,
           prompt,
           tools: [],
@@ -115,6 +116,7 @@ export function scaleMASHistoryEnvironment(
           {
             signal: io.signal,
             input: JSON.stringify(nativeInput),
+            start: nativeInput,
             async onLine(line) {
               const event: NativeOutput = JSON.parse(line);
               options.observe?.({ kind: 'native.' + purpose, value: event });

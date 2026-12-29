@@ -13,6 +13,10 @@ if [ -n "$base" ] && git diff --name-only --no-renames --ignore-submodules=none 
   website=false
   while IFS= read -r -d '' path; do
     case "$path" in
+      benchmarks/m21/*|scripts/m21-ci.ts|test/m21-*|test/tsconfig.m21.json)
+        full=true
+        website=true
+        ;;
       website/*|docs/en/*.md|docs/zh/*.md|docs/assets/*.svg|docs/assets/*.png|docs/assets/*.jpg|docs/assets/*.jpeg|docs/assets/*.webp|docs/assets/*.gif)
         website=true
         ;;

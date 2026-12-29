@@ -1,6 +1,6 @@
 import { rename } from 'node:fs/promises';
 import { join } from 'node:path';
-import { localWorktree, type ExecutionEnvironment, type NativeInput } from '@anyswarm/core/sessions';
+import { localWorktree, type ExecutionEnvironment } from '@anyswarm/core/sessions';
 import type { SharedMain } from './repository.js';
 import type { Team } from './team.js';
 
@@ -14,7 +14,8 @@ export function teamLocal(root: string, team: Team, repo: SharedMain): Execution
   return {
     ...base,
     async execute(lease, command, io) {
-      const { self }: NativeInput = JSON.parse(io.input);
+      if (!io.start) throw Error('Missing trusted session start identity');
+      const { self } = io.start;
       const actor = team.name(self.id);
       if (self.generation !== team.member(actor).generation) throw Error('Obsolete team member');
       const existing = assigned.get(actor);

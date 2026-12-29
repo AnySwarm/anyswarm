@@ -96,6 +96,16 @@ Run `npm run build` and `npm run eval:routing`. For comparison compile the [same
 
 The baseline filtered by topic before checking positions but still traversed unrelated subscriptions. The new per-Medium/topic index avoids that traversal. Matching subscriptions still check complete identity. Restoration rebuilds the index. Revocation and stop remove entries. A broadcast still checks every interested subscriber. Both versions make the same number of position calls. Periodic reconciliation, settlement refresh, dispatch, SQLite, model calls and real provisioning are outside these timings. Use the [fault evaluation](../designs/swarm-program/M4.md) for result integrity and separate real deployments for cost or throughput claims.
 
+## Author migration
+
+The [author entry](30-swarm-program.md) compiles a policy to the same Program contract. Existing CLI modules may provide that Program with their normal Host options, limits and input. The SDK helper starts directly from an application. There is no new CLI command or journal version. Keep the original runtime responsible for any outstanding operations. A process-local policy cannot be restored by the fixed-topology recovery path.
+
+## Author policy compatibility
+
+The author API compiles to the same Program interface. Existing users can keep explicit request IDs, advanced delegation and the low-level stop receipt. Author policies reject durable mode. Do not move a live writer, unresolved operation or pending mailbox between versions. Finish or reconcile it with its original deployment and keep that package and its private records until cleanup is confirmed.
+
+The core archive still has no required runtime package dependencies. A consumer using the optional MCP integration installs the official client separately. The development dependency supplies the offline Python interoperability test in CI. All seven installed example paths are exercised in a temporary consumer directory. Their imports resolve the installed package. The separate reference comparisons use the original case registry and independent controls.
+
 ## Offline evidence boundary
 
 The repository-only [workload benchmark](../../benchmarks/workload/README.md) reads an explicit

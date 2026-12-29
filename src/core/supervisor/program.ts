@@ -1,3 +1,5 @@
+import { ManagedRollback } from '../../contracts/commands.js';
+import { admissions } from './inputs.js';
 import type { Journal } from '../recovery/journal.js';
 import { randomUUID } from 'node:crypto';
 import type {
@@ -35,15 +37,20 @@ export interface Environment {
   rights: Bindings;
   commands: Commands;
   effects: Set<string>;
-  mounts: Map<string, { ref: Medium; name: string; closed: boolean; disconnected: boolean }>;
+  operations: import('./operations.js').Operations;
+  mounts: Map<
+    string,
+    { ref: Medium; name: string; ownership: 'owned' | 'attached'; closed: boolean; disconnected: boolean }
+  >;
   signal: AbortSignal;
   phase: string;
+  inBudget(): boolean;
   finishOn?: Topic;
   finish(value: Json): void;
   stopObject(target: Exclude<Target, RunRef>): Promise<boolean>;
 }
 
-type Access = { agent?: Agent; guard: () => void; signal: AbortSignal };
+type Access = { activation?: Activation; agent?: Agent; guard: () => void; signal: AbortSignal };
 
 function command<S>(
   env: Environment,
@@ -131,6 +138,7 @@ function work(env: Environment, access: Access): Work {
             {
               medium: m,
               subject: agent?.id ?? 'host',
+              ...(access.activation && { activation: access.activation }),
               generation: agent?.generation ?? 1,
               grantVersion,
               operationId,
@@ -142,7 +150,14 @@ function work(env: Environment, access: Access): Work {
             req.requestId,
             () => check(authorize(source, op) === grantVersion),
           );
-          if (!env.journal || response.effect !== 'unverified') env.effects.delete(operationId);
+          if ((!env.journal && !env.operations.canResolve(operationId)) || response.effect !== 'unverified')
+            env.effects.delete(operationId);
+          env.operations.end(
+            operationId,
+            'confirmed',
+            response.effect === 'none' ? undefined : response.effect,
+            env.effects.has(operationId),
+          );
           if (route.effect === 'read') {
             const page = response.value as { items?: { id: string }[] } | null;
             const changeIds =
@@ -153,10 +168,16 @@ function work(env: Environment, access: Access): Work {
         } catch (error) {
           const code = (error as CommandFailure)?.code;
           if (code === 'UNKNOWN' || (remoteWrite && signal.aborted)) {
+            env.operations.end(operationId, 'unknown', 'unknown', env.effects.has(operationId));
             env.recorder.emit('effect.unknown', fields);
             throw failure('UNKNOWN', operationId);
           }
           env.effects.delete(operationId);
+          env.operations.end(
+            operationId,
+            'rejected',
+            error instanceof ManagedRollback ? 'not_committed' : undefined,
+          );
           throw error;
         }
       });
@@ -165,7 +186,7 @@ function work(env: Environment, access: Access): Work {
 }
 
 export function programPort(env: Environment, setup: boolean, valid: () => boolean): Setup | Controller {
-  const guard = () => check(valid() && env.phase === (setup ? 'preparing' : 'open'), 'CLOSING');
+  const guard = () => check(valid() && env.phase === (setup ? 'preparing' : 'open') && env.inBudget(), 'CLOSING');
   const access = { guard, signal: env.signal };
   const run = <T>(req: Request, args: unknown[], fn: (id: string) => T | Promise<T>) =>
     command(env, access, req, args, fn);
@@ -184,7 +205,9 @@ export function programPort(env: Environment, setup: boolean, valid: () => boole
     bind: (a, m, grants, req) =>
       run(req, ['bind', a, m, grants, req.ifVersion], () => env.rights.grant(a, m, grants, req.ifVersion)),
     activate: (a, value, req) =>
-      run(req, ['activate', a, value], () => env.scheduler.activate(a, { kind: setup ? 'start' : 'input', value })),
+      run(req, ['activate', a, value], () =>
+        env.scheduler.activate(a, { kind: setup ? 'start' : 'input', value }, undefined, admissions.get(req)),
+      ),
     wakeOn: (a, spec, req) => run(req, ['wakeOn', a, spec], () => env.scheduler.wakeOn(a, spec)),
     stop: (t, req) =>
       run(req, ['stop', t], async operationId => {
@@ -215,12 +238,18 @@ export function programPort(env: Environment, setup: boolean, valid: () => boole
           capabilities = env.media.mount(ref, spec);
         } catch (error) {
           if (env.media.isAttached(ref)) {
-            env.mounts.set(ref.id, { ref, name, closed: true, disconnected: false });
+            env.mounts.set(ref.id, {
+              ref,
+              name,
+              ownership: spec.ownership,
+              closed: true,
+              disconnected: false,
+            });
             env.recorder.emit('medium.mounted', { subject: ref, data: { status: 'invalid' } });
           }
           throw error;
         }
-        env.mounts.set(ref.id, { ref, name, closed: false, disconnected: false });
+        env.mounts.set(ref.id, { ref, name, ownership: spec.ownership, closed: false, disconnected: false });
         if (env.journal) {
           env.journal.image.mounts.push({ ref, name, spec: structuredClone(spec) });
           env.journal.persist();
@@ -246,8 +275,8 @@ export function agentPort(
   cause: Cause,
   signal: AbortSignal,
 ): AgentPort {
-  const guard = () => check(env.phase === 'open' && env.scheduler.active(agent, activation) && !signal.aborted);
-  const access = { agent, guard, signal };
+  const guard = () => check(env.phase === 'open' && env.inBudget() && env.scheduler.active(agent, activation) && !signal.aborted);
+  const access = { activation, agent, guard, signal };
   const run = <T>(req: Request, args: unknown[], fn: (id: string) => T | Promise<T>) =>
     command(env, access, req, args, fn);
   const port: AgentPort = {

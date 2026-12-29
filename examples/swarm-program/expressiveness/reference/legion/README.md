@@ -1,6 +1,6 @@
 # Legion author Program
 
-`Team` combines a Program, policy clock, attached Board and optional shared Git
+`Team` combines an author Policy, policy clock, attached Board and optional shared Git
 workspace. The operator supplies the Profile and an integer-millisecond clock.
 The tools preserve the pinned source's per-member unread history and joined
 activity behavior. `read({unread:true})` ignores `after`; its cursor advances only
@@ -19,7 +19,7 @@ The Program tracks exact activation IDs. Executor acceptance advances the
 first-turn delivery clock. A definite refusal refunds the scheduled round, wake
 or final allowance through the original policy's deferred-input path. Accepted
 work that fails or is cancelled follows the interrupted-work recovery policy.
-An unknown admission or observer error ends the run without claiming delivery.
+An unknown admission ends the run without claiming delivery.
 The observer window does not establish what a model provider received. The
 Session/native probes retain that separate evidence.
 
@@ -37,9 +37,8 @@ and unsent identities. A restored wake waits for another eligible wake signal or
 ordinary prompt. New wake IDs merge with the retained set. This retention after a fetched refusal is a local
 reliability extension. The pinned source discards those wake identities.
 
-An ambiguous input result or a terminal event without a positive admission
-receipt blocks further `advance` calls. The caller must reconcile or stop the
-Team instead of retrying that unknown send. Only explicit pre-admission refusal
+An ambiguous input result or a terminal event without a positive acceptance
+receipt fails the policy. It must be reconciled instead of retrying that unknown send. Only explicit pre-admission refusal
 codes permit deferral. A provisionally reserved final wake does not prevent a
 new alert from being retained while that reservation could still be refused.
 If the last available wake is accepted, a concurrent mention stays in the
@@ -48,3 +47,21 @@ ordinary window without spending another wake.
 If one input in a due batch fails, commands after it have not reached admission.
 Later reservations in that batch are returned to idle. Earlier admitted commands
 retain their identities and are never replayed as part of that refund.
+
+The author entry uses `definePolicy` and `defineMedium` declarations. Setup spawns
+each peer with its selected Board and Git access, then submits the first round.
+Reliable Host events carry exact member generation and turn identity; diagnostic
+records and observation cursors have no role in cadence or completion. Each
+`accepted` event advances the shared first-delivery clock, a `refused` event
+refunds its reservation, and an accepted `failed` or `cancelled` turn enters
+stuck recovery. A late terminal for a closed turn is ignored.
+
+The Host schedules cancellable one-second ticks by default (`tickMs` is an
+operator option). Its injected `now` is also the Board clock. Controlled callers
+retain `advance(handle)`, which awaits `handle.tick()` on the same serial queue
+as the receipt callbacks. This keeps manually advanced acceptance probes and
+automatic deployment cadence on one policy. A queue FULL refunds that command
+and allows other due recipients to proceed. Any other submission error refunds
+only later unsubmitted reservations before failing the run; earlier submitted
+turns retain their identity. Final stop uses the Host's confirmed-stop operation
+before completion is reported.

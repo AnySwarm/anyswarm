@@ -1,3 +1,4 @@
+import { Operations } from './operations.js';
 import type { Journal } from '../recovery/journal.js';
 import { writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,6 +28,8 @@ import { Scheduler } from '../activations/index.js';
 import { Bindings } from '../bindings/index.js';
 import { check, Commands, same } from './commands.js';
 import { agentPort, lookup, programPort, type Environment } from './program.js';
+import { policyHost, type PolicyHost } from '../../contracts/policy.js';
+import { PolicyRun } from './policy.js';
 import { Resources } from './resources.js';
 
 async function bounded<T>(pending: Promise<T>, ms: number): Promise<T | undefined> {
@@ -56,14 +59,33 @@ export function supervise<I extends Json>(
   const { cleanupMs, retention, reconcileMs, pageBytes, pageItems } = limits;
   const commands = new Commands();
   const effects = new Set<string>();
+  const operations = new Operations();
   const mounts: Environment['mounts'] = new Map();
   const done = Promise.withResolvers<Report>();
+  const opened = Promise.withResolvers<boolean>();
+  let author: PolicyRun | undefined;
+  const managed = { ...options.managed };
+  const attached = { ...options.attached };
   let decision: { outcome: Report['outcome']; value: Json; changeId?: string } | undefined;
   let first: ChangeRef | undefined;
   let report: Report | undefined;
   let deadline: NodeJS.Timeout;
+  // The policy clock can be virtual. A timer may also be starved by local
+  // Promise chains. Fence synchronously, then close outside any transaction.
+  const remainingMs = journal ? Math.max(0, journal.image.deadlineAt - Date.now()) : limits.deadlineMs;
+  const deadlineAt = performance.now() + remainingMs;
+  let expiryQueued = false;
+  function inBudget() {
+    if (performance.now() < deadlineAt) return true;
+    if (!expiryQueued && !decision) {
+      expiryQueued = true;
+      queueMicrotask(() => close('expired', { reason: 'deadlineMs' }));
+    }
+    return false;
+  }
   let quiescent = false;
   let reconciling: Promise<Report> | undefined;
+  const receipts = new Map<string, NonNullable<Report['receipts']>[number]>();
   const activities = new Map<string, { state: string; dispatch: string }>();
   const recorder: Recorder = new Recorder(run, limits, {
     epoch: journal?.image.epoch,
@@ -110,15 +132,18 @@ export function supervise<I extends Json>(
   const media = new Media({
     path: directory && join(directory, 'media.sqlite'),
     runId: run.id,
-    managed: options.managed,
+    managed,
     trackExternal: !!journal,
     existing: !program,
-    attached: options.attached,
+    attached,
     retention,
     terminal(source) {
       const rule = env.finishOn;
-      return env.phase === 'open' && !!rule && same(rule.medium, source.medium) && rule.topic === source.topic;
+      return (
+        env.phase === 'open' && !!rule && same(rule.medium, source.medium) && rule.topic === source.topic
+      );
     },
+    onAttempt: (a, endpoint) => { if (author) operations.begin(a, endpoint); },
     onCommit(source, change, action) {
       emit('medium.committed', {
         subject: source.medium,
@@ -139,6 +164,7 @@ export function supervise<I extends Json>(
         if (env.phase === 'open') return close('completed', change, change.changeId);
       }
       scheduler.notify(source);
+      author?.changed(source.medium);
     },
   });
   const rights: Bindings = new Bindings({
@@ -174,6 +200,7 @@ export function supervise<I extends Json>(
     unknown: a => scheduler.unconfirmedStopped(a),
   });
   const scheduler: Scheduler = new Scheduler({
+    inBudget,
     run,
     limits,
     reconcileMs,
@@ -189,9 +216,19 @@ export function supervise<I extends Json>(
       : undefined,
     withStopPermit: operation => options.stopping.run(operation),
     executor: a => resources.get(a).profile.executor,
-    port: (a, x, c, s) => agentPort(env, a, x, c, s),
+    port: (a, x, c, s) => {
+      const port = agentPort(env, a, x, c, s);
+      author?.project(a, port);
+      return port;
+    },
+    requiresReceipt: a => !!resources.get(a).profile.requireReceipt,
+    receipt: (agent, turn, level, received) => {
+      receipts.set(turn.id, { agent, turn, level, received });
+    },
+    transition: (kind, a, t, dispatch) => author?.transition(kind, a, t, dispatch),
     current: a => resources.current(a) && rights.canRun(a),
-    version: (a, t) => (mounts.get(t.medium.id)?.closed ? undefined : rights.allowed(a, t, 'read', 'subscribe')),
+    version: (a, t) =>
+      mounts.get(t.medium.id)?.closed ? undefined : rights.allowed(a, t, 'read', 'subscribe'),
     position: (t, p) => media.position(t, p),
     page: (t, p, end, n) => media.page(t, p, end, n),
     emit(kind, fields) {
@@ -276,6 +313,7 @@ export function supervise<I extends Json>(
   }
 
   const env: Environment = {
+    inBudget,
     run,
     media,
     recorder,
@@ -286,12 +324,35 @@ export function supervise<I extends Json>(
     journal,
     mounts,
     effects,
+    operations,
     phase: 'preparing',
     signal: abort.signal,
     finish: value => close('completed', value),
     stopObject,
   };
 
+  const policy: PolicyHost = {
+    async setup(spec, setup) {
+      check(!journal, 'UNSUPPORTED');
+      check(!author && env.phase === 'preparing', 'CONFLICT');
+      author = new PolicyRun(spec, {
+        inBudget,
+        managed,
+        attached,
+        limits,
+        signal: abort.signal,
+        current: a => resources.current(a) && rights.canRun(a),
+        idle: a => scheduler.isIdle(a),
+        executor: a => resources.get(a).profile.executor,
+        fail: code => close('failed', { reason: code }),
+      });
+      await author.setup(setup);
+    },
+    async controller(control) {
+      check(author && env.phase === 'open', 'CLOSING');
+      await author.controller(control);
+    },
+  };
   function summarize(): Report {
     const members = [...resources.members.values()];
     const artifacts = members.filter(m => m.profile.artifacts && m.ready);
@@ -303,11 +364,31 @@ export function supervise<I extends Json>(
       runId: run.id,
       outcome: decision!.outcome,
       result: decision!.value,
+      ...(operations.total && { operations: operations.snapshot(), operationCount: operations.total }),
+      ...(author?.inputs.pending.size && { pendingDeliveries: [...author.inputs.pending] }),
+      ...(author && receipts.size && { receipts: [...receipts.values()] }),
+      ...(author?.problem && { problem: author.problem }),
+      ...(author && {
+        inventory: {
+          members: members.map(m => ({
+            agent: m.ref,
+            operationId: m.operationId,
+            allocated: !!m.lease,
+            stopped: m.stopped,
+            released: m.released,
+          })),
+          media: [...mounts.values()].map(m => ({
+            medium: m.ref,
+            ownership: m.ownership,
+            disconnected: m.disconnected,
+          })),
+        },
+      }),
       execution: members.every(m => m.stopped) ? 'stopped' : 'unknown',
       resources: unresolved.length ? 'pending' : 'released',
       artifacts: !artifacts.length ? 'na' : artifacts.every(m => m.published) ? 'published' : 'incomplete',
       evidence: recorder.partial || effects.size ? 'partial' : 'complete',
-      unresolved: [...unresolved, ...effects],
+      unresolved: [...unresolved, ...effects, ...(author?.inputs.unresolved ?? [])],
       usage: {
         activations: Math.max(scheduler.state().dispatched, journal?.image.schedule?.dispatched ?? 0),
         inputTokens: null,
@@ -319,6 +400,14 @@ export function supervise<I extends Json>(
 
   async function settle(initial: boolean) {
     const members = [...resources.members.values()];
+    if (!initial && !journal && effects.size) {
+      const checking = new AbortController();
+      try {
+        await bounded(operations.reconcile(effects, checking.signal, performance.now() + cleanupMs), cleanupMs);
+      } finally {
+        checking.abort();
+      }
+    }
     await bounded(
       Promise.allSettled([
         ...members.map(m => resources.release(m)),
@@ -371,6 +460,8 @@ export function supervise<I extends Json>(
 
   function close(outcome: Report['outcome'], value: Json, changeId?: string) {
     if (decision) return;
+    // A terminal commit already checked its deadline in the transaction.
+    if (!changeId && outcome === 'completed' && !inBudget()) return;
     // The matched change is already durable when closing from an open-phase commit.
     if (!changeId || env.phase === 'preparing') {
       try {
@@ -383,6 +474,7 @@ export function supervise<I extends Json>(
       }
     }
     decision = { outcome, value: structuredClone(value), changeId };
+    opened.resolve(false);
     env.phase = 'closing';
     if (journal) {
       journal.image.decision = { outcome, result: decision.value };
@@ -397,6 +489,7 @@ export function supervise<I extends Json>(
     for (const operationId of effects) emit('effect.unknown', { operationId });
     scheduler.close();
     abort.abort();
+    author?.close(outcome);
     void settle(true).then(done.resolve, done.reject);
   }
 
@@ -412,10 +505,11 @@ export function supervise<I extends Json>(
         for (const { ref, name, spec } of image.mounts) {
           try {
             const capabilities = media.mount(ref, spec);
-            mounts.set(ref.id, { name, ref, closed: false, disconnected: false });
+            mounts.set(ref.id, { name, ref, ownership: spec.ownership, closed: false, disconnected: false });
             emit('medium.mounted', { subject: ref, data: { ownership: spec.ownership, capabilities } });
           } catch (error) {
-            if (media.isAttached(ref)) mounts.set(ref.id, { name, ref, closed: true, disconnected: false });
+            if (media.isAttached(ref))
+              mounts.set(ref.id, { name, ref, ownership: spec.ownership, closed: true, disconnected: false });
             throw error;
           }
         }
@@ -424,9 +518,13 @@ export function supervise<I extends Json>(
         if (decision) return;
         rights.restore(image.bindings);
         scheduler.restore(journal.image.schedule);
-      } else await program.setup(programPort(env, true, () => setupActive) as Setup, input);
+      } else
+        await program.setup(
+          Object.assign(programPort(env, true, () => setupActive) as Setup, { [policyHost]: policy }),
+          input,
+        );
       setupActive = false;
-      if (decision) return;
+      if (decision || !inBudget()) return;
       check(![...resources.members.values()].some(m => m.opening), 'CONFLICT');
       if (env.finishOn && !first) media.checkSubscription(env.finishOn);
       emit('setup.committed', { subject: run });
@@ -440,11 +538,16 @@ export function supervise<I extends Json>(
       }
       env.phase = 'open';
       emit('run.open', { subject: run });
+      author?.open();
       scheduler.open();
+      opened.resolve(true);
       if (program?.controller) {
         let active = true;
         try {
-          await program.controller(programPort(env, false, () => active) as Controller, input);
+          await program.controller(
+            Object.assign(programPort(env, false, () => active) as Controller, { [policyHost]: policy }),
+            input,
+          );
         } finally {
           active = false;
         }
@@ -461,15 +564,24 @@ export function supervise<I extends Json>(
   emit('run.preparing', { subject: run });
   deadline = setTimeout(
     () => close('expired', { reason: 'deadlineMs' }),
-    journal ? Math.max(1, journal.image.deadlineAt - Date.now()) : limits.deadlineMs,
+    Math.max(1, Math.ceil(deadlineAt - performance.now())),
   );
   queueMicrotask(() => void launch());
   const handle: Handle = {
     run,
+    async tick() {
+      check((await opened.promise) && author, 'UNSUPPORTED');
+      check(inBudget(), 'CLOSING');
+      return author.tick();
+    },
+    async ready() {
+      check(await opened.promise, 'CLOSING');
+    },
     snapshot: recorder.snapshot.bind(recorder),
     watch: recorder.watch.bind(recorder),
     async lookup(key) {
-      return commands.lookup('operator', key) ?? lookup(env, key);
+      const op = !journal && 'operationId' in key ? operations.lookup(key.operationId) : undefined;
+      return op ? structuredClone(op) : (commands.lookup('operator', key) ?? lookup(env, key));
     },
     async result() {
       await done.promise;
@@ -481,8 +593,9 @@ export function supervise<I extends Json>(
     },
     input: (target, value, req) =>
       commands.run('operator', req, ['input', target, value], () => {
-        check(env.phase === 'open', 'CLOSING');
+        check(env.phase === 'open' && inBudget(), 'CLOSING');
         check(!journal, 'UNSUPPORTED');
+        check(!author?.fixed, 'CONFLICT');
         check(resources.get(target).profile.externalInput);
         return scheduler.activate(target, { kind: 'input', value });
       }),
